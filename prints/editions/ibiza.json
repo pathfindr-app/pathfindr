@@ -1,0 +1,1485 @@
+{
+  "schema": "pathfindr-edition/v1",
+  "id": "ibiza",
+  "name": "Ibiza",
+  "locale": "es",
+  "region": "balearic",
+  "status": "editor",
+  "brief": "Spanish island atlas and standalone companion to Hawaii. Almond blossom, restrained land relief, palette-aware ocean contours, quiet side labels and ten personal locations.",
+  "source": "prints/data/ibiza.json",
+  "provenance": [
+    "OpenStreetMap coastline and named islets",
+    "AWS Skadi terrain",
+    "NOAA ETOPO1 ocean contours",
+    "ImageGen almond blossom ornament"
+  ],
+  "assets": {
+    "headerOrnament": "prints/assets/ornaments/almendro-divider.png",
+    "hillshade": {
+      "path": "prints/assets/editions/ibiza-hillshade.png",
+      "bounds": [
+        1.18,
+        38.82,
+        1.65,
+        39.14
+      ]
+    }
+  },
+  "variants": {
+    "atlas": {
+      "design": {
+        "v": 1,
+        "city": "ibiza",
+        "theme": "linen",
+        "size": "8x10",
+        "layout": "atlas",
+        "title": "IBIZA",
+        "subtitle": "IBIZA · ISLAS PITIUSAS · MAR MEDITERRÁNEO",
+        "dedication": "Lugares y recuerdos · una colección ilustrativa",
+        "zoom": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "legend": true,
+        "compass": true,
+        "compassStyle": "needle",
+        "streets": true,
+        "districts": true,
+        "bathymetry": true,
+        "terrain": true,
+        "relief": true,
+        "coastlines": true,
+        "texture": false,
+        "climate": false,
+        "gazetteer": false,
+        "features": true,
+        "labelScale": 0.8,
+        "roads": "none",
+        "townDetail": "essential",
+        "buildings": false,
+        "route": [],
+        "routes": [],
+        "roadWeight": 1,
+        "memoryLayout": true,
+        "visitDates": "Una colección de recuerdos"
+      },
+      "data": {
+        "bounds": [
+          1.13,
+          38.765,
+          1.68,
+          39.15
+        ],
+        "labels": [
+          {
+            "name": "Eivissa",
+            "pos": [
+              1.430454,
+              38.910072
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Antoni de Portmany",
+            "pos": [
+              1.3009485,
+              38.9830568
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Santa Eulària des Riu",
+            "pos": [
+              1.534421,
+              38.9846117
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Josep de sa Talaia",
+            "pos": [
+              1.2939942,
+              38.9220629
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Joan de Labritja",
+            "pos": [
+              1.5140637,
+              39.0780348
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Santa Gertrudis de Fruitera",
+            "pos": [
+              1.4284697,
+              38.9982318
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Santa Agnès de Corona",
+            "pos": [
+              1.336234,
+              39.0386072
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Miquel de Balansat",
+            "pos": [
+              1.4372449,
+              39.0548516
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Rafel de sa Creu",
+            "pos": [
+              1.3985698,
+              38.9614404
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Dalt Vila",
+            "pos": [
+              1.4353,
+              38.9068
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Cala Comte",
+            "pos": [
+              1.2217,
+              38.962
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Cala d’Hort",
+            "pos": [
+              1.2244,
+              38.8908
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Portinatx",
+            "pos": [
+              1.5181252,
+              39.1104253
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Cala Benirràs",
+            "pos": [
+              1.4535,
+              39.0785
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Es Vedrà",
+            "pos": [
+              1.1975,
+              38.8661
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Jordi de ses Salines",
+            "pos": [
+              1.3966697,
+              38.8915542
+            ],
+            "type": "district",
+            "priority": 2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place"
+          },
+          {
+            "name": "Es Cubells",
+            "pos": [
+              1.2723733,
+              38.881444
+            ],
+            "type": "district",
+            "priority": 2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place"
+          },
+          {
+            "name": "Talaia de Sant Vicent",
+            "pos": [
+              1.5629287,
+              39.0892911
+            ],
+            "type": "district",
+            "priority": 2,
+            "essential": true,
+            "natural": true,
+            "kind": "Summit"
+          },
+          {
+            "name": "Sa Conillera",
+            "pos": [
+              1.2126358,
+              38.985673
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          },
+          {
+            "name": "Illa des Bosc",
+            "pos": [
+              1.2168635,
+              38.9691241
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          },
+          {
+            "name": "Es Vedranell",
+            "pos": [
+              1.2110895,
+              38.8678465
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          },
+          {
+            "name": "S’Espalmador",
+            "pos": [
+              1.4252749,
+              38.7862153
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          },
+          {
+            "name": "S’Espardell",
+            "pos": [
+              1.4781688,
+              38.7965353
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          },
+          {
+            "name": "Es Penjats",
+            "pos": [
+              1.4107185,
+              38.8162636
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          },
+          {
+            "name": "Tagomago",
+            "pos": [
+              1.6432654,
+              39.0366669
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 9.5
+          }
+        ],
+        "reliefBands": [],
+        "reliefLegend": [],
+        "sideTownLabels": true,
+        "sideTownNames": [
+          "Santa Agnès de Corona",
+          "Sant Antoni de Portmany",
+          "Portinatx",
+          "Santa Eulària des Riu",
+          "Eivissa"
+        ],
+        "geographicGroups": true,
+        "hillshadeOpacity": 0.43,
+        "contourStrength": 0.68,
+        "labelOpacity": 0.78,
+        "inlineTownNames": [],
+        "waterCallouts": [
+          {
+            "name": "Bahía de Portmany",
+            "lines": [
+              "Bahía de",
+              "Portmany"
+            ],
+            "pos": [
+              1.2888679,
+              38.9785215
+            ],
+            "labelPos": [
+              1.235,
+              39.028
+            ],
+            "labelOffset": [
+              3.3695338069599075,
+              -7.20277108090238
+            ]
+          },
+          {
+            "name": "Bahía de Talamanca",
+            "lines": [
+              "Bahía de",
+              "Talamanca"
+            ],
+            "pos": [
+              1.4571905,
+              38.9151372
+            ],
+            "labelPos": [
+              1.56,
+              38.891
+            ],
+            "labelOffset": [
+              3.3047714342699237,
+              0.04451650853468436
+            ]
+          },
+          {
+            "name": "Es Freus",
+            "lines": [
+              "Es Freus"
+            ],
+            "pos": [
+              1.45,
+              38.819
+            ],
+            "labelPos": [
+              1.535,
+              38.817
+            ],
+            "noLeader": true
+          }
+        ],
+        "reviewLayout": {
+          "text:Cala Comte:0": {
+            "dx": -31.90559148195166,
+            "dy": 8.96690543076295,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 250.72348022460932,
+            "cy": 415.05123901367176,
+            "anchor": [
+              250.72344244783508,
+              418.52522674841634
+            ]
+          },
+          "text:Cala d’Hort:0": {
+            "dx": -14.932056592884237,
+            "dy": -2.7714270731138413,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 252.24126434326166,
+            "cy": 500.2315673828124,
+            "anchor": [
+              252.1904159236155,
+              503.7055757482095
+            ]
+          },
+          "text:Es Vedrà:0": {
+            "dx": -26.539156868861824,
+            "dy": -3.1178630799429357,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 257.26454925537104,
+            "cy": 522.495391845703,
+            "anchor": [
+              257.3584903816378,
+              525.9693941455794
+            ]
+          },
+          "text:Es Vedranell:0": {
+            "dx": -14.199751585451793,
+            "dy": 3.3438891601713294,
+            "scale": 0.6613529847095981,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 294.7691040039062,
+            "cy": 534.0921936035155,
+            "anchor": [
+              294.85485912095254,
+              537.2766995995826
+            ]
+          },
+          "text:S’Espalmador:0": {
+            "dx": -64.19481769704214,
+            "dy": -5.969114960826573,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 496.0543975830077,
+            "cy": 616.373077392578,
+            "anchor": [
+              496.0752617823845,
+              619.3585140547581
+            ]
+          },
+          "text:S’Espardell:0": {
+            "dx": 3.976482860994338,
+            "dy": -3.1916507173768878,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 540.1256408691405,
+            "cy": 604.0501403808593,
+            "anchor": [
+              540.1465005643765,
+              607.0355712956075
+            ]
+          },
+          "text:Tagomago:0": {
+            "dx": 10.605173926355747,
+            "dy": -4.086859409552858,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 690.8771667480468,
+            "cy": 316.7868194580077,
+            "anchor": [
+              690.8772195291615,
+              319.75183494354314
+            ]
+          },
+          "text:Mar Mediterráneo:0": {
+            "dx": -3.512901357048918,
+            "dy": -16.434092376057322,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 242.3040924072265,
+            "cy": 251.878469467163,
+            "anchor": [
+              242.64000000000001,
+              256.8
+            ]
+          },
+          "text:Talaia de Sant Vicent:0": {
+            "dx": 25.41097556815646,
+            "dy": 8.907212263708232,
+            "scale": 0.7469111482247849,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 546.3062591552733,
+            "cy": 262.5561523437499,
+            "anchor": [
+              546.2523478028572,
+              266.0301782142689
+            ]
+          },
+          "text:Cala Benirràs:0": {
+            "dx": -28.39183638364318,
+            "dy": -18.238017166765644,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 461.5672454833984,
+            "cy": 275.4912109374999,
+            "anchor": [
+              461.5672157502044,
+              278.96522565222557
+            ]
+          },
+          "text:Dalt Vila:0": {
+            "dx": -13.215156818002356,
+            "dy": 35.88368487947139,
+            "scale": 1,
+            "rotation": -64.43379126691752,
+            "bend": 0,
+            "cx": 478.50691223144526,
+            "cy": 473.8413085937499,
+            "anchor": [
+              478.58052651467875,
+              477.31530599818865
+            ]
+          },
+          "text:Illa des Bosc:0": {
+            "dx": 6.873044010153421,
+            "dy": -5.5148026476991845,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 298.2566528320312,
+            "cy": 400.07220458984364,
+            "anchor": [
+              298.35863087487246,
+              403.2566784519111
+            ]
+          },
+          "text:Sa Conillera:0": {
+            "dx": -24.029828362435296,
+            "dy": -14.69715578346586,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 295.5798950195312,
+            "cy": 380.24887084960926,
+            "anchor": [
+              295.6007494423427,
+              383.4333649192019
+            ]
+          },
+          "text:Es Freus:0": {
+            "dx": 6.47867652975151,
+            "dy": -18.5839348306871,
+            "scale": 1,
+            "rotation": 0,
+            "bend": 0,
+            "cx": 570.9252986907958,
+            "cy": 584.2549862861632,
+            "anchor": [
+              570.9919488194099,
+              588.307974978194
+            ]
+          }
+        },
+        "appliedReview": {
+          "catalogId": "ibiza",
+          "edition": "atlas",
+          "revision": "2a239116ea88f2147a7a1d212f9eeb03044d62500456ff7abaae90404e4d8bca",
+          "edits": {
+            "text:Cala Comte:0": {
+              "dx": -31.90559148195166,
+              "dy": 8.96690543076295,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Cala Comte",
+                "type": "text",
+                "originalBounds": {
+                  "x": 222.72784423828122,
+                  "y": 409.2612304687499,
+                  "width": 55.99127197265622,
+                  "height": 11.58001708984375
+                }
+              }
+            },
+            "text:Bahía de Portmany:0": {
+              "dx": 3.3695338069599075,
+              "dy": -7.20277108090238,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Bahía de Portmany",
+                "type": "text",
+                "originalBounds": {
+                  "x": 273.0557250976562,
+                  "y": 326.626983642578,
+                  "width": 69.95928955078125,
+                  "height": 69.6220703125
+                }
+              }
+            },
+            "text:Cala d’Hort:0": {
+              "dx": -14.932056592884237,
+              "dy": -2.7714270731138413,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Cala d’Hort",
+                "type": "text",
+                "originalBounds": {
+                  "x": 223.8148040771484,
+                  "y": 494.4415588378905,
+                  "width": 56.852920532226534,
+                  "height": 11.58001708984375
+                }
+              }
+            },
+            "text:Es Vedrà:0": {
+              "dx": -26.539156868861824,
+              "dy": -3.1178630799429357,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Es Vedrà",
+                "type": "text",
+                "originalBounds": {
+                  "x": 235.19117736816403,
+                  "y": 516.7053833007811,
+                  "width": 44.146743774414034,
+                  "height": 11.58001708984375
+                }
+              }
+            },
+            "text:Es Vedranell:0": {
+              "dx": -14.199751585451793,
+              "dy": 3.3438891601713294,
+              "scale": 0.6613529847095981,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Es Vedranell",
+                "type": "text",
+                "originalBounds": {
+                  "x": 266.39367675781244,
+                  "y": 528.5916748046874,
+                  "width": 56.7508544921875,
+                  "height": 11.00103759765625
+                }
+              }
+            },
+            "text:S’Espalmador:0": {
+              "dx": -64.19481769704214,
+              "dy": -5.969114960826573,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "S’Espalmador",
+                "type": "text",
+                "originalBounds": {
+                  "x": 464.9076843261718,
+                  "y": 610.6734619140624,
+                  "width": 62.29342651367182,
+                  "height": 11.39923095703125
+                }
+              }
+            },
+            "text:S’Espardell:0": {
+              "dx": 3.976482860994338,
+              "dy": -3.1916507173768878,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "S’Espardell",
+                "type": "text",
+                "originalBounds": {
+                  "x": 514.9317626953124,
+                  "y": 598.3505249023436,
+                  "width": 50.38775634765625,
+                  "height": 11.39923095703125
+                }
+              }
+            },
+            "text:Tagomago:0": {
+              "dx": 10.605173926355747,
+              "dy": -4.086859409552858,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Tagomago",
+                "type": "text",
+                "originalBounds": {
+                  "x": 666.9843139648436,
+                  "y": 311.0668029785155,
+                  "width": 47.78570556640625,
+                  "height": 11.440032958984375
+                }
+              }
+            },
+            "text:Mar Mediterráneo:0": {
+              "dx": -3.512901357048918,
+              "dy": -16.434092376057322,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Mar Mediterráneo",
+                "type": "text",
+                "originalBounds": {
+                  "x": 175.2654113769531,
+                  "y": 242.9039459228515,
+                  "width": 134.07736206054685,
+                  "height": 17.94904708862299
+                }
+              }
+            },
+            "text:Talaia de Sant Vicent:0": {
+              "dx": 25.41097556815646,
+              "dy": 8.907212263708232,
+              "scale": 0.7469111482247849,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Talaia de Sant Vicent",
+                "type": "text",
+                "originalBounds": {
+                  "x": 494.30496215820307,
+                  "y": 256.766143798828,
+                  "width": 104.00259399414057,
+                  "height": 11.58001708984375
+                }
+              }
+            },
+            "text:Cala Benirràs:0": {
+              "dx": -28.39183638364318,
+              "dy": -18.238017166765644,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Cala Benirràs",
+                "type": "text",
+                "originalBounds": {
+                  "x": 427.7499389648437,
+                  "y": 269.701202392578,
+                  "width": 67.63461303710938,
+                  "height": 11.58001708984375
+                }
+              }
+            },
+            "text:Dalt Vila:0": {
+              "dx": -13.215156818002356,
+              "dy": 35.88368487947139,
+              "scale": 1,
+              "rotation": -64.43379126691752,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Dalt Vila",
+                "type": "text",
+                "originalBounds": {
+                  "x": 456.64382934570307,
+                  "y": 468.051300048828,
+                  "width": 43.726165771484375,
+                  "height": 11.58001708984375
+                }
+              }
+            },
+            "text:Bahía de Talamanca:0": {
+              "dx": 3.3047714342699237,
+              "dy": 0.04451650853468436,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Bahía de Talamanca",
+                "type": "text",
+                "originalBounds": {
+                  "x": 497.4740905761718,
+                  "y": 469.900909423828,
+                  "width": 118.67001342773432,
+                  "height": 44.283111572265625
+                }
+              }
+            },
+            "text:Illa des Bosc:0": {
+              "dx": 6.873044010153421,
+              "dy": -5.5148026476991845,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Illa des Bosc",
+                "type": "text",
+                "originalBounds": {
+                  "x": 270.4123229980468,
+                  "y": 394.5716857910155,
+                  "width": 55.68865966796875,
+                  "height": 11.00103759765625
+                }
+              }
+            },
+            "text:Sa Conillera:0": {
+              "dx": -24.029828362435296,
+              "dy": -14.69715578346586,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Sa Conillera",
+                "type": "text",
+                "originalBounds": {
+                  "x": 268.1604919433593,
+                  "y": 374.74835205078114,
+                  "width": 54.83880615234375,
+                  "height": 11.00103759765625
+                }
+              }
+            },
+            "text:Es Freus:0": {
+              "dx": 6.47867652975151,
+              "dy": -18.5839348306871,
+              "scale": 1,
+              "rotation": 0,
+              "bend": 0,
+              "note": "",
+              "scope": "design",
+              "element": {
+                "name": "Es Freus",
+                "type": "text",
+                "originalBounds": {
+                  "x": 549.6074829101561,
+                  "y": 576.7279663085936,
+                  "width": 42.6356315612793,
+                  "height": 15.05403995513916
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "map": {
+      "design": {
+        "v": 1,
+        "city": "ibiza",
+        "theme": "linen",
+        "size": "8x10",
+        "layout": "atlas",
+        "title": "IBIZA",
+        "subtitle": "IBIZA · ISLAS PITIUSAS · MAR MEDITERRÁNEO",
+        "dedication": "Una isla para recordar.",
+        "zoom": 1,
+        "offsetX": 0,
+        "offsetY": 0,
+        "legend": false,
+        "compass": true,
+        "compassStyle": "needle",
+        "streets": true,
+        "districts": true,
+        "bathymetry": true,
+        "terrain": true,
+        "relief": true,
+        "coastlines": true,
+        "texture": false,
+        "climate": false,
+        "gazetteer": false,
+        "features": true,
+        "labelScale": 0.8,
+        "roads": "none",
+        "townDetail": "essential",
+        "buildings": false,
+        "route": [],
+        "routes": [],
+        "roadWeight": 1,
+        "memoryLayout": false,
+        "visitDates": "Una colección de recuerdos"
+      },
+      "data": {
+        "bounds": [
+          1.13,
+          38.765,
+          1.68,
+          39.15
+        ],
+        "labels": [
+          {
+            "name": "Eivissa",
+            "pos": [
+              1.430454,
+              38.910072
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Antoni de Portmany",
+            "pos": [
+              1.3009485,
+              38.9830568
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Santa Eulària des Riu",
+            "pos": [
+              1.534421,
+              38.9846117
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Josep de sa Talaia",
+            "pos": [
+              1.2939942,
+              38.9220629
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Joan de Labritja",
+            "pos": [
+              1.5140637,
+              39.0780348
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Santa Gertrudis de Fruitera",
+            "pos": [
+              1.4284697,
+              38.9982318
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Santa Agnès de Corona",
+            "pos": [
+              1.336234,
+              39.0386072
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Miquel de Balansat",
+            "pos": [
+              1.4372449,
+              39.0548516
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Rafel de sa Creu",
+            "pos": [
+              1.3985698,
+              38.9614404
+            ],
+            "type": "district",
+            "priority": -2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Dalt Vila",
+            "pos": [
+              1.4353,
+              38.9068
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Cala Comte",
+            "pos": [
+              1.2217,
+              38.962
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Cala d’Hort",
+            "pos": [
+              1.2244,
+              38.8908
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Portinatx",
+            "pos": [
+              1.5181252,
+              39.1104253
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place",
+            "memoryPlace": true
+          },
+          {
+            "name": "Cala Benirràs",
+            "pos": [
+              1.4535,
+              39.0785
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Es Vedrà",
+            "pos": [
+              1.1975,
+              38.8661
+            ],
+            "type": "district",
+            "priority": -1,
+            "essential": true,
+            "natural": true,
+            "kind": "Coastal landmark",
+            "memoryPlace": true
+          },
+          {
+            "name": "Sant Jordi de ses Salines",
+            "pos": [
+              1.3966697,
+              38.8915542
+            ],
+            "type": "district",
+            "priority": 2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place"
+          },
+          {
+            "name": "Es Cubells",
+            "pos": [
+              1.2723733,
+              38.881444
+            ],
+            "type": "district",
+            "priority": 2,
+            "essential": true,
+            "natural": false,
+            "kind": "Populated Place"
+          },
+          {
+            "name": "Talaia de Sant Vicent",
+            "pos": [
+              1.5629287,
+              39.0892911
+            ],
+            "type": "district",
+            "priority": 2,
+            "essential": true,
+            "natural": true,
+            "kind": "Summit"
+          },
+          {
+            "name": "Sa Conillera",
+            "pos": [
+              1.2126358,
+              38.985673
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          },
+          {
+            "name": "Illa des Bosc",
+            "pos": [
+              1.2168635,
+              38.9691241
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          },
+          {
+            "name": "Es Vedranell",
+            "pos": [
+              1.2110895,
+              38.8678465
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          },
+          {
+            "name": "S’Espalmador",
+            "pos": [
+              1.4252749,
+              38.7862153
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          },
+          {
+            "name": "S’Espardell",
+            "pos": [
+              1.4781688,
+              38.7965353
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          },
+          {
+            "name": "Es Penjats",
+            "pos": [
+              1.4107185,
+              38.8162636
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          },
+          {
+            "name": "Tagomago",
+            "pos": [
+              1.6432654,
+              39.0366669
+            ],
+            "kind": "Islet",
+            "type": "district",
+            "priority": -5,
+            "essential": true,
+            "natural": true,
+            "memoryPlace": true,
+            "feature": "text",
+            "contextSize": 10
+          }
+        ],
+        "reliefBands": [],
+        "reliefLegend": [],
+        "sideTownLabels": true,
+        "sideTownNames": [
+          "Santa Agnès de Corona",
+          "Sant Antoni de Portmany",
+          "Sant Josep de sa Talaia",
+          "Es Cubells",
+          "Portinatx",
+          "Sant Joan de Labritja",
+          "Santa Eulària des Riu",
+          "Eivissa"
+        ],
+        "geographicGroups": true,
+        "hillshadeOpacity": 0.63,
+        "contourStrength": 0.85,
+        "labelOpacity": 0.9,
+        "inlineTownNames": [
+          "Santa Gertrudis de Fruitera",
+          "Sant Rafel de sa Creu",
+          "Sant Miquel de Balansat"
+        ]
+      }
+    }
+  },
+  "samples": [
+    {
+      "label": "Dalt Vila",
+      "pos": [
+        1.4353,
+        38.9068
+      ],
+      "description": "La ciudad amurallada sobre el puerto.",
+      "note": "Subimos sin mirar la hora; al llegar arriba, el mar llenaba el horizonte.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Cala Comte",
+      "pos": [
+        1.2217,
+        38.962
+      ],
+      "description": "Una costa de pequeñas calas e islotes.",
+      "note": "Nos quedamos hasta que el último reflejo del sol desapareció del agua.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Cala d’Hort",
+      "pos": [
+        1.2244,
+        38.8908
+      ],
+      "description": "La bahía que mira hacia Es Vedrà.",
+      "note": "Compartimos la sombra y una conversación que todavía recordamos.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Ses Salines",
+      "pos": [
+        1.4038,
+        38.8404
+      ],
+      "description": "La playa al sur de la isla, junto a las salinas.",
+      "note": "Volvimos con sal en la piel y arena entre las páginas del cuaderno.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Santa Gertrudis de Fruitera",
+      "pos": [
+        1.4284697,
+        38.9982318
+      ],
+      "description": "Un alto en el corazón de la isla.",
+      "note": "Pedimos algo para compartir y dejamos que la sobremesa decidiera el resto del día.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Santa Agnès de Corona",
+      "pos": [
+        1.336234,
+        39.0386072
+      ],
+      "description": "El paisaje rural de los almendros.",
+      "note": "Guardamos una fotografía del camino y las ganas de volver durante la floración.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Portinatx",
+      "pos": [
+        1.5165,
+        39.1106
+      ],
+      "description": "Las calas del extremo norte.",
+      "note": "Un baño largo, el agua clara y ninguna prisa por regresar.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Cala Benirràs",
+      "pos": [
+        1.4535,
+        39.0785
+      ],
+      "description": "Una cala entre laderas al norte de Ibiza.",
+      "note": "El cielo cambió de color mientras buscábamos una última piedra para sentarnos.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Sant Antoni de Portmany",
+      "pos": [
+        1.3009485,
+        38.9830568
+      ],
+      "description": "La bahía abierta hacia poniente.",
+      "note": "Paseamos junto al mar hasta que las luces del puerto sustituyeron al sol.",
+      "icon": "favorite"
+    },
+    {
+      "label": "Santa Eulària des Riu",
+      "pos": [
+        1.534421,
+        38.9846117
+      ],
+      "description": "Un paseo junto al río y el mar.",
+      "note": "Encontramos una mesa a la sombra y alargamos la tarde sin mirar el reloj.",
+      "icon": "favorite"
+    }
+  ]
+}

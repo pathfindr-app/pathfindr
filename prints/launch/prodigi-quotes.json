@@ -1,0 +1,443 @@
+[
+  {
+    "size": "8X10",
+    "status": 200,
+    "data": {
+      "outcome": "CreatedWithIssues",
+      "issues": [
+        {
+          "objectId": null,
+          "errorCode": "destinationCountryCode.UsSalesTaxWarning",
+          "description": "Please note: Quote does not include sales tax, which may apply"
+        }
+      ],
+      "quotes": [
+        {
+          "shipmentMethod": "Standard",
+          "costSummary": {
+            "items": {
+              "amount": "9.00",
+              "currency": "USD"
+            },
+            "shipping": {
+              "amount": "11.85",
+              "currency": "USD"
+            },
+            "branding": {
+              "amount": "0.00",
+              "currency": "USD"
+            },
+            "totalCost": {
+              "amount": "20.85",
+              "currency": "USD"
+            },
+            "totalTax": {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          },
+          "shipments": [
+            {
+              "carrier": {
+                "name": "USPS",
+                "service": "USPS Priority Mail"
+              },
+              "fulfillmentLocation": {
+                "countryCode": "US",
+                "labCode": "prodigi_us"
+              },
+              "cost": {
+                "amount": "11.85",
+                "currency": "USD"
+              },
+              "items": [
+                "1"
+              ],
+              "brandingItems": [],
+              "tax": {
+                "amount": "0.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "1",
+              "sku": "GLOBAL-FAP-8X10",
+              "copies": 1,
+              "unitCost": {
+                "amount": "9.00",
+                "currency": "USD"
+              },
+              "attributes": {},
+              "assets": [
+                {
+                  "printArea": "default"
+                }
+              ],
+              "taxUnitCost": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "proCosts": {
+                "Core": {
+                  "price": {
+                    "amount": "9.00",
+                    "currency": "USD"
+                  },
+                  "discount": "0.00"
+                },
+                "Enterprise": {
+                  "price": {
+                    "amount": "9.00",
+                    "currency": "USD"
+                  },
+                  "discount": "0.00"
+                },
+                "ProMonthlyBilling": {
+                  "price": {
+                    "amount": "7.65",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProYearlyBilling": {
+                  "price": {
+                    "amount": "7.65",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProPlusMonthlyBilling": {
+                  "price": {
+                    "amount": "7.65",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProPlusYearlyBilling": {
+                  "price": {
+                    "amount": "7.65",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                }
+              },
+              "additionalCosts": [
+                {
+                  "appliedTo": "default",
+                  "unitCost": {
+                    "amount": "0.00",
+                    "currency": "USD"
+                  },
+                  "taxUnitCost": {
+                    "amount": "0.00",
+                    "currency": "USD"
+                  },
+                  "baseCount": 0,
+                  "chargeableCount": 1
+                }
+              ]
+            }
+          ],
+          "branding": null
+        }
+      ],
+      "traceParent": "00-c4f2f28d9f25c9469f853836edfb2b23-1106e84f9f4b0183-00"
+    }
+  },
+  {
+    "size": "12X16",
+    "status": 200,
+    "data": {
+      "outcome": "CreatedWithIssues",
+      "issues": [
+        {
+          "objectId": null,
+          "errorCode": "destinationCountryCode.UsSalesTaxWarning",
+          "description": "Please note: Quote does not include sales tax, which may apply"
+        }
+      ],
+      "quotes": [
+        {
+          "shipmentMethod": "Standard",
+          "costSummary": {
+            "items": {
+              "amount": "14.00",
+              "currency": "USD"
+            },
+            "shipping": {
+              "amount": "11.85",
+              "currency": "USD"
+            },
+            "branding": {
+              "amount": "0.00",
+              "currency": "USD"
+            },
+            "totalCost": {
+              "amount": "25.85",
+              "currency": "USD"
+            },
+            "totalTax": {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          },
+          "shipments": [
+            {
+              "carrier": {
+                "name": "USPS",
+                "service": "USPS Priority Mail"
+              },
+              "fulfillmentLocation": {
+                "countryCode": "US",
+                "labCode": "prodigi_us"
+              },
+              "cost": {
+                "amount": "11.85",
+                "currency": "USD"
+              },
+              "items": [
+                "1"
+              ],
+              "brandingItems": [],
+              "tax": {
+                "amount": "0.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "1",
+              "sku": "GLOBAL-FAP-12X16",
+              "copies": 1,
+              "unitCost": {
+                "amount": "14.00",
+                "currency": "USD"
+              },
+              "attributes": {},
+              "assets": [
+                {
+                  "printArea": "default"
+                }
+              ],
+              "taxUnitCost": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "proCosts": {
+                "Core": {
+                  "price": {
+                    "amount": "14.00",
+                    "currency": "USD"
+                  },
+                  "discount": "0.00"
+                },
+                "Enterprise": {
+                  "price": {
+                    "amount": "14.00",
+                    "currency": "USD"
+                  },
+                  "discount": "0.00"
+                },
+                "ProMonthlyBilling": {
+                  "price": {
+                    "amount": "11.90",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProYearlyBilling": {
+                  "price": {
+                    "amount": "11.90",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProPlusMonthlyBilling": {
+                  "price": {
+                    "amount": "11.90",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProPlusYearlyBilling": {
+                  "price": {
+                    "amount": "11.90",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                }
+              },
+              "additionalCosts": [
+                {
+                  "appliedTo": "default",
+                  "unitCost": {
+                    "amount": "0.00",
+                    "currency": "USD"
+                  },
+                  "taxUnitCost": {
+                    "amount": "0.00",
+                    "currency": "USD"
+                  },
+                  "baseCount": 0,
+                  "chargeableCount": 1
+                }
+              ]
+            }
+          ],
+          "branding": null
+        }
+      ],
+      "traceParent": "00-7fef6d216a17f0a5b8eb8c9dba82a654-c9b9f23625ce9ec9-00"
+    }
+  },
+  {
+    "size": "18X24",
+    "status": 200,
+    "data": {
+      "outcome": "CreatedWithIssues",
+      "issues": [
+        {
+          "objectId": null,
+          "errorCode": "destinationCountryCode.UsSalesTaxWarning",
+          "description": "Please note: Quote does not include sales tax, which may apply"
+        }
+      ],
+      "quotes": [
+        {
+          "shipmentMethod": "Standard",
+          "costSummary": {
+            "items": {
+              "amount": "17.00",
+              "currency": "USD"
+            },
+            "shipping": {
+              "amount": "12.95",
+              "currency": "USD"
+            },
+            "branding": {
+              "amount": "0.00",
+              "currency": "USD"
+            },
+            "totalCost": {
+              "amount": "29.95",
+              "currency": "USD"
+            },
+            "totalTax": {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          },
+          "shipments": [
+            {
+              "carrier": {
+                "name": "USPS",
+                "service": "USPS Priority Mail"
+              },
+              "fulfillmentLocation": {
+                "countryCode": "US",
+                "labCode": "prodigi_us"
+              },
+              "cost": {
+                "amount": "12.95",
+                "currency": "USD"
+              },
+              "items": [
+                "1"
+              ],
+              "brandingItems": [],
+              "tax": {
+                "amount": "0.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "items": [
+            {
+              "id": "1",
+              "sku": "GLOBAL-FAP-18X24",
+              "copies": 1,
+              "unitCost": {
+                "amount": "17.00",
+                "currency": "USD"
+              },
+              "attributes": {},
+              "assets": [
+                {
+                  "printArea": "default"
+                }
+              ],
+              "taxUnitCost": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "proCosts": {
+                "Core": {
+                  "price": {
+                    "amount": "17.00",
+                    "currency": "USD"
+                  },
+                  "discount": "0.00"
+                },
+                "Enterprise": {
+                  "price": {
+                    "amount": "17.00",
+                    "currency": "USD"
+                  },
+                  "discount": "0.00"
+                },
+                "ProMonthlyBilling": {
+                  "price": {
+                    "amount": "14.45",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProYearlyBilling": {
+                  "price": {
+                    "amount": "14.45",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProPlusMonthlyBilling": {
+                  "price": {
+                    "amount": "14.45",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                },
+                "ProPlusYearlyBilling": {
+                  "price": {
+                    "amount": "14.45",
+                    "currency": "USD"
+                  },
+                  "discount": "15.00"
+                }
+              },
+              "additionalCosts": [
+                {
+                  "appliedTo": "default",
+                  "unitCost": {
+                    "amount": "0.00",
+                    "currency": "USD"
+                  },
+                  "taxUnitCost": {
+                    "amount": "0.00",
+                    "currency": "USD"
+                  },
+                  "baseCount": 0,
+                  "chargeableCount": 1
+                }
+              ]
+            }
+          ],
+          "branding": null
+        }
+      ],
+      "traceParent": "00-f293ba437205dce10586946ad64f2ea5-1d729a4265458709-00"
+    }
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "island": "maui",
+    "product": "atlas",
+    "theme": "rosewood"
+  },
+  {
+    "island": "maui",
+    "product": "map",
+    "theme": "moss"
+  },
+  {
+    "island": "oahu",
+    "product": "atlas",
+    "theme": "clay"
+  },
+  {
+    "island": "oahu",
+    "product": "map",
+    "theme": "linen"
+  },
+  {
+    "island": "hawaii",
+    "product": "atlas",
+    "theme": "coastal"
+  },
+  {
+    "island": "hawaii",
+    "product": "map",
+    "theme": "survey"
+  },
+  {
+    "island": "kauai",
+    "product": "atlas",
+    "theme": "night"
+  },
+  {
+    "island": "kauai",
+    "product": "map",
+    "theme": "lilac"
+  },
+  {
+    "island": "lanai",
+    "product": "atlas",
+    "theme": "rosewood"
+  },
+  {
+    "island": "lanai",
+    "product": "map",
+    "theme": "moss"
+  },
+  {
+    "island": "molokai",
+    "product": "atlas",
+    "theme": "clay"
+  },
+  {
+    "island": "molokai",
+    "product": "map",
+    "theme": "linen"
+  },
+  {
+    "island": "kahoolawe",
+    "product": "atlas",
+    "theme": "coastal"
+  },
+  {
+    "island": "kahoolawe",
+    "product": "map",
+    "theme": "survey"
+  },
+  {
+    "island": "niihau",
+    "product": "atlas",
+    "theme": "night"
+  },
+  {
+    "island": "niihau",
+    "product": "map",
+    "theme": "lilac"
+  },
+  {
+    "island": "ibiza",
+    "product": "atlas",
+    "theme": "rosewood"
+  },
+  {
+    "island": "ibiza",
+    "product": "map",
+    "theme": "moss"
+  }
+]

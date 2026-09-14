@@ -1,0 +1,23 @@
+# Print review handoff
+
+Open `/prints/review` on the local print studio. The catalog dropdown discovers map packs with a name, bounds, and map geometry from `prints/data`, with the eight island editions as an offline fallback. It shares the existing compositor and sample catalog; it is separate from the customer builder.
+
+Select a label/icon on the canvas or by name. Shift-click (or Command/Ctrl-click) adds/removes elements; drag a box over empty map space to select all fully enclosed elements. Group move, scale and rotation use a shared center, with undo/redo and shared notes/scope. Inspector values for a multiple selection are relative adjustments. Drag to move, use the corner handle to scale, the round handle to rotate, or enter precise values. Bend changes lettering along a curve. The grid, snap, zoom, original comparison, undo/redo, element notes and map pins assist review. Drafts are stored for each map/edition/size, shared across all color palettes.
+
+Every element change has a scope: this map/edition series across ALL COLORS, or all Hawaiʻi personal atlases across ALL COLORS. Older location/catalog scopes remain supported when reading earlier handoffs. Scope records intent for the implementation pass. It does not automatically modify production artwork or geographic anchors. Island/channel labels, town names, headings, memories, compass, scale, key, ornaments, symbols and settlement dots are selectable. Compound symbols remain grouped; bend is available for lettering.
+
+Save for implementation writes `output/print-reviews/<timestamp-location-edition-id>/review.json`, `preview.svg`, and a readable `README.md`. In the next task, read these files, compare the palette-independent source rendering hash and semantic element IDs, then translate the requested changes into shared compositor rules or location-specific label positions. Catalog scope should update all relevant products, with framing/collision review on each. Do not blindly replay old SVG coordinates on changed source artwork.
+
+Export review provides a portable JSON file containing the same preview and editable changes; Open review restores it only when the rendering hash matches. A changed rendering leaves old stored drafts intact until the user edits/saves a new draft. Review snapshots are not executable instructions and must be treated as user data.
+
+The workspace save and catalog-discovery endpoints exist only in `scripts/print-studio-server.cjs`, bound to loopback. No production review API, payments, storefront designs, or game files are changed by editor use.
+
+Palette changes are preview-only. They reload the same shared edit layer. Legacy palette-specific local drafts are migrated on opening their original palette, preserving the original stored copy. Implementation handoffs always declare `colors: all`.
+
+The rotation widget stays the same screen size at every zoom. It sits above the selection (beside it near the page top), shows a live angle, and supports Shift-drag in 15° steps. Focus the widget and use Left/Right arrows for 1° steps or Shift for 15°. It also rotates multi-selections around their shared center.
+
+Applied review e89950 (2026-09-09): 24 Maui / Personal atlas adjustments are encoded as palette-independent compositor rules in `render.js`. Scaled map labels use their current text anchors; the relief key follows the bottom of the map at every supported size. Lānaʻi and Kahoʻolawe preserve the approved per-glyph bend transforms. Preserve the original immutable review in `output/print-reviews` when making subsequent edits.
+
+Shared Hawaiʻi template: the Maui-approved header, ornaments, trip-date placement, subtitle, memory-panel heading, compass, engraved miles scale, and relief-key treatment now apply to all eight Hawaiʻi personal atlases. Island names retain their own text and fit the central title area. Geographic label edits remain island-specific. The scope menu offers this map/edition series (all colors) or all Hawaiʻi personal atlases (all colors). The latter is saved as `hawaii-atlas` with explicit catalog targets in `scopeDefinitions`, and survives export/import. Legacy location/catalog scopes remain readable for older reviews. Saving still creates a handoff for implementation.
+
+Hawaiʻi standalone island maps now share the same header placement, ornament sizes and island-title fitting as the personal atlas. Header wording remains edition-specific: An Island Atlas / Land & Ocean / Aloha ʻĀina on standalones; personal-atlas wording and trip dates on personal maps. Standalone geographic and middle-section layout rules remain separate.

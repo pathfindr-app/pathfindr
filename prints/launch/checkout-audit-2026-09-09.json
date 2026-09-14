@@ -1,0 +1,164 @@
+{
+  "checkedAt": "2026-09-09T16:43:00.177Z",
+  "checks": [
+    {
+      "name": "Stripe live account",
+      "ok": true,
+      "result": {
+        "chargesEnabled": true,
+        "payoutsEnabled": true
+      }
+    },
+    {
+      "name": "Stripe print webhook",
+      "ok": true,
+      "result": {
+        "url": "https://www.pathfindr.world/api/print-webhook",
+        "status": "enabled",
+        "events": [
+          "checkout.session.completed",
+          "checkout.session.async_payment_succeeded"
+        ]
+      }
+    },
+    {
+      "name": "Order database",
+      "ok": true,
+      "result": {
+        "count": 11,
+        "states": {
+          "sandbox:submitted": 3,
+          "live:awaiting_payment": 5,
+          "live:preparing": 1,
+          "sandbox:awaiting_payment": 2
+        }
+      }
+    },
+    {
+      "name": "Private artwork bucket",
+      "ok": true,
+      "result": {
+        "public": false
+      }
+    },
+    {
+      "name": "US quote 8x10 print fine-art",
+      "ok": true,
+      "result": {
+        "item": 5500,
+        "shipping": 1185,
+        "total": 6685,
+        "supplierCost": 2085,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 8x10 print cotton",
+      "ok": true,
+      "result": {
+        "item": 7500,
+        "shipping": 1185,
+        "total": 8685,
+        "supplierCost": 2185,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 8x10 framed fine-art",
+      "ok": true,
+      "result": {
+        "item": 9500,
+        "shipping": 2480,
+        "total": 11980,
+        "supplierCost": 5980,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 12x16 print fine-art",
+      "ok": true,
+      "result": {
+        "item": 7500,
+        "shipping": 1185,
+        "total": 8685,
+        "supplierCost": 2585,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 12x16 print cotton",
+      "ok": true,
+      "result": {
+        "item": 10500,
+        "shipping": 1185,
+        "total": 11685,
+        "supplierCost": 2685,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 12x16 framed fine-art",
+      "ok": true,
+      "result": {
+        "item": 11500,
+        "shipping": 2480,
+        "total": 13980,
+        "supplierCost": 6480,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 18x24 print fine-art",
+      "ok": true,
+      "result": {
+        "item": 9500,
+        "shipping": 1295,
+        "total": 10795,
+        "supplierCost": 2995,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 18x24 print cotton",
+      "ok": true,
+      "result": {
+        "item": 14000,
+        "shipping": 1295,
+        "total": 15295,
+        "supplierCost": 3696,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "US quote 18x24 framed fine-art",
+      "ok": true,
+      "result": {
+        "item": 15500,
+        "shipping": 2590,
+        "total": 18090,
+        "supplierCost": 8091,
+        "sandbox": false
+      }
+    },
+    {
+      "name": "Live hosted checkout creation (expired without payment)",
+      "ok": true,
+      "result": {
+        "orderId": "ab35fced-f811-4000-b706-69571d57fe6e",
+        "status": "expired",
+        "subtotal": 6685,
+        "shippingCountries": [
+          "US"
+        ],
+        "automaticTax": true
+      }
+    },
+    {
+      "name": "Public checkout remains disabled",
+      "ok": true,
+      "result": {
+        "status": 503
+      }
+    }
+  ]
+}

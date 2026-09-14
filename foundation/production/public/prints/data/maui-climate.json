@@ -1,0 +1,111 @@
+{
+  "station": "Kahului Airport",
+  "rainfall": [
+    2.42,
+    2.0,
+    2.64,
+    1.32,
+    0.71,
+    0.17,
+    0.53,
+    0.53,
+    0.45,
+    0.83,
+    1.81,
+    2.8
+  ],
+  "period": "1991–2020",
+  "units": "inches",
+  "rainSource": "https://www.ncei.noaa.gov/access/services/data/v1?dataset=normals-monthly-1991-2020&stations=USW00022516&format=json",
+  "windSource": "https://files.hawaii.gov/dbedt/economic/databook/db2024/DB2024_final.pdf",
+  "windMph": 12.8,
+  "windNote": "Table 5.47, 2022 annual summary comparative data; averaging period for wind not specified.",
+  "temperature": [
+    72.9,
+    73.0,
+    74.0,
+    75.5,
+    77.1,
+    79.3,
+    80.5,
+    81.1,
+    80.6,
+    79.4,
+    77.1,
+    74.6
+  ],
+  "temperatureLow": [
+    63.6,
+    63.8,
+    65.1,
+    66.6,
+    67.7,
+    70.3,
+    71.8,
+    72.3,
+    71.2,
+    70.1,
+    68.4,
+    65.9
+  ],
+  "temperatureHigh": [
+    82.2,
+    82.2,
+    82.9,
+    84.5,
+    86.5,
+    88.3,
+    89.2,
+    89.9,
+    90.0,
+    88.7,
+    85.8,
+    83.3
+  ],
+  "humidity": {
+    "morning": 74,
+    "afternoon": 68,
+    "hours": [
+      "8 a.m.",
+      "2 p.m."
+    ],
+    "period": "1991–2020",
+    "source": "https://files.hawaii.gov/dbedt/economic/databook/db2024/DB2024_final.pdf"
+  },
+  "waves": {
+    "monthlyMeters": [
+      2.333,
+      2.62,
+      2.249,
+      2.197,
+      1.784,
+      1.675,
+      1.691,
+      1.583,
+      1.571,
+      1.764,
+      2.273,
+      2.565
+    ],
+    "monthlySamples": [
+      1488,
+      1392,
+      1486,
+      1429,
+      1488,
+      1440,
+      1488,
+      1328,
+      1386,
+      1478,
+      1431,
+      1484
+    ],
+    "meanMeters": 2.0284455479847563,
+    "coverage": 0.9857695810564663,
+    "year": 2024,
+    "station": "Pauwela · NDBC 51205",
+    "source": "https://www.ndbc.noaa.gov/view_text_file.php?filename=51205h2024.txt.gz&dir=data/historical/stdmet/",
+    "waterC": 25.350681371982756
+  }
+}

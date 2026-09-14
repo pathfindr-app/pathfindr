@@ -1,0 +1,1 @@
+(() => { const slider = document.getElementById('heat'), coat = document.getElementById('cold-coat'), label = document.getElementById('heat-label'); slider.addEventListener('input', () => { const heat = Number(slider.value); coat.style.transform = `scaleY(${(1 - heat / 100) * 1.2})`; label.textContent = heat === 0 ? 'Cold' : heat === 100 ? 'Hot' : 'Warming up'; }); })();

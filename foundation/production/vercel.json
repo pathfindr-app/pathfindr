@@ -1,0 +1,41 @@
+{
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "framework": null,
+  "env": {
+    "PRINTS_MODE": "live",
+    "PRINTS_ALLOW_LIVE_ORDERS": "true",
+    "PRINTS_ALLOW_DIGITAL_ORDERS": "true",
+    "PRINTS_LIVE_CITIES": "maui",
+    "PRINTS_ALLOW_CANVAS_ORDERS": "false"
+  },
+  "rewrites": [
+    {
+      "source": "/auth-callback",
+      "destination": "/auth-callback.html"
+    },
+    {
+      "source": "/game",
+      "destination": "/game/index.html"
+    },
+    {
+      "source": "/prints/hawaii",
+      "destination": "/prints/hawaii.html"
+    }
+  ],
+  "cleanUrls": true,
+  "functions": {
+    "api/print-places.js": {
+      "maxDuration": 120
+    },
+    "api/print-webhook.js": {
+      "maxDuration": 120
+    },
+    "api/print-review.js": {
+      "maxDuration": 120
+    },
+    "api/print-shipping.js": {
+      "maxDuration": 120
+    }
+  }
+}

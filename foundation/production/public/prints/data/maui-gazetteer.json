@@ -1,0 +1,273 @@
+[
+  {
+    "name": "Haʻikū",
+    "placeName": "Haʻikū",
+    "pos": [
+      -156.32296,
+      20.9143904
+    ],
+    "kind": "community",
+    "code": "A01"
+  },
+  {
+    "name": "Haleakalā NP · Kīpahulu visitor center",
+    "pos": [
+      -156.04446226,
+      20.661641839999998
+    ],
+    "kind": "national park visitor center",
+    "source": "https://www.openstreetmap.org/way/44996420",
+    "code": "A02"
+  },
+  {
+    "name": "Haleakalā NP · Summit visitor center",
+    "pos": [
+      -156.2498142,
+      20.7151118
+    ],
+    "kind": "national park visitor center",
+    "source": "https://www.openstreetmap.org/way/241071269",
+    "code": "A03"
+  },
+  {
+    "name": "Halekiʻi-Pihana Heiau State Monument",
+    "pos": [
+      -156.4916396,
+      20.9049258
+    ],
+    "kind": "state monument",
+    "source": "https://www.openstreetmap.org/way/796670862",
+    "code": "A04"
+  },
+  {
+    "name": "Hāliʻimaile",
+    "placeName": "Hāliʻimaile",
+    "pos": [
+      -156.3392476,
+      20.870822
+    ],
+    "kind": "community",
+    "code": "A05"
+  },
+  {
+    "name": "Hāmākuapoko",
+    "placeName": "Hāmākuapoko",
+    "pos": [
+      -156.3484483,
+      20.9177804
+    ],
+    "kind": "community",
+    "code": "A06"
+  },
+  {
+    "name": "Honokōhau",
+    "placeName": "Honokōhau",
+    "pos": [
+      -156.6082865,
+      21.0172326
+    ],
+    "kind": "community",
+    "code": "A07"
+  },
+  {
+    "name": "Honokōwai",
+    "placeName": "Honokōwai",
+    "pos": [
+      -156.6862836,
+      20.953821
+    ],
+    "kind": "community",
+    "code": "A08"
+  },
+  {
+    "name": "Huelo",
+    "placeName": "Huelo",
+    "pos": [
+      -156.2275,
+      20.9083333
+    ],
+    "kind": "community",
+    "code": "A09"
+  },
+  {
+    "name": "ʻĪao Valley State Monument",
+    "pos": [
+      -156.5466707,
+      20.8803987
+    ],
+    "kind": "state monument",
+    "source": "https://www.openstreetmap.org/way/333931213",
+    "code": "A10"
+  },
+  {
+    "name": "Kahakuloa",
+    "placeName": "Kahakuloa",
+    "pos": [
+      -156.550918,
+      20.9969443
+    ],
+    "kind": "community",
+    "code": "A11"
+  },
+  {
+    "name": "Keʻanae",
+    "placeName": "Keʻanae",
+    "pos": [
+      -156.1458083,
+      20.8617117
+    ],
+    "kind": "community",
+    "code": "A12"
+  },
+  {
+    "name": "Kēōkea",
+    "placeName": "Kēōkea",
+    "pos": [
+      -156.3583333,
+      20.7086111
+    ],
+    "kind": "community",
+    "code": "A13"
+  },
+  {
+    "name": "Kīpahulu",
+    "placeName": "Kīpahulu",
+    "pos": [
+      -156.0556178,
+      20.6536951
+    ],
+    "kind": "community",
+    "code": "A14"
+  },
+  {
+    "name": "Launiupoko",
+    "placeName": "Launiupoko",
+    "pos": [
+      -156.648821,
+      20.8430428
+    ],
+    "kind": "community",
+    "code": "A15"
+  },
+  {
+    "name": "Māʻalaea Harbor",
+    "pos": [
+      -156.5117366,
+      20.7913218
+    ],
+    "kind": "harbor",
+    "source": "https://www.openstreetmap.org/way/303421043",
+    "placeName": "Māʻalaea",
+    "code": "A16"
+  },
+  {
+    "name": "Mākena",
+    "placeName": "Mākena",
+    "pos": [
+      -156.4424385,
+      20.655027
+    ],
+    "kind": "community",
+    "code": "A17"
+  },
+  {
+    "name": "Mākena State Park",
+    "pos": [
+      -156.4480105,
+      20.6339141
+    ],
+    "kind": "state park",
+    "source": "https://www.openstreetmap.org/way/341322348",
+    "code": "A18"
+  },
+  {
+    "name": "Nāpili",
+    "placeName": "Nāpili",
+    "pos": [
+      -156.6672,
+      20.9859587
+    ],
+    "kind": "community",
+    "code": "A19"
+  },
+  {
+    "name": "Olowalu",
+    "placeName": "Olowalu",
+    "pos": [
+      -156.6221108,
+      20.811858
+    ],
+    "kind": "community",
+    "code": "A20"
+  },
+  {
+    "name": "Polipoli Spring State Recreation Area",
+    "pos": [
+      -156.3300435,
+      20.6774142
+    ],
+    "kind": "state recreation area",
+    "source": "https://www.openstreetmap.org/way/1002697151",
+    "code": "A21"
+  },
+  {
+    "name": "Pukalani",
+    "placeName": "Pukalani",
+    "pos": [
+      -156.336124,
+      20.8355938
+    ],
+    "kind": "community",
+    "code": "A22"
+  },
+  {
+    "name": "ʻUlupalakua",
+    "placeName": "ʻUlupalakua",
+    "pos": [
+      -156.3981543,
+      20.6485823
+    ],
+    "kind": "community",
+    "code": "A23"
+  },
+  {
+    "name": "Waiʻānapanapa State Park",
+    "pos": [
+      -156.0010474,
+      20.7865519
+    ],
+    "kind": "state park",
+    "source": "https://www.openstreetmap.org/way/232208128",
+    "code": "A24"
+  },
+  {
+    "name": "Waiheʻe",
+    "placeName": "Waiheʻe",
+    "pos": [
+      -156.5106828,
+      20.9302664
+    ],
+    "kind": "community",
+    "code": "A25"
+  },
+  {
+    "name": "Waikapū",
+    "placeName": "Waikapū",
+    "pos": [
+      -156.5035434,
+      20.8549877
+    ],
+    "kind": "community",
+    "code": "A26"
+  },
+  {
+    "name": "Wailua",
+    "placeName": "Wailua",
+    "pos": [
+      -156.138382,
+      20.849829
+    ],
+    "kind": "community",
+    "code": "A27"
+  }
+]

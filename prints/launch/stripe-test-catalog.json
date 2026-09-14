@@ -1,0 +1,26 @@
+[
+  {
+    "size": "8x10",
+    "product": "prod_VDB0jGPwK02hmZ",
+    "price": "price_1UCkewF241gDG9XDHTPmny4B",
+    "amount": 3900,
+    "currency": "usd",
+    "mode": "test"
+  },
+  {
+    "size": "12x16",
+    "product": "prod_VDB0aFyjeqUwzs",
+    "price": "price_1UCkewF241gDG9XDoVzyPEhQ",
+    "amount": 4900,
+    "currency": "usd",
+    "mode": "test"
+  },
+  {
+    "size": "18x24",
+    "product": "prod_VDB0TKwAghrjz9",
+    "price": "price_1UCkexF241gDG9XD5JB2ppbO",
+    "amount": 6900,
+    "currency": "usd",
+    "mode": "test"
+  }
+]

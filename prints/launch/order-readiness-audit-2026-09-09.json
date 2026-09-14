@@ -1,0 +1,82 @@
+{
+  "checkedAt": "2026-09-09T23:37:10.176Z",
+  "deployment": "https://pathfindralpha-bd8t9st5u-pathfindr-apps-projects.vercel.app",
+  "checks": [
+    {
+      "name": "Unsigned webhook rejected",
+      "pass": true
+    },
+    {
+      "name": "Physical receipt ready",
+      "pass": true
+    },
+    {
+      "name": "Physical invalid receipt token blocked",
+      "pass": true
+    },
+    {
+      "name": "Physical download authorized",
+      "pass": true
+    },
+    {
+      "name": "Physical saved print resolution",
+      "pass": true,
+      "details": {
+        "width": 2400,
+        "height": 3000,
+        "density": 300,
+        "bytes": 4834406
+      }
+    },
+    {
+      "name": "Physical public artwork blocked",
+      "pass": true
+    },
+    {
+      "name": "Digital receipt ready",
+      "pass": true
+    },
+    {
+      "name": "Digital invalid receipt token blocked",
+      "pass": true
+    },
+    {
+      "name": "Digital download authorized",
+      "pass": true
+    },
+    {
+      "name": "Digital saved print resolution",
+      "pass": true,
+      "details": {
+        "width": 2400,
+        "height": 3000,
+        "density": 300,
+        "bytes": 4834406
+      }
+    },
+    {
+      "name": "Digital public artwork blocked",
+      "pass": true
+    },
+    {
+      "name": "Physical receipt ready",
+      "pass": true
+    },
+    {
+      "name": "Physical invalid receipt token blocked",
+      "pass": true
+    },
+    {
+      "name": "Refunded purchase cannot download",
+      "pass": true
+    },
+    {
+      "name": "Deployed supplier quote",
+      "pass": true,
+      "details": {
+        "http": 200,
+        "total": 4900
+      }
+    }
+  ]
+}

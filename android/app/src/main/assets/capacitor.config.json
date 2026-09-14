@@ -1,0 +1,14 @@
+{
+	"appId": "world.pathfindr.app",
+	"appName": "Pathfindr",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"plugins": {
+		"Haptics": {},
+		"App": {
+			"launchUrl": "pathfindr://app"
+		}
+	}
+}

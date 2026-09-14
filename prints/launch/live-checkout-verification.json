@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-09-07T01:42:36.768Z",
+  "checks": [
+    {
+      "format": "digital",
+      "orderId": "2fcebc2b-c156-4467-83df-13629243af62",
+      "live": true,
+      "status": "expired without payment",
+      "subtotal": 4000,
+      "automaticTax": true
+    },
+    {
+      "format": "print",
+      "orderId": "84875aa2-1977-4f87-b6c0-272649a5303b",
+      "live": true,
+      "status": "expired without payment",
+      "subtotal": 6685,
+      "automaticTax": true
+    },
+    {
+      "format": "framed",
+      "orderId": "66bd9d47-2da4-4cea-a030-ccc1d99896b1",
+      "live": true,
+      "status": "expired without payment",
+      "subtotal": 11980,
+      "automaticTax": true
+    }
+  ],
+  "publicBuilder": {
+    "orderId": "0ac95939-38f5-4f61-8cbc-9345b113535d",
+    "status": "expired without payment",
+    "subtotal": 6685,
+    "checkedAt": "2026-09-07T01:50:04.296Z"
+  }
+}

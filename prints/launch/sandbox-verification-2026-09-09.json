@@ -1,0 +1,53 @@
+{
+  "checkedAt": "2026-09-09T16:45:06.977Z",
+  "orderId": "e069e497-c46a-44f8-9f47-21006d0983ee",
+  "payment": "paid",
+  "mode": "sandbox",
+  "result": {
+    "fulfilled": true
+  },
+  "duplicate": {
+    "duplicate": true
+  },
+  "status": {
+    "status": "submitted",
+    "message": "TEST ORDER — no physical print will be produced. Payment received. Your print has been submitted to our production partner.",
+    "digital": false,
+    "ready": false,
+    "purchase": null
+  },
+  "receiptEmail": "Not sent during this test",
+  "details": {
+    "sku": "GLOBAL-HPR-8X10",
+    "shippingAddressCollected": true,
+    "emailCollected": true,
+    "supplierHttp": 200,
+    "supplierStage": {
+      "stage": "InProgress",
+      "issues": [],
+      "details": {
+        "downloadAssets": "NotStarted",
+        "printReadyAssetsPrepared": "NotStarted",
+        "allocateProductionLocation": "NotStarted",
+        "inProduction": "NotStarted",
+        "shipping": "NotStarted"
+      }
+    },
+    "supplierItems": [
+      {
+        "sku": "GLOBAL-HPR-8X10",
+        "status": "NotYetDownloaded",
+        "assets": [
+          {
+            "status": "InProgress",
+            "printArea": "default"
+          }
+        ]
+      }
+    ]
+  },
+  "testRefund": {
+    "status": "succeeded",
+    "amount": 8685
+  }
+}

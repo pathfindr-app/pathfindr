@@ -1,0 +1,1 @@
+(()=>{const q=new URLSearchParams(location.search);if(/^#(?:pf=|share=|access_token=|error=)/.test(location.hash)||['code','stream','autostart'].some(k=>q.has(k)))location.replace('/game'+location.search+location.hash);})();

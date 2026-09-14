@@ -1,0 +1,10 @@
+'use strict';
+const query=new URLSearchParams(location.hash.slice(1));let credentials={id:query.get('id'),key:query.get('key')};
+try{if(credentials.id&&credentials.key)sessionStorage.setItem('pathfindr-private-review',JSON.stringify(credentials));else credentials=JSON.parse(sessionStorage.getItem('pathfindr-private-review')||'null')||credentials;}catch{}
+history.replaceState(null,'',location.pathname);
+const $=id=>document.getElementById(id);let busy=false;
+async function api(action){const r=await fetch('/api/print-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...credentials,action,confirmed:$('checked').checked})});const data=await r.json();if(!r.ok)throw Error(data.error||'Could not load order.');return data;}
+async function load(){try{const o=await api('load');$('layout').hidden=false;$('title').textContent=o.title;$('details').textContent=[`Order ${o.id}`,`${o.size} · ${o.finish==='canvas'?'Wrapped canvas · 38 mm · Mirrored edges':o.finish+' · '+o.paper}${o.finish==='framed'?' · '+o.frame+' frame':''}`,`Paid: ${new Intl.NumberFormat('en-US',{style:'currency',currency:o.currency}).format(o.total/100)}`,o.customer.name,o.customer.email,Object.values(o.customer.address).join(', ')].join('\n\n');const url=new URL(o.artwork);if(url.protocol!=='https:')throw Error('Artwork unavailable.');$('art').src=url.href;$('original').href=url.href;$('approval').hidden=o.submitted;$('status').textContent=o.submitted?'This order has been sent to Prodigi.':'Paid and waiting for your review. Nothing has been sent to print.';}catch(e){$('status').textContent=e.message;}}
+$('checked').onchange=()=>{$('approve').disabled=busy||!$('checked').checked;};
+$('approve').onclick=async()=>{if(busy||!$('checked').checked)return;busy=true;$('approve').disabled=true;$('status').textContent='Sending approved artwork to print…';try{await api('approve');await load();}catch(e){$('status').textContent=e.message;}finally{busy=false;$('approve').disabled=!$('checked').checked;}};
+$('refresh').onclick=load;load();

@@ -1,0 +1,60 @@
+{
+  "status": "LOCAL_CREATIVE_DRAFT_NOT_PUBLISHED",
+  "island": "maui",
+  "primary_text": "Tell us your favorite Maui memories. We’ll put them on a beautiful map. A one-of-a-kind gift filled with your places, your stories, and the moments you’ve shared.",
+  "cta": "Shop Now",
+  "cards": [
+    {
+      "id": "01-moss-personal-atlas",
+      "theme": "moss",
+      "product": "atlas",
+      "frame": "natural",
+      "name": "Moss · Personal Atlas",
+      "headline": "Your Maui, made personal",
+      "description": "Add your own places and memories.",
+      "position": 1,
+      "imageVersion": "6cea9417e7ec0c3e",
+      "image": "photos/01-moss-personal-atlas-product.png",
+      "url": "https://www.pathfindr.world/prints/builder?island=maui&product=atlas&theme=moss&size=18x24&format=framed&frame=natural&utm_source=meta&utm_medium=paid_social&utm_campaign=maui_memories&utm_content=01-moss-personal-atlas"
+    },
+    {
+      "id": "02-rosewood-island-map",
+      "theme": "rosewood",
+      "product": "map",
+      "frame": "natural",
+      "name": "Rosewood · Island Map",
+      "headline": "Keep Maui close",
+      "description": "A Maui island map in Rosewood.",
+      "position": 2,
+      "imageVersion": "984ab23ac010e36a",
+      "image": "photos/02-rosewood-island-map-product.png",
+      "url": "https://www.pathfindr.world/prints/builder?island=maui&product=map&theme=rosewood&size=18x24&format=framed&frame=natural&utm_source=meta&utm_medium=paid_social&utm_campaign=maui_memories&utm_content=02-rosewood-island-map"
+    },
+    {
+      "id": "03-linen-personal-atlas",
+      "theme": "linen",
+      "product": "atlas",
+      "frame": "natural",
+      "name": "Linen · Personal Atlas",
+      "headline": "The places. The stories. Yours.",
+      "description": "Your memories, beautifully mapped.",
+      "position": 3,
+      "imageVersion": "5659bbda92ba7efb",
+      "image": "photos/03-linen-personal-atlas-product.png",
+      "url": "https://www.pathfindr.world/prints/builder?island=maui&product=atlas&theme=linen&size=18x24&format=framed&frame=natural&utm_source=meta&utm_medium=paid_social&utm_campaign=maui_memories&utm_content=03-linen-personal-atlas"
+    },
+    {
+      "id": "04-terracotta-island-map",
+      "theme": "clay",
+      "product": "map",
+      "frame": "natural",
+      "name": "Terracotta · Island Map",
+      "headline": "Bring a little Maui home",
+      "description": "A Maui island map in Terracotta.",
+      "position": 4,
+      "imageVersion": "49b3261a2cd075a4",
+      "image": "photos/04-terracotta-island-map-product.png",
+      "url": "https://www.pathfindr.world/prints/builder?island=maui&product=map&theme=clay&size=18x24&format=framed&frame=natural&utm_source=meta&utm_medium=paid_social&utm_campaign=maui_memories&utm_content=04-terracotta-island-map"
+    }
+  ]
+}

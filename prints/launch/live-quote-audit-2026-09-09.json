@@ -1,0 +1,95 @@
+{
+  "at": "2026-09-09T23:42:00.064Z",
+  "quotes": [
+    {
+      "size": "8x10",
+      "format": "print",
+      "paper": "fine-art",
+      "item": 4900,
+      "shipping": 0,
+      "total": 4900,
+      "supplierCost": 2085,
+      "sandbox": false
+    },
+    {
+      "size": "8x10",
+      "format": "print",
+      "paper": "cotton",
+      "item": 5900,
+      "shipping": 0,
+      "total": 5900,
+      "supplierCost": 2185,
+      "sandbox": false
+    },
+    {
+      "size": "8x10",
+      "format": "framed",
+      "paper": "fine-art",
+      "item": 9500,
+      "shipping": 2480,
+      "total": 11980,
+      "supplierCost": 5980,
+      "sandbox": false
+    },
+    {
+      "size": "12x16",
+      "format": "print",
+      "paper": "fine-art",
+      "item": 6900,
+      "shipping": 0,
+      "total": 6900,
+      "supplierCost": 2585,
+      "sandbox": false
+    },
+    {
+      "size": "12x16",
+      "format": "print",
+      "paper": "cotton",
+      "item": 8400,
+      "shipping": 0,
+      "total": 8400,
+      "supplierCost": 2685,
+      "sandbox": false
+    },
+    {
+      "size": "12x16",
+      "format": "framed",
+      "paper": "fine-art",
+      "item": 11500,
+      "shipping": 2480,
+      "total": 13980,
+      "supplierCost": 6480,
+      "sandbox": false
+    },
+    {
+      "size": "18x24",
+      "format": "print",
+      "paper": "fine-art",
+      "item": 8900,
+      "shipping": 0,
+      "total": 8900,
+      "supplierCost": 2995,
+      "sandbox": false
+    },
+    {
+      "size": "18x24",
+      "format": "print",
+      "paper": "cotton",
+      "item": 10900,
+      "shipping": 0,
+      "total": 10900,
+      "supplierCost": 3696,
+      "sandbox": false
+    },
+    {
+      "size": "18x24",
+      "format": "framed",
+      "paper": "fine-art",
+      "item": 15500,
+      "shipping": 2590,
+      "total": 18090,
+      "supplierCost": 8091,
+      "sandbox": false
+    }
+  ]
+}

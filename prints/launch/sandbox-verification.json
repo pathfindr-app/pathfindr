@@ -1,0 +1,14 @@
+{
+  "date": "2026-09-06T19:37:33.839Z",
+  "orderId": "e1c5b800-fcce-4031-a9d1-df91be4b7f90",
+  "result": {
+    "fulfilled": true
+  },
+  "duplicate": {
+    "duplicate": true
+  },
+  "status": {
+    "status": "submitted",
+    "message": "TEST ORDER — no physical print will be produced. Payment received. Your print has been submitted to our production partner."
+  }
+}

@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+nul
+
+# Temp files
+tmpclaude-*
+tmp/stream-runtime.json
+tmp/youtube-worker-state.json
+
+# Environment
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Android build artifacts (keep android/ source but ignore build folders)
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab
+android/keystore/
+*.keystore
+*.jks
+android/keystore.properties
+
+# iOS build artifacts
+ios/App/Pods/
+ios/App/build/
+*.ipa
+
+# Local exports, downloaded datasets and editor saves. Foundation-required artwork
+# is deliberately tracked; new generated files must not grow Git history again.
+output/
+supabase/.temp/
+supabase/.branches/
+__pycache__/
+*.pyc
+.venv/
+.vercel/
+.claude/
+ios/App/App/public/
+android/app/src/main/assets/public/
+.env.*
+!.env.*.example
+ANDROID_SIGNING_INFO.md

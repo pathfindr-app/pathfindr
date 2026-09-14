@@ -1,0 +1,53 @@
+/* Regenerate current product previews and campaign artwork from the fulfillment renderer. */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp');
+const A=require('./lib/print-artwork.cjs'),{root,R}=A;
+const campaign='output/maui-memories-carousel-v1';
+const cards=[['01-moss-personal-atlas','moss',true],['02-rosewood-island-map','rosewood',false],['03-linen-personal-atlas','linen',true],['04-terracotta-island-map','clay',false]];
+async function build(){
+ A.assertReviewsResolved();
+ const manifest={schema:'pathfindr-artwork/v1',created:new Date().toISOString(),sources:A.sources(),files:[]},urls={};
+ const record=(p,design,svg)=>{const sha256=A.sha(fs.readFileSync(path.join(root,p)));manifest.files.push({path:p,sha256,...(design?{design,artworkSha256:A.sha(svg)}:{})});return sha256;};
+ const write=(p,content)=>{fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.writeFileSync(path.join(root,p),content);};
+ sharp.concurrency(2);sharp.cache({memory:64,files:0,items:20});
+ for(const id of Object.keys(A.catalog))for(const personal of [true,false]){
+  const {design,svg}=A.artwork(id,personal),stem=`prints/assets/editions/${id}${personal?'-memories':''}`,proof=`output/print-studio/${id}-${personal?'memories':'edition'}.svg`;
+  write(proof,svg);record(proof,design,svg);
+  await sharp(Buffer.from(R.watermark(svg))).resize(1200,1500).jpeg({quality:94}).toFile(path.join(root,stem+'.jpg'));
+  urls[id+(personal?':atlas':':map')]=`/${stem}.jpg?v=${record(stem+'.jpg',design,svg).slice(0,16)}`;
+  console.log('Catalog '+id+' '+(personal?'atlas':'map'));
+ }
+ // Homepage variants preserve the palette named on each card, using the same renderer.
+ for(const entry of require('../prints/home-gallery.json')){
+  const {island,product,theme}=entry,{design,svg}=A.artwork(island,product==='atlas',{theme});
+  const stem=`prints/assets/home/${island}-${product}-${theme}`;
+  const proof=`output/home-gallery/${island}-${product}-${theme}.svg`;write(proof,svg);record(proof,design,svg);
+  await sharp(Buffer.from(R.watermark(svg))).resize(1200,1500).jpeg({quality:94}).toFile(path.join(root,stem+'.jpg'));
+  record(stem+'.jpg',design,svg);console.log('Homepage '+island+' '+product+' '+theme);
+ }
+ // Native artwork is placed intact on the same empty room background used by the builder.
+ // Generative tools may make an EMPTY environment, never the product face.
+ const backdrop=await sharp(path.join(root,'prints/assets/mockups/living-room-wall-v2.png')).extract({left:570,top:120,width:420,height:420}).resize(1600,1600).toBuffer();
+ for(const [id,theme,personal]of cards){
+  const {design,svg}=A.artwork('maui',personal,{theme,size:'18x24',deliveryFormat:'framed',frameColor:'natural',dedication:'Smith Ohana',visitDates:personal?'Our Maui memories':''});
+  const stem=`${campaign}/artwork/${id}`;write(stem+'.svg',svg);write(stem+'.design.json',JSON.stringify(design,null,2)+'\n');record(stem+'.svg',design,svg);record(stem+'.design.json');
+  await sharp(Buffer.from(svg)).resize(2400,3200).png().toFile(path.join(root,stem+'.png'));record(stem+'.png',design,svg);
+  const face=await sharp(Buffer.from(svg)).resize(1050,1400).png().toBuffer();
+  const frame=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600"><defs><linearGradient id="oak"><stop stop-color="#c6ac86"/><stop offset=".45" stop-color="#dfc5a0"/><stop offset="1" stop-color="#ad8b62"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter></defs><rect x="269" y="97" width="1092" height="1442" fill="#352b20" opacity=".27" filter="url(#shadow)"/><rect x="250" y="75" width="1100" height="1450" fill="url(#oak)"/><rect x="268" y="93" width="1064" height="1414" fill="#725d43"/><path d="M250 75l25 25m1075-25l-25 25M250 1525l25-25m1075 25l-25-25" stroke="#9c7b54" opacity=".6"/></svg>');
+  const p=`${campaign}/photos/${id}-product.png`;
+  await sharp(backdrop).composite([{input:frame},{input:face,left:275,top:100}]).png().toFile(path.join(root,p));record(p,design,svg);
+  // Existing download links now also resolve to the canonical product, not old redraws.
+  for(const name of [id+'.png',id+'-smith-ohana.png']){const alias=`${campaign}/photos/${name}`;fs.copyFileSync(path.join(root,p),path.join(root,alias));record(alias,design,svg);}
+  console.log('Campaign '+id);
+ }
+ const hero='prints/assets/shop-maui.jpg',maui=A.artwork('maui',true);
+ await sharp(Buffer.from(R.watermark(maui.svg))).resize(1200,1500).jpeg({quality:94}).toFile(path.join(root,hero));record(hero,maui.design,maui.svg);
+ const legacy='prints/campaigns/mahalo20-launch/assets/maui-map-preview.jpg',standalone=A.artwork('maui',false);
+ if(fs.existsSync(path.join(root,legacy))){await sharp(Buffer.from(R.watermark(standalone.svg))).resize(1200,1500).jpeg({quality:94}).toFile(path.join(root,legacy));record(legacy,standalone.design,standalone.svg);}
+ write('prints/asset-catalog.js','/* Generated by scripts/build-print-assets.cjs. */\nwindow.PrintAssetCatalog='+JSON.stringify(urls,null,2)+';\n');record('prints/asset-catalog.js');
+ require('../'+campaign+'/package.cjs');
+ for(const name of ['index.html','cards.json','card-copy.csv','copy.txt'])record(`${campaign}/${name}`);
+ write('prints/launch/artwork-manifest.json',JSON.stringify(manifest,null,2)+'\n');
+ console.log('Verified '+JSON.stringify(A.check(manifest)));
+}
+module.exports={build};if(require.main===module)build().catch(e=>{console.error(e);process.exitCode=1;});

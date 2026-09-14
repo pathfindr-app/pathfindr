@@ -1,0 +1,285 @@
+{
+  "encryptedArchive": "foundation/editor-reviews.tar.gz.enc",
+  "files": [
+    {
+      "path": "output/print-reviews/2026-09-09T01-01-52-062Z-maui-atlas-e89950/README.md",
+      "sha256": "1d4a730740a2485238af3671012065fbda1e56db944b99c9e4e5ce3e83b28911",
+      "bytes": 2506
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-01-52-062Z-maui-atlas-e89950/implementation.json",
+      "sha256": "cbc58fe0e9a8002a0f8f9dd10faf32adf36b03744be44ed65d9d26a8c8ceecc3",
+      "bytes": 545
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-01-52-062Z-maui-atlas-e89950/preview.svg",
+      "sha256": "2bac1ce4d77a356a833aa709817d1ce3dd30aa010e9ec44156d4805107f2d214",
+      "bytes": 6526465
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-01-52-062Z-maui-atlas-e89950/review.json",
+      "sha256": "0ab5c9ef133ae6c33002fc99dfb11965be84ef0a62fddd72dc8214dbff2da835",
+      "bytes": 21768
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-36-15-350Z-maui-atlas-58805a/README.md",
+      "sha256": "3a0a31a68f4db69eb290d426354d7f160d96477e8bd6c197396463b52268a061",
+      "bytes": 1816
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-36-15-350Z-maui-atlas-58805a/implementation.json",
+      "sha256": "9e74c2d0b8d6c929d05f8b0bb6132840b2ae31e01d301c324d34c651a637a190",
+      "bytes": 516
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-36-15-350Z-maui-atlas-58805a/preview.svg",
+      "sha256": "3c556e793d95bac2a9ff6a869bf06112aa5cd1c00e68f4d4d85cf29a93f45763",
+      "bytes": 6577876
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-36-15-350Z-maui-atlas-58805a/review.json",
+      "sha256": "dc36af6426fe5cd142f93cabce84443f50def17c31f34e7c55cea2f21c3b3d10",
+      "bytes": 17811
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-43-50-032Z-maui-atlas-6d30bf/README.md",
+      "sha256": "0cc8284fc0a12357de32aef0247f2e657d4935c5321742d1e78262c759c3675b",
+      "bytes": 1483
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-43-50-032Z-maui-atlas-6d30bf/implementation.json",
+      "sha256": "b4d03e3a2941be39b2bc3f86f054d0a48d7bec396f58f66943ff24c9de70c8b8",
+      "bytes": 461
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-43-50-032Z-maui-atlas-6d30bf/preview.svg",
+      "sha256": "fbe436afd53c2c187fe741f63a12aa578bf0bdcc215d75e965a5bd4d756c48f9",
+      "bytes": 6580175
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T01-43-50-032Z-maui-atlas-6d30bf/review.json",
+      "sha256": "9def2fb9f5e2b7e798b0bb4e2e9b635c76c29009b488d8d7308e73ca227935cf",
+      "bytes": 15829
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T16-59-58-131Z-maui-map-f7df88/APPLIED.md",
+      "sha256": "d2468ffd09464a8ca2f92e00de49e8eb926b404f861811a708a14c33b65790e2",
+      "bytes": 257
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T16-59-58-131Z-maui-map-f7df88/README.md",
+      "sha256": "bf9778d27c859b574d0563e764e8964fb6ebdbedc6e99150e6080cd18f333b3b",
+      "bytes": 1665
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T16-59-58-131Z-maui-map-f7df88/preview.svg",
+      "sha256": "ffc679ef44b002a242ad984718f0e6b377abb61b392634cb52143d858a3a4910",
+      "bytes": 4365541
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T16-59-58-131Z-maui-map-f7df88/review.json",
+      "sha256": "d4e4f2b1811986e6640b9b529f18e253dd4cb51bd2f7501552b691ca658159e0",
+      "bytes": 6901
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-06-15-477Z-maui-atlas-4d5389/APPLIED.md",
+      "sha256": "6d022f9c2aca81e86a8a912dd9fb30ee2ed78397a36a9dcb93cacecb98537724",
+      "bytes": 479
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-06-15-477Z-maui-atlas-4d5389/README.md",
+      "sha256": "24bd5ec566446e1c953d9a22256a1e002c2718d16a9945e4cd4326b44454db5c",
+      "bytes": 913
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-06-15-477Z-maui-atlas-4d5389/preview.svg",
+      "sha256": "77d735e0ac4d7d513de13eafdbb6f33fa7c65d7ab8a8c5a74983ec0a47f3dd5f",
+      "bytes": 6676299
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-06-15-477Z-maui-atlas-4d5389/review.json",
+      "sha256": "8e43b08629c918fcb053ff54391eb9b76b097167a704dd5187eaaf0b37fbe635",
+      "bytes": 12616
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-08-48-333Z-maui-map-519eb0/APPLIED.md",
+      "sha256": "6e17e60b0c55bc2f6c89ea3dd19068ed01f89c8c7eece832948859e2c1b9ee9c",
+      "bytes": 140
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-08-48-333Z-maui-map-519eb0/README.md",
+      "sha256": "a26bfa1cd61de5498d3d7b67ae79f4424bf20b52cacc970965d45de049a987e1",
+      "bytes": 1247
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-08-48-333Z-maui-map-519eb0/preview.svg",
+      "sha256": "3ec2bf3115e03a3553628e67595228a48da52607e93c11093e017d8a98e621c5",
+      "bytes": 4393299
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-08-48-333Z-maui-map-519eb0/review.json",
+      "sha256": "cf85e8c2e7e627025edb7d17e4775e7c5e0005d780195b5efe35008b837af052",
+      "bytes": 4888
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-11-04-006Z-maui-map-80f646/APPLIED.md",
+      "sha256": "6e17e60b0c55bc2f6c89ea3dd19068ed01f89c8c7eece832948859e2c1b9ee9c",
+      "bytes": 140
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-11-04-006Z-maui-map-80f646/README.md",
+      "sha256": "a26bfa1cd61de5498d3d7b67ae79f4424bf20b52cacc970965d45de049a987e1",
+      "bytes": 1247
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-11-04-006Z-maui-map-80f646/preview.svg",
+      "sha256": "3ec2bf3115e03a3553628e67595228a48da52607e93c11093e017d8a98e621c5",
+      "bytes": 4393299
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-11-04-006Z-maui-map-80f646/review.json",
+      "sha256": "a56e544f36eff508f8f9676a2db5a2221e7b1bacceddefcc3e1df6b86439ebb6",
+      "bytes": 4888
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-12-37-818Z-maui-map-915ad8/APPLIED.md",
+      "sha256": "6d022f9c2aca81e86a8a912dd9fb30ee2ed78397a36a9dcb93cacecb98537724",
+      "bytes": 479
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-12-37-818Z-maui-map-915ad8/README.md",
+      "sha256": "59c7023d2e801b8c7e64faf9c96799f36178cdb2912e0aeb2e5c9dd26e431129",
+      "bytes": 1433
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-12-37-818Z-maui-map-915ad8/preview.svg",
+      "sha256": "ff4d446191ec305664ba5dbbde78c929ca6aa6466cb216bd2cf941b5abcca726",
+      "bytes": 4393277
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T17-12-37-818Z-maui-map-915ad8/review.json",
+      "sha256": "62a31cce92f64d8bfd13e886bc6f56960667532bde0845ea5811e7d78fa3645f",
+      "bytes": 5432
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T19-42-51-191Z-ibiza-atlas-574308/README.md",
+      "sha256": "7d3907c5f3d5b7ff18b4a4cb352c00d6ff0578228597aebe97e363080a539932",
+      "bytes": 2008
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T19-42-51-191Z-ibiza-atlas-574308/preview.svg",
+      "sha256": "b484b1e220aa4ddc35bc1b76a7ed6f57283a2e6a16e867fc6962db6a3d27aca8",
+      "bytes": 5710676
+    },
+    {
+      "path": "output/print-reviews/2026-09-09T19-42-51-191Z-ibiza-atlas-574308/review.json",
+      "sha256": "68a8017cc60686b7a72fe50b03706924ee860dd25ddda27161251b7ac0e7a8f8",
+      "bytes": 12234
+    },
+    {
+      "path": "output/print-reviews/2026-09-13T20-36-46-880Z-maui-atlas-92fe96/README.md",
+      "sha256": "8d5ec39748e8c2de6812f11b2787426370cc82b06bf6de226f78c843b34e7f6f",
+      "bytes": 658
+    },
+    {
+      "path": "output/print-reviews/2026-09-13T20-36-46-880Z-maui-atlas-92fe96/preview.svg",
+      "sha256": "7eb3d7b13f1255b8cbd93d9cf1e0f45398e7ed4475270d59cbe37e0a5512dfff",
+      "bytes": 6707130
+    },
+    {
+      "path": "output/print-reviews/2026-09-13T20-36-46-880Z-maui-atlas-92fe96/review.json",
+      "sha256": "9926ba69c8892e910346d8ec491aaf628e64313f40f65f9dc8a74815fa75cb39",
+      "bytes": 11208
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-00-35-324Z-maui-atlas-915a76/README.md",
+      "sha256": "d0c845b84e2d39999ab891d1043d82dd76f25d3fb96060c4cb80fcb1bd0497ba",
+      "bytes": 751
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-00-35-324Z-maui-atlas-915a76/preview.svg",
+      "sha256": "86a89db0bb8e05e3499733b6584b7b023abad2e5d563af28e1e682778b3960ec",
+      "bytes": 6722853
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-00-35-324Z-maui-atlas-915a76/review.json",
+      "sha256": "13a9dfe9d977aac8bed9c1683fb79707b6b7e96a4cf0c51b798b8934b2dfd74a",
+      "bytes": 7326
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-18-38-962Z-maui-map-a5f51b/README.md",
+      "sha256": "e0c6ff051324ef5655ee01a6ef8d93d7bfeec15c96be7f55e638542dc6e8d88c",
+      "bytes": 1114
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-18-38-962Z-maui-map-a5f51b/preview.svg",
+      "sha256": "58f98bb7c8cade4d4441553264072051aed7e1d1bed1bdcdec3579c96f9ee44e",
+      "bytes": 4411123
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-18-38-962Z-maui-map-a5f51b/review.json",
+      "sha256": "374154b5e256a769701329208d368c17cea8fbb7f5ee282a909b68d238336296",
+      "bytes": 4242
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-20-18-770Z-maui-atlas-b0b29f/README.md",
+      "sha256": "e7efdac0f8e3acb2d66ad44e3d177ce6a6699b875d358cb9717b17403c965dcd",
+      "bytes": 988
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-20-18-770Z-maui-atlas-b0b29f/preview.svg",
+      "sha256": "b3b7cd9a1174453536b725f55031555a2e74851e3162f7e942eb15a5dcdf72ac",
+      "bytes": 6723236
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-20-18-770Z-maui-atlas-b0b29f/review.json",
+      "sha256": "1a4fd13d2610938d3b8b454d695eef4de553fe3903bfaa83b5dd245a3cafaef4",
+      "bytes": 8686
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-20-52-868Z-maui-atlas-8918f8/README.md",
+      "sha256": "d30c8f0d75be8274d2a2df00f6e659538f2fac6569ae13030dd4123aaec1742f",
+      "bytes": 988
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-20-52-868Z-maui-atlas-8918f8/preview.svg",
+      "sha256": "3011d3a1ec4c42a0daf09dbbf74e85aa669951a0dd209a480a4fc4b73aa70538",
+      "bytes": 6723236
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-20-52-868Z-maui-atlas-8918f8/review.json",
+      "sha256": "8313fb948ddb6e4c1c1be0de1fe996d98930164ebf84776317dc68b82b9f9314",
+      "bytes": 8703
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-22-06-890Z-maui-atlas-593b70/README.md",
+      "sha256": "9796110fad4e30cb6c4420145d53a6d5b54a1a1bd1fd9a3ec909ac22498ae6fa",
+      "bytes": 1159
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-22-06-890Z-maui-atlas-593b70/preview.svg",
+      "sha256": "cd14ed9eb64434b1a9fb2596363c30d6c3f94559e3e6be868c13677481b95b76",
+      "bytes": 6723314
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-22-06-890Z-maui-atlas-593b70/review.json",
+      "sha256": "c2fa459158df7ad265dc69fee7b9c6339e54e258341007d6527f54d670e28390",
+      "bytes": 9676
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-25-36-597Z-maui-map-578a14/README.md",
+      "sha256": "e5a2703a152f1b5b8c06b8b63007c004886e71c5a231991c3a35731c65a11ded",
+      "bytes": 1744
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-25-36-597Z-maui-map-578a14/preview.svg",
+      "sha256": "13305799d9efe8ca878ed323374061265cac68645d0ee641120d1d8f3a03e645",
+      "bytes": 4411491
+    },
+    {
+      "path": "output/print-reviews/2026-09-14T02-25-36-597Z-maui-map-578a14/review.json",
+      "sha256": "f68c3dfe6d04b7719581a1f7df1e4684626fc155438fb7deb9ce228bec1bb4e3",
+      "bytes": 8014
+    }
+  ]
+}
