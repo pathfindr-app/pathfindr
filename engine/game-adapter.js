@@ -23,22 +23,40 @@ function nudgeRouteHeadIntoView(){
         duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(600,320+distance*1.2),
         easing:t=>t*t*(3-2*t)});
 }
+let routeChromeMeasure={key:null,top:0};
 function getRouteCameraPadding() {
     const height = GameState.map.getContainer().clientHeight;
     const recap = document.getElementById('results-panel');
     const bottom = GameController.phase === GamePhase.RESULTS && recap.classList.contains('visible')
-        ? Math.min(recap.getBoundingClientRect().height + 24, height * 0.58)
-        : Math.min(window.innerWidth <= 700 ? 86 : 135, height * 0.3);
-    return { top: Math.min(window.innerWidth<=700?96:105, height * 0.2), bottom, left: 35, right: 35 };
+        ? Math.min(recap.getBoundingClientRect().height + 44, height * 0.58)
+        : Math.min(window.innerWidth <= 700 ? 125 : 135, height * 0.3);
+    const key=`${window.innerWidth}:${height}:${GameController.phase}`;
+    if(routeChromeMeasure.key!==key){
+        const origin=GameState.map.getContainer().getBoundingClientRect().top;
+        let edge=0;
+        for(const id of ['gameplay-hud','route-identity-legend']){
+            const element=document.getElementById(id),rect=element?.getBoundingClientRect();
+            if(rect?.height)edge=Math.max(edge,rect.bottom-origin);
+        }
+        routeChromeMeasure={key,top:Math.min(Math.max(window.innerWidth<=700?120:125,edge+20),height*.4)};
+    }
+    return { top:routeChromeMeasure.top, bottom, left: 35, right: 35 };
 }
 
 function initCityControls() {
     const map = GameState.map;
+    const chromeObserver=new ResizeObserver(()=>{routeChromeMeasure.key=null;});
+    for(const id of ['gameplay-hud','route-identity-legend']){const element=document.getElementById(id);if(element)chromeObserver.observe(element);}
     let resultResizeFrame=0;
     map.on('resize',()=>{
         cancelAnimationFrame(resultResizeFrame);
         if(GameController.phase===GamePhase.RESULTS)resultResizeFrame=requestAnimationFrame(()=>{
             if(GameController.phase===GamePhase.RESULTS)centerOnRoute();
+        });
+    });
+    document.querySelector('.round-context')?.addEventListener('toggle', () => {
+        if (GameController.phase === GamePhase.RESULTS) requestAnimationFrame(() => {
+            if (GameController.phase === GamePhase.RESULTS) centerOnRoute();
         });
     });
     const surface = map.getCanvasContainer();
@@ -85,6 +103,7 @@ function initCityControls() {
             recalculateUserDistance(); updateAllDistanceDisplays(); clearSnapPreview(); redrawUserPath();
         },
         begin() {
+            window.PathfindrPlayFeedback?.begin();
             traceReport={build:PathfindrConfig.app.buildId,city:GameState.currentCity?.name,mode:GameState.gameMode,pointer:PathfindrTrace.pointerType,zoom:map.getZoom(),pitch:map.getPitch(),viewport:[innerWidth,innerHeight],attempts:0,accepted:0,rejected:0,resumed:false,lastMismatch:null};
             edgeVelocity={x:0,y:0};edgeTravel=0;
             panWasEnabled = map.dragPan.isEnabled(); map.dragPan.disable(); map.stop(); clearSnapPreview();
@@ -98,13 +117,12 @@ function initCityControls() {
             const node=GameState.nodes.get(getActivePathAnchorNode());
             if(!node)return false;
             const tip=map.project([node.lng,node.lat]);
-            if(Math.hypot(p.x-rect.left-tip.x,p.y-rect.top-tip.y)>120){edgeVelocity={x:0,y:0};return false;}
+            const reach=Math.max(0,Math.min(1,(170-Math.hypot(p.x-rect.left-tip.x,p.y-rect.top-tip.y))/50));
             const padding=getRouteCameraPadding();padding.left=0;padding.right=0;
             const target=PathfindrEdgePan.velocity(p,rect,padding);
-            const stopping=!target.x&&!target.y;
-            const blend=1-Math.exp(-dt/(stopping?0.18:0.16));
-            edgeVelocity.x+=(target.x-edgeVelocity.x)*blend;edgeVelocity.y+=(target.y-edgeVelocity.y)*blend;
-            const dx=edgeVelocity.x*dt,dy=edgeVelocity.y*dt;
+            target.x*=reach;target.y*=reach;
+            const displacement=PathfindrEdgePan.step(edgeVelocity,target,dt);
+            const dx=displacement.x,dy=displacement.y;
             if(Math.hypot(dx,dy)<.05)return false;
             const center=map.project(map.getCenter());
             map.jumpTo({center:map.unproject([center.x+dx,center.y+dy])});
@@ -154,6 +172,7 @@ function initCityControls() {
             return true;
         },
         end(submit,p) {
+            window.PathfindrPlayFeedback?.end();
             if(submit)this.tryFinish(p);
             if(traceReport){traceReport.interrupted=!submit;window.PathfindrRouteReports?.recordTrace(traceReport);traceReport=null;}
             edgeVelocity={x:0,y:0};
@@ -170,6 +189,8 @@ function initCityControls() {
             const local=position(p),requested=map.unproject([local.x,local.y]),node=GameState.nodes.get(getActivePathAnchorNode());
             if(!node)return;const snapped=map.project([node.lng,node.lat]);
             const gap=Math.hypot(snapped.x-local.x,snapped.y-local.y);
+            window.PathfindrPlayFeedback?.sample(p,accepted,gap);
+            if(!accepted){const target=findNearestEdgePoint(requested.lat,requested.lng,getSnapRadiusMeters());const e=target&&GameState.edgeLookup.get(getCanonicalEdgeKey(target.fromNode,target.toNode));traceReport.lastRejection={reason:!target?'outside-playable-road-network':e?.bridge&&e.bridge!=='no'?'bridge-snap-or-continuity-rejection':'snap-or-turn-rejection',packId:GameState.currentCity?.packId,anchor:getActivePathAnchorNode(),target:target?{from:target.fromNode,to:target.toNode}:null,road:e?.name,bridge:e?.bridge,layer:e?.layer,gapPx:Math.round(gap)};}
             if(!accepted||gap>12)traceReport.lastMismatch={accepted,gapPx:Math.round(gap),requested:[+requested.lng.toFixed(5),+requested.lat.toFixed(5)],head:[+node.lng.toFixed(5),+node.lat.toFixed(5)]};
         }
     });
@@ -191,15 +212,17 @@ function initCityControls() {
     });
     map.on('pitchend', () => document.getElementById('city-depth-btn').setAttribute('aria-pressed', String(map.getPitch() > 1)));
     window.render_game_to_text = () => JSON.stringify({
-        build: PathfindrConfig.app.buildId, phase: GameController.phase, mode: GameState.gameMode,
+        build: 'pathfindr-connectivity-20261105.64', timer:window.PathfindrRoundTimer?.state(),inputFeedback:window.PathfindrPlayFeedback?.state, globe:window.PathfindrDestinationGlobe?.state(), framing:window.PathfindrRouteCamera?.active, phase: GameController.phase, mode: GameState.gameMode,
         coordinates: 'Screen pixels, origin top left, x right, y down', input: PathfindrTrace.mode, tracing: PathfindrTrace.active,
-        city: GameState.currentCity?.name, cityScene: PathfindrCity.state, world:PathfindrWorldRenderer.state, emission:PathfindrEmission.state, collections:PathfindrCollections.state(),audio: PathfindrAudio.state,
+        city: GameState.currentCity?.name, cinema:window.PathfindrCinemaGame?.status||null, cityScene: PathfindrCity.state, world:PathfindrWorldRenderer.state, emission:PathfindrEmission.state, collections:PathfindrCollections.state(),audio: PathfindrAudio.state,
         musicalNetworkEdges:GameState.vizState.musicalTree?.segments.length||0,
         historyRounds:RoundHistory.rounds.length,historyAudioDrive:window.PathfindrMusicalRoutes?.historyEnergy(PathfindrAudio.state)||0,
         assisted:!!GameState.assistedRound, pendingReports:window.PathfindrRouteReports?.pending()||0,
         round: GameState.currentRound, distanceKm: GameState.userDistance, pathNodes: GameState.userPathNodes.length,
         sharing:{archive:window.PathfindrArchive?.state(),friendChallenge:window.PathfindrSharedGame?.active(),rounds:window.PathfindrSharedGame?.roundCount()||null},
         preparation:{rounds:[...GameState.endpointSelection.preparedRounds.keys()],nextCity:GameState.continuousPlay.preloadedCity?.name||null,roadsReady:!!GameState.continuousPlay.preloadedData,details:GameState.continuousPlay.preloadDetails||'idle'},
+        workQueue:window.PathfindrWorkQueue?.stats,
+        graphPreparation:window.PathfindrRoadGraph?.stats,
         lobbyPreparation:lobbyCityPreparation?.state()||{},
         coordinateFrame:window.PathfindrMapFrame?.state(),
         camera:window.PathfindrVisualizerCamera?.state(),

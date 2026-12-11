@@ -262,11 +262,11 @@ const CONFIG = {
         },
 
         getUserPathColor() {
-            return { r:255,g:184,b:105 };
+            return PathfindrPalette.rgb('map-player');
         },
 
         getOptimalPathColor() {
-            return this.optimalPath;
+            return PathfindrPalette.rgb('map-optimal');
         },
     },
 
@@ -564,6 +564,8 @@ async function getNextVisualizerCity() {
         const override = await fetchStreamOverrideCity();
         if (override) return override;
     }
+    const studioCity = await window.PathfindrVisualizerStudio?.nextCity?.();
+    if (studioCity) return studioCity;
     const mode=Math.random() > 0.5 ? 'global' : 'us';
     if(StreamConfig.enabled)return getRandomCity(mode);
     const reserve=await getLobbyCityPreparation().take(mode);
@@ -615,6 +617,7 @@ const GameController = {
         // Enter new phase
         this.phase = newPhase;
         document.body.dataset.gamePhase = newPhase;
+        window.PathfindrRoundTimer?.phase(newPhase);
         if (newPhase !== GamePhase.PLAYING) window.PathfindrTrace?.cancel?.();
         this._enterPhase(newPhase, options);
 
@@ -709,14 +712,6 @@ const GameController = {
         PathfindrMotion.managed = true;
         if (this.animationId) return; // Already running
 
-        // Stop AmbientViz's independent loop if it's running
-        // GameController takes over all animation duties
-        if (AmbientViz.animationId) {
-            cancelAnimationFrame(AmbientViz.animationId);
-            AmbientViz.animationId = null;
-            console.log('[GameController] Took over from AmbientViz loop');
-        }
-
         this.lastFrameTime = performance.now();
         this._loop();
     },
@@ -760,6 +755,7 @@ const GameController = {
         if(GameState.gameMode==='visualizer'&&GameState.visualizerState.active&&![GamePhase.LOADING,GamePhase.MENU].includes(this.phase))window.PathfindrVisualizerCamera?.tick(deltaTime,GameState.vizState);
         else window.PathfindrVisualizerCamera?.stop();
         PathfindrCollections.update();
+        window.PathfindrRouteGuidance?.update();
         this.frameDelta = Math.min(100, deltaTime);
         const audio = PathfindrAudio.update(deltaTime, SoundEngine.muted);
         const audioButton = document.getElementById('audio-motion-btn');
@@ -768,10 +764,18 @@ const GameController = {
             audioButton.title = `Audio motion: ${audio.status}`;
         }
         PathfindrCity.update(performance.now(), audio, this.phase);
+        window.PathfindrCinemaGame?.tick(deltaTime);
         const ctx = GameState.vizCtx;
         if (!ctx) return;
 
         ensureMapPresentationSync();
+
+        if (window.PathfindrRendererPolicy?.cinematic || window.PathfindrCinemaGame?.active) {
+            // The cinematic compositor owns these pixels. Keep game state and
+            // input previews alive without drawing hidden legacy effect layers.
+            this.advancePhaseState(deltaTime);
+            return;
+        }
 
         if (this.shouldUseMapDrivenVisualSync()) {
             this.advancePhaseState(deltaTime);
@@ -796,6 +800,7 @@ const GameController = {
     },
 
     renderCurrentPhaseFrame(ctx, deltaTime = 0, options = {}) {
+        if(window.PathfindrRendererPolicy?.cinematic)return;
         if (!ctx) return;
 
         const { advanceState = true } = options;
@@ -986,6 +991,8 @@ const CityFacts = {
     async fetchFacts(cityInput) {
         // Bundled city notes keep the offline testcase network-free.
         // Source: https://wwwx.miamidade.gov/global/management/municipalities.page
+        const packagedFacts=globalThis.window?.PathfindrCityPacks?.[cityInput?.packId]?.facts;
+        if(packagedFacts?.length)return packagedFacts.map(f=>typeof f==='string'?f:f.text);
         if(cityInput?.packId==='miami')return ['Miami became an incorporated city on July 28, 1896.'];
         if(cityInput?.packId)return [];
         const city = this.resolveCityInput(cityInput);
@@ -2253,6 +2260,7 @@ const WebGLRenderer = {
 
     // Main render function
     render(time) {
+        if(window.PathfindrCinemaGame?.active)return;
         if (!this.initialized || !this.gl || !this.canUseWebGL) return;
 
         const gl = this.gl;
@@ -2292,6 +2300,7 @@ const WebGLRenderer = {
 
     // Render ONLY ambient roads (for continuous background rendering)
     renderAmbient(time) {
+        if(window.PathfindrCinemaGame?.active)return;
         if (!this.initialized || !this.gl || !this.canUseWebGL) return;
 
         const gl = this.gl;
@@ -4093,6 +4102,7 @@ const AmbientViz = {
 
         // Get the max click distance for current difficulty
         const maxDistance = getRouteReachKm();
+        if (!Number.isFinite(maxDistance)) return;
 
         // Convert km to pixels - account for latitude distortion
         const latRadians = pos.lat * Math.PI / 180;
@@ -4150,85 +4160,8 @@ const AmbientViz = {
             this.spawnParticle();
         }
 
-        // If GameController is running the unified loop, don't start our own
-        // GameController will call our render methods directly
-        if (GameController.animationId) {
-            console.log('[AmbientViz] Deferring to GameController loop');
-            return;
-        }
-
-        this.loop();
-    },
-
-    // Main animation loop - unified render for all visual systems
-    loop() {
-        if (!this.active) return;
-
-        const now = performance.now();
-        const deltaTime = now - this.lastTime;
-        this.lastTime = now;
-
-        const ctx = GameState.vizCtx;
-        const width = GameState.vizCanvas.width;
-        const height = GameState.vizCanvas.height;
-
-        // Update systems (always update regardless of viz state)
-        this.updateProximityToEnd();
-        RoundHistory.update(deltaTime);
-        ExplorerHistory.update(deltaTime);
-        VisualizerHistory.update(deltaTime);
-        ElectricitySystem.update(deltaTime);
-
-        // When A* viz is active, let renderVisualization() handle ALL rendering
-        // to avoid two loops fighting over the canvas
-        if (GameState.vizState.active) {
-            this.animationId = requestAnimationFrame(() => this.loop());
-            return;
-        }
-
-        // Clear canvas (only when viz is NOT active)
-        ctx.clearRect(0, 0, width, height);
-
-        // Layer 0: WebGL road network (always render if available and we have edges)
-        if (GameState.useWebGL && WebGLRenderer.canUseWebGL && GameState.edgeList && GameState.edgeList.length > 0) {
-            WebGLRenderer.setGlobalOpacity(1.0);
-            WebGLRenderer.renderAmbient(performance.now());
-        }
-
-        // Layer 1: Orange road network Canvas 2D fallback (if no WebGL)
-        if ((!GameState.useWebGL || !WebGLRenderer.canUseWebGL) && GameState.showCustomRoads) {
-            drawRoadNetwork(ctx);
-        }
-
-        // Layer 2: History rendering (persistent visualization from previous paths/rounds)
-        // Render the appropriate history based on game mode
-        if (GameState.gameMode === 'explorer') {
-            this.renderPathHistory(ctx, deltaTime, ExplorerHistory.getPaths(), false);
-        } else if (GameState.gameMode === 'visualizer') {
-            VisualizerVibeRenderer.render(ctx, width, height, false);
-        } else {
-            // Competitive mode - render round history
-            this.renderRoundHistory(ctx, deltaTime, false);
-        }
-
-        // Layer 3: Ambient gameplay - particles and marker auras
-        this.render(ctx, width, height, deltaTime);
-
-        // Layer 4: Arc sparks (always render on top)
-        ElectricitySystem.renderArcs(ctx);
-
-        // Layer 5: Trace animation for user path clicks
-        renderTraceAnimation(ctx);
-
-        // Layer 6: Animate user path with electricity (when drawing)
-        if (GameState.gameStarted && GameState.userPathNodes.length >= 2) {
-            redrawUserPath();
-        }
-
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
-
-        this.animationId = requestAnimationFrame(() => this.loop());
+        // GameController owns the only game animation loop, including legacy fallback.
+        GameController.startLoop();
     },
 
     projectNodePath(nodePath, pathCoords = null) {
@@ -6671,6 +6604,7 @@ const GameState = {
     // Visualizer mode state
     visualizerState: {
         active: false,
+        paused: false,
         currentVisualization: 0,
         maxPerCity: 5,
         loopTimeout: null,
@@ -6817,6 +6751,13 @@ const GameState = {
     currentCity: null,   // Current city object
 };
 
+window.GameState = GameState;
+window.StreamConfig = StreamConfig;
+window.GamePhase = GamePhase;
+window.GameController = GameController;
+window.AmbientViz = AmbientViz;
+window.RoundHistory = RoundHistory;
+
 // =============================================================================
 // MOBILE BROWSER DETECTION
 // =============================================================================
@@ -6909,7 +6850,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initSplashScreen();  // Show splash screen first
     initCityControls();
     scheduleLobbyCityPreparation();
-    setInterval(()=>{if(!document.hidden&&!StreamConfig.enabled)getLobbyCityPreparation().warm();},30000);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleLobbyCityPreparation();});
 });
 
@@ -6964,19 +6904,20 @@ function initMap() {
             layers: [{
                 id: 'osm-tiles',
                 type: 'raster',
-                source: 'osm'
+                source: 'osm',
+                layout: { visibility: window.PathfindrRendererPolicy?.cinematic ? 'none' : 'visible' }
             }]
         },
         center: [CONFIG.defaultLocation.lng, CONFIG.defaultLocation.lat], // MapLibre uses [lng, lat]
         zoom: CONFIG.defaultLocation.zoom,
         maxPitch: 60,
         // Touch/interaction settings
-        dragPan: true,
+        dragPan: { linearity: 0.28, deceleration: 2400, maxSpeed: 1200 },
         touchZoomRotate: true, // Enable pinch-to-zoom
         doubleClickZoom: !isMobile,
         dragRotate: true, // Enable rotation with right-click drag
         touchPitch: true, // Enable pitch with two-finger gesture
-        cooperativeGestures: isMobile, // Require two-finger pan on mobile
+        cooperativeGestures: false, // Full-screen map: one finger navigates outside the captured trace.
     });
 
     PathfindrCity.init(GameState.map);
@@ -7013,6 +6954,7 @@ function initMap() {
     }
 
     function onMapRender() {
+        if(window.PathfindrRendererPolicy?.cinematic){ensureMapPresentationSync();return;}
         const isMapMoving = typeof GameState.map?.isMoving === 'function' && GameState.map.isMoving();
         const shouldMapDriveRender = !shouldUseLegacyMobileSync() && isMapMoving;
         if (!GameState.presentationDirty && !isMapMoving) return;
@@ -7047,13 +6989,16 @@ function initCanvases() {
     GameState.previewCanvas = document.getElementById('preview-canvas');
     GameState.previewCtx = GameState.previewCanvas.getContext('2d');
 
-    // Initialize WebGL renderer
-    if (!WebGLRenderer.init()) {
-        console.warn('WebGL initialization failed, falling back to Canvas 2D');
-        GameState.useWebGL = false;
-    } else {
-        GameState.useWebGL = true;
-    }
+    // Allocate the old road context only for an explicit or automatic fallback.
+    const initLegacyRoads=()=>{
+        if(window.PathfindrRendererPolicy?.cinematic)return;
+        if(!WebGLRenderer.initialized)GameState.useWebGL=WebGLRenderer.init();
+        if(WebGLRenderer.initialized&&GameState.edgeList.length)GameState.useWebGL=WebGLRenderer.buildEdgeBuffers();
+        resizeCanvases();
+    };
+    GameState.useWebGL=false;
+    initLegacyRoads();
+    window.addEventListener('pathfindr:rendererchange',initLegacyRoads);
 
     resizeCanvases();
     window.addEventListener('resize', resizeCanvases);
@@ -7101,12 +7046,10 @@ function resizeCanvases() {
     const height = container.offsetHeight;
     if (!width || !height) return;
 
-    GameState.drawCanvas.width = width;
-    GameState.drawCanvas.height = height;
-    GameState.vizCanvas.width = width;
-    GameState.vizCanvas.height = height;
-    GameState.previewCanvas.width = width;
-    GameState.previewCanvas.height = height;
+    for(const canvas of [GameState.drawCanvas,GameState.vizCanvas,GameState.previewCanvas]){
+        if(canvas.width!==width)canvas.width=width;
+        if(canvas.height!==height)canvas.height=height;
+    }
 
     // Resize WebGL canvas
     if (GameState.useWebGL && WebGLRenderer.canUseWebGL) {
@@ -7652,8 +7595,8 @@ const RoadNetworkCache = {
     },
 };
 
-function completeRoadNetworkLoad(data, location, source = 'network') {
-    processRoadData(data);
+async function completeRoadNetworkLoad(data, location, source = 'network') {
+    if (await processRoadData(data) === false || location!==GameState.currentCity) return;
     PathfindrPerformance.graphProcessing.source = source;
 
     document.getElementById('current-location').textContent = location.name;
@@ -7670,10 +7613,12 @@ function completeRoadNetworkLoad(data, location, source = 'network') {
 }
 
 async function loadRoadNetwork(location, retryCount = 0, serverIndex = 0, requestId = null) {
+    if(window.PathfindrPreparedCatalog&&!location.custom){await PathfindrPreparedCatalog.resolve(location);PathfindrPreparedCatalog.frame(location);}
     const prepared=preparedLocationRoads.get(location);
-    if(prepared){preparedLocationRoads.delete(location);GameState.roadLoadRequestId=(GameState.roadLoadRequestId||0)+1;completeRoadNetworkLoad(prepared,location,'complete-reserve');return;}
+    if(prepared){preparedLocationRoads.delete(location);GameState.roadLoadRequestId=(GameState.roadLoadRequestId||0)+1;return completeRoadNetworkLoad(prepared,location,'complete-reserve');}
     const bundled = window.PathfindrCityPacks?.[location.packId];
-    if(bundled){GameState.roadLoadRequestId=(GameState.roadLoadRequestId||0)+1;completeRoadNetworkLoad(bundled.roads,location,'bundled');return;}
+    if(bundled){GameState.roadLoadRequestId=(GameState.roadLoadRequestId||0)+1;return completeRoadNetworkLoad(bundled.roads,location,'bundled');}
+    if(location.packId)throw Error('Prepared city package unavailable; live fallback is disabled.');
     if (requestId === null) {
         GameState.roadLoadRequestId = (GameState.roadLoadRequestId || 0) + 1;
         requestId = GameState.roadLoadRequestId;
@@ -7725,7 +7670,7 @@ async function loadRoadNetwork(location, retryCount = 0, serverIndex = 0, reques
             if (isStale()) return;
             if (cachedData) {
                 console.log(`[RoadCache] Loaded ${cachedData.elements.length} elements from IndexedDB`);
-                completeRoadNetworkLoad(cachedData, location, 'cache');
+                await completeRoadNetworkLoad(cachedData, location, 'cache');
                 return;
             }
         }
@@ -7757,7 +7702,7 @@ async function loadRoadNetwork(location, retryCount = 0, serverIndex = 0, reques
         RoadNetworkCache.set(cacheKey, data).catch((cacheError) => {
             console.warn('[RoadCache] Could not persist road data:', cacheError);
         });
-        completeRoadNetworkLoad(data, location, 'network');
+        await completeRoadNetworkLoad(data, location, 'network');
 
     } catch (error) {
         if (isStale()) return;
@@ -7927,88 +7872,45 @@ function calculateRoadNetworkBounds() {
     };
 }
 
-function processRoadData(data) {
+async function processRoadData(data) {
+    const preparationStartedAt = performance.now();
+    const city = GameState.currentCity, request = GameState.roadLoadRequestId, selection = lobbySelectionVersion;
+    const preparationId = GameState.roadGraphPreparationId = (GameState.roadGraphPreparationId || 0) + 1;
+    const prepared = await PathfindrRoadGraph.take(data);
+    if (preparationId !== GameState.roadGraphPreparationId || city !== GameState.currentCity || request !== GameState.roadLoadRequestId || selection !== lobbySelectionVersion) return false;
     window.PathfindrArchive?.graph(data, GameState.currentCity);
+    const preparationMs = performance.now() - preparationStartedAt;
     const processStartedAt = performance.now();
+    const stages = {}; let stageStart = processStartedAt;
+    const mark = name => {const now = performance.now(); stages[name] = now - stageStart; stageStart = now;};
     cancelEndpointPrecompute();
     GameState.roadGraphVersion++;
     GameState.endpointSelection.preparedRounds.clear();
     GameState.endpointSelection.currentPreparedRoute = null;
     GameState.endpointSelection.recentRoutes = [];
-    GameState.nodes.clear();
-    GameState.edges.clear();
-    GameState.edgeList = [];
-    GameState.edgeLookup.clear();
+    GameState.nodes = prepared.nodes;
+    GameState.edges = prepared.edges;
+    GameState.edgeList = prepared.edgeList;
+    GameState.edgeLookup = prepared.edgeLookup;
     GameState.virtualNodeIds.clear();
     GameState.previewRouteCache.clear();
     RoadSpatialIndex.clear();
     clearScreenSpaceTransientEffects();
 
-    const nodeMap = new Map();
-    for (const element of data.elements) {
-        if (element.type === 'node') {
-            nodeMap.set(element.id, { lat: element.lat, lng: element.lon });
-        }
-    }
-
-    // Track edges to prevent duplicates
-    const edgeSet = new Set();
-
-    for (const element of data.elements) {
-        if (element.type === 'way' && element.nodes) {
-            const tags = element.tags || {};
-            for (let i = 0; i < element.nodes.length - 1; i++) {
-                const nodeA = element.nodes[i];
-                const nodeB = element.nodes[i + 1];
-
-                if (!nodeMap.has(nodeA) || !nodeMap.has(nodeB)) continue;
-
-                // Create canonical edge key for deduplication
-                const edgeKey = getCanonicalEdgeKey(nodeA, nodeB);
-                if (edgeSet.has(edgeKey)) continue;
-                edgeSet.add(edgeKey);
-
-                if (!GameState.nodes.has(nodeA)) GameState.nodes.set(nodeA, nodeMap.get(nodeA));
-                if (!GameState.nodes.has(nodeB)) GameState.nodes.set(nodeB, nodeMap.get(nodeB));
-
-                const posA = nodeMap.get(nodeA);
-                const posB = nodeMap.get(nodeB);
-                const weight = haversineDistance(posA.lat, posA.lng, posB.lat, posB.lng);
-
-                if (!GameState.edges.has(nodeA)) GameState.edges.set(nodeA, []);
-                if (!GameState.edges.has(nodeB)) GameState.edges.set(nodeB, []);
-
-                GameState.edges.get(nodeA).push({ neighbor: nodeB, weight });
-                GameState.edges.get(nodeB).push({ neighbor: nodeA, weight });
-
-                const edgeObj = {
-                    from: nodeA,
-                    to: nodeB,
-                    fromPos: posA,
-                    toPos: posB,
-                    highway: tags.highway || null,
-                    name: tags.name || '',
-                    ref: tags.ref || '',
-                    bridge: tags.bridge || null,
-                    tunnel: tags.tunnel || null,
-                    layer: Number.isFinite(Number(tags.layer)) ? Number(tags.layer) : 0,
-                };
-                GameState.edgeList.push(edgeObj);
-                GameState.edgeLookup.set(edgeKey, edgeObj);
-            }
-        }
-    }
-
-    // Analyze graph connectivity
-    PathfindrRoadMotion.build(GameState.edgeList, haversineDistance);
+    // Commit the worker result only after request/city validation. No partial graph is published.
+    Object.assign(GameState.debug, prepared.debug);
+    PathfindrRoadMotion.adopt(GameState.edgeList, prepared.junctions);
     AmbientViz.initParticlePool();
-    analyzeGraphConnectivity();
-    RoadSpatialIndex.build();
-    GameState.roadNetworkBounds = calculateRoadNetworkBounds();
+    RoadSpatialIndex.nodeCells = prepared.nodeCells;
+    RoadSpatialIndex.edgeCells = prepared.edgeCells;
+    RoadSpatialIndex.ready = true;
+    GameState.roadNetworkBounds = prepared.bounds;
+    mark('commit');
 
     // Invalidate all projected caches - new road data loaded
     invalidateProjectedCaches();
 
+    mark('invalidate');
     // Build WebGL buffers for road network (fallback to Canvas if too large)
     if (WebGLRenderer.initialized) {
         const canUseWebGL = WebGLRenderer.buildEdgeBuffers();
@@ -8020,30 +7922,44 @@ function processRoadData(data) {
         GameState.useWebGL = false;
     }
 
+    mark('legacyBuffers');
     // Draw road network if custom view is enabled
     if (GameState.showCustomRoads) {
         drawRoadNetwork();
     }
 
+    mark('initialDraw');
     PathfindrPerformance.graphProcessing = {
+        stages,
+        preparationMs,
+        preparationSource: PathfindrRoadGraph.stats.source,
+        workerComputeMs: PathfindrRoadGraph.stats.workMs,
+        workerSendMs: PathfindrRoadGraph.stats.sendMs,
         durationMs: performance.now() - processStartedAt,
         nodes: GameState.nodes.size,
         edges: GameState.edgeList.length,
         indexedNodeCells: RoadSpatialIndex.nodeCells.size,
         indexedEdgeCells: RoadSpatialIndex.edgeCells.size,
     };
-    if (GameState.currentCity) PathfindrCity.load(GameState.currentCity, GameState.edgeList, data);
+    if (GameState.currentCity) await PathfindrCity.load(GameState.currentCity, GameState.edgeList, data);
+    if (preparationId !== GameState.roadGraphPreparationId || city !== GameState.currentCity || request !== GameState.roadLoadRequestId || selection !== lobbySelectionVersion) return false;
+    await window.PathfindrCinemaModuleReady;
+    if (window.PathfindrRendererPolicy?.cinematic) await window.PathfindrCinemaGame?.whenPrepared?.();
+    if (preparationId !== GameState.roadGraphPreparationId || city !== GameState.currentCity || request !== GameState.roadLoadRequestId || selection !== lobbySelectionVersion) return false;
     console.log(
         `[Performance] Processed ${GameState.nodes.size} nodes and ${GameState.edgeList.length} edges in ` +
-        `${PathfindrPerformance.graphProcessing.durationMs.toFixed(1)}ms`
+        `${PathfindrPerformance.graphProcessing.durationMs.toFixed(1)}ms commit; ${preparationMs.toFixed(1)}ms preparation`
     );
+    return true;
 }
 
 // =============================================================================
 // GAME FLOW
 // =============================================================================
 
-function startGame() {
+async function startGame() {
+    if (GameState.gameStarted||window.PathfindrRanked?.starting) return;
+    await PathfindrRanked.start(GameState.currentCity);
     if(GameState.gameMode==='competitive')requestVisualizerFullscreen();
     document.getElementById('fullscreen-btn')?.classList.remove('hidden');
     window.PathfindrSharedGame?.clear();
@@ -8052,11 +7968,20 @@ function startGame() {
     // Old ambient drone removed - using wav files now
     hideInstructions();
     GameState.gameStarted = true;
-    enableDrawing();
-    selectRandomEndpoints();
-
-    // Start unified animation loop after the route and camera are ready
+    disableDrawing();
+    GameController.enterPhase(GamePhase.IDLE);
     GameController.startLoop();
+    try {
+        if (!await prepareAndApplyEndpoints()) return;
+    } catch (error) {
+        console.error('[First round preparation]', error);
+        if (GameController.phase !== GamePhase.IDLE) return;
+        GameState.gameStarted = false;
+        showInstructions();
+        return;
+    }
+    await PathfindrRanked.begin(GameState.currentRound);
+    enableDrawing();
     GameController.enterPhase(GamePhase.PLAYING);
     scheduleNextRoundEndpointPrecompute();
 
@@ -8083,6 +8008,7 @@ async function nextRound() {
     GameState.roundTransitionInFlight = true;
 
     try {
+        await window.PathfindrRanked?.settle();
         if(window.PathfindrSharedGame?.active()){await PathfindrSharedGame.next();return;}
         // The completed-round counter is global to free solo play, rather than
         // restarting at each five-round city. Claim the cadence after the
@@ -8129,9 +8055,9 @@ async function nextRound() {
                 preloadNextCity();
             }
 
-            // Use the route prepared during the previous round when it is still valid.
-            const preparedCandidate = takePreparedEndpointCandidate(GameState.currentRound);
-            selectRandomEndpoints({ preselectedCandidate: preparedCandidate });
+            // Prepared routes activate immediately; a cold route yields between search batches.
+            if (!await prepareAndApplyEndpoints()) return;
+            await PathfindrRanked.begin(GameState.currentRound);
             enableDrawing();
             GameController.enterPhase(GamePhase.PLAYING);
             scheduleNextRoundEndpointPrecompute();
@@ -8273,12 +8199,7 @@ function applyEndpointCandidate(candidate, options = {}) {
 
     if (adjustViewport) {
         GameState.map.resize();
-        GameState.map.fitBounds(bounds, {
-            padding: getRouteCameraPadding(),
-            maxZoom: 16,
-            pitch: 0,
-            duration: PathfindrMotion.reduced() ? 0 : 550
-        });
+        void PathfindrRouteCamera.frame({map:GameState.map,points:[startPos,endPos],padding:getRouteCameraPadding()});
         scheduleMapPresentationRefresh({ watchMoveEnd: true });
     } else {
         scheduleMapPresentationRefresh();
@@ -8319,8 +8240,10 @@ function* createEndpointSelection(options = {}) {
         roundOverride = null,
     } = options;
     const selectionRound = roundOverride || GameState.currentRound || 1;
+    const ranked=window.PathfindrRanked?.candidate(selectionRound);
+    if(ranked){if(applySelection)applyEndpointCandidate(ranked,options);return ranked;}
 
-    if (preselectedCandidate && applySelection) {
+    if (preselectedCandidate && applySelection && PathfindrEndpointRules.safe(preselectedCandidate.startNode,GameState) && PathfindrEndpointRules.safe(preselectedCandidate.endNode,GameState)) {
         const applied = applyEndpointCandidate(preselectedCandidate, options);
         if (applied) {
             PathfindrPerformance.endpointSelection = {
@@ -8341,14 +8264,13 @@ function* createEndpointSelection(options = {}) {
 
     // Only use nodes from the largest connected component to ensure paths exist
     const largestComponentNodes = GameState.debug.largestComponentNodes;
-    let nodeIds;
-
-    if (largestComponentNodes && largestComponentNodes.size > 0) {
-        nodeIds = Array.from(largestComponentNodes);
-    } else {
-        nodeIds = Array.from(GameState.nodes.keys());
+    const nodeIds = [];
+    const pool = largestComponentNodes?.size ? largestComponentNodes : GameState.nodes.keys();
+    let poolWork = 0;
+    for (const nodeId of pool) {
+        if (PathfindrEndpointRules.safe(nodeId,GameState)) nodeIds.push(nodeId);
+        if (++poolWork % 256 === 0) yield;
     }
-    nodeIds = nodeIds.filter(nodeId => !GameState.nodes.get(nodeId)?.virtual);
 
     if (nodeIds.length < 2) {
         console.error('Not enough nodes!');
@@ -8369,22 +8291,32 @@ function* createEndpointSelection(options = {}) {
         ? graphBounds.north - graphBounds.south
         : mapBounds.getNorth() - mapBounds.getSouth();
 
-    const eligibleNodes = nodeIds.filter(nodeId => {
+    const vizSpan = GameState.gameMode === 'visualizer' ? (window.PathfindrVisualizerStudio?.getConfig?.()?.span || 'citywide') : null;
+    const marginFrac = vizSpan === 'citywide' ? 0.495 : 0.46;
+    const eligibleNodes = [];
+    for (const nodeId of nodeIds) {
         const pos = GameState.nodes.get(nodeId);
-        if (!pos) return false;
-        const latDiff = Math.abs(pos.lat - centerLat);
-        const lngDiff = Math.abs(pos.lng - centerLng);
-        return latDiff < boundsHeight * 0.46 && lngDiff < boundsWidth * 0.46;
-    });
+        if (pos && Math.abs(pos.lat - centerLat) < boundsHeight * marginFrac && Math.abs(pos.lng - centerLng) < boundsWidth * marginFrac) eligibleNodes.push(nodeId);
+        if (++poolWork % 256 === 0) yield;
+    }
 
     const nodesToUse = eligibleNodes.length >= 20 ? eligibleNodes : nodeIds;
 
     // Scale distance based on round number (round 1 = short, round 5 = epic cityscape)
-    // EXCEPTION: Visualizer mode always uses epic distances
+    // EXCEPTION: Visualizer mode uses Studio span (City-Wide edge-to-edge by default)
     let scale;
     if (GameState.gameMode === 'visualizer') {
-        // Visualizer always gets epic, cinematic routes
-        scale = { min: 3.0, max: 6.0 };
+        const diagKm = haversineDistance(
+            centerLat - boundsHeight / 2,
+            centerLng - boundsWidth / 2,
+            centerLat + boundsHeight / 2,
+            centerLng + boundsWidth / 2
+        );
+        if (vizSpan === 'neighborhood') {
+            scale = { min: 1.2, max: 2.6 };
+        } else {
+            scale = { min: Math.max(2.4, diagKm * 0.55), max: Math.max(6.2, diagKm * 0.96) };
+        }
     } else {
         const distanceScales = [
             { min: 0.3, max: 0.6 },   // Round 1: warm up (~3-6 blocks)
@@ -8396,6 +8328,11 @@ function* createEndpointSelection(options = {}) {
         scale = distanceScales[Math.min(selectionRound - 1, 4)];
     }
 
+    const spanKm=Math.hypot(haversineDistance(centerLat,centerLng,centerLat+boundsHeight,centerLng),haversineDistance(centerLat,centerLng,centerLat,centerLng+boundsWidth));
+    if(GameState.gameMode!=='visualizer'){scale={...scale};scale.max=Math.min(scale.max,spanKm*.68);scale.min=Math.min(scale.min,scale.max*.6);}
+    const context=window.PathfindrCityPacks?.[GameState.currentCity?.packId]?.contextRoads;
+    if(context&&vizSpan!=='citywide'){scale={...scale,max:Math.min(scale.max,context.radiusMeters*.0004)};scale.min=Math.min(scale.min,scale.max*.55);}
+    else if(vizSpan==='citywide'){scale={min:Math.max(1.8,spanKm*.52),max:Math.max(3.6,spanKm*.92)};}
     const cityKey = GameState.currentCity?.name || 'default';
     if (GameState.endpointSelection.cityKey !== cityKey) {
         GameState.endpointSelection.cityKey = cityKey;
@@ -8459,7 +8396,7 @@ function* createEndpointSelection(options = {}) {
         if (cached) return cached;
 
         routeSearchCount++;
-        const path = (yield* createAStarSearch(candidate.startNode, candidate.endNode, { trackExplored: false })).path;
+        const path = (yield* createAStarSearch(candidate.startNode, candidate.endNode, { trackExplored: false, excludeVirtual: true, yieldEvery: 32 })).path;
         if (!path || path.length < 2) {
             const result = {
                 path,
@@ -8558,6 +8495,8 @@ function* createEndpointSelection(options = {}) {
             const startPos = GameState.nodes.get(startNode);
             const endPos = GameState.nodes.get(endNode);
             if (!startPos || !endPos) continue;
+            if(vizSpan!=='citywide'&&!PathfindrFramingPolicy.fits(window.PathfindrCityPacks?.[GameState.currentCity?.packId]?.contextRoads,[startPos,endPos]))continue;
+            if(!PathfindrEndpointRules.separation(startPos,endPos,recentRoutes,haversineDistance,Math.min(.25,Math.max(.12,spanKm*.055))))continue;
 
             const dist = haversineDistance(startPos.lat, startPos.lng, endPos.lat, endPos.lng);
             if (dist < minDistance || dist > maxDistance) continue;
@@ -8659,7 +8598,7 @@ function* createEndpointSelection(options = {}) {
 
     // Preserve the full visualization result so submit and future-round activation
     // do not need to run A* again on the interaction path.
-    const preparedRoute = yield* createAStarSearch(finalSelected.startNode, finalSelected.endNode);
+    const preparedRoute = yield* createAStarSearch(finalSelected.startNode, finalSelected.endNode, { excludeVirtual: true, yieldEvery: 32 });
     routeSearchCount++;
     finalSelected = { ...finalSelected, preparedRoute };
 
@@ -8684,8 +8623,31 @@ function* createEndpointSelection(options = {}) {
     return finalSelected;
 }
 
+async function prepareAndApplyEndpoints() {
+    cancelEndpointPrecompute();
+    const graph = GameState.roadGraphVersion, round = GameState.currentRound, city = GameState.currentCity;
+    const valid = () => GameController.phase === GamePhase.IDLE && GameState.roadGraphVersion === graph &&
+        GameState.currentRound === round && GameState.currentCity === city;
+    const cached = takePreparedEndpointCandidate(round);
+    if (cached) {applyEndpointCandidate(cached); return true;}
+    const job = PathfindrWorkQueue.run(createEndpointSelection({applySelection: false}), {valid, budgetMs: 3});
+    GameState.endpointSelection.selectionJob = job;
+    try {
+        const candidate = await job;
+        if (!candidate || !valid()) return false;
+        applyEndpointCandidate(candidate);
+        return true;
+    } finally {
+        if (GameState.endpointSelection.selectionJob === job) GameState.endpointSelection.selectionJob = null;
+    }
+}
+
 function cancelEndpointPrecompute() {
     const endpointState = GameState.endpointSelection;
+    endpointState.selectionJob?.cancel();
+    endpointState.selectionJob = null;
+    endpointState.backgroundJob?.cancel();
+    endpointState.backgroundJob = null;
     if (endpointState.idlePrecomputeId === null) return;
 
     if (endpointState.idlePrecomputeKind === 'idle' && typeof cancelIdleCallback === 'function') {
@@ -8710,25 +8672,20 @@ function scheduleNextRoundEndpointPrecompute() {
     const prepare = () => {
         GameState.endpointSelection.idlePrecomputeId = null;
         GameState.endpointSelection.idlePrecomputeKind = null;
-
-        if (GameController.phase !== GamePhase.PLAYING) return;
-        if (GameState.roundTransitionInFlight) return;
-        if (GameState.currentRound + 1 !== targetRound) return;
-        if (GameState.roadGraphVersion !== graphVersion) return;
-        if ((GameState.currentCity?.name || 'default') !== cityKey) return;
-
-        const candidate = selectRandomEndpoints({
-            applySelection: false,
-            roundOverride: targetRound,
+        const valid=()=>GameState.gameMode==='competitive' && !GameState.roundTransitionInFlight &&
+            GameState.currentRound+1===targetRound && GameState.roadGraphVersion===graphVersion &&
+            (GameState.currentCity?.name||'default')===cityKey && GameController.phase!==GamePhase.MENU;
+        if(!valid())return;
+        const job=PathfindrWorkQueue.run(createEndpointSelection({applySelection:false,roundOverride:targetRound}),{
+            valid,paused:()=>document.hidden || (window.PathfindrRendererPolicy?.cinematic && !window.PathfindrCinemaGame?.active) || window.PathfindrTrace?.active || GameState.map.isMoving() ||
+                ![GamePhase.PLAYING,GamePhase.RESULTS].includes(GameController.phase),budgetMs:2,minIntervalMs:16,
         });
-        if (!candidate) return;
-
-        GameState.endpointSelection.preparedRounds.set(targetRound, {
-            candidate,
-            graphVersion,
-            cityKey,
+        GameState.endpointSelection.backgroundJob=job;
+        job.then(candidate=>{
+            if(candidate&&valid())GameState.endpointSelection.preparedRounds.set(targetRound,{candidate,graphVersion,cityKey});
+        }).catch(error=>console.warn('[Endpoint preparation]',error)).finally(()=>{
+            if(GameState.endpointSelection.backgroundJob===job)GameState.endpointSelection.backgroundJob=null;
         });
-        console.log(`[Performance] Round ${targetRound} endpoints prepared in background`);
     };
 
     if (typeof requestIdleCallback === 'function') {
@@ -8767,11 +8724,8 @@ function centerOnRoute() {
         [Math.max(...positions.map(p=>p.lng)),Math.max(...positions.map(p=>p.lat))]
     ];
 
-    GameState.map.fitBounds(bounds, {
-        padding: getRouteCameraPadding(),
-        maxZoom: 16,
-        duration: PathfindrMotion.reduced() ? 0 : 550
-    });
+    if(GameController.phase===GamePhase.RESULTS)for(const id of GameState.exploredNodes||[]){const p=GameState.nodes.get(id);if(p)positions.push(p);}
+    void PathfindrRouteCamera.frame({map:GameState.map,points:positions,padding:getRouteCameraPadding()});
 }
 
 function placeMarkers() {
@@ -8869,7 +8823,7 @@ function shouldHandlePathInput() {
     if(document.querySelector('.route-share-dialog[open]'))return false;
     if (!GameState.gameStarted || !GameState.canDraw) return false;
     if (GameState.vizState.active) return false;
-    return GameState.gameMode === 'competitive' || GameState.gameMode === 'challenge';
+    return GameState.gameMode === 'competitive' || GameState.gameMode === 'challenge' || GameState.gameMode === 'explorer';
 }
 
 function getActivePathAnchorNode() {
@@ -9123,7 +9077,7 @@ function buildPreviewPathCoords(anchorNodeId, snapTarget) {
 
 function getCachedPreviewNodePath(startNode, endNode) {
     const cache = GameState.previewRouteCache;
-    const limit=GameState.gameMode==='explorer'?Infinity:getRouteReachKm()*4.5+.12;
+    const limit=PathfindrExplorerRange.isUnlimited()?Infinity:getRouteReachKm()*4.5+.12;
     const cacheKey = `${startNode}|${endNode}|${limit}`;
     const cached = cache.get(cacheKey);
     if (cached) return cached;
@@ -9170,7 +9124,7 @@ function updateSnapPreview(lat, lng, inputType = 'mouse') {
 
     const maxDistance = getRouteReachKm();
     const clickDistance = haversineDistance(anchorPos.lat, anchorPos.lng, previewPoint.lat, previewPoint.lng);
-    if (GameState.gameMode !== 'explorer' && clickDistance > maxDistance) {
+    if (!PathfindrExplorerRange.isUnlimited() && clickDistance > maxDistance) {
         clearSnapPreview();
         return null;
     }
@@ -9181,7 +9135,7 @@ function updateSnapPreview(lat, lng, inputType = 'mouse') {
         return null;
     }
 
-    if (GameState.gameMode !== 'explorer') {
+    if (!PathfindrExplorerRange.isUnlimited()) {
         const routedDistance = calculateCoordPathDistance(pathCoords);
         const maxRouteDistance = getMaxRoutedSegmentDistanceKm(clickDistance, snapTarget, anchorContext);
         if (routedDistance > maxRouteDistance) {
@@ -9268,6 +9222,8 @@ function commitPathPoint(lat, lng, options = {}) {
     clearSnapPreview({ redraw: false });
 
     if (addPointToUserPath(lat, lng)) {
+        if(!PathfindrTrace.active){const clean=PathfindrRouteInput.pruneShortReturns(GameState.userPathNodes,GameState.nodes,p=>GameState.map.project([p.lng,p.lat]));if(clean.length<GameState.userPathNodes.length){GameState.userPathNodes=clean;recalculateUserDistance();updateAllDistanceDisplays();}}
+        if(!PathfindrTrace.active){const p=GameState.map.project([lng,lat]),r=GameState.map.getContainer().getBoundingClientRect();window.PathfindrPlayFeedback?.tap({x:p.x+r.left,y:p.y+r.top},true);}
         redrawUserPath();
         if(!PathfindrTrace.active&&shouldHandlePathInput())nudgeRouteHeadIntoView();
         SoundEngine.init();
@@ -9279,6 +9235,7 @@ function commitPathPoint(lat, lng, options = {}) {
         return true;
     }
 
+    if(!PathfindrTrace.active){const p=GameState.map.project([lng,lat]),r=GameState.map.getContainer().getBoundingClientRect();window.PathfindrPlayFeedback?.tap({x:p.x+r.left,y:p.y+r.top},false);}
     redrawUserPath();
     return false;
 }
@@ -9336,6 +9293,10 @@ function handleTouchMove(e) {
 }
 
 function redrawUserPath() {
+    if (window.PathfindrRendererPolicy?.cinematic || window.PathfindrCinemaGame?.active) {
+        if (GameState.previewCtx && GameState.previewCanvas) GameState.previewCtx.clearRect(0,0,GameState.previewCanvas.width,GameState.previewCanvas.height);
+        return;
+    }
     const ctx = GameState.drawCtx;
     ctx.clearRect(0, 0, GameState.drawCanvas.width, GameState.drawCanvas.height);
     if (GameState.previewCtx && GameState.previewCanvas) {
@@ -9478,6 +9439,7 @@ function renderClickRadiusIndicator(ctx, time) {
 
     // Get the max click distance for current difficulty
     const maxDistance = getRouteReachKm();
+    if (!Number.isFinite(maxDistance)) return;
 
     // Convert km to pixels at current zoom level
     // Account for latitude distortion (longitude degrees are shorter at higher latitudes)
@@ -9570,14 +9532,16 @@ function getPointAlongPolyline(points, progress) {
 }
 
 function renderSnapPreview(time) {
+    if(window.PathfindrRendererPolicy?.cinematic)return;
     const ctx = GameState.previewCtx;
     const preview = GameState.snapPreview;
+    if (window.PathfindrCinemaGame?.active && ctx && GameState.previewCanvas) ctx.clearRect(0,0,GameState.previewCanvas.width,GameState.previewCanvas.height);
     if (!ctx || !preview.active || !preview.point || !GameState.map) return;
 
     const previewPoints = preview.pathCoords
         .map((pos) => GameState.map.project([pos.lng, pos.lat]));
 
-    const previewColor = { r: 115, g: 248, b: 255 };
+    const previewColor = PathfindrPalette.rgb('pink');
     const accentColor = { r: 255, g: 90, b: 214 };
     const pulse = 0.65 + 0.35 * Math.sin(time * 4.6);
     const shimmer = 0.55 + 0.45 * Math.sin(time * 8.4 + 0.8);
@@ -9883,12 +9847,11 @@ function runAStar(startNode, endNode, options = {}) {
 // Same algorithm/results for both modes; the autonomous presentation yields
 // between small batches so large graphs cannot monopolize the main thread.
 function* createAStarSearch(startNode, endNode, options = {}) {
-    const { trackExplored = true } = options;
+    const { trackExplored = true, excludeVirtual = false, yieldEvery = 128 } = options;
     const openSet = new MinHeap();
     const closedSet = new Set();
     const cameFrom = new Map();
     const gScore = new Map();
-    const fScore = new Map();
     const exploredOrder = trackExplored ? [] : null;
     const frontier = trackExplored ? new Map() : null;
     if (frontier) AStarFrontiers.set(exploredOrder, frontier);
@@ -9896,12 +9859,11 @@ function* createAStarSearch(startNode, endNode, options = {}) {
 
     gScore.set(startNode, 0);
     const endPos = GameState.nodes.get(endNode);
-    fScore.set(startNode, heuristic(GameState.nodes.get(startNode), endPos));
-    openSet.insert({ node: startNode, priority: fScore.get(startNode) });
+    openSet.insert({ node: startNode, priority: heuristic(GameState.nodes.get(startNode), endPos) });
 
     let iterations = 0;
     while (!openSet.isEmpty()) {
-        if (++iterations % 128 === 0) yield;
+        if (++iterations % yieldEvery === 0) yield;
         const current = openSet.extractMin().node;
 
         if (current === endNode) {
@@ -9921,6 +9883,7 @@ function* createAStarSearch(startNode, endNode, options = {}) {
         if (frontier) frontier.set(current, discovered);
 
         for (const { neighbor, weight } of (GameState.edges.get(current) || [])) {
+            if (excludeVirtual && GameState.nodes.get(neighbor)?.virtual) continue;
             if (closedSet.has(neighbor)) continue;
 
             const tentativeG = gScore.get(current) + weight;
@@ -9929,7 +9892,6 @@ function* createAStarSearch(startNode, endNode, options = {}) {
                 if (frontier) discovered.push(neighbor);
                 gScore.set(neighbor, tentativeG);
                 const f = tentativeG + heuristic(GameState.nodes.get(neighbor), endPos);
-                fScore.set(neighbor, f);
                 openSet.insert({ node: neighbor, priority: f });
             }
         }
@@ -9992,6 +9954,7 @@ class MinHeap {
 
 async function submitRoute() {
     if (!shouldHandlePathInput()) return;
+    window.PathfindrRanked?.finish();
     const graphVersion = GameState.roadGraphVersion;
     const round = GameState.currentRound;
     const stillCurrent = () => GameState.roadGraphVersion === graphVersion && GameState.currentRound === round;
@@ -10165,20 +10128,29 @@ async function runEpicVisualization(explored, path, shouldContinue = null, optio
     viz.settleProgress = 0;
     startRenderLoop(); SoundEngine.scanning();
     const started = performance.now();
-    const exploreMs = Math.min(5200, 2300 + explored.length * 1.1) / speed;
-    const pathStart = exploreMs * 0.88, pathMs = 1150 / speed;
+    const stopBeforePath = Boolean(options.stopBeforePath);
+    const exploreMs = Number.isFinite(options.exploreMs)
+        ? Math.max(400, options.exploreMs)
+        : Math.min(5200, 2300 + explored.length * 1.1) / speed;
+    const pathDelayRatio = Number.isFinite(options.pathDelayRatio) ? options.pathDelayRatio : 0.88;
+    const pathStart = exploreMs * pathDelayRatio;
+    const pathMs = Number.isFinite(options.pathMs) ? Math.max(400, options.pathMs) : 1150 / speed;
     const settleStart = pathStart + pathMs;
     // Interactive rounds hand off immediately; autonomous visualizer may linger.
-    const settleMs = (GameState.gameMode === 'visualizer' ? 2200 : 120) / speed;
+    const settleMs = Number.isFinite(options.settleMs)
+        ? Math.max(80, options.settleMs)
+        : (GameState.gameMode === 'visualizer' ? 2200 : 120) / speed;
     viz.shockOrigin = GameState.nodes.get(path[0]);
     viz.shockRadiusLng = explored.reduce((radius,id)=>{
         const p=GameState.nodes.get(id);return p && viz.shockOrigin ? Math.max(radius,Math.hypot(p.lng-viz.shockOrigin.lng,(p.lat-viz.shockOrigin.lat)/Math.cos(p.lat*Math.PI/180))) : radius;
     },0.002);
-    const duration = settleStart + settleMs;
+    const holdMs = stopBeforePath ? Math.max(0, Number(options.holdMs) || 0) : 0;
+    const duration = stopBeforePath ? exploreMs + holdMs : settleStart + settleMs;
     const distances = PathfindrMotion.distances(path, GameState.nodes, haversineDistance);
     const events = AStarFrontiers.get(explored);
     viz.musicalTree=window.PathfindrMusicalRoutes?.tree(AStarMusicalTrees.get(explored)||new Map(),path[0],GameState.nodes,haversineDistance);
     let cursor = 0, settled = false;
+    const isPaused = typeof options.isPaused === 'function' ? options.isPaused : () => false;
     const completed = await PathfindrMotion.animate(duration, progress => {
         const t = progress * duration;
         viz.sequenceMs = t;
@@ -10199,6 +10171,11 @@ async function runEpicVisualization(explored, path, shouldContinue = null, optio
                 const pos = GameState.nodes.get(node);
                 if (pos) viz.particles.push(createParticle(pos, 'explore'));
             }
+        }
+        if (stopBeforePath) {
+            viz.phase = 'exploring';
+            viz.pathProgress = 0;
+            return;
         }
         if (t >= pathStart) {
             if (!viz.optimalRevealStartTime) viz.optimalRevealStartTime = performance.now();
@@ -10223,7 +10200,7 @@ async function runEpicVisualization(explored, path, shouldContinue = null, optio
             }
             viz.phase = 'settling';
         }
-    }, valid);
+    }, valid, isPaused);
     if (!completed && SoundEngine.initialized) SoundEngine.stopScanning();
 }
 
@@ -10380,6 +10357,7 @@ function renderSearchEmbers(ctx,now){
 }
 
 function renderVisualization(options = {}) {
+    if(window.PathfindrCinemaGame?.active)return;
     const { advanceState = true } = options;
     const ctx = GameState.vizCtx;
     const viz = GameState.vizState;
@@ -11073,8 +11051,8 @@ function addPointToUserPath(lat, lng) {
         console.log('[Challenge] Timer started');
     }
 
-    // Check max segment distance (prevents clicking directly on endpoint)
-    if (GameState.gameMode !== 'explorer') {
+    // Check max segment distance (prevents clicking directly on endpoint unless Explorer Unlimited is selected)
+    if (!PathfindrExplorerRange.isUnlimited()) {
         const lastPos = GameState.nodes.get(lastNode);
         const targetPos = GameState.nodes.get(targetNode);
         if (lastPos && targetPos) {
@@ -11091,7 +11069,7 @@ function addPointToUserPath(lat, lng) {
     const microPath = findShortestPathBetween(lastNode, targetNode);
 
     // Check actual routed distance (prevents highway detours)
-    if (microPath.length > 1 && GameState.gameMode !== 'explorer') {
+    if (microPath.length > 1 && !PathfindrExplorerRange.isUnlimited()) {
         const routedDistance = calculateNodePathDistance(microPath);
         const maxRouteDistance = getMaxRoutedSegmentDistanceKm(clickDistance, snapTarget, anchorContext);
 
@@ -11420,20 +11398,24 @@ function calculateAndShowScore() {
         efficiency = Math.min(100, (optimalDistance / userDistance) * 100);
     }
 
-    const roundScore = GameState.assistedRound ? 0 : Math.round((efficiency / 100) * CONFIG.maxScore);
+    const routeScore = GameState.assistedRound ? 0 : Math.round((efficiency / 100) * CONFIG.maxScore);
+    const collectionBonus = window.PathfindrCollections?.consumeBonus() || 0;
+    const roundScore = routeScore + collectionBonus;
     GameState.totalScore += roundScore;
 
     // Store round data for game-over summary
     if (!GameState.roundScores) GameState.roundScores = [];
     GameState.roundScores.push({
         round: GameState.currentRound,
-        score: roundScore,
+        elapsedMs: window.PathfindrRoundTimer?.elapsed() || 0,
+        score: roundScore, routeScore, collectionBonus,
         assisted: !!GameState.assistedRound,
         efficiency: efficiency,
         userDistance: userDistance,
         optimalDistance: optimalDistance
     });
-    window.PathfindrSharedGame?.capture({score:roundScore,userDistance,optimalDistance,assisted:!!GameState.assistedRound});
+    window.PathfindrRanked?.score();
+    window.PathfindrSharedGame?.capture({score:routeScore,userDistance,optimalDistance,elapsedMs:window.PathfindrRoundTimer?.elapsed()||0,assisted:!!GameState.assistedRound});
 
     // Only regular solo rounds advance ad pacing. Shared runs and spectator
     // modes never contribute or surface an interstitial.
@@ -11489,7 +11471,7 @@ function calculateAndShowScore() {
         });
 
         // Update city leaderboard
-        if (typeof CityLeaderboard !== 'undefined') {
+        if (!window.PathfindrRanked && typeof CityLeaderboard !== 'undefined') {
             CityLeaderboard.submitScore(locationName, efficiency);
         }
 
@@ -11575,6 +11557,18 @@ function calculateAndShowScore() {
         }
     }
 
+    if (window.PathfindrPinnedChallenge?.handleResult?.({
+        roundScore,
+        efficiency,
+        userDistance,
+        optimalDistance,
+        assisted: Boolean(GameState.assistedRound),
+        userPathNodes: GameState.userPathNodes,
+        optimalPath: GameState.optimalPath,
+    })) {
+        return;
+    }
+
     showResults();
     let assistance=document.getElementById('assisted-result');
     if(!assistance){assistance=document.createElement('p');assistance.id='assisted-result';document.getElementById('results-panel').prepend(assistance);}
@@ -11590,29 +11584,38 @@ async function animateScoreCountUp(targetScore, targetEfficiency) {
     const headerScoreEl = document.getElementById('current-score');
     const efficiencyEl = document.getElementById('efficiency');
     const previousTotal = GameState.totalScore - targetScore;
+    const round = GameState.currentRound;
+    const valid = () => GameController.phase === GamePhase.RESULTS && GameState.currentRound === round;
+    const dial = efficiencyEl?.closest('.hero-efficiency');
+    const setEfficiency = value => {
+        if (efficiencyEl) efficiencyEl.textContent = `${Math.round(value)}%`;
+        dial?.style.setProperty('--efficiency', Math.max(0, Math.min(100, value)));
+    };
 
-    let currentScore = 0;
+    let currentScore = matchMedia('(prefers-reduced-motion: reduce)').matches ? targetScore : 0;
     let currentEfficiency = 0;
     const scoreIncrement = Math.max(1, Math.ceil(targetScore / 30)); // ~30 ticks
     const efficiencyIncrement = targetEfficiency / 30;
     const delay = 35; // ms between ticks
 
     while (currentScore < targetScore) {
+        if (!valid()) return;
         currentScore = Math.min(currentScore + scoreIncrement, targetScore);
         currentEfficiency = Math.min(currentEfficiency + efficiencyIncrement, targetEfficiency);
 
         scoreEl.textContent = currentScore;
         headerScoreEl.textContent = previousTotal + currentScore;
-        if (efficiencyEl) efficiencyEl.textContent = `${Math.round(currentEfficiency)}%`;
+        setEfficiency(currentEfficiency);
 
         SoundEngine.tick();
         await sleep(delay);
     }
 
-    // Final values
+    // A fast Next Round must not let a stale count-up overwrite the new HUD.
+    if (!valid()) return;
     scoreEl.textContent = targetScore;
     headerScoreEl.textContent = GameState.totalScore;
-    if (efficiencyEl) efficiencyEl.textContent = `${Math.round(targetEfficiency)}%`;
+    setEfficiency(targetEfficiency);
 }
 
 // snapPathToRoads() removed - snapping now happens in real-time via addPointToUserPath()
@@ -11625,7 +11628,52 @@ function getSnapRadiusMeters() {
     return Math.min(1200,Math.max(12,haversineDistance(center.lat,center.lng,edge.lat,edge.lng)*1000));
 }
 
+const EXPLORER_RANGE_KEY = 'pathfindr_explorer_range_v1';
+const EXPLORER_RANGE_PRESETS = [
+    { id: 'classic', label: 'Classic (200m)', shortLabel: 'Classic', km: 0.2 },
+    { id: 'tight', label: 'Strict (100m)', shortLabel: '100m', km: 0.1 },
+    { id: 'wide', label: 'Wide (500m)', shortLabel: '500m', km: 0.5 },
+    { id: 'free', label: 'Unlimited', shortLabel: 'Free', km: Infinity },
+];
+
+const PathfindrExplorerRange = (() => {
+    let current = 'classic';
+    try {
+        const saved = localStorage.getItem(EXPLORER_RANGE_KEY);
+        if (EXPLORER_RANGE_PRESETS.some(p => p.id === saved)) current = saved;
+    } catch {}
+    return {
+        presets: EXPLORER_RANGE_PRESETS,
+        get() { return EXPLORER_RANGE_PRESETS.find(p => p.id === current) || EXPLORER_RANGE_PRESETS[0]; },
+        set(id) {
+            if (!EXPLORER_RANGE_PRESETS.some(p => p.id === id)) return;
+            current = id;
+            try { localStorage.setItem(EXPLORER_RANGE_KEY, id); } catch {}
+            GameState.previewRouteCache?.clear?.();
+            window.PathfindrModeDock?.render?.();
+        },
+        cycle() {
+            const idx = EXPLORER_RANGE_PRESETS.findIndex(p => p.id === current);
+            const next = EXPLORER_RANGE_PRESETS[(idx + 1) % EXPLORER_RANGE_PRESETS.length];
+            this.set(next.id);
+            showToast(`Tap range: ${next.label}`, 2000);
+            return next;
+        },
+        isUnlimited() { return GameState.gameMode === 'explorer' && this.get().km === Infinity; },
+    };
+})();
+window.PathfindrExplorerRange = PathfindrExplorerRange;
+
 function getRouteReachKm(){
+    if (GameState.gameMode === 'explorer') {
+        const preset = PathfindrExplorerRange.get();
+        if (!Number.isFinite(preset.km)) return Infinity;
+        const base = preset.km;
+        const map=GameState.map,anchor=GameState.nodes.get(getActivePathAnchorNode());
+        if(!map||!anchor)return base;
+        const p=map.project([anchor.lng,anchor.lat]),edge=map.unproject([p.x+64,p.y]);
+        return Math.min(base*4,Math.max(base,haversineDistance(anchor.lat,anchor.lng,edge.lat,edge.lng)));
+    }
     const base=CONFIG.segmentDistance[GameState.difficulty]||CONFIG.segmentDistance.medium;
     const map=GameState.map,anchor=GameState.nodes.get(getActivePathAnchorNode());
     if(!map||!anchor)return base;
@@ -11982,13 +12030,14 @@ function findSnapTarget(lat, lng) {
     if(anchorContext){
         const candidates=edgeCandidates.map(e=>({...e,type:'edge'}));
         if(nearestNode.nodeId&&nearestNode.distance<=maxSnapDist)candidates.push({type:'node',nodeId:nearestNode.nodeId,score:nearestNode.distance-2});
+        if(!PathfindrTrace.active)for(const candidate of candidates)candidate.score+=(PathfindrRouteInput.intentPenalty(candidate,GameState.map,GameState.nodes,anchorContext.anchorPos,{lat,lng})*maxSnapDist/PathfindrRouteInput.targetPixels(GameState.map.getZoom(),matchMedia('(pointer: coarse)').matches));
         candidates.sort((a,b)=>a.score-b.score);
         for(const candidate of candidates){
             const coords=buildPreviewPathCoords(anchorContext.anchorNodeId,candidate);
             if(coords.length<2)continue;
             const end=coords.at(-1),direct=haversineDistance(anchorContext.anchorPos.lat,anchorContext.anchorPos.lng,end.lat,end.lng);
             if(direct<.001)continue;
-            if(GameState.gameMode!=='explorer'&&(direct>getRouteReachKm()||calculateCoordPathDistance(coords)>getMaxRoutedSegmentDistanceKm(direct,candidate,anchorContext)))continue;
+            if(!PathfindrExplorerRange.isUnlimited()&&(direct>getRouteReachKm()||calculateCoordPathDistance(coords)>getMaxRoutedSegmentDistanceKm(direct,candidate,anchorContext)))continue;
             if(PathfindrTrace.active&&!PathfindrRouteInput.followsGesture(coords,GameState.map,anchorContext.anchorPos,{lat,lng},22))continue;
             if(PathfindrTrace.active&&window.PathfindrTraceGuide){
                 const project=p=>GameState.map.project([p.lng,p.lat]);
@@ -12588,23 +12637,29 @@ async function showPremiumRequired(modeName) {
     const modal = document.createElement('div');
     modal.id = 'premium-prompt-modal';
     modal.className = 'modal-overlay';
+    const titleText =
+        modeName === 'Custom locations'
+            ? 'Play Anywhere on Earth'
+            : `Unlock ${modeName} + Anywhere on Earth`;
     modal.innerHTML = `
         <div class="premium-prompt-content">
             <div class="premium-prompt-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                 </svg>
             </div>
-            <h2>Unlock ${modeName} Mode</h2>
+            <h2>${titleText}</h2>
+            <p class="premium-subtitle">Run Pathfindr’s street-routing engine and live A* visualizer on any city, town, or neighborhood on Earth.</p>
             <div class="premium-features-list">
-                <div class="premium-feature"><span class="feature-check">✓</span> Ad-free experience</div>
-                <div class="premium-feature"><span class="feature-check">✓</span> Explorer & Visualizer modes</div>
-                <div class="premium-feature"><span class="feature-check">✓</span> Search any location in Classic</div>
-                <div class="premium-feature"><span class="feature-check">✓</span> One-time payment</div>
+                <div class="premium-feature"><span class="feature-check">✓</span> Search &amp; play any city or neighborhood on Earth</div>
+                <div class="premium-feature"><span class="feature-check">✓</span> Explorer Sandbox: drop your own pins &amp; test shortcuts</div>
+                <div class="premium-feature"><span class="feature-check">✓</span> Visualizer Mode: ambient A* lightshow + 6 live skins</div>
+                <div class="premium-feature"><span class="feature-check">✓</span> Ad-free forever — one $2 unlock, no subscription</div>
             </div>
-            <div class="premium-price">$2 <span>one-time purchase</span></div>
+            <div class="premium-price">$2 <span>one-time · worldwide access</span></div>
             <div class="premium-prompt-buttons">
-                <button id="premium-buy-btn" class="btn btn-primary">Go Pro</button>
+                <button id="premium-buy-btn" class="btn btn-primary">Unlock Pro · $2</button>
                 <button id="premium-cancel-btn" class="btn btn-secondary">Maybe Later</button>
             </div>
             ${typeof PathfindrAuth !== 'undefined' && !PathfindrAuth.isLoggedIn() ?
@@ -12647,12 +12702,19 @@ async function showPremiumRequired(modeName) {
             .premium-prompt-content h2 {
                 font-family: var(--font-display);
                 color: var(--text-bright);
-                margin: 1rem 0 1rem;
+                margin: 0.75rem 0 0.5rem;
+            }
+            .premium-subtitle {
+                color: var(--text-dim);
+                font-size: 0.88rem;
+                line-height: 1.5;
+                margin: 0 auto 1.1rem;
+                max-width: 320px;
             }
             .premium-features-list {
                 text-align: left;
                 margin: 0 auto 1.25rem;
-                max-width: 260px;
+                max-width: 320px;
             }
             .premium-feature {
                 display: flex;
@@ -12702,9 +12764,19 @@ async function showPremiumRequired(modeName) {
     }
 
     document.body.appendChild(modal);
+    try {
+        if (typeof window.va === 'function') {
+            window.va('event', { name: 'pro_modal_open', data: { source: String(modeName || 'unknown') } });
+        }
+    } catch {}
 
     // Event handlers
     document.getElementById('premium-buy-btn').addEventListener('click', async () => {
+        try {
+            if (typeof window.va === 'function') {
+                window.va('event', { name: 'pro_checkout_start', data: { source: String(modeName || 'unknown') } });
+            }
+        } catch {}
         modal.remove();
         // Check if logged in
         if (typeof PathfindrAuth !== 'undefined' && !PathfindrAuth.isLoggedIn()) {
@@ -12776,12 +12848,11 @@ function selectGameMode(mode) {
             PathfindrAuth.showAuthModal('login');
             return;
         }
-        // Show challenge list (multi-challenge UI)
-        hideModeSelector();
-        showChallengeList();
+        void PathfindrRanked.daily();
         return;
     }
 
+    window.PathfindrRanked?.clear();
     GameState.gameMode = mode;
     hideModeSelector();
     updateSearchProBadge();
@@ -12792,8 +12863,7 @@ function selectGameMode(mode) {
     }
 
     if (mode === 'visualizer') {
-        // Visualizer picks random cities automatically
-        startVisualizerMode();
+        showLocationSelector();
     } else if (mode === 'competitive') {
         // Enable continuous play for competitive mode
         enableContinuousPlay();
@@ -12810,13 +12880,7 @@ function selectGameMode(mode) {
 // =============================================================================
 
 function initVisualizerUI() {
-    // Old visualizer exit button (keeping for backwards compatibility)
-    const exitBtn = document.getElementById('visualizer-exit-btn');
-    if (exitBtn) {
-        exitBtn.addEventListener('click', stopVisualizerMode);
-    }
-
-    // New unified mode exit button in HUD
+    // Unified mode exit button in HUD
     const modeExitBtn = document.getElementById('mode-exit-btn');
     if (modeExitBtn) {
         modeExitBtn.addEventListener('click', () => {
@@ -12834,9 +12898,6 @@ function initVisualizerUI() {
     if (fullscreenBtn) {
         fullscreenBtn.addEventListener('click', enterFullscreenMode);
     }
-
-    // Initialize location search
-    initLocationSearch();
 }
 
 // =============================================================================
@@ -12853,6 +12914,13 @@ function showLocationSearch() {}
 function hideLocationSearch() {}
 
 async function navigateToCity(city) {
+    let preparedCity;
+    try{if(PathfindrPreparedCatalog.find(city))preparedCity=await PathfindrPreparedCatalog.resolve({...city});else {const pack=await PathfindrPlaceAccess.prepare(city);preparedCity=pack.location;}}catch(error){return;}
+    PathfindrTrace.cancel?.();
+    window.PathfindrRanked?.clear();
+    const switchedToCustomExplorer = Boolean(preparedCity.custom && !GameState.visualizerState.active);
+    if(preparedCity.custom){GameState.map.setMaxBounds(null);PathfindrPreparedCamera.bind(GameState.map,null);if(GameState.gameMode==='competitive'||GameState.gameMode==='challenge')GameState.gameMode='explorer';}
+    GameController.enterPhase(GamePhase.LOADING);
     console.log('Navigating to:', city.name);
     const runId = GameState.visualizerState.active
         ? VisualizerTimeline.createRunId()
@@ -12865,6 +12933,12 @@ async function navigateToCity(city) {
         lng: city.lng,
         zoom: 15
     };
+    if(preparedCity)Object.assign(GameState.currentCity,preparedCity);
+    hideLocationSelector();
+    hideModeSelector();
+    if (GameState.map?.jumpTo) {
+        GameState.map.jumpTo({ center: [GameState.currentCity.lng, GameState.currentCity.lat], zoom: GameState.currentCity.zoom || 15, pitch: 0, bearing: 0 });
+    }
 
     // Update location display
     const locationEl = document.getElementById('current-location');
@@ -12888,16 +12962,26 @@ async function navigateToCity(city) {
         }
         await loadRoadNetwork(GameState.currentCity);
         if (GameState.visualizerState.active && !VisualizerTimeline.isRunActive(runId)) return;
+        hideLoading();
+        document.getElementById('loading-overlay')?.classList.add('hidden');
 
         // Start facts ticker for new city
         CityFacts.startTicker(GameState.currentCity);
 
         // If in visualizer mode, restart the loop
         if (GameState.visualizerState.active) {
+            frameVisualizerCityScale(false);
+            GameController.enterPhase(GamePhase.IDLE);
+            GameState.visualizerState.loopRunning=false;
+            GameState.visualizerState.paused=false;
             GameState.visualizerState.currentVisualization = 0;
             updateModeStats(1, GameState.visualizerState.maxPerCity);
             runVisualizerLoop();
+        } else if (switchedToCustomExplorer || GameState.gameMode === 'explorer') {
+            startExplorerMode();
+            if (switchedToCustomExplorer) showToast('Explorer Sandbox ready — tap any road to drop Start & End pins.', 3600);
         }
+        window.PathfindrModeDock?.render();
     } catch (error) {
         console.error('Failed to load city:', error);
     }
@@ -12977,149 +13061,86 @@ async function confirmMapChange(city) {
 // =============================================================================
 
 function initInlineLocationSearch() {
-    const locationDisplay = document.getElementById('location-display');
-    const searchInline = document.getElementById('location-search-inline');
-    const searchInput = document.getElementById('inline-location-search');
-    const closeBtn = document.getElementById('close-search-btn');
-    const hudLocation = document.getElementById('hud-location');
-
-    if (!locationDisplay || !searchInline || !searchInput) return;
-
-    // Check if mobile (matches CSS media query)
-    const isMobile = () => window.innerWidth <= 600;
-
-    // Create results dropdown container
-    let resultsEl = document.getElementById('inline-search-results');
-    if (!resultsEl) {
-        resultsEl = document.createElement('div');
-        resultsEl.id = 'inline-search-results';
-        resultsEl.className = 'inline-search-results hidden';
-        // On mobile, append to body for fixed positioning; on desktop, append to hudLocation
-        if (isMobile()) {
-            document.body.appendChild(resultsEl);
-        } else {
-            hudLocation.style.position = 'relative';
-            hudLocation.appendChild(resultsEl);
-        }
+    const display=document.getElementById('location-display'),inline=document.getElementById('location-search-inline');
+    const input=document.getElementById('inline-location-search'),close=document.getElementById('close-search-btn');
+    if(!display||!inline||!input)return;
+    const results=document.createElement('div');results.id='inline-search-results';results.className='inline-search-results hidden';results.setAttribute('role','listbox');results.setAttribute('aria-label','Cities');document.body.append(results);
+    input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',results.id);input.setAttribute('aria-expanded','false');
+    let timer=null,controller=null,request=0,active=-1;
+    const options=()=>[...results.querySelectorAll('[role=option]')];
+    function position(){
+        if(results.classList.contains('hidden'))return;
+        const r=inline.getBoundingClientRect(),viewport=window.visualViewport;
+        const width=Math.min(Math.max(r.width,280),innerWidth-24),height=viewport?.height||innerHeight;
+        results.style.width=`${width}px`;results.style.left=`${Math.max(12,Math.min(r.left,innerWidth-width-12))}px`;
+        results.style.top=`${r.bottom+8}px`;results.style.maxHeight=`${Math.max(80,Math.min(320,height-r.bottom-20))}px`;
     }
-
-    // Click location to show search
-    locationDisplay.addEventListener('click', async () => {
-        // In Classic (competitive) mode, search is premium-only
-        if (GameState.gameMode === 'competitive') {
-            const isPremium = typeof PathfindrConfig !== 'undefined' && PathfindrConfig.isAdFree();
-            if (!isPremium) {
-                // Show purchase prompt instead
-                if (typeof PathfindrPayments !== 'undefined') {
-                    await PathfindrPayments.showPurchasePrompt();
-                }
-                return;
-            }
-        }
-
-        locationDisplay.classList.add('hidden');
-        searchInline.classList.remove('hidden');
-        // Small delay to ensure display:flex is applied before focusing
-        setTimeout(() => searchInput.focus(), 50);
-    });
-
-    // Close search
-    const closeSearch = () => {
-        searchInline.classList.add('hidden');
-        locationDisplay.classList.remove('hidden');
-        searchInput.value = '';
-        resultsEl.classList.add('hidden');
-        resultsEl.innerHTML = '';
-    };
-
-    closeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        closeSearch();
-    });
-
-    // Search on input with debounce
-    let debounceTimer = null;
-    searchInput.addEventListener('input', (e) => {
-        clearTimeout(debounceTimer);
-        const query = e.target.value.trim();
-
-        if (query.length < 2) {
-            resultsEl.classList.add('hidden');
+    function cancel(){clearTimeout(timer);controller?.abort();controller=null;request++;}
+    function closeSearch(restoreFocus=false){cancel();inline.classList.add('hidden');display.classList.remove('hidden');input.value='';results.replaceChildren();results.classList.add('hidden');input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1;if(restoreFocus)display.focus();}
+    function reveal(){results.classList.remove('hidden');input.setAttribute('aria-expanded','true');position();}
+    function message(text){results.replaceChildren();const row=document.createElement('div');row.className='inline-search-message';row.setAttribute('role','status');row.textContent=text;results.append(row);active=-1;input.removeAttribute('aria-activedescendant');reveal();}
+    function select(index){const rows=options();active=index;rows.forEach((row,i)=>row.setAttribute('aria-selected',String(i===index)));if(rows[index])input.setAttribute('aria-activedescendant',rows[index].id);else input.removeAttribute('aria-activedescendant');}
+    display.addEventListener('click',async()=>{
+        if(GameState.gameMode==='competitive'&&!PathfindrConfig.isAdFree()){
+            if(typeof PathfindrPayments!=='undefined')await PathfindrPayments.showPurchasePrompt();
             return;
         }
-
-        debounceTimer = setTimeout(async () => {
-            try {
-                const response = await fetch(
-                    `${PathfindrConfig.supabase.url}/rest/v1/cities?name=ilike.*${encodeURIComponent(query)}*&limit=6&order=population.desc.nullslast`,
-                    {
-                        headers: {
-                            'apikey': PathfindrConfig.supabase.anonKey,
-                            'Authorization': `Bearer ${PathfindrConfig.supabase.anonKey}`,
-                        }
-                    }
-                );
-
-                if (!response.ok) throw new Error('Search failed');
-                const cities = await response.json();
-
-                if (cities.length === 0) {
-                    resultsEl.innerHTML = '<div class="inline-search-result" style="color: var(--text-muted);">No cities found</div>';
-                } else {
-                    resultsEl.innerHTML = cities.map(city => `
-                        <div class="inline-search-result" data-lat="${city.lat}" data-lng="${city.lng}" data-name="${city.name}" data-country="${city.country || ''}">
-                            ${city.name}${city.country ? ', ' + city.country : ''}
-                        </div>
-                    `).join('');
-
-                    // Add click handlers
-                    resultsEl.querySelectorAll('.inline-search-result').forEach(item => {
-                        item.addEventListener('click', async () => {
-                            const lat = parseFloat(item.dataset.lat);
-                            const lng = parseFloat(item.dataset.lng);
-                            const name = item.dataset.name;
-                            const country = item.dataset.country;
-
-                            const shouldProceed = await confirmMapChange({ name, lat, lng, country });
-                            if (!shouldProceed) return;
-
-                            navigateToCity({ name, lat, lng, country });
-                            closeSearch();
-                        });
-                    });
+        display.classList.add('hidden');inline.classList.remove('hidden');requestAnimationFrame(()=>input.focus());
+    });
+    close.addEventListener('click',e=>{e.stopPropagation();closeSearch(true);});
+    input.addEventListener('input',()=>{
+        cancel();const query=input.value.trim(),id=request;
+        active=-1;input.removeAttribute('aria-activedescendant');
+        if(query.length<2){results.replaceChildren();results.classList.add('hidden');input.setAttribute('aria-expanded','false');return;}
+        message('Searching…');
+        timer=setTimeout(async()=>{
+            controller=new AbortController();
+            try{
+                let cities;
+                if(window.PathfindrPlaceAccess)cities=await PathfindrPlaceAccess.search(query,controller.signal);
+                else {
+                const response=await fetch(`${PathfindrConfig.supabase.url}/rest/v1/cities?name=ilike.*${encodeURIComponent(query)}*&limit=6&order=population.desc.nullslast`,{signal:controller.signal,headers:{apikey:PathfindrConfig.supabase.anonKey,Authorization:`Bearer ${PathfindrConfig.supabase.anonKey}`}});
+                if(!response.ok)throw Error('Search failed');
+                cities=await response.json();
                 }
-
-                resultsEl.classList.remove('hidden');
-            } catch (error) {
-                console.error('Inline search error:', error);
-                resultsEl.innerHTML = '<div class="inline-search-result" style="color: var(--text-muted);">Search error</div>';
-                resultsEl.classList.remove('hidden');
-            }
-        }, 300);
+                if(id!==request||inline.classList.contains('hidden'))return;
+                results.replaceChildren();
+                const valid=Array.isArray(cities)?cities.filter(c=>Number.isFinite(Number(c.lat))&&Number.isFinite(Number(c.lng))).slice(0,6):[];
+                let customAuto=[];
+                if(window.PathfindrPlaceAccess&&PathfindrConfig.isAdFree()&&(GameState.gameMode==='explorer'||!valid.length)){
+                    customAuto=await PathfindrPlaceAccess.customSearch(query,{silent:true});
+                    if(id!==request||inline.classList.contains('hidden'))return;
+                }
+                const seenLabels=new Set();
+                const renderRow=(city,badge,idx)=>{
+                    const key=`${city.name}|${Number(city.lat).toFixed(3)}|${Number(city.lng).toFixed(3)}`;
+                    if(seenLabels.has(key))return;seenLabels.add(key);
+                    const item=document.createElement('button');item.type='button';item.className='inline-search-result';item.id=`city-option-${id}-${idx}`;item.setAttribute('role','option');item.setAttribute('aria-selected','false');item.tabIndex=-1;
+                    const label=city.country&&!String(city.name).includes(city.country)?`${city.name}, ${city.country}`:city.name;
+                    item.textContent=badge?`${label} · ${badge}`:label;
+                    item.addEventListener('pointerenter',()=>select(idx));
+                    item.addEventListener('click',async()=>{const next={...city,name:city.name,country:city.country||'',lat:Number(city.lat),lng:Number(city.lng)};if(!await confirmMapChange(next))return;navigateToCity(next);closeSearch();});
+                    results.append(item);
+                };
+                let rowIdx=0;
+                valid.forEach(c=>renderRow(c,c.preparedSlug?'Instant':'Live OSM',rowIdx++));
+                customAuto.slice(0,5).forEach(c=>renderRow(c,'Live OSM',rowIdx++));
+                if(!rowIdx)message('No matches yet. Search anywhere on Earth with Pro.');
+                if(!customAuto.length){
+                    const custom=document.createElement('button');custom.className='inline-search-result';custom.type='button';custom.textContent=`Search "${query}" anywhere on Earth (Live OSM)`;custom.onclick=async()=>{const places=await PathfindrPlaceAccess.customSearch(query);if(!places.length)return;results.replaceChildren();for(const city of places){const item=document.createElement('button');item.className='inline-search-result';item.textContent=`${city.name} · Live OSM`;item.onclick=async()=>{if(await confirmMapChange(city)){closeSearch();await navigateToCity(city);}};results.append(item);}reveal();};results.append(custom);
+                }
+                reveal();
+            }catch(error){if(error.name==='AbortError'||id!==request)return;message('Search unavailable. Try again.');}
+        },250);
     });
-
-    // Escape to close
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            closeSearch();
-        } else if (e.key === 'Enter') {
-            // Select first result if available
-            const firstResult = resultsEl.querySelector('.inline-search-result[data-lat]');
-            if (firstResult) {
-                firstResult.click();
-            }
-        }
+    input.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){e.preventDefault();closeSearch(true);return;}
+        const rows=options();if(!rows.length)return;
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();select((active+(e.key==='ArrowDown'?1:rows.length-1)+rows.length)%rows.length);rows[active].scrollIntoView({block:'nearest'});}
+        else if(e.key==='Enter'){e.preventDefault();rows[active<0?0:active].click();}
     });
-
-    // Close when clicking outside (but not on the search itself)
-    document.addEventListener('click', (e) => {
-        const clickedOnSearch = e.target.closest('#location-search-inline') ||
-                                e.target.closest('#inline-search-results') ||
-                                e.target.closest('#location-display');
-        if (!clickedOnSearch && !searchInline.classList.contains('hidden')) {
-            closeSearch();
-        }
-    });
+    document.addEventListener('click',e=>{if(!e.target.closest('#location-search-inline,#inline-search-results,#location-display')&&!inline.classList.contains('hidden'))closeSearch();});
+    window.addEventListener('resize',position);window.visualViewport?.addEventListener('resize',position);
 }
 
 // =============================================================================
@@ -13486,23 +13507,54 @@ function exitVisualizerFullscreen() {
     }
 }
 
-// Handle ESC key exiting fullscreen - also stop visualizer
+// Keep fullscreen button synced; exiting fullscreen leaves Visualizer running in-window
 document.addEventListener('fullscreenchange', () => {
     GameState.map?.resize();
     const button=document.getElementById('fullscreen-btn');
     if(button){const active=!!document.fullscreenElement;button.setAttribute('aria-pressed',String(active));button.title=active?'Exit fullscreen':'Enter fullscreen';}
-    if (StreamConfig.enabled && StreamConfig.noEscExit) return;
-    // If we exited fullscreen while visualizer is active, stop visualizer
-    if (!document.fullscreenElement && GameState.visualizerState?.active) {
-        // User pressed ESC to exit fullscreen - also stop visualizer mode
-        stopVisualizerMode();
-    }
+    window.PathfindrModeDock?.render();
 });
 
 document.addEventListener('keydown',e=>{
     if(e.key.toLowerCase()!=='f'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;
     if([GamePhase.PLAYING,GamePhase.VISUALIZING,GamePhase.RESULTS,GamePhase.IDLE].includes(GameController.phase)){e.preventDefault();enterFullscreenMode();}
 });
+
+function frameVisualizerCityScale(animate = false) {
+    const map = GameState.map;
+    const b = GameState.roadNetworkBounds;
+    if (!map || !b) return;
+    const studioCfg = window.PathfindrVisualizerStudio?.getConfig?.() || {};
+    const isCityWide = (studioCfg.span || 'citywide') === 'citywide';
+    const targetPitch = studioCfg.tilt3d === false ? 0 : 36;
+    if (!isCityWide) {
+        if (GameState.startNode && GameState.endNode) {
+            centerOnRoute();
+        }
+        return;
+    }
+    // Inset graph bounds slightly so the full city street web fills the screen edge-to-edge without blank void
+    const dLat = (b.north - b.south) * 0.06;
+    const dLng = (b.east - b.west) * 0.06;
+    const bounds = [
+        [b.west + dLng, b.south + dLat],
+        [b.east - dLng, b.north - dLat],
+    ];
+    const cam = map.cameraForBounds(bounds, {
+        padding: { top: 44, bottom: 56, left: 32, right: 32 },
+        bearing: map.getBearing(),
+        pitch: targetPitch,
+        maxZoom: 13.4,
+    });
+    if (!cam) return;
+    const zoom = Math.max(11.4, Math.min(13.4, cam.zoom));
+    if (animate && map.easeTo) {
+        map.easeTo({ center: cam.center, zoom, pitch: targetPitch, duration: 850 });
+    } else {
+        map.jumpTo({ center: cam.center, zoom, pitch: targetPitch });
+    }
+}
+window.frameVisualizerCityScale = frameVisualizerCityScale;
 
 const VisualizerTimeline = {
     config: {
@@ -13587,6 +13639,26 @@ const VisualizerTimeline = {
         } while (!step.done);
         if (!step.value) return false;
         selectRandomEndpoints({ preselectedCandidate: step.value, deferMarkerPlacement: false, adjustViewport: false });
+        // Keep City-Wide Visualizer framed across the whole city; only fall back to centerOnRoute in Neighborhood mode
+        const map = GameState.map;
+        const sPos = GameState.nodes.get(GameState.startNode);
+        const ePos = GameState.nodes.get(GameState.endNode);
+        const studioSpan = window.PathfindrVisualizerStudio?.getConfig?.()?.span || 'citywide';
+        if (map && sPos && ePos) {
+            const p1 = map.project([sPos.lng, sPos.lat]);
+            const p2 = map.project([ePos.lng, ePos.lat]);
+            const w = map.getCanvas()?.clientWidth || window.innerWidth;
+            const h = map.getCanvas()?.clientHeight || window.innerHeight;
+            const padX = w * 0.08, padY = h * 0.1;
+            const outOfFrame = (pt) => pt.x < padX || pt.x > w - padX || pt.y < padY || pt.y > h - padY;
+            if (studioSpan === 'citywide') {
+                if (map.getZoom() > 13.6 || outOfFrame(p1) || outOfFrame(p2)) {
+                    frameVisualizerCityScale(true);
+                }
+            } else if (outOfFrame(p1) || outOfFrame(p2)) {
+                centerOnRoute();
+            }
+        }
         window.PathfindrVisualizerCamera?.follow(GameState.map,[GameState.startNode,GameState.endNode],[],GameState.nodes);
         await this.waitForMapSettle();
         if (!this.isRunActive(runId)) {
@@ -13633,16 +13705,20 @@ const VisualizerTimeline = {
     },
 };
 
-function startVisualizerMode() {
+function startVisualizerMode(selectedCity=null) {
+    window.PathfindrRanked?.clear();
     // Keep the entitlement check at the actual entry point as well as every
     // menu button. This protects profile shortcuts, stream URLs and future UI.
     if (!checkPremiumAccess('visualizer')) {
         showPremiumRequired('Visualizer');
         return false;
     }
+    GameState.gameMode='visualizer';
+    GameState.gameStarted=false;
     window.PathfindrVisualizerCamera?.startSession();
     window.PathfindrSharedGame?.clear();
     GameState.visualizerState.active = true;
+    GameState.visualizerState.paused = false;
     GameState.visualizerState.currentVisualization = 0;
     VisualizerTimeline.invalidateRuns();
     const bootRunId = VisualizerTimeline.createRunId();
@@ -13673,7 +13749,7 @@ function startVisualizerMode() {
     document.getElementById('loading-overlay').classList.remove('hidden');
     document.getElementById('loading-text').textContent = 'Loading visualizer...';
 
-    getNextVisualizerCity()
+    return (selectedCity ? Promise.resolve(selectedCity) : getNextVisualizerCity())
         .then(city => {
             if (!city || !VisualizerTimeline.isRunActive(bootRunId)) return null;
             GameState.currentCity = city;
@@ -13692,15 +13768,20 @@ function startVisualizerMode() {
             if (!city || !VisualizerTimeline.isRunActive(bootRunId)) return;
             // Start unified animation loop (replaces AmbientViz.start())
             GameController.startLoop();
+            // Frame entire loaded city at sweeping city scale before first wave
+            frameVisualizerCityScale(false);
             // Start facts ticker for visualizer mode
             CityFacts.startTicker(city);
             // Enter IDLE phase, then start visualizer loop
             GameController.enterPhase(GamePhase.IDLE);
+            window.PathfindrVisualizerStudio?.syncEffects();
+            window.PathfindrModeDock?.render();
             runVisualizerLoop();
         })
         .catch(error => {
             if (VisualizerTimeline.isRunActive(bootRunId)) {
                 console.error('[Visualizer] Failed to start mode:', error);
+                hideLoading();GameState.visualizerState.active=false;GameController.enterPhase(GamePhase.MENU);showLocationSelector();showToast('Map could not load. Choose a prepared destination.',4000);
             }
         });
 }
@@ -13758,39 +13839,164 @@ async function runVisualizerLoop() {
         // Return to IDLE phase after visualization completes
         GameController.enterPhase(GamePhase.IDLE);
 
-        // Continue the loop after a delay
+        // Continue the loop after a delay (unless paused)
         if (GameState.visualizerState.loopTimeout) {
             clearTimeout(GameState.visualizerState.loopTimeout);
             GameState.visualizerState.loopTimeout = null;
         }
-        GameState.visualizerState.loopTimeout = setTimeout(
-            () => {
-                // Prevent stale scheduled callbacks from previous runs.
-                if (VisualizerTimeline.isRunActive(runId)) {
-                    runVisualizerLoop();
-                }
-            },
-            GameState.visualizerState.delayBetweenRuns
-        );
+        if (!GameState.visualizerState.paused) {
+            GameState.visualizerState.loopTimeout = setTimeout(
+                () => {
+                    // Prevent stale scheduled callbacks from previous runs.
+                    if (VisualizerTimeline.isRunActive(runId) && !GameState.visualizerState.paused) {
+                        runVisualizerLoop();
+                    }
+                },
+                GameState.visualizerState.delayBetweenRuns
+            );
+        }
     } finally {
-        GameState.visualizerState.loopRunning = false;
-        VisualizerTimeline.clearHeroState();
+        if(VisualizerTimeline.isRunActive(runId)){GameState.visualizerState.loopRunning = false;VisualizerTimeline.clearHeroState();}
+        window.PathfindrModeDock?.render();
     }
 }
 
+window.PathfindrVisualizerControls = {
+    isPaused() {
+        return Boolean(GameState.visualizerState?.paused);
+    },
+    togglePause() {
+        if (!GameState.visualizerState?.active) return;
+        const nextPaused = !GameState.visualizerState.paused;
+        GameState.visualizerState.paused = nextPaused;
+        if (nextPaused) {
+            if (GameState.visualizerState.loopTimeout) {
+                clearTimeout(GameState.visualizerState.loopTimeout);
+                GameState.visualizerState.loopTimeout = null;
+            }
+            if (SoundEngine.initialized) SoundEngine.stopScanning();
+        } else if (!GameState.visualizerState.loopRunning) {
+            GameController.enterPhase(GamePhase.IDLE);
+            runVisualizerLoop();
+        }
+        window.PathfindrModeDock?.render();
+    },
+    nextRoute() {
+        if (!GameState.visualizerState?.active) return;
+        GameState.visualizerState.paused = false;
+        if (GameState.visualizerState.loopTimeout) {
+            clearTimeout(GameState.visualizerState.loopTimeout);
+            GameState.visualizerState.loopTimeout = null;
+        }
+        VisualizerTimeline.invalidateRuns();
+        GameState.visualizerState.loopRunning = false;
+        clearVisualizationState();
+        if (SoundEngine.initialized) SoundEngine.stopScanning();
+        GameController.enterPhase(GamePhase.IDLE);
+        window.PathfindrModeDock?.render();
+        runVisualizerLoop();
+    },
+    async nextCity() {
+        if (!GameState.visualizerState?.active) return;
+        GameState.visualizerState.paused = false;
+        if (GameState.visualizerState.loopTimeout) {
+            clearTimeout(GameState.visualizerState.loopTimeout);
+            GameState.visualizerState.loopTimeout = null;
+        }
+        VisualizerTimeline.invalidateRuns();
+        const runId = VisualizerTimeline.createRunId();
+        GameState.visualizerState.loopRunning = true;
+        GameState.visualizerState.currentVisualization = 0;
+        if (SoundEngine.initialized) SoundEngine.stopScanning();
+        try {
+            await loadNextVisualizerCity(runId);
+            if (!VisualizerTimeline.isRunActive(runId)) return;
+            GameController.enterPhase(GamePhase.IDLE);
+        } finally {
+            if (VisualizerTimeline.isRunActive(runId)) {
+                GameState.visualizerState.loopRunning = false;
+            }
+            window.PathfindrModeDock?.render();
+        }
+        if (VisualizerTimeline.isRunActive(runId)) {
+            runVisualizerLoop();
+        }
+    },
+};
+
 async function runVisualizerAStar(runId) {
     const graphVersion = GameState.roadGraphVersion;
-    const search = createAStarSearch(GameState.startNode, GameState.endNode);
-    let step, sliceStarted = performance.now();
-    do {
+    const runSearch = async (fromId, toId) => {
+        const search = createAStarSearch(fromId, toId);
+        let step, sliceStarted = performance.now();
+        do {
+            if (!VisualizerTimeline.isRunActive(runId) || graphVersion !== GameState.roadGraphVersion) return null;
+            step = search.next();
+            if (!step.done && performance.now() - sliceStarted >= 4) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                sliceStarted = performance.now();
+            }
+        } while (!step.done);
+        return step.value;
+    };
+
+    const result = await runSearch(GameState.startNode, GameState.endNode);
+    if (!result || !VisualizerTimeline.isRunActive(runId)) return;
+
+    // Visualizer Studio: optional simultaneous multi-wave A* searches across the city
+    const studioCfg = window.PathfindrVisualizerStudio?.getConfig?.() || {};
+    const waveCount = Math.max(1, Math.min(3, Number(studioCfg.waves) || 1));
+    const speedMult = Math.max(0.5, Math.min(2.5, Number(studioCfg.speed) || 1));
+    const extraResults = [];
+
+    for (let w = 1; w < waveCount; w++) {
         if (!VisualizerTimeline.isRunActive(runId) || graphVersion !== GameState.roadGraphVersion) return;
-        step = search.next();
-        if (!step.done && performance.now() - sliceStarted >= 4) {
-            await new Promise(resolve => setTimeout(resolve, 0));
-            sliceStarted = performance.now();
+        const pick = createEndpointSelection({ applySelection: false });
+        let pStep, pSlice = performance.now();
+        do {
+            if (!VisualizerTimeline.isRunActive(runId) || graphVersion !== GameState.roadGraphVersion) return;
+            pStep = pick.next();
+            if (!pStep.done && performance.now() - pSlice >= 4) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                pSlice = performance.now();
+            }
+        } while (!pStep.done);
+        const cand = pStep.value;
+        if (cand?.startNode && cand?.endNode && cand.startNode !== GameState.startNode) {
+            const extra = await runSearch(cand.startNode, cand.endNode);
+            if (extra?.path?.length > 1) extraResults.push(extra);
         }
-    } while (!step.done);
-    const result = step.value;
+    }
+
+    // Interleave explored streams across waves so multiple glowing A* fronts erupt simultaneously
+    let exploredStream = result.explored;
+    if (extraResults.length > 0) {
+        const allWaves = [result.explored, ...extraResults.map(r => r.explored)];
+        const merged = [];
+        const seen = new Set();
+        const maxLen = Math.max(...allWaves.map(a => a.length));
+        for (let i = 0; i < maxLen; i++) {
+            for (const wave of allWaves) {
+                if (i < wave.length && !seen.has(wave[i])) {
+                    seen.add(wave[i]);
+                    merged.push(wave[i]);
+                }
+            }
+        }
+        // Merge frontier edge discovery maps so Cinema draws directional comet fronts for every wave
+        const mergedFrontiers = new Map();
+        for (const wave of allWaves) {
+            const fMap = AStarFrontiers.get(wave);
+            if (!fMap) continue;
+            for (const [node, nbrs] of fMap.entries()) {
+                if (!mergedFrontiers.has(node)) mergedFrontiers.set(node, [...nbrs]);
+                else mergedFrontiers.get(node).push(...nbrs);
+            }
+        }
+        AStarFrontiers.set(merged, mergedFrontiers);
+        exploredStream = merged;
+    }
+
     GameState.visualizerState.themeIndex = VisualizerHistory.pathIndex;
     GameState.visualizerState.searchStartedAt = performance.now();
     VisualizerPhaseBlend.clear();
@@ -13799,9 +14005,9 @@ async function runVisualizerAStar(runId) {
     clearVisualizationState();
 
     GameState.optimalPath = result.path;
-    GameState.exploredNodes = result.explored;
+    GameState.exploredNodes = exploredStream;
 
-    if(GameState.gameMode==='visualizer')window.PathfindrVisualizerCamera?.follow(GameState.map,result.path,result.explored,GameState.nodes);
+    if(GameState.gameMode==='visualizer')window.PathfindrVisualizerCamera?.follow(GameState.map,result.path,exploredStream,GameState.nodes);
 
     // Enter VISUALIZING phase (enables viz rendering in GameController loop)
     GameController.enterPhase(GamePhase.VISUALIZING);
@@ -13813,16 +14019,22 @@ async function runVisualizerAStar(runId) {
         const commitToHistory = () => {
             if (committedToHistory) return;
             const exploredEdgeKeys = Array.from(GameState.vizState.edgeHeat.keys());
+            for (const extra of extraResults) {
+                VisualizerHistory.addPath([], extra.path);
+            }
             VisualizerHistory.addPath(exploredEdgeKeys, result.path);
             committedToHistory = true;
         };
 
+        const baseExploreMs = Math.min(5400, 2300 + exploredStream.length * 0.9) / speedMult;
         // Run the epic visualization (it's async)
         await runEpicVisualization(
-            result.explored,
+            exploredStream,
             result.path,
             () => VisualizerTimeline.isRunActive(runId) && GameController.phase === GamePhase.VISUALIZING,
             {
+                exploreMs: baseExploreMs,
+                isPaused: () => Boolean(GameState.visualizerState.paused),
                 onBeforeSettling: () => {
                     if (VisualizerTimeline.isRunActive(runId)) {
                         commitToHistory();
@@ -13898,6 +14110,7 @@ async function loadNextVisualizerCity(runId) {
     GameState.map.jumpTo({ center: [city.lng, city.lat], zoom: city.zoom || 15, pitch: 0, bearing: 0 });
     await loadRoadNetwork(city);
     if (!VisualizerTimeline.isRunActive(runId)) return;
+    frameVisualizerCityScale(false);
     document.getElementById('loading-overlay').classList.add('hidden');
 }
 
@@ -13906,6 +14119,10 @@ function stopVisualizerMode() {
 
     // Mark visualizer as inactive FIRST (stops loop callbacks)
     GameState.visualizerState.active = false;
+    GameState.visualizerState.paused = false;
+    window.PathfindrVisualizerStudio?.close();
+    window.PathfindrVisualizerStudio?.clearIdle();
+    document.body.classList.remove('visualizer-hide-facts');
     VisualizerTimeline.invalidateRuns();
 
     // Exit fullscreen if we're in it
@@ -13964,6 +14181,7 @@ function stopVisualizerMode() {
 
     // Return to mode selector
     GameState.gameMode = 'competitive';
+    window.PathfindrModeDock?.render();
     showModeSelector();
 }
 
@@ -13972,24 +14190,6 @@ function stopVisualizerMode() {
 // =============================================================================
 
 function initExplorerUI() {
-    const challengeBtn = document.getElementById('explorer-challenge-btn');
-    const showRouteBtn = document.getElementById('explorer-show-route-btn');
-    const resetBtn = document.getElementById('explorer-reset-btn');
-    const exitBtn = document.getElementById('explorer-exit-btn');
-
-    if (challengeBtn) {
-        challengeBtn.addEventListener('click', startExplorerChallenge);
-    }
-    if (showRouteBtn) {
-        showRouteBtn.addEventListener('click', explorerShowRoute);
-    }
-    if (resetBtn) {
-        resetBtn.addEventListener('click', resetExplorer);
-    }
-    if (exitBtn) {
-        exitBtn.addEventListener('click', stopExplorerMode);
-    }
-
     // Context menu event listeners
     document.querySelectorAll('.context-option').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -14032,8 +14232,12 @@ function initExplorerUI() {
 }
 
 function startExplorerMode() {
+    window.PathfindrRanked?.clear();
     window.PathfindrSharedGame?.clear();
+    window.PathfindrPinnedChallenge?.clear();
     GameState.gameMode = 'explorer';
+    GameState.gameStarted = false;
+    disableDrawing();
     GameState.explorerState = {
         placingStart: false,
         placingEnd: false,
@@ -14057,48 +14261,18 @@ function startExplorerMode() {
     AmbientViz.start();
 
     // Enable map clicking for marker placement
+    GameState.map.off('click', handleExplorerMapClick);
     GameState.map.on('click', handleExplorerMapClick);
 
     // Start facts ticker for explorer mode
     CityFacts.startTicker(GameState.currentCity);
 
+    window.PathfindrModeDock?.clearExplorerResult();
     updateExplorerButtons();
 }
 
-function setExplorerPlacingMode(mode) {
-    const startBtn = document.getElementById('place-start-btn');
-    const endBtn = document.getElementById('place-end-btn');
-
-    // Toggle the mode
-    if (mode === 'start') {
-        GameState.explorerState.placingStart = !GameState.explorerState.placingStart;
-        GameState.explorerState.placingEnd = false;
-    } else {
-        GameState.explorerState.placingEnd = !GameState.explorerState.placingEnd;
-        GameState.explorerState.placingStart = false;
-    }
-
-    // Update button states
-    if (startBtn) {
-        startBtn.classList.toggle('active', GameState.explorerState.placingStart);
-    }
-    if (endBtn) {
-        endBtn.classList.toggle('active', GameState.explorerState.placingEnd);
-    }
-
-    // Update cursor
-    const mapContainer = document.getElementById('map-container');
-    if (mapContainer) {
-        if (GameState.explorerState.placingStart || GameState.explorerState.placingEnd) {
-            mapContainer.style.cursor = 'crosshair';
-        } else {
-            mapContainer.style.cursor = '';
-        }
-    }
-}
-
 function handleExplorerMapClick(e) {
-    if (GameState.gameMode !== 'explorer') return;
+    if (GameState.gameMode !== 'explorer'||GameState.gameStarted||PathfindrTrace.active||Date.now()<(GameState.suppressNextMapClickUntil||0)) return;
 
     // MapLibre uses e.lngLat instead of e.latlng
     const { lat, lng } = e.lngLat;
@@ -14141,32 +14315,43 @@ function showExplorerContextMenu(x, y, lat, lng) {
     // Update admin save challenge button visibility
     updateAdminChallengeButton();
 
-    // Position menu at tap location
-    // CSS transform handles centering and positioning above the point
-    const viewportWidth = window.innerWidth;
-    const menuWidth = 160;
+    // Measure actual rendered dimensions (without visual flicker) so the menu NEVER clips off-screen
+    menu.style.visibility = 'hidden';
+    menu.classList.remove('hidden', 'visible');
+    menu.style.transform = 'none';
+    menu.style.left = '0px';
+    menu.style.top = '0px';
+    const rect = menu.getBoundingClientRect();
+    const menuW = Math.max(150, rect.width || 180);
+    const menuH = Math.max(96, rect.height || 180);
 
-    // Clamp horizontal position so menu stays on screen
-    let posX = Math.max(menuWidth / 2 + 10, Math.min(x, viewportWidth - menuWidth / 2 - 10));
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const hudRect = document.querySelector('.hud, #hud, .top-hud')?.getBoundingClientRect?.();
+    const dockRect = document.getElementById('mode-dock')?.getBoundingClientRect?.();
+    const safeTop = Math.max(76, (hudRect && hudRect.bottom > 0 && hudRect.bottom < vh * 0.25) ? hudRect.bottom + 12 : 76);
+    const safeBottom = Math.min(vh - 16, (dockRect && dockRect.height > 0) ? dockRect.top - 12 : vh - 86);
+    const safeLeft = 14;
+    const safeRight = vw - 14;
 
-    // If tap is too close to top, show below instead
-    const showBelow = y < 120;
-
-    menu.style.left = `${posX}px`;
-    menu.style.top = `${y}px`;
-
-    // Toggle transform direction based on vertical position
-    if (showBelow) {
-        menu.style.transform = 'translate(-50%, 10px)';
-    } else {
-        menu.style.transform = 'translate(-50%, -100%) translateY(-10px)';
+    // Prefer above tap point; flip below if not enough room above; then strictly clamp within safe viewport
+    let posX = x - menuW / 2;
+    let posY = y - menuH - 14;
+    if (posY < safeTop) {
+        const belowY = y + 16;
+        posY = (belowY + menuH <= safeBottom) ? belowY : safeTop;
     }
+    posX = Math.max(safeLeft, Math.min(posX, safeRight - menuW));
+    posY = Math.max(safeTop, Math.min(posY, Math.max(safeTop, safeBottom - menuH)));
+
+    menu.style.left = `${Math.round(posX)}px`;
+    menu.style.top = `${Math.round(posY)}px`;
+    menu.style.visibility = '';
 
     // Track when menu was shown (for click-outside debounce)
     menu.dataset.showTime = Date.now().toString();
 
     // Show with animation
-    menu.classList.remove('hidden');
     menu.classList.add('visible');
 }
 
@@ -14220,6 +14405,7 @@ function handleContextMenuAction(action) {
 }
 
 function clearExplorerPaths() {
+    if (GameState.explorerState) GameState.explorerState.keepRouteVisible = false;
     // Clear the persistent path history
     ExplorerHistory.clear();
     // Also clear current visualization
@@ -14228,6 +14414,8 @@ function clearExplorerPaths() {
 }
 
 function placeExplorerMarker(type, nodeId, nodePos) {
+    if(!GameState.debug.largestComponentNodes?.has(nodeId)){showToast('Choose a point on the connected road network.',3500);return;}
+    if (GameState.explorerState) GameState.explorerState.keepRouteVisible = false;
     const markerContainer = document.getElementById('marker-container');
     if (!markerContainer) return;
 
@@ -14294,10 +14482,15 @@ function updateExplorerButtons() {
     if (actionsSection) {
         actionsSection.style.display = hasBoth ? 'flex' : 'none';
     }
+    window.PathfindrModeDock?.render();
 }
 
 function startExplorerChallenge() {
     if (!GameState.explorerState.customStart || !GameState.explorerState.customEnd) return;
+    if(GameState.startNode===GameState.endNode||!runAStar(GameState.startNode,GameState.endNode).path.length){showToast('Choose two connected points on the playable roads.',4000);return;}
+    GameState.explorerState.keepRouteVisible = false;
+    GameController.enterPhase(GamePhase.PLAYING);
+    centerOnRoute();
 
     // Clear any previous visualization state
     if (GameState.vizState) {
@@ -14331,16 +14524,15 @@ function startExplorerChallenge() {
 
     // Hide context menu if open
     hideExplorerContextMenu();
-
-    // Hide badge during challenge
-    const badge = document.getElementById('explorer-badge');
-    if (badge) badge.classList.add('hidden');
+    window.PathfindrModeDock?.clearExplorerResult();
 
     console.log('[Explorer] Challenge started - draw your path to the end marker!');
 }
 
 async function explorerShowRoute() {
     if (!GameState.explorerState.customStart || !GameState.explorerState.customEnd) return;
+    const graph = GameState.roadGraphVersion;
+    const valid = () => GameState.gameMode === 'explorer' && GameState.roadGraphVersion === graph;
 
     // Clear any existing visualization state
     clearVisualizationState();
@@ -14353,21 +14545,51 @@ async function explorerShowRoute() {
 
     // Run A* between the two points
     const result = runAStar(GameState.startNode, GameState.endNode);
-
-    if (result.path.length > 0) {
-        // Enter VISUALIZING phase
-        GameController.enterPhase(GamePhase.VISUALIZING);
-
-        // Run the visualization
-        await runEpicVisualization(result.explored, result.path);
-
-        // Add to persistent history for continuous visualization
-        const exploredEdgeKeys = Array.from(GameState.vizState.edgeHeat.keys());
-        ExplorerHistory.addPath(exploredEdgeKeys, result.path, []);
-
-        // Return to IDLE phase (GameController cleans up vizState.active)
-        GameController.enterPhase(GamePhase.IDLE);
+    if (!result.path.length) {
+        showToast('No connected road route between those two pins.', 3500);
+        return;
     }
+
+    // Populate GameState BEFORE entering VISUALIZING so Cinema Three.js draws A* synapses & goal lock-in
+    GameState.optimalPath = result.path;
+    GameState.exploredNodes = result.explored;
+    GameState.explorerState.keepRouteVisible = false;
+
+    const revealCamera = createRouteRevealCamera(result.path);
+    await revealCamera.begin();
+    if (!valid()) { revealCamera.dispose(); return; }
+
+    GameController.enterPhase(GamePhase.VISUALIZING);
+    window.PathfindrModeDock?.render();
+
+    // Deliberate, unhurried 2-beat cadence: A* wave reaches E cleanly, then optimal path sweeps in
+    const exploreMs = Math.min(5400, Math.max(2600, 1900 + result.explored.length * 1.45));
+    const pathMs = Math.min(1950, Math.max(1250, 900 + result.path.length * 16));
+
+    try {
+        await runEpicVisualization(result.explored, result.path, () => valid() && GameController.phase === GamePhase.VISUALIZING, {
+            exploreMs,
+            pathDelayRatio: 1.0,
+            pathMs,
+            settleMs: 420,
+            onFrame: progress => revealCamera.update(progress),
+        });
+    } finally {
+        revealCamera.dispose();
+    }
+    if (!valid()) return;
+
+    // Keep BOTH the A* explored network AND the luminous final path drawn on the map until cleared
+    GameState.vizState.pathProgress = result.path.length;
+    GameState.explorerState.keepRouteVisible = true;
+
+    // Add to persistent history for continuous visualization
+    const exploredEdgeKeys = Array.from(GameState.vizState.edgeHeat.keys());
+    ExplorerHistory.addPath(exploredEdgeKeys, result.path, []);
+
+    // Return to IDLE phase (Cinema keeps A* + optimal route rendered via keepRouteVisible)
+    GameController.enterPhase(GamePhase.IDLE);
+    window.PathfindrModeDock?.render();
 
     // Stop sounds after visualization completes
     if (typeof SoundEngine !== 'undefined') {
@@ -14396,7 +14618,7 @@ async function showExplorerComparison() {
         }
     }
 
-    const efficiency = optimalDistance > 0 ? Math.min(100, (optimalDistance / userDistance) * 100) : 100;
+    const efficiency = optimalDistance > 0 && userDistance > 0 ? Math.min(100, (optimalDistance / userDistance) * 100) : 100;
 
     console.log(`[Explorer] Your path: ${userDistance.toFixed(2)}km, Optimal: ${optimalDistance.toFixed(2)}km, Efficiency: ${efficiency.toFixed(1)}%`);
 
@@ -14410,11 +14632,28 @@ async function showExplorerComparison() {
         await revealCamera.begin();
         if(!valid()){revealCamera.dispose();return;}
         // Enter VISUALIZING phase
+        GameState.explorerState.keepRouteVisible = false;
         GameController.enterPhase(GamePhase.VISUALIZING);
 
-        try {await runEpicVisualization(result.explored, result.path,valid,{onFrame:progress=>revealCamera.update(progress)});}
-        finally {revealCamera.dispose();}
+        const exploreMs = Math.min(5200, Math.max(2500, 1850 + result.explored.length * 1.4));
+        const pathMs = Math.min(1850, Math.max(1200, 880 + result.path.length * 15));
+
+        try {
+            await runEpicVisualization(result.explored, result.path, valid, {
+                exploreMs,
+                pathDelayRatio: 1.0,
+                pathMs,
+                settleMs: 380,
+                onFrame: progress => revealCamera.update(progress),
+            });
+        } finally {
+            revealCamera.dispose();
+        }
         if(!valid())return;
+
+        // Keep A* + optimal route + player trace visible for comparison until cleared/retried
+        GameState.vizState.pathProgress = result.path.length;
+        GameState.explorerState.keepRouteVisible = true;
 
         // Add to persistent history (with user path)
         const exploredEdgeKeys = Array.from(GameState.vizState.edgeHeat.keys());
@@ -14429,15 +14668,20 @@ async function showExplorerComparison() {
         SoundEngine.stopScanning();
     }
 
-    // Show badge again after challenge
-    const badge = document.getElementById('explorer-badge');
-    if (badge) badge.classList.remove('hidden');
-
     // Reset game started state
     GameState.gameStarted = false;
+
+    // Show on-screen comparison recap in the unified Mode Dock
+    window.PathfindrModeDock?.showExplorerResult({
+        userDistance,
+        optimalDistance,
+        efficiency,
+        cityName: GameState.currentCity?.name || '',
+    });
 }
 
 function resetExplorer() {
+    if (GameState.explorerState) GameState.explorerState.keepRouteVisible = false;
     // Clear DOM-based markers
     if (GameState.startMarkerEl) {
         GameState.startMarkerEl.remove();
@@ -14512,6 +14756,7 @@ function stopExplorerMode() {
 
     // Return to mode selector
     GameState.gameMode = 'competitive';
+    window.PathfindrModeDock?.clearExplorerResult();
     showModeSelector();
 }
 
@@ -14536,6 +14781,7 @@ GameState.challengeState = {
  * Fetch active challenges and update the mode selector button
  */
 async function updateChallengeButton() {
+    if(window.PathfindrPreparedCatalog){await PathfindrRanked.updateDaily();return;}
     const btn = document.getElementById('daily-challenge-btn');
     const badge = document.getElementById('challenge-badge');
     const desc = document.getElementById('challenge-desc');
@@ -15033,7 +15279,7 @@ async function beginChallengeGame(challenge) {
         if (preloadedData) {
             console.log('[Challenge] Using preloaded data for', challenge.city_name);
             // Use preloaded road network data directly
-            processRoadData(preloadedData.data);
+            if (await processRoadData(preloadedData.data) === false) return;
             // Invalidate screen coord cache since we're on a new map area
             ScreenCoordCache.invalidate();
         } else {
@@ -15552,94 +15798,29 @@ function initChallengeCreationUI() {
 // =============================================================================
 
 async function preloadNextCity() {
-    if(!GameState.continuousPlay.enabled||GameState.locationMode==='local'||GameState.currentCity?.packId)return;
-    // Don't preload if already preloading
-    if (GameState.continuousPlay.preloadedCity) return;
-
-    // Pick next city based on location mode
-    const nextCity = getRandomCity(GameState.locationMode);
-    GameState.continuousPlay.preloadedCity = nextCity;
-    GameState.continuousPlay.preloadedData = null;
-    GameState.continuousPlay.preloadRequestId += 1;
-    const requestId = GameState.continuousPlay.preloadRequestId;
-    const prepareDetails=()=>{
-        if(GameState.continuousPlay.preloadRequestId!==requestId)return;
-        GameState.continuousPlay.preloadDetails='loading';
-        PathfindrCity.prepare(nextCity).then(()=>{
-            if(GameState.continuousPlay.preloadRequestId===requestId)GameState.continuousPlay.preloadDetails='ready';
-        }).catch(error=>{
-            if(GameState.continuousPlay.preloadRequestId===requestId)GameState.continuousPlay.preloadDetails='unavailable';
-            console.warn('[City preload] Optional details:',error.message);
-        });
-    };
-    GameState.continuousPlay.preloadDetails='waiting-for-roads';
-
-    // Calculate bounds for the city
-    const zoom = nextCity.zoom || 15;
-    const latOffset = 0.015 * Math.pow(2, 15 - zoom);
-    const lngOffset = 0.02 * Math.pow(2, 15 - zoom);
-
-    const bounds = {
-        south: nextCity.lat - latOffset,
-        north: nextCity.lat + latOffset,
-        west: nextCity.lng - lngOffset,
-        east: nextCity.lng + lngOffset
-    };
-    const cacheKey = RoadNetworkCache.createKey(bounds);
-
-    const cachedData = await RoadNetworkCache.get(cacheKey);
-    if (!GameState.continuousPlay.enabled) return;
-    if (GameState.continuousPlay.preloadRequestId !== requestId) return;
-    if (GameState.continuousPlay.preloadedCity !== nextCity) return;
-    if (cachedData) {
-        GameState.continuousPlay.preloadedData = cachedData;
-        prepareDetails();
-        console.log(`[RoadCache] Prepared ${nextCity.name} from IndexedDB`);
-        return;
-    }
-
-    // Build the query
-    const query = buildRoadNetworkQuery(bounds);
-
-    // Fetch in background
-    const servers = CONFIG.overpassServers;
-    const server = servers[Math.floor(Math.random() * servers.length)];
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
-
-    GameState.continuousPlay.preloadTask = fetch(server, {
-        method: 'POST',
-        body: `data=${encodeURIComponent(query)}`,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: controller.signal,
-    })
-    .then(response => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        return response.json();
-    })
-    .then(data => {
-        if (!GameState.continuousPlay.enabled) return;
-        if (GameState.continuousPlay.preloadRequestId !== requestId) return;
-        if (GameState.continuousPlay.preloadedCity !== nextCity) return;
-        if(data.remark||!data.elements?.length)throw Error('Incomplete next-city road data');
-        if (data.elements && data.elements.length > 0) {
-            GameState.continuousPlay.preloadedData = data;
-            prepareDetails();
-            RoadNetworkCache.set(cacheKey, data).catch(() => {});
-            console.log(`Preloaded ${nextCity.name}: ${data.elements.length} elements`);
-        }
-    })
-    .catch(error => {
-        if (!GameState.continuousPlay.enabled) return;
-        if (GameState.continuousPlay.preloadRequestId !== requestId) return;
-        console.warn('City preload failed (will fetch fresh):', error);
-        GameState.continuousPlay.preloadedCity = null;
-        GameState.continuousPlay.preloadedData = null;
-    })
-    .finally(() => {
-        clearTimeout(timeoutId);
+    if(window.PathfindrPreparedCatalog)return; // Next prepared bundle is selected by the reserve loader.
+    const state=GameState.continuousPlay;
+    if(!state.enabled||GameState.locationMode==='local'||GameState.currentCity?.packId)return;
+    if(state.preloadedData)return;
+    if(state.preloadTask)return state.preloadTask;
+    const requestId=++state.preloadRequestId;
+    state.preloadDetails='preparing';
+    const task=getLobbyCityPreparation().take(GameState.locationMode==='global'?'global':'us',{replenish:false}).then(reserve=>{
+        if(!state.enabled||state.preloadRequestId!==requestId)return null;
+        if(!reserve?.city||!reserve.data?.elements?.some(e=>e.type==='way'&&e.nodes?.length>1))throw Error('Next city roads unavailable');
+        state.preloadedCity=reserve.city;
+        state.preloadedData=reserve.data;
+        state.preloadDetails=reserve.scene?'ready':'unavailable';
+        if(reserve.scene)PathfindrCity.prime(reserve.city,reserve.scene);
+        return reserve;
+    }).catch(error=>{
+        if(state.preloadRequestId===requestId){state.preloadDetails='unavailable';console.warn('[City preload]',error.message);}
+        return null;
+    }).finally(()=>{
+        if(state.preloadTask===task)state.preloadTask=null;
     });
+    state.preloadTask=task;
+    return task;
 }
 
 /**
@@ -15647,6 +15828,7 @@ async function preloadNextCity() {
  * @param {Object} challenge - Challenge object with center_lat, center_lng, city_name, id
  */
 async function preloadChallengeCity(challenge) {
+    if(window.PathfindrPreparedCatalog)return; // Historical challenges need their original snapshot, never a substituted map.
     // Skip if already preloaded
     if (GameState.challengeState.preloadCache.has(challenge.id)) {
         return;
@@ -15762,7 +15944,7 @@ async function transitionToNextCity() {
         if (optimalBar) optimalBar.style.width = '0%';
 
         // Stay in same location, pick new endpoints
-        selectRandomEndpoints();
+        if (!await prepareAndApplyEndpoints()) return;
         enableDrawing();
         GameController.enterPhase(GamePhase.PLAYING);
         return;
@@ -15789,10 +15971,11 @@ async function transitionToNextCity() {
     if(!usedPreloadedData){
         let timer;
         const reserve=await Promise.race([
-            getLobbyCityPreparation().take(GameState.locationMode==='global'?'global':'us'),
+            GameState.continuousPlay.preloadTask || getLobbyCityPreparation().take(GameState.locationMode==='global'?'global':'us'),
             new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('City preparation timed out')),12000);})
         ]).catch(error=>{if(!current())return null;throw error;}).finally(()=>clearTimeout(timer));
         if(!current()){if(overlay)overlay.classList.add('hidden');return;}
+        if(!reserve)throw Error('Next city preparation failed; retry is available');
         usedPreloadedCity=reserve.city;usedPreloadedData=reserve.data;
         if(reserve.scene)PathfindrCity.prime(reserve.city,reserve.scene);
     }
@@ -15817,7 +16000,7 @@ async function transitionToNextCity() {
     CityFacts.showFactInTransition(nextCity);
 
     // Wait before committing: an exit or failed preparation must preserve the completed city.
-    await new Promise(resolve=>setTimeout(resolve,PathfindrMotion.reduced()?0:350));
+    await window.PathfindrDestinationGlobe?.travel(GameState.currentCity,nextCity);
     if(!current()){if(overlay)overlay.classList.add('hidden');return;}
     GameState.continuousPlay.cityScores.push({city:GameState.currentCity?.name||'Unknown',score:GameState.totalScore});
     GameState.continuousPlay.citiesCompleted++;
@@ -15843,6 +16026,8 @@ async function transitionToNextCity() {
 
     // Move map to new city
     GameState.currentCity = nextCity;
+    await PathfindrRanked.start(nextCity);
+    globalThis.window?.PathfindrPreparedCatalog?.frame(nextCity);
     GameState.map.stop();
     GameState.map.jumpTo({ center: [nextCity.lng, nextCity.lat], zoom: nextCity.zoom || 15,pitch:0,bearing:0 });
     if (!shouldUseLegacyMobileSync() && GameState.map?.resize) {
@@ -15856,12 +16041,13 @@ async function transitionToNextCity() {
 
     // Use atomically captured preloaded data if available
     if (usedPreloadedData) {
-        processRoadData(usedPreloadedData);
+        if (await processRoadData(usedPreloadedData) === false) return;
 
+        await PathfindrRanked.begin(1);
         // Hide transition, start new round
         if (overlay) overlay.classList.add('hidden');
         scheduleMapPresentationRefresh();
-        selectRandomEndpoints();
+        if (!await prepareAndApplyEndpoints()) return;
         enableDrawing();
         GameController.enterPhase(GamePhase.PLAYING);
     } else {
@@ -15869,11 +16055,13 @@ async function transitionToNextCity() {
         if (overlay) overlay.classList.add('hidden');
         showLoading('Mapping new territory...', false, nextCity);
         await loadRoadNetworkForContinuous(nextCity);
+        hideInstructions();await PathfindrRanked.begin(1);selectRandomEndpoints();enableDrawing();GameController.enterPhase(GamePhase.PLAYING);
     }
     if(GameController.phase===GamePhase.PLAYING){CityFacts.startTicker(nextCity);scheduleNextRoundEndpointPrecompute();preloadNextCity();}
 }
 
 async function loadRoadNetworkForContinuous(location) {
+    if(window.PathfindrPreparedCatalog)return loadRoadNetwork(location);
     const servers = CONFIG.overpassServers;
     const server = servers[Math.floor(Math.random() * servers.length)];
 
@@ -15895,13 +16083,13 @@ async function loadRoadNetworkForContinuous(location) {
         const data = await response.json();
 
         if (data.elements && data.elements.length > 0) {
-            processRoadData(data);
+            if (await processRoadData(data) === false) return;
             hideLoading();
             if (!shouldUseLegacyMobileSync() && GameState.map?.resize) {
                 GameState.map.resize();
             }
             scheduleMapPresentationRefresh();
-            selectRandomEndpoints();
+            if (!await prepareAndApplyEndpoints()) return;
             enableDrawing();
             GameController.enterPhase(GamePhase.PLAYING);
         } else {
@@ -15921,6 +16109,7 @@ function enableContinuousPlay() {
     GameState.continuousPlay.cityScores = [];
     GameState.continuousPlay.preloadedCity = null;
     GameState.continuousPlay.preloadedData = null;
+    GameState.continuousPlay.preloadTask = null;
     GameState.continuousPlay.preloadRequestId += 1;
 
     // Update HUD to show continuous mode
@@ -15933,6 +16122,7 @@ function disableContinuousPlay() {
     GameState.continuousPlay.enabled = false;
     GameState.continuousPlay.preloadedCity = null;
     GameState.continuousPlay.preloadedData = null;
+    GameState.continuousPlay.preloadTask = null;
     GameState.continuousPlay.preloadRequestId += 1;
 }
 
@@ -15972,6 +16162,7 @@ function hideLocationSelector() {
 }
 
 function selectLocationMode(mode) {
+    if(window.PathfindrPreparedCatalog)return PathfindrPreparedCatalog.select(mode);
     const selectionVersion=++lobbySelectionVersion;
     GameState.roadLoadRequestId=(GameState.roadLoadRequestId||0)+1;
     GameState.locationMode = mode;
@@ -16039,6 +16230,7 @@ function selectLocationMode(mode) {
 }
 
 function getRandomCity(mode) {
+    if(window.PathfindrPreparedCatalog)return PathfindrPreparedCatalog.pick(mode);
     const cities = mode === 'us' ? CONFIG.usCities : CONFIG.globalCities;
     const city = cities[Math.floor(Math.random() * cities.length)];
     return maybePickDistrict(city);
@@ -16049,6 +16241,7 @@ function getRandomCity(mode) {
  * Falls back to hardcoded lists if DB is disabled or fails
  */
 async function getRandomCityAsync(mode) {
+    if(window.PathfindrPreparedCatalog)return PathfindrPreparedCatalog.resolve(PathfindrPreparedCatalog.pick(mode));
     // Try database if enabled
     if (CityDB.enabled) {
         try {
@@ -16164,14 +16357,19 @@ async function reverseGeocode(lat, lng) {
 }
 
 const preparedLocationRoads=new WeakMap();
-let lobbyCityPreparation=null,lobbyPreparationTimer=null,lobbySelectionVersion=0;
+let lobbyCityPreparation=null,lobbyPreparationTimer=null,lobbySelectionVersion=0,lobbyPreparationIntentsBound=false;
 function getLobbyCityPreparation(){
+    if(window.PathfindrPreparedCatalog)return PathfindrPreparedCatalog.reserves;
     if(!lobbyCityPreparation)lobbyCityPreparation=PathfindrLobbyPreload.create({
         async restore(mode){const saved=await RoadNetworkCache.get(`lobby-reserve-v3:${mode}`);if(!saved?.scene||saved.city?.packId)return null;return {city:saved.city,data:{elements:saved.elements},scene:saved.scene};},
         save:(mode,reserve)=>RoadNetworkCache.set(`lobby-reserve-v3:${mode}`,{city:reserve.city,elements:reserve.data.elements,scene:reserve.scene}),
         city:getRandomCityAsync,
         details:location=>PathfindrCity.prepare(location),
+        graph:data=>PathfindrRoadGraph.prepare(data),
         async roads(location){
+            const pack=window.PathfindrCityPacks?.[location.packId];
+            if(pack)return pack.roads;
+            if(location.packId)throw Error('Prepared city package unavailable; live fallback is disabled.');
             const scale=Math.pow(2,15-(location.zoom||15));
             const bounds={south:location.lat-.015*scale,north:location.lat+.015*scale,west:location.lng-.02*scale,east:location.lng+.02*scale};
             const key=RoadNetworkCache.createKey(bounds),cached=await RoadNetworkCache.get(key);
@@ -16188,14 +16386,22 @@ function getLobbyCityPreparation(){
     return lobbyCityPreparation;
 }
 function scheduleLobbyCityPreparation(){
-    if(lobbyPreparationTimer||StreamConfig.enabled)return;
+    if(lobbyPreparationTimer||lobbyPreparationIntentsBound||StreamConfig.enabled)return;
     lobbyPreparationTimer=setTimeout(()=>{
-        lobbyPreparationTimer=null;
-        if(!document.hidden)getLobbyCityPreparation().warm();
+        lobbyPreparationTimer=null;lobbyPreparationIntentsBound=true;
+        for(const button of document.querySelectorAll('.location-option[data-mode="us"],.location-option[data-mode="global"]')){
+            const warm=()=>{
+                if(!document.hidden&&GameController.phase===GamePhase.MENU)getLobbyCityPreparation().warm(button.dataset.mode);
+            };
+            button.addEventListener('pointerenter',warm);
+            button.addEventListener('focus',warm);
+            button.addEventListener('pointerdown',warm,{passive:true});
+        }
     },0);
 }
 
 function startGameWithLocation(location,preparedRoads=null) {
+    globalThis.window?.PathfindrPreparedCatalog?.frame(location);
     lobbySelectionVersion++;
     CityFacts.stopTicker();
     GameState.currentCity = location;
@@ -16216,7 +16422,7 @@ function startGameWithLocation(location,preparedRoads=null) {
 
 function updateLocationDisplay(name) {
     const el = document.getElementById('current-location');
-    if (el) el.textContent = name;
+    if (el) { el.textContent = name; el.title = name; }
     updateSearchProBadge();
 }
 
@@ -16386,6 +16592,7 @@ async function animateFinalScore(targetScore, element) {
     const delay = 30;
 
     while (currentScore < targetScore) {
+        if (!valid()) return;
         currentScore = Math.min(currentScore + increment, targetScore);
         element.textContent = currentScore;
         SoundEngine.tick();
@@ -16652,6 +16859,7 @@ function getAmbientRoadVisibility() {
 }
 
 function drawRoadNetwork(ctx) {
+    if (window.PathfindrRendererPolicy?.cinematic) return;
     if (!getAmbientRoadVisibility()) return;
     // Use WebGL if available
     if (GameState.useWebGL && WebGLRenderer.canUseWebGL) {
@@ -16830,16 +17038,16 @@ function analyzeGraphConnectivity() {
         // BFS to find all nodes in this component
         const component = [];
         const queue = [nodeId];
-
-        while (queue.length > 0) {
-            const current = queue.shift();
-            if (visited.has(current)) continue;
-            visited.add(current);
+        visited.add(nodeId);
+        let head = 0;
+        while (head < queue.length) {
+            const current = queue[head++];
             component.push(current);
 
             const neighbors = GameState.edges.get(current) || [];
             for (const { neighbor } of neighbors) {
                 if (!visited.has(neighbor)) {
+                    visited.add(neighbor);
                     queue.push(neighbor);
                 }
             }

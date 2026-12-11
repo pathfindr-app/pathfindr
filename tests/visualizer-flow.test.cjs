@@ -24,3 +24,8 @@ test('ambient street overlay fades with pitch and restores when returning top-do
  assert.equal(env.getAmbientRoadVisibility(),1);pitch=14;assert.equal(env.getAmbientRoadVisibility(),.5);
  pitch=40;assert.equal(env.getAmbientRoadVisibility(),0);pitch=0;assert.equal(env.getAmbientRoadVisibility(),1);
 });
+test('endpoint preparation can exclude transient drawing nodes while normal search retains them',()=>{
+ const nodes=new Map([[1,{lat:0,lng:0}],[2,{lat:0,lng:1,virtual:true}],[3,{lat:0,lng:2}]]),edges=new Map([[1,[{neighbor:2,weight:1},{neighbor:3,weight:3}]],[2,[{neighbor:3,weight:1}]],[3,[]]]);
+ const env={GameState:{nodes,edges},haversineDistance:()=>0};const text=source.slice(source.indexOf('const AStarFrontiers ='),source.indexOf('// OPTIMIZED VISUALIZATION'));vm.runInNewContext(text+';globalThis.search=runAStar;',env);
+ assert.deepEqual(Array.from(env.search(1,3).path),[1,2,3]);assert.deepEqual(Array.from(env.search(1,3,{excludeVirtual:true}).path),[1,3]);
+});

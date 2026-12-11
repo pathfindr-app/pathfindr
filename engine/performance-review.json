@@ -1,0 +1,256 @@
+{
+  "date": "2026-10-31",
+  "build": "pathfindr-performance-20261031.56",
+  "deployed": false,
+  "decision": "PASS local runtime visual preservation and functional checks; recording performance gate remains unresolved",
+  "reference": "Released compact Cosmic UI: engine/COMPACT_UI_REVIEW.md and engine/PRODUCTION_RELEASE_20261031.md",
+  "viewports": {
+    "desktop": [
+      1366,
+      900
+    ],
+    "phone": [
+      390,
+      844
+    ],
+    "small": [
+      320,
+      740
+    ],
+    "landscape": [
+      844,
+      390
+    ],
+    "performance": [
+      1920,
+      1080
+    ],
+    "performanceDPR": 1,
+    "touchDPR": 1.25
+  },
+  "nativeMetrics": {
+    "phoneCompact": {
+      "#results-panel": {
+        "x": 10,
+        "y": 700,
+        "right": 380,
+        "bottom": 834,
+        "width": 370,
+        "height": 134
+      },
+      "#next-round-btn": {
+        "x": 257,
+        "y": 777,
+        "right": 369,
+        "bottom": 825,
+        "width": 112,
+        "height": 48
+      },
+      "#save-round-btn": {
+        "x": 148.9609375,
+        "y": 777,
+        "right": 193.015625,
+        "bottom": 825,
+        "width": 44.0546875,
+        "height": 48
+      },
+      "#share-round-btn": {
+        "x": 197.015625,
+        "y": 777,
+        "right": 247,
+        "bottom": 825,
+        "width": 49.984375,
+        "height": 48
+      }
+    },
+    "smallCompact": {
+      "#results-panel": {
+        "x": 10,
+        "y": 596,
+        "right": 310,
+        "bottom": 730,
+        "width": 300,
+        "height": 134
+      },
+      "#next-round-btn": {
+        "x": 187,
+        "y": 673,
+        "right": 299,
+        "bottom": 721,
+        "width": 112,
+        "height": 48
+      },
+      "#save-round-btn": {
+        "x": 78.9609375,
+        "y": 673,
+        "right": 123.015625,
+        "bottom": 721,
+        "width": 44.0546875,
+        "height": 48
+      },
+      "#share-round-btn": {
+        "x": 127.015625,
+        "y": 673,
+        "right": 177,
+        "bottom": 721,
+        "width": 49.984375,
+        "height": 48
+      }
+    },
+    "alignment": 0
+  },
+  "geography": {
+    "unchangedFromReleased": true,
+    "source": "data/cities/miami-source.json",
+    "timestamp": "2026-09-05T01:21:46Z",
+    "license": "\u00a9 OpenStreetMap contributors \u00b7 ODbL 1.0",
+    "verifiedExistingLabelCandidates": 247
+  },
+  "renderer": {
+    "sceneAndShaderSourcePreserved": true,
+    "change": "Removed unused bloom target depth attachments",
+    "rejected": [
+      "HDR/depth city cache",
+      "Transparent HDR color city cache",
+      "Half-size bloom",
+      "Idle-only CPU scheduling"
+    ],
+    "reason": "No consistent full-frame/GPU tail improvement despite draw reduction or median gains"
+  },
+  "timing": {
+    "timelineIdentical": true,
+    "beforeSha256": "8a7262f92073980094737078ad55c2bef56bb2023c0463641ece4956c1905575",
+    "afterSha256": "8a7262f92073980094737078ad55c2bef56bb2023c0463641ece4956c1905575",
+    "defaultReplaySpeed": true,
+    "revealCameraIdenticalToReleased": true,
+    "revealCameraSha256": "3cdab765a3f8d742639530e0bd4518ad80876303fc67b748daf77d4a2b4dc936",
+    "nativeBeat1100": true
+  },
+  "performance": {
+    "method": "Four seeded identical Miami routes; Apple M1 ANGLE Metal, headless, no recording; fixed four 3-second observation windows",
+    "before": {
+      "frames": {
+        "count": 653,
+        "p50": 16.700000000000728,
+        "p95": 18.400000000001455,
+        "max": 416.7999999999993,
+        "over33ms": 12,
+        "over50ms": 4,
+        "over100ms": 3
+      },
+      "maxTaskMs": [
+        39.20000000298023,
+        128.69999999552965,
+        419.3999999985099,
+        354.3999999985099
+      ]
+    },
+    "after": {
+      "frames": {
+        "count": 680,
+        "p50": 16.700000000000728,
+        "p95": 20.900000000001455,
+        "max": 70.5,
+        "over33ms": 16,
+        "over50ms": 5,
+        "over100ms": 0
+      },
+      "maxTaskMs": [
+        3.100000001490116,
+        15.5,
+        3.899999998509884,
+        7
+      ]
+    },
+    "samePaths": true,
+    "recordingCertified": false,
+    "limitations": [
+      "p95 slightly worse",
+      "All-city/physical-phone/4K capture not certified",
+      "Scene preparation/upload and transfer costs remain",
+      "Visible-window/capture runs retain long frames"
+    ]
+  },
+  "checks": {
+    "gameUnitTests": {
+      "pass": 148,
+      "fail": 0
+    },
+    "nativeDesktopMobile": "PASS",
+    "workerBlockedTouchFallback": "PASS",
+    "vendorHashes": "PASS",
+    "stockClient": "Final serial PASS; concurrent timeout retained in report",
+    "stockErrors": [
+      {
+        "type": "console.error",
+        "text": "Failed to load resource: the server responded with a status of 404 (File not found)"
+      }
+    ]
+  },
+  "sources": {
+    "game.js": "2c6e3403aed8f6e77deaf8a3957fd4fd439c1a357ee82e4cbfe86dc2faee6008",
+    "ads.js": "a2b89d13206c7e089cbccda88121fccd9887e13457846a99c945c687c1cfbe4b",
+    "payments.js": "79690841aa904fe89460a1f9b304cef61963ba9f46c8b43e38d141195c3de87b",
+    "index.html": "cdbdd00c37351b9528921eaa29a12c294d33df171e0dda520176abc709c29b9a",
+    "config.js": "daa6e7bcb43ed473479628c686cde064f062472daf3a8da162cfc15fc9739751",
+    "build-info.json": "455eb33a57858447e6ad5ddf971eb3ef1d746dd74fbcb9be713969587e9471ee",
+    "engine/work-queue.js": "a094ade46e97275a1735501a937fda5c93da8d400842a3385e8c513b41e87d59",
+    "engine/road-graph-core.js": "9909a7982acdd4d621d997f5dc74c3fd7ac6767d5d601ece66de3dd16a6d7642",
+    "engine/road-graph-worker.js": "07387036214c9c40c03e4e345b67bbf286e11b952adf1a1011d27a6c77f4d148",
+    "engine/road-graph.js": "51cd200176d0eb2520a62714ed97e9cdf6f9e8f8b50a0af1ebeb8f47996b8ba5",
+    "engine/road-motion.js": "e820b7eccc8404db9ca0de9d26259987f6cf003bccad230d4ce8cf607c5c936e",
+    "engine/lobby-preload.js": "44e91632383e5b9738738e279cf416a3fce23ca3a53a97dc86bc0369c53a77bb",
+    "engine/map-labels.js": "5d2acc3d7d7b6c3d57b6bf4b6f28557d3f7f330675a0ac9ea7648bc5fb25455c",
+    "engine/game-adapter.js": "703f2bd1bb3bf4feb8fac341a1cff4625421f4f2f483714ce63d17c78da8703d",
+    "engine/cinema-game.js": "902fa5c851e1f3582297169fb58f808f6b0f3b63bede99c0b57603be3c0d6df2",
+    "engine/cinema/roads.js": "1bab1a2a39f717ca9855beb13a9ed078ac765a4ef0024a2a3179ebad1577338e",
+    "engine/reveal-camera.js": "3cdab765a3f8d742639530e0bd4518ad80876303fc67b748daf77d4a2b4dc936",
+    "data/cities/miami.js": "0263132740b76e65d935c051ee7c90e4d1d49951e99f29f59a00b038651042e9",
+    "engine/cinema/label-sources.json": "1c93ec649965042ce9fc6df2802a0f7cc7e23cb2883b360c072f999b8427d454",
+    "vendor/client-manifest.json": "ac2ae30348af7020fb5ed498be643bc4cd49fdc776673fc5236059120a3a6bae",
+    "scripts/profile-game-performance.cjs": "e807beb5be41abb4023abff7e2d102fcaa4261184fa46316b4e968fe29bbbb9c",
+    "scripts/check-client-vendor.cjs": "715cf6447fab05345dfe7d71c8e0c19ba488e6fb8a73c24a620986005029e70c",
+    "scripts/sync-client-vendor.cjs": "042381dc1ce159b8d3415b44701530261577afbd84364bc757301bcb540a47ac",
+    "engine/PERFORMANCE_REVIEW_20261031.md": "a97b1c27718ff23bb7751025f62545b6a45c281254a33f00fe98ac369f76935f",
+    "engine/PERFORMANCE_MAP_CHECKLIST.md": "2fbfafa100be1fbe22770fe62e47035684b0cb755a15df22390895b453c8348c"
+  },
+  "evidence": {
+    "output/performance-20261031/game-tests.tap": "c323fda81c6f4cb742e119edb141658efaba1a519b7fe1ceb6d0a9d046ce4a9e",
+    "output/performance-20261031/graph-equivalence-final.tap": "8600be29efd2b13603a2f580640102f68a9deb19cad266dd21d3a479c66750f5",
+    "output/performance-20261031/timing-preserved.json": "2904859cf84653f0e19bc7c85a867394cc651d0bc91c96117a9bd80894ed08ba",
+    "output/performance-20261031/endpoint-before-hardware-live-headless-metal.json": "7f71fe032265a90f490bec2afed15d3dc3b137825497f3ea40aa9a89d0fedd09",
+    "output/performance-20261031/endpoint-after-hardware-live-headless-metal.json": "90c7af2cf3fa1d0ba91f13cf1c821a408a0b29139aaa8e0eec7ffbf12af98c1e",
+    "output/performance-20261031/native-verified/results.json": "bcb41a3a9da1e0b39eadd5e180e5e11a444dcc495b8dfa5ef80181732ab7ef2e",
+    "output/performance-20261031/native-verified/compact-checks.json": "508d863e85394e6a6cf5d3a296d0eb508205df3fce10085a6fc9aaf85a77c385",
+    "output/performance-20261031/touch-verified/results.json": "be51b88f7b74a7759a78aee367b2ab57190526429fcc4f013a11ea024cc8a2f4",
+    "output/performance-20261031/stock-final/state-0.json": "db97aa521adba4b9f5cf35e247bbcd6fa54e2fa3c9de012f3f174db051459f5c",
+    "output/performance-20261031/stock-final/errors-0.json": "1cb0231c471ea65d82a0f5a3c864d62def7d6bd0ee0c0b45ae881ed6effd80bf",
+    "output/performance-20261031/stock-final/shot-0.png": "814407da06aeb0bf612d935a84731a86539cfec5c9fe944e61ecc3e82bb8af33",
+    "output/performance-20261031/city-cache-depth-rejected/results.json": "38cfade61650961cd3b904482a324d48eb273d1b40495391257ef2cad5b46ce6",
+    "output/performance-20261031/city-cache-depth-rejected/pixel-comparison.json": "a798ebf77c3206a8629e02746f31b41f34c829fa752ead4e7c69ef7255b2d242",
+    "output/performance-20261031/city-cache-color-rejected/results.json": "9480b63e4838b7d15a7fd94dd62a344febf66d7c764e870052d25d1ad27fe1bb",
+    "output/performance-20261031/city-cache-color-rejected/pixel-comparison.json": "a798ebf77c3206a8629e02746f31b41f34c829fa752ead4e7c69ef7255b2d242",
+    "output/performance-20261031/native-verified/desktop-3d.png": "69495e1696f3efc0086c7124a3d388bf6aa9985f36e21b4dd54496b7b58daf31",
+    "output/performance-20261031/native-verified/desktop-city-fact.png": "85ecaf3ebe3e6ac31a40f5f49a663124718c9d23271bd7425722fb07ad2646d0",
+    "output/performance-20261031/native-verified/desktop-menu.png": "20c70ae69c9670ca512b201e597aa073c812e574f890dfc42d63055d5af49399",
+    "output/performance-20261031/native-verified/desktop-playing.png": "ef6662c5caa7aa13605f728126ea13b17ea39c3e018a4a34d9ad7f73f3122c34",
+    "output/performance-20261031/native-verified/desktop-results.png": "83af00997208c11e60295c2d9fea49d374b8e0654b1df8f1c96766e1c042a6d7",
+    "output/performance-20261031/native-verified/desktop-search.png": "ec3ddab42bd2e0b58d9541148fe1d7cf19448444c9d26e000b8318fc84ab4c34",
+    "output/performance-20261031/native-verified/drawing-head.png": "6861888c83b3c5cb63d461671dbb0f7cdd111b1d3abe865cd54b1e88f89e6f67",
+    "output/performance-20261031/native-verified/homepage.png": "e9ac3f93251c3b1224569dbee1281753be1f6f1373be8045946e1204f317931a",
+    "output/performance-20261031/native-verified/landscape-menu.png": "41b5c3540b4be6e156eb74950d7d605c2b169236c3eb7dd7a19e973f42bcb0c8",
+    "output/performance-20261031/native-verified/phone-collected-closed.png": "e0ca04eeb5ad406ed18ff122c6e851f917bd3dabb9d9a79e6348bb7284adb097",
+    "output/performance-20261031/native-verified/phone-fact-expanded.png": "6ba308c90b0ce452bc64d27a111d6ec1c004a504cb4effc02028836816d0ef00",
+    "output/performance-20261031/native-verified/phone-menu.png": "28742a47e92b4e901fa317600fc7a2aae44c189ee4209dbe225e3b54d72891c5",
+    "output/performance-20261031/native-verified/phone-playing.png": "fa20dc00da8e321b41315d489358fda1eb8fc163ddfa5a2e3381eb84968a9453",
+    "output/performance-20261031/native-verified/phone-results.png": "db469c57f7cd22c4a768bfcd5cb252914e5f52591ea7057933f9db40c9e47392",
+    "output/performance-20261031/native-verified/phone-route-controls.png": "ec57fb3d2e7737e48af84d5b9f1e57d48e6b31a96662603419bd9eef3378e6ea",
+    "output/performance-20261031/native-verified/phone-search.png": "d35188ecf34f4f05b1aad8a03c5cec7f3ebfa8e2c09cadf2c8c6a75356615e3d",
+    "output/performance-20261031/native-verified/phone-small-results.png": "00bdb41751b5f4f0f9b2072d46b3ee698eafbdbaefd801f570b2ad5daec42096",
+    "output/performance-20261031/native-verified/phone-small.png": "8715e0be44b946ee5a3b9f4d9cfaf4fa491fbf94864db83a9d592fce880b22f5",
+    "output/performance-20261031/native-verified/search-pink.png": "304c2e1456896088da61b6ca0bdb0407bb533098ace7bb68c56221162bdb34bd",
+    "output/performance-20261031/preload-final-tests.tap": "82af42a2c64d414767f08640727252825a1c9bbb6aae6c77a5c47eb688e9c619"
+  },
+  "historical": true,
+  "supersededForCurrentSourceBy": "engine/performance-targets-review.json"
+}

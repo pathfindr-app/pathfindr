@@ -1,0 +1,320 @@
+{
+  "date": "2026-10-31",
+  "decision": "REJECTED / SUPERSEDED for current UI presentation; runtime evidence retained",
+  "ownerPaletteSelection": "Cosmic default explicitly requested; effect changes remain for review",
+  "deployed": false,
+  "review": "CLEANUP_REVIEW.md",
+  "sources": {
+    "index.html": "5950a7a952da560497723a37dcbddea90c0d2ce172ae73deee83779ab484c70a",
+    "game.js": "9035d767218c9b5aa125a4dcb2f02c8353ef1c22326f91700cea33d7c365019a",
+    "config.js": "8506ba7a1a984ade896f292e818af6418f63457cedf8e56836c9c1caca39253c",
+    "build-info.json": "b6bd9cf815a2654fabc59d28f7bb11a3727c10b89260dedae4ca20be961834b0",
+    "engine/renderer-policy.js": "ec4b7a1dfc998b5b71786172184f2c26ef82c877c1fdd952d37ea2746e53caf4",
+    "engine/palette.js": "c1ef7364180d1140aac898835a81694aab89655b0dd1d5ef3c5d96b55b44b243",
+    "engine/palette.css": "6f68578bce3c488bb190c24b189b051cfbba10936649258290dc4db4be06fa39",
+    "engine/city-scene.js": "640de5afa0c7baea7c51a223954f677706b9cfca4d6938a7aa148fdbb988646c",
+    "engine/world-renderer.js": "7be28bab0103cb4fe70442e0f7f0c4fe3cbba6c4f996cc8611fb845d32c537b6",
+    "engine/cinema-game.js": "67fedb23d3984a87f157faddefb9aa8b6d7812ae802c4941dbdd5554d6ce795b",
+    "engine/cinema-game.css": "cdef7e2d5be510a03b5ece402b4008e70be3b1ce19d388e579e4524b75393c96",
+    "engine/cinema/preview.js": "947c67f363691d88a75e9439a3c02f76e0a89e5f3b4df660a330c3aca6e3b749",
+    "engine/cinema/history.js": "88c8dee7c5154ace49f2b334d1de7ac30d6054bcca1b9e397c911e0e9f10063e",
+    "engine/cinema/roads.js": "1bab1a2a39f717ca9855beb13a9ed078ac765a4ef0024a2a3179ebad1577338e",
+    "engine/cinema/frontier.js": "abee66b3b745c209c29ef26ea5d8e4ce89a25ec3e15bc270f238440a636d7963",
+    "engine/landmarks.js": "eae3406420a92afdc01bc431080604673e157398d096a65079f1392ad8fd0b00",
+    "scripts/sync-render-vendor.cjs": "6f3a67301595c1214342037d3e8fd3e0d882b66f470dcd4889d2a5a0b46c6f4d",
+    "vendor/render-manifest.json": "2c01cd3ce4c267b5262e3b9ca77635c2e4ba0a0de386f2098810b571d933b794",
+    "scripts/build.js": "594bf37e58b7b1c3657aff23e778f8fa2e5d28d8f5c5f03438ec0be8309a8035",
+    "RUNTIME_ARCHITECTURE.md": "5d41a0f8752ae90555af0c09b1d72f8d4fa4f3fac755a1e08ef1b99677a1c1e6",
+    "engine/cinema/CLEANUP_REVIEW.md": "ea308d7dae80d2f941828d7e6bc7a48b91ced30831830ba52eecd2b8dbcc8b74"
+  },
+  "proofs": {
+    "output/render-cleanup/native/desktop-results.png": "6da72123d7798ac5192a85794649184b1a599cebed0c8787948466d3b36ea342",
+    "output/render-cleanup/native/phone-results.png": "5305467ccadb692e30c30a4056f9744105d7ebefcce73e7783be14dab584115d",
+    "output/render-cleanup/native/search-pink.png": "2a8626d706ec7f1b1acfa80ccc830dd7ba1bfadb8945803ddf32441989c6ff5a",
+    "output/render-cleanup/hdr-preview.png": "1a348271754c88c856439f349551a687f02ca7dfa29b549222d988aca2bedf04",
+    "output/render-cleanup/quiet-history.png": "46e5421c64cc349eff8932790f8ee678c64e36c4f9647b5fbf4ac4a2774dee03",
+    "output/render-cleanup/reference-comparison.png": "0caf28eb7377848cc906b4ce9134b2e4dd07c6c5a506502a139b48b1066124e0",
+    "output/render-cleanup/phone-comparison.png": "a3d03ab6f960fbd102ad4731a79854eb995d947e85250db9f048851f8ac944b7",
+    "output/render-cleanup/native/results.json": "b7ab059e480002f265db97aa2a97c6490e49ed1f927839d90c549da82f7683b1",
+    "output/render-cleanup/ownership.json": "a14e2b6a9cfedb4d64e9b02065b44dad8c623090b7c3b5a8f56c4287b118401b",
+    "output/render-cleanup/touch/results.json": "99d14d8f7c7c4185c99da939e4722249c77f6cab4049b4f0d0fa65fd36a176b3",
+    "output/render-cleanup/unit-tests.tap": "a8fca3b0ef1b3f312cb72dab1052920d6db5041bdd161dc7aacc1114ae0e5bfb",
+    "output/render-cleanup/all-tests.tap": "4761e66164af42fd4ca363eec9f3ea10f8606b39efa106f2e898c80cc7cb9cee",
+    "output/interface-unification/six-palettes/switching-results.json": "596cfb78c8bbb92bec635ed062e5fdab9a33f926b3ee8546f4a4d38adf56eb7e",
+    "output/render-cleanup/timing-preserved.json": "ab7f9af8ed8df3194401ceeac4379b1cff7fb42120bcebddd0a62b5c02f13379",
+    "output/render-cleanup/dependencies.json": "4cca1430ee0e941b83e7c0debcefd94117ba556273c1cdfafdaff31387114b5a",
+    "output/render-cleanup/stock-final/state-0.json": "de63b5736d6d44c33d4d0f2812cfce8cc4b961465d2c6286f8a69282d7f21519",
+    "output/render-cleanup/stock-final/shot-0.png": "bade363439f12816c46334d2951e5766aba6a555532d1ec8bef87aa2133d5c28",
+    "output/render-cleanup/stock-final/errors-0.json": "32fc8527c94175a4d8b0be2f6c3143af848d81d38663a6e40ba21c8d1b474bf0"
+  },
+  "measurements": {
+    "errors": [],
+    "desktop": {
+      "theme": {
+        "panel": "color(srgb 0.137255 0.156863 0.286275 / 0.94)",
+        "border": "rgb(160, 172, 208)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(255, 249, 243)",
+        "scoreColor": "rgb(252, 102, 217)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgb(62, 73, 112)"
+      },
+      "hud": {
+        "x": 233,
+        "y": 14,
+        "width": 900,
+        "height": 66,
+        "right": 1133,
+        "bottom": 80
+      },
+      "menu": {
+        "x": 1037.78125,
+        "y": 25,
+        "width": 80.21875,
+        "height": 44,
+        "right": 1118,
+        "bottom": 69
+      },
+      "distance": {
+        "x": 832.84375,
+        "y": 43.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 889.78125,
+        "bottom": 65.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#232849",
+        "panel": "#2c3459",
+        "button": "#3e4970",
+        "border": "#7383a8",
+        "text": "#fff9f3",
+        "muted": "#c7bfd4",
+        "pink": "#fc66d9",
+        "cyan": "#b1f06e",
+        "map-ground": "#11152d",
+        "map-water": "#082c43",
+        "map-park": "#29463c",
+        "map-forest": "#233a33",
+        "map-building": "#2e3252",
+        "map-roads": "#8996b9",
+        "map-player": "#fc66d9",
+        "map-optimal": "#b1f06e"
+      }
+    },
+    "phone": {
+      "theme": {
+        "panel": "color(srgb 0.137255 0.156863 0.286275 / 0.94)",
+        "border": "rgb(160, 172, 208)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(255, 249, 243)",
+        "scoreColor": "rgb(252, 102, 217)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgb(62, 73, 112)"
+      },
+      "hud": {
+        "x": 10,
+        "y": 8,
+        "width": 370,
+        "height": 106,
+        "right": 380,
+        "bottom": 114
+      },
+      "menu": {
+        "x": 291,
+        "y": 39,
+        "width": 76,
+        "height": 44,
+        "right": 367,
+        "bottom": 83
+      },
+      "distance": {
+        "x": 125.15625,
+        "y": 82.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 182.09375,
+        "bottom": 104.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#232849",
+        "panel": "#2c3459",
+        "button": "#3e4970",
+        "border": "#7383a8",
+        "text": "#fff9f3",
+        "muted": "#c7bfd4",
+        "pink": "#fc66d9",
+        "cyan": "#b1f06e",
+        "map-ground": "#11152d",
+        "map-water": "#082c43",
+        "map-park": "#29463c",
+        "map-forest": "#233a33",
+        "map-building": "#2e3252",
+        "map-roads": "#8996b9",
+        "map-player": "#fc66d9",
+        "map-optimal": "#b1f06e"
+      }
+    },
+    "small": {
+      "theme": {
+        "panel": "color(srgb 0.137255 0.156863 0.286275 / 0.94)",
+        "border": "rgb(160, 172, 208)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(255, 249, 243)",
+        "scoreColor": "rgb(252, 102, 217)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgb(62, 73, 112)"
+      },
+      "hud": {
+        "x": 10,
+        "y": 8,
+        "width": 300,
+        "height": 106,
+        "right": 310,
+        "bottom": 114
+      },
+      "menu": {
+        "x": 231,
+        "y": 39,
+        "width": 68,
+        "height": 44,
+        "right": 299,
+        "bottom": 83
+      },
+      "distance": {
+        "x": 95.15625,
+        "y": 82.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 152.09375,
+        "bottom": 104.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#232849",
+        "panel": "#2c3459",
+        "button": "#3e4970",
+        "border": "#7383a8",
+        "text": "#fff9f3",
+        "muted": "#c7bfd4",
+        "pink": "#fc66d9",
+        "cyan": "#b1f06e",
+        "map-ground": "#11152d",
+        "map-water": "#082c43",
+        "map-park": "#29463c",
+        "map-forest": "#233a33",
+        "map-building": "#2e3252",
+        "map-roads": "#8996b9",
+        "map-player": "#fc66d9",
+        "map-optimal": "#b1f06e"
+      }
+    },
+    "desktopMenu": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "border": "rgb(115, 131, 168)",
+      "button": "rgb(252, 102, 217)",
+      "buttonFont": "Outfit, sans-serif"
+    },
+    "phoneMenu": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "border": "rgb(115, 131, 168)",
+      "button": "rgb(252, 102, 217)",
+      "buttonFont": "Outfit, sans-serif"
+    },
+    "resultTheme": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "score": "rgb(252, 102, 217)",
+      "next": "rgb(252, 102, 217)"
+    },
+    "phoneResultTheme": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "score": "rgb(252, 102, 217)",
+      "next": "rgb(252, 102, 217)"
+    },
+    "compactDesktop": {
+      "x": 303,
+      "y": 725,
+      "width": 760,
+      "height": 163
+    },
+    "compactPhone": {
+      "x": 10,
+      "y": 651,
+      "width": 370,
+      "height": 183
+    },
+    "clearance": {
+      "top": 134,
+      "start": 326.0543756456938,
+      "end": 451.21665471891663,
+      "panel": 651
+    },
+    "waypoints": 7,
+    "cinema": {
+      "active": true,
+      "error": null,
+      "worldRevision": 1,
+      "particles": 0,
+      "water": 7,
+      "parks": 55,
+      "draws": 64,
+      "renderer": "cinema",
+      "effects": {
+        "bloom": true,
+        "antialias": "FXAA",
+        "preview": "HDR",
+        "depthOfField": false
+      },
+      "zoomAtSearch": 16,
+      "resizes": 8,
+      "triangles": 75578,
+      "cpuMs": 0.8000000007450581,
+      "palette": "cosmic",
+      "paletteChanges": 1,
+      "heatBuilds": 1,
+      "historyPaths": 0,
+      "preview": false,
+      "previewBuilds": 0,
+      "routeHead": false
+    }
+  },
+  "tests": {
+    "focused": {
+      "pass": 53,
+      "fail": 0
+    },
+    "wholeRepository": {
+      "pass": 293,
+      "fail": 15,
+      "scopeOfFailures": "print artwork, saved reviews and compiled package consistency; not resolved by game cleanup"
+    },
+    "ownership": "PASS",
+    "touch": "PASS",
+    "nativeInterface": "PASS",
+    "sixPalettes": "PASS",
+    "stock": "Completed; localhost remote city CORS and resource diagnostics retained"
+  },
+  "limits": [
+    "No deployment",
+    "No real-device frame-time guarantee",
+    "No DOF in normal game",
+    "Other-city/mode/payment/service checks not certified"
+  ],
+  "supersededBy": "engine/COMPACT_UI_REVIEW.md",
+  "ownerFeedback": "Mobile interface felt cheap, had empty space and a misaligned menu; reworked in subsequent compact UI iteration."
+}

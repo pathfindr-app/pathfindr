@@ -1,0 +1,6 @@
+#cinema-game-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:100;pointer-events:none}.cinema-game #webgl-canvas,.cinema-game #draw-canvas,.cinema-game #viz-canvas{opacity:0!important}.cinema-game .map-place-labels{z-index:250}.cinema-game.cinema-drawing .map-place-labels{visibility:hidden;pointer-events:none}.cinema-game .map-place-label{font-size:14px}.cinema-game #map-container::after{opacity:.12!important}
+.cinema-game .label-park::before{content:'';position:absolute;left:-12px;top:50%;width:12px;border-top:1px solid #91ac91}.cinema-game .label-park::after{content:'';position:absolute;left:-14px;top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#adc3a1}
+
+/* Hide every intermediate map until the chosen renderer has a complete first frame. */
+html[data-map-renderer="pending"] #map-container::before,body[data-game-phase="loading"] #map-container::before { content:"Preparing city…"; position:absolute; inset:0; z-index:895; display:grid; place-items:center; background:var(--pf-map-ground); color:var(--pf-muted); font:14px var(--pf-font); pointer-events:auto; }
+.cinema-game #preview-canvas { opacity:0!important; }

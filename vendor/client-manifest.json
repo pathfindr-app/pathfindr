@@ -1,0 +1,42 @@
+{
+  "supabaseVersion": "2.118.0",
+  "maplibreVersion": "4.1.0",
+  "capacitorVersion": "8.0.0",
+  "files": {
+    "maplibre-gl.js": {
+      "url": "https://unpkg.com/maplibre-gl@4.1.0/dist/maplibre-gl.js",
+      "sha256": "c878d5d17c83676fa22f9aaa10b20f8e1aa23a0d1285219e9212a43940303d15",
+      "bytes": 775032
+    },
+    "maplibre-gl.css": {
+      "url": "https://unpkg.com/maplibre-gl@4.1.0/dist/maplibre-gl.css",
+      "sha256": "d8ee50dee8d4f5b0414fd267b9ce8bbbd9b46d954a3115bdc44d7ae15f60a994",
+      "bytes": 65369
+    },
+    "maplibre-LICENSE.txt": {
+      "url": "https://unpkg.com/maplibre-gl@4.1.0/LICENSE.txt",
+      "sha256": "ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2",
+      "bytes": 5984
+    },
+    "supabase.js": {
+      "url": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js",
+      "sha256": "ee3be8de192b97cb1d73d1e95d6b82bb1f6b658c0f97c4ef757fc331996ed3d3",
+      "bytes": 218252
+    },
+    "supabase-LICENSE.txt": {
+      "url": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/LICENSE",
+      "sha256": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936",
+      "bytes": 1065
+    },
+    "capacitor.js": {
+      "url": "npm:@capacitor/core@8.0.0/dist/capacitor.js",
+      "sha256": "f92fc1a8c64df3024f4241a6c31c8b6c741e8d92d7b489b109ee888de558f5fc",
+      "bytes": 8711
+    },
+    "capacitor-LICENSE.txt": {
+      "url": "npm:@capacitor/core@8.0.0/LICENSE",
+      "sha256": "9c6ebf3e5ab832ba4d5af38f340978e1fedbfee6e3d23662dfdb8917a9d864dd",
+      "bytes": 1075
+    }
+  }
+}

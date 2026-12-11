@@ -50,6 +50,21 @@
  addEventListener('scroll',depth,{passive:true});
  addEventListener('pagehide',()=>send('engagement',{duration_ms:performance.now()-start,scroll_depth:maxScroll}));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')send('engagement',{duration_ms:performance.now()-start,scroll_depth:maxScroll});});
- document.addEventListener('DOMContentLoaded',()=>{wireLinks();send('page_view');if(campaign.coupon)send('coupon_seen');});
+ function showCouponBanner(){
+  if(!campaign.coupon||!document.body||typeof document.createElement!=='function'||document.getElementById?.('print-coupon-banner'))return;
+  const bar=document.createElement('div');
+  bar.id='print-coupon-banner';
+  bar.setAttribute('role','status');
+  bar.style.cssText='background:#284d3d;color:#fffdf5;font:500 13px/1.4 system-ui,-apple-system,sans-serif;padding:8px 16px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center';
+  const msg=document.createElement('span');
+  msg.textContent='Code '+campaign.coupon+' applied · 20% off your custom map at checkout';
+  const close=document.createElement('button');
+  close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss discount notice');
+  close.style.cssText='background:none;border:0;color:#fffdf5;font-size:18px;line-height:1;cursor:pointer;padding:0 4px;min-height:24px';
+  close.onclick=()=>bar.remove();
+  bar.append(msg,close);
+  document.body.prepend(bar);
+ }
+ document.addEventListener('DOMContentLoaded',()=>{wireLinks();showCouponBanner();send('page_view');if(campaign.coupon)send('coupon_seen');});
  window.PrintCampaign={send,extend,coupon:()=>campaign.coupon||'',attribution:()=>({utm_source:campaign.utm_source,utm_medium:campaign.utm_medium,utm_campaign:campaign.utm_campaign,utm_content:campaign.utm_content})};
 })();

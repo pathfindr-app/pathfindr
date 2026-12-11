@@ -40,9 +40,9 @@ test('city detail failure retries another server and restored complete scenes av
 
 test('place labels project on map render, not on a trailing animation frame',()=>{
     const events={},element=()=>({style:{},append(){},replaceChildren(){},setAttribute(){},addEventListener(){}});
-    let projections=0,frames=0;const container={...element(),clientWidth:800,clientHeight:700};
+    let projections=0,frames=0;const container={...element(),clientWidth:800,clientHeight:700,getBoundingClientRect:()=>({top:0,left:0})};
     const map={getContainer:()=>container,on:(event,fn)=>events[event]=fn,triggerRepaint(){},getZoom:()=>17,project:()=>{projections++;return{x:200,y:200};}};
-    const {api}=environment('map-labels.js',{document:{createElement:element},requestAnimationFrame(){frames++;}});
+    const {api}=environment('map-labels.js',{document:{body:{dataset:{gamePhase:'results'}},createElement:element,getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]},requestAnimationFrame(){frames++;}});
     api.PathfindrMapLabels.set(map,[{name:'Miami River',type:'water',pos:[-80.2,25.77]}]);
     events.render();assert.equal(projections,1);events.render();assert.equal(projections,1);
     events.move();assert.equal(projections,1);events.render();assert.equal(projections,2);assert.equal(frames,0);
@@ -64,7 +64,7 @@ function environment(module, extra = {}) {
     const frames = new Map();
     let id = 0;
     const context = vm.createContext({
-        window: {}, document: { hidden: false }, performance: { now: () => 0 },
+        window: {addEventListener(){}}, document: { hidden: false }, performance: { now: () => 0 },
         matchMedia: () => ({ matches: false }), console,
         requestAnimationFrame: fn => { frames.set(++id, fn); return id; },
         cancelAnimationFrame: id => frames.delete(id), ...extra
@@ -116,14 +116,14 @@ test('building conversion rejects open ways and bounds heights', () => {
 test('camera reserves room for both controls and the visible recap', () => {
     const env = environment('game-adapter.js', {
         window: {innerWidth:390},
-        GameState: {map: {getContainer: () => ({clientHeight:800})}},
+        GameState: {map: {getContainer: () => ({clientHeight:800,getBoundingClientRect:()=>({top:0})})}},
         GameController: {phase:'playing'}, GamePhase: {RESULTS:'results'},
-        document: {getElementById: () => ({classList:{contains:()=>true},getBoundingClientRect:()=>({height:380})})}
+        document: {getElementById: () => ({classList:{contains:()=>true},getBoundingClientRect:()=>({height:380,bottom:100})})}
     });
     assert.equal(env.context.getRouteCameraPadding().bottom,86);
     env.context.GameController.phase = 'results';
     const recap = env.context.getRouteCameraPadding();
-    assert.equal(recap.bottom,404);
+    assert.equal(recap.bottom,424);
     assert.ok(recap.top + recap.bottom < 800);
 });
 
@@ -137,7 +137,7 @@ test('trace owns only tip-started strokes, batches movement, and undoes whole st
     };
     const env = environment('trace-input.js', {
         window: { addEventListener() {} }, localStorage: {getItem: () => 'trace', setItem() {}},
-        document: {addEventListener(){},querySelectorAll: () => buttons, getElementById: () => ({textContent:''})}
+        document: {addEventListener(){},querySelector:()=>null,querySelectorAll: () => buttons, getElementById: () => ({textContent:''})}
     });
     let nodes = 0, ends = [], starts = 0;
     const trace = env.api.PathfindrTrace;
@@ -172,7 +172,7 @@ test('trace owns only tip-started strokes, batches movement, and undoes whole st
 test('assisted trace completion releases capture and ends once before pointer-up',()=>{
     const handlers={},captures=new Set();let ended=0,done=false;
     const env=environment('trace-input.js',{window:{addEventListener(){}},localStorage:{getItem:()=> 'trace'},
-        document:{addEventListener(){},querySelectorAll:()=>[],getElementById:()=>({textContent:''})}});
+        document:{addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>({textContent:''})}});
     const surface={style:{},addEventListener:(k,f)=>handlers[k]=f,setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)};
     const trace=env.api.PathfindrTrace;
     trace.init({surface,canDraw:()=>true,nearTip:()=>true,snapshot:()=>0,changed:()=>true,begin(){},

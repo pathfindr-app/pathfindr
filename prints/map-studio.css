@@ -107,50 +107,62 @@ body.print-workspace .interview-progress button:disabled{opacity:.45;cursor:defa
 
 body.print-workspace .interview-saved-places{margin:18px 0 28px;}
 body.print-workspace .interview-saved-places .result{display:block;width:100%;text-align:left;min-height:48px;margin:6px 0;}
+body.print-workspace .interview-search-row{display:flex;gap:8px;align-items:stretch}
+body.print-workspace .interview-search-row input{flex:1;min-width:0;margin:0}
+body.print-workspace .interview-search-row button{flex:0 0 auto;width:auto;padding:10px 18px;min-height:48px;margin:0;white-space:nowrap}
+body.print-workspace .interview-ideas-top{border-top:0;border-bottom:1px solid var(--studio-rule);padding:0 0 16px;margin:4px 0 16px}
+body.print-workspace .interview-ideas-top summary{padding:6px 0;min-height:40px;font-size:15px}
+body.print-workspace .interview-ideas-top .interview-chips{margin-top:8px}
+body.print-workspace .interview-switch-link{display:inline-flex;align-items:center;font:14px/1.4 'Avenir Next',Arial,sans-serif;color:var(--studio-muted);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:6px 0}
 
 /* Phone workspace: artwork stays in sight while the form scrolls beneath it. */
 .mobile-preview-toggle{display:none}
 @media(max-width:950px){
- body.print-workspace .masthead{min-height:56px;padding:10px 18px}
- body.print-workspace .brand{font-size:27px}
+ body.print-workspace .masthead{min-height:48px;padding:8px 16px}
+ body.print-workspace .brand{font-size:24px}
  body.print-workspace .brand span{display:none}
- body.print-workspace .studio-signature svg{width:28px;height:28px}
+ body.print-workspace .studio-signature svg{width:24px;height:24px}
  body.print-workspace .workshop{display:flex;overflow:visible;gap:0}
- body.print-workspace .workshop .preview{order:0;position:sticky;top:0;z-index:4;flex:none;width:100%;height:clamp(200px,32svh,290px);min-height:0;padding:8px 16px 4px;gap:4px;border:0;border-bottom:1px solid #aeb9ad;box-shadow:0 5px 15px #243e3410;background-size:28px 28px}
+ body.print-workspace .workshop .preview{order:0;position:sticky;top:0;z-index:4;flex:none;width:100%;height:clamp(148px,21svh,188px);min-height:0;padding:6px 14px 4px;gap:2px;border:0;border-bottom:1px solid #aeb9ad;box-shadow:0 5px 15px #243e3410;background-size:28px 28px}
  body.print-workspace #poster,body.print-workspace #product-stage{order:0;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
  body.print-workspace #poster img,body.print-workspace #poster svg{height:100%;width:auto;max-width:100%;max-height:100%;object-fit:contain}
  body.print-workspace .workshop .preview-toolbar{order:2;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0;padding:0;border:0;letter-spacing:0}
  body.print-workspace .workshop .preview-toolbar>span{display:none}
- body.print-workspace .workshop .preview-toolbar button{font-size:13px;min-height:44px;padding:8px 4px;text-decoration:none}
+ body.print-workspace .workshop .preview-toolbar button{font-size:12.5px;min-height:34px;padding:4px 2px;text-decoration:none}
  body.print-workspace .mobile-preview-toggle{display:block}
  body.print-workspace .workshop .preview-controls{display:none}
- body.print-workspace .workshop .preview-caption{order:1;flex:none;justify-content:center;text-align:center;padding:0;margin:0;border:0;font-size:12px;line-height:1.3}
+ body.print-workspace .workshop .preview-caption{order:1;flex:none;justify-content:center;text-align:center;padding:0;margin:0;border:0;font-size:11px;line-height:1.25;gap:2px 8px}
  body.print-workspace .workshop .preview-caption #preview-note{display:none}
- body.print-workspace .editor{order:1;width:100%;max-width:660px;padding:14px 20px 32px;scroll-margin-top:300px}
+ body.print-workspace .editor{order:1;width:100%;max-width:660px;padding:10px 18px 28px;scroll-margin-top:200px}
  body.print-workspace #atlas-interview{padding-top:0}
- body.print-workspace .editor>a{font-size:13px;padding:6px 0}
- body.print-workspace .interview-progress{margin:6px 0 16px;font-size:13px;gap:12px}
+ body.print-workspace .editor>a{font-size:13px;padding:4px 0}
+ body.print-workspace .builder-editions{margin:6px 0 8px;gap:6px}
+ body.print-workspace .builder-editions a{padding:8px 10px}
+ body.print-workspace .builder-editions a span{font-size:11.5px}
+ body.print-workspace .steps{margin:10px 0 16px}
+ body.print-workspace .steps button{padding:8px 0 10px}
+ body.print-workspace .interview-progress{margin:6px 0 14px;font-size:13px;gap:12px}
  body.print-workspace .interview-progress li{padding-bottom:4px}
  body.print-workspace .interview-progress li::before{display:none}
- body.print-workspace #atlas-interview h2,body.print-workspace h2{font-size:30px;margin:12px 0 8px}
- body.print-workspace #atlas-interview .guidance{font-size:15px;line-height:1.45;margin-bottom:12px}
- body.print-workspace .interview-count{margin-bottom:12px}
- body.print-workspace .interview-palette-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+ body.print-workspace #atlas-interview h2,body.print-workspace h2{font-size:28px;margin:8px 0 6px}
+ body.print-workspace #atlas-interview .guidance,body.print-workspace .guidance{font-size:14.5px;line-height:1.45;margin-bottom:10px}
+ body.print-workspace .interview-count{margin-bottom:10px}
+ body.print-workspace .interview-palette-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
  body.print-workspace .interview-palette-grid .palette{min-height:72px;padding:8px 5px;font-size:12px;text-align:center}
  body.print-workspace .interview-palette-grid .swatch{height:23px;margin-bottom:6px}
- body.print-workspace .interview-actions{margin-top:18px;padding-top:14px;gap:8px 14px}
- body.print-workspace .interview-about{margin:16px 0;padding:16px 0}
+ body.print-workspace .interview-actions{margin-top:16px;padding-top:12px;gap:8px 14px}
+ body.print-workspace .interview-about{margin:14px 0;padding:14px 0}
  body.print-workspace .step-footer{z-index:3;padding-bottom:max(12px,env(safe-area-inset-bottom));background:var(--studio-paper)}
  body.print-workspace #art-dialog{width:100%;max-width:100%;max-height:100dvh;margin:auto 0;padding:52px 12px 20px;border-radius:0}
- body.print-workspace .workshop .preview.mobile-preview-collapsed,body.print-workspace.studio-keyboard .workshop .preview{height:52px;padding-block:4px}
+ body.print-workspace .workshop .preview.mobile-preview-collapsed,body.print-workspace.studio-keyboard .workshop .preview{height:44px;padding-block:4px}
  body.print-workspace .workshop .preview.mobile-preview-collapsed #poster,body.print-workspace .workshop .preview.mobile-preview-collapsed #product-stage,body.print-workspace .workshop .preview.mobile-preview-collapsed #loading,body.print-workspace .workshop .preview.mobile-preview-collapsed .preview-caption,body.print-workspace.studio-keyboard .workshop .preview #poster,body.print-workspace.studio-keyboard .workshop .preview #product-stage,body.print-workspace.studio-keyboard .workshop .preview #loading,body.print-workspace.studio-keyboard .workshop .preview .preview-caption{display:none!important}
  body.print-workspace .workshop .preview.mobile-preview-collapsed .preview-toolbar,body.print-workspace.studio-keyboard .workshop .preview .preview-toolbar{flex:1}
 }
-@media(max-width:370px){body.print-workspace .editor{padding-inline:16px}body.print-workspace .interview-progress{gap:8px;font-size:12px}body.print-workspace .interview-palette-grid{gap:8px}body.print-workspace #atlas-interview h2{font-size:28px}}
+@media(max-width:370px){body.print-workspace .editor{padding-inline:16px}body.print-workspace .interview-progress{gap:8px;font-size:12px}body.print-workspace .interview-palette-grid{gap:8px}body.print-workspace #atlas-interview h2{font-size:26px}}
 /* Shared canvas must also override the legacy mobile step-specific background. */
 body.print-workspace .workshop>.preview{background-color:#d9d9d9;background-image:none}
 body.print-workspace .interview-proof{overflow-wrap:anywhere}
-@media(max-width:950px){body.print-workspace .workshop .preview-caption{display:flex}body.print-workspace input,body.print-workspace textarea,body.print-workspace button,body.print-workspace summary{scroll-margin-top:calc(clamp(200px,32svh,290px) + 16px)}body.print-workspace.studio-keyboard input,body.print-workspace.studio-keyboard textarea{scroll-margin-top:68px}}
+@media(max-width:950px){body.print-workspace .workshop .preview-caption{display:flex}body.print-workspace input,body.print-workspace textarea,body.print-workspace button,body.print-workspace summary{scroll-margin-top:calc(clamp(148px,21svh,188px) + 16px)}body.print-workspace.studio-keyboard input,body.print-workspace.studio-keyboard textarea{scroll-margin-top:60px}}
 
 /* One customer journey, with local recovery and a legible artwork review. */
 body.print-workspace .journey-summary{border-block:1px solid var(--studio-rule);padding:14px 0;margin:20px 0}
@@ -166,10 +178,10 @@ body.print-workspace #review-entries h3{font-size:18px}
 body.print-workspace #review-entries p{font-size:16px;line-height:1.65}
 body.print-workspace .proof-suggestion{padding:12px 0;border-bottom:1px solid var(--studio-rule)}
 body.print-workspace .proof-suggestion .text-button{margin:8px 16px 0 0;min-height:44px}
-body.print-workspace .steps{scroll-margin-top:290px}
+body.print-workspace .steps{scroll-margin-top:200px}
 body.print-workspace .checkout-help p{font-size:14px;line-height:1.6}
 body.print-workspace #atlas-interview .interview-progress{display:none}
 body.print-workspace .preview-caption{flex-wrap:wrap}
-@media(max-width:950px){body.print-workspace .journey-summary{margin:12px 0}body.print-workspace #print-caption{font-size:11px;line-height:1.4;text-align:center}body.print-workspace .site-footer{flex-wrap:wrap}}
+@media(max-width:950px){body.print-workspace .journey-summary{margin:8px 0;padding:8px 0}body.print-workspace .journey-summary #design-identity,body.print-workspace .journey-summary #selection-price,body.print-workspace .journey-summary #draft-status{display:none}body.print-workspace .journey-summary .hint{margin:0;font-size:12.5px}body.print-workspace .journey-summary details{margin-top:4px;padding-top:4px}body.print-workspace .journey-summary summary{min-height:36px;padding:4px 0;font-size:13px}body.print-workspace #print-caption{font-size:11px;line-height:1.3;text-align:center}body.print-workspace #preview-price{font-size:11px;line-height:1.3}body.print-workspace .site-footer{flex-wrap:wrap}}
 
 body.print-workspace #preview-price{width:100%;font-size:12px;line-height:1.4;text-align:center;letter-spacing:0}body.print-workspace .check{min-height:44px}body.print-workspace #retry-availability{min-height:44px}

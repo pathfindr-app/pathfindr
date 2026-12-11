@@ -58,3 +58,21 @@ android/app/src/main/assets/public/
 .env.*
 !.env.*.example
 ANDROID_SIGNING_INFO.md
+
+/prints/launch/.editor-sync-key
+/prints/launch/*.csv
+/prints/launch/mahalo20-sent-log*.json
+
+# Separate private Sites checkout; it has its own source repository.
+/owner-workspace/
+
+# Archived to Google Drive (MyDrive/Pathfindr_Archive) — keep out of Git history
+data/city-packages/
+experiments/
+foundation/
+demos/
+reddit-packets/
+prints/site-draft/
+shrub-android/
+
+.qcchEJuWy/

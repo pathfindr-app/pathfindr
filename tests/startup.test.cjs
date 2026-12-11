@@ -1,16 +1,16 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const html=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('styles.css','utf8'),game=fs.readFileSync('game.js','utf8');
-test('lobby tabs each control a named panel and city shortcuts reuse supported modes',()=>{
+test('lobby tabs control named panels; city-pack promotions are replaced by the interactive network',()=>{
     for(const id of ['lobby-play-panel','lobby-atlas-panel','splash-player-panel']) {
         assert.ok(html.includes(`aria-controls="${id}"`));
         assert.equal([...html.matchAll(new RegExp(`id="${id}"`,'g'))].length,1);
     }
     for(const mode of ['miami','washington']) {
-        assert.ok(html.includes(`data-lobby-city="${mode}"`));
+        assert.ok(!html.includes(`data-lobby-city="${mode}"`));
         assert.ok(html.includes(`data-mode="${mode}"`));
     }
     assert.match(html,/tab.tabIndex = active \? 0 : -1/);
-    assert.ok(fs.statSync('engine/lobby-map.svg').size<500000);
+    assert.ok(html.includes('engine/lobby-networks.js'));assert.ok(html.includes('id="lobby-network-next"'));assert.ok(!html.includes('src="engine/lobby-map.svg"'));assert.ok(fs.statSync('engine/lobby-networks.js').size<200000);
 });
 test('lobby is visible in initial HTML without waiting for JavaScript or intro playback',()=>{
     assert.match(html, /id="splash-screen" class="overlay splash-show-welcome"/);
@@ -22,7 +22,7 @@ test('external startup dependencies and typography cannot block parsing the lobb
     const head=html.slice(0,html.indexOf('</head>'));
     assert.doesNotMatch(head,/<script src=/);
     assert.doesNotMatch(css,/@import/);
-    assert.ok(html.indexOf('id="splash-screen"')<html.indexOf('<script src="https://unpkg.com/@capacitor'));
+    assert.ok(html.indexOf('id="splash-screen"')<html.indexOf('<script src="vendor/capacitor.js'));
     for(const link of head.matchAll(/<link[^>]+href="https:[^>]+>/g))assert.match(link[0],/media="print"/);
     assert.match(html,/pending\?\.isConnected\) pending.click\(\)/);
 });

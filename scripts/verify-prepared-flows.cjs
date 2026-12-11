@@ -1,0 +1,23 @@
+'use strict';
+const fs=require('fs'),assert=require('assert/strict'),path=require('path'),{chromium}=require('/Users/bradleyarakaki/.codex/skills/develop-web-game/node_modules/playwright');
+const run=path.resolve('output/prepared-demo-20261105'),origin=process.argv[2]||'http://127.0.0.1:5191';
+async function authorize(page){if(process.env.PATHFINDR_RELEASE_BYPASS_FILE&&new URL(origin).hostname.endsWith('.vercel.app'))await page.route(origin+'/**',r=>r.continue({headers:{...r.request().headers(),'x-vercel-protection-bypass':fs.readFileSync(process.env.PATHFINDR_RELEASE_BYPASS_FILE,'utf8').trim()}}));}
+const evidence=process.env.PREPARED_EVIDENCE_DIR?path.resolve(process.env.PREPARED_EVIDENCE_DIR):run;fs.mkdirSync(evidence,{recursive:true});
+(async()=>{const browser=await chromium.launch({headless:true,args:['--use-angle=metal']});const results=[];try{
+ const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),requests=[],errors=[];page.setDefaultTimeout(90000);page.on('request',r=>requests.push(r.url()));page.on('pageerror',e=>errors.push(e.message));
+ await authorize(page);await page.goto(origin+'/game/',{waitUntil:'domcontentloaded'});await page.locator('.mode-classic').click();await page.locator('[data-mode=queens].location-option').click();await page.locator('#start-game-btn').click();await page.waitForFunction(()=>GameState.canDraw&&!GameState.map.isMoving());
+ const payload=await page.evaluate(()=>{const p=PathfindrCityPacks[GameState.currentCity.packId],start=GameState.nodes.get(GameState.startNode),end=GameState.nodes.get(GameState.endNode);return {v:1,kind:'challenge',title:'Queens demo',maps:[{packId:GameState.currentCity.packId,version:p.roadsSha256,location:{...GameState.currentCity}}],rounds:[{map:0,start:[start.lng,start.lat],end:[end.lng,end.lat],difficulty:'medium',pickups:[]}]};});
+ const code=await page.evaluate(p=>PathfindrShareData.encode(p),payload);
+ // Pointer interaction and return-to-menu lifecycle remain usable.
+ const point=await page.evaluate(()=>{const p=GameState.nodes.get(GameState.startNode),q=GameState.map.project([p.lng,p.lat]);return {x:q.x,y:q.y};});await page.mouse.click(point.x,point.y);assert.ok(await page.evaluate(()=>GameState.userPathNodes.length>=1));
+ const before=await page.evaluate(()=>GameState.currentCity.packId);
+ await page.evaluate(async()=>{GameState.continuousPlay.enabled=true;GameState.currentRound=5;GameState.totalScore=100;await transitionToNextCity();});
+ await page.waitForFunction(()=>GameState.canDraw&&GameController.phase==='playing'&&!GameState.map.isMoving());
+ const next=await page.evaluate(()=>({packId:GameState.currentCity.packId,bounds:GameState.map.getMaxBounds().toArray(),facts:PathfindrCityPacks[GameState.currentCity.packId].facts.length}));assert.notEqual(next.packId,before);assert.equal(next.facts,10);results.push({flow:'controlled round-five transition',next});
+ await page.evaluate(()=>exitToMenu());await page.waitForFunction(()=>GameController.phase==='menu');await page.locator('.mode-classic').click();await page.locator('[data-mode=global].location-option').click();await page.locator('#start-game-btn').click();await page.waitForFunction(()=>GameState.canDraw);results.push({flow:'return to lobby and random prepared destination',city:await page.evaluate(()=>GameState.currentCity.name)});
+ assert.deepEqual(errors,[]);assert.deepEqual(requests.filter(u=>/overpass|maps\.mail\.ru\/osm|tile\.openstreetmap/.test(u)),[]);await context.close();
+ const cold=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),share=await cold.newPage(),shareRequests=[],shareErrors=[];share.setDefaultTimeout(90000);share.on('request',r=>shareRequests.push(r.url()));share.on('pageerror',e=>shareErrors.push(e.message));
+ await authorize(share);await share.goto(origin+'/game/#pf='+code,{waitUntil:'domcontentloaded'});await share.getByRole('button',{name:'Play this challenge',exact:true}).click();await share.waitForFunction(()=>GameState.canDraw&&PathfindrSharedGame.active());
+ assert.equal(await share.evaluate(()=>GameState.currentCity.packId),payload.maps[0].packId);assert.deepEqual(shareErrors,[]);assert.deepEqual(shareRequests.filter(u=>/overpass|maps\.mail\.ru\/osm|tile\.openstreetmap/.test(u)),[]);await share.screenshot({path:path.join(evidence,'cold-share-390.png')});results.push({flow:'fresh browser shared URL',packId:payload.maps[0].packId,liveMapRequests:0});await cold.close();
+ fs.writeFileSync(path.join(evidence,'flow-results.json'),JSON.stringify(results,null,2));console.log(JSON.stringify(results,null,2));
+ }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

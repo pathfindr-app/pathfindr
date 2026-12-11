@@ -2,12 +2,14 @@
 (() => {
     const empty = () => ({ type: 'FeatureCollection', features: [] });
     let map, generation = 0, ready = false, lastPulse = 0, lastIntensity = 0.45;
-    const cache = new Map();
+    const cache = new Map(), deferredSources=new Map();
     let baseRasters = [], lastEnvironmentFrame = 0;
     const state = { enabled: true, buildings: 0, labels:0, loading: false, quality: 'high', error: null };
     function source(id, data) {
-        if (map.getSource(id)) map.getSource(id).setData(data);
-        else map.addSource(id, { type: 'geojson', data, buffer: 32, maxzoom: 16,
+        const cinematic=window.PathfindrRendererPolicy?.cinematic;
+        if(cinematic)deferredSources.set(id,data);
+        if (map.getSource(id)) { if(!cinematic)map.getSource(id).setData(data); }
+        else map.addSource(id, { type: 'geojson', data:cinematic?empty():data, buffer: 32, maxzoom: 16,
             attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' });
     }
     function layer(spec) { if (!map.getLayer(spec.id)) map.addLayer(spec); }
@@ -16,12 +18,13 @@
         return ['match',['%',['to-number',['id'],0],4],0,outline?'#6baab7':'#244954',1,outline?'#a28caf':'#44324f',2,outline?'#b68b99':'#4d3442',outline?'#7199bb':'#293f58'];
     }
     function updateBuildingEdges(){
+        if(window.PathfindrRendererPolicy?.cinematic)return;
         if(ready)map.setPaintProperty('city-building-edges','line-opacity',0.62*Math.max(0,1-map.getPitch()/18));
         if(ready){const t=Math.max(0,Math.min(1,(map.getPitch()-3)/22));map.setPaintProperty('city-streets','line-opacity',0.58*(1-t*t*(3-2*t)));}
     }
     function setup() {
         baseRasters = map.getStyle().layers.filter(layer => layer.type === 'raster').map(layer => ({
-            id: layer.id, visibility: layer.layout?.visibility || 'visible'
+            id: layer.id, visibility: layer.id==='osm-tiles'?'visible':layer.layout?.visibility || 'visible'
         }));
         source('city-buildings', empty());
         source('city-roads', empty());
@@ -52,10 +55,11 @@
     }
     function applyVisibility() {
         if (!ready) return;
-        for (const id of ['city-ground', 'city-blocks', 'city-streets']) map.setLayoutProperty(id, 'visibility', state.enabled ? 'visible' : 'none');
-        map.setLayoutProperty('city-building-edges','visibility',state.enabled?'visible':'none');
+        if(!window.PathfindrRendererPolicy?.cinematic){for(const [id,data]of deferredSources)map.getSource(id)?.setData(data);deferredSources.clear();}
+        for (const id of ['city-ground', 'city-blocks', 'city-streets']) map.setLayoutProperty(id, 'visibility', state.enabled && !window.PathfindrRendererPolicy?.cinematic ? 'visible' : 'none');
+        map.setLayoutProperty('city-building-edges','visibility',state.enabled&&!window.PathfindrRendererPolicy?.cinematic?'visible':'none');
         // Do not keep fetching/rasterizing a tile layer hidden beneath opaque ground.
-        for (const layer of baseRasters) map.setLayoutProperty(layer.id, 'visibility', state.enabled ? 'none' : layer.visibility);
+        for (const layer of baseRasters) map.setLayoutProperty(layer.id, 'visibility', state.enabled || window.PathfindrRendererPolicy?.cinematic ? 'none' : layer.visibility);
         document.getElementById('map-container').classList.toggle('city-scene', state.enabled);
     }
     function convert(data) {
@@ -72,6 +76,7 @@
     function keyFor(location){return `${location.lat.toFixed(3)},${location.lng.toFixed(3)}`;}
     function prepare(location){
         const pack=window.PathfindrCityPacks?.[location.packId];if(pack)return Promise.resolve(pack);
+        if(window.PathfindrPreparedCatalog||location.packId) return Promise.reject(Error('Prepared city package unavailable; live fallback is disabled.'));
         const key=keyFor(location);
         if(cache.has(key))return Promise.resolve(cache.get(key));
         if(pending.has(key))return pending.get(key);
@@ -95,6 +100,7 @@
         })().finally(()=>{pending.delete(key);});
         pending.set(key,request);return request;
     }
+    window.addEventListener('pathfindr:rendererchange',applyVisibility);
     window.PathfindrCity = {
         state, convert, prepare,
         prime(location,data){
@@ -108,6 +114,7 @@
         async load(location, edges, roads) {
             if (!map) return;
             const token = ++generation;
+            window.PathfindrRendererPolicy?.pending();
             PathfindrWorldRenderer.clear();
             PathfindrCollections.setCity(location,edges);
             state.loading = false;
@@ -119,7 +126,7 @@
             source('city-buildings', empty());
             state.buildings = 0;
             const curated=window.PathfindrLandmarks?.forCity(location)||[];
-            if(curated.length){
+            {
                 PathfindrWorldRenderer.build({surfaces:[],flows:[],trees:[],pois:curated},location,edges);
                 PathfindrCollections.addPOIs(curated);
             }
@@ -146,6 +153,7 @@
             finally{if(token===generation)state.loading=false;}
         },
         update(now, audio, phase) {
+            if(window.PathfindrRendererPolicy?.cinematic||window.PathfindrCinemaGame?.active)return;
             // Static camera: budget environment animation separately from the
             // full-rate route/input loop. Camera gestures retain MapLibre's cadence.
             if(ready && state.enabled && !document.hidden && phase!=='menu' && phase!=='loading' &&

@@ -1,0 +1,424 @@
+{
+  "date": "2026-10-31",
+  "decision": "PASS for local owner review of metrics-first compact Cosmic UI",
+  "ownerApproved": false,
+  "deployed": false,
+  "ownerDirection": "Game metrics first; smaller location/search underneath; reduce empty space and align menu",
+  "priorRejected": "Scattered wide mobile panel and subsequent city-first hierarchy superseded after owner feedback",
+  "measurements": {
+    "phoneCompact": {
+      "#results-panel": {
+        "x": 10,
+        "y": 700,
+        "right": 380,
+        "bottom": 834,
+        "width": 370,
+        "height": 134
+      },
+      "#next-round-btn": {
+        "x": 257,
+        "y": 777,
+        "right": 369,
+        "bottom": 825,
+        "width": 112,
+        "height": 48
+      },
+      "#save-round-btn": {
+        "x": 148.953125,
+        "y": 777,
+        "right": 193.015625,
+        "bottom": 825,
+        "width": 44.0625,
+        "height": 48
+      },
+      "#share-round-btn": {
+        "x": 197.015625,
+        "y": 777,
+        "right": 247,
+        "bottom": 825,
+        "width": 49.984375,
+        "height": 48
+      }
+    },
+    "smallCompact": {
+      "#results-panel": {
+        "x": 10,
+        "y": 596,
+        "right": 310,
+        "bottom": 730,
+        "width": 300,
+        "height": 134
+      },
+      "#next-round-btn": {
+        "x": 187,
+        "y": 673,
+        "right": 299,
+        "bottom": 721,
+        "width": 112,
+        "height": 48
+      },
+      "#save-round-btn": {
+        "x": 78.953125,
+        "y": 673,
+        "right": 123.015625,
+        "bottom": 721,
+        "width": 44.0625,
+        "height": 48
+      },
+      "#share-round-btn": {
+        "x": 127.015625,
+        "y": 673,
+        "right": 177,
+        "bottom": 721,
+        "width": 49.984375,
+        "height": 48
+      }
+    },
+    "alignment": 0
+  },
+  "native": {
+    "errors": [],
+    "desktop": {
+      "theme": {
+        "panel": "color(srgb 0.137255 0.156863 0.286274 / 0.98)",
+        "border": "rgb(160, 172, 208)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(255, 249, 243)",
+        "scoreColor": "rgb(252, 102, 217)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgba(0, 0, 0, 0)"
+      },
+      "city": {
+        "x": 284,
+        "y": 21,
+        "width": 421.84375,
+        "height": 44,
+        "right": 705.84375,
+        "bottom": 65
+      },
+      "metrics": {
+        "x": 721.84375,
+        "y": 24.609375,
+        "width": 208.9375,
+        "height": 36.78125,
+        "right": 930.78125,
+        "bottom": 61.390625
+      },
+      "hud": {
+        "x": 273,
+        "y": 14,
+        "width": 820,
+        "height": 58,
+        "right": 1093,
+        "bottom": 72
+      },
+      "menu": {
+        "x": 1002.78125,
+        "y": 21,
+        "width": 79.21875,
+        "height": 44,
+        "right": 1082,
+        "bottom": 65
+      },
+      "distance": {
+        "x": 797.84375,
+        "y": 39.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 854.78125,
+        "bottom": 61.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#232849",
+        "panel": "#2c3459",
+        "button": "#3e4970",
+        "border": "#7383a8",
+        "text": "#fff9f3",
+        "muted": "#c7bfd4",
+        "pink": "#fc66d9",
+        "cyan": "#b1f06e",
+        "map-ground": "#11152d",
+        "map-water": "#082c43",
+        "map-park": "#29463c",
+        "map-forest": "#233a33",
+        "map-building": "#2e3252",
+        "map-roads": "#8996b9",
+        "map-player": "#fc66d9",
+        "map-optimal": "#b1f06e"
+      }
+    },
+    "phone": {
+      "theme": {
+        "panel": "color(srgb 0.137255 0.156863 0.286274 / 0.98)",
+        "border": "rgb(160, 172, 208)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(255, 249, 243)",
+        "scoreColor": "rgb(252, 102, 217)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgba(0, 0, 0, 0)"
+      },
+      "city": {
+        "x": 19,
+        "y": 57,
+        "width": 352,
+        "height": 24,
+        "right": 371,
+        "bottom": 81
+      },
+      "metrics": {
+        "x": 19,
+        "y": 12,
+        "width": 302,
+        "height": 44,
+        "right": 321,
+        "bottom": 56
+      },
+      "hud": {
+        "x": 10,
+        "y": 8,
+        "width": 370,
+        "height": 79,
+        "right": 380,
+        "bottom": 87
+      },
+      "menu": {
+        "x": 327,
+        "y": 12,
+        "width": 44,
+        "height": 44,
+        "right": 371,
+        "bottom": 56
+      },
+      "distance": {
+        "x": 127.65625,
+        "y": 30.296875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 184.59375,
+        "bottom": 51.890625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#232849",
+        "panel": "#2c3459",
+        "button": "#3e4970",
+        "border": "#7383a8",
+        "text": "#fff9f3",
+        "muted": "#c7bfd4",
+        "pink": "#fc66d9",
+        "cyan": "#b1f06e",
+        "map-ground": "#11152d",
+        "map-water": "#082c43",
+        "map-park": "#29463c",
+        "map-forest": "#233a33",
+        "map-building": "#2e3252",
+        "map-roads": "#8996b9",
+        "map-player": "#fc66d9",
+        "map-optimal": "#b1f06e"
+      }
+    },
+    "small": {
+      "theme": {
+        "panel": "color(srgb 0.137255 0.156863 0.286274 / 0.98)",
+        "border": "rgb(160, 172, 208)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(255, 249, 243)",
+        "scoreColor": "rgb(252, 102, 217)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgba(0, 0, 0, 0)"
+      },
+      "city": {
+        "x": 19,
+        "y": 57,
+        "width": 282,
+        "height": 24,
+        "right": 301,
+        "bottom": 81
+      },
+      "metrics": {
+        "x": 19,
+        "y": 12,
+        "width": 232,
+        "height": 44,
+        "right": 251,
+        "bottom": 56
+      },
+      "hud": {
+        "x": 10,
+        "y": 8,
+        "width": 300,
+        "height": 79,
+        "right": 310,
+        "bottom": 87
+      },
+      "menu": {
+        "x": 257,
+        "y": 12,
+        "width": 44,
+        "height": 44,
+        "right": 301,
+        "bottom": 56
+      },
+      "distance": {
+        "x": 105.65625,
+        "y": 29.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 162.59375,
+        "bottom": 51.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#232849",
+        "panel": "#2c3459",
+        "button": "#3e4970",
+        "border": "#7383a8",
+        "text": "#fff9f3",
+        "muted": "#c7bfd4",
+        "pink": "#fc66d9",
+        "cyan": "#b1f06e",
+        "map-ground": "#11152d",
+        "map-water": "#082c43",
+        "map-park": "#29463c",
+        "map-forest": "#233a33",
+        "map-building": "#2e3252",
+        "map-roads": "#8996b9",
+        "map-player": "#fc66d9",
+        "map-optimal": "#b1f06e"
+      }
+    },
+    "desktopMenu": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "border": "rgb(115, 131, 168)",
+      "button": "rgb(252, 102, 217)",
+      "buttonFont": "Outfit, sans-serif"
+    },
+    "phoneMenu": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "border": "rgb(115, 131, 168)",
+      "button": "rgb(252, 102, 217)",
+      "buttonFont": "Outfit, sans-serif"
+    },
+    "resultTheme": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "score": "rgb(252, 102, 217)",
+      "next": "rgb(252, 102, 217)"
+    },
+    "phoneResultTheme": {
+      "background": "color(srgb 0.137255 0.156863 0.286275 / 0.92)",
+      "font": "Outfit, sans-serif",
+      "score": "rgb(252, 102, 217)",
+      "next": "rgb(252, 102, 217)"
+    },
+    "compactDesktop": {
+      "x": 303,
+      "y": 739,
+      "width": 760,
+      "height": 149
+    },
+    "compactPhone": {
+      "x": 10,
+      "y": 700,
+      "width": 370,
+      "height": 134
+    },
+    "clearance": {
+      "top": 107,
+      "start": 445.37371453484997,
+      "end": 347.7280007694128,
+      "panel": 700
+    },
+    "waypoints": 9,
+    "cinema": {
+      "active": true,
+      "error": null,
+      "worldRevision": 1,
+      "particles": 0,
+      "water": 7,
+      "parks": 55,
+      "draws": 69,
+      "renderer": "cinema",
+      "effects": {
+        "bloom": true,
+        "antialias": "FXAA",
+        "preview": "HDR",
+        "depthOfField": false
+      },
+      "zoomAtSearch": 16,
+      "resizes": 10,
+      "triangles": 45391,
+      "cpuMs": 1,
+      "palette": "cosmic",
+      "paletteChanges": 1,
+      "heatBuilds": 1,
+      "historyPaths": 1,
+      "preview": false,
+      "previewBuilds": 0,
+      "routeHead": false
+    }
+  },
+  "tests": {
+    "focusedUnits": {
+      "pass": 58,
+      "fail": 0
+    },
+    "nativeAndCompact": "PASS, including longest-name real POI claim/count, stable closed height, expanded name wrapping and marker clearance",
+    "touch": "PASS earlier same input/control revision",
+    "stock": "Completed with existing localhost remote-city CORS/missing-resource diagnostics"
+  },
+  "sources": {
+    "index.html": "de1a54338389a528abb34f577a436a6f24360060ff4d86fa02a503447080d9a3",
+    "game.js": "f92cc0b1db6a1a9eab866e1cab6d437f362e6761171cdc261e4f95e2f20a28e7",
+    "styles.css": "a429d45067bc78ed2ed27b6511c4b576b9d0a789985025a900a17513e8b28888",
+    "engine/game-chrome.css": "2255ca84c09a6513db027cbf5e18e272d3f75d661987a7bb5ca6fb6c139df20d",
+    "engine/instrument-menu.css": "5a46a2cad0b129a05bab3f9c50927167a26da0027ef0e84dc717a47d6446ccfd",
+    "engine/palette.css": "240f8ae59039f6ae556e735d2c9412b243c79a3d3ff82b0834744dee18df6cb4",
+    "engine/game-adapter.js": "a5b31ff1a92e4e04587e3a8b5f4153cdc0b9d91a3334dbb2229240f3a19e93a6",
+    "engine/collections.js": "e9155c993c0bd5f473612b1d4aa8e4fd286a9cebb80100cc76a469f4ef8af241",
+    "tests/score-animation.test.cjs": "22e7b90a4bf1fd802507046c6653c2babf9b2b3128a28b98fd3c97060fcb2ca0",
+    "scripts/verify-interface.cjs": "fecfc498511d40d7e0dfdcb7d5a1187f1523d9f3c2a59b53a2c2afa79c9f4679",
+    "engine/COMPACT_UI_REVIEW.md": "1d4cec5d274645c8524f404fb4aa84de885d4f5a2c93762b00b94b90502a4163"
+  },
+  "proofs": {
+    "output/compact-ui/metrics-first/results.json": "1397be1186feeccb2a324f2cc0d2ee792665f4d1cad479e3466f61d9987acdba",
+    "output/compact-ui/metrics-first/compact-checks.json": "7ea27c3cbafc08171bbafa0e586b04eebc6851e40e5027139c46ca1ee90707fb",
+    "output/compact-ui/unit-tests.tap": "4a6e979c7d7a57dc4f20e70ab8bd34d8c832c41e8cac83195d8f2649410270d7",
+    "output/compact-ui/touch-final/results.json": "b44e8a7a48b54d38958e67ce80bcee180e22ac5489f4e4ac95c65d7d1aee0077",
+    "output/compact-ui/reference-comparison.png": "390c546c501b4b512451c619a28f551ad3fc63835780b81fc223e807c741b0a5",
+    "output/compact-ui/metrics-first/desktop-3d.png": "457901d8d46d9dcfcaf18e0644861c1cbe3aec21cbc22a0a604ba649741af291",
+    "output/compact-ui/metrics-first/desktop-city-fact.png": "f7f067f18f3a2bce34cb257e614ff554b4e4c711e78fa5fc1446251964ab801c",
+    "output/compact-ui/metrics-first/desktop-menu.png": "ca9b03b9f5fe79f9071fd8b073ffeeaaa0d42be00849cc1851ec80b1b0d56a96",
+    "output/compact-ui/metrics-first/desktop-playing.png": "3e1b9d491cec17438534a6915d37db446668c237373b4097d11c034a7023a017",
+    "output/compact-ui/metrics-first/desktop-results.png": "aae4a618b90c2a2e5eacab118043835bc349c1a70cf62a8691dc4658cea4d89c",
+    "output/compact-ui/metrics-first/desktop-search.png": "2c049b4c08fbb149470fd8351e688ffe3289b1040ccabd32b3a16cbbf641ef24",
+    "output/compact-ui/metrics-first/drawing-head.png": "5107994ef25934c45323421b0a7e72acd903139314458895136b30c1dacec9c8",
+    "output/compact-ui/metrics-first/homepage.png": "500b9c593138dc37e8221ec402a8c1c8b99ebbbaa17dfcf07423cb53a0a2a1ad",
+    "output/compact-ui/metrics-first/landscape-menu.png": "0d8bb33d2b0fb4010b37d44a2254a8397785a17164b59b6966712f9e2de1803c",
+    "output/compact-ui/metrics-first/phone-collected-closed.png": "86e54b89f0e4113faed988ee45156b8f3333b31aa888bae89df8be6be7fe22ca",
+    "output/compact-ui/metrics-first/phone-fact-expanded.png": "100625bf8f806acef0501dcfafe8c3ef76c7886e7ad22902df55e865ef221a1e",
+    "output/compact-ui/metrics-first/phone-menu.png": "46947e2cfe887b19aab0fd9bb1e2ef555e6c9fd9248d2e38ae7aed4faeecb59a",
+    "output/compact-ui/metrics-first/phone-playing.png": "8a4958dfede8fcb6a552e366ea82bc3de06fc725a7cbe878431d60d509806191",
+    "output/compact-ui/metrics-first/phone-results.png": "f9dcf6066a179d9621571cd9bed65b77618ea910c0b4c029d0fe9a661f5bd465",
+    "output/compact-ui/metrics-first/phone-route-controls.png": "f67fcc3e6a4dea7cb4783deba9f6ff8cf07ca784b4cbea095540f37c6c4d1517",
+    "output/compact-ui/metrics-first/phone-search.png": "6d558ce59fe32ee8707039f214b8c0e6347ee9ac99334273053402268726c8dc",
+    "output/compact-ui/metrics-first/phone-small-results.png": "ac5e06873bdcbb0dd13a502b74d6b3d2bc24413450ac54f95d514edcd229c4d7",
+    "output/compact-ui/metrics-first/phone-small.png": "68d2bdf80a9e488de7fa9cc82d79520476b37fe9ddbfc7680023a93a483b8de2",
+    "output/compact-ui/metrics-first/search-pink.png": "c9b68df279f620a4962a811cdd82afb98ad3a2a08e43bb82755f0f97b63b568c",
+    "output/compact-ui/stock-metrics-first/errors-0.json": "e352f1a6415420bdf7e7860d6eba649bffe653fe7608bec5dd59a4cd8e2d2ab7",
+    "output/compact-ui/stock-metrics-first/shot-0.png": "d23de6be616825b968884410dad0427612ed8b1c8f2b32636158f721cff10269",
+    "output/compact-ui/stock-metrics-first/state-0.json": "607d0da64fc9099364459b61e218cf233838f9bcef6c5590bdca8b70b5b0f9fd"
+  }
+}

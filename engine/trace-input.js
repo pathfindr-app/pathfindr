@@ -7,11 +7,11 @@
             try { this.mode = localStorage.getItem('pathfindr_input_mode') === 'trace' ? 'trace' : 'tap'; } catch {}
             const surface = adapter.surface;
             let pointer = null, pending = null, frame = null, last = null, checkpoint = null;
-            let edgeFrame=null,edgePoint=null,edgeTime=0;
+            let edgeFrame=null,edgePoint=null,edgeTime=0,hover=false,hoverPaused=false;
             const edgeTick=now=>{
                 edgeFrame=null;
                 if(!this.active||!adapter.canDraw()){finish(true);return;}
-                const dt=Math.min(32,Math.max(0,now-edgeTime))/1000;edgeTime=now;
+                const dt=Math.min(64,Math.max(0,now-edgeTime))/1000;edgeTime=now;
                 if(edgePoint&&adapter.pan?.(edgePoint,dt)){last=null;commit(edgePoint);}
                 if(this.active)edgeFrame=requestAnimationFrame(edgeTick);
             };
@@ -33,6 +33,7 @@
                 const endPoint=this.focus;
                 pending = null;
                 this.active = false;
+                if(hover)hoverPaused=true;hover=false;
                 this.focus=null;
                 if (checkpoint !== null && adapter.changed(checkpoint)) this.undoStack.push(checkpoint);
                 if (pointer !== null && surface.hasPointerCapture(pointer)) surface.releasePointerCapture(pointer);
@@ -40,17 +41,18 @@
                 adapter.end(!cancel,endPoint);
             };
             surface.addEventListener('pointerdown', event => {
+                if(hover){event.preventDefault();event.stopImmediatePropagation();finish(true);return;}
                 if (this.active && event.pointerId !== pointer) { finish(true); return; }
-                if (this.mode !== 'trace' || event.button !== 0 || !adapter.canDraw()) return;
+                if (event.button !== 0 || !adapter.canDraw()) return;
                 const point = { x: event.clientX, y: event.clientY };
-                const near=adapter.nearTip(point,event.pointerType==='touch'?42:26);
-                const resume=!near&&adapter.canResume?.(point,event.pointerType==='touch'?96:64);
+                const near=adapter.nearTip(point,this.mode==='trace'?(event.pointerType==='touch'?42:26):(event.pointerType==='touch'?28:20));
+                const resume=this.mode==='trace'&&!near&&adapter.canResume?.(point,event.pointerType==='touch'?96:64);
                 if(!near&&!resume)return;
                 event.preventDefault(); event.stopImmediatePropagation();
                 this.active = true;
                 this.pointerType=event.pointerType;
                 pointer = event.pointerId;
-                last = point;
+                last = null;
                 pending = null;
                 checkpoint = adapter.snapshot();
                 adapter.begin();
@@ -62,6 +64,14 @@
                 edgeTime=performance.now();edgeFrame=requestAnimationFrame(edgeTick);
             }, { capture: true, passive: false });
             surface.addEventListener('pointermove', event => {
+                const point={x:event.clientX,y:event.clientY};
+                if(event.pointerType==='mouse'&&!event.buttons&&adapter.canDraw()){
+                    if(hoverPaused&&!adapter.nearTip(point,42))hoverPaused=false;
+                    if(!this.active&&!hoverPaused&&adapter.nearTip(point,18)&&!event.target.closest('button,a,input,select')){
+                        hover=true;this.active=true;this.pointerType='mouse';pointer=event.pointerId;last=null;pending=null;checkpoint=adapter.snapshot();adapter.begin();this.focus=point;edgePoint=point;edgeTime=performance.now();edgeFrame=requestAnimationFrame(edgeTick);
+                    }
+                    if(hover&&!adapter.nearTip(point,120)){finish(true);return;}
+                }
                 if (!this.active || event.pointerId !== pointer) return;
                 event.preventDefault(); event.stopImmediatePropagation();
                 pending = { x: event.clientX, y: event.clientY };
@@ -76,6 +86,8 @@
                 pending = { x: event.clientX, y: event.clientY };
                 finish();
             }, { capture: true, passive: false });
+            surface.addEventListener('pointerleave',()=>{if(hover)finish(true);});
+            document.addEventListener('keydown',e=>{if(e.key==='Escape'&&hover)finish(true);});
             surface.addEventListener('pointercancel', () => finish(true), true);
             surface.addEventListener('lostpointercapture', () => finish(true), true);
             window.addEventListener('blur', () => finish(true));
@@ -93,9 +105,11 @@
         syncButtons() {
             // Browser-native touch scrolling must not cancel a captured drawing
             // stroke. MapLibre still handles navigation started outside the tip.
-            if (this.adapter) this.adapter.surface.style.touchAction = this.mode === 'trace' ? 'none' : '';
+            if (this.adapter) this.adapter.surface.style.touchAction = 'none';
             document.querySelectorAll('[data-input-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.inputMode === this.mode)));
-            document.getElementById('trace-hint').textContent = this.mode === 'trace' ? 'Resume near your trail. Trace toward an edge to pan. Retrace to erase.' : 'Tap streets to build your route.';
+            const hub=document.querySelector('#route-wheel-toggle span');
+            if(hub)hub.textContent=this.mode==='trace'?'Trace':'Tap';
+            document.getElementById('trace-hint').textContent = this.mode === 'trace' ? 'Resume near your trail. Trace toward an edge to pan. Retrace to erase.' : 'Tap streets, or drag from your trail. Drag elsewhere to move the map.';
         },
         backtrack(point, path, project, split = null) {
             if(path.length<2)return false;

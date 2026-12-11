@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-31",
+  "decision": "REJECTED / superseded \u2014 owner rejected inconsistent amber mobile UI; see engine/INTERFACE_REVIEW.md",
+  "deployment": false,
+  "files": {
+    "engine/cinema-game.js": {
+      "sha256": "44d10c3a3b396dd885155d58acff901dd3001b2a99197f8f127a7372405fb9ff"
+    },
+    "engine/cinema-game.css": {
+      "sha256": "c15c0d42116f2a60bb16b3951da11384efa359f3bd6bf94c3483f4d6a2f5963c"
+    },
+    "engine/cinema/roads.js": {
+      "sha256": "4184b746f786aaed6d8e9d7d0277d838fd8f6a7efaef4c37eab9a50be91e8a22"
+    },
+    "engine/cinema/frontier.js": {
+      "sha256": "c7fb0cf9b326953c81bb77ae361e9d4e74977f55ce67120f82c17a1305298042"
+    },
+    "engine/map-labels.js": {
+      "sha256": "bec2e5d9d9fcfa49f37297521d7fb107205d773bcbfc3603baf81a02905730ff"
+    },
+    "engine/reveal-camera.js": {
+      "sha256": "3cdab765a3f8d742639530e0bd4518ad80876303fc67b748daf77d4a2b4dc936"
+    },
+    "engine/visualizer-camera.js": {
+      "sha256": "f024db9fdb3505557b74623ee6ddbd3d2c24964bf6121f277e00d92106a769a7"
+    },
+    "engine/world-renderer.js": {
+      "sha256": "8f8c7e89713e0581c07e05d324a0f1d2dfb0a0ea8feb4c1d616540254bd468eb"
+    },
+    "engine/city-scene.js": {
+      "sha256": "be3cb11a6d7c9f56b34a5a9085b84ce6b7bc0f3b9117bbb1b9c18e0f7b722a2e"
+    },
+    "engine/game-adapter.js": {
+      "sha256": "54f5509931cd754d3e496b1713810d8947509d85c04b8db2fe0889b7c759562f"
+    },
+    "game.js": {
+      "sha256": "6af09c0c80f8119b5ecbec6b7a4cee5843653e126b1db765ebd967b33d6179b8"
+    },
+    "index.html": {
+      "sha256": "89c798d963289cf2f96a4546a32a9908db910978b491262bf30a7772ea95e638"
+    },
+    "engine/cinema/label-sources.json": {
+      "sha256": "1c93ec649965042ce9fc6df2802a0f7cc7e23cb2883b360c072f999b8427d454"
+    },
+    "engine/cinema/REVIEW.md": {
+      "sha256": "aa9695cf11befb8d811dbba5a45f98bad2c7fa3aebb53f2a614de7102374d3fd"
+    },
+    "output/game-cinema/qa/reference-comparison.png": {
+      "sha256": "b99c13138b59fe2f7e7274e684fca7b9d365073c436488488fa2d07d689d3aa6",
+      "dimensions": [
+        1640,
+        360
+      ]
+    },
+    "output/game-cinema/qa/native-phone-frontier.png": {
+      "sha256": "ccd5b9f7b221a0eb08e5c07cd94dd6535cdf3d3374d6ac3f6a42ff741a97e13c",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/game-cinema/qa/native-menu.png": {
+      "sha256": "4a9ed5cf7c1386324d7a62992588fb0ddcfd90dee4a120a15c3e2571aa6fce5b",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/game-cinema/qa/native-desktop-result.png": {
+      "sha256": "c3171315006b15ea2ef188d63f6f71a5b5e31249952f962f30e06cff280278b3",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/game-cinema/qa/native-phone-menu.png": {
+      "sha256": "26ee7f2883359c4c805c05f74c7346dfa16cb8c02654bbed14bae29a6a7fac1a",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/game-cinema/qa/native-desktop.png": {
+      "sha256": "583a4306d4f9d430308241b90f99ec7a0ce5c7b2ebb3cc4fecb30372a971ea62",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/game-cinema/qa/native-phone.png": {
+      "sha256": "070bdaac8ad7f6bf4755a89ef8b351bada1efbbe78562923912670e1cfcf3b81",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/game-cinema/qa/native-phone-fresh.png": {
+      "sha256": "a8274d2026eaf8aeab73a502f49020a6661d72e35c007af3b077480dc45d14ee",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/game-cinema/qa/native-desktop-frontier.png": {
+      "sha256": "a5a3d32dd681925f9826be9c24d415841135d6f4537002055fc3295a70480e87",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/game-cinema/qa/native-phone-result.png": {
+      "sha256": "c7c1a3d757136d9ae64868726ec593aebf88250296712e9f0e44a70a01a732f5",
+      "dimensions": [
+        390,
+        844
+      ]
+    }
+  }
+}

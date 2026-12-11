@@ -1,0 +1,5 @@
+{
+  "checkedAt": "2026-10-06T23:16:39.380837+00:00",
+  "checkout": "Pathfindr \u00b7 codex/foundational-build-2026-09-13",
+  "summary": "Owner paused Prodigi and campaign preparation to finish atlas and standalone layouts. Current editor-only snapshot 83bdf8cffb68659f includes the latest canonical renderer, complete Maui factual descriptions and an atlas-label on/off preference. Editor snapshot83bdf8cffb68659f is live and open in Chrome; candidate and production checks passed, including347 unchanged static files and current snapshot hashes. Private cloud connected. Published product faces remain unchanged. Scope controls retain all-color and shared-catalog implementation intent; submitted cloud reviews require reconciliation and a checked catalog rebuild. Bathymetry audit confirms Maui standalone source coverage stops at20.25N while tall frames reach20.1868N; correction remains open."
+}

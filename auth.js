@@ -705,6 +705,7 @@ const PathfindrAuth = {
    * @returns {boolean}
    */
   hasPurchased() {
+    if (this.isAdmin()) return true;
     return this.currentProfile?.has_purchased === true;
   },
 
@@ -713,7 +714,12 @@ const PathfindrAuth = {
    * @returns {boolean}
    */
   isAdmin() {
-    return this.currentUser?.email === 'pathfindr.game@gmail.com';
+    const email = String(this.currentUser?.email || this.currentProfile?.email || '').toLowerCase();
+    if (!email) return false;
+    if (typeof PathfindrConfig !== 'undefined' && Array.isArray(PathfindrConfig.admin?.emails)) {
+      return PathfindrConfig.admin.emails.includes(email);
+    }
+    return email === 'pathfindr.game@gmail.com' || email === 'pathfinder.game@gmail.com';
   },
 
   /**
@@ -1457,6 +1463,11 @@ const PathfindrAuth = {
     });
   },
 };
+
+// Expose globally on window for scripts/modules accessing window.PathfindrAuth
+if (typeof window !== 'undefined') {
+  window.PathfindrAuth = PathfindrAuth;
+}
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {

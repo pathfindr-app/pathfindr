@@ -2,7 +2,7 @@
 (function(root){
 const memories=['The light here is the detail I want to keep.','A little pause in the middle of a full day.','The kind of place that stays in the conversation.','One more look before turning for home.','A name that brings the whole island back.','A quiet moment worth making room for.','The landscape I kept trying to describe.','A favorite detail on a map full of them.','This is the part I would come back to.','A small reminder of a much bigger story.'];
 root.PrintIslandSamples=function(id,data,meta){
- if(id==='maui')return root.MauiMemories.map(p=>({...p}));
+ if(id==='maui')return root.MauiHighlights.markers();
  const samples=(root.PrintEditorialMemories?.[id]||[]).map(p=>({...p}));
  const names=new Set(samples.flatMap(p=>[p.label,...(p.aliases||[])]));
  const candidates=[...(data.labels||[])].sort((a,b)=>(a.priority??9)-(b.priority??9));

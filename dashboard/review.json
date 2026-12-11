@@ -1,0 +1,131 @@
+{
+  "dateLocal": "2026-10-31",
+  "timezone": "Pacific/Honolulu",
+  "decision": "PASS for local owner review; owner visual approval pending; no production deployment or capacity certification",
+  "scope": "Owner dashboard UI, no new map art",
+  "reference": "Existing engine/palette.css Cosmic tokens and Outfit type; original studio/ preserved",
+  "viewports": {
+    "desktop": [
+      1440,
+      1000
+    ],
+    "phone": [
+      390,
+      844
+    ],
+    "small": [
+      320,
+      740
+    ],
+    "landscape": [
+      844,
+      390
+    ]
+  },
+  "fonts": {
+    "family": "Outfit",
+    "weights": [
+      400,
+      600,
+      700
+    ],
+    "source": "Google Fonts static TTF; bundled unmodified with OFL",
+    "qa": "document.fonts.check and full/phone exports opened"
+  },
+  "targets": {
+    "cities": 300,
+    "players": 1000000,
+    "campaignsPerDay": 10,
+    "certified": false
+  },
+  "implemented": [
+    "27 scoped launch cards in7buckets",
+    "Revision-safe local persistence",
+    "Real source and artifact links",
+    "Source-bound review approvals and dependencies",
+    "Signed-in Codex prompts/images and actual isolated write",
+    "Dynamic package inventory and editable traffic scenario",
+    "Live entry-page reachability, separate from capacity"
+  ],
+  "rejected": [
+    {
+      "proof": "output/dashboard-20261031/board-desktop.png",
+      "reason": "23next cards made a huge single-column page with wasted adjacent space",
+      "revision": "Bounded independently scrolling lanes; poll preserves scroll"
+    },
+    {
+      "reason": "Short landscape put Send below the viewport",
+      "revision": "Full-width compact landscape agent composer; final bottom382px in390px"
+    }
+  ],
+  "verification": {
+    "unitPass": 12,
+    "unitFail": 0,
+    "browserFlows": "PASS",
+    "liveReadOnlyScreenshot": "PASS",
+    "liveIsolatedWriteAndSourceLink": "PASS",
+    "pageErrors": []
+  },
+  "limitations": [
+    "Local Mac/server must remain running; no cross-device/cloud synchronization",
+    "Owner control plane is not a1M-player deployment",
+    "SMTP hourly/provider allowance, delivery and Vercel used quota still unverified",
+    "No automated external posting, payments, legal certification or production release",
+    "Unsupported MCP elicitation forms declined",
+    "Ignored command-generated artifacts without file-change events may need explicit linking"
+  ],
+  "sources": {
+    "dashboard/index.html": "fae3237d523b12aa15298d1a7e5eb8afda77c40ca3432f357e5e1de794d31c16",
+    "dashboard/dashboard.css": "ac96cb2499401258acc60ac7548d585b6a4bb522e3da3738dd0c125e4a52f9ec",
+    "dashboard/dashboard.js": "d1060ea62c9b8df273043d40317a69dd48078d060a72efba52861095498f1f53",
+    "dashboard/README.md": "d1cf13a207e425dd5a02565387f537983d9d1f975e556119cee7c05eb08ef1ab",
+    "dashboard/fonts/ofl.txt": "c676351bf8576b9aba743cd5eaa8c0e7ee0d51f805d720447b4df4ddb6a2e416",
+    "dashboard/fonts/outfit-400.ttf": "6a8c9be856a6b9e09c66615634904616152c9de5e44db343a3ced240479c586a",
+    "dashboard/fonts/outfit-600.ttf": "8900df5726b5a6f23e723594f11d5ea27e695bd85c884f18d88ed080544fe205",
+    "dashboard/fonts/outfit-700.ttf": "49dcdf653a004a2575b3de649f5e4c549d774fecddf317812330edd0ad70685a",
+    "scripts/dashboard-server.cjs": "60a8f0662fd61dc6f81ad4e7664a7145f3a6f615b38854133e72e6fbe46fb002",
+    "scripts/lib/dashboard-agent.cjs": "e5e72ed30c8345930045890031b8a321eea6522f91b99345a4408d5a372b8662",
+    "scripts/lib/dashboard-catalog.cjs": "b345444d9406f8e213b5bce37814e6c62b728f73a6741fdfbf47d5b4be892f9b",
+    "scripts/lib/dashboard-store.cjs": "59e66280c9de2943d62240e6e1a19007da16b57e082e0a956211574d5023ec94",
+    "scripts/start-dashboard.command": "574eab3664f631486716bd53ff852e89428c5efadd8327d7de0ab12f5be68261",
+    "scripts/verify-dashboard.cjs": "84d99540e96ec5a1f10e6aad43139cd17f196ea6c517390f15f35a8914757faa",
+    "scripts/verify-dashboard-agent-write.cjs": "d247ac9107ba35185077123d86fea49e09b5ccd73193965e9ba5b9e16acc255d",
+    "tests/dashboard.test.cjs": "de355055d4fcc0f7152c0e6cbf561ca99f7dabc52574ffd968193c7a8a675a49",
+    "package.json": "e00ed62c656f872dd0e14a1f579d9b4034c76fae048272acec80536a90ddd439",
+    "engine/palette.css": "240f8ae59039f6ae556e735d2c9412b243c79a3d3ff82b0834744dee18df6cb4",
+    "RUNTIME_ARCHITECTURE.md": "7667a5eb9d30d6044020d5688a32812bc72f6b535fc3655a2f4b08976671a445"
+  },
+  "evidence": {
+    "output/dashboard-20261031/final-overview-desktop.png": "985dcdad82e09a74f3935dea75cc5b0b9c33ccd27a55743944acf325ab2da3cb",
+    "output/dashboard-20261031/preview.png": "29e673182a5676e4babb4b7331a1e87a4598544fa52239c487fe5aa26f019bd6",
+    "output/dashboard-20261031/final-board-desktop.png": "4fdd5365ecb2455831b65ee1621a4ad41f4e5f7d89f449e348c98031652916d6",
+    "output/dashboard-20261031/final-overview-phone.png": "561b2a84db5d75acba3b1f8c5cc658e486b63102aa75c54abaf67a5a11fede82",
+    "output/dashboard-20261031/final-agent-phone.png": "173c84d4ec51ecaa8f810c557e259f225c4bf6b566c9d5e1930ffbb8ddf8ccc5",
+    "output/dashboard-20261031/final-agent-landscape.png": "6c946f2bc716fe5a4f858805c64e8221bc847176931d46eee96ab82eb4ca82a1",
+    "output/dashboard-20261031/final-layout.json": "994987dd0e1e855f105debde7495b5188bbb2bac6761638410484539f6b47881",
+    "output/dashboard-20261031/browser-tests.json": "7f1f7047038a76ef98ab87e17f217b23e524e4fcafc297eb4a0ddc7dca0781d5",
+    "output/dashboard-20261031/final-tests.tap": "da17b2a6b1c82284a1269ea1040f995e35448004ce35406d0af285b321ceb016",
+    "output/dashboard-20261031/live-agent.json": "c57c8dcc205bde2fdc2ae8aa8703af081860bdd4e128248b30a0e21a789acbfc",
+    "output/dashboard-20261031/write-agent.json": "124381f55b081029d3afd6c1278045352cd5ecf6d5feee31f4f9606e32127816"
+  },
+  "hostingFollowup": {
+    "dateLocal": "2026-10-31",
+    "scope": "Separate owner-private Sites deployment; local runtime retained as independent backup",
+    "source": "owner-workspace/CLOUD_HANDOFF.md",
+    "evidence": "output/dashboard-cloud-20261031/",
+    "documentationHashesUpdated": [
+      "dashboard/README.md",
+      "RUNTIME_ARCHITECTURE.md"
+    ],
+    "cloudCodingConnected": false
+  },
+  "remoteWorkerFollowup": {
+    "dateLocal": "2026-11-02",
+    "mode": "Owner-selected MacBook worker",
+    "source": "owner-workspace/CLOUD_HANDOFF.md",
+    "evidence": "output/dashboard-remote-20261102/",
+    "autostart": false,
+    "requiresAwakeMac": true,
+    "cloudOnlyRunnerDeferred": true
+  }
+}

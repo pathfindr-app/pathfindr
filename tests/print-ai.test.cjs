@@ -50,12 +50,12 @@ test('invalid or incomplete source responses are rejected and not cached',async(
 });
 test('fit rejects long text rather than shrinking or changing memory to make it fit',()=>{
  const memory='W'.repeat(240);assert.throws(()=>chooseSuggestion({variants:[{description:'A bay.',memory:'Changed'}]},{memory,count:10,polishMemory:false}),/keeping your words/);
- const fit=R.memoryCopyFit('A bay.',memory,10);assert.equal(fit.size,10.25);assert.equal(fit.overflow,true);
+ const fit=R.memoryCopyFit('A bay.',memory,10);assert.equal(fit.size,11.5);assert.equal(fit.overflow,true);
  assert.equal(chooseSuggestion({variants:[{description:'A bay.',memory:'Invented honeymoon'}]},{memory:'',count:10,polishMemory:true}).memory,'');
 });
 test('memory allowance survives normalization and line count matches renderer layout',()=>{
  const memory='a '.repeat(110).trim();assert.equal(R.normalize({markers:[{label:'Beach',pos:[-156.4,20.8],note:memory}]}).markers[0].note,memory);
- assert.equal(R.memoryCopyFit('A bay.','',8).maxLines,4);assert.equal(R.memoryCopyFit('A bay.','',9).maxLines,3);
+ assert.equal(R.memoryCopyFit('A bay.','',8).maxLines,3);assert.equal(R.memoryCopyFit('A bay.','',9).maxLines,3);
 });
 test('local allowance blocks requests before exceeding its reservation ceiling',async()=>{
  const b=createBudget({env:{PRINTS_AI_MONTHLY_ALLOWANCE_CENTS:'5'},now:()=>new Date('2026-09-08')});await b.reserve('research','visitor');await assert.rejects(b.reserve('polish','visitor'),/allowance/);await b.reserve('spellcheck','visitor');
@@ -75,9 +75,9 @@ test('repeated and concurrent spelling checks work without shop quotas in produc
  const results=await Promise.all(Array.from({length:32},(_,i)=>i%2?service.spellcheck({fields},{requestKey:'visitor'}):service.proofread({fields},{requestKey:'visitor'})));
  assert.ok(results.every(r=>r.available&&r.issues.length===0));
 });
-test('expanded customer samples use all available lines without shrinking',()=>{
+test('display samples use short facts without fictional memories or smaller type',()=>{
  const c={window:{}};for(const f of ['maui-memories.js','editorial-memories.js'])vm.runInNewContext(fs.readFileSync(require.resolve('../prints/'+f),'utf8'),c);
- for(const [id,entries]of Object.entries({maui:c.window.MauiMemories,...c.window.PrintEditorialMemories}))for(const entry of entries){const fit=R.memoryCopyFit(entry.description,entry.note,entries.length);assert.equal(fit.overflow,false,id+': '+entry.label);assert.equal(fit.lines.length,fit.maxLines,id+': '+entry.label);assert.ok(fit.density>=.8,id+': '+entry.label);assert.equal(fit.size,10.25);}
+ for(const [id,entries]of Object.entries({maui:c.window.MauiMemories,...c.window.PrintEditorialMemories}))for(const entry of R.samplePlaces(entries)){const fit=R.memoryCopyFit(entry.description,entry.note,entries.length);assert.equal(fit.overflow,false,id+': '+entry.label);assert.equal(entry.note,'');assert.ok(fit.lines.length<=3,id+': '+entry.label);assert.equal(fit.size,11.5);}
 });
 test('facts retain only retrieved supporting sources and drop unsupported choices',()=>{
  const response=result(),p=JSON.parse(response.output[1].content[0].text);

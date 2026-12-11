@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "product": "Illustrated Maui study",
+  "scope": "Maui only; local MVP, not a public catalog edition",
+  "sources": [
+    {
+      "id": "pacific-maui-elevation",
+      "status": "used",
+      "signal": "elevation contours and terrain hachure strength",
+      "symbolRule": "250 m contour intervals; mountain glyphs are aggregated from slope-weighted hachures",
+      "resolution": "50 m source grid sampled at approximately 300 m in the existing Maui pack",
+      "dataset": "UH HMRG / PacIOOS Maui bathymetry/topography",
+      "url": "https://pae-paha.pacioos.hawaii.edu/erddap/info/hmrg_bathytopo_50m_mhi/index.html",
+      "localInput": "prints/data/maui.json",
+      "volcanoLabelAnchor": "USGS Haleakalā reference: 20.718 N, 156.25 W; https://www.usgs.gov/volcanoes/haleakala",
+      "caveat": "The glyphs are cartographic symbols, not measured summit locations."
+    },
+    {
+      "id": "hawaii-state-shoreline",
+      "status": "used",
+      "signal": "land and sea outline",
+      "symbolRule": "project the cached polygon rings without changing their geographic vertices",
+      "dataset": "Hawaiʻi Statewide GIS land polygons",
+      "url": "https://geodata.hawaii.gov/arcgis/rest/services/Terrestrial/MapServer/3",
+      "localInput": "prints/data/maui.json"
+    },
+    {
+      "id": "esa-worldcover-2021-v200",
+      "status": "used",
+      "signal": "tree-cover density",
+      "symbolRule": "25 class samples per 0.009 degree cell; one to three tree marks based on class-10 fraction",
+      "resolution": "10 m source, generalized to print-scale cells",
+      "dataset": "ESA WorldCover 2021 v200",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "tiles": [
+        "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N18W159_Map.tif",
+        "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N18W156_Map.tif"
+      ],
+      "localInput": "output/story-map/source",
+      "processedOutput": "prints/data/maui-story-layers.json",
+      "license": "CC BY 4.0; attribution is printed on the study",
+      "caveat": "2021 classification is a dated snapshot; tree cover is not a current forest inventory."
+    },
+    {
+      "id": "osm-maui-place-names",
+      "status": "used",
+      "signal": "named settlement anchors",
+      "symbolRule": "a small editorial selection of cached geographic labels",
+      "dataset": "OpenStreetMap place nodes, with reviewed Maui spelling corrections",
+      "url": "https://www.openstreetmap.org/copyright",
+      "localInput": "prints/data/maui.json",
+      "license": "ODbL; attribution and license URL are printed on the study",
+      "caveat": "OSM population fields are incomplete and are not used as current census figures."
+    },
+    {
+      "id": "maui-river-network",
+      "status": "used",
+      "signal": "hydrology",
+      "symbolRule": "published perennial streams longer than 2 km use solid lines; nonperennial streams longer than 7 km use fine dashed lines",
+      "dataset": "Hawaiʻi Statewide GIS Streams (DAR)",
+      "url": "https://geodata.hawaii.gov/arcgis/rest/services/FreshWater/MapServer/1",
+      "localInput": "prints/data/maui-story-streams.json",
+      "caveat": "The published linework is dated and generalized for print; stream status and flow are not current conditions."
+    },
+    {
+      "id": "maui-population-grid",
+      "status": "candidate",
+      "signal": "settlement hierarchy",
+      "dataset": "A dated, licensed census or gridded population source",
+      "caveat": "Not included in the MVP; population should not determine geographic place names."
+    }
+  ]
+}

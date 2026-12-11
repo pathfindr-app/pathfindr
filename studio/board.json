@@ -1,0 +1,110 @@
+{
+  "updated": "2026-10-06T04:20:52.821441+00:00",
+  "tasks": [
+    {
+      "id": "drop-art",
+      "title": "Review personalized Maui atlas",
+      "area": "Maui layouts",
+      "lane": "next",
+      "detail": "Review 8×10, 12×16 and 18×24 with real long memories, full-size and 390px proofs. Reconcile editor submissions and record presentation-gate evidence."
+    },
+    {
+      "id": "drop-sample",
+      "title": "Inspect the 8×10 document-printer sample",
+      "area": "October 5",
+      "lane": "done",
+      "detail": "Owner printed the premade Maui map and accepted the overall layout and small body text. Requested larger, centered number badges and a website/social footer. This is not supplier canvas or fulfillment sample approval."
+    },
+    {
+      "id": "drop-payment",
+      "title": "Verify a fresh paid order through receipt",
+      "area": "First drop",
+      "lane": "next",
+      "detail": "Confirm Stripe-originated webhook, private artwork, receipt email, and customer return path. Keep ordering disabled until verified."
+    },
+    {
+      "id": "rain",
+      "title": "Review and publish rainfall revision 16",
+      "area": "Social",
+      "lane": "review",
+      "detail": "Revision 16: silent 60s, January–September 2026. Review exact encoded export; prepare Facebook, Instagram, TikTok, X and Reddit uploads. Publication not verified."
+    },
+    {
+      "id": "dead",
+      "title": "Grateful Dead concert atlas",
+      "area": "Editorial maps",
+      "lane": "review",
+      "detail": "Compare the current v9 proof to earlier layouts and reference image before another design pass."
+    },
+    {
+      "id": "social",
+      "title": "Plan Instagram highlights",
+      "area": "Social",
+      "lane": "ideas",
+      "detail": "Decide highlight groups, cover language, and which published pieces belong in each."
+    },
+    {
+      "id": "house-style",
+      "title": "Approve a shared visual reference set",
+      "area": "Style",
+      "lane": "review",
+      "detail": "Choose 3–5 approved examples and annotate what should carry across maps, data stories, and product pages."
+    },
+    {
+      "id": "maui-curated",
+      "title": "Review revised premade Maui 8×10",
+      "area": "Maui layouts",
+      "lane": "review",
+      "detail": "Social and clean variants exported to output/maui-premade-social-clean-2026-10-05. Verified meanings, Honolua Bay, Hāna town marker and Waiʻānapanapa State Park. Requested background labels removed only for premade edition. Footer only on social export. Agent review passed; latest owner review pending."
+    },
+    {
+      "id": "maui-map",
+      "title": "Review standalone Maui map",
+      "area": "Maui layouts",
+      "lane": "next",
+      "detail": "Inspect canonical labels, contours, margins and all sizes. Record evidence; do not inherit atlas approval."
+    },
+    {
+      "id": "social-premade",
+      "title": "Prepare premade Maui social posts",
+      "area": "Social",
+      "lane": "next",
+      "detail": "Facebook, Instagram, TikTok, X and Reddit. Adapt the ten-place map to each format, keep the map intact and review phone readability. Confirm existing account handles."
+    },
+    {
+      "id": "facebook-profile",
+      "title": "Create Facebook profile image and header",
+      "area": "Social",
+      "lane": "next",
+      "detail": "Use existing Pathfindr identity; inspect circular profile crop and mobile/desktop header crops. No new slogan or generated map face."
+    },
+    {
+      "id": "meta-carousel",
+      "title": "Build simple three-card Meta carousel",
+      "area": "Ads",
+      "lane": "next",
+      "detail": "Order: ten Maui places → Make your own map / Personalized Maui personal atlas → Maui island map. Product dominates; minimal copy. Verify live account, landing paths, tracking and budget before launch."
+    },
+    {
+      "id": "launch-offer",
+      "title": "Decide first-50-buyer offer",
+      "area": "Ads",
+      "lane": "ideas",
+      "detail": "Proposed only. Decide amount, qualifying products and first-time buyer definition. Enforce a shared redemption cap in checkout before advertising scarcity."
+    },
+    {
+      "id": "metrics",
+      "title": "Connect social and Meta reporting",
+      "area": "Insights",
+      "lane": "next",
+      "detail": "Recovered Facebook Page 1356765257511815, Instagram @pathfindrmaps, X @PathfindrMaps and TikTok @pathfindrgame. Reddit identity and current Meta access still unverified. Manual reporting is available in the portal; no live account sync."
+    },
+    {
+      "id": "artwork-sync",
+      "title": "Refresh supplier photos and finish artwork rebuild",
+      "area": "Release",
+      "lane": "next",
+      "detail": "October 5: 3 cloud reviews synced, 0 new. Shared heading-number alignment verified across 9 islands × 3 sizes. Catalog/homepage images rebuilt; full build stops at stale supplier preview moss-atlas. Regenerate supplier photos with revised canonical artwork, then rebuild/check. Production unchanged."
+    }
+  ]
+}

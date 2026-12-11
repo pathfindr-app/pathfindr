@@ -3,7 +3,7 @@
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
 const hawaiiIslands=['maui','oahu','kauai','hawaii','molokai','lanai','niihau','kahoolawe'];
 function validateReview(input){
- if(!input||input.schema!=='pathfindr-print-review/v1'||!/^[-a-z0-9]{1,60}$/.test(input.catalogId)||!['atlas','map'].includes(input.edition)||! /^[a-f0-9]{64}$/.test(input.revision))throw Error('Invalid print review.');
+ if(!input||input.schema!=='pathfindr-print-review/v1'||!/^[-a-z0-9]{1,60}$/.test(input.catalogId)||!['atlas','map','curated'].includes(input.edition)||input.edition==='curated'&&input.catalogId!=='maui'||! /^[a-f0-9]{64}$/.test(input.revision))throw Error('Invalid print review.');
  if(!input.design||typeof input.edits!=='object'||!input.edits||Array.isArray(input.edits)||Object.keys(input.edits).length>1500)throw Error('Invalid review changes.');
  for(const [id,e]of Object.entries(input.edits)){
   if(id.length>300||!e||!['design','hawaii-atlas','location','catalog'].includes(e.scope))throw Error('Invalid element scope.');

@@ -38,7 +38,7 @@ const PathfindrPayments = {
    * Initialize Stripe for web payments
    */
   async initStripe() {
-    // Stripe.js is loaded via script tag in index.html
+    // Checkout uses the server-provided URL; no browser Stripe SDK is required.
     console.log('[Payments] Stripe ready for web payments');
   },
 
@@ -159,8 +159,8 @@ const PathfindrPayments = {
         body: JSON.stringify({
           priceId: PathfindrConfig.stripe.priceId,
           customerEmail: customerEmail,
-          successUrl: window.location.origin + '?purchase=success',
-          cancelUrl: window.location.origin + '?purchase=cancelled',
+          successUrl: window.location.origin + window.location.pathname + '?purchase=success',
+          cancelUrl: window.location.origin + window.location.pathname + '?purchase=cancelled',
         }),
       });
 
@@ -186,24 +186,6 @@ const PathfindrPayments = {
       alert('Payment error: ' + error.message);
       return { success: false, error: error.message };
     }
-  },
-
-  /**
-   * Load Stripe.js dynamically
-   */
-  loadStripeJs() {
-    return new Promise((resolve, reject) => {
-      if (window.Stripe) {
-        resolve();
-        return;
-      }
-
-      const script = document.createElement('script');
-      script.src = 'https://js.stripe.com/v3/';
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
   },
 
   /**

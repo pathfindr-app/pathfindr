@@ -5,7 +5,7 @@ const OUT=path.join(ROOT,'output/atlas-texture-library-2026-09-06');
 const A=require('../lib/print-artwork.cjs');
 const R=A.R;
 const context={window:{PrintEditionCatalog:require(path.join(ROOT,'prints/edition-catalog'))}};
-for(const name of ['islands.js','maui-memories.js','editorial-memories.js','island-samples.js'])vm.runInNewContext(fs.readFileSync(path.join(ROOT,'prints',name),'utf8'),context);
+for(const name of ['islands.js','maui-memories.js','maui-highlights.js','editorial-memories.js','island-samples.js'])vm.runInNewContext(fs.readFileSync(path.join(ROOT,'prints',name),'utf8'),context);
 const colors=['linen','survey','moss','coastal','pacific','clay','rosewood','lilac','ink','night','blueprint','arcade','orange-sunshine'];
 const slug={clay:'terracotta',lilac:'dusk',ink:'india-ink',night:'after-hours',arcade:'street-level'};
 const datasets=Object.fromEntries(Object.keys(context.window.PrintIslands).map(id=>[id,JSON.parse(fs.readFileSync(path.join(ROOT,A.dataPath(id)),'utf8'))]));

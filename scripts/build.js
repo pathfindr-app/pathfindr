@@ -9,8 +9,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 require('./sync-render-vendor.cjs');
+require('./check-client-vendor.cjs');
 require('./build-miami.cjs');
-require('./build-lobby-art.cjs');
 
 // Files to copy to dist
 const FILES = [
@@ -74,7 +74,7 @@ function copyDir(src, dest) {
     const entries = fs.readdirSync(srcPath, { withFileTypes: true });
     for (const entry of entries) {
         if (entry.name.startsWith('.')) continue;
-        if (src === 'prints' && entry.name === 'server') continue;
+        if (src === 'prints' && ['server','launch'].includes(entry.name)) continue;
         const srcEntry = path.join(src, entry.name);
         if (entry.isDirectory()) {
             copyDir(srcEntry);

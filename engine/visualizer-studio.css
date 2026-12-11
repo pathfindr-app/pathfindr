@@ -1,0 +1,254 @@
+/* Visualizer Studio Drawer (playlists, multi-wave, span, speed, 3D tilt, skins) + auto-hide idle chrome */
+
+body.visualizer-ui-idle #gameplay-hud,
+body.visualizer-ui-idle #mode-dock,
+body.visualizer-ui-idle #fullscreen-btn,
+body.visualizer-ui-idle #facts-ticker,
+body.visualizer-ui-idle #palette-picker-btn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.65s ease;
+}
+
+body[data-game-phase="visualizing"] #gameplay-hud,
+body[data-game-phase="visualizing"] #mode-dock,
+body[data-game-phase="visualizing"] #fullscreen-btn,
+body[data-game-phase="visualizing"] #facts-ticker {
+  transition: opacity 0.35s ease;
+}
+
+body.visualizer-hide-facts #facts-ticker {
+  display: none !important;
+}
+
+#viz-studio-drawer {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 16px));
+  bottom: max(76px, calc(env(safe-area-inset-bottom, 16px) + 64px));
+  z-index: 965;
+  width: min(92vw, 370px);
+  max-height: min(76vh, 620px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-bg, #0d0a14) 92%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--ui-accent, #7ce8ff) 32%, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-family: var(--font-sans, 'Space Grotesk', system-ui, sans-serif);
+  overflow-y: auto;
+}
+
+#viz-studio-drawer[hidden] {
+  display: none !important;
+}
+
+.viz-studio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.viz-studio-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.viz-studio-sub {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ui-accent, #7ce8ff);
+  display: block;
+}
+
+.viz-studio-close {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.viz-studio-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.viz-studio-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.viz-studio-label {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.viz-studio-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.viz-studio-pill {
+  appearance: none;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.86);
+  font: 600 12px/1 var(--font-sans, 'Space Grotesk', system-ui, sans-serif);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.viz-studio-pill:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.viz-studio-pill.active {
+  background: var(--ui-accent, #7ce8ff);
+  color: #0b0d14;
+  border-color: transparent;
+}
+
+.viz-studio-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.viz-playlist-search-row {
+  display: flex;
+  gap: 6px;
+}
+
+.viz-playlist-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.34);
+  color: #fff;
+  font: 500 12.5px/1.2 var(--font-sans, 'Space Grotesk', system-ui, sans-serif);
+}
+
+.viz-playlist-input:focus {
+  outline: none;
+  border-color: var(--ui-accent, #7ce8ff);
+}
+
+.viz-playlist-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 128px;
+  overflow-y: auto;
+}
+
+.viz-playlist-result-btn {
+  appearance: none;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.9);
+  font: 500 12px/1.25 var(--font-sans, 'Space Grotesk', system-ui, sans-serif);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.viz-playlist-result-btn:hover {
+  background: color-mix(in srgb, var(--ui-accent, #7ce8ff) 16%, rgba(255, 255, 255, 0.08));
+}
+
+.viz-playlist-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.viz-playlist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+}
+
+.viz-playlist-item.current {
+  border-color: color-mix(in srgb, var(--ui-accent, #7ce8ff) 55%, transparent);
+  background: color-mix(in srgb, var(--ui-accent, #7ce8ff) 12%, rgba(255, 255, 255, 0.05));
+}
+
+.viz-playlist-item-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.viz-playlist-item-btns {
+  display: flex;
+  gap: 3px;
+}
+
+.viz-mini-btn {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.viz-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.viz-playlist-empty {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.56);
+  padding: 4px 2px;
+}
+
+@media (max-width: 640px) {
+  #viz-studio-drawer {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: max(68px, calc(env(safe-area-inset-bottom, 10px) + 58px));
+    width: 94vw;
+  }
+}

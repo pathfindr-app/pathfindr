@@ -1,9 +1,9 @@
 /* Geographic, procedural materials in MapLibre's existing WebGL context.
  * Three r160 is pinned; see RENDERING_RESEARCH.md for sources and tradeoffs. */
 (() => {
-    let map, renderer, scene, camera, origin, scale, group, latest, clock=0, last=0;
+    let THREE, threePromise, map, renderer, scene, camera, origin, scale, group, latest, clock=0, last=0;
     const materials=[], landmarks=[];
-    const state={ready:false,surfaces:0,trees:0,landmarks:0,flowingWater:0,error:null,quality:'high',frameMs:16.7};
+    const state={ready:false,dataReady:false,surfaces:0,trees:0,landmarks:0,flowingWater:0,error:null,quality:'high',frameMs:16.7};
     let lastStats=0;
     const vertex=`varying vec2 world; void main(){ world=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
     const common=`precision highp float;
@@ -219,7 +219,9 @@
     }
     function build(data,location,edges=[],buildings=null) {
         data=window.PathfindrLandmarks?.enrich(data,location)||data;
-        latest={data,location,edges,buildings};if(!state.ready)return;
+        latest={data,location,edges,buildings};state.dataReady=true;
+        const preparedScene=latest;
+        Promise.resolve().then(()=>{if(window.PathfindrRendererPolicy?.cinematic&&latest===preparedScene&&!window.PathfindrCity?.state.loading)window.PathfindrCinemaGame?.prepare?.(preparedScene);});if(window.PathfindrRendererPolicy?.cinematic||!state.ready)return;
         const buildStarted=performance.now();
         dispose();group=new THREE.Group();scene.add(group);
         state.modelsLoaded=0;state.modelsPending=0;state.modelError=null;
@@ -307,7 +309,7 @@
             renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
             state.ready=true;if(latest)build(latest.data,latest.location,latest.edges,latest.buildings);
         },
-        render(gl,matrix){if(!origin||!group||window.PathfindrCity?.state.enabled===false)return;
+        render(gl,matrix){if(window.PathfindrCinemaGame?.active)return;if(!origin||!group||window.PathfindrCity?.state.enabled===false)return;
             const now=performance.now(),delta=now-(last||now);if(delta>0&&delta<250)state.frameMs=state.frameMs*.95+delta*.05;
             if(!document.hidden && !PathfindrMotion.reduced())clock+=Math.min(50,delta)/1000;last=now;
             const pitch=map.getPitch()*Math.PI/180,bearing=map.getBearing()*Math.PI/180;
@@ -329,9 +331,17 @@
         },
         onRemove(){dispose();renderer?.dispose();state.ready=false;}
     };
-    window.PathfindrWorldRenderer={state,build,setQuality(quality){state.quality=quality==='balanced'?'balanced':'high';
+    function activateLegacy(instance){
+        map=instance;if(!map||window.PathfindrRendererPolicy?.cinematic)return;
+        const attach=()=>{if(!window.PathfindrRendererPolicy?.cinematic&&!map.getLayer(layer.id)&&map.getLayer('city-blocks'))map.addLayer(layer,'city-blocks');};
+        if(THREE){attach();return;}
+        // Share the cinematic renderer's pinned module, instead of downloading a second Three build.
+        (threePromise||=import('three')).then(module=>{THREE=module;attach();}).catch(error=>{state.error=error.message;console.error('[Legacy environment]',error);});
+    }
+    window.addEventListener('pathfindr:rendererchange',()=>activateLegacy(map));
+    window.PathfindrWorldRenderer={state,sceneData:()=>latest,build,setQuality(quality){state.quality=quality==='balanced'?'balanced':'high';
         group?.traverse(o=>{if(o.isInstancedMesh)o.count=state.quality==='balanced'?Math.ceil(o.instanceMatrix.count*.45):o.instanceMatrix.count;});
         for(const m of materials)m.uniforms.uQuality.value=state.quality==='high'?1:0;
         PathfindrEmission.state.enabled=state.quality==='high';map?.triggerRepaint();
-    },init(instance){if(!instance.getLayer(layer.id))instance.addLayer(layer,'city-blocks');},clear(){latest=null;dispose();group=null;origin=null;state.modelsLoaded=state.modelsPending=0;state.roofs=state.surfaces=state.trees=state.landmarks=state.flowingWater=0;}};
+    },init:activateLegacy,clear(){latest=null;state.dataReady=false;dispose();group=null;origin=null;state.modelsLoaded=state.modelsPending=0;state.roofs=state.surfaces=state.trees=state.landmarks=state.flowingWater=0;}};
 })();

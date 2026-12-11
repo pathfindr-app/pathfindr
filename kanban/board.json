@@ -1,0 +1,443 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T23:30:00.000Z",
+  "focus": "Print Shop (Maui Christmas + Studio Editions) AND Game Phase A+B (unified Explorer/Visualizer Mode Dock, $2 Anywhere-on-Earth Pro, /game?c=<slug> pinned challenges, Wordle-style copyable score, and 4 ready-to-post A* cliffhanger Reddit packets) are built & deploying live!",
+  "columns": [
+    { "id": "blocked", "title": "Blocked", "accent": "#ef4444" },
+    { "id": "next", "title": "Next Up", "accent": "#f59e0b" },
+    { "id": "in_progress", "title": "In Progress", "accent": "#3b82f6" },
+    { "id": "review", "title": "Review", "accent": "#a855f7" },
+    { "id": "done", "title": "Done", "accent": "#22c55e" }
+  ],
+  "tracks": [
+    { "id": "prints", "label": "Print Shop (Maps)", "color": "#10b981" },
+    { "id": "game", "label": "Game", "color": "#6366f1" },
+    { "id": "infra", "label": "Shared / Infra", "color": "#f97316" }
+  ],
+  "cards": [
+    {
+      "id": "infra-supabase-402",
+      "track": "infra",
+      "status": "done",
+      "priority": "P0",
+      "title": "Unblock Supabase storage quota (HTTP 402)",
+      "summary": "RESOLVED. Upgraded to Supabase Pro and emptied all 350 legacy files (2.48 GB) from prepared-city-packages (now served from Cloudflare R2). print-artwork bucket untouched (9 entries, HTTP 200); REST and Print Shop checkout fully restored.",
+      "checks": [
+        { "id": "c1", "label": "Upgrade to Supabase Pro ($25/mo) OR prune prepared-city-packages below 1 GB in Supabase Dashboard", "done": true },
+        { "id": "c2", "label": "Verify REST (/rest/v1/print_orders) and Storage (/storage/v1/bucket) return HTTP 200", "done": true },
+        { "id": "c3", "label": "Record exact Postgres DB and Storage usage breakdown", "done": true }
+      ],
+      "links": [
+        { "label": "Supabase Dashboard", "url": "https://supabase.com/dashboard/project/wxlglepsypmpnupxexoc" }
+      ],
+      "notes": [
+        "2026-11-30: Upgraded to Supabase Pro. Emptied ONLY prepared-city-packages (350 files deleted, 2,482.14 MB / 2.48 GB freed). Confirmed print-artwork bucket intact (status 200, 9 entries)."
+      ],
+      "updatedAt": "2026-11-30T22:00:00.000Z"
+    },
+    {
+      "id": "infra-r2-compression",
+      "track": "infra",
+      "status": "done",
+      "priority": "P0",
+      "title": "Compress & move city packages to Cloudflare R2 ($0 egress)",
+      "summary": "LIVE IN PRODUCTION (dpl_EEscGw1m45q1DyotBLeEybdg2Qbc). All 551 city packages & manifests (2.64 GB raw -> 471.7 MB gzipped, 4.7% of R2 Free tier) served from Cloudflare R2 via zero-Vercel-bandwidth 308 redirect, and all 350 old Supabase files deleted.",
+      "checks": [
+        { "id": "c1", "label": "Pre-compress & SHA-256 verify all 323 live city packages (392.10 MB gzip)", "done": true },
+        { "id": "c2", "label": "Authenticate Cloudflare Wrangler CLI & create public R2 bucket pathfindr-city-packages", "done": true },
+        { "id": "c3", "label": "Upload all 323 gzipped packages to R2 (Content-Encoding: gzip, immutable cache)", "done": true },
+        { "id": "c4", "label": "Update Vercel rewrites from Supabase Storage to R2 and verify /game + /prints release checks", "done": true },
+        { "id": "c5", "label": "Delete old prepared-city-packages files from Supabase Storage to lift HTTP 402", "done": true }
+      ],
+      "links": [
+        { "label": "Storage rewrite config", "path": "scripts/lib/prepared-storage-config.cjs" }
+      ],
+      "notes": [
+        "2026-11-30: COMPLETE. R2 migration live and all 350 old files (2.48 GB) deleted from Supabase prepared-city-packages."
+      ],
+      "updatedAt": "2026-11-30T22:00:00.000Z"
+    },
+    {
+      "id": "prints-customer-ux-fixes",
+      "track": "prints",
+      "status": "done",
+      "priority": "P0",
+      "title": "Fix Print Shop conversion blockers found in live customer demo",
+      "summary": "DEPLOYED LIVE to www.pathfindr.world (dpl_BLnH5s5oF9i3kLHF3TYbTf6H5hQd). Verified on Desktop (1440px) + Mobile (390px) across Maui, Ibiza, and O'ahu: framed room preview renders reliably with fast JPEG encode, cookie banner moved bottom-right, stale Coming Soon/Paused copy removed, MAHALO20 top banner added, mobile preview tightened, Ideas auto-expanded, and Christmas cutoff dates added.",
+      "checks": [
+        { "id": "c1", "label": "Fix blank Framed Print room preview & speed up canvas preview (JPEG encode + proper loading state)", "done": true },
+        { "id": "c2", "label": "Reposition Meta cookie consent banner so it never covers hero CTA buttons on desktop/mobile", "done": true },
+        { "id": "c3", "label": "Remove stale Coming Soon / while ordering is paused copy on live Maui pages & hide closed Digital prices from hero", "done": true },
+        { "id": "c4", "label": "Show clear MAHALO20 (20% off) confirmation banner when arriving via ?code=MAHALO20 and carry to checkout", "done": true },
+        { "id": "c5", "label": "Auto-expand 'Ideas for your Maui map' when at 0/10 places & tighten mobile sticky preview height", "done": true },
+        { "id": "c6", "label": "Add tasteful US Christmas shipping cutoff dates (Dec 8-10 framed / Dec 11-14 unframed)", "done": true }
+      ],
+      "links": [
+        { "label": "Builder script", "path": "prints/maui-builder.js" },
+        { "label": "Product preview", "path": "prints/product-preview.js" },
+        { "label": "Storefront", "path": "prints/index.html" },
+        { "label": "Maui guide", "path": "prints/maui-guide.html" }
+      ],
+      "notes": [
+        "2026-11-30: Implemented all 6 fixes locally. Verified 17/17 focused Print Shop unit tests PASS + visual Playwright desktop (1440x900) and mobile (390x844) PASS across Maui, Ibiza, and O'ahu (zero page errors, zero horizontal overflow). Pending deployment to www.pathfindr.world."
+      ],
+      "updatedAt": "2026-11-30T21:37:00.000Z"
+    },
+    {
+      "id": "prints-live-checkout-check",
+      "track": "prints",
+      "status": "done",
+      "priority": "P0",
+      "title": "Verify Print Shop live checkout & review hold post-unblock",
+      "summary": "VERIFIED END-TO-END on www.pathfindr.world: 5/5 live Maui quotes (including MAHALO20 20% off), live /api/print-places search, live Stripe Checkout Session creation (expired & test row cleaned), and mandatory manual email review hold intact.",
+      "checks": [
+        { "id": "c1", "label": "Run live production verification against www.pathfindr.world (live review-held checkout)", "done": true },
+        { "id": "c2", "label": "Confirm live quotes for unframed & framed Maui prints return 200 (with & without MAHALO20)", "done": true },
+        { "id": "c3", "label": "Confirm live Stripe Checkout creation & manual owner email review hold remain intact", "done": true }
+      ],
+      "links": [
+        { "label": "Live Print Shop", "url": "https://www.pathfindr.world/prints" },
+        { "label": "Operations doc", "path": "prints/launch/operations.md" }
+      ],
+      "notes": [
+        "2026-11-30: 5/5 live quotes HTTP 200 (12x16 unframed $79 / $63.20 with MAHALO20; 18x24 framed $183.40 / $152.40 with MAHALO20; 12x16 standalone framed $142.30). Live /api/print-places HTTP 200. Live Stripe cs_live_ session created, verified, expired, and test DB row cleaned."
+      ],
+      "updatedAt": "2026-11-30T22:00:00.000Z"
+    },
+    {
+      "id": "prints-christmas-cutoffs",
+      "track": "prints",
+      "status": "done",
+      "priority": "P0",
+      "title": "Set Christmas shipping cutoff dates & Express option",
+      "summary": "LIVE on www.pathfindr.world/prints via date-guarded prints/availability.js (auto-hides after Dec 18, 2026): US Christmas delivery cutoffs set to Dec 10 framed / Dec 14 unframed, accounting for manual proof review + Prodigi US fulfillment.",
+      "checks": [
+        { "id": "c1", "label": "Decide exact safe Christmas cutoff banner wording accounting for manual order review", "done": true },
+        { "id": "c2", "label": "Verify Prodigi US Standard & Express shipping rates and turnaround", "done": true },
+        { "id": "c3", "label": "Deploy cutoff notice while preserving game + print release gates", "done": true }
+      ],
+      "links": [
+        { "label": "Supplier catalog", "path": "prints/server/supplier-catalog.cjs" }
+      ],
+      "notes": [
+        "2026-11-30: Deployed live in dpl_BLnH5s5oF9i3kLHF3TYbTf6H5hQd. Also included in MAHALO20 email and Maui Christmas Meta Ads copy."
+      ],
+      "updatedAt": "2026-11-30T22:00:00.000Z"
+    },
+    {
+      "id": "prints-meta-christmas",
+      "track": "prints",
+      "status": "review",
+      "priority": "P0",
+      "title": "Launch Christmas Meta Ads campaign (Pathfindr Maps)",
+      "summary": "PAUSED campaign 'Pathfindr | Maui Christmas Gifts | Dec 2026' (120251610414280718) & Ad Set 'Maui Gifts | US West + HI | 25+ | Holiday' (120251610414690718, $10/day, Pixel 2536987270098224 PURCHASE) are created + 3 canonical Maui images uploaded. One toggle left: switch Meta App 'Pathfindr Marketing' (1755058325700929) from Development to Live, then run scripts/attach-maui-christmas-ads.cjs to attach the 3 PAUSED ads.",
+      "checks": [
+        { "id": "c1", "label": "Audit existing paused campaign & build Maui-only Christmas campaign + ad set (PAUSED)", "done": true },
+        { "id": "c2", "label": "Upload canonical Maui creative images & prepare 3 holiday ads (Carousel, Moss Atlas, Mauka to Makai)", "done": true },
+        { "id": "c3", "label": "Toggle Meta App 1755058325700929 to Live, attach the 3 PAUSED ads, review in Ads Manager & activate", "done": false }
+      ],
+      "links": [
+        { "label": "Meta App Settings", "url": "https://developers.facebook.com/apps/1755058325700929/settings/basic/" },
+        { "label": "Meta Ads Manager", "url": "https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=4559503117619899" },
+        { "label": "Attach ads script", "path": "scripts/attach-maui-christmas-ads.cjs" }
+      ],
+      "notes": [
+        "2026-11-30: Campaign 120251610414280718 & Ad Set 120251610414690718 ($10/day, US West + HI, 25-65, PURCHASE) created PAUSED. Images uploaded: e6c7de2b279598387af5c438c23e2edf, 45272734326d4f20d7e46c26a5165f65, 815e1d8e73906633d35f58824aaa34d6.",
+        "2026-11-30: Ad creative POST blocked by Meta error_subcode 1885183 because App 1755058325700929 (Pathfindr Marketing) is in Development mode. Toggle to Live and run node scripts/attach-maui-christmas-ads.cjs."
+      ],
+      "updatedAt": "2026-11-30T22:00:00.000Z"
+    },
+    {
+      "id": "prints-mahalo20-email",
+      "track": "prints",
+      "status": "review",
+      "priority": "P0",
+      "title": "Send MAHALO20 Maui Underwater Photo email campaign",
+      "summary": "READY FOR OWNER TEST SEND & CUSTOMER CSV. Christmas 2026 HTML template (email-christmas-2026.html) and safe dry-run/batch sender script (scripts/send-mahalo20-campaign.cjs via Himalaya uwphoto) built & verified. Live /api/track-click (302), /api/track-open (200), hosted maui-memories.jpg (200), and MAHALO20 20% discount all verified.",
+      "checks": [
+        { "id": "c1", "label": "Verify MAHALO20 20% discount code works cleanly in live checkout", "done": true },
+        { "id": "c2", "label": "Build Christmas 2026 HTML template, sender script, and verify /api/track-click & /api/track-open", "done": true },
+        { "id": "c3", "label": "Send test email to owner, validate customer CSV, and send controlled batches", "done": false }
+      ],
+      "links": [
+        { "label": "Christmas HTML template", "path": "prints/campaigns/mahalo20-launch/email-christmas-2026.html" },
+        { "label": "Safe batch sender", "path": "scripts/send-mahalo20-campaign.cjs" },
+        { "label": "MAHALO20 tasks", "path": "prints/campaigns/mahalo20-launch/TASKS.md" }
+      ],
+      "notes": [
+        "2026-11-30: Dry-run test passed (9,915 bytes, Aloha Arakaki Ohana!, zero em/en dashes, Kyle's voice). Ready to run with --test <email> --send or --csv <file>."
+      ],
+      "updatedAt": "2026-11-30T22:00:00.000Z"
+    },
+    {
+      "id": "prints-artwork-supplier-sync",
+      "track": "prints",
+      "status": "next",
+      "priority": "P1",
+      "title": "Sync remote editor reviews & refresh stale supplier photos",
+      "summary": "Run sync-print-editor.cjs, reconcile pending reviews, regenerate any stale Prodigi mockup photos (e.g. moss-atlas), and pass build-print-assets.cjs + check-print-assets.cjs.",
+      "checks": [
+        { "id": "c1", "label": "Run node scripts/sync-print-editor.cjs (requires Supabase unblocked)", "done": false },
+        { "id": "c2", "label": "Regenerate stale supplier photographs in Prodigi", "done": false },
+        { "id": "c3", "label": "Run build-print-assets.cjs and check-print-assets.cjs clean", "done": false }
+      ],
+      "links": [
+        { "label": "Legacy studio board", "path": "studio/board.json" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-11-30T19:03:00.000Z"
+    },
+    {
+      "id": "prints-etsy-publish",
+      "track": "prints",
+      "status": "next",
+      "priority": "P1",
+      "title": "Publish PathfindrMaps Etsy draft listing (4570214291)",
+      "summary": "Etsy shop PathfindrMaps is open with draft listing 4570214291 saved. Add canonical product photos, size/frame variations, holiday processing times, and publish.",
+      "checks": [
+        { "id": "c1", "label": "Upload canonical Maui product images and banner", "done": false },
+        { "id": "c2", "label": "Configure 8x10 / 12x16 / 18x24 variations & honest shipping lead times", "done": false },
+        { "id": "c3", "label": "Publish listing and verify order-proof approval workflow", "done": false }
+      ],
+      "links": [
+        { "label": "Launch status log", "path": "prints/launch/STATUS.md" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-11-30T19:03:00.000Z"
+    },
+    {
+      "id": "game-challenge-links",
+      "track": "game",
+      "status": "done",
+      "priority": "P1",
+      "title": "Pin permanent direct challenge links for Reddit posts",
+      "summary": "BUILT & VERIFIED. Short pinned 1-round URLs (/game?c=paris, brooklyn, miami, manhattan, queens, new-cairo-lotus) load directly from R2 packaged graphs with zero login, zero Overpass, optimal path withheld, and natural Wordle-style 'Copy for comments' recap + subtle $2 Pro CTA.",
+      "checks": [
+        { "id": "c1", "label": "Verify short canonical URL opens the exact featured city and endpoints", "done": true },
+        { "id": "c2", "label": "Keep the optimal solution hidden from URL/client payload before completion", "done": true },
+        { "id": "c3", "label": "Test desktop (1440px) & mobile (390px) load, score card fit, and zero Overpass requests", "done": true }
+      ],
+      "links": [
+        { "label": "Paris Pilot Challenge", "url": "https://www.pathfindr.world/game?c=paris" },
+        { "label": "Pinned challenge module", "path": "engine/pinned-challenge.js" },
+        { "label": "Challenge catalog", "path": "data/challenges.json" }
+      ],
+      "notes": [
+        "2026-12-01: Verified all 6 curated city pairs on active R2 road graphs (1.21x–1.37x detour ratios). Tested desktop & mobile Playwright flows with 0 page errors."
+      ],
+      "updatedAt": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "id": "game-reddit-video-pipeline",
+      "track": "game",
+      "status": "done",
+      "priority": "P1",
+      "title": "Automate city-challenge gameplay clip rendering",
+      "summary": "BUILT & VERIFIED. scripts/render-reddit-challenge.cjs drives headless Chromium with Apple Metal GPU + FFmpeg to render 1080x1080 30fps H.264 MP4 A* cliffhanger clips (stopping right as A* reaches E without spoiling the route) + QA frames + post.md packets.",
+      "checks": [
+        { "id": "c1", "label": "Build deterministic clip renderer using existing cinema-game renderer", "done": true },
+        { "id": "c2", "label": "Export crisp 1080x1080 H.264 cliffhanger clips with real coordinates & zero UI clutter", "done": true },
+        { "id": "c3", "label": "Pair each rendered clip with its pinned challenge URL and honest curiosity copy", "done": true }
+      ],
+      "links": [
+        { "label": "Clip renderer script", "path": "scripts/render-reddit-challenge.cjs" },
+        { "label": "Pilot packets folder", "path": "reddit-packets/" }
+      ],
+      "notes": [
+        "2026-12-01: Rendered & visually inspected all 4 pilot packets (paris, brooklyn, miami, new-cairo-lotus) — 12.7s each, 3.4–4.7 MB, 0 page errors."
+      ],
+      "updatedAt": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "id": "game-reddit-campaign",
+      "track": "game",
+      "status": "review",
+      "priority": "P1",
+      "title": "Post first 4 human-safe Reddit city challenges (manual packets ready)",
+      "summary": "4 READY-TO-POST PACKETS in reddit-packets/ (paris, brooklyn, miami, new-cairo-lotus) — each has a 1080x1080 MP4 A* cliffhanger clip + post.md with honest 'I ran an A* search...' titles, chill comment link reply, and subreddit anti-ban checklist.",
+      "checks": [
+        { "id": "c1", "label": "Generate first 4 pilot city packets (Paris, Brooklyn, Miami, New Cairo Lotus) with verified MP4s & copy", "done": true },
+        { "id": "c2", "label": "Post 1st pilot manually (recommend r/Miami or r/paris) & participate naturally in comments", "done": false },
+        { "id": "c3", "label": "Measure clicks -> challenge completions -> $2 Pro conversions and expand batch", "done": false }
+      ],
+      "links": [
+        { "label": "Paris Packet", "path": "reddit-packets/paris/post.md" },
+        { "label": "Brooklyn Packet", "path": "reddit-packets/brooklyn/post.md" },
+        { "label": "Miami Packet", "path": "reddit-packets/miami/post.md" },
+        { "label": "New Cairo Packet", "path": "reddit-packets/new-cairo-lotus/post.md" }
+      ],
+      "notes": [
+        "2026-12-01: Reddit API permanently scrapped. All 4 pilot clips visually verified (zero spoiler, crisp Cinema A* wavefront)."
+      ],
+      "updatedAt": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "id": "game-pro-explorer-visualizer",
+      "track": "game",
+      "status": "done",
+      "priority": "P1",
+      "title": "Unify Explorer & Visualizer modes + highlight $2 Anywhere-on-Earth Pro",
+      "summary": "BUILT & VERIFIED. Unified floating glass Mode Dock (engine/mode-dock.js + .css) for both Explorer & Visualizer on the Cinema Three.js renderer with 1-tap live skin/palette cycling, Pause/Resume/Next Route/Next City/Orbit controls, Explorer A* synapse/camera fix + on-screen accuracy recap, and clear '$2 one-time · Anywhere on Earth' Pro positioning.",
+      "checks": [
+        { "id": "c1", "label": "Fix Explorer Cinema A* optics, custom-city handoff, and add unified bottom Mode Dock + recap card", "done": true },
+        { "id": "c2", "label": "Fix Visualizer fullscreen ESC exit, endpoint framing, and add Pause/Next Route/Next City/Orbit/Skin controls", "done": true },
+        { "id": "c3", "label": "Update Pro modal & lobby CTAs to spotlight 'Anywhere on Earth · $2 one-time'", "done": true }
+      ],
+      "links": [
+        { "label": "Mode Dock script", "path": "engine/mode-dock.js" },
+        { "label": "Mode Dock CSS", "path": "engine/mode-dock.css" }
+      ],
+      "notes": [
+        "2026-12-01: Verified via Playwright with 0 page errors. Kept Pro at $2 one-time for worldwide accessibility."
+      ],
+      "updatedAt": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "id": "game-localization",
+      "track": "game",
+      "status": "next",
+      "priority": "P1",
+      "title": "Localization & global accessibility (i18n + regional pricing clarity)",
+      "summary": "Pair the $2 one-time worldwide Pro unlock with multi-language UI strings (ES, FR, AR, PT, JA, DE) and clean RTL layout support (especially for our 197 Egypt cities / New Cairo Lotus!).",
+      "checks": [
+        { "id": "c1", "label": "Extract core Lobby, HUD, Mode Dock, Pinned Challenge, and Pro modal strings into lightweight i18n dictionary", "done": false },
+        { "id": "c2", "label": "Add auto-detect + manual language switcher (EN, FR, ES, AR with RTL support, PT, JA)", "done": false },
+        { "id": "c3", "label": "Localize shareable Wordle-style comment cards so players in r/paris, r/Egypt, r/brasil share in native language", "done": false }
+      ],
+      "links": [
+        { "label": "Pinned challenge UI", "path": "engine/pinned-challenge.js" },
+        { "label": "Mode Dock UI", "path": "engine/mode-dock.js" }
+      ],
+      "notes": [
+        "2026-12-01: Added per owner direction alongside keeping Pro at $2 one-time for global accessibility."
+      ],
+      "updatedAt": "2026-12-01T23:30:00.000Z"
+    },
+    {
+      "id": "game-claim-score-ranks",
+      "track": "game",
+      "status": "done",
+      "priority": "P2",
+      "title": "Per-challenge & cumulative global leaderboards + guest rank preview",
+      "summary": "DEPLOYED LIVE (dpl_2Mkyxqf7UW5KNC1dEUZW4ZB1SEMU + Supabase 031_leaderboards.sql). Server-validated challenge_entries + get_challenge_board() + get_global_leaderboard() RPCs, upgraded api/ranked.js, unified 3-tab Leaderboard modal (Challenge/City, Global Cumulative, Daily), and live inline guest rank preview on /game?c=<slug>.",
+      "checks": [
+        { "id": "c1", "label": "Apply 031_leaderboards.sql (challenge_entries, per-challenge & global cumulative RPCs)", "done": true },
+        { "id": "c2", "label": "Validate submitted pinned-challenge routes server-side against exact R2 city graphs", "done": true },
+        { "id": "c3", "label": "Wire unified tabbed Leaderboard UI & post-challenge inline rank widget on desktop + mobile", "done": true }
+      ],
+      "links": [
+        { "label": "Leaderboard UI", "path": "engine/leaderboard-ui.js" },
+        { "label": "Ranked API", "path": "api/ranked.js" },
+        { "label": "SQL Migration", "path": "supabase/migrations/031_leaderboards.sql" }
+      ],
+      "notes": [
+        "2026-12-02: Deployed live alongside Explorer Overpass failover/auto-search and Visualizer Studio (City-Wide spans, 2x/3x simultaneous multi-wave A*, auto-hide UI, City Playlist builder)."
+      ],
+      "updatedAt": "2026-12-02T22:24:00.000Z"
+    },
+    {
+      "id": "infra-vercel-plan",
+      "track": "infra",
+      "status": "next",
+      "priority": "P2",
+      "title": "Review Vercel Hobby commercial restriction & long-term hosting",
+      "summary": "Vercel is currently on Hobby ($0). Evaluate upgrading to Pro ($20/mo) for commercial compliance once holiday print revenue or Reddit traffic ramps up, or plan post-holiday consolidation.",
+      "checks": [
+        { "id": "c1", "label": "Confirm Vercel bandwidth/function headroom for December print push", "done": false },
+        { "id": "c2", "label": "Decide Vercel Pro vs post-holiday hosting consolidation", "done": false }
+      ],
+      "links": [
+        { "label": "Vercel Project", "url": "https://vercel.com/pathfindr-apps-projects/pathfindralpha" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-11-30T19:03:00.000Z"
+    },
+    {
+      "id": "prints-maui-proof-review",
+      "track": "prints",
+      "status": "review",
+      "priority": "P1",
+      "title": "Owner review of premade Maui 8x10 & standalone Maui proofs",
+      "summary": "Agent QA passed on revised premade Maui 8x10 (social + clean variants); confirm final owner visual signoff before expanding premade ads.",
+      "checks": [
+        { "id": "c1", "label": "Inspect premade Maui 8x10 proofs at full size and mobile scale", "done": false },
+        { "id": "c2", "label": "Record presentation-gate approval before catalog promotion", "done": false }
+      ],
+      "links": [
+        { "label": "Presentation gate", "path": "prints/ARTWORK_PRESENTATION_GATE.md" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-11-30T19:03:00.000Z"
+    },
+    {
+      "id": "game-physical-phone-qa",
+      "track": "game",
+      "status": "review",
+      "priority": "P2",
+      "title": "Physical phone QA (framing, bloom, FPS)",
+      "summary": "Confirm endpoint framing on real phones (390px/360px/Galaxy S20) and smooth recording frame pacing before mass Reddit video captures.",
+      "checks": [
+        { "id": "c1", "label": "Verify endpoint circles stay clear of viewport edges on phone", "done": false },
+        { "id": "c2", "label": "Owner signoff on Galaxy S20 bloom & frame pacing", "done": false }
+      ],
+      "links": [
+        { "label": "Progress log", "path": "progress.md" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-11-30T19:03:00.000Z"
+    },
+    {
+      "id": "infra-unified-kanban",
+      "track": "infra",
+      "status": "done",
+      "priority": "P0",
+      "title": "Credential audit & unified Game + Print Shop Kanban",
+      "summary": "Audited Vercel, Meta Ads, Stripe, Prodigi, Privacy.com, Resend, GitHub, Himalaya, and diagnosed Supabase HTTP 402. Consolidated Game, Print Shop, and Infra into one live local Kanban board.",
+      "checks": [
+        { "id": "c1", "label": "Verify all live service credentials and identify Supabase 402 cause", "done": true },
+        { "id": "c2", "label": "Launch unified local Kanban at http://localhost:4177 backed by kanban/board.json", "done": true }
+      ],
+      "links": [
+        { "label": "Board data", "path": "kanban/board.json" }
+      ],
+      "notes": [
+        "2026-11-30: Built unified local Kanban with live sync so Antigravity updates appear automatically in the browser."
+      ],
+      "updatedAt": "2026-11-30T19:03:00.000Z"
+    },
+    {
+      "id": "prints-maui-checkout-deployed",
+      "track": "prints",
+      "status": "done",
+      "priority": "P0",
+      "title": "Maui paper/framed live checkout with manual review hold",
+      "summary": "Limited live checkout enabled for Maui paper and framed prints with mandatory owner email approval before Prodigi submission. Digital and canvas remain closed.",
+      "checks": [
+        { "id": "c1", "label": "Stripe live + Prodigi live + Privacy card mutex wired", "done": true },
+        { "id": "c2", "label": "Mandatory email quality-approval hold preserved", "done": true }
+      ],
+      "links": [
+        { "label": "Live Print Shop", "url": "https://www.pathfindr.world/prints" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-10-16T12:00:00.000Z"
+    },
+    {
+      "id": "game-202-catalog-live",
+      "track": "game",
+      "status": "done",
+      "priority": "P0",
+      "title": "202 prepared destinations & ranked boards deployed",
+      "summary": "Published 202 reviewed destinations including New Cairo Lotus lobby demo, Egypt batch rollout, daily promoted city, and bounded mobile/desktop picker.",
+      "checks": [
+        { "id": "c1", "label": "Zero Overpass/Nominatim calls for fresh visitors", "done": true },
+        { "id": "c2", "label": "Print shop and review hold preserved in deployment", "done": true }
+      ],
+      "links": [
+        { "label": "Live Game", "url": "https://www.pathfindr.world/game" }
+      ],
+      "notes": [],
+      "updatedAt": "2026-11-06T20:00:00.000Z"
+    }
+  ]
+}

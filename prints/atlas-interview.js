@@ -71,27 +71,38 @@ function mount(adapter){
  shell('Choose your colors.','Pick a palette to see your map take shape. You can change this anytime.');
  const grid=document.createElement('div');grid.className='interview-palette-grid';for(const t of adapter.palettes()){const b=button(t.name,()=>{adapter.palette(t.id);render();},'palette');b.setAttribute('aria-pressed',String(adapter.design().theme===t.id));const swatch=document.createElement('span');swatch.className='swatch';for(const color of [t.paper,t.water,t.ink]){const i=document.createElement('i');i.style.background=color;swatch.append(i);}b.prepend(swatch);grid.append(b);}host.append(grid);footer().append(button('Start adding places',()=>setPhase('find')));
  }else if(state.phase==='find'){
- shell('Places & memories','Choose a saved place to edit, or find another place to add.');
+ shell('Places & memories','Tap a favorite spot below, or search for any place on '+adapter.name+'.');
  savedPlaces();
- if(adapter.design().markers.length>=10){footer().append(button('Back to places',finish));return;}
- const input=field('Find the place by name','');input.type='search';
+ if(adapter.design().markers.length>=10){const f=footer();if(adapter.nextStep)f.append(button('Choose size & frame →',()=>{finish();adapter.nextStep();},'primary'));f.append(button('Reorder or edit places',finish,adapter.nextStep?'secondary':'primary'));return;}
+ const ideas=document.createElement('details');ideas.className='interview-ideas interview-ideas-top';if(adapter.design().markers.length<3)ideas.open=true;const summary=document.createElement('summary');summary.textContent='Ideas for your '+adapter.name+' map';ideas.append(summary);const ideaList=document.createElement('div');ideaList.className='interview-chips';for(const p of adapter.ideas()){if(adapter.design().markers.some(m=>m.label===p.label))continue;ideaList.append(button(p.label,()=>select(p),'secondary'));}if(ideaList.childElementCount){ideas.append(ideaList);host.append(ideas);}
+ const input=field('Find a place by name','');input.type='search';input.placeholder=adapter.placeholder||'Search a beach, restaurant, town, or lookout…';
+ const searchRow=document.createElement('div');searchRow.className='interview-search-row';
+ const searchBtn=button('Search',()=>search(input.value.trim()),'secondary');
+ input.replaceWith(searchRow);searchRow.append(input,searchBtn);
  const results=document.createElement('div');results.className='results';host.append(results);
  let searchSeq=0,timer;
  const show=places=>{results.replaceChildren();for(const p of places.slice(0,6)){const b=button(p.label+((p.address||p.description)?' · '+(p.address||p.description):''),()=>{if(p.needsPlacement){error('Please choose a confirmed location or place this stop on the map.');return;}select(p);},'result');results.append(b);}};
  input.oninput=()=>{clearTimeout(timer);++searchSeq;const query=input.value.trim();if(query.length<2){results.replaceChildren();return;}show(adapter.local(query));timer=setTimeout(()=>search(query),500);};
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search(input.value.trim());}};
  async function search(query){const seq=++searchSeq;if(query.length<2)return;error('Finding matching places…');try{const matches=await adapter.search(query);if(seq!==searchSeq||state.phase!=='find')return;show(matches);error(matches.length?'Choose your place below.':'No match yet. Try its full name, or place it on the map.');}catch{if(seq===searchSeq)error('Search is unavailable. Try a saved match or place it on the map.');}}
- const f=footer();f.append(button('Search',()=>search(input.value.trim()),'secondary'),button('Place it on the map',async()=>{const name=input.value.trim();if(!name){error('Type a name for this place first.');return;}try{const p=await adapter.manual(name);if(p)select(p);}catch(e){error(e.message);}},'text-button'));
- if(adapter.design().markers.length)f.append(button('Back to places',finish,'text-button'));
- const ideas=document.createElement('details');ideas.className='interview-ideas';const summary=document.createElement('summary');summary.textContent='Ideas for your '+adapter.name+' map';ideas.append(summary);const ideaList=document.createElement('div');ideaList.className='interview-chips';for(const p of adapter.ideas()){if(adapter.design().markers.some(m=>m.label===p.label))continue;ideaList.append(button(p.label,()=>select(p),'secondary'));}ideas.append(ideaList);host.append(ideas);
- const notice=document.createElement('p');notice.className='hint';notice.textContent='We provide the place information. You bring the memory. Spelling and grammar are checked before printing.';host.append(notice);
+ const f=footer();
+ if(adapter.design().markers.length){
+  if(adapter.nextStep)f.append(button('Choose size & frame →',()=>{finish();adapter.nextStep();},'primary'));
+  f.append(button('Reorder or edit places',finish,'secondary'));
+ }
+ f.append(button('Place it on the map',async()=>{const name=input.value.trim();if(!name){error('Type a name for this place first.');return;}try{const p=await adapter.manual(name);if(p)select(p);}catch(e){error(e.message);}},'text-button'));
+ if(!adapter.design().markers.length&&adapter.standaloneHref){
+  const alt=document.createElement('a');alt.href=adapter.standaloneHref;alt.className='interview-switch-link';alt.textContent='Prefer just the island? Switch to Island map →';f.append(alt);
+ }
+ const notice=document.createElement('p');notice.className='hint';notice.textContent='We provide the place information. Add a memory to a favorite spot if you like.';host.append(notice);
  }else if(state.phase==='questions'){
- shell(state.displayName??state.selected.label,'A little about the place. A memory from you.');
+ shell(state.displayName??state.selected.label,'A short fact is enough. Add a memory if you like.');
  nameField();
  const about=document.createElement('div');about.className='interview-about';about.id='interview-about';host.append(about);showAbout();
  const input=field('Your memory (optional)',state.answers.memory||'','textarea',240);
  input.placeholder='A moment, a meal, who you were with, or what made it special.';
  input.oninput=()=>{state.answers.memory=input.value;persist();};
- const hint=document.createElement('p');hint.className='hint';hint.textContent='Write it your way. We check spelling and grammar, and fit the place description around your memory. Spelling suggestions are yours to accept or keep unchanged.';host.append(hint);
+ const hint=document.createElement('p');hint.className='hint';hint.textContent='One or two short sentences can bring a place back. Memories are optional; spelling suggestions are yours to accept or keep unchanged.';host.append(hint);
  const f=footer();f.append(button('Choose a different place',()=>setPhase('find'),'text-button'),button('Review this entry',()=>prepare()));if(state.editIndex>=0)f.append(button('Back to my map',finish,'text-button'));
  }else if(state.phase==='preview'){
  shell((state.displayName??state.selected.label)+': your entry','Here’s how your entry will read. You can change any word.');
@@ -111,7 +122,7 @@ function mount(adapter){
  }else if(state.phase==='summary'){
  shell('That place is on your map.','Add another place, or make this map yours. You can edit the words, reorder your places, and choose your colors.');
  window.PrintMotion?.success(host.querySelector('h2'));const list=document.createElement('ol');list.className='interview-summary';for(const p of adapter.design().markers){const li=document.createElement('li');if(p.label===lastSavedLabel)li.classList.add('just-saved');li.append(button(p.label,()=>start(p,adapter.design().markers.indexOf(p)),'text-button'));list.append(li);}host.append(list);
- const f=footer();if(adapter.design().markers.length<10)f.append(button('Add another place',()=>{state.editIndex=-1;setPhase('find');}));f.append(button('Back to places',finish,'secondary'));
+ const f=footer();if(adapter.design().markers.length<10)f.append(button('Add another place',()=>{state.editIndex=-1;setPhase('find');}));if(adapter.nextStep)f.append(button('Choose size & frame →',()=>{finish();adapter.nextStep();},'secondary'));f.append(button('Reorder or edit places',finish,'text-button'));
  }
  const actions=host.querySelector('.interview-actions');if(state.selected)actions?.append(button('Discard unsaved entry',()=>{state.selected=null;state.proposed=null;state.answers={};state.editIndex=-1;state.complete=true;persist();render();adapter.finish();},'text-button'));const primary=actions?.querySelector('.primary');if(primary)actions.prepend(primary);
  const heading=host.querySelector('h2');heading?.focus({preventScroll:true});
@@ -120,7 +131,7 @@ function mount(adapter){
  function savedPlaces(){
  const places=adapter.design().markers;if(!places.length)return;
  const section=document.createElement('section');section.className='interview-saved-places';const heading=document.createElement('h3');heading.textContent='Your places';section.append(heading);
- places.forEach((p,i)=>section.append(button((i+1)+'. '+p.label+(adapter.isSample?.(p.label)?' · Sample memory':' · Edit memory'),()=>start(p,i),'result')));host.append(section);
+ places.forEach((p,i)=>section.append(button((i+1)+'. '+p.label+(adapter.isSample?.(p.label)?' · Example place':' · Edit memory'),()=>start(p,i),'result')));host.append(section);
  }
  function nameField(){
  const name=field('Name on your map',state.displayName??state.selected.label,'text',60);

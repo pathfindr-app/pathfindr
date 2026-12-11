@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{assess}=require('../scripts/lib/map-playability.cjs');
+function grid(size,links=true){const elements=[];for(let y=0;y<size;y++)for(let x=0;x<size;x++)elements.push({type:'node',id:y*size+x,lat:0.002+y*.001,lon:0.002+x*.001});for(let y=0;y<size;y++)elements.push({type:'way',nodes:Array.from({length:size},(_,x)=>y*size+x),tags:{highway:'residential'}});if(links)for(let x=0;x<size;x++)elements.push({type:'way',nodes:Array.from({length:size},(_,y)=>y*size+x),tags:{highway:'residential'}});return {roads:{elements},bounds:[0,0,.025,.025]};}
+test('many geometry vertices on disconnected straight streets do not count as route choice',()=>assert.equal(assess(grid(20,false)).pass,false));
+test('connected local street grid has branching choices and loops',()=>{const a=assess(grid(20));assert.equal(a.pass,true);assert(a.metrics.independentLocalLoops>100)});
+test('highway-only grid cannot qualify as a dense playable neighbourhood',()=>{const p=grid(20);for(const w of p.roads.elements)if(w.type==='way')w.tags.highway='motorway';assert.equal(assess(p).pass,false)});

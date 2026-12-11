@@ -80,7 +80,7 @@ const PathfindrConfig = {
     name: 'Pathfindr',
     bundleId: 'world.pathfindr.app',
     version: '1.1.0-dev',
-    buildId: 'pathfindr-amber-instrument-20260905.36',
+    buildId: 'pathfindr-20261202.71',
   },
 
   // ===========================================
@@ -171,8 +171,13 @@ PathfindrConfig.isAdmin = () => {
   const userEmail = window.pathfindrUser?.email ||
                     (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.currentUser?.email);
   if (!userEmail) return false;
-  return PathfindrConfig.admin.emails.includes(userEmail.toLowerCase());
+  return PathfindrConfig.admin.emails.includes(String(userEmail).toLowerCase());
 };
+
+// Expose globally on window for scripts/modules accessing window.PathfindrConfig
+if (typeof window !== 'undefined') {
+  window.PathfindrConfig = PathfindrConfig;
+}
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {

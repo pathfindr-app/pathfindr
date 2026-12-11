@@ -24,7 +24,7 @@ const PathfindrAds = {
     const platform = PathfindrConfig.platform;
 
     if (platform === 'web') {
-      // Web uses AdSense - handled separately via script tags
+      // Web loads AdSense lazily when an ad placement is requested.
       console.log('[Ads] Web platform detected - AdSense will be used');
       this.initialized = true;
       return;
@@ -307,7 +307,7 @@ const PathfindrAds = {
   async loadAdSense() {
     if (this.adsenseLoaded) return;
 
-    // Check if AdSense already loaded (from index.html script tag)
+    // Check whether a previous ad request already loaded AdSense.
     if (window.adsbygoogle !== undefined) {
       this.adsenseLoaded = true;
       console.log('[Ads] AdSense already loaded');
@@ -349,15 +349,19 @@ const PathfindrAds = {
     // No script exists, add it dynamically
     return new Promise((resolve) => {
       const script = document.createElement('script');
+      // A blocked ad service must not hold a round transition indefinitely.
+      const timeout = setTimeout(() => resolve(), 5000);
       script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`;
       script.async = true;
       script.crossOrigin = 'anonymous';
       script.onload = () => {
+        clearTimeout(timeout);
         this.adsenseLoaded = true;
         console.log('[Ads] AdSense loaded');
         resolve();
       };
       script.onerror = () => {
+        clearTimeout(timeout);
         console.warn('[Ads] AdSense failed to load (blocked?)');
         resolve();
       };

@@ -21,17 +21,15 @@ test('publication check rejects changed sources and altered output files',()=>{
  const m=JSON.parse(fs.readFileSync(path.join(A.root,'prints/launch/artwork-manifest.json')));
  assert.doesNotThrow(()=>A.check(m));
  const stale=structuredClone(m);stale.sources['prints/render.js']='outdated';assert.throws(()=>A.check(stale),/Artwork source changed/);
+ const preview=structuredClone(m);preview.sources['prints/supplier-media.json']='outdated';assert.throws(()=>A.check(preview),/Artwork source changed/);
+ const missingCanvas=structuredClone(m);missingCanvas.files=missingCanvas.files.filter(f=>!f.path.endsWith('01-moss-personal-atlas-product.png'));assert.throws(()=>A.check(missingCanvas),/Missing campaign photograph/);
  const changed=structuredClone(m);changed.files[0].sha256='retouched';assert.throws(()=>A.check(changed),/modified artwork/);
 });
-test('all four campaign faces exactly match native product pixels and preserve Smith Ohana',async()=>{
- const m=JSON.parse(fs.readFileSync(path.join(A.root,'prints/launch/artwork-manifest.json')));
- const cards=m.files.filter(f=>f.path.endsWith('-product.png'));
- assert.equal(cards.length,4);
- for(const c of cards){
-  const {svg}=A.artwork('maui',c.design.memoryLayout,c.design);
-  assert.equal(A.sha(svg),c.artworkSha256);assert.match(svg,/Smith Ohana/);assert.equal(c.design.frameColor,'natural');
-  const expected=await sharp(Buffer.from(svg)).resize(1050,1400).removeAlpha().raw().toBuffer();
-  const actual=await sharp(path.join(A.root,c.path)).extract({left:275,top:100,width:1050,height:1400}).removeAlpha().raw().toBuffer();
-  assert.ok(actual.equals(expected),c.path+' must preserve every artwork pixel');
+test('all four campaign inputs preserve canonical product design and Smith Ohana',()=>{
+ const registry=require('../scripts/lib/supplier-media.cjs').check();
+ assert.equal(Object.keys(registry.artwork).length,4);
+ for(const item of Object.values(registry.artwork)){
+  const {svg}=A.artwork(item.island,item.personal,item.overrides);
+  assert.equal(A.sha(svg),item.artworkSha256);assert.match(svg,/Smith Ohana/);
  }
 });

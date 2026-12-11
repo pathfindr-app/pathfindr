@@ -1,0 +1,2477 @@
+{
+  "source": "data/cities/miami-source.json",
+  "timestamp": "2026-09-05T01:21:46Z",
+  "license": "© OpenStreetMap contributors · ODbL 1.0",
+  "labels": [
+    {
+      "name": "Brickell",
+      "type": "district",
+      "pos": [
+        -80.1928833,
+        25.7614744
+      ],
+      "source": "node/13764971423",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Downtown Miami",
+      "type": "district",
+      "pos": [
+        -80.191995,
+        25.7744981
+      ],
+      "source": "node/13765005355",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Miami River",
+      "type": "water",
+      "pos": [
+        -80.2024406,
+        25.7753821
+      ],
+      "source": "way/83150142",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Atlantic Intracoastal Waterway",
+      "type": "water",
+      "pos": [
+        -80.1823432,
+        25.7789725
+      ],
+      "source": "way/161854661",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Main Channel",
+      "type": "water",
+      "pos": [
+        -80.1785922,
+        25.781993
+      ],
+      "source": "way/161883301",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Wagner Creek",
+      "type": "water",
+      "pos": [
+        -80.2087526,
+        25.7827126
+      ],
+      "source": "way/162923658",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Allapattah Mini Park",
+      "type": "park",
+      "pos": [
+        -80.2086593,
+        25.7892653
+      ],
+      "source": "node/358709813",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Jose Marti Riverfront Park",
+      "type": "park",
+      "pos": [
+        -80.1997702,
+        25.770377
+      ],
+      "source": "node/358709835",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Broward Circle Park",
+      "type": "park",
+      "pos": [
+        -80.2092149,
+        25.7889875
+      ],
+      "source": "node/358709892",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Highland Circle Mini Park",
+      "type": "park",
+      "pos": [
+        -80.2092149,
+        25.7862098
+      ],
+      "source": "node/358709895",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Brickell Plaza Mini Park",
+      "type": "park",
+      "pos": [
+        -80.1926088,
+        25.7647319
+      ],
+      "source": "node/358709946",
+      "anchorRule": "named OSM node"
+    },
+    {
+      "name": "Margaret Pace Park",
+      "type": "park",
+      "pos": [
+        -80.1854854,
+        25.7927132
+      ],
+      "source": "way/189590701",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Park",
+      "type": "park",
+      "pos": [
+        -80.1899412,
+        25.7683545
+      ],
+      "source": "way/217385712",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Miami Circle at Brickell Point",
+      "type": "park",
+      "pos": [
+        -80.1886117,
+        25.7697908
+      ],
+      "source": "way/217385717",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southside Park",
+      "type": "park",
+      "pos": [
+        -80.195634,
+        25.7625633
+      ],
+      "source": "way/230481393",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Simpson Park",
+      "type": "park",
+      "pos": [
+        -80.1951367,
+        25.7590805
+      ],
+      "source": "way/230515522",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Seamans Park",
+      "type": "park",
+      "pos": [
+        -80.1750608,
+        25.7770379
+      ],
+      "source": "way/268565501",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Maurice A. Ferré Park",
+      "type": "park",
+      "pos": [
+        -80.1853466,
+        25.7849252
+      ],
+      "source": "way/319426549",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Dan Paul Park",
+      "type": "park",
+      "pos": [
+        -80.1856573,
+        25.7804821
+      ],
+      "source": "way/364382505",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Biscayne Park (historical)",
+      "type": "park",
+      "pos": [
+        -80.1915952,
+        25.7939026
+      ],
+      "source": "way/454144058",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Riverside Park",
+      "type": "park",
+      "pos": [
+        -80.2060101,
+        25.7699664
+      ],
+      "source": "way/464453590",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Jose Marti Park",
+      "type": "park",
+      "pos": [
+        -80.2000951,
+        25.7706227
+      ],
+      "source": "way/464453593",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Lecuona Park",
+      "type": "park",
+      "pos": [
+        -80.2099018,
+        25.7718658
+      ],
+      "source": "way/464453612",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Watson Park",
+      "type": "park",
+      "pos": [
+        -80.1759642,
+        25.7845052
+      ],
+      "source": "way/464465629",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Dorsey Park",
+      "type": "park",
+      "pos": [
+        -80.1965582,
+        25.791649
+      ],
+      "source": "way/467893318",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Gibson Park",
+      "type": "park",
+      "pos": [
+        -80.2000055,
+        25.7879781
+      ],
+      "source": "way/468603405",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Williams Park",
+      "type": "park",
+      "pos": [
+        -80.2030425,
+        25.7917199
+      ],
+      "source": "way/468603406",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Triangle Park",
+      "type": "park",
+      "pos": [
+        -80.2007074,
+        25.7626979
+      ],
+      "source": "way/475883950",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Rainbow Village Park",
+      "type": "park",
+      "pos": [
+        -80.2029442,
+        25.7958532
+      ],
+      "source": "way/486209295",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Mary Brickell Village Park",
+      "type": "park",
+      "pos": [
+        -80.1928553,
+        25.7649496
+      ],
+      "source": "way/570390085",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Jade's Park",
+      "type": "park",
+      "pos": [
+        -80.1897542,
+        25.760027
+      ],
+      "source": "way/570391073",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Henderson Park",
+      "type": "park",
+      "pos": [
+        -80.2095637,
+        25.7757223
+      ],
+      "source": "way/647825581",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Reeves Park",
+      "type": "park",
+      "pos": [
+        -80.2046479,
+        25.7829821
+      ],
+      "source": "way/792940616",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "1814 Brickell Park",
+      "type": "park",
+      "pos": [
+        -80.1968086,
+        25.756002
+      ],
+      "source": "way/808920657",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Paul S. Walker Urbanscape",
+      "type": "park",
+      "pos": [
+        -80.1944652,
+        25.7737075
+      ],
+      "source": "way/823021999",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "The Underline",
+      "type": "park",
+      "pos": [
+        -80.1957479,
+        25.7674173
+      ],
+      "source": "way/995609966",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Hardwood Hammock Park",
+      "type": "park",
+      "pos": [
+        -80.1970204,
+        25.7588651
+      ],
+      "source": "way/1368907136",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Lummus Park",
+      "type": "park",
+      "pos": [
+        -80.2001604,
+        25.7759287
+      ],
+      "source": "relation/13140034",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Spring Garden Point Park",
+      "type": "park",
+      "pos": [
+        -80.2076999,
+        25.7796871
+      ],
+      "source": "relation/15789686",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Bayfront Park",
+      "type": "park",
+      "pos": [
+        -80.1859901,
+        25.7772192
+      ],
+      "source": "relation/17832054",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast Miami Place",
+      "type": "street",
+      "pos": [
+        -80.193129,
+        25.7906751
+      ],
+      "source": "way/11103229",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 16th Terrace",
+      "type": "street",
+      "pos": [
+        -80.2018654,
+        25.7908715
+      ],
+      "source": "way/11112260",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 16th Street",
+      "type": "street",
+      "pos": [
+        -80.2015625,
+        25.7902229
+      ],
+      "source": "way/11112297",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 8th Street",
+      "type": "street",
+      "pos": [
+        -80.1863324,
+        25.781609
+      ],
+      "source": "way/11113036",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 17th Street",
+      "type": "street",
+      "pos": [
+        -80.1939464,
+        25.7916517
+      ],
+      "source": "way/11115489",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest South River Drive",
+      "type": "street",
+      "pos": [
+        -80.2046309,
+        25.7766667
+      ],
+      "source": "way/11115707",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 14th Terrace",
+      "type": "street",
+      "pos": [
+        -80.19451,
+        25.7596422
+      ],
+      "source": "way/11115957",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 18th Terrace",
+      "type": "street",
+      "pos": [
+        -80.2080749,
+        25.7931102
+      ],
+      "source": "way/11116616",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 14th Street",
+      "type": "street",
+      "pos": [
+        -80.1945957,
+        25.7882619
+      ],
+      "source": "way/11117199",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 4th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2012309,
+        25.7789133
+      ],
+      "source": "way/11117290",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 5th Court",
+      "type": "street",
+      "pos": [
+        -80.203676,
+        25.790607
+      ],
+      "source": "way/11117715",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 15th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1891864,
+        25.7900076
+      ],
+      "source": "way/11117868",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "North Venetian Drive",
+      "type": "street",
+      "pos": [
+        -80.1761149,
+        25.7905397
+      ],
+      "source": "way/11118542",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 2nd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1902429,
+        25.773519
+      ],
+      "source": "way/11118628",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 9th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2092716,
+        25.7816451
+      ],
+      "source": "way/11119687",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 19th Road",
+      "type": "street",
+      "pos": [
+        -80.203381,
+        25.7606786
+      ],
+      "source": "way/11120566",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 3rd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1886366,
+        25.7752775
+      ],
+      "source": "way/11120894",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 9th Street",
+      "type": "street",
+      "pos": [
+        -80.2017005,
+        25.7825865
+      ],
+      "source": "way/11120999",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 18th Street",
+      "type": "street",
+      "pos": [
+        -80.2092739,
+        25.7924233
+      ],
+      "source": "way/11121850",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 13th Street",
+      "type": "street",
+      "pos": [
+        -80.1939475,
+        25.7869992
+      ],
+      "source": "way/11122052",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Bay Drive",
+      "type": "street",
+      "pos": [
+        -80.1900151,
+        25.7632693
+      ],
+      "source": "way/11122635",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 11th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1941345,
+        25.785128
+      ],
+      "source": "way/11123797",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Herald Plaza",
+      "type": "street",
+      "pos": [
+        -80.1864748,
+        25.7878244
+      ],
+      "source": "way/11123918",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Key Boulevard",
+      "type": "street",
+      "pos": [
+        -80.1857473,
+        25.7684279
+      ],
+      "source": "way/11124011",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 10th Street",
+      "type": "street",
+      "pos": [
+        -80.1913644,
+        25.7838584
+      ],
+      "source": "way/11124027",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 3rd Street",
+      "type": "street",
+      "pos": [
+        -80.1895113,
+        25.7716919
+      ],
+      "source": "way/11124641",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 11th Street",
+      "type": "street",
+      "pos": [
+        -80.1914613,
+        25.7629838
+      ],
+      "source": "way/11125342",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 5th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2043015,
+        25.7618976
+      ],
+      "source": "way/11126348",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Plaza",
+      "type": "street",
+      "pos": [
+        -80.1921615,
+        25.7657975
+      ],
+      "source": "way/11126451",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 1st Avenue",
+      "type": "street",
+      "pos": [
+        -80.1918352,
+        25.7714507
+      ],
+      "source": "way/11126454",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 13th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1923071,
+        25.7876088
+      ],
+      "source": "way/11126772",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 2nd Street",
+      "type": "street",
+      "pos": [
+        -80.1909095,
+        25.7726036
+      ],
+      "source": "way/11127529",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 14th Street",
+      "type": "street",
+      "pos": [
+        -80.1962303,
+        25.7882042
+      ],
+      "source": "way/11127834",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 6th Court",
+      "type": "street",
+      "pos": [
+        -80.2050091,
+        25.7680878
+      ],
+      "source": "way/11128075",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 1st Court",
+      "type": "street",
+      "pos": [
+        -80.1955108,
+        25.7597005
+      ],
+      "source": "way/11128236",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 2nd Court",
+      "type": "street",
+      "pos": [
+        -80.1993362,
+        25.7936171
+      ],
+      "source": "way/11128390",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 2nd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1977045,
+        25.7736882
+      ],
+      "source": "way/11128688",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 7th Court",
+      "type": "street",
+      "pos": [
+        -80.2079158,
+        25.7903899
+      ],
+      "source": "way/11129225",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 11th Street",
+      "type": "street",
+      "pos": [
+        -80.1980379,
+        25.7846287
+      ],
+      "source": "way/11129281",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 18th Terrace",
+      "type": "street",
+      "pos": [
+        -80.2026182,
+        25.7613228
+      ],
+      "source": "way/11129343",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 4th Street",
+      "type": "street",
+      "pos": [
+        -80.1996624,
+        25.7700164
+      ],
+      "source": "way/11130282",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 12th Street",
+      "type": "street",
+      "pos": [
+        -80.1967742,
+        25.7624562
+      ],
+      "source": "way/11130407",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 8th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2086965,
+        25.7865923
+      ],
+      "source": "way/11130827",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 4th Street",
+      "type": "street",
+      "pos": [
+        -80.1892512,
+        25.7709116
+      ],
+      "source": "way/11130903",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 15th Road",
+      "type": "street",
+      "pos": [
+        -80.2006699,
+        25.7625852
+      ],
+      "source": "way/11131284",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 7th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2065926,
+        25.7788519
+      ],
+      "source": "way/11131737",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 11th Road",
+      "type": "street",
+      "pos": [
+        -80.2092612,
+        25.7849091
+      ],
+      "source": "way/11131754",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 4th Avenue",
+      "type": "street",
+      "pos": [
+        -80.1881749,
+        25.792786
+      ],
+      "source": "way/11132230",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 23rd Road",
+      "type": "street",
+      "pos": [
+        -80.2057019,
+        25.7573149
+      ],
+      "source": "way/11132517",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 21st Street",
+      "type": "street",
+      "pos": [
+        -80.1971316,
+        25.7967666
+      ],
+      "source": "way/11133020",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 1st Court",
+      "type": "street",
+      "pos": [
+        -80.1971284,
+        25.7851145
+      ],
+      "source": "way/11133628",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 17th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1938558,
+        25.7925001
+      ],
+      "source": "way/11134559",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 3rd Street",
+      "type": "street",
+      "pos": [
+        -80.1880666,
+        25.7772027
+      ],
+      "source": "way/11135311",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 4th Street",
+      "type": "street",
+      "pos": [
+        -80.1883044,
+        25.7781714
+      ],
+      "source": "way/11135733",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 18th Street",
+      "type": "street",
+      "pos": [
+        -80.1878274,
+        25.7935722
+      ],
+      "source": "way/11136498",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Claughton Island Drive",
+      "type": "street",
+      "pos": [
+        -80.1848924,
+        25.7650034
+      ],
+      "source": "way/11136589",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 20th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1897472,
+        25.7961823
+      ],
+      "source": "way/11137173",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "MacArthur Causeway",
+      "type": "street",
+      "pos": [
+        -80.1856465,
+        25.7871533
+      ],
+      "source": "way/11137691",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 2nd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1905351,
+        25.7820331
+      ],
+      "source": "way/11138085",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 15th Street",
+      "type": "street",
+      "pos": [
+        -80.1930929,
+        25.7894442
+      ],
+      "source": "way/11138220",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 24th Road",
+      "type": "street",
+      "pos": [
+        -80.2064754,
+        25.7566896
+      ],
+      "source": "way/11138555",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 6th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2044181,
+        25.7749115
+      ],
+      "source": "way/11139126",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 9th Street",
+      "type": "street",
+      "pos": [
+        -80.2073847,
+        25.7650385
+      ],
+      "source": "way/11139931",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 5th Place",
+      "type": "street",
+      "pos": [
+        -80.204342,
+        25.794153
+      ],
+      "source": "way/11140737",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 6th Street",
+      "type": "street",
+      "pos": [
+        -80.1984643,
+        25.7681876
+      ],
+      "source": "way/11141531",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 1st Street",
+      "type": "street",
+      "pos": [
+        -80.1966209,
+        25.7732331
+      ],
+      "source": "way/11141695",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 2nd Street",
+      "type": "street",
+      "pos": [
+        -80.2044537,
+        25.775785
+      ],
+      "source": "way/11141799",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 19th Street",
+      "type": "street",
+      "pos": [
+        -80.1952629,
+        25.7942306
+      ],
+      "source": "way/11141855",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 7th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2060523,
+        25.7736667
+      ],
+      "source": "way/11142099",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 17th Road",
+      "type": "street",
+      "pos": [
+        -80.2008697,
+        25.762329
+      ],
+      "source": "way/11142438",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest North River Drive",
+      "type": "street",
+      "pos": [
+        -80.2006459,
+        25.7740288
+      ],
+      "source": "way/11142634",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 11th Street",
+      "type": "street",
+      "pos": [
+        -80.1894314,
+        25.7848829
+      ],
+      "source": "way/11143480",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 20th Road",
+      "type": "street",
+      "pos": [
+        -80.2032596,
+        25.7589953
+      ],
+      "source": "way/11143706",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 12th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1899717,
+        25.761391
+      ],
+      "source": "way/11144012",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 5th Avenue",
+      "type": "street",
+      "pos": [
+        -80.203034,
+        25.7825477
+      ],
+      "source": "way/11144141",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 12th Street",
+      "type": "street",
+      "pos": [
+        -80.1903914,
+        25.7619869
+      ],
+      "source": "way/11144188",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Key Drive",
+      "type": "street",
+      "pos": [
+        -80.184867,
+        25.7678037
+      ],
+      "source": "way/11145413",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 2nd Court",
+      "type": "street",
+      "pos": [
+        -80.1981716,
+        25.7609789
+      ],
+      "source": "way/11145829",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 1st Street",
+      "type": "street",
+      "pos": [
+        -80.1942466,
+        25.7751095
+      ],
+      "source": "way/11146171",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 15th Street",
+      "type": "street",
+      "pos": [
+        -80.1982529,
+        25.7892729
+      ],
+      "source": "way/11146532",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 7th Court",
+      "type": "street",
+      "pos": [
+        -80.206673,
+        25.7679514
+      ],
+      "source": "way/11146726",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 8th Court",
+      "type": "street",
+      "pos": [
+        -80.2094772,
+        25.7855019
+      ],
+      "source": "way/11147809",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 12th Street",
+      "type": "street",
+      "pos": [
+        -80.2086596,
+        25.7855913
+      ],
+      "source": "way/11147881",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 3rd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1990199,
+        25.765062
+      ],
+      "source": "way/11148167",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 9th Street",
+      "type": "street",
+      "pos": [
+        -80.1932123,
+        25.7828408
+      ],
+      "source": "way/11148216",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 1st Avenue",
+      "type": "street",
+      "pos": [
+        -80.1920078,
+        25.7762134
+      ],
+      "source": "way/11148399",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 20th Street",
+      "type": "street",
+      "pos": [
+        -80.1945411,
+        25.795631
+      ],
+      "source": "way/11148909",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Biscayne Boulevard",
+      "type": "street",
+      "pos": [
+        -80.1872348,
+        25.7715182
+      ],
+      "source": "way/11149876",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 6th Street",
+      "type": "street",
+      "pos": [
+        -80.1948967,
+        25.7799068
+      ],
+      "source": "way/11149907",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 10th Street",
+      "type": "street",
+      "pos": [
+        -80.2039374,
+        25.7641759
+      ],
+      "source": "way/11150178",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 2nd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1980643,
+        25.7839358
+      ],
+      "source": "way/11150274",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "East Flagler Street",
+      "type": "street",
+      "pos": [
+        -80.1873679,
+        25.7743414
+      ],
+      "source": "way/11150386",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 14th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1876718,
+        25.789111
+      ],
+      "source": "way/11150758",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 3rd Court",
+      "type": "street",
+      "pos": [
+        -80.2002985,
+        25.7802057
+      ],
+      "source": "way/11151590",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 4th Avenue Circle East",
+      "type": "street",
+      "pos": [
+        -80.2010641,
+        25.7941305
+      ],
+      "source": "way/11151648",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 20th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1990139,
+        25.7959737
+      ],
+      "source": "way/11151839",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast Miami Court",
+      "type": "street",
+      "pos": [
+        -80.1939954,
+        25.7951778
+      ],
+      "source": "way/11152047",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 19th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1916945,
+        25.7952498
+      ],
+      "source": "way/11152347",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 5th Street",
+      "type": "street",
+      "pos": [
+        -80.1929988,
+        25.7790023
+      ],
+      "source": "way/11152718",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 1st Place",
+      "type": "street",
+      "pos": [
+        -80.197911,
+        25.7857396
+      ],
+      "source": "way/11152989",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 14th Street",
+      "type": "street",
+      "pos": [
+        -80.1931605,
+        25.7605411
+      ],
+      "source": "way/11153004",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 19th Street",
+      "type": "street",
+      "pos": [
+        -80.1918266,
+        25.7947281
+      ],
+      "source": "way/11153183",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "North Miami Avenue",
+      "type": "street",
+      "pos": [
+        -80.1947625,
+        25.7933208
+      ],
+      "source": "way/11153367",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 2nd Court",
+      "type": "street",
+      "pos": [
+        -80.1899143,
+        25.7938692
+      ],
+      "source": "way/11153888",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 16th Street",
+      "type": "street",
+      "pos": [
+        -80.1863836,
+        25.7906223
+      ],
+      "source": "way/11154838",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 7th Street Road",
+      "type": "street",
+      "pos": [
+        -80.2082072,
+        25.7814128
+      ],
+      "source": "way/11155612",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 4th Court",
+      "type": "street",
+      "pos": [
+        -80.2020175,
+        25.7796159
+      ],
+      "source": "way/11156563",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 2nd Street",
+      "type": "street",
+      "pos": [
+        -80.2027101,
+        25.7719244
+      ],
+      "source": "way/11156782",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 6th Place",
+      "type": "street",
+      "pos": [
+        -80.2061591,
+        25.7964002
+      ],
+      "source": "way/11157058",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 4th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2009061,
+        25.7701349
+      ],
+      "source": "way/11157268",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 7th Street",
+      "type": "street",
+      "pos": [
+        -80.1905622,
+        25.767087
+      ],
+      "source": "way/11157718",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 1st Court",
+      "type": "street",
+      "pos": [
+        -80.1914797,
+        25.7882642
+      ],
+      "source": "way/11158050",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 18th Road",
+      "type": "street",
+      "pos": [
+        -80.2006705,
+        25.7599028
+      ],
+      "source": "way/11158216",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 3rd Street",
+      "type": "street",
+      "pos": [
+        -80.2026097,
+        25.7709643
+      ],
+      "source": "way/11158389",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 8th Street",
+      "type": "street",
+      "pos": [
+        -80.2052994,
+        25.7815111
+      ],
+      "source": "way/11159094",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 9th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2088114,
+        25.7648601
+      ],
+      "source": "way/11159227",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 17th Street",
+      "type": "street",
+      "pos": [
+        -80.1999501,
+        25.7916614
+      ],
+      "source": "way/11159626",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 3rd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1888908,
+        25.7710283
+      ],
+      "source": "way/11159900",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 13th Street",
+      "type": "street",
+      "pos": [
+        -80.1926702,
+        25.7616328
+      ],
+      "source": "way/11160658",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 1st Street",
+      "type": "street",
+      "pos": [
+        -80.1929181,
+        25.7733282
+      ],
+      "source": "way/11160854",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 4th Avenue Circle",
+      "type": "street",
+      "pos": [
+        -80.2013912,
+        25.7938033
+      ],
+      "source": "way/11160940",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 14th Terrace",
+      "type": "street",
+      "pos": [
+        -80.190944,
+        25.7591209
+      ],
+      "source": "way/11161086",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest Miami Avenue Road",
+      "type": "street",
+      "pos": [
+        -80.1937916,
+        25.7687835
+      ],
+      "source": "way/11161158",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "North Bayshore Drive",
+      "type": "street",
+      "pos": [
+        -80.187172,
+        25.7962997
+      ],
+      "source": "way/11161586",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 14th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1999726,
+        25.7887991
+      ],
+      "source": "way/11161678",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 10th Street",
+      "type": "street",
+      "pos": [
+        -80.1913854,
+        25.7642403
+      ],
+      "source": "way/11162077",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 11th Terrace",
+      "type": "street",
+      "pos": [
+        -80.1899616,
+        25.7855033
+      ],
+      "source": "way/11162387",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest Miami Court",
+      "type": "street",
+      "pos": [
+        -80.1950799,
+        25.7871728
+      ],
+      "source": "way/11162996",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 8th Court",
+      "type": "street",
+      "pos": [
+        -80.2080955,
+        25.7650756
+      ],
+      "source": "way/11163088",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 3rd Street",
+      "type": "street",
+      "pos": [
+        -80.1946279,
+        25.7770128
+      ],
+      "source": "way/11163201",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 22nd Road",
+      "type": "street",
+      "pos": [
+        -80.2046544,
+        25.757588
+      ],
+      "source": "way/11163343",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "West Flagler Street",
+      "type": "street",
+      "pos": [
+        -80.20353,
+        25.7738108
+      ],
+      "source": "way/11163494",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 9th Street",
+      "type": "street",
+      "pos": [
+        -80.192793,
+        25.7654657
+      ],
+      "source": "way/11163626",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 3rd Avenue",
+      "type": "street",
+      "pos": [
+        -80.1986728,
+        25.7742832
+      ],
+      "source": "way/11163702",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 8th Street Road",
+      "type": "street",
+      "pos": [
+        -80.207559,
+        25.7823707
+      ],
+      "source": "way/11163731",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "South Miami Avenue",
+      "type": "street",
+      "pos": [
+        -80.193229,
+        25.7643357
+      ],
+      "source": "way/11163769",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 8th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2076167,
+        25.7708121
+      ],
+      "source": "way/11164104",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 13th Street",
+      "type": "street",
+      "pos": [
+        -80.209049,
+        25.7868298
+      ],
+      "source": "way/11164456",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 6th Street",
+      "type": "street",
+      "pos": [
+        -80.191749,
+        25.7682816
+      ],
+      "source": "way/11165027",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest South River Drive",
+      "type": "street",
+      "pos": [
+        -80.2012772,
+        25.7729574
+      ],
+      "source": "way/11165259",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 2nd Street",
+      "type": "street",
+      "pos": [
+        -80.1919265,
+        25.7761341
+      ],
+      "source": "way/11165263",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 14th Street",
+      "type": "street",
+      "pos": [
+        -80.1942015,
+        25.7606127
+      ],
+      "source": "way/11165444",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 10th Street",
+      "type": "street",
+      "pos": [
+        -80.207646,
+        25.7833756
+      ],
+      "source": "way/11165837",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 7th Street",
+      "type": "street",
+      "pos": [
+        -80.1900247,
+        25.7810133
+      ],
+      "source": "way/11166055",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 19th Lane",
+      "type": "street",
+      "pos": [
+        -80.20173,
+        25.794675
+      ],
+      "source": "way/11166507",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 11th Street",
+      "type": "street",
+      "pos": [
+        -80.1947186,
+        25.7634857
+      ],
+      "source": "way/11166920",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 21st Road",
+      "type": "street",
+      "pos": [
+        -80.2040996,
+        25.7584548
+      ],
+      "source": "way/11167696",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 1st Avenue",
+      "type": "street",
+      "pos": [
+        -80.1953106,
+        25.7671823
+      ],
+      "source": "way/11167905",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Riverfront Alley",
+      "type": "street",
+      "pos": [
+        -80.1956628,
+        25.7714299
+      ],
+      "source": "way/11167913",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 4th Street",
+      "type": "street",
+      "pos": [
+        -80.2018692,
+        25.7777682
+      ],
+      "source": "way/11167929",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 5th Street",
+      "type": "street",
+      "pos": [
+        -80.1928079,
+        25.7688252
+      ],
+      "source": "way/11168397",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 6th Street",
+      "type": "street",
+      "pos": [
+        -80.1903535,
+        25.7800327
+      ],
+      "source": "way/11169301",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northeast 1st Street",
+      "type": "street",
+      "pos": [
+        -80.1876912,
+        25.775305
+      ],
+      "source": "way/11169429",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Port Boulevard",
+      "type": "street",
+      "pos": [
+        -80.1884913,
+        25.77957
+      ],
+      "source": "way/11169964",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 14th Lane",
+      "type": "street",
+      "pos": [
+        -80.191144,
+        25.758174
+      ],
+      "source": "way/11170332",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 6th Avenue",
+      "type": "street",
+      "pos": [
+        -80.2043707,
+        25.7734351
+      ],
+      "source": "way/11170554",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Dolphin Expressway",
+      "type": "street",
+      "pos": [
+        -80.2078476,
+        25.7887723
+      ],
+      "source": "way/38773975",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Parrot Jungle Trail",
+      "type": "street",
+      "pos": [
+        -80.1782955,
+        25.7877077
+      ],
+      "source": "way/38907646",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Watson Island",
+      "type": "street",
+      "pos": [
+        -80.1763575,
+        25.7842004
+      ],
+      "source": "way/38907687",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Venetian Way",
+      "type": "street",
+      "pos": [
+        -80.1782174,
+        25.790008
+      ],
+      "source": "way/39028111",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Miamarina Parkway Drive",
+      "type": "street",
+      "pos": [
+        -80.184045,
+        25.7775083
+      ],
+      "source": "way/39030119",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Avenue",
+      "type": "street",
+      "pos": [
+        -80.1901246,
+        25.7687816
+      ],
+      "source": "way/42599444",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Brickell Avenue Bridge",
+      "type": "street",
+      "pos": [
+        -80.1900151,
+        25.770533
+      ],
+      "source": "way/42599476",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "North America Way",
+      "type": "street",
+      "pos": [
+        -80.1788466,
+        25.7777499
+      ],
+      "source": "way/43179525",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Carribean Way",
+      "type": "street",
+      "pos": [
+        -80.1775334,
+        25.7750138
+      ],
+      "source": "way/43204410",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest North River Drive",
+      "type": "street",
+      "pos": [
+        -80.2004783,
+        25.7737773
+      ],
+      "source": "way/45536711",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 5th Street",
+      "type": "street",
+      "pos": [
+        -80.2065275,
+        25.7785124
+      ],
+      "source": "way/47472961",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 8th Street",
+      "type": "street",
+      "pos": [
+        -80.1906978,
+        25.7661704
+      ],
+      "source": "way/47472963",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southeast 15th Road",
+      "type": "street",
+      "pos": [
+        -80.1919861,
+        25.7573759
+      ],
+      "source": "way/49234665",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 1st Avenue",
+      "type": "street",
+      "pos": [
+        -80.1959836,
+        25.7847439
+      ],
+      "source": "way/49237923",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Downtown Distributor",
+      "type": "street",
+      "pos": [
+        -80.1990853,
+        25.7713138
+      ],
+      "source": "way/49238453",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 26th Road",
+      "type": "street",
+      "pos": [
+        -80.2093191,
+        25.7566777
+      ],
+      "source": "way/83069277",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 25th Road",
+      "type": "street",
+      "pos": [
+        -80.2080919,
+        25.7570858
+      ],
+      "source": "way/83069287",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 7th Street",
+      "type": "street",
+      "pos": [
+        -80.2068265,
+        25.7805062
+      ],
+      "source": "way/83133733",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 20th Street",
+      "type": "street",
+      "pos": [
+        -80.1949579,
+        25.7955489
+      ],
+      "source": "way/83135927",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 7th Street",
+      "type": "street",
+      "pos": [
+        -80.2020103,
+        25.7671236
+      ],
+      "source": "way/86101400",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Courvoisier Centre",
+      "type": "street",
+      "pos": [
+        -80.1852686,
+        25.7669757
+      ],
+      "source": "way/117628017",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Office Plaza",
+      "type": "street",
+      "pos": [
+        -80.1848094,
+        25.7666147
+      ],
+      "source": "way/117628020",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Saint Louis Condominium",
+      "type": "street",
+      "pos": [
+        -80.1842289,
+        25.7649211
+      ],
+      "source": "way/117631351",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Mandarin Oriental Miami",
+      "type": "street",
+      "pos": [
+        -80.1853956,
+        25.765731
+      ],
+      "source": "way/117635474",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Florida Way",
+      "type": "street",
+      "pos": [
+        -80.176352,
+        25.7772559
+      ],
+      "source": "way/117810508",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "South Cruise Boulevard",
+      "type": "street",
+      "pos": [
+        -80.1755289,
+        25.7764092
+      ],
+      "source": "way/117810511",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "South America Way",
+      "type": "street",
+      "pos": [
+        -80.1798965,
+        25.7796616
+      ],
+      "source": "way/117810517",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "North Cruise Boulevard",
+      "type": "street",
+      "pos": [
+        -80.1763995,
+        25.778614
+      ],
+      "source": "way/161932684",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Port Miami Tunnel",
+      "type": "street",
+      "pos": [
+        -80.1753853,
+        25.7789544
+      ],
+      "source": "way/161932691",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 8th Street",
+      "type": "street",
+      "pos": [
+        -80.195398,
+        25.7663537
+      ],
+      "source": "way/190525258",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 13th Street",
+      "type": "street",
+      "pos": [
+        -80.1974005,
+        25.7614817
+      ],
+      "source": "way/190683272",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "M-Path",
+      "type": "street",
+      "pos": [
+        -80.1956525,
+        25.7665566
+      ],
+      "source": "way/190854594",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Southwest 5th Street",
+      "type": "street",
+      "pos": [
+        -80.206707,
+        25.768917
+      ],
+      "source": "way/197933292",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Carnival Arts Bridge",
+      "type": "street",
+      "pos": [
+        -80.1890708,
+        25.7879262
+      ],
+      "source": "way/199543159",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "MacArthur Causeway Path",
+      "type": "street",
+      "pos": [
+        -80.1788471,
+        25.787197
+      ],
+      "source": "way/230521236",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Baywalk",
+      "type": "street",
+      "pos": [
+        -80.1882387,
+        25.7664866
+      ],
+      "source": "way/312344298",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "4th Avenue Circle West",
+      "type": "street",
+      "pos": [
+        -80.20173,
+        25.794675
+      ],
+      "source": "way/352827997",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Northwest 19th Terrace",
+      "type": "street",
+      "pos": [
+        -80.2017233,
+        25.7941331
+      ],
+      "source": "way/352827999",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "South 4th Street",
+      "type": "street",
+      "pos": [
+        -80.1935931,
+        25.7709492
+      ],
+      "source": "way/366560788",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Water Avenue",
+      "type": "street",
+      "pos": [
+        -80.194769,
+        25.7711936
+      ],
+      "source": "way/366560791",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Miami River Greenway",
+      "type": "street",
+      "pos": [
+        -80.1963155,
+        25.7683962
+      ],
+      "source": "way/387368660",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Riverwalk",
+      "type": "street",
+      "pos": [
+        -80.1978671,
+        25.7694371
+      ],
+      "source": "way/387368661",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Riverwalk .",
+      "type": "street",
+      "pos": [
+        -80.1999317,
+        25.7706067
+      ],
+      "source": "way/387368662",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Metromover entry",
+      "type": "street",
+      "pos": [
+        -80.1898816,
+        25.7758657
+      ],
+      "source": "way/462218145",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Key Way",
+      "type": "street",
+      "pos": [
+        -80.1947513,
+        25.7707247
+      ],
+      "source": "way/465518930",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Chopin Plaza",
+      "type": "street",
+      "pos": [
+        -80.1851285,
+        25.7727701
+      ],
+      "source": "way/484573204",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "7th Street Promenade",
+      "type": "street",
+      "pos": [
+        -80.1923026,
+        25.7811023
+      ],
+      "source": "way/741593659",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Sawyer's Walk",
+      "type": "street",
+      "pos": [
+        -80.1991149,
+        25.7807377
+      ],
+      "source": "way/822760761",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "World Paseo",
+      "type": "street",
+      "pos": [
+        -80.1916693,
+        25.7830191
+      ],
+      "source": "way/823175681",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "World Promenade",
+      "type": "street",
+      "pos": [
+        -80.1915375,
+        25.7820182
+      ],
+      "source": "way/823175684",
+      "anchorRule": "named OSM geometry midpoint"
+    },
+    {
+      "name": "Miamarina",
+      "type": "street",
+      "pos": [
+        -80.1842926,
+        25.7780209
+      ],
+      "source": "way/958820155",
+      "anchorRule": "named OSM geometry midpoint"
+    }
+  ]
+}

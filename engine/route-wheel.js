@@ -19,6 +19,7 @@
             button.classList.add('orbit-action');button.style.setProperty('--pair',[2,1,0,0,1,2][i]);orbit.append(button);
             if(button!==skip)button.addEventListener('click',()=>{setOpen(false,true);});
         });
+        toggle.querySelector('span').textContent=window.PathfindrTrace?.mode==='trace'?'Trace':'Tap';
         toggle.onclick=()=>setOpen(!wheel.classList.contains('open'));
         wheel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();setOpen(false,true);}});
         document.addEventListener('pointerdown',e=>{if(!wheel.contains(e.target))setOpen(false);});

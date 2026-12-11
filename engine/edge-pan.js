@@ -17,5 +17,17 @@
         let x=axis(point.x,left,right,band??bands.x),y=axis(point.y,top,bottom,band??bands.y);const length=Math.hypot(x,y);
         if(length>180){x*=180/length;y*=180/length;}return{x,y};
     }
-    window.PathfindrEdgePan={velocity,zones};
+    // Exact integration of exponential velocity smoothing: equal travel at
+    // 30/60/120Hz, without restarting camera easing for every pointer event.
+    function step(current,target,seconds) {
+        const dt=Math.max(0,Math.min(.064,seconds));
+        const tau=(target.x||target.y)?0.12:0.09;
+        const decay=Math.exp(-dt/tau),gain=tau*(1-decay);
+        const dx=target.x*dt+(current.x-target.x)*gain;
+        const dy=target.y*dt+(current.y-target.y)*gain;
+        current.x=target.x+(current.x-target.x)*decay;
+        current.y=target.y+(current.y-target.y)*decay;
+        return {x:dx,y:dy};
+    }
+    window.PathfindrEdgePan={velocity,zones,step};
 })();

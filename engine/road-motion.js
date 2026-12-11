@@ -1,6 +1,7 @@
 (() => {
     let edges=[],junctions=new Map();
     window.PathfindrRoadMotion={
+        adopt(network,prepared){edges=network;junctions=prepared;},
         build(network,distance){edges=network;junctions=new Map();
             edges.forEach((e,i)=>{e.motionMeters=Math.max(0.1,distance(e.fromPos.lat,e.fromPos.lng,e.toPos.lat,e.toPos.lng)*1000);
                 for(const [node,reverse] of [[e.from,false],[e.to,true]]){if(!junctions.has(node))junctions.set(node,[]);junctions.get(node).push({index:i,reverse});}});

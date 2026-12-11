@@ -1,0 +1,322 @@
+{
+  "date": "2026-10-31",
+  "decision": "PASS for local owner review / trying six dark choices",
+  "ownerApproved": false,
+  "deployed": false,
+  "palettes": [
+    "neon",
+    "lagoon",
+    "orchid",
+    "cosmic",
+    "candy",
+    "arcade"
+  ],
+  "entry": "http://localhost:5179/?palette=neon",
+  "interaction": "Map menu \u2192 Palette; [ and ] cycle without navigation",
+  "tests": {
+    "nativeInterface": [],
+    "switching": [],
+    "focusedUnitTests": "14/14",
+    "stockClient": "Completed; optional localhost resource/CORS diagnostics in saved errors"
+  },
+  "files": {
+    "engine/PALETTES_REVIEW.md": {
+      "sha256": "c11eaa323e749833f48b4341c13dfde03f03b8c6a230b97af3d7ce2959e6a0a9"
+    },
+    "engine/PALETTES_CHECKLIST.md": {
+      "sha256": "684dbfcaef61eaadd1702ffb1bc682f5bbe11dd72ed39fc937cb4a675313e259"
+    },
+    "engine/palette.css": {
+      "sha256": "58700b34c6157605b5e1c1fb4a703c8ad513361326602dc32e7b5748e27c9760"
+    },
+    "engine/palette.js": {
+      "sha256": "fd95ae0ab23709bf6c2942a461cf0d08001a3330d938d0a137c7dcb3928216e0"
+    },
+    "engine/palette-picker.js": {
+      "sha256": "38b9f3fa2c239be0f6ccf61ce87bead39763108587bf997184d8598847a64089"
+    },
+    "engine/cinema-game.js": {
+      "sha256": "a28450b269558307e01a091eaee800958f980ab2d2ced2f5595a4fd0b4a5cd53"
+    },
+    "engine/cinema/roads.js": {
+      "sha256": "1bab1a2a39f717ca9855beb13a9ed078ac765a4ef0024a2a3179ebad1577338e"
+    },
+    "engine/cinema/frontier.js": {
+      "sha256": "abee66b3b745c209c29ef26ea5d8e4ce89a25ec3e15bc270f238440a636d7963"
+    },
+    "engine/game-chrome.css": {
+      "sha256": "4c90222d6d78aaf4477c60c63e80e55f2dd9227c5a4da12bea6d73ff348059ba"
+    },
+    "engine/instrument-menu.css": {
+      "sha256": "9ac1c5807a7683287ad719014e7c9173a3e8e7aab5f6c7f453bfb8a618988277"
+    },
+    "engine/mobile-ui.js": {
+      "sha256": "9184d9a4718d0031b5ff65070dfb4a8c2f50b365a9562d112d1f5491a0fd5196"
+    },
+    "engine/lobby.js": {
+      "sha256": "a57751c8858021006fbb93f15b58134261c6fb0ee29dfe6aeb02999bea688e20"
+    },
+    "engine/map-frame.js": {
+      "sha256": "17c57765cd62cf36e19e7425ba669a8106832c424c880a550c127bcc03119ccd"
+    },
+    "engine/map-frame.css": {
+      "sha256": "443986d11b2fb0a64416aeac2958c9dff10a476d9388b962aedeb6c5016b01f8"
+    },
+    "engine/map-labels.js": {
+      "sha256": "d9d4d53beeead2c05a22db139a6dde8f7561a603c1559ce62e18fe17e3913a2d"
+    },
+    "engine/cinema/label-sources.json": {
+      "sha256": "1c93ec649965042ce9fc6df2802a0f7cc7e23cb2883b360c072f999b8427d454"
+    },
+    "engine/cinema/README.md": {
+      "sha256": "d11f7f9ef76cacee7eee0c74a0f44992dc2b66994d05aeb2a9fc0f9aefea2334"
+    },
+    "index.html": {
+      "sha256": "777c1f953e95ceeb0974f21f105ac8044a0e43662d5702dc7757bbac9534b527"
+    },
+    "game.js": {
+      "sha256": "9b938ae571b9294581610246d7a2d6e53a8888290af379e2dd8e9bc628054a9e"
+    },
+    "scripts/verify-interface.cjs": {
+      "sha256": "37773601ae53ae33647020bea8c925f8b49cb078a0c7bde19f98b887072ab01d"
+    },
+    "scripts/verify-palette-switching.cjs": {
+      "sha256": "f0eff05f004c653c9dd67015f84912eadcc685b16617bf377304863484968fd4"
+    },
+    "output/game-palette-references/sources.json": {
+      "sha256": "5d0bfa61431a95283212a8ea4bac8dba5dea9aa46516be83cdcece4ee274cebd"
+    },
+    "output/game-palette-references/reference-comparison.png": {
+      "sha256": "820b9b6bdce76593412833c31421d824f02e82c15741253906f99acb5f1ff9ec",
+      "dimensions": [
+        820,
+        460
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-candy.png": {
+      "sha256": "5895b7600472941c69409ed3e1efc8d31ec92340e510b1990e90842048554f6e",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-search.png": {
+      "sha256": "71ebf44785cee3773df0479eff07d6d3ebcf73a67b68edff3bced57488bbdba0",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-candy.png": {
+      "sha256": "5a742945af935d520777756461844a14b36b8c827310ce7403ca411bacdb5536",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-playing.png": {
+      "sha256": "0debe532cfa130f1a032c1c0a93fc74bacae6878b2a8bac687f78f29eeb3320f",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-neon.png": {
+      "sha256": "5d4485535d533e2c1ca284ff5b1b3e97874698ab8bca4db2320c9d7d800fe841",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/palette-picker-phone.png": {
+      "sha256": "ad1661fcb74abda7e1c49301ef0b8b658f2a9cd0413b9740ad8ac4c6304de8f9",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-orchid.png": {
+      "sha256": "2f94f9e96749f41178df63be2b77f24ac0e2c87fd1a0effff4a3e8b59595d86c",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-lagoon.png": {
+      "sha256": "ffe6bba9cb1114410318969ad3cc28884aeb3527d85b2c500fe032726490bb15",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-results.png": {
+      "sha256": "d5c9258f6cbf70586d1bd4a173e7e84899dd3c499513f61dce19d90264732d0e",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-menu.png": {
+      "sha256": "f9d463461def1cb38954a22d66f10be12c90e886b6c6a0113cf58fa43a57b46f",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-cosmic.png": {
+      "sha256": "f7f82f4622f94ebed3e43f9acc47667c3567ce81f55e400ca15edcda440c410c",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/results.json": {
+      "sha256": "aee7c74d3366afca53899b3830f0c725ae34082f3c574471dc0fa4d7336a7fe4"
+    },
+    "output/interface-unification/six-palettes/phone-arcade.png": {
+      "sha256": "d5ce40c626a27b3550e70b2ed0e91e4e4d8215ee3342b696a5cebc909238a662",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/color-metrics.json": {
+      "sha256": "f9567a0a56388f3528b53fc5337e2d0df6eccaeb87854990ef544fe30cf5d385"
+    },
+    "output/interface-unification/six-palettes/desktop-search.png": {
+      "sha256": "f4f618ec1fa810f81c5bb844a20e887ccb181ef3c5e7fa9b61a7c82dd87d6637",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/drawing-head.png": {
+      "sha256": "02a3f549eccd23a170b6cd7f0c95fe2577e5e73c71b241a7330f5ceee24cda9d",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-results.png": {
+      "sha256": "f9fbdf8ce8bcefa11647892b9c45b732a4c91eee558130ddbcf6e4e363dfa1b3",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/switching-results.json": {
+      "sha256": "94a43d1ec68fda4369e89146981f712b768ee8a65f45096acda9c0656a7cb925"
+    },
+    "output/interface-unification/six-palettes/phone-neon.png": {
+      "sha256": "d12017a80844c9e0ce9e9ab37c695d24f96d1e01712255c3216c5d252e502427",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-3d.png": {
+      "sha256": "d01f481079c28778ff1094247f90e271312ee565b5f240d72a973733e80085b1",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-lagoon.png": {
+      "sha256": "4ccdae4e23928497df78f3b968ce15a756b637c77214b9feafbc91f07a7f8268",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/palette-picker-desktop.png": {
+      "sha256": "48137835cf81ebb99ab2c33af407e8b9d75064ee7f4b2f722dc1b2c94614604c",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/search-pink.png": {
+      "sha256": "0dc3cd5dbd88eb702275690d977ab2f9a1df506e25d4931b25d356f3d91c9112",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-orchid.png": {
+      "sha256": "b2b4f9a3fd8b36b2a52321e622dfc65b073a469d287f59480ca2f3d998247255",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-playing.png": {
+      "sha256": "86f7f4728ffd1c73739e3e857c2e1b44a48766b1aee1fc11c0b281e66f7d1630",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-arcade.png": {
+      "sha256": "62f3b30d3105d0c213d5fda8f3afd3b1a5f669aa9c918b2fa1bfe37f1fdb821e",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-cosmic.png": {
+      "sha256": "6892177bde4b8664a6e2f3cf18e22ba4345bd9f8d163fa292328cb41892f0d99",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-menu.png": {
+      "sha256": "3e72c6b47ec2643bd7118f6b01b0dba710741bc1afcf1b6a85c6dfbc051ecf26",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/six-palettes/homepage.png": {
+      "sha256": "8237beb4db2abb095a503365d45595ae4901239a3ba38e7e091940f421bdb14a",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/phone-small.png": {
+      "sha256": "ee5e13d9cc95303bdb095cdc9879cea171cb5973c5cc1e74ed235108d13ccdbd",
+      "dimensions": [
+        320,
+        740
+      ]
+    },
+    "output/interface-unification/six-palettes/desktop-city-fact.png": {
+      "sha256": "cb3d9f8ebe9502f92c8758989a978b28d68576f9b6c4298a8d915211e19df6b8",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/six-palettes/landscape-menu.png": {
+      "sha256": "74721591a0748682a4a8469d380edf24b6b9caf539d467453d0ce6e0d38ea881",
+      "dimensions": [
+        844,
+        390
+      ]
+    },
+    "output/interface-unification/six-palettes/stock/shot-0.png": {
+      "sha256": "35ffe9226f470591bd5e1e0f02c077462367f572a616e69a167638ed7a187143",
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    "output/interface-unification/six-palettes/stock/errors-0.json": {
+      "sha256": "b0ddd4ac5b054df351ed2a8a026895b08b23c29759abac2d2ed3063d783cbfab"
+    },
+    "output/interface-unification/six-palettes/stock/state-0.json": {
+      "sha256": "82d3ac60d191df72e915ee3ee2b1b34d4835e41ac221e69aa86bf197756c1ece"
+    }
+  }
+}

@@ -1,0 +1,452 @@
+{
+  "date": "2026-10-31",
+  "decision": "REJECTED \u2014 owner says daylight looks like tax software",
+  "deployed": false,
+  "ownerApproved": false,
+  "scope": "Compact shared desktop/mobile HUD/menu/summary; native A*; restored real coordinate edge readouts; optional daylight palette. Quiet palette explicitly owner-rejected and removed.",
+  "preview": "http://localhost:5179/?palette=daylight",
+  "measurements": {
+    "errors": [],
+    "desktop": {
+      "theme": {
+        "panel": "rgba(248, 249, 245, 0.93)",
+        "border": "rgb(179, 193, 184)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(48, 59, 56)",
+        "scoreColor": "rgb(181, 75, 112)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgb(231, 235, 229)"
+      },
+      "hud": {
+        "x": 233,
+        "y": 14,
+        "width": 900,
+        "height": 66,
+        "right": 1133,
+        "bottom": 80
+      },
+      "menu": {
+        "x": 1037.78125,
+        "y": 25,
+        "width": 80.21875,
+        "height": 44,
+        "right": 1118,
+        "bottom": 69
+      },
+      "distance": {
+        "x": 832.84375,
+        "y": 43.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 889.78125,
+        "bottom": 65.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#f2f3ee",
+        "panel": "#f8f9f5",
+        "button": "#e7ebe5",
+        "border": "#c0cbc4",
+        "text": "#303b38",
+        "muted": "#626e68",
+        "pink": "#b54b70",
+        "cyan": "#237a80",
+        "map-ground": "#ecede8",
+        "map-water": "#a6c4c7",
+        "map-park": "#cedfc5",
+        "map-forest": "#c1d3bb",
+        "map-building": "#d6dbd3",
+        "map-roads": "#53685e"
+      }
+    },
+    "phone": {
+      "theme": {
+        "panel": "rgba(248, 249, 245, 0.93)",
+        "border": "rgb(179, 193, 184)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(48, 59, 56)",
+        "scoreColor": "rgb(181, 75, 112)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgb(231, 235, 229)"
+      },
+      "hud": {
+        "x": 10,
+        "y": 8,
+        "width": 370,
+        "height": 106,
+        "right": 380,
+        "bottom": 114
+      },
+      "menu": {
+        "x": 291,
+        "y": 39,
+        "width": 76,
+        "height": 44,
+        "right": 367,
+        "bottom": 83
+      },
+      "distance": {
+        "x": 125.15625,
+        "y": 82.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 182.09375,
+        "bottom": 104.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#f2f3ee",
+        "panel": "#f8f9f5",
+        "button": "#e7ebe5",
+        "border": "#c0cbc4",
+        "text": "#303b38",
+        "muted": "#626e68",
+        "pink": "#b54b70",
+        "cyan": "#237a80",
+        "map-ground": "#ecede8",
+        "map-water": "#a6c4c7",
+        "map-park": "#cedfc5",
+        "map-forest": "#c1d3bb",
+        "map-building": "#d6dbd3",
+        "map-roads": "#53685e"
+      }
+    },
+    "small": {
+      "theme": {
+        "panel": "rgba(248, 249, 245, 0.93)",
+        "border": "rgb(179, 193, 184)",
+        "radius": "14px",
+        "valueFont": "Outfit, sans-serif",
+        "valueColor": "rgb(48, 59, 56)",
+        "scoreColor": "rgb(181, 75, 112)",
+        "locationFont": "Outfit, sans-serif",
+        "menuColor": "rgb(231, 235, 229)"
+      },
+      "hud": {
+        "x": 10,
+        "y": 8,
+        "width": 300,
+        "height": 106,
+        "right": 310,
+        "bottom": 114
+      },
+      "menu": {
+        "x": 231,
+        "y": 39,
+        "width": 68,
+        "height": 44,
+        "right": 299,
+        "bottom": 83
+      },
+      "distance": {
+        "x": 95.15625,
+        "y": 82.796875,
+        "width": 56.9375,
+        "height": 21.59375,
+        "right": 152.09375,
+        "bottom": 104.390625
+      },
+      "overflow": false,
+      "lcd": 0,
+      "frame": "block",
+      "palette": {
+        "bg": "#f2f3ee",
+        "panel": "#f8f9f5",
+        "button": "#e7ebe5",
+        "border": "#c0cbc4",
+        "text": "#303b38",
+        "muted": "#626e68",
+        "pink": "#b54b70",
+        "cyan": "#237a80",
+        "map-ground": "#ecede8",
+        "map-water": "#a6c4c7",
+        "map-park": "#cedfc5",
+        "map-forest": "#c1d3bb",
+        "map-building": "#d6dbd3",
+        "map-roads": "#53685e"
+      }
+    },
+    "desktopMenu": {
+      "background": "rgba(248, 249, 245, 0.91)",
+      "font": "Outfit, sans-serif",
+      "border": "rgb(192, 203, 196)",
+      "button": "rgb(181, 75, 112)",
+      "buttonFont": "Outfit, sans-serif"
+    },
+    "phoneMenu": {
+      "background": "rgba(248, 249, 245, 0.91)",
+      "font": "Outfit, sans-serif",
+      "border": "rgb(192, 203, 196)",
+      "button": "rgb(181, 75, 112)",
+      "buttonFont": "Outfit, sans-serif"
+    },
+    "resultTheme": {
+      "background": "rgba(248, 249, 245, 0.91)",
+      "font": "Outfit, sans-serif",
+      "score": "rgb(181, 75, 112)",
+      "next": "rgb(181, 75, 112)"
+    },
+    "phoneResultTheme": {
+      "background": "rgba(248, 249, 245, 0.91)",
+      "font": "Outfit, sans-serif",
+      "score": "rgb(181, 75, 112)",
+      "next": "rgb(181, 75, 112)"
+    },
+    "compactDesktop": {
+      "x": 303,
+      "y": 725,
+      "width": 760,
+      "height": 163
+    },
+    "compactPhone": {
+      "x": 10,
+      "y": 651,
+      "width": 370,
+      "height": 183
+    },
+    "clearance": {
+      "top": 134,
+      "start": 230.82816494584648,
+      "end": 495.51847990316236,
+      "panel": 651
+    },
+    "waypoints": 7,
+    "cinema": {
+      "active": true,
+      "error": null,
+      "worldRevision": 1,
+      "particles": 0,
+      "water": 7,
+      "parks": 55,
+      "draws": 45,
+      "renderer": "cinema",
+      "zoomAtSearch": 16,
+      "resizes": 8,
+      "triangles": 71041,
+      "cpuMs": 0.5,
+      "routeHead": false
+    }
+  },
+  "limitations": [
+    "Original palette remains default; homepage/auth/payment surfaces are not claimed to be a full daylight redesign.",
+    "320px screenshot verifies UI reflow, not route framing; viewport shrink can clip endpoint markers.",
+    "No hardware performance or all-city labeling certification. Optional localhost CORS/resource diagnostics recorded by stock client."
+  ],
+  "files": {
+    "engine/INTERFACE_REVIEW.md": {
+      "sha256": "e3520620bba99fa1b20e58ae3b4c5c2ab1403d7bf2f2c2b85fb982be9ff92afc"
+    },
+    "engine/INTERFACE_CHECKLIST.md": {
+      "sha256": "17718a95213a843425c4f6cd1486f553d926d41069314c3e0aade53b0d9fb81d"
+    },
+    "engine/cinema/README.md": {
+      "sha256": "c9fd2e4e81d921e619991bd971879d16c5d1623747d200d87bedbe7041f2ada0"
+    },
+    "engine/game-chrome.css": {
+      "sha256": "4c90222d6d78aaf4477c60c63e80e55f2dd9227c5a4da12bea6d73ff348059ba"
+    },
+    "engine/instrument-menu.css": {
+      "sha256": "9ac1c5807a7683287ad719014e7c9173a3e8e7aab5f6c7f453bfb8a618988277"
+    },
+    "engine/mobile-ui.js": {
+      "sha256": "9184d9a4718d0031b5ff65070dfb4a8c2f50b365a9562d112d1f5491a0fd5196"
+    },
+    "engine/collections.js": {
+      "sha256": "aef1b3f0d53f705b586234c4a5236b417dceec61a1f6ccd863d20a220e432bbe"
+    },
+    "engine/palette.css": {
+      "sha256": "d4dae4b21b09b56b18f8da11c05f9e0a0ac5a2289ced326e34b7d20bf0985fc3"
+    },
+    "engine/palette.js": {
+      "sha256": "0df7a6f3aeb44e71e873aac188d9a4abd4d0257046a30c0fe083e2bcf8012fd7"
+    },
+    "engine/cinema-game.js": {
+      "sha256": "b7591a7ee1165a0533f4a6519878c5b374c2aedda9f5da61ddabebc2bac56b0a"
+    },
+    "engine/cinema/roads.js": {
+      "sha256": "93ca90d108bb26415b68394c24a54205ab8edf0110edfe450314209438a8dae5"
+    },
+    "engine/cinema/frontier.js": {
+      "sha256": "abee66b3b745c209c29ef26ea5d8e4ce89a25ec3e15bc270f238440a636d7963"
+    },
+    "engine/cinema-game.css": {
+      "sha256": "c15c0d42116f2a60bb16b3951da11384efa359f3bd6bf94c3483f4d6a2f5963c"
+    },
+    "engine/game-adapter.js": {
+      "sha256": "4141dab8b1b33afe15d2177dd2693d891a0238dfd928b61608a2855c8a5246be"
+    },
+    "engine/map-frame.js": {
+      "sha256": "17c57765cd62cf36e19e7425ba669a8106832c424c880a550c127bcc03119ccd"
+    },
+    "engine/map-frame.css": {
+      "sha256": "443986d11b2fb0a64416aeac2958c9dff10a476d9388b962aedeb6c5016b01f8"
+    },
+    "engine/map-labels.js": {
+      "sha256": "d9d4d53beeead2c05a22db139a6dde8f7561a603c1559ce62e18fe17e3913a2d"
+    },
+    "engine/cinema/label-sources.json": {
+      "sha256": "1c93ec649965042ce9fc6df2802a0f7cc7e23cb2883b360c072f999b8427d454"
+    },
+    "engine/lobby.js": {
+      "sha256": "c023b110d6d72f3e2537968369e105799303be78d6e6056ab8214be55817b61f"
+    },
+    "engine/lobby.css": {
+      "sha256": "02af066e8e562741c75e65955326d8d38feba2121a8021e3ebb7f0f2ff8ddccc"
+    },
+    "game.js": {
+      "sha256": "9b938ae571b9294581610246d7a2d6e53a8888290af379e2dd8e9bc628054a9e"
+    },
+    "index.html": {
+      "sha256": "e4e23eded1ae70844eed805e72fc4ffcafb34c533b19e74b0ef03fb4950b8d43"
+    },
+    "scripts/verify-interface.cjs": {
+      "sha256": "6a60d3e0b75935963d0951d39cd19c9662bcf42ed28ead7e5435de53f4fad432"
+    },
+    "scripts/verify-palette-comparison.cjs": {
+      "sha256": "757006f76aa9796ff2c938295c6f3b8116f00db2bd031da34461e79e3c901c4c"
+    },
+    "output/interface-unification/interface-comparison.png": {
+      "sha256": "f991464d08a780362839b2c109e66a862f9dbb105f60500b913f92ef6a142bab",
+      "dimensions": [
+        800,
+        180
+      ]
+    },
+    "output/interface-unification/rejected-vs-current.png": {
+      "sha256": "a646c4186df0fd0e91f0d730f118b9eec91c098339632e3f82341f3452dd7a94",
+      "dimensions": [
+        800,
+        180
+      ]
+    },
+    "output/interface-unification/live-timing.json": {
+      "sha256": "46afc035f86ec71c6d413e435c7f4ff9b7e18ecfda31eb6d427ba929efa53414"
+    },
+    "output/interface-unification/touch/results.json": {
+      "sha256": "a37121901fd29f8f033416dedad838e0a339dcb23b40ccafddbc76e38ecdd9a6"
+    },
+    "output/interface-unification/coordinate-clearance.json": {
+      "sha256": "0536d89cefda37aa8d28451e928f4bd06fa09a4085d0fc2ac1db9f9d8c91aaf2"
+    },
+    "output/interface-unification/daylight/phone-search.png": {
+      "sha256": "734e40d889fc2a18d0e125e3afb67aac1685116a370628fe52fdf5d7fce8023f",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/daylight/desktop-playing.png": {
+      "sha256": "3114ee4f1869024ab65fa3e451507f12622a6e56dc21b755baf20b89acc4dee3",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/desktop-results.png": {
+      "sha256": "917b864506f8345a4f303b818c6a85ca108274255b22b7c3c4991e6b3949494d",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/desktop-menu.png": {
+      "sha256": "7b1f0f0fa6ba2f56309c8f419f6ec6daead132ac27ba4e37d691a647a282ade5",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/results.json": {
+      "sha256": "b4961b51f4781a2d53aeaf6707e896aa0b50a10a5a9780b5b329697d3f599432"
+    },
+    "output/interface-unification/daylight/desktop-search.png": {
+      "sha256": "74c3c5d01bf2cdb9d2c77c2d67f859fcf68b97f5b95cefd76416e978e67aa2db",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/drawing-head.png": {
+      "sha256": "d4bec8e2c25a000ed71ec5648a456c2f89b45abed19ed335d5fba18da7ad634d",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/phone-results.png": {
+      "sha256": "808eefb2a5ec8e6e19c927710dce9330202cf41d146310ffcecf1c2cb998e3ed",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/daylight/search-pink.png": {
+      "sha256": "db3d81497b1a3ffc5752b6a7885b6c4aef67017ef6566f8150ebf5859ac31d37",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/phone-playing.png": {
+      "sha256": "04d819134baa2d911dc34e95a1a6ee126697fdcf5f42cc1377d6589304f62592",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/daylight/phone-menu.png": {
+      "sha256": "685236dab196dae1c1cfadb95b26cb20b765f0607ea523d695e0dd0b16e7789c",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/interface-unification/daylight/homepage.png": {
+      "sha256": "8c22d09055c307d54cd34ea629830fab2226448790490ef5dbb9b8e7a2448160",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/phone-small.png": {
+      "sha256": "3d8f371b799387eb634669157208895254341f53710e6fa1c4c0f94f1f50d1a2",
+      "dimensions": [
+        320,
+        740
+      ]
+    },
+    "output/interface-unification/daylight/desktop-city-fact.png": {
+      "sha256": "3ebdf36938a464c36b841a4dc98df5bd4c0beb4a074a68a1cbd3d9a04906d7ac",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/interface-unification/daylight/landscape-menu.png": {
+      "sha256": "95390d5bec6ee30a840b14bc29f1c4d3e9d7fada18e03289601fcb45f8b2ab14",
+      "dimensions": [
+        844,
+        390
+      ]
+    },
+    "output/interface-unification/daylight/stock/shot-0.png": {
+      "sha256": "98383686c0e672bd35f1c03a01c18a44b3ca09097a8cbeefc3269b4ef362b84a",
+      "dimensions": [
+        1280,
+        720
+      ]
+    },
+    "output/interface-unification/daylight/stock/errors-0.json": {
+      "sha256": "7bef6d6d07d185ee69efe38edbf69509de63d29b596cbe8cc1fe7b061b66d004"
+    },
+    "output/interface-unification/daylight/stock/state-0.json": {
+      "sha256": "99f77ba1da629cc778104f14f5d852c3a9da19e1dd6980e3ff9c5fdfb9212983"
+    }
+  }
+}

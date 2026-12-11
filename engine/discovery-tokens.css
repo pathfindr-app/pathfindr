@@ -1,0 +1,36 @@
+/* Faceted tokens with a brighter planning state; the gesture hit target stays 44px without a badge-shaped card. */
+#collectibles-layer .map-pickup { width:44px; height:44px; padding:9px; border:0; border-radius:50%; background:none; box-shadow:none; color:var(--token-color); opacity:.72; transition:opacity .2s; }
+#collectibles-layer .map-pickup svg { width:26px; height:26px; overflow:visible; filter:drop-shadow(0 0 2px var(--token-color)); }
+#collectibles-layer:not([data-collecting="true"]) .map-pickup { pointer-events:none; }
+#collectibles-layer[data-collecting="true"] .map-pickup { opacity:1; }
+#collectibles-layer[data-collecting="true"] .map-pickup .discovery-token { animation:token-wake .24s ease-out,token-breathe 2.6s .24s ease-in-out infinite alternate; }
+#collectibles-layer .map-pickup:focus-visible { outline:1px solid var(--token-color); outline-offset:-5px; }
+.discovery-token { fill:currentColor; color:var(--token-color); stroke:currentColor; stroke-width:.8; }
+.discovery-token > :first-child { fill-opacity:.3; }
+.discovery-token .facet { fill:#fff; fill-opacity:.12; stroke:#fff; stroke-opacity:.65; stroke-width:.7; }
+.discovery-token .orbit { fill:none; stroke-width:1; stroke-opacity:.75; }
+.discovery-token .glint { fill:#fff; stroke:none; opacity:.9; }
+@keyframes token-wake { from{transform:scale(.72);opacity:.3} to{transform:scale(1);opacity:1} }
+@keyframes token-breathe { from{transform:translateY(1px) rotate(-3deg);filter:drop-shadow(0 0 2px var(--token-color))} to{transform:translateY(-1px) rotate(3deg);filter:drop-shadow(0 0 4px var(--token-color))} }
+#discovery-goal { position:absolute; z-index:820; left:12px; bottom:16px; width:126px; padding:7px 9px 6px; border:1px solid #c7bfd42c; border-radius:12px; background:#17182bd9; color:var(--pf-text); font:400 14px/1.25 var(--pf-font); text-align:left; cursor:pointer; }
+#discovery-goal[hidden] { display:none; }
+.discovery-goal-title { display:flex; justify-content:space-between; gap:4px; font-size:14px; color:var(--pf-muted); }
+.discovery-goal-title b { font-weight:500; color:var(--pf-text); }
+.discovery-goal-tokens { display:flex; justify-content:space-between; margin-top:4px; }
+.goal-token { width:18px; height:22px; border-bottom:2px solid #ffffff17; position:relative; opacity:.65; }
+.goal-token::after { content:''; position:absolute; bottom:-2px; left:0; width:var(--goal-progress); height:2px; background:var(--token-color); }
+.goal-token.complete { opacity:1; }
+.goal-token svg { width:18px; height:18px; }
+.collection-fx-layer { position:absolute; inset:0; z-index:850; pointer-events:none; overflow:hidden; }
+.collection-flight { position:absolute; width:32px; height:32px; color:var(--token-color); filter:drop-shadow(0 0 5px var(--token-color)); pointer-events:none; }
+.collection-flight svg { width:100%; height:100%; }
+.collection-spark { position:absolute; width:3px; height:3px; border-radius:50%; pointer-events:none; }
+#discovery-panel { font-family:var(--pf-font); max-height:calc(100dvh - 160px); overflow:auto; }
+#discovery-panel p,.discovery-progress { font-size:14px; line-height:1.4; }
+.discovery-progress > span { display:flex; align-items:center; gap:8px; }
+.discovery-progress svg { width:22px; height:22px; flex:none; }
+.discovery-progress progress { accent-color:var(--token-color); }
+.round-discovery .discovery-token { width:18px; height:18px; }
+@media(prefers-reduced-motion:reduce) { #collectibles-layer[data-collecting="true"] .map-pickup .discovery-token { animation:none; } }
+
+.collection-reward {position:absolute;color:var(--token-color);font:600 18px/1 var(--pf-font);text-shadow:0 1px 5px #080a20;pointer-events:none;}

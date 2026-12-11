@@ -1,10 +1,11 @@
 /* Shared, deterministic poster compositor. Used by the studio and fulfillment. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./assets/fonts/lettering.js'),require('./assets/ornaments/plumeria.js'),require('./edition-catalog.js')); 
-  else root.PrintRenderer = factory(root.PrintLettering,root.PrintPlumeria,root.PrintEditionCatalog);
-})(typeof window !== 'undefined' ? window : this, function (lettering, plumeria, editions) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./assets/fonts/lettering.js'),require('./assets/ornaments/plumeria.js'),require('./edition-catalog.js'),require('./product-catalog.js'));
+  else root.PrintRenderer = factory(root.PrintLettering,root.PrintPlumeria,root.PrintEditionCatalog,root.PrintProducts);
+})(typeof window !== 'undefined' ? window : this, function (lettering, plumeria, editions, products) {
   'use strict';
   editions=editions||{};
+  const curated=products?.editions?.curated||{name:'Mauka to Makai',headerLeft:'Topography & Bathymetry'};
   function formatPlaceName(value){
     return String(value||'').normalize('NFC').replace(/\s+/g,' ').trim().split(' ').map((word,index)=>{
       if(/^(OGG|KOA|HNL|LIH|USA)$/.test(word))return word;
@@ -13,7 +14,7 @@
       return word.replace(/(^|[-/])([ʻ‘’']?)(\p{L})/gu,(_,sep,mark,c)=>sep+mark+c.toLocaleUpperCase('en-US'));
     }).join(' ');
   }
-  function placeHeadingFits(value){const name=formatPlaceName(value);return name.length<=60&&(lettering?lettering.measure(name,14,'regular',.35):name.length*7)<342;}
+  function placeHeadingFits(value){const name=formatPlaceName(value);return name.length<=60&&(lettering?lettering.measure(name,15.5,'regular',.35):name.length*7)<342;}
   const themes = {
     survey: {name:'Survey',paper:'#efe5cb',land:'#e1d3ac',water:'#e4e2d1',park:'#a7b395',road:'#e8ddc2',major:'#8e7959',ink:'#354237',accent:'#9c563b',building:'#c8bc99',contour:'#738778'},
     pacific: { name:'Pacific', paper:'#f5efdf', land:'#eee3cb', water:'#326c70', park:'#c5c5a1', road:'#e1d5bd', major:'#ad987a', ink:'#294749', accent:'#c26b45', building:'#d6cbb1', contour:'#c2dbd2' },
@@ -53,14 +54,18 @@
     for (const k of ['title', 'subtitle', 'dedication']) d[k] = cleanText(input[k], k === 'title' ? 34 : 65, defaults[k]);
     if(Object.hasOwn(islandFooters,d.city))d.subtitle=islandFooters[d.city];
     d.memoryLayout = input.memoryLayout===true;
+    d.atlasLabels = input.atlasLabels===true;
+    d.atlasPreset = d.city==='maui'&&input.atlasPreset==='maui-highlights'?'maui-highlights':'';
+    d.socialFooter = Boolean(d.atlasPreset && input.socialFooter===true);
     d.frameColor=['brown','black','white','natural'].includes(input.frameColor)?input.frameColor:'brown';
     d.paperType = input.paperType==='cotton'?'cotton':'fine-art';
     d.deliveryFormat = ['print','digital','framed','canvas'].includes(input.deliveryFormat)?input.deliveryFormat:'print';
     d.tripStart=validTripDate(input.tripStart)?input.tripStart:'';d.tripEnd=validTripDate(input.tripEnd)?input.tripEnd:'';
     d.dateMode=['resident','arrived'].includes(input.dateMode)?input.dateMode:'trip';
     d.residentYear=/^(19|20|21)\d{2}$/.test(String(input.residentYear||''))?String(input.residentYear):'';
-    d.visitDates=d.dateMode==='resident'?(d.residentYear?d.residentYear+'–present':''):d.dateMode==='arrived'?(d.tripStart?tripRange(d.tripStart,d.tripStart,editions[d.city]?.locale)+'–present':''):tripRange(d.tripStart,d.tripEnd,editions[d.city]?.locale)||cleanText(input.visitDates,40,'June 12–21, 2026');
-    if(typeof input.familyName==='string'){d.familyName=cleanText(input.familyName,40).replace(/\s+[ʻ‘’']?ohana$/i,'').trim();d.dedication=d.familyName?familyFooter(d.familyName,editions[d.city]?.locale):'';}
+    d.visitDates=d.dateMode==='resident'?(d.residentYear?d.residentYear+'–present':''):d.dateMode==='arrived'?(d.tripStart?tripRange(d.tripStart,d.tripStart,editions[d.city]?.locale)+'–present':''):tripRange(d.tripStart,d.tripEnd,editions[d.city]?.locale)||(d.atlasPreset?curated.name:cleanText(input.visitDates,40,''));
+    if(d.atlasPreset&&!d.visitDates)d.visitDates=curated.name;
+    if(typeof input.familyName==='string'){d.familyName=cleanText(input.familyName,40).replace(/\s+[ʻ‘’']?ohana$/i,'').trim();d.dedication=d.familyName?familyFooter(d.familyName,editions[d.city]?.locale):d.atlasPreset?'':'';}
     d.zoom = finite(input.zoom, 1, 2.5, 1);
     for (const k of ['offsetX', 'offsetY']) d[k] = finite(input[k], -1, 1, 0);
     d.roads=['none','main','all'].includes(input.roads)?input.roads:(d.city==='maui'?'none':'all');
@@ -83,7 +88,7 @@
   function editionDesign(data,personal,overrides={}){return {...defaults,...data.edition?.variants[personal?'atlas':'map']?.design,...overrides,city:data.id,legend:personal,memoryLayout:personal};}
   // The builder, review editor and marketing exports start with the same product.
   function productDesign(id,meta,personal,overrides={}){
-    const input={...defaults,city:id,title:meta.name.toUpperCase(),subtitle:meta.subtitle||'',size:'8x10',theme:personal?meta.theme:(meta.mapTheme||'linen'),roads:'none',townDetail:'essential',labelScale:.75,climate:false,gazetteer:false,...meta.defaults?.[personal?'atlas':'map'],markers:[],familyName:'',dedication:'',tripStart:'',tripEnd:'',visitDates:'',...overrides,city:id,legend:personal,memoryLayout:personal};
+    const input={...defaults,city:id,title:meta.name.toUpperCase(),subtitle:meta.subtitle||'',size:'8x10',theme:personal?meta.theme:(meta.mapTheme||'linen'),roads:'none',townDetail:'essential',labelScale:.75,climate:false,gazetteer:false,...meta.defaults?.[personal?'atlas':'map'],atlasLabels:personal&&overrides.atlasPreset!=='maui-highlights',markers:[],familyName:'',dedication:'',tripStart:'',tripEnd:'',visitDates:'',...overrides,city:id,legend:personal,memoryLayout:personal};
     if(Object.hasOwn(overrides,'dedication')&&!Object.hasOwn(overrides,'familyName'))delete input.familyName;
     return normalize(input);
   }
@@ -148,7 +153,7 @@
   // Geographic references: NOAA Coast Pilot 10, chapter 9; PacIOOS Ocean Atlas.
   function marineLabels(data,d,p,t,reservations){
     if(!data.marineLabels&&data.id!=='maui'&&data.region!=='hawaii')return '';
-    const names=data.marineLabels?[...data.marineLabels]:[
+    const names=d.atlasPreset?[]:data.marineLabels?[...data.marineLabels]:[
       ['Pailolo Channel',data.id==='maui'&&d.memoryLayout?[-156.735,21.015]:[-156.72,21.065],data.id==='maui'&&d.memoryLayout?-52:-22,data.id==='maui'&&d.memoryLayout?10:12,data.id==='maui'&&d.memoryLayout?1:1.6],
       ['ʻAuʻau Channel',data.id==='lanai'?[-156.782,20.842]:[-156.754,20.785],-83,12,1.8],
       ['ʻAlalākeiki Channel',data.id==='maui'?[-156.515,20.609]:data.id==='kahoolawe'?[-156.503,20.61]:[-156.50,20.605],data.id==='maui'?50:data.id==='kahoolawe'?0:-65,data.id==='maui'?8.5:10,data.id==='maui'?.3:.7],
@@ -156,7 +161,7 @@
       ['Kalohi Channel',data.id==='maui'?[-156.855,21.005]:[-156.985,20.99],-9,data.id==='maui'?10:12,data.id==='maui'?1:1.5],
       ['Kaʻiwi Channel',data.id==='oahu'?[-157.68,21.235]:[-157.35,21.18],-28,12,1.5],
       ['ʻAlenuihāhā Channel',data.id==='maui'&&d.memoryLayout?[-156.08,20.555]:[-155.97,20.285],data.id==='maui'&&d.memoryLayout?-18:-27,data.id==='maui'&&d.memoryLayout?10:12,data.id==='maui'&&d.memoryLayout?.9:1.3],
-      ['Kaulakahi Channel',data.id==='kauai'?[-159.79,21.92]:data.id==='niihau'?(d.memoryLayout?[-160.005,22.025]:[-160.055,22.025]):[-159.91,21.95],-45,11,1.1],
+      ['Kaulakahi Channel',data.id==='kauai'?[-159.79,21.92]:data.id==='niihau'?[-160.04,22.005]:[-159.91,21.95],-45,11,1.1],
       ['Kaʻieʻie Waho Channel',data.id==='oahu'?[-158.22,21.73]:data.id==='kauai'?[-159.38,21.85]:[-159.02,21.76],-28,11,1.1],
       ['Māʻalaea Bay',[-156.50,20.735],-8,8,.3],
       ['Kahului Bay',[-156.475,20.95],-8,8,.3],
@@ -166,19 +171,21 @@
     ];
     const openOcean={maui:[[-156.05,21.055],[-156.25,20.45]],oahu:[[-157.90,21.78],[-158.12,21.17]],kauai:[[-159.55,22.30],[-159.55,21.80]],hawaii:[[-155.05,20.35],[-156.08,19.4]],molokai:[[-157.05,21.40]],lanai:[[-157.06,20.74]],niihau:[[-160.22,22.03]],kahoolawe:[[-156.62,20.48]]};
     const atlasOcean={maui:[-156.06,21.00],oahu:[-157.78,21.64],kauai:[-159.36,22.235],hawaii:[-154.86,19.5],molokai:[-157.07,21.27],lanai:[-157.06,20.74],niihau:[-160.28,22.04],kahoolawe:[-156.62,20.49]};
-    for(const pos of d.memoryLayout?[atlasOcean[data.id]].filter(Boolean):openOcean[data.id]||[])names.push(['Pacific Ocean',pos,0,d.memoryLayout?12:14,d.memoryLayout?1.4:2.2]);
-    if(d.memoryLayout){const edges={maui:[.82,.16],oahu:[.85,.23],kauai:[.84,.17],hawaii:[.86,.66],molokai:[.43,.13],lanai:[.15,.8],niihau:[.12,.55],kahoolawe:[.48,.9]};const e=edges[data.id];if(e)for(const dx of [0,-.04,.04])names.push(['Pacific Ocean',p.unproject([p.box.x+p.box.w*(e[0]+dx),p.box.y+p.box.h*e[1]]),0,12,1.4]);}
+    for(const pos of d.atlasPreset?[]:d.memoryLayout?[atlasOcean[data.id]].filter(Boolean):openOcean[data.id]||[])names.push(['Pacific Ocean',pos,0,d.memoryLayout?12:14,d.memoryLayout?1.4:2.2]);
+    if(d.memoryLayout&&!d.atlasPreset){const edges={maui:[.82,.16],oahu:[.85,.23],kauai:[.84,.17],hawaii:[.86,.66],molokai:[.43,.13],lanai:[.15,.8],niihau:[.12,.55],kahoolawe:[.48,.9]};const e=edges[data.id];if(e)for(const dx of [0,-.04,.04])names.push(['Pacific Ocean',p.unproject([p.box.x+p.box.w*(e[0]+dx),p.box.y+p.box.h*e[1]]),0,12,1.4]);}
     if(data.id==='lanai'&&!d.memoryLayout)names.unshift(['Kalohi Channel',[-156.92,21.01],-8,11,1.2]);
     const insideRing=(pt,ring)=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;};
     const land=(data.landPolygons||[]).map(rings=>rings.map(ring=>ring.map(p.project)));
     const onLand=pt=>land.some(r=>insideRing(pt,r[0])&&!r.slice(1).some(h=>insideRing(pt,h)));
     let oceans=0;
     let art='<g aria-label="Channels and bays" fill="'+t.ink+'">';
-    for(const[name,pos,angle,size,spacing]of names){
+    for(const[name,pos,originalAngle,size,spacing]of names){
+      const straight=d.mauiPersonalLabels&&name.includes('Channel'),angle=straight?0:originalAngle;
       if(name==='Pacific Ocean'&&oceans>=(d.memoryLayout?1:2))continue;
-      const anchor=p.project(pos),offsets=name.includes('Channel')?[[0,0],[-14,0],[14,0],[0,-14],[0,14],[-24,-14],[24,14],[-24,14],[24,-14]]:[[0,0],[-5,0],[5,0],[0,-5],[0,5]];
+      const atlasOffsets=straight?({'Pailolo Channel':[[25,-7],[22,-15],[15,-15],[30,-15],[45,-15],[60,-15],[75,-15],[30,-25],[45,-25],[60,-25],[75,-25],[90,-25],[100,-35]],'Kalohi Channel':[[0,40],[10,45],[20,50],[0,60],[20,65]],'ʻAuʻau Channel':[[0,-42],[-10,-35],[0,-28],[10,-20],[20,-20]],'ʻAlalākeiki Channel':[[12,22],[18,18],[10,28]]}[name]||[]):[];
+      const anchor=p.project(pos),offsets=atlasOffsets.concat(name.includes('Channel')?[[0,0],[-14,0],[14,0],[0,-14],[0,14],[-24,-14],[24,14],[-24,14],[24,-14]]:[[0,0],[-5,0],[5,0],[0,-5],[0,5]]);
       for(const [ox,oy]of offsets){const x=anchor[0]+ox,y=anchor[1]+oy,width=lettering.measure(name,size,'italic',spacing),rad=angle*Math.PI/180,c=Math.cos(rad),sn=Math.sin(rad),glyphs=[];let cursor=-width/2;
-      for(const letter of name){const advance=lettering.measure(letter,size,'italic',0),dx=cursor+advance/2,dy=name==='Pacific Ocean'?0:dx*dx*.0009;glyphs.push({letter,dx,dy,px:x+dx*c-dy*sn,py:y+dx*sn+dy*c});cursor+=advance+spacing;}
+      for(const letter of name){const advance=lettering.measure(letter,size,'italic',0),dx=cursor+advance/2,dy=name==='Pacific Ocean'||straight?0:dx*dx*.0009;glyphs.push({letter,dx,dy,px:x+dx*c-dy*sn,py:y+dx*sn+dy*c});cursor+=advance+spacing;}
       const rect={x:Math.min(...glyphs.map(g=>g.px))-size,y:Math.min(...glyphs.map(g=>g.py))-size,w:0,h:0};rect.w=Math.max(...glyphs.map(g=>g.px))+size-rect.x;rect.h=Math.max(...glyphs.map(g=>g.py))+size/2-rect.y;
       if(rect.x<p.box.x+12||rect.y<p.box.y+14||rect.x+rect.w>p.box.x+p.box.w-12||rect.y+rect.h>p.box.y+p.box.h-12)continue;
       if(glyphs.some(g=>reservations.some(a=>g.px+size/2>a.x-3&&g.px-size/2<a.x+a.w+3&&g.py>a.y-3&&g.py-size<a.y+a.h+3)))continue;
@@ -186,7 +193,7 @@
       reservations.push(rect);
       if(name==='Pacific Ocean')oceans++;
       art+=`<g aria-label="${escape(name)}" data-marine-label="${escape(name)}" transform="translate(${x},${y}) rotate(${angle})" opacity=".82"><title>${escape(name)}</title>`;
-      for(const g of glyphs)art+=`<g transform="translate(${g.dx},${g.dy}) rotate(${(name==='Pacific Ocean'?0:Math.atan(g.dx*.0018)*180/Math.PI)})">`+lettering.paths(g.letter,0,0,size,'italic',t.ink,t.water,1.6)+'</g>';
+      for(const g of glyphs)art+=`<g transform="translate(${g.dx},${g.dy}) rotate(${(name==='Pacific Ocean'||straight?0:Math.atan(g.dx*.0018)*180/Math.PI)})">`+lettering.paths(g.letter,0,0,size,'italic',t.ink,t.water,1.6)+'</g>';
       art+='</g>';break;
       }
     }
@@ -253,7 +260,9 @@
   }
   function mapLabels(data, d, p, t, referenceBadges=[], labelReservations=[]) {
     if(data.sideTownLabels){const side=sideTownLabels(data,d,p,t,labelReservations);return side+mapLabels({...data,sideTownLabels:false,labels:(data.labels||[]).filter(l=>l.kind!=='Populated Place'||data.inlineTownNames?.includes(l.name)).map(l=>l.kind==='Populated Place'?{...l,contextSize:10,priority:1}:l)},d,p,t,referenceBadges,labelReservations);}
-    const { box, project } = p, occupied = []; // Personal badges are placed after labels and yield to town lettering.
+    const { box, project } = p, occupied = [];
+    // Reserve the actual customer locations before placing optional base lettering.
+    if(d.memoryLayout)occupied.push(...d.markers.map(m=>{const [x,y]=project(m.pos);return {x:x-20,y:y-20,w:40,h:40};}));
     if(data.hachures && d.districts){const [x,y]=project([-156.25,20.708055]);occupied.push({x:x+14,y:y-22,w:125,h:30});}
 
     occupied.push(...referenceBadges.map(b=>({x:b.x-17,y:b.y-12,w:34,h:24})));
@@ -270,7 +279,7 @@
     let art = `<g aria-label="Map labels" font-family="Palatino Linotype, Palatino, Book Antiqua, Georgia, serif" fill="${ink}" stroke="${t.land}" paint-order="stroke" stroke-linejoin="round">`;
     const selected=new Set(['Olinda','Spreckelsville','Keālia Pond','Mākena','Olowalu','Launiupoko','Māʻalaea','Kīpahulu','Pukalani','Waikapū','Honokōwai','Waiheʻe','Kula','Nāpili','Kahana','Honokōhau','Kūʻau','Pauwela','Huelo','Nāhiku','Hāmoa','Kaupō','ʻUlupalakua','Keawakapu','Kanahena','Keoneʻōʻio','Paukūkalo','Waiʻehu']);
     const downtownPaia=(data.labels||[]).find(l=>l.name==='Lower Pāʻia');
-    const labels=(data.labels||[]).filter(l=>l.name!=='Lower Pāʻia'&&l.name!=='Paukūkalo'&&!(d.gazetteer&&['Spreckelsville','Keālia Pond','Olinda'].includes(l.name))).map(l=>l.name==='Pāʻia'&&downtownPaia?{...l,pos:downtownPaia.pos}:l).filter(l=>!(d.features&&!d.gazetteer&&l.name==='Māʻalaea')).map(l=>selected.has(l.name)?{...l,essential:true,priority:Math.min(l.priority,1)}:l);
+    const labels=(data.labels||[]).filter(l=>!(d.mauiPersonalLabels&&l.name==='Kanahena')).filter(l=>l.name!=='Lower Pāʻia'&&l.name!=='Paukūkalo'&&!(d.gazetteer&&['Spreckelsville','Keālia Pond','Olinda'].includes(l.name))).map(l=>l.name==='Pāʻia'&&downtownPaia?{...l,pos:downtownPaia.pos}:l).filter(l=>!(d.features&&!d.gazetteer&&l.name==='Māʻalaea')).map(l=>selected.has(l.name)?{...l,essential:true,priority:Math.min(l.priority,1)}:l);
     if(d.features)for(const feature of data.cartographicFeatures||[]){
       const existing=labels.findIndex(l=>l.name===feature.name);
       if(existing>=0)labels.splice(existing,1);
@@ -287,14 +296,16 @@
     }
     if(data.id==='kahoolawe')labels.push({name:'Molokini',pos:[-156.4967,20.6313],type:'district',natural:true,essential:true,priority:-4});
     if(data.id==='maui'){
+      // Summit point is the registered NPS-referenced Maui Highlights anchor.
+      if(d.mauiPersonalLabels)labels.push({name:'Haleakalā Summit',pos:[-156.252652,20.70985],type:'district',natural:true,essential:true,priority:-40,contextSize:11});
       labels.push({name:'Molokini',pos:[-156.4967,20.6313],type:'district',natural:true,essential:true,priority:1.2});
       labels.push({name:'OGG',pos:[-156.4305,20.8986],type:'district',essential:true,priority:1.2,airport:true});
-      for(const m of d.markers)if(m.label!=='Kapalua Bay'&&(/beach|bay|pond|cove|shore/i.test(m.label)||['beach','bay','lava','turtle'].includes(m.icon))){
+      for(const m of d.memoryLayout?[]:d.markers)if(m.label!=='Kapalua Bay'&&(/beach|bay|pond|cove|shore/i.test(m.label)||['beach','bay','lava','turtle'].includes(m.icon))){
         const makenaBeach=/^(Oneloa Beach|Big Beach)$/.test(m.label)&&m.pos[1]<20.65&&m.pos[1]>20.62;
         if(!labels.some(l=>l.name===m.label||(Math.abs(l.pos[0]-m.pos[0])<.00001&&Math.abs(l.pos[1]-m.pos[1])<.00001)))labels.push({name:m.label,pos:m.pos,type:'district',natural:true,essential:true,priority:makenaBeach?-10:1.25,memoryPlace:true,...(makenaBeach?{sublabel:'Mākena State Park',makenaBeach:true}:{})});
       }
     }
-    if(data.region==='hawaii')for(const m of d.markers){if(!labels.some(l=>l.name===m.label||(Math.abs(l.pos[0]-m.pos[0])<.00001&&Math.abs(l.pos[1]-m.pos[1])<.00001)))labels.push({name:m.label,pos:m.pos,type:'district',natural:true,essential:true,priority:-1,memoryPlace:true});}
+    if(!d.memoryLayout&&data.region==='hawaii')for(const m of d.markers){if(!labels.some(l=>l.name===m.label||(Math.abs(l.pos[0]-m.pos[0])<.00001&&Math.abs(l.pos[1]-m.pos[1])<.00001)))labels.push({name:m.label,pos:m.pos,type:'district',natural:true,essential:true,priority:-1,memoryPlace:true});}
     if(data.region==='hawaii')for(const context of data.contextIslands||[]){
       if(data.id==='molokai'&&['Maui','Lānaʻi'].includes(context.name)||data.id==='kahoolawe'&&context.name==='Maui')continue;
       const [cx,cy]=project(context.pos);
@@ -320,7 +331,7 @@
         [x+3.5-inkBox.x,y-2-inkBox.y-inkBox.h],[x+3.5-inkBox.x,y+2-inkBox.y],
         [x-3.5-inkBox.x-inkBox.w,y-2-inkBox.y-inkBox.h],[x-3.5-inkBox.x-inkBox.w,y+2-inkBox.y],
         [x-inkBox.x-inkBox.w/2,y-3.5-inkBox.y-inkBox.h],[x-inkBox.x-inkBox.w/2,y+3.5-inkBox.y]];
-      for(const gap of [5,7,9,10])positions.push([x+gap-inkBox.x,centredBaseline],[x-gap-inkBox.x-inkBox.w,centredBaseline],[x-inkBox.x-inkBox.w/2,y-gap-inkBox.y-inkBox.h],[x-inkBox.x-inkBox.w/2,y+gap-inkBox.y]);
+      for(const gap of (d.mauiPersonalLabels&&name==='Haleakalā Summit'?[24,28,32]:[5,7,9,10]))positions.push([x+gap-inkBox.x,centredBaseline],[x-gap-inkBox.x-inkBox.w,centredBaseline],[x-inkBox.x-inkBox.w/2,y-gap-inkBox.y-inkBox.h],[x-inkBox.x-inkBox.w/2,y+gap-inkBox.y]);
       if((label.feature&&label.feature!=='text')||label.memoryPlace)positions.push([x,y-size*2],[x,y+size*2], [x-width/2-12,y], [x+width/2+12,y],...[2.5,-2.5,4,-4,6,-6].flatMap(dy=>[-.5,0,.5].map(dx=>[x+width*dx,y+size*dy])));
       const keepInland=data.id==='maui'&&['Spreckelsville','Makawao','Wailuku','Olinda'].includes(name);
 
@@ -358,6 +369,8 @@
         // Browser and server floating-point rounding must not swap its coast side.
         return data.id==='maui'&&d.memoryLayout&&name==='Kīpahulu'&&Math.abs(gap)<1e-8?a[0]-b[0]:gap;
       });
+      // The summit anchors the leading edge of its name, below the numbered marker.
+      if(d.mauiPersonalLabels&&name==='Haleakalā Summit')positions=[24,28,32].map(gap=>[x-inkBox.x,y+gap-inkBox.y]);
       if(label.makenaBeach)positions=[... [17,18,19].map(dy=>[x-4-inkBox.x-inkBox.w,y+dy]),...[3.5,5,7].map(gap=>[x+gap-inkBox.x,centredBaseline])];
       for(const [lx,ly] of positions) {
         const rect=labelRect(lx,ly);
@@ -373,7 +386,7 @@
         }
         if(label.airport&&rect.x<x+4&&rect.x+rect.w>x-4&&rect.y<y+4&&rect.y+rect.h>y-4)continue;
         if(keepInland&&![0,.5,1].every(q=>[rect.y,rect.y+rect.h].every(yy=>onLand(rect.x+rect.w*q,yy))))continue;
-        if(!coastal&&!label.feature&&Math.hypot(lx-x,ly-y)>(keepInland?55:label.priority===0?60:45))continue;
+        if(!coastal&&!label.feature&&Math.hypot(lx-x,ly-y)>(d.mauiPersonalLabels&&name==='Haleakalā Summit'?85:keepInland?55:label.priority===0?60:45))continue;
         if(labels.some(other=>other!==label&&!other.feature&&other.type==='district'&&!(d.townDetail==='essential'&&other.essential===false)&&(()=>{const [ox,oy]=project(other.pos);return ox>rect.x-3&&ox<rect.x+rect.w+3&&oy>rect.y-3&&oy<rect.y+rect.h+3;})()))continue;
         if(label.feature==='text'&&labelGap([lx,ly])>12)continue;
         if(!place(rect))continue;
@@ -730,100 +743,11 @@
   // Template rules are shared by Hawaiʻi personal atlases; geographic labels
   // remain scoped to the island where they were approved.
   // Approved Maui standalone review f7df88; all palettes, geographic data unchanged.
-  const mauiStandaloneReview={
-  "text:ʻAlenuihāhā Channel:0": {
-    "dx": -22.19392564777945,
-    "dy": -86.66366031085636,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 750.0633635104467,
-    "cy": 922.8794723974204
-  },
-  "text:ʻAuʻau Channel:0": {
-    "dx": 0.1886513315064633,
-    "dy": -85.01946805698554,
-    "scale": 0.8143955900218793,
-    "rotation": 77.42607004293677,
-    "cx": 185.9820797290263,
-    "cy": 565.2635401357193
-  },
-  "text:Kīpahulu visitor center:0": {
-    "dx": 12.617105210052614,
-    "dy": 7.663114408802585,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 743.1228332519531,
-    "cy": 648.9918212890625
-  },
-  "text:Kīpahulu:0": {
-    "dx": 0.46849167228788247,
-    "dy": 4.530374845984625,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 713.8117980957031,
-    "cy": 670.8091430664062
-  },
-  "text:Molokaʻi:0": {
-    "dx": -4.612962385444575,
-    "dy": 14.764381236009285,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 143.23746364410675,
-    "cy": 310.0412221650609
-  },
-  "text:Lānaʻi:0": {
-    "dx": -1.2589981533699302,
-    "dy": 10.267708233732264,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 111.84890174865734,
-    "cy": 531.910758972168
-  },
-  "text:Kahoʻolawe:0": {
-    "dx": 0.007208950525637192,
-    "dy": 1.1462231335838169,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 309.0065672397525,
-    "cy": 739.0195466776502
-  },
-  "text:Kealaikahiki Channel:0": {
-    "dx": -4.256705061653406,
-    "dy": -105.29257969992182,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 162.49981369555138,
-    "cy": 792.5052328978406
-  },
-  "text:Pailolo Channel:0": {
-    "dx": -15.042152289236839,
-    "dy": 27.888140563287664,
-    "scale": 1,
-    "rotation": -15.064069892354382,
-    "cx": 225.5804832622797,
-    "cy": 354.5199427174309
-  },
-  "text:OGG:0": {
-    "dx": 1.245968771662092,
-    "dy": 15.502685087977682,
-    "scale": 0.5887604958348969,
-    "rotation": 0,
-    "cx": 428.67785644531256,
-    "cy": 473.883285522461
-  },
-  "text:Kahului Bay:0": {
-    "dx": 12.906433491521739,
-    "dy": 4.191747621442573,
-    "scale": 1,
-    "rotation": 0,
-    "cx": 397.26651398950133,
-    "cy": 441.9315138904908
-  }
-};
   const hawaiiAtlasTemplateKeys=new Set(['text:MAUI:0','text:A PERSONAL ATLAS:0','text:FOR THE ISLAND OF:0','text:LAND & OCEAN · 2026 EDITION:0','text:Places & recollections:0','text:June 12–21, 2026:0','icon:plumeria:0','icon:plumeria:1','icon:Engraved north compass:0','icon:Scale of Miles:0','icon:Elevation and ocean depth color key:0','text:PLACES TO REMEMBER:0','text:MAUI · THE VALLEY ISLE · HAWAIIAN ARCHIPELAGO:0']);
   const hawaiiHeaderKeys=new Set([...hawaiiAtlasTemplateKeys].slice(0,8));
-  const latestMauiReviews={"atlas": {"text:Kalohi Channel:0": {"dx": -16.002756264512442, "dy": 24.308603409810758, "scale": 0.7603925304961132, "rotation": 9.235995367228725, "bend": 0, "cx": 131.93005073818173, "cy": 241.9755233863803}, "text:ʻAuʻau Channel:0": {"dx": 0, "dy": 0.09933889370256566, "scale": 1, "rotation": 0, "bend": 0, "cx": 190.72226886776485, "cy": 330.4586068325593}, "text:Pailolo Channel:0": {"dx": 4.9892639209164145, "dy": -1.9835153628102944, "scale": 1, "rotation": 0, "bend": 0, "cx": 204.20593752789978, "cy": 232.03694341198548}, "text:ʻAlalākeiki Channel:0": {"dx": 36.22156835144477, "dy": 13.441217276265661, "scale": 0.6490515573950258, "rotation": -74.68981049052246, "bend": 0, "cx": 347.94859867986327, "cy": 553.5548065551887, "groupAnchor": [345.70909090909464, 554.4946890378245]}}, "map": {"text:Hawaiʻi:0": {"dx": 45.72857947727607, "dy": 38.16170020262166, "scale": 1, "rotation": -42.922964551079644, "bend": 9, "cx": 757.1253547668456, "cy": 904.2270107269286}, "text:ʻAlenuihāhā Channel:0": {"dx": 3.423136561757019, "dy": -2.9152214938326324, "scale": 1, "rotation": 0, "bend": 0, "cx": 727.8694877950736, "cy": 836.2157845622855}, "text:Kalohi Channel:0": {"dx": -11.318244844626449, "dy": 17.433571666040336, "scale": 1, "rotation": 1.503073574375776, "bend": 0, "cx": 131.9300507381817, "cy": 399.47549419997324}, "text:ʻAuʻau Channel:0": {"dx": 0, "dy": 0.11958475785809242, "scale": 1, "rotation": 0, "bend": 0, "cx": 186.1707501349419, "cy": 480.2440639922711}, "icon:100 m depth:2": {"dx": 0, "dy": 0.2661233469111721, "scale": 1, "rotation": 0, "bend": 0, "cx": 200.67948725950782, "cy": 568.0799896078125}, "icon:50 m depth:0": {"dx": 13.551313050088424, "dy": 15.904284942976687, "scale": 1, "rotation": 0, "bend": 0, "cx": 108.86325692292789, "cy": 448.18098312672794}, "text:Pailolo Channel:0": {"dx": 9.363285301276733, "dy": -10.139214143187246, "scale": 1, "rotation": 0, "bend": 0, "cx": 210.53833181158342, "cy": 382.40806968972583}}};
-  function applyMauiAtlasReview(svg, d, h, latest=false, editionEdits=null) {
+  const latestMauiReviews={"atlas": {"text:Kalohi Channel:0": {"dx": -16.002756264512442, "dy": 24.308603409810758, "scale": 0.7603925304961132, "rotation": 9.235995367228725, "bend": 0, "cx": 131.93005073818173, "cy": 241.9755233863803}, "text:ʻAuʻau Channel:0": {"dx": 0, "dy": 0.09933889370256566, "scale": 1, "rotation": 0, "bend": 0, "cx": 190.72226886776485, "cy": 330.4586068325593}, "text:Pailolo Channel:0": {"dx": 4.9892639209164145, "dy": -1.9835153628102944, "scale": 1, "rotation": 0, "bend": 0, "cx": 204.20593752789978, "cy": 232.03694341198548}, "text:ʻAlalākeiki Channel:0": {"dx": 36.22156835144477, "dy": 13.441217276265661, "scale": 0.6490515573950258, "rotation": -74.68981049052246, "bend": 0, "cx": 347.94859867986327, "cy": 553.5548065551887, "groupAnchor": [345.70909090909464, 554.4946890378245]}}};
+  const submittedAtlasLayout={"text:ʻAlalākeiki Channel:0": {"dx": 8.937633810189027, "dy": 14.824805676278402, "scale": 1.3251992408381634, "rotation": 25.325098210403894, "bend": 0, "cx": 384.170175127899, "cy": 566.9960528678412}, "icon:7:0": {"dx": 15.176897389824717, "dy": -39.25563293012965, "scale": 1, "rotation": 0, "bend": 0, "cx": 417.5400238037109, "cy": 561.4000244140624}, "text:Oneloa Beach:0": {"dx": -0.029393091936640303, "dy": -4.7760725320983966, "scale": 1, "rotation": 0, "bend": 0, "cx": 382.17329371503723, "cy": 538.4430795351362}, "text:Pacific Ocean:0": {"dx": 0.13330559952987642, "dy": 6.387661613329726, "scale": 1, "rotation": 0, "bend": 0, "cx": 663.6870174407959, "cy": 259.7893733978271}, "text:Keālia Pond:0": {"dx": 20.09633055415304, "dy": -1.8550751929404896, "scale": 1.0260020303866515, "rotation": 0, "bend": 0, "cx": 401.7034606933593, "cy": 407.24505615234364}, "text:Māʻalaea Harbor:0": {"dx": -11.494772601287593, "dy": 0.20697148858857872, "scale": 1.4383482400877359, "rotation": 0, "bend": 0, "cx": 378.98162045149553, "cy": 394.0590540702796}};
+  function applyMauiAtlasReview(svg, d, h, latest=false, editionEdits=null, templateOnly=false) {
     if(!Object.hasOwn(islandFooters,d.city)||d.layout!=='atlas'||d.climate||d.gazetteer)return svg;
     const personal=d.legend&&d.memoryLayout;
     const counts=new Map(), replacements=[];
@@ -834,6 +758,11 @@
     while((match=tokens.exec(svg))){
       const tag=match[0],start=match.index;let end=tokens.lastIndex,name,type='text';
       if(tag.startsWith('<g')){
+        if(attr(tag,'data-shared-cartography')){
+          const groups=/<g\b[^>]*>|<\/g>/g;groups.lastIndex=end;let depth=1,g;
+          while(depth&&(g=groups.exec(svg)))depth+=g[0]==='</g>'?-1:1;
+          tokens.lastIndex=groups.lastIndex;continue;
+        }
         const aria=attr(tag,'aria-label');
         if(latest&&attr(tag,'data-applied-review')){const parts=decode(attr(tag,'data-applied-review')).split(':');type=parts.shift();parts.pop();name=parts.join(':');}
         else if(tag.includes('data-place-ink'))name=decode(svg.slice(end).match(/^<text\b[^>]*>(.*?)<\/text>/)?.[1]||'');
@@ -850,12 +779,17 @@
       }else if(tag.startsWith('<image')){if(!tag.includes('data-header-ornament'))continue;name=attr(tag,'data-header-ornament');type='icon';}
       else {if(attr(tag,'opacity')==='0')continue;name=decode(tag.replace(/^<text[^>]*>|<\/text>$/g,''));}
       if(!editionEdits&&!d.legend){if(name==='AN ISLAND ATLAS')name='A PERSONAL ATLAS';if(name==='Land & Ocean'&&Number(attr(tag,'x'))===150)name='Places & recollections';if(name==='Aloha ʻĀina'&&Number(attr(tag,'x'))===750)name='June 12–21, 2026';}
+      if(!editionEdits&&d.legend&&d.memoryLayout&&name==='LAND & OCEAN')name='LAND & OCEAN · 2026 EDITION';
+      if(!editionEdits&&d.legend&&name===curated.headerLeft&&Number(attr(tag,'x'))===150)name='Places & recollections';
       if(!editionEdits&&type==='text'&&name===d.title&&Number(attr(tag,'y'))===122)name='MAUI';
       if(!editionEdits&&type==='text'&&name===d.subtitle)name='MAUI · THE VALLEY ISLE · HAWAIIAN ARCHIPELAGO';
-      if(!editionEdits&&type==='text'&&name===d.visitDates&&Number(attr(tag,'x'))===750)name='June 12–21, 2026';
+      if(!editionEdits&&type==='text'&&(name===d.visitDates||(d.legend&&name===curated.name))&&Number(attr(tag,'x'))===750)name='June 12–21, 2026';
       const seed=type+':'+name,index=counts.get(seed)||0;counts.set(seed,index+1);
-      const id=seed+':'+index,standaloneEdit=d.city==='maui'&&!personal?mauiStandaloneReview[id]:null,e=editionEdits?editionEdits[id]:latest?(d.city==='maui'?latestMauiReviews[personal?'atlas':'map'][id]:null):(standaloneEdit||mauiAtlasReview[id]);
+      const id=seed+':'+index,standaloneEdit=null,e=editionEdits?editionEdits[id]:latest?(d.city==='maui'?latestMauiReviews.atlas[id]:null):(standaloneEdit||mauiAtlasReview[id]);
       tokens.lastIndex=end;
+      // October 16 direction supersedes accumulated channel rotations and the clipped Molokaʻi offset, only on personal atlases.
+      if(d.mauiPersonalLabels&&(name.includes('Channel')||name==='Molokaʻi'))continue;
+      if(templateOnly&&!hawaiiAtlasTemplateKeys.has(id)&&!id.startsWith('text:20°')&&!id.startsWith('text:where it all began.'))continue;
       if(!e||(!editionEdits&&!latest&&((!personal&&!standaloneEdit&&!hawaiiHeaderKeys.has(id))||(d.city!=='maui'&&!hawaiiAtlasTemplateKeys.has(id)))))continue;
       let art=svg.slice(start,end),cx=e.cx||0,cy=e.cy||0;
       if(e.anchor){const text=art.match(/<text\b[^>]*>/)?.[0]||'';cx+=Number(attr(text,'x'))-e.anchor[0];cy+=Number(attr(text,'y'))-e.anchor[1];}
@@ -875,9 +809,106 @@
     return svg;
   }
 
+  function cartographicLabels(data,d,p,t) {
+    const {box,project}=p;let svg='';const referenceBadges=[],labelReservations=[];
+    const text = (x, y, value, size, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" ${extra}>${escape(value)}</text>`;
+    if(data.hachures && d.districts){
+      for(const feature of [{name:'Haleakalā',pos:[-156.25,20.708055],peak:true}]){
+        const [x,y]=project(feature.pos);
+        if(x<box.x+70||x>box.x+box.w-70||y<box.y+30||y>box.y+box.h-30||d.markers.some(m=>{const q=project(m.pos);return Math.hypot(q[0]-x,q[1]-y)<55;}))continue;
+        if(feature.peak)svg+=`<path d="M${x},${y-5}l-4,7h8Z" fill="${t.ink}"/>`;
+        svg+=text(x,y+(feature.peak?-23:0),feature.name,feature.peak?19:15,`text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic" fill="${t.ink}" stroke="${t.land}" stroke-width="2" paint-order="stroke" letter-spacing="1.5"`);
+        if(feature.peak)svg+=text(x,y-10,d.features?'National Park · 3,055 m':'3,055 m',9,`text-anchor="middle" font-family="Baskerville,Georgia,serif" fill="${t.ink}" stroke="${t.land}" stroke-width="2" paint-order="stroke"`);
+      }
+    }
+    if(data.id==='maui'&&d.districts){
+      for(const [name,pos,angle] of [['Molokaʻi',d.memoryLayout?[-156.835,21.055]:[-156.845,21.115],-12],['Lānaʻi',[-156.89,20.825],0],['Kahoʻolawe',[-156.62,20.545],-10]]){
+        if(d.atlasPreset)continue;
+        const q=project(pos);if(name==='Molokaʻi'&&d.memoryLayout)q[1]=box.y+58;const x=Math.max(box.x+24,Math.min(box.x+box.w-45,q[0])),y=Math.max(box.y+25,Math.min(box.y+box.h-25,q[1]));
+        if(q[0]<box.x-90||q[0]>box.x+box.w+60||q[1]<box.y-65||q[1]>box.y+box.h+50)continue;
+        const size=name==='Kahoʻolawe'?15:18,width=lettering.measure(name,size,'italic',.9);let cursor=-width/2;
+        svg+=`<g transform="translate(${x},${y}) rotate(${angle})" aria-label="${name}"><text opacity="0">${name}</text>`;
+        for(const letter of name){const advance=lettering.measure(letter,size,'italic',0),dx=cursor+advance/2,dy=name==='Lānaʻi'?0:dx*dx*(name==='Molokaʻi'?-.008:.002);svg+=`<g transform="translate(${dx},${dy}) rotate(${(name==='Lānaʻi'?0:Math.atan(dx*(name==='Molokaʻi'?-.016:.004))*180/Math.PI)})">`+lettering.paths(letter,0,0,size,'italic',t.ink,name==='Molokaʻi'&&d.memoryLayout?t.water:t.land,0)+'</g>';cursor+=advance+.9;}svg+='</g>';
+        if(d.mauiPersonalLabels&&name==='Molokaʻi')labelReservations.push({x:x-width/2-5,y:y-38,w:width+10,h:52});
+
+      }
+    }
+    if(data.id==='maui'&&!d.legend&&d.districts){
+      const [x,y]=project([-155.96,20.325]);
+      if(x>box.x+40&&x<box.x+box.w-40&&y>box.y+20&&y<box.y+box.h-15)
+        svg+=`<g data-review-label="Hawaiʻi">`+text(x,y,'Hawaiʻi',17,`text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic" fill="${t.ink}" letter-spacing="1.2"`)+ '</g>';
+    }
+    if(d.districts&&data.id==='molokai'){
+      const neighbors=d.memoryLayout?[['Lānaʻi',[-156.973,20.947],-.004],['Maui',[-156.695,20.957],.003]]:[['Lānaʻi',[-156.932,20.855],0],['Maui',[-156.73,20.91],0]];
+      for(const [name,pos,curve] of neighbors){
+        const [x,y]=project(pos),size=18,width=lettering.measure(name,size,'italic',1);let cursor=-width/2;
+        if(x<box.x+35||x>box.x+box.w-35||y<box.y+18||y>box.y+box.h-18)continue;
+        svg+='<g data-context-island="'+name+'" transform="translate('+x+','+y+')">';
+        for(const letter of name){const advance=lettering.measure(letter,size,'italic',0),dx=cursor+advance/2;svg+='<g transform="translate('+dx+','+(dx*dx*curve)+') rotate('+(Math.atan(2*dx*curve)*180/Math.PI)+')">'+lettering.paths(letter,0,0,size,'italic',t.ink,d.memoryLayout||name==='Maui'?t.water:t.land,0)+'</g>';cursor+=advance+1;}
+        svg+='</g>';labelReservations.push({x:x-width/2-4,y:y-22,w:width+8,h:32});
+      }
+    }
+    // The ready-made atlas uses its numbered index as the place-name key.
+    // Keep the cartography quiet so all ten destinations remain identifiable.
+    const labelArt=d.atlasPreset?'':mapLabels(data,d,p,t,[],labelReservations);
+    if(d.gazetteer && data.gazetteer){
+      const blocked=[...d.markers,{pos:[-156.25,20.708055]}].map(m=>{const [x,y]=project(m.pos);return{x,y,r:31};});
+      blocked.push(...labelReservations.map(r=>({x:r.x+r.w/2,y:r.y+r.h/2,rx:r.w/2+8,ry:r.h/2+8})));
+      for(const item of data.gazetteer){
+        const [ax,ay]=project(item.pos);
+        if(ax<box.x+6||ax>box.x+box.w-6||ay<box.y+6||ay>box.y+box.h-6)continue;
+        const candidates=[[ax,ay],...[18,32,48,64,80].flatMap(r=>[0,Math.PI/2,Math.PI,Math.PI*1.5,Math.PI/4,Math.PI*.75,Math.PI*1.25,Math.PI*1.75].map(a=>[ax+Math.cos(a)*r,ay+Math.sin(a)*r]))];
+        const pos=candidates.find(([x,y])=>x>box.x+18&&x<box.x+box.w-18&&y>box.y+15&&y<box.y+box.h-15&&!blocked.some(b=>Math.abs(b.x-x)<(b.rx??b.r)+15&&Math.abs(b.y-y)<(b.ry??b.r)+10));
+        if(!pos)continue;
+        const [x,y]=pos;referenceBadges.push({...item,x,y});blocked.push({x,y,r:12});
+        svg+=`<g aria-label="${escape(item.code+' '+item.name)}">`;
+        if(x!==ax||y!==ay)svg+=`<path d="M${ax},${ay}L${x},${y}" stroke="${t.accent}" stroke-width=".6"/><circle cx="${ax}" cy="${ay}" r="1.5" fill="${t.accent}"/>`;
+        svg+=`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="1" fill="${t.paper}" fill-opacity=".94" stroke="${t.accent}" stroke-width=".6"/>`+text(x,y+3.5,item.code,10.5,`text-anchor="middle" font-family="Baskerville,Georgia,serif" fill="${t.accent}"`)+ '</g>';
+      }
+    }
+    svg += data.labelOpacity?`<g opacity="${data.labelOpacity}">${labelArt}</g>`:labelArt;
+    svg += marineLabels(data,d,p,t,labelReservations);
+    if(d.districts&&!d.atlasPreset&&data.waterCallouts)for(const item of data.waterCallouts){
+      const [ax,ay]=project(item.pos),[lx,ly]=project(item.labelPos),x=lx+(item.labelOffset?.[0]||0),y=ly+(item.labelOffset?.[1]||0),size=item.lines.length>1?10.5:13;
+      const width=Math.max(...item.lines.map(line=>lettering.measure(line,size,'italic',.4)));
+      labelReservations.push({x:x-width/2-3,y:y-12,w:width+6,h:item.lines.length*12});
+      svg+=`<g data-marine-label="${escape(item.name)}">`;
+      if(!item.noLeader)svg+=penLeader([x,y+8],[ax,ay],waterInk(t),53,1,.48)+`<circle cx="${ax}" cy="${ay}" r="1.1" fill="${waterInk(t)}"/>`;
+      svg+=item.lines.map((line,j)=>`<text x="${x}" y="${y+j*12}" text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic" font-size="${size}" letter-spacing=".4" fill="${waterInk(t)}" stroke="${t.water}" stroke-width="2.5" paint-order="stroke">${escape(line)}</text>`).join('')+'</g>';
+    }
+
+    return {svg,labelReservations,referenceBadges};
+  }
+  const mauiOctoberReview={"revision":"775a4018dc1a692c2e4994d0f3f36d76a9e1f4e37ada6f7e0934e30346d1284f","edits":{"text:Molokaʻi:0":{"dx":-11.832621663412056,"dy":-52.81256867440561,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location","element":{"name":"Molokaʻi","type":"text","originalBounds":{"x":94.85622143502437,"y":357.9809686120966,"width":105.10353444217535,"height":49.38439478686837}},"cx":147.40798865611202,"cy":382.6731660055308},"text:Kealaikahiki Channel:0":{"dx":20.28721412325686,"dy":-4.073569536841546,"scale":1,"rotation":37.701854499426645,"bend":0,"note":"","scope":"location","element":{"name":"Kealaikahiki Channel","type":"text","originalBounds":{"x":108.31189441450661,"y":642.2464092984844,"width":94.41219644173756,"height":76.82158701804849}},"cx":155.51799263537538,"cy":680.6572028075086},"text:Kahoʻolawe:0":{"dx":0.5905673790748551,"dy":-5.437108945897421,"scale":1,"rotation":-11.625575233293034,"bend":0,"note":"","scope":"location","element":{"name":"Kahoʻolawe","type":"text","originalBounds":{"x":254.0723535515758,"y":722.8777145611886,"width":114.77333482492563,"height":37.798306803651144}},"cx":311.4590209640386,"cy":741.7768679630142},"text:Lānaʻi:0":{"dx":-1.5589484839329089,"dy":5.72962218815087,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location","element":{"name":"Lānaʻi","type":"text","originalBounds":{"x":72.25182616445932,"y":529.7204542833888,"width":74.75135451423557,"height":20.156943384499755}},"cx":109.6275034215771,"cy":539.7989259756387},"text:ʻAlenuihāhā Channel:0":{"dx":0.23312769434824077,"dy":17.870892275511096,"scale":1,"rotation":18.146883565969574,"bend":0,"note":"","scope":"location","element":{"name":"ʻAlenuihāhā Channel","type":"text","originalBounds":{"x":636.8259276003475,"y":729.526700655535,"width":100.55954806698719,"height":40.839015897354784}},"cx":687.1057016338411,"cy":749.9462086042124},"text:Kahului Bay:0":{"dx":21.823666204696963,"dy":17.247852396399367,"scale":1,"rotation":9.172998676659631,"bend":0,"note":"","scope":"location","element":{"name":"Kahului Bay","type":"text","originalBounds":{"x":374.493416082289,"y":434.6442254289813,"width":45.546195814433986,"height":14.574538776046097}},"cx":397.266513989506,"cy":441.93149481700436},"text:Māʻalaea Harbor:0":{"dx":5.267412767651194,"dy":-1.2154171803456393,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location","element":{"name":"Māʻalaea Harbor","type":"text","originalBounds":{"x":331.6941922715384,"y":546.4998960930042,"width":71.5853779758088,"height":10.32509603242022}},"cx":367.4868812594428,"cy":551.6624441092142},"text:Pailolo Channel:0":{"dx":-0.2613166594003644,"dy":-12.494174693753735,"scale":0.90888932218241,"rotation":31.080005093450154,"bend":0,"note":"","scope":"location","element":{"name":"Pailolo Channel","type":"text","originalBounds":{"x":172.03380351133563,"y":362.66104540096757,"width":74.32280808543723,"height":49.78477232702687}},"cx":209.19520755405426,"cy":387.553431564481},"text:ʻAuʻau Channel:0":{"dx":-11.957355166584165,"dy":-5.520394788761735,"scale":0.9248163990175852,"rotation":3.8477098721787115,"bend":0,"note":"","scope":"location","element":{"name":"ʻAuʻau Channel","type":"text","originalBounds":{"x":151.08042418948838,"y":481.0351283722025,"width":79.28372385184713,"height":14.045591365226755}},"cx":190.72228611541195,"cy":488.0579240548159},"text:Waiheʻe:0":{"dx":0,"dy":0.1501373968420694,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location","element":{"name":"Waiheʻe","type":"text","originalBounds":{"x":334.0949707031298,"y":446.64352416992193,"width":37.496795654296875,"height":11.35760498046875}},"cx":352.8433685302782,"cy":452.3223266601563},"text:Pacific Ocean:0":{"dx":-112.36599389084358,"dy":-157.80736086783804,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location","element":{"name":"Pacific Ocean","type":"text","originalBounds":{"x":623.3677253723195,"y":417.6992330551148,"width":80.90520477294922,"height":11.95560073852539}},"cx":663.8203277587941,"cy":423.6770334243775}},"design":{"v":1,"city":"maui","theme":"clay","size":"8x10","layout":"atlas","title":"MAUI","subtitle":"MAUI · THE VALLEY ISLE · HAWAIIAN ARCHIPELAGO","dedication":"Smith Ohana","zoom":1,"offsetX":0,"offsetY":0,"legend":false,"compass":true,"compassStyle":"needle","streets":true,"districts":true,"bathymetry":true,"terrain":true,"relief":true,"coastlines":true,"texture":true,"climate":false,"gazetteer":false,"features":true,"labelScale":0.75,"roads":"none","townDetail":"essential","buildings":false,"markers":[],"route":[],"routes":[],"roadWeight":1,"memoryLayout":false,"atlasLabels":false,"atlasPreset":"","socialFooter":false,"frameColor":"brown","paperType":"fine-art","deliveryFormat":"print","tripStart":"","tripEnd":"","dateMode":"trip","residentYear":"","visitDates":""}};
+  function sharedCartography(data,d,p,t) {
+    if(d.legend&&d.memoryLayout&&!d.atlasLabels)return {svg:'<g data-clean-personal-map="true"></g>',labelReservations:[],referenceBadges:[]};
+    const shared=Object.hasOwn(islandFooters,d.city)&&d.layout==='atlas'&&!d.climate&&!d.gazetteer&&!d.atlasPreset&&(d.legend||!d.markers.length);
+    const sourceDesign={...(shared?{...d,legend:true,memoryLayout:true}:d),mauiPersonalLabels:d.city==='maui'&&d.memoryLayout&&!d.atlasPreset};
+    const sourceData=editionData(data,sourceDesign);
+    const source=shared&&!d.legend?projection(sourceData,sourceDesign):p;
+    const layer=cartographicLabels(sourceData,sourceDesign,source,t);
+    if(!shared)return layer;
+    let art=applyMauiAtlasReview(applyMauiAtlasReview(layer.svg,sourceDesign,source.h),sourceDesign,source.h,true);
+    if(d.city==='maui')art=applyMauiAtlasReview(art,sourceDesign,source.h,true,submittedAtlasLayout);
+    if(sourceData.reviewLayout)art=applyMauiAtlasReview(art,sourceDesign,source.h,true,sourceData.reviewLayout);
+    if(d.city==='maui'){
+      const reference=projection(data,mauiOctoberReview.design),ratio=source.scale/reference.scale;
+      const edits=Object.fromEntries(Object.entries(mauiOctoberReview.edits).map(([id,e])=>{const [cx,cy]=source.project(reference.unproject([e.cx,e.cy]));return[id,{...e,dx:e.dx*ratio,dy:e.dy*ratio,cx,cy}];}));
+      art=applyMauiAtlasReview(art,sourceDesign,source.h,true,edits);
+    }
+    const ratio=p.scale/source.scale,origin=source===p?[0,0]:p.project(source.unproject([0,0]));
+    const point=([x,y])=>[origin[0]+x*ratio,origin[1]+y*ratio];
+    return {
+      svg:'<g data-shared-cartography="atlas" transform="translate('+origin.join(' ')+') scale('+ratio+')">'+art+'</g>',
+      labelReservations:layer.labelReservations.map(r=>{const [x,y]=point([r.x,r.y]);return {...r,x,y,w:r.w*ratio,h:r.h*ratio};}),
+      referenceBadges:layer.referenceBadges.map(r=>{const [x,y]=point([r.x,r.y]);return {...r,x,y};})
+    };
+  }
+
   function render(data, input) {
     data=editionData(data,input);
     const d = normalize(input), t = themes[d.theme], p = projection(data, d), { w, h, box, project } = p;
+    const panelShift=0;
     const num = v => v.toFixed(2);
     const path = points => points.map((pos, i) => (i ? 'L' : 'M') + project(pos).map(num).join(',')).join('');
     const contourPath = points => {
@@ -899,14 +930,13 @@
         svg+=`<g data-review-label="${d.legend?'A PERSONAL ATLAS':'AN ISLAND ATLAS'}">`+[...(d.legend?'A PERSONAL ATLAS':'AN ISLAND ATLAS')].map((letter,i)=>{const dx=(i-((d.legend?'A PERSONAL ATLAS':'AN ISLAND ATLAS').length-1)/2)*9,x=450+dx,y=29+dx*dx*.002;return text(x,y,letter,10,`text-anchor="middle" transform="rotate(${Math.atan(dx*.004)*180/Math.PI},${x},${y})" font-family="Baskerville,Georgia,serif"`);}).join('')+'</g>';
         svg+=text(450,61,'FOR THE ISLAND OF',9,'text-anchor="middle" letter-spacing="2.5" font-family="Baskerville,Georgia,serif"');
         svg+=text(450,122,d.title,Math.min(Object.hasOwn(islandFooters,d.city)?(/[ĀĒĪŌŪ]/.test(d.title)?66:76):data.region==='hawaii'?66:76,(Object.hasOwn(islandFooters,d.city)?520:1250)/Math.max(1,d.title.length)),`text-anchor="middle" font-family="${displayFont}" letter-spacing="7"`);
-        svg+=text(450,145,'LAND & OCEAN · 2026 EDITION',10,'text-anchor="middle" letter-spacing="1.8" font-family="Baskerville,Georgia,serif"');
+        svg+=text(450,145,d.legend&&d.memoryLayout?'LAND & OCEAN':'LAND & OCEAN · 2026 EDITION',10,'text-anchor="middle" letter-spacing="1.8" font-family="Baskerville,Georgia,serif"');
         if(d.title.length<8||Object.hasOwn(islandFooters,d.city)){
-          svg+=text(150,102,d.legend?'Places & recollections':'Land & Ocean',11,'text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic"')+text(750,102,d.legend?(d.visitDates||'A Geography of Memories'):'Aloha ʻĀina',11,'text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic"');
+          svg+=text(150,102,d.legend&&d.memoryLayout?curated.headerLeft:d.legend?'Places & recollections':'Land & Ocean',11,'text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic"')+text(750,102,d.legend?(d.memoryLayout?curated.name:d.visitDates||'A Geography of Memories'):'Aloha ʻĀina',11,'text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic"');
           for(const x of [150,750])svg+=`<image data-header-ornament="plumeria" href="${data.headerOrnament||plumeria}" x="${x-80}" y="109" width="160" height="32" preserveAspectRatio="xMidYMid meet"/>`;
         } else {
-          svg+=text(810,62,d.legend?(d.visitDates||'A Geography of Memories'):'Aloha ʻĀina',10,'text-anchor="end" font-family="Baskerville,Georgia,serif" font-style="italic"');
+          svg+=text(810,62,d.legend?(d.memoryLayout?curated.name:d.visitDates||'A Geography of Memories'):'Aloha ʻĀina',10,'text-anchor="end" font-family="Baskerville,Georgia,serif" font-style="italic"');
         }
-
       }else{
         svg+=text(48,50,'PATHFINDR / PERSONAL ATLAS',10,'letter-spacing="2"')+text(46,128,d.title,Math.min(69,1380/Math.max(1,d.title.length)),titleStyle);
       }
@@ -915,7 +945,7 @@
     if (data.landPolygons) {
       const reliefArt=kind=>!d.relief?'':(data.reliefBands||[]).filter(b=>b.kind===kind).map(b=>'<g data-relief-band="'+kind+'-'+b.min+'" fill="'+reliefColors(t,kind)[b.index]+'">'+b.polygons.map(rings=>'<path fill-rule="evenodd" d="'+rings.map(r=>path(r)+'Z').join('')+'"/>').join('')+'</g>').join('');
       svg+=reliefArt('ocean');
-      if(d.bathymetry) for(const contour of data.contours || []) {
+      if(d.bathymetry&&!(d.city==='maui'&&d.memoryLayout&&!d.atlasPreset)) for(const contour of data.contours || []) {
         svg += `<path data-depth="${contour.depth}" d="${contourPath(contour.points)}" fill="none" stroke="${data.id==='ibiza'?contourInk(t,'ocean'):t.contour||t.ink}" stroke-opacity="${data.id==='ibiza'?(contour.depth%100===0?.45:.27)*(data.contourStrength||1):contour.depth%500===0?.18:.075}" stroke-width="${contour.depth%500===0?.65:.4}"/>`;
       }
       const molokini=data.landPolygons.find(r=>r[0].every(q=>q[0]>-156.51&&q[0]<-156.48&&q[1]>20.62&&q[1]<20.65));
@@ -938,7 +968,7 @@
         svg+='</g></g>';}
         for(const contour of contours)svg+=`<path data-elevation="${contour.height}" d="${contourPath(contour.points)}" fill="none" stroke="${data.id==='ibiza'?contourInk(t,'land'):t.ink}" stroke-width="${contour.height%500===0?.55:.32}" stroke-opacity="${data.id==='ibiza'?(contour.height%100===0?.38:.21)*(data.contourStrength||1):contour.height%500===0?.30:.13}"/>`;
       }
-      if(d.bathymetry) {
+      if(d.bathymetry&&d.legend&&(!d.memoryLayout||d.atlasLabels)&&!(d.city==='maui'&&d.memoryLayout&&!d.atlasPreset)) {
         const occupied=[], placeAnchors=[...(d.districts?data.labels||[]:[]),...d.markers].map(l=>project(l.pos));
         for(const contour of data.contours || []) {
           if(contour.points.length<30 || occupied.length>=12)continue;
@@ -962,88 +992,55 @@
     }
     const routes = [...d.routes, d.route].filter(r => r.length > 1);
     if (routes.length) svg += `<path d="${routes.map(path).join('')}" fill="none" stroke="${t.land}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="${routes.map(path).join('')}" fill="none" stroke="${t.accent}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if(data.hachures && d.districts){
-      for(const feature of [{name:'Haleakalā',pos:[-156.25,20.708055],peak:true}]){
-        const [x,y]=project(feature.pos);
-        if(x<box.x+70||x>box.x+box.w-70||y<box.y+30||y>box.y+box.h-30||d.markers.some(m=>{const q=project(m.pos);return Math.hypot(q[0]-x,q[1]-y)<55;}))continue;
-        if(feature.peak)svg+=`<path d="M${x},${y-5}l-4,7h8Z" fill="${t.ink}"/>`;
-        svg+=text(x,y+(feature.peak?-23:0),feature.name,feature.peak?19:15,`text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic" fill="${t.ink}" stroke="${t.land}" stroke-width="2" paint-order="stroke" letter-spacing="1.5"`);
-        if(feature.peak)svg+=text(x,y-10,d.features?'National Park · 3,055 m':'3,055 m',9,`text-anchor="middle" font-family="Baskerville,Georgia,serif" fill="${t.ink}" stroke="${t.land}" stroke-width="2" paint-order="stroke"`);
-      }
-    }
-    if(data.id==='maui'&&d.districts){
-      for(const [name,pos,angle] of [['Molokaʻi',d.memoryLayout?[-156.835,21.055]:[-156.845,21.115],-12],['Lānaʻi',[-156.89,20.825],0],['Kahoʻolawe',[-156.62,20.545],-10]]){
-        const q=project(pos);if(name==='Molokaʻi'&&d.memoryLayout)q[1]=box.y+58;const x=Math.max(box.x+24,Math.min(box.x+box.w-45,q[0])),y=Math.max(box.y+25,Math.min(box.y+box.h-25,q[1]));
-        if(q[0]<box.x-90||q[0]>box.x+box.w+60||q[1]<box.y-65||q[1]>box.y+box.h+50)continue;
-        const size=name==='Kahoʻolawe'?15:18,width=lettering.measure(name,size,'italic',.9);let cursor=-width/2;
-        svg+=`<g transform="translate(${x},${y}) rotate(${angle})" aria-label="${name}"><text opacity="0">${name}</text>`;
-        for(const letter of name){const advance=lettering.measure(letter,size,'italic',0),dx=cursor+advance/2,dy=name==='Lānaʻi'?0:dx*dx*(name==='Molokaʻi'?-.008:.002);svg+=`<g transform="translate(${dx},${dy}) rotate(${(name==='Lānaʻi'?0:Math.atan(dx*(name==='Molokaʻi'?-.016:.004))*180/Math.PI)})">`+lettering.paths(letter,0,0,size,'italic',t.ink,name==='Molokaʻi'&&d.memoryLayout?t.water:t.land,0)+'</g>';cursor+=advance+.9;}svg+='</g>';
-
-      }
-    }
-    if(data.id==='maui'&&!d.legend&&d.districts){
-      const [x,y]=project([-155.96,20.325]);
-      if(x>box.x+40&&x<box.x+box.w-40&&y>box.y+20&&y<box.y+box.h-15)
-        svg+=`<g data-review-label="Hawaiʻi">`+text(x,y,'Hawaiʻi',17,`text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic" fill="${t.ink}" letter-spacing="1.2"`)+ '</g>';
-    }
-    const referenceBadges=[], labelReservations=[];
-    if(d.districts&&data.id==='molokai'){
-      const neighbors=d.memoryLayout?[['Lānaʻi',[-156.973,20.947],-.004],['Maui',[-156.695,20.957],.003]]:[['Lānaʻi',[-156.932,20.855],0],['Maui',[-156.73,20.91],0]];
-      for(const [name,pos,curve] of neighbors){
-        const [x,y]=project(pos),size=18,width=lettering.measure(name,size,'italic',1);let cursor=-width/2;
-        if(x<box.x+35||x>box.x+box.w-35||y<box.y+18||y>box.y+box.h-18)continue;
-        svg+='<g data-context-island="'+name+'" transform="translate('+x+','+y+')">';
-        for(const letter of name){const advance=lettering.measure(letter,size,'italic',0),dx=cursor+advance/2;svg+='<g transform="translate('+dx+','+(dx*dx*curve)+') rotate('+(Math.atan(2*dx*curve)*180/Math.PI)+')">'+lettering.paths(letter,0,0,size,'italic',t.ink,d.memoryLayout||name==='Maui'?t.water:t.land,0)+'</g>';cursor+=advance+1;}
-        svg+='</g>';labelReservations.push({x:x-width/2-4,y:y-22,w:width+8,h:32});
-      }
-    }
-    const labelArt=mapLabels(data,d,p,t,[],labelReservations);
-    if(d.gazetteer && data.gazetteer){
-      const blocked=[...d.markers,{pos:[-156.25,20.708055]}].map(m=>{const [x,y]=project(m.pos);return{x,y,r:31};});
-      blocked.push(...labelReservations.map(r=>({x:r.x+r.w/2,y:r.y+r.h/2,rx:r.w/2+8,ry:r.h/2+8})));
-      for(const item of data.gazetteer){
-        const [ax,ay]=project(item.pos);
-        if(ax<box.x+6||ax>box.x+box.w-6||ay<box.y+6||ay>box.y+box.h-6)continue;
-        const candidates=[[ax,ay],...[18,32,48,64,80].flatMap(r=>[0,Math.PI/2,Math.PI,Math.PI*1.5,Math.PI/4,Math.PI*.75,Math.PI*1.25,Math.PI*1.75].map(a=>[ax+Math.cos(a)*r,ay+Math.sin(a)*r]))];
-        const pos=candidates.find(([x,y])=>x>box.x+18&&x<box.x+box.w-18&&y>box.y+15&&y<box.y+box.h-15&&!blocked.some(b=>Math.abs(b.x-x)<(b.rx??b.r)+15&&Math.abs(b.y-y)<(b.ry??b.r)+10));
-        if(!pos)continue;
-        const [x,y]=pos;referenceBadges.push({...item,x,y});blocked.push({x,y,r:12});
-        svg+=`<g aria-label="${escape(item.code+' '+item.name)}">`;
-        if(x!==ax||y!==ay)svg+=`<path d="M${ax},${ay}L${x},${y}" stroke="${t.accent}" stroke-width=".6"/><circle cx="${ax}" cy="${ay}" r="1.5" fill="${t.accent}"/>`;
-        svg+=`<rect x="${x-13}" y="${y-9}" width="26" height="18" rx="1" fill="${t.paper}" fill-opacity=".94" stroke="${t.accent}" stroke-width=".6"/>`+text(x,y+3.5,item.code,10.5,`text-anchor="middle" font-family="Baskerville,Georgia,serif" fill="${t.accent}"`)+ '</g>';
-      }
-    }
-    svg += data.labelOpacity?`<g opacity="${data.labelOpacity}">${labelArt}</g>`:labelArt;
-    svg += marineLabels(data,d,p,t,labelReservations);
-    if(d.districts&&data.waterCallouts)for(const item of data.waterCallouts){
-      const [ax,ay]=project(item.pos),[lx,ly]=project(item.labelPos),x=lx+(item.labelOffset?.[0]||0),y=ly+(item.labelOffset?.[1]||0),size=item.lines.length>1?10.5:13;
-      const width=Math.max(...item.lines.map(line=>lettering.measure(line,size,'italic',.4)));
-      labelReservations.push({x:x-width/2-3,y:y-12,w:width+6,h:item.lines.length*12});
-      svg+=`<g data-marine-label="${escape(item.name)}">`;
-      if(!item.noLeader)svg+=penLeader([x,y+8],[ax,ay],waterInk(t),53,1,.48)+`<circle cx="${ax}" cy="${ay}" r="1.1" fill="${waterInk(t)}"/>`;
-      svg+=item.lines.map((line,j)=>`<text x="${x}" y="${y+j*12}" text-anchor="middle" font-family="Baskerville,Georgia,serif" font-style="italic" font-size="${size}" letter-spacing=".4" fill="${waterInk(t)}" stroke="${t.water}" stroke-width="2.5" paint-order="stroke">${escape(line)}</text>`).join('')+'</g>';
-    }
+    const sharedLabels=sharedCartography(data,d,p,t),{labelReservations,referenceBadges}=sharedLabels;
+    svg+=sharedLabels.svg;
 
     const placedMemories=[];
+    const curatedOffsets={
+      'Honolua Bay':[[0,-20]],'Hoʻokipa Beach':[[0,-26],[16,-24]],
+      'Road to Hāna':[[0,20],[18,18]],'Wailea Beach':[[-24,0],[-27,-12]],
+      'Oneloa Beach':[[22,3],[23,17]],'Molokini':[[-12,23],[-25,20]]
+    };
+    const markerAnchors=d.atlasPreset?d.markers.map(m=>project(m.pos)):[];
     d.markers.forEach((m, i) => { const [ax,ay]=project(m.pos);
       const southCoast=data.id==='maui'&&m.pos[1]<20.65&&m.pos[1]>20.62;
       const closeChoices=m.label==='Molokini'?[[-8,-26],[-19,-28],[-16,-30],[-1,-33]].map(([dx,dy])=>[ax+dx,ay+dy]):southCoast?[[ax+16,ay],[ax+16,ay-12],[ax-16,ay-12],[ax+20,ay+8]]:[];
-      const choices=[[ax,ay],...closeChoices,...[24,32,40,48].flatMap(r=>[-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2,Math.PI*3/4,Math.PI,-Math.PI*3/4].map(a=>[ax+Math.cos(a)*r,ay+Math.sin(a)*r]))];
+      const choices=[[ax,ay],...closeChoices,...(d.memoryLayout?[24,32,40,48]:[24,32,40,48,64,80,96,112,132,152]).flatMap(r=>[-Math.PI/2,-Math.PI/4,0,Math.PI/4,Math.PI/2,Math.PI*3/4,Math.PI,-Math.PI*3/4].map(a=>[ax+Math.cos(a)*r,ay+Math.sin(a)*r]))];
       const leaderClear=([x,y])=>{
         const steps=Math.ceil(Math.hypot(x-ax,y-ay));
-        for(let step=2;step<steps-9;step++){
+        for(let step=2;step<steps-11;step++){
           const px=ax+(x-ax)*step/steps,py=ay+(y-ay)*step/steps;
           if(labelReservations.some(r=>px>=r.x-1&&px<=r.x+r.w+1&&py>=r.y-1&&py<=r.y+r.h+1))return false;
         }
         return true;
       };
-      const [x,y]=choices.find(([x,y])=>x>box.x+19&&x<box.x+box.w-23&&y>box.y+23&&y<box.y+box.h-19&&placedMemories.every(p=>Math.hypot(p[0]-x,p[1]-y)>=24)&&labelReservations.every(r=>x+11<r.x||x-11>r.x+r.w||y+11<r.y||y-11>r.y+r.h)&&((m.label!=='Molokini'&&data.region!=='hawaii')||leaderClear([x,y])))||[ax,ay];
+      // Reserve an outer ring for dense user-edited clusters before close badges
+      // block every radial leader. Geographic anchors and leader endpoints stay exact.
+      const cluster=markerAnchors.map((point,index)=>({point,index})).filter(({point})=>Math.hypot(point[0]-ax,point[1]-ay)<24);
+      const clusterAngle=-Math.PI/2+Math.max(0,cluster.findIndex(p=>p.index===i))*Math.PI*2/Math.max(1,cluster.length);
+      const clusterChoices=cluster.length>=4?[48,64,80].map(radius=>[ax+Math.cos(clusterAngle)*radius,ay+Math.sin(clusterAngle)*radius]):[];
+      const curatedChoices=d.atlasPreset?[...clusterChoices,...(curatedOffsets[m.sourceName]||curatedOffsets[m.label]||[]).map(([dx,dy])=>[ax+dx,ay+dy]),[ax,ay],...[18,26,36,48,60,76,94,112,132,152].flatMap(r=>Array.from({length:16},(_,k)=>{const a=-Math.PI/2+k*Math.PI/8;return[ax+Math.cos(a)*r,ay+Math.sin(a)*r];}))]:choices;
+      const curatedClear=([x,y])=>{
+        const radius=12.5,steps=Math.ceil(Math.hypot(x-ax,y-ay));
+        if(x-radius<box.x+8||x+radius>box.x+box.w-8||y-radius<box.y+8||y+radius>box.y+box.h-8)return false;
+        if(placedMemories.some(p=>Math.hypot(p[0]-x,p[1]-y)<radius*2+4))return false;
+        if(markerAnchors.some(([px,py],j)=>j!==i&&Math.hypot(px-x,py-y)<radius+5))return false;
+        if(labelReservations.some(r=>x+radius+2>r.x&&x-radius-2<r.x+r.w&&y+radius+2>r.y&&y-radius-2<r.y+r.h))return false;
+        for(let step=3;step<steps-12;step+=3){
+          const px=ax+(x-ax)*step/steps,py=ay+(y-ay)*step/steps;
+          if(placedMemories.some(p=>Math.hypot(p[0]-px,p[1]-py)<14)||labelReservations.some(r=>px>=r.x-2&&px<=r.x+r.w+2&&py>=r.y-2&&py<=r.y+r.h+2))return false;
+        }
+        return true;
+      };
+      let [x,y]=(d.atlasPreset?curatedChoices.find(curatedClear):choices.find(([x,y])=>x>box.x+19&&x<box.x+box.w-23&&y>box.y+23&&y<box.y+box.h-19&&placedMemories.every(p=>Math.hypot(p[0]-x,p[1]-y)>=27)&&labelReservations.every(r=>x+12.5<r.x||x-12.5>r.x+r.w||y+12.5<r.y||y-12.5>r.y+r.h)&&((m.label!=='Molokini'&&data.region!=='hawaii')||leaderClear([x,y]))))||[ax,ay];
+      // Saved review used the badge forty units below this place's geographic anchor.
+      if(!d.atlasPreset&&data.id==='maui'&&m.sourceName==='Oneloa Beach'){x=ax+submittedAtlasLayout['icon:7:0'].dx;y=ay+40+submittedAtlasLayout['icon:7:0'].dy;}
       placedMemories.push([x,y]);
       if(x!==ax||y!==ay)svg+=`<path d="M${ax},${ay}L${x},${y}" stroke="${t.ink}" stroke-width=".65" stroke-opacity=".7"/><circle cx="${ax}" cy="${ay}" r="1.3" fill="${t.ink}"/>`;
       svg += `<g aria-label="${escape(m.label)}">`+memoryNumber(i+1,x,y,t,true);
 
 
-      if(/haleakal[āa].*summit/i.test(m.label))svg+=text(ax+16,ay-7,m.label,13.5,`text-anchor="start" font-family="Baskerville,Georgia,serif" font-style="italic" stroke="${t.paper}" stroke-width="3" paint-order="stroke"`)+text(ax+16,ay+7,'Puʻuʻulaʻula · 10,023 ft',9,`text-anchor="start" font-family="Baskerville,Georgia,serif" stroke="${t.paper}" stroke-width="2" paint-order="stroke"`);
+      if(!d.memoryLayout&&!d.atlasPreset&&/haleakal[āa].*summit/i.test(m.label))svg+=text(ax+16,ay-7,m.label,13.5,`text-anchor="start" font-family="Baskerville,Georgia,serif" font-style="italic" stroke="${t.paper}" stroke-width="3" paint-order="stroke"`)+text(ax+16,ay+7,'Puʻuʻulaʻula · 10,023 ft',9,`text-anchor="start" font-family="Baskerville,Georgia,serif" stroke="${t.paper}" stroke-width="2" paint-order="stroke"`);
       svg+='</g>';
     });
     svg += '</g></g>';
@@ -1051,12 +1048,12 @@
     const base = box.y + box.h;
     const memoryPanel=d.legend&&!d.climate&&!d.gazetteer&&(d.memoryLayout||d.markers.length>7);
     if (d.layout === 'gallery') svg += text(48, base + 78, d.title, Math.min(72, 1480 / Math.max(1, d.title.length)), titleStyle);
-    svg += text(memoryPanel?78:48, memoryPanel?h-417:base + (d.layout === 'atlas' ? 51 : 111), d.subtitle, Object.hasOwn(islandFooters,d.city)?9:12, `letter-spacing="${Object.hasOwn(islandFooters,d.city)?.6:1.3}" font-family="Baskerville,Georgia,serif"`);
+    svg += text(memoryPanel?78:48, memoryPanel?h-417+panelShift:base + (d.layout === 'atlas' ? 51 : 111), d.subtitle, Object.hasOwn(islandFooters,d.city)?9:12, `letter-spacing="${Object.hasOwn(islandFooters,d.city)?.6:1.3}" font-family="Baskerville,Georgia,serif"`);
     const center = p.unproject([box.x + box.w / 2, box.y + box.h / 2]);
     const coords = `${Math.abs(center[1]).toFixed(4)}° ${center[1] >= 0 ? 'N' : 'S'}  /  ${Math.abs(center[0]).toFixed(4)}° ${center[0] >= 0 ? 'E' : 'W'}`;
-    svg += text(memoryPanel?78:(d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? 400 : 48, memoryPanel?h-397:base + (d.layout === 'atlas' ? ((d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? 51 : 76) : 138), coords, (d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? 8 : 11, 'letter-spacing="1" font-family="Baskerville,Georgia,serif"');
-    if (d.compass) svg += compassRose(t, (data.id==='maui'||data.region==='hawaii'||data.id==='ibiza')?'engraved':d.compassStyle, 811, (data.region==='hawaii'||data.id==='maui'||data.id==='ibiza')&&!d.legend?base+65:(d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? h-312 : (memoryPanel?h-412:h-187), data.id==='ibiza'?.85:1);
-    if(d.relief&&data.reliefBands?.length){
+    svg += text(memoryPanel?78:(d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? 400 : 48, memoryPanel?h-397+panelShift:base + (d.layout === 'atlas' ? ((d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? 51 : 76) : 138), coords, (d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? 8 : 11, 'letter-spacing="1" font-family="Baskerville,Georgia,serif"');
+    if (d.compass) svg += compassRose(t, (data.id==='maui'||data.region==='hawaii'||data.id==='ibiza')?'engraved':d.compassStyle, 811, (data.region==='hawaii'||data.id==='maui'||data.id==='ibiza')&&!d.legend?base+65:(d.climate && data.climate?.waves || d.gazetteer && data.gazetteer) ? h-312 : (memoryPanel?h-412+panelShift:h-187), data.id==='ibiza'?.85:1);
+    if(!d.memoryLayout&&!d.atlasPreset&&d.relief&&data.reliefBands?.length){
       const keyY=memoryPanel?base+36:base+48;
       svg+='<g data-relief-key="true" aria-label="Elevation and ocean depth color key" font-family="Baskerville,Georgia,serif">';
       for(const [kind,start,label,levels] of (data.reliefLegend||[['ocean',414,'Ocean depth · m',[3000,1500,500,100,0]],['land',540,'Land elevation · m',[0,250,750,1500,3000]]])){
@@ -1102,8 +1099,8 @@
     }
     {
       const y = h - 154;
-      if(d.legend)svg += !d.climate&&!d.gazetteer ? text((d.memoryLayout||d.markers.length>7)?450:48,h-((d.memoryLayout||d.markers.length>7)?383:177),'PLACES TO REMEMBER',17,`font-family="Baskerville,Georgia,serif" letter-spacing="2.8" ${(d.memoryLayout||d.markers.length>7)?'text-anchor="middle"':''}`) : text(48,h-112,'PLACES TO REMEMBER',9,'letter-spacing="2"');
-      const miles=data.id==='maui'||data.region==='hawaii',scale = scaleKey(p,miles?'miles':'meters',(miles||data.id==='ibiza')?85:145), scaleEnd=(miles||data.id==='ibiza')?754:852, x=scaleEnd-scale.length, sy=(miles||data.id==='ibiza')?(memoryPanel?h-412:base+65):h-83;
+      if(d.legend)svg += !d.climate&&!d.gazetteer ? text((d.memoryLayout||d.markers.length>7)?450:48,h-((d.memoryLayout||d.markers.length>7)?383-panelShift:177),d.atlasPreset?(d.markers.length===10?'TEN PLACES ON MAUI':'PLACES ON MAUI'):'PLACES TO REMEMBER',17,`font-family="Baskerville,Georgia,serif" letter-spacing="2.8" ${(d.memoryLayout||d.markers.length>7)?'text-anchor="middle"':''}`) : text(48,h-112,'PLACES TO REMEMBER',9,'letter-spacing="2"');
+      const miles=data.id==='maui'||data.region==='hawaii',scale = scaleKey(p,miles?'miles':'meters',(miles||data.id==='ibiza')?85:145), scaleEnd=(miles||data.id==='ibiza')?754:852, x=scaleEnd-scale.length, sy=(miles||data.id==='ibiza')?(memoryPanel?h-412+panelShift:base+65):h-83;
       const scaleCenter=x+scale.length/2;
       svg += `<g data-cartographic-scale="graduated" aria-label="${miles?'Scale of Miles':'Map scale'}">`;
       if(Object.hasOwn(islandFooters,d.city)){
@@ -1126,26 +1123,35 @@
     if(d.legend){
       const spacious=!d.climate&&!d.gazetteer,ten=spacious&&(d.memoryLayout||d.markers.length>7),columns=ten?2:!spacious&&d.markers.length>8?5:d.markers.length>5?4:3;
       if(spacious&&!d.markers.length)for(let i=0;i<5;i++){const x=48+i%3*268,y=h-136+Math.floor(i/3)*48;svg+=`<path d="M${x},${y}h225" stroke="${t.ink}" stroke-opacity=".15" stroke-width=".6"/>`;}
-      if(ten)svg+=`<path d="M66,${h-365}H834M66,${h-362}H834M450,${h-348}V${h-62}" stroke="${t.ink}" stroke-opacity=".24" stroke-width=".6"/>`;
+      if(ten)svg+=`<path d="M66,${h-365+panelShift}H834M66,${h-362+panelShift}H834M450,${h-348+panelShift}V${h-62}" stroke="${t.ink}" stroke-opacity=".24" stroke-width=".6"/>`;
       // Reserve extra panel height so maximum-length entries retain a visible gap.
       d.markers.forEach((m,i)=>{
         const rows=Math.max(1,Math.ceil(d.markers.length/2)),col=ten?Math.floor(i/(data.id==='ibiza'?rows:5)):i%columns,row=ten?i%(data.id==='ibiza'?rows:5):Math.floor(i/columns);
-        const x=(ten?66:48)+col*(ten?402:spacious?(columns===4?201:268):(columns===5?164:columns===4?165:205)),y=h-(ten?345:spacious?140:94)+row*(ten?(data.id==='ibiza'?(rows===5?58:72):58):spacious?48:23);
-        const tx=x+(ten?24:22),nameSize=ten?(data.id==='ibiza'?16:14):spacious?12:10;
-        svg+=memoryNumber(i+1,x+7,y-4,t,false);
+        const x=(ten?66:48)+col*(ten?402:spacious?(columns===4?201:268):(columns===5?164:columns===4?165:205)),y=h-(ten?345-panelShift:spacious?140:94)+row*(ten?(data.id==='ibiza'?(rows===5?58:72):58):spacious?48:23);
+        const tx=x+(ten?24:22),nameSize=ten?(d.memoryLayout||d.atlasPreset?15.5:data.id==='ibiza'?16:14):spacious?12:10;
+        // Anchor every badge to the same cap-height center, not each name’s glyph bounds.
+        // Accents and descenders must not move a row relative to its opposite column.
+        const capBounds=lettering?.bounds('H',nameSize,'regular',0);
+        const badgeY=y+(capBounds?capBounds.y+capBounds.h/2:-nameSize*.32);
+        const headingBounds=lettering?.bounds(m.label,nameSize,'regular',.35);
+        const entryTop=y+(headingBounds?.y??-nameSize*.72);
+        const headingBottom=headingBounds?entryTop+headingBounds.h:y+nameSize*.2;
+        let entryBottom=headingBottom;
         svg+=`<g data-memory-heading="true" data-memory-column="${col}" data-memory-row="${row}" aria-label="${escape(m.label)}" data-heading-size="${nameSize}">`;
         if(lettering)svg+=text(tx,y,m.label,nameSize,'opacity="0"')+lettering.paths(m.label,tx+lettering.measure(m.label,nameSize,'regular',.35)/2,y,nameSize,'regular',t.ink,'none',.35);
         else svg+=text(tx,y,m.label,nameSize,'font-family="EB Garamond,Georgia,serif"');
         svg+='</g>';
         if(spacious&&(m.description||m.note)){
           const prose=[m.description,m.note].filter(Boolean).join(' ');
-          const columnWidth=ten?342:columns===4?173:239,maxLines=ten&&rows<=4&&data.id==='ibiza'?4:3;
-          const fitted=fitMemoryProse(prose,columnWidth,maxLines,ten?(data.id==='ibiza'?13:10.25):9.5),bodySize=ten?fitted.size:9.5;
+          const columnWidth=ten?342:columns===4?173:239,maxLines=!d.memoryLayout&&ten&&rows<=4&&data.id==='ibiza'?4:3;
+          const fitted=fitMemoryProse(prose,columnWidth,maxLines,ten?(d.memoryLayout||d.atlasPreset?11.5:data.id==='ibiza'?13:10.25):9.5),bodySize=ten?fitted.size:9.5;
           const measure=value=>lettering?lettering.measure(value,bodySize,'regular',0):value.length*bodySize*.48;
           const shown=fitted.lines.slice(0,maxLines);
           if(fitted.overflow)shown[shown.length-1]=shown[shown.length-1].replace(/[.,;:]$/,'')+'…';
           shown.forEach((line,j)=>{
-            const ly=y+(data.id==='ibiza'?15:13)+j*(data.id==='ibiza'?14:12.5);
+            const ly=y+(d.memoryLayout||d.atlasPreset?14:data.id==='ibiza'?15:13)+j*(d.memoryLayout||d.atlasPreset?13.5:data.id==='ibiza'?14:12.5);
+            const lineBounds=ten&&lettering?lettering.bounds(line,bodySize,'regular',0):null;
+            entryBottom=Math.max(entryBottom,ly+(lineBounds?lineBounds.y+lineBounds.h:bodySize*.22));
             if(ten&&lettering){
               svg+=`<g data-review-label="${escape(line)}">`+text(tx,ly,line,bodySize,'opacity="0" data-memory-prose="true"');
               svg+=lettering.paths(line,tx+measure(line)/2,ly,bodySize,'regular',t.ink,'none',0)+'</g>';
@@ -1153,24 +1159,42 @@
           });
         }
 
-      
-
+        svg+=`<g data-legend-number="${i+1}" data-entry-top="${entryTop}" data-entry-bottom="${entryBottom}" data-heading-bottom="${headingBottom}">`+memoryNumber(i+1,x+9,badgeY,t,false)+'</g>';
       });
     }
-    svg += `<path d="M${memoryPanel?66:48},${h - (memoryPanel?50:55)}H${memoryPanel?834:852}" stroke="${t.ink}" stroke-opacity=".25" stroke-width=".6"/>`;
-    svg += text(memoryPanel?66:48, h - (memoryPanel?27:37), d.dedication, 13, 'font-family="Georgia,serif" font-style="italic"');
-    // Five physical points at every print size; compact, but still readable on paper.
-    const creditSize=5*w/(sizes[d.size].w*72);
-    svg += text(memoryPanel?834:852,h-(memoryPanel?27:37),data.id==='ibiza'?data.attribution:data.region==='hawaii'?'USGS · UH HMRG / PacIOOS · Hawaiʻi GIS':'© OpenStreetMap · openstreetmap.org/copyright',creditSize,'text-anchor="end" data-print-attribution="true" font-family="Baskerville,Georgia,serif"');
+    // Keep the customer's dedication on the face. Source credits are supplied
+    // separately from the artwork, including the owner's physical back stamp.
+    const footerDates=d.legend&&d.memoryLayout&&d.visitDates!==curated.name?d.visitDates:'';
+    if(d.legend&&d.memoryLayout){
+      if(d.dedication||footerDates){
+        svg+=`<path d="M66,${h-50}H834" stroke="${t.ink}" stroke-opacity=".25" stroke-width=".6"/>`;
+        if(d.dedication)svg+=text(66,h-27,d.dedication,13,'font-family="Georgia,serif" font-style="italic"');
+        if(footerDates)svg+=text(834,h-27,footerDates,13,'text-anchor="end" font-family="Georgia,serif" font-style="italic"');
+      }
+    }else if(!d.atlasPreset||d.dedication){
+      svg += `<path d="M${66},${h - (d.atlasPreset?62:50)}H${834}" stroke="${t.ink}" stroke-opacity=".25" stroke-width=".6"/>`;
+      if(d.dedication)svg += text(66, h - (d.atlasPreset?48:27), d.dedication, 13, 'font-family="Georgia,serif" font-style="italic"');
+    }
+    if(d.atlasPreset==='maui-highlights'&&d.socialFooter){
+      const footerSize=13.3,footerY=h-20;
+      const footer=[['Make your own @ pathfindr.world/prints',66,'start'],['Instagram @pathfindrmaps',450,'middle'],['Facebook Pathfindr Maps',834,'end']];
+      svg+='<g data-print-attribution="true" aria-label="Pathfindr website and social accounts">';
+      for(const [copy,at,align] of footer){
+        const width=lettering?.measure(copy,footerSize,'regular',0)||0,center=align==='start'?at+width/2:align==='end'?at-width/2:at;
+        svg+=text(at,footerY,copy,footerSize,`text-anchor="${align}" font-family="EB Garamond,Georgia,serif" ${lettering?'opacity="0"':''}`);
+        if(lettering)svg+=lettering.paths(copy,center,footerY,footerSize,'regular',t.ink,'none',0);
+      }
+      svg+='</g>';
+    }
     if(data.id==='ibiza')svg+='<metadata>Coastline: OpenStreetMap (ODbL). Terrain: AWS Terrain Tiles / Skadi. Ocean: NOAA ETOPO1 (1 arc-minute), via PacIOOS. Decorative map, not for navigation.</metadata>';
     else if(data.landPolygons)svg+='<metadata>Shoreline: Hawaiʻi Statewide GIS. Contours: University of Hawaiʻi (UH HMRG / PacIOOS). Art print, not for navigation. Full source credits are retained in the print data documentation.</metadata>';
     if(d.texture) {
       svg+=`<defs><filter id="paper-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" seed="17" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><pattern id="paper-fibers" width="83" height="71" patternUnits="userSpaceOnUse"><path d="M9 13l3 .4m37 29l5 -.7M24 61l2 .5M73 18l4 -.3" stroke="${t.ink}" stroke-width=".45" opacity=".13"/></pattern></defs><rect width="${w}" height="${h}" filter="url(#paper-grain)" opacity=".055" pointer-events="none"/><rect width="${w}" height="${h}" fill="url(#paper-fibers)" pointer-events="none"/>`;
     }
     // Apply the approved Maui atlas layout to every palette and output path; shared Hawaiʻi header v2 for personal atlases and standalone maps.
-    const composed=applyMauiAtlasReview(applyMauiAtlasReview(svg + '</g></svg>', d, h), d, h, true);
+    const composed=applyMauiAtlasReview(svg + '</g></svg>',d,h,false,null,true);
     const localized=data.locale==='es'?spanishEdition(composed,d):composed;
-    return data.reviewLayout?applyMauiAtlasReview(localized,d,h,true,data.reviewLayout):localized;
+    return localized;
   }
   // Translate after the shared approved layout so its stable review keys remain valid.
   function spanishEdition(svg,d){
@@ -1194,8 +1218,12 @@
     '9':'M4.8 4.8C.7 7.1 .1 2.7 2.8 1C6.7-1.4 5.4 6.5 2.2 9.4'
   };
   function memoryNumber(n,x,y,t,mapMarker){
-    const r=mapMarker?8.8:7.5;
-    return `<g data-memory-style="engraved-roundel"><circle ${mapMarker?`data-memory-number="${n}"`:''} cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r}" fill="${t.ink}" stroke="${t.paper}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${r-1.8}" fill="none" stroke="${t.paper}" stroke-width=".35" opacity=".65"/><text x="${x}" y="${y+(mapMarker?3.5:3)}" text-anchor="middle" font-family="Baskerville,Georgia,serif" font-size="${n===10?(mapMarker?9.5:8):(mapMarker?11.5:10)}" fill="${t.paper}" stroke="none" font-weight="400" letter-spacing="0">${n}</text></g>`;
+    const r=mapMarker?10.5:9,size=n===10?(mapMarker?11.5:10):(mapMarker?13.5:12);
+    const digits=String(n),bounds=lettering?.bounds(digits,size,'regular',0);
+    const baseline=bounds?y-bounds.y-bounds.h/2:y+size*.3;
+    const center=bounds?x-bounds.x-bounds.w/2:x;
+    const glyphs=lettering?lettering.paths(digits,center,baseline,size,'regular',t.paper,'none',0):'';
+    return `<g data-memory-style="engraved-roundel"><circle ${mapMarker?`data-memory-number="${n}"`:''} cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r}" fill="${t.ink}" stroke="${t.paper}" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="${r-1.8}" fill="none" stroke="${t.paper}" stroke-width=".35" opacity=".65"/><text x="${x}" y="${baseline}" text-anchor="middle" font-family="EB Garamond,Georgia,serif" font-size="${size}" fill="${t.paper}" stroke="none" font-weight="400" letter-spacing="0" ${lettering?'opacity="0"':''}>${n}</text>${glyphs}</g>`;
   }
   function penNumber(n,x,y,t){
     const digits=String(n),scale=digits.length>1?.77:.93,width=digits.length*6.4- .4;
@@ -1246,9 +1274,15 @@
       if(line)lines.push(line);result={lines,size,overflow:longWord||lines.length>maxLines};if(!result.overflow)return result;
     }return result;
   }
+  // Display fixtures only: preserve sourced complete sentences, omit fictional memories.
+  // Never call this on a customer's saved entries.
+  function samplePlaces(markers){
+    return markers.map(marker=>({...marker,description:String(marker.description||'').trim(),note:''}));
+  }
+
   function memoryCopyFit(description,note,count=10){
-    const maxLines=count>8?3:4,prose=[description,note].filter(Boolean).join(' '),fitted=fitMemoryProse(prose,342,maxLines,10.25);
-    const inkWidth=lettering?fitted.lines.reduce((sum,line)=>sum+lettering.measure(line,10.25,'regular',0),0):prose.length*10.25*.48;
+    const maxLines=3,prose=[description,note].filter(Boolean).join(' '),fitted=fitMemoryProse(prose,342,maxLines,11.5);
+    const inkWidth=lettering?fitted.lines.reduce((sum,line)=>sum+lettering.measure(line,11.5,'regular',0),0):prose.length*11.5*.48;
     const density=Math.min(1,inkWidth/(342*maxLines));
     return {...fitted,maxLines,density,characters:prose.length};
   }
@@ -1260,5 +1294,5 @@
     const marks=`<text x="${width/2}" y="${height-10}" text-anchor="middle" font-family="Georgia,serif" font-size="8" letter-spacing="1" fill="#657167" fill-opacity=".8">Pathfindr · Preview</text>`;
     return svg.replace('</svg>',`<g data-preview-watermark="true" aria-hidden="true" pointer-events="none">${marks}</g></svg>`);
   }
-  return { implementedReview:{...{"catalogId": "maui", "edition": "atlas", "revision": "49028f48c7ed6a5641f402ea5784669b44c5c8d20863650e909568f4aa276d31", "edits": {"text:ʻAlalākeiki Channel:0": {"dx": 36.22156835144477, "dy": 13.441217276265661, "scale": 0.6490515573950258, "rotation": -74.68981049052246, "bend": 0, "note": "", "scope": "design"}}},layout:mauiAtlasReview,standaloneLayout:mauiStandaloneReview,latestLayouts:latestMauiReviews}, productDesign, editionData, editionDesign, memoryCopyFit, formatPlaceName, placeHeadingFits, tripRange, familyFooter, validTripDate, watermark, fitMemoryProse, themes, sizes, defaults, normalize, render, projection, scaleKey, escape, icons };
+  return { implementedReviews:[{"catalogId":"maui","edition":"map","revision":"775a4018dc1a692c2e4994d0f3f36d76a9e1f4e37ada6f7e0934e30346d1284f","edits":{"text:Molokaʻi:0":{"dx":-11.832621663412056,"dy":-52.81256867440561,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location"},"text:Kealaikahiki Channel:0":{"dx":20.28721412325686,"dy":-4.073569536841546,"scale":1,"rotation":37.701854499426645,"bend":0,"note":"","scope":"location"},"icon:100 m depth:1":{"dx":-40.56633814474367,"dy":24.99802782075176,"scale":1,"rotation":0,"bend":0,"note":"","scope":"design"},"icon:100 m depth:0":{"dx":0,"dy":-0.12301385100568041,"scale":1,"rotation":0,"bend":0,"note":"remove","scope":"design"},"text:Kahoʻolawe:0":{"dx":0.5905673790748551,"dy":-5.437108945897421,"scale":1,"rotation":-11.625575233293034,"bend":0,"note":"","scope":"location"},"text:Lānaʻi:0":{"dx":-1.5589484839329089,"dy":5.72962218815087,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location"},"text:ʻAlenuihāhā Channel:0":{"dx":0.23312769434824077,"dy":17.870892275511096,"scale":1,"rotation":18.146883565969574,"bend":0,"note":"","scope":"location"},"text:Kahului Bay:0":{"dx":21.823666204696963,"dy":17.247852396399367,"scale":1,"rotation":9.172998676659631,"bend":0,"note":"","scope":"location"},"text:Māʻalaea Harbor:0":{"dx":5.267412767651194,"dy":-1.2154171803456393,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location"},"text:Pailolo Channel:0":{"dx":-0.2613166594003644,"dy":-12.494174693753735,"scale":0.90888932218241,"rotation":31.080005093450154,"bend":0,"note":"","scope":"location"},"text:ʻAuʻau Channel:0":{"dx":-11.957355166584165,"dy":-5.520394788761735,"scale":0.9248163990175852,"rotation":3.8477098721787115,"bend":0,"note":"","scope":"location"},"text:Waiheʻe:0":{"dx":0,"dy":0.1501373968420694,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location"},"text:Pacific Ocean:0":{"dx":-112.36599389084358,"dy":-157.80736086783804,"scale":1,"rotation":0,"bend":0,"note":"","scope":"location"}}}], implementedReview:{...{"catalogId": "maui", "edition": "atlas", "revision": "9a25cbdfbef1f969b3e1f9d9dd0ee1b3360c9eef6ea7b47215009c610e89b64e", "edits": {"text:ʻAlalākeiki Channel:0": {"dx": 8.937633810189027, "dy": 14.824805676278402, "scale": 1.3251992408381634, "rotation": 25.325098210403894, "bend": 0, "note": "", "scope": "design"}, "icon:7:0": {"dx": 15.176897389824717, "dy": -39.25563293012965, "scale": 1, "rotation": 0, "bend": 0, "note": "", "scope": "design"}, "text:Oneloa Beach:0": {"dx": -0.029393091936640303, "dy": -4.7760725320983966, "scale": 1, "rotation": 0, "bend": 0, "note": "", "scope": "design"}, "text:Pacific Ocean:0": {"dx": 0.13330559952987642, "dy": 6.387661613329726, "scale": 1, "rotation": 0, "bend": 0, "note": "", "scope": "design"}, "text:Keālia Pond:0": {"dx": 20.09633055415304, "dy": -1.8550751929404896, "scale": 1.0260020303866515, "rotation": 0, "bend": 0, "note": "", "scope": "design"}, "text:Māʻalaea Harbor:0": {"dx": -11.494772601287593, "dy": 0.20697148858857872, "scale": 1.4383482400877359, "rotation": 0, "bend": 0, "note": "", "scope": "design"}}},layout:mauiAtlasReview,sharedLayout:submittedAtlasLayout,latestLayouts:latestMauiReviews}, productDesign, editionData, editionDesign, samplePlaces, memoryCopyFit, formatPlaceName, placeHeadingFits, tripRange, familyFooter, validTripDate, watermark, fitMemoryProse, themes, sizes, defaults, normalize, render, projection, scaleKey, escape, icons };
 });

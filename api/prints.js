@@ -1,6 +1,7 @@
 'use strict';
 const { runtime } = require('../prints/server/runtime.cjs');
 const { hash } = require('../prints/server/commerce.cjs');
+const StudioEditions = require('../prints/studio-editions.js');
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json');
@@ -24,8 +25,8 @@ module.exports = async function handler(req, res) {
     const rate = await db.rpc('reserve_print_request', { p_key: hash(`${process.env.PRINTS_STRIPE_WEBHOOK_SECRET}:${address}`), p_action: action==='download'?'status':action });
     if (rate.error) throw Error('Print service is temporarily unavailable.');
     if (!rate.data) return send(429, { error: 'Too many requests. Please wait a minute and try again.' });
-    if(action==='quote')service.assertAvailable(body.city);
-    const result = action === 'quote' ? await service.quote(body.size, body.country,body.deliveryFormat,body.frameColor,body.coupon,body.paperType,body.edition) : await service[action](body);
+    if(action==='quote')service.assertAvailable(body.studioEdition?(StudioEditions.get(body.studioEdition)?.city||body.city):body.city);
+    const result = action === 'quote' ? await service.quote(body.size, body.country,body.deliveryFormat,body.frameColor,body.coupon,body.paperType,body.edition,body.studioEdition) : await service[action](body);
     return send(200, result);
   } catch (e) { console.error('Print request failed:', e.message); return send(e.status || 502, { error: e.status ? e.message : 'The print service could not complete this request. Please try again. If you already paid, use your receipt to contact help@pathfindr.world.' }); }
 };

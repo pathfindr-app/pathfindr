@@ -25,7 +25,9 @@
     "add:android": "npx cap add android",
     "start:prints": "node scripts/print-studio-server.cjs",
     "check:prints-release": "node scripts/check-prints-release.cjs",
-    "edition": "node scripts/print-edition.cjs"
+    "edition": "node scripts/print-edition.cjs",
+    "start:dashboard": "node scripts/dashboard-server.cjs",
+    "kanban": "node kanban/server.cjs"
   },
   "keywords": [
     "game",

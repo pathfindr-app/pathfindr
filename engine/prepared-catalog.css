@@ -1,0 +1,11 @@
+.prepared-location-select { max-height: calc(100dvh - 32px); overflow: auto; }
+.prepared-location-select .location-options { gap: 8px; }
+.prepared-location-select .location-option { flex-direction: column; align-items: flex-start; gap: 5px; padding: 14px 18px; text-align: left; }
+.prepared-location-select .option-label { font-size: 16px; line-height: 1.25; }
+.prepared-location-select .option-desc { font-size: 14px; line-height: 1.35; }
+.prepared-map-catalog #gameplay-hud #current-location { font-size: 14px; }
+@media(max-width:600px) {
+ .prepared-location-select { padding: 24px 20px; width: calc(100% - 24px); }
+ .prepared-location-select h2 { font-size: 20px; }
+ .prepared-location-select .location-subtitle { margin-bottom: 18px; }
+}

@@ -1,0 +1,198 @@
+{
+  "date": "2026-10-31",
+  "decision": "PASS for local owner review \u2014 restored existing palette; olive/tan rejected",
+  "deployed": false,
+  "files": {
+    "engine/lobby.js": {
+      "sha256": "0a358c603124b9968b6dffb25e900611a98bbfb7aa3165f1b0d0fbc74eedb06e"
+    },
+    "engine/lobby.css": {
+      "sha256": "e87feee450f398dfad6461c316cdd9aa0c0019d1245db5e22d777d90dccef7a7"
+    },
+    "engine/lobby-network-core.js": {
+      "sha256": "e9f0755075f32b475b4de5717c338aae92d1578736ea86fe80fc08926d8ccc04"
+    },
+    "engine/lobby-networks.js": {
+      "sha256": "28d4c4abb4a1c77b37b4d88e001d2e46b3eab1caf828907a531e5dbb17e4b4fa"
+    },
+    "engine/lobby-network-sources.json": {
+      "sha256": "17b48ffbdf9f24dd26e5f723dc06bbedff776ef4715b1f4f6e502325ec804d0b"
+    },
+    "engine/lobby-REVIEW.md": {
+      "sha256": "0b0b222fb66c6d89338dc8a1293bfe7e37438499b3ff3589fb379d95b3925240"
+    },
+    "engine/cinema-game.js": {
+      "sha256": "a3fb70a9589ec140ddabae1a9e549b67d6bcb4945fcb9d6a99d3d10aabdc3950"
+    },
+    "engine/cinema/frontier.js": {
+      "sha256": "ea01fac9ec9a6e88910ddf2ce368c7239ac0322be071289c7ebea46ff8fd9162"
+    },
+    "engine/game-adapter.js": {
+      "sha256": "44197ea14c081567f79cad5d86dec4011852c2351d99a859fcb3d007777674be"
+    },
+    "engine/edge-pan.js": {
+      "sha256": "a38d92a22f521154df65722f2169cb5b06870a751cea5f47ad4411df02edb216"
+    },
+    "engine/trace-input.js": {
+      "sha256": "e9e8897b800d9a934ac7b54b98470d1a7bbf66d0aec15dfda03c9683de7f7d31"
+    },
+    "engine/route-wheel.js": {
+      "sha256": "69309f807b45a2e87810938418b5abfb616752d80141d7d4287614a316b756c9"
+    },
+    "game.js": {
+      "sha256": "80214c120747171843f3a7d0957148c6f2d3a9adc6942ab89a17b62544ada8aa"
+    },
+    "index.html": {
+      "sha256": "cd5e287fc56f8051ec89117f6ccd38a18e90135f999b9f4455793b9421ab47cb"
+    },
+    "output/lobby-network/qa/reference-comparison.png": {
+      "sha256": "ee164c353077391f7b4dec8b75182f5375ad6c4a5aa57f93149a3715b507b5f0",
+      "dimensions": [
+        1200,
+        700
+      ]
+    },
+    "output/lobby-network/qa/desktop.png": {
+      "sha256": "d619e9d17aeb424f3593f69f824469079a1a4a2372190c2ac6c1a5a700537de6",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/lobby-network/qa/phone-opening.png": {
+      "sha256": "2494bbece1d2b3a193e370fc4fc15358946e76c3371fd4f23cdd4eddd8def973",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/qa/phone-network.png": {
+      "sha256": "d736c232b43c4b4ad178f84d0841aca375fe44ca272e6c96eb7d98652acbfaac",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/qa/phone-lower.png": {
+      "sha256": "a479437f13d5f96b9b961bb16208d54dfe488615669126d857050bfd120de206",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/qa/desktop-second-city.png": {
+      "sha256": "ed9e4aee02c75966968109055fd389ece10b8de93094a321c5da2db2133129c5",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/lobby-network/qa/native-phone.png": {
+      "sha256": "4d3ca2252bb4f5ee2c50a38eaab6b4d0b55d24de639129ba17fb89e471031370",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/qa/phone-reduced.png": {
+      "sha256": "22d20e6e1b501554322fab5588a87116faacc5b9f92d2ce85a807940636e7cc8",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/qa/desktop-hover.png": {
+      "sha256": "704b1e2317100e283d7617fa6844ad10bfb5c0996a697dc88872e8e1462c5abb",
+      "dimensions": [
+        1366,
+        900
+      ]
+    },
+    "output/lobby-network/touch/edge-pan.png": {
+      "sha256": "e10754f9ee3c14e2f4cf28d156c7472b8925f8ce4a564e6b35ba2ff3d21ed7fe",
+      "dimensions": [
+        488,
+        1055
+      ]
+    },
+    "output/lobby-network/touch/depth.png": {
+      "sha256": "07166413b815f052a88faea60bec558afe1da893e3c4128b1590060a076326ee",
+      "dimensions": [
+        488,
+        1055
+      ]
+    },
+    "output/lobby-network/gameplay/native-phone-frontier.png": {
+      "sha256": "136704600d3f03ae1b0f489befe784be1346515f61f9826ecc6bbc78f651081a",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/gameplay/native-menu.png": {
+      "sha256": "54c6c7d1e44e743a23741953debad141c45a73159718b324f0bd11b6ce78f512",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/lobby-network/gameplay/native-desktop-result.png": {
+      "sha256": "70546b1771deafdd804d7aa0cbdd6f3a61c8e0b538290073bcbc168a7d211236",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/lobby-network/gameplay/native-phone-menu.png": {
+      "sha256": "fc9c5d2cc579b79045a5829b3fbae0422cef967b59019c9bcd2052fac2e21b99",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/gameplay/native-desktop.png": {
+      "sha256": "30b13ad3bc80a8e188b55aaa70157090ab04f9bb3f9e43af1737b9a8d30f6698",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/lobby-network/gameplay/native-phone.png": {
+      "sha256": "55bce511435d3c1cbf80acd7c8518d2f2895927b194fe4913c1978da71ce6f16",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/gameplay/native-phone-fresh.png": {
+      "sha256": "8ec9da32ed42ccb54b39fd1641e1bf17deae63987ace4f4707744e166bfa8aa0",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/gameplay/native-desktop-frontier.png": {
+      "sha256": "babfc44b731d9251eb8222cde0846b6fec60169ce6e343140b66e5efaf7bef20",
+      "dimensions": [
+        1280,
+        800
+      ]
+    },
+    "output/lobby-network/gameplay/native-phone-result.png": {
+      "sha256": "f2dba30a7ce87c0105514a2717d03dcde9cb7da20c5f6a13d6988ed014115e03",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    "output/lobby-network/gameplay/results.json": {
+      "sha256": "53ce4ca4f8c024ab0b146555d6dbf18919d2eb68db7d413be0f36afd4de853f8"
+    },
+    "output/lobby-network/qa/results.json": {
+      "sha256": "0cee9908d001f708ce3856da3d89d101bd996197c1473f7efb4c7fffe99564aa"
+    },
+    "output/lobby-network/qa/palette.json": {
+      "sha256": "5011aa47eb9cc252a02dc53374f78e8dacad66dafc0c39ce39911405a707bfd6"
+    }
+  }
+}

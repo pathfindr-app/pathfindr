@@ -1,0 +1,17 @@
+'use strict';
+module.exports=async function(request,stage){
+ const fs=require('fs'),path=require('path'),crypto=require('crypto'),root=path.resolve(__dirname,'../..'),sha=b=>crypto.createHash('sha1').update(b).digest('hex');
+ const baseline=JSON.parse(fs.readFileSync(path.join(root,'prints/launch/production-baseline.json'))),m=JSON.parse(fs.readFileSync(path.join(root,'output/game-production-20261031/stage.json')));
+ if(m.stage!==stage||m.baseline!==baseline.deployment)throw Error('Game release/baseline mismatch');
+ for(const[n,h,source]of baseline.sourceFiles){if(sha(fs.readFileSync(source))!==h)throw Error('Changed baseline '+n);if(!m.allowed.includes(n)&&sha(fs.readFileSync(path.join(stage,n)))!==h)throw Error('Non-game production source changed '+n);}
+ for(const[n,h]of Object.entries(m.files)){if(!/^public\/(?:engine\/|vendor\/|game\/index\.html$|(?:game\.js|styles\.css|config\.js|ads\.js|payments\.js|build-info\.json)$)/.test(n)||sha(fs.readFileSync(path.join(stage,n)))!==h)throw Error('Invalid game overlay '+n);}
+ console.log('PASS '+m.preserved+' production sources unchanged, including homepage, all print assets, APIs and payment/review configuration');
+ const routes=new Map([['/','public/index.html'],['/game','public/game/index.html'],['/prints/','public/prints/index.html'],['/prints/builder','public/prints/builder.html'],['/prints/review','public/prints/review.html'],['/prints/render.js','public/prints/render.js'],['/prints/product-catalog.js','public/prints/product-catalog.js'],['/prints/product-preview.js','public/prints/product-preview.js'],['/auth-callback','public/auth-callback.html']]);
+ for(const n of m.allowed)routes.set(n==='public/game/index.html'?'/game':'/'+n.slice(7),n);
+ const home=fs.readFileSync(path.join(stage,'public/index.html'),'utf8');for(const match of home.matchAll(/src="(\/prints\/assets\/home\/[^"?]+\.jpg)(?:\?[^\"]*)?"/g))routes.set(match[1],'public'+match[1]);
+ let next=0;const entries=[...routes];await Promise.all(Array.from({length:6},async()=>{while(next<entries.length){const[url,n]=entries[next++],r=await request(url);let bytes=Buffer.from(await r.arrayBuffer());if(n.endsWith('.html'))bytes=Buffer.from(bytes.toString().replace(/<script async data-explicit-opt-in="true" data-deployment-id="dpl_[A-Za-z0-9]+" src="https:\/\/vercel\.live\/_next-live\/feedback\/feedback\.js"><\/script>/g,''));if(!r.ok||sha(bytes)!==sha(fs.readFileSync(path.join(stage,n))))throw Error('Deployed bytes differ '+url+' '+r.status);}}));
+ console.log('PASS '+entries.length+' live game dependencies, homepage gallery images, shop, builder/editor and auth callback hashes');
+ for(const url of ['/prints/server/runtime.cjs','/prints/server/editor-store.cjs','/prints/launch/production-baseline.json','/prints/launch/.editor-sync-key']){const r=await request(url);if(![403,404].includes(r.status))throw Error('Private source exposed '+url);}
+ for(const url of ['/api/prints','/api/print-places','/api/print-webhook','/api/print-review','/api/print-shipping','/api/print-editor']){const r=await request(url);if(![400,405].includes(r.status))throw Error('Missing API '+url+' '+r.status);}
+ const r=await request('/api/prints?action=availability');if(!r.ok)throw Error('Availability failed');const a=JSON.parse(await r.text());require('./checkout-release-state.cjs').verify(a,process.argv.includes('--live-review-checkout'));console.log('PASS private paths, required print APIs, live Maui physical checkout with mandatory review hold; digital/canvas remain closed');
+};

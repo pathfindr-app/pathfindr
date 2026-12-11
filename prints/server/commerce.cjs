@@ -1,10 +1,17 @@
 'use strict';
 const crypto = require('node:crypto');
 const Renderer = require('../render.js');
+const Products = require('../product-catalog.js');
+const StudioEditions = require('../studio-editions.js');
 const catalog = {
   '8x10': { sku: 'GLOBAL-FAP-8X10', width: 2400, height: 3000 },
   '12x16': { sku: 'GLOBAL-FAP-12X16', width: 3600, height: 4800 },
-  '18x24': { sku: 'GLOBAL-FAP-18X24', width: 5400, height: 7200 }
+  '18x24': { sku: 'GLOBAL-FAP-18X24', width: 5400, height: 7200 },
+  '20x24': { sku: 'GLOBAL-FAP-20X24', width: 6000, height: 7200 },
+  '20x28': { sku: 'GLOBAL-FAP-20X28', width: 6000, height: 8400 },
+  '24x24': { sku: 'GLOBAL-FAP-24X24', width: 7200, height: 7200 },
+  '24x28': { sku: 'GLOBAL-FAP-24X28', width: 7200, height: 8400 },
+  '36x42': { sku: 'GLOBAL-FAP-36X42', width: 10800, height: 12600 }
 };
 const countries = ['US', 'GB', 'CA', 'AU', 'DE', 'FR'];
 function environment(env = process.env) {
@@ -16,7 +23,7 @@ function environment(env = process.env) {
   if (mode === 'live' && !origin.startsWith('https://')) throw Error('Live printing requires HTTPS.');
   return { mode, origin, base: mode === 'live' ? 'https://api.prodigi.com/v4.0' : 'https://api.sandbox.prodigi.com/v4.0' };
 }
-function product(size, country, format='print', frameColor='brown', paperType='fine-art') { if (!Object.hasOwn(catalog, size) || !countries.includes(country)) throw Object.assign(Error('Choose an available print size and delivery country.'), { status: 400 }); if(!['print','digital','framed','canvas'].includes(format)||!['brown','black','white','natural'].includes(frameColor))throw Object.assign(Error('Choose an available print finish.'),{status:400});if(!['fine-art','cotton'].includes(paperType)||paperType==='cotton'&&format!=='print')throw Object.assign(Error('Cotton rag is available as an unframed art print.'),{status:400});return {...catalog[size],sku:format==='digital'?'DIGITAL-PNG':format==='canvas'?'GLOBAL-CAN-'+size.toUpperCase():format==='framed'?'GLOBAL-CFP-'+size.toUpperCase():paperType==='cotton'?'GLOBAL-HPR-'+size.toUpperCase():catalog[size].sku,attributes:format==='framed'?{color:frameColor}:format==='canvas'?{wrap:'MirrorWrap'}:{},...(format==='canvas'?{mime:'image/jpeg',extension:'jpg'}:{})}; }
+function product(size, country, format='print', frameColor='brown', paperType='fine-art') { if (!Object.hasOwn(catalog, size) || !countries.includes(country)) throw Object.assign(Error('Choose an available print size and delivery country.'), { status: 400 }); if(!['print','digital','framed','canvas'].includes(format)||!['brown','black','white','natural'].includes(frameColor))throw Object.assign(Error('Choose an available print finish.'),{status:400});if(!['fine-art','cotton'].includes(paperType)||paperType==='cotton'&&format!=='print')throw Object.assign(Error('Cotton rag is available as an unframed art print.'),{status:400});const selected={...catalog[size],sku:format==='digital'?'DIGITAL-PNG':format==='canvas'?'GLOBAL-CAN-'+size.toUpperCase():format==='framed'?'GLOBAL-CFP-'+size.toUpperCase():paperType==='cotton'?'GLOBAL-HPR-'+size.toUpperCase():catalog[size].sku,attributes:format==='framed'?{color:frameColor}:format==='canvas'?{wrap:'ImageWrap'}:{},...(format==='canvas'?{mime:'image/jpeg',extension:'jpg'}:{})}; if(format!=='digital'){const area=require('./supplier-products.cjs').printArea(selected.sku,country,selected.attributes);selected.printArea=area;if(format!=='canvas'){selected.width=area.width;selected.height=area.height;}}return selected; }
 function quotePrice(quote, env = process.env) {
   const items = quote?.costSummary?.items, shipping = quote?.costSummary?.shipping;
   if (items?.currency !== 'USD' || shipping?.currency !== 'USD') throw Error('The print supplier did not return a USD quote.');
@@ -64,6 +71,60 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     await stripe.checkout.sessions.update(session.id,{metadata:{[key]:new Date().toISOString()}});
   }
 
+  function attributionMeta(input) {
+    const out = {};
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+      if (typeof input.attribution?.[k] === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(input.attribution[k])) out[k] = input.attribution[k];
+    }
+    if (typeof input.attribution?.fbp === 'string' && /^[a-zA-Z0-9_.-]{1,120}$/.test(input.attribution.fbp)) out.meta_fbp = input.attribution.fbp;
+    if (typeof input.attribution?.fbc === 'string' && /^[a-zA-Z0-9_.-]{1,200}$/.test(input.attribution.fbc)) out.meta_fbc = input.attribution.fbc;
+    return out;
+  }
+  function orderContentId(order) {
+    return order.design.studioEdition ? `${order.design.city}_${order.design.studioEdition}` : `${order.design.city}_${order.design.memoryLayout ? 'atlas' : 'map'}`;
+  }
+  async function sendMetaCapiPurchase(order, session) {
+    if (settings.mode !== 'live' || !env.META_CAPI_ACCESS_TOKEN) return;
+    const pixelId = env.META_PIXEL_ID || '2536987270098224';
+    const amountTotal = Number(session.amount_total);
+    if (!Number.isSafeInteger(amountTotal) || amountTotal <= 0 || session.currency !== 'usd') return;
+    const eventId = 'print_' + hash(order.stripe_session_id || session.id).slice(0, 32);
+    const email = session.customer_details?.email?.trim().toLowerCase();
+    const zip = (session.collected_information?.shipping_details?.address?.postal_code || session.shipping_details?.address?.postal_code || '').trim().toLowerCase().replace(/\s+/g, '');
+    const country = (session.collected_information?.shipping_details?.address?.country || session.shipping_details?.address?.country || order.country || '').trim().toLowerCase();
+    const user_data = {
+      ...(email ? { em: [hash(email)] } : {}),
+      ...(zip ? { zp: [hash(zip)] } : {}),
+      ...(country ? { country: [hash(country)] } : {}),
+      ...(session.metadata?.meta_fbp ? { fbp: session.metadata.meta_fbp } : {}),
+      ...(session.metadata?.meta_fbc ? { fbc: session.metadata.meta_fbc } : {}),
+    };
+    const body = {
+      data: [{
+        event_name: 'Purchase',
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: eventId,
+        action_source: 'website',
+        event_source_url: `${settings.origin}/prints/receipt`,
+        user_data,
+        custom_data: {
+          value: amountTotal / 100,
+          currency: 'USD',
+          content_ids: [orderContentId(order)],
+          content_type: 'product',
+          order_id: order.id,
+        },
+      }],
+    };
+    const res = await fetcher(`https://graph.facebook.com/v21.0/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(env.META_CAPI_ACCESS_TOKEN)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw Error(`Meta CAPI HTTP ${res.status}`);
+  }
+
   function assertAvailable(city) {
     const enabled=(env.PRINTS_LIVE_CITIES||'maui').split(',').map(s=>s.trim()).filter(Boolean);
     if(settings.mode==='live'&&!enabled.includes(city))throw Object.assign(Error('Ordering for this location is not open yet. Maui is our first release.'),{status:503});
@@ -74,9 +135,27 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if (!response.ok) throw Error(`Print supplier request failed (${response.status}). Please try again.`);
     return response.json();
   }
-  async function quote(size, country,format='print',frameColor='brown',coupon,paperType='fine-art',edition='map') {
+  async function quote(size, country,format='print',frameColor='brown',coupon,paperType='fine-art',edition='map',studioEditionId=null) {
+    if(studioEditionId){
+      const studio=StudioEditions.validateSelection({studioEdition:studioEditionId,size,deliveryFormat:format,frameColor,paperType});
+      const p=product(studio.size,country,studio.deliveryFormat,studio.frameColor,studio.paperType);
+      const result=await prodigi('/quotes',{shippingMethod:'Standard',destinationCountryCode:country,currencyCode:'USD',items:[{sku:p.sku,copies:1,attributes:p.attributes,assets:[{printArea:'default'}]}]});
+      const match=result.quotes?.find(q=>q.shipmentMethod?.toLowerCase()==='standard');
+      if(!match)throw Error('This print is currently unavailable for the selected destination.');
+      const price=quotePrice(match,env);
+      if(studio.deliveryFormat==='framed'){
+        price.item=Math.max(price.item,studio.retailCents);
+      }else{
+        price.item=studio.retailCents;
+        if(country==='US')price.shipping=0;
+      }
+      price.total=price.item+price.shipping;
+      const final=applyCoupon({...price,sandbox:settings.mode==='sandbox'},coupon);
+      if(final.total<price.supplierCost||(final.total===price.supplierCost&&final.coupon!=='BESTPARENTS'))throw Error('This print is currently unavailable at this price and destination.');
+      return final;
+    }
     if(!['map','atlas'].includes(edition))throw Object.assign(Error('Choose a valid map edition.'),{status:400});
-    const digitalPrice=edition==='atlas'?2400:1500;
+    const digitalPrice=Products.retailCents(edition,'digital',size);
     const p=product(size,country,format,frameColor,paperType);if(format==='digital')return applyCoupon({item:digitalPrice,shipping:0,total:digitalPrice,supplierCost:0,sandbox:settings.mode==='sandbox'},coupon);
     const result = await prodigi('/quotes', { shippingMethod: 'Standard', destinationCountryCode: country, currencyCode: 'USD', items: [{ sku: p.sku, copies: 1, attributes: p.attributes, assets: [{ printArea: 'default' }] }] });
     const match = result.quotes?.find(q => q.shipmentMethod?.toLowerCase() === 'standard');
@@ -85,10 +164,9 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if(format==='framed'){
       const retail = Number(env['PRINTS_RETAIL_' + size.toUpperCase()] || 0);
       if (!Number.isFinite(retail) || retail < 0) throw Error('Print retail pricing is unavailable.');
-      price.item=Math.max(price.item,Math.round(retail*100),{'8x10':9500,'12x16':11500,'18x24':15500}[size]);
+      price.item=Math.max(price.item,Math.round(retail*100),Products.retailCents(edition,'framed',size));
     }else if(format!=='canvas'){
-      price.item={'8x10':4900,'12x16':6900,'18x24':8900}[size]+(edition==='atlas'?1000:0);
-      if(paperType==='cotton')price.item+={'8x10':1000,'12x16':1500,'18x24':2000}[size];
+      price.item=Products.retailCents(edition,'print',size,paperType);
       if(country==='US')price.shipping=0;
     }
     price.total=price.item+price.shipping;
@@ -100,10 +178,11 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
   async function ensureArtwork(order) {
     const existing = await db.storage.from('print-artwork').createSignedUrl(order.asset_path, 60 * 60 * 24 * 7);
     if (!existing.error) return existing.data.signedUrl;
+    if (order.design?.studioEdition) throw Error('Studio print master is unavailable. Contact help@pathfindr.world before printing.');
     const map = await loadMap(order.design.city, order.design);
     if (order.design.city === 'custom' && (!order.design.mapRevision || map.revision !== order.design.mapRevision)) throw Error('Map data has changed. Contact help@pathfindr.world so we can review your artwork before production.');
     const selected=product(order.size,order.country,order.design.deliveryFormat||'print',order.design.frameColor||'brown',order.design.paperType||'fine-art');
-    const artwork=await rasterize(Renderer.render(map,order.design),selected);
+    const artwork=await rasterize(Renderer.render(map,order.design),selected,order.design);
     const uploaded = await db.storage.from('print-artwork').upload(order.asset_path, artwork, { contentType:selected.mime||'image/png', upsert: false });
     if (uploaded.error) {
       const retry = await db.storage.from('print-artwork').createSignedUrl(order.asset_path, 60 * 60 * 24 * 7);
@@ -116,13 +195,46 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
   }
   async function checkout(input) {
     if (!input.proofApproved || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId || '')) throw Object.assign(Error('Review and approve your artwork before checkout.'), { status: 400 });
+    if (input.studioEdition) {
+      if (settings.mode === 'live' && env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Object.assign(Error('Ordering opens after final verification.'), { status: 503 });
+      const studio = StudioEditions.validateSelection({ studioEdition: input.studioEdition, size: input.size, deliveryFormat: input.deliveryFormat || 'print', frameColor: input.frameColor || 'natural', paperType: input.paperType || 'fine-art' });
+      assertAvailable(studio.edition.city);
+      const p = product(studio.size, input.country, studio.deliveryFormat, studio.frameColor, studio.paperType);
+      if (p.width !== studio.sizeSpec.width || p.height !== studio.sizeSpec.height) throw Error('Studio print dimensions do not match the verified supplier print area.');
+      const design = { studioEdition: studio.edition.id, city: studio.edition.city, title: studio.edition.title, subtitle: studio.edition.region, size: studio.size, deliveryFormat: studio.deliveryFormat, frameColor: studio.frameColor, paperType: studio.paperType, legend: false, memoryLayout: false };
+      const frozen = JSON.stringify(design), id = input.requestId, token = crypto.createHmac('sha256', env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:' + input.requestId).digest('hex');
+      const price = await quote(studio.size, input.country, studio.deliveryFormat, studio.frameColor, input.coupon, studio.paperType, 'map', studio.edition.id);
+      const order = { id, token_hash: hash(token), design, design_hash: hash(frozen), size: studio.size, sku: p.sku, country: input.country, total: price.total, item_total: price.item, shipping_total: price.shipping, supplier_budget: price.supplierCost, mode: settings.mode, status: 'awaiting_payment', asset_path: studio.assetPath };
+      const inserted = await db.from('print_orders').insert(order); if (inserted.error) throw Error('This checkout could not be reserved. Please try again.');
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment', client_reference_id: id,
+        branding_settings: { display_name: 'Pathfindr Prints', background_color: '#f5eee3', button_color: '#30473e', font_family: 'lora', border_style: 'rectangular' },
+        metadata: { product_type: 'pathfindr_print', print_order_id: id, studio_edition: studio.edition.id, ...(price.coupon ? { coupon_code: price.coupon, discount_cents: String(price.discount) } : {}), ...attributionMeta(input) },
+        line_items: [
+          { price_data: { currency: 'usd', unit_amount: price.item, product_data: { tax_code: 'txcd_99999999', name: `Pathfindr · ${studio.edition.title} · ${studio.deliveryFormat === 'framed' ? 'Framed print' : 'Art print'} · ${studio.sizeSpec.label}`, description: studio.deliveryFormat === 'framed' ? `Classic wood frame in ${studio.frameColor}. No mat. Acrylic glazing.` : studio.paperType === 'cotton' ? 'Unframed Hahnemühle Photo Rag print. 308 gsm, 100% cotton.' : 'Unframed enhanced matte fine art print. 200 gsm.', ...(price.coupon ? { metadata: { coupon_code: price.coupon } } : {}) } }, quantity: 1 },
+          ...(price.shipping ? [{ price_data: { currency: 'usd', unit_amount: price.shipping, product_data: { name: 'Standard print delivery', tax_code: 'txcd_92010001' } }, quantity: 1 }] : [])
+        ],
+        billing_address_collection: 'required',
+        shipping_address_collection: { allowed_countries: [input.country] },
+        automatic_tax: { enabled: true },
+        success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}`,
+        cancel_url: `${settings.origin}/prints/studio?edition=${encodeURIComponent(studio.edition.id)}&checkout=cancelled`,
+        expires_at: Math.floor(Date.now() / 1000) + 1800
+      }, { idempotencyKey: `print-checkout:${id}` });
+      const updated = await db.from('print_orders').update({ stripe_session_id: session.id }).eq('id', id);
+      if (updated.error) { await stripe.checkout.sessions.expire(session.id); throw Error('Checkout could not be saved. No payment has been taken.'); }
+      return { url: session.url, orderId: id, token };
+    }
     if (settings.mode === 'live' && (input.design?.deliveryFormat==='digital'?env.PRINTS_ALLOW_DIGITAL_ORDERS:env.PRINTS_ALLOW_LIVE_ORDERS) !== 'true') throw Object.assign(Error('Ordering opens after final verification.'), { status: 503 });
     const design = Renderer.normalize(input.design);
+    // The owner will stamp source credits by hand. Keep this preset out of
+    // direct-to-customer supplier fulfillment until that handoff is arranged.
+    const productHold=Products.checkoutHold(Products.editionForDesign(design),design.deliveryFormat);if(productHold)throw Object.assign(Error(productHold),{status:503});
     if(settings.mode==='live'&&design.deliveryFormat==='canvas'&&env.PRINTS_ALLOW_CANVAS_ORDERS!=='true')throw Object.assign(Error('Wrapped canvas ordering opens after canvas sample verification.'),{status:503});
     assertAvailable(design.city);
     const p = product(design.size, input.country,design.deliveryFormat,design.frameColor,design.paperType);
     if(design.legend&&design.markers.some(m=>!Renderer.placeHeadingFits(m.label)))throw Object.assign(Error('Shorten a place heading before checkout so it fits without shrinking.'),{status:400});
-    if(design.legend&&design.memoryLayout&&design.markers.some(m=>Renderer.fitMemoryProse([m.description,m.note].filter(Boolean).join(' '),342,design.markers.length>8?3:4,10.25).overflow))throw Object.assign(Error('Shorten the places text to fit your artwork before checkout.'),{status:400});
+    if(design.legend&&design.memoryLayout&&design.markers.some(m=>Renderer.memoryCopyFit(m.description,m.note,design.markers.length).overflow))throw Object.assign(Error('Shorten the places text to fit your artwork before checkout.'),{status:400});
     const frozen = JSON.stringify(design), id = input.requestId, token = crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+input.requestId).digest('hex');
     // Custom maps must be checked before payment because the live map source can change.
     if (design.city === 'custom') {
@@ -136,15 +248,15 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       // Checkout selects eligible payment methods from Stripe Dashboard settings.
       mode: 'payment', client_reference_id: id,
       branding_settings:{display_name:'Pathfindr Prints',background_color:'#f5eee3',button_color:'#30473e',font_family:'lora',border_style:'rectangular'},
-      metadata: { product_type: 'pathfindr_print', print_order_id: id, ...(price.coupon?{coupon_code:price.coupon,discount_cents:String(price.discount)}:{}), ...Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content'].filter(k=>typeof input.attribution?.[k]==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(input.attribution[k])).map(k=>[k,input.attribution[k]])) },
+      metadata: { product_type: 'pathfindr_print', print_order_id: id, ...(price.coupon?{coupon_code:price.coupon,discount_cents:String(price.discount)}:{}), ...attributionMeta(input) },
       line_items: [
-        {price_data:{currency:'usd',unit_amount:price.item,product_data:{tax_code:design.deliveryFormat==='digital'?'txcd_10505001':'txcd_99999999',name:`Pathfindr · ${design.title} · ${design.deliveryFormat==='digital'?'Digital artwork':design.deliveryFormat==='framed'?'Framed print':design.deliveryFormat==='canvas'?'Wrapped canvas':'Art print'} · ${Renderer.sizes[design.size].label}`,description:design.deliveryFormat==='digital'?'High-resolution PNG artwork. Personal use.':design.deliveryFormat==='canvas'?'38 mm stretched canvas. Mirrored edges keep the full artwork on the front. No outer frame.':design.deliveryFormat==='framed'?`Classic wood frame in ${design.frameColor}. No mat. Acrylic glazing.`:design.paperType==='cotton'?'Unframed Hahnemühle Photo Rag print. 308 gsm, 100% cotton.':'Unframed fine art matte print.',...(price.coupon?{metadata:{coupon_code:price.coupon}}:{})}},quantity:1},
+        {price_data:{currency:'usd',unit_amount:price.item,product_data:{tax_code:design.deliveryFormat==='digital'?'txcd_10505001':'txcd_99999999',name:`Pathfindr · ${design.title} · ${design.deliveryFormat==='digital'?'Digital artwork':design.deliveryFormat==='framed'?'Framed print':design.deliveryFormat==='canvas'?'Wrapped canvas':'Art print'} · ${Renderer.sizes[design.size].label}`,description:design.deliveryFormat==='digital'?'High-resolution PNG artwork. Personal use.':design.deliveryFormat==='canvas'?'38 mm stretched canvas. Solid palette-colored edges keep the full artwork on the front. No outer frame.':design.deliveryFormat==='framed'?`Classic wood frame in ${design.frameColor}. No mat. Acrylic glazing.`:design.paperType==='cotton'?'Unframed Hahnemühle Photo Rag print. 308 gsm, 100% cotton.':'Unframed fine art matte print.',...(price.coupon?{metadata:{coupon_code:price.coupon}}:{})}},quantity:1},
         ...(price.shipping?[{price_data:{currency:'usd',unit_amount:price.shipping,product_data:{name:'Standard print delivery',tax_code:'txcd_92010001'}},quantity:1}]:[])
       ],
       billing_address_collection:'required',
       ...(design.deliveryFormat==='digital'?{}:{shipping_address_collection:{allowed_countries:[input.country]}}),
       automatic_tax: { enabled: true },
-      success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}`, cancel_url: `${settings.origin}/prints/builder?island=${encodeURIComponent(design.city)}&product=${design.memoryLayout?'atlas':'map'}${/^[a-f0-9-]{36}$/.test(input.draftId||'')?'&draft='+input.draftId:''}&checkout=cancelled`,
+      success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}`, cancel_url: `${settings.origin}/prints/builder?island=${encodeURIComponent(design.city)}&product=${design.atlasPreset?'curated':design.memoryLayout?'atlas':'map'}${/^[a-f0-9-]{36}$/.test(input.draftId||'')?'&draft='+input.draftId:''}&checkout=cancelled`,
       expires_at: Math.floor(Date.now() / 1000) + 1800
     }, { idempotencyKey: `print-checkout:${id}` });
     const updated = await db.from('print_orders').update({ stripe_session_id: session.id }).eq('id', id);
@@ -161,16 +273,20 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       if(session.id!==order.stripe_session_id||session.currency!=='usd'||session.amount_subtotal!==order.total)throw Error('Payment does not match this digital order.');
       const already=order.status==='submitted';
       if(!already){await ensureArtwork(order);const saved=await db.from('print_orders').update({status:'submitted',paid_at:new Date().toISOString()}).eq('id',order.id);if(saved.error)throw Error('Digital payment could not be recorded.');}
-      if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${order.design.memoryLayout?'Personal atlas':'Island map'} · ${Renderer.sizes[order.size]?.label||order.size} · ${Renderer.themes[order.design.theme]?.name||order.design.theme} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Mirrored edges':order.design.deliveryFormat==='digital'?'':' · '+(order.design.paperType==='cotton'?'Cotton rag':'Fine art matte')}`,sandbox:settings.mode==='sandbox'});}
+      if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${order.design.memoryLayout?'Personal atlas':'Island map'} · ${Renderer.sizes[order.size]?.label||order.size} · ${Renderer.themes[order.design.theme]?.name||order.design.theme} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Solid palette-colored edges':order.design.deliveryFormat==='digital'?'':' · '+(order.design.paperType==='cotton'?'Cotton rag':'Fine art matte')}`,sandbox:settings.mode==='sandbox'});}
       return already?{duplicate:true}:{fulfilled:true,digital:true};
     }
-    async function physicalReceipt(waiting=false){if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${order.design.memoryLayout?'Personal atlas':'Island map'} · ${Renderer.sizes[order.size]?.label||order.size} · ${Renderer.themes[order.design.theme]?.name||order.design.theme} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Mirrored edges':order.design.deliveryFormat==='digital'?'':' · '+(order.design.paperType==='cotton'?'Cotton rag':'Fine art matte')}`,sandbox:settings.mode==='sandbox',physical:true,waiting});}}
+    async function physicalReceipt(waiting=false){if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');const editionLabel=order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map';const sizeLabel=Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size;const themeLabel=order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme);await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${editionLabel} · ${sizeLabel} · ${themeLabel} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Solid palette-colored edges':order.design.deliveryFormat==='digital'?'':' · '+(order.design.paperType==='cotton'?'Cotton rag':'Fine art matte')}`,sandbox:settings.mode==='sandbox',physical:true,waiting});}}
     if (order.prodigi_order_id) { if(!reviewRequired)await physicalReceipt(); return { duplicate: true }; }
     fulfillmentPayload(order,session,'pending-artwork');
     const assetUrl = await ensureArtwork(order);
     const payload = fulfillmentPayload(order, session, assetUrl);
     // Retries (including concurrent webhooks) always reuse Prodigi's permanent idempotency key.
     const status = await db.from('print_orders').update({ status: 'paid', paid_at: order.paid_at || new Date().toISOString() }).eq('id', order.id).is('prodigi_order_id',null); if (status.error) throw Error('Payment state could not be persisted.');
+    if (settings.mode === 'live' && env.META_CAPI_ACCESS_TOKEN) {
+      try { await notifyOnce(session, 'pf_meta_capi', () => sendMetaCapiPurchase(order, session)); }
+      catch (e) { console.error('Meta CAPI purchase event failed (non-blocking):', e.message); }
+    }
     if (reviewRequired && !approved) {
       if(!sendReceipt||!sendReview)throw Error('Order review notifications are not configured.');
       await notifyOnce(session,'pf_receipt',()=>physicalReceipt(true));
@@ -214,17 +330,18 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         if(session.livemode===true&&session.payment_status==='paid'&&session.client_reference_id===order.id&&session.metadata?.print_order_id===order.id&&charge&&charge.paid===true&&!charge.refunded&&!charge.disputed&&!charge.amount_refunded&&Number.isSafeInteger(session.amount_total)&&session.amount_total>0&&session.currency==='usd'){
           try{const signed=await db.storage.from('print-artwork').createSignedUrl(order.asset_path,300);if(!signed.error)artworkUrl=signed.data.signedUrl;}catch{}
           if(charge.receipt_url?.startsWith('https://'))receiptUrl=charge.receipt_url;
-          purchase={eventId:'print_'+hash(order.stripe_session_id).slice(0,32),value:session.amount_total/100,currency:'USD',content_ids:[order.design.city+'_'+(order.design.memoryLayout?'atlas':'map')]};
+          purchase={eventId:'print_'+hash(order.stripe_session_id).slice(0,32),value:session.amount_total/100,currency:'USD',content_ids:[orderContentId(order)]};
         }
       }catch{ /* Receipt stays usable if advertising measurement cannot be verified. */ }
     }
-    if(order.design.deliveryFormat==='digital'&&order.status==='submitted')message='Your digital artwork is ready to download.';return { status: order.status, message, digital:order.design.deliveryFormat==='digital',ready:order.status==='submitted'||Boolean(order.paid_at),purchase,artworkUrl,receiptUrl,tracking,supplierStage,summary:{island:order.design.title,edition:order.design.memoryLayout?'Personal atlas':'Island map',size:Renderer.sizes[order.size]?.label||order.size,palette:Renderer.themes[order.design.theme]?.name||order.design.theme,format:order.design.deliveryFormat||'print',paper:order.design.paperType||'fine-art',frame:order.design.deliveryFormat==='framed'?order.design.frameColor:null,totalBeforeTax:order.total,currency:'USD'} };
+    if(order.design.deliveryFormat==='digital'&&order.status==='submitted')message='Your digital artwork is ready to download.';return { status: order.status, message, digital:order.design.deliveryFormat==='digital',ready:order.status==='submitted'||Boolean(order.paid_at),purchase,artworkUrl,receiptUrl,tracking,supplierStage,summary:{island:order.design.title,edition:order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map',size:Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size,palette:order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme),format:order.design.deliveryFormat||'print',paper:order.design.paperType||'fine-art',frame:order.design.deliveryFormat==='framed'?order.design.frameColor:null,totalBeforeTax:order.total,currency:'USD'} };
   }
   async function download(input){
     const state=await status(input);if(!state.ready)throw Object.assign(Error('Your paid artwork is not ready.'),{status:403});
     const result=await db.from('print_orders').select('*').eq('id',input.id).eq('token_hash',hash(input.token)).single();
     const paid=await stripe.checkout.sessions.retrieve(result.data.stripe_session_id,{expand:['payment_intent.latest_charge']});const charge=paid.payment_intent?.latest_charge;if(paid.payment_status!=='paid'||!charge||charge.refunded||charge.disputed||charge.amount_refunded>0)throw Object.assign(Error('This payment is not eligible for a download. Contact help@pathfindr.world.'),{status:403});
-    const asset=await db.storage.from('print-artwork').createSignedUrl(result.data.asset_path,300,{download:`pathfindr-${result.data.design.city}-${result.data.size}-${result.data.id}.${result.data.design.deliveryFormat==='canvas'?'jpg':'png'}`});if(asset.error)throw Error('Download temporarily unavailable.');return{url:asset.data.signedUrl};
+    const ext=result.data.asset_path?.endsWith('.jpg')||result.data.design.deliveryFormat==='canvas'?'jpg':'png';
+    const asset=await db.storage.from('print-artwork').createSignedUrl(result.data.asset_path,300,{download:`pathfindr-${result.data.design.studioEdition||result.data.design.city}-${result.data.size}-${result.data.id}.${ext}`});if(asset.error)throw Error('Download temporarily unavailable.');return{url:asset.data.signedUrl};
   }
 
   async function controlledOrder(input,kind) {

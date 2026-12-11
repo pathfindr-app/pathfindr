@@ -7,12 +7,12 @@
     const number=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max?n:fail();
     const point=p=>Array.isArray(p)&&p.length===2?[number(p[0],-180,180),number(p[1],-90,90)]:fail();
     const array=(a,max)=>Array.isArray(a)&&a.length<=max?a:fail();
-    function pickup(p){return {key:string(p.key),type:['spark','burger','landmark','library'].includes(p.type)?p.type:fail(),name:string(p.name),pos:point(p.pos),collectedAt:p.collectedAt?number(p.collectedAt,0,1e14):null};}
+    function pickup(p){return {key:string(p.key),type:['spark','burger','landmark','library','park','culture'].includes(p.type)?p.type:fail(),name:string(p.name),pos:point(p.pos),collectedAt:p.collectedAt?number(p.collectedAt,0,1e14):null};}
     function validate(value){
         if(!value||value.v!==1||!['result','challenge'].includes(value.kind))fail();
         const maps=array(value.maps,5).map(m=>{
             const location={name:string(m.location.name),lng:number(m.location.lng,-180,180),lat:number(m.location.lat,-90,90),zoom:15};
-            if(m.packId)return {packId:string(m.packId,60),version:string(m.version,100),location:{...location,packId:m.packId}};
+            if(m.packId)return {packId:string(m.packId,160),version:string(m.version,100),location:{...location,packId:m.packId}};
             const nodes=array(m.nodes,40000).map(point),edges=array(m.edges,100000).map(e=>{
                 if(!Array.isArray(e)||e.length!==2||!e.every(n=>Number.isInteger(n)&&n>=0&&n<nodes.length))fail();return [...e];
             });
@@ -22,6 +22,7 @@
             if(!Number.isInteger(r.map)||!maps[r.map]||!['easy','medium','hard'].includes(r.difficulty))fail();
             const result={map:r.map,start:point(r.start),end:point(r.end),difficulty:r.difficulty,pickups:array(r.pickups,250).map(pickup)};
             if(value.kind==='result')Object.assign(result,{assisted:r.assisted===true,score:r.assisted===true?0:number(r.score,0,1000),userDistance:number(r.userDistance,0,10000),optimalDistance:number(r.optimalDistance,0,10000),userPath:array(r.userPath,30000).map(point),optimalPath:array(r.optimalPath,30000).map(point),collected:array(r.collected,250).map(pickup)});
+            if(value.kind==='result'&&r.elapsedMs!==undefined)result.elapsedMs=number(r.elapsedMs,0,31536000000);
             return result;
         });
         if(!rounds.length)fail();return {v:1,kind:value.kind,title:string(value.title,100),maps,rounds};

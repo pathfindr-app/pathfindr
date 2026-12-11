@@ -42,5 +42,45 @@
   "output/print-reviews/2026-09-14T02-00-35-324Z-maui-atlas-915a76/review.json": {
     "sha256": "13a9dfe9d977aac8bed9c1683fb79707b6b7e96a4cf0c51b798b8934b2dfd74a",
     "status": "applied"
+  },
+  "output/print-reviews/2026-09-14T02-18-38-962Z-maui-map-a5f51b/review.json": {
+    "sha256": "374154b5e256a769701329208d368c17cea8fbb7f5ee282a909b68d238336296",
+    "status": "superseded",
+    "reason": "User requested Personal Atlas placements as the shared source for standalone maps on 2026-09-15; this separate standalone layout is superseded."
+  },
+  "output/print-reviews/2026-09-14T02-20-18-770Z-maui-atlas-b0b29f/review.json": {
+    "sha256": "1a4fd13d2610938d3b8b454d695eef4de553fe3903bfaa83b5dd245a3cafaef4",
+    "status": "superseded",
+    "reason": "Superseded by the later complete Atlas review 2026-09-14T02-22-06-890Z-maui-atlas-593b70."
+  },
+  "output/print-reviews/2026-09-14T02-20-52-868Z-maui-atlas-8918f8/review.json": {
+    "sha256": "8313fb948ddb6e4c1c1be0de1fe996d98930164ebf84776317dc68b82b9f9314",
+    "status": "superseded",
+    "reason": "Superseded by the later complete Atlas review 2026-09-14T02-22-06-890Z-maui-atlas-593b70."
+  },
+  "output/print-reviews/2026-09-14T02-22-06-890Z-maui-atlas-593b70/review.json": {
+    "sha256": "c2fa459158df7ad265dc69fee7b9c6339e54e258341007d6527f54d670e28390",
+    "status": "applied",
+    "reason": "Latest Atlas label transforms verified against exported SVG paths. Oneloa badge uses saved geographic anchor; shared cartography carries labels into both editions."
+  },
+  "output/print-reviews/2026-09-14T02-25-36-597Z-maui-map-578a14/review.json": {
+    "sha256": "f68c3dfe6d04b7719581a1f7df1e4684626fc155438fb7deb9ce228bec1bb4e3",
+    "status": "superseded",
+    "reason": "User requested Personal Atlas placements as the shared source for standalone maps on 2026-09-15; this separate standalone layout is superseded."
+  },
+  "output/print-reviews/2026-09-14T02-26-18-852Z-maui-map-1588a4/review.json": {
+    "sha256": "6b18e08c536da7875366b94e9ee7cdad040883c717b91f9bc55ff29f34e540a6",
+    "status": "superseded",
+    "reason": "User requested Personal Atlas placements as the shared source for standalone maps on 2026-09-15; this separate standalone layout is superseded."
+  },
+  "output/print-reviews/2026-10-07T00-11-42-202Z-73c69a6e-58e4-4d39-8ed2-d503a3a4caeb/review.json": {
+    "sha256": "ab41d4dc72319210e054c6758498cc979d342370d8b34c4d0944aab8312ee962",
+    "status": "superseded",
+    "reason": "Superseded by the complete 2026-10-07T00-13-57-814Z submission from the same baseline."
+  },
+  "output/print-reviews/2026-10-07T00-13-57-814Z-f89d6f70-01cc-470d-b3c7-1a6d775bd19f/review.json": {
+    "sha256": "e1fed64d0c9e1d291a46b800b8373d235be5db25d387b97cb1b588fbfd8749ba",
+    "status": "applied",
+    "reason": "Eleven location transforms implemented in shared Maui cartography and verified against the submitted world-space matrices (maximum error 1.15e-11). Both depth edits are superseded by the owner request to remove all standalone depth labels. Evidence: output/bathymetry-fix-2026-10-06/review-transform-verification.json. Working editor baseline only; product publication pending."
   }
 }

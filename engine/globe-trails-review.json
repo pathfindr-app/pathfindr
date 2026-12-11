@@ -1,0 +1,14 @@
+{
+  "decision": "Highway distinction rejected by owner; superseded by highway-contrast-review.json",
+  "evidence": "../output/globe-trails-20261105/map-review.json",
+  "sourceHashes": {
+    "destination-globe.js": "311541405b099cc6c95f7986aaaf978c988221885e726c2e9ce4d78e0cd969e2",
+    "destination-globe.css": "fdcd88d2e57a78e0ee05f99b1a83efba5df07c6e39994e43723d947e9bad8fa0",
+    "cinema/history.js": "7019ebf4e4c1bff15299797cc5d0735a0fa2541c36a78a03271e2e7d39f11f3c",
+    "route-camera.js": "f9bda9e21d39b696dfeba5a5477f77237928bbec90c36093b1daf91b0f0cd291",
+    "prepared-camera.js": "241799a58a36e65b62ac40e0173230917460949c871e4cdafe092bd0885c6300",
+    "endpoint-rules.js": "157ee1395cadeaeac79d884809e2d559b86dabb04b56f1e3cb26d8e063c1d0c1",
+    "collections.js": "afec77f9344c79b09c02768cd43c407134564696df0aa9a5c1433f5e967177e4",
+    "discovery-tokens.css": "685eddd1386908c31c30239d7124e9d09cce971b29a9b5c8b967572b6853e7a2"
+  }
+}

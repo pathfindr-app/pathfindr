@@ -18,5 +18,5 @@ test('both Maui homepage proofs include both channels and atlas uses the saved p
   for(const name of ['Kealaikahiki Channel','ʻAlalākeiki Channel'])assert.ok(svg.includes('data-marine-label="'+name+'"'),file+' '+name);
   if(file.includes('atlas'))assert.ok(svg.includes('data-applied-review="text:ʻAlalākeiki Channel:0"'));
  }
- assert.equal(A.R.implementedReview.revision,'49028f48c7ed6a5641f402ea5784669b44c5c8d20863650e909568f4aa276d31');
+ assert.equal(A.R.implementedReview.revision,'9a25cbdfbef1f969b3e1f9d9dd0ee1b3360c9eef6ea7b47215009c610e89b64e');
 });

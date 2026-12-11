@@ -2,6 +2,8 @@
 
 Date: 2026-07-31
 
+Historical audit. For the current game renderer and 2026-10-31 cleanup, see [RUNTIME_ARCHITECTURE.md](RUNTIME_ARCHITECTURE.md). Backend findings below are not a current production verification.
+
 ## Executive summary
 
 Pathfindr has a strong game concept and more product surface than the lobby initially reveals: multiple modes, daily and hourly challenges, replays, city leaderboards, achievements, profiles, and a custom WebGL map renderer. The main architectural risk is that nearly all expensive work still runs on the browser main thread inside one large global runtime.

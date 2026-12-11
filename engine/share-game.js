@@ -3,6 +3,7 @@
     let active=null,index=0;
     async function start(payload){
         const checked=PathfindrShareData.validate(payload);
+        await window.PathfindrPreparedCatalog?.hydrate(checked.maps);
         const resolved=checked.rounds.map(r=>PathfindrShareData.resolve(checked.maps[r.map],r));
         active={payload:checked,resolved};index=0;await load();
     }
@@ -14,7 +15,7 @@
         if(index===0){GameState.totalScore=0;GameState.roundScores=[];}
         GameState.gameMode='competitive';GameState.currentRound=index+1;GameState.currentCity={...m.location};GameState.locationMode='shared';
         GameState.map.setMaxBounds(null);GameState.map.jumpTo({center:[m.location.lng,m.location.lat],zoom:15});
-        processRoadData(prepared.data);GameState.startNode=prepared.start;GameState.endNode=prepared.end;
+        await processRoadData(prepared.data);GameState.startNode=prepared.start;GameState.endNode=prepared.end;
         setDifficulty(r.difficulty);placeMarkers();GameState.gameStarted=true;GameState.userPathNodes=[prepared.start];GameState.userDistance=0;
         PathfindrCollections.setChallenge(r.pickups);
         setHUDMode('competitive');document.getElementById('current-location').textContent=`${m.location.name} · Friend challenge`;

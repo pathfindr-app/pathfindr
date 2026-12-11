@@ -1,0 +1,8 @@
+.place-access-dialog,.ranked-board{max-width:min(540px,calc(100vw - 24px));max-height:85dvh;overflow:auto;padding:24px;}
+.place-access-dialog h2,.ranked-board h2{font-size:22px;margin:0 0 14px;}
+.place-access-dialog p,.ranked-board p{font-size:14px;line-height:1.5;opacity:.8;}
+.place-access-dialog button{display:block;width:100%;margin-top:10px;padding:12px;text-align:left;}
+.ranked-board table{width:100%;border-collapse:collapse;font-size:14px;margin:16px 0;}
+.ranked-board th,.ranked-board td{text-align:left;padding:9px 5px;border-bottom:1px solid #ffffff18;}
+.ranked-board td:nth-child(2){max-width:140px;overflow-wrap:anywhere;}
+#ranked-result{font-size:14px;margin:8px 0 0;color:var(--color-text-secondary,#bbb);}

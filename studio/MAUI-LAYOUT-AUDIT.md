@@ -1,0 +1,11 @@
+# Maui layout audit — October 4, 2026
+
+Status: preliminary audit, not a presentation-gate pass or approval for sale. Source images were rebuilt from the current canonical renderer and checked at their complete 1200×1500 preview resolution. Exact hashes are in launch-artifact-hashes.json. These catalog previews carry a preview watermark; the clean test-print PDF is a separate file.
+
+- Premade: ten distinct numbered markers and ten corresponding entries; no personal name or travel date. Header matches the latest Mauka to Makai / Topography & Bathymetry direction. Full preview has clear two-column alignment. The 390px whole-print reduction cannot serve as a readable guide to all descriptions; use the guide or a dedicated phone reading composition. Physical point-size acceptance explicitly deferred by owner to the actual 8×10 test print.
+- Personal atlas: ten example memories, title, date and dedication are present. The ten-entry prose is much denser than the premade. Molokaʻi lettering sits over water below the cropped island edge, requiring a deliberate placement review; lower-priority place labels crowd around the numbered markers on the north shore. Do not infer approval from a passing renderer test.
+- Standalone: map has the larger portrait frame and no memory list. Molokaʻi lettering is below the visible island in water; assess placement within the actual island geometry. The preview includes Smith Ohana as a sample dedication, so the eventual standalone ad should intentionally use a neutral canonical design rather than treating that sample as the generic product.
+
+Preserve existing owner edits. No label coordinates were changed in this pass. Authoritative geometry/name sources remain prints/data/README.md and the registered Maui data; curated place provenance remains prints/maui-highlights.js. A complete name-by-name geographic revalidation, print-size inspection, reference comparison and phone review are still required before recording a final presentation-gate decision. Do not present these audit observations as a finished map proposal.
+
+Next review order: physical premade sample; personal atlas with representative long text; standalone map; phone/social composition; then the minimal three-card ad. Numeric type-size repair is not an automatic prerequisite while the owner’s sample decision is pending.

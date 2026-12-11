@@ -1,4 +1,4 @@
-// A lightweight first-paint poster made from our actual bundled Miami geometry.
+// Historical static lobby study. Not part of the active game or mobile build.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..'),env={window:{}};
 vm.runInNewContext(fs.readFileSync(path.join(root,'data/cities/miami.js'),'utf8'),env);
@@ -23,5 +23,5 @@ for(const f of pack.buildings.features){const r=f.geometry.coordinates[0];if(!r.
 for(const w of ways){const points=w.nodes.map(id=>nodes.get(id)).filter(Boolean);if(!points.some(inside))continue;svg+=`<path d="${line(points)}" fill="none" stroke="#57717a" stroke-opacity=".38" stroke-width="${/trunk|primary|motorway/.test(w.tags?.highway)?2:1}"/>`;}
 for(const [i,r] of routes.entries()){const color=i?'#61ebea':'#ffbd7d';for(const [width,opacity] of [[16,.04],[8,.12],[2,1]])svg+=`<path d="${line(r)}" fill="none" stroke="${color}" stroke-width="${width}" opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`;}
 svg+='</svg>';
-fs.writeFileSync(path.join(root,'engine/lobby-map.svg'),svg);
-fs.writeFileSync(path.join(root,'engine/lobby-map-data.js'),'window.PathfindrLobbyRoutes='+JSON.stringify(routes.map(r=>r.map(project)))+';\n');
+fs.writeFileSync(path.join(root,'experiments/lobby-static/lobby-map.svg'),svg);
+fs.writeFileSync(path.join(root,'experiments/lobby-static/lobby-map-data.js'),'window.PathfindrLobbyRoutes='+JSON.stringify(routes.map(r=>r.map(project)))+';\n');

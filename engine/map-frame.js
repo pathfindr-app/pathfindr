@@ -55,7 +55,8 @@
             const el=map.getContainer(),w=el.clientWidth,h=el.clientHeight;
             if(!w||!h)return;
             if(w!==width||h!==height)layout(w,h);
-            for(const p of labels){const coordinate=map.unproject([p.x,p.y]);const value=format(coordinate[p.axis],p.axis);if(p.text.textContent!==value)p.text.textContent=value;}
+            const occluders=[...document.querySelectorAll('#gameplay-hud,#mode-dock:not([hidden]),#results-panel.visible,#route-wheel,#marker-container .custom-marker,#collectibles-layer .map-pickup')].map(e=>e.getBoundingClientRect());
+            for(const p of labels){const bounds=p.text.getBoundingClientRect();p.text.style.visibility=occluders.some(r=>bounds.left<r.right+6&&bounds.right>r.left-6&&bounds.top<r.bottom+6&&bounds.bottom>r.top-6)?'hidden':'visible';const coordinate=map.unproject([p.x,p.y]);const value=format(coordinate[p.axis],p.axis);if(p.text.textContent!==value)p.text.textContent=value;}
             dirty=false;updates++;
         }
         const invalidate=()=>{dirty=true;};

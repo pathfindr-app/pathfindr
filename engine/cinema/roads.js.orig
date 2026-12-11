@@ -1,0 +1,76 @@
+import * as THREE from 'three';
+// Expand sourced centerlines in screen space: widths remain readable while zooming.
+export function ribbonVertexCount(a,b){return Math.hypot(b[0]-a[0],b[1]-a[1])<1e-7?0:6;}
+// City-size batches allocate each GPU attribute once, instead of one geometry per street.
+export function* screenRibbonsSteps(lines,width,y){
+ let count=0,work=0;
+ for(const points of lines)for(let i=1;i<points.length;i++){count+=ribbonVertexCount(points[i-1],points[i]);if(++work%128===0)yield;}
+ const arrays={position:new Float32Array(count*3),a_direction:new Float32Array(count*3),a_side:new Float32Array(count),a_width:new Float32Array(count),a_length:new Float32Array(count),uv:new Float32Array(count*2)};
+ if(lines.some(points=>points.highway!==undefined))arrays.a_class=new Float32Array(count);
+ let vertex=0;
+ for(const points of lines)for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);if(length<1e-7)continue;
+  for(const corner of [0,2,1,2,3,1]){
+   const p=corner<2?a:b,side=corner%2===0?1:-1,t=corner<2?0:1;
+   arrays.position[vertex*3]=p[0];arrays.position[vertex*3+1]=y;arrays.position[vertex*3+2]=p[1];
+   arrays.a_direction[vertex*3]=dx/length;arrays.a_direction[vertex*3+1]=0;arrays.a_direction[vertex*3+2]=dz/length;
+   arrays.a_side[vertex]=side;arrays.a_width[vertex]=points.highway?7.2:width;if(arrays.a_class)arrays.a_class[vertex]=points.highway?1:0;arrays.a_length[vertex]=length*10;
+   arrays.uv[vertex*2]=t;arrays.uv[vertex*2+1]=side;vertex++;
+  }
+  if(++work%128===0)yield;
+ }
+ const geometry=new THREE.BufferGeometry();
+ for(const [name,size]of [['position',3],['a_direction',3],['a_side',1],['a_width',1],['a_length',1],['uv',2]])geometry.setAttribute(name,new THREE.BufferAttribute(arrays[name],size));
+ if(arrays.a_class)geometry.setAttribute('a_class',new THREE.BufferAttribute(arrays.a_class,1));
+ return geometry;
+}
+export function screenRibbons(lines,width,y){
+ const iterator=screenRibbonsSteps(lines,width,y);let step;do{step=iterator.next();}while(!step.done);return step.value;
+}
+export function screenRibbon(points,width,y){return screenRibbons([points],width,y);}
+export const roadVertex=`
+attribute vec3 a_direction;attribute float a_side;attribute float a_width;attribute float a_length;
+uniform vec2 u_resolution;varying vec2 vUv;varying float v_length;varying float v_heat;
+attribute float a_heat;
+void main(){
+ vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ vec4 next=projectionMatrix*modelViewMatrix*vec4(position+a_direction,1.);
+ vec2 delta=(next.xy/next.w-p.xy/p.w)*u_resolution;
+ vec2 direction=delta/max(length(delta),.0001),normal=vec2(-direction.y,direction.x);
+ // Half-width in pixels converted to clip coordinates; overlap joins to prevent cracks.
+ p.xy+=(normal*a_side+direction*(uv.x*2.-1.))*(a_width/u_resolution)*p.w;
+ gl_Position=p;vUv=uv;v_length=a_length;v_heat=a_heat;
+}`;
+export const growingFrontFragment=`
+precision highp float;
+uniform vec3 u_search;uniform vec3 u_spark;uniform float u_time;uniform float u_afterglow;varying vec2 vUv;varying float v_length;varying float v_heat;
+void main(){
+ if(v_heat<0.)discard;
+ float age=max(0.,u_time-v_heat);
+ // Each real relaxation grows FROM its expanded intersection TO its neighbor.
+ float travel=clamp(v_length/340.,.075,.46);
+ float growth=clamp(age/travel,0.,1.);
+ float reveal=1.-smoothstep(growth-.012,growth+.012,vUv.x);
+ if(reveal<.001)discard;
+ float edge=1.-smoothstep(.64,1.,abs(vUv.y));
+ float front=exp(-age*1.45);
+ float head=exp(-pow((vUv.x-growth)/.13,2.))*exp(-max(0.,age-travel)*4.);
+ vec3 cooled=u_search*.18;
+ vec3 leading=u_search*2.7;
+ vec3 color=mix(cooled,leading,front)+u_spark*head;
+ float settle=mix(.20,1.,u_afterglow);
+ gl_FragColor=vec4(color*settle,edge*reveal);
+}`;
+export function backgroundRoadMaterial(width,height){return new THREE.ShaderMaterial({
+ uniforms:{u_resolution:{value:new THREE.Vector2(width,height)},u_color:{value:new THREE.Color(window.PathfindrPalette.colors['map-roads'])}},
+ vertexShader:roadVertex.replace('attribute float a_heat;','attribute float a_heat;attribute float a_class;varying float v_class;').replace('v_heat=a_heat;','v_heat=a_heat;v_class=a_class;'),
+ fragmentShader:`precision highp float;uniform vec3 u_color;varying vec2 vUv;varying float v_class;void main(){float edge=1.-smoothstep(.78,1.,abs(vUv.y));float shoulder=smoothstep(.28,.48,abs(vUv.y));vec3 highway=mix(vec3(.018,.035,.10),vec3(.015,.08,.8),shoulder);vec3 color=mix(u_color,highway,v_class);float coverage=mix(1.-smoothstep(.64,1.,abs(vUv.y)),edge,v_class);gl_FragColor=vec4(color,coverage*mix(.88,.98,v_class));}`,
+ transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide
+});}
+export function screenPath(points,width,y){
+ const g=screenRibbon(points,width,y),cumulative=[0];
+ for(let i=1;i<points.length;i++)cumulative.push(cumulative.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+ let vertex=0;
+ for(let i=1;i<points.length;i++){if(cumulative[i]===cumulative[i-1])continue;for(let j=0;j<6;j++,vertex++){const local=g.attributes.uv.getX(vertex);g.attributes.uv.setX(vertex,(cumulative[i-1]+local*(cumulative[i]-cumulative[i-1]))/cumulative.at(-1));}}
+ g.setAttribute('a_heat',new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(-1),1));return g;
+}

@@ -41,7 +41,7 @@ test('optional scenery failure keeps the chosen city, never substitutes Miami',a
 });
 test('production random modes have no Miami seed or legacy pack reserve',()=>{
     const src=fs.readFileSync('game.js','utf8').split('function getLobbyCityPreparation(){')[1].split('function scheduleLobbyCityPreparation')[0];
-    assert.doesNotMatch(src,/seed:|CityPacks/);assert.match(src,/lobby-reserve-v3/);assert.match(src,/saved.city\?\.packId/);
+    assert.doesNotMatch(src,/seed:|CityPacks\.miami/);assert.match(src,/PathfindrCityPacks\?\.\[location.packId\]/);assert.match(src,/lobby-reserve-v3/);assert.match(src,/saved.city\?\.packId/);
 });
 test('failed replacement cannot replay an already consumed restored city',async()=>{
     let fail;const p=create({restore:async()=>({city:{name:'Seattle'},data}),city:async()=>({name:'Denver'}),roads:()=>new Promise((resolve,reject)=>fail=reject),details:async()=>{}});
@@ -57,4 +57,22 @@ test('mode entry paths use the shared scene loader and visualizer consumes reser
     assert.match(visualizer,/getLobbyCityPreparation\(\)\.take\(mode\)/);
     assert.match(visualizer,/preparedLocationRoads\.set/);
     assert.match(src,/getLobbyCityPreparation\(\)\.take\(mode\)\.then\(\(\{city,data,scene\}\)/);
+});
+test('continuous-play handoff can consume a ready reserve without starting a redundant refill',async()=>{
+ let cities=0;const p=create({city:async()=>({name:'City '+(++cities)}),roads:async()=>data,details:async()=>({})});
+ const first=await p.take('us',{replenish:false});assert.equal(cities,1);assert.equal(first.city.name,'City 1');
+ const second=await p.take('us',{replenish:false});assert.equal(cities,2);assert.equal(second.city.name,'City 2');
+});
+test('warming a selected mode does not start the other reserve',async()=>{
+ const calls=[];const p=create({city:async mode=>(calls.push(mode),{name:mode}),roads:async()=>data,details:async()=>{}});p.warm('us');await new Promise(setImmediate);assert.deepEqual(calls,['us']);assert.equal(p.state().global,undefined);
+});
+test('binding lobby intent listeners starts no requests; only the intended random mode warms',()=>{
+ const source=fs.readFileSync('game.js','utf8'),calls=[],buttons=['us','global'].map(mode=>({dataset:{mode},handlers:{},addEventListener(n,f){this.handlers[n]=f;}}));let run;
+ const env={lobbyPreparationTimer:null,lobbyPreparationIntentsBound:false,StreamConfig:{enabled:false},document:{hidden:false,querySelectorAll:()=>buttons},GameController:{phase:'menu'},GamePhase:{MENU:'menu'},setTimeout:f=>(run=f,1),getLobbyCityPreparation:()=>({warm:mode=>calls.push(mode)})};
+ vm.runInNewContext(source.slice(source.indexOf('function scheduleLobbyCityPreparation(){'),source.indexOf('function startGameWithLocation')),env);env.scheduleLobbyCityPreparation();run();assert.deepEqual(calls,[]);buttons[0].handlers.pointerenter();assert.deepEqual(calls,['us']);env.GameController.phase='playing';buttons[1].handlers.focus();assert.deepEqual(calls,['us']);
+});
+
+test('optional scenery failure still waits for graph preparation before publishing a fresh reserve',async()=>{
+ let finish,settled=false;const p=create({city:async()=>({name:'Denver'}),roads:async()=>data,details:async()=>{throw Error('scenery unavailable');},graph:()=>new Promise(r=>finish=r)});
+ const pending=p.take('us',{replenish:false}).then(value=>{settled=true;return value;});await new Promise(setImmediate);assert.equal(settled,false);finish();const result=await pending;assert.equal(result.city.name,'Denver');assert.equal(result.scene,null);assert.equal(result.data,data);
 });

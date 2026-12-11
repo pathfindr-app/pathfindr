@@ -13,7 +13,7 @@ test('SVG escapes untrusted content and exports every size at 300 DPI dimensions
     assert.ok(!svg.includes('<script>')); assert.ok(!svg.includes('<image'));
     const meta = await sharp(Buffer.from(svg)).metadata();
     assert.equal(meta.width,R.sizes[size].w*300); assert.equal(meta.height,R.sizes[size].h*300);
-    assert.ok(svg.includes('openstreetmap.org/copyright'));
+    assert.ok(!svg.includes('openstreetmap.org/copyright'), 'map face has no visible attribution');
   }
 });
 test('A* uses street edges, finds shortest paths, and rejects disconnected places', () => {
@@ -61,6 +61,11 @@ test('paid checkout creates one supplier order across webhook replays and verifi
   assert.ok((await h.service.status({id,token:checkout.token})).message.includes('TEST ORDER'));
   await assert.rejects(h.service.status({id,token:'a'.repeat(64)}),/not found/);
   assert.throws(()=>Commerce.fulfillmentPayload(order,{...session,amount_subtotal:1},'https://example.com'),/does not match/);
+});
+test('premade atlas cannot enter direct fulfillment while manual stamping is unresolved',async()=>{
+  const h=harness(),id='6b542e91-77cb-4a62-b219-444a67457aa1';
+  await assert.rejects(h.service.checkout({design:{...R.defaults,city:'maui',atlasPreset:'maui-highlights',deliveryFormat:'print'},country:'US',requestId:id,proofApproved:true}),/hand-stamped fulfillment is arranged/);
+  assert.equal(h.rows.size,0);
 });
 test('supplier failure is retriable with the same idempotency key; unpaid sessions never print', async () => {
   const h=harness({failSupplier:true}),id='6b542e91-77cb-4a62-b219-444a67457ac2';
@@ -236,15 +241,15 @@ test('guided Maui layout preserves map crop as places are added and retains sepa
  const svg=R.render(data,one);assert.ok(svg.includes('Our anniversary · 2026'));assert.ok(svg.includes('Crescent volcanic islet. A morning above the reef.'));
 });
 
-test('Maui cartographic refinements retain selected beach labels, island names and a correctly converted mile scale',()=>{
+test('clean Maui personal atlas retains its index and correctly converted mile scale',()=>{
  const data=require('../prints/data/maui.json'),context={window:{}};require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../prints/maui-memories.js'),'utf8'),context);
  const d=R.normalize({...R.defaults,city:'maui',size:'8x10',theme:'rosewood',memoryLayout:true,labelScale:.8,roads:'none',markers:context.window.MauiMemories});
  const p=R.projection(data,d),key=R.scaleKey(p,'miles');assert.equal(key.meters,key.value*1609.344);
  const svg=R.render(data,d);
- for(const name of ['OGG','Molokini','ʻĪao Valley','Molokaʻi','Lānaʻi','Kahoʻolawe','Oneloa Beach','Paʻiloa Beach','Hoʻokipa Beach'])assert.ok(svg.includes('>'+name+'</text>'),name);
+ for(const name of ['Molokini','ʻĪao Valley','Oneloa Beach','Paʻiloa Beach','Hoʻokipa Beach'])assert.ok(svg.includes('>'+name+'</text>'),name);
  assert.ok(!svg.includes('>Paukūkalo</text>'));assert.ok(svg.includes('Scale of Miles'));assert.ok(!svg.includes('Scale of Kilometres'));
  assert.ok(svg.includes('Molokini decorative coastal waterlines'));assert.ok(!svg.includes('Molokini enlarged shoreline detail'));assert.ok(!svg.includes('RELIEF · LAND & SEA'));
- assert.ok(!/data-label-placement[^>]*>Kapalua Bay<\/text>/.test(svg));assert.ok(/data-label-placement[^>]*>ʻĪao Valley<\/text>/.test(svg));assert.ok(svg.includes('Engraved north compass'));assert.ok(R.themes.moss&&R.themes.rosewood);
+ assert.ok(!/data-label-placement[^>]*>Kapalua Bay<\/text>/.test(svg));assert.ok(!/data-label-placement[^>]*>ʻĪao Valley<\/text>/.test(svg));assert.ok(svg.includes('Engraved north compass'));assert.ok(R.themes.moss&&R.themes.rosewood);
 });
 
 test('fixed retail prices override legacy floors and include US delivery',async()=>{
@@ -461,7 +466,7 @@ test('customer UX: artwork preview and Stripe receipt require a verified non-ref
  }
 });
 
-test('canvas retains supplier shipping and uses the canvas SKU, mirror wrap and JPEG artwork',async()=>{
+test('canvas retains supplier shipping and uses the canvas SKU, solid palette wrap and JPEG artwork',async()=>{
  for(const size of Object.keys(Commerce.catalog||R.sizes)){
   const h=harness(),id=crypto.randomUUID();
   const design={...R.defaults,city:'maui',size,deliveryFormat:'canvas',memoryLayout:true,legend:true};
@@ -470,13 +475,13 @@ test('canvas retains supplier shipping and uses the canvas SKU, mirror wrap and 
   assert.equal(order.sku,'GLOBAL-CAN-'+size.toUpperCase());assert.match(order.asset_path,/artwork\.jpg$/);
   assert.equal(order.item_total,2800);assert.equal(order.shipping_total,632);
   assert.match(config.line_items[0].price_data.product_data.name,/Wrapped canvas/);
-  assert.match(config.line_items[0].price_data.product_data.description,/Mirrored edges/);
+  assert.match(config.line_items[0].price_data.product_data.description,/Solid palette-colored edges/);
   const quoteCall=h.calls.find(c=>c.url?.endsWith('/quotes'));
-  assert.deepEqual(quoteCall.body.items[0].attributes,{wrap:'MirrorWrap'});
+  assert.deepEqual(quoteCall.body.items[0].attributes,{wrap:'ImageWrap'});
   const session={id:'cs_test_print',metadata:{product_type:'pathfindr_print',print_order_id:id},payment_status:'paid',currency:'usd',amount_subtotal:order.total,shipping_details:{name:'Canvas sample',address:{line1:'Test delivery',city:'Test city',country:'US',postal_code:'12345'}}};
   await h.service.fulfill(session);
   const item=h.calls.find(c=>c.url?.endsWith('/orders')).body.items[0];
-  assert.equal(item.sku,order.sku);assert.deepEqual(item.attributes,{wrap:'MirrorWrap'});
+  assert.equal(item.sku,order.sku);assert.deepEqual(item.attributes,{wrap:'ImageWrap'});
  }
 });
 test('canvas checkout stays closed in live mode until independently enabled',async()=>{
@@ -487,7 +492,20 @@ test('canvas checkout stays closed in live mode until independently enabled',asy
 test('canvas normalization, supported sizes and supplier attributes are independent of frame color',()=>{
  for(const size of Object.keys(R.sizes)){
   assert.equal(R.normalize({...R.defaults,size,deliveryFormat:'canvas'}).deliveryFormat,'canvas');
-  const p=Commerce.product(size,'US','canvas','natural');assert.equal(p.mime,'image/jpeg');assert.deepEqual(p.attributes,{wrap:'MirrorWrap'});
+  const p=Commerce.product(size,'US','canvas','natural');assert.equal(p.mime,'image/jpeg');assert.deepEqual(p.attributes,{wrap:'ImageWrap'});
   assert.throws(()=>Commerce.product(size,'US','canvas','natural','cotton'),/Cotton rag/);
  }
+});
+
+test('live physical payments always require owner approval even if the optional review flag is false',async()=>{
+ const alerts=[],receipts=[];
+ const h=harness({reviewRequired:false,sendReceipt:async r=>receipts.push(r),sendReview:async r=>alerts.push(r),envOverrides:{PRINTS_MODE:'live',STRIPE_SECRET_KEY:'sk_live_fixture',PRINTS_ALLOW_LIVE_ORDERS:'true',PRINTS_LIVE_CITIES:'miami'}});
+ const id='8b542e91-77cb-4a62-b219-444a67457aec';
+ await h.service.checkout({design:R.defaults,country:'US',requestId:id,proofApproved:true});
+ const order=h.rows.get(id),session={id:'cs_test_print',metadata:{product_type:'pathfindr_print',print_order_id:id},payment_status:'paid',currency:'usd',amount_subtotal:order.total,amount_total:order.total,customer_details:{email:'buyer@example.com'},shipping_details:{name:'Test buyer',address:{line1:'Test delivery',city:'Test city',country:'US',postal_code:'12345'}}};
+ h.setSession(session);
+ assert.deepEqual(await h.service.fulfill(session),{awaitingReview:true});
+ assert.equal(order.status,'paid');assert.equal(order.prodigi_order_id,undefined);
+ assert.equal(h.calls.filter(c=>c.url?.endsWith('/orders')).length,0);
+ assert.equal(alerts.length,1);assert.equal(receipts[0].waiting,true);
 });

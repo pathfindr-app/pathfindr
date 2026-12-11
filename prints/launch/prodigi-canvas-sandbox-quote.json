@@ -1,0 +1,21 @@
+{
+  "superseded": true,
+  "reason": "Initial sandbox credential capture omitted the required test_ prefix. Corrected credential and successful sandbox orders are recorded in prodigi-sandbox-verification.json.",
+  "successfulOrders": [
+    {
+      "format": "print",
+      "id": "ord_1172259",
+      "assetVerified": true
+    },
+    {
+      "format": "framed",
+      "id": "ord_1172260",
+      "assetVerified": true
+    },
+    {
+      "format": "canvas",
+      "id": "ord_1172261",
+      "assetVerified": true
+    }
+  ]
+}

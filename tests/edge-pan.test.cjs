@@ -35,3 +35,15 @@ test('trace diagnostics are bounded and never enter the server report queue',()=
  for(let i=0;i<40;i++)window.PathfindrRouteReports.recordTrace({attempts:i});
  const saved=JSON.parse(store.get('pathfindr-trace-diagnostics-v1'));assert.equal(saved.length,30);assert.equal(saved[0].attempts,10);assert.equal(window.PathfindrRouteReports.pending(),0);
 });
+test('edge movement travels equally at 30/60/120Hz and decelerates without reversing',()=>{
+ const step=window.PathfindrEdgePan.step;
+ function simulate(hz){const v={x:0,y:0};let x=0;for(let i=0;i<hz;i++)x+=step(v,{x:180,y:0},1/hz).x;return{x,v};}
+ const a=simulate(30),b=simulate(60),c=simulate(120);
+ assert.ok(Math.abs(a.x-b.x)<1e-8);assert.ok(Math.abs(c.x-b.x)<1e-8);
+ const before=a.v.x,displacement=step(a.v,{x:0,y:0},1/60);assert.ok(a.v.x>0&&a.v.x<before);assert.ok(displacement.x>0);
+ const zero=step(a.v,{x:0,y:0},0);assert.equal(zero.x,0);
+});
+test('full-screen touch navigation does not demand a second finger; trace retains pointer ownership',()=>{
+ const source=fs.readFileSync('game.js','utf8');assert.match(source,/cooperativeGestures:\s*false/);
+ const trace=fs.readFileSync('engine/trace-input.js','utf8');assert.match(trace,/surface.setPointerCapture\(pointer\)/);assert.match(trace,/this.mode !== 'trace'/);
+});

@@ -1,0 +1,732 @@
+{
+  "verifiedAt": "2026-09-15T22:26:35.605Z",
+  "environment": "sandbox",
+  "orders": [
+    {
+      "format": "print",
+      "status": 200,
+      "payload": {
+        "merchantReference": "pathfindr:01b34a49-bb8b-4c98-a05a-18fa2706c032",
+        "idempotencyKey": "01b34a49-bb8b-4c98-a05a-18fa2706c032",
+        "shippingMethod": "Standard",
+        "recipient": {
+          "name": "Pathfindr Sandbox Test",
+          "address": {
+            "line1": "200 S High St",
+            "postalOrZipCode": "96793",
+            "countryCode": "US",
+            "townOrCity": "Wailuku",
+            "stateOrCounty": "HI"
+          }
+        },
+        "items": [
+          {
+            "merchantReference": "01b34a49-bb8b-4c98-a05a-18fa2706c032",
+            "sku": "GLOBAL-FAP-18X24",
+            "copies": 1,
+            "sizing": "fillPrintArea",
+            "attributes": {},
+            "assets": [
+              {
+                "printArea": "default",
+                "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-front.jpg"
+              }
+            ]
+          }
+        ],
+        "metadata": {
+          "channel": "pathfindr",
+          "designHash": "supplier-contract-verification"
+        }
+      },
+      "data": {
+        "outcome": "Created",
+        "order": {
+          "id": "ord_1172259",
+          "created": "2026-09-15T22:26:30.63Z",
+          "lastUpdated": "2026-09-15T22:26:30.7512105Z",
+          "callbackUrl": null,
+          "merchantReference": "pathfindr:01b34a49-bb8b-4c98-a05a-18fa2706c032",
+          "shippingMethod": "Standard",
+          "idempotencyKey": "01b34a49-bb8b-4c98-a05a-18fa2706c032",
+          "status": {
+            "stage": "InProgress",
+            "issues": [],
+            "details": {
+              "downloadAssets": "NotStarted",
+              "printReadyAssetsPrepared": "NotStarted",
+              "allocateProductionLocation": "NotStarted",
+              "inProduction": "NotStarted",
+              "shipping": "NotStarted"
+            }
+          },
+          "charges": [],
+          "shipments": [],
+          "recipient": {
+            "name": "Pathfindr Sandbox Test",
+            "email": null,
+            "phoneNumber": null,
+            "address": {
+              "line1": "200 S High St",
+              "line2": null,
+              "postalOrZipCode": "96793",
+              "countryCode": "US",
+              "townOrCity": "Wailuku",
+              "stateOrCounty": "HI"
+            }
+          },
+          "items": [
+            {
+              "id": "ori_1630900",
+              "status": "NotYetDownloaded",
+              "merchantReference": "01b34a49-bb8b-4c98-a05a-18fa2706c032",
+              "sku": "GLOBAL-FAP-18X24",
+              "copies": 1,
+              "sizing": "fillPrintArea",
+              "thumbnailUrl": null,
+              "attributes": {},
+              "spine": null,
+              "assets": [
+                {
+                  "id": "ast_577704",
+                  "omsId": null,
+                  "printArea": "default",
+                  "md5Hash": null,
+                  "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-front.jpg",
+                  "thumbnailUrl": null,
+                  "pageCount": null,
+                  "status": "InProgress"
+                }
+              ],
+              "recipientCost": null,
+              "correlationIdentifier": "72248139674836480"
+            }
+          ],
+          "packingSlip": null,
+          "branding": {},
+          "metadata": {
+            "channel": "pathfindr",
+            "designHash": "supplier-contract-verification"
+          }
+        },
+        "traceParent": "00-59b7960651d99982856aebd1fd1c30fa-4eae44ff715d1b00-00"
+      },
+      "processing": {
+        "outcome": "Ok",
+        "order": {
+          "id": "ord_1172259",
+          "created": "2026-09-15T22:26:30.63Z",
+          "lastUpdated": "2026-09-15T22:26:30.75Z",
+          "callbackUrl": null,
+          "merchantReference": "pathfindr:01b34a49-bb8b-4c98-a05a-18fa2706c032",
+          "shippingMethod": "Standard",
+          "idempotencyKey": "01b34a49-bb8b-4c98-a05a-18fa2706c032",
+          "status": {
+            "stage": "InProgress",
+            "issues": [],
+            "details": {
+              "downloadAssets": "Complete",
+              "printReadyAssetsPrepared": "Complete",
+              "allocateProductionLocation": "Complete",
+              "inProduction": "InProgress",
+              "shipping": "NotStarted"
+            }
+          },
+          "charges": [
+            {
+              "id": "chg_516819",
+              "prodigiInvoiceNumber": null,
+              "totalCost": {
+                "amount": "29.95",
+                "currency": "USD"
+              },
+              "totalTax": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "items": [
+                {
+                  "id": "chi_1902790",
+                  "itemId": null,
+                  "cost": {
+                    "amount": "12.95",
+                    "currency": "USD"
+                  },
+                  "shipmentId": "shp_729672",
+                  "chargeType": "Shipping"
+                },
+                {
+                  "id": "chi_1902792",
+                  "itemId": "ori_1630900",
+                  "cost": {
+                    "amount": "17.00",
+                    "currency": "USD"
+                  },
+                  "shipmentId": null,
+                  "chargeType": "Item"
+                }
+              ]
+            }
+          ],
+          "shipments": [
+            {
+              "id": "shp_729672",
+              "dispatchDate": null,
+              "carrier": {
+                "name": "USPS",
+                "service": "USPS Priority Mail"
+              },
+              "fulfillmentLocation": {
+                "countryCode": "US",
+                "labCode": "prodigi_us"
+              },
+              "tracking": null,
+              "items": [
+                {
+                  "itemId": "ori_1630900"
+                }
+              ],
+              "status": "Processing"
+            }
+          ],
+          "recipient": {
+            "name": "Pathfindr Sandbox Test",
+            "email": null,
+            "phoneNumber": null,
+            "address": {
+              "line1": "200 S High St",
+              "line2": null,
+              "postalOrZipCode": "96793",
+              "countryCode": "US",
+              "townOrCity": "Wailuku",
+              "stateOrCounty": "HI"
+            }
+          },
+          "items": [
+            {
+              "id": "ori_1630900",
+              "status": "Ok",
+              "merchantReference": "01b34a49-bb8b-4c98-a05a-18fa2706c032",
+              "sku": "GLOBAL-FAP-18X24",
+              "copies": 1,
+              "sizing": "fillPrintArea",
+              "thumbnailUrl": "[temporary supplier access URL omitted]",
+              "attributes": {},
+              "spine": null,
+              "assets": [
+                {
+                  "id": "ast_577704",
+                  "omsId": null,
+                  "printArea": "default",
+                  "md5Hash": "bfe21a00b45bf80ab935d6609d00b38c",
+                  "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-front.jpg",
+                  "thumbnailUrl": "[temporary supplier access URL omitted]",
+                  "pageCount": null,
+                  "status": "Complete"
+                }
+              ],
+              "recipientCost": null,
+              "correlationIdentifier": "72248139674836480"
+            }
+          ],
+          "packingSlip": null,
+          "branding": {},
+          "metadata": {
+            "channel": "pathfindr",
+            "designHash": "supplier-contract-verification"
+          }
+        },
+        "traceParent": "00-f0b8824293ac042464ff01322c0e5888-69a4eafce15fbd3e-00"
+      },
+      "exactAssetBytesVerified": true
+    },
+    {
+      "format": "framed",
+      "status": 200,
+      "payload": {
+        "merchantReference": "pathfindr:11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+        "idempotencyKey": "11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+        "shippingMethod": "Standard",
+        "recipient": {
+          "name": "Pathfindr Sandbox Test",
+          "address": {
+            "line1": "200 S High St",
+            "postalOrZipCode": "96793",
+            "countryCode": "US",
+            "townOrCity": "Wailuku",
+            "stateOrCounty": "HI"
+          }
+        },
+        "items": [
+          {
+            "merchantReference": "11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+            "sku": "GLOBAL-CFP-18X24",
+            "copies": 1,
+            "sizing": "fillPrintArea",
+            "attributes": {
+              "color": "natural"
+            },
+            "assets": [
+              {
+                "printArea": "default",
+                "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-front.jpg"
+              }
+            ]
+          }
+        ],
+        "metadata": {
+          "channel": "pathfindr",
+          "designHash": "supplier-contract-verification"
+        }
+      },
+      "data": {
+        "outcome": "Created",
+        "order": {
+          "id": "ord_1172260",
+          "created": "2026-09-15T22:26:34.073Z",
+          "lastUpdated": "2026-09-15T22:26:34.802325Z",
+          "callbackUrl": null,
+          "merchantReference": "pathfindr:11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+          "shippingMethod": "Standard",
+          "idempotencyKey": "11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+          "status": {
+            "stage": "InProgress",
+            "issues": [],
+            "details": {
+              "downloadAssets": "NotStarted",
+              "printReadyAssetsPrepared": "NotStarted",
+              "allocateProductionLocation": "NotStarted",
+              "inProduction": "NotStarted",
+              "shipping": "NotStarted"
+            }
+          },
+          "charges": [],
+          "shipments": [],
+          "recipient": {
+            "name": "Pathfindr Sandbox Test",
+            "email": null,
+            "phoneNumber": null,
+            "address": {
+              "line1": "200 S High St",
+              "line2": null,
+              "postalOrZipCode": "96793",
+              "countryCode": "US",
+              "townOrCity": "Wailuku",
+              "stateOrCounty": "HI"
+            }
+          },
+          "items": [
+            {
+              "id": "ori_1630901",
+              "status": "NotYetDownloaded",
+              "merchantReference": "11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+              "sku": "GLOBAL-CFP-18X24",
+              "copies": 1,
+              "sizing": "fillPrintArea",
+              "thumbnailUrl": null,
+              "attributes": {
+                "color": "natural"
+              },
+              "spine": null,
+              "assets": [
+                {
+                  "id": "ast_577705",
+                  "omsId": null,
+                  "printArea": "default",
+                  "md5Hash": null,
+                  "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-front.jpg",
+                  "thumbnailUrl": null,
+                  "pageCount": null,
+                  "status": "InProgress"
+                }
+              ],
+              "recipientCost": null,
+              "correlationIdentifier": "72248141429629440"
+            }
+          ],
+          "packingSlip": null,
+          "branding": {},
+          "metadata": {
+            "channel": "pathfindr",
+            "designHash": "supplier-contract-verification"
+          }
+        },
+        "traceParent": "00-7b24f8b125dfcb5cac0658346efb081a-f276df183343fd8f-00"
+      },
+      "processing": {
+        "outcome": "Ok",
+        "order": {
+          "id": "ord_1172260",
+          "created": "2026-09-15T22:26:34.073Z",
+          "lastUpdated": "2026-09-15T22:26:34.803Z",
+          "callbackUrl": null,
+          "merchantReference": "pathfindr:11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+          "shippingMethod": "Standard",
+          "idempotencyKey": "11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+          "status": {
+            "stage": "InProgress",
+            "issues": [],
+            "details": {
+              "downloadAssets": "Complete",
+              "printReadyAssetsPrepared": "Complete",
+              "allocateProductionLocation": "Complete",
+              "inProduction": "InProgress",
+              "shipping": "NotStarted"
+            }
+          },
+          "charges": [
+            {
+              "id": "chg_516818",
+              "prodigiInvoiceNumber": null,
+              "totalCost": {
+                "amount": "80.90",
+                "currency": "USD"
+              },
+              "totalTax": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "items": [
+                {
+                  "id": "chi_1902782",
+                  "itemId": null,
+                  "cost": {
+                    "amount": "25.90",
+                    "currency": "USD"
+                  },
+                  "shipmentId": "shp_729671",
+                  "chargeType": "Shipping"
+                },
+                {
+                  "id": "chi_1902784",
+                  "itemId": "ori_1630901",
+                  "cost": {
+                    "amount": "55.00",
+                    "currency": "USD"
+                  },
+                  "shipmentId": null,
+                  "chargeType": "Item"
+                }
+              ]
+            }
+          ],
+          "shipments": [
+            {
+              "id": "shp_729671",
+              "dispatchDate": null,
+              "carrier": {
+                "name": "UPS",
+                "service": "UPS Ground Shipping"
+              },
+              "fulfillmentLocation": {
+                "countryCode": "US",
+                "labCode": "prodigi_us"
+              },
+              "tracking": null,
+              "items": [
+                {
+                  "itemId": "ori_1630901"
+                }
+              ],
+              "status": "Processing"
+            }
+          ],
+          "recipient": {
+            "name": "Pathfindr Sandbox Test",
+            "email": null,
+            "phoneNumber": null,
+            "address": {
+              "line1": "200 S High St",
+              "line2": null,
+              "postalOrZipCode": "96793",
+              "countryCode": "US",
+              "townOrCity": "Wailuku",
+              "stateOrCounty": "HI"
+            }
+          },
+          "items": [
+            {
+              "id": "ori_1630901",
+              "status": "Ok",
+              "merchantReference": "11a0fe98-f4ce-4d05-801e-cd6cad5e5321",
+              "sku": "GLOBAL-CFP-18X24",
+              "copies": 1,
+              "sizing": "fillPrintArea",
+              "thumbnailUrl": "[temporary supplier access URL omitted]",
+              "attributes": {
+                "color": "natural"
+              },
+              "spine": null,
+              "assets": [
+                {
+                  "id": "ast_577705",
+                  "omsId": null,
+                  "printArea": "default",
+                  "md5Hash": "bfe21a00b45bf80ab935d6609d00b38c",
+                  "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-front.jpg",
+                  "thumbnailUrl": "[temporary supplier access URL omitted]",
+                  "pageCount": null,
+                  "status": "Complete"
+                }
+              ],
+              "recipientCost": null,
+              "correlationIdentifier": "72248141429629440"
+            }
+          ],
+          "packingSlip": null,
+          "branding": {},
+          "metadata": {
+            "channel": "pathfindr",
+            "designHash": "supplier-contract-verification"
+          }
+        },
+        "traceParent": "00-857a6f4ac573eb3ae35c8d709aff77b0-867ef9bb27a0cc78-00"
+      },
+      "exactAssetBytesVerified": true
+    },
+    {
+      "format": "canvas",
+      "status": 200,
+      "payload": {
+        "merchantReference": "pathfindr:7a1e13a3-feba-425f-9a79-d380367d35be",
+        "idempotencyKey": "7a1e13a3-feba-425f-9a79-d380367d35be",
+        "shippingMethod": "Standard",
+        "recipient": {
+          "name": "Pathfindr Sandbox Test",
+          "address": {
+            "line1": "200 S High St",
+            "postalOrZipCode": "96793",
+            "countryCode": "US",
+            "townOrCity": "Wailuku",
+            "stateOrCounty": "HI"
+          }
+        },
+        "items": [
+          {
+            "merchantReference": "7a1e13a3-feba-425f-9a79-d380367d35be",
+            "sku": "GLOBAL-CAN-18X24",
+            "copies": 1,
+            "sizing": "fillPrintArea",
+            "attributes": {
+              "wrap": "ImageWrap"
+            },
+            "assets": [
+              {
+                "printArea": "default",
+                "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-canvas-api.jpg"
+              }
+            ]
+          }
+        ],
+        "metadata": {
+          "channel": "pathfindr",
+          "designHash": "supplier-contract-verification"
+        }
+      },
+      "data": {
+        "outcome": "Created",
+        "order": {
+          "id": "ord_1172261",
+          "created": "2026-09-15T22:26:35.383Z",
+          "lastUpdated": "2026-09-15T22:26:35.5085347Z",
+          "callbackUrl": null,
+          "merchantReference": "pathfindr:7a1e13a3-feba-425f-9a79-d380367d35be",
+          "shippingMethod": "Standard",
+          "idempotencyKey": "7a1e13a3-feba-425f-9a79-d380367d35be",
+          "status": {
+            "stage": "InProgress",
+            "issues": [],
+            "details": {
+              "downloadAssets": "NotStarted",
+              "printReadyAssetsPrepared": "NotStarted",
+              "allocateProductionLocation": "NotStarted",
+              "inProduction": "NotStarted",
+              "shipping": "NotStarted"
+            }
+          },
+          "charges": [],
+          "shipments": [],
+          "recipient": {
+            "name": "Pathfindr Sandbox Test",
+            "email": null,
+            "phoneNumber": null,
+            "address": {
+              "line1": "200 S High St",
+              "line2": null,
+              "postalOrZipCode": "96793",
+              "countryCode": "US",
+              "townOrCity": "Wailuku",
+              "stateOrCounty": "HI"
+            }
+          },
+          "items": [
+            {
+              "id": "ori_1630902",
+              "status": "NotYetDownloaded",
+              "merchantReference": "7a1e13a3-feba-425f-9a79-d380367d35be",
+              "sku": "GLOBAL-CAN-18X24",
+              "copies": 1,
+              "sizing": "fillPrintArea",
+              "thumbnailUrl": null,
+              "attributes": {
+                "wrap": "ImageWrap"
+              },
+              "spine": null,
+              "assets": [
+                {
+                  "id": "ast_577706",
+                  "omsId": null,
+                  "printArea": "default",
+                  "md5Hash": null,
+                  "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-canvas-api.jpg",
+                  "thumbnailUrl": null,
+                  "pageCount": null,
+                  "status": "InProgress"
+                }
+              ],
+              "recipientCost": null,
+              "correlationIdentifier": "72248142150524416"
+            }
+          ],
+          "packingSlip": null,
+          "branding": {},
+          "metadata": {
+            "channel": "pathfindr",
+            "designHash": "supplier-contract-verification"
+          }
+        },
+        "traceParent": "00-bf23b5f184b23b3758308fbe65f77157-25d71ed72e0ec70e-00"
+      },
+      "processing": {
+        "outcome": "Ok",
+        "order": {
+          "id": "ord_1172261",
+          "created": "2026-09-15T22:26:35.383Z",
+          "lastUpdated": "2026-09-15T22:26:35.51Z",
+          "callbackUrl": null,
+          "merchantReference": "pathfindr:7a1e13a3-feba-425f-9a79-d380367d35be",
+          "shippingMethod": "Standard",
+          "idempotencyKey": "7a1e13a3-feba-425f-9a79-d380367d35be",
+          "status": {
+            "stage": "InProgress",
+            "issues": [],
+            "details": {
+              "downloadAssets": "Complete",
+              "printReadyAssetsPrepared": "Complete",
+              "allocateProductionLocation": "Complete",
+              "inProduction": "InProgress",
+              "shipping": "NotStarted"
+            }
+          },
+          "charges": [
+            {
+              "id": "chg_516817",
+              "prodigiInvoiceNumber": null,
+              "totalCost": {
+                "amount": "69.90",
+                "currency": "USD"
+              },
+              "totalTax": {
+                "amount": "0.00",
+                "currency": "USD"
+              },
+              "items": [
+                {
+                  "id": "chi_1902774",
+                  "itemId": null,
+                  "cost": {
+                    "amount": "25.90",
+                    "currency": "USD"
+                  },
+                  "shipmentId": "shp_729670",
+                  "chargeType": "Shipping"
+                },
+                {
+                  "id": "chi_1902776",
+                  "itemId": "ori_1630902",
+                  "cost": {
+                    "amount": "44.00",
+                    "currency": "USD"
+                  },
+                  "shipmentId": null,
+                  "chargeType": "Item"
+                }
+              ]
+            }
+          ],
+          "shipments": [
+            {
+              "id": "shp_729670",
+              "dispatchDate": null,
+              "carrier": {
+                "name": "UPS",
+                "service": "UPS Ground Shipping"
+              },
+              "fulfillmentLocation": {
+                "countryCode": "US",
+                "labCode": "prodigi_us"
+              },
+              "tracking": null,
+              "items": [
+                {
+                  "itemId": "ori_1630902"
+                }
+              ],
+              "status": "Processing"
+            }
+          ],
+          "recipient": {
+            "name": "Pathfindr Sandbox Test",
+            "email": null,
+            "phoneNumber": null,
+            "address": {
+              "line1": "200 S High St",
+              "line2": null,
+              "postalOrZipCode": "96793",
+              "countryCode": "US",
+              "townOrCity": "Wailuku",
+              "stateOrCounty": "HI"
+            }
+          },
+          "items": [
+            {
+              "id": "ori_1630902",
+              "status": "Ok",
+              "merchantReference": "7a1e13a3-feba-425f-9a79-d380367d35be",
+              "sku": "GLOBAL-CAN-18X24",
+              "copies": 1,
+              "sizing": "fillPrintArea",
+              "thumbnailUrl": "[temporary supplier access URL omitted]",
+              "attributes": {
+                "wrap": "ImageWrap"
+              },
+              "spine": null,
+              "assets": [
+                {
+                  "id": "ast_577706",
+                  "omsId": null,
+                  "printArea": "default",
+                  "md5Hash": "d4108d06df5db19c756e138367a897f7",
+                  "url": "https://www.pathfindr.world/prints/assets/supplier-inputs/moss-atlas-canvas-api.jpg",
+                  "thumbnailUrl": "[temporary supplier access URL omitted]",
+                  "pageCount": null,
+                  "status": "Complete"
+                }
+              ],
+              "recipientCost": null,
+              "correlationIdentifier": "72248142150524416"
+            }
+          ],
+          "packingSlip": null,
+          "branding": {},
+          "metadata": {
+            "channel": "pathfindr",
+            "designHash": "supplier-contract-verification"
+          }
+        },
+        "traceParent": "00-670d65013507b0977dbecb48b79bc2ad-3815a47717044597-00"
+      },
+      "exactAssetBytesVerified": true
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>{const ids=['neon','lagoon','orchid','cosmic','candy','arcade'];const p=new URLSearchParams(location.search).get('palette');let saved;try{saved=localStorage.getItem('pathfindr_palette');}catch{}document.documentElement.dataset.palette=ids.includes(p)?p:ids.includes(saved)?saved:'cosmic';document.documentElement.dataset.mapRenderer=new URLSearchParams(location.search).get("renderer")==="legacy"?"legacy":"pending";}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -9,41 +10,39 @@
     <meta name="theme-color" content="#0d0a14">
     <title>pathfindr</title>
     <!-- MapLibre GL JS for map rendering with rotation/pitch support -->
-    <link href="https://unpkg.com/maplibre-gl@4.1.0/dist/maplibre-gl.css" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link href="vendor/maplibre-gl.css?v=4.1.0" rel="stylesheet" media="print" onload="this.media='all'" />
     <!-- Neither map chrome nor web fonts may delay the lobby's first paint. -->
     <link href="https://fonts.googleapis.com/css2?family=Doto:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700;800&amp;family=Righteous&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="engine/palette.css?v=mobile-20261105" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="engine/city-ui.css?v=24" />
     <link rel="stylesheet" href="engine/mobile-ui.css?v=30" />
     <link rel="stylesheet" href="engine/route-wheel.css?v=25" />
-    <link rel="stylesheet" href="engine/map-frame.css?v=25" />
-    <link rel="stylesheet" href="engine/game-chrome.css?v=32" />
-    <link rel="stylesheet" href="engine/instrument-menu.css?v=36" />
-    <link rel="stylesheet" href="engine/hardware-hud.css?v=36" />
-    <link rel="stylesheet" href="engine/lobby.css?v=21" />
+    <link rel="stylesheet" href="engine/map-frame.css?v=44" />
+    <link rel="stylesheet" href="engine/game-chrome.css?v=mobile-20261105" />
+    <link rel="stylesheet" href="engine/instrument-menu.css?v=54" />
+    <link rel="stylesheet" href="engine/lobby.css?v=40" />
 
-    <!-- Google AdSense (for web ads) -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9697527729469740" crossorigin="anonymous"></script>
+    <!-- The ads module loads AdSense only when an ad placement is actually requested. -->
 
     <!-- Vercel Analytics -->
     <script>
         window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     </script>
     <script defer src="/_vercel/insights/script.js"></script>
-</head>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="engine/cinema-game.css?v=52">
+<link rel="stylesheet" href="engine/prepared-catalog.css?v=20261105"><link rel="stylesheet" href="engine/discovery-tokens.css?v=globe-trails-20261105" /><link rel="stylesheet" href="engine/route-guidance.css?v=play-20261105" /><link rel="stylesheet" href="engine/destination-globe.css?v=rollout-20261106-67" /><link rel="stylesheet" href="engine/road-key.css?v=highways-20261105" /><link rel="stylesheet" href="engine/play-feedback.css?v=input-timing-20261105" /><link rel="stylesheet" href="engine/place-access.css?v=catalog-20261106"><link rel="stylesheet" href="engine/mode-dock.css?v=20261201" /><link rel="stylesheet" href="engine/pinned-challenge.css?v=20261202" /><link rel="stylesheet" href="engine/visualizer-studio.css?v=20261202" /><link rel="stylesheet" href="engine/leaderboard-ui.css?v=20261202" /></head>
 <body>
     <div id="app">
         <!-- Floating Gameplay HUD -->
         <div id="gameplay-hud">
-            <div class="hud-section hud-brand">
-                <span class="brand-name">pathfindr</span>
-            </div>
             <!-- Mode Badge (Visualizer/Explorer) - hidden by default -->
             <div class="hud-section hud-mode hidden" id="hud-mode-section">
                 <span class="mode-badge" id="hud-mode-badge">VISUALIZER</span>
             </div>
             <div class="hud-section hud-location" id="hud-location">
-                <div class="location-display" id="location-display">
+                <button type="button" class="location-display" id="location-display" aria-label="Search for a city" title="Search for a city">
                     <svg class="location-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
                         <circle cx="12" cy="9" r="2.5"/>
@@ -53,7 +52,7 @@
                         <circle cx="11" cy="11" r="7"/>
                         <path d="M21 21l-4.35-4.35"/>
                     </svg>
-                </div>
+                </button>
                 <div class="location-search-inline hidden" id="location-search-inline">
                     <input type="text" id="inline-location-search" class="inline-search-input" placeholder="Search city..." autocomplete="off">
                     <button id="close-search-btn" class="close-search-btn" title="Close">
@@ -255,7 +254,7 @@
                 <section id="discovery-panel" aria-label="City discoveries" hidden></section>
                 <span id="discovery-status" class="sr-only" role="status" aria-live="polite"></span>
                 <details id="graphics-panel"><summary>Graphics</summary>
-                    <label>Detail <select id="graphics-quality"><option value="high">High</option><option value="balanced">Balanced</option></select></label>
+                    <label>Detail <select id="graphics-quality"><option value="high">High</option><option value="balanced">Smooth / recording</option></select></label>
                     <button id="export-trace-diagnostics" type="button">Export trace diagnostics</button>
                     <small>Last 30 strokes stored on this device, including map positions for troubleshooting.</small>
                     <output id="graphics-readout"></output>
@@ -316,9 +315,9 @@
                                         </p>
                                     </div>
                                     <figure class="lobby-city-art">
-                                        <div class="lobby-map-window"><img src="engine/lobby-map.svg" alt="Two luminous routes through Miami's real street grid" width="720" height="800" fetchpriority="high"><canvas id="lobby-route-motion" aria-hidden="true"></canvas><span class="lobby-map-coordinate">25.77° N<br>80.19° W</span><span class="lobby-map-city">MIAMI<span>DOWNTOWN / BRICKELL</span></span></div>
-                                        <figcaption><span><i class="lobby-key-you"></i>Your route</span><span><i class="lobby-key-algo"></i>The algorithm</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>
-                                        <div class="lobby-city-launches"><button type="button" data-lobby-city="miami"><span>01 / CITY PACK</span><strong>Miami ↗</strong></button><button type="button" data-lobby-city="washington"><span>02 / LANDMARK TOUR · LIVE MAP</span><strong>Washington, DC ↗</strong></button></div>
+                                        <div class="lobby-map-window"><canvas id="lobby-route-motion" tabindex="0" role="img" aria-label="Interactive street network"></canvas></div>
+                                        <figcaption><span class="lobby-network-place"><span id="lobby-network-city"></span><button type="button" id="lobby-network-next" aria-label="Show another city" title="Show another city">↗</button></span><span><i class="lobby-key-you"></i>Searching</span><span><i class="lobby-key-algo"></i>Shortest route</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>
+                                    </figure>
                                         <section id="mapping-progress" aria-labelledby="mapping-goal">
                                             <p class="lobby-eyebrow">YOUR MISSION</p>
                                             <h2 id="mapping-goal">Map the world,<br>one smart route at a time.</h2>
@@ -327,7 +326,6 @@
                                             <progress id="mapping-meter" max="10" value="0">Mapping progress</progress>
                                             <p id="mapping-note">Reading your saved routes…</p>
                                         </section>
-                                    </figure>
                                 </div>
 
                                 <div class="splash-pill-row">
@@ -386,7 +384,7 @@
                                                         </svg>
                                                     </div>
                                                     <span class="mode-title">Explorer</span>
-                                                    <span class="mode-desc">Roam at your own pace</span>
+                                                    <span class="mode-desc">Drop pins anywhere on Earth &amp; test shortcuts</span>
                                                 </div>
                                             </button>
                                             <button class="mode-btn mode-visualizer premium-mode" data-mode="visualizer">
@@ -400,7 +398,7 @@
                                                         </svg>
                                                     </div>
                                                     <span class="mode-title">Visualizer</span>
-                                                    <span class="mode-desc">Let the city light up</span>
+                                                    <span class="mode-desc">Ambient A* lightshow on any city on Earth</span>
                                                 </div>
                                             </button>
                                         </div>
@@ -411,6 +409,7 @@
                                         <div><strong>Got a better way?</strong><p>Send a route. Settle it with a friend.</p></div>
                                         <button id="create-route-btn" type="button">Create a challenge</button>
                                         <button id="saved-routes-btn" type="button">Saved / shared routes</button>
+                                        <button id="leaderboard-btn" type="button">Leaderboards</button>
                                     </div>
                                     <div class="splash-ops-footer">
                                         <div class="difficulty-selector splash-difficulty-card">
@@ -592,7 +591,7 @@
                                                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                                                             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                                                         </svg>
-                                                        Go Premium · $2
+                                                        Unlock Pro · Anywhere on Earth · $2
                                                     </span>
                                                 </button>
                                                 <button id="splash-auth-signout-btn" class="btn-holo-secondary">Sign Out</button>
@@ -786,10 +785,6 @@
                             <button class="location-option" data-mode="miami">
                                 <span class="location-option-title">Miami</span>
                                 <span class="location-option-desc">Downtown &amp; Brickell · bundled city with labels</span>
-                            </button>
-                            <button class="location-option" data-mode="washington">
-                                <span class="option-label">Washington, DC</span>
-                                <span class="option-desc">Test city · 10 collectible 3D landmarks · live map</span>
                             </button>
                             <button class="location-option" data-mode="local">
                                 <div class="option-icon">
@@ -1060,7 +1055,7 @@
                                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                                             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                                         </svg>
-                                        Go Premium · $2
+                                        Unlock Pro · Anywhere on Earth · $2
                                     </span>
                                 </button>
                                 <button id="logout-btn" class="btn-holo-secondary">Sign Out</button>
@@ -1147,7 +1142,6 @@
                 </div>
 
                 <!-- Results Panel - Bottom Slide-Up -->
-                <div id="route-identity-legend" aria-label="Route key"><span class="route-key-yours">You · dash–dot</span><span class="route-key-algo">A* · short dashes</span></div>
                 <div id="results-panel">
                     <div class="results-content">
                         <!-- Hero Score Section -->
@@ -1157,6 +1151,7 @@
                                 <span class="hero-score" id="round-score">0</span>
                             </div>
                             <div class="hero-efficiency">
+                                <svg class="efficiency-dial" viewBox="0 0 44 44" aria-hidden="true"><circle class="dial-track" cx="22" cy="22" r="19"/><circle class="dial-value" cx="22" cy="22" r="19" pathLength="100"/></svg>
                                 <span class="efficiency-value" id="efficiency">0%</span>
                                 <span class="efficiency-label">efficiency</span>
                             </div>
@@ -1184,12 +1179,6 @@
                             </div>
                         </div>
 
-                        <!-- Location Fact -->
-                        <div id="location-fact" class="location-fact hidden">
-                            <span class="fact-icon">&#9733;</span>
-                            <span class="fact-text" id="fact-text"></span>
-                        </div>
-
                         <!-- Progress & Total -->
                         <div class="results-meta">
                             <div class="meta-item">
@@ -1203,8 +1192,13 @@
                         </div>
 
                         <!-- Next Round Button with attention glow -->
-                        <section id="round-discoveries" aria-label="Collected this round"></section>
-                        <div class="round-share-actions"><button id="save-round-btn" type="button">Save</button><button id="share-round-btn" type="button">Share</button></div>
+                        <div class="round-summary-footer"><details class="round-context"><summary aria-label="Round details" title="Round details"><svg class="fact-disclosure-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><span>Details</span><span class="round-collection-count" hidden></span></summary>                        <!-- Location Fact -->
+                        <div id="location-fact" class="location-fact hidden">
+                            <span class="fact-icon">&#9733;</span>
+                            <span class="fact-text" id="fact-text"></span>
+                        </div>
+
+ <section id="round-discoveries" aria-label="Collected this round"></section></details><div class="round-share-actions"><button id="save-round-btn" type="button">Save</button><button id="share-round-btn" type="button">Share</button></div></div>
                         <div class="next-round-wrapper">
                             <div class="glow-border"></div>
                             <button id="next-round-btn" class="btn btn-next">
@@ -1257,58 +1251,75 @@
             }, 0), { once: true });
         })();
     </script>
-    <script src="https://unpkg.com/@capacitor/core@latest/dist/capacitor.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://js.stripe.com/v3/"></script>
-    <script src="https://unpkg.com/maplibre-gl@4.1.0/dist/maplibre-gl.js"></script>
-    <script src="config.js?v=36"></script>
-    <script src="ads.js"></script>
+    <script src="engine/palette.js?v=52"></script>
+    <script src="engine/renderer-policy.js?v=52"></script>
+    <script src="engine/lobby-networks.js?v=1"></script>
+    <script src="engine/lobby-network-core.js?v=1"></script>
+    <script src="engine/lobby.js?v=40"></script>
+    <script src="vendor/capacitor.js?v=8.0.0"></script>
+    <script src="vendor/supabase.js?v=2.118.0"></script>
+    <script src="vendor/maplibre-gl.js?v=4.1.0"></script>
+    <script src="config.js?v=57"></script>
+    <script src="ads.js?v=56"></script>
     <script src="auth.js"></script>
     <script src="analytics.js"></script>
     <script src="vendor/d3-array.min.js"></script>
     <script src="vendor/d3-geo.min.js"></script>
     <script src="vendor/topojson-client.min.js"></script>
-    <script src="payments.js"></script>
+    <script src="payments.js?v=55"></script>
     <script src="data/soundtrack-analysis.js?v=14"></script>
     <script src="engine/audio-reactivity.js?v=14"></script>
     <script src="engine/musical-routes.js?v=14"></script>
-    <script src="vendor/three.min.js"></script>
     <script src="vendor/earcut.min.js"></script>
-    <script src="engine/motion.js"></script>
-    <script src="engine/road-motion.js"></script>
+    <script src="engine/motion.js?v=20261201"></script>
+    <script src="engine/work-queue.js?v=56"></script>
+    <script src="engine/scene-preparation.js?v=57"></script>
+    <script src="engine/road-graph-core.js?v=56"></script>
+    <script src="engine/road-graph.js?v=56"></script>
+    <script src="engine/road-motion.js?v=56"></script>
     <script src="data/cities/miami.js?v=24"></script>
-    <script src="engine/map-labels.js"></script>
+    <script src="engine/prepared-maps.js?v=20261105"></script>
+    <script src="engine/map-labels.js?v=rollout-20261106-67"></script>
     <script src="engine/place-data.js"></script>
     <script src="engine/route-cinema.js?v=22"></script>
     <script src="engine/world-data.js?v=24"></script>
     <script src="engine/landmarks.js"></script>
-    <script src="engine/world-renderer.js?v=27"></script>
+    <script src="engine/world-renderer.js?v=57"></script>
     <script src="engine/emission.js"></script>
-    <script src="engine/city-scene.js?v=27"></script>
-    <script src="engine/route-input.js?v=14"></script>
-    <script src="engine/edge-pan.js?v=27"></script>
+    <script src="engine/city-scene.js?v=52"></script>
+    <script src="engine/route-input.js?v=play-20261105"></script>
+    <script src="engine/edge-pan.js?v=40"></script>
     <script src="engine/trace-guide.js?v=29"></script>
-    <script src="engine/trace-input.js?v=30"></script>
-    <script src="engine/collections.js?v=35"></script>
-    <script src="engine/share-data.js?v=24"></script>
+    <script src="engine/trace-input.js?v=catalog-20261106"></script>
+    <script src="engine/collections.js?v=globe-trails-20261105"></script>
+    <script src="engine/share-data.js?v=input-timing-20261105"></script>
     <script src="engine/route-archive.js?v=21"></script>
-    <script src="engine/lobby-preload.js?v=24"></script>
+    <script src="engine/lobby-preload.js?v=56"></script>
     <script src="engine/search-afterglow.js"></script>
-    <script src="engine/map-frame.js?v=25"></script>
-    <script src="game.js?v=34"></script>
-    <script src="engine/reveal-camera.js?v=30"></script>
+    <script src="engine/map-frame.js?v=45"></script>
+    <script src="engine/prepared-camera.js?v=globe-trails-20261105"></script><script src="engine/connectivity-guide.js?v=connectivity-20261105"></script><script src="engine/route-guidance.js?v=connectivity-20261105"></script>
+<script src="data/highway-classes.js?v=rollout-20261106-67"></script><script src="engine/route-camera.js?v=globe-trails-20261105"></script><script src="engine/framing-policy.js?v=catalog-20261106"></script><script src="engine/endpoint-rules.js?v=connectivity-20261105"></script>
+<script src="engine/play-feedback.js?v=catalog-20261106"></script><script src="engine/round-timer.js?v=input-timing-20261105"></script>
+<script src="game.js?v=20261201"></script>
+    <script src="data/prepared-release.js?v=rollout-20261106-67"></script>
+    <script src="engine/place-access.js?v=catalog-20261106"></script><script src="engine/ranked-play.js?v=catalog-20261106"></script><script src="engine/prepared-catalog.js?v=catalog-20261106"></script>
+<script src="engine/destination-globe.js?v=rollout-20261106-67"></script>
+    <script src="engine/reveal-camera.js?v=globe-trails-20261105"></script>
     <script src="engine/visualizer-camera.js?v=35"></script>
-    <script src="engine/game-adapter.js?v=31"></script>
-    <script src="engine/share-game.js?v=15"></script>
+    <script src="engine/game-adapter.js?v=catalog-20261106"></script>
+    <script src="engine/share-game.js?v=catalog-20261106"></script>
     <script src="engine/share-cloud.js"></script>
     <script src="engine/share-ui.js"></script>
-    <script src="engine/mobile-ui.js?v=36"></script>
-    <script src="engine/hardware-hud.js?v=36"></script>
+    <script src="engine/mobile-ui.js?v=connectivity-20261105"></script>
+    <script src="engine/palette-picker.js?v=51"></script>
     <script src="engine/route-reports.js?v=22"></script>
-    <script src="engine/route-wheel.js?v=25"></script>
-    <script src="engine/lobby-map-data.js?v=20"></script>
-    <script src="engine/lobby.js?v=20"></script>
+    <script src="engine/route-wheel.js?v=40"></script>
     <script src="engine/mapping-progress.js?v=21"></script>
+    <script src="engine/favorites.js?v=20261202"></script>
+    <script src="engine/mode-dock.js?v=20261202"></script>
+    <script src="engine/visualizer-studio.js?v=20261202"></script>
+    <script src="engine/leaderboard-ui.js?v=20261202"></script>
+    <script src="engine/pinned-challenge.js?v=20261202"></script>
 
     <!-- Initialize monetization modules after DOM ready -->
     <script>
@@ -2198,7 +2209,7 @@
 
                 if (!result.success || result.requiresAuth) {
                     removeAdsBtn.disabled = false;
-                    removeAdsBtn.textContent = 'Remove Ads - $2';
+                    removeAdsBtn.textContent = 'Unlock Pro · $2';
                     if (result.error) {
                         alert('Purchase failed: ' + result.error);
                     }
@@ -2302,5 +2313,9 @@
             }, { once: true });
         });
     </script>
+<script>
+window.PathfindrCinemaHost={state:()=>GameState,session:()=>lobbySelectionVersion,phase:()=>GameController.phase,world:()=>PathfindrWorldRenderer.sceneData(),frontiers:()=>AStarFrontiers.get(GameState.exploredNodes),tree:()=>AStarMusicalTrees.get(GameState.exploredNodes),history:()=>GameState.gameMode==='explorer'?ExplorerHistory.getPaths():GameState.gameMode==='visualizer'?VisualizerHistory.paths:RoundHistory.getRounds(),distances:path=>PathfindrMotion.distances(path,GameState.nodes,haversineDistance)};
+if(new URLSearchParams(location.search).get('renderer')!=='legacy')window.PathfindrCinemaModuleReady=import('/engine/cinema-game.js?v=astar-optics-20261130e').catch(error=>{console.error('[Cinema load]',error);PathfindrRendererPolicy.fallback(error);});
+</script>
 </body>
 </html>

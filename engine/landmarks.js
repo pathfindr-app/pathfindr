@@ -53,7 +53,7 @@
         if(cache.has(assetId))return cache.get(assetId);
         const task=new Promise((resolve,reject)=>{queue.push(async()=>{
             try {
-                loaderPromise ||= import(new URL('vendor/GLTFLoader.js',root).href).catch(error=>{loaderPromise=null;throw error;});
+                loaderPromise ||= import(new URL('vendor/three-addons/loaders/GLTFLoader.js',root).href).catch(error=>{loaderPromise=null;throw error;});
                 const {GLTFLoader}=await loaderPromise;
                 const gltf=await new GLTFLoader().loadAsync(new URL(`assets/landmarks/washington-dc/models/${assetId}.glb`,root).href);
                 gltf.scene.traverse(o=>{if(o.isMesh)o.userData.sharedLandmark=true;});

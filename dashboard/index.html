@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-palette="cosmic">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+ <title>Pathfindr workspace</title>
+ <link rel="stylesheet" href="/engine/palette.css"><link rel="stylesheet" href="/dashboard/dashboard.css">
+ <script src="/dashboard/dashboard.js" defer></script>
+</head>
+<body>
+ <a href="#main" class="skip-link">Skip to workspace</a>
+ <div class="app-shell">
+  <aside class="sidebar" aria-label="Workspace navigation">
+   <a class="wordmark" href="/dashboard/">pathfindr<span>WORKSPACE</span></a>
+   <p class="nav-caption">PUBLIC BETA</p>
+   <nav id="primary-nav" aria-label="Views"></nav>
+   <p class="nav-caption">YOUR BUCKETS</p><nav id="bucket-nav" aria-label="Work buckets"></nav>
+   <div class="sidebar-bottom"><a href="https://www.pathfindr.world/game" target="_blank" rel="noopener">Open live game <span>↗</span></a><a href="http://localhost:4175/studio/" target="_blank" rel="noopener">Print workspace <span>↗</span></a><span class="local-label">Private · on this Mac</span></div>
+  </aside>
+  <div class="workspace">
+   <header class="topbar"><label class="search-label"><span class="sr-only">Search work</span><input id="search" type="search" placeholder="Search work or files…" autocomplete="off"><kbd>⌘ K</kbd></label><span id="save-status" role="status">Loading workspace…</span><button class="button small" id="new-task">+ Add work</button><button class="button small agent-toggle" id="agent-toggle" aria-expanded="false">Ask Codex</button></header>
+   <div class="work-layout">
+    <main id="main" tabindex="-1"><div class="loading-placeholder"><span></span><span></span><span></span></div></main>
+    <aside id="agent-panel" class="agent-panel" aria-label="Ask Codex">
+     <header class="agent-heading"><div><span class="eyebrow">YOUR WORKSPACE AGENT</span><h2>Ask Codex</h2></div><button class="icon-button mobile-close" id="close-agent" aria-label="Close agent panel">×</button></header>
+     <div id="agent-status" class="connection" role="status">Connecting…</div>
+     <div id="agent-context" class="agent-context"></div>
+     <div id="agent-messages" class="agent-messages" aria-live="polite"></div>
+     <div id="agent-approval" class="agent-approval"></div>
+     <form id="prompt-form" class="composer">
+      <label for="prompt">What would you like to change?</label><textarea id="prompt" rows="4" maxlength="30000" placeholder="Describe it, paste a screenshot, or point me to a file…"></textarea>
+      <div id="attachments" class="attachments"></div>
+      <div class="composer-tools"><label class="attach-label button subtle small" for="upload">Attach<input id="upload" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><button class="button subtle small" type="button" id="capture">Capture</button><label class="mode-label"><span class="sr-only">Agent mode</span><select id="agent-mode"><option value="work">Make changes</option><option value="plan">Plan only</option></select></label></div>
+      <div class="composer-send"><span id="prompt-feedback" role="status">Runs in this project. Results come back for review.</span><button id="send-prompt" class="button primary" type="submit">Send <span>↗</span></button><button id="stop-agent" class="button" type="button" hidden>Stop</button></div>
+     </form>
+    </aside>
+   </div>
+  </div>
+ </div>
+ <dialog id="new-dialog"><form id="new-form"><div class="dialog-heading"><h2>Add work</h2><button class="icon-button" type="button" data-close="new-dialog" aria-label="Close">×</button></div><label for="task-title">What needs to happen?</label><input id="task-title" name="title" required maxlength="120" placeholder="Give this work a clear name"><label for="task-area">Bucket</label><select id="task-area" name="area"></select><label for="task-summary">Context</label><textarea id="task-summary" name="summary" rows="4" maxlength="3000" placeholder="What should change, and why?"></textarea><p id="new-error" class="inline-error" role="alert"></p><button type="submit" class="button primary">Add to workspace</button></form></dialog>
+ <dialog id="file-dialog" class="file-dialog"><div class="dialog-heading"><div><span class="eyebrow">ACTUAL PROJECT FILE</span><h2 id="file-name"></h2></div><button class="icon-button" data-close="file-dialog" aria-label="Close source file">×</button></div><div id="file-tools" class="file-tools"></div><pre id="file-content" tabindex="0"></pre></dialog>
+ <div id="toast" class="toast" role="status"></div>
+</body>
+</html>

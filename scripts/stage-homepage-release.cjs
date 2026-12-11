@@ -4,9 +4,9 @@ const root=path.resolve(__dirname,'..'),out=path.resolve(process.argv[2]),pub=pa
 const game=fs.readFileSync(path.join(pub,'index.html'),'utf8');
 fs.mkdirSync(path.join(pub,'game'),{recursive:true});
 fs.writeFileSync(path.join(pub,'game/index.html'),game.replace(/<head([^>]*)>/i,'<head$1><base href="/">'));
-const home=fs.readFileSync(path.join(draft,'index.html'),'utf8').replace('<meta name="robots" content="noindex,nofollow">','<meta name="description" content="Personal atlases, island maps, underwater photography, and a game. Made with curiosity, based in Maui."><link rel="canonical" href="https://www.pathfindr.world/">').replace('</head>','<script src="/legacy-game-links.js"></script></head>');
+const home=fs.readFileSync(path.join(draft,'index.html'),'utf8').replace('<meta name="robots" content="noindex,nofollow">','<meta name="description" content="Personal atlases, island maps, photography, and a game. Made with curiosity, based in Maui."><link rel="canonical" href="https://www.pathfindr.world/">').replace('</head>','<script src="/legacy-game-links.js"></script></head>');
 fs.writeFileSync(path.join(pub,'index.html'),home);
-for(const name of ['site.css','home.js','photography.html',...fs.readdirSync(draft).filter(n=>/\.(jpg|png)$/.test(n))]){
+for(const name of ['site.css','home.js','photography.html','photography.css','photography.js',...fs.readdirSync(draft).filter(n=>/\.(jpg|png)$/.test(n))]){
  const dest=path.join(pub,name);fs.copyFileSync(path.join(draft,name),dest);
  if(name==='photography.html')fs.writeFileSync(dest,fs.readFileSync(dest,'utf8').replace('<meta name="robots" content="noindex,nofollow">',''));
 }
