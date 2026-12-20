@@ -38,7 +38,10 @@
   #btn-mobile-text-dial,
   #mobile-text-dial-bar,
   #mobile-sheet-compass-bar,
-  #mobile-skykey-search-bar {
+  #mobile-skykey-search-bar,
+  #mobile-focus-whisper,
+  #mobile-arc-tags,
+  #mobile-geo-prompt {
     display: none !important;
   }
 }
@@ -520,11 +523,34 @@
 
   body.is-mobile-orb-open #mobile-chalk-top-readout,
   body.is-mobile-orb-open #mobile-chalk-stage-bar,
-  body.is-mobile-orb-open #mobile-edge-timeline {
+  body.is-mobile-orb-open #mobile-edge-timeline,
+  body.is-mobile-orb-open #mobile-focus-whisper,
+  body.is-mobile-orb-open #mobile-arc-tags {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
     transition: opacity 140ms ease;
+  }
+
+  body.is-guided-tour #mobile-focus-whisper,
+  body.is-guided-tour #mobile-arc-tags,
+  body.is-guided-tour #mobile-geo-prompt,
+  body.is-sky-sight #mobile-focus-whisper,
+  body.is-sky-sight #mobile-arc-tags,
+  body.is-sky-sight #mobile-geo-prompt,
+  body.is-print-studio #mobile-focus-whisper,
+  body.is-print-studio #mobile-arc-tags,
+  body.is-print-studio #mobile-geo-prompt,
+  body.is-tarot-intro #mobile-focus-whisper,
+  body.is-tarot-intro #mobile-arc-tags,
+  body.is-tarot-intro #mobile-geo-prompt,
+  body.is-clean #mobile-focus-whisper,
+  body.is-clean #mobile-arc-tags,
+  body.is-clean #mobile-geo-prompt,
+  body.is-fs-pure-sky #mobile-focus-whisper,
+  body.is-fs-pure-sky #mobile-arc-tags,
+  body.is-fs-pure-sky #mobile-geo-prompt {
+    display: none !important;
   }
 
   /* Prevent duplicate legacy compass/target banners — `#mobile-chalk-top-readout` owns top chalkboard status on mobile */
@@ -862,6 +888,37 @@
 
   .mobile-view-orb.is-open .m-orb-hub {
     transform: scale(1.10);
+  }
+
+  .m-orb-eye-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .m-orb-eye-img {
+    width: 27px;
+    height: 27px;
+    display: block;
+    object-fit: contain;
+    filter: drop-shadow(0 0 4px rgba(246, 212, 121, 0.36));
+    transition: transform 180ms ease, filter 180ms ease;
+  }
+
+  .mobile-view-orb.is-open .m-orb-eye-img {
+    filter: drop-shadow(0 0 8px var(--m-chalk-active-line)) brightness(1.14);
+  }
+
+  body.is-sun .m-orb-eye-img {
+    filter: brightness(0.24) contrast(1.42) sepia(0.76);
+  }
+
+  body.is-sun .mobile-view-orb.is-open .m-orb-eye-img {
+    filter: brightness(0.20) contrast(1.55) sepia(0.85) drop-shadow(0 0 5px rgba(14, 88, 116, 0.45));
   }
 
   .m-orb-globe-svg {
@@ -1587,15 +1644,15 @@
   }
 
   .m-stage-btn--arcs .m-stage-key-dot {
-    color: var(--cmp-line);
+    color: var(--cmp-arc);
   }
 
   .m-stage-btn--arcs.is-active {
-    color: var(--cmp-ink);
+    color: var(--cmp-arc);
   }
 
   .m-stage-btn--arcs.is-active::after {
-    background: var(--cmp-line);
+    background: var(--cmp-arc);
   }
 
   body.is-sun .m-stage-btn {
@@ -2675,14 +2732,62 @@
   }
 
   body.is-sun #mobile-sheet.mobile-sheet[data-detent="full"] {
-    background-image: var(--m-chalk-feather) !important;
+    background: transparent !important;
+    background-image: none !important;
   }
 
-  /* When explicitly pulled up to `full` detent for extended reading, add a gentle
-     feathered chalkboard veil over the lower rim while keeping the sky circle unshrunk */
-  #mobile-sheet.mobile-sheet[data-detent="full"] {
-    background-image: var(--m-chalk-feather) !important;
-    max-height: min(60dvh, calc(100dvh - 150px)) !important;
+  /* When pulled up past resting `half`, the sky circle scales dynamically above the sheet
+     so the sheet stays cleanly boxless and can expand smoothly up to the scaled mini-map! */
+  #mobile-sheet.mobile-sheet[data-detent="full"],
+  #mobile-sheet.mobile-sheet.is-dragging {
+    background: transparent !important;
+    background-image: none !important;
+    max-height: calc(100dvh - 178px) !important;
+  }
+
+  /* Hide Copy button on mobile sheet header (declutter!) */
+  #btn-mobile-sheet-copy {
+    display: none !important;
+  }
+
+  /* Reading Scroll-to-Collapse Chrome: smoothly tuck title row & sub-tabs when scrolling prose */
+  #mobile-sheet.is-reading-scrolled .mobile-sheet-head {
+    padding: 2px 12px 1px !important;
+    min-height: 12px;
+    border-bottom-color: transparent;
+  }
+
+  #mobile-sheet.is-reading-scrolled .mobile-sheet-title-row {
+    max-height: 0 !important;
+    min-height: 0 !important;
+    opacity: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #mobile-sheet.is-reading-scrolled #mobile-sheet-body .reading-mode-tabs,
+  #mobile-sheet.is-reading-scrolled #mobile-sheet-body .reading-horizon-tabs {
+    display: none !important;
+  }
+
+  /* Compact Reading chrome so prose starts immediately with maximum visible space */
+  #mobile-sheet[data-panel="reading"] #mobile-sheet-body .reading-owner-badge,
+  #mobile-sheet[data-panel="reading"] #mobile-sheet-body .reading-framing-note {
+    display: none !important;
+  }
+
+  #mobile-sheet[data-panel="reading"] #mobile-sheet-body .reading-mode-tabs {
+    gap: 10px;
+    margin: 0 0 1px;
+    padding: 0 0 1px;
+  }
+
+  #mobile-sheet[data-panel="reading"] #mobile-sheet-body .reading-horizon-tabs {
+    gap: 2px 10px;
+    margin: 0 0 2px;
+    padding: 0 0 1px;
   }
 
   #mobile-sheet .mobile-sheet-head {
@@ -2852,42 +2957,38 @@
     display: none !important;
   }
 
-  /* Condensed Horizontal Tactile Text-Size Dial (`#mobile-text-dial-bar`) */
+  /* Inline Single-Row Tactile Text-Size Dial (`#mobile-text-dial-bar`)
+     Morphs right inside `.mobile-sheet-title-actions` when `Aa` is tapped (zero extra rows!) */
   #mobile-text-dial-bar[hidden] {
     display: none !important;
   }
 
-  #mobile-text-dial-bar.mobile-text-dial-bar {
-    flex-shrink: 0;
-    padding: 5px 12px 6px;
-    border-bottom: 1px solid var(--cmp-line-faint);
-    background: transparent;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-family: "EB Garamond", Georgia, serif;
+  #mobile-sheet-head.is-text-dial-open #btn-mobile-text-dial,
+  #mobile-sheet-head.is-text-dial-open #btn-mobile-sheet-compass,
+  #mobile-sheet-head.is-text-dial-open #btn-mobile-sources {
+    display: none !important;
   }
 
-  .m-td-top-row {
-    display: flex;
+  #mobile-sheet-head.is-text-dial-open #mobile-sheet-title {
+    max-width: 78px;
+  }
+
+  #mobile-sheet-head.is-text-dial-open .mobile-sheet-title-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #mobile-text-dial-bar.mobile-text-dial-bar--inline {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .m-td-kicker {
-    font-size: 9px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--cmp-a);
-  }
-
-  .m-td-hint {
-    font-size: 10px;
-    font-style: italic;
-    color: var(--cmp-ink-soft);
-    opacity: 0.78;
-    margin-right: auto;
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: "EB Garamond", Georgia, serif;
   }
 
   .m-td-readout-btn,
@@ -2899,22 +3000,19 @@
     background: transparent;
     color: var(--m-chalk-active-ink);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 10.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.05em;
     font-variant-numeric: tabular-nums;
-    padding: 1px 3px;
+    padding: 1px 2px;
+    min-height: 22px;
+    flex-shrink: 0;
     cursor: pointer;
   }
 
   .m-td-done-btn {
-    color: var(--cmp-ink-soft);
-  }
-
-  .m-td-track-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    color: var(--cmp-a);
+    font-size: 12px;
+    padding: 1px 4px;
   }
 
   .m-td-cap-left,
@@ -2927,8 +3025,8 @@
   .m-td-ruler {
     position: relative;
     flex: 1 1 auto;
-    min-width: 0;
-    height: 26px;
+    min-width: 68px;
+    height: 24px;
     display: flex;
     align-items: center;
     cursor: ew-resize;
@@ -2939,7 +3037,7 @@
 
   .m-td-ruler-svg {
     width: 100%;
-    height: 18px;
+    height: 16px;
     display: block;
     pointer-events: none;
   }
@@ -2964,8 +3062,8 @@
     position: absolute;
     top: 50%;
     left: 25%;
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     transform: translate(-50%, -50%) rotate(45deg);
     background: var(--m-chalk-active-ink);
     border: 1px solid var(--m-chalk-surface-solid);
@@ -4248,12 +4346,219 @@
     box-shadow: 0 0 6px rgba(22, 93, 122, 0.36);
   }
 
+  /* Dedicated Focus & Compass Whisper cleanly under the horizontal timeline scrubber */
+  #mobile-focus-whisper[hidden] {
+    display: none !important;
+  }
+
+  #mobile-focus-whisper.mobile-focus-whisper {
+    position: fixed;
+    top: calc(max(4px, env(safe-area-inset-top)) + 165px);
+    left: 10px;
+    right: 10px;
+    z-index: 32;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    font-family: "EB Garamond", Georgia, serif;
+  }
+
+  .m-focus-whisper-line {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: min(calc(100vw - 20px), 352px);
+    padding: 2px 9px 3px;
+    border-bottom: 1px solid var(--cmp-line-faint);
+    background: transparent;
+    color: var(--cmp-ink);
+    font-size: 11px;
+    line-height: 1.22;
+    white-space: nowrap;
+    overflow: hidden;
+    text-shadow: 0 1px 4px var(--cmp-halo);
+  }
+
+  .m-focus-whisper-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .m-focus-whisper-clear {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--cmp-line-faint);
+    border-radius: 0;
+    background: transparent;
+    color: var(--m-chalk-active-ink);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 9.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0 2px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /* Color-Matched Moving Aspect Arc Tags (`#mobile-arc-tags`) — z-index 31 sits cleanly above `#poster-viewport-slot` (30) and below sheets (34) */
+  #mobile-arc-tags[hidden] {
+    display: none !important;
+  }
+
+  #mobile-arc-tags.mobile-arc-tags {
+    position: fixed;
+    inset: 0;
+    z-index: 31;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .m-arc-tag {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: auto;
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid currentColor;
+    border-radius: 0;
+    background: rgba(10, 10, 9, 0.56);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    line-height: 1.18;
+    white-space: nowrap;
+    padding: 1px 4px 1.5px;
+    cursor: pointer;
+    text-shadow: 0 1px 4px var(--cmp-halo), 0 0 8px var(--cmp-halo);
+    opacity: 0.96;
+  }
+
+  .m-arc-tag.is-flow {
+    color: #5cebff;
+  }
+
+  .m-arc-tag.is-tension {
+    color: #ff785c;
+  }
+
+  .m-arc-tag.is-conjunction {
+    color: #facc57;
+  }
+
+  body.is-sun .m-arc-tag {
+    background: rgba(244, 236, 204, 0.78);
+    text-shadow: 0 1px 2px rgba(244, 236, 204, 0.9);
+  }
+
+  body.is-sun .m-arc-tag.is-flow {
+    color: #125d7a;
+  }
+
+  body.is-sun .m-arc-tag.is-tension {
+    color: #b8321c;
+  }
+
+  body.is-sun .m-arc-tag.is-conjunction {
+    color: #85570b;
+  }
+
+  /* First-Time Mobile Geolocation Prompt (`#mobile-geo-prompt`) — never overlaps active sheets, drawers, compass, or view orb */
+  #mobile-geo-prompt[hidden],
+  body.has-mobile-sheet #mobile-geo-prompt,
+  body.is-compass-open #mobile-geo-prompt,
+  body.is-mobile-orb-open #mobile-geo-prompt,
+  body.has-mobile-moments #mobile-geo-prompt,
+  body.has-mobile-sources #mobile-geo-prompt,
+  body.is-mobile-edge-time-open #mobile-geo-prompt {
+    display: none !important;
+  }
+
+  #mobile-geo-prompt.mobile-geo-prompt {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    z-index: 38;
+    max-width: 360px;
+    margin: 0 auto;
+    padding: 7px 12px 8px;
+    background: var(--m-chalk-popover-bg);
+    border-top: 1px solid var(--cmp-line);
+    border-bottom: 1px solid var(--cmp-line-faint);
+    color: var(--cmp-ink);
+    font-family: "EB Garamond", Georgia, serif;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-shadow: 0 1px 4px var(--cmp-halo);
+  }
+
+  .m-geo-copy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  .m-geo-glyph {
+    color: var(--cmp-b);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .m-geo-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .m-geo-btn {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--cmp-line-faint);
+    border-radius: 0;
+    background: transparent;
+    color: var(--cmp-ink-soft);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 3px;
+    min-height: 26px;
+    cursor: pointer;
+  }
+
+  .m-geo-btn--primary {
+    color: var(--m-chalk-active-ink);
+    border-bottom-color: var(--m-chalk-active-line);
+  }
+
+  .m-geo-btn--close {
+    border-bottom: none;
+    font-size: 17px;
+    line-height: 1;
+    padding: 0 4px;
+  }
+
   @media (max-height: 700px) {
     #mobile-chalk-stage-bar.mobile-chalk-stage-bar {
       top: calc(max(4px, env(safe-area-inset-top)) + 70px);
     }
     #mobile-edge-timeline.mobile-edge-timeline {
       top: calc(max(4px, env(safe-area-inset-top)) + 112px);
+    }
+    #mobile-focus-whisper.mobile-focus-whisper {
+      top: calc(max(4px, env(safe-area-inset-top)) + 153px);
     }
     .m-collar-north-reset,
     #sky-zoom-pill.sky-zoom-pill {
@@ -4448,8 +4753,8 @@
     flex-shrink: 0;
   }
 
-  /* Hard Zero-Clip resting ceiling on #mobile-sheet (never shrinks or shifts the sky circle!) */
-  #mobile-sheet.mobile-sheet:not([data-detent="full"]) {
+  /* Hard Zero-Clip resting ceiling on #mobile-sheet (unclamped while dragging or expanded so map scales smoothly!) */
+  #mobile-sheet.mobile-sheet:not([data-detent="full"]):not(.is-dragging) {
     max-height: var(--m-zero-clip-max-h, 210px) !important;
   }
 

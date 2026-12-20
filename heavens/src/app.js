@@ -105,6 +105,7 @@ import {
   attachWorldLocationPicker,
   buildLocationProfile,
   resolveTimezoneForDate,
+  reverseGeocodeLocation,
   searchWorldwideLocations,
 } from "./ui/world-location-picker.js";
 import {
@@ -1606,55 +1607,118 @@ async function main() {
     }
   }
 
-  function computeMobileZeroClipHeightPx() {
+  let cachedMobileRestingHalfH = null;
+  let mobileSheetCustomHeightPx = null;
+  let mobileDynamicFrameActive = false;
+
+  function getMobileFixedTopSafePx() {
+    const edgeEl = document.getElementById("mobile-edge-timeline");
+    const whisperEl = document.getElementById("mobile-focus-whisper");
+    let topSafe = 170;
+    if (edgeEl && !edgeEl.hidden) {
+      const r = edgeEl.getBoundingClientRect();
+      if (r.bottom > 80) topSafe = Math.max(topSafe, Math.ceil(r.bottom + 6));
+    }
+    if (whisperEl && !whisperEl.hidden) {
+      const wr = whisperEl.getBoundingClientRect();
+      if (wr.bottom > topSafe) topSafe = Math.ceil(wr.bottom + 6);
+    }
+    return topSafe;
+  }
+
+  function computeMobileZeroClipHeightPx({ forceRemeasure = false } = {}) {
     const vh = Math.max(480, window.innerHeight || 844);
     const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
     const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    if (!forceRemeasure && mobileDynamicFrameActive && Number.isFinite(cachedMobileRestingHalfH) && cachedMobileRestingHalfH >= 76) {
+      document.documentElement?.style?.setProperty("--m-zero-clip-max-h", `${cachedMobileRestingHalfH}px`);
+      return cachedMobileRestingHalfH;
+    }
     const ap = engine?.getApertureState?.();
     const cy = toFiniteNumberOrNull(ap?.discCenterY);
     const r = toFiniteNumberOrNull(ap?.discOuterRadiusPx);
     // Reserve >= 14px below the outer horizon rim so engraved SOUTH HORIZON letters NEVER clip
-    // while keeping the sky circle permanently locked at full size in its center spot!
+    // while keeping the sky circle full-size at resting `half` height!
     const discBottomPx = (cy !== null && r !== null && r > 40)
       ? Math.ceil(cy + r + 14)
       : Math.round(vh * 0.70);
     const maxClearH = Math.max(76, Math.floor(vh - dockH - discBottomPx));
+    if (!mobileDynamicFrameActive) {
+      cachedMobileRestingHalfH = maxClearH;
+    }
     document.documentElement?.style?.setProperty("--m-zero-clip-max-h", `${maxClearH}px`);
     return maxClearH;
   }
 
   function getMobileDetentHeights() {
     const vh = Math.max(480, window.innerHeight || 844);
+    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
+    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
     const maxClearH = computeMobileZeroClipHeightPx();
     const desiredHalf = activeMobileSheet === "time"
       ? Math.min(184, maxClearH)
       : maxClearH;
+    // Hard ceiling leaves the entire fixed top bar + scrubber untouched AND >= 144px for the dynamically scaled mini-map!
+    const topSafePx = getMobileFixedTopSafePx();
+    const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 144));
     return {
       peek: 46,
       half: desiredHalf,
-      // Resting `half` strictly clears SOUTH HORIZON; explicit drag/tap to `full` smoothly
-      // unveils extended chalkboard reading without EVER shrinking or shifting the sky circle!
-      full: Math.max(maxClearH, Math.min(Math.round(vh * 0.58), vh - 150)),
+      full: maxExpandedH,
     };
   }
 
-  function setMobileSheetDetent(detent, { silent = false } = {}) {
+  function syncMobileDynamicMapScale(currentSheetH = null) {
+    if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
+      if (mobileDynamicFrameActive) {
+        mobileDynamicFrameActive = false;
+        engine.setMobileSheetDynamicFrame?.(null);
+      }
+      return;
+    }
+    const vh = Math.max(480, window.innerHeight || 844);
+    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
+    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    const restingHalf = computeMobileZeroClipHeightPx();
+    const sheetH = toFiniteNumberOrNull(currentSheetH) ?? mobileSheetEl.getBoundingClientRect().height;
+    if (sheetH <= restingHalf + 2) {
+      if (mobileDynamicFrameActive) {
+        mobileDynamicFrameActive = false;
+        engine.setMobileSheetDynamicFrame?.(null);
+      }
+      return;
+    }
+    const topSafePx = getMobileFixedTopSafePx();
+    const sheetTopPx = Math.max(topSafePx + 134, Math.floor(vh - dockH - sheetH - 4));
+    mobileDynamicFrameActive = true;
+    engine.setMobileSheetDynamicFrame?.({ topSafePx, bottomEdgePx: sheetTopPx });
+  }
+
+  function setMobileSheetDetent(detent, { silent = false, customHeightPx = null } = {}) {
     const valid = detent === "peek" || detent === "full" ? detent : "half";
     sheetDetent = valid;
+    const hMap = getMobileDetentHeights();
+    const targetH = (valid === "full" && Number.isFinite(customHeightPx))
+      ? Math.max(hMap.half, Math.min(hMap.full, Math.round(customHeightPx)))
+      : hMap[valid];
+    mobileSheetCustomHeightPx = (valid === "full" && Number.isFinite(customHeightPx)) ? targetH : null;
+
     syncMobileStageShift();
     if (mobileSheetEl) {
-      const hMap = getMobileDetentHeights();
       mobileSheetEl.dataset.detent = valid;
-      mobileSheetEl.style.setProperty("--sheet-h", `${hMap[valid]}px`);
+      mobileSheetEl.style.setProperty("--sheet-h", `${targetH}px`);
       mobileSheetEl.style.transform = "";
+      mobileSheetEl.style.opacity = "";
     }
+    syncMobileDynamicMapScale(targetH);
     if (activeMobileSheet !== "time" && studioRailEl && stageEl && studioRailEl.parentElement !== stageEl) {
       stageEl.appendChild(studioRailEl);
     }
     requestAnimationFrame(() => {
       if (mobileSheetEl && sheetDetent === "half") {
-        const hMap = getMobileDetentHeights();
-        mobileSheetEl.style.setProperty("--sheet-h", `${hMap.half}px`);
+        const refreshed = getMobileDetentHeights();
+        mobileSheetEl.style.setProperty("--sheet-h", `${refreshed.half}px`);
+        syncMobileDynamicMapScale(refreshed.half);
       }
       mobileInstruments?.refreshScrollCue?.();
       syncMobileApertureCollar();
@@ -1766,11 +1830,17 @@ async function main() {
       }
     }
     if (mobileSheetEl) {
-      mobileSheetEl.classList.remove("is-open", "is-dragging");
+      mobileSheetEl.classList.remove("is-open", "is-dragging", "is-reading-scrolled");
       mobileSheetEl.hidden = true;
       mobileSheetEl.style.transform = "";
+      mobileSheetEl.style.opacity = "";
       delete mobileSheetEl.dataset.detent;
       delete mobileSheetEl.dataset.panel;
+    }
+    mobileSheetCustomHeightPx = null;
+    if (mobileDynamicFrameActive) {
+      mobileDynamicFrameActive = false;
+      engine.setMobileSheetDynamicFrame?.(null);
     }
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = true;
     document.body.classList.remove("has-mobile-sheet");
@@ -1820,6 +1890,7 @@ async function main() {
 
     document.body.classList.add("has-mobile-sheet");
     mobileSheetEl.hidden = false;
+    mobileSheetEl.classList.remove("is-reading-scrolled");
     mobileSheetEl.dataset.panel = panelId;
     setMobileSheetDetent(panelId === "time" ? "half" : detent, { silent: true });
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = false;
@@ -1864,9 +1935,13 @@ async function main() {
       stearnsMargins.renderMobileAspectsPane(mobileAspectsPaneEl);
     } else if (panelId === "chart") {
       if (stNatalPlateEl) { stNatalPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stNatalPlateEl); }
-      if (stMiniInsetPlateEl) { stMiniInsetPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stMiniInsetPlateEl); }
+      // Keep deep-sky constellation inset canvas (`#st-mini-inset-plate`) parked out of Mobile Natal Chart
+      // so measuring with Compass & scrolling down inside Chart never draws a stray constellation canvas!
+      if (stMiniInsetPlateEl && mobileFoliosEl && stMiniInsetPlateEl.parentElement !== mobileFoliosEl) {
+        stMiniInsetPlateEl.hidden = true;
+        mobileFoliosEl.appendChild(stMiniInsetPlateEl);
+      }
       stearnsMargins.renderNatalFolio();
-      requestAnimationFrame(() => stearnsMargins.renderClusterInset?.());
     } else if (panelId === "skykey") {
       if (stEphemerisPlateEl) { stEphemerisPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stEphemerisPlateEl); }
       if (stKeyPlateEl) {
@@ -1948,16 +2023,21 @@ async function main() {
 
       const hMap = getMobileDetentHeights();
       const maxH = hMap.full;
-      const nextH = startH - dy;
-      if (nextH >= hMap.peek) {
-        pullDownPx = 0;
-        mobileSheetEl.style.setProperty("--sheet-h", `${Math.min(maxH, Math.round(nextH))}px`);
-        mobileSheetEl.style.transform = "translateY(0px)";
+      const rawNextH = startH - dy;
+      const clampedH = Math.max(0, Math.min(maxH, Math.round(rawNextH)));
+      pullDownPx = rawNextH < hMap.half ? Math.max(0, Math.round(hMap.half - rawNextH)) : 0;
+
+      // Never slide over the bottom dock bar — smoothly shrink height toward 0 and gently fade when swiping down to dismiss!
+      mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
+      mobileSheetEl.style.transform = "translateY(0px)";
+      if (clampedH < Math.max(92, hMap.half * 0.62)) {
+        const fade = Math.max(0.18, clampedH / Math.max(92, hMap.half * 0.62));
+        mobileSheetEl.style.opacity = fade.toFixed(2);
       } else {
-        pullDownPx = Math.min(Math.max(120, Math.round(hMap.peek)), Math.round(hMap.peek - nextH));
-        mobileSheetEl.style.setProperty("--sheet-h", `${hMap.peek}px`);
-        mobileSheetEl.style.transform = `translateY(${pullDownPx}px)`;
+        mobileSheetEl.style.opacity = "";
       }
+      // Dynamically scale the circular sky map in real time as the sheet rises above resting `half` height!
+      syncMobileDynamicMapScale(clampedH);
     };
 
     const endDrag = (e) => {
@@ -1965,35 +2045,41 @@ async function main() {
       dragging = false;
       mobileSheetEl.classList.remove("is-dragging");
       mobileSheetEl.style.transform = "";
+      mobileSheetEl.style.opacity = "";
       try { mobileSheetHeadEl.releasePointerCapture(e.pointerId); } catch {}
 
       if (!moved) {
-        if (sheetDetent === "peek") setMobileSheetDetent("half");
-        else if (sheetDetent === "full") setMobileSheetDetent("half");
-        else setMobileSheetDetent("peek");
+        if (sheetDetent === "full") setMobileSheetDetent("half");
+        else setMobileSheetDetent("full");
         return;
       }
 
       const hMap = getMobileDetentHeights();
       const curH = mobileSheetEl.getBoundingClientRect().height;
-      const effectiveH = curH - pullDownPx;
-      const projH = effectiveH - vy * 170;
-      if (pullDownPx >= 40 || (sheetDetent === "peek" && vy > 0.45) || projH < 24) {
+      const dismissThreshold = Math.max(76, Math.round(hMap.half * 0.58));
+      const startedExpanded = startH > hMap.half + 28;
+
+      // Pulling all the way down near the bottom dock bar (or swiping down from resting `half`) cleanly dismisses the sheet!
+      if (curH < dismissThreshold || (!startedExpanded && curH < hMap.half - 10 && vy > 0.32)) {
         closeMobileSheet();
         return;
       }
-      const candidates = [
-        { id: "peek", h: hMap.peek },
-        { id: "half", h: hMap.half },
-        { id: "full", h: hMap.full },
-      ];
-      let best = candidates[1];
-      let bestD = Infinity;
-      for (const c of candidates) {
-        const d = Math.abs(projH - c.h);
-        if (d < bestD) { bestD = d; best = c; }
+      // Fast downward flick while expanded snaps cleanly back to resting `half` (restoring full-size sky map!)
+      if (startedExpanded && vy > 0.42) {
+        setMobileSheetDetent("half");
+        return;
       }
-      setMobileSheetDetent(best.id);
+      // Upward flick snaps cleanly to max expanded (keeping scaled mini-map visible below fixed top bar)
+      if (vy < -0.42 || curH >= hMap.full - 24) {
+        setMobileSheetDetent("full", { customHeightPx: hMap.full });
+        return;
+      }
+      // Free-rest anywhere above resting `half` so the user gets exactly the reading height they want while the map stays scaled!
+      if (curH > hMap.half + 22) {
+        setMobileSheetDetent("full", { customHeightPx: curH });
+        return;
+      }
+      setMobileSheetDetent("half");
     };
 
     mobileSheetHeadEl.addEventListener("pointerdown", (e) => {
@@ -2525,6 +2611,10 @@ async function main() {
   function syncMobileStageShift() {
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro) {
       engine.setMobileSheetFraming?.(false);
+      if (mobileDynamicFrameActive) {
+        mobileDynamicFrameActive = false;
+        engine.setMobileSheetDynamicFrame?.(null);
+      }
       if (!isMobileViewport() && !isGuidedTourOpen && !isPrintStudioOpen && !isTarotIntro) {
         engine.setStageShiftY(activeMode === "birth" && !isFullScreenMode ? 0.010 : 0);
       } else {
@@ -2532,9 +2622,6 @@ async function main() {
       }
       return;
     }
-    // Locked Center Sky Circle Invariant on Mobile:
-    // NEVER scale down or push up the celestial circle when Reading, Compass, Chart, Sky Key,
-    // Moments, Sources, or Timeline opens — everything works cleanly around the full-size circle!
     engine.setMobileSheetFraming?.(false);
     engine.setStageShiftY(0);
     const maxClearH = computeMobileZeroClipHeightPx();
@@ -2543,6 +2630,10 @@ async function main() {
         ? Math.min(184, maxClearH)
         : maxClearH;
       mobileSheetEl.style.setProperty("--sheet-h", `${desiredHalf}px`);
+      syncMobileDynamicMapScale(desiredHalf);
+    } else if (!activeMobileSheet && mobileDynamicFrameActive) {
+      mobileDynamicFrameActive = false;
+      engine.setMobileSheetDynamicFrame?.(null);
     }
   }
 
@@ -3339,9 +3430,185 @@ async function main() {
     if (typeof syncFullScreenHud === "function") syncFullScreenHud();
   }
 
+  let lastAmbientAspectBeams = [];
+  const mobileArcTagsEl = document.getElementById("mobile-arc-tags");
+  let lastMobileArcTagsSig = "";
+
+  const ASPECT_SYMBOL_MAP = {
+    Conjunction: "\u260C",
+    Sextile: "\u26B9",
+    Square: "\u25A1",
+    Trine: "\u25B3",
+    Opposition: "\u260D",
+  };
+
+  function syncMobileArcTags() {
+    if (!mobileArcTagsEl) return;
+    const canShow = Boolean(
+      isMobileViewport() &&
+      showMyAspectsOnSky &&
+      showAspectBeams &&
+      showGoldMarkers &&
+      showCyanMarkers &&
+      !compassState.active &&
+      !activeDemo &&
+      activeMode !== "birth" &&
+      !isTarotIntro &&
+      !isGuidedTourOpen &&
+      !isPrintStudioOpen &&
+      !isFsPureSky &&
+      currentView === "zenith" &&
+      lastAmbientAspectBeams.length > 0 &&
+      currentSkyState?.skyMatrix
+    );
+    if (!canShow) {
+      if (!mobileArcTagsEl.hidden) {
+        mobileArcTagsEl.hidden = true;
+        mobileArcTagsEl.textContent = "";
+        lastMobileArcTagsSig = "";
+      }
+      return;
+    }
+
+    const M = currentSkyState.skyMatrix;
+    const jdUtc = currentSkyState?.timeState?.jdUtc ?? 2461392.5;
+    const oblDeg = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.43929111;
+    const ap = engine.getApertureState?.();
+    const apCx = toFiniteNumberOrNull(ap?.discCenterX);
+    const apCy = toFiniteNumberOrNull(ap?.discCenterY);
+    const apR = toFiniteNumberOrNull(ap?.discRadiusPx);
+    // Keep the scaled mini-map clean when the sheet is pulled all the way up
+    if (apR !== null && apR < 105) {
+      if (!mobileArcTagsEl.hidden) {
+        mobileArcTagsEl.hidden = true;
+        mobileArcTagsEl.textContent = "";
+        lastMobileArcTagsSig = "";
+      }
+      return;
+    }
+
+    const projectVec = (v) => {
+      if (!Array.isArray(v) || v.length < 3) return null;
+      const ex = M[0] * v[0] + M[3] * v[1] + M[6] * v[2];
+      const ey = M[1] * v[0] + M[4] * v[1] + M[7] * v[2];
+      const ez = M[2] * v[0] + M[5] * v[1] + M[8] * v[2];
+      if (ez <= 0.04) return null;
+      const inv = 1.0 / (1.0 + ez);
+      const xM = SHEET.discCxM + (-ex * inv) * SHEET.discRM;
+      const yM = SHEET.discCyM + (ey * inv) * SHEET.discRM;
+      const proj = engine.projectWorldToClient?.(xM, yM, 0);
+      if (!proj || !proj.visible) return null;
+      const distFromCenter = (apCx !== null && apCy !== null) ? Math.hypot(proj.clientX - apCx, proj.clientY - apCy) : 0;
+      if (apR !== null && distFromCenter > apR - 18) {
+        return null;
+      }
+      return { x: proj.clientX, y: proj.clientY, distFromCenter };
+    };
+
+    const sampleArcPos = (bm) => {
+      const lonA = toFiniteNumberOrNull(bm.fromLonDeg);
+      const lonB = toFiniteNumberOrNull(bm.toLonDeg);
+      if (lonA === null || lonB === null) return null;
+      const ang = toFiniteNumberOrNull(bm.angleDeg);
+      const tSamples = [0.5, 0.36, 0.64, 0.24, 0.76, 0.14, 0.86];
+      const spans = [];
+      if (ang !== null && Math.abs(ang - 180.0) < 5.0) {
+        spans.push(180, -180);
+      } else {
+        let diff = (((lonB - lonA) % 360) + 540) % 360 - 180;
+        spans.push(diff);
+      }
+      let best = null;
+      for (const span of spans) {
+        for (const t of tSamples) {
+          const lon = (((lonA + span * t) % 360) + 360) % 360;
+          const pos = projectVec(eclipticLonLatToJ2000Vec(lon, 0, jdUtc, oblDeg));
+          if (pos && (!best || pos.distFromCenter < best.distFromCenter)) {
+            best = pos;
+          }
+          if (best && t === 0.5 && (apR === null || best.distFromCenter < apR * 0.65)) {
+            return best;
+          }
+        }
+      }
+      return best;
+    };
+
+    const candidates = [];
+    for (const bm of lastAmbientAspectBeams) {
+      const pos = sampleArcPos(bm);
+      if (!pos) continue;
+      const sym = ASPECT_SYMBOL_MAP[bm.aspectName] || "\u25B3";
+      const fromShort = String(bm.fromName || "").trim();
+      const toShort = String(bm.toName || "").replace(/^Natal\s+/i, "Natal ").trim();
+      if (!fromShort || !toShort) continue;
+      const toneClass = (bm.tone === "tension" || bm.tone === "pivot" || bm.aspectName === "Square" || bm.aspectName === "Opposition")
+        ? "is-tension"
+        : (bm.aspectName === "Conjunction" ? "is-conjunction" : "is-flow");
+      candidates.push({
+        x: Math.round(pos.x),
+        y: Math.round(pos.y),
+        distFromCenter: pos.distFromCenter,
+        text: `${fromShort} ${sym} ${toShort}`,
+        toneClass,
+        bm,
+      });
+    }
+    candidates.sort((a, b) => a.distFromCenter - b.distFromCenter);
+
+    const placed = [];
+    for (const c of candidates) {
+      if (placed.length >= 3) break;
+      if (placed.some((p) => Math.abs(p.x - c.x) < 96 && Math.abs(p.y - c.y) < 22)) continue;
+      placed.push(c);
+    }
+
+    if (placed.length === 0) {
+      if (!mobileArcTagsEl.hidden) {
+        mobileArcTagsEl.hidden = true;
+        mobileArcTagsEl.textContent = "";
+        lastMobileArcTagsSig = "";
+      }
+      return;
+    }
+
+    mobileArcTagsEl.hidden = false;
+    const textSig = placed.map((p) => `${p.text}|${p.toneClass}`).join(";");
+    if (textSig !== lastMobileArcTagsSig || mobileArcTagsEl.children.length !== placed.length) {
+      lastMobileArcTagsSig = textSig;
+      mobileArcTagsEl.innerHTML = "";
+      for (const item of placed) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `m-arc-tag ${item.toneClass}`;
+        btn.textContent = item.text;
+        btn.title = `${item.bm.label || item.text} — tap to inspect`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (item.bm?.highlight) {
+            mobileInstruments?.syncFocusContext?.({
+              domain: "tonight",
+              title: item.text,
+              subtitle: item.bm.orbDeg != null ? `${Number(item.bm.orbDeg).toFixed(1)}\u00B0 orb` : "Active Transit Arc",
+            });
+          }
+        });
+        mobileArcTagsEl.appendChild(btn);
+      }
+    }
+    for (let i = 0; i < placed.length; i += 1) {
+      const node = mobileArcTagsEl.children[i];
+      if (node) {
+        node.style.transform = `translate3d(${placed[i].x}px, ${placed[i].y}px, 0) translate(-50%, -115%)`;
+      }
+    }
+  }
+
   function applyAmbientPersonalAspects({ keepElapsed = true } = {}) {
     const anyMarkersOn = showMyAspectsOnSky && (showGoldMarkers || showCyanMarkers);
     if (!anyMarkersOn || compassState.active || skySight?.isActive?.() || activeMode === "birth" || activeDemo || isGuidedTourOpen || isPrintStudioOpen || !natalChart || !currentSkyState) {
+      lastAmbientAspectBeams = [];
+      syncMobileArcTags();
       return;
     }
     const natalAnchors = [];
@@ -3382,14 +3649,19 @@ async function main() {
         return {
           fromLonDeg: liveBody?.eclLonDeg ?? h.transitLonDeg,
           fromVec: liveBody?.j2000Vec || null,
+          fromName: h.transitBodyName || h.transitPlanet || liveBody?.name || "",
+          toName: h.natalPointLabel || h.natalLabel || (h.natalBodyName ? `Natal ${h.natalBodyName}` : (h.natalPlanet ? `Natal ${h.natalPlanet}` : "")),
           toLonDeg: h.natalLonDeg,
           aspectName: h.aspectName,
           angleDeg: h.angleDeg,
+          orbDeg,
           tone: h.tone || "flow",
           alpha: Math.max(0.18, smoothAlpha),
           label: h.headline || h.title,
+          highlight: h,
         };
       });
+    lastAmbientAspectBeams = beams;
 
     // Interactive Gold / Cyan / Both layer overlay — clean independent layers (never forces sign-dump on all planets!)
     engine.setSkyDemo?.({
@@ -18373,10 +18645,51 @@ async function main() {
       }
       syncMobileStageShift();
     },
+    onRequestGeolocation: () => {
+      return new Promise((resolve) => {
+        if (typeof navigator === "undefined" || !navigator.geolocation) {
+          resolve(false);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = toFiniteNumberOrNull(pos?.coords?.latitude);
+            const lon = toFiniteNumberOrNull(pos?.coords?.longitude);
+            if (lat === null || lon === null) {
+              resolve(false);
+              return;
+            }
+            userManuallyPickedLocation = true;
+            let resolvedProfile = null;
+            try {
+              const todayIso = new Date().toISOString().slice(0, 10);
+              resolvedProfile = await reverseGeocodeLocation(lat, lon, { dateStr: todayIso });
+            } catch {}
+            const fallbackLabel = `${Math.abs(lat).toFixed(2)}\u00B0${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}\u00B0${lon >= 0 ? "E" : "W"}`;
+            const label = resolvedProfile?.label || fallbackLabel;
+            const ianaTz = resolvedProfile?.ianaTz || Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+            applyLocalLocation({
+              label,
+              locationName: label.toUpperCase(),
+              titleLocation: label.split(",")[0].trim().toUpperCase().slice(0, 26),
+              latDeg: lat,
+              lonDeg: lon,
+              ianaTz,
+            });
+            soundEngine.play("tapSoft");
+            resolve(true);
+          },
+          () => resolve(false),
+          { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 }
+        );
+      });
+    },
   });
 
   mobileInstruments.mountViewOrb(document.getElementById("mobile-view-orb"));
   mobileInstruments.mountTopChalkboardReadout(document.getElementById("mobile-chalk-top-readout"));
+  mobileInstruments.mountFocusWhisper(document.getElementById("mobile-focus-whisper"));
+  mobileInstruments.mountGeoPrompt(document.getElementById("mobile-geo-prompt"));
   mobileInstruments.mountStageBar(document.getElementById("mobile-chalk-stage-bar"));
   mobileInstruments.mountCompassStage(document.getElementById("mobile-compass-stage"));
   mobileInstruments.mountHorizonCollarHud(document.getElementById("mobile-horizon-collar-hud"));
@@ -18453,7 +18766,24 @@ async function main() {
     });
   }
   mobileInstruments.recordUndoSnapshot(captureMobileUndoSnapshot());
-  window.addEventListener("resize", () => syncMobileApertureCollar(), { passive: true });
+  window.addEventListener("resize", () => {
+    cachedMobileRestingHalfH = null;
+    syncMobileApertureCollar();
+  }, { passive: true });
+
+  // Prompt first-time mobile visitors / newly signed-in users once to align the sky to their real GPS location
+  if (!isBenchmarkMode && !cleanMode && !params.has("lat") && !params.has("lon")) {
+    const scheduleMobileGeoPrompt = () => {
+      if (!isMobileViewport() || userManuallyPickedLocation) return;
+      if (isTarotIntro || isGuidedTourOpen || isPrintStudioOpen) return;
+      if (document.body.classList.contains("is-onboarding-modal-open")) return;
+      mobileInstruments?.maybeShowGeoPrompt?.();
+    };
+    setTimeout(scheduleMobileGeoPrompt, 2200);
+    window.addEventListener("pathfindr:account-changed", () => {
+      setTimeout(scheduleMobileGeoPrompt, 900);
+    });
+  }
 
   // Non-blocking IP geolocation upgrade on first load (falls back cleanly to today's rotating iconic landmark!)
   const isLocalStaticHost = typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/i.test(window.location?.hostname || "");
@@ -18643,6 +18973,7 @@ async function main() {
 
     syncSkyFocusPin();
     syncCompassArcLabel();
+    syncMobileArcTags();
 
     // Smooth ease-in-out auto-spin to reveal below-horizon Chart / Ephemeris targets!
     if (skySpinAnim) {

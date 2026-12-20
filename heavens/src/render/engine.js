@@ -333,6 +333,7 @@ export function createHeavensEngine({
   let mobileBroadsheet = false;
   let mobileSheetFraming = false;
   let mobileSheetCompact = false;
+  let mobileSheetDynamicBounds = null; // null | { topSafePx: number, bottomEdgePx: number }
   paperPlate.visible = true;
   stageBackdropMesh.visible = false;
 
@@ -1375,6 +1376,37 @@ export function createHeavensEngine({
     macroFocusY = SHEET.discCyM - 0.010;
   }
 
+  function computeDynamicMobileStageFrustum(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY) {
+    if (!mobileSheetDynamicBounds || layoutMode !== "stage" || !(viewportW < viewportH && viewportW <= 1039)) {
+      return null;
+    }
+    const rawTop = toFiniteNumberOrNull(mobileSheetDynamicBounds.topSafePx);
+    const rawBot = toFiniteNumberOrNull(mobileSheetDynamicBounds.bottomEdgePx);
+    if (rawTop === null || rawBot === null) return null;
+
+    const topY = Math.max(72, Math.min(viewportH * 0.48, rawTop));
+    const botY = Math.max(topY + 128, Math.min(viewportH, rawBot));
+    const availH = botY - topY;
+    const desiredCenterY = topY + availH * 0.5;
+    const desiredOuterR = Math.max(50, Math.min(availH * 0.5 - 10, viewportW * 0.47));
+
+    // Normal resting bottom edge of outer rim (do not scale or shift until sheet rises into the sky band)
+    const normalHalfW = normalDiscVisualR;
+    const normalHalfH = normalHalfW / aspect;
+    const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
+    const normalOuterR = (SHEET.discOuterRimRM / (2.0 * normalHalfW)) * viewportW;
+    const normalBottomY = normalCenterY + normalOuterR;
+    if (botY >= normalBottomY + 4 && desiredOuterR >= normalOuterR - 1) {
+      return null;
+    }
+
+    const scaledHalfW = Math.max(normalDiscVisualR, (SHEET.discOuterRimRM * viewportW) / Math.max(20, 2.0 * desiredOuterR));
+    const scaledHalfH = scaledHalfW / aspect;
+    // Solve toPxY(SHEET.discCyM) === desiredCenterY => baseCyM = discCyM + scaledHalfH * (2*(desiredCenterY/vh) - 1)
+    const bottomBreathY = scaledHalfH * (2.0 * (desiredCenterY / Math.max(1, viewportH)) - 1.0);
+    return { halfW: scaledHalfW, halfH: scaledHalfH, bottomBreathY };
+  }
+
   function updateCameras(viewportW, viewportH) {
     const aspect = Math.max(0.2, viewportW / Math.max(1, viewportH));
     const isPortraitMobile = viewportW < viewportH && viewportW <= 1039;
@@ -1399,25 +1431,31 @@ export function createHeavensEngine({
       baseCenterX = SHEET.discCxM;
       // Mobile Sheet smoothly frames 100% of the sky disc in the upper unobstructed viewport above the sheet!
       // Desktop Guided Mode uses side wings, freeing the full vertical center for an enlarged unclipped instrument!
-      const bottomBreathY = (guidedTourFraming
+      let bottomBreathY = (guidedTourFraming
         ? (aspect >= 1.0 ? 0.011 : (aspect < 0.62 ? -0.106 : -0.072))
         : (mobileSheetFraming && isPortraitMobile
             ? (mobileSheetCompact ? -0.118 : Math.min(-0.150, -0.206 + Math.max(0, aspect - 0.47) * 0.38))
             : (fullScreenFraming
                 ? (aspect >= 1.0 ? -0.008 : 0.0)
                 : (isPortraitMobile ? 0.004 : -0.004)))) * discScale;
-      stageBottomBreathY = bottomBreathY;
-      // Scale bottomBreathY by invZ across BOTH Guided Tour & Explorer Stage mode so zooming pivots cleanly around the locked sky disc center (0px horizon bleed)!
-      const invZEarly = 1.0 / Math.max(0.5, zenithZoom);
-      baseCenterY = SHEET.discCyM + bottomBreathY * invZEarly;
 
-      if (aspect >= 1.0) {
+      const dynMobile = computeDynamicMobileStageFrustum(viewportW, viewportH, aspect, discVisualR, bottomBreathY);
+      if (dynMobile) {
+        halfW = dynMobile.halfW;
+        halfH = dynMobile.halfH;
+        bottomBreathY = dynMobile.bottomBreathY;
+      } else if (aspect >= 1.0) {
         halfH = discVisualR;
         halfW = halfH * aspect;
       } else {
         halfW = discVisualR;
         halfH = halfW / aspect;
       }
+
+      stageBottomBreathY = bottomBreathY;
+      // Scale bottomBreathY by invZ across BOTH Guided Tour & Explorer Stage mode so zooming pivots cleanly around the locked sky disc center (0px horizon bleed)!
+      const invZEarly = 1.0 / Math.max(0.5, zenithZoom);
+      baseCenterY = SHEET.discCyM + bottomBreathY * invZEarly;
     } else {
       // 16x20 Museum Tarot Poster Plate mode (Intro Card, Shareable Tarot View & Print Studio)
       const margin = fullScreenFraming
@@ -2332,6 +2370,31 @@ export function createHeavensEngine({
     updateCameras(st.width, st.height);
   }
 
+  function setMobileSheetDynamicFrame(boundsOrNull) {
+    if (!boundsOrNull) {
+      if (mobileSheetDynamicBounds === null) return;
+      mobileSheetDynamicBounds = null;
+    } else {
+      const topSafePx = toFiniteNumberOrNull(boundsOrNull.topSafePx);
+      const bottomEdgePx = toFiniteNumberOrNull(boundsOrNull.bottomEdgePx);
+      if (topSafePx === null || bottomEdgePx === null) {
+        if (mobileSheetDynamicBounds === null) return;
+        mobileSheetDynamicBounds = null;
+      } else {
+        if (
+          mobileSheetDynamicBounds &&
+          Math.abs(mobileSheetDynamicBounds.topSafePx - topSafePx) < 0.5 &&
+          Math.abs(mobileSheetDynamicBounds.bottomEdgePx - bottomEdgePx) < 0.5
+        ) {
+          return;
+        }
+        mobileSheetDynamicBounds = { topSafePx, bottomEdgePx };
+      }
+    }
+    const st = bloomPipeline.getStatus();
+    updateCameras(st.width, st.height);
+  }
+
   function setStageShiftY(yM, { immediate = false } = {}) {
     stageShiftYTarget = Math.max(-0.14, Math.min(0.14, Number(yM) || 0));
     if (immediate) {
@@ -2366,21 +2429,28 @@ export function createHeavensEngine({
             : (fullScreenFraming
                 ? (aspect >= 1.0 ? 0.218 : 0.189)
                 : (isPortraitMobile ? 0.1835 : 0.224)))) * discScale;
-      const bottomBreathY = (guidedTourFraming
+      let bottomBreathY = (guidedTourFraming
         ? (aspect >= 1.0 ? 0.011 : (aspect < 0.62 ? -0.106 : -0.072))
         : (mobileSheetFraming && isPortraitMobile
             ? (mobileSheetCompact ? -0.118 : Math.min(-0.150, -0.206 + Math.max(0, aspect - 0.47) * 0.38))
             : (fullScreenFraming
                 ? (aspect >= 1.0 ? -0.008 : 0.0)
                 : (isPortraitMobile ? 0.004 : -0.004)))) * discScale;
+      const dynMobile = computeDynamicMobileStageFrustum(w, h, aspect, discVisualR, bottomBreathY);
       baseCxM = SHEET.discCxM;
-      baseCyM = SHEET.discCyM + bottomBreathY;
-      if (aspect >= 1.0) {
-        baseHalfH = discVisualR;
-        baseHalfW = baseHalfH * aspect;
+      if (dynMobile) {
+        baseHalfW = dynMobile.halfW;
+        baseHalfH = dynMobile.halfH;
+        baseCyM = SHEET.discCyM + dynMobile.bottomBreathY;
       } else {
-        baseHalfW = discVisualR;
-        baseHalfH = baseHalfW / aspect;
+        baseCyM = SHEET.discCyM + bottomBreathY;
+        if (aspect >= 1.0) {
+          baseHalfH = discVisualR;
+          baseHalfW = baseHalfH * aspect;
+        } else {
+          baseHalfW = discVisualR;
+          baseHalfH = baseHalfW / aspect;
+        }
       }
     } else {
       const margin = fullScreenFraming
@@ -3371,6 +3441,7 @@ export function createHeavensEngine({
     setGuidedTourFraming,
     setMobileBroadsheet,
     setMobileSheetFraming,
+    setMobileSheetDynamicFrame,
     setStageShiftY,
     getOrthoFrustumHeight,
     getPosterScreenBounds,

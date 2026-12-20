@@ -676,22 +676,13 @@ function isMoonLikeName(name) {
 
 function buildMiniGlobeSvg() {
   return `
-    <svg class="m-orb-globe-svg" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
-      <defs>
-        <radialGradient id="m-orb-globe-grad" cx="34%" cy="30%" r="72%">
-          <stop offset="0%" class="m-orb-stop-a" />
-          <stop offset="56%" class="m-orb-stop-b" />
-          <stop offset="100%" class="m-orb-stop-c" />
-        </radialGradient>
-      </defs>
-      <circle class="m-orb-globe-disc" cx="14" cy="14" r="11.2" fill="url(#m-orb-globe-grad)" />
-      <ellipse class="m-orb-globe-grid" cx="14" cy="14" rx="5.2" ry="11.0" fill="none" />
-      <ellipse class="m-orb-globe-grid" cx="14" cy="14" rx="11.0" ry="4.4" fill="none" />
-      <line class="m-orb-globe-ecliptic" x1="4.4" y1="18.2" x2="23.6" y2="9.8" />
-      <circle class="m-orb-globe-rim" cx="14" cy="14" r="11.2" fill="none" />
-    </svg>
+    <span class="m-orb-eye-wrap" aria-hidden="true">
+      <img class="m-orb-eye-img" src="./assets/icons/mobile-third-eye.png" width="26" height="26" alt="" decoding="async" />
+    </span>
   `.trim();
 }
+
+export const GEO_PROMPT_STORAGE_KEY = "pathfindr.heavens.geoPrompted.v1";
 
 /**
  * Create the dedicated Mobile Chalkboard Instruments Controller (`<= 1039px`).
@@ -753,6 +744,8 @@ export function createMobileInstruments(deps = {}) {
     viewOrbHub: null,
     viewOrbStage: null,
     topReadout: null,
+    focusWhisper: null,
+    geoPrompt: null,
     stageBar: null,
     compassStage: null,
     horizonHud: null,
@@ -1325,17 +1318,22 @@ export function createMobileInstruments(deps = {}) {
 
   // ---------------------------------------------------------------------------
   // 2. TOP CHALKBOARD READOUT (`#mobile-chalk-top-readout`)
+  //    ALWAYS stays calm, fixed-height, and uncluttered (TONIGHT'S SKY · time ·
+  //    🌕 Waxing Gibbous 86% Taurus). Focus & Compass readouts live cleanly below
+  //    the horizontal timeline scrubber in `#mobile-focus-whisper`!
   // ---------------------------------------------------------------------------
 
-  function renderTopChalkboardReadout() {
-    const el = els.topReadout;
+  function renderFocusWhisper() {
+    const el = els.focusWhisper;
     if (!el) return;
 
-    // Priority 1: Compass Active State (direct guidance above the sky disc)
+    // Priority 1: Compass Active State cleanly below the horizontal timeline
     if (uiState.compassActive) {
       const { ptA, ptB, measurement } = uiState.compassState;
+      el.hidden = false;
       el.dataset.state = "compass";
 
+      let html = "";
       if (ptA && ptB && measurement) {
         const nameA = escapeHtml(ptA.label || ptA.name || "Point A");
         const nameB = escapeHtml(ptB.label || ptB.name || "Point B");
@@ -1360,59 +1358,49 @@ export function createMobileInstruments(deps = {}) {
           summaryText = "Astronomy Sightline";
         }
 
-        const nextHtml = `
-          <div class="m-chalk-line m-chalk-line--compass">
-            <span class="m-chalk-primary"><strong>${nameA}</strong> &harr; <strong>${nameB}</strong> &middot; <span class="m-chalk-accent">${escapeHtml(summaryText)}</span></span>
-            <span class="m-chalk-actions">
-              <button type="button" class="m-chalk-action-btn" data-m-top-action="exit-compass" title="Exit compass">&times; Exit</button>
-            </span>
+        html = `
+          <div class="m-focus-whisper-line m-focus-whisper-line--compass">
+            <span class="m-focus-whisper-primary"><strong>${nameA}</strong> &harr; <strong>${nameB}</strong> &middot; <span class="m-chalk-accent">${escapeHtml(summaryText)}</span></span>
+            <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
           </div>
         `;
-        if (el.dataset.lastTopHtml === nextHtml) return;
-        el.dataset.lastTopHtml = nextHtml;
-        el.innerHTML = nextHtml;
       } else if (ptA || ptB) {
         const isSlotB = !ptA && Boolean(ptB);
         const singlePt = isSlotB ? ptB : ptA;
         const singleName = escapeHtml(singlePt.label || singlePt.name || (isSlotB ? "Point B" : "Point A"));
-        const nextHtml = `
-          <div class="m-chalk-line m-chalk-line--compass">
-            <span class="m-chalk-primary">${isSlotB ? "B" : "A"}: <strong>${singleName}</strong> &middot; Now tap Point ${isSlotB ? "A" : "B"} to measure</span>
-            <span class="m-chalk-actions">
-              <button type="button" class="m-chalk-action-btn" data-m-top-action="exit-compass" title="Exit compass">&times; Exit</button>
-            </span>
+        html = `
+          <div class="m-focus-whisper-line m-focus-whisper-line--compass">
+            <span class="m-focus-whisper-primary">${isSlotB ? "B" : "A"}: <strong>${singleName}</strong> &middot; Tap Point ${isSlotB ? "A" : "B"}</span>
+            <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
           </div>
         `;
-        if (el.dataset.lastTopHtml === nextHtml) return;
-        el.dataset.lastTopHtml = nextHtml;
-        el.innerHTML = nextHtml;
       } else {
-        const nextHtml = `
-          <div class="m-chalk-line m-chalk-line--compass">
-            <span class="m-chalk-primary">Compass &middot; Tap Point A on the sky, Chart, or Sky Key</span>
-            <span class="m-chalk-actions">
-              <button type="button" class="m-chalk-action-btn" data-m-top-action="exit-compass" title="Exit compass">&times; Exit</button>
-            </span>
+        html = `
+          <div class="m-focus-whisper-line m-focus-whisper-line--compass">
+            <span class="m-focus-whisper-primary">Compass &middot; Tap Point A on sky, Chart, or Sky Key</span>
+            <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
           </div>
         `;
-        if (el.dataset.lastTopHtml === nextHtml) return;
-        el.dataset.lastTopHtml = nextHtml;
-        el.innerHTML = nextHtml;
       }
 
-      el.querySelector("[data-m-top-action='exit-compass']")?.addEventListener("click", () => {
-        if (typeof deps.onToggleCompass === "function") {
-          deps.onToggleCompass(false);
-        } else {
-          setCompassActive(false);
-        }
-      });
+      if (el.dataset.lastWhisperHtml !== html) {
+        el.dataset.lastWhisperHtml = html;
+        el.innerHTML = html;
+        el.querySelector("[data-m-whisper-action='exit-compass']")?.addEventListener("click", () => {
+          if (typeof deps.onToggleCompass === "function") deps.onToggleCompass(false);
+          else setCompassActive(false);
+        });
+      }
+      if (typeof document !== "undefined") {
+        document.body.classList.add("has-mobile-focus-whisper");
+      }
       return;
     }
 
-    // Priority 2: Focused Entity State (planet, Moon, retrograde, star, or constellation)
+    // Priority 2: Focused Entity / Aspect State cleanly beneath the timeline (NO confusing "Daily Reading" CTA)
     const focus = uiState.focusContext;
     if (focus && (focus.title || focus.name)) {
+      el.hidden = false;
       el.dataset.state = "focus";
       const domain = String(focus.domain || "").toLowerCase();
       const rawTitle = String(focus.title || focus.name || "").trim();
@@ -1421,23 +1409,17 @@ export function createMobileInstruments(deps = {}) {
       const isConstellation = domain === "constellation" || domain === "astronomy" || focus.kind === "constellation";
       const isStar = domain === "star" || domain === "fixed_star" || focus.kind === "star" || focus.kind === "fixed_star";
 
-      let domainPrefix = "TONIGHT\u2019S SKY";
-      if (isNatal) domainPrefix = "YOUR NATAL";
-      else if (isConstellation) domainPrefix = "CONSTELLATION";
-      else if (isStar) domainPrefix = "FIXED STAR";
-
       const involvesMoon = focus.isMoon === true || isMoonLikeName(rawTitle) || isMoonLikeName(focus.name);
       const moonSource = focus.moon || (involvesMoon ? uiState.skyContext.moon : null);
       let moonHtml = "";
       if (involvesMoon) {
         const lunar = formatLunarPhaseGlyph(moonSource);
         const phaseTxt = !isNatal && lunar.illumPct !== null
-          ? ` ${escapeHtml(lunar.label)} ${lunar.illumPct}%`
+          ? `${escapeHtml(lunar.label)} ${lunar.illumPct}%`
           : "";
         moonHtml = `<span class="m-chalk-moon" aria-hidden="true">${lunar.svg}</span>${phaseTxt ? `<span class="m-chalk-phase">${phaseTxt}</span><span class="m-chalk-dot" aria-hidden="true">&middot;</span>` : ""}`;
       }
 
-      const domainSuffix = (isConstellation || isStar) ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">Astronomy</span>` : "";
       const normSub = subtitle.toLowerCase();
       const isRedundantSub = !subtitle ||
         rawTitle.toLowerCase().includes(normSub) ||
@@ -1449,38 +1431,50 @@ export function createMobileInstruments(deps = {}) {
       const subSuffix = !isRedundantSub
         ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">${escapeHtml(subtitle)}</span>`
         : "";
+      const domainSuffix = (isConstellation || isStar)
+        ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">Astronomy</span>`
+        : "";
 
-      const focusHtml = `
-        <div class="m-chalk-line m-chalk-line--focus">
-          <span class="m-chalk-primary">
-            <span class="m-chalk-domain">${escapeHtml(domainPrefix)}</span>
-            <span class="m-chalk-dot" aria-hidden="true">&middot;</span>
+      const html = `
+        <div class="m-focus-whisper-line m-focus-whisper-line--focus">
+          <span class="m-focus-whisper-primary">
             ${moonHtml}
             <strong class="m-chalk-focus-title">${escapeHtml(rawTitle)}</strong>${subSuffix}${domainSuffix}
           </span>
-          <button type="button" class="m-chalk-return-btn" data-m-top-action="return-daily">&larr; Daily Reading</button>
+          <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="clear-focus" title="Clear selection">&times; Clear</button>
         </div>
       `;
-      if (el.dataset.lastTopHtml === focusHtml) return;
-      el.dataset.lastTopHtml = focusHtml;
-      el.innerHTML = focusHtml;
 
-      el.querySelector("[data-m-top-action='return-daily']")?.addEventListener("click", () => {
-        uiState.focusContext = null;
-        renderTopChalkboardReadout();
-        if (typeof deps.onReturnToDailyReading === "function") {
-          deps.onReturnToDailyReading();
-        } else {
+      if (el.dataset.lastWhisperHtml !== html) {
+        el.dataset.lastWhisperHtml = html;
+        el.innerHTML = html;
+        el.querySelector("[data-m-whisper-action='clear-focus']")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          uiState.focusContext = null;
+          renderFocusWhisper();
           deps.onClearFocus?.();
-        }
-      });
+        });
+      }
+      if (typeof document !== "undefined") {
+        document.body.classList.add("has-mobile-focus-whisper");
+      }
       return;
     }
 
-    // Priority 3: Default Quiet Sky Context Line
-    // Mode switching is strictly owned by the top bar (`TONIGHT · BIRTH`), NEVER by this readout.
-    // Tonight's Sky stays crisp with its time + tappable Moon right beside it; full Location &
-    // Date/Time are also integrated directly on the always-on horizontal scrubber below.
+    el.hidden = true;
+    el.dataset.state = "idle";
+    if (typeof document !== "undefined") {
+      document.body.classList.remove("has-mobile-focus-whisper");
+    }
+  }
+
+  function renderTopChalkboardReadout() {
+    renderFocusWhisper();
+    const el = els.topReadout;
+    if (!el) return;
+
+    // Top chalkboard readout ALWAYS stays fixed, clean, and consistent:
+    // TONIGHT'S SKY · time · 🌕 Waxing Gibbous 86% Taurus (tappable to locate Moon).
     el.dataset.state = "context";
     const ctx = uiState.skyContext;
     const isBirth = ctx.mode === "birth";
@@ -1502,9 +1496,10 @@ export function createMobileInstruments(deps = {}) {
     let moonChip = "";
     if (ctx.moon || ctx.moonSign) {
       const lunar = formatLunarPhaseGlyph(ctx.moon);
+      const phaseName = lunar.label && lunar.label !== "Moon" ? lunar.label : "";
       const pctText = lunar.illumPct !== null ? `${lunar.illumPct}%` : "";
       const signText = ctx.moonSign ? String(ctx.moonSign).trim() : "";
-      const detail = [pctText, signText].filter(Boolean).join(" ");
+      const detail = [phaseName, pctText, signText].filter(Boolean).join(" ");
       moonChip = `
         <button type="button" class="m-chalk-moon-inline m-chalk-moon-btn" data-m-top-action="locate-moon" title="Locate the Moon (${escapeHtml(`${lunar.label}${pctText ? ` ${pctText}` : ""}`)})" aria-label="Locate the Moon on the sky">
           ${lunar.svg}
@@ -1567,6 +1562,14 @@ export function createMobileInstruments(deps = {}) {
         deps.onLocateMoon();
       }
     });
+  }
+
+  function mountFocusWhisper(el) {
+    if (!el) return null;
+    els.focusWhisper = el;
+    el.classList.add("mobile-focus-whisper");
+    renderFocusWhisper();
+    return { render: renderFocusWhisper };
   }
 
   function mountTopChalkboardReadout(el) {
@@ -1687,9 +1690,9 @@ export function createMobileInstruments(deps = {}) {
     const prevKey = uiState.focusContext ? `${uiState.focusContext.domain || ""}:${uiState.focusContext.title || uiState.focusContext.name || ""}` : "";
     uiState.focusContext = focus ? { ...focus } : null;
     const nextKey = uiState.focusContext ? `${uiState.focusContext.domain || ""}:${uiState.focusContext.title || uiState.focusContext.name || ""}` : "";
-    renderTopChalkboardReadout();
-    if (prevKey !== nextKey && els.topReadout) {
-      triggerChalkboardTwinkle(els.topReadout);
+    renderFocusWhisper();
+    if (prevKey !== nextKey && els.focusWhisper && !els.focusWhisper.hidden) {
+      triggerChalkboardTwinkle(els.focusWhisper);
     }
   }
 
@@ -2596,10 +2599,12 @@ export function createMobileInstruments(deps = {}) {
   function setTextDialOpen(open) {
     const next = Boolean(open);
     uiState.textDialOpen = next;
+    if (els.sheetHead) {
+      els.sheetHead.classList.toggle("is-text-dial-open", next);
+    }
     if (els.textDialBar) {
       els.textDialBar.hidden = !next;
       els.textDialBar.classList.toggle("is-open", next);
-      if (next) triggerChalkboardTwinkle(els.textDialBar);
     }
     if (els.textDialBtn) {
       els.textDialBtn.classList.toggle("is-active", next);
@@ -2951,51 +2956,42 @@ export function createMobileInstruments(deps = {}) {
       actionsRow.insertBefore(dialBtn, cmpBtn);
     }
 
-    // Build collapsible Horizontal Text-Size Dial Bar inside #mobile-sheet (reparents A-/A+ as fine-step endcaps!)
+    // Build INLINE single-row Text-Size Dial right inside `.mobile-sheet-title-actions`!
+    // When `Aa` is tapped, `Compass` & `Sources` fold away and this ruler takes their exact spot (zero extra height!).
     let dialBar = document.getElementById("mobile-text-dial-bar");
-    if (!dialBar && sheetEl && sheetBody) {
+    if (!dialBar && actionsRow) {
       dialBar = document.createElement("div");
       dialBar.id = "mobile-text-dial-bar";
-      dialBar.className = "mobile-text-dial-bar";
+      dialBar.className = "mobile-text-dial-bar mobile-text-dial-bar--inline";
       dialBar.hidden = true;
       dialBar.setAttribute("role", "group");
       dialBar.setAttribute("aria-label", "Adjust text size");
 
       const tickMarks = [];
-      for (let i = 0; i <= 15; i += 1) {
-        const x = 10 + (i * 220) / 15;
+      for (let i = 0; i <= 12; i += 1) {
+        const x = 8 + (i * 124) / 12;
         const isMajor = i % 3 === 0;
-        tickMarks.push(`<line x1="${x.toFixed(1)}" y1="${isMajor ? 3 : 6}" x2="${x.toFixed(1)}" y2="${isMajor ? 15 : 12}" class="${isMajor ? "m-td-tick m-td-tick--major" : "m-td-tick"}" />`);
+        tickMarks.push(`<line x1="${x.toFixed(1)}" y1="${isMajor ? 2 : 5}" x2="${x.toFixed(1)}" y2="${isMajor ? 14 : 11}" class="${isMajor ? "m-td-tick m-td-tick--major" : "m-td-tick"}" />`);
       }
-      const presetBtnsHtml = TEXT_SCALE_PRESETS.map((p) => {
-        const pct = Math.round(p.value * 100);
-        return `<button type="button" class="m-td-preset-btn" data-m-text-preset="${p.value}" aria-pressed="false">${pct}%</button>`;
-      }).join("");
 
       dialBar.innerHTML = `
-        <div class="m-td-top-row">
-          <span class="m-td-kicker">TEXT SIZE</span>
-          <span class="m-td-hint">Slide or scroll &harr;</span>
-          <button type="button" class="m-td-readout-btn" data-m-text-reset title="Tap to reset to 100%">100%</button>
-          <button type="button" class="m-td-done-btn" data-m-text-close aria-label="Close text size dial">Done</button>
+        <span class="m-td-cap-left"></span>
+        <div class="m-td-ruler" role="slider" tabindex="0" aria-label="Slide or scroll to resize text" aria-valuemin="85" aria-valuemax="160" aria-valuenow="100">
+          <svg class="m-td-ruler-svg" viewBox="0 0 140 16" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="6" y1="8" x2="134" y2="8" class="m-td-ruler-line" />
+            ${tickMarks.join("")}
+          </svg>
+          <span class="m-td-thumb" aria-hidden="true"></span>
         </div>
-        <div class="m-td-track-row">
-          <div class="m-td-cap-left"></div>
-          <div class="m-td-ruler" role="slider" tabindex="0" aria-label="Text size slider" aria-valuemin="85" aria-valuemax="160" aria-valuenow="100">
-            <svg class="m-td-ruler-svg" viewBox="0 0 240 18" preserveAspectRatio="none" aria-hidden="true">
-              <line x1="8" y1="9" x2="232" y2="9" class="m-td-ruler-line" />
-              ${tickMarks.join("")}
-            </svg>
-            <span class="m-td-thumb" aria-hidden="true"></span>
-          </div>
-          <div class="m-td-cap-right"></div>
-        </div>
-        <div class="m-td-presets" role="group" aria-label="Text size presets">${presetBtnsHtml}</div>
+        <span class="m-td-cap-right"></span>
+        <button type="button" class="m-td-readout-btn" data-m-text-reset title="Tap to reset to 100%">100%</button>
+        <button type="button" class="m-td-done-btn" data-m-text-close aria-label="Done resizing text">&#x2713;</button>
       `;
 
       dialBar.querySelector(".m-td-cap-left")?.appendChild(decBtn);
       dialBar.querySelector(".m-td-cap-right")?.appendChild(incBtn);
-      sheetEl.insertBefore(dialBar, sheetBody);
+      const closeBtn = actionsRow.querySelector("#btn-mobile-sheet-close") || null;
+      actionsRow.insertBefore(dialBar, closeBtn);
     }
 
     // Build Inline Brass Compass Bar inside #mobile-sheet (keeps Sky Key & Chart open while measuring!)
@@ -3302,7 +3298,20 @@ export function createMobileInstruments(deps = {}) {
     }
 
     if (sheetBodyEl) {
-      addTrackedListener(sheetBodyEl, "scroll", refreshScrollCue, { passive: true });
+      const handleSheetBodyScroll = () => {
+        refreshScrollCue();
+        const sheetRoot = els.sheetEl || sheetBodyEl.closest?.("#mobile-sheet");
+        if (!sheetRoot) return;
+        const isReading = sheetRoot.dataset.panel === "reading";
+        if (!isReading) {
+          sheetRoot.classList.remove("is-reading-scrolled");
+          return;
+        }
+        const st = sheetBodyEl.scrollTop || 0;
+        if (st > 16) sheetRoot.classList.add("is-reading-scrolled");
+        else if (st <= 6) sheetRoot.classList.remove("is-reading-scrolled");
+      };
+      addTrackedListener(sheetBodyEl, "scroll", handleSheetBodyScroll, { passive: true });
       if (typeof ResizeObserver !== "undefined") {
         const ro = new ResizeObserver(refreshScrollCue);
         ro.observe(sheetBodyEl);
@@ -4062,6 +4071,98 @@ export function createMobileInstruments(deps = {}) {
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // 12. FIRST-TIME MOBILE GEOLOCATION PROMPT (`#mobile-geo-prompt`)
+  // ---------------------------------------------------------------------------
+
+  function readGeoPromptStatus() {
+    try {
+      return storage?.getItem?.(GEO_PROMPT_STORAGE_KEY) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeGeoPromptStatus(status) {
+    try {
+      storage?.setItem?.(GEO_PROMPT_STORAGE_KEY, String(status));
+    } catch {}
+  }
+
+  function dismissGeoPrompt({ remember = true, status = "dismissed" } = {}) {
+    if (remember) writeGeoPromptStatus(status);
+    if (els.geoPrompt) {
+      els.geoPrompt.hidden = true;
+      els.geoPrompt.classList.remove("is-open", "is-locating");
+    }
+  }
+
+  function maybeShowGeoPrompt({ force = false } = {}) {
+    if (!els.geoPrompt) return false;
+    if (!force && readGeoPromptStatus()) return false;
+    if (typeof navigator !== "undefined" && !navigator.geolocation) return false;
+    els.geoPrompt.hidden = false;
+    els.geoPrompt.classList.add("is-open");
+    triggerChalkboardTwinkle(els.geoPrompt);
+    return true;
+  }
+
+  function mountGeoPrompt(el) {
+    if (!el || typeof document === "undefined") return null;
+    els.geoPrompt = el;
+    el.classList.add("mobile-geo-prompt");
+    el.hidden = true;
+    el.innerHTML = `
+      <div class="m-geo-copy">
+        <span class="m-geo-glyph" aria-hidden="true">&#x25CE;</span>
+        <span class="m-geo-text">Align sky directly over your location?</span>
+      </div>
+      <div class="m-geo-actions">
+        <button type="button" class="m-geo-btn m-geo-btn--primary" data-m-geo="allow">Use My Sky</button>
+        <button type="button" class="m-geo-btn" data-m-geo="city">Choose City</button>
+        <button type="button" class="m-geo-btn m-geo-btn--close" data-m-geo="dismiss" aria-label="Not now">&times;</button>
+      </div>
+    `;
+    if (!el.dataset.mGeoBound) {
+      el.dataset.mGeoBound = "1";
+      addTrackedListener(el, "click", async (e) => {
+        const btn = e.target?.closest?.("[data-m-geo]");
+        if (!btn) return;
+        e.stopPropagation();
+        const act = btn.dataset.mGeo;
+        if (act === "dismiss") {
+          dismissGeoPrompt({ remember: true, status: "dismissed" });
+          return;
+        }
+        if (act === "city") {
+          dismissGeoPrompt({ remember: true, status: "manual" });
+          deps.onOpenLocationPicker?.();
+          return;
+        }
+        if (act === "allow") {
+          const allowBtn = el.querySelector("[data-m-geo='allow']");
+          const origLabel = allowBtn?.textContent || "Use My Sky";
+          el.classList.add("is-locating");
+          if (allowBtn) {
+            allowBtn.disabled = true;
+            allowBtn.textContent = "Locating\u2026";
+          }
+          try {
+            const ok = await deps.onRequestGeolocation?.();
+            dismissGeoPrompt({ remember: true, status: ok ? "granted" : "failed" });
+          } catch {
+            if (allowBtn) {
+              allowBtn.disabled = false;
+              allowBtn.textContent = origLabel;
+            }
+            dismissGeoPrompt({ remember: true, status: "denied" });
+          }
+        }
+      });
+    }
+    return { maybeShowGeoPrompt, dismissGeoPrompt };
+  }
+
   function destroy() {
     if (copyFeedbackTimer) {
       clearTimeout(copyFeedbackTimer);
@@ -4081,6 +4182,8 @@ export function createMobileInstruments(deps = {}) {
     // Mount methods
     mountViewOrb,
     mountTopChalkboardReadout,
+    mountFocusWhisper,
+    mountGeoPrompt,
     mountStageBar,
     mountCompassStage,
     mountHorizonCollarHud,
@@ -4121,6 +4224,8 @@ export function createMobileInstruments(deps = {}) {
     setTextDialOpen,
     clearSkyKeySearch,
     refreshSkyKeySearchResults,
+    maybeShowGeoPrompt,
+    dismissGeoPrompt,
     closeAllPopovers,
     refreshScrollCue,
     destroy,

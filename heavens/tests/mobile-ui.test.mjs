@@ -496,3 +496,40 @@ test("Mobile Round 5: Zero-clip View Orb, Horizontal Scrubber w/ Location+Time, 
   assert.match(appSrc, /onQuerySkyKeySearch:\s*\(query\)\s*=>/, "app.js must wire Sky Key search query");
   assert.match(appSrc, /onPickSkyKeySearchResult:\s*\(item/, "app.js must wire Sky Key search selection for locate & Compass");
 });
+
+test("Mobile Round 6: Third-Eye View icon, Phase-named Top Moon, Focus Whisper under Timeline, Inline Aa Dial, Scroll-hide Reading, Dynamic Map Scaling Drag, Moving Arc Tags, Geo Prompt, and Chart Compass Canvas Fix", () => {
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+
+  // 1. Third-Eye icon asset exists and is mounted on View Orb hub
+  assert.ok(fs.existsSync(path.join(HEAVENS_ROOT, "assets/icons/mobile-third-eye.png")), "Third-Eye PNG asset must exist");
+  assert.match(mobSrc, /mobile-third-eye\.png/, "Mobile View Orb must use Nano Banana Third-Eye icon");
+
+  // 2. Desktop safety guard hides focus whisper, arc tags, and geo prompt >= 1040px
+  assert.match(css, /#mobile-focus-whisper[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-focus-whisper");
+  assert.match(css, /#mobile-arc-tags[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-arc-tags");
+  assert.match(css, /#mobile-geo-prompt[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-geo-prompt");
+
+  // 3. Focus/Compass whisper moves beneath timeline, keeping top bar calm with lunar phase name
+  assert.match(html, /id="mobile-focus-whisper"/, "index.html must include #mobile-focus-whisper");
+  assert.match(mobSrc, /function renderFocusWhisper/, "mobile-instruments.js must render Focus Whisper below timeline");
+  assert.match(mobSrc, /phaseName, pctText, signText/, "Top Moon readout must include lunar phase name (Waxing/Waning)");
+
+  // 4. Inline single-row Aa dial replaces header actions in-place & Copy is hidden on mobile
+  assert.match(mobSrc, /mobile-text-dial-bar--inline/, "Aa dial must morph inline inside sheet header");
+  assert.match(css, /#btn-mobile-sheet-copy\s*\{\s*display:\s*none\s*!important;\s*\}/, "Copy button must be hidden on mobile sheet header");
+
+  // 5. Reading scroll-to-collapse chrome & dynamic map-scaling sheet drag
+  assert.match(mobSrc, /is-reading-scrolled/, "Reading body scroll must collapse header chrome for extra prose space");
+  assert.match(engSrc, /function setMobileSheetDynamicFrame/, "engine.js must expose continuous dynamic mobile sheet map scaling");
+  assert.match(appSrc, /syncMobileDynamicMapScale/, "app.js must scale sky map dynamically when pulling sheet up");
+
+  // 6. First-time geolocation prompt + color-matched moving Arc tags + Chart canvas bug fix
+  assert.match(mobSrc, /GEO_PROMPT_STORAGE_KEY/, "mobile-instruments.js must expose first-time geo prompt");
+  assert.match(appSrc, /onRequestGeolocation/, "app.js must wire browser geolocation + reverse geocoding");
+  assert.match(appSrc, /function syncMobileArcTags/, "app.js must project color-matched moving aspect arc tags on mobile");
+  assert.match(appSrc, /stMiniInsetPlateEl\.hidden = true/, "Mobile Chart sheet must keep deep-sky inset canvas parked out of Chart");
+});
