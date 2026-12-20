@@ -465,11 +465,11 @@ test("heavens/index.html renders all 5 showcase persona buttons in both strips a
   }
 
   for (const asset of [
-    "./styles.css?v=20261219m8",
-    "./themes-extra.css?v=20261219m8",
-    "./onboarding-tour.css?v=20261219m8",
-    "./src/sky-sight/sky-sight-ui.css?v=20261219m8",
-    "./src/app.js?v=20261219m8",
+    "./styles.css?v=20261220b1",
+    "./themes-extra.css?v=20261220b1",
+    "./onboarding-tour.css?v=20261220b1",
+    "./src/sky-sight/sky-sight-ui.css?v=20261220b1",
+    "./src/app.js?v=20261220b1",
   ]) {
     assert.ok(INDEX_HTML.includes(asset), `index.html must include ${asset}`);
   }

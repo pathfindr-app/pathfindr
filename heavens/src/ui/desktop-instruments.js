@@ -3139,12 +3139,12 @@ export function createDesktopInstruments(deps = {}) {
     containerEl.setAttribute("aria-live", "polite");
     containerEl.innerHTML = `
       <div class="scs-primary">
-        <button type="button" class="scs-mode-badge is-tonight" title="Switch between Tonight's Sky and Your Birth Chart">
+        <span class="scs-mode-badge is-tonight">
           <span class="scs-mode-dot" aria-hidden="true">\u25CE</span>
           <span class="scs-mode-title">TONIGHT\u2019S SKY</span>
-        </button>
+        </span>
         <span class="scs-sep" aria-hidden="true">\u00B7</span>
-        <button type="button" class="scs-mode-detail" title="Change observation location">Live Sky</button>
+        <button type="button" class="scs-mode-detail" title="Open timeline or birth details">Live Sky</button>
         <span class="scs-sep scs-text-scale-sep" aria-hidden="true">\u00B7</span>
         <span class="scs-text-scale" role="group" aria-label="Reading text size">
           <button type="button" class="scs-text-scale-btn" data-scs-text-step="-1" aria-label="Decrease reading text size" title="Smaller reading text">A\u2212</button>
@@ -3170,21 +3170,17 @@ export function createDesktopInstruments(deps = {}) {
       </div>
     `;
 
-    const modeBtn = containerEl.querySelector(".scs-mode-badge");
-    if (modeBtn) {
-      modeBtn.addEventListener("click", () => {
-        const nextMode = uiState.context.mode === "birth" ? "local" : "birth";
-        syncSkyContext({ mode: nextMode });
-        if (typeof deps.onSwitchMode === "function") {
-          deps.onSwitchMode(nextMode);
-        }
-      });
-    }
-
+    // Mode switching is strictly owned by the top bar (`TONIGHT · BIRTH`), NEVER by `.scs-mode-badge`.
     const locBtn = containerEl.querySelector(".scs-mode-detail");
     if (locBtn) {
       locBtn.addEventListener("click", () => {
-        if (typeof deps.onOpenLocationPicker === "function") {
+        if (uiState.context.mode === "birth") {
+          if (typeof deps.onOpenBirthEditor === "function") {
+            deps.onOpenBirthEditor();
+          }
+        } else if (typeof deps.onOpenTimeline === "function") {
+          deps.onOpenTimeline();
+        } else if (typeof deps.onOpenLocationPicker === "function") {
           deps.onOpenLocationPicker();
         }
       });

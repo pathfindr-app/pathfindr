@@ -1174,7 +1174,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow: hidden;
     gap: 2px 6px;
     line-height: 1.24;
   }
@@ -1221,6 +1223,8 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--ink-gold-bright);
+    cursor: default;
+    user-select: none;
   }
 
   .m-chalk-mode-btn.is-tonight {
@@ -1230,6 +1234,32 @@
   .m-chalk-loc-btn {
     color: var(--ink-muted);
     font-style: italic;
+    min-width: 0;
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    overflow: hidden;
+  }
+
+  .m-chalk-loc-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .m-chalk-loc-btn.is-birth-detail {
+    color: var(--ink-cream);
+    border-bottom-color: var(--line-hair);
+  }
+
+  .m-chalk-edit-cue {
+    font-style: normal;
+    font-size: 10px;
+    color: var(--ink-gold);
+    flex-shrink: 0;
+    opacity: 0.88;
   }
 
   .m-chalk-return-btn,
@@ -1271,6 +1301,8 @@
     gap: 3px;
     color: var(--ink-gold-bright);
     vertical-align: middle;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .m-lunar-svg {
@@ -2676,6 +2708,76 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  /* Strip irrelevant reading chrome (A-/A+/Compass/Sources/Copy) from Timeline & Location sheets */
+  #mobile-sheet[data-panel="time"] #btn-mobile-text-dec,
+  #mobile-sheet[data-panel="time"] #btn-mobile-text-inc,
+  #mobile-sheet[data-panel="time"] #btn-mobile-sheet-compass,
+  #mobile-sheet[data-panel="time"] #btn-mobile-sources,
+  #mobile-sheet[data-panel="time"] #btn-mobile-sheet-copy,
+  #mobile-sheet[data-panel="location"] #btn-mobile-text-dec,
+  #mobile-sheet[data-panel="location"] #btn-mobile-text-inc,
+  #mobile-sheet[data-panel="location"] #btn-mobile-sheet-compass,
+  #mobile-sheet[data-panel="location"] #btn-mobile-sources,
+  #mobile-sheet[data-panel="location"] #btn-mobile-sheet-copy {
+    display: none !important;
+  }
+
+  /* Compact Timeline sheet — zero wasted negative space, zero horizontal scrollbar */
+  #mobile-sheet[data-panel="time"] {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 204px !important;
+  }
+
+  #mobile-sheet[data-panel="time"] #mobile-sheet-body {
+    padding: 6px 10px 10px !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+  }
+
+  #mobile-sheet[data-panel="time"] #studio-rail {
+    padding: 0 !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+  }
+
+  #mobile-sheet[data-panel="time"] .timeline-span-strip {
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  #mobile-sheet[data-panel="time"] .timeline-span-btn {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    padding: 4px 4px;
+    white-space: nowrap;
+  }
+
+  #mobile-sheet[data-panel="time"] #mobile-sheet-scroll-cue {
+    display: none !important;
+  }
+
+  /* Ensure Location & Settings actually renders when opened from mobile menu (overrides fullscreen display:none) */
+  body.is-fullscreen #mobile-sheet-slot #place-finish-popover:not([hidden]) {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #mobile-sheet-slot #place-finish-popover .place-close-row,
+  #mobile-sheet-slot #place-finish-popover .astro-nested-summary {
+    display: none !important;
   }
 
   #btn-mobile-sheet-close:hover,

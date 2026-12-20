@@ -847,6 +847,12 @@ export function createOnboardingTourController(options = {}) {
   const {
     onApplyBirthProfile = null,
     onClearLocalBirthProfile = null,
+    getActiveBirthProfile = null,
+    getSavedCharts = null,
+    onSaveNewChart = null,
+    onSelectSavedChart = null,
+    onDeleteSavedChart = null,
+    onModalClosedCleanly = null,
     getNatalSummary = null,
     getDefaultLocation = null,
     getHostUiState = null,
@@ -893,6 +899,7 @@ export function createOnboardingTourController(options = {}) {
   let currentStepIndex = 0;
   let replayTourAfterBirth = true;
   let launchPersonalGuideAfterBirth = false;
+  let birthModalMode = "first"; // "first" | "edit" | "add"
   let openedFromWelcome = false;
   let samplePillDismissedSession = false;
   let selectedLocation = null;
@@ -922,6 +929,9 @@ export function createOnboardingTourController(options = {}) {
   let welcomeLocationEl = null;
   let birthViewEl = null;
   let birthBackWelcomeBtnEl = null;
+  let birthHeadingEl = null;
+  let birthKickerEl = null;
+  let birthChartsStripEl = null;
   let sampleChoiceViewEl = null;
   let birthFormEl = null;
   let firstNameInputEl = null;
@@ -1327,30 +1337,31 @@ export function createOnboardingTourController(options = {}) {
           </div>
         </div>
 
-        <!-- View 1: Calm Editorial Birth Sky Form -->
+        <!-- View 1: Compact Engraved Birth Inscription & Chart Manager -->
         <div class="ob-modal-view ob-modal-view--birth" data-ob-view="birth">
           <header class="ob-modal-head ob-modal-head--birth">
-            <span class="ob-kicker">PERSONAL SKY &middot; ON-DEVICE</span>
+            <span id="ob-birth-kicker" class="ob-kicker">ON-DEVICE &middot; PRIVATE</span>
             <h2 id="ob-modal-heading" class="ob-modal-title">Cast Your Birth Sky</h2>
-            <p class="ob-modal-sub">Share your birth moment to cast your sky, planetary placements, and calm daily reading privately on this device.</p>
           </header>
+
+          <div id="ob-charts-strip" class="ob-charts-strip" hidden role="group" aria-label="Saved birth charts"></div>
 
           <hr class="archival-hairline archival-hairline--modal" aria-hidden="true" />
 
           <form class="ob-birth-form" novalidate>
             <div class="ob-field">
-              <label class="ob-label" for="ob-first-name">First Name <span class="ob-label-opt">(Optional &middot; For Leda)</span></label>
+              <label class="ob-label" for="ob-first-name">Name <span class="ob-label-opt">(optional)</span></label>
               <input
                 id="ob-first-name"
                 class="ob-input"
                 type="text"
                 maxlength="40"
                 autocomplete="given-name"
-                placeholder="Your first name (e.g. Maya)"
+                placeholder="Your name or chart label (e.g. Maya)"
               />
             </div>
 
-            <div class="ob-form-stack">
+            <div class="ob-datetime-grid">
               <div class="ob-field">
                 <label class="ob-label" for="ob-birth-date">Date of Birth</label>
                 <input
@@ -1364,7 +1375,14 @@ export function createOnboardingTourController(options = {}) {
                 />
               </div>
               <div class="ob-field">
-                <label class="ob-label" for="ob-birth-time">Birth Time <span class="ob-label-opt">(Local)</span></label>
+                <div class="ob-label-row">
+                  <label class="ob-label" for="ob-birth-time">Birth Time <span class="ob-label-opt">(local)</span></label>
+                  <label class="ob-checkbox-inline" for="ob-time-unknown">
+                    <input id="ob-time-unknown" class="ob-checkbox-input" type="checkbox" />
+                    <span class="ob-checkbox-box" aria-hidden="true"></span>
+                    <span class="ob-checkbox-label">Unknown</span>
+                  </label>
+                </div>
                 <input
                   id="ob-birth-time"
                   class="ob-input"
@@ -1375,18 +1393,12 @@ export function createOnboardingTourController(options = {}) {
               </div>
             </div>
 
-            <label class="ob-checkbox-row" for="ob-time-unknown">
-              <input id="ob-time-unknown" class="ob-checkbox-input" type="checkbox" />
-              <span class="ob-checkbox-box" aria-hidden="true"></span>
-              <span class="ob-checkbox-label">I don&#x2019;t know my exact birth time</span>
-            </label>
-
             <p id="ob-time-unknown-note" class="ob-time-note" hidden>
-              We&#x2019;ll cast your Sun, Moon &amp; planets accurately at noon &mdash; Rising Sign requires an exact birth minute.
+              Cast at local noon &mdash; Rising Sign requires an exact birth minute.
             </p>
 
             <div class="ob-field ob-loc-field">
-              <label class="ob-label" for="ob-birth-place">Birthplace <span class="ob-label-opt">(City or Lat, Lon)</span></label>
+              <label class="ob-label" for="ob-birth-place">Birthplace <span class="ob-label-opt">(city, town, or lat, lon)</span></label>
               <div class="ob-loc-input-wrap">
                 <input
                   id="ob-birth-place"
@@ -1396,7 +1408,7 @@ export function createOnboardingTourController(options = {}) {
                   autocomplete="off"
                   autocorrect="off"
                   spellcheck="false"
-                  placeholder="Search city (e.g. Honolulu, Tokyo, Iowa City)..."
+                  placeholder="Search any city or town (e.g. Central City, South Dakota)..."
                 />
                 <div id="ob-birth-place-results" class="ob-loc-results" hidden role="listbox" aria-label="Matching birthplaces"></div>
               </div>
@@ -1406,14 +1418,6 @@ export function createOnboardingTourController(options = {}) {
 
             <p id="ob-form-error" class="ob-form-error" role="alert" hidden></p>
 
-            <div class="ob-privacy-shield" role="note" aria-label="On-device privacy guarantee">
-              <div class="ob-privacy-icon" aria-hidden="true">${svgPrivacyShieldCrest()}</div>
-              <div class="ob-privacy-copy">
-                <div class="ob-privacy-heading">100% On Your Device &middot; Never Stored in Our Database</div>
-                <p class="ob-privacy-body">Your birth date, time, and birthplace stay strictly on this device and are calculated locally in your browser. We never send or store your personal birth details in our database.</p>
-              </div>
-            </div>
-
             <div class="ob-form-actions">
               <button type="submit" id="ob-submit-birth" class="ob-btn ob-btn--primary">
                 <span>Cast My Birth Sky</span>
@@ -1421,15 +1425,16 @@ export function createOnboardingTourController(options = {}) {
               </button>
               <div class="ob-secondary-links">
                 <button type="button" id="ob-birth-back-welcome" class="ob-link-btn" hidden>
-                  &larr; Back to Leda
+                  &larr; Back
                 </button>
                 <button type="button" id="ob-sample-escape" class="ob-link-btn">
-                  Explore with Sample Chart first
+                  Explore sample chart
                 </button>
                 <button type="button" id="ob-erase-local" class="ob-link-btn ob-link-btn--danger" hidden>
                   Erase Local Data
                 </button>
               </div>
+              <p class="ob-privacy-line" role="note">Calculated 100% on this device &middot; never stored in a database.</p>
             </div>
           </form>
         </div>
@@ -1547,6 +1552,9 @@ export function createOnboardingTourController(options = {}) {
     welcomeLocationEl = modalBackdropEl.querySelector("#ob-welcome-location");
     birthViewEl = modalBackdropEl.querySelector('[data-ob-view="birth"]');
     birthBackWelcomeBtnEl = modalBackdropEl.querySelector("#ob-birth-back-welcome");
+    birthHeadingEl = modalBackdropEl.querySelector("#ob-modal-heading");
+    birthKickerEl = modalBackdropEl.querySelector("#ob-birth-kicker");
+    birthChartsStripEl = modalBackdropEl.querySelector("#ob-charts-strip");
     sampleChoiceViewEl = modalBackdropEl.querySelector('[data-ob-view="sample-choice"]');
     birthFormEl = modalBackdropEl.querySelector(".ob-birth-form");
     firstNameInputEl = modalBackdropEl.querySelector("#ob-first-name");
@@ -1697,7 +1705,7 @@ export function createOnboardingTourController(options = {}) {
     });
 
     modalBackdropEl.querySelector("#ob-sample-jump-sky").addEventListener("click", () => {
-      activateSampleModeAndProceed({ startTour: false });
+      activateSampleModeAndProceed({ startTour: false, returnToTonight: true });
     });
 
     modalBackdropEl.querySelector("#ob-sample-back-birth").addEventListener("click", () => {
@@ -1830,7 +1838,126 @@ export function createOnboardingTourController(options = {}) {
     placeMetaEl.classList.add("is-resolved");
   }
 
-  function populateBirthForm({ prefillSaved = true } = {}) {
+  function renderSavedChartsStrip() {
+    if (!birthChartsStripEl) return;
+    const savedCharts = typeof getSavedCharts === "function" ? (getSavedCharts() || []) : [];
+    const active = typeof getActiveBirthProfile === "function" ? getActiveBirthProfile() : loadLocalBirthProfile(storage);
+    const hasPersonal = Boolean(active && !active.isSample);
+    const showStrip = birthModalMode === "edit" || birthModalMode === "add" || savedCharts.length > 0 || hasPersonal;
+    birthChartsStripEl.hidden = !showStrip;
+    if (!showStrip) return;
+
+    birthChartsStripEl.innerHTML = "";
+    const seenKeys = new Set();
+    const chartKey = (c) => `${String(c?.firstName || "").trim().toLowerCase()}|${c?.dateStr || ""}|${String(c?.timeStr || "").slice(0, 5)}`;
+
+    const addChartItem = (chart, { isRemovable = false } = {}) => {
+      if (!chart || !chart.dateStr) return;
+      const k = chartKey(chart);
+      if (seenKeys.has(k)) return;
+      seenKeys.add(k);
+
+      const isActive = birthModalMode !== "add" && active && !active.isSample && chartKey(active) === k;
+      const itemWrap = document.createElement("span");
+      itemWrap.className = `ob-chart-chip${isActive ? " is-active" : ""}`;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ob-chart-chip-btn";
+      btn.textContent = String(chart.firstName || chart.titleLocation || chart.dateStr).trim();
+      btn.title = `${chart.firstName || "Chart"} \u00b7 ${chart.dateStr} \u00b7 ${chart.label || ""}`;
+      btn.setAttribute("aria-pressed", String(isActive));
+      btn.addEventListener("click", () => {
+        birthModalMode = "edit";
+        if (typeof onSelectSavedChart === "function") {
+          onSelectSavedChart(chart);
+        }
+        syncBirthModalModeChrome();
+        populateBirthForm({ prefillSaved: true, profileOverride: chart });
+      });
+      itemWrap.appendChild(btn);
+
+      if (isRemovable && typeof onDeleteSavedChart === "function") {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "ob-chart-chip-del";
+        del.setAttribute("aria-label", `Remove ${btn.textContent}`);
+        del.title = `Remove ${btn.textContent}`;
+        del.textContent = "\u00d7";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          onDeleteSavedChart(chart);
+          renderSavedChartsStrip();
+        });
+        itemWrap.appendChild(del);
+      }
+
+      birthChartsStripEl.appendChild(itemWrap);
+    };
+
+    const localSaved = loadLocalBirthProfile(storage);
+    if (localSaved && !localSaved.isSample) {
+      addChartItem(localSaved, { isRemovable: false });
+    }
+    for (const c of savedCharts) {
+      addChartItem(c, { isRemovable: true });
+    }
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = `ob-chart-add-btn${birthModalMode === "add" ? " is-active" : ""}`;
+    addBtn.textContent = "+ Add Chart";
+    addBtn.title = "Enter a new person\u2019s birth details";
+    addBtn.addEventListener("click", () => {
+      birthModalMode = "add";
+      syncBirthModalModeChrome();
+      populateBirthForm({ prefillSaved: false });
+      firstNameInputEl?.focus();
+    });
+    birthChartsStripEl.appendChild(addBtn);
+  }
+
+  function syncBirthModalModeChrome() {
+    if (birthKickerEl) {
+      birthKickerEl.textContent = birthModalMode === "add"
+        ? "ADD CHART \u00b7 ON-DEVICE"
+        : (birthModalMode === "edit" ? "BIRTH CHART \u00b7 ON-DEVICE" : "ON-DEVICE \u00b7 PRIVATE");
+    }
+    if (birthHeadingEl) {
+      birthHeadingEl.textContent = birthModalMode === "add"
+        ? "Add a Birth Chart"
+        : (birthModalMode === "edit" ? "Your Birth Chart" : "Cast Your Birth Sky");
+    }
+    if (submitBtnEl) {
+      const labelSpan = submitBtnEl.querySelector("span:first-child");
+      if (labelSpan) {
+        if (launchPersonalGuideAfterBirth) {
+          labelSpan.textContent = "Cast My Sky & Start My Guide";
+        } else if (birthModalMode === "add") {
+          labelSpan.textContent = "Save & View Chart";
+        } else if (birthModalMode === "edit") {
+          labelSpan.textContent = "Update Birth Chart";
+        } else {
+          labelSpan.textContent = "Cast My Birth Sky";
+        }
+      }
+    }
+    const escapeBtn = modalBackdropEl?.querySelector("#ob-sample-escape");
+    if (escapeBtn) {
+      if (launchPersonalGuideAfterBirth) {
+        escapeBtn.hidden = false;
+        escapeBtn.textContent = "Preview Rowan\u2019s 101 Sample Course instead";
+      } else if (birthModalMode === "add" || birthModalMode === "edit") {
+        escapeBtn.hidden = true;
+      } else {
+        escapeBtn.hidden = false;
+        escapeBtn.textContent = "Explore sample chart";
+      }
+    }
+    renderSavedChartsStrip();
+  }
+
+  function populateBirthForm({ prefillSaved = true, profileOverride = null } = {}) {
     clearFormError();
     eraseConfirmPending = false;
     if (eraseDataBtnEl) {
@@ -1838,10 +1965,12 @@ export function createOnboardingTourController(options = {}) {
       eraseDataBtnEl.classList.remove("is-confirm");
     }
 
-    const saved = prefillSaved ? loadLocalBirthProfile(storage) : null;
+    const activeProf = typeof getActiveBirthProfile === "function" ? getActiveBirthProfile() : null;
+    const saved = profileOverride
+      || (prefillSaved ? (activeProf && !activeProf.isSample ? activeProf : loadLocalBirthProfile(storage)) : null);
     const hasPersonal = Boolean(saved && !saved.isSample);
 
-    if (hasPersonal) {
+    if (hasPersonal && birthModalMode !== "add") {
       if (firstNameInputEl) firstNameInputEl.value = String(saved.firstName || "");
       dateInputEl.value = saved.dateStr;
       dateInputEl._cdpController?.syncFromInput?.();
@@ -1859,20 +1988,19 @@ export function createOnboardingTourController(options = {}) {
         tzLabel: saved.tzLabel,
       };
       locationPicker?.setValue(saved.label, selectedLocation);
-      locationPicker?.setLocation?.(selectedLocation);
+      locationPicker?.setLocation?.(selectedLocation, { autoZoom: true });
       if (eraseDataBtnEl) eraseDataBtnEl.hidden = false;
     } else {
-      // First-time users start with blank name & place (zero personal PII),
-      // while keeping the visible slider date synced so an untouched default date submits cleanly.
       if (firstNameInputEl) firstNameInputEl.value = "";
-      const defaultDate = String(dateInputEl?._cdpController?.getIsoDate?.() || "1995-06-15").trim();
-      dateInputEl.value = isValidBirthDateStr(defaultDate) ? defaultDate : "1995-06-15";
+      const defaultDate = "1995-06-15";
+      dateInputEl.value = defaultDate;
       dateInputEl._cdpController?.syncFromInput?.();
       timeInputEl.value = "12:00";
       timeInputEl._cdpController?.syncFromInput?.();
       timeUnknownInputEl.checked = false;
       selectedLocation = null;
       locationPicker?.setValue("");
+      locationPicker?.mapCue?.resetView?.();
       if (eraseDataBtnEl) eraseDataBtnEl.hidden = true;
     }
 
@@ -2017,25 +2145,28 @@ export function createOnboardingTourController(options = {}) {
         return;
       }
 
-      saveLocalBirthProfile(profile, storage);
-      saveOnboardingState(
-        {
-          completed: !replayTourAfterBirth,
-          skipped: false,
-          mode: "personal",
-        },
-        storage
-      );
-
-      samplePillDismissedSession = false;
-
-      if (typeof onApplyBirthProfile === "function") {
-        try {
-          await onApplyBirthProfile(profile);
-        } catch {
-          // Non-fatal
+      if (birthModalMode === "add" && typeof onSaveNewChart === "function") {
+        await onSaveNewChart(profile);
+      } else {
+        saveLocalBirthProfile(profile, storage);
+        saveOnboardingState(
+          {
+            completed: !replayTourAfterBirth,
+            skipped: false,
+            mode: "personal",
+          },
+          storage
+        );
+        if (typeof onApplyBirthProfile === "function") {
+          try {
+            await onApplyBirthProfile(profile);
+          } catch {
+            // Non-fatal
+          }
         }
       }
+
+      samplePillDismissedSession = false;
 
       if (typeof onEnterExplorer === "function") {
         onEnterExplorer();
@@ -2054,6 +2185,7 @@ export function createOnboardingTourController(options = {}) {
         startAppTour({ startStep: 0 });
       } else {
         activePhase = null;
+        onModalClosedCleanly?.({ returnToTonight: false });
         restoreFocusAfterClose();
       }
     } finally {
@@ -2084,7 +2216,7 @@ export function createOnboardingTourController(options = {}) {
     showFormError("All local birth data has been erased from this device.", { isNotice: true });
   }
 
-  function activateSampleModeAndProceed({ startTour = false } = {}) {
+  function activateSampleModeAndProceed({ startTour = false, returnToTonight = false } = {}) {
     const saved = loadLocalBirthProfile(storage);
     const mode = saved && !saved.isSample ? "personal" : "sample";
 
@@ -2110,6 +2242,7 @@ export function createOnboardingTourController(options = {}) {
       startAppTour({ startStep: 0 });
     } else {
       activePhase = null;
+      onModalClosedCleanly?.({ returnToTonight: Boolean(returnToTonight) });
       restoreFocusAfterClose();
     }
   }
@@ -2129,6 +2262,7 @@ export function createOnboardingTourController(options = {}) {
       }
     }
     close();
+    onModalClosedCleanly?.({ returnToTonight: false });
   }
 
   function hideModalOnly() {
@@ -3400,6 +3534,7 @@ export function createOnboardingTourController(options = {}) {
     prefillSaved = true,
     launchPersonalGuide = false,
     startAtWelcome = false,
+    mode = null,
   } = {}) {
     if (destroyed) return;
     ensureMounted();
@@ -3425,23 +3560,12 @@ export function createOnboardingTourController(options = {}) {
     launchPersonalGuideAfterBirth = Boolean(launchPersonalGuide);
     openedFromWelcome = Boolean(startAtWelcome && !launchPersonalGuideAfterBirth);
 
-    if (submitBtnEl) {
-      const labelSpan = submitBtnEl.querySelector("span:first-child");
-      if (labelSpan) {
-        labelSpan.textContent = launchPersonalGuideAfterBirth
-          ? "Cast My Sky & Start My Guide"
-          : "Cast My Birth Sky";
-      }
-    }
+    const saved = loadLocalBirthProfile(storage);
+    const hasPersonal = Boolean(saved && !saved.isSample);
+    birthModalMode = mode || (prefillSaved && hasPersonal ? "edit" : "first");
 
-    const escapeBtn = modalBackdropEl.querySelector("#ob-sample-escape");
-    if (escapeBtn) {
-      escapeBtn.textContent = launchPersonalGuideAfterBirth
-        ? "Preview Rowan\u2019s 101 Sample Course instead"
-        : "Explore with Sample Chart first";
-    }
-
-    populateBirthForm({ prefillSaved });
+    syncBirthModalModeChrome();
+    populateBirthForm({ prefillSaved: birthModalMode !== "add" && (prefillSaved || birthModalMode === "edit") });
     setModalView(openedFromWelcome ? "welcome" : "birth");
     modalBackdropEl.hidden = false;
     syncSampleBanner();

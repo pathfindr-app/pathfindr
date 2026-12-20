@@ -1389,13 +1389,14 @@ export function createMobileInstruments(deps = {}) {
       return;
     }
 
-    // Priority 3: Default Quiet Sky Context Line (Two-way link with map & bottom sheet)
+    // Priority 3: Default Quiet Sky Context Line
+    // Mode switching is strictly owned by the top bar (`TONIGHT · BIRTH`), NEVER by this readout.
     el.dataset.state = "context";
     const ctx = uiState.skyContext;
     const isBirth = ctx.mode === "birth";
     const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TONIGHT\u2019S SKY";
     const locDate = isBirth
-      ? (ctx.birthLabel || ctx.locationLabel || "")
+      ? (ctx.birthLabel || ctx.locationLabel || "Edit Birth Details")
       : [ctx.locationLabel, ctx.dateTimeLabel].filter(Boolean).join(" \u00B7 ");
 
     let moonChip = "";
@@ -1414,7 +1415,12 @@ export function createMobileInstruments(deps = {}) {
 
     const metaParts = [];
     if (locDate) {
-      metaParts.push(`<button type="button" class="m-chalk-loc-btn" data-m-top-action="location" title="Change sky location">${escapeHtml(locDate)}</button>`);
+      const actionKey = isBirth ? "birth-edit" : "timeline";
+      const actionTitle = isBirth
+        ? "Edit birth details or switch saved charts"
+        : "Open timeline below";
+      const birthCue = isBirth ? `<span class="m-chalk-edit-cue" aria-hidden="true"> \u270E</span>` : "";
+      metaParts.push(`<button type="button" class="m-chalk-loc-btn ${isBirth ? "is-birth-detail" : "is-tonight-detail"}" data-m-top-action="${actionKey}" title="${actionTitle}"><span class="m-chalk-loc-text">${escapeHtml(locDate)}</span>${birthCue}</button>`);
     }
     if (moonChip) {
       metaParts.push(moonChip);
@@ -1423,7 +1429,7 @@ export function createMobileInstruments(deps = {}) {
     const ctxHtml = `
       <div class="m-chalk-line m-chalk-line--context">
         <div class="m-chalk-kicker-row">
-          <button type="button" class="m-chalk-mode-btn ${isBirth ? "is-birth" : "is-tonight"}" data-m-top-action="toggle-mode" title="Switch between Tonight's Sky and Your Birth Chart">${escapeHtml(modeLabel)}</button>
+          <span class="m-chalk-mode-btn m-chalk-mode-label ${isBirth ? "is-birth" : "is-tonight"}">${escapeHtml(modeLabel)}</span>
         </div>
         ${metaParts.length > 0 ? `<div class="m-chalk-meta-row">${metaParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}</div>` : ""}
       </div>
@@ -1432,12 +1438,17 @@ export function createMobileInstruments(deps = {}) {
     el.dataset.lastTopHtml = ctxHtml;
     el.innerHTML = ctxHtml;
 
-    el.querySelector("[data-m-top-action='toggle-mode']")?.addEventListener("click", () => {
-      const nextMode = isBirth ? "local" : "birth";
-      deps.onSwitchMode?.(nextMode);
+    el.querySelector("[data-m-top-action='timeline']")?.addEventListener("click", () => {
+      if (typeof deps.onOpenTimeline === "function") {
+        deps.onOpenTimeline();
+      } else {
+        openEdgeTimeline();
+      }
     });
-    el.querySelector("[data-m-top-action='location']")?.addEventListener("click", () => {
-      deps.onOpenLocationPicker?.();
+    el.querySelector("[data-m-top-action='birth-edit']")?.addEventListener("click", () => {
+      if (typeof deps.onOpenBirthEditor === "function") {
+        deps.onOpenBirthEditor();
+      }
     });
   }
 

@@ -1741,6 +1741,7 @@ async function main() {
       mobileSheetEl.hidden = true;
       mobileSheetEl.style.transform = "";
       delete mobileSheetEl.dataset.detent;
+      delete mobileSheetEl.dataset.panel;
     }
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = true;
     document.body.classList.remove("has-mobile-sheet");
@@ -1783,6 +1784,7 @@ async function main() {
 
     document.body.classList.add("has-mobile-sheet");
     mobileSheetEl.hidden = false;
+    mobileSheetEl.dataset.panel = panelId;
     setMobileSheetDetent(panelId === "time" ? "half" : detent, { silent: true });
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = false;
     requestAnimationFrame(() => mobileSheetEl.classList.add("is-open"));
@@ -10754,8 +10756,20 @@ async function main() {
     }
   });
   btnSaveClientChart?.addEventListener("click", () => {
+    soundEngine.play("tapSoft");
+    if (isMobileViewport() && activeMobileSheet) {
+      closeMobileSheet({ silent: true });
+    }
+    if (onboardingController?.openBirthSetup) {
+      onboardingController.openBirthSetup({
+        replayTour: false,
+        prefillSaved: false,
+        mode: "add",
+      });
+      return;
+    }
     const nameRaw = String(birthFirstNameInput?.value || birthProfile?.firstName || "").trim();
-    const label = nameRaw || `Client (${birthProfile?.dateStr || "Chart"})`;
+    const label = nameRaw || `Chart (${birthProfile?.dateStr || "Birth"})`;
     const list = loadSavedClientCharts().filter((c) => !(c.firstName === label && c.dateStr === birthProfile?.dateStr));
     list.unshift({
       firstName: label,
@@ -10768,11 +10782,11 @@ async function main() {
       timeStr: birthProfile?.timeStr,
       tzOffsetStr: birthProfile?.tzOffsetStr,
       tzLabel: birthProfile?.tzLabel,
+      ianaTz: birthProfile?.ianaTz || null,
       timeUnknown: Boolean(birthProfile?.timeUnknown),
     });
     persistSavedClientCharts(list);
     syncShowcaseAndClientPills("");
-    soundEngine.play("tapSoft");
   });
   syncShowcaseAndClientPills(isSampleBirthProfile ? resolveActivePersonaId(birthProfile) : "");
 
@@ -12489,8 +12503,15 @@ async function main() {
   });
 
   stMiniNatalStamp?.addEventListener("click", () => {
-    if (isSampleBirthProfile && !isBenchmarkMode && onboardingController) {
-      onboardingController.openBirthSetup({ replayTour: false, prefillSaved: false });
+    if (!isBenchmarkMode && onboardingController?.openBirthSetup) {
+      if (isMobileViewport() && activeMobileSheet) {
+        closeMobileSheet({ silent: true });
+      }
+      onboardingController.openBirthSetup({
+        replayTour: false,
+        prefillSaved: !isSampleBirthProfile,
+        mode: isSampleBirthProfile ? "first" : "edit",
+      });
       return;
     }
     stearnsMargins.setBirthEditorOpen(!stearnsMargins.isBirthEditorOpen());
@@ -12531,8 +12552,15 @@ async function main() {
   });
 
   btnRibbonEdit?.addEventListener("click", () => {
-    if (isSampleBirthProfile && !isBenchmarkMode && onboardingController) {
-      onboardingController.openBirthSetup({ replayTour: false, prefillSaved: false });
+    if (!isBenchmarkMode && onboardingController?.openBirthSetup) {
+      if (isMobileViewport() && activeMobileSheet) {
+        closeMobileSheet({ silent: true });
+      }
+      onboardingController.openBirthSetup({
+        replayTour: false,
+        prefillSaved: !isSampleBirthProfile,
+        mode: isSampleBirthProfile ? "first" : "edit",
+      });
       return;
     }
     if (isDrawerMode()) {
@@ -15635,6 +15663,7 @@ async function main() {
       enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
     }
     openMobileSheet("reading", { toggle: false, detent: "half" });
+    if (mobileSheetEl) mobileSheetEl.dataset.panel = "location";
     while (mobileSheetSlotEl.firstChild) {
       const ch = mobileSheetSlotEl.firstChild;
       if (ch === studioRailEl && stageEl) stageEl.appendChild(ch);
@@ -15648,7 +15677,7 @@ async function main() {
     const pd = document.getElementById("st-place-details");
     if (pd) pd.open = true;
     mobileSheetSlotEl.appendChild(placeFinishPopover);
-    if (mobileSheetTitleEl) mobileSheetTitleEl.textContent = "LOCATION & SETTINGS";
+    if (mobileSheetTitleEl) mobileSheetTitleEl.textContent = "LOCATION";
     for (const b of mobileDockBtns) {
       b.classList.remove("is-active");
       b.setAttribute("aria-selected", "false");
@@ -16871,6 +16900,76 @@ async function main() {
         });
       }
     },
+    getActiveBirthProfile: () => ({
+      ...birthProfile,
+      isSample: Boolean(isSampleBirthProfile),
+    }),
+    getSavedCharts: () => loadSavedClientCharts(),
+    onSaveNewChart: (profileObj) => {
+      if (!profileObj || !profileObj.dateStr) return;
+      const chartLabel = String(profileObj.firstName || "").trim()
+        || String(profileObj.titleLocation || "").trim()
+        || `Chart (${profileObj.dateStr})`;
+      const entry = {
+        ...profileObj,
+        firstName: chartLabel,
+        isSample: false,
+      };
+      let existing = loadSavedClientCharts();
+      // Preserve the current personal chart in saved charts before switching to the newly added chart!
+      if (birthProfile && !isSampleBirthProfile && birthProfile.dateStr) {
+        const curName = String(birthProfile.firstName || "").trim()
+          || String(birthProfile.titleLocation || "").trim()
+          || `My Chart (${birthProfile.dateStr})`;
+        const curAlreadySaved = existing.some(
+          (c) => String(c.firstName || "").toLowerCase() === curName.toLowerCase() && c.dateStr === birthProfile.dateStr
+        );
+        if (!curAlreadySaved) {
+          existing.unshift({ ...birthProfile, firstName: curName, isSample: false });
+        }
+      }
+      existing = existing.filter(
+        (c) => !(String(c.firstName || "").toLowerCase() === chartLabel.toLowerCase() && c.dateStr === entry.dateStr)
+      );
+      existing.unshift(entry);
+      persistSavedClientCharts(existing);
+      if (birthFirstNameInput) birthFirstNameInput.value = chartLabel;
+      applyBirthProfileUpdate(entry, {
+        isSample: false,
+        persistLocal: true,
+        skipServerSync: true,
+      });
+      syncShowcaseAndClientPills("");
+      soundEngine.play("tapSoft");
+    },
+    onSelectSavedChart: (chartObj) => {
+      if (!chartObj || !chartObj.dateStr) return;
+      if (birthFirstNameInput) birthFirstNameInput.value = chartObj.firstName || "";
+      applyBirthProfileUpdate(
+        { ...chartObj, isSample: false },
+        { isSample: false, persistLocal: true, skipServerSync: true }
+      );
+      syncShowcaseAndClientPills("");
+      soundEngine.play("tapSoft");
+    },
+    onDeleteSavedChart: (chartObj) => {
+      if (!chartObj) return;
+      const next = loadSavedClientCharts().filter(
+        (c) => !(c.firstName === chartObj.firstName && c.dateStr === chartObj.dateStr && String(c.timeStr || "").slice(0, 5) === String(chartObj.timeStr || "").slice(0, 5))
+      );
+      persistSavedClientCharts(next);
+      syncShowcaseAndClientPills("");
+      soundEngine.play("tapSoft");
+    },
+    onModalClosedCleanly: ({ returnToTonight = false } = {}) => {
+      if (activeMobileSheet) {
+        closeMobileSheet({ silent: true });
+      }
+      mobileInstruments?.closeAllPopovers?.();
+      if (returnToTonight && activeMode !== "local") {
+        setMode("local");
+      }
+    },
     onClearLocalBirthProfile: () => {
       clearLocalBirthProfile();
       if (guidedPersonalizeNameEl) guidedPersonalizeNameEl.value = "";
@@ -17493,6 +17592,17 @@ async function main() {
       }
       skyLocationInput?.focus?.();
     },
+    onOpenTimeline: () => {
+      studioRailEl?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      timeScrubber?.focus?.();
+    },
+    onOpenBirthEditor: () => {
+      onboardingController?.openBirthSetup?.({
+        replayTour: false,
+        prefillSaved: !isSampleBirthProfile,
+        mode: isSampleBirthProfile ? "first" : "edit",
+      });
+    },
   });
 
   desktopInstruments.mountViewOrb(document.getElementById("view-orb-instrument"));
@@ -17719,6 +17829,19 @@ async function main() {
     onOpenLocationPicker: () => {
       mobileInstruments?.closeAllPopovers?.();
       openMobileLocationSheet();
+    },
+    onOpenTimeline: () => {
+      mobileInstruments?.closeAllPopovers?.();
+      openMobileSheet("time", { toggle: true });
+    },
+    onOpenBirthEditor: () => {
+      mobileInstruments?.closeAllPopovers?.();
+      if (activeMobileSheet) closeMobileSheet({ silent: true });
+      onboardingController?.openBirthSetup?.({
+        replayTour: false,
+        prefillSaved: !isSampleBirthProfile,
+        mode: isSampleBirthProfile ? "first" : "edit",
+      });
     },
     onOpenAccount: () => {
       mobileInstruments?.closeAllPopovers?.();

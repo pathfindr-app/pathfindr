@@ -34,7 +34,7 @@
 .wlp-map-svg {
   display: block;
   width: 100%;
-  max-width: 240px;
+  max-width: 100%;
   height: auto;
   aspect-ratio: 2 / 1;
   margin: 0 auto;
@@ -3866,7 +3866,7 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   }
   .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .wlp-map-svg {
     width: 100%;
-    max-width: 240px;
+    max-width: 100%;
     height: auto;
     aspect-ratio: 2 / 1;
     display: block;

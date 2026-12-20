@@ -2544,6 +2544,545 @@ body.is-onboarding-tour-open .dune-showing-bar {
 }
 
 /* -------------------------------------------------------------------------
+ * 7. COMPACT ENGRAVED BIRTH INSCRIPTION, SAVED CHARTS & INLINE DATE/TIME
+ *    Zero rounded SaaS boxes, zero wasted negative space, 10-theme parity.
+ * ------------------------------------------------------------------------- */
+#ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome) {
+  width: min(504px, 100%);
+  border-radius: 0 !important;
+  border: 1px solid var(--line-mid) !important;
+  background: color-mix(in srgb, var(--drawer-bg) 94%, transparent) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.48);
+}
+
+#ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome) .ob-archival-frame-svg {
+  border-radius: 0;
+  opacity: 0.18;
+}
+
+#ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome) .ob-modal-scroll {
+  padding: 16px 20px 14px;
+}
+
+#ob-birth-modal .ob-modal-head--birth {
+  padding: 0 26px 0 0;
+  text-align: left;
+}
+
+#ob-birth-modal .ob-modal-head--birth .ob-kicker {
+  margin-bottom: 2px;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+}
+
+#ob-birth-modal .ob-modal-head--birth .ob-modal-title {
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+#ob-birth-modal .archival-hairline--modal {
+  margin: 10px 0 12px;
+}
+
+/* Saved Charts & "+ Add Chart" Engraved Strip */
+.ob-charts-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 8px;
+  padding: 2px 0;
+}
+
+.ob-charts-strip[hidden] {
+  display: none !important;
+}
+
+.ob-chart-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 140ms ease;
+}
+
+.ob-chart-chip.is-active {
+  border-bottom-color: var(--ink-gold-bright);
+}
+
+.ob-chart-chip-btn,
+.ob-chart-add-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 2px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.ob-chart-chip.is-active .ob-chart-chip-btn {
+  color: var(--ink-gold-bright);
+}
+
+.ob-chart-chip-btn:hover,
+.ob-chart-chip-btn:focus-visible {
+  color: var(--ink-cream);
+  outline: none;
+}
+
+.ob-chart-chip-del {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 140ms ease, color 140ms ease;
+}
+
+.ob-chart-chip-del:hover,
+.ob-chart-chip-del:focus-visible {
+  opacity: 1;
+  color: var(--ink-rx);
+  outline: none;
+}
+
+.ob-chart-add-btn {
+  color: var(--ink-cyan);
+  border-bottom-color: color-mix(in srgb, var(--ink-cyan) 42%, transparent);
+}
+
+.ob-chart-add-btn.is-active,
+.ob-chart-add-btn:hover,
+.ob-chart-add-btn:focus-visible {
+  color: var(--ink-gold-bright);
+  border-bottom-color: var(--ink-gold-bright);
+  outline: none;
+}
+
+/* Tight Form Rhythm & Unboxed Hairline Inputs */
+#ob-birth-modal .ob-birth-form {
+  gap: 10px;
+}
+
+#ob-birth-modal .ob-field {
+  gap: 3px;
+}
+
+#ob-birth-modal .ob-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+#ob-birth-modal .ob-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#ob-birth-modal .ob-birth-form .ob-input {
+  min-height: 36px;
+  padding: 5px 2px 6px;
+  border: none !important;
+  border-bottom: 1px solid var(--line-mid) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+#ob-birth-modal .ob-birth-form .ob-input:focus {
+  border-bottom-color: var(--ink-gold-bright) !important;
+  box-shadow: none !important;
+}
+
+/* Side-by-side Date & Time Row on Desktop; tight 2-row on narrow phones */
+.ob-datetime-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.88fr);
+  gap: 10px 16px;
+  align-items: end;
+}
+
+/* Inline "Unknown" Time Checkbox right on the Time Label Row */
+.ob-checkbox-inline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.ob-checkbox-inline .ob-checkbox-box {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  border: 1px solid var(--line-mid);
+  background: transparent;
+}
+
+.ob-checkbox-inline .ob-checkbox-input:checked + .ob-checkbox-box::after {
+  left: 3.5px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+}
+
+.ob-checkbox-inline:hover .ob-checkbox-label {
+  color: var(--ink-cream);
+}
+
+#ob-birth-modal .ob-time-note {
+  margin: -2px 0 0;
+  padding: 4px 0 4px 9px;
+  border: none;
+  border-left: 1px solid var(--line-mid);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+/* Compact Single-Row Engraved Date & Time Pickers (`.cdp-picker--inline`) */
+.cdp-picker.cdp-picker--inline,
+.ob-birth-form .cdp-picker.cdp-picker--inline {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.cdp-picker.cdp-picker--inline.is-disabled {
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.cdp-inline-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line-mid);
+  padding: 2px 0 4px;
+  transition: border-color 150ms ease;
+}
+
+.cdp-inline-row:focus-within {
+  border-bottom-color: var(--ink-gold-bright);
+}
+
+.cdp-seg {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cdp-seg--month {
+  flex: 1.35 1 92px;
+}
+
+.cdp-seg--day {
+  flex: 0 0 38px;
+}
+
+.cdp-seg--year {
+  flex: 0 0 58px;
+}
+
+.cdp-seg--hour,
+.cdp-seg--min {
+  flex: 0 0 36px;
+}
+
+.cdp-inline-row .cdp-select,
+.cdp-inline-row .cdp-num {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: auto !important;
+  min-height: 32px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45 !important;
+  padding: 3px 2px 4px !important;
+  text-align: center;
+}
+
+.cdp-inline-row .cdp-select--month {
+  text-align: left;
+  text-align-last: left;
+  padding: 3px 16px 4px 2px !important;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-gold) 50%), linear-gradient(135deg, var(--ink-gold) 50%, transparent 50%) !important;
+  background-position: calc(100% - 7px) 54%, calc(100% - 3px) 54% !important;
+  background-size: 4px 4px, 4px 4px !important;
+  background-repeat: no-repeat !important;
+}
+
+.cdp-inline-row .cdp-select option {
+  background: var(--dropdown-bg, #141310);
+  color: var(--ink-cream, #f4ebd4);
+}
+
+.cdp-inline-row .cdp-select:focus,
+.cdp-inline-row .cdp-num:focus {
+  outline: none;
+  color: var(--ink-gold-bright);
+}
+
+.cdp-inline-row .cdp-num::-webkit-outer-spin-button,
+.cdp-inline-row .cdp-num::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cdp-inline-row .cdp-num {
+  -moz-appearance: textfield;
+}
+
+.cdp-seg-sep {
+  color: var(--ink-muted);
+  opacity: 0.72;
+  font-size: 14px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.cdp-seg-sep--colon {
+  margin: 0 -2px;
+  color: var(--ink-cream);
+  opacity: 0.85;
+}
+
+.cdp-inline-row .cdp-ampm-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+.cdp-inline-row .cdp-ampm-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  padding: 3px 3px 2px;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.cdp-inline-row .cdp-ampm-btn.is-active {
+  color: var(--ink-gold-bright);
+  border-bottom-color: var(--ink-gold-bright);
+}
+
+.cdp-ampm-sep {
+  color: var(--line-mid);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+/* Engraved Dropdown & Quiet Meta */
+#ob-birth-modal .ob-loc-results {
+  border-radius: 0;
+  border: 1px solid var(--line-mid);
+  max-height: 190px;
+}
+
+#ob-birth-modal .ob-field-meta {
+  min-height: 15px;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+#ob-birth-modal .ob-form-error {
+  border-radius: 0;
+  border: none;
+  border-left: 2px solid var(--ink-rx);
+  background: color-mix(in srgb, var(--bg-plate-inset) 65%, transparent);
+  padding: 6px 10px;
+  font-size: 13.5px;
+}
+
+/* Engraved Primary Action & Concise Footer */
+#ob-birth-modal .ob-form-actions {
+  gap: 6px;
+  margin-top: 2px;
+}
+
+#ob-birth-modal .ob-birth-form .ob-btn--primary {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid var(--line-mid);
+  border-bottom: 1px solid var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 12%, transparent);
+  box-shadow: none;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#ob-birth-modal .ob-birth-form .ob-btn--primary:hover,
+#ob-birth-modal .ob-birth-form .ob-btn--primary:focus-visible {
+  transform: none;
+  background: color-mix(in srgb, var(--ink-gold) 22%, transparent);
+  border-top-color: var(--ink-gold-bright);
+  box-shadow: none;
+}
+
+#ob-birth-modal .ob-secondary-links {
+  gap: 4px 16px;
+}
+
+#ob-birth-modal .ob-link-btn {
+  min-height: 30px;
+  padding: 3px 2px;
+  font-size: 13.5px;
+}
+
+.ob-privacy-line {
+  margin: 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+  opacity: 0.82;
+  line-height: 1.3;
+}
+
+/* Archival Sun (Light Cotton Rag) High-Contrast Parity */
+body.is-sun #ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome) {
+  background: rgba(252, 248, 236, 0.96) !important;
+  border-color: rgba(46, 34, 16, 0.34) !important;
+  color: #22170a;
+}
+
+body.is-sun #ob-birth-modal .ob-label,
+body.is-sun #ob-birth-modal .ob-kicker {
+  color: #6b420a;
+}
+
+body.is-sun #ob-birth-modal .ob-modal-title,
+body.is-sun #ob-birth-modal .ob-birth-form .ob-input,
+body.is-sun .cdp-inline-row .cdp-select,
+body.is-sun .cdp-inline-row .cdp-num,
+body.is-sun .cdp-inline-row .cdp-ampm-btn.is-active,
+body.is-sun .ob-chart-chip.is-active .ob-chart-chip-btn {
+  color: #22170a !important;
+}
+
+body.is-sun .cdp-inline-row,
+body.is-sun #ob-birth-modal .ob-birth-form .ob-input {
+  border-bottom-color: rgba(46, 34, 16, 0.36) !important;
+}
+
+body.is-sun .cdp-inline-row .cdp-select option {
+  background: #fbf6e4;
+  color: #22170a;
+}
+
+body.is-sun #ob-birth-modal .ob-birth-form .ob-btn--primary {
+  background: rgba(140, 82, 10, 0.12);
+  border-top-color: rgba(46, 34, 16, 0.36);
+  border-bottom-color: #22170a;
+  color: #22170a;
+  font-weight: 600;
+}
+
+body.is-sun .ob-chart-add-btn {
+  color: #0e5874;
+}
+
+body.is-sun .ob-privacy-line,
+body.is-sun .ob-checkbox-inline,
+body.is-sun #ob-birth-modal .ob-field-meta {
+  color: #4a371b;
+}
+
+/* Mobile Compact Parity (<= 1039px) */
+@media (max-width: 1039px) {
+  #ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome) {
+    width: 100%;
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 12px));
+    border-left: none !important;
+    border-right: none !important;
+  }
+
+  #ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome) .ob-modal-scroll {
+    padding: 14px 16px 12px;
+  }
+
+  .ob-datetime-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .cdp-inline-row {
+    min-height: 44px;
+  }
+
+  .cdp-inline-row .cdp-select,
+  .cdp-inline-row .cdp-num {
+    font-size: 16px;
+    min-height: 38px;
+  }
+
+  .cdp-inline-row .cdp-ampm-btn {
+    min-height: 36px;
+    padding: 6px 6px 4px;
+    font-size: 13.5px;
+  }
+
+  .ob-chart-chip-btn,
+  .ob-chart-add-btn {
+    min-height: 34px;
+    padding: 6px 3px;
+  }
+
+  #ob-birth-modal .ob-birth-form .ob-btn--primary {
+    min-height: 44px;
+  }
+}
+
+/* -------------------------------------------------------------------------
  * 6. ANIMATIONS & REDUCED MOTION
  * ------------------------------------------------------------------------- */
 @keyframes obFadeIn {

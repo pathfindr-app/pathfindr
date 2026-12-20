@@ -1,9 +1,9 @@
 /**
- * Map of the Heavens — Branded Engraved Date & Time Vernier Sliders
- * ==================================================================
+ * Map of the Heavens — Compact Engraved Date & Time Selectors
+ * ============================================================
  * Replaces native OS calendar/clock popovers (`<input type="date">` / `<input type="time">`)
- * with Pathfindr's bespoke copperplate / gilded vernier sliders PLUS individual direct
- * selectors & numeric inputs on every axis (Month, Day, Year; Hour, Minute, AM/PM).
+ * AND bulky multi-slider stacks with compact, single-row engraved hairline selectors
+ * (`Month · Day · Year` and `Hour : Min · AM / PM`) matching the boxless copperplate plate.
  *
  * Keeps the underlying `<input>` synced bidirectionally (including programmatic `.value = ...`)
  * so every form handler, validator, and deep-link controller works with zero friction.
@@ -95,15 +95,13 @@ function setInputValueSilently(inputEl, nextVal, { dispatch = true } = {}) {
 }
 
 /**
- * Mount the branded Month / Day / Year Vernier Slider + Individual Option picker
- * directly replacing a native `<input type="date">`.
+ * Mount a compact, single-row engraved hairline Date selector (`Month · Day · Year`)
+ * replacing a native `<input type="date">`.
  */
 export function attachCelestialDatePicker(inputEl, options = {}) {
   if (!inputEl || typeof document === "undefined") return null;
   if (inputEl._cdpController) return inputEl._cdpController;
 
-  const minYear = Number(options.minYear ?? 1920);
-  const maxYear = Number(options.maxYear ?? 2032);
   const compact = Boolean(options.compact);
   const requireExplicitTouch = Boolean(options.requireExplicitTouch || options.startBlank);
   const fallback = options.defaultDate
@@ -120,101 +118,45 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
   }
 
   const root = document.createElement("div");
-  root.className = `cdp-picker cdp-picker--date${compact ? " cdp-picker--compact" : ""}`;
+  root.className = `cdp-picker cdp-picker--date cdp-picker--inline${compact ? " cdp-picker--compact" : ""}`;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", options.ariaLabel || "Date selector with sliders and individual fields");
+  root.setAttribute("aria-label", options.ariaLabel || "Date of birth");
 
   const monthOpts = MONTHS_FULL.map((name, i) => `<option value="${i + 1}">${name}</option>`).join("");
 
   root.innerHTML = `
-    <div class="cdp-header">
-      <span class="cdp-readout" aria-live="polite"></span>
-      <span class="cdp-mode-hint">Slide or choose</span>
-    </div>
-    <div class="cdp-rows">
-      <div class="cdp-row">
-        <span class="cdp-axis-label">Month</span>
-        <div class="cdp-slider-wrap">
-          <input class="cdp-slider" data-cdp-slider="month" type="range" min="1" max="12" step="1" aria-label="Month slider" />
-        </div>
-        <div class="cdp-direct">
-          <button class="cdp-step-btn" type="button" data-cdp-step="month:-1" aria-label="Previous month">&lsaquo;</button>
-          <select class="cdp-select cdp-select--month" data-cdp-direct="month" aria-label="Choose month">${monthOpts}</select>
-          <button class="cdp-step-btn" type="button" data-cdp-step="month:1" aria-label="Next month">&rsaquo;</button>
-        </div>
+    <div class="cdp-inline-row cdp-inline-row--date">
+      <div class="cdp-seg cdp-seg--month">
+        <select class="cdp-select cdp-select--month" data-cdp-direct="month" aria-label="Birth month">${monthOpts}</select>
       </div>
-
-      <div class="cdp-row">
-        <span class="cdp-axis-label">Day</span>
-        <div class="cdp-slider-wrap">
-          <input class="cdp-slider" data-cdp-slider="day" type="range" min="1" max="31" step="1" aria-label="Day slider" />
-        </div>
-        <div class="cdp-direct">
-          <button class="cdp-step-btn" type="button" data-cdp-step="day:-1" aria-label="Previous day">&lsaquo;</button>
-          <input class="cdp-num cdp-num--day" data-cdp-direct="day" type="number" min="1" max="31" inputmode="numeric" aria-label="Day number" />
-          <button class="cdp-step-btn" type="button" data-cdp-step="day:1" aria-label="Next day">&rsaquo;</button>
-        </div>
+      <span class="cdp-seg-sep" aria-hidden="true">&middot;</span>
+      <div class="cdp-seg cdp-seg--day">
+        <input class="cdp-num cdp-num--day" data-cdp-direct="day" type="number" min="1" max="31" inputmode="numeric" placeholder="Day" aria-label="Birth day" />
       </div>
-
-      <div class="cdp-row">
-        <span class="cdp-axis-label">Year</span>
-        <div class="cdp-slider-wrap">
-          <input class="cdp-slider" data-cdp-slider="year" type="range" min="${minYear}" max="${maxYear}" step="1" aria-label="Year slider" />
-        </div>
-        <div class="cdp-direct">
-          <button class="cdp-step-btn" type="button" data-cdp-step="year:-1" aria-label="Previous year">&lsaquo;</button>
-          <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="number" min="1800" max="2100" inputmode="numeric" aria-label="Year number" />
-          <button class="cdp-step-btn" type="button" data-cdp-step="year:1" aria-label="Next year">&rsaquo;</button>
-        </div>
+      <span class="cdp-seg-sep" aria-hidden="true">,</span>
+      <div class="cdp-seg cdp-seg--year">
+        <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="number" min="1800" max="2100" inputmode="numeric" placeholder="Year" aria-label="Birth year" />
       </div>
     </div>
   `;
 
   inputEl.insertAdjacentElement("afterend", root);
 
-  const readoutEl = root.querySelector(".cdp-readout");
-  const monthSlider = root.querySelector('[data-cdp-slider="month"]');
-  const daySlider = root.querySelector('[data-cdp-slider="day"]');
-  const yearSlider = root.querySelector('[data-cdp-slider="year"]');
   const monthDirect = root.querySelector('[data-cdp-direct="month"]');
   const dayDirect = root.querySelector('[data-cdp-direct="day"]');
   const yearDirect = root.querySelector('[data-cdp-direct="year"]');
 
-  function updateSliderFill(slider) {
-    if (!slider) return;
-    const min = Number(slider.min) || 0;
-    const max = Number(slider.max) || 100;
-    const val = Number(slider.value) || min;
-    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-    slider.style.setProperty("--cdp-pct", `${Math.max(0, Math.min(100, pct)).toFixed(2)}%`);
-  }
-
   function renderUi({ skipDirectField = null } = {}) {
     const maxD = daysInMonth(state.year, state.month);
     if (state.day > maxD) state.day = maxD;
-    daySlider.max = String(maxD);
     dayDirect.max = String(maxD);
-
-    // Expand year slider gracefully if an older/newer year is typed directly
-    if (state.year < Number(yearSlider.min)) yearSlider.min = String(Math.max(1800, state.year));
-    if (state.year > Number(yearSlider.max)) yearSlider.max = String(Math.min(2100, state.year));
-
-    monthSlider.value = String(state.month);
-    daySlider.value = String(state.day);
-    yearSlider.value = String(state.year);
 
     if (skipDirectField !== "month") monthDirect.value = String(state.month);
     if (skipDirectField !== "day") dayDirect.value = String(state.day);
     if (skipDirectField !== "year") yearDirect.value = String(state.year);
-
-    updateSliderFill(monthSlider);
-    updateSliderFill(daySlider);
-    updateSliderFill(yearSlider);
-
-    readoutEl.textContent = isUnset
-      ? "Slide or select date"
+    root.dataset.readout = isUnset
+      ? ""
       : `${MONTHS_SHORT[state.month - 1].toUpperCase()} ${state.day}, ${state.year}`;
-    readoutEl.classList.toggle("is-placeholder", isUnset);
   }
 
   function commit({ dispatch = true, skipDirectField = null } = {}) {
@@ -225,23 +167,12 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
     setInputValueSilently(inputEl, formatIsoDate(state), { dispatch });
   }
 
-  monthSlider.addEventListener("input", () => {
-    state.month = Number(monthSlider.value);
-    commit();
-  });
-  daySlider.addEventListener("input", () => {
-    state.day = Number(daySlider.value);
-    commit();
-  });
-  yearSlider.addEventListener("input", () => {
-    state.year = Number(yearSlider.value);
-    commit();
-  });
-
   monthDirect.addEventListener("change", () => {
     state.month = Number(monthDirect.value);
     commit();
   });
+
+  dayDirect.addEventListener("focus", () => dayDirect.select());
   dayDirect.addEventListener("input", () => {
     const raw = String(dayDirect.value || "").trim();
     if (!/^\d{1,2}$/.test(raw)) return;
@@ -261,6 +192,8 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
       renderUi();
     }
   });
+
+  yearDirect.addEventListener("focus", () => yearDirect.select());
   yearDirect.addEventListener("input", () => {
     const raw = String(yearDirect.value || "").trim();
     if (!/^\d{4}$/.test(raw)) return;
@@ -278,22 +211,6 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
     } else {
       renderUi();
     }
-  });
-
-  root.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-cdp-step]");
-    if (!btn) return;
-    const [axis, deltaStr] = btn.dataset.cdpStep.split(":");
-    const delta = Number(deltaStr) || 0;
-    if (axis === "month") {
-      state.month = ((state.month - 1 + delta + 12) % 12) + 1;
-    } else if (axis === "day") {
-      const maxD = daysInMonth(state.year, state.month);
-      state.day = ((state.day - 1 + delta + maxD) % maxD) + 1;
-    } else if (axis === "year") {
-      state.year = Math.max(1800, Math.min(2100, state.year + delta));
-    }
-    commit();
   });
 
   hookInputValueSetter(inputEl, (raw) => {
@@ -355,8 +272,8 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
 }
 
 /**
- * Mount the branded Hour / Minute / AM-PM Vernier Slider + Individual Option picker
- * directly replacing a native `<input type="time">`.
+ * Mount a compact, single-row engraved hairline Time selector (`Hour : Min · AM / PM`)
+ * replacing a native `<input type="time">`.
  */
 export function attachCelestialTimePicker(inputEl, options = {}) {
   if (!inputEl || typeof document === "undefined") return null;
@@ -375,63 +292,33 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
   }
 
   const root = document.createElement("div");
-  root.className = `cdp-picker cdp-picker--time${compact ? " cdp-picker--compact" : ""}`;
+  root.className = `cdp-picker cdp-picker--time cdp-picker--inline${compact ? " cdp-picker--compact" : ""}`;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", options.ariaLabel || "Time selector with sliders and individual fields");
+  root.setAttribute("aria-label", options.ariaLabel || "Birth time");
 
   root.innerHTML = `
-    <div class="cdp-header">
-      <span class="cdp-readout" aria-live="polite"></span>
+    <div class="cdp-inline-row cdp-inline-row--time">
+      <div class="cdp-seg cdp-seg--hour">
+        <input class="cdp-num cdp-num--time" data-cdp-direct="hour" type="number" min="1" max="12" inputmode="numeric" placeholder="12" aria-label="Hour" />
+      </div>
+      <span class="cdp-seg-sep cdp-seg-sep--colon" aria-hidden="true">:</span>
+      <div class="cdp-seg cdp-seg--min">
+        <input class="cdp-num cdp-num--time" data-cdp-direct="minute" type="number" min="0" max="59" inputmode="numeric" placeholder="00" aria-label="Minute" />
+      </div>
       <div class="cdp-ampm-toggle" role="group" aria-label="AM or PM">
         <button class="cdp-ampm-btn" type="button" data-cdp-ampm="AM" aria-pressed="false">AM</button>
+        <span class="cdp-ampm-sep" aria-hidden="true">&middot;</span>
         <button class="cdp-ampm-btn" type="button" data-cdp-ampm="PM" aria-pressed="false">PM</button>
-      </div>
-    </div>
-    <div class="cdp-rows">
-      <div class="cdp-row">
-        <span class="cdp-axis-label">Hour</span>
-        <div class="cdp-slider-wrap">
-          <input class="cdp-slider" data-cdp-slider="hour" type="range" min="1" max="12" step="1" aria-label="Hour slider" />
-        </div>
-        <div class="cdp-direct">
-          <button class="cdp-step-btn" type="button" data-cdp-step="hour:-1" aria-label="Previous hour">&lsaquo;</button>
-          <input class="cdp-num cdp-num--time" data-cdp-direct="hour" type="number" min="1" max="12" inputmode="numeric" aria-label="Hour" />
-          <button class="cdp-step-btn" type="button" data-cdp-step="hour:1" aria-label="Next hour">&rsaquo;</button>
-        </div>
-      </div>
-
-      <div class="cdp-row">
-        <span class="cdp-axis-label">Min</span>
-        <div class="cdp-slider-wrap">
-          <input class="cdp-slider" data-cdp-slider="minute" type="range" min="0" max="59" step="1" aria-label="Minute slider" />
-        </div>
-        <div class="cdp-direct">
-          <button class="cdp-step-btn" type="button" data-cdp-step="minute:-5" aria-label="Minus 5 minutes">&lsaquo;</button>
-          <input class="cdp-num cdp-num--time" data-cdp-direct="minute" type="number" min="0" max="59" inputmode="numeric" aria-label="Minute" />
-          <button class="cdp-step-btn" type="button" data-cdp-step="minute:5" aria-label="Plus 5 minutes">&rsaquo;</button>
-        </div>
       </div>
     </div>
   `;
 
   inputEl.insertAdjacentElement("afterend", root);
 
-  const readoutEl = root.querySelector(".cdp-readout");
-  const hourSlider = root.querySelector('[data-cdp-slider="hour"]');
-  const minSlider = root.querySelector('[data-cdp-slider="minute"]');
   const hourDirect = root.querySelector('[data-cdp-direct="hour"]');
   const minDirect = root.querySelector('[data-cdp-direct="minute"]');
   const amBtn = root.querySelector('[data-cdp-ampm="AM"]');
   const pmBtn = root.querySelector('[data-cdp-ampm="PM"]');
-
-  function updateSliderFill(slider) {
-    if (!slider) return;
-    const min = Number(slider.min) || 0;
-    const max = Number(slider.max) || 100;
-    const val = Number(slider.value) || min;
-    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
-    slider.style.setProperty("--cdp-pct", `${Math.max(0, Math.min(100, pct)).toFixed(2)}%`);
-  }
 
   function to12h(h24) {
     const isPm = h24 >= 12;
@@ -447,8 +334,6 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
 
   function renderUi({ skipDirectField = null } = {}) {
     const { h12, isPm } = to12h(state.hour24);
-    hourSlider.value = String(h12);
-    minSlider.value = String(state.minute);
     if (skipDirectField !== "hour") hourDirect.value = String(h12);
     if (skipDirectField !== "minute") minDirect.value = String(state.minute).padStart(2, "0");
 
@@ -456,11 +341,7 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
     amBtn.setAttribute("aria-pressed", String(!isPm));
     pmBtn.classList.toggle("is-active", isPm);
     pmBtn.setAttribute("aria-pressed", String(isPm));
-
-    updateSliderFill(hourSlider);
-    updateSliderFill(minSlider);
-
-    readoutEl.textContent = `${h12}:${String(state.minute).padStart(2, "0")} ${isPm ? "PM" : "AM"}`;
+    root.dataset.readout = `${h12}:${String(state.minute).padStart(2, "0")} ${isPm ? "PM" : "AM"}`;
   }
 
   function commit({ dispatch = true, skipDirectField = null } = {}) {
@@ -468,15 +349,7 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
     setInputValueSilently(inputEl, formatTime24(state), { dispatch });
   }
 
-  hourSlider.addEventListener("input", () => {
-    const { isPm } = to12h(state.hour24);
-    state.hour24 = from12h(Number(hourSlider.value), isPm);
-    commit();
-  });
-  minSlider.addEventListener("input", () => {
-    state.minute = Number(minSlider.value);
-    commit();
-  });
+  hourDirect.addEventListener("focus", () => hourDirect.select());
   hourDirect.addEventListener("input", () => {
     const raw = String(hourDirect.value || "").trim();
     if (!/^\d{1,2}$/.test(raw)) return;
@@ -497,6 +370,8 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
       renderUi();
     }
   });
+
+  minDirect.addEventListener("focus", () => minDirect.select());
   minDirect.addEventListener("input", () => {
     const raw = String(minDirect.value || "").trim();
     if (!/^\d{1,2}$/.test(raw)) return;
@@ -527,26 +402,12 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
     commit();
   });
 
-  root.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-cdp-step]");
-    if (!btn) return;
-    const [axis, deltaStr] = btn.dataset.cdpStep.split(":");
-    const delta = Number(deltaStr) || 0;
-    if (axis === "hour") {
-      state.hour24 = (state.hour24 + delta + 24) % 24;
-    } else if (axis === "minute") {
-      state.minute = (state.minute + delta + 60) % 60;
-    }
-    commit();
-  });
-
   hookInputValueSetter(inputEl, (raw) => {
     if (!raw) return;
     state = parseTime24(raw, state);
     renderUi();
   });
 
-  // Also observe disabled state toggling (e.g. "I don't know my birth time")
   renderUi();
 
   const controller = {
