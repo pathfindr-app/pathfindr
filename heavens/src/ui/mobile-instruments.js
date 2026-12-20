@@ -1427,9 +1427,9 @@ export function createMobileInstruments(deps = {}) {
             summaryText = `${sepDeg.toFixed(1)}\u00B0 Sky Arc`;
           }
         } else if (sepDeg !== null) {
-          summaryText = `${sepDeg.toFixed(1)}\u00B0 Fixed Sky Arc`;
+          summaryText = `${sepDeg.toFixed(1)}\u00B0 Sky Arc`;
         } else {
-          summaryText = "Astronomy Sightline";
+          summaryText = "Sky Arc";
         }
 
         html = `
@@ -1505,15 +1505,16 @@ export function createMobileInstruments(deps = {}) {
       const subSuffix = !isRedundantSub
         ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">${escapeHtml(subtitle)}</span>`
         : "";
-      const domainSuffix = (isConstellation || isStar)
-        ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">Astronomy</span>`
+      const belowTxt = String(focus.belowHorizonText || "").trim();
+      const belowSuffix = belowTxt
+        ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-accent">${escapeHtml(belowTxt)}</span>`
         : "";
 
       const html = `
         <div class="m-focus-whisper-line m-focus-whisper-line--focus">
           <span class="m-focus-whisper-primary">
             ${moonHtml}
-            <strong class="m-chalk-focus-title">${escapeHtml(rawTitle)}</strong>${subSuffix}${domainSuffix}
+            <strong class="m-chalk-focus-title">${escapeHtml(rawTitle)}</strong>${subSuffix}${belowSuffix}
           </span>
           <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="clear-focus" title="Clear selection">&times; Clear</button>
         </div>
@@ -1712,7 +1713,7 @@ export function createMobileInstruments(deps = {}) {
     layerRow.setAttribute("aria-label", "Planetary layer toggles");
 
     const stageLayers = [
-      { key: "tonight", label: "Overhead", title: "Toggle Current Planets Overhead (cyan collar rings)" },
+      { key: "tonight", label: "Planets", title: "Toggle Current Planets Overhead (cyan collar rings)" },
       { key: "birth", label: "Natal", title: "Toggle Natal Birth Planets (warm gold medallions)" },
     ];
     for (const layer of stageLayers) {
@@ -1912,6 +1913,7 @@ export function createMobileInstruments(deps = {}) {
       : "";
 
     const stageHtml = `
+      <button type="button" class="m-compass-handle" aria-label="Drag to resize or dismiss compass"><span class="m-compass-handle-bar" aria-hidden="true"></span></button>
       <div class="m-compass-head">
         <span class="m-compass-domain" data-domain="${measurement?.mode === "astrological_aspect" ? "astrology" : "astronomy"}">${escapeHtml(domainTag)}</span>
         <div class="m-compass-controls">
@@ -3018,7 +3020,7 @@ export function createMobileInstruments(deps = {}) {
       cmpBtn.id = "btn-mobile-sheet-compass";
       cmpBtn.type = "button";
       cmpBtn.className = "m-sheet-inline-btn m-sheet-compass-btn";
-      cmpBtn.textContent = "Compass";
+      cmpBtn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="2.1"/><path d="M10.9 7.4L5.5 20.5"/><path d="M13.1 7.4L18.5 20.5"/><path d="M8.4 14.2a6.4 6.4 0 0 0 7.2 0"/></svg><span>Compass</span>`;
       cmpBtn.setAttribute("aria-pressed", uiState.compassActive ? "true" : "false");
       cmpBtn.setAttribute("aria-label", "Toggle Brass Compass measurement");
       cmpBtn.title = "Measure distance or aspect with Brass Compass";

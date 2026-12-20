@@ -1614,14 +1614,14 @@ async function main() {
   function getMobileFixedTopSafePx() {
     const edgeEl = document.getElementById("mobile-edge-timeline");
     const whisperEl = document.getElementById("mobile-focus-whisper");
-    let topSafe = 170;
+    let topSafe = 146;
     if (edgeEl && !edgeEl.hidden) {
       const r = edgeEl.getBoundingClientRect();
-      if (r.bottom > 80) topSafe = Math.max(topSafe, Math.ceil(r.bottom + 6));
+      if (r.bottom > 80) topSafe = Math.max(topSafe, Math.ceil(r.bottom + 5));
     }
     if (whisperEl && !whisperEl.hidden) {
       const wr = whisperEl.getBoundingClientRect();
-      if (wr.bottom > topSafe) topSafe = Math.ceil(wr.bottom + 6);
+      if (wr.bottom > topSafe) topSafe = Math.ceil(wr.bottom + 5);
     }
     return topSafe;
   }
@@ -1860,7 +1860,7 @@ async function main() {
     if (!silent) soundEngine.play("panelClose");
   }
 
-  function openMobileSheet(panelId, { toggle = true, detent = "half" } = {}) {
+  function openMobileSheet(panelId, { toggle = true, detent = null } = {}) {
     if (!isMobileViewport() || !mobileSheetEl || !mobileSheetSlotEl) return;
     if (toggle && activeMobileSheet === panelId) {
       closeMobileSheet();
@@ -1869,6 +1869,10 @@ async function main() {
     if (isTarotIntro) {
       enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
     }
+    // Preserve current expanded reading height when switching tabs or focusing an aspect/item!
+    const wasAlreadyOpen = Boolean(activeMobileSheet);
+    const prevDetent = sheetDetent;
+    const prevCustomH = mobileSheetCustomHeightPx;
     // On mobile, Sky Key and Chart work seamlessly WITH Brass Compass inline so users can pick points directly;
     // close Compass only when switching to non-pickable sheets (Reading, Aspects, Time, Views).
     const supportsInlineCompass = panelId === "skykey" || panelId === "chart";
@@ -1892,7 +1896,13 @@ async function main() {
     mobileSheetEl.hidden = false;
     mobileSheetEl.classList.remove("is-reading-scrolled");
     mobileSheetEl.dataset.panel = panelId;
-    setMobileSheetDetent(panelId === "time" ? "half" : detent, { silent: true });
+    const resolvedDetent = panelId === "time"
+      ? "half"
+      : (detent || (wasAlreadyOpen && prevDetent === "full" ? "full" : "half"));
+    setMobileSheetDetent(resolvedDetent, {
+      silent: true,
+      customHeightPx: resolvedDetent === "full" && wasAlreadyOpen ? prevCustomH : null,
+    });
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = false;
     requestAnimationFrame(() => mobileSheetEl.classList.add("is-open"));
 
@@ -2124,6 +2134,105 @@ async function main() {
     }
   }
   attachMobileSheetGestures();
+
+  // Standalone Mobile Compass Stage (`#mobile-compass-stage`) dynamic pull-up map scaling + pull-down dismiss
+  function attachMobileCompassStageGestures() {
+    const cmpEl = document.getElementById("mobile-compass-stage");
+    if (!cmpEl) return;
+    let dragging = false;
+    let ptrId = null;
+    let startY = 0;
+    let startH = 0;
+    let lastH = 0;
+    let moved = false;
+
+    const applyCompassScale = (hPx) => {
+      const vh = Math.max(480, window.innerHeight || 844);
+      const resting = computeMobileZeroClipHeightPx();
+      if (hPx <= resting + 4) {
+        if (mobileDynamicFrameActive) {
+          mobileDynamicFrameActive = false;
+          engine.setMobileSheetDynamicFrame?.(null);
+        }
+        return;
+      }
+      const topSafePx = getMobileFixedTopSafePx();
+      const bottomEdgePx = Math.max(topSafePx + 134, Math.floor(vh - 58 - hPx - 4));
+      mobileDynamicFrameActive = true;
+      engine.setMobileSheetDynamicFrame?.({ topSafePx, bottomEdgePx });
+    };
+
+    cmpEl.addEventListener("pointerdown", (e) => {
+      if (!isMobileViewport() || !compassState.active || cmpEl.hidden) return;
+      const isHandleOrHead = Boolean(e.target?.closest?.(".m-compass-handle, .m-compass-head"));
+      if (!isHandleOrHead || e.target?.closest?.("button:not(.m-compass-handle)")) return;
+      dragging = true;
+      ptrId = e.pointerId;
+      startY = e.clientY;
+      startH = cmpEl.getBoundingClientRect().height;
+      lastH = startH;
+      moved = false;
+      cmpEl.classList.add("is-dragging");
+      try { cmpEl.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    cmpEl.addEventListener("pointermove", (e) => {
+      if (!dragging || e.pointerId !== ptrId) return;
+      const dy = e.clientY - startY;
+      if (Math.abs(dy) >= 6) moved = true;
+      const hMap = getMobileDetentHeights();
+      const clamped = Math.max(0, Math.min(hMap.full, Math.round(startH - dy)));
+      lastH = clamped;
+      cmpEl.style.maxHeight = `${clamped}px`;
+      cmpEl.style.height = `${clamped}px`;
+      applyCompassScale(clamped);
+    });
+
+    const endCmpDrag = (e) => {
+      if (!dragging || e.pointerId !== ptrId) return;
+      dragging = false;
+      const curH = moved ? lastH : cmpEl.getBoundingClientRect().height;
+      cmpEl.classList.remove("is-dragging");
+      try { cmpEl.releasePointerCapture(e.pointerId); } catch {}
+      const hMap = getMobileDetentHeights();
+      if (!moved) {
+        const expand = !cmpEl.classList.contains("is-expanded");
+        cmpEl.classList.toggle("is-expanded", expand);
+        if (expand) {
+          cmpEl.style.maxHeight = `${hMap.full}px`;
+          cmpEl.style.height = `${hMap.full}px`;
+          applyCompassScale(hMap.full);
+        } else {
+          cmpEl.style.maxHeight = "";
+          cmpEl.style.height = "";
+          applyCompassScale(0);
+        }
+        return;
+      }
+      if (curH < Math.max(72, Math.round(hMap.half * 0.56))) {
+        cmpEl.classList.remove("is-expanded");
+        cmpEl.style.maxHeight = "";
+        cmpEl.style.height = "";
+        applyCompassScale(0);
+        setCompassMeasureActive(false);
+        return;
+      }
+      if (curH > hMap.half + 14) {
+        cmpEl.classList.add("is-expanded");
+        cmpEl.style.maxHeight = `${curH}px`;
+        cmpEl.style.height = `${curH}px`;
+        applyCompassScale(curH);
+      } else {
+        cmpEl.classList.remove("is-expanded");
+        cmpEl.style.maxHeight = "";
+        cmpEl.style.height = "";
+        applyCompassScale(0);
+      }
+    };
+    cmpEl.addEventListener("pointerup", endCmpDrag);
+    cmpEl.addEventListener("pointercancel", endCmpDrag);
+  }
+  attachMobileCompassStageGestures();
 
   function parkFsFloatingChildren() {
     if (!fsFloatingBodyEl) return;
@@ -4364,6 +4473,16 @@ async function main() {
         engine.setGuidedConstellationVeil?.("off");
       }
       if (isMobileViewport()) {
+        const cmpEl = document.getElementById("mobile-compass-stage");
+        if (cmpEl) {
+          cmpEl.classList.remove("is-expanded", "is-dragging");
+          cmpEl.style.maxHeight = "";
+          cmpEl.style.height = "";
+        }
+        if (!activeMobileSheet && mobileDynamicFrameActive) {
+          mobileDynamicFrameActive = false;
+          engine.setMobileSheetDynamicFrame?.(null);
+        }
         syncMobileStageShift();
       }
       if (!activeDemo && !isGuidedTourOpen) {
@@ -13451,7 +13570,23 @@ async function main() {
     let v = 0;
     let isBelowRim = false;
     if (ez < 0.012) {
-      // Below horizon: place crisp boxless engraved degree marker RIGHT ON THE CIRCLE'S EDGE at true azimuth!
+      // On mobile, NEVER clip the sky circle with a floating rim DOM pin — route the live below-horizon
+      // readout cleanly into `#mobile-focus-whisper` strictly above NORTH HORIZON!
+      if (isMobileViewport()) {
+        hideFocusPin();
+        const mobileBelowTxt = `${dipDeg}\u00b0 below ${compass}`;
+        const sigKey = `${pinText}|${mobileBelowTxt}`;
+        if (skyFocusPinEl.dataset.mobileBelowSig !== sigKey) {
+          skyFocusPinEl.dataset.mobileBelowSig = sigKey;
+          mobileInstruments?.syncFocusContext?.({
+            domain: activeDemo?.kind === "natal_placement" ? "natal" : "tonight",
+            title: pinText,
+            belowHorizonText: mobileBelowTxt,
+          });
+        }
+        return;
+      }
+      // Below horizon (Desktop): place crisp boxless engraved degree marker RIGHT ON THE CIRCLE'S EDGE at true azimuth!
       const hLen = Math.hypot(ex, ey);
       if (hLen < 1e-5) {
         hideFocusPin();
@@ -13462,6 +13597,9 @@ async function main() {
       pinText = `${pinText} \u00b7 ${dipDeg}\u00b0 below ${compass}`;
       isBelowRim = true;
     } else {
+      if (skyFocusPinEl.dataset.mobileBelowSig) {
+        delete skyFocusPinEl.dataset.mobileBelowSig;
+      }
       // Above-horizon live planets AND natal placements already have crisp engraved WebGL icons + labels —
       // NEVER stamp a redundant DOM popup right next to them! (Below-horizon targets still get the rim pin.)
       if (isLivePlanetPin || activeDemo?.kind === "natal_placement") {

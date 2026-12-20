@@ -561,6 +561,7 @@
 
   /* Prevent duplicate legacy compass/target banners — `#mobile-chalk-top-readout` owns top chalkboard status on mobile */
   #sky-target-status,
+  #sky-focus-pin,
   body.is-mobile-compass-open #sky-compass-pill {
     display: none !important;
   }
@@ -1337,7 +1338,7 @@
    * ----------------------------------------------------------------------- */
   #mobile-chalk-top-readout.mobile-chalk-top-readout {
     position: fixed;
-    top: calc(max(4px, env(safe-area-inset-top)) + 44px);
+    top: calc(max(4px, env(safe-area-inset-top)) + 41px);
     left: 10px;
     right: 10px;
     z-index: 31;
@@ -1616,14 +1617,14 @@
    * ----------------------------------------------------------------------- */
   #mobile-chalk-stage-bar.mobile-chalk-stage-bar {
     position: fixed;
-    top: calc(max(4px, env(safe-area-inset-top)) + 74px);
+    top: calc(max(4px, env(safe-area-inset-top)) + 64px);
     left: 10px;
     right: 10px;
     z-index: 31;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1px;
+    gap: 0;
     padding: 0;
     background: transparent;
     border: none;
@@ -1636,14 +1637,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 9px;
+    gap: 8px;
     max-width: 100%;
     padding: 0 4px;
     background: transparent;
   }
 
   .m-stage-row--veils {
-    gap: 12px;
+    gap: 10px;
   }
 
   .m-stage-row--layers {
@@ -1656,16 +1657,16 @@
     border: none;
     border-radius: 0;
     background: transparent;
-    padding: 1px 2px 3px;
-    min-height: 20px;
+    padding: 0 2px 2px;
+    min-height: 17px;
     display: inline-flex;
     align-items: center;
-    gap: 3.5px;
+    gap: 3px;
     cursor: pointer;
     color: var(--cmp-ink-soft);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 9.5px;
-    letter-spacing: 0.10em;
+    font-size: 8.8px;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
     white-space: nowrap;
     text-shadow: 0 1px 4px var(--cmp-halo);
@@ -1856,8 +1857,8 @@
 
   .m-collar-north-reset {
     position: fixed;
-    top: calc(max(4px, env(safe-area-inset-top)) + 174px);
-    left: 12px;
+    top: calc(max(4px, env(safe-area-inset-top)) + 166px);
+    left: 10px;
     right: auto;
     transform: none;
     pointer-events: auto;
@@ -1868,11 +1869,11 @@
     background: transparent;
     color: var(--m-chalk-active-ink);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 11px;
-    letter-spacing: 0.14em;
+    font-size: 10px;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    padding: 3px 6px;
-    min-height: 28px;
+    padding: 2px 4px;
+    min-height: 24px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1881,7 +1882,7 @@
     text-shadow: var(--m-chalk-text-shadow);
   }
 
-  /* Unboxed hairline chalkboard zoom indicator on Mobile (zero rounded pillbox, clears stage bar!) */
+  /* Unboxed hairline chalkboard zoom indicator tucked strictly in the outer top-right corner outside the sky circle! */
   #sky-zoom-pill.sky-zoom-pill {
     border: none !important;
     border-bottom: 1px solid var(--cmp-line-faint) !important;
@@ -1891,8 +1892,11 @@
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     text-shadow: 0 1px 4px var(--cmp-halo);
-    padding: 2px 8px 3px !important;
-    top: calc(max(4px, env(safe-area-inset-top)) + 174px) !important;
+    padding: 2px 4px 2px !important;
+    top: calc(max(4px, env(safe-area-inset-top)) + 166px) !important;
+    left: auto !important;
+    right: 10px !important;
+    transform: none !important;
     bottom: auto !important;
   }
 
@@ -2840,13 +2844,69 @@
     max-height: calc(100dvh - 178px) !important;
   }
 
-  /* Hide Copy and per-sheet Font-Size controls on mobile sheet headers (Text Size now lives cleanly inside View Options!) */
+  .m-compass-handle {
+    appearance: none;
+    border: none;
+    background: transparent;
+    width: 100%;
+    padding: 5px 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .m-compass-handle::before,
+  .m-compass-handle::after {
+    content: "";
+    width: 14px;
+    height: 1px;
+    background: var(--cmp-line-faint);
+    opacity: 0.72;
+  }
+
+  .m-compass-handle-bar {
+    width: 44px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--cmp-line);
+    opacity: 0.84;
+  }
+
+  #mobile-compass-stage.is-expanded,
+  #mobile-compass-stage.is-dragging {
+    max-height: calc(100dvh - 178px);
+  }
+
+  /* Hide Copy, Sources, per-sheet Font-Size controls, and inactive Compass button on mobile sheet headers!
+     Sources stays accessible in Menu; Compass stays on the top crown, showing ONLY a tiny active glyph here when engaged. */
   #btn-mobile-sheet-copy,
+  #btn-mobile-sources,
   #btn-mobile-text-dial,
   #btn-mobile-text-dec,
   #btn-mobile-text-inc,
-  #mobile-text-dial-bar {
+  #mobile-text-dial-bar,
+  #btn-mobile-sheet-compass:not(.is-active):not([aria-pressed="true"]) {
     display: none !important;
+  }
+
+  #btn-mobile-sheet-compass.is-active,
+  #btn-mobile-sheet-compass[aria-pressed="true"] {
+    font-size: 0 !important;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 2px;
+    border-bottom: none;
+    color: var(--cmp-a);
+    gap: 0;
+  }
+
+  #btn-mobile-sheet-compass.is-active svg,
+  #btn-mobile-sheet-compass[aria-pressed="true"] svg {
+    width: 14px;
+    height: 14px;
   }
 
   /* Reading Scroll-to-Collapse Chrome: tuck title row & sub-tabs while keeping a generous, clear grab bar */
@@ -2898,16 +2958,16 @@
   }
 
   #mobile-sheet .mobile-sheet-head {
-    padding: 0 12px 4px !important;
-    min-height: 36px;
+    padding: 0 12px 2px !important;
+    min-height: 28px;
     border-bottom: 1px solid var(--line-hair);
     background: transparent;
     touch-action: none;
   }
 
   #mobile-sheet .mobile-sheet-handle {
-    padding: 7px 0 5px !important;
-    min-height: 18px;
+    padding: 5px 0 3px !important;
+    min-height: 14px;
     align-items: center;
     gap: 7px;
     touch-action: none;
@@ -4250,7 +4310,7 @@
     position: fixed;
     left: 50%;
     right: auto;
-    top: calc(max(4px, env(safe-area-inset-top)) + 120px);
+    top: calc(max(4px, env(safe-area-inset-top)) + 101px);
     transform: translateX(-50%);
     z-index: 32;
     width: min(calc(100vw - 24px), 336px);
@@ -4476,7 +4536,7 @@
 
   #mobile-focus-whisper.mobile-focus-whisper {
     position: fixed;
-    top: calc(max(4px, env(safe-area-inset-top)) + 165px);
+    top: calc(max(4px, env(safe-area-inset-top)) + 143px);
     left: 10px;
     right: 10px;
     z-index: 32;
@@ -4724,17 +4784,17 @@
 
   @media (max-height: 700px) {
     #mobile-chalk-stage-bar.mobile-chalk-stage-bar {
-      top: calc(max(4px, env(safe-area-inset-top)) + 70px);
+      top: calc(max(4px, env(safe-area-inset-top)) + 61px);
     }
     #mobile-edge-timeline.mobile-edge-timeline {
-      top: calc(max(4px, env(safe-area-inset-top)) + 112px);
+      top: calc(max(4px, env(safe-area-inset-top)) + 96px);
     }
     #mobile-focus-whisper.mobile-focus-whisper {
-      top: calc(max(4px, env(safe-area-inset-top)) + 153px);
+      top: calc(max(4px, env(safe-area-inset-top)) + 136px);
     }
     .m-collar-north-reset,
     #sky-zoom-pill.sky-zoom-pill {
-      top: calc(max(4px, env(safe-area-inset-top)) + 158px) !important;
+      top: calc(max(4px, env(safe-area-inset-top)) + 156px) !important;
     }
   }
 
