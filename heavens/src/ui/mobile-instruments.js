@@ -709,6 +709,7 @@ export function createMobileInstruments(deps = {}) {
     logMenuOpen: false,
     sourcesOpen: false,
     edgeTimelineOpen: false,
+    textDialOpen: false,
     dockCollapsed: true,
     compassActive: false,
     presetId: "ASA_SMITH_1850",
@@ -721,6 +722,7 @@ export function createMobileInstruments(deps = {}) {
     soundMuted: false,
     textScale: 1,
     textScaleLabel: "100%",
+    skyKeySearchQuery: "",
     timelineState: {
       span: "now",
       isPlaying: false,
@@ -767,6 +769,16 @@ export function createMobileInstruments(deps = {}) {
     sheetHead: null,
     sheetBody: null,
     sheetCompassBtn: null,
+    sheetCompassBar: null,
+    skyKeySearchBar: null,
+    skyKeySearchInput: null,
+    skyKeySearchClear: null,
+    skyKeySearchResults: null,
+    textDialBtn: null,
+    textDialBar: null,
+    textDialRuler: null,
+    textDialThumb: null,
+    textDialReadout: null,
     copyBtn: null,
     scrollCue: null,
     textDecBtn: null,
@@ -776,6 +788,11 @@ export function createMobileInstruments(deps = {}) {
     dockGlyphBtn: null,
     dockCollapseBtn: null,
     edgeTimelineRail: null,
+    edgeTimelineTrack: null,
+    edgeTimelineLocBtn: null,
+    edgeTimelineTimeBtn: null,
+    edgeTimelineSpanBtn: null,
+    edgeTimelineInlinePlayBtn: null,
     edgeTimelinePanel: null,
     edgeTimelineBead: null,
     edgeTimelineScrubHint: null,
@@ -823,6 +840,7 @@ export function createMobileInstruments(deps = {}) {
     if (except !== "logMenu" && uiState.logMenuOpen) closeLogMenu();
     if (except !== "sources" && uiState.sourcesOpen) closeSourcesDrawer();
     if (except !== "edgeTimeline" && uiState.edgeTimelineOpen) closeEdgeTimeline();
+    if (except !== "textDial" && uiState.textDialOpen) setTextDialOpen(false);
   }
 
   // ---------------------------------------------------------------------------
@@ -843,14 +861,25 @@ export function createMobileInstruments(deps = {}) {
       els.viewOrbHub.setAttribute("aria-expanded", open ? "true" : "false");
     }
 
-    // Center the celestial theme arc across the mobile viewport so all 5 primary orbs
-    // ("ARCHIVAL", "ROSE", "GILDED", "AHSOKA", "ALL 10") and 6 expanded orbs have generous
-    // horizontal separation (>= 68px primary on 360px+) and zero label overlap or clipping.
+    // Center the condensed theme arc across the mobile viewport and strictly clear
+    // the upper sky disc & NORTH HORIZON rim on every screen height (logged out & logged in).
     const vw = typeof window !== "undefined" ? window.innerWidth : 390;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 844;
     const hubRect = els.viewOrbHub && typeof els.viewOrbHub.getBoundingClientRect === "function"
       ? els.viewOrbHub.getBoundingClientRect()
-      : { left: vw - 132, top: 22, width: 34, height: 34 };
+      : { left: vw - 132, top: 6, width: 34, height: 34 };
     const hubCx = hubRect.left + hubRect.width * 0.5;
+    const hubCy = hubRect.top + hubRect.height * 0.5;
+
+    const ap = uiState.apertureState || (typeof deps.getApertureState === "function" ? deps.getApertureState() : null);
+    const apCy = toFiniteNumberOrNull(ap?.discCenterY ?? ap?.centerY);
+    const apR = toFiniteNumberOrNull(ap?.discOuterRadiusPx ?? ap?.discRadiusPx ?? ap?.radiusPx);
+    // Keep clear above the engraved NORTH HORIZON ring
+    const safeBottomPx = (apCy !== null && apR !== null && apR > 40)
+      ? Math.max(150, Math.floor(apCy - apR - 10))
+      : Math.round(vh * 0.27);
+    const availRelH = Math.max(122, safeBottomPx - hubCy);
+    const isShort = availRelH < 175;
 
     const ringGuides = els.viewOrbStage.querySelector(".m-orb-ring-guides");
     if (ringGuides) {
@@ -866,38 +895,46 @@ export function createMobileInstruments(deps = {}) {
       return { x: relX, y: relY };
     };
 
-    // Primary orbital arc: 5 evenly spaced orbs across x in [44, vw - 44] along y = 48..70px
+    // Condensed Primary orbital arc tucked tightly beneath the 44px crown
     const primaryNodes = els.viewOrbStage.querySelectorAll("[data-m-orb-ring='primary']");
-    const primaryMarginX = Math.min(44, Math.max(36, vw * 0.115));
+    const primaryMarginX = Math.min(38, Math.max(30, vw * 0.095));
     const primaryCount = primaryNodes.length || 5;
+    const primaryEdgeY = isShort ? 33 : 38;
+    const primarySagY = isShort ? 4 : 6;
     primaryNodes.forEach((node, idx) => {
-      const { x, y } = placeShallowArc(idx, primaryCount, primaryMarginX, 48, 22);
+      const { x, y } = placeShallowArc(idx, primaryCount, primaryMarginX, primaryEdgeY, primarySagY);
       node.style.setProperty("--m-orb-x", `${x.toFixed(1)}px`);
       node.style.setProperty("--m-orb-y", `${y.toFixed(1)}px`);
-      node.style.setProperty("--m-orb-delay", `${idx * 22}ms`);
+      node.style.setProperty("--m-orb-delay", `${idx * 18}ms`);
     });
 
-    // Secondary expanded theme arc: 6 remaining themes cleanly below along y = 114..134px
+    // Secondary expanded theme arc tightly below primary row
     const extraNodes = els.viewOrbStage.querySelectorAll("[data-m-orb-ring='extra-themes']");
-    const extraMarginX = vw <= 370 ? 30 : 34;
+    const extraMarginX = vw <= 370 ? 26 : 30;
     const extraCount = extraNodes.length || 6;
+    const extraEdgeY = isShort ? 63 : 72;
+    const extraSagY = isShort ? 3 : 5;
     extraNodes.forEach((node, idx) => {
-      const { x, y } = placeShallowArc(idx, extraCount, extraMarginX, 114, 20);
+      const { x, y } = placeShallowArc(idx, extraCount, extraMarginX, extraEdgeY, extraSagY);
       node.style.setProperty("--m-orb-x", `${x.toFixed(1)}px`);
       node.style.setProperty("--m-orb-y", `${y.toFixed(1)}px`);
-      node.style.setProperty("--m-orb-delay", `${idx * 20}ms`);
+      node.style.setProperty("--m-orb-delay", `${idx * 16}ms`);
       node.hidden = !expanded;
     });
 
-    // Outer orbiting nest: ultra-compact unboxed hairline rows tucked cleanly beneath the theme arc
+    // Outer orbiting nest: ultra-condensed unboxed hairline rows strictly clearing the sky disc
     const outerNest = els.viewOrbStage.querySelector(".m-orb-outer-nest");
     if (outerNest) {
-      const nestTop = expanded ? 174 : 114;
-      const nestWidth = Math.min(vw - 24, 320);
-      const desiredLeft = clamp(vw * 0.5 - nestWidth * 0.5, 12, vw - nestWidth - 12);
+      const nestTop = expanded
+        ? (isShort ? 84 : 96)
+        : (isShort ? 54 : 63);
+      const nestWidth = Math.min(vw - 20, 326);
+      const desiredLeft = clamp(vw * 0.5 - nestWidth * 0.5, 10, vw - nestWidth - 10);
+      const maxNestH = Math.max(58, Math.floor(availRelH - nestTop));
       outerNest.style.setProperty("--m-nest-x", `${(desiredLeft - hubCx).toFixed(1)}px`);
       outerNest.style.setProperty("--m-nest-y", `${nestTop}px`);
       outerNest.style.setProperty("--m-nest-w", `${nestWidth}px`);
+      outerNest.style.setProperty("--m-nest-max-h", `${maxNestH}px`);
     }
   }
 
@@ -1160,7 +1197,7 @@ export function createMobileInstruments(deps = {}) {
     themeLockNote.dataset.mOrbThemeLockNote = "true";
     themeLockNote.hidden = !uiState.themesLocked;
     themeLockNote.innerHTML = `
-      <span class="m-orb-lock-copy">Tap any theme to preview &middot; Lock permanently with</span>
+      <span class="m-orb-lock-copy">Preview &middot; Keep all 10 with</span>
       <button type="button" class="m-orb-lock-cta" data-m-orb-action="open-upgrade">Early Access ($3)</button>
     `;
     themeLockNote.querySelector("[data-m-orb-action='open-upgrade']")?.addEventListener("click", (e) => {
@@ -1442,13 +1479,25 @@ export function createMobileInstruments(deps = {}) {
 
     // Priority 3: Default Quiet Sky Context Line
     // Mode switching is strictly owned by the top bar (`TONIGHT · BIRTH`), NEVER by this readout.
+    // Tonight's Sky stays crisp with its time + tappable Moon right beside it; full Location &
+    // Date/Time are also integrated directly on the always-on horizontal scrubber below.
     el.dataset.state = "context";
     const ctx = uiState.skyContext;
     const isBirth = ctx.mode === "birth";
     const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TONIGHT\u2019S SKY";
-    const locDate = isBirth
+
+    const extractShortTime = (rawLabel) => {
+      const s = String(rawLabel || "").trim();
+      if (!s) return "";
+      const timeMatch = s.match(/(\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)/i);
+      if (timeMatch) return timeMatch[1].trim();
+      const parts = s.split(/\s*[\u00B7|]\s*/).filter(Boolean);
+      return parts.length > 1 ? parts[parts.length - 1] : s;
+    };
+
+    const primaryDetail = isBirth
       ? (ctx.birthLabel || ctx.locationLabel || "Edit Birth Details")
-      : [ctx.locationLabel, ctx.dateTimeLabel].filter(Boolean).join(" \u00B7 ");
+      : (extractShortTime(ctx.dateTimeLabel) || ctx.dateTimeLabel || "Live Sky");
 
     let moonChip = "";
     if (ctx.moon || ctx.moonSign) {
@@ -1457,34 +1506,45 @@ export function createMobileInstruments(deps = {}) {
       const signText = ctx.moonSign ? String(ctx.moonSign).trim() : "";
       const detail = [pctText, signText].filter(Boolean).join(" ");
       moonChip = `
-        <span class="m-chalk-moon-inline" title="${escapeHtml(`${lunar.label}${pctText ? ` ${pctText}` : ""}`)}">
+        <button type="button" class="m-chalk-moon-inline m-chalk-moon-btn" data-m-top-action="locate-moon" title="Locate the Moon (${escapeHtml(`${lunar.label}${pctText ? ` ${pctText}` : ""}`)})" aria-label="Locate the Moon on the sky">
           ${lunar.svg}
           ${detail ? `<span>${escapeHtml(detail)}</span>` : ""}
-        </span>
+        </button>
       `;
     }
 
-    const metaParts = [];
-    if (locDate) {
-      const actionKey = isBirth ? "birth-edit" : "timeline";
-      const actionTitle = isBirth
-        ? "Edit birth details or switch saved charts"
-        : "Open timeline below";
-      const birthCue = isBirth ? `<span class="m-chalk-edit-cue" aria-hidden="true"> \u270E</span>` : "";
-      metaParts.push(`<button type="button" class="m-chalk-loc-btn ${isBirth ? "is-birth-detail" : "is-tonight-detail"}" data-m-top-action="${actionKey}" title="${actionTitle}"><span class="m-chalk-loc-text">${escapeHtml(locDate)}</span>${birthCue}</button>`);
-    }
-    if (moonChip) {
-      metaParts.push(moonChip);
-    }
+    const actionKey = isBirth ? "birth-edit" : "timeline";
+    const actionTitle = isBirth
+      ? "Edit birth details or switch saved charts"
+      : "Open sky timeline spans";
+    const birthCue = isBirth ? `<span class="m-chalk-edit-cue" aria-hidden="true"> \u270E</span>` : "";
+    const detailBtnHtml = primaryDetail
+      ? `<button type="button" class="m-chalk-loc-btn ${isBirth ? "is-birth-detail" : "is-tonight-detail"}" data-m-top-action="${actionKey}" title="${actionTitle}"><span class="m-chalk-loc-text">${escapeHtml(primaryDetail)}</span>${birthCue}</button>`
+      : "";
 
-    const ctxHtml = `
-      <div class="m-chalk-line m-chalk-line--context">
-        <div class="m-chalk-kicker-row">
-          <span class="m-chalk-mode-btn m-chalk-mode-label ${isBirth ? "is-birth" : "is-tonight"}">${escapeHtml(modeLabel)}</span>
+    let ctxHtml = "";
+    if (!isBirth) {
+      const inlineParts = [
+        `<span class="m-chalk-mode-btn m-chalk-mode-label is-tonight">${escapeHtml(modeLabel)}</span>`,
+        detailBtnHtml,
+        moonChip,
+      ].filter(Boolean);
+      ctxHtml = `
+        <div class="m-chalk-line m-chalk-line--context m-chalk-line--tonight-inline">
+          ${inlineParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}
         </div>
-        ${metaParts.length > 0 ? `<div class="m-chalk-meta-row">${metaParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}</div>` : ""}
-      </div>
-    `;
+      `;
+    } else {
+      const metaParts = [detailBtnHtml, moonChip].filter(Boolean);
+      ctxHtml = `
+        <div class="m-chalk-line m-chalk-line--context">
+          <div class="m-chalk-kicker-row">
+            <span class="m-chalk-mode-btn m-chalk-mode-label is-birth">${escapeHtml(modeLabel)}</span>
+          </div>
+          ${metaParts.length > 0 ? `<div class="m-chalk-meta-row">${metaParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}</div>` : ""}
+        </div>
+      `;
+    }
     if (el.dataset.lastTopHtml === ctxHtml) return;
     el.dataset.lastTopHtml = ctxHtml;
     el.innerHTML = ctxHtml;
@@ -1499,6 +1559,12 @@ export function createMobileInstruments(deps = {}) {
     el.querySelector("[data-m-top-action='birth-edit']")?.addEventListener("click", () => {
       if (typeof deps.onOpenBirthEditor === "function") {
         deps.onOpenBirthEditor();
+      }
+    });
+    el.querySelector("[data-m-top-action='locate-moon']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (typeof deps.onLocateMoon === "function") {
+        deps.onLocateMoon();
       }
     });
   }
@@ -1614,6 +1680,7 @@ export function createMobileInstruments(deps = {}) {
     if (ctx.moon !== undefined) uiState.skyContext.moon = ctx.moon;
     if (typeof ctx.moonSign === "string") uiState.skyContext.moonSign = ctx.moonSign;
     renderTopChalkboardReadout();
+    renderEdgeTimelineSync();
   }
 
   function syncFocusContext(focus = null) {
@@ -1849,6 +1916,86 @@ export function createMobileInstruments(deps = {}) {
     };
   }
 
+  function renderSheetInlineCompassBar() {
+    const bar = els.sheetCompassBar;
+    if (!bar) return;
+    if (!uiState.compassActive) {
+      bar.hidden = true;
+      bar.dataset.lastInlineSig = "";
+      return;
+    }
+    bar.hidden = false;
+    const { ptA, ptB, measurement } = uiState.compassState;
+    const nameA = ptA ? String(ptA.label || ptA.name || "Point A").trim() : null;
+    const nameB = ptB ? String(ptB.label || ptB.name || "Point B").trim() : null;
+
+    let statusHtml = "";
+    if (ptA && ptB && measurement) {
+      const sepDeg = toFiniteNumberOrNull(measurement.sepDeg);
+      let metric = "";
+      if (measurement.mode === "astrological_aspect") {
+        const eclDelta = toFiniteNumberOrNull(measurement.eclDelta);
+        if (measurement.aspectMatch) {
+          const m = measurement.aspectMatch;
+          const orb = toFiniteNumberOrNull(m.orb);
+          metric = `${m.symbol} ${m.angle}\u00B0 ${m.name}${orb !== null ? ` (${orb.toFixed(1)}\u00B0)` : ""}`;
+        } else if (eclDelta !== null) {
+          metric = `\u0394\u03BB ${eclDelta.toFixed(1)}\u00B0`;
+        } else if (sepDeg !== null) {
+          metric = `${sepDeg.toFixed(1)}\u00B0 Arc`;
+        }
+      } else if (sepDeg !== null) {
+        metric = `${sepDeg.toFixed(1)}\u00B0 Fixed Arc`;
+      } else {
+        metric = "Sightline";
+      }
+      statusHtml = `<span class="m-scmp-text"><strong>${escapeHtml(nameA)}</strong> &harr; <strong>${escapeHtml(nameB)}</strong> &middot; <span class="m-scmp-metric">${escapeHtml(metric)}</span></span>`;
+    } else if (ptA || ptB) {
+      const isB = !ptA && Boolean(ptB);
+      const single = isB ? nameB : nameA;
+      statusHtml = `<span class="m-scmp-text"><span class="m-scmp-badge">${isB ? "B" : "A"}</span> <strong>${escapeHtml(single)}</strong> &middot; Tap ${isB ? "Point A" : "Point B"} below or on sky</span>`;
+    } else {
+      statusHtml = `<span class="m-scmp-text"><span class="m-scmp-kicker">COMPASS</span> Tap Point A below or on the sky</span>`;
+    }
+
+    const html = `
+      <div class="m-scmp-row">
+        ${statusHtml}
+        <div class="m-scmp-actions">
+          ${measurement ? `<button type="button" class="m-scmp-btn" data-m-scmp="swap" title="Swap A and B">&#x21C4;</button>` : ""}
+          ${(ptA || ptB) ? `<button type="button" class="m-scmp-btn" data-m-scmp="clear">Clear</button>` : ""}
+          ${measurement ? `<button type="button" class="m-scmp-btn m-scmp-btn--arc" data-m-scmp="arc" title="Open full Brass Compass cross-section">Arc</button>` : ""}
+          <button type="button" class="m-scmp-btn m-scmp-btn--exit" data-m-scmp="exit" aria-label="Exit Brass Compass">&times;</button>
+        </div>
+      </div>
+    `;
+    if (bar.dataset.lastInlineSig === html) return;
+    bar.dataset.lastInlineSig = html;
+    bar.innerHTML = html;
+
+    bar.querySelector("[data-m-scmp='swap']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      deps.onSwapCompass?.();
+    });
+    bar.querySelector("[data-m-scmp='clear']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      uiState.compassState = { ptA: null, ptB: null, measurement: null, anchorEval: null, traversed: [] };
+      renderCompassStageDom();
+      renderSheetInlineCompassBar();
+      renderTopChalkboardReadout();
+      deps.onClearCompass?.();
+    });
+    bar.querySelector("[data-m-scmp='arc']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      deps.onExpandCompassStage?.();
+    });
+    bar.querySelector("[data-m-scmp='exit']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (typeof deps.onToggleCompass === "function") deps.onToggleCompass(false);
+      else setCompassActive(false);
+    });
+  }
+
   function setCompassActive(active) {
     const next = Boolean(active);
     const wasActive = uiState.compassActive;
@@ -1865,10 +2012,16 @@ export function createMobileInstruments(deps = {}) {
         orbBtn.classList.toggle("is-active", next);
         orbBtn.setAttribute("aria-pressed", next ? "true" : "false");
       }
+      if (els.sheetCompassBtn) {
+        els.sheetCompassBtn.classList.toggle("is-active", next);
+        els.sheetCompassBtn.setAttribute("aria-pressed", next ? "true" : "false");
+      }
     }
     renderCompassStageDom();
+    renderSheetInlineCompassBar();
     renderTopChalkboardReadout();
-    if (next && !wasActive && els.compassStage) {
+    refreshSkyKeySearchResults();
+    if (next && !wasActive && els.compassStage && !els.compassStage.hidden) {
       triggerChalkboardTwinkle(els.compassStage);
     }
   }
@@ -1927,7 +2080,9 @@ export function createMobileInstruments(deps = {}) {
         traversed,
       };
       renderCompassStageDom();
+      renderSheetInlineCompassBar();
       renderTopChalkboardReadout();
+      refreshSkyKeySearchResults();
       return { measurement, traversed };
     }
 
@@ -1949,13 +2104,17 @@ export function createMobileInstruments(deps = {}) {
         traversed: host ? [host] : [],
       };
       renderCompassStageDom();
+      renderSheetInlineCompassBar();
       renderTopChalkboardReadout();
+      refreshSkyKeySearchResults();
       return { anchorEval, traversed: host ? [host] : [], slotLabel };
     }
 
     uiState.compassState = { ptA: null, ptB: null, measurement: null, anchorEval: null, slotLabel: null, bearingDeg, traversed: [] };
     renderCompassStageDom();
+    renderSheetInlineCompassBar();
     renderTopChalkboardReadout();
+    refreshSkyKeySearchResults();
     return null;
   }
 
@@ -1966,6 +2125,9 @@ export function createMobileInstruments(deps = {}) {
   function syncApertureCollar(apertureState = null) {
     const state = apertureState || (typeof deps.getApertureState === "function" ? deps.getApertureState() : null);
     uiState.apertureState = state;
+    if (uiState.viewOrbOpen) {
+      updateOrbitalLayout();
+    }
     if (uiState.compassActive && (uiState.compassState?.measurement || uiState.compassState?.anchorEval)) {
       renderCompassStageDom();
     }
@@ -2431,12 +2593,44 @@ export function createMobileInstruments(deps = {}) {
   // 8. TEXT-SIZE SCALING (`--heavens-text-scale`) + SHEET ENHANCEMENTS
   // ---------------------------------------------------------------------------
 
+  function setTextDialOpen(open) {
+    const next = Boolean(open);
+    uiState.textDialOpen = next;
+    if (els.textDialBar) {
+      els.textDialBar.hidden = !next;
+      els.textDialBar.classList.toggle("is-open", next);
+      if (next) triggerChalkboardTwinkle(els.textDialBar);
+    }
+    if (els.textDialBtn) {
+      els.textDialBtn.classList.toggle("is-active", next);
+      els.textDialBtn.setAttribute("aria-expanded", next ? "true" : "false");
+    }
+  }
+
+  function applyDirectTextScale(rawScale, { snapPresets = false } = {}) {
+    let clamped = clampTextScale(rawScale);
+    if (clamped === null) return uiState.textScale;
+    if (snapPresets) {
+      for (const preset of TEXT_SCALE_PRESETS) {
+        if (Math.abs(clamped - preset.value) <= 0.025) {
+          clamped = preset.value;
+          break;
+        }
+      }
+    }
+    const pctLabel = `${Math.round(clamped * 100)}%`;
+    syncTextScale(clamped, pctLabel);
+    deps.onChangeTextScale?.(clamped);
+    return clamped;
+  }
+
   function syncTextScale(scale, label = null) {
     const clamped = clampTextScale(scale);
     const effScale = clamped !== null ? clamp(clamped, TEXT_SCALE_MIN, TEXT_SCALE_MAX) : uiState.textScale;
+    const pctNum = Math.round(effScale * 100);
     const pctText = typeof label === "string" && label.trim()
       ? label.trim()
-      : `${Math.round(effScale * 100)}%`;
+      : `${pctNum}%`;
 
     uiState.textScale = effScale;
     uiState.textScaleLabel = pctText;
@@ -2448,8 +2642,8 @@ export function createMobileInstruments(deps = {}) {
       document.querySelectorAll(".m-text-scale-readout").forEach((node) => {
         node.textContent = pctText;
       });
-      const atMin = effScale <= MOBILE_TEXT_SCALE_STEPS[0] + 0.005;
-      const atMax = effScale >= MOBILE_TEXT_SCALE_STEPS[MOBILE_TEXT_SCALE_STEPS.length - 1] - 0.005;
+      const atMin = effScale <= TEXT_SCALE_MIN + 0.005;
+      const atMax = effScale >= TEXT_SCALE_MAX - 0.005;
       if (els.textDecBtn) {
         els.textDecBtn.disabled = atMin;
         els.textDecBtn.setAttribute("aria-label", `Decrease text size (${pctText})`);
@@ -2459,6 +2653,27 @@ export function createMobileInstruments(deps = {}) {
         els.textIncBtn.disabled = atMax;
         els.textIncBtn.setAttribute("aria-label", `Increase text size (${pctText})`);
         els.textIncBtn.title = `Larger text (${pctText})`;
+      }
+      if (els.textDialBtn) {
+        els.textDialBtn.dataset.scalePct = String(pctNum);
+        els.textDialBtn.classList.toggle("is-scaled", Math.abs(effScale - 1) > 0.02);
+        els.textDialBtn.setAttribute("aria-label", `Text size ${pctNum}% — tap or drag left/right`);
+        els.textDialBtn.title = `Text size (${pctNum}%) — tap or slide left/right`;
+      }
+      if (els.textDialThumb) {
+        const frac = clamp((effScale - TEXT_SCALE_MIN) / (TEXT_SCALE_MAX - TEXT_SCALE_MIN), 0, 1);
+        els.textDialThumb.style.left = `${(4 + frac * 92).toFixed(1)}%`;
+      }
+      if (els.textDialReadout) {
+        els.textDialReadout.textContent = `${pctNum}%`;
+      }
+      if (els.textDialBar) {
+        els.textDialBar.querySelectorAll("[data-m-text-preset]").forEach((btn) => {
+          const v = toFiniteNumberOrNull(btn.dataset.mTextPreset);
+          const isNear = v !== null && Math.abs(v - effScale) <= 0.03;
+          btn.classList.toggle("is-active", isNear);
+          btn.setAttribute("aria-pressed", isNear ? "true" : "false");
+        });
       }
       if (els.logPopover) {
         const dec = els.logPopover.querySelector("[data-m-text-step='-1']");
@@ -2575,6 +2790,90 @@ export function createMobileInstruments(deps = {}) {
     return text;
   }
 
+  function clearSkyKeySearch() {
+    uiState.skyKeySearchQuery = "";
+    if (els.skyKeySearchInput) els.skyKeySearchInput.value = "";
+    if (els.skyKeySearchClear) els.skyKeySearchClear.hidden = true;
+    if (els.skyKeySearchResults) {
+      els.skyKeySearchResults.hidden = true;
+      els.skyKeySearchResults.innerHTML = "";
+    }
+  }
+
+  function refreshSkyKeySearchResults() {
+    const resultsEl = els.skyKeySearchResults;
+    if (!resultsEl) return;
+    const q = String(uiState.skyKeySearchQuery || "").trim();
+    if (els.skyKeySearchClear) {
+      els.skyKeySearchClear.hidden = q.length === 0;
+    }
+    if (!q || typeof deps.onQuerySkyKeySearch !== "function") {
+      resultsEl.hidden = true;
+      resultsEl.innerHTML = "";
+      return;
+    }
+    const matches = deps.onQuerySkyKeySearch(q) || [];
+    resultsEl.innerHTML = "";
+    if (!Array.isArray(matches) || matches.length === 0) {
+      resultsEl.hidden = false;
+      const empty = document.createElement("div");
+      empty.className = "m-skykey-search-empty";
+      empty.textContent = "No matching planets, stars, or constellations";
+      resultsEl.appendChild(empty);
+      return;
+    }
+
+    const { ptA, ptB } = uiState.compassState;
+    const isMatchSlot = (pt, item) => {
+      if (!pt || !item) return false;
+      if (item.kind === "planet" && pt.bodyName && item.bodyKey) {
+        return pt.bodyName.toLowerCase() === item.bodyKey.toLowerCase();
+      }
+      if (item.kind === "constellation" && pt.kind === "constellation") {
+        return pt.entityIndex === item.entityIndex;
+      }
+      if (item.kind === "star" && (pt.kind === "fixed_star" || pt.kind === "star")) {
+        return pt.starIndex === item.starIndex || pt.label === item.label;
+      }
+      return false;
+    };
+
+    for (const item of matches.slice(0, 12)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "m-skykey-search-row";
+      const isA = uiState.compassActive && isMatchSlot(ptA, item);
+      const isB = uiState.compassActive && isMatchSlot(ptB, item);
+      if (isA) btn.classList.add("is-compass-a");
+      if (isB) btn.classList.add("is-compass-b");
+      const badgeHtml = isA
+        ? `<span class="m-skykey-badge">A</span>`
+        : (isB ? `<span class="m-skykey-badge">B</span>` : "");
+      const actionHint = uiState.compassActive
+        ? (isA ? "Point A" : (isB ? "Point B" : (ptA ? "Set B" : "Set A")))
+        : (item.meta || "");
+      btn.innerHTML = `
+        <span class="m-skykey-row-main">
+          ${item.glyphHtml ? `<span class="m-skykey-row-glyph" aria-hidden="true">${item.glyphHtml}</span>` : ""}
+          <span class="m-skykey-row-label">${escapeHtml(item.label)}</span>
+          ${badgeHtml}
+        </span>
+        <span class="m-skykey-row-meta">${escapeHtml(actionHint)}</span>
+      `;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deps.onPickSkyKeySearchResult?.(item, { compassActive: uiState.compassActive });
+        if (!uiState.compassActive) {
+          clearSkyKeySearch();
+        } else {
+          refreshSkyKeySearchResults();
+        }
+      });
+      resultsEl.appendChild(btn);
+    }
+    resultsEl.hidden = false;
+  }
+
   function ensureSheetHeaderControls(sheetHeadEl, { textDecEl, textIncEl, sourcesBtnEl } = {}) {
     if (typeof document === "undefined") return;
     const head = sheetHeadEl || document.getElementById("mobile-sheet-head");
@@ -2583,6 +2882,8 @@ export function createMobileInstruments(deps = {}) {
     const actionsRow = head.querySelector(".mobile-sheet-title-actions");
     if (!actionsRow) return;
 
+    const sheetEl = els.sheetEl || head.closest?.("#mobile-sheet") || document.getElementById("mobile-sheet");
+    const sheetBody = els.sheetBody || document.getElementById("mobile-sheet-body");
     const anchorBefore = actionsRow.querySelector("#btn-mobile-sheet-copy") || actionsRow.querySelector("#btn-mobile-sheet-close") || null;
 
     let decBtn = textDecEl || document.getElementById("btn-mobile-text-dec");
@@ -2594,7 +2895,6 @@ export function createMobileInstruments(deps = {}) {
       decBtn.textContent = "A\u2212";
       decBtn.setAttribute("aria-label", "Decrease text size");
       decBtn.title = "Smaller text";
-      actionsRow.insertBefore(decBtn, anchorBefore);
     }
 
     let incBtn = textIncEl || document.getElementById("btn-mobile-text-inc");
@@ -2606,7 +2906,6 @@ export function createMobileInstruments(deps = {}) {
       incBtn.textContent = "A+";
       incBtn.setAttribute("aria-label", "Increase text size");
       incBtn.title = "Larger text";
-      actionsRow.insertBefore(incBtn, anchorBefore);
     }
 
     let srcBtn = sourcesBtnEl || document.getElementById("btn-mobile-sources");
@@ -2630,25 +2929,274 @@ export function createMobileInstruments(deps = {}) {
       cmpBtn.type = "button";
       cmpBtn.className = "m-sheet-inline-btn m-sheet-compass-btn";
       cmpBtn.textContent = "Compass";
-      cmpBtn.setAttribute("aria-label", "Open Brass Compass measurement");
+      cmpBtn.setAttribute("aria-pressed", uiState.compassActive ? "true" : "false");
+      cmpBtn.setAttribute("aria-label", "Toggle Brass Compass measurement");
       cmpBtn.title = "Measure distance or aspect with Brass Compass";
       actionsRow.insertBefore(cmpBtn, srcBtn);
     }
 
+    // Single condensed tactile `Aa` dial button (tap to open horizontal scroll/drag ruler, or drag left/right directly!)
+    let dialBtn = document.getElementById("btn-mobile-text-dial");
+    if (!dialBtn) {
+      dialBtn = document.createElement("button");
+      dialBtn.id = "btn-mobile-text-dial";
+      dialBtn.type = "button";
+      dialBtn.className = "m-sheet-inline-btn m-sheet-text-dial-btn";
+      dialBtn.setAttribute("aria-haspopup", "true");
+      dialBtn.setAttribute("aria-expanded", "false");
+      dialBtn.setAttribute("aria-controls", "mobile-text-dial-bar");
+      dialBtn.setAttribute("aria-label", "Text size — tap or slide left/right");
+      dialBtn.title = "Text size — tap or slide left/right";
+      dialBtn.innerHTML = `<span class="m-text-dial-glyph">Aa</span>`;
+      actionsRow.insertBefore(dialBtn, cmpBtn);
+    }
+
+    // Build collapsible Horizontal Text-Size Dial Bar inside #mobile-sheet (reparents A-/A+ as fine-step endcaps!)
+    let dialBar = document.getElementById("mobile-text-dial-bar");
+    if (!dialBar && sheetEl && sheetBody) {
+      dialBar = document.createElement("div");
+      dialBar.id = "mobile-text-dial-bar";
+      dialBar.className = "mobile-text-dial-bar";
+      dialBar.hidden = true;
+      dialBar.setAttribute("role", "group");
+      dialBar.setAttribute("aria-label", "Adjust text size");
+
+      const tickMarks = [];
+      for (let i = 0; i <= 15; i += 1) {
+        const x = 10 + (i * 220) / 15;
+        const isMajor = i % 3 === 0;
+        tickMarks.push(`<line x1="${x.toFixed(1)}" y1="${isMajor ? 3 : 6}" x2="${x.toFixed(1)}" y2="${isMajor ? 15 : 12}" class="${isMajor ? "m-td-tick m-td-tick--major" : "m-td-tick"}" />`);
+      }
+      const presetBtnsHtml = TEXT_SCALE_PRESETS.map((p) => {
+        const pct = Math.round(p.value * 100);
+        return `<button type="button" class="m-td-preset-btn" data-m-text-preset="${p.value}" aria-pressed="false">${pct}%</button>`;
+      }).join("");
+
+      dialBar.innerHTML = `
+        <div class="m-td-top-row">
+          <span class="m-td-kicker">TEXT SIZE</span>
+          <span class="m-td-hint">Slide or scroll &harr;</span>
+          <button type="button" class="m-td-readout-btn" data-m-text-reset title="Tap to reset to 100%">100%</button>
+          <button type="button" class="m-td-done-btn" data-m-text-close aria-label="Close text size dial">Done</button>
+        </div>
+        <div class="m-td-track-row">
+          <div class="m-td-cap-left"></div>
+          <div class="m-td-ruler" role="slider" tabindex="0" aria-label="Text size slider" aria-valuemin="85" aria-valuemax="160" aria-valuenow="100">
+            <svg class="m-td-ruler-svg" viewBox="0 0 240 18" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="8" y1="9" x2="232" y2="9" class="m-td-ruler-line" />
+              ${tickMarks.join("")}
+            </svg>
+            <span class="m-td-thumb" aria-hidden="true"></span>
+          </div>
+          <div class="m-td-cap-right"></div>
+        </div>
+        <div class="m-td-presets" role="group" aria-label="Text size presets">${presetBtnsHtml}</div>
+      `;
+
+      dialBar.querySelector(".m-td-cap-left")?.appendChild(decBtn);
+      dialBar.querySelector(".m-td-cap-right")?.appendChild(incBtn);
+      sheetEl.insertBefore(dialBar, sheetBody);
+    }
+
+    // Build Inline Brass Compass Bar inside #mobile-sheet (keeps Sky Key & Chart open while measuring!)
+    let sheetCmpBar = document.getElementById("mobile-sheet-compass-bar");
+    if (!sheetCmpBar && sheetEl && sheetBody) {
+      sheetCmpBar = document.createElement("div");
+      sheetCmpBar.id = "mobile-sheet-compass-bar";
+      sheetCmpBar.className = "mobile-sheet-compass-bar";
+      sheetCmpBar.hidden = true;
+      sheetCmpBar.setAttribute("role", "status");
+      sheetCmpBar.setAttribute("aria-live", "polite");
+      sheetEl.insertBefore(sheetCmpBar, sheetBody);
+    }
+
+    // Build Sky Key Search Bar inside #mobile-sheet (visible when data-panel="skykey")
+    let skyKeySearchBar = document.getElementById("mobile-skykey-search-bar");
+    if (!skyKeySearchBar && sheetEl && sheetBody) {
+      skyKeySearchBar = document.createElement("div");
+      skyKeySearchBar.id = "mobile-skykey-search-bar";
+      skyKeySearchBar.className = "mobile-skykey-search-bar";
+      skyKeySearchBar.innerHTML = `
+        <div class="m-skykey-search-row-wrap">
+          <span class="m-skykey-search-glyph" aria-hidden="true">&#x2315;</span>
+          <input type="search" id="mobile-skykey-search-input" class="m-skykey-search-input" placeholder="Search planet, star, or constellation\u2026" autocomplete="off" aria-label="Search Sky Key planets, stars, or constellations" />
+          <button type="button" class="m-skykey-search-clear" hidden aria-label="Clear search">&times;</button>
+        </div>
+        <div id="mobile-skykey-search-results" class="m-skykey-search-results" hidden role="listbox"></div>
+      `;
+      sheetEl.insertBefore(skyKeySearchBar, sheetBody);
+    }
+
     els.textDecBtn = decBtn;
     els.textIncBtn = incBtn;
+    els.textDialBtn = dialBtn;
+    els.textDialBar = dialBar;
+    els.textDialRuler = dialBar?.querySelector(".m-td-ruler") || null;
+    els.textDialThumb = dialBar?.querySelector(".m-td-thumb") || null;
+    els.textDialReadout = dialBar?.querySelector(".m-td-readout-btn") || null;
     els.sourcesBtn = srcBtn;
     els.sheetCompassBtn = cmpBtn;
+    els.sheetCompassBar = sheetCmpBar;
+    els.skyKeySearchBar = skyKeySearchBar;
+    els.skyKeySearchInput = skyKeySearchBar?.querySelector("#mobile-skykey-search-input") || null;
+    els.skyKeySearchClear = skyKeySearchBar?.querySelector(".m-skykey-search-clear") || null;
+    els.skyKeySearchResults = skyKeySearchBar?.querySelector("#mobile-skykey-search-results") || null;
 
     if (!cmpBtn.dataset.mBound) {
       cmpBtn.dataset.mBound = "1";
       addTrackedListener(cmpBtn, "click", (e) => {
         e.stopPropagation();
         if (typeof deps.onToggleCompass === "function") {
-          deps.onToggleCompass(true);
+          deps.onToggleCompass();
         } else {
           document.getElementById("btn-mobile-compass-orb")?.click?.();
         }
+      });
+    }
+
+    // Condensed Aa button: tap toggles dial bar, OR press-and-drag left/right directly!
+    if (dialBtn && !dialBtn.dataset.mBound) {
+      dialBtn.dataset.mBound = "1";
+      let btnDragging = false;
+      let btnMoved = false;
+      let btnPointerId = null;
+      let btnStartX = 0;
+      let btnStartScale = 1;
+
+      addTrackedListener(dialBtn, "pointerdown", (e) => {
+        e.stopPropagation();
+        btnDragging = true;
+        btnMoved = false;
+        btnPointerId = e.pointerId;
+        btnStartX = e.clientX;
+        btnStartScale = uiState.textScale;
+        try { dialBtn.setPointerCapture(e.pointerId); } catch {}
+      });
+      addTrackedListener(dialBtn, "pointermove", (e) => {
+        if (!btnDragging || e.pointerId !== btnPointerId) return;
+        const dx = e.clientX - btnStartX;
+        if (!btnMoved && Math.abs(dx) >= 8) {
+          btnMoved = true;
+          setTextDialOpen(true);
+        }
+        if (btnMoved) {
+          e.preventDefault();
+          const next = btnStartScale + (dx / 150) * (TEXT_SCALE_MAX - TEXT_SCALE_MIN);
+          applyDirectTextScale(next, { snapPresets: true });
+        }
+      });
+      const finishBtnDrag = (e) => {
+        if (!btnDragging || e.pointerId !== btnPointerId) return;
+        btnDragging = false;
+        btnPointerId = null;
+        try { dialBtn.releasePointerCapture(e.pointerId); } catch {}
+        if (btnMoved) {
+          dialBtn.dataset.mJustDragged = "1";
+          setTimeout(() => { delete dialBtn.dataset.mJustDragged; }, 80);
+        }
+      };
+      addTrackedListener(dialBtn, "pointerup", finishBtnDrag);
+      addTrackedListener(dialBtn, "pointercancel", finishBtnDrag);
+      addTrackedListener(dialBtn, "click", (e) => {
+        e.stopPropagation();
+        if (dialBtn.dataset.mJustDragged === "1") return;
+        setTextDialOpen(!uiState.textDialOpen);
+      });
+    }
+
+    // Wire horizontal scroll/drag ruler inside #mobile-text-dial-bar
+    if (dialBar && !dialBar.dataset.mBound) {
+      dialBar.dataset.mBound = "1";
+      addTrackedListener(dialBar, "pointerdown", (e) => e.stopPropagation());
+      addTrackedListener(dialBar, "click", (e) => {
+        e.stopPropagation();
+        if (e.target?.closest?.("[data-m-text-close]")) {
+          setTextDialOpen(false);
+          return;
+        }
+        if (e.target?.closest?.("[data-m-text-reset]")) {
+          applyDirectTextScale(1.0);
+          return;
+        }
+        const presetBtn = e.target?.closest?.("[data-m-text-preset]");
+        if (presetBtn) {
+          const val = toFiniteNumberOrNull(presetBtn.dataset.mTextPreset);
+          if (val !== null) applyDirectTextScale(val);
+        }
+      });
+
+      const ruler = els.textDialRuler;
+      if (ruler) {
+        const scaleFromClientX = (clientX) => {
+          const rect = ruler.getBoundingClientRect();
+          const pad = Math.max(6, rect.width * 0.04);
+          const spanPx = Math.max(12, rect.width - pad * 2);
+          const frac = clamp((clientX - rect.left - pad) / spanPx, 0, 1);
+          return TEXT_SCALE_MIN + frac * (TEXT_SCALE_MAX - TEXT_SCALE_MIN);
+        };
+        let rulerDrag = false;
+        let rulerPtr = null;
+        addTrackedListener(ruler, "pointerdown", (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          rulerDrag = true;
+          rulerPtr = e.pointerId;
+          ruler.classList.add("is-scrubbing");
+          try { ruler.setPointerCapture(e.pointerId); } catch {}
+          applyDirectTextScale(scaleFromClientX(e.clientX), { snapPresets: true });
+        });
+        addTrackedListener(ruler, "pointermove", (e) => {
+          if (!rulerDrag || e.pointerId !== rulerPtr) return;
+          e.stopPropagation();
+          e.preventDefault();
+          applyDirectTextScale(scaleFromClientX(e.clientX), { snapPresets: true });
+        });
+        const endRuler = (e) => {
+          if (!rulerDrag || e.pointerId !== rulerPtr) return;
+          rulerDrag = false;
+          rulerPtr = null;
+          ruler.classList.remove("is-scrubbing");
+          try { ruler.releasePointerCapture(e.pointerId); } catch {}
+        };
+        addTrackedListener(ruler, "pointerup", endRuler);
+        addTrackedListener(ruler, "pointercancel", endRuler);
+        addTrackedListener(ruler, "wheel", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY;
+          const step = clamp(delta * 0.0012, -0.08, 0.08);
+          applyDirectTextScale(uiState.textScale + step);
+        }, { passive: false });
+      }
+    }
+
+    // Wire Sky Key Search Bar
+    if (els.skyKeySearchInput && !els.skyKeySearchInput.dataset.mBound) {
+      els.skyKeySearchInput.dataset.mBound = "1";
+      addTrackedListener(els.skyKeySearchInput, "pointerdown", (e) => e.stopPropagation());
+      addTrackedListener(els.skyKeySearchInput, "input", () => {
+        uiState.skyKeySearchQuery = els.skyKeySearchInput.value || "";
+        refreshSkyKeySearchResults();
+      });
+      addTrackedListener(els.skyKeySearchInput, "keydown", (e) => {
+        if (e.key === "Escape") {
+          clearSkyKeySearch();
+          els.skyKeySearchInput.blur();
+        } else if (e.key === "Enter") {
+          const firstRow = els.skyKeySearchResults?.querySelector(".m-skykey-search-row");
+          if (firstRow) {
+            e.preventDefault();
+            firstRow.click();
+          }
+        }
+      });
+    }
+    if (els.skyKeySearchClear && !els.skyKeySearchClear.dataset.mBound) {
+      els.skyKeySearchClear.dataset.mBound = "1";
+      addTrackedListener(els.skyKeySearchClear, "click", (e) => {
+        e.stopPropagation();
+        clearSkyKeySearch();
+        els.skyKeySearchInput?.focus?.();
       });
     }
 
@@ -2679,6 +3227,8 @@ export function createMobileInstruments(deps = {}) {
         }
       });
     }
+
+    renderSheetInlineCompassBar();
   }
 
   function mountSheetEnhancements({ sheetBodyEl, copyBtnEl, scrollCueEl, sheetHeadEl, textDecEl, textIncEl, sourcesBtnEl } = {}) {
@@ -2908,34 +3458,58 @@ export function createMobileInstruments(deps = {}) {
   }
 
   // ---------------------------------------------------------------------------
-  // 10. DEDICATED VERTICAL EDGE TIMELINE SCRUBBER
+  // 10. HORIZONTAL ALWAYS-ON TIMELINE SCRUBBER WITH INTEGRATED LOCATION & TIME
   //     (`#mobile-edge-timeline` + `#mobile-edge-timeline-panel`)
   // ---------------------------------------------------------------------------
 
   function renderEdgeTimelineSync() {
     const st = uiState.timelineState;
+    const ctx = uiState.skyContext;
     const clampedFrac = clamp(toFiniteNumberOrNull(st.fraction) ?? 0.5, 0, 1);
 
     if (els.edgeTimelineBead) {
-      // Top = 10% .. Bottom = 90% along the vertical engraved hairline
-      const pct = 10 + clampedFrac * 80;
-      els.edgeTimelineBead.style.top = `${pct.toFixed(1)}%`;
+      // Left = 4% .. Right = 96% along the horizontal engraved Vernier hairline
+      const pct = 4 + clampedFrac * 92;
+      els.edgeTimelineBead.style.left = `${pct.toFixed(1)}%`;
+      els.edgeTimelineBead.style.top = "50%";
     }
     if (els.edgeTimelineScrub) {
       els.edgeTimelineScrub.value = String(Math.round(clampedFrac * 1000));
     }
+    const timeText = st.timeLabel || ctx.dateTimeLabel || "Live Sky";
     if (els.edgeTimelineTimeLabel) {
-      els.edgeTimelineTimeLabel.textContent = st.timeLabel || "Live Sky";
+      els.edgeTimelineTimeLabel.textContent = timeText;
     }
     if (els.edgeTimelineScrubHint) {
-      els.edgeTimelineScrubHint.textContent = st.timeLabel || "Live Sky";
+      els.edgeTimelineScrubHint.textContent = timeText;
     }
-    if (els.edgeTimelinePlayBtn) {
-      els.edgeTimelinePlayBtn.classList.toggle("is-playing", Boolean(st.isPlaying));
-      els.edgeTimelinePlayBtn.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
-      els.edgeTimelinePlayBtn.setAttribute("aria-label", st.isPlaying ? "Pause sky motion" : "Play sky motion");
-      els.edgeTimelinePlayBtn.innerHTML = st.isPlaying ? "&#x275A;&#x275A;" : "&#x25B8;";
+    if (els.edgeTimelineLocBtn) {
+      const isBirth = ctx.mode === "birth";
+      const locText = ctx.locationLabel || (isBirth ? "Birth Place" : "Local Horizon");
+      const textNode = els.edgeTimelineLocBtn.querySelector(".m-edge-loc-text");
+      if (textNode) textNode.textContent = locText;
+      els.edgeTimelineLocBtn.title = isBirth ? "Edit birth location & time" : "Change observation location";
     }
+    if (els.edgeTimelineTimeBtn) {
+      const textNode = els.edgeTimelineTimeBtn.querySelector(".m-edge-time-text");
+      if (textNode) textNode.textContent = timeText;
+    }
+    if (els.edgeTimelineSpanBtn) {
+      const spanMatch = EDGE_TIMELINE_SPANS.find((s) => s.id === st.span);
+      els.edgeTimelineSpanBtn.textContent = spanMatch ? spanMatch.label : "Now";
+      els.edgeTimelineSpanBtn.classList.toggle("is-active", uiState.edgeTimelineOpen);
+      els.edgeTimelineSpanBtn.setAttribute("aria-expanded", uiState.edgeTimelineOpen ? "true" : "false");
+    }
+    const syncPlayEl = (btn) => {
+      if (!btn) return;
+      btn.classList.toggle("is-playing", Boolean(st.isPlaying));
+      btn.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
+      btn.setAttribute("aria-label", st.isPlaying ? "Pause sky motion" : "Play sky motion");
+      btn.innerHTML = st.isPlaying ? "&#x275A;&#x275A;" : "&#x25B8;";
+    };
+    syncPlayEl(els.edgeTimelinePlayBtn);
+    syncPlayEl(els.edgeTimelineInlinePlayBtn);
+
     if (els.edgeTimelinePanel) {
       els.edgeTimelinePanel.querySelectorAll("[data-m-tl-span]").forEach((btn) => {
         const isActive = btn.dataset.mTlSpan === st.span;
@@ -2998,15 +3572,16 @@ export function createMobileInstruments(deps = {}) {
 
   function buildEdgeTimelineTicksSvg() {
     const lines = [];
-    for (let i = 0; i <= 12; i += 1) {
-      const y = 12 + (i * 132) / 12;
-      const isMajor = i % 3 === 0;
-      const x1 = isMajor ? 5 : 8.5;
-      lines.push(`<line x1="${x1}" y1="${y.toFixed(1)}" x2="14" y2="${y.toFixed(1)}" class="${isMajor ? "m-edge-tick m-edge-tick--major" : "m-edge-tick"}" />`);
+    for (let i = 0; i <= 16; i += 1) {
+      const x = 10 + (i * 220) / 16;
+      const isMajor = i % 4 === 0;
+      const y1 = isMajor ? 2.5 : 5.5;
+      const y2 = isMajor ? 13.5 : 10.5;
+      lines.push(`<line x1="${x.toFixed(1)}" y1="${y1}" x2="${x.toFixed(1)}" y2="${y2}" class="${isMajor ? "m-edge-tick m-edge-tick--major" : "m-edge-tick"}" />`);
     }
     return `
-      <svg class="m-edge-rail-svg" viewBox="0 0 18 156" width="18" height="156" aria-hidden="true">
-        <line x1="14" y1="8" x2="14" y2="148" class="m-edge-rail-line" />
+      <svg class="m-edge-rail-svg" viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="8" y1="8" x2="232" y2="8" class="m-edge-rail-line" />
         ${lines.join("")}
       </svg>
     `.trim();
@@ -3018,9 +3593,8 @@ export function createMobileInstruments(deps = {}) {
 
     let rail = railEl || els.edgeTimelineRail || document.getElementById("mobile-edge-timeline");
     if (!rail) {
-      rail = document.createElement("button");
+      rail = document.createElement("div");
       rail.id = "mobile-edge-timeline";
-      rail.type = "button";
       stageHost.appendChild(rail);
     }
     let panel = panelEl || els.edgeTimelinePanel || document.getElementById("mobile-edge-timeline-panel");
@@ -3034,14 +3608,28 @@ export function createMobileInstruments(deps = {}) {
       return { openEdgeTimeline, closeEdgeTimeline, toggleEdgeTimeline, syncTimelineState };
     }
     rail.classList.add("mobile-edge-timeline");
-    rail.setAttribute("aria-label", "Scrub or open Sky Timeline");
-    rail.setAttribute("aria-controls", "mobile-edge-timeline-panel");
-    rail.setAttribute("aria-expanded", uiState.edgeTimelineOpen ? "true" : "false");
-    rail.title = "Drag vertically to scrub sky time, or tap for spans";
+    rail.setAttribute("role", "region");
+    rail.setAttribute("aria-label", "Location, Date, and Sky Timeline scrubber");
     rail.innerHTML = `
-      ${buildEdgeTimelineTicksSvg()}
-      <span class="m-edge-bead" aria-hidden="true"></span>
-      <span class="m-edge-scrub-readout" aria-hidden="true">${escapeHtml(uiState.timelineState.timeLabel)}</span>
+      <div class="m-edge-meta-bar">
+        <button type="button" class="m-edge-loc-btn" data-m-edge-action="location" title="Change observation location">
+          <span class="m-edge-loc-glyph" aria-hidden="true">&#x25CE;</span>
+          <span class="m-edge-loc-text">${escapeHtml(uiState.skyContext.locationLabel || "Local Horizon")}</span>
+        </button>
+        <span class="m-edge-meta-dot" aria-hidden="true">&middot;</span>
+        <button type="button" class="m-edge-time-btn" data-m-edge-action="toggle-panel" title="Open timeline spans &amp; playback">
+          <span class="m-edge-time-text">${escapeHtml(uiState.timelineState.timeLabel || "Live Sky")}</span>
+        </button>
+      </div>
+      <div class="m-edge-scrub-shell">
+        <button type="button" class="m-edge-inline-play" data-m-edge-action="play" aria-pressed="false" aria-label="Play sky motion">&#x25B8;</button>
+        <div class="m-edge-track" role="slider" tabindex="0" aria-label="Scrub sky time horizontally" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Slide left or right to scrub sky time">
+          ${buildEdgeTimelineTicksSvg()}
+          <span class="m-edge-bead" aria-hidden="true"></span>
+          <span class="m-edge-scrub-readout" aria-hidden="true">${escapeHtml(uiState.timelineState.timeLabel)}</span>
+        </div>
+        <button type="button" class="m-edge-span-pill" data-m-edge-action="toggle-panel" aria-controls="mobile-edge-timeline-panel" aria-expanded="false" title="Choose timeline range">Now</button>
+      </div>
     `;
     panel.classList.add("mobile-edge-timeline-panel");
     panel.hidden = !uiState.edgeTimelineOpen;
@@ -3067,6 +3655,11 @@ export function createMobileInstruments(deps = {}) {
     `;
 
     els.edgeTimelineRail = rail;
+    els.edgeTimelineTrack = rail.querySelector(".m-edge-track");
+    els.edgeTimelineLocBtn = rail.querySelector(".m-edge-loc-btn");
+    els.edgeTimelineTimeBtn = rail.querySelector(".m-edge-time-btn");
+    els.edgeTimelineSpanBtn = rail.querySelector(".m-edge-span-pill");
+    els.edgeTimelineInlinePlayBtn = rail.querySelector(".m-edge-inline-play");
     els.edgeTimelinePanel = panel;
     els.edgeTimelineBead = rail.querySelector(".m-edge-bead");
     els.edgeTimelineScrubHint = rail.querySelector(".m-edge-scrub-readout");
@@ -3078,7 +3671,8 @@ export function createMobileInstruments(deps = {}) {
       const frac = clamp(rawFrac, 0, 1);
       uiState.timelineState.fraction = frac;
       if (els.edgeTimelineBead) {
-        els.edgeTimelineBead.style.top = `${(10 + frac * 80).toFixed(1)}%`;
+        els.edgeTimelineBead.style.left = `${(4 + frac * 92).toFixed(1)}%`;
+        els.edgeTimelineBead.style.top = "50%";
       }
       if (els.edgeTimelineScrub) {
         els.edgeTimelineScrub.value = String(Math.round(frac * 1000));
@@ -3098,78 +3692,93 @@ export function createMobileInstruments(deps = {}) {
 
     if (!rail.dataset.mTlBound) {
       rail.dataset.mTlBound = "1";
+
+      addTrackedListener(rail, "click", (e) => {
+        const actionBtn = e.target?.closest?.("[data-m-edge-action]");
+        if (!actionBtn) return;
+        e.stopPropagation();
+        const act = actionBtn.dataset.mEdgeAction;
+        if (act === "location") {
+          if (uiState.skyContext.mode === "birth" && typeof deps.onOpenBirthEditor === "function") {
+            deps.onOpenBirthEditor();
+          } else {
+            deps.onOpenLocationPicker?.();
+          }
+        } else if (act === "play") {
+          if (typeof deps.onTogglePlay === "function") {
+            deps.onTogglePlay();
+          } else {
+            const fallbackPlay = document.getElementById("btn-play-pause");
+            if (fallbackPlay) fallbackPlay.click();
+            syncTimelineState({ isPlaying: !uiState.timelineState.isPlaying });
+          }
+        } else if (act === "toggle-panel") {
+          toggleEdgeTimeline();
+        }
+      });
+
+      const track = els.edgeTimelineTrack || rail;
       let scrubActive = false;
       let scrubMoved = false;
       let scrubPointerId = null;
-      let scrubStartY = 0;
+      let scrubStartX = 0;
 
-      const fracFromClientY = (clientY) => {
-        const rect = rail.getBoundingClientRect();
-        const pad = Math.max(8, rect.height * 0.10);
-        const spanPx = Math.max(12, rect.height - pad * 2);
-        return clamp((clientY - rect.top - pad) / spanPx, 0, 1);
+      const fracFromClientX = (clientX) => {
+        const rect = track.getBoundingClientRect();
+        const pad = Math.max(6, rect.width * 0.04);
+        const spanPx = Math.max(12, rect.width - pad * 2);
+        return clamp((clientX - rect.left - pad) / spanPx, 0, 1);
       };
 
-      addTrackedListener(rail, "pointerdown", (e) => {
+      addTrackedListener(track, "pointerdown", (e) => {
         e.stopPropagation();
         scrubActive = true;
         scrubMoved = false;
         scrubPointerId = e.pointerId;
-        scrubStartY = e.clientY;
-        try { rail.setPointerCapture(e.pointerId); } catch {}
+        scrubStartX = e.clientX;
+        try { track.setPointerCapture(e.pointerId); } catch {}
+        rail.classList.add("is-scrubbing");
+        deps.onScrubStart?.();
+        applyEdgeScrubFraction(fracFromClientX(e.clientX));
       });
 
-      addTrackedListener(rail, "pointermove", (e) => {
+      addTrackedListener(track, "pointermove", (e) => {
         if (!scrubActive || e.pointerId !== scrubPointerId) return;
         e.stopPropagation();
-        if (!scrubMoved && Math.abs(e.clientY - scrubStartY) >= 5) {
+        if (!scrubMoved && Math.abs(e.clientX - scrubStartX) >= 3) {
           scrubMoved = true;
-          rail.classList.add("is-scrubbing");
-          deps.onScrubStart?.();
         }
-        if (scrubMoved) {
-          e.preventDefault();
-          applyEdgeScrubFraction(fracFromClientY(e.clientY));
-        }
+        e.preventDefault();
+        applyEdgeScrubFraction(fracFromClientX(e.clientX));
       });
 
       const endEdgeScrub = (e) => {
         if (!scrubActive || e.pointerId !== scrubPointerId) return;
         e.stopPropagation();
-        const didScrub = scrubMoved;
         scrubActive = false;
         scrubPointerId = null;
         rail.classList.remove("is-scrubbing");
-        try { rail.releasePointerCapture(e.pointerId); } catch {}
-        if (didScrub) {
-          deps.onScrubEnd?.();
-          rail.dataset.mJustScrubbed = "1";
-          setTimeout(() => { delete rail.dataset.mJustScrubbed; }, 60);
-        }
+        try { track.releasePointerCapture(e.pointerId); } catch {}
+        deps.onScrubEnd?.();
       };
 
-      addTrackedListener(rail, "pointerup", endEdgeScrub);
-      addTrackedListener(rail, "pointercancel", endEdgeScrub);
+      addTrackedListener(track, "pointerup", endEdgeScrub);
+      addTrackedListener(track, "pointercancel", endEdgeScrub);
 
       let wheelScrubTimer = null;
-      addTrackedListener(rail, "wheel", (e) => {
+      addTrackedListener(track, "wheel", (e) => {
         e.preventDefault();
         e.stopPropagation();
         if (!wheelScrubTimer) deps.onScrubStart?.();
         clearTimeout(wheelScrubTimer);
-        const step = clamp(e.deltaY * 0.0012, -0.08, 0.08);
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        const step = clamp(delta * 0.0012, -0.08, 0.08);
         applyEdgeScrubFraction((toFiniteNumberOrNull(uiState.timelineState.fraction) ?? 0.5) + step);
         wheelScrubTimer = setTimeout(() => {
           wheelScrubTimer = null;
           deps.onScrubEnd?.();
         }, 260);
       }, { passive: false });
-
-      addTrackedListener(rail, "click", (e) => {
-        e.stopPropagation();
-        if (rail.dataset.mJustScrubbed === "1") return;
-        toggleEdgeTimeline();
-      });
     }
 
     if (!panel.dataset.mTlBound) {
@@ -3217,7 +3826,8 @@ export function createMobileInstruments(deps = {}) {
         const frac = clamp(raw / 1000, 0, 1);
         uiState.timelineState.fraction = frac;
         if (els.edgeTimelineBead) {
-          els.edgeTimelineBead.style.top = `${(10 + frac * 80).toFixed(1)}%`;
+          els.edgeTimelineBead.style.left = `${(4 + frac * 92).toFixed(1)}%`;
+          els.edgeTimelineBead.style.top = "50%";
         }
         if (typeof deps.onScrubFraction === "function") {
           deps.onScrubFraction(frac);
@@ -3508,6 +4118,9 @@ export function createMobileInstruments(deps = {}) {
     openEdgeTimeline,
     closeEdgeTimeline,
     toggleEdgeTimeline,
+    setTextDialOpen,
+    clearSkyKeySearch,
+    refreshSkyKeySearchResults,
     closeAllPopovers,
     refreshScrollCue,
     destroy,

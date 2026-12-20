@@ -1774,6 +1774,8 @@ async function main() {
     }
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = true;
     document.body.classList.remove("has-mobile-sheet");
+    mobileInstruments?.setTextDialOpen?.(false);
+    mobileInstruments?.clearSkyKeySearch?.();
     if (studioRailEl && stageEl && studioRailEl.parentElement !== stageEl) {
       stageEl.appendChild(studioRailEl);
     }
@@ -1797,11 +1799,16 @@ async function main() {
     if (isTarotIntro) {
       enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
     }
-    // Mutual exclusion on mobile: never allow Compass or secondary drawers to collide with an open chalkboard sheet!
-    if (compassState.active) {
+    // On mobile, Sky Key and Chart work seamlessly WITH Brass Compass inline so users can pick points directly;
+    // close Compass only when switching to non-pickable sheets (Reading, Aspects, Time, Views).
+    const supportsInlineCompass = panelId === "skykey" || panelId === "chart";
+    if (compassState.active && !supportsInlineCompass) {
       setCompassMeasureActive(false, { silent: true });
     }
     mobileInstruments?.closeAllPopovers?.();
+    if (panelId !== "skykey") {
+      mobileInstruments?.clearSkyKeySearch?.();
+    }
     activeMobileSheet = panelId;
     sheetNav.level = 1;
     sheetNav.panelId = panelId;
@@ -4201,9 +4208,10 @@ async function main() {
         }
       }
       compassState.armedSlot = compassState.pointA ? "B" : "A";
-      // On mobile, enforce strict mutual exclusion with sheets/drawers and frame the sky circle cleanly above Brass Compass!
+      // On mobile, keep Sky Key and Chart open when Brass Compass activates so users can pick directly
+      // from Sky Key / Chart without losing their place; close non-pickable sheets cleanly.
       if (isMobileViewport()) {
-        if (activeMobileSheet) {
+        if (activeMobileSheet && activeMobileSheet !== "skykey" && activeMobileSheet !== "chart") {
           closeMobileSheet({ silent: true });
         }
         mobileInstruments?.closeAllPopovers?.();
@@ -17964,8 +17972,166 @@ async function main() {
     onToggleCompass: (forceActive) => {
       mobileInstruments?.closeAllPopovers?.();
       const next = typeof forceActive === "boolean" ? forceActive : !compassState.active;
-      if (next && activeMobileSheet) closeMobileSheet({ silent: true });
+      if (next && activeMobileSheet && activeMobileSheet !== "skykey" && activeMobileSheet !== "chart") {
+        closeMobileSheet({ silent: true });
+      }
       setCompassMeasureActive(next);
+    },
+    onExpandCompassStage: () => {
+      if (activeMobileSheet) closeMobileSheet({ silent: true });
+      if (!compassState.active) setCompassMeasureActive(true);
+      syncCompassUi({ refreshGrid: false });
+    },
+    onLocateMoon: () => {
+      const moonBody = getAllLivePlanets(currentSkyState).find((p) => p?.name === "Moon")
+        || (currentSkyState?.planets || []).find((p) => p?.name === "Moon")
+        || null;
+      const moonId = moonBody?.entityIndex ?? ENTITY_SLOTS.PLANET_IDS.Moon;
+      if (!Number.isInteger(moonId)) return;
+      mobileInstruments?.closeAllPopovers?.();
+      if (compassState.active) {
+        const prefix = activeMode === "birth" ? "Birth " : "Live ";
+        assignCompassPoint({
+          kind: "sky",
+          sourceKey: "sky:Moon",
+          bodyName: "Moon",
+          label: `${prefix}Moon`,
+          entityIndex: moonId,
+          vec: moonBody?.j2000Vec || null,
+          eclLonDeg: toFiniteNumberOrNull(moonBody?.eclLonDeg),
+          signName: moonBody?.zodiac?.name || null,
+        });
+        return;
+      }
+      const isVis = Boolean(moonBody?.visible);
+      soundEngine.play("planetTap", { planetName: "Moon", isBelowHorizon: !isVis });
+      if (activeDemo?.kind === "natal_placement" || activeDemo?.kind === "transit_aspect") {
+        clearSkyDemo();
+        if (showMyAspectsOnSky && activeMode !== "birth" && !isGuidedTourOpen) {
+          applyAmbientPersonalAspects({ keepElapsed: true });
+        }
+      }
+      selectedSkyKeyEntities.clear();
+      selectedSkyKeyEntities.add(moonId);
+      stearnsMargins.setSelectedSymbols?.([moonId]);
+      resetFilterFlags();
+      const dualIds = resolvePlanetWithHostStack(moonId);
+      replaceAtlasStack(dualIds, moonId);
+      if (moonBody && !isVis && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen) {
+        const targetLon = toFiniteNumberOrNull(moonBody.eclLonDeg);
+        if (targetLon !== null) {
+          spinSkyToRevealTarget({ lonDeg: targetLon, vec: moonBody.j2000Vec || null, label: "Moon" });
+        }
+      }
+      recordMobileUndoSnapshot();
+    },
+    onQuerySkyKeySearch: (query) => {
+      const q = String(query || "").trim().toLowerCase();
+      if (!q) return [];
+      const matches = [];
+      for (const item of searchIndex) {
+        if (!item || item.kind === "feature") continue;
+        const idx = item.searchKey.indexOf(q);
+        if (idx === -1) continue;
+        const prefixBonus = idx === 0 ? 0 : 10;
+        const kindBonus = item.kind === "planet" ? 0 : (item.kind === "constellation" ? 1 : 2);
+        matches.push({ item, score: prefixBonus + kindBonus });
+      }
+      matches.sort((a, b) => a.score - b.score || a.item.label.localeCompare(b.item.label));
+      return matches.slice(0, 12).map(({ item }) => ({
+        ...item,
+        glyphHtml: item.bodyKey
+          ? svgBodyGlyph(item.bodyKey, { size: 14, glowing: item.bodyKey === "Sun" || item.bodyKey === "Moon" })
+          : "",
+      }));
+    },
+    onPickSkyKeySearchResult: (item, { compassActive: inCompass } = {}) => {
+      if (!item) return;
+      const isComp = Boolean(inCompass || compassState.active);
+      if (isComp) {
+        if (item.kind === "planet") {
+          const liveBody = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === item.entityIndex || p.name === item.bodyKey || p.name === item.label);
+          const bodyName = item.bodyKey || liveBody?.name || item.label || "Planet";
+          const prefix = activeMode === "birth" ? "Birth " : "Live ";
+          assignCompassPoint({
+            kind: "sky",
+            sourceKey: `sky:${bodyName}`,
+            bodyName,
+            label: `${prefix}${bodyName}`,
+            entityIndex: item.entityIndex ?? liveBody?.entityIndex ?? null,
+            vec: liveBody?.j2000Vec || null,
+            eclLonDeg: toFiniteNumberOrNull(liveBody?.eclLonDeg),
+            signName: liveBody?.zodiac?.name || null,
+          });
+          return;
+        }
+        if (item.kind === "constellation" && Number.isInteger(item.entityIndex)) {
+          const conMeta = catalogs?.constellationByEntity?.get(item.entityIndex) || null;
+          assignCompassPoint({
+            kind: "constellation",
+            sourceKey: `con:${item.entityIndex}`,
+            bodyName: item.label || conMeta?.name || "Constellation",
+            label: item.label || conMeta?.name || "Constellation",
+            entityIndex: item.entityIndex,
+            vec: conMeta?.centroidJ2000 || null,
+            eclLonDeg: null,
+            signName: null,
+            isNatal: false,
+          });
+          return;
+        }
+        if (item.kind === "star" && Number.isInteger(item.starIndex)) {
+          const pos = catalogs?.stars?.positions;
+          const i3 = item.starIndex * 3;
+          const vec = (pos && i3 + 2 < pos.length) ? [pos[i3], pos[i3 + 1], pos[i3 + 2]] : null;
+          assignCompassPoint({
+            kind: "fixed_star",
+            sourceKey: `star:${item.label}`,
+            bodyName: item.label,
+            label: item.label,
+            entityIndex: null,
+            starIndex: item.starIndex,
+            vec,
+            eclLonDeg: null,
+            signName: null,
+            isNatal: false,
+          });
+          return;
+        }
+      }
+
+      // Standard Sky Key locate / focus
+      if (item.kind === "planet" && Number.isInteger(item.entityIndex)) {
+        const body = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === item.entityIndex || p.name === item.bodyKey);
+        const isVis = body ? (body.name === "Sun" ? Boolean(body.visible && currentSkyState?.showSun) : Boolean(body.visible)) : true;
+        soundEngine.play("planetTap", { planetName: item.bodyKey || item.label, isBelowHorizon: !isVis });
+        selectedSkyKeyEntities.clear();
+        selectedSkyKeyEntities.add(item.entityIndex);
+        stearnsMargins.setSelectedSymbols?.([item.entityIndex]);
+        resetFilterFlags();
+        replaceAtlasStack(resolvePlanetWithHostStack(item.entityIndex), item.entityIndex);
+        if (body && !isVis && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen) {
+          const targetLon = toFiniteNumberOrNull(body.eclLonDeg);
+          if (targetLon !== null) spinSkyToRevealTarget({ lonDeg: targetLon, vec: body.j2000Vec || null, label: body.name });
+        }
+      } else if (item.kind === "constellation" && Number.isInteger(item.entityIndex)) {
+        const conMeta = catalogs?.constellationByEntity?.get(item.entityIndex) || null;
+        soundEngine.play("tapSoft");
+        selectedSkyKeyEntities.clear();
+        stearnsMargins.setSelectedSymbols?.([]);
+        resetFilterFlags();
+        replaceAtlasStack([item.entityIndex], item.entityIndex);
+        if (Array.isArray(conMeta?.centroidJ2000) && activeMode === "local" && !isMultiDayMode() && !isGuidedTourOpen) {
+          const M = currentSkyState?.skyMatrix || null;
+          const ez = M ? (M[2] * conMeta.centroidJ2000[0] + M[5] * conMeta.centroidJ2000[1] + M[8] * conMeta.centroidJ2000[2]) : 1;
+          if (ez <= 0) spinSkyToRevealTarget({ vec: conMeta.centroidJ2000, label: conMeta.name || item.label });
+        }
+      } else if (Number.isInteger(item.entityIndex)) {
+        soundEngine.play("tapSoft");
+        resetFilterFlags();
+        addToAtlasStack(item.entityIndex);
+      }
+      recordMobileUndoSnapshot();
     },
     onSwapCompass: () => {
       if (!compassState.active || !compassState.pointA || !compassState.pointB) return;
@@ -18156,6 +18322,9 @@ async function main() {
       else textScaleController.stepDown();
       soundEngine.play("tapSoft");
     },
+    onChangeTextScale: (scale) => {
+      textScaleController.setScale(scale);
+    },
     onCloseSheet: () => {
       closeMobileSheet();
     },
@@ -18248,7 +18417,9 @@ async function main() {
     e.stopPropagation();
     spawnTapRipple(e, { variant: "gold" });
     mobileInstruments?.closeAllPopovers?.();
-    if (activeMobileSheet) closeMobileSheet({ silent: true });
+    if (activeMobileSheet && activeMobileSheet !== "skykey" && activeMobileSheet !== "chart") {
+      closeMobileSheet({ silent: true });
+    }
     setCompassMeasureActive(!compassState.active);
   });
   document.getElementById("btn-mobile-skysight-orb")?.addEventListener("click", (e) => {

@@ -457,3 +457,42 @@ test("Law 3 Behavioral Guard: extractTargetDetail keeps zodiac IAU constellation
   assert.equal(andDetail.natalLine, "");
   assert.equal(andDetail.signMeta, null);
 });
+
+test("Mobile Round 5: Zero-clip View Orb, Horizontal Scrubber w/ Location+Time, Tappable Moon, Condensed Aa Dial, and Sky Key Inline Compass + Search", () => {
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+
+  // 1. Desktop safety guard hides all new mobile-only controls >= 1040px
+  assert.match(css, /#btn-mobile-text-dial[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #btn-mobile-text-dial");
+  assert.match(css, /#mobile-text-dial-bar[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-text-dial-bar");
+  assert.match(css, /#mobile-sheet-compass-bar[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-sheet-compass-bar");
+  assert.match(css, /#mobile-skykey-search-bar[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-skykey-search-bar");
+
+  // 2. Zero-clip View Orb dynamically respects aperture disc top and fades horizontal timeline while open
+  assert.match(mobSrc, /--m-nest-max-h/, "View Orb must dynamically clamp nest height above the sky map");
+  assert.match(css, /body\.is-mobile-orb-open[\s\S]*#mobile-edge-timeline/, "Open View Orb must fade horizontal scrubber behind it");
+
+  // 3. Horizontal always-on scrubber integrates Location & Date/Time cleanly under Stage Bar
+  assert.match(html, /<div id="mobile-edge-timeline"/, "Horizontal scrubber container should be a valid non-button region");
+  assert.match(mobSrc, /m-edge-meta-bar/, "Horizontal scrubber must integrate Location and Date/Time bar");
+  assert.match(mobSrc, /fracFromClientX/, "Horizontal scrubber must scrub horizontally via clientX");
+
+  // 4. Tappable Moon chip right beside Tonight's Sky / time
+  assert.match(mobSrc, /data-m-top-action="locate-moon"/, "Moon chip in top readout must be tappable to locate Moon");
+  assert.match(appSrc, /onLocateMoon:\s*\(\)\s*=>/, "app.js must wire onLocateMoon handler");
+
+  // 5. Condensed Aa tactile horizontal scroll/drag Text-Size Dial
+  assert.match(mobSrc, /btn-mobile-text-dial/, "mobile-instruments.js must mount condensed Aa dial button");
+  assert.match(mobSrc, /mobile-text-dial-bar/, "mobile-instruments.js must mount horizontal text-size dial bar");
+  assert.match(appSrc, /onChangeTextScale:\s*\(scale\)\s*=>/, "app.js must persist continuous text-scale dial changes");
+
+  // 6. Sky Key keeps open when Brass Compass activates + exposes inline Compass bar & Search
+  assert.match(appSrc, /supportsInlineCompass\s*=\s*panelId === "skykey" \|\| panelId === "chart"/, "openMobileSheet must allow inline Compass on Sky Key & Chart");
+  assert.match(css, /body\.has-mobile-sheet\.is-mobile-compass-open #mobile-compass-stage\s*\{\s*display:\s*none\s*!important;\s*\}/, "Inline sheet Compass bar must suppress duplicate bottom compass stage");
+  assert.match(mobSrc, /mobile-sheet-compass-bar/, "mobile-instruments.js must mount inline sheet compass bar");
+  assert.match(mobSrc, /mobile-skykey-search-bar/, "mobile-instruments.js must mount integrated Sky Key search bar");
+  assert.match(appSrc, /onQuerySkyKeySearch:\s*\(query\)\s*=>/, "app.js must wire Sky Key search query");
+  assert.match(appSrc, /onPickSkyKeySearchResult:\s*\(item/, "app.js must wire Sky Key search selection for locate & Compass");
+});
