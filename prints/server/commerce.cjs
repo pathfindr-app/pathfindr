@@ -255,14 +255,20 @@ function applyCoupon(price, value, { allowPercentCoupons = true, allowHeavensCou
   if (code === 'FOLIO10') {
     if (!allowHeavensCoupons) throw Object.assign(Error('FOLIO10 is valid for Map of the Heavens orders only.'), { status: 400 });
     if (verifiedHeavensCoupon !== 'FOLIO10') throw Object.assign(Error('Sign in to your Map of the Heavens account to apply FOLIO10.'), { status: 401, code: 'AUTH_REQUIRED' });
-    const discount = Math.min(1000, Math.max(0, price.item - 100));
-    return { ...price, item: price.item - discount, total: price.total - discount, discount, coupon: code };
   }
   if (code === 'ORACLE15') {
     if (!allowHeavensCoupons) throw Object.assign(Error('ORACLE15 is valid for Map of the Heavens orders only.'), { status: 400 });
     if (verifiedHeavensCoupon !== 'ORACLE15') throw Object.assign(Error('Sign in to your Map of the Heavens account to apply ORACLE15.'), { status: 401, code: 'AUTH_REQUIRED' });
   }
-  const percent = code === 'MAHALO20' ? 20 : code === 'AQUAADVENTURE' ? 25 : (code === 'ORACLE15' && allowHeavensCoupons) ? 15 : 0;
+  const percent = code === 'MAHALO20'
+    ? 20
+    : code === 'AQUAADVENTURE'
+      ? 25
+      : (code === 'ORACLE15' && allowHeavensCoupons)
+        ? 15
+        : (code === 'FOLIO10' && allowHeavensCoupons)
+          ? 10
+          : 0;
   if (!percent) throw Object.assign(Error('That coupon code is not valid.'), { status: 400 });
   if (!allowPercentCoupons) {
     throw Object.assign(Error(noStackMessage || 'Promo codes cannot be combined with Free 3-Day Express Shipping on US unframed Studio prints.'), { status: 400, code: 'COUPON_NO_STACK' });
@@ -372,49 +378,31 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
       throw Object.assign(Error('ORACLE15 requires an active Daily Oracle membership.'), { status: 403, code: 'ENTITLEMENT_REQUIRED' });
     }
     if (code === 'FOLIO10' && !hasFullFolio) {
-      throw Object.assign(Error('FOLIO10 requires an active Full Folio or Daily Oracle membership.'), { status: 403, code: 'ENTITLEMENT_REQUIRED' });
+      throw Object.assign(Error('FOLIO10 requires an active Early Access / Full Folio membership.'), { status: 403, code: 'ENTITLEMENT_REQUIRED' });
     }
 
+    // Both FOLIO10 (10% lifetime for Early Access / Full Folio) and ORACLE15 (15% lifetime for Daily Oracle)
+    // are reusable lifetime member perks gated strictly by verified server tier ownership.
+    const couponSpec = CatalogSSOT.COUPONS[code];
     let reserved = false;
-    if (code === 'FOLIO10') {
+    if (couponSpec?.singleUse) {
       if (mode === 'checkout') {
         if (typeof hDb.rpc === 'function') {
           const { data: resv, error: resvErr } = await hDb.rpc('reserve_heavens_coupon', {
             p_user_id: user.id,
-            p_coupon_code: 'FOLIO10',
+            p_coupon_code: code,
             p_order_id: orderId || '',
             p_ttl_minutes: 35,
           });
           if (resvErr) {
-            throw Object.assign(Error('Unable to verify FOLIO10 redemption status right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
+            throw Object.assign(Error(`Unable to verify ${code} redemption status right now.`), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
           }
           if (!resv?.allowed) {
             if (resv?.reason === 'reserved') {
-              throw Object.assign(Error('FOLIO10 is already reserved on an open checkout. Complete or wait for that checkout to expire.'), { status: 409, code: 'COUPON_RESERVED' });
+              throw Object.assign(Error(`${code} is already reserved on an open checkout. Complete or wait for that checkout to expire.`), { status: 409, code: 'COUPON_RESERVED' });
             }
-            throw Object.assign(Error('FOLIO10 has already been redeemed on this account.'), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
+            throw Object.assign(Error(`${code} has already been redeemed on this account.`), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
           }
-          reserved = true;
-        } else {
-          const { data: existing, error: exErr } = await hDb
-            .from('coupon_redemptions')
-            .select('status, order_id, created_at')
-            .eq('user_id', user.id)
-            .eq('coupon_code', 'FOLIO10')
-            .maybeSingle();
-          if (exErr) throw Object.assign(Error('Unable to verify FOLIO10 redemption status right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
-          if (existing?.status === 'redeemed') {
-            throw Object.assign(Error('FOLIO10 has already been redeemed on this account.'), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
-          }
-          const resvMs = existing?.created_at ? Date.parse(existing.created_at) : NaN;
-          if (existing?.status === 'reserved' && existing.order_id !== orderId && Number.isFinite(resvMs) && (Date.now() - resvMs) < 35 * 60 * 1000) {
-            throw Object.assign(Error('FOLIO10 is already reserved on an open checkout. Complete or wait for that checkout to expire.'), { status: 409, code: 'COUPON_RESERVED' });
-          }
-          const up = await hDb.from('coupon_redemptions').upsert(
-            { user_id: user.id, coupon_code: 'FOLIO10', order_id: orderId, status: 'reserved', created_at: new Date().toISOString() },
-            { onConflict: 'user_id,coupon_code' }
-          );
-          if (up?.error) throw Object.assign(Error('Unable to reserve FOLIO10 right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
           reserved = true;
         }
       } else {
@@ -422,13 +410,13 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
           .from('coupon_redemptions')
           .select('status, redeemed_at')
           .eq('user_id', user.id)
-          .eq('coupon_code', 'FOLIO10')
+          .eq('coupon_code', code)
           .maybeSingle();
         if (exErr) {
-          throw Object.assign(Error('Unable to verify FOLIO10 redemption status right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
+          throw Object.assign(Error(`Unable to verify ${code} redemption status right now.`), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
         }
         if (existing?.status === 'redeemed') {
-          throw Object.assign(Error('FOLIO10 has already been redeemed on this account.'), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
+          throw Object.assign(Error(`${code} has already been redeemed on this account.`), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
         }
       }
     }
@@ -514,7 +502,7 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
     return { granted: false, pendingSignupLink: Boolean(buyerEmail), email: buyerEmail };
   }
   async function markHeavensCouponRedeemed({ userId, code, orderId, stripeSessionId }) {
-    if (!userId || code !== 'FOLIO10') return;
+    if (!userId || !CatalogSSOT.COUPONS[code]?.singleUse) return;
     const hDb = getHeavensDb();
     if (!hDb) return;
     if (typeof hDb.rpc === 'function') {

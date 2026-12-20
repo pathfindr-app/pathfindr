@@ -125,7 +125,7 @@ export function createHeavensAccountDrawer({
         : "";
       userSummaryEl.textContent = user
         ? `Signed in as ${label} — birth details remain strictly on this device.`
-        : "Exploring as Guest — unlimited local client charts, showcase personas, and White-Label print exports work freely without signing in; birth details stay strictly on this device.";
+        : "Exploring as Guest — Tonight\u2019s live sky, local client charts, and White-Label print exports stay strictly on this device; sign in free to cast your personal Birth Sky.";
     }
     const shortIdentity = user
       ? String(

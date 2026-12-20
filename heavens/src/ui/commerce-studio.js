@@ -399,7 +399,7 @@ export function createHeavensCommerceStudio({
     if (flywheelBadgeEl) {
       flywheelBadgeEl.hidden = !q.unlocksFullFolio;
       if (q.unlocksFullFolio) {
-        flywheelBadgeEl.textContent = "\u2726 Orders $49+ unlock Full Folio ($12.99) free + Free US Shipping";
+        flywheelBadgeEl.textContent = "\u2726 Orders $49+ unlock Early Access ($3) free + Free US Shipping";
       }
     }
   }
@@ -859,8 +859,10 @@ export function createHeavensCommerceStudio({
 
   function setOpen(next, { tab = null } = {}) {
     isOpen = Boolean(next);
-    if (tab && ["poster", "tarot", "tee", "membership"].includes(tab)) {
+    if (tab && ["poster", "tarot", "tee"].includes(tab)) {
       activeTab = tab;
+    } else if (activeTab === "membership") {
+      activeTab = "poster";
     }
     if (isOpen) {
       const ctx = typeof getContext === "function" ? getContext() : {};

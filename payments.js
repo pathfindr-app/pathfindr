@@ -205,9 +205,9 @@ const PathfindrPayments = {
       this.products = [
         {
           id: 'heavens_full_folio',
-          title: catalog.heavens_full_folio?.title || 'Map of the Heavens — Full Folio',
-          description: catalog.heavens_full_folio?.description || 'All 3 plate finishes, sky veils, complete birth chart & Leda lessons',
-          price: catalog.heavens_full_folio?.priceDisplay || '$12.99',
+          title: catalog.heavens_full_folio?.title || 'Map of the Heavens — Early Access Beta Pass',
+          description: catalog.heavens_full_folio?.description || 'All 10 plate themes, sky veils, multiple birth charts & 10% lifetime store savings',
+          price: catalog.heavens_full_folio?.priceDisplay || '$3.00',
           billingType: 'one_time',
           priceId: PathfindrConfig.stripe?.heavensPriceIds?.heavens_full_folio || '',
         },

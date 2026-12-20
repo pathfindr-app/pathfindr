@@ -18,12 +18,12 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a14'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f6d479'/%3E%3C/svg%3E" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261220b2" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261220b2" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b2" />
-  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b2" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b2" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b2" />
+  <link rel="stylesheet" href="./styles.css?v=20261220b3" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261220b3" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b3" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b3" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b3" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b3" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -1859,8 +1859,6 @@
         <button class="heavens-tab-link" type="button" role="tab" aria-selected="false" data-order-tab="tarot">5&times;7 Tarot</button>
         <span class="top-mode-sep" aria-hidden="true">&middot;</span>
         <button class="heavens-tab-link" type="button" role="tab" aria-selected="false" data-order-tab="tee">Heavyweight Tee</button>
-        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
-        <button class="heavens-tab-link" type="button" role="tab" aria-selected="false" data-order-tab="membership">Folio Tiers</button>
       </nav>
 
       <div class="heavens-drawer-scroll">
@@ -1991,56 +1989,6 @@
           </div>
         </div>
 
-        <!-- TAB 3: LOCKED FOLIO PRICING & ENTITLEMENTS -->
-        <div id="order-pane-membership" class="order-pane" hidden>
-          <p id="order-member-status" class="order-note"></p>
-          <div class="folio-tier-list">
-            <article class="folio-tier-row">
-              <div class="folio-tier-head">
-                <span class="folio-tier-name">Free Stargazer</span>
-                <span class="folio-tier-price">$0</span>
-              </div>
-              <p class="folio-tier-desc">Live Tonight&#x2019;s Sky, Sun Sign, Lesson I, watermarked preview, and direct physical print &amp; tee checkout.</p>
-            </article>
-            <article class="folio-tier-row folio-tier-row--featured">
-              <div class="folio-tier-head">
-                <span class="folio-tier-name">Full Folio Unlock</span>
-                <span class="folio-tier-price">$12.99 one-time</span>
-              </div>
-              <p class="folio-tier-desc">All 8 themes, all 4 sky veils, complete birth chart, unlimited saved skies, full time travel (24H&#x2013;1Y), all 6 Leda lessons + <strong>$10 print credit</strong> (<code>FOLIO10</code>).</p>
-              <div class="folio-tier-actions">
-                <button class="order-inline-cta" type="button" data-membership-action="full_folio">Unlock Full Folio ($12.99)</button>
-                <button class="order-inline-cta order-inline-cta--muted" type="button" data-membership-action="physical_free_unlock">Or Get Free with $49+ Print/Tee</button>
-              </div>
-            </article>
-            <article class="folio-tier-row">
-              <div class="folio-tier-head">
-                <span class="folio-tier-name">Daily Oracle</span>
-                <span class="folio-tier-price">$3.99/mo &middot; $29.99/yr</span>
-              </div>
-              <p class="folio-tier-desc">Daily personalized AI + Leda voiced sky walkthrough, synastry, and <strong>15% off all prints &amp; heavyweight apparel</strong> (<code>ORACLE15</code>).</p>
-              <div class="folio-tier-actions">
-                <button class="order-inline-cta" type="button" data-membership-action="daily_oracle_monthly">Monthly ($3.99/mo)</button>
-                <button class="order-inline-cta" type="button" data-membership-action="daily_oracle_annual">Annual ($29.99/yr &middot; Best Value)</button>
-              </div>
-            </article>
-          </div>
-          <div class="folio-tier-actions">
-            <button id="btn-order-restore-purchases" class="order-inline-cta order-inline-cta--muted" type="button">Restore Purchases</button>
-          </div>
-          <p class="legal-disclosure-note">
-            <strong>Subscription &amp; Billing Terms:</strong> Payment is charged to your Apple ID or Google Play account at confirmation of purchase (or via Stripe on web). Daily Oracle subscriptions ($3.99/month or $29.99/year) renew automatically unless cancelled at least 24 hours before the end of the current billing period. Manage or cancel anytime in your Apple App Store or Google Play account settings.
-          </p>
-          <p class="account-legal-links">
-            <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
-            <span aria-hidden="true">&middot;</span>
-            <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
-            <span aria-hidden="true">&middot;</span>
-            <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
-          </p>
-          <p id="order-member-feedback" class="order-status-msg" aria-live="polite"></p>
-        </div>
-
         <!-- SHARED SHIPPING COUNTRY & PROMO CODE -->
         <div id="order-checkout-footer" class="order-checkout-footer">
           <div class="order-two-col">
@@ -2056,13 +2004,13 @@
               </select>
             </label>
             <label class="order-group">
-              <span class="order-label">CREDIT / PROMO CODE</span>
-              <input id="order-coupon" class="st-input" type="text" placeholder="FOLIO10 or ORACLE15" autocomplete="off" />
+              <span class="order-label">MEMBER / PROMO CODE</span>
+              <input id="order-coupon" class="st-input" type="text" placeholder="FOLIO10 (10% lifetime off)" autocomplete="off" />
             </label>
           </div>
           <button id="order-perk-hint" class="order-perk-link" type="button" hidden></button>
 
-          <p id="order-flywheel-badge" class="order-flywheel-badge">&#x2726; Orders $49+ unlock Full Folio ($12.99) free + Free US Shipping</p>
+          <p id="order-flywheel-badge" class="order-flywheel-badge">&#x2726; Orders $49+ unlock Early Access ($3) free + Free US Shipping</p>
 
           <label class="order-proof-check">
             <input id="order-proof-approved" type="checkbox" checked />
@@ -2228,6 +2176,164 @@
         <p id="account-status-msg" class="archival-status-msg order-status-msg" aria-live="polite"></p>
       </div>
     </section>
+
+    <!-- ===================================================================
+         CONTAINERLESS ESOTERIC EARLY ACCESS & MEMBERSHIP VEIL
+         Zero boxes, zero pills, zero containers — pure typography & hairlines
+         over a calm frosted-blur sky backdrop.
+         =================================================================== -->
+    <div id="heavens-upgrade-veil" class="heavens-esoteric-veil" hidden role="dialog" aria-modal="true" aria-labelledby="upgrade-veil-heading">
+      <button id="btn-upgrade-veil-close" class="veil-close-btn" type="button" aria-label="Close Early Access view">&times;</button>
+      <div class="veil-column">
+        <div class="veil-emblem" data-veil-emblem="true" aria-hidden="true"></div>
+        <p class="veil-kicker">Early Access Beta &middot; Introductory Rate</p>
+        <h2 id="upgrade-veil-heading" class="veil-title">Unlock the Full Folio</h2>
+        <p id="upgrade-veil-context" class="veil-lead">One quiet pass unlocks every engraved plate theme, multiple saved birth charts, and lifetime store savings.</p>
+        <p id="upgrade-veil-tier-status" class="veil-meta-line">Guest &middot; Tonight&#x2019;s Sky &amp; Daily Rundown</p>
+
+        <hr class="veil-hairline" aria-hidden="true" />
+
+        <div class="veil-offer-block">
+          <div class="veil-offer-row">
+            <span class="veil-offer-name">Early Access Pass</span>
+            <span class="veil-offer-price">$3 one-time</span>
+          </div>
+          <p class="veil-beta-note">Early access beta introductory price &mdash; will not last forever.</p>
+          <ul class="veil-feature-list">
+            <li>All 10 engraved antique &amp; cosmic plate themes and sky veils</li>
+            <li>Multiple saved birth charts, full time travel &amp; all Leda lessons</li>
+            <li>10% lifetime savings on prints &amp; heavyweight tees (<code>FOLIO10</code>)</li>
+          </ul>
+
+          <div id="upgrade-veil-auth-block" class="veil-inline-auth" hidden>
+            <p class="veil-auth-caption">Sign in to link Early Access to your account across devices</p>
+            <div class="veil-oauth-row" role="group" aria-label="Sign in with Apple or Google">
+              <button id="btn-upgrade-apple" class="veil-text-link veil-oauth-link" type="button">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                <span>Continue with Apple</span>
+              </button>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <button id="btn-upgrade-google" class="veil-text-link veil-oauth-link" type="button">
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                <span>Continue with Google</span>
+              </button>
+            </div>
+            <form id="upgrade-veil-email-form" class="veil-email-form" novalidate>
+              <input id="upgrade-veil-email" class="veil-input" type="email" placeholder="you@domain.com" autocomplete="email" aria-label="Email address" required />
+              <input id="upgrade-veil-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Verification code" hidden />
+              <button id="btn-upgrade-email-submit" class="veil-text-link veil-text-link--accent" type="submit">Send Sign-In Link</button>
+            </form>
+          </div>
+
+          <button id="btn-upgrade-early-access" class="veil-primary-action" type="button">Unlock Early Access &mdash; $3 one-time</button>
+        </div>
+
+        <hr class="veil-hairline" aria-hidden="true" />
+
+        <div class="veil-coming-soon">
+          <div class="veil-offer-row">
+            <span class="veil-offer-name veil-offer-name--muted">Guided Briefings</span>
+            <span class="veil-coming-tag">Monthly &middot; Coming Soon</span>
+          </div>
+          <p class="veil-coming-desc">A brief 30&ndash;60 second animated &amp; narrated walkthrough of your natal chart and daily sky, plus 15% lifetime store savings.</p>
+        </div>
+
+        <hr class="veil-hairline" aria-hidden="true" />
+
+        <div class="veil-footer-links">
+          <button id="btn-upgrade-restore" class="veil-quiet-link" type="button">Restore Purchases</button>
+          <span class="veil-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-upgrade-not-now" class="veil-quiet-link" type="button">Not now</button>
+        </div>
+
+        <p id="upgrade-veil-status" class="veil-status" aria-live="polite"></p>
+
+        <p class="veil-disclosure">
+          One-time purchase with no recurring billing. Charged to your Apple ID or Google Play account on mobile, or via Stripe on web. Use Restore Purchases anytime to sync across devices.
+        </p>
+        <p class="veil-legal-links">
+          <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         CONTAINERLESS ESOTERIC BIRTH SKY FREE-ACCOUNT VEIL
+         Shows living star map softly blurred behind ("one quiet step to your
+         custom natal chart") with Apple 4.8 + 5.1.1(v) App Store disclosures.
+         =================================================================== -->
+    <div id="heavens-birth-gate-veil" class="heavens-esoteric-veil heavens-esoteric-veil--birth" hidden role="dialog" aria-modal="true" aria-labelledby="birth-gate-heading">
+      <button id="btn-birth-gate-close" class="veil-close-btn" type="button" aria-label="Close Birth Sky sign-in">&times;</button>
+      <div class="veil-column">
+        <div class="veil-emblem" data-veil-emblem="true" aria-hidden="true"></div>
+        <p class="veil-kicker">Your Natal Sky &middot; Free Account</p>
+        <h2 id="birth-gate-heading" class="veil-title">One quiet step to your custom star map</h2>
+        <p id="birth-gate-subtitle" class="veil-lead">Sign in free to cast your personal Birth Sky &mdash; like the living chart shimmering behind this veil. Tonight&#x2019;s geolocated sky and daily rundown remain free anytime.</p>
+
+        <hr class="veil-hairline" aria-hidden="true" />
+
+        <div class="veil-oauth-row" role="group" aria-label="Continue with Apple or Google">
+          <button id="btn-birth-gate-apple" class="veil-text-link veil-oauth-link" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+            <span>Continue with Apple</span>
+          </button>
+          <span class="veil-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-birth-gate-google" class="veil-text-link veil-oauth-link" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            <span>Continue with Google</span>
+          </button>
+        </div>
+
+        <form id="birth-gate-email-form" class="veil-email-form" novalidate>
+          <input id="birth-gate-email" class="veil-input" type="email" placeholder="Enter your email address" autocomplete="email" aria-label="Email address" required />
+          <input id="birth-gate-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code" autocomplete="one-time-code" aria-label="6-digit email code" hidden />
+          <button id="btn-birth-gate-email-submit" class="veil-primary-action" type="submit">Continue with Email</button>
+        </form>
+
+        <p id="birth-gate-status" class="veil-status" aria-live="polite"></p>
+
+        <hr class="veil-hairline" aria-hidden="true" />
+
+        <p class="veil-soft-upsell">
+          Want all 10 plate themes, multiple birth charts &amp; 10% lifetime store savings?
+          <button id="btn-birth-gate-early-access" class="veil-text-link veil-text-link--accent" type="button">Early Access Beta ($3)</button>
+        </p>
+
+        <div class="veil-footer-links">
+          <button id="btn-birth-gate-sample" class="veil-quiet-link" type="button">Preview sample chart</button>
+          <span class="veil-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-birth-gate-stay" class="veil-quiet-link" type="button">Stay on Tonight</button>
+        </div>
+
+        <p class="veil-disclosure">
+          Your birth date, time &amp; birthplace are calculated locally on this device and are never sold. Free accounts include 1 personal birth chart and cross-device preference sync. Manage or delete your account anytime in Account settings.
+        </p>
+        <p class="veil-legal-links">
+          <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
+        </p>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         FEATHER-LIGHT BOX-FREE THEME PREVIEW WHISPER
+         Appears gently during hover or 4-second tap preview of paid themes.
+         =================================================================== -->
+    <aside id="theme-preview-whisper" class="theme-preview-whisper" hidden aria-live="polite" aria-label="Paid theme preview">
+      <div class="theme-preview-whisper-row">
+        <span id="theme-preview-whisper-text" class="theme-preview-whisper-text">Gilded Obsidian &middot; Paid theme preview</span>
+        <button id="btn-theme-preview-unlock" class="theme-preview-whisper-cta" type="button" hidden>Unlock all 10 ($3)</button>
+        <button id="btn-theme-preview-dismiss" class="theme-preview-whisper-close" type="button" hidden aria-label="End theme preview">&times;</button>
+      </div>
+      <div id="theme-preview-whisper-progress" class="theme-preview-whisper-progress" hidden aria-hidden="true"></div>
+    </aside>
 
     <!-- ===================================================================
          LOWER SKY-KEY COMPASS DRAWER (Always-ready measurement, anchor-lock,
@@ -2465,6 +2571,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261220b2";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261220b2"></script>
+  <script type="module" src="./src/app.js?v=20261220b3"></script>
 </body>
 </html>

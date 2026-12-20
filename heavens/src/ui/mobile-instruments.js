@@ -1061,11 +1061,25 @@ export function createMobileInstruments(deps = {}) {
         <span class="m-orb-swatch ${theme.sealClass}" style="background:radial-gradient(circle at 32% 28%, ${theme.swatch[0]} 0%, ${theme.swatch[1]} 55%, ${theme.swatch[2]} 100%)" aria-hidden="true"></span>
         <span class="m-orb-node-label">${escapeHtml(theme.label)}</span>
       `;
+      node.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetStart?.(theme.id);
+        }
+      });
+      node.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetEnd?.(theme.id);
+        }
+      });
       node.addEventListener("click", (e) => {
         e.stopPropagation();
-        uiState.presetId = theme.id;
-        syncViewState({ presetId: theme.id });
-        deps.onSelectPreset?.(theme.id);
+        const accepted = typeof deps.onSelectPreset === "function"
+          ? deps.onSelectPreset(theme.id)
+          : true;
+        if (accepted !== false) {
+          uiState.presetId = theme.id;
+          syncViewState({ presetId: theme.id });
+        }
       });
       stage.appendChild(node);
     }
@@ -1105,11 +1119,25 @@ export function createMobileInstruments(deps = {}) {
         <span class="m-orb-swatch ${theme.sealClass}" style="background:radial-gradient(circle at 32% 28%, ${theme.swatch[0]} 0%, ${theme.swatch[1]} 55%, ${theme.swatch[2]} 100%)" aria-hidden="true"></span>
         <span class="m-orb-node-label">${escapeHtml(theme.label)}</span>
       `;
+      node.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetStart?.(theme.id);
+        }
+      });
+      node.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetEnd?.(theme.id);
+        }
+      });
       node.addEventListener("click", (e) => {
         e.stopPropagation();
-        uiState.presetId = theme.id;
-        syncViewState({ presetId: theme.id });
-        deps.onSelectPreset?.(theme.id);
+        const accepted = typeof deps.onSelectPreset === "function"
+          ? deps.onSelectPreset(theme.id)
+          : true;
+        if (accepted !== false) {
+          uiState.presetId = theme.id;
+          syncViewState({ presetId: theme.id });
+        }
       });
       stage.appendChild(node);
     }

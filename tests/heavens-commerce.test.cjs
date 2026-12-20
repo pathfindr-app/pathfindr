@@ -360,7 +360,7 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
     () => h.service.heavensQuote({ heavensProduct: 'heavens_poster', size: '16x20', deliveryFormat: 'print', paperType: 'cotton', country: 'US', coupon: 'FOLIO10' }),
     (err) => err.status === 401
   );
-  // 16x20 Cotton Rag ($94) with authenticated Full Folio member + FOLIO10 ($10 credit) -> $84 Free US Ship + Full Folio unlock
+  // 16x20 Cotton Rag ($94) with authenticated Full Folio member + FOLIO10 (10% lifetime off -> $9.40 discount -> $84.60) Free US Ship + Full Folio unlock
   const qCotton = await h.service.heavensQuote({
     heavensProduct: 'heavens_poster',
     size: '16x20',
@@ -370,9 +370,9 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
     coupon: 'FOLIO10',
   }, { authHeader: 'Bearer tok-folio' });
   assert.equal(qCotton.sku, 'GLOBAL-HPR-16X20');
-  assert.equal(qCotton.item, 8400);
+  assert.equal(qCotton.item, 8460);
   assert.equal(qCotton.shipping, 0);
-  assert.equal(qCotton.discount, 1000);
+  assert.equal(qCotton.discount, 940);
   assert.equal(qCotton.unlocksFullFolio, true);
 
   // Disabled Metallic Gold Foil MUST reject at checkout with 503 until spot-foil mask verification is enabled
@@ -682,9 +682,11 @@ test('api/prints.js enforces allowlisted CORS for Capacitor native + web origins
 
 test('client entitlements module maps PathfindrPayments restorePurchases shapes, resolves native Capacitor API URLs, and wires real digital checkout + account compliance', async () => {
   const mod = await import(pathToFileURL(path.join(ROOT, 'heavens/src/ui/entitlements.js')).href);
-  assert.equal(mod.HEAVENS_PRICING.tiers.full_folio.priceCents, 1299);
+  assert.equal(mod.HEAVENS_PRICING.tiers.full_folio.priceCents, 300);
+  assert.equal(mod.HEAVENS_PRICING.tiers.full_folio.physicalDiscountPct, 10);
   assert.equal(mod.HEAVENS_PRICING.tiers.daily_oracle.monthlyCents, 399);
   assert.equal(mod.HEAVENS_PRICING.tiers.daily_oracle.annualCents, 2999);
+  assert.equal(mod.HEAVENS_PRICING.tiers.daily_oracle.comingSoon, true);
   assert.equal(mod.HEAVENS_PRICING.PHYSICAL_UNLOCK_THRESHOLD_CENTS, 4900);
   assert.equal(mod.getPaymentRail('physical'), 'stripe_apple_pay');
   assert.equal(mod.getPaymentRail('digital'), 'stripe_checkout');

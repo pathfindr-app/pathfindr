@@ -1457,11 +1457,23 @@ export function createDesktopInstruments(deps = {}) {
         <span class="orb-theme-medallion theme-seal ${theme.sealClass}" aria-hidden="true"></span>
         <span class="orb-node-label">${escapeXml(theme.label)}</span>
       `;
+      btn.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetStart?.(theme.id);
+        }
+      });
+      btn.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetEnd?.(theme.id);
+        }
+      });
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        syncViewState({ presetId: theme.id });
-        if (typeof deps.onSelectPreset === "function") {
-          deps.onSelectPreset(theme.id);
+        const accepted = typeof deps.onSelectPreset === "function"
+          ? deps.onSelectPreset(theme.id)
+          : true;
+        if (accepted !== false) {
+          syncViewState({ presetId: theme.id });
         }
       });
       stage.appendChild(btn);
@@ -1501,11 +1513,23 @@ export function createDesktopInstruments(deps = {}) {
         <span class="orb-theme-medallion theme-seal ${theme.sealClass}" aria-hidden="true"></span>
         <span class="orb-node-label">${escapeXml(theme.label)}</span>
       `;
+      btn.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetStart?.(theme.id);
+        }
+      });
+      btn.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetEnd?.(theme.id);
+        }
+      });
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        syncViewState({ presetId: theme.id });
-        if (typeof deps.onSelectPreset === "function") {
-          deps.onSelectPreset(theme.id);
+        const accepted = typeof deps.onSelectPreset === "function"
+          ? deps.onSelectPreset(theme.id)
+          : true;
+        if (accepted !== false) {
+          syncViewState({ presetId: theme.id });
         }
       });
       stage.appendChild(btn);

@@ -545,7 +545,7 @@
   const DEFAULT_ARTWORK_PATTERN = 'classic-plate';
 
   const COUPONS = Object.freeze({
-    FOLIO10: Object.freeze({ code: 'FOLIO10', type: 'fixed_cents', amountCents: 1000, heavensOnly: true, singleUse: true, requiresTier: 'full_folio', description: '$10 Full Folio member print credit (single-use)' }),
+    FOLIO10: Object.freeze({ code: 'FOLIO10', type: 'percent', percent: 10, heavensOnly: true, singleUse: false, requiresTier: 'full_folio', description: '10% lifetime off physical prints & merch for Early Access / Full Folio members' }),
     ORACLE15: Object.freeze({ code: 'ORACLE15', type: 'percent', percent: 15, heavensOnly: true, singleUse: false, requiresTier: 'daily_oracle', description: '15% off physical prints & merch for Daily Oracle members' }),
     MAHALO20: Object.freeze({ code: 'MAHALO20', type: 'percent', percent: 20, heavensOnly: false, singleUse: false, description: '20% off Pathfindr prints & merch' }),
     AQUAADVENTURE: Object.freeze({ code: 'AQUAADVENTURE', type: 'percent', percent: 25, heavensOnly: false, singleUse: false, description: '25% off partner promo' }),

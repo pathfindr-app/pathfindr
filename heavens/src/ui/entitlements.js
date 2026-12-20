@@ -2,15 +2,17 @@
  * Map of the Heavens — Locked Pricing Matrix, Entitlements & PWA Install Controller
  * =================================================================================
  * Pricing Matrix (Locked):
- *   - Free Stargazer ($0): Live Tonight's Sky, Sun Sign, Lesson I, watermarked print preview,
- *     physical print & merch checkout enabled.
- *   - Full Folio ($12.99 one-time): All 3 themes, all 3 sky veils, complete birth chart,
- *     unlimited profiles, full time travel (24H-1Y), all 6 Leda guide lessons, clean PNG export,
- *     + $10 physical print credit (FOLIO10).
- *   - Daily Oracle ($3.99/mo or $29.99/yr): Everything in Full Folio + Daily personalized AI &
- *     Leda voiced sky walkthrough, synastry, 15% off all physical products (ORACLE15).
+ *   - Guest ($0, no account): Live geolocated Tonight's Sky, Today's Daily Rundown, Archival theme,
+ *     live hover/tap previews of paid themes, physical print & merch checkout enabled.
+ *   - Free Account ($0): Everything in Guest + 1 personal Birth Sky chart (computed locally on-device)
+ *     and saved sky syncing across devices.
+ *   - Early Access Beta Pass / Full Folio ($3 one-time introductory rate): All 10 engraved plate themes,
+ *     all sky veils, multiple saved birth charts & profiles, full time travel (24H-1Y), all 6 Leda
+ *     guide lessons, clean PNG export, + 10% lifetime store savings (FOLIO10).
+ *   - Daily Oracle (Monthly — Coming Soon): Everything in Early Access + brief 30–60s animated &
+ *     narrated natal chart walkthrough and daily sky briefings + 15% off physical products (ORACLE15).
  *   - Physical Unlock Bonus: Any physical print or heavyweight merch order $49+ unlocks
- *     Full Folio for free!
+ *     Early Access / Full Folio for free.
  *
  * Payment Compliance Split:
  *   - Physical goods (ALL platforms — Web, iOS, Android): Stripe Checkout + Apple Pay
@@ -22,7 +24,7 @@
 export const HEAVENS_PRICING = Object.freeze({
   PHYSICAL_UNLOCK_THRESHOLD_CENTS: 4900,
   SUB_49_US_SHIPPING_CENTS: 695,
-  FULL_FOLIO_PRINT_CREDIT_CENTS: 1000,
+  FULL_FOLIO_DISCOUNT_PCT: 10,
   ORACLE_PHYSICAL_DISCOUNT_PCT: 15,
   tiers: {
     free: {
@@ -32,34 +34,37 @@ export const HEAVENS_PRICING = Object.freeze({
       priceLabel: "$0",
       billing: "free",
       features: ["live_sky", "sun_sign", "lesson_1", "physical_checkout"],
-      summary: "Live Tonight's Sky, Sun Sign, Lesson I, watermarked preview & physical print store.",
+      summary: "Live geolocated Tonight's Sky, daily rundown, and 1 personal Birth Sky chart with a free account.",
     },
     full_folio: {
       id: "full_folio",
       sku: "HVN-DIG-FOLIO",
-      name: "Full Folio",
-      priceCents: 1299,
-      priceLabel: "$12.99 one-time",
+      name: "Early Access Pass",
+      priceCents: 300,
+      priceLabel: "$3 one-time",
+      introductoryLabel: "Early Access Beta · Introductory Price",
+      introductoryNotice: "Early access beta introductory rate — will not last forever.",
       billing: "one_time",
-      printCreditCode: "FOLIO10",
-      printCreditCents: 1000,
+      discountCode: "FOLIO10",
+      physicalDiscountPct: 10,
       features: [
         "live_sky", "sun_sign", "lesson_1", "physical_checkout",
         "all_finishes", "all_veils", "complete_birth_chart",
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
-        "clean_png_export", "print_credit_10",
+        "clean_png_export", "physical_discount_10",
       ],
-      summary: "All 6 themes, all 3 sky veils, complete birth chart, full time travel (24H–1Y), all 6 Leda lessons + $10 print credit.",
+      summary: "All 10 engraved plate themes, all sky veils, multiple birth charts, full time travel & 10% lifetime store savings.",
     },
     daily_oracle: {
       id: "daily_oracle",
       skuMonthly: "HVN-DIG-ORACLE-MO",
       skuAnnual: "HVN-DIG-ORACLE-YR",
-      name: "Daily Oracle",
+      name: "Guided Briefings",
+      comingSoon: true,
       monthlyCents: 399,
       annualCents: 2999,
-      monthlyLabel: "$3.99 / mo",
-      annualLabel: "$29.99 / yr",
+      monthlyLabel: "Coming Soon",
+      annualLabel: "Coming Soon",
       billing: "subscription",
       discountCode: "ORACLE15",
       physicalDiscountPct: 15,
@@ -69,7 +74,7 @@ export const HEAVENS_PRICING = Object.freeze({
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
         "clean_png_export", "daily_ai_oracle", "synastry", "physical_discount_15",
       ],
-      summary: "Daily personalized AI + Leda voiced sky walkthrough, synastry, and 15% off all prints & heavyweight apparel.",
+      summary: "Brief 30–60s animated & narrated walkthroughs of your natal chart and daily sky, plus 15% store savings.",
     },
   },
 });
@@ -223,12 +228,12 @@ export function createEntitlementController({ enforceGate = true } = {}) {
         value: 15,
       };
     }
-    if (state.tier === "full_folio" && state.printCreditAvailable) {
+    if (state.tier === "full_folio") {
       return {
         code: "FOLIO10",
-        label: "$10 Full Folio Print Credit",
-        type: "fixed_cents",
-        value: 1000,
+        label: "10% Lifetime Early Access Savings",
+        type: "percent",
+        value: 10,
       };
     }
     return null;

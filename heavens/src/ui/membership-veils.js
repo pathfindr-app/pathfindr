@@ -1,0 +1,628 @@
+/**
+ * Map of the Heavens — Minimal Containerless Membership, Birth-Gate & Theme-Preview Veils
+ * =======================================================================================
+ * Strictly box-free, pill-free, container-free esoteric design:
+ *   - Pure EB Garamond typography, 1px engraved gold hairlines, astrolabe line-art SVG,
+ *     and underlined hairline actions floating over a calm frosted-blur sky backdrop.
+ *   - Decoupled 100% from the physical Print & Merch checkout drawer (`#heavens-order-drawer`).
+ *   - Full Apple App Store & Google Play compliance:
+ *     - Sign in with Apple alongside Google & Email Magic Link (Apple Guideline 4.8).
+ *     - Visible Restore Purchases + non-trapping sample preview (Apple 3.1.1 & 5.1.1(v)).
+ *     - Clear billing disclosures, on-device birth privacy guarantee, Privacy/Terms/Retention links.
+ */
+
+import { HEAVENS_PRICING } from "./entitlements.js";
+import { renderArchivalAccountEmblemSvg } from "./account-drawer.js";
+
+export const PENDING_BIRTH_AUTH_STORAGE_KEY = "pathfindr_pending_birth_after_auth_v1";
+
+const FEATURE_LOCK_COPY = Object.freeze({
+  all_finishes: {
+    context: "All 10 engraved antique & cosmic plate themes unlock with Early Access.",
+  },
+  all_veils: {
+    context: "All sky veils (Veiled, Stars, Planets & Focus) unlock with Early Access.",
+  },
+  unlimited_profiles: {
+    context: "Your free account includes 1 personal birth chart. Save multiple birth charts with Early Access.",
+  },
+  full_time_travel: {
+    context: "Multi-day, 30-day & yearly time travel unlocks with Early Access.",
+  },
+  all_guide_lessons: {
+    context: "All 6 Leda astrology lessons unlock with Early Access.",
+  },
+  clean_png_export: {
+    context: "Clean archival plate exports unlock with Early Access.",
+  },
+  daily_ai_oracle: {
+    context: "Guided animated & narrated daily briefings are coming soon in our upcoming monthly tier.",
+  },
+  synastry: {
+    context: "Synastry & guided animated chart walkthroughs are coming soon in our upcoming monthly tier.",
+  },
+});
+
+export function describeLockedFeatureContext(lockInfo = null, getThemeMeta = null) {
+  if (!lockInfo || typeof lockInfo !== "object") {
+    return "One quiet pass unlocks every engraved plate theme, multiple saved birth charts, and lifetime store savings.";
+  }
+  if (lockInfo.presetId) {
+    const meta = typeof getThemeMeta === "function" ? getThemeMeta(lockInfo.presetId) : null;
+    const themeName = lockInfo.label || meta?.fullLabel || meta?.name || "This plate theme";
+    return `${themeName} is part of Early Access — unlock all 10 engraved themes forever.`;
+  }
+  if (typeof lockInfo.reason === "string" && lockInfo.reason.trim()) {
+    return lockInfo.reason.trim();
+  }
+  const presetCopy = FEATURE_LOCK_COPY[lockInfo.featureKey];
+  if (presetCopy?.context) return presetCopy.context;
+  return "One quiet pass unlocks every engraved plate theme, multiple saved birth charts, and lifetime store savings.";
+}
+
+function getAuth() {
+  return typeof window !== "undefined" ? window.PathfindrAuth : null;
+}
+
+function isUserSignedIn() {
+  const auth = getAuth();
+  return Boolean(auth?.currentUser || auth?.isLoggedIn?.());
+}
+
+export function consumePendingBirthAfterAuth() {
+  try {
+    if (typeof sessionStorage === "undefined") return false;
+    const raw = sessionStorage.getItem(PENDING_BIRTH_AUTH_STORAGE_KEY);
+    if (!raw) return false;
+    sessionStorage.removeItem(PENDING_BIRTH_AUTH_STORAGE_KEY);
+    return raw === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markPendingBirthAfterAuth() {
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(PENDING_BIRTH_AUTH_STORAGE_KEY, "1");
+    }
+  } catch {}
+}
+
+export function createHeavensMembershipVeils({
+  upgradeVeilEl,
+  birthGateVeilEl,
+  whisperEl,
+  entitlements,
+  getThemeMeta = null,
+  onOpen = null,
+  onBirthAuthenticated = null,
+  onPreviewSampleBirth = null,
+  onWhisperHoverChange = null,
+  onDismissWhisper = null,
+} = {}) {
+  let upgradeOpen = false;
+  let birthGateOpen = false;
+  let upgradeBusy = false;
+  let birthBusy = false;
+  let upgradeOtpSent = false;
+  let birthOtpSent = false;
+  let activeLockInfo = null;
+  let activeBirthIntent = "birth_mode";
+  let lastFocusedEl = null;
+  let activeWhisperOnUnlock = null;
+
+  // Render astrolabe emblems cleanly if hosts exist
+  for (const host of [
+    upgradeVeilEl?.querySelector("[data-veil-emblem]"),
+    birthGateVeilEl?.querySelector("[data-veil-emblem]"),
+  ]) {
+    if (host && !host.querySelector("svg")) {
+      host.innerHTML = renderArchivalAccountEmblemSvg({ size: 32, strokeOpacity: 0.76 });
+    }
+  }
+
+  // Upgrade veil refs
+  const upgradeCloseBtn = upgradeVeilEl?.querySelector("#btn-upgrade-veil-close");
+  const upgradeNotNowBtn = upgradeVeilEl?.querySelector("#btn-upgrade-not-now");
+  const upgradeContextEl = upgradeVeilEl?.querySelector("#upgrade-veil-context");
+  const upgradeTierStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-tier-status");
+  const upgradeAuthBlockEl = upgradeVeilEl?.querySelector("#upgrade-veil-auth-block");
+  const upgradeAppleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-apple");
+  const upgradeGoogleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-google");
+  const upgradeEmailForm = upgradeVeilEl?.querySelector("#upgrade-veil-email-form");
+  const upgradeEmailInput = upgradeVeilEl?.querySelector("#upgrade-veil-email");
+  const upgradeOtpInput = upgradeVeilEl?.querySelector("#upgrade-veil-otp");
+  const upgradeEmailSubmitBtn = upgradeVeilEl?.querySelector("#btn-upgrade-email-submit");
+  const upgradeCheckoutBtn = upgradeVeilEl?.querySelector("#btn-upgrade-early-access");
+  const upgradeRestoreBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore");
+  const upgradeStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-status");
+
+  // Birth-gate veil refs
+  const birthCloseBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-close");
+  const birthStayBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-stay");
+  const birthSampleBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-sample");
+  const birthUpgradeLinkBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-early-access");
+  const birthAppleBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-apple");
+  const birthGoogleBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-google");
+  const birthEmailForm = birthGateVeilEl?.querySelector("#birth-gate-email-form");
+  const birthEmailInput = birthGateVeilEl?.querySelector("#birth-gate-email");
+  const birthOtpInput = birthGateVeilEl?.querySelector("#birth-gate-otp");
+  const birthEmailSubmitBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-email-submit");
+  const birthSubtitleEl = birthGateVeilEl?.querySelector("#birth-gate-subtitle");
+  const birthStatusEl = birthGateVeilEl?.querySelector("#birth-gate-status");
+
+  // Theme preview whisper refs
+  const whisperTextEl = whisperEl?.querySelector("#theme-preview-whisper-text");
+  const whisperUnlockBtn = whisperEl?.querySelector("#btn-theme-preview-unlock");
+  const whisperDismissBtn = whisperEl?.querySelector("#btn-theme-preview-dismiss");
+  const whisperProgressEl = whisperEl?.querySelector("#theme-preview-whisper-progress");
+
+  function setUpgradeStatus(msg) {
+    if (upgradeStatusEl) upgradeStatusEl.textContent = msg || "";
+  }
+
+  function setBirthStatus(msg) {
+    if (birthStatusEl) birthStatusEl.textContent = msg || "";
+  }
+
+  async function ensureAuthReady(setStatusFn) {
+    const auth = getAuth();
+    if (!auth) {
+      setStatusFn("Account services are unavailable offline.");
+      return null;
+    }
+    if (!auth.initialized && typeof auth.init === "function") {
+      try { await auth.init(); } catch {}
+    }
+    if (!auth.client) {
+      setStatusFn("Unable to reach authentication right now. Check your connection and retry.");
+      return null;
+    }
+    return auth;
+  }
+
+  function syncUpgradeUi() {
+    if (!upgradeVeilEl) return;
+    const signedIn = isUserSignedIn();
+    const entState = entitlements?.getState?.() || { tier: "free" };
+    const hasEarlyAccess = entState.tier === "full_folio" || entState.tier === "daily_oracle";
+    const tierMeta = HEAVENS_PRICING.tiers[entState.tier] || HEAVENS_PRICING.tiers.free;
+
+    if (upgradeContextEl) {
+      upgradeContextEl.textContent = describeLockedFeatureContext(activeLockInfo, getThemeMeta);
+    }
+    if (upgradeTierStatusEl) {
+      const auth = getAuth();
+      const email = auth?.currentUser?.email;
+      upgradeTierStatusEl.textContent = hasEarlyAccess
+        ? `Active: ${tierMeta.name}${email ? ` \u00b7 ${email}` : ""}`
+        : (signedIn
+            ? `Signed in${email ? ` as ${email}` : ""} \u00b7 Free Account`
+            : "Guest \u00b7 Tonight\u2019s Sky & Daily Rundown");
+    }
+    if (upgradeAuthBlockEl) {
+      upgradeAuthBlockEl.hidden = signedIn || hasEarlyAccess;
+    }
+    if (upgradeOtpInput) {
+      upgradeOtpInput.hidden = !upgradeOtpSent;
+    }
+    if (upgradeEmailSubmitBtn) {
+      upgradeEmailSubmitBtn.textContent = upgradeOtpSent ? "Verify 6-Digit Code" : "Send Sign-In Link";
+    }
+    if (upgradeCheckoutBtn) {
+      upgradeCheckoutBtn.hidden = hasEarlyAccess;
+      upgradeCheckoutBtn.disabled = upgradeBusy;
+      upgradeCheckoutBtn.textContent = signedIn
+        ? "Unlock Early Access \u2014 $3 one-time"
+        : "Sign in above to unlock ($3)";
+    }
+  }
+
+  function syncBirthGateUi() {
+    if (!birthGateVeilEl) return;
+    if (birthOtpInput) {
+      birthOtpInput.hidden = !birthOtpSent;
+    }
+    if (birthEmailSubmitBtn) {
+      birthEmailSubmitBtn.textContent = birthOtpSent ? "Verify 6-Digit Code" : "Continue with Email";
+    }
+    if (birthSubtitleEl) {
+      birthSubtitleEl.textContent = activeBirthIntent === "edit_birth"
+        ? "Sign in free to cast and save your personal Birth Sky — computed locally on this device and never sold."
+        : "Sign in free to cast your personal Birth Sky — like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
+    }
+  }
+
+  function handleEscape(e) {
+    if (e.key !== "Escape") return;
+    if (upgradeOpen) {
+      e.preventDefault();
+      closeUpgrade();
+    } else if (birthGateOpen) {
+      e.preventDefault();
+      closeBirthGate();
+    }
+  }
+
+  function syncEscapeListener() {
+    if (typeof window === "undefined") return;
+    if (upgradeOpen || birthGateOpen) {
+      window.addEventListener("keydown", handleEscape);
+    } else {
+      window.removeEventListener("keydown", handleEscape);
+    }
+  }
+
+  function openUpgrade(lockInfo = null) {
+    if (!upgradeVeilEl) return;
+    if (birthGateOpen) closeBirthGate({ restoreFocus: false });
+    hideThemePreviewWhisper();
+    activeLockInfo = lockInfo || null;
+    if (typeof onOpen === "function") onOpen("upgrade");
+    if (typeof document !== "undefined" && !upgradeOpen) {
+      lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    upgradeOpen = true;
+    upgradeVeilEl.hidden = false;
+    setUpgradeStatus("");
+    syncUpgradeUi();
+    syncEscapeListener();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        const target = upgradeCheckoutBtn && !upgradeCheckoutBtn.hidden
+          ? upgradeCheckoutBtn
+          : upgradeCloseBtn;
+        target?.focus?.({ preventScroll: true });
+      });
+    }
+  }
+
+  function closeUpgrade({ restoreFocus = true } = {}) {
+    if (!upgradeVeilEl || !upgradeOpen) return;
+    upgradeOpen = false;
+    upgradeVeilEl.hidden = true;
+    syncEscapeListener();
+    if (restoreFocus && lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      try { lastFocusedEl.focus({ preventScroll: true }); } catch {}
+      lastFocusedEl = null;
+    }
+  }
+
+  function openBirthGate({ intent = "birth_mode", reason = null } = {}) {
+    if (!birthGateVeilEl) return;
+    if (upgradeOpen) closeUpgrade({ restoreFocus: false });
+    hideThemePreviewWhisper();
+    activeBirthIntent = intent || "birth_mode";
+    if (typeof onOpen === "function") onOpen("birth_gate");
+    if (typeof document !== "undefined" && !birthGateOpen) {
+      lastFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    birthGateOpen = true;
+    birthGateVeilEl.hidden = false;
+    setBirthStatus(reason || "");
+    syncBirthGateUi();
+    syncEscapeListener();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        (birthEmailInput || birthCloseBtn)?.focus?.({ preventScroll: true });
+      });
+    }
+  }
+
+  function closeBirthGate({ restoreFocus = true } = {}) {
+    if (!birthGateVeilEl || !birthGateOpen) return;
+    birthGateOpen = false;
+    birthGateVeilEl.hidden = true;
+    syncEscapeListener();
+    if (restoreFocus && lastFocusedEl && typeof lastFocusedEl.focus === "function") {
+      try { lastFocusedEl.focus({ preventScroll: true }); } catch {}
+      lastFocusedEl = null;
+    }
+  }
+
+  function showThemePreviewWhisper({
+    label = "",
+    mode = "hover",
+    durationMs = 4000,
+    onUnlock = null,
+  } = {}) {
+    if (!whisperEl) return;
+    activeWhisperOnUnlock = typeof onUnlock === "function" ? onUnlock : null;
+    whisperEl.dataset.previewMode = mode;
+    if (whisperTextEl) {
+      whisperTextEl.textContent = mode === "tap"
+        ? `Previewing ${label} \u00b7 Paid theme`
+        : `${label} \u00b7 Paid theme preview`;
+    }
+    if (whisperUnlockBtn) {
+      whisperUnlockBtn.hidden = mode !== "tap";
+    }
+    if (whisperDismissBtn) {
+      whisperDismissBtn.hidden = mode !== "tap";
+    }
+    if (whisperProgressEl) {
+      whisperProgressEl.hidden = mode !== "tap";
+      if (mode === "tap") {
+        whisperProgressEl.style.transition = "none";
+        whisperProgressEl.style.transform = "scaleX(1)";
+        // Force reflow so hairline sweeps smoothly from 1 -> 0
+        void whisperProgressEl.offsetWidth;
+        whisperProgressEl.style.transition = `transform ${Math.max(500, durationMs)}ms linear`;
+        whisperProgressEl.style.transform = "scaleX(0)";
+      }
+    }
+    whisperEl.hidden = false;
+  }
+
+  function hideThemePreviewWhisper() {
+    if (!whisperEl) return;
+    whisperEl.hidden = true;
+    activeWhisperOnUnlock = null;
+    if (whisperProgressEl) {
+      whisperProgressEl.style.transition = "none";
+      whisperProgressEl.style.transform = "scaleX(0)";
+    }
+  }
+
+  // Backdrop click dismissal (only when clicking directly on the blurred veil backdrop)
+  upgradeVeilEl?.addEventListener("click", (e) => {
+    if (e.target === upgradeVeilEl) closeUpgrade();
+  });
+  birthGateVeilEl?.addEventListener("click", (e) => {
+    if (e.target === birthGateVeilEl) closeBirthGate();
+  });
+
+  upgradeCloseBtn?.addEventListener("click", () => closeUpgrade());
+  upgradeNotNowBtn?.addEventListener("click", () => closeUpgrade());
+  birthCloseBtn?.addEventListener("click", () => closeBirthGate());
+  birthStayBtn?.addEventListener("click", () => closeBirthGate());
+
+  birthSampleBtn?.addEventListener("click", () => {
+    closeBirthGate({ restoreFocus: false });
+    if (typeof onPreviewSampleBirth === "function") onPreviewSampleBirth();
+  });
+
+  birthUpgradeLinkBtn?.addEventListener("click", () => {
+    openUpgrade({
+      featureKey: "all_finishes",
+      reason: "Early Access unlocks all 10 plate themes, multiple saved birth charts, and 10% lifetime store savings.",
+    });
+  });
+
+  // Social sign-in handlers (Upgrade & Birth Gate)
+  async function runSocialAuth(providerLabel, invokeFn, { setStatusFn, markBirthIntent = false }) {
+    if (upgradeBusy || birthBusy) return;
+    upgradeBusy = true;
+    birthBusy = true;
+    setStatusFn(`Opening Sign in with ${providerLabel}\u2026`);
+    if (markBirthIntent) markPendingBirthAfterAuth();
+    try {
+      const auth = await ensureAuthReady(setStatusFn);
+      if (!auth) return;
+      const res = await invokeFn(auth);
+      if (!res?.success) {
+        setStatusFn(res?.error || `${providerLabel} sign-in did not complete.`);
+      } else {
+        setStatusFn(`Redirecting to ${providerLabel}\u2026`);
+      }
+    } finally {
+      upgradeBusy = false;
+      birthBusy = false;
+      syncUpgradeUi();
+      syncBirthGateUi();
+    }
+  }
+
+  upgradeAppleBtn?.addEventListener("click", () =>
+    runSocialAuth("Apple", (a) => a.signInWithApple(), { setStatusFn: setUpgradeStatus })
+  );
+  upgradeGoogleBtn?.addEventListener("click", () =>
+    runSocialAuth("Google", (a) => a.signInWithGoogle(), { setStatusFn: setUpgradeStatus })
+  );
+  birthAppleBtn?.addEventListener("click", () =>
+    runSocialAuth("Apple", (a) => a.signInWithApple(), { setStatusFn: setBirthStatus, markBirthIntent: true })
+  );
+  birthGoogleBtn?.addEventListener("click", () =>
+    runSocialAuth("Google", (a) => a.signInWithGoogle(), { setStatusFn: setBirthStatus, markBirthIntent: true })
+  );
+
+  // Email Magic Link + 6-digit OTP sign-in (Upgrade Veil)
+  upgradeEmailForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (upgradeBusy) return;
+    const email = String(upgradeEmailInput?.value || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setUpgradeStatus("Enter a valid email address.");
+      return;
+    }
+    const otp = String(upgradeOtpInput?.value || "").trim();
+    upgradeBusy = true;
+    if (upgradeEmailSubmitBtn) upgradeEmailSubmitBtn.disabled = true;
+    try {
+      const auth = await ensureAuthReady(setUpgradeStatus);
+      if (!auth) return;
+      if (upgradeOtpSent && otp) {
+        setUpgradeStatus("Verifying code\u2026");
+        const res = await auth.verifyEmailOtp(email, otp);
+        if (res?.success) {
+          upgradeOtpSent = false;
+          if (upgradeOtpInput) upgradeOtpInput.value = "";
+          setUpgradeStatus("Signed in. Tap below to unlock Early Access.");
+          await entitlements?.restorePurchases?.();
+        } else {
+          setUpgradeStatus(res?.error || "Verification code did not match.");
+        }
+      } else {
+        setUpgradeStatus("Sending one-click sign-in link\u2026");
+        const res = await auth.signInWithMagicLink(email);
+        if (res?.success) {
+          upgradeOtpSent = true;
+          setUpgradeStatus("Check your inbox for your sign-in link or enter the 6-digit code below.");
+        } else {
+          setUpgradeStatus(res?.error || "Could not send sign-in link right now.");
+        }
+      }
+    } finally {
+      upgradeBusy = false;
+      if (upgradeEmailSubmitBtn) upgradeEmailSubmitBtn.disabled = false;
+      syncUpgradeUi();
+    }
+  });
+
+  // Email Magic Link + 6-digit OTP sign-in (Birth Gate Veil)
+  birthEmailForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (birthBusy) return;
+    const email = String(birthEmailInput?.value || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setBirthStatus("Enter a valid email address.");
+      return;
+    }
+    const otp = String(birthOtpInput?.value || "").trim();
+    birthBusy = true;
+    if (birthEmailSubmitBtn) birthEmailSubmitBtn.disabled = true;
+    markPendingBirthAfterAuth();
+    try {
+      const auth = await ensureAuthReady(setBirthStatus);
+      if (!auth) return;
+      if (birthOtpSent && otp) {
+        setBirthStatus("Verifying code\u2026");
+        const res = await auth.verifyEmailOtp(email, otp);
+        if (res?.success) {
+          birthOtpSent = false;
+          if (birthOtpInput) birthOtpInput.value = "";
+          setBirthStatus("Welcome in.");
+          await entitlements?.restorePurchases?.();
+          closeBirthGate({ restoreFocus: false });
+          if (typeof onBirthAuthenticated === "function") {
+            onBirthAuthenticated({ intent: activeBirthIntent });
+          }
+        } else {
+          setBirthStatus(res?.error || "Verification code did not match.");
+        }
+      } else {
+        setBirthStatus("Sending one-click sign-in link\u2026");
+        const res = await auth.signInWithMagicLink(email);
+        if (res?.success) {
+          birthOtpSent = true;
+          setBirthStatus("Check your inbox for your one-click link or 6-digit code.");
+        } else {
+          setBirthStatus(res?.error || "Could not send sign-in link right now.");
+        }
+      }
+    } finally {
+      birthBusy = false;
+      if (birthEmailSubmitBtn) birthEmailSubmitBtn.disabled = false;
+      syncBirthGateUi();
+    }
+  });
+
+  // Early Access ($3 one-time) Checkout CTA
+  upgradeCheckoutBtn?.addEventListener("click", async () => {
+    if (upgradeBusy) return;
+    if (!isUserSignedIn()) {
+      setUpgradeStatus("Sign in with Apple, Google, or Email above so Early Access stays linked to your account.");
+      upgradeEmailInput?.focus?.({ preventScroll: true });
+      return;
+    }
+    upgradeBusy = true;
+    syncUpgradeUi();
+    setUpgradeStatus("Connecting to secure checkout\u2026");
+    try {
+      if (typeof window !== "undefined" && typeof window.PathfindrPayments?.purchaseDigitalProduct === "function") {
+        const result = await window.PathfindrPayments.purchaseDigitalProduct("heavens_full_folio", {
+          successUrl: `${window.location.origin}/heavens/?checkout=success&sku=heavens_full_folio&session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${window.location.origin}/heavens/?checkout=cancelled`,
+        });
+        if (result?.redirected || result?.pending) {
+          setUpgradeStatus("Redirecting to secure checkout\u2026 Early Access unlocks automatically once payment is verified.");
+        } else if (result?.success) {
+          const mapped = entitlements?.applyPaymentsEntitlementResult?.(result, result.channel || "digital_purchase");
+          if (!mapped) {
+            entitlements?.setTier?.("full_folio", { unlockedVia: result.channel || "digital_purchase" });
+          }
+          setUpgradeStatus("Early Access unlocked — welcome to the full folio.");
+          setTimeout(() => closeUpgrade(), 900);
+        } else if (result?.cancelled) {
+          setUpgradeStatus("Checkout cancelled.");
+        } else {
+          setUpgradeStatus(result?.error || "Checkout is temporarily unavailable. Please try again in a moment.");
+        }
+      } else {
+        setUpgradeStatus("Payments module is loading. Please try again in a moment.");
+      }
+    } catch (err) {
+      setUpgradeStatus(err?.message || "Could not start checkout right now.");
+    } finally {
+      upgradeBusy = false;
+      syncUpgradeUi();
+    }
+  });
+
+  upgradeRestoreBtn?.addEventListener("click", async () => {
+    if (upgradeBusy || !entitlements) return;
+    upgradeBusy = true;
+    setUpgradeStatus("Checking previous purchases\u2026");
+    try {
+      const res = await entitlements.restorePurchases();
+      setUpgradeStatus(
+        res.restored
+          ? `Restored ${res.tier === "full_folio" ? "Early Access" : res.tier.replace("_", " ")} membership.`
+          : (res.error || "No prior purchases found for this account.")
+      );
+    } finally {
+      upgradeBusy = false;
+      syncUpgradeUi();
+    }
+  });
+
+  // Theme preview whisper events
+  whisperEl?.addEventListener("pointerenter", () => {
+    if (typeof onWhisperHoverChange === "function") onWhisperHoverChange(true);
+  });
+  whisperEl?.addEventListener("pointerleave", () => {
+    if (typeof onWhisperHoverChange === "function") onWhisperHoverChange(false);
+  });
+  whisperUnlockBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const cb = activeWhisperOnUnlock;
+    hideThemePreviewWhisper();
+    if (typeof cb === "function") cb();
+    else openUpgrade({ featureKey: "all_finishes" });
+  });
+  whisperDismissBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    hideThemePreviewWhisper();
+    if (typeof onDismissWhisper === "function") onDismissWhisper();
+  });
+
+  entitlements?.onChange?.(() => syncUpgradeUi());
+
+  function handleAuthStateUpdate(user) {
+    syncUpgradeUi();
+    syncBirthGateUi();
+    if (user && birthGateOpen) {
+      closeBirthGate({ restoreFocus: false });
+      if (typeof onBirthAuthenticated === "function") {
+        onBirthAuthenticated({ intent: activeBirthIntent });
+      }
+    }
+  }
+
+  return {
+    openUpgrade,
+    closeUpgrade,
+    isUpgradeOpen: () => upgradeOpen,
+    openBirthGate,
+    closeBirthGate,
+    isBirthGateOpen: () => birthGateOpen,
+    showThemePreviewWhisper,
+    hideThemePreviewWhisper,
+    handleAuthStateUpdate,
+    sync: () => {
+      syncUpgradeUi();
+      syncBirthGateUi();
+    },
+  };
+}

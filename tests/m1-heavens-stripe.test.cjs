@@ -139,7 +139,7 @@ test('P0-2: /api/heavens-checkout requires Heavens JWT, enforces server product 
   assert.equal(res.statusCode, 200);
   assert.equal(res.json().mode, 'payment');
   assert.equal(stripeCalls[0].mode, 'payment');
-  assert.equal(stripeCalls[0].line_items[0].price_data.unit_amount, 1299);
+  assert.equal(stripeCalls[0].line_items[0].price_data.unit_amount, 300);
   assert.equal(stripeCalls[0].metadata.heavens_user_id, uid);
   assert.ok(stripeCalls[0].success_url.startsWith('https://www.pathfindr.world/heavens/'));
 

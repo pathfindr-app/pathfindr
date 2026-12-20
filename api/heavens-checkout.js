@@ -3,9 +3,9 @@
  * Vercel Serverless API — POST /api/heavens-checkout
  * ==================================================
  * Web-only Stripe Checkout session creator for Map of the Heavens digital tiers:
- *   - `heavens_full_folio`           ($12.99 one-time, mode: 'payment')
- *   - `heavens_daily_oracle_monthly` ($3.99/mo,        mode: 'subscription')
- *   - `heavens_daily_oracle_annual`  ($29.99/yr,       mode: 'subscription')
+ *   - `heavens_full_folio`           ($3.00 one-time Early Access Beta, mode: 'payment')
+ *   - `heavens_daily_oracle_monthly` ($3.99/mo,                          mode: 'subscription')
+ *   - `heavens_daily_oracle_annual`  ($29.99/yr,                         mode: 'subscription')
  *
  * Security Posture:
  *   - Requires a valid Heavens Supabase Auth Bearer JWT (`muhoktuvudgtrtavrtmq`).
@@ -19,12 +19,12 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
     id: 'heavens_full_folio',
     sku: 'HVN-DIG-FOLIO',
     mode: 'payment',
-    amountCents: 1299,
+    amountCents: 300,
     currency: 'usd',
     envPriceKey: 'STRIPE_PRICE_HEAVENS_FULL_FOLIO',
     entitlement: 'heavens_full_folio',
-    name: 'Map of the Heavens — Full Folio',
-    description: 'Lifetime unlock: all 8 plate themes, all 4 sky veils, complete birth chart, unlimited saved skies, full time travel (24H–1Y), all 6 Leda lessons + $10 print credit.',
+    name: 'Map of the Heavens — Early Access Beta Pass',
+    description: 'Introductory early access unlock: all 10 plate themes, all sky veils, multiple saved birth charts, full time travel (24H–1Y), all 6 Leda lessons + 10% lifetime print & merch savings.',
   }),
   heavens_daily_oracle_monthly: Object.freeze({
     id: 'heavens_daily_oracle_monthly',

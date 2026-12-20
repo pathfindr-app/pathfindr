@@ -267,12 +267,12 @@ test('P0-1: FOLIO10 and ORACLE15 enforce Heavens JWT, tier ownership, and single
   assert.equal(qOracle.coupon, 'ORACLE15');
   assert.equal(qOracle.discount, 1410);
 
-  // 5. Full Folio JWT succeeds on FOLIO10 ($10 off)
+  // 5. Full Folio JWT succeeds on FOLIO10 (10% lifetime off $94 = $9.40 -> 940 cents)
   const qFolio = await service.heavensQuote({ ...baseQuote, coupon: 'FOLIO10' }, { authHeader: 'Bearer jwt-folio' });
   assert.equal(qFolio.coupon, 'FOLIO10');
-  assert.equal(qFolio.discount, 1000);
+  assert.equal(qFolio.discount, 940);
 
-  // 6. Checkout reserves FOLIO10 -> concurrent second checkout rejected (409)
+  // 6. FOLIO10 is reusable lifetime for Early Access / Full Folio members across multiple orders
   const orderId1 = '7b542e91-77cb-4a62-b219-444a67457cc1';
   const orderId2 = '7b542e91-77cb-4a62-b219-444a67457cc2';
   await service.checkout({
@@ -283,24 +283,12 @@ test('P0-1: FOLIO10 and ORACLE15 enforce Heavens JWT, tier ownership, and single
     artworkDataUrl: fakeValidPngDataUrl(),
   }, { authHeader: 'Bearer jwt-folio' });
 
-  await assert.rejects(
-    () => service.checkout({
-      ...baseQuote,
-      coupon: 'FOLIO10',
-      requestId: orderId2,
-      proofApproved: true,
-      artworkDataUrl: fakeValidPngDataUrl(),
-    }, { authHeader: 'Bearer jwt-folio' }),
-    (e) => e.status === 409 && e.code === 'COUPON_RESERVED'
-  );
-
-  // 7. Paid fulfillment marks FOLIO10 permanently redeemed -> repeat quote & checkout rejected (403)
   await service.fulfill({
     id: 'cs_folio_1',
     payment_status: 'paid',
     currency: 'usd',
-    amount_subtotal: 8400,
-    amount_total: 8400,
+    amount_subtotal: 8460,
+    amount_total: 8460,
     metadata: lastSession.metadata,
     customer_details: { email: 'folio@pathfindr.test' },
     shipping_details: {
@@ -308,20 +296,18 @@ test('P0-1: FOLIO10 and ORACLE15 enforce Heavens JWT, tier ownership, and single
       address: { line1: '123 Star Way', city: 'Kihei', state: 'HI', postal_code: '96753', country: 'US' },
     },
   });
-  assert.equal(redemptions.get('22222222-2222-4222-8222-222222222222:FOLIO10')?.status, 'redeemed');
 
-  await assert.rejects(
-    () => service.heavensQuote({ ...baseQuote, coupon: 'FOLIO10' }, { authHeader: 'Bearer jwt-folio' }),
-    (e) => e.status === 403 && e.code === 'COUPON_ALREADY_REDEEMED'
-  );
-  await assert.rejects(
-    () => service.checkout({
-      ...baseQuote,
-      coupon: 'FOLIO10',
-      requestId: orderId2,
-      proofApproved: true,
-      artworkDataUrl: fakeValidPngDataUrl(),
-    }, { authHeader: 'Bearer jwt-folio' }),
-    (e) => e.status === 403 && e.code === 'COUPON_ALREADY_REDEEMED'
-  );
+  // Repeat quote & checkout with FOLIO10 continue to work for verified Full Folio member (lifetime perk)
+  const qFolioRepeat = await service.heavensQuote({ ...baseQuote, coupon: 'FOLIO10' }, { authHeader: 'Bearer jwt-folio' });
+  assert.equal(qFolioRepeat.coupon, 'FOLIO10');
+  assert.equal(qFolioRepeat.discount, 940);
+  const coRepeat = await service.checkout({
+    ...baseQuote,
+    coupon: 'FOLIO10',
+    requestId: orderId2,
+    proofApproved: true,
+    artworkDataUrl: fakeValidPngDataUrl(),
+  }, { authHeader: 'Bearer jwt-folio' });
+  assert.equal(coRepeat.orderId, orderId2);
+  assert.equal(coRepeat.unlocksFullFolio, true);
 });
