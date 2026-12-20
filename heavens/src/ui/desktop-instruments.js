@@ -35,7 +35,7 @@ import {
   normalizeCanonicalBodyName,
   renderPlanetMedallionSvg,
 } from "../data/celestial-tokens.js";
-import { svgSkyVeilGlyph } from "./esoteric-glyphs.js";
+import { svgSkyVeilGlyph, svgUiGlyph } from "./esoteric-glyphs.js";
 
 export const SAVED_MOMENTS_KEY = "pathfindr.heavens.savedMoments.v1";
 
@@ -148,7 +148,7 @@ const ORBITAL_LAYER_ITEMS = Object.freeze([
 ]);
 
 const ORBITAL_VIEW_ITEMS = Object.freeze([
-  Object.freeze({ id: "relief3d", label: "3D Foil", title: "Toggle 3D celestial relief plate" }),
+  Object.freeze({ id: "relief3d", label: "3D Foil", title: "Toggle 3D celestial relief" }),
   Object.freeze({ id: "tarot", label: "Tarot", title: "View framed Tarot poster card" }),
 ]);
 
@@ -939,7 +939,7 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
 }
 
 // =============================================================================
-// 4. ORBITAL POSITION GEOMETRY FOR VIEW & PLATE INSTRUMENT
+// 4. ORBITAL POSITION GEOMETRY FOR THEME & VIEW INSTRUMENT
 // =============================================================================
 
 function polarToOffsetPx(angleDeg, radiusPx) {
@@ -1010,6 +1010,7 @@ export function createDesktopInstruments(deps = {}) {
     showLivePlanets: true,
     showNatalGold: true,
     showAspects: true,
+    rxActive: false,
     appView: "sky",
     mode: "local",
     compassClockText: "",
@@ -1271,6 +1272,9 @@ export function createDesktopInstruments(deps = {}) {
     if (typeof next.showAspects === "boolean") {
       uiState.showAspects = next.showAspects;
     }
+    if (typeof next.rxActive === "boolean") {
+      uiState.rxActive = next.rxActive;
+    }
     if (typeof next.appView === "string" && next.appView) {
       uiState.appView = next.appView;
     }
@@ -1286,7 +1290,7 @@ export function createDesktopInstruments(deps = {}) {
       els.viewOrbHub.style.setProperty("--orb-swatch-c", activeTheme.swatch[2]);
       els.viewOrbHub.setAttribute(
         "title",
-        `View & Plate Instrument \u00B7 ${activeTheme.fullLabel}`
+        `Theme & View Instrument \u00B7 ${activeTheme.fullLabel}`
       );
       const swatchEl = els.viewOrbHub.querySelector(".view-orb-hub-swatch");
       if (swatchEl) {
@@ -1354,7 +1358,9 @@ export function createDesktopInstruments(deps = {}) {
       });
       els.veilToolbar.querySelectorAll("[data-desktop-layer]").forEach((btn) => {
         const k = btn.dataset.desktopLayer;
-        const on = k === "tonight" ? uiState.showLivePlanets : (k === "birth" ? uiState.showNatalGold : uiState.showAspects);
+        const on = k === "tonight"
+          ? uiState.showLivePlanets
+          : (k === "birth" ? uiState.showNatalGold : (k === "rx" ? uiState.rxActive : uiState.showAspects));
         btn.classList.toggle("is-active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -1404,8 +1410,8 @@ export function createDesktopInstruments(deps = {}) {
     hubBtn.className = "view-orb-hub";
     hubBtn.setAttribute("aria-haspopup", "true");
     hubBtn.setAttribute("aria-expanded", "false");
-    hubBtn.setAttribute("aria-label", "View & Plate Instrument");
-    hubBtn.setAttribute("title", "View & Plate Instrument");
+    hubBtn.setAttribute("aria-label", "Theme & View Instrument");
+    hubBtn.setAttribute("title", "Theme & View Instrument");
     hubBtn.innerHTML = `
       <svg class="view-orb-astrolabe-svg" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
         <circle class="vo-ring vo-ring--outer" cx="22" cy="22" r="20.2" fill="none" />
@@ -1417,13 +1423,13 @@ export function createDesktopInstruments(deps = {}) {
         <line class="vo-tick" x1="38.6" y1="22" x2="42.2" y2="22" />
       </svg>
       <span class="view-orb-hub-swatch theme-seal theme-seal--archival" aria-hidden="true"></span>
-      <span class="view-orb-hub-caption" aria-hidden="true">Plate</span>
+      <span class="view-orb-hub-caption" aria-hidden="true">Theme &amp; View</span>
     `;
 
     const stage = document.createElement("div");
     stage.className = "view-orb-stage";
     stage.setAttribute("role", "group");
-    stage.setAttribute("aria-label", "Orbital plate themes and sky layers");
+    stage.setAttribute("aria-label", "Orbital themes and sky layers");
 
     // Concentric subtle orbital guide arcs SVG anchored at top-right hub center (290, 30)
     const guideSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1446,7 +1452,7 @@ export function createDesktopInstruments(deps = {}) {
       btn.dataset.orbRing = "primary";
       btn.dataset.orbPreset = theme.id;
       btn.setAttribute("aria-pressed", theme.id === uiState.presetId ? "true" : "false");
-      btn.setAttribute("title", `${theme.fullLabel} plate`);
+      btn.setAttribute("title", `${theme.fullLabel} theme`);
       btn.innerHTML = `
         <span class="orb-theme-medallion theme-seal ${theme.sealClass}" aria-hidden="true"></span>
         <span class="orb-node-label">${escapeXml(theme.label)}</span>
@@ -1467,7 +1473,7 @@ export function createDesktopInstruments(deps = {}) {
     expandBtn.dataset.orbRing = "primary";
     expandBtn.dataset.orbAction = "toggle-all-themes";
     expandBtn.setAttribute("aria-expanded", "false");
-    expandBtn.setAttribute("title", "Unfold all 10 antique & cosmic plates");
+    expandBtn.setAttribute("title", "Unfold all 10 antique & cosmic themes");
     expandBtn.innerHTML = `
       <span class="orb-expand-glyph" aria-hidden="true">\u2726</span>
       <span class="orb-node-label">All 10</span>
@@ -1490,7 +1496,7 @@ export function createDesktopInstruments(deps = {}) {
       btn.dataset.orbPreset = theme.id;
       btn.hidden = true;
       btn.setAttribute("aria-pressed", theme.id === uiState.presetId ? "true" : "false");
-      btn.setAttribute("title", `${theme.fullLabel} plate`);
+      btn.setAttribute("title", `${theme.fullLabel} theme`);
       btn.innerHTML = `
         <span class="orb-theme-medallion theme-seal ${theme.sealClass}" aria-hidden="true"></span>
         <span class="orb-node-label">${escapeXml(theme.label)}</span>
@@ -3310,13 +3316,21 @@ export function createDesktopInstruments(deps = {}) {
         title: "Toggle Planetary Aspect Arcs",
         svg: `<svg class="dvt-glyph-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 11.5 A6 6 0 0 1 13.5 11.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.4 1.8" /><circle cx="2.5" cy="11.5" r="1.4" fill="currentColor" /><circle cx="13.5" cy="11.5" r="1.4" fill="currentColor" /></svg>`,
       },
+      {
+        key: "rx",
+        label: "Rx",
+        title: "Highlight retrograde planets and show retrograde loop",
+        svg: svgUiGlyph("retrograde", { size: 14, className: "dvt-glyph-svg" }),
+      },
     ];
     for (const layer of layerDefs) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `dvt-btn dvt-btn--layer dvt-btn--${layer.key}`;
       btn.dataset.desktopLayer = layer.key;
-      const on = layer.key === "tonight" ? uiState.showLivePlanets : (layer.key === "birth" ? uiState.showNatalGold : uiState.showAspects);
+      const on = layer.key === "tonight"
+        ? uiState.showLivePlanets
+        : (layer.key === "birth" ? uiState.showNatalGold : (layer.key === "rx" ? uiState.rxActive : uiState.showAspects));
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.setAttribute("title", layer.title);
@@ -3325,9 +3339,10 @@ export function createDesktopInstruments(deps = {}) {
         e.stopPropagation();
         const nextOn = layer.key === "tonight"
           ? !uiState.showLivePlanets
-          : (layer.key === "birth" ? !uiState.showNatalGold : !uiState.showAspects);
+          : (layer.key === "birth" ? !uiState.showNatalGold : (layer.key === "rx" ? !uiState.rxActive : !uiState.showAspects));
         if (layer.key === "tonight") uiState.showLivePlanets = nextOn;
         else if (layer.key === "birth") uiState.showNatalGold = nextOn;
+        else if (layer.key === "rx") uiState.rxActive = nextOn;
         else uiState.showAspects = nextOn;
         syncViewState();
         if (typeof deps.onToggleLayer === "function") {

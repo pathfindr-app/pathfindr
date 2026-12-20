@@ -169,9 +169,12 @@ test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or P
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
 
-  // New desktop instrument mount hosts exist in index.html
+  // New desktop instrument mount hosts exist in index.html (legacy #desktop-sky-context-strip removed)
   for (const id of [
-    "desktop-sky-context-strip",
+    "fs-text-scale",
+    "btn-fs-text-down",
+    "btn-fs-text-up",
+    "desktop-veil-toolbar",
     "view-orb-instrument",
     "desktop-compass-orb",
     "saved-moments-trigger",
@@ -181,6 +184,13 @@ test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or P
   ]) {
     assert.ok(INDEX_HTML.includes(`id="${id}"`), `heavens/index.html must include id="${id}"`);
   }
+  assert.equal(INDEX_HTML.includes('id="desktop-sky-context-strip"'), false, "heavens/index.html must remove redundant #desktop-sky-context-strip");
+  assert.equal(INDEX_HTML.includes('id="btn-exit-fullscreen"'), false, "heavens/index.html must remove #btn-exit-fullscreen from #fs-control-bar");
+  assert.equal(INDEX_HTML.includes('id="btn-fs-rx"'), false, "heavens/index.html must move #btn-fs-rx out of #fs-control-bar");
+  const desktopInstrumentsCheck = fs.readFileSync(path.join(HEAVENS_DIR, "src/ui/desktop-instruments.js"), "utf8");
+  assert.ok(desktopInstrumentsCheck.includes("Theme &amp; View"), "desktop-instruments.js must label view orb 'Theme & View' instead of 'Plate'");
+  assert.ok(desktopInstrumentsCheck.includes('key: "rx"'), "desktop-instruments.js must include Rx inside #desktop-veil-toolbar");
+  assert.match(DESKTOP_CSS, /#top-bar,[\s\S]*?#btn-menu,[\s\S]*?#btn-fullscreen,[\s\S]*?display:\s*none\s*!important/);
 
   // Removed techy / confusing strings
   assert.equal(/Voice Ready/i.test(ONBOARDING_SRC), false, "Must not render techy 'Leda Voice Ready' label");

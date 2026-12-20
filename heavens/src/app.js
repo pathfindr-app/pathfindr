@@ -96,7 +96,11 @@ import { verifyCompiledStoryEndToEnd } from "./engine/story-verifier.js";
 import { createStearnsMargins } from "./ui/stearns-margins.js";
 import { createDesktopInstruments } from "./ui/desktop-instruments.js";
 import { createMobileInstruments } from "./ui/mobile-instruments.js";
-import { createTextScaleController } from "./ui/text-scale.js";
+import {
+  TEXT_SCALE_PRESETS,
+  resolveTextScalePreset,
+  createTextScaleController,
+} from "./ui/text-scale.js";
 import {
   attachWorldLocationPicker,
   buildLocationProfile,
@@ -1317,6 +1321,10 @@ async function main() {
 
   function isDrawerMode() {
     return !document.body.classList.contains("has-stearns-margins") && !isMobileViewport() && !isTarotIntro && !isFullScreenMode;
+  }
+
+  function isDesktopChalkboardLocked() {
+    return !isMobileViewport() && !cleanMode && !isBenchmarkMode && params.get("layout") !== "margins";
   }
 
   // Element refs for new Tarot Intro, Target Status Whisper, Mobile Dock/Sheet, Full-Screen Dock, Ephemeris
@@ -3270,6 +3278,7 @@ async function main() {
       applyAmbientPersonalAspects();
     }
     stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: true });
+    if (typeof syncFullScreenHud === "function") syncFullScreenHud();
   }
 
   function applyAmbientPersonalAspects({ keepElapsed = true } = {}) {
@@ -11965,6 +11974,7 @@ async function main() {
     } else if (demoWedges.length > 0) {
       stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_WEDGES, { activeWedges: demoWedges });
     }
+    if (typeof syncFullScreenHud === "function") syncFullScreenHud();
   }
 
   btnSkyDemoPlay?.addEventListener("click", () => {
@@ -12112,7 +12122,7 @@ async function main() {
     const key = String(sectionId || "").toLowerCase();
     spySuppressUntil = performance.now() + 750;
     if (mobileIndexOpen) openMobileIndex(false);
-    if (isFullScreenMode) setFullScreenMode(false);
+    if (isFullScreenMode && !isDesktopChalkboardLocked()) setFullScreenMode(false);
     setActiveFolioJumpPill(key);
 
     let targetEl = null;
@@ -12495,9 +12505,14 @@ async function main() {
     document.body.classList.remove("is-print-studio");
     if (printStudioOverlay) printStudioOverlay.hidden = true;
 
+    const restoreFs = isDesktopChalkboardLocked() ? true : printStudioState.prevFullScreen;
+    isFullScreenMode = restoreFs;
+    document.documentElement.classList.toggle("is-fullscreen", isFullScreenMode);
+    document.body.classList.toggle("is-fullscreen", isFullScreenMode);
     engine.setCleanPrintMode?.({ active: false });
     engine.setLayoutMode(printStudioState.prevLayoutMode || "plate");
-    engine.setFullScreenFraming(printStudioState.prevFullScreen);
+    engine.setFullScreenFraming(restoreFs);
+    syncFullScreenButtons(isFullScreenMode);
     engine.setMobileBroadsheet?.(isMobileBroadsheet());
     engine.setStageShiftY(activeMode === "birth" && !isMobileViewport() ? 0.012 : 0, { immediate: true });
     if (showMyAspectsOnSky && activeMode !== "birth" && !activeDemo) {
@@ -15222,7 +15237,7 @@ async function main() {
       clearAllIsolation();
     }
     clampZenithPanForZoom();
-    isFullScreenMode = Boolean(snap.isFullScreenMode);
+    isFullScreenMode = Boolean(snap.isFullScreenMode) || (isDesktopChalkboardLocked() && !isTarotIntro);
     document.documentElement.classList.toggle("is-fullscreen", isFullScreenMode);
     document.body.classList.toggle("is-fullscreen", isFullScreenMode);
     if (engine.setFullScreenFraming) {
@@ -15506,8 +15521,8 @@ async function main() {
       syncFullScreenHud();
     });
   }
-  btnFsRx?.addEventListener("click", (e) => {
-    spawnTapRipple(e, { variant: "rx" });
+  function toggleRetrogradeHighlight(e = null) {
+    if (e) spawnTapRipple(e, { variant: "rx" });
     if (activeDemo?.kind === "retrograde") {
       clearSkyDemo({ preservePersonalOverlay: true });
       stearnsMargins.clearReadingContext?.();
@@ -15522,7 +15537,8 @@ async function main() {
     startSkyDemo({ kind: "retrograde", planetName: lead });
     openFsFloatingPanel("reading", { toggle: false });
     syncFullScreenHud();
-  });
+  }
+  btnFsRx?.addEventListener("click", (e) => toggleRetrogradeHighlight(e));
   for (const b of fsToolBtns) {
     b.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -15630,6 +15646,7 @@ async function main() {
       showNatalGold: showMyAspectsOnSky && showGoldMarkers,
       showLivePlanets: showMyAspectsOnSky && showCyanMarkers,
       showAspects: showMyAspectsOnSky && showAspectBeams,
+      rxActive: activeDemo?.kind === "retrograde",
       appView,
       mode: activeMode === "birth" ? "birth" : "local",
     });
@@ -15668,6 +15685,17 @@ async function main() {
   function setFullScreenMode(next, { requestBrowserFs = true, silent = false } = {}) {
     const entering = Boolean(next);
     const onSmallViewport = isMobileViewport();
+
+    // Desktop (>= 1040px) stays permanently locked in single-source Chalkboard Explorer UI
+    if (!entering && isDesktopChalkboardLocked()) {
+      if (!isFullScreenMode) {
+        setFullScreenMode(true, { requestBrowserFs: false, silent: true });
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      return;
+    }
 
     if (entering && !isFullScreenMode && onSmallViewport) {
       savedMobileScrollY = window.scrollY || window.pageYOffset || 0;
@@ -15725,9 +15753,11 @@ async function main() {
     }
   }
 
-  btnFullscreen.addEventListener("click", () => setFullScreenMode(!isFullScreenMode));
+  btnFullscreen.addEventListener("click", () => setFullScreenMode(isDesktopChalkboardLocked() ? true : !isFullScreenMode));
   btnMobileFullscreen?.addEventListener("click", () => setFullScreenMode(!isFullScreenMode));
-  btnExitFullscreen?.addEventListener("click", () => setFullScreenMode(false));
+  btnExitFullscreen?.addEventListener("click", () => {
+    if (!isDesktopChalkboardLocked()) setFullScreenMode(false);
+  });
   btnFsHideUi?.addEventListener("click", () => setFsPureSky(true));
   btnFsRevealUi?.addEventListener("click", () => setFsPureSky(false));
   btnFsLayerGold?.addEventListener("click", () => {
@@ -15753,7 +15783,7 @@ async function main() {
     });
   }
   document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement && isFullScreenMode) {
+    if (!document.fullscreenElement && isFullScreenMode && !isDesktopChalkboardLocked()) {
       setFullScreenMode(false);
     }
   });
@@ -16466,7 +16496,7 @@ async function main() {
       } else if (activeZoomPane) {
         closeZoomPlate();
       } else if (menuOpen) setMenuOpen(false);
-      else if (isFullScreenMode) setFullScreenMode(false);
+      else if (isFullScreenMode && !isDesktopChalkboardLocked()) setFullScreenMode(false);
       else if (zenithZoom > 1.06) resetSkyZoom();
       else if (engine.focus.isActive() || atlasStack.length > 0) clearAllIsolation();
       return;
@@ -16501,6 +16531,14 @@ async function main() {
       if (skySight?.isActive?.()) return;
       e.preventDefault();
       if (isGuidedTourOpen) toggleGuidedFullscreen();
+      else if (isDesktopChalkboardLocked()) {
+        if (!isFullScreenMode) setFullScreenMode(true, { requestBrowserFs: true });
+        else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }
       else setFullScreenMode(!isFullScreenMode);
     } else if (e.code === "KeyV") {
       if (skySight?.isActive?.() || isGuidedTourOpen) return;
@@ -16532,6 +16570,9 @@ async function main() {
 
   window.addEventListener("resize", () => {
     cachedVernierTrackW = 0;
+    if (isDesktopChalkboardLocked() && !isTarotIntro && !isFullScreenMode) {
+      setFullScreenMode(true, { requestBrowserFs: false, silent: true });
+    }
     syncMarginBounds();
     engine.resize();
     syncGuidedOrreryBounds();
@@ -17095,12 +17136,52 @@ async function main() {
   }
 
   // Shared Cross-Platform Text-Size Scaling Engine (Desktop >= 1040px & Mobile <= 1039px)
+  const fsTextScaleGroupEl = document.getElementById("fs-text-scale");
+  const fsTextDownBtn = document.getElementById("btn-fs-text-down");
+  const fsTextUpBtn = document.getElementById("btn-fs-text-up");
   const textScaleController = createTextScaleController({
     rootEl: document.documentElement,
     bodyEl: document.body,
   });
+  function syncFsTextScale(scale) {
+    const safeScale = Number.isFinite(scale) ? scale : textScaleController.getScale();
+    const preset = resolveTextScalePreset(safeScale);
+    const pct = Math.round(safeScale * 100);
+    const minVal = TEXT_SCALE_PRESETS[0].value;
+    const maxVal = TEXT_SCALE_PRESETS[TEXT_SCALE_PRESETS.length - 1].value;
+    const atMin = safeScale <= minVal + 0.005;
+    const atMax = safeScale >= maxVal - 0.005;
+    if (fsTextScaleGroupEl) {
+      fsTextScaleGroupEl.dataset.textScale = preset.id;
+      fsTextScaleGroupEl.title = `Reading text: ${preset.label} (${pct}%)`;
+    }
+    if (fsTextDownBtn) {
+      fsTextDownBtn.disabled = atMin;
+      fsTextDownBtn.setAttribute("aria-disabled", atMin ? "true" : "false");
+      fsTextDownBtn.title = atMin
+        ? `Smallest reading text (${preset.label} · ${pct}%)`
+        : `Smaller reading text (currently ${preset.label} · ${pct}%)`;
+    }
+    if (fsTextUpBtn) {
+      fsTextUpBtn.disabled = atMax;
+      fsTextUpBtn.setAttribute("aria-disabled", atMax ? "true" : "false");
+      fsTextUpBtn.title = atMax
+        ? `Largest reading text (${preset.label} · ${pct}%)`
+        : `Larger reading text (currently ${preset.label} · ${pct}%)`;
+    }
+  }
   textScaleController.applyToDom();
+  syncFsTextScale(textScaleController.getScale());
+  fsTextDownBtn?.addEventListener("click", () => {
+    textScaleController.stepDown();
+    soundEngine.play("tapSoft");
+  });
+  fsTextUpBtn?.addEventListener("click", () => {
+    textScaleController.stepUp();
+    soundEngine.play("tapSoft");
+  });
   textScaleController.subscribe((scale, preset) => {
+    syncFsTextScale(scale);
     desktopInstruments?.syncTextScale?.(scale);
     mobileInstruments?.syncTextScale?.(scale, preset?.label || null);
     if (isMobileViewport()) {
@@ -17149,6 +17230,10 @@ async function main() {
       setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
     },
     onToggleLayer: (layerKey) => {
+      if (layerKey === "rx") {
+        toggleRetrogradeHighlight();
+        return;
+      }
       toggleSkyOverlayLayer(layerKey);
       soundEngine.play("tapSoft");
     },
@@ -17245,13 +17330,13 @@ async function main() {
     triggerEl: document.getElementById("saved-moments-trigger"),
     drawerEl: document.getElementById("saved-moments-drawer"),
   });
-  desktopInstruments.mountSkyContextStrip(document.getElementById("desktop-sky-context-strip"));
   desktopInstruments.syncViewState({
     presetId: activePresetId,
     skyVeil: skyVeilMode,
     showNatalGold: showMyAspectsOnSky && showGoldMarkers,
     showLivePlanets: showMyAspectsOnSky && showCyanMarkers,
     showAspects: showMyAspectsOnSky && showAspectBeams,
+    rxActive: activeDemo?.kind === "retrograde",
     appView,
     mode: activeMode === "birth" ? "birth" : "local",
   });

@@ -619,12 +619,12 @@
       <button id="btn-ribbon-tonight" class="ribbon-link" type="button">Today&#x2019;s Sky with Natal</button>
     </div>
 
-    <button id="btn-fullscreen" class="corner-trigger corner-trigger--right" type="button" aria-pressed="false" title="Full Plate (F)">
+    <button id="btn-fullscreen" class="corner-trigger corner-trigger--right" type="button" aria-pressed="false" title="Return to Sky (F)">
       <svg class="reticle-svg" viewBox="0 0 22 22" width="19" height="19" aria-hidden="true">
         <path d="M2 7V2h5M15 2h5v5M20 15v5h-5M7 20H2v-5" fill="none" stroke="currentColor" stroke-width="1" />
         <circle cx="11" cy="11" r="1.3" fill="currentColor" opacity="0.7" />
       </svg>
-      <span class="sr-only">Full Plate</span>
+      <span class="sr-only">Return to Sky</span>
     </button>
 
     <!-- Full-Screen Mode Complete Esoteric Floating HUD (Full app controls + collapsible glyph drawer + Hide UI!) -->
@@ -646,6 +646,12 @@
           <button id="btn-fs-skysight" class="fs-ctrl-btn" type="button" data-fs-view="skysight">Sight</button>
         </div>
         <span class="fs-sep" aria-hidden="true">|</span>
+        <div id="fs-text-scale" class="fs-pill-group fs-text-scale" role="group" aria-label="Reading text size">
+          <button id="btn-fs-text-down" class="fs-ctrl-btn fs-text-scale-btn" type="button" data-fs-text-step="-1" aria-label="Decrease reading text size" title="Smaller reading text">A&#x2212;</button>
+          <span class="fs-text-scale-slash" aria-hidden="true">/</span>
+          <button id="btn-fs-text-up" class="fs-ctrl-btn fs-text-scale-btn" type="button" data-fs-text-step="1" aria-label="Increase reading text size" title="Larger reading text">A+</button>
+        </div>
+        <span class="fs-sep" aria-hidden="true">|</span>
         <div class="fs-pill-group" role="group" aria-label="Unified sky view and layers">
           <button class="fs-ctrl-btn is-active" type="button" data-fs-veil="figures" title="Full engraved sky with figures and stars">All</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
@@ -663,8 +669,6 @@
         </div>
         <span class="fs-sep" aria-hidden="true">|</span>
         <button id="btn-fs-compass" class="fs-ctrl-btn" type="button" aria-pressed="false" title="Measure sky distances &amp; planetary aspects between any two targets">&#x2316; Compass</button>
-        <span class="fs-dot" aria-hidden="true">&middot;</span>
-        <button id="btn-fs-rx" class="fs-ctrl-btn" type="button" aria-pressed="false" title="Highlight retrograde planets and show retrograde loop"><span class="ui-glyph-host" data-ui-glyph="retrograde" data-ui-glyph-size="12" aria-hidden="true"></span><span>Rx</span></button>
         <span class="fs-sep" aria-hidden="true">|</span>
         <div class="fs-pill-group" role="group" aria-label="Theme">
           <span class="fs-label-kicker">Theme</span>
@@ -700,8 +704,6 @@
         </button>
         <span class="fs-sep" aria-hidden="true">|</span>
         <button id="btn-fs-hide-ui" class="fs-ctrl-btn" type="button" aria-pressed="false" title="Hide all bottom &amp; top UI completely (H)">Hide UI</button>
-        <span class="fs-sep" aria-hidden="true">|</span>
-        <button id="btn-exit-fullscreen" class="fs-ctrl-btn fs-ctrl-btn--exit" type="button" title="Return from Full Sky (Esc / F)">Return &times;</button>
       </div>
     </header>
 
@@ -750,9 +752,8 @@
     </aside>
 
     <!-- Desktop-Only Chalkboard Instruments (cleanly hidden on Mobile <= 1039px via desktop-ui.css) -->
-    <div id="desktop-sky-context-strip" class="sky-context-strip" aria-live="polite"></div>
     <div id="desktop-veil-toolbar" class="desktop-veil-toolbar" role="group" aria-label="Constellation visibility"></div>
-    <div id="view-orb-instrument" class="view-orb-instrument" aria-label="Orbital View and Theme Instrument"></div>
+    <div id="view-orb-instrument" class="view-orb-instrument" aria-label="Orbital Theme and View Instrument"></div>
     <button id="desktop-compass-orb" class="desktop-compass-orb" type="button" aria-pressed="false" title="Open Brass Compass Instrument"></button>
     <button id="saved-moments-trigger" class="saved-moments-trigger" type="button" aria-pressed="false" title="Saved Sky Moments &amp; Keepsakes"></button>
     <aside id="saved-moments-drawer" class="saved-moments-drawer" hidden aria-label="Saved Sky Moments Drawer"></aside>

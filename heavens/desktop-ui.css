@@ -168,8 +168,16 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 @media (min-width: 1040px) {
 
   /* -----------------------------------------------------------------------
-   * 2A. Declutter Rules: Hide SkySight, Dead Place Button, & 10 Inline Orbs
+   * 2A. Declutter Rules: Permanently Kill Legacy Chrome + Deduplicate Desktop UI
    * ----------------------------------------------------------------------- */
+  #top-bar,
+  #btn-menu,
+  #btn-fullscreen,
+  #btn-exit-fullscreen,
+  #btn-fs-rx,
+  #desktop-sky-context-strip,
+  #sky-context-strip,
+  #fs-control-bar .fs-sep:has(+ #btn-exit-fullscreen),
   #btn-fs-skysight,
   #btn-top-skysight,
   #btn-tarot-skysight,
@@ -186,6 +194,11 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   #fs-control-bar [data-fs-preset],
   #fs-control-bar .fs-sep:has(+ [aria-label="Theme"]),
   #fs-control-bar .fs-sep:has(+ [aria-label="Unified sky view and layers"]),
+  #view-orb-instrument .view-orb-stage [data-orb-veil],
+  #view-orb-instrument .view-orb-stage [data-orb-layer],
+  #view-orb-instrument .view-orb-stage [data-orb-view],
+  #view-orb-instrument .view-orb-stage .view-orb-chip--compact-veil,
+  #view-orb-instrument .view-orb-stage .vo-guide-arc--outer,
   body.is-fullscreen #sky-live-clock {
     display: none !important;
   }
@@ -290,6 +303,42 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   #fs-control-bar .fs-sep {
     opacity: 0.34;
     margin: 0 3px;
+  }
+
+  #fs-control-bar .fs-text-scale {
+    gap: 2px;
+  }
+
+  #fs-control-bar .fs-text-scale-btn {
+    letter-spacing: 0.04em;
+    min-width: 24px;
+    padding: 4px 4px;
+  }
+
+  #fs-control-bar .fs-text-scale-btn:disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+
+  #fs-control-bar .fs-text-scale-slash {
+    font-size: 10px;
+    color: var(--line-mid);
+    opacity: 0.56;
+    user-select: none;
+  }
+
+  body.is-sun #fs-control-bar .fs-text-scale-btn {
+    color: #4e3e24;
+  }
+
+  body.is-sun #fs-control-bar .fs-text-scale-btn:hover:not(:disabled),
+  body.is-sun #fs-control-bar .fs-text-scale-btn:focus-visible:not(:disabled) {
+    color: #165d7a;
+    border-bottom-color: #165d7a;
+  }
+
+  body.is-sun #fs-control-bar .fs-text-scale-slash {
+    color: rgba(58, 44, 22, 0.45);
   }
 
   #fs-control-bar .top-account-btn {
@@ -1281,12 +1330,14 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   .view-orb-hub-caption {
     position: absolute;
-    top: 42px;
-    left: 50%;
-    transform: translateX(-50%);
+    top: 44px;
+    right: 0;
+    left: auto;
+    transform: none;
     font-size: 8.5px;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
+    text-align: right;
     color: var(--ink-muted);
     white-space: nowrap;
     pointer-events: none;
@@ -1943,6 +1994,27 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   #desktop-veil-toolbar .dvt-btn--birth.is-active::before {
     background: #ffbf47;
+  }
+
+  #desktop-veil-toolbar .dvt-btn--rx {
+    color: var(--ink-muted);
+  }
+
+  #desktop-veil-toolbar .dvt-btn--rx.is-active {
+    color: var(--ink-rx, #e86b58);
+  }
+
+  #desktop-veil-toolbar .dvt-btn--rx.is-active::before {
+    background: var(--ink-rx, #e86b58);
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--rx,
+  body.is-sun #desktop-veil-toolbar .dvt-btn--rx.is-active {
+    color: #9c2d1f;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--rx.is-active::before {
+    background: #9c2d1f;
   }
 
   body.is-sun #desktop-veil-toolbar .dvt-sep {
