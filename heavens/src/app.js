@@ -12516,6 +12516,16 @@ async function main() {
     }
     stearnsMargins.setBirthEditorOpen(!stearnsMargins.isBirthEditorOpen());
   });
+  document.getElementById("btn-fs-edit-birth")?.addEventListener("click", () => {
+    soundEngine.play("tapSoft");
+    if (onboardingController?.openBirthSetup) {
+      onboardingController.openBirthSetup({
+        replayTour: false,
+        prefillSaved: !isSampleBirthProfile,
+        mode: isSampleBirthProfile ? "first" : "edit",
+      });
+    }
+  });
   btnCloseBirthEditor?.addEventListener("click", () => {
     stearnsMargins.setBirthEditorOpen(false);
   });
@@ -13770,6 +13780,15 @@ async function main() {
       stMiniNatalStamp.textContent = first
         ? `${first} \u00b7 ${formatBirthPlateDate(birthProfile.dateStr)}${sampleTimeSuffix}${city ? ` \u00b7 ${city}` : ""}`
         : `Sample Chart \u00b7 ${formatBirthPlateDate(birthProfile.dateStr)}${sampleTimeSuffix}`;
+    }
+    const fsBirthEditLabel = document.getElementById("fs-birth-edit-label");
+    if (fsBirthEditLabel) {
+      if (isSampleBirthProfile && !isBenchmarkMode) {
+        fsBirthEditLabel.textContent = "Set Birthdate";
+      } else {
+        const prefix = first ? `${first} \u00b7 ` : "";
+        fsBirthEditLabel.textContent = `${prefix}${formatBirthPlateDate(birthProfile.dateStr)}${city ? ` \u00b7 ${city}` : ""}`;
+      }
     }
   }
   syncTopLocationLabel();
@@ -15826,6 +15845,11 @@ async function main() {
       btnFsRx.classList.toggle("is-active", rxOn);
       btnFsRx.setAttribute("aria-pressed", String(rxOn));
     }
+    const btnFsEditBirth = document.getElementById("btn-fs-edit-birth");
+    const sepFsEditBirth = document.getElementById("fs-birth-edit-sep");
+    const showFsBirthEdit = activeMode === "birth";
+    if (btnFsEditBirth) btnFsEditBirth.hidden = !showFsBirthEdit;
+    if (sepFsEditBirth) sepFsEditBirth.hidden = !showFsBirthEdit;
     for (const b of fsModeBtns) {
       const on = b.dataset.fsMode === (activeMode === "birth" ? "birth" : "local");
       b.classList.toggle("is-active", on);

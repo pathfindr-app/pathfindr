@@ -131,11 +131,11 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
       </div>
       <span class="cdp-seg-sep" aria-hidden="true">&middot;</span>
       <div class="cdp-seg cdp-seg--day">
-        <input class="cdp-num cdp-num--day" data-cdp-direct="day" type="number" min="1" max="31" inputmode="numeric" placeholder="Day" aria-label="Birth day" />
+        <input class="cdp-num cdp-num--day" data-cdp-direct="day" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="DD" aria-label="Birth day" />
       </div>
       <span class="cdp-seg-sep" aria-hidden="true">,</span>
       <div class="cdp-seg cdp-seg--year">
-        <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="number" min="1800" max="2100" inputmode="numeric" placeholder="Year" aria-label="Birth year" />
+        <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="text" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="YYYY" aria-label="Birth year" />
       </div>
     </div>
   `;
@@ -174,9 +174,10 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
 
   dayDirect.addEventListener("focus", () => dayDirect.select());
   dayDirect.addEventListener("input", () => {
-    const raw = String(dayDirect.value || "").trim();
-    if (!/^\d{1,2}$/.test(raw)) return;
-    const v = Number(raw);
+    const digits = String(dayDirect.value || "").replace(/\D+/g, "").slice(0, 2);
+    if (dayDirect.value !== digits) dayDirect.value = digits;
+    if (!digits) return;
+    const v = Number(digits);
     const maxD = daysInMonth(state.year, state.month);
     if (Number.isFinite(v) && v >= 1 && v <= maxD) {
       state.day = Math.trunc(v);
@@ -184,34 +185,39 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
     }
   });
   dayDirect.addEventListener("change", () => {
-    const v = Number(dayDirect.value);
-    if (Number.isFinite(v) && v >= 1) {
+    const digits = String(dayDirect.value || "").replace(/\D+/g, "").slice(0, 2);
+    const v = Number(digits);
+    if (digits && Number.isFinite(v) && v >= 1) {
       state.day = Math.trunc(v);
       commit();
     } else {
       renderUi();
     }
   });
+  dayDirect.addEventListener("blur", () => renderUi());
 
   yearDirect.addEventListener("focus", () => yearDirect.select());
   yearDirect.addEventListener("input", () => {
-    const raw = String(yearDirect.value || "").trim();
-    if (!/^\d{4}$/.test(raw)) return;
-    const v = Number(raw);
+    const digits = String(yearDirect.value || "").replace(/\D+/g, "").slice(0, 4);
+    if (yearDirect.value !== digits) yearDirect.value = digits;
+    if (digits.length !== 4) return;
+    const v = Number(digits);
     if (Number.isFinite(v) && v >= 1800 && v <= 2100) {
       state.year = Math.trunc(v);
       commit({ skipDirectField: "year" });
     }
   });
   yearDirect.addEventListener("change", () => {
-    const v = Number(yearDirect.value);
-    if (Number.isFinite(v) && v >= 1800 && v <= 2100) {
+    const digits = String(yearDirect.value || "").replace(/\D+/g, "").slice(0, 4);
+    const v = Number(digits);
+    if (digits.length === 4 && Number.isFinite(v) && v >= 1800 && v <= 2100) {
       state.year = Math.trunc(v);
       commit();
     } else {
       renderUi();
     }
   });
+  yearDirect.addEventListener("blur", () => renderUi());
 
   hookInputValueSetter(inputEl, (raw) => {
     if (!String(raw || "").trim()) {
@@ -299,11 +305,11 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
   root.innerHTML = `
     <div class="cdp-inline-row cdp-inline-row--time">
       <div class="cdp-seg cdp-seg--hour">
-        <input class="cdp-num cdp-num--time" data-cdp-direct="hour" type="number" min="1" max="12" inputmode="numeric" placeholder="12" aria-label="Hour" />
+        <input class="cdp-num cdp-num--time" data-cdp-direct="hour" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="12" aria-label="Hour" />
       </div>
       <span class="cdp-seg-sep cdp-seg-sep--colon" aria-hidden="true">:</span>
       <div class="cdp-seg cdp-seg--min">
-        <input class="cdp-num cdp-num--time" data-cdp-direct="minute" type="number" min="0" max="59" inputmode="numeric" placeholder="00" aria-label="Minute" />
+        <input class="cdp-num cdp-num--time" data-cdp-direct="minute" type="text" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="00" aria-label="Minute" />
       </div>
       <div class="cdp-ampm-toggle" role="group" aria-label="AM or PM">
         <button class="cdp-ampm-btn" type="button" data-cdp-ampm="AM" aria-pressed="false">AM</button>
@@ -351,9 +357,10 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
 
   hourDirect.addEventListener("focus", () => hourDirect.select());
   hourDirect.addEventListener("input", () => {
-    const raw = String(hourDirect.value || "").trim();
-    if (!/^\d{1,2}$/.test(raw)) return;
-    const v = Number(raw);
+    const digits = String(hourDirect.value || "").replace(/\D+/g, "").slice(0, 2);
+    if (hourDirect.value !== digits) hourDirect.value = digits;
+    if (!digits) return;
+    const v = Number(digits);
     if (Number.isFinite(v) && v >= 1 && v <= 12) {
       const { isPm } = to12h(state.hour24);
       state.hour24 = from12h(v, isPm);
@@ -361,8 +368,9 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
     }
   });
   hourDirect.addEventListener("change", () => {
-    const v = Number(hourDirect.value);
-    if (Number.isFinite(v) && v >= 1 && v <= 12) {
+    const digits = String(hourDirect.value || "").replace(/\D+/g, "").slice(0, 2);
+    const v = Number(digits);
+    if (digits && Number.isFinite(v) && v >= 1 && v <= 12) {
       const { isPm } = to12h(state.hour24);
       state.hour24 = from12h(v, isPm);
       commit();
@@ -370,26 +378,30 @@ export function attachCelestialTimePicker(inputEl, options = {}) {
       renderUi();
     }
   });
+  hourDirect.addEventListener("blur", () => renderUi());
 
   minDirect.addEventListener("focus", () => minDirect.select());
   minDirect.addEventListener("input", () => {
-    const raw = String(minDirect.value || "").trim();
-    if (!/^\d{1,2}$/.test(raw)) return;
-    const v = Number(raw);
+    const digits = String(minDirect.value || "").replace(/\D+/g, "").slice(0, 2);
+    if (minDirect.value !== digits) minDirect.value = digits;
+    if (!digits) return;
+    const v = Number(digits);
     if (Number.isFinite(v) && v >= 0 && v <= 59) {
       state.minute = Math.trunc(v);
       commit({ skipDirectField: "minute" });
     }
   });
   minDirect.addEventListener("change", () => {
-    const v = Number(minDirect.value);
-    if (Number.isFinite(v) && v >= 0 && v <= 59) {
+    const digits = String(minDirect.value || "").replace(/\D+/g, "").slice(0, 2);
+    const v = Number(digits);
+    if (digits && Number.isFinite(v) && v >= 0 && v <= 59) {
       state.minute = Math.trunc(v);
       commit();
     } else {
       renderUi();
     }
   });
+  minDirect.addEventListener("blur", () => renderUi());
 
   amBtn.addEventListener("click", () => {
     const { h12 } = to12h(state.hour24);

@@ -1408,7 +1408,7 @@ export function createOnboardingTourController(options = {}) {
                   autocomplete="off"
                   autocorrect="off"
                   spellcheck="false"
-                  placeholder="Search any city or town (e.g. Central City, South Dakota)..."
+                  placeholder="Search city or town..."
                 />
                 <div id="ob-birth-place-results" class="ob-loc-results" hidden role="listbox" aria-label="Matching birthplaces"></div>
               </div>

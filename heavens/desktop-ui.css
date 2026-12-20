@@ -4552,12 +4552,62 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     color: var(--cmp-b) !important;
   }
 
+  #fs-control-bar .fs-birth-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 290px;
+    color: var(--cmp-a, var(--ink-gold-bright));
+    border-bottom: 1px solid var(--cmp-line-faint, var(--line-hair));
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-style: italic;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  #fs-control-bar .fs-birth-edit-btn[hidden],
+  #fs-control-bar #fs-birth-edit-sep[hidden] {
+    display: none !important;
+  }
+
+  #fs-control-bar #fs-birth-edit-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  #fs-control-bar .fs-birth-edit-glyph {
+    font-style: normal;
+    font-size: 11.5px;
+    opacity: 0.88;
+    flex-shrink: 0;
+  }
+
+  #fs-control-bar .fs-birth-edit-btn:hover,
+  #fs-control-bar .fs-birth-edit-btn:focus-visible {
+    color: var(--cmp-ink, var(--ink-gold-bright));
+    border-bottom-color: var(--cmp-a, var(--ink-gold-bright));
+  }
+
   #fs-floating-panel .natal-birth-stamp-btn {
     border: none !important;
     border-bottom: 1px solid var(--cmp-line-faint) !important;
     padding: 2px 0 3px !important;
     font-size: calc(14px * var(--heavens-text-scale, 1)) !important;
     color: var(--cmp-ink) !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+  }
+
+  #fs-floating-panel .natal-birth-stamp-btn::after {
+    content: "\270E";
+    font-style: normal;
+    font-size: 11.5px;
+    color: var(--cmp-a, var(--ink-gold));
+    opacity: 0.86;
   }
 
   #fs-floating-panel .natal-birth-stamp-btn:hover {

@@ -18,12 +18,12 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a14'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f6d479'/%3E%3C/svg%3E" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261220b1" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261220b1" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b1" />
-  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b1" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b1" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b1" />
+  <link rel="stylesheet" href="./styles.css?v=20261220b2" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261220b2" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b2" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b2" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b2" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b2" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -651,6 +651,11 @@
           <span class="fs-text-scale-slash" aria-hidden="true">/</span>
           <button id="btn-fs-text-up" class="fs-ctrl-btn fs-text-scale-btn" type="button" data-fs-text-step="1" aria-label="Increase reading text size" title="Larger reading text">A+</button>
         </div>
+        <span id="fs-birth-edit-sep" class="fs-sep" hidden aria-hidden="true">|</span>
+        <button id="btn-fs-edit-birth" class="fs-ctrl-btn fs-birth-edit-btn" type="button" hidden title="Edit birth date, time, birthplace, or add another chart">
+          <span id="fs-birth-edit-label">Edit Birth</span>
+          <span class="fs-birth-edit-glyph" aria-hidden="true">&#x270E;</span>
+        </button>
         <span class="fs-sep" aria-hidden="true">|</span>
         <div class="fs-pill-group" role="group" aria-label="Unified sky view and layers">
           <button class="fs-ctrl-btn is-active" type="button" data-fs-veil="figures" title="Full engraved sky with figures and stars">All</button>
@@ -2457,9 +2462,9 @@
   <script defer src="../payments.js?v=55"></script>
   <script defer src="../ads.js"></script>
   <script type="module">
-    import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261220b1";
+    import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261220b2";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261220b1"></script>
+  <script type="module" src="./src/app.js?v=20261220b2"></script>
 </body>
 </html>
