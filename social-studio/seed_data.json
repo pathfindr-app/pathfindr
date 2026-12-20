@@ -98,6 +98,7 @@
       }
     },
     "guardrails": {
+      "studio_rules_ref": "video-studio/STUDIO_RULES.json",
       "no_em_dashes": true,
       "direct_declarative_copy": true,
       "no_fabricated_metrics": true,

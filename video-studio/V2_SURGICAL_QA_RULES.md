@@ -1,7 +1,8 @@
-# Pathfindr Celestial Story Studio — V2 Surgical QA & Production Rulebook
+# Pathfindr Celestial Story Studio: V2 Surgical QA & Production Rulebook
 
+> **CANONICAL MACHINE-READABLE SOURCE OF TRUTH:** `video-studio/STUDIO_RULES.json` (paired with `video-studio/STUDIO_RULES.md` and enforced automatically by `video-studio/scripts/validate_episode.py`).
 > **MANDATORY SCAFFOLD FOR ALL 38 PER-EPISODE V2 AGENTS & 3-TIER ADVERSARIAL QA**
-> Every agent editing an episode MUST obey every rule in this document without exception.
+> Every agent editing an episode MUST obey every rule in `STUDIO_RULES.json` and this document without exception.
 
 ---
 

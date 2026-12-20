@@ -8,6 +8,24 @@
     },
     "api/heavens-personal-guide.js": {
       "maxDuration": 60
+    },
+    "api/prints.js": {
+      "maxDuration": 60
+    },
+    "api/print-webhook.js": {
+      "maxDuration": 60
+    },
+    "api/print-review.js": {
+      "maxDuration": 60
+    },
+    "api/print-places.js": {
+      "maxDuration": 60
+    },
+    "api/print-shipping.js": {
+      "maxDuration": 60
+    },
+    "api/printify-webhook.js": {
+      "maxDuration": 60
     }
   },
   "routes": [

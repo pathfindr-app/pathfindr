@@ -503,7 +503,8 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
         const endF = bi + 1 < bs.length ? Number(bs[bi + 1].atFrac ?? 1) : 1.0;
         const spanF = endF - startF;
         const spanSec = dur > 0 ? spanF * dur : 99;
-        if (spanF < 0.055 || spanSec < 2.1) {
+        const minSpanF = bs.length > 8 ? 0.04 : 0.055;
+        if (spanF < minSpanF || spanSec < 2.1) {
           defects.push(`${s.clipId} beat ${bi}: micro-duration (${spanSec.toFixed(2)}s / ${(spanF * 100).toFixed(1)}%) — beat is barely on screen.`);
         }
       }

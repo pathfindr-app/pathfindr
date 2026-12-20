@@ -16,13 +16,49 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const { spawnSync } = require('child_process');
-const { chromium } = require('/opt/homebrew/lib/node_modules/playwright');
 
-const ROOT_DIR = '/Users/bradleyarakaki/Desktop/Pathfindr';
-const OUT_DIR = path.join(ROOT_DIR, 'video-studio/web-engine-captures/v2-app-demos');
+function resolvePlaywright() {
+  const localAppData = process.env.LOCALAPPDATA || '';
+  const candidates = [
+    'playwright',
+    'playwright-core',
+    path.join(localAppData, 'hermes', 'hermes-agent', '.build', 'webapp-workspace', 'node_modules', '.pnpm', 'playwright-core@1.65.0', 'node_modules', 'playwright-core'),
+    '/opt/homebrew/lib/node_modules/playwright',
+  ];
+  for (const c of candidates) {
+    try {
+      return require(c);
+    } catch (_) {}
+  }
+  throw new Error('Playwright not found. Install playwright-core or set NODE_PATH.');
+}
+
+function resolveTool(name, extra) {
+  const candidates = [...extra];
+  for (const c of candidates) {
+    if (c && fs.existsSync(c)) return c;
+  }
+  return name;
+}
+
+const { chromium } = resolvePlaywright();
+
+const ROOT_DIR = path.resolve(__dirname, '..', '..');
+const OUT_DIR = path.join(ROOT_DIR, 'video-studio', 'web-engine-captures', 'v2-app-demos');
 const PHONE_DIR = path.join(OUT_DIR, 'phone_screens');
 const QA_DIR = path.join(OUT_DIR, 'qa');
-const FFMPEG = '/opt/homebrew/bin/ffmpeg';
+const LOCAL_APP_DATA = process.env.LOCALAPPDATA || '';
+const FFMPEG = resolveTool('ffmpeg', [
+  process.env.PATHFINDR_FFMPEG || '',
+  path.join(LOCAL_APP_DATA, 'hermes', 'tools', 'ffmpeg-9.0.1-win32-x64', 'bin', 'ffmpeg.exe'),
+  '/opt/homebrew/bin/ffmpeg',
+]);
+const CHROME_EXEC = resolveTool('', [
+  process.env.PATHFINDR_CHROME || '',
+  path.join(LOCAL_APP_DATA, 'hermes', 'tools', 'chromium-1254', 'chrome-win64', 'chrome.exe'),
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+]);
 const FPS = 24;
 const FRAMES = 96; // 4.00s @ 24fps — crisp, fast capture for all 18 real interactive app demos
 
@@ -59,18 +95,9 @@ function easeInOutSine(t) {
   return 0.5 - 0.5 * Math.cos(Math.PI * t);
 }
 
-// Keep REAL Pathfindr Mobile & Desktop UI visible; suppress ONLY privacy modal, Leda welcome popup, & loading veil!
+// Native ?studioRender=1 in heavens/src/app.js handles modal/promo suppression & header padding cleanly.
+// Inject ONLY the studio tap ripple and live status pill styling here.
 const CLEAN_UI_CSS = `
-  #pathfindr-consent-modal, .pf-consent-root, #loading-veil,
-  #leda-welcome-card, .leda-guide-card, .leda-intro-card,
-  #onboarding-overlay, #heavens-onboarding-overlay, [id*="onboarding"], [class*="onboarding"],
-  #guided-tour-overlay, .birth-quick-ribbon,
-  .dune-showing-bar, [id*="dune-showing"], [class*="dune-showing"], [id*="dune-banner"], [class*="dune-banner"],
-  .place-finish-popover, #share-toast {
-    display: none !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-  }
   #v2-tap-ring {
     position: fixed;
     z-index: 99999;
@@ -182,7 +209,7 @@ const LOCS = {
 function makeMobileClickSpotlight({ id, preset, location, targets, badge, lstStart, lstSpan = 10, azStart = -16, azSpan = 18, distStart = 1.65, distEnd = 1.38, savePhone = false }) {
   return {
     id, kind: 'mobile', savePhone, preset,
-    url: (port) => `http://127.0.0.1:${port}/heavens/?skipIntro=1&qa_no_consent=1&preset=${preset}&mode=local&play=0`,
+    url: (port) => `http://127.0.0.1:${port}/heavens/?studioRender=1&studioSafeTop=${savePhone ? 34 : 12}&skipIntro=1&qa_no_consent=1&preset=${preset}&mode=local&play=0`,
     setup: async (page) => {
       await page.addStyleTag({ content: CLEAN_UI_CSS });
       await page.addScriptTag({ content: PAGE_HELPERS });
@@ -234,7 +261,7 @@ function makeMobileClickSpotlight({ id, preset, location, targets, badge, lstSta
 function makeMobileModeOrSkin({ id, modeType, preset, presets, location, targets, badge, lstStart, lstSpan = 16, savePhone = true }) {
   return {
     id, kind: 'mobile', savePhone, preset: preset || presets[0],
-    url: (port) => `http://127.0.0.1:${port}/heavens/?skipIntro=1&qa_no_consent=1&preset=${preset || presets[0]}&mode=local&play=0`,
+    url: (port) => `http://127.0.0.1:${port}/heavens/?studioRender=1&studioSafeTop=${savePhone ? 34 : 12}&skipIntro=1&qa_no_consent=1&preset=${preset || presets[0]}&mode=local&play=0`,
     setup: async (page) => {
       await page.addStyleTag({ content: CLEAN_UI_CSS });
       await page.addScriptTag({ content: PAGE_HELPERS });
@@ -333,7 +360,7 @@ function makeMobileModeOrSkin({ id, modeType, preset, presets, location, targets
 function makeDesktopShowcase({ id, preset, presets, location, targets, modeType = 'spotlight', badge, lstStart, lstSpan = 14 }) {
   return {
     id, kind: 'desktop', preset: preset || presets[0],
-    url: (port) => `http://127.0.0.1:${port}/heavens/?skipIntro=1&qa_no_consent=1&preset=${preset || presets[0]}&mode=local&play=0`,
+    url: (port) => `http://127.0.0.1:${port}/heavens/?studioRender=1&skipIntro=1&qa_no_consent=1&preset=${preset || presets[0]}&mode=local&play=0`,
     setup: async (page) => {
       await page.addStyleTag({ content: CLEAN_UI_CSS });
       await page.addScriptTag({ content: PAGE_HELPERS });
@@ -432,19 +459,24 @@ function encodeMobile(framesDir, outMp4, phoneOutMp4) {
 }
 
 function encodeDesktopInVerticalEditorialFrame(framesDir, outMp4) {
+  // Full-frame 1080x1920 editorial composition:
+  //   - Upper panel (y=108..764): full uncropped 16:10 desktop studio window (1036x648 + 4px brass border)
+  //   - Lower panel (y=796..1796): clean center starfield macro crop (1040x880 from x=460,y=160 of 1920x1200,
+  //     zero top-left HUD cropping and zero 25-35% bottom cream void!)
   const vf = [
     "color=c=#FAF3E6:s=1080x1920:r=24:d=4.0[bg]",
-    "[0:v]scale=1020:-2,pad=1028:648:4:4:color=#C9A65E,scale=1028:648[win]",
-    "[0:v]crop=780:520:250:120,scale=980:653,pad=988:661:4:4:color=#C9A65E[zoom]",
-    "[bg][win]overlay=(W-w)/2:290[tmp1]",
-    "[tmp1][zoom]overlay=(W-w)/2:990,format=yuv420p[vout]",
+    "[0:v]scale=1036:648:flags=lanczos,pad=1044:656:4:4:color=#C9A65E[win]",
+    "[0:v]crop=1000:860:520:200,scale=1036:992:flags=lanczos,pad=1044:1000:4:4:color=#C9A65E[zoom]",
+    "[bg][win]overlay=(W-w)/2:108[tmp1]",
+    "[tmp1][zoom]overlay=(W-w)/2:796,format=yuv420p[vout]",
   ].join(';');
-  spawnSync(FFMPEG, [
+  const res = spawnSync(FFMPEG, [
     '-y', '-hide_banner', '-loglevel', 'error', '-framerate', String(FPS),
     '-i', path.join(framesDir, 'frame_%04d.jpg'),
     '-filter_complex', vf, '-map', '[vout]',
     '-t', '4.0', '-c:v', 'libx264', '-crf', '17', '-preset', 'veryfast', '-movflags', '+faststart', outMp4,
   ], { stdio: 'inherit' });
+  if (res.status !== 0) throw new Error(`FFmpeg desktop encode failed (${res.status})`);
 }
 
 function makeSheet(outMp4, outSheet) {
@@ -464,29 +496,45 @@ function makeSheet(outMp4, outSheet) {
   tmp.forEach(p => fs.existsSync(p) && fs.unlinkSync(p));
 }
 
-async function runOne(spec, browser, port) {
+async function runOne(spec, browser, port, force = false) {
   const outMp4 = path.join(OUT_DIR, `${spec.id}.mp4`);
   const phoneMp4 = spec.savePhone ? path.join(PHONE_DIR, `${spec.id}_screen.mp4`) : null;
   const sheetPng = path.join(QA_DIR, `sheet_${spec.id}.png`);
-  if (fs.existsSync(outMp4) && fs.statSync(outMp4).size > 200000 && (!phoneMp4 || fs.existsSync(phoneMp4))) {
+  if (!force && fs.existsSync(outMp4) && fs.statSync(outMp4).size > 200000 && (!phoneMp4 || fs.existsSync(phoneMp4))) {
     console.log(`[SKIP EXISTS] ${spec.id}`);
     return;
   }
   const t0 = Date.now();
-  console.log(`[CAPTURE] ${spec.id} (${spec.kind})...`);
+  console.log(`[CAPTURE] ${spec.id} (${spec.kind}, studioRender=1)...`);
   const vp = spec.kind === 'mobile'
     ? { viewport: { width: 432, height: 768 }, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true }
     : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 };
   const ctx = await browser.newContext(vp);
   const page = await ctx.newPage();
   await page.goto(spec.url(port), { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.waitForFunction(() => Boolean(window.__heavens && window.__heavens.engine), { timeout: 25000 });
+  await page.waitForFunction(() => Boolean(window.__heavens && window.__heavens.engine && window.__heavens.isStudioRender === true), { timeout: 25000 });
   await page.waitForTimeout(900);
   await spec.setup(page);
   await page.waitForTimeout(250);
 
-  // Re-dismiss popups right before capturing in case Leda card mounted asynchronously
-  await page.evaluate(() => window.__dismissPopups());
+  // Verify native ?studioRender=1 suppressed all promo banners and onboarding modals
+  const audit = await page.evaluate(() => {
+    window.__dismissPopups();
+    const dune = document.getElementById('dune-showing-bar');
+    const duneVis = dune ? (getComputedStyle(dune).display !== 'none' && !dune.hidden) : false;
+    const crown = document.getElementById('mobile-crown');
+    const crownRect = crown ? crown.getBoundingClientRect() : null;
+    return {
+      isStudioRender: Boolean(window.__heavens?.isStudioRender),
+      duneBannerVisible: duneVis,
+      crownLeft: crownRect ? Math.round(crownRect.left) : null,
+      crownTop: crownRect ? Math.round(crownRect.top) : null,
+    };
+  });
+  console.log(`  [AUDIT ${spec.id}]`, JSON.stringify(audit));
+  if (audit.duneBannerVisible) {
+    throw new Error(`Studio render QA failed: #dune-showing-bar still visible on ${spec.id}`);
+  }
   const fDir = path.join(OUT_DIR, `_f_${spec.id}`);
   fs.rmSync(fDir, { recursive: true, force: true });
   fs.mkdirSync(fDir, { recursive: true });
@@ -508,16 +556,18 @@ async function runOne(spec, browser, port) {
 
 (async () => {
   const { server, port } = await startServer();
-  const browser = await chromium.launch({
-    executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    headless: true,
-    args: ['--use-gl=angle', '--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist', '--disable-gpu-sandbox'],
-  });
+  const glArgs = process.platform === 'win32'
+    ? ['--use-gl=angle', '--use-angle=d3d11', '--enable-webgl', '--ignore-gpu-blocklist']
+    : ['--use-gl=angle', '--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist', '--disable-gpu-sandbox'];
+  const launchOpts = { headless: true, args: glArgs };
+  if (CHROME_EXEC) launchOpts.executablePath = CHROME_EXEC;
+  const browser = await chromium.launch(launchOpts);
   const onlyArg = process.argv.find(a => a.startsWith('--only='));
-  const wanted = onlyArg ? new Set(onlyArg.slice(7).split(',')) : null;
+  const force = process.argv.includes('--force');
+  const wanted = onlyArg ? new Set(onlyArg.slice(7).split(',').map(s => s.trim()).filter(Boolean)) : null;
   for (const spec of SPECS) {
     if (wanted && !wanted.has(spec.id)) continue;
-    await runOne(spec, browser, port);
+    await runOne(spec, browser, port, force);
   }
   await browser.close();
   server.close();

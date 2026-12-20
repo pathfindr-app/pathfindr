@@ -455,14 +455,6 @@
     display: none !important;
   }
 
-  body.is-mobile-orb-open #mobile-chalk-top-readout,
-  body.is-mobile-orb-open #mobile-chalk-stage-bar {
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    transition: opacity 140ms ease;
-  }
-
   body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky) #mobile-crown {
     display: flex !important;
     opacity: 1 !important;
@@ -484,7 +476,7 @@
     visibility: visible !important;
   }
 
-  body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky):not(.is-clean) #mobile-chalk-stage-bar {
+  body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky):not(.is-clean):not(.is-mobile-orb-open) #mobile-chalk-stage-bar {
     display: flex !important;
     opacity: 1 !important;
     visibility: visible !important;
@@ -508,8 +500,11 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transform: translateY(0) !important;
     z-index: 34 !important;
+  }
+
+  body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky) #mobile-sheet.is-open:not([hidden]):not(.is-dragging) {
+    transform: translateY(0);
   }
 
   body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky) #mobile-view-orb {
@@ -517,6 +512,14 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
+  }
+
+  body.is-mobile-orb-open #mobile-chalk-top-readout,
+  body.is-mobile-orb-open #mobile-chalk-stage-bar {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 140ms ease;
   }
 
   /* Prevent duplicate legacy compass/target banners — `#mobile-chalk-top-readout` owns top chalkboard status on mobile */

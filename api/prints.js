@@ -200,21 +200,28 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const bodyLen = body && typeof body === 'object' ? JSON.stringify(body).length : 0;
     const isHeavens = Boolean(body?.heavensProduct);
-    if (!body || typeof body !== 'object' || bodyLen > (isHeavens && action === 'checkout' ? 4500000 : 750000)) {
+    const bodyLimit = isHeavens && action === 'checkout' ? 4500000 : 750000;
+    if (!body || typeof body !== 'object') {
       return send(400, { error: 'Invalid print request.' });
+    }
+    if (bodyLen > bodyLimit) {
+      return send(413, { error: 'Design file is too large.' });
     }
     const rate = await db.rpc('reserve_print_request', { p_key: hash(`${process.env.PRINTS_STRIPE_WEBHOOK_SECRET}:${address}`), p_action: action === 'download' ? 'status' : action });
     if (rate.error) throw Error('Print service is temporarily unavailable.');
     if (!rate.data) return send(429, { error: 'Too many requests. Please wait a minute and try again.' });
+    const authContext = { authHeader: req.headers?.authorization || '' };
     if (action === 'quote') {
       if (isHeavens) {
         service.assertHeavensAvailable();
-        return send(200, await service.heavensQuote(body));
+        return send(200, await service.heavensQuote(body, authContext));
       }
       service.assertAvailable(body.studioEdition ? (StudioEditions.get(body.studioEdition)?.city || body.city) : body.city, { studioEdition: Boolean(body.studioEdition) });
-      return send(200, await service.quote(body.size, body.country, body.deliveryFormat, body.frameColor, body.coupon, body.paperType, body.edition, body.studioEdition));
+      return send(200, await service.quote(body.size, body.country, body.deliveryFormat, body.frameColor, body.coupon, body.paperType, body.edition, body.studioEdition, authContext));
     }
-    const result = await service[action](body);
+    const result = action === 'checkout'
+      ? await service.checkout(body, authContext)
+      : await service[action](body);
     return send(200, result);
   } catch (e) {
     console.error('Print request failed:', e.message);

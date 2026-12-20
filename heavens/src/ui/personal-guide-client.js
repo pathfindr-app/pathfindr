@@ -113,6 +113,33 @@ export function createPersonalGuideClient({
       status,
     });
 
+    const buildPrebakedSampleResult = () => {
+      if (!audioCfg?.sampleAudioUrl) return null;
+      const alignedBeats = Array.isArray(step.beats)
+        ? step.beats.map((b, idx) => ({
+            index: idx,
+            atFrac: Number(b.atFrac ?? 0),
+            estSec: Number(b.estSec ?? 0),
+            matched: true,
+            exact: true,
+            anchorPhrase: b.anchorPhrase || "",
+          }))
+        : null;
+      return {
+        ok: true,
+        mode: "voiced_instrument",
+        prebakedSample: true,
+        audioUrl: audioCfg.sampleAudioUrl,
+        mimeType: "audio/mpeg",
+        durationSec: step.estSec,
+        wordTimings: null,
+        alignedBeats,
+        cacheHit: true,
+        cacheKey,
+        expiresAt: null,
+      };
+    };
+
     if (!step || !step.narrationScript) return fallback("missing_script");
     if (signal?.aborted) return fallback("aborted");
 
@@ -161,7 +188,7 @@ export function createPersonalGuideClient({
             !headers.Authorization &&
             !headers["X-Heavens-Preview-Key"]
           ) {
-            return fallback("auth_required", 401, "UNAUTHORIZED");
+            return buildPrebakedSampleResult() || fallback("auth_required", 401, "UNAUTHORIZED");
           }
           let res = await doFetch(url, {
             method: "POST",
@@ -187,6 +214,10 @@ export function createPersonalGuideClient({
           const data = await res?.json?.().catch(() => null);
           if (!res || !res.ok) {
             const status = res?.status ?? null;
+            if (status === 401) {
+              const sampleRes = buildPrebakedSampleResult();
+              if (sampleRes) return sampleRes;
+            }
             const code = data?.code || (status === 401 ? "UNAUTHORIZED" : status === 403 ? "ENTITLEMENT_REQUIRED" : null);
             const reason =
               status === 401 ? "auth_required" :

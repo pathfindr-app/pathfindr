@@ -233,20 +233,34 @@ function quotePrice(quote, env = process.env) {
   const item = Math.ceil(cost * multiplier) * 100, shippingCents = Math.ceil(delivery * 100);
   return { item, shipping: shippingCents, total: item + shippingCents, supplierCost: Math.ceil((cost + delivery) * 100) };
 }
+function timingSafeCodeMatch(supplied, expected) {
+  if (typeof supplied !== 'string' || typeof expected !== 'string') return false;
+  const a = Buffer.from(supplied, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || b.length < 10) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 // Discounts are calculated on the server, before tax; supplier funding is unchanged.
-function applyCoupon(price, value, { allowPercentCoupons = true, allowHeavensCoupons = false, noStackMessage } = {}) {
+function applyCoupon(price, value, { allowPercentCoupons = true, allowHeavensCoupons = false, verifiedHeavensCoupon = null, atCostCode = null, noStackMessage } = {}) {
   if (value == null || value === '') return price;
   if (typeof value !== 'string' || value.length > 64) throw Object.assign(Error('Enter a valid coupon code.'), { status: 400 });
   const code = value.trim().toUpperCase();
   if (!code) return price;
-  if (code === 'BESTPARENTS') {
-    if (!Number.isSafeInteger(price.supplierCost) || price.supplierCost <= 0) throw Object.assign(Error('BESTPARENTS is available for physical prints only.'), { status: 400 });
+  const configuredAtCost = typeof atCostCode === 'string' ? atCostCode.trim().toUpperCase() : '';
+  if (configuredAtCost && configuredAtCost !== 'BESTPARENTS' && timingSafeCodeMatch(code, configuredAtCost)) {
+    if (!Number.isSafeInteger(price.supplierCost) || price.supplierCost <= 0) throw Object.assign(Error('At-cost pricing is available for physical prints only.'), { status: 400 });
     if (price.supplierCost <= price.shipping || price.supplierCost > price.total) throw Error('This print is currently unavailable at this price and destination.');
-    return { ...price, item: price.supplierCost - price.shipping, total: price.supplierCost, discount: price.total - price.supplierCost, coupon: code };
+    return { ...price, item: price.supplierCost - price.shipping, total: price.supplierCost, discount: price.total - price.supplierCost, coupon: code, atCost: true };
   }
-  if (code === 'FOLIO10' && allowHeavensCoupons) {
+  if (code === 'FOLIO10') {
+    if (!allowHeavensCoupons) throw Object.assign(Error('FOLIO10 is valid for Map of the Heavens orders only.'), { status: 400 });
+    if (verifiedHeavensCoupon !== 'FOLIO10') throw Object.assign(Error('Sign in to your Map of the Heavens account to apply FOLIO10.'), { status: 401, code: 'AUTH_REQUIRED' });
     const discount = Math.min(1000, Math.max(0, price.item - 100));
     return { ...price, item: price.item - discount, total: price.total - discount, discount, coupon: code };
+  }
+  if (code === 'ORACLE15') {
+    if (!allowHeavensCoupons) throw Object.assign(Error('ORACLE15 is valid for Map of the Heavens orders only.'), { status: 400 });
+    if (verifiedHeavensCoupon !== 'ORACLE15') throw Object.assign(Error('Sign in to your Map of the Heavens account to apply ORACLE15.'), { status: 401, code: 'AUTH_REQUIRED' });
   }
   const percent = code === 'MAHALO20' ? 20 : code === 'AQUAADVENTURE' ? 25 : (code === 'ORACLE15' && allowHeavensCoupons) ? 15 : 0;
   if (!percent) throw Object.assign(Error('That coupon code is not valid.'), { status: 400 });
@@ -309,9 +323,215 @@ function fulfillmentPayload(order, session, assetUrl, env = process.env) {
   const shippingMethod = shippingMethodFor(order.country, deliveryFormat, env);
   return { merchantReference: `pathfindr:${order.id}`, idempotencyKey: order.id, shippingMethod, recipient: delivery, items: [{ merchantReference: order.id, sku: order.sku, copies: 1, sizing: 'fillPrintArea', attributes: product(order.size,order.country,deliveryFormat,order.design.frameColor||'brown',order.design.paperType||'fine-art').attributes, assets: [{ printArea: 'default', url: assetUrl }] }], metadata: { channel: 'pathfindr', designHash: order.design_hash } };
 }
-function createService({ env = process.env, fetcher = fetch, db, stripe, rasterize, loadMap, authorizeFunding, sendReceipt, sendReview, sendShipping } = {}) {
+function createService({ env = process.env, fetcher = fetch, db, heavensDb = null, stripe, rasterize, loadMap, authorizeFunding, sendReceipt, sendReview, sendShipping } = {}) {
   const settings = environment(env);
   const reviewRequired = settings.mode === 'live' || env.PRINTS_REQUIRE_REVIEW === 'true';
+  const configuredAtCostCode = String(env.PRINTS_AT_COST_COUPON_CODE || '').trim().toUpperCase();
+  let cachedHeavensDb = heavensDb || null;
+  function getHeavensDb() {
+    if (cachedHeavensDb) return cachedHeavensDb;
+    const url = env.HEAVENS_SUPABASE_URL;
+    const key = env.HEAVENS_SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) return null;
+    const { createClient } = require('@supabase/supabase-js');
+    cachedHeavensDb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    return cachedHeavensDb;
+  }
+  async function resolveHeavensMemberCoupon(rawCoupon, { authHeader = '', mode = 'quote', orderId = null } = {}) {
+    if (rawCoupon == null || rawCoupon === '') return { verifiedCoupon: null, userId: null, reserved: false };
+    if (typeof rawCoupon !== 'string' || rawCoupon.length > 64) throw Object.assign(Error('Enter a valid coupon code.'), { status: 400 });
+    const code = rawCoupon.trim().toUpperCase();
+    if (code !== 'FOLIO10' && code !== 'ORACLE15') return { verifiedCoupon: null, userId: null, reserved: false };
+
+    const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
+      throw Object.assign(Error(`Sign in to your Map of the Heavens account to apply ${code}.`), { status: 401, code: 'AUTH_REQUIRED' });
+    }
+    const hDb = getHeavensDb();
+    if (!hDb) {
+      throw Object.assign(Error('Map of the Heavens member verification is temporarily unavailable.'), { status: 503, code: 'HEAVENS_AUTH_UNAVAILABLE' });
+    }
+    const { data: userData, error: userErr } = await hDb.auth.getUser(token);
+    if (userErr || !userData?.user?.id) {
+      throw Object.assign(Error('Invalid or expired Map of the Heavens session. Please sign in again.'), { status: 401, code: 'INVALID_TOKEN' });
+    }
+    const user = userData.user;
+    const { data: profile, error: profileErr } = await hDb
+      .from('users')
+      .select('id, email, has_purchased, heavens_full_folio, heavens_daily_oracle_expires_at')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileErr) {
+      throw Object.assign(Error('Unable to verify Map of the Heavens membership right now.'), { status: 503, code: 'ENTITLEMENT_CHECK_UNAVAILABLE' });
+    }
+    const oracleExp = profile?.heavens_daily_oracle_expires_at ? Date.parse(profile.heavens_daily_oracle_expires_at) : NaN;
+    const hasDailyOracle = Number.isFinite(oracleExp) && oracleExp > Date.now();
+    const hasFullFolio = Boolean(hasDailyOracle || profile?.heavens_full_folio || profile?.has_purchased);
+
+    if (code === 'ORACLE15' && !hasDailyOracle) {
+      throw Object.assign(Error('ORACLE15 requires an active Daily Oracle membership.'), { status: 403, code: 'ENTITLEMENT_REQUIRED' });
+    }
+    if (code === 'FOLIO10' && !hasFullFolio) {
+      throw Object.assign(Error('FOLIO10 requires an active Full Folio or Daily Oracle membership.'), { status: 403, code: 'ENTITLEMENT_REQUIRED' });
+    }
+
+    let reserved = false;
+    if (code === 'FOLIO10') {
+      if (mode === 'checkout') {
+        if (typeof hDb.rpc === 'function') {
+          const { data: resv, error: resvErr } = await hDb.rpc('reserve_heavens_coupon', {
+            p_user_id: user.id,
+            p_coupon_code: 'FOLIO10',
+            p_order_id: orderId || '',
+            p_ttl_minutes: 35,
+          });
+          if (resvErr) {
+            throw Object.assign(Error('Unable to verify FOLIO10 redemption status right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
+          }
+          if (!resv?.allowed) {
+            if (resv?.reason === 'reserved') {
+              throw Object.assign(Error('FOLIO10 is already reserved on an open checkout. Complete or wait for that checkout to expire.'), { status: 409, code: 'COUPON_RESERVED' });
+            }
+            throw Object.assign(Error('FOLIO10 has already been redeemed on this account.'), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
+          }
+          reserved = true;
+        } else {
+          const { data: existing, error: exErr } = await hDb
+            .from('coupon_redemptions')
+            .select('status, order_id, created_at')
+            .eq('user_id', user.id)
+            .eq('coupon_code', 'FOLIO10')
+            .maybeSingle();
+          if (exErr) throw Object.assign(Error('Unable to verify FOLIO10 redemption status right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
+          if (existing?.status === 'redeemed') {
+            throw Object.assign(Error('FOLIO10 has already been redeemed on this account.'), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
+          }
+          const resvMs = existing?.created_at ? Date.parse(existing.created_at) : NaN;
+          if (existing?.status === 'reserved' && existing.order_id !== orderId && Number.isFinite(resvMs) && (Date.now() - resvMs) < 35 * 60 * 1000) {
+            throw Object.assign(Error('FOLIO10 is already reserved on an open checkout. Complete or wait for that checkout to expire.'), { status: 409, code: 'COUPON_RESERVED' });
+          }
+          const up = await hDb.from('coupon_redemptions').upsert(
+            { user_id: user.id, coupon_code: 'FOLIO10', order_id: orderId, status: 'reserved', created_at: new Date().toISOString() },
+            { onConflict: 'user_id,coupon_code' }
+          );
+          if (up?.error) throw Object.assign(Error('Unable to reserve FOLIO10 right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
+          reserved = true;
+        }
+      } else {
+        const { data: existing, error: exErr } = await hDb
+          .from('coupon_redemptions')
+          .select('status, redeemed_at')
+          .eq('user_id', user.id)
+          .eq('coupon_code', 'FOLIO10')
+          .maybeSingle();
+        if (exErr) {
+          throw Object.assign(Error('Unable to verify FOLIO10 redemption status right now.'), { status: 503, code: 'COUPON_CHECK_UNAVAILABLE' });
+        }
+        if (existing?.status === 'redeemed') {
+          throw Object.assign(Error('FOLIO10 has already been redeemed on this account.'), { status: 403, code: 'COUPON_ALREADY_REDEEMED' });
+        }
+      }
+    }
+    return { verifiedCoupon: code, userId: user.id, email: user.email || profile?.email || null, reserved };
+  }
+  async function releaseHeavensCouponReservation({ userId, code, orderId }) {
+    if (!userId || code !== 'FOLIO10') return;
+    const hDb = getHeavensDb();
+    if (!hDb) return;
+    try {
+      if (typeof hDb.rpc === 'function') {
+        await hDb.rpc('release_heavens_coupon', { p_user_id: userId, p_coupon_code: code, p_order_id: orderId || '' });
+      } else {
+        await hDb.from('coupon_redemptions').update({ status: 'released' }).eq('user_id', userId).eq('coupon_code', code).eq('order_id', orderId).eq('status', 'reserved');
+      }
+    } catch {}
+  }
+  async function resolveOptionalHeavensUserId(authHeader) {
+    const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return null;
+    const hDb = getHeavensDb();
+    if (!hDb) return null;
+    try {
+      const { data, error } = await hDb.auth.getUser(token);
+      if (error || !data?.user?.id) return null;
+      return data.user.id;
+    } catch {
+      return null;
+    }
+  }
+  async function grantPhysicalOrderFullFolioUnlock({ order, session }) {
+    if (!order?.design?.heavensProduct) return { skipped: true };
+    const eligible = session?.metadata?.unlocks_full_folio === 'true' || Number(order.total) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS;
+    if (!eligible) return { skipped: true };
+    const hDb = getHeavensDb();
+    if (!hDb) return { skipped: true, reason: 'heavens_db_unconfigured' };
+
+    const buyerEmail = String(session?.customer_details?.email || session?.customer_email || '').trim().toLowerCase() || null;
+    let userId = session?.metadata?.heavens_user_id || order.design?.heavensUserId || null;
+    if (userId) {
+      const { data: u } = await hDb.from('users').select('id').eq('id', userId).maybeSingle();
+      if (!u?.id) userId = null;
+    }
+    if (!userId && buyerEmail) {
+      const { data: u } = await hDb.from('users').select('id').eq('email', buyerEmail).maybeSingle();
+      if (u?.id) userId = u.id;
+    }
+
+    const nowIso = new Date().toISOString();
+    const txRow = {
+      user_id: userId,
+      email: buyerEmail,
+      stripe_customer_id: typeof session?.customer === 'string' ? session.customer : null,
+      stripe_session_id: session.id,
+      print_order_id: order.id,
+      amount: Number.isFinite(Number(session?.amount_total)) ? Number(session.amount_total) : order.total,
+      currency: String(session?.currency || 'usd').toLowerCase(),
+      status: 'completed',
+      product_id: order.design.heavensProduct,
+      metadata: {
+        source: 'physical_order_unlock',
+        print_order_id: order.id,
+        unlocks_full_folio: 'true',
+        order_total_cents: order.total,
+      },
+    };
+    const txRes = await hDb.from('transactions').upsert(txRow, { onConflict: 'stripe_session_id' });
+    if (txRes?.error) {
+      console.error('Failed to record $49+ physical Full Folio unlock transaction:', txRes.error.message);
+      return { granted: false, error: txRes.error.message };
+    }
+    if (userId) {
+      const userRes = await hDb
+        .from('users')
+        .update({ has_purchased: true, purchase_date: nowIso, heavens_full_folio: true })
+        .eq('id', userId);
+      if (userRes?.error) {
+        console.error('Failed to grant heavens_full_folio on physical order:', userRes.error.message);
+        return { granted: false, error: userRes.error.message };
+      }
+      return { granted: true, userId };
+    }
+    return { granted: false, pendingSignupLink: Boolean(buyerEmail), email: buyerEmail };
+  }
+  async function markHeavensCouponRedeemed({ userId, code, orderId, stripeSessionId }) {
+    if (!userId || code !== 'FOLIO10') return;
+    const hDb = getHeavensDb();
+    if (!hDb) return;
+    if (typeof hDb.rpc === 'function') {
+      const { error } = await hDb.rpc('redeem_heavens_coupon', {
+        p_user_id: userId,
+        p_coupon_code: code,
+        p_order_id: orderId || '',
+        p_stripe_session_id: stripeSessionId || '',
+      });
+      if (error) console.error('Failed to record FOLIO10 redemption:', error.message);
+    } else {
+      await hDb.from('coupon_redemptions').upsert(
+        { user_id: userId, coupon_code: code, order_id: orderId || null, stripe_session_id: stripeSessionId || null, status: 'redeemed', redeemed_at: new Date().toISOString() },
+        { onConflict: 'user_id,coupon_code' }
+      );
+    }
+  }
   function controlKey(kind, order) { return crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update(kind+':'+order.id+':'+order.design_hash).digest('hex'); }
   function validKey(kind,order,key) { const expected=controlKey(kind,order);return typeof key==='string'&&/^[a-f0-9]{64}$/.test(key)&&crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(key)); }
   async function notifyOnce(session,key,send) {
@@ -399,8 +619,21 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       throw Object.assign(Error('Map of the Heavens physical ordering opens after final verification.'), { status: 503 });
     }
   }
-  async function heavensQuote(input = {}) {
+  async function heavensQuote(input = {}, ctx = {}) {
     const sel = validateHeavensSelection(input);
+    const couponCheck = await resolveHeavensMemberCoupon(input.coupon, {
+      authHeader: ctx.authHeader || '',
+      mode: ctx.mode || 'quote',
+      orderId: ctx.orderId || null,
+    });
+    if (ctx._couponMeta && typeof ctx._couponMeta === 'object') {
+      Object.assign(ctx._couponMeta, couponCheck);
+    }
+    const couponOpts = {
+      allowHeavensCoupons: true,
+      verifiedHeavensCoupon: couponCheck.verifiedCoupon,
+      atCostCode: configuredAtCostCode,
+    };
     if (sel.heavensProduct === 'heavens_tarot') {
       const price = {
         item: sel.retailCents,
@@ -410,8 +643,8 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         shippingMethod: sel.country === 'US' ? 'US Standard Tarot Parcel' : 'International Tarot Parcel',
         sandbox: settings.mode === 'sandbox',
       };
-      const final = applyCoupon(price, input.coupon, { allowHeavensCoupons: true });
-      if (final.total < price.supplierCost || (final.total === price.supplierCost && final.coupon !== 'BESTPARENTS')) {
+      const final = applyCoupon(price, input.coupon, couponOpts);
+      if (final.total < price.supplierCost || (final.total === price.supplierCost && !final.atCost)) {
         throw Error('This tarot card edition is currently unavailable at this price and destination.');
       }
       return {
@@ -433,8 +666,8 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         shippingMethod: sel.country === 'US' ? 'MTO Standard (3-7 Days)' : 'International MTO',
         sandbox: settings.mode === 'sandbox',
       };
-      const final = applyCoupon(price, input.coupon, { allowHeavensCoupons: true });
-      if (final.total < price.supplierCost || (final.total === price.supplierCost && final.coupon !== 'BESTPARENTS')) {
+      const final = applyCoupon(price, input.coupon, couponOpts);
+      if (final.total < price.supplierCost || (final.total === price.supplierCost && !final.atCost)) {
         throw Error('This garment is currently unavailable at this price and destination.');
       }
       return {
@@ -466,8 +699,8 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       }
     }
     price.total = price.item + price.shipping;
-    const final = applyCoupon({ ...price, shippingMethod, sandbox: settings.mode === 'sandbox' }, input.coupon, { allowHeavensCoupons: true });
-    if (final.total < price.supplierCost || (final.total === price.supplierCost && final.coupon !== 'BESTPARENTS')) {
+    const final = applyCoupon({ ...price, shippingMethod, sandbox: settings.mode === 'sandbox' }, input.coupon, couponOpts);
+    if (final.total < price.supplierCost || (final.total === price.supplierCost && !final.atCost)) {
       throw Error('This celestial plate is currently unavailable at this price and destination.');
     }
     return {
@@ -488,7 +721,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if(studioEditionId){
       const studio=StudioEditions.validateSelection({studioEdition:studioEditionId,size,deliveryFormat:format,frameColor,paperType});
       if(studio.deliveryFormat==='digital'){
-        return applyCoupon({item:studio.retailCents,shipping:0,total:studio.retailCents,supplierCost:0,shippingMethod:'Digital',sandbox:settings.mode==='sandbox'},coupon);
+        return applyCoupon({item:studio.retailCents,shipping:0,total:studio.retailCents,supplierCost:0,shippingMethod:'Digital',sandbox:settings.mode==='sandbox'},coupon,{ atCostCode: configuredAtCostCode });
       }
       const p=product(studio.size,country,studio.deliveryFormat,studio.frameColor,studio.paperType);
       const shippingMethod=shippingMethodFor(country,studio.deliveryFormat,env);
@@ -504,13 +737,13 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       }
       price.total=price.item+price.shipping;
       const freeExpressIncluded = country === 'US' && studio.deliveryFormat === 'print' && price.shipping === 0 && ['Express', 'Overnight'].includes(shippingMethod);
-      const final=applyCoupon({...price,shippingMethod,sandbox:settings.mode==='sandbox'},coupon,{ allowPercentCoupons: !freeExpressIncluded });
-      if(final.total<price.supplierCost||(final.total===price.supplierCost&&final.coupon!=='BESTPARENTS'))throw Error('This print is currently unavailable at this price and destination.');
+      const final=applyCoupon({...price,shippingMethod,sandbox:settings.mode==='sandbox'},coupon,{ allowPercentCoupons: !freeExpressIncluded, atCostCode: configuredAtCostCode });
+      if(final.total<price.supplierCost||(final.total===price.supplierCost&&!final.atCost))throw Error('This print is currently unavailable at this price and destination.');
       return final;
     }
     if(!['map','atlas'].includes(edition))throw Object.assign(Error('Choose a valid map edition.'),{status:400});
     const digitalPrice=Products.retailCents(edition,'digital',size);
-    const p=product(size,country,format,frameColor,paperType);if(format==='digital')return applyCoupon({item:digitalPrice,shipping:0,total:digitalPrice,supplierCost:0,sandbox:settings.mode==='sandbox'},coupon);
+    const p=product(size,country,format,frameColor,paperType);if(format==='digital')return applyCoupon({item:digitalPrice,shipping:0,total:digitalPrice,supplierCost:0,sandbox:settings.mode==='sandbox'},coupon,{ atCostCode: configuredAtCostCode });
     const shippingMethod = shippingMethodFor(country, format, env);
     const result = await prodigi('/quotes', { shippingMethod, destinationCountryCode: country, currencyCode: 'USD', items: [{ sku: p.sku, copies: 1, attributes: p.attributes, assets: [{ printArea: 'default' }] }] });
     const match = result.quotes?.find(q => q.shipmentMethod?.toLowerCase() === shippingMethod.toLowerCase());
@@ -525,8 +758,8 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       if(country==='US')price.shipping=0;
     }
     price.total=price.item+price.shipping;
-    const final=applyCoupon({...price,shippingMethod,sandbox:settings.mode==='sandbox'},coupon);
-    if(final.total<price.supplierCost||(final.total===price.supplierCost&&final.coupon!=='BESTPARENTS'))throw Error('This print is currently unavailable at this price and destination.');
+    const final=applyCoupon({...price,shippingMethod,sandbox:settings.mode==='sandbox'},coupon,{ atCostCode: configuredAtCostCode });
+    if(final.total<price.supplierCost||(final.total===price.supplierCost&&!final.atCost))throw Error('This print is currently unavailable at this price and destination.');
     return final;
   }
 
@@ -549,15 +782,30 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if (ready.error) throw Error('Print artwork is unavailable.');
     return ready.data.signedUrl;
   }
-  async function checkout(input) {
+  async function checkout(input, ctx = {}) {
     if (!input.proofApproved || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId || '')) throw Object.assign(Error('Review and approve your artwork before checkout.'), { status: 400 });
     if (input.heavensProduct) {
       assertHeavensAvailable();
       const sel = validateHeavensSelection(input);
+      // Gate unverified SKUs (Shaka Wear SHMHSS without blueprintId, and Gold Foil without spot-foil mask)
+      if (sel.heavensProduct === 'heavens_poster' && sel.paperType === 'gold-foil' && env.PRINTS_ALLOW_GOLD_FOIL_ORDERS !== 'true') {
+        throw Object.assign(Error('Metallic gold foil prints are temporarily unavailable while spot-foil mask verification is completed. Choose Fine Art Matte, Cotton Rag, or Solid Wood Framed.'), { status: 503 });
+      }
+      if (sel.heavensProduct === 'heavens_tee') {
+        const blankSpec = CatalogSSOT.resolveTeeBlank(sel.blankId);
+        if ((!blankSpec?.blueprintId || blankSpec.availableForCheckout === false) && env.PRINTS_ALLOW_SHAKA_ORDERS !== 'true') {
+          throw Object.assign(Error('Shaka Wear 7.5 oz blank is temporarily unavailable while supplier fulfillment is verified. Choose Comfort Colors 1717.'), { status: 503 });
+        }
+      }
       const art = parseHeavensArtworkDataUrl(input.artworkDataUrl);
       const id = input.requestId;
       const token = crypto.createHmac('sha256', env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:' + id).digest('hex');
-      const price = await heavensQuote(input);
+      const couponMeta = {};
+      const price = await heavensQuote(input, { authHeader: ctx.authHeader || '', mode: 'checkout', orderId: id, _couponMeta: couponMeta });
+      if (!couponMeta.userId && ctx.authHeader) {
+        couponMeta.userId = await resolveOptionalHeavensUserId(ctx.authHeader);
+      }
+      try {
       const assetName = sel.heavensProduct === 'heavens_tee'
         ? 'heavens-tee-back'
         : sel.heavensProduct === 'heavens_tarot'
@@ -567,9 +815,12 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       const uploaded = await db.storage.from('print-artwork').upload(assetPath, art.buffer, { contentType: art.mime, upsert: false });
       if (uploaded.error) throw Error('Your celestial plate could not be saved for production. Please try again.');
 
-      // Optional separate 4×4 Arcane Magic Square front artwork for heavyweight tees
+      // Required separate 4×4 Arcane Magic Square front chest artwork for heavyweight tees
       let frontAssetPath = null;
-      if (sel.heavensProduct === 'heavens_tee' && input.frontArtworkDataUrl) {
+      if (sel.heavensProduct === 'heavens_tee') {
+        if (!input.frontArtworkDataUrl) {
+          throw Object.assign(Error('Front left-chest Magic Square artwork is required for heavyweight tees.'), { status: 400 });
+        }
         const frontArt = parseHeavensArtworkDataUrl(input.frontArtworkDataUrl);
         frontAssetPath = `${id}/heavens-tee-front.${frontArt.extension}`;
         const upFront = await db.storage.from('print-artwork').upload(frontAssetPath, frontArt.buffer, { contentType: frontArt.mime, upsert: false });
@@ -683,6 +934,9 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
               memoryLayout: false,
             };
 
+      if (couponMeta.userId) {
+        design.heavensUserId = couponMeta.userId;
+      }
       const frozen = JSON.stringify(design);
       const sku = sel.heavensProduct === 'heavens_poster' ? sel.product.sku : sel.sku;
       const order = {
@@ -736,6 +990,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
           heavens_product: sel.heavensProduct,
           print_order_id: id,
           unlocks_full_folio: unlocksFullFolio ? 'true' : 'false',
+          ...(couponMeta.userId ? { heavens_user_id: couponMeta.userId } : {}),
           ...(sel.tarotEdition ? { tarot_edition: sel.tarotEdition } : {}),
           ...(sel.sunSign ? { sun_sign: sel.sunSign } : {}),
           ...(sel.preset ? { plate_preset: sel.preset } : {}),
@@ -812,6 +1067,12 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         },
       });
       return { url: session.url, orderId: id, token, unlocksFullFolio };
+      } catch (err) {
+        if (couponMeta.reserved && couponMeta.userId) {
+          await releaseHeavensCouponReservation({ userId: couponMeta.userId, code: couponMeta.verifiedCoupon, orderId: id });
+        }
+        throw err;
+      }
     }
     if (input.studioEdition) {
       if (settings.mode === 'live' && env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Object.assign(Error('Ordering opens after final verification.'), { status: 503 });
@@ -988,6 +1249,15 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     const payload = fulfillmentPayload(order, session, assetUrl, env);
     // Retries (including concurrent webhooks) always reuse Prodigi's permanent idempotency key.
     const status = await db.from('print_orders').update({ status: 'paid', paid_at: order.paid_at || new Date().toISOString() }).eq('id', order.id).is('prodigi_order_id',null); if (status.error) throw Error('Payment state could not be persisted.');
+    if (session.metadata?.coupon_code === 'FOLIO10') {
+      const couponUserId = session.metadata?.heavens_user_id || order.design?.heavensUserId || null;
+      if (couponUserId) {
+        await markHeavensCouponRedeemed({ userId: couponUserId, code: 'FOLIO10', orderId: order.id, stripeSessionId: session.id });
+      }
+    }
+    if (order.design?.heavensProduct && (session.metadata?.unlocks_full_folio === 'true' || Number(order.total) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS)) {
+      await grantPhysicalOrderFullFolioUnlock({ order, session });
+    }
     if (!order.paid_at) {
       await logServerTelemetry({
         sessionId: session.metadata?.pf_sid,
@@ -1052,30 +1322,31 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       }
       if (settings.mode === 'live') {
         if (env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Error('Live supplier orders are disabled.');
-        if (authorizeFunding) await authorizeFunding(teeOrder);
+        // Printify bills directly via Printify account balance/card; do NOT gate on PRIVACY_PRODIGI_CARD_TOKEN.
       }
       const shopId = env.PRINTIFY_SHOP_ID || CatalogSSOT.PRINTIFY_STORE_ID;
       const pfyClient = new Printify.PrintifyClient({ apiToken: printifyToken, shopId, fetcher, dryRun: false });
       const blueprintId = blank.blueprintId;
       const printProviderId = blank.printProviderId || CatalogSSOT.PRINTIFY_MONSTER_DIGITAL_PROVIDER_ID;
-      const variantId = await pfyClient.resolveVariantId({
+      const variantSpec = await pfyClient.resolveVariantSpec({
         blueprintId,
         printProviderId,
         colorName: teeOrder.design.shirtColorName || teeOrder.design.shirtColor || 'Pepper',
         size: teeOrder.size,
       });
+      const variantId = variantSpec.variantId;
 
-      let frontAssetUrl = null;
-      if (teeOrder.design.frontAssetPath) {
-        const signedFront = await db.storage.from('print-artwork').createSignedUrl(teeOrder.design.frontAssetPath, 60 * 60 * 24 * 7);
-        if (signedFront.error) throw Error('Saved front Magic Square artwork is unavailable. Do not print.');
-        frontAssetUrl = signedFront.data.signedUrl;
+      if (!teeOrder.design.frontAssetPath) {
+        throw Error('Front Magic Square artwork is missing. Do not print back artwork on the front chest.');
       }
+      const signedFront = await db.storage.from('print-artwork').createSignedUrl(teeOrder.design.frontAssetPath, 60 * 60 * 24 * 7);
+      if (signedFront.error || !signedFront.data?.signedUrl) {
+        throw Error('Saved front Magic Square artwork is unavailable. Do not print.');
+      }
+      const frontAssetUrl = signedFront.data.signedUrl;
 
       const uploadedBack = await pfyClient.uploadImage({ url: backAssetUrl, fileName: `${teeOrder.id}_heavens_tee_back.png` });
-      const uploadedFront = frontAssetUrl
-        ? await pfyClient.uploadImage({ url: frontAssetUrl, fileName: `${teeOrder.id}_heavens_tee_front.png` })
-        : uploadedBack;
+      const uploadedFront = await pfyClient.uploadImage({ url: frontAssetUrl, fileName: `${teeOrder.id}_heavens_tee_front.png` });
 
       const prodPayload = Printify.buildPrintifyCustomProductPayload({
         title: `Heavens Birth-Sky Tee · ${teeOrder.design.sunSign || ''} · ${teeOrder.id}`,
@@ -1086,6 +1357,10 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         backImageId: uploadedBack.id,
         blueprintId,
         printProviderId,
+        frontPlacement: 'left_chest',
+        backPlacement: 'shoulder_globe',
+        frontPlaceholder: variantSpec.frontPlaceholder,
+        backPlaceholder: variantSpec.backPlaceholder,
       });
       const draft = await pfyClient.createProductDraft(prodPayload);
       const teeJob = Printify.buildHeavensTeeFulfillmentJob(teeOrder, teeSession);
@@ -1100,15 +1375,22 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       });
       const created = await pfyClient.createOrder(orderPayload);
       let prodStatus = created?.status || 'pending';
+      let sentToProduction = false;
       if (env.PRINTIFY_AUTO_SEND_TO_PRODUCTION === 'true' && created?.id) {
         const sent = await pfyClient.sendToProduction(created.id);
         prodStatus = sent?.status || 'sending-to-production';
+        sentToProduction = true;
       }
+      const normalizedProdStatus = String(prodStatus || '').toLowerCase();
+      const isProductionSubmitted = sentToProduction || ['sending-to-production', 'in-production', 'fulfilled', 'shipped'].includes(normalizedProdStatus);
       return {
-        submitted: true,
+        submitted: isProductionSubmitted,
+        orderCreated: Boolean(created?.id),
+        sentToProduction,
         supplier: 'printify',
         live: true,
-        mode: 'api_submitted',
+        mode: isProductionSubmitted ? 'api_submitted' : 'api_pending_production',
+        ...(isProductionSubmitted ? {} : { reason: 'Printify order created in pending hold (PRINTIFY_AUTO_SEND_TO_PRODUCTION is not enabled).' }),
         blankId: blank.id,
         shopId,
         productId: draft.id,
@@ -1116,7 +1398,8 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         backImageId: uploadedBack.id,
         supplierOrderId: created.id,
         status: prodStatus,
-        submittedAt: new Date().toISOString(),
+        submittedAt: isProductionSubmitted ? new Date().toISOString() : null,
+        createdAt: new Date().toISOString(),
       };
     }
 
@@ -1167,7 +1450,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       if (qpmnToken) {
         if (settings.mode === 'live') {
           if (env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Error('Live supplier orders are disabled.');
-          if (authorizeFunding) await authorizeFunding(order);
+          // QPMN bills directly via QPMN store billing; do NOT gate on PRIVACY_PRODIGI_CARD_TOKEN.
         }
         const qpmnClient = new Qpmn.QpmnClient({
           apiToken: qpmnToken,
@@ -1290,7 +1573,9 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       }catch{ /* Receipt stays usable if advertising measurement cannot be verified. */ }
     }
     const tarotSummarySpec = order.design.heavensProduct === 'heavens_tarot' ? CatalogSSOT.resolveTarotEdition(order.design.tarotEdition) : null;
-    if(order.design.deliveryFormat==='digital'&&order.status==='submitted')message='Your digital artwork is ready to download.';return { status: order.status, message, digital:order.design.deliveryFormat==='digital',ready:order.status==='submitted'||Boolean(order.paid_at),...(order.design.heavensProduct?{unlocksFullFolio:order.total>=FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,supplierRail:supplierRailForOrder(order)}:{}),purchase,artworkUrl,receiptUrl,tracking,supplierStage,summary:{island:order.design.title,edition:order.design.heavensProduct==='heavens_tarot'?'Map of the Heavens · Heavyweight Tarot Card':order.design.heavensProduct==='heavens_tee'?'Map of the Heavens · Heavyweight Tee':order.design.heavensProduct==='heavens_poster'?'Map of the Heavens · Celestial Plate':order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map',size:order.design.heavensProduct==='heavens_tarot'?(tarotSummarySpec?.label||order.design.tarotSize||'5×7"'):order.design.heavensProduct==='heavens_tee'?`${order.size} · ${order.design.shirtColorName||order.design.shirtColor}`:(HEAVENS_POSTER_PRICES[order.size]?.label||Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size),palette:order.design.heavensProduct?(CatalogSSOT.PLATE_THEMES[order.design.preset]?.name||order.design.preset||'1850 Asa Smith Archival'):order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme),format:order.design.deliveryFormat||'print',paper:order.design.paperType||'fine-art',frame:order.design.deliveryFormat==='framed'?order.design.frameColor:null,totalBeforeTax:order.total,currency:'USD'} };
+    const readyOrder = order.status === 'submitted' || Boolean(order.paid_at);
+    const physicalUnlocksFolio = Boolean(order.design.heavensProduct && order.total >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS);
+    if(order.design.deliveryFormat==='digital'&&order.status==='submitted')message='Your digital artwork is ready to download.';return { status: order.status, message, digital:order.design.deliveryFormat==='digital',ready:readyOrder,...(order.design.heavensProduct?{unlocksFullFolio:physicalUnlocksFolio,...(physicalUnlocksFolio&&readyOrder?{fullFolioUnlockUrl:'/heavens/?checkout=success&source=physical_order'}:{}),supplierRail:supplierRailForOrder(order)}:{}),purchase,artworkUrl,receiptUrl,tracking,supplierStage,summary:{island:order.design.title,edition:order.design.heavensProduct==='heavens_tarot'?'Map of the Heavens · Heavyweight Tarot Card':order.design.heavensProduct==='heavens_tee'?'Map of the Heavens · Heavyweight Tee':order.design.heavensProduct==='heavens_poster'?'Map of the Heavens · Celestial Plate':order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map',size:order.design.heavensProduct==='heavens_tarot'?(tarotSummarySpec?.label||order.design.tarotSize||'5×7"'):order.design.heavensProduct==='heavens_tee'?`${order.size} · ${order.design.shirtColorName||order.design.shirtColor}`:(HEAVENS_POSTER_PRICES[order.size]?.label||Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size),palette:order.design.heavensProduct?(CatalogSSOT.PLATE_THEMES[order.design.preset]?.name||order.design.preset||'1850 Asa Smith Archival'):order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme),format:order.design.deliveryFormat||'print',paper:order.design.paperType||'fine-art',frame:order.design.deliveryFormat==='framed'?order.design.frameColor:null,totalBeforeTax:order.total,currency:'USD'} };
   }
   async function download(input){
     const state=await status(input);if(!state.ready)throw Object.assign(Error('Your paid artwork is not ready.'),{status:403});
@@ -1327,6 +1612,14 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         extraArtworks.push({ role: 'front_magic_square', url: signedFront.data.signedUrl });
       }
     }
+    let backArtwork = null;
+    if (order.design?.backAssetPath) {
+      const signedBack = await db.storage.from('print-artwork').createSignedUrl(order.design.backAssetPath, 300);
+      if (!signedBack.error && signedBack.data?.signedUrl) {
+        backArtwork = signedBack.data.signedUrl;
+        extraArtworks.push({ role: 'tarot_back', url: signedBack.data.signedUrl });
+      }
+    }
     if (Array.isArray(order.design?.extraAssetPaths)) {
       for (let idx = 0; idx < Math.min(2, order.design.extraAssetPaths.length); idx++) {
         const signedExtra = await db.storage.from('print-artwork').createSignedUrl(order.design.extraAssetPaths[idx], 300);
@@ -1340,8 +1633,9 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     const isNonProdigi = ['heavens_tee', 'heavens_tarot'].includes(order.design?.heavensProduct);
     const submitted = Boolean(
       order.prodigi_order_id ||
-      supplierOrderId ||
-      (order.status === 'submitted' && (!isNonProdigi || order.design?.fulfillment?.submitted === true))
+      (isNonProdigi
+        ? order.design?.fulfillment?.submitted === true
+        : (supplierOrderId || order.status === 'submitted'))
     );
     const studioDispatchRequired = Boolean(isNonProdigi && order.design?.fulfillment && order.design.fulfillment.submitted === false);
     const dispatchReason = order.design?.fulfillment?.reason || null;
@@ -1380,6 +1674,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       heavensProduct: order.design.heavensProduct || null,
       personalization,
       artwork: asset.data.signedUrl,
+      ...(backArtwork ? { backArtwork } : {}),
       extraArtworks,
       customer: recipient(session),
       total: session.amount_total,

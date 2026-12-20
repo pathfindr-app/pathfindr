@@ -1,0 +1,313 @@
+'use strict';
+/**
+ * Vercel Serverless API — POST /api/heavens-checkout
+ * ==================================================
+ * Web-only Stripe Checkout session creator for Map of the Heavens digital tiers:
+ *   - `heavens_full_folio`           ($12.99 one-time, mode: 'payment')
+ *   - `heavens_daily_oracle_monthly` ($3.99/mo,        mode: 'subscription')
+ *   - `heavens_daily_oracle_annual`  ($29.99/yr,       mode: 'subscription')
+ *
+ * Security Posture:
+ *   - Requires a valid Heavens Supabase Auth Bearer JWT (`muhoktuvudgtrtavrtmq`).
+ *   - Strict server-side product allowlist — ignores any client-supplied priceId or mode.
+ *   - Validates successUrl / cancelUrl against allowlisted origins (blocks open redirects).
+ *   - Fails CLOSED with 503 if Stripe or Heavens Supabase credentials are missing.
+ */
+
+const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
+  heavens_full_folio: Object.freeze({
+    id: 'heavens_full_folio',
+    sku: 'HVN-DIG-FOLIO',
+    mode: 'payment',
+    amountCents: 1299,
+    currency: 'usd',
+    envPriceKey: 'STRIPE_PRICE_HEAVENS_FULL_FOLIO',
+    entitlement: 'heavens_full_folio',
+    name: 'Map of the Heavens — Full Folio',
+    description: 'Lifetime unlock: all 8 plate themes, all 4 sky veils, complete birth chart, unlimited saved skies, full time travel (24H–1Y), all 6 Leda lessons + $10 print credit.',
+  }),
+  heavens_daily_oracle_monthly: Object.freeze({
+    id: 'heavens_daily_oracle_monthly',
+    sku: 'HVN-DIG-ORACLE-MO',
+    mode: 'subscription',
+    interval: 'month',
+    amountCents: 399,
+    currency: 'usd',
+    envPriceKey: 'STRIPE_PRICE_HEAVENS_DAILY_ORACLE_MONTHLY',
+    entitlement: 'heavens_daily_oracle',
+    name: 'Map of the Heavens — Daily Oracle (Monthly)',
+    description: 'Monthly membership: Full Folio + daily personalized AI & Leda voiced sky walkthrough, synastry, and 15% off physical prints & apparel.',
+  }),
+  heavens_daily_oracle_annual: Object.freeze({
+    id: 'heavens_daily_oracle_annual',
+    sku: 'HVN-DIG-ORACLE-YR',
+    mode: 'subscription',
+    interval: 'year',
+    amountCents: 2999,
+    currency: 'usd',
+    envPriceKey: 'STRIPE_PRICE_HEAVENS_DAILY_ORACLE_ANNUAL',
+    entitlement: 'heavens_daily_oracle',
+    name: 'Map of the Heavens — Daily Oracle (Annual)',
+    description: 'Annual membership: Full Folio + daily personalized AI & Leda voiced sky walkthrough, synastry, and 15% off physical prints & apparel.',
+  }),
+});
+
+const MAX_BODY_BYTES = 16384;
+
+function getAllowedOrigins(env = process.env) {
+  const defaults = [
+    'https://www.pathfindr.world',
+    'https://pathfindr.world',
+  ];
+  if (env.PRINTS_ORIGIN) {
+    try { defaults.push(new URL(env.PRINTS_ORIGIN).origin); } catch {}
+  }
+  const extra = String(env.HEAVENS_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return new Set([...defaults, ...extra]);
+}
+
+function isOriginAllowed(origin, env = process.env) {
+  if (!origin) return true;
+  if (getAllowedOrigins(env).has(origin)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+  return false;
+}
+
+function applyCors(req, res, env = process.env) {
+  const origin = req.headers?.origin || '';
+  if (origin && isOriginAllowed(origin, env)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+}
+
+function sanitizeReturnUrl(rawUrl, fallbackUrl, env = process.env) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) return fallbackUrl;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin);
+    if (parsed.protocol !== 'https:' && !isLocal) return fallbackUrl;
+    if (!isOriginAllowed(parsed.origin, env)) return fallbackUrl;
+    return parsed.href;
+  } catch {
+    return fallbackUrl;
+  }
+}
+
+let cachedDefaultHeavensDb = null;
+function getDefaultHeavensDb(env = process.env) {
+  if (cachedDefaultHeavensDb) return cachedDefaultHeavensDb;
+  const url = env.HEAVENS_SUPABASE_URL;
+  const key = env.HEAVENS_SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  const { createClient } = require('@supabase/supabase-js');
+  cachedDefaultHeavensDb = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  return cachedDefaultHeavensDb;
+}
+
+let cachedDefaultStripe = null;
+function getDefaultStripe(env = process.env) {
+  if (cachedDefaultStripe) return cachedDefaultStripe;
+  const secretKey = env.HEAVENS_STRIPE_SECRET_KEY || env.STRIPE_SECRET_KEY;
+  if (!secretKey) return null;
+  const Stripe = require('stripe');
+  cachedDefaultStripe = new Stripe(secretKey);
+  return cachedDefaultStripe;
+}
+
+function buildLineItem(spec, env = process.env) {
+  const configuredPriceId = String(env[spec.envPriceKey] || '').trim();
+  if (configuredPriceId && /^price_[A-Za-z0-9_]+$/.test(configuredPriceId)) {
+    return { price: configuredPriceId, quantity: 1 };
+  }
+  const priceData = {
+    currency: spec.currency,
+    unit_amount: spec.amountCents,
+    product_data: {
+      name: spec.name,
+      description: spec.description,
+      tax_code: 'txcd_10103001',
+      metadata: {
+        heavens_product_key: spec.id,
+        heavens_sku: spec.sku,
+      },
+    },
+  };
+  if (spec.mode === 'subscription') {
+    priceData.recurring = { interval: spec.interval };
+  }
+  return { price_data: priceData, quantity: 1 };
+}
+
+function createHeavensCheckoutHandler(deps = {}) {
+  const env = deps.env || process.env;
+  const resolveHeavensDb = deps.getHeavensDb || (() => getDefaultHeavensDb(env));
+  const resolveStripe = deps.getStripe || (() => getDefaultStripe(env));
+
+  return async function heavensCheckoutHandler(req, res) {
+    applyCors(req, res, env);
+    const reply = (status, body) => {
+      res.statusCode = status;
+      res.end(JSON.stringify(body));
+    };
+
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    if (req.method !== 'POST') {
+      return reply(405, { ok: false, error: 'Method not allowed. Use POST.' });
+    }
+    if (req.headers?.origin && !isOriginAllowed(req.headers.origin, env)) {
+      return reply(403, { ok: false, error: 'Origin not allowed.' });
+    }
+    if (Number(req.headers?.['content-length'] || 0) > MAX_BODY_BYTES) {
+      return reply(413, { ok: false, error: 'Request payload too large.' });
+    }
+
+    let body = req.body;
+    if (typeof body === 'string') {
+      if (Buffer.byteLength(body, 'utf8') > MAX_BODY_BYTES) {
+        return reply(413, { ok: false, error: 'Request payload too large.' });
+      }
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return reply(400, { ok: false, error: 'Invalid JSON request body.' });
+      }
+    }
+    if (!body || typeof body !== 'object') {
+      return reply(400, { ok: false, error: 'Request body must be a JSON object.' });
+    }
+
+    const productKey = String(body.productKey || '').trim();
+    const spec = HEAVENS_DIGITAL_PRODUCTS[productKey];
+    if (!spec) {
+      return reply(400, {
+        ok: false,
+        code: 'INVALID_PRODUCT',
+        error: 'Choose a valid Map of the Heavens digital tier (heavens_full_folio, heavens_daily_oracle_monthly, or heavens_daily_oracle_annual).',
+      });
+    }
+
+    const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
+      return reply(401, {
+        ok: false,
+        code: 'AUTH_REQUIRED',
+        error: 'Sign in to your Map of the Heavens account before upgrading.',
+      });
+    }
+
+    const hDb = resolveHeavensDb();
+    const stripe = resolveStripe();
+    if (!hDb || !stripe) {
+      return reply(503, {
+        ok: false,
+        code: 'CHECKOUT_NOT_CONFIGURED',
+        error: 'Map of the Heavens digital checkout is temporarily unavailable.',
+      });
+    }
+
+    try {
+      const { data: userData, error: userErr } = await hDb.auth.getUser(token);
+      if (userErr || !userData?.user?.id) {
+        return reply(401, {
+          ok: false,
+          code: 'INVALID_TOKEN',
+          error: 'Invalid or expired session. Please sign in again.',
+        });
+      }
+      const user = userData.user;
+
+      const { data: profile } = await hDb
+        .from('users')
+        .select('id, email, stripe_customer_id, heavens_full_folio, heavens_daily_oracle_expires_at')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const originBase = (env.PRINTS_ORIGIN || 'https://www.pathfindr.world').replace(/\/$/, '');
+      const defaultSuccess = `${originBase}/heavens/?checkout=success&sku=${encodeURIComponent(spec.id)}&session_id={CHECKOUT_SESSION_ID}`;
+      const defaultCancel = `${originBase}/heavens/?checkout=cancelled`;
+      const successUrl = sanitizeReturnUrl(body.successUrl, defaultSuccess, env);
+      const cancelUrl = sanitizeReturnUrl(body.cancelUrl, defaultCancel, env);
+
+      const metadata = {
+        product_type: 'heavens_digital',
+        heavens_product_key: spec.id,
+        heavens_sku: spec.sku,
+        heavens_user_id: user.id,
+        heavens_entitlement: spec.entitlement,
+      };
+
+      const sessionParams = {
+        mode: spec.mode,
+        client_reference_id: user.id,
+        line_items: [buildLineItem(spec, env)],
+        metadata,
+        success_url: successUrl,
+        cancel_url: cancelUrl,
+        allow_promotion_codes: false,
+        automatic_tax: { enabled: true },
+        branding_settings: {
+          display_name: 'Map of the Heavens · Pathfindr',
+          background_color: '#070a14',
+          button_color: '#c9a24b',
+          font_family: 'lora',
+          border_style: 'rectangular',
+        },
+      };
+
+      if (profile?.stripe_customer_id) {
+        sessionParams.customer = profile.stripe_customer_id;
+        sessionParams.customer_update = { address: 'auto' };
+      } else {
+        const email = user.email || profile?.email || undefined;
+        if (email) sessionParams.customer_email = email;
+        if (spec.mode === 'payment') {
+          sessionParams.customer_creation = 'always';
+        }
+      }
+
+      if (spec.mode === 'subscription') {
+        sessionParams.subscription_data = { metadata };
+      }
+
+      const session = await stripe.checkout.sessions.create(sessionParams);
+      if (!session?.url) {
+        return reply(502, { ok: false, error: 'Stripe did not return a checkout URL.' });
+      }
+
+      return reply(200, {
+        ok: true,
+        url: session.url,
+        sessionId: session.id,
+        productKey: spec.id,
+        mode: spec.mode,
+      });
+    } catch (err) {
+      console.error('Heavens digital checkout failed:', err?.message || err);
+      return reply(err?.status && err.status >= 400 && err.status < 600 ? err.status : 502, {
+        ok: false,
+        code: err?.code || 'CHECKOUT_FAILED',
+        error: err?.status ? err.message : 'Unable to start checkout right now. Please try again.',
+      });
+    }
+  };
+}
+
+const handler = createHeavensCheckoutHandler();
+module.exports = handler;
+module.exports.createHeavensCheckoutHandler = createHeavensCheckoutHandler;
+module.exports.HEAVENS_DIGITAL_PRODUCTS = HEAVENS_DIGITAL_PRODUCTS;

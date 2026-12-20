@@ -57,7 +57,7 @@ Social Studio coordinates across four Pathfindr workspaces without overlapping o
 
 ## 4. Brand & Production Guardrails
 
-All Social Studio docs, captions, ad copy, and video scripts follow Stay Automatic and Pathfindr standards:
+All Social Studio docs, captions, ad copy, and video scripts follow Stay Automatic and Pathfindr standards codified in the single canonical rule file `video-studio/STUDIO_RULES.json` (human companion: `video-studio/STUDIO_RULES.md`):
 
 - **Zero em dashes** anywhere in copy or documentation. Use colons, commas, or parentheses instead.
 - **Direct, declarative sentences.** Keep copy and SOPs free of conditional branching statements.
@@ -94,7 +94,8 @@ Social Studio plugs directly into Merlin operations so weekly audits, scheduling
 | [seed_data.json](file:///Users/bradleyarakaki/Desktop/Pathfindr/social-studio/seed_data.json) | Complete Merlin upload kit (`channels`, `catalog_assets`, `schedule_template`, `research_ideas`, `experiments`) with ready-to-paste captions, hashtags, YouTube titles, and UTMs |
 
 ### Cross-Referenced Source Files
-- Video Series Bible: [STUDIO_BIBLE.md](file:///Users/bradleyarakaki/Desktop/Pathfindr/video-studio/STUDIO_BIBLE.md)
-- Prior December 2026 Social Publish Log: [06-social-publish-log.md](file:///Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/06-social-publish-log.md)
-- Live Commerce Pricing Source: [commerce.cjs](file:///Users/bradleyarakaki/Desktop/Pathfindr/prints/server/commerce.cjs)
-- Historical Game Marketing Plan (Jan 2026): [MARKETING_PLAN.md](file:///Users/bradleyarakaki/Desktop/Pathfindr/marketing/MARKETING_PLAN.md)
+- Canonical Machine-Readable Studio Rules (SSOT for Video Studio & Social Studio): `video-studio/STUDIO_RULES.json` ([STUDIO_RULES.md](../video-studio/STUDIO_RULES.md))
+- Video Series Bible: `video-studio/STUDIO_BIBLE.md`
+- Prior December 2026 Social Publish Log: `prints/campaigns/christmas-relief-2026/06-social-publish-log.md`
+- Live Commerce Pricing Source: `prints/server/commerce.cjs`
+- Historical Game Marketing Plan (Jan 2026): `marketing/MARKETING_PLAN.md`

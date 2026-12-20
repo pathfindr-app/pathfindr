@@ -83,20 +83,27 @@ async function load() {
       extraWrap = document.createElement('div');
       extraWrap.id = 'extra-artworks';
       extraWrap.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px';
+      const roleLabels = {
+        front_magic_square: 'Front Left-Chest · 4×4 Arcane Magic Square',
+        tarot_back: 'Tarot Card Back · 4×4 Arcane Magic Square',
+        card_2: 'Card II · Moon Plate',
+        card_3: 'Card III · Rising Plate',
+      };
       for (const item of o.extraArtworks) {
         try {
           const itemUrl = new URL(item.url);
           if (itemUrl.protocol !== 'https:') continue;
+          const label = roleLabels[item.role] || String(item.role || 'extra').replace(/_/g, ' ');
           const fig = document.createElement('figure');
           fig.style.margin = '0';
           const link = document.createElement('a');
           link.href = itemUrl.href;
           link.target = '_blank';
           link.rel = 'noopener';
-          link.textContent = `${String(item.role || 'extra').replace(/_/g, ' ')} ↗`;
+          link.textContent = `${label} ↗`;
           const img = document.createElement('img');
           img.src = itemUrl.href;
-          img.alt = `Additional saved artwork (${item.role || 'extra'})`;
+          img.alt = `Additional saved artwork (${label})`;
           img.style.cssText = 'width:100%;height:auto;display:block;border:1px solid rgba(255,255,255,0.16)';
           fig.appendChild(link);
           fig.appendChild(img);

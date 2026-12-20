@@ -1,0 +1,645 @@
+{
+  "schema_version": "2.0.0",
+  "canonical_id": "pathfindr-studio-rules",
+  "updated_at": "2026-12-20",
+  "source_of_truth_for": [
+    "video-studio",
+    "social-studio"
+  ],
+  "companion_docs": {
+    "markdown_rulebook": "video-studio/STUDIO_RULES.md",
+    "series_bible": "video-studio/STUDIO_BIBLE.md",
+    "v2_surgical_qa_rules": "video-studio/V2_SURGICAL_QA_RULES.md",
+    "social_studio_readme": "social-studio/README.md",
+    "social_studio_playbook": "social-studio/POSTING_PLAYBOOK_AND_CALENDAR.md",
+    "social_studio_seed": "social-studio/seed_data.json"
+  },
+  "brand_and_copy_guardrails": {
+    "zero_em_dashes": true,
+    "forbidden_characters": [
+      "\u2014"
+    ],
+    "no_if_then_branching_in_copy": true,
+    "no_fake_scarcity_or_hype": true,
+    "zero_trademark_leaks": true,
+    "forbidden_public_terms": [
+      "ahsoka"
+    ],
+    "canonical_celestial_vault_term": "Geodesic Star-Dome",
+    "zero_proprietary_3d_workflow_leaks": true,
+    "excluded_legacy_product_lines": [
+      "maui-atlas-rosewood",
+      "kauai-map-lilac",
+      "ibiza-map-moss"
+    ],
+    "approved_flagship_product_lines": [
+      "Map of the Heavens (Live Interactive Web Engine, Archival Sky Plates, Metallic Gold Foil, Heavyweight Birth-Sky Tees)",
+      "3D Raytraced Vintage Relief Prints (Hawaii Historic Surveys and Mainland National Park Masters)",
+      "Pathfindr Street-Routing Game"
+    ]
+  },
+  "technical_mastering": {
+    "resolution": {
+      "width": 1080,
+      "height": 1920,
+      "aspect_ratio": "9:16"
+    },
+    "video": {
+      "fps": 24,
+      "codec": "h264",
+      "pixel_format": "yuv420p",
+      "crf": 17,
+      "movflags": "+faststart",
+      "hw_encoder_preferred": "h264_nvenc",
+      "sw_encoder_fallback": "libx264"
+    },
+    "audio": {
+      "codec": "aac",
+      "bitrate": "192k",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "target_lufs": -14.0,
+      "lufs_tolerance": 0.5,
+      "max_true_peak_dbtp": -1.2,
+      "music_bed_lufs_range": [
+        -26.0,
+        -22.0
+      ]
+    },
+    "qa_contact_sheet": {
+      "frames": 8,
+      "filename_pattern": "qa/ep{ep:02d}_V2_FINAL_contact_sheet_8f.png"
+    }
+  },
+  "hard_sky_engine_rule": {
+    "enabled": true,
+    "fail_closed": true,
+    "policy": "Every spoken or captioned mention of a star, constellation, planet, zodiac sign, eclipse, solstice, equinox, conjunction, precession, or lunar cycle MUST be paired with an astronomically accurate Pathfindr /heavens/ engine render targeting that exact entity, preset, and location. Generative AI illustrations and generic Orion or Andromeda fallbacks are strictly forbidden for astronomical diagrams.",
+    "required_app_query_param": "studioRender=1",
+    "allowed_sky_asset_prefixes": [
+      "web-engine-captures/v2-app-demos/",
+      "web-engine-captures/v2-phone-renders/",
+      "web-engine-captures/cardstock-v2/"
+    ],
+    "banned_asset_tokens": [
+      "_gp_",
+      "grease_pencil",
+      "_stardome_",
+      "macro_stars_",
+      "heavens_web_",
+      "heavens_b2_",
+      "heavens_b2r_",
+      "heavens_b3_",
+      "heavens_b4_",
+      "heavens_b5_",
+      "ahsoka"
+    ],
+    "forbid_hflip_on_sky_and_text_clips": true,
+    "forbid_hflip_on_all_v2_clips": true,
+    "forbid_stale_plate_src_on_video_clips": true,
+    "forbid_generic_orion_fallback_on_unrelated_episodes": true,
+    "allowed_presets": [
+      "ASA_SMITH_1850",
+      "ROSE_AMETHYST",
+      "CELESTIAL_EMERALD",
+      "CELESTIAL_SKY",
+      "ARCHIVAL_SUN",
+      "DUNE_TAROT",
+      "GILDED_OBSIDIAN"
+    ]
+  },
+  "rule_b_cut_variety": {
+    "enabled": true,
+    "forbid_consecutive_sky_app_beats": true,
+    "forbid_consecutive_flat_product_cards": true,
+    "sky_app_path_tokens": [
+      "v2-app-demos/",
+      "v2-phone-renders/",
+      "cardstock-v2/",
+      "mobile_",
+      "desktop_",
+      "phone_",
+      "cardstock_"
+    ],
+    "flat_card_path_tokens": [
+      "magic-squares/",
+      "ms_0",
+      "tarot_back",
+      "magic_square_rose_cardstock",
+      "cycles_magic_square"
+    ]
+  },
+  "safe_zones_1080x1920": {
+    "canvas": [
+      0,
+      0,
+      1080,
+      1920
+    ],
+    "default_top_plaque_box": [
+      120,
+      56,
+      960,
+      174
+    ],
+    "default_title_tag_size": {
+      "width": 840,
+      "height": 118
+    },
+    "default_caption_box": [
+      50,
+      1656,
+      1030,
+      1780
+    ],
+    "app_mobile_top_bar_box": [
+      0,
+      0,
+      1080,
+      250
+    ],
+    "app_desktop_header_box": [
+      0,
+      120,
+      1080,
+      360
+    ],
+    "app_phone_top_bar_box": [
+      160,
+      140,
+      920,
+      380
+    ],
+    "app_live_pill_box": [
+      180,
+      1620,
+      900,
+      1790
+    ],
+    "phone_bottom_controls_box": [
+      160,
+      1580,
+      920,
+      1820
+    ],
+    "rules": {
+      "forbid_concurrent_title_tag_overlap": true,
+      "min_title_tag_gap_sec": 0.05,
+      "forbid_top_plaque_over_app_header": true,
+      "forbid_caption_over_live_pill": true,
+      "suppress_live_pill_when_captions_active": true,
+      "app_beat_safe_caption_y0_max": 1560
+    }
+  },
+  "cta_and_merch_policy": {
+    "total_episodes_v2_slate": 38,
+    "merch_push_count": 9,
+    "community_curiosity_count": 29,
+    "merch_push_ratio_pct": 23.7,
+    "merch_push_episodes": [
+      4,
+      8,
+      12,
+      18,
+      21,
+      24,
+      26,
+      33,
+      38
+    ],
+    "forbid_double_endings": true,
+    "forbid_merch_plaques_on_non_merch_episodes": true,
+    "forbidden_non_merch_plaque_tokens": [
+      "gold-foil",
+      "magic square",
+      "magic-square",
+      "tarot card",
+      "wearable",
+      "apparel"
+    ],
+    "forbidden_non_merch_finale_tokens": [
+      "tarot_back",
+      "magic_square",
+      "cycles_tarot_back"
+    ],
+    "cta_templates": {
+      "cta_01_community_daily.wav": {
+        "kicker": "PATHFINDR · DAILY SKY STORIES",
+        "sub": "Ancient Astronomy · Astrology · Living Sky",
+        "product": false,
+        "lines": [
+          [0.0, 2.55, "We share daily stories of ancient", "astronomy, astrology, and the living sky."],
+          [2.55, 5.2, "Follow along, share this with a friend,", "and come join our community."],
+          [5.2, 8.2, "Follow for daily sky stories", "and come join our community."]
+        ]
+      },
+      "cta_02_ask_comment.wav": {
+        "kicker": "PATHFINDR · ASK THE SKY",
+        "sub": "Daily Astronomy & Astrology Community",
+        "product": false,
+        "lines": [
+          [0.0, 3.0, "Have an astrology question or sky", "mystery you want us to explore next?"],
+          [3.0, 5.65, "Drop it in the comments, follow our page,", "and come join our community."],
+          [5.65, 8.3, "Drop your question below", "and join our community."]
+        ]
+      },
+      "cta_03_tarot_card_invite.wav": {
+        "kicker": "PATHFINDR · PERSONAL TAROT & SKY MAPS",
+        "sub": "22k Gold-Foil Tarot Cards · pathfindr.world",
+        "product": true,
+        "lines": [
+          [0.0, 3.4, "Explore your own sky or create a personal", "gold-foil tarot card at pathfindr.world."],
+          [3.4, 6.75, "Follow along for daily sky stories,", "and tell us what you want to see next."],
+          [6.75, 10.1, "Personal Gold-Foil Tarot Cards", "at pathfindr.world"]
+        ]
+      },
+      "cta_04_generator_magic_square.wav": {
+        "kicker": "PATHFINDR · SKY MAPS & APPAREL",
+        "sub": "Live Sky Explorer & Magic-Square Designs · pathfindr.world",
+        "product": true,
+        "lines": [
+          [0.0, 3.55, "Try our live sky generator or see", "wearable magic-square designs at pathfindr.world."],
+          [3.55, 6.8, "Follow our page, share with a friend,", "and come join our community."],
+          [6.8, 9.85, "Live Sky Explorer & Wearable Designs", "at pathfindr.world"]
+        ]
+      },
+      "cta_05_open_reflection.wav": {
+        "kicker": "PATHFINDR · JOIN THE CONVERSATION",
+        "sub": "Daily Ancient Astronomy & Astrology",
+        "product": false,
+        "lines": [
+          [0.0, 2.95, "What do you think: does the sky still", "shape how we measure time?"],
+          [2.95, 5.95, "Share your thoughts below, follow for", "daily stories, and join our community."],
+          [5.95, 8.95, "Share your thoughts below", "and join our community."]
+        ]
+      },
+      "cta_06_yoga_mindful_tarot.wav": {
+        "kicker": "PATHFINDR · MINDFUL SKY RHYTHMS",
+        "sub": "Personal Tarot Cards & Star Maps · pathfindr.world",
+        "product": true,
+        "lines": [
+          [0.0, 3.6, "Follow along for daily stories connecting", "ancient sky wisdom and mindful rhythm,"],
+          [3.6, 6.95, "and explore personal tarot cards and", "star maps at pathfindr.world."],
+          [6.95, 9.85, "Personal Tarot Cards & Star Maps", "at pathfindr.world"]
+        ]
+      },
+      "cta_07_next_sky_story.wav": {
+        "kicker": "PATHFINDR · WHAT SKY STORY NEXT?",
+        "sub": "Explore the Live Sky · pathfindr.world",
+        "product": false,
+        "lines": [
+          [0.0, 3.15, "What sky story or star mystery", "should we explore next?"],
+          [3.15, 6.5, "Drop it in the comments, follow along,", "and come join our community."],
+          [6.5, 9.5, "Comment your next sky mystery", "and join our community."]
+        ]
+      },
+      "cta_08_birth_sky_curious.wav": {
+        "kicker": "PATHFINDR · ANYONE'S BIRTH SKY",
+        "sub": "Live Historical & Birth Sky Explorer · pathfindr.world",
+        "product": false,
+        "lines": [
+          [0.0, 3.65, "Curious what the sky looked like the moment", "you (or anyone in history) were born?"],
+          [3.65, 7.6, "Explore any birth sky live at pathfindr.world,", "and follow for daily sky stories."],
+          [7.6, 10.8, "Explore Any Birth Sky Live", "at pathfindr.world"]
+        ]
+      },
+      "cta_09_ep01_clean_live_map.wav": {
+        "kicker": "PATHFINDR · LIVE SKY EXPLORER",
+        "sub": "Explore Your Own Live Sky Map · pathfindr.world",
+        "product": false,
+        "lines": [
+          [0.0, 3.4, "Check out pathfindr.world to explore", "your own live sky map,"],
+          [3.4, 6.5, "and follow along for part two.", ""]
+        ]
+      }
+    }
+  },
+  "astronomical_entity_catalog": {
+    "Orion": ["orion", "betelgeuse", "rigel", "orion's belt", "alnitak", "alnilam", "mintaka"],
+    "Sirius": ["sirius", "canis major", "dog star"],
+    "Taurus": ["taurus", "aldebaran", "hyades"],
+    "Pleiades": ["pleiades", "seven sisters", "makali'i", "makalii", "subaru"],
+    "Andromeda": ["andromeda", "m31"],
+    "Cassiopeia": ["cassiopeia", "sn 1572", "tycho's supernova"],
+    "Virgo": ["virgo", "astraea", "spica"],
+    "Delphinus": ["delphinus", "dolphin constellation"],
+    "Pisces": ["pisces"],
+    "Leo": ["leo", "regulus"],
+    "Scorpius": ["scorpius", "antares"],
+    "Draco": ["draco", "thuban"],
+    "Ursa Minor": ["ursa minor", "polaris", "north star", "pole star"],
+    "Ursa Major": ["ursa major", "big dipper"],
+    "Aries": ["aries"],
+    "Gemini": ["gemini", "castor", "pollux"],
+    "Cancer": ["cancer"],
+    "Libra": ["libra"],
+    "Sagittarius": ["sagittarius"],
+    "Capricornus": ["capricorn", "capricornus"],
+    "Aquarius": ["aquarius"],
+    "Cygnus": ["cygnus", "deneb"],
+    "Lyra": ["lyra", "vega"],
+    "Aquila": ["aquila", "altair"],
+    "Crux": ["crux", "southern cross"],
+    "Magellanic Cloud": ["magellanic cloud", "small magellanic", "large magellanic", "cepheid"],
+    "Venus": ["venus", "morning star", "evening star"],
+    "Mercury": ["mercury"],
+    "Mars": ["mars"],
+    "Jupiter": ["jupiter"],
+    "Saturn": ["saturn"],
+    "Sun": ["sun", "solar", "solstice", "equinox", "ecliptic"],
+    "Moon": ["moon", "lunar", "eclipse", "full moon", "new moon", "tidal", "tides", "mansion"],
+    "Milky Way": ["milky way", "dark cloud", "yacana"],
+    "BirthSky": ["birth sky", "birth chart", "natal", "zodiac", "horoscope", "ascendant", "houses"],
+    "Compass": ["compass", "wayfinding", "azimuth", "horizon", "precession"]
+  },
+  "verified_app_asset_registry": {
+    "mobile_rose_andromeda_cassiopeia.mp4": {
+      "kind": "mobile",
+      "preset": "ROSE_AMETHYST",
+      "location": "Florence",
+      "targets": ["Cassiopeia", "Andromeda"],
+      "specific_targets": ["Cassiopeia", "Andromeda"]
+    },
+    "mobile_archival_orion_click.mp4": {
+      "kind": "mobile",
+      "preset": "ASA_SMITH_1850",
+      "location": "Giza",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "mobile_emerald_taurus_pleiades.mp4": {
+      "kind": "mobile",
+      "preset": "CELESTIAL_EMERALD",
+      "location": "Maui",
+      "targets": ["Taurus", "Pleiades"],
+      "specific_targets": ["Taurus", "Pleiades"]
+    },
+    "mobile_rose_virgo_spica.mp4": {
+      "kind": "mobile",
+      "preset": "ROSE_AMETHYST",
+      "location": "Athens",
+      "targets": ["Virgo"],
+      "specific_targets": ["Virgo"]
+    },
+    "mobile_rose_delphinus_delphi.mp4": {
+      "kind": "mobile",
+      "preset": "ROSE_AMETHYST",
+      "location": "Delphi",
+      "targets": ["Delphinus"],
+      "specific_targets": ["Delphinus"]
+    },
+    "mobile_emerald_pisces_babylon.mp4": {
+      "kind": "mobile",
+      "preset": "CELESTIAL_EMERALD",
+      "location": "Babylon",
+      "targets": ["Pisces", "Jupiter", "Saturn"],
+      "specific_targets": ["Pisces"]
+    },
+    "mobile_archival_leo_varanasi.mp4": {
+      "kind": "mobile",
+      "preset": "ASA_SMITH_1850",
+      "location": "Varanasi",
+      "targets": ["Leo", "BirthSky"],
+      "specific_targets": ["Leo"]
+    },
+    "mobile_sky_scorpius_cusco.mp4": {
+      "kind": "mobile",
+      "preset": "CELESTIAL_SKY",
+      "location": "Cusco",
+      "targets": ["Scorpius", "Milky Way"],
+      "specific_targets": ["Scorpius"]
+    },
+    "mobile_sky_draco_thuban.mp4": {
+      "kind": "mobile",
+      "preset": "CELESTIAL_SKY",
+      "location": "Giza",
+      "targets": ["Draco", "Ursa Minor", "Compass"],
+      "specific_targets": ["Draco", "Ursa Minor"]
+    },
+    "mobile_sun_solstice_ecliptic.mp4": {
+      "kind": "mobile",
+      "preset": "ARCHIVAL_SUN",
+      "location": "Athens",
+      "targets": ["Sun", "Venus", "BirthSky"],
+      "specific_targets": ["Sun"]
+    },
+    "mobile_dune_birth_sky_switch.mp4": {
+      "kind": "mobile",
+      "preset": "GILDED_OBSIDIAN",
+      "location": "Babylon",
+      "targets": ["BirthSky", "Compass"],
+      "specific_targets": []
+    },
+    "mobile_skin_switcher_tour.mp4": {
+      "kind": "mobile",
+      "preset": "MULTI_SKIN",
+      "location": "Maui",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "mobile_sky_lunar_compass.mp4": {
+      "kind": "mobile",
+      "preset": "CELESTIAL_SKY",
+      "location": "Maui",
+      "targets": ["Moon", "Compass"],
+      "specific_targets": []
+    },
+    "mobile_tarot_to_3d_explorer.mp4": {
+      "kind": "mobile",
+      "preset": "DUNE_TAROT",
+      "location": "Maui",
+      "targets": ["Orion", "Taurus", "BirthSky"],
+      "specific_targets": []
+    },
+    "desktop_archival_orion_studio.mp4": {
+      "kind": "desktop",
+      "preset": "ASA_SMITH_1850",
+      "location": "Giza",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "desktop_rose_andromeda_skins.mp4": {
+      "kind": "desktop",
+      "preset": "ROSE_AMETHYST",
+      "location": "Florence",
+      "targets": ["Cassiopeia", "Andromeda"],
+      "specific_targets": ["Cassiopeia", "Andromeda"]
+    },
+    "desktop_obsidian_birth_toggle.mp4": {
+      "kind": "desktop",
+      "preset": "GILDED_OBSIDIAN",
+      "location": "Hven",
+      "targets": ["BirthSky", "Sun", "Moon", "Venus", "Mars", "Jupiter", "Saturn"],
+      "specific_targets": []
+    },
+    "desktop_sky_compass_explorer.mp4": {
+      "kind": "desktop",
+      "preset": "CELESTIAL_SKY",
+      "location": "Maui",
+      "targets": ["Compass", "Sun", "Moon", "BirthSky"],
+      "specific_targets": []
+    },
+    "phone_01_skins_tour.mp4": {
+      "kind": "phone",
+      "preset": "MULTI_SKIN",
+      "location": "Maui",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "phone_02_andromeda_click.mp4": {
+      "kind": "phone",
+      "preset": "ROSE_AMETHYST",
+      "location": "Florence",
+      "targets": ["Cassiopeia", "Andromeda"],
+      "specific_targets": ["Cassiopeia", "Andromeda"]
+    },
+    "phone_03_orion_click.mp4": {
+      "kind": "phone",
+      "preset": "ASA_SMITH_1850",
+      "location": "Giza",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "phone_04_birth_sky.mp4": {
+      "kind": "phone",
+      "preset": "GILDED_OBSIDIAN",
+      "location": "Babylon",
+      "targets": ["BirthSky", "Compass"],
+      "specific_targets": []
+    },
+    "phone_05_lunar_compass.mp4": {
+      "kind": "phone",
+      "preset": "CELESTIAL_SKY",
+      "location": "Maui",
+      "targets": ["Moon", "Compass"],
+      "specific_targets": []
+    },
+    "phone_06_tarot_to_3d.mp4": {
+      "kind": "phone",
+      "preset": "DUNE_TAROT",
+      "location": "Maui",
+      "targets": ["BirthSky"],
+      "specific_targets": []
+    },
+    "cardstock_archival_3d_orion.mp4": {
+      "kind": "cardstock",
+      "preset": "ASA_SMITH_1850",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "cardstock_3colorway_orion_morph.mp4": {
+      "kind": "cardstock",
+      "preset": "MULTI_SKIN",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "cardstock_rose_orion_spotlight.mp4": {
+      "kind": "cardstock",
+      "preset": "ROSE_AMETHYST",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "cardstock_sky_orion_spotlight.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_SKY",
+      "targets": ["Orion"],
+      "specific_targets": ["Orion"]
+    },
+    "cardstock_archival_3d_leo_cancer.mp4": {
+      "kind": "cardstock",
+      "preset": "ASA_SMITH_1850",
+      "targets": ["Leo", "Cancer"],
+      "specific_targets": ["Leo", "Cancer"]
+    },
+    "cardstock_rose_cassiopeia_andromeda.mp4": {
+      "kind": "cardstock",
+      "preset": "ROSE_AMETHYST",
+      "targets": ["Cassiopeia", "Andromeda"],
+      "specific_targets": ["Cassiopeia", "Andromeda"]
+    },
+    "cardstock_rose_delphinus_delphi.mp4": {
+      "kind": "cardstock",
+      "preset": "ROSE_AMETHYST",
+      "targets": ["Delphinus"],
+      "specific_targets": ["Delphinus"]
+    },
+    "cardstock_rose_virgo_spotlight.mp4": {
+      "kind": "cardstock",
+      "preset": "ROSE_AMETHYST",
+      "targets": ["Virgo"],
+      "specific_targets": ["Virgo"]
+    },
+    "cardstock_sage_pisces_spotlight.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_EMERALD",
+      "targets": ["Pisces"],
+      "specific_targets": ["Pisces"]
+    },
+    "cardstock_sage_taurus_pleiades.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_EMERALD",
+      "targets": ["Taurus", "Pleiades"],
+      "specific_targets": ["Taurus", "Pleiades"]
+    },
+    "cardstock_sky_southern_milkyway.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_SKY",
+      "targets": ["Milky Way", "Scorpius", "Crux", "Magellanic Cloud"],
+      "specific_targets": ["Milky Way"]
+    },
+    "cardstock_rose_zenith_moon.mp4": {
+      "kind": "cardstock",
+      "preset": "ROSE_AMETHYST",
+      "targets": ["Moon"],
+      "specific_targets": ["Moon"]
+    },
+    "cardstock_sky_zenith_lunar.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_SKY",
+      "targets": ["Moon"],
+      "specific_targets": ["Moon"]
+    },
+    "cardstock_sun_zenith_solar.mp4": {
+      "kind": "cardstock",
+      "preset": "ARCHIVAL_SUN",
+      "targets": ["Sun", "Venus"],
+      "specific_targets": ["Sun"]
+    },
+    "cardstock_dune_tarot_zenith.mp4": {
+      "kind": "cardstock",
+      "preset": "DUNE_TAROT",
+      "targets": ["BirthSky"],
+      "specific_targets": []
+    },
+    "cardstock_sage_zenith_compass.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_EMERALD",
+      "targets": ["Compass"],
+      "specific_targets": []
+    },
+    "cardstock_3colorway_stars_morph.mp4": {
+      "kind": "cardstock",
+      "preset": "MULTI_SKIN",
+      "targets": ["Compass", "BirthSky"],
+      "specific_targets": []
+    },
+    "cardstock_rose_stars_drift.mp4": {
+      "kind": "cardstock",
+      "preset": "ROSE_AMETHYST",
+      "targets": ["Compass", "BirthSky"],
+      "specific_targets": []
+    },
+    "cardstock_sage_stars_drift.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_EMERALD",
+      "targets": ["Compass", "BirthSky"],
+      "specific_targets": []
+    },
+    "cardstock_sky_stars_drift.mp4": {
+      "kind": "cardstock",
+      "preset": "CELESTIAL_SKY",
+      "targets": ["Compass", "BirthSky"],
+      "specific_targets": []
+    }
+  }
+}

@@ -35,23 +35,57 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    Image = ImageDraw = ImageFont = None
 
-STUDIO = Path("/Users/bradleyarakaki/Desktop/Pathfindr/video-studio")
+STUDIO = Path(__file__).resolve().parent.parent
+REPO_ROOT = STUDIO.parent
+STUDIO_RULES_PATH = STUDIO / "STUDIO_RULES.json"
+STUDIO_RULES = json.loads(STUDIO_RULES_PATH.read_text(encoding="utf-8"))
+
 EPISODES_DIR = STUDIO / "episodes"
 V2_MASTERS = STUDIO / "v2-masters"
 CTAS = STUDIO / "audio-beds/cta-tails"
 BEDS = STUDIO / "audio-beds"
-FFMPEG = "/opt/homebrew/bin/ffmpeg"
-FFPROBE = "/opt/homebrew/bin/ffprobe"
-PY = "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_venv/bin/python"
-FONT_REG = "/Users/bradleyarakaki/Desktop/Pathfindr/heavens/assets/fonts/EBGaramond.ttf"
-FONT_ITA = "/Users/bradleyarakaki/Desktop/Pathfindr/heavens/assets/fonts/EBGaramond-Italic.ttf"
+
+
+def _resolve_tool(name: str, extra_candidates: list[str]) -> str:
+    found = shutil.which(name)
+    if found:
+        return found
+    for cand in extra_candidates:
+        if cand and Path(cand).exists():
+            return str(cand)
+    return name
+
+
+_HERMES_FFMPEG_DIR = Path(os.environ.get("LOCALAPPDATA", "")) / "hermes" / "tools" / "ffmpeg-9.0.1-win32-x64" / "bin"
+FFMPEG = _resolve_tool(
+    "ffmpeg",
+    [
+        os.environ.get("PATHFINDR_FFMPEG", ""),
+        str(_HERMES_FFMPEG_DIR / "ffmpeg.exe"),
+        "/opt/homebrew/bin/ffmpeg",
+    ],
+)
+FFPROBE = _resolve_tool(
+    "ffprobe",
+    [
+        os.environ.get("PATHFINDR_FFPROBE", ""),
+        str(_HERMES_FFMPEG_DIR / "ffprobe.exe"),
+        "/opt/homebrew/bin/ffprobe",
+    ],
+)
+PY = sys.executable
+FONT_REG = str(REPO_ROOT / "heavens" / "assets" / "fonts" / "EBGaramond.ttf")
+FONT_ITA = str(REPO_ROOT / "heavens" / "assets" / "fonts" / "EBGaramond-Italic.ttf")
 
 sys.path.insert(0, str(STUDIO / "tools"))
 import serve_studio_preview as S
 
-MERCH_EPS = {4, 8, 12, 18, 21, 24, 26, 33, 38}
+MERCH_EPS = set(STUDIO_RULES["cta_and_merch_policy"]["merch_push_episodes"])
 
 BATCH_DIR_MAP = [
     (1, 7,   "01_Batch1_Instruments_Ep01-07_V2"),
@@ -62,99 +96,18 @@ BATCH_DIR_MAP = [
     (32, 38, "06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2"),
 ]
 
+# Canonical zero-em-dash CTA templates loaded directly from video-studio/STUDIO_RULES.json
 CTA_SCRIPTS = {
-    "cta_01_community_daily.wav": {
-        "kicker": "PATHFINDR · DAILY SKY STORIES",
-        "sub": "Ancient Astronomy · Astrology · Living Sky",
-        "product": False,
-        "lines": [
-            (0.00, 2.55, "We share daily stories of ancient", "astronomy, astrology, and the living sky."),
-            (2.55, 5.20, "Follow along, share this with a friend,", "and come join our community."),
-            (5.20, 8.20, "Follow for daily sky stories", "and come join our community."),
-        ],
-    },
-    "cta_02_ask_comment.wav": {
-        "kicker": "PATHFINDR · ASK THE SKY",
-        "sub": "Daily Astronomy & Astrology Community",
-        "product": False,
-        "lines": [
-            (0.00, 3.00, "Have an astrology question or sky", "mystery you want us to explore next?"),
-            (3.00, 5.65, "Drop it in the comments—follow our page", "and come join our community."),
-            (5.65, 8.30, "Drop your question below", "and join our community."),
-        ],
-    },
-    "cta_03_tarot_card_invite.wav": {
-        "kicker": "PATHFINDR · PERSONAL TAROT & SKY MAPS",
-        "sub": "22k Gold-Foil Tarot Cards · pathfindr.world",
-        "product": True,
-        "lines": [
-            (0.00, 3.40, "Explore your own sky or create a personal", "gold-foil tarot card at pathfindr.world."),
-            (3.40, 6.75, "Follow along for daily sky stories,", "and tell us what you want to see next."),
-            (6.75, 10.10, "Personal Gold-Foil Tarot Cards", "at pathfindr.world"),
-        ],
-    },
-    "cta_04_generator_magic_square.wav": {
-        "kicker": "PATHFINDR · SKY MAPS & APPAREL",
-        "sub": "Live Sky Explorer & Magic-Square Designs · pathfindr.world",
-        "product": True,
-        "lines": [
-            (0.00, 3.55, "Try our live sky generator or see", "wearable magic-square designs at pathfindr.world."),
-            (3.55, 6.80, "Follow our page, share with a friend,", "and come join our community."),
-            (6.80, 9.85, "Live Sky Explorer & Wearable Designs", "at pathfindr.world"),
-        ],
-    },
-    "cta_05_open_reflection.wav": {
-        "kicker": "PATHFINDR · JOIN THE CONVERSATION",
-        "sub": "Daily Ancient Astronomy & Astrology",
-        "product": False,
-        "lines": [
-            (0.00, 2.95, "What do you think—does the sky still", "shape how we measure time?"),
-            (2.95, 5.95, "Share your thoughts below, follow for", "daily stories, and join our community."),
-            (5.95, 8.95, "Share your thoughts below", "and join our community."),
-        ],
-    },
-    "cta_06_yoga_mindful_tarot.wav": {
-        "kicker": "PATHFINDR · MINDFUL SKY RHYTHMS",
-        "sub": "Personal Tarot Cards & Star Maps · pathfindr.world",
-        "product": True,
-        "lines": [
-            (0.00, 3.60, "Follow along for daily stories connecting", "ancient sky wisdom and mindful rhythm—"),
-            (3.60, 6.95, "and explore personal tarot cards and", "star maps at pathfindr.world."),
-            (6.95, 9.85, "Personal Tarot Cards & Star Maps", "at pathfindr.world"),
-        ],
-    },
-    "cta_07_next_sky_story.wav": {
-        "kicker": "PATHFINDR · WHAT SKY STORY NEXT?",
-        "sub": "Explore the Live Sky · pathfindr.world",
-        "product": False,
-        "lines": [
-            (0.00, 3.15, "What sky story or star mystery", "should we explore next?"),
-            (3.15, 6.50, "Drop it in the comments, follow along,", "and come join our community."),
-            (6.50, 9.50, "Comment your next sky mystery", "and join our community."),
-        ],
-    },
-    "cta_08_birth_sky_curious.wav": {
-        "kicker": "PATHFINDR · ANYONE'S BIRTH SKY",
-        "sub": "Live Historical & Birth Sky Explorer · pathfindr.world",
-        "product": False,
-        "lines": [
-            (0.00, 3.65, "Curious what the sky looked like the moment", "you—or anyone in history—were born?"),
-            (3.65, 7.60, "Explore any birth sky live at pathfindr.world,", "and follow for daily sky stories."),
-            (7.60, 10.80, "Explore Any Birth Sky Live", "at pathfindr.world"),
-        ],
-    },
-    "cta_09_ep01_clean_live_map.wav": {
-        "kicker": "PATHFINDR · LIVE SKY EXPLORER",
-        "sub": "Explore Your Own Live Sky Map · pathfindr.world",
-        "product": False,
-        "lines": [
-            (0.00, 3.40, "Check out pathfindr.world to explore", "your own live sky map,"),
-            (3.40, 6.50, "and follow along for part two.", ""),
-        ],
-    },
+    wav_name: {
+        "kicker": cfg["kicker"],
+        "sub": cfg["sub"],
+        "product": bool(cfg["product"]),
+        "lines": [tuple(line) for line in cfg["lines"]],
+    }
+    for wav_name, cfg in STUDIO_RULES["cta_and_merch_policy"]["cta_templates"].items()
 }
 
-BANNED_TOKENS = ("_gp_", "grease_pencil", "_stardome_", "macro_stars_", "heavens_web_", "heavens_b2_", "heavens_b2r_", "heavens_b3_", "heavens_b4_", "heavens_b5_", "ahsoka")
+BANNED_TOKENS = tuple(STUDIO_RULES["hard_sky_engine_rule"]["banned_asset_tokens"])
 
 
 def batch_folder_for(ep_num: int) -> str:
@@ -177,8 +130,9 @@ def probe_duration(path: Path) -> float:
 
 
 def measure_loudness(mp4_path: Path):
+    prefix = ["nice", "-n", "15"] if os.name != "nt" and shutil.which("nice") else []
     res = subprocess.run([
-        "nice", "-n", "15", FFMPEG, "-hide_banner", "-nostats", "-threads", "2",
+        *prefix, FFMPEG, "-hide_banner", "-nostats", "-threads", "2",
         "-i", str(mp4_path), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"
     ], capture_output=True, text=True)
     m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", res.stderr)
@@ -605,13 +559,20 @@ def patch_timeline_v2(tl: dict, plan: dict, ep_dir: Path, ep_num: int):
         fp2["src_start_sec"] = 0.0
         fp2["speed"] = 1.0
 
-    # BLOCKER 6 FIX: Fix Ep 25 11.0s double plaque collision (tag_alaska_hawaii overlapping next tag!)
+    # BLOCKER 4 & 6 FIX: Strip non-merch plaque wording from Ep 30 & Ep 34, and fix Ep 25 11.0s double plaque collision!
     ov = tl.get("overlays")
-    if isinstance(ov, dict) and ep_num == 25:
-        for tag in ov.get("title_tags", []):
-            if tag.get("id") == "tag_alaska_hawaii":
-                tag["exit_sec"] = 10.65
-                tag["exit_dur_sec"] = 0.16
+    if isinstance(ov, dict):
+        if ep_num == 25:
+            for tag in ov.get("title_tags", []):
+                if tag.get("id") == "tag_alaska_hawaii":
+                    tag["exit_sec"] = 10.65
+                    tag["exit_dur_sec"] = 0.16
+        if ep_num == 30 and isinstance(ov.get("finale_watermark"), dict):
+            ov["finale_watermark"]["line2"] = "Live Star Catalog & Arabic Star Names \u00b7 pathfindr.world"
+        if ep_num == 34:
+            for pl in ov.get("plaques", []):
+                if pl.get("id") == "justice_starlight_plaque":
+                    pl["line2"] = "Archival Rose Virgo \u00b7 Spica & Live Star Map"
 
     # Strip orphaned GP leader-line callouts if any GP beat was replaced!
     if isinstance(ov, dict) and had_gp_replaced:

@@ -18,6 +18,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 import { SHOWCASE_PERSONAS, computeBirthChart } from "../src/ephemeris/astrology.js";
 import { validateAntiClicheText } from "../src/data/transit-interpretations-db.js";
@@ -28,7 +29,15 @@ import {
   listEpisodeTemplates,
 } from "../src/engine/story-engine.js";
 import { verifyCompiledStoryEndToEnd } from "../src/engine/story-verifier.js";
-import { FIRST_SKY_TEMPLATE_ID } from "../src/engine/first-sky-episode.js";
+import {
+  FIRST_SKY_ROWAN_SAMPLE_AUDIO,
+  FIRST_SKY_TEMPLATE_ID,
+} from "../src/engine/first-sky-episode.js";
+import { createPersonalGuideClient } from "../src/ui/personal-guide-client.js";
+
+const require = createRequire(import.meta.url);
+const { alignBeatsToWordTimings } = require("../server/beat-aligner.cjs");
+const { STRICT_CACHE_KEY_RE } = require("../server/guide-delivery-store.cjs");
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HEAVENS_ROOT = path.resolve(__dirname, "..");
@@ -329,4 +338,97 @@ test("Static Guardrails: Zero Legacy PII & Zero Law 2 Coercion in first-sky-epis
       );
     }
   }
+});
+
+test("P0-3: first_sky_interactive emits on_demand_tts, Rowan signed-out pre-baked sample audio on disk, and 10/10 verified word alignment", async () => {
+  // 1. All 5 showcase personas emit valid on_demand_tts + strict cacheKey + 100% word alignment
+  for (const key of PERSONA_KEYS) {
+    const profile = SHOWCASE_PERSONAS[key];
+    const course = compileEpisode(FIRST_SKY_TEMPLATE_ID, {
+      displayName: profile.firstName,
+      readingFor: "self",
+      birthProfile: profile,
+      nowDateStr: "2026-12-23",
+      catalogs: SKY_META_CATALOG,
+    });
+
+    assert.equal(course.lessons.length, 5);
+    let totalMatched = 0;
+    let totalBeats = 0;
+    for (const lesson of course.lessons) {
+      const step = lesson.steps[0];
+      assert.equal(step.audioSource?.kind, "on_demand_tts", `${key}/${step.clipId} must emit on_demand_tts`);
+      assert.equal(step.audioSource?.endpoint, "/api/heavens-leda-narration");
+      assert.equal(step.audioSource?.voiceId, "leda-v1");
+      assert.match(step.audioSource?.cacheKey || "", STRICT_CACHE_KEY_RE, `${key}/${step.clipId} cacheKey must match strict regex`);
+
+      // Build word timings directly from narrationScript and verify 100% beat alignment
+      const words = step.narrationScript.trim().split(/\s+/).filter(Boolean);
+      const stepDur = step.estSec || 34;
+      const dt = stepDur / Math.max(1, words.length);
+      const wordTimings = words.map((w, i) => ({
+        word: w,
+        startSec: Number((i * dt).toFixed(3)),
+        endSec: Number(((i + 0.85) * dt).toFixed(3)),
+      }));
+      const beatAnchors = step.beats.map((b, idx) => ({
+        index: idx,
+        anchorPhrase: b.anchorPhrase || "",
+        fallbackAtFrac: b.atFrac,
+      }));
+      const aligned = alignBeatsToWordTimings({ beatAnchors, wordTimings, durationSec: stepDur });
+      assert.equal(
+        aligned.alignmentRatio,
+        1,
+        `${key}/${step.clipId} failed 100% word alignment (${aligned.matchedBeats}/${aligned.totalBeats})`
+      );
+      totalMatched += aligned.matchedBeats;
+      totalBeats += aligned.totalBeats;
+
+      if (key === "rowan") {
+        assert.equal(step.audioSource.sampleAudioUrl, FIRST_SKY_ROWAN_SAMPLE_AUDIO[step.clipId]);
+        assert.equal(step.audioSource.sampleAudioKind, "prebaked_sample");
+        const absFile = path.resolve(HEAVENS_ROOT, step.audioSource.sampleAudioUrl.replace(/^\.\//, ""));
+        assert.equal(fs.existsSync(absFile), true, `Missing Rowan pre-baked sample MP3 on disk: ${absFile}`);
+        assert.ok(fs.statSync(absFile).size > 50000, `Rowan pre-baked sample MP3 too small: ${absFile}`);
+      } else {
+        assert.equal(step.audioSource.sampleAudioUrl, undefined, "Non-Rowan personal charts should not attach Rowan sampleAudioUrl");
+      }
+    }
+    assert.equal(totalBeats, 10);
+    assert.equal(totalMatched, 10);
+  }
+
+  // 2. Signed-out Rowan preview directly populates audioUrl AND client falls back cleanly on 401
+  const rowanSignedOut = compileEpisode(FIRST_SKY_TEMPLATE_ID, {
+    displayName: SHOWCASE_PERSONAS.rowan.firstName,
+    readingFor: "self",
+    birthProfile: SHOWCASE_PERSONAS.rowan,
+    nowDateStr: "2026-12-23",
+    signedOut: true,
+    catalogs: SKY_META_CATALOG,
+  });
+  for (const lesson of rowanSignedOut.lessons) {
+    const step = lesson.steps[0];
+    assert.equal(step.audioSource.kind, "on_demand_tts");
+    assert.equal(step.audioSource.audioUrl, FIRST_SKY_ROWAN_SAMPLE_AUDIO[step.clipId]);
+  }
+
+  const rowanOnline = compileEpisode(FIRST_SKY_TEMPLATE_ID, {
+    displayName: SHOWCASE_PERSONAS.rowan.firstName,
+    readingFor: "self",
+    birthProfile: SHOWCASE_PERSONAS.rowan,
+    nowDateStr: "2026-12-23",
+    catalogs: SKY_META_CATALOG,
+  });
+  const guestClient = createPersonalGuideClient({
+    getAuthToken: async () => null,
+    narrationEndpoint: "/api/heavens-leda-narration",
+    fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ code: "UNAUTHORIZED" }) }),
+  });
+  const guestRes = await guestClient.requestStepNarration(rowanOnline.lessons[0].steps[0]);
+  assert.equal(guestRes.ok, true, "Signed-out Rowan preview must resolve pre-baked sample audio on 401");
+  assert.equal(guestRes.prebakedSample, true);
+  assert.equal(guestRes.audioUrl, FIRST_SKY_ROWAN_SAMPLE_AUDIO.fs_ch1);
+  assert.equal(guestRes.alignedBeats.length, 2);
 });

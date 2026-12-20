@@ -15,17 +15,32 @@ Outputs:
 """
 import math
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Vector
 
-STUDIO = "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio"
-PHONE_SCREENS = os.path.join(STUDIO, "web-engine-captures/v2-app-demos/phone_screens")
-OUT_DIR = os.path.join(STUDIO, "web-engine-captures/v2-phone-renders")
+STUDIO = str(Path(__file__).resolve().parent.parent)
+PHONE_SCREENS = os.path.join(STUDIO, "web-engine-captures", "v2-app-demos", "phone_screens")
+OUT_DIR = os.path.join(STUDIO, "web-engine-captures", "v2-phone-renders")
 QA_DIR = os.path.join(OUT_DIR, "qa")
-FFMPEG = "/opt/homebrew/bin/ffmpeg"
+
+
+def _resolve_ffmpeg():
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    hermes_ff = os.path.join(os.environ.get("LOCALAPPDATA", ""), "hermes", "tools", "ffmpeg-9.0.1-win32-x64", "bin", "ffmpeg.exe")
+    for cand in (os.environ.get("PATHFINDR_FFMPEG", ""), hermes_ff, "/opt/homebrew/bin/ffmpeg"):
+        if cand and os.path.exists(cand):
+            return cand
+    return "ffmpeg"
+
+
+FFMPEG = _resolve_ffmpeg()
 FPS = 24
 NUM_FRAMES = 96
 
@@ -58,17 +73,23 @@ def smootherstep(t):
 def build_scene(bg_hex, video_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
+    try:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    except Exception:
+        scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 1080
     scene.render.resolution_y = 1920
-    scene.render.resolution_percentage = 75
+    scene.render.resolution_percentage = 100
     scene.render.fps = FPS
     scene.render.image_settings.file_format = "JPEG"
-    scene.render.image_settings.quality = 94
-    scene.eevee.taa_render_samples = 8
-    scene.eevee.use_raytracing = False
-    scene.eevee.use_fast_gi = False
-    scene.eevee.use_shadows = True
+    scene.render.image_settings.quality = 95
+    scene.eevee.taa_render_samples = 16
+    if hasattr(scene.eevee, "use_raytracing"):
+        scene.eevee.use_raytracing = False
+    if hasattr(scene.eevee, "use_fast_gi"):
+        scene.eevee.use_fast_gi = False
+    if hasattr(scene.eevee, "use_shadows"):
+        scene.eevee.use_shadows = True
     scene.view_settings.view_transform = "AgX"
     try:
         scene.view_settings.look = "AgX - None"
@@ -186,10 +207,10 @@ def build_scene(bg_hex, video_path):
     snt.links.new(bsdf_s.outputs["BSDF"], out_n.inputs["Surface"])
     screen.data.materials.append(mat_scr)
 
-    # Dynamic Island pill at top of screen for authentic modern iPhone polish
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, sh * 0.455, pd * 0.5 + 0.0085))
+    # Dynamic Island pill positioned cleanly above the studioSafeTop=34 mobile header bar
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, sh * 0.474, pd * 0.5 + 0.0085))
     island = bpy.context.active_object
-    island.scale = (0.21, 0.052, 0.003)
+    island.scale = (0.19, 0.038, 0.003)
     bpy.ops.object.transform_apply(scale=True)
     ib = island.modifiers.new("Bevel", "BEVEL")
     ib.width = 0.024
@@ -223,14 +244,14 @@ def build_scene(bg_hex, video_path):
     return scene, phone_root, cam
 
 
-def render_one(out_name, screen_file, bg_hex, motion_style):
+def render_one(out_name, screen_file, bg_hex, motion_style, force=False):
     vpath = os.path.join(PHONE_SCREENS, screen_file)
     if not os.path.exists(vpath):
         print(f"[SKIP MISSING SCREEN] {vpath}")
         return
     out_mp4 = os.path.join(OUT_DIR, f"{out_name}.mp4")
     out_sheet = os.path.join(QA_DIR, f"sheet_{out_name}.png")
-    if os.path.exists(out_mp4) and os.path.getsize(out_mp4) > 300000:
+    if not force and os.path.exists(out_mp4) and os.path.getsize(out_mp4) > 300000:
         print(f"[SKIP EXISTS] {out_name}.mp4")
         return
 
@@ -290,8 +311,14 @@ def render_one(out_name, screen_file, bg_hex, motion_style):
 
 
 def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    only_arg = next((a for a in argv if a.startswith("--only=")), "")
+    wanted = {x.strip() for x in only_arg.split("=", 1)[1].split(",") if x.strip()} if only_arg else None
+    force = "--force" in argv
     for args in RENDERS:
-        render_one(*args)
+        if wanted and args[0] not in wanted:
+            continue
+        render_one(*args, force=force)
     print("ALL BLENDER 3D MOBILE PHONE MOCKUPS COMPLETE!")
 
 

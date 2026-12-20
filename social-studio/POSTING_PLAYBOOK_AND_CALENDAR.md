@@ -128,7 +128,9 @@ Pathfindr Social Studio publishes across three deliberate content pillars. Infor
 
 ## 5. Pre-Publish Quality Gate (Every Post)
 
-1. **Asset Verification:** Confirm real MP4 or 1080x1350 slide pack exists on disk at full resolution (zero flat 2D Personal Atlas prints, zero cropped captions, zero AI-hallucinated map text).
+**Canonical Rule Reference:** All publishing, caption, sky-engine, and CTA constraints inherit directly from `video-studio/STUDIO_RULES.json` (`video-studio/STUDIO_RULES.md`).
+
+1. **Asset Verification:** Confirm real MP4 or 1080x1350 slide pack exists on disk at full resolution and passes `python video-studio/scripts/validate_episode.py` (zero flat 2D Personal Atlas prints, zero cropped captions, zero AI-hallucinated map text).
 2. **Copy Guardrail Check:** Zero em dashes, direct declarative phrasing, zero fake scarcity, zero trademarked franchise terms in public copy, zero proprietary 3D pipeline disclosure.
 3. **UTM & Destination Check:** Every non-empty `cta_url` carries clean UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`) and loads HTTP 200 on mobile.
 4. **Facebook Link-Cap Check:** Confirm monthly clickable link counter on `Pathfindr Maps` (`1356765257511815`): zero clickable external links on remaining December 2026 posts (`cta_url: ""`), and strictly 2 direct-link posts in January 2027 (`2027-01-01` and `2027-01-08`).

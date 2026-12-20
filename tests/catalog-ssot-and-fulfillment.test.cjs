@@ -253,7 +253,8 @@ test('SSOT catalog has zero drift across CJS, ESM, commerce, Printify, QPMN, com
     'CELESTIAL_SKY',
     'ARCHIVAL_SUN',
   ]);
-  assert.deepEqual(Object.keys(CatalogSSOT.COUPONS), ['FOLIO10', 'ORACLE15', 'MAHALO20', 'AQUAADVENTURE', 'BESTPARENTS']);
+  assert.deepEqual(Object.keys(CatalogSSOT.COUPONS), ['FOLIO10', 'ORACLE15', 'MAHALO20', 'AQUAADVENTURE']);
+  assert.equal(Object.hasOwn(CatalogSSOT.COUPONS, 'BESTPARENTS'), false, 'BESTPARENTS must never be exposed in client SSOT');
 
   // Tarot parity with QPMN
   assert.equal(Qpmn.DEFAULT_STORE_ID, '934706119');
@@ -478,6 +479,7 @@ test('heavens_tee live Printify submission on owner approval + live Printify tra
     country: 'US',
     requestId: id,
     proofApproved: true,
+    frontArtworkDataUrl: fakeValidPngDataUrl(),
     artworkDataUrl: fakeValidPngDataUrl(),
   });
   const order = h.rows.get(id);
@@ -910,7 +912,14 @@ test('QA Tier 1 fixes: separate front Magic Square & back sky Printify uploads, 
   h.setPaidSession(ccSession);
   await h.service.fulfill(ccSession);
   const ccApproved = await h.service.fulfill(ccSession, { approved: true });
-  assert.equal(ccApproved.supplierDispatch.submitted, true);
+  // Without PRINTIFY_AUTO_SEND_TO_PRODUCTION='true', Printify order stays pending hold honestly (never false submitted)
+  assert.equal(ccApproved.fulfilled, false);
+  assert.equal(ccApproved.studioDispatchRequired, true);
+  assert.equal(ccApproved.supplierDispatch.submitted, false);
+  assert.equal(ccApproved.supplierDispatch.orderCreated, true);
+  assert.equal(ccApproved.supplierDispatch.sentToProduction, false);
+  assert.equal(ccApproved.supplierDispatch.mode, 'api_pending_production');
+  assert.equal(h.rows.get(ccId).status, 'needs_attention');
   assert.ok(ccApproved.supplierDispatch.frontImageId.startsWith('pfy_img_front_'));
   assert.ok(ccApproved.supplierDispatch.backImageId.startsWith('pfy_img_back_'));
   assert.notEqual(ccApproved.supplierDispatch.frontImageId, ccApproved.supplierDispatch.backImageId);
@@ -920,37 +929,24 @@ test('QA Tier 1 fixes: separate front Magic Square & back sky Printify uploads, 
   assert.equal(placeholders.find((p) => p.position === 'front').images[0].id, ccApproved.supplierDispatch.frontImageId);
   assert.equal(placeholders.find((p) => p.position === 'back').images[0].id, ccApproved.supplierDispatch.backImageId);
 
-  // 2. Shaka Wear SHMHSS ($58) MUST NEVER fall back to Comfort Colors 1717 Blueprint 706!
+  // 2. Shaka Wear SHMHSS ($58) MUST fail closed at checkout by default (503) and NEVER call Printify CC-1717 Blueprint 706!
   const shakaCallsBefore = h.calls.filter((c) => c.url?.includes('api.printify.com')).length;
   const shakaId = '99991111-2222-4333-8444-555566667772';
-  await h.service.checkout({
-    heavensProduct: 'heavens_tee',
-    blankId: 'SHAKA-SHMHSS',
-    shirtColor: 'black',
-    shirtSize: 'L',
-    sunSign: 'Scorpio',
-    country: 'US',
-    requestId: shakaId,
-    proofApproved: true,
-    artworkDataUrl: fakeValidPngDataUrl(),
-  });
-  const shakaOrder = h.rows.get(shakaId);
-  const shakaSession = {
-    id: 'cs_ssot_test_1',
-    metadata: { product_type: 'pathfindr_print', print_order_id: shakaId },
-    payment_status: 'paid',
-    currency: 'usd',
-    amount_subtotal: shakaOrder.total,
-    amount_total: shakaOrder.total,
-    customer_details: { email: 'shaka@example.com' },
-    collected_information: { shipping_details: { name: 'Shaka Buyer', address: { line1: '2 Main', city: 'Kahului', state: 'HI', country: 'US', postal_code: '96732' } } },
-  };
-  h.setPaidSession(shakaSession);
-  await h.service.fulfill(shakaSession);
-  const shakaApproved = await h.service.fulfill(shakaSession, { approved: true });
-  assert.equal(shakaApproved.supplierDispatch.submitted, false);
-  assert.equal(shakaApproved.supplierDispatch.mode, 'studio_dispatch_required');
-  assert.match(shakaApproved.supplierDispatch.reason, /Shaka Wear SHMHSS/i);
+  await assert.rejects(
+    () => h.service.checkout({
+      heavensProduct: 'heavens_tee',
+      blankId: 'SHAKA-SHMHSS',
+      shirtColor: 'black',
+      shirtSize: 'L',
+      sunSign: 'Scorpio',
+      country: 'US',
+      requestId: shakaId,
+      proofApproved: true,
+      frontArtworkDataUrl: fakeValidPngDataUrl(),
+      artworkDataUrl: fakeValidPngDataUrl(),
+    }),
+    (err) => err.status === 503 && /Shaka Wear 7\.5 oz blank is temporarily unavailable/i.test(err.message)
+  );
   assert.equal(
     h.calls.filter((c) => c.url?.includes('api.printify.com')).length,
     shakaCallsBefore,
@@ -1192,8 +1188,27 @@ test('QA Tier 2 fixes: Printify webhook fails closed without secret, un-submitte
   assert.equal(statusCode, 503);
   assert.equal(JSON.parse(respBody).ok, false);
 
-  // 2. commerce.cjs: approving Shaka Wear (no Printify blueprintId) MUST persist needs_attention (NEVER false status='submitted')
-  const h = createHarness({ extraEnv: { PRINTIFY_API_TOKEN: 'pfy_live_tok_test' } });
+  // 2. commerce.cjs: Shaka Wear fails closed at checkout by default (503), and even if explicitly enabled via PRINTS_ALLOW_SHAKA_ORDERS,
+  //    approving it (no Printify blueprintId) MUST persist needs_attention (NEVER false status='submitted')
+  const hDefault = createHarness({ extraEnv: { PRINTIFY_API_TOKEN: 'pfy_live_tok_test' } });
+  await assert.rejects(
+    () => hDefault.service.checkout({
+      requestId: crypto.randomUUID(),
+      heavensProduct: 'heavens_tee',
+      blankId: 'SHAKA-SHMHSS',
+      shirtColor: 'black',
+      shirtSize: 'L',
+      sunSign: 'Gemini',
+      country: 'US',
+      proofApproved: true,
+      returnPath: '/prints/',
+      artworkDataUrl: fakeValidPngDataUrl(),
+      frontArtworkDataUrl: fakeValidPngDataUrl(),
+    }),
+    (err) => err.status === 503 && /Shaka Wear 7\.5 oz blank is temporarily unavailable/i.test(err.message)
+  );
+
+  const h = createHarness({ extraEnv: { PRINTIFY_API_TOKEN: 'pfy_live_tok_test', PRINTS_ALLOW_SHAKA_ORDERS: 'true' } });
   const shakaCheckout = await h.service.checkout({
     requestId: crypto.randomUUID(),
     heavensProduct: 'heavens_tee',

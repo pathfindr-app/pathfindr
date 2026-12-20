@@ -939,6 +939,97 @@ function ensureStearnsMarginsWs3Styles() {
       opacity: 1;
       color: var(--ink-gold-bright, #f6d479);
     }
+
+    /* Calm Glance Progressive Disclosure Drawers (Module M6) */
+    .reading-disclosure {
+      margin: 6px 0 0;
+      border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+      padding-top: 5px;
+    }
+    .reading-disclosure-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 2px;
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--ink-gold, #e8c468);
+      user-select: none;
+      transition: color 140ms ease;
+    }
+    .reading-disclosure-summary::-webkit-details-marker {
+      display: none;
+    }
+    .reading-disclosure-summary:hover,
+    .reading-disclosure-summary:focus-visible {
+      color: var(--ink-gold-bright, #f6d479);
+      outline: none;
+    }
+    .reading-disclosure-label {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .reading-disclosure-meta {
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      text-transform: none;
+      font-style: italic;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      white-space: nowrap;
+    }
+    .reading-disclosure-chev {
+      font-size: 11px;
+      color: var(--ink-gold, #e8c468);
+      transition: transform 160ms ease;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .reading-disclosure[open] > .reading-disclosure-summary .reading-disclosure-chev {
+      transform: rotate(90deg);
+    }
+    .reading-disclosure-body {
+      padding: 6px 0 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .reading-classical-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+      font-size: 11px;
+      color: var(--ink-gold, #e8c468);
+    }
+    .reading-classical-tag {
+      border: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 10.6px;
+      letter-spacing: 0.04em;
+    }
+    body.is-sun .reading-disclosure {
+      border-top-color: rgba(58, 44, 22, 0.16);
+    }
+    body.is-sun .reading-disclosure-summary,
+    body.is-sun .reading-disclosure-chev,
+    body.is-sun .reading-classical-tags {
+      color: #6e4209;
+    }
+    body.is-sun .reading-disclosure-summary:hover {
+      color: #3d2203;
+    }
+    body.is-sun .reading-disclosure-meta {
+      color: rgba(45, 34, 18, 0.74);
+    }
+    body.is-sun .reading-classical-tag {
+      border-color: rgba(58, 44, 22, 0.26);
+    }
     .reading-why-body {
       margin: 4px 0 3px;
       padding: 4px 0 4px 8px;
@@ -1748,6 +1839,58 @@ export function createStearnsMargins({
     } catch {
       return null;
     }
+  }
+
+  function trimToCalmSentences(rawText, maxSentences = 2) {
+    const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+    if (!clean) return { preview: "", overflow: "" };
+    const sentences = [];
+    let start = 0;
+    for (let i = 0; i < clean.length; i += 1) {
+      const ch = clean[i];
+      if (ch === "." || ch === "!" || ch === "?") {
+        const next = clean[i + 1];
+        const prev = i > 0 ? clean[i - 1] : "";
+        // Do not split on decimals (e.g. 1.2°)
+        if (ch === "." && /\d/.test(prev) && /\d/.test(next || "")) continue;
+        if (!next || /\s/.test(next)) {
+          const piece = clean.slice(start, i + 1).trim();
+          if (piece) sentences.push(piece);
+          start = i + 1;
+          while (start < clean.length && /\s/.test(clean[start])) start += 1;
+        }
+      }
+    }
+    if (start < clean.length) {
+      const tail = clean.slice(start).trim();
+      if (tail) sentences.push(tail);
+    }
+    if (sentences.length <= maxSentences) {
+      return { preview: clean, overflow: "" };
+    }
+    return {
+      preview: sentences.slice(0, maxSentences).join(" "),
+      overflow: sentences.slice(maxSentences).join(" "),
+    };
+  }
+
+  function buildReadingDrawer({ id, title, meta = "", open = false } = {}) {
+    const det = document.createElement("details");
+    det.className = "reading-disclosure";
+    if (id) det.dataset.readingDrawer = id;
+    if (open) det.open = true;
+    const sum = document.createElement("summary");
+    sum.className = "reading-disclosure-summary";
+    sum.innerHTML = `
+      <span class="reading-disclosure-label">${escHtml(title || "More")}</span>
+      ${meta ? `<span class="reading-disclosure-meta">${escHtml(meta)}</span>` : ""}
+      <span class="reading-disclosure-chev" aria-hidden="true">&#x25B8;</span>
+    `;
+    const body = document.createElement("div");
+    body.className = "reading-disclosure-body";
+    det.appendChild(sum);
+    det.appendChild(body);
+    return { drawerEl: det, bodyEl: body };
   }
 
   function buildWhyDetailsEl(item) {
@@ -2871,63 +3014,111 @@ export function createStearnsMargins({
       readingBodyEl.appendChild(modeTabsEl);
       renderReadingHorizonTabs(readingBodyEl);
 
-      // Branch A: Global Sky Weather Mode (Non-Natal, Astronomy-First, Multi-Horizon Single Source of Truth)
+      // Branch A: Global Sky Weather Mode (Calm Glance Default + Progressive Disclosure Drawers)
       if (currentReadingMode === "global") {
         const globalReading = getMultiHorizonReading({ mode: "global", horizon: currentReadingHorizon });
         const weather = computeGlobalSkyWeather(currentSkyState);
         const panel = document.createElement("div");
         panel.className = "sky-weather-panel";
 
-        if (globalReading?.framingNote) {
-          const frameP = document.createElement("p");
-          frameP.className = "reading-framing-note";
-          frameP.textContent = globalReading.framingNote;
-          panel.appendChild(frameP);
-        }
-        if (globalReading?.overview && currentReadingHorizon !== "now") {
-          const ovP = document.createElement("p");
-          ovP.className = "now-feed-summary";
-          ovP.textContent = globalReading.overview;
-          panel.appendChild(ovP);
-        }
+        // Calm Glance Lead: Headline + 2-sentence plain-English overview
+        const globalHeadP = document.createElement("p");
+        globalHeadP.className = "now-feed-headline";
+        globalHeadP.textContent = globalReading?.headline
+          || (weather.lunar?.phaseName ? `${weather.lunar.phaseName} Overhead` : "Overhead Sky Weather");
+        panel.appendChild(globalHeadP);
 
-        // 1. Lunar Phase & Illumination (live on now/24h) or Lunar Quarters (7d/30d)
-        const lunarSec = document.createElement("section");
-        lunarSec.className = "sky-weather-section";
-        const lunarHead = document.createElement("div");
-        lunarHead.className = "sky-weather-kicker-row";
-        lunarHead.innerHTML = (currentReadingHorizon === "7d" || currentReadingHorizon === "30d")
-          ? `<span>LUNAR QUARTERS</span><span class="sky-weather-kicker-sub">${escHtml(READING_HORIZONS[currentReadingHorizon].cadenceLabel)}</span>`
-          : `<span>LUNAR PHASE &amp; ILLUMINATION</span><span class="sky-weather-kicker-sub">Live Ephemeris</span>`;
-        lunarSec.appendChild(lunarHead);
+        const globalOverviewFallback = weather.lunar
+          ? `The Moon is ${weather.lunar.phaseName || "overhead"}${weather.lunar.signName ? ` in ${weather.lunar.signName}` : ""}${weather.alignments.length > 0 ? ` with ${weather.alignments.length} active planetary alignment${weather.alignments.length === 1 ? "" : "s"} in orb.` : "."}`
+          : "Live planetary alignments, lunar phase, and notable sky events calculated from the current sky.";
+        const { preview: globalOverviewPreview, overflow: globalOverviewOverflow } = trimToCalmSentences(
+          globalReading?.overview || globalOverviewFallback,
+          2
+        );
+        const globalSumP = document.createElement("p");
+        globalSumP.className = "now-feed-summary";
+        globalSumP.textContent = globalOverviewPreview;
+        panel.appendChild(globalSumP);
+
+        const globalItemsPool = [
+          ...(Array.isArray(globalReading?.items) ? globalReading.items : []),
+          ...(Array.isArray(globalReading?.sections?.globalAspectPeaks) ? globalReading.sections.globalAspectPeaks : []),
+        ];
+        const buildAlignmentCard = (al) => {
+          const card = document.createElement("div");
+          card.className = "reading-item-card";
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "sky-weather-row";
+          const bSvg = svgBodyGlyph(al.bodyA, { size: 16, isRetrograde: Boolean(al.bodyARx) });
+          const aSvg = svgAspectAngleBadge(al.aspectName, { size: 20 });
+          row.innerHTML = `
+            <span class="st-transit-badges" aria-hidden="true">${bSvg}${aSvg}</span>
+            <span class="sky-weather-row-copy">
+              <span class="sky-weather-row-top">
+                <span class="sky-weather-row-title">${escHtml(al.headline)}</span>
+                <span class="sky-weather-row-stat">${al.orbDeg.toFixed(1)}\u00b0 orb</span>
+              </span>
+              <span class="sky-weather-row-sub">${escHtml(`${al.angleDeg}\u00b0 ${al.aspectName} \u00b7 ${al.transitSign} ${al.transitDegFormatted} \u2194 ${al.natalSign} ${al.natalDegFormatted}`)}</span>
+            </span>
+          `;
+          row.addEventListener("click", () => {
+            if (typeof onGlobalAspectClick === "function") {
+              onGlobalAspectClick(al);
+            } else if (typeof onTransitClick === "function") {
+              onTransitClick(al);
+            }
+            const ids = [al.transitEntityId, al.natalEntityId].filter((x) => x != null);
+            focusNatalAspect(al, ids, al.transitEntityId ?? al.natalEntityId ?? ids[0]);
+          });
+          card.appendChild(row);
+          const matchedGlobal = globalItemsPool.find((gi) => {
+            if (!gi) return false;
+            const sameAspect = String(gi.aspectName || "").toLowerCase() === String(al.aspectName || "").toLowerCase();
+            if (!sameAspect) return false;
+            const pairA = [gi.bodyA || gi.transitBody, gi.bodyB || gi.natalBody].filter(Boolean).sort().join("|");
+            const pairB = [al.bodyA, al.bodyB].filter(Boolean).sort().join("|");
+            return pairA && pairA === pairB;
+          });
+          const whyEl = buildWhyDetailsEl(matchedGlobal);
+          if (whyEl) card.appendChild(whyEl);
+          return card;
+        };
+
+        // Calm Glance Top 3 Highest-Signal Sky Items (Lunar lead + top 2 alignments, or top 3 lunations/alignments)
+        const glanceList = document.createElement("div");
+        glanceList.className = "sky-weather-list reading-glance-list";
+        let glanceCount = 0;
 
         const horizonLunations = Array.isArray(globalReading?.sections?.lunations)
           ? globalReading.sections.lunations
           : [];
-        if ((currentReadingHorizon === "7d" || currentReadingHorizon === "30d") && horizonLunations.length > 0) {
-          const list = document.createElement("div");
-          list.className = "sky-weather-list";
-          for (const lun of horizonLunations) {
-            const card = document.createElement("div");
-            card.className = "reading-item-card";
-            const row = document.createElement("div");
-            row.className = "sky-weather-row";
-            row.innerHTML = `
-              <span aria-hidden="true">${svgLuminousMoon({ size: 19, glowing: lun.phaseName === "Full Moon" })}</span>
-              <span class="sky-weather-row-copy">
-                <span class="sky-weather-row-top">
-                  <span class="sky-weather-row-title">${escHtml(lun.headline || `${lun.phaseName} in ${lun.sign}`)}</span>
-                  <span class="sky-weather-row-stat">${escHtml(lun.timestamp?.dateTimeLabel || lun.dateLabel || "")}</span>
-                </span>
-                <span class="sky-weather-row-sub">${escHtml([lun.sign, lun.degFormatted].filter(Boolean).join(" "))}</span>
+        const buildLunationCard = (lun) => {
+          const card = document.createElement("div");
+          card.className = "reading-item-card";
+          const row = document.createElement("div");
+          row.className = "sky-weather-row";
+          row.innerHTML = `
+            <span aria-hidden="true">${svgLuminousMoon({ size: 19, glowing: lun.phaseName === "Full Moon" })}</span>
+            <span class="sky-weather-row-copy">
+              <span class="sky-weather-row-top">
+                <span class="sky-weather-row-title">${escHtml(lun.headline || `${lun.phaseName} in ${lun.sign}`)}</span>
+                <span class="sky-weather-row-stat">${escHtml(lun.timestamp?.dateTimeLabel || lun.dateLabel || "")}</span>
               </span>
-            `;
-            card.appendChild(row);
-            const whyEl = buildWhyDetailsEl(lun);
-            if (whyEl) card.appendChild(whyEl);
-            list.appendChild(card);
-          }
-          lunarSec.appendChild(list);
+              <span class="sky-weather-row-sub">${escHtml([lun.sign, lun.degFormatted].filter(Boolean).join(" "))}</span>
+            </span>
+          `;
+          card.appendChild(row);
+          const whyEl = buildWhyDetailsEl(lun);
+          if (whyEl) card.appendChild(whyEl);
+          return card;
+        };
+
+        let extraLunations = [];
+        if ((currentReadingHorizon === "7d" || currentReadingHorizon === "30d") && horizonLunations.length > 0) {
+          glanceList.appendChild(buildLunationCard(horizonLunations[0]));
+          glanceCount += 1;
+          extraLunations = horizonLunations.slice(1);
         } else if (weather.lunar) {
           const lun = weather.lunar;
           const lunarBtn = document.createElement("button");
@@ -2959,80 +3150,46 @@ export function createStearnsMargins({
               onSymbolClick({ key: "Moon", label: "Moon", entityIndex: ENTITY_SLOTS.PLANET_IDS.Moon }, { toggleMulti: false });
             }
           });
-          lunarSec.appendChild(lunarBtn);
-        } else {
-          const empty = document.createElement("p");
-          empty.className = "sky-weather-empty";
-          empty.textContent = "Awaiting live ephemeris coordinates.";
-          lunarSec.appendChild(empty);
+          glanceList.appendChild(lunarBtn);
+          glanceCount += 1;
         }
-        panel.appendChild(lunarSec);
 
-        // 2. Live Overhead Planetary Alignments (Major Aspects via compass-engine.js)
-        const alignSec = document.createElement("section");
-        alignSec.className = "sky-weather-section";
-        const alignHead = document.createElement("div");
-        alignHead.className = "sky-weather-kicker-row";
-        alignHead.innerHTML = `<span>OVERHEAD PLANETARY ALIGNMENTS</span><span class="sky-weather-kicker-sub">Tightest Orbs</span>`;
-        alignSec.appendChild(alignHead);
-
-        if (weather.alignments.length > 0) {
-          const list = document.createElement("div");
-          list.className = "sky-weather-list";
-          const globalItemsPool = [
-            ...(Array.isArray(globalReading?.items) ? globalReading.items : []),
-            ...(Array.isArray(globalReading?.sections?.globalAspectPeaks) ? globalReading.sections.globalAspectPeaks : []),
-          ];
-          for (const al of weather.alignments.slice(0, 5)) {
-            const card = document.createElement("div");
-            card.className = "reading-item-card";
-            const row = document.createElement("button");
-            row.type = "button";
-            row.className = "sky-weather-row";
-            const bSvg = svgBodyGlyph(al.bodyA, { size: 16, isRetrograde: Boolean(al.bodyARx) });
-            const aSvg = svgAspectAngleBadge(al.aspectName, { size: 20 });
-            row.innerHTML = `
-              <span class="st-transit-badges" aria-hidden="true">${bSvg}${aSvg}</span>
-              <span class="sky-weather-row-copy">
-                <span class="sky-weather-row-top">
-                  <span class="sky-weather-row-title">${escHtml(al.headline)}</span>
-                  <span class="sky-weather-row-stat">${al.orbDeg.toFixed(1)}\u00b0 orb</span>
-                </span>
-                <span class="sky-weather-row-sub">${escHtml(`${al.angleDeg}\u00b0 ${al.aspectName} \u00b7 ${al.transitSign} ${al.transitDegFormatted} \u2194 ${al.natalSign} ${al.natalDegFormatted}`)}</span>
-              </span>
-            `;
-            row.addEventListener("click", () => {
-              if (typeof onGlobalAspectClick === "function") {
-                onGlobalAspectClick(al);
-              } else if (typeof onTransitClick === "function") {
-                onTransitClick(al);
-              }
-              const ids = [al.transitEntityId, al.natalEntityId].filter((x) => x != null);
-              focusNatalAspect(al, ids, al.transitEntityId ?? al.natalEntityId ?? ids[0]);
-            });
-            card.appendChild(row);
-            const matchedGlobal = globalItemsPool.find((gi) => {
-              if (!gi) return false;
-              const sameAspect = String(gi.aspectName || "").toLowerCase() === String(al.aspectName || "").toLowerCase();
-              if (!sameAspect) return false;
-              const pairA = [gi.bodyA || gi.transitBody, gi.bodyB || gi.natalBody].filter(Boolean).sort().join("|");
-              const pairB = [al.bodyA, al.bodyB].filter(Boolean).sort().join("|");
-              return pairA && pairA === pairB;
-            });
-            const whyEl = buildWhyDetailsEl(matchedGlobal);
-            if (whyEl) card.appendChild(whyEl);
-            list.appendChild(card);
-          }
-          alignSec.appendChild(list);
-        } else {
+        const alignmentsForGlance = weather.alignments.slice(0, Math.max(0, 3 - glanceCount));
+        const extraAlignments = weather.alignments.slice(alignmentsForGlance.length, 6);
+        for (const al of alignmentsForGlance) {
+          glanceList.appendChild(buildAlignmentCard(al));
+          glanceCount += 1;
+        }
+        if (glanceCount === 0) {
           const empty = document.createElement("p");
           empty.className = "sky-weather-empty";
           empty.textContent = "No major planet-to-planet alignments are within tight orb at this hour.";
-          alignSec.appendChild(empty);
+          glanceList.appendChild(empty);
         }
-        panel.appendChild(alignSec);
+        panel.appendChild(glanceList);
 
-        // 3. Active Retrograde & Motion Weather
+        // Drawer 1: More Alignments & Lunar Quarters (on demand)
+        const moreGlobalCount = extraAlignments.length + extraLunations.length;
+        if (moreGlobalCount > 0) {
+          const { drawerEl, bodyEl } = buildReadingDrawer({
+            id: "more-events",
+            title: "More Alignments & Lunations",
+            meta: `+${moreGlobalCount} more`,
+          });
+          const moreList = document.createElement("div");
+          moreList.className = "sky-weather-list";
+          for (const al of extraAlignments) moreList.appendChild(buildAlignmentCard(al));
+          for (const lun of extraLunations) moreList.appendChild(buildLunationCard(lun));
+          bodyEl.appendChild(moreList);
+          panel.appendChild(drawerEl);
+        }
+
+        // Drawer 2: Retrogrades & Naked-Eye Planets Overhead (on demand)
+        const { drawerEl: planetsDrawer, bodyEl: planetsBody } = buildReadingDrawer({
+          id: "planets",
+          title: "Retrogrades & Visible Planets",
+          meta: `${weather.retrogrades.length} Rx \u00b7 ${weather.visibleNakedEye.length} visible`,
+        });
         const rxSec = document.createElement("section");
         rxSec.className = "sky-weather-section";
         const rxHead = document.createElement("div");
@@ -3079,9 +3236,8 @@ export function createStearnsMargins({
           empty.textContent = "All planets are moving direct (eastward against the fixed stars) at this hour.";
           rxSec.appendChild(empty);
         }
-        panel.appendChild(rxSec);
+        planetsBody.appendChild(rxSec);
 
-        // 4. Visible Naked-Eye Planets Overhead Right Now
         const visSec = document.createElement("section");
         visSec.className = "sky-weather-section";
         const visHead = document.createElement("div");
@@ -3132,10 +3288,10 @@ export function createStearnsMargins({
           teleP.textContent = `Telescopic above horizon: ${weather.visibleTelescopic.map((t) => `${t.name} (Alt ${Math.round(t.altDeg)}\u00b0${t.azBearing ? ` ${t.azBearing}` : ""})`).join(", ")}.`;
           visSec.appendChild(teleP);
         }
-        panel.appendChild(visSec);
+        planetsBody.appendChild(visSec);
+        panel.appendChild(planetsDrawer);
 
-        // 5. Notable Sky Events: Verified IAU/IMO Meteor Showers & Ephemeris Solstices/Equinoxes (Law 1 & Law 3)
-        // Deduplicate against SKY WEATHER TIMELINE in 7d / 30d horizons so showers & solstices never repeat back-to-back.
+        // Drawer 3: Notable Sky Events & Key Dates (on demand, deduplicated against timeline)
         const rawNotableEvents = Array.isArray(weather.notableEvents) ? weather.notableEvents : [];
         const normSkyEventKey = (raw) =>
           String(raw || "")
@@ -3190,6 +3346,14 @@ export function createStearnsMargins({
           return true;
         });
 
+        const keyDatesCount = showSkyWeatherTimeline && Array.isArray(globalReading?.keyDatesTimeline)
+          ? Math.min(8, globalReading.keyDatesTimeline.length)
+          : 0;
+        const { drawerEl: eventsDrawer, bodyEl: eventsBody } = buildReadingDrawer({
+          id: "key-dates",
+          title: showSkyWeatherTimeline ? "Key Dates & Sky Events" : "Notable Sky Events",
+          meta: `${notableEvents.length + keyDatesCount} item${notableEvents.length + keyDatesCount === 1 ? "" : "s"}`,
+        });
         if (notableEvents.length > 0 || rawNotableEvents.length === 0) {
           const eventSec = document.createElement("section");
           eventSec.className = "sky-weather-section";
@@ -3250,23 +3414,44 @@ export function createStearnsMargins({
             empty.textContent = "No major annual meteor showers or seasonal markers fall within this window \u2014 switch to 30d to look further ahead.";
             eventSec.appendChild(empty);
           }
-          panel.appendChild(eventSec);
+          eventsBody.appendChild(eventSec);
         }
-
-        // 6. Timeline-Linked 7-Day / 30-Day Collective Sky Outlook
-        renderTimelineOutlookSection(panel);
-
-        if (currentReadingHorizon === "7d" || currentReadingHorizon === "30d") {
-          renderReadingKeyDates(panel, globalReading, "SKY WEATHER TIMELINE");
+        renderTimelineOutlookSection(eventsBody);
+        if (showSkyWeatherTimeline) {
+          renderReadingKeyDates(eventsBody, globalReading, "SKY WEATHER TIMELINE");
         }
-        renderReadingProvenanceFoot(panel, globalReading);
+        panel.appendChild(eventsDrawer);
+
+        // Drawer 4: Framing Note & Scholar Sources (on demand)
+        const globalCites = Array.isArray(globalReading?.provenance?.citations) ? globalReading.provenance.citations : [];
+        if (globalReading?.framingNote || globalOverviewOverflow || globalCites.length > 0) {
+          const { drawerEl: notesDrawer, bodyEl: notesBody } = buildReadingDrawer({
+            id: "sources",
+            title: "Notes & Scholar Sources",
+            meta: globalCites.length > 0 ? `${globalCites.length} sources` : "Method",
+          });
+          if (globalOverviewOverflow) {
+            const extraOv = document.createElement("p");
+            extraOv.className = "now-feed-summary";
+            extraOv.textContent = globalOverviewOverflow;
+            notesBody.appendChild(extraOv);
+          }
+          if (globalReading?.framingNote) {
+            const frameP = document.createElement("p");
+            frameP.className = "reading-framing-note";
+            frameP.textContent = globalReading.framingNote;
+            notesBody.appendChild(frameP);
+          }
+          renderReadingProvenanceFoot(notesBody, globalReading);
+          panel.appendChild(notesDrawer);
+        }
 
         readingBodyEl.appendChild(panel);
         if (readingFooterEl) readingFooterEl.hidden = true;
         return;
       }
 
-      // Branch B: Personal Reading Mode (Multi-Horizon Single Source of Truth + Birth Mode)
+      // Branch B: Personal Reading Mode (Calm Glance Default + Progressive Disclosure Drawers)
       if (currentNatalChart && currentDailyBrief) {
         const isBirth = currentMode === "birth";
         const mhReading = isBirth
@@ -3276,8 +3461,8 @@ export function createStearnsMargins({
           ? null
           : buildDailySkySynthesis(currentDailyBrief, currentSkyState, currentNatalChart);
         const highlights = isBirth
-          ? (currentNatalChart.natalAspects || []).slice(0, 4)
-          : (currentDailyBrief.highlights || []).slice(0, 4);
+          ? (currentNatalChart.natalAspects || []).slice(0, 8)
+          : (currentDailyBrief.highlights || []).slice(0, 8);
         const aspectsOn = typeof isMyAspectsVisible === "function" ? Boolean(isMyAspectsVisible()) : false;
 
         const leadWrap = document.createElement("div");
@@ -3285,15 +3470,7 @@ export function createStearnsMargins({
 
         const ownerBadge = document.createElement("p");
         ownerBadge.className = "reading-owner-badge";
-        const classicalTags = [];
-        if (!currentNatalChart.timeUnknown && mhReading?.sect?.label) {
-          classicalTags.push(mhReading.sect.label);
-        }
-        if (!currentNatalChart.timeUnknown && mhReading?.profection?.available && mhReading.profection.yearLord) {
-          classicalTags.push(`Year Lord: ${mhReading.profection.yearLord}`);
-        }
-        const classicalSuffix = classicalTags.length > 0 ? ` &middot; ${escHtml(classicalTags.join(" · "))}` : "";
-        ownerBadge.innerHTML = `<span class="reading-owner-badge-gem" aria-hidden="true">&#x25C6;</span><span>Birth Chart &middot; ${escHtml(computeBirthStampDisplay())}${classicalSuffix}</span>`;
+        ownerBadge.innerHTML = `<span class="reading-owner-badge-gem" aria-hidden="true">&#x25C6;</span><span>Birth Chart &middot; ${escHtml(computeBirthStampDisplay())}</span>`;
         leadWrap.appendChild(ownerBadge);
 
         const headP = document.createElement("p");
@@ -3303,40 +3480,17 @@ export function createStearnsMargins({
           : (mhReading?.headline || synth?.headline || "Your Sky Right Now");
         leadWrap.appendChild(headP);
 
-        if (!isBirth && mhReading?.framingNote) {
-          const frameP = document.createElement("p");
-          frameP.className = "reading-framing-note";
-          frameP.textContent = mhReading.framingNote;
-          leadWrap.appendChild(frameP);
-        }
+        const rawOverview = isBirth
+          ? "This is the sky frozen at your exact birth minute. Select any placement in My Chart or any star above to explore its meaning."
+          : (mhReading?.overview || synth?.summary || "Live planetary angles measured against your exact birth chart.");
+        const { preview: calmOverview, overflow: overflowOverview } = trimToCalmSentences(rawOverview, 2);
 
         const sumP = document.createElement("p");
         sumP.className = "now-feed-summary";
-        sumP.textContent = isBirth
-          ? "This is the sky frozen at your exact birth minute. Select any placement in My Chart or any star above to explore its meaning."
-          : (mhReading?.overview || synth?.summary || "Live planetary angles measured against your exact birth chart.");
+        sumP.textContent = calmOverview;
         leadWrap.appendChild(sumP);
 
-        // Live Moment Strip (`now` horizon): fast Moon + rotating observer Ascendant/MC
-        if (!isBirth && currentReadingHorizon === "now" && mhReading?.liveMoment) {
-          const lm = mhReading.liveMoment;
-          const liveStrip = document.createElement("div");
-          liveStrip.className = "reading-live-strip";
-          const parts = [];
-          if (lm.moon?.sign) {
-            const moonSpeed = toFiniteNumberOrNull(lm.moon.motionPerHourDeg);
-            parts.push(`<div><strong>Live Moon:</strong> ${escHtml([lm.moon.phaseName, lm.moon.sign, lm.moon.degFormatted].filter(Boolean).join(" "))}${moonSpeed !== null ? ` (~${moonSpeed.toFixed(2)}\u00b0/hr)` : ""}</div>`);
-          }
-          if (lm.observerAsc?.sign && lm.observerMc?.sign) {
-            parts.push(`<div><strong>Local Horizon:</strong> ASC ${escHtml(lm.observerAsc.sign)} ${escHtml(lm.observerAsc.degFormatted || "")} &middot; MC ${escHtml(lm.observerMc.sign)} ${escHtml(lm.observerMc.degFormatted || "")}</div>`);
-          }
-          if (parts.length > 0) {
-            liveStrip.innerHTML = parts.join("");
-            leadWrap.appendChild(liveStrip);
-          }
-        }
-
-        // Always-discoverable quick actions (Your Aspects + Retrogrades in BOTH Tonight & Birth Sky!)
+        // Compact quick actions (Show Aspects + Retrogrades)
         const rxSkyPlanets = getAllSkyPlanetsWithPluto(currentSkyState).filter((p) => p.isRetrograde);
         const actionRow = document.createElement("div");
         actionRow.className = "now-feed-actions";
@@ -3372,136 +3526,261 @@ export function createStearnsMargins({
         actionRow.appendChild(rxBtn);
         leadWrap.appendChild(actionRow);
 
-        // Grounded 3-Arena Daily Synthesis (`24h` personal)
-        if (!isBirth && currentReadingHorizon === "24h" && mhReading?.arenas) {
-          const arenaGrid = document.createElement("div");
-          arenaGrid.className = "reading-arena-grid";
-          for (const key of ["career", "relationships", "inner"]) {
-            const ar = mhReading.arenas[key];
-            if (!ar || !ar.summary) continue;
-            const arEl = document.createElement("div");
-            arEl.className = "reading-arena-item";
-            arEl.innerHTML = `
-              <div class="reading-arena-head">
-                <span>${escHtml(ar.label || key)}</span>
-                ${ar.leadTitle ? `<span class="reading-arena-lead">${escHtml(ar.leadTitle)}</span>` : ""}
-              </div>
-              <p class="reading-arena-body">${escHtml(ar.summary)}</p>
-            `;
-            arenaGrid.appendChild(arEl);
-          }
-          if (arenaGrid.childElementCount > 0) {
-            leadWrap.appendChild(arenaGrid);
-          }
-        }
+        const buildPersonalItemCard = (it) => {
+          const card = document.createElement("div");
+          card.className = "reading-item-card";
+          const bodyKey = it.transitPlanet || (it.kind === "lunation" ? "Moon" : "Sun");
+          const isRx = it.kind === "station" || /℞|Retrograde/i.test(String(it.title || ""));
+          const badgeKey = it.kind === "station"
+            ? "Retrograde"
+            : (it.aspectName || (it.kind === "lunation" ? "Conjunction" : "Trine"));
+          const ids = Array.isArray(it.entityIds) && it.entityIds.length
+            ? it.entityIds.filter((x) => x != null)
+            : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
+          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const titleText = it.title || it.headline || "Celestial Event";
+          const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
 
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
+            ? "tension"
+            : (it.kind === "station" ? "warning" : "flow");
+          btn.className = `st-transit-row st-transit-row--${toneClass}`;
+          btn.innerHTML = `
+            <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+            <span class="st-transit-copy">
+              <span class="st-transit-title">${escHtml(titleText)}</span>
+              <span class="st-transit-detail">${escHtml(it.subtitle || "")}</span>
+              ${it.summary ? `<span class="st-transit-detail">${escHtml(it.summary)}</span>` : ""}
+            </span>
+          `;
+          btn.title = detailText;
+          btn.addEventListener("click", () => {
+            if (it.kind === "station" && it.transitPlanet) {
+              onTransitClick?.(it);
+              if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
+                onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+              }
+            } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
+              onTransitClick?.(it);
+              focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+            } else if (ids.length && typeof onSymbolClick === "function") {
+              onTransitClick?.(it);
+              onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
+            }
+          });
+          card.appendChild(btn);
+          const whyEl = buildWhyDetailsEl(it);
+          if (whyEl) card.appendChild(whyEl);
+          return card;
+        };
+
+        const buildHighlightBtn = (h) => {
+          const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+          const explained = describeNatalAspect(h);
+          const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
+          const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
+          const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
+          const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
+          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
+          const detailText = transparent.plainTheme || explained.plainExplanation || h.detail || "";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}`;
+          btn.innerHTML = `
+            <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+            <span class="st-transit-copy">
+              <span class="st-transit-title">${escHtml(titleText)}</span>
+              <span class="st-transit-detail">${escHtml(detailText)}</span>
+            </span>
+          `;
+          btn.addEventListener("click", () => {
+            onTransitClick?.(h);
+            focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
+          });
+          return btn;
+        };
+
+        // Calm Glance: Top 3 Highest-Signal Items visible immediately; remaining items inside collapsible drawer
         const mhItems = (!isBirth && Array.isArray(mhReading?.items) && mhReading.items.length > 0)
           ? mhReading.items.slice(0, currentReadingHorizon === "30d" ? 8 : (currentReadingHorizon === "7d" ? 7 : 6))
           : null;
 
         if (mhItems) {
-          const listEl = document.createElement("div");
-          listEl.className = "st-transits-list now-transits-list";
-          for (const it of mhItems) {
-            const card = document.createElement("div");
-            card.className = "reading-item-card";
-            const bodyKey = it.transitPlanet || (it.kind === "lunation" ? "Moon" : "Sun");
-            const isRx = it.kind === "station" || /℞|Retrograde/i.test(String(it.title || ""));
-            const badgeKey = it.kind === "station"
-              ? "Retrograde"
-              : (it.aspectName || (it.kind === "lunation" ? "Conjunction" : "Trine"));
-            const ids = Array.isArray(it.entityIds) && it.entityIds.length
-              ? it.entityIds.filter((x) => x != null)
-              : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
-            const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-            const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
-            const titleText = it.title || it.headline || "Celestial Event";
-            const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
-
-            const btn = document.createElement("button");
-            btn.type = "button";
-            const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
-              ? "tension"
-              : (it.kind === "station" ? "warning" : "flow");
-            btn.className = `st-transit-row st-transit-row--${toneClass}`;
-            btn.innerHTML = `
-              <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
-              <span class="st-transit-copy">
-                <span class="st-transit-title">${escHtml(titleText)}</span>
-                <span class="st-transit-detail">${escHtml(it.subtitle || "")}</span>
-                ${it.summary ? `<span class="st-transit-detail">${escHtml(it.summary)}</span>` : ""}
-              </span>
-            `;
-            btn.title = detailText;
-            btn.addEventListener("click", () => {
-              if (it.kind === "station" && it.transitPlanet) {
-                onTransitClick?.(it);
-                if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
-                  onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
-                }
-              } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-                onTransitClick?.(it);
-                focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
-              } else if (ids.length && typeof onSymbolClick === "function") {
-                onTransitClick?.(it);
-                onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
-              }
-            });
-            card.appendChild(btn);
-            const whyEl = buildWhyDetailsEl(it);
-            if (whyEl) card.appendChild(whyEl);
-            listEl.appendChild(card);
+          const topListEl = document.createElement("div");
+          topListEl.className = "st-transits-list now-transits-list reading-glance-list";
+          for (const it of mhItems.slice(0, 3)) {
+            topListEl.appendChild(buildPersonalItemCard(it));
           }
-          leadWrap.appendChild(listEl);
+          leadWrap.appendChild(topListEl);
+
+          if (mhItems.length > 3) {
+            const extraItems = mhItems.slice(3);
+            const { drawerEl, bodyEl } = buildReadingDrawer({
+              id: "more-events",
+              title: "More Active Signals",
+              meta: `+${extraItems.length} more`,
+            });
+            const extraListEl = document.createElement("div");
+            extraListEl.className = "st-transits-list now-transits-list";
+            for (const it of extraItems) {
+              extraListEl.appendChild(buildPersonalItemCard(it));
+            }
+            bodyEl.appendChild(extraListEl);
+            leadWrap.appendChild(drawerEl);
+          }
         } else if (highlights.length > 0) {
-          const listEl = document.createElement("div");
-          listEl.className = "st-transits-list now-transits-list";
-          for (const h of highlights) {
-            const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
-            const explained = describeNatalAspect(h);
-            const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
-            const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
-            const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
-            const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
-            const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-            const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
-            const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
-            const detailText = transparent.plainTheme || explained.plainExplanation || h.detail || "";
-
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}`;
-            btn.innerHTML = `
-              <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
-              <span class="st-transit-copy">
-                <span class="st-transit-title">${escHtml(titleText)}</span>
-                <span class="st-transit-detail">${escHtml(detailText)}</span>
-              </span>
-            `;
-            btn.addEventListener("click", () => {
-              onTransitClick?.(h);
-              focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
-            });
-            listEl.appendChild(btn);
+          const topListEl = document.createElement("div");
+          topListEl.className = "st-transits-list now-transits-list reading-glance-list";
+          for (const h of highlights.slice(0, 3)) {
+            topListEl.appendChild(buildHighlightBtn(h));
           }
-          leadWrap.appendChild(listEl);
+          leadWrap.appendChild(topListEl);
+
+          if (highlights.length > 3) {
+            const extraHighlights = highlights.slice(3);
+            const { drawerEl, bodyEl } = buildReadingDrawer({
+              id: "more-events",
+              title: isBirth ? "More Natal Aspects" : "More Active Signals",
+              meta: `+${extraHighlights.length} more`,
+            });
+            const extraListEl = document.createElement("div");
+            extraListEl.className = "st-transits-list now-transits-list";
+            for (const h of extraHighlights) {
+              extraListEl.appendChild(buildHighlightBtn(h));
+            }
+            bodyEl.appendChild(extraListEl);
+            leadWrap.appendChild(drawerEl);
+          }
         }
 
-        if (!isBirth && (currentTimelineSpan === "7d" || currentTimelineSpan === "30d")) {
-          renderTimelineOutlookSection(leadWrap);
+        // Collapsible Drawer: 3-Arena Life Breakdown (`24h` personal)
+        if (!isBirth && currentReadingHorizon === "24h" && mhReading?.arenas) {
+          const arenaItems = ["career", "relationships", "inner"]
+            .map((key) => ({ key, ar: mhReading.arenas[key] }))
+            .filter(({ ar }) => ar && ar.summary);
+          if (arenaItems.length > 0) {
+            const { drawerEl, bodyEl } = buildReadingDrawer({
+              id: "arenas",
+              title: "Life Arenas",
+              meta: "Career \u00b7 Heart \u00b7 Inner",
+            });
+            const arenaGrid = document.createElement("div");
+            arenaGrid.className = "reading-arena-grid";
+            for (const { key, ar } of arenaItems) {
+              const arEl = document.createElement("div");
+              arEl.className = "reading-arena-item";
+              arEl.innerHTML = `
+                <div class="reading-arena-head">
+                  <span>${escHtml(ar.label || key)}</span>
+                  ${ar.leadTitle ? `<span class="reading-arena-lead">${escHtml(ar.leadTitle)}</span>` : ""}
+                </div>
+                <p class="reading-arena-body">${escHtml(ar.summary)}</p>
+              `;
+              arenaGrid.appendChild(arEl);
+            }
+            bodyEl.appendChild(arenaGrid);
+            leadWrap.appendChild(drawerEl);
+          }
         }
-        if (!isBirth && (currentReadingHorizon === "7d" || currentReadingHorizon === "30d")) {
-          renderReadingKeyDates(leadWrap, mhReading, "KEY DATES");
+
+        // Collapsible Drawer: Live Moment Telemetry (`now` horizon)
+        if (!isBirth && currentReadingHorizon === "now" && mhReading?.liveMoment) {
+          const lm = mhReading.liveMoment;
+          const parts = [];
+          if (lm.moon?.sign) {
+            const moonSpeed = toFiniteNumberOrNull(lm.moon.motionPerHourDeg);
+            parts.push(`<div><strong>Live Moon:</strong> ${escHtml([lm.moon.phaseName, lm.moon.sign, lm.moon.degFormatted].filter(Boolean).join(" "))}${moonSpeed !== null ? ` (~${moonSpeed.toFixed(2)}\u00b0/hr)` : ""}</div>`);
+          }
+          if (lm.observerAsc?.sign && lm.observerMc?.sign) {
+            parts.push(`<div><strong>Local Horizon:</strong> ASC ${escHtml(lm.observerAsc.sign)} ${escHtml(lm.observerAsc.degFormatted || "")} &middot; MC ${escHtml(lm.observerMc.sign)} ${escHtml(lm.observerMc.degFormatted || "")}</div>`);
+          }
+          if (parts.length > 0) {
+            const { drawerEl, bodyEl } = buildReadingDrawer({
+              id: "live-moment",
+              title: "Live Moment & Horizon",
+              meta: lm.moon?.sign || "Live",
+            });
+            const liveStrip = document.createElement("div");
+            liveStrip.className = "reading-live-strip";
+            liveStrip.innerHTML = parts.join("");
+            bodyEl.appendChild(liveStrip);
+            leadWrap.appendChild(drawerEl);
+          }
+        }
+
+        // Collapsible Drawer: Key Dates & Timeline Outlook (`7d`/`30d` horizon or timeline span)
+        const hasKeyDates = !isBirth
+          && (currentReadingHorizon === "7d" || currentReadingHorizon === "30d")
+          && Array.isArray(mhReading?.keyDatesTimeline)
+          && mhReading.keyDatesTimeline.length > 0;
+        const hasTimelineOutlook = !isBirth && (currentTimelineSpan === "7d" || currentTimelineSpan === "30d");
+        if (hasKeyDates || hasTimelineOutlook) {
+          const kdCount = hasKeyDates ? Math.min(8, mhReading.keyDatesTimeline.length) : 0;
+          const { drawerEl, bodyEl } = buildReadingDrawer({
+            id: "key-dates",
+            title: "Key Dates & Outlook",
+            meta: kdCount > 0 ? `${kdCount} milestones` : currentTimelineSpan,
+          });
+          if (hasKeyDates) {
+            renderReadingKeyDates(bodyEl, mhReading, "KEY DATES");
+          }
+          if (hasTimelineOutlook) {
+            renderTimelineOutlookSection(bodyEl);
+          }
+          leadWrap.appendChild(drawerEl);
+        }
+
+        // Collapsible Drawer: Framing Note, Classical Context & Scholar Sources
+        if (!isBirth && mhReading) {
+          const classicalTags = [];
+          if (!currentNatalChart.timeUnknown && mhReading?.sect?.label) {
+            classicalTags.push(mhReading.sect.label);
+          }
+          if (!currentNatalChart.timeUnknown && mhReading?.profection?.available && mhReading.profection.yearLord) {
+            classicalTags.push(`Year Lord: ${mhReading.profection.yearLord}`);
+          }
+          const cites = Array.isArray(mhReading?.provenance?.citations) ? mhReading.provenance.citations : [];
+          if (classicalTags.length > 0 || mhReading.framingNote || overflowOverview || cites.length > 0) {
+            const { drawerEl, bodyEl } = buildReadingDrawer({
+              id: "sources",
+              title: "Notes & Scholar Sources",
+              meta: cites.length > 0 ? `${cites.length} sources` : "Method",
+            });
+            if (classicalTags.length > 0) {
+              const tagsRow = document.createElement("div");
+              tagsRow.className = "reading-classical-tags";
+              tagsRow.innerHTML = classicalTags
+                .map((t) => `<span class="reading-classical-tag">${escHtml(t)}</span>`)
+                .join("");
+              bodyEl.appendChild(tagsRow);
+            }
+            if (overflowOverview) {
+              const extraOv = document.createElement("p");
+              extraOv.className = "now-feed-summary";
+              extraOv.textContent = overflowOverview;
+              bodyEl.appendChild(extraOv);
+            }
+            if (mhReading.framingNote) {
+              const frameP = document.createElement("p");
+              frameP.className = "reading-framing-note";
+              frameP.textContent = mhReading.framingNote;
+              bodyEl.appendChild(frameP);
+            }
+            renderReadingProvenanceFoot(bodyEl, mhReading);
+            leadWrap.appendChild(drawerEl);
+          }
         }
 
         const hintP = document.createElement("p");
         hintP.className = "now-feed-whisper";
-        hintP.textContent = "Select any item above to trace its angle on the sky, or open Why this? for exact geometry and cited sources.";
+        hintP.textContent = "Select any signal above to trace its angle on the sky, or expand Why this? for geometry and sources.";
         leadWrap.appendChild(hintP);
-
-        if (!isBirth && mhReading) {
-          renderReadingProvenanceFoot(leadWrap, mhReading);
-        }
 
         readingBodyEl.appendChild(leadWrap);
       } else {

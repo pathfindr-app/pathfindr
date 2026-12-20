@@ -296,6 +296,19 @@ const PathfindrPayments = {
       return await this.purchaseRevenueCatProduct(productKey);
     }
 
+    const HEAVENS_WEB_DIGITAL_KEYS = new Set([
+      'heavens_full_folio',
+      'heavens_daily_oracle_monthly',
+      'heavens_daily_oracle_annual',
+    ]);
+    if (HEAVENS_WEB_DIGITAL_KEYS.has(productKey)) {
+      return await this.purchaseHeavensStripe({
+        productKey,
+        successUrl: options.successUrl,
+        cancelUrl: options.cancelUrl,
+      });
+    }
+
     const meta = this.getDigitalProductMeta(productKey);
     const priceId = options.priceId ||
       PathfindrConfig?.stripe?.heavensPriceIds?.[productKey] ||
@@ -414,6 +427,94 @@ const PathfindrPayments = {
    */
   async purchaseRemoveAds() {
     return await this.showPurchasePrompt();
+  },
+
+  /**
+   * Web ONLY: Start authenticated Map of the Heavens digital Stripe Checkout
+   * via `/api/heavens-checkout` (Full Folio one-time + Daily Oracle subscriptions).
+   */
+  async purchaseHeavensStripe(options = {}) {
+    if (this.isNativeStorePlatform()) {
+      console.error('[Payments] Blocked Stripe digital checkout on native platform (Apple 3.1.1 / Play Billing)');
+      return {
+        success: false,
+        channel: 'stripe',
+        error: 'Digital purchases on iOS and Android must use native In-App Purchase.',
+      };
+    }
+
+    const productKey = String(options.productKey || 'heavens_full_folio').trim();
+    try {
+      let accessToken = options.accessToken || null;
+      if (!accessToken && typeof PathfindrAuth !== 'undefined') {
+        if (!PathfindrAuth.initialized && typeof PathfindrAuth.init === 'function') {
+          try { await PathfindrAuth.init(); } catch (_) {}
+        }
+        if (PathfindrAuth.client?.auth?.getSession) {
+          const { data } = await PathfindrAuth.client.auth.getSession();
+          accessToken = data?.session?.access_token || null;
+        }
+      }
+
+      if (!accessToken) {
+        return {
+          success: false,
+          channel: 'stripe',
+          requiresAuth: true,
+          error: 'Please sign in to your Map of the Heavens account before upgrading.',
+        };
+      }
+
+      const endpoint = options.endpoint || PathfindrConfig?.stripe?.heavensCheckoutEndpoint || '/api/heavens-checkout';
+      const successUrl = options.successUrl || `${window.location.origin}/heavens/?checkout=success&sku=${encodeURIComponent(productKey)}&session_id={CHECKOUT_SESSION_ID}`;
+      const cancelUrl = options.cancelUrl || `${window.location.origin}/heavens/?checkout=cancelled`;
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          productKey,
+          successUrl,
+          cancelUrl,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.url) {
+        return {
+          success: false,
+          channel: 'stripe',
+          requiresAuth: response.status === 401,
+          error: data?.error || 'Unable to start checkout. Please try again.',
+        };
+      }
+
+      let parsed;
+      try {
+        parsed = new URL(data.url);
+      } catch (_) {
+        return { success: false, channel: 'stripe', error: 'Invalid checkout redirect URL.' };
+      }
+      if (parsed.protocol !== 'https:' || parsed.origin !== 'https://checkout.stripe.com') {
+        return { success: false, channel: 'stripe', error: 'Untrusted checkout redirect blocked.' };
+      }
+
+      window.location.href = data.url;
+      return {
+        success: true,
+        channel: 'stripe',
+        redirected: true,
+        pending: true,
+        sessionId: data.sessionId || null,
+        message: 'Redirecting to Stripe Checkout...',
+      };
+    } catch (error) {
+      console.error('[Payments] Heavens Stripe purchase failed:', error);
+      return { success: false, channel: 'stripe', error: error.message || 'Unable to start checkout.' };
+    }
   },
 
   /**

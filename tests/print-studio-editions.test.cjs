@@ -256,9 +256,11 @@ test('studio edition quote, checkout, review hold, and Prodigi fulfillment paylo
     }),
     /cannot be combined/i
   );
-  const qBestParents = await service.quote('36x24', 'US', 'print', 'natural', 'BESTPARENTS', 'fine-art', 'map', 'maui-relief-archival');
-  assert.equal(qBestParents.coupon, 'BESTPARENTS');
-  assert.equal(qBestParents.total, qBestParents.supplierCost);
+  // Leaked BESTPARENTS code is permanently rejected
+  await assert.rejects(
+    service.quote('36x24', 'US', 'print', 'natural', 'BESTPARENTS', 'fine-art', 'map', 'maui-relief-archival'),
+    (err) => err.status === 400
+  );
   const qIntlMahalo = await service.quote('36x24', 'CA', 'print', 'natural', 'MAHALO20', 'fine-art', 'map', 'maui-relief-archival');
   assert.equal(qIntlMahalo.coupon, 'MAHALO20');
   assert.ok(qIntlMahalo.shipping > 0);

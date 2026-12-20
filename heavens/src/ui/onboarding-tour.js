@@ -543,6 +543,149 @@ export const APP_TOUR_STEPS = Object.freeze([
   },
 ]);
 
+/**
+ * Crisp 30-45s Platform-Specific Basic App Intros (Module M6)
+ * Separate Desktop (4 stops, 38s) and Mobile (4 stops, 38s) tours spotlighting
+ * 100% live visible controls on each viewport and ending with an explicit invite
+ * into Leda's deeper interactive First Sky guide (`first_sky_interactive`).
+ */
+export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
+  Object.freeze({
+    id: "your-sky",
+    platform: "desktop",
+    audioUrl: null,
+    estSec: 10,
+    kicker: "01 \u00b7 YOUR LIVING SKY",
+    title: "Welcome to Your Living Sky",
+    body: "Here is tonight\u2019s live sky wheel. Switch between Tonight\u2019s Sky and your Birth Sky up top, or click any star, planet, or constellation right on the map to inspect it.",
+    desktopSelectors: ["#desktop-sky-context-strip", "#fs-control-bar"],
+    desktopSecondarySelectors: ["#desktop-veil-toolbar"],
+    desktopPreferSide: "left",
+    showBigThree: true,
+    interactiveKind: "sky-mode",
+    tip: "Tip: Click any star, planet, or constellation directly on the live wheel anytime.",
+  }),
+  Object.freeze({
+    id: "daily-reading",
+    platform: "desktop",
+    audioUrl: null,
+    estSec: 10,
+    kicker: "02 \u00b7 READING & CHART",
+    title: "Calm Readings & Top-Left Tools",
+    body: "Use the top-left dock to open Reading, Chart, or Sky Key. Your Reading opens with a calm glance at today\u2019s top three signals, with full dates and sources tucked in drawers below.",
+    desktopSelectors: ["#fs-floating-panel", "#btn-fs-reading", "#fs-tools-dock"],
+    desktopSecondarySelectors: ["#fs-tools-dock"],
+    desktopPreferSide: "right",
+    showBigThree: false,
+    interactiveKind: "daily-aspect",
+    tip: "Click any signal in your Reading to trace its live angle directly on the sky.",
+  }),
+  Object.freeze({
+    id: "instruments-time",
+    platform: "desktop",
+    audioUrl: null,
+    estSec: 9,
+    kicker: "03 \u00b7 TIME, COMPASS & STYLES",
+    title: "Scrub Time, Measure & Restyle",
+    body: "Glide along the bottom chronometer across 24 hours, 7 days, or 30 days. Up right, toggle Sky Veils, open the Brass Compass, save Keepsakes, or switch between 10 engraved plate themes.",
+    desktopSelectors: ["#studio-rail"],
+    desktopSecondarySelectors: ["#desktop-compass-orb", "#view-orb-instrument"],
+    desktopSecondaryUnion: true,
+    desktopPreferSide: "left",
+    showBigThree: false,
+    interactiveKind: "timeline",
+    tip: "Press Play to watch planets move, or open the Orbital dial up right for 3D Relief and 10 themes.",
+  }),
+  Object.freeze({
+    id: "leda-guide",
+    platform: "desktop",
+    audioUrl: null,
+    estSec: 9,
+    kicker: "04 \u00b7 LEDA\u2019S DEEP TOUR",
+    title: "Ready for Leda\u2019s Deep Interactive Tour?",
+    body: "That\u2019s the quick tour of your workspace. Click Guide up top anytime for Leda\u2019s deeper voiced walkthrough of your own sky \u2014 complete with camera flights and live astronomy.",
+    desktopSelectors: ["#btn-fs-guide", "#fs-tools-dock"],
+    desktopSecondarySelectors: ["#saved-moments-trigger"],
+    desktopPreferSide: "right",
+    showBigThree: false,
+    interactiveKind: null,
+    tip: "Launch Leda\u2019s interactive First Sky guide now, or dive straight into exploring.",
+    isFinal: true,
+  }),
+]);
+
+export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
+  Object.freeze({
+    id: "your-sky",
+    platform: "mobile",
+    audioUrl: null,
+    estSec: 10,
+    kicker: "01 \u00b7 YOUR LIVING SKY",
+    title: "Welcome to Your Living Sky",
+    body: "Pinch to zoom, drag to explore, or tap any star, planet, or constellation on the wheel. Use the stage bar above the sky to toggle Tonight vs Birth, Views, and Overhead or Natal planets.",
+    mobileSelectors: ["#mobile-chalk-stage-bar", "#mobile-crown"],
+    mobileSecondarySelectors: ["#mobile-crown"],
+    mobileOpensPanel: null,
+    mobileCardAnchor: "bottom",
+    showBigThree: true,
+    interactiveKind: "sky-mode",
+    tip: "Tap any planet or constellation directly on the wheel for its live sky readout.",
+  }),
+  Object.freeze({
+    id: "daily-reading",
+    platform: "mobile",
+    audioUrl: null,
+    estSec: 10,
+    kicker: "02 \u00b7 READING & BOTTOM MENU",
+    title: "Calm Readings & Bottom Drawers",
+    body: "Tap the bottom glyph anytime for Reading, Aspects, Chart, or Sky Key. Your Reading opens with a calm glance at today\u2019s top three signals, with full dates and sources tucked neatly below.",
+    mobileSelectors: ["#mobile-sheet", "#btn-mobile-dock-glyph"],
+    mobileSecondarySelectors: ["#btn-mobile-dock-glyph"],
+    mobileOpensPanel: "reading",
+    mobileCardAnchor: "top",
+    showBigThree: false,
+    interactiveKind: "daily-aspect",
+    tip: "Tap any reading signal below to trace its live beam on the sky.",
+  }),
+  Object.freeze({
+    id: "instruments-time",
+    platform: "mobile",
+    audioUrl: null,
+    estSec: 9,
+    kicker: "03 \u00b7 TIME RAIL & TOP ORBS",
+    title: "Scrub Time & Top Instruments",
+    body: "Drag the vertical Time rail along the right edge to glide forward or back. Along the top crown, open 10 Plate Themes, Brass Compass, live Sky Sight finder, and Saved Keepsakes.",
+    mobileSelectors: ["#mobile-edge-timeline", "#mobile-crown"],
+    mobileSecondarySelectors: ["#mobile-crown"],
+    mobileOpensPanel: null,
+    mobileCardAnchor: "bottom",
+    showBigThree: false,
+    interactiveKind: "timeline",
+    tip: "Swipe the right-edge Time rail directly, or tap Sky Sight up top to point at the night sky.",
+  }),
+  Object.freeze({
+    id: "leda-guide",
+    platform: "mobile",
+    audioUrl: null,
+    estSec: 9,
+    kicker: "04 \u00b7 LEDA\u2019S DEEP TOUR",
+    title: "Ready for Leda\u2019s Deep Interactive Tour?",
+    body: "You know your way around the sky now. Tap the bottom glyph and choose Guide anytime for Leda\u2019s deeper voiced walkthrough of your own sky \u2014 or start it right now.",
+    mobileSelectors: ["#btn-mobile-dock-glyph", "#mobile-crown"],
+    mobileSecondarySelectors: ["#btn-mobile-moments-orb"],
+    mobileOpensPanel: null,
+    mobileCardAnchor: "top",
+    showBigThree: false,
+    interactiveKind: null,
+    tip: "Launch Leda\u2019s interactive First Sky guide now, or start exploring on your own.",
+    isFinal: true,
+  }),
+]);
+
+export function getBasicIntroSteps(isMobile = false) {
+  return isMobile ? MOBILE_BASIC_INTRO_STEPS : DESKTOP_BASIC_INTRO_STEPS;
+}
+
 // ===========================================================================
 // 3. BESPOKE INLINE COPPERPLATE SVG EMBELLISHMENTS (Zero OS Emojis)
 // ===========================================================================
@@ -867,13 +1010,21 @@ export function createOnboardingTourController(options = {}) {
     return tourAudioEl;
   }
 
+  function getActiveTourSteps() {
+    return getBasicIntroSteps(Boolean(isMobileViewport()));
+  }
+
+  function getActiveTourTotalSec(steps) {
+    return (Array.isArray(steps) ? steps : []).reduce((sum, s) => sum + (Number(s?.estSec) || 10), 0);
+  }
+
   function unlockTourAudio() {
     const a = ensureTourAudio();
     if (!a) return;
     try {
       // Prime audio element inside a user click gesture so iOS/Desktop Safari permits step playback
       if (!a.src) {
-        const firstUrl = APP_TOUR_STEPS[0]?.audioUrl;
+        const firstUrl = getActiveTourSteps()[0]?.audioUrl;
         if (firstUrl) a.src = firstUrl;
       }
       a.muted = true;
@@ -911,7 +1062,7 @@ export function createOnboardingTourController(options = {}) {
   }
 
   function prefetchNextTourAudio(stepIdx) {
-    const nextStep = APP_TOUR_STEPS[stepIdx + 1];
+    const nextStep = getActiveTourSteps()[stepIdx + 1];
     const url = nextStep?.audioUrl;
     if (!url || prefetchedAudioUrls.has(url) || typeof fetch !== "function") return;
     prefetchedAudioUrls.add(url);
@@ -949,9 +1100,11 @@ export function createOnboardingTourController(options = {}) {
 
   function playTourStepAudio(step, { force = false } = {}) {
     if (!step?.audioUrl) {
+      if (tourVoiceBarEl) tourVoiceBarEl.hidden = true;
       stopTourAudio();
       return;
     }
+    if (tourVoiceBarEl) tourVoiceBarEl.hidden = false;
     if (!tourVoiceEnabled && !force) {
       stopTourAudio();
       return;
@@ -1139,7 +1292,7 @@ export function createOnboardingTourController(options = {}) {
               <span class="ob-btn-arrow" aria-hidden="true">&rarr;</span>
             </button>
             <button type="button" id="ob-welcome-sample-tour" class="ob-btn ob-btn--secondary">
-              <span>Take interactive sample</span>
+              <span>Quick App Intro (~38s)</span>
             </button>
             <div class="ob-secondary-links">
               <button type="button" id="ob-welcome-skip" class="ob-link-btn">
@@ -1316,7 +1469,7 @@ export function createOnboardingTourController(options = {}) {
       <aside class="ob-tour-card ob-tour-card--archival" role="dialog" aria-modal="false" aria-labelledby="ob-tour-title" aria-live="polite">
         ${renderTarotCardFrameSvg({ width: 380, height: 320, strokeOpacity: 0.14, inset: 6, className: "ob-archival-frame-svg" })}
         <div class="ob-tour-top">
-          <span class="ob-tour-step-counter">STEP 1 OF ${APP_TOUR_STEPS.length}</span>
+          <span class="ob-tour-step-counter">STEP 1 OF 4 &middot; ~38S INTRO</span>
           <div class="ob-tour-dots" role="tablist" aria-label="Tour steps"></div>
           <button type="button" class="ob-tour-skip">Skip Tour</button>
         </div>
@@ -1355,7 +1508,7 @@ export function createOnboardingTourController(options = {}) {
           <div class="ob-tour-actions-right">
             <button type="button" class="ob-tour-btn ob-tour-btn--secondary ob-tour-btn--leda" hidden>
               ${svgUiGlyph("guide", { size: 14 })}
-              <span>Watch Leda&#x2019;s Guide</span>
+              <span>Start Leda&#x2019;s Deep Tour</span>
             </button>
             <button type="button" class="ob-tour-btn ob-tour-btn--primary ob-tour-btn--next">Next &rarr;</button>
           </div>
@@ -1541,12 +1694,12 @@ export function createOnboardingTourController(options = {}) {
 
     // Wire Tour voice controls
     tourVoiceReplayBtnEl.addEventListener("click", () => {
-      const step = APP_TOUR_STEPS[currentStepIndex];
+      const step = getActiveTourSteps()[currentStepIndex];
       if (step) playTourStepAudio(step, { force: true });
     });
 
     tourVoiceToggleBtnEl.addEventListener("click", () => {
-      const step = APP_TOUR_STEPS[currentStepIndex];
+      const step = getActiveTourSteps()[currentStepIndex];
       if (tourVoiceEnabled && !tourAudioBlocked) {
         tourVoiceEnabled = false;
         stopTourAudio();
@@ -1568,7 +1721,8 @@ export function createOnboardingTourController(options = {}) {
     });
 
     tourNextBtnEl.addEventListener("click", () => {
-      if (currentStepIndex < APP_TOUR_STEPS.length - 1) {
+      const steps = getActiveTourSteps();
+      if (currentStepIndex < steps.length - 1) {
         goToTourStep(currentStepIndex + 1);
       } else {
         completeOrSkipTour({ completed: true, skipped: false });
@@ -2141,13 +2295,13 @@ export function createOnboardingTourController(options = {}) {
         isDesktop
           ? [
               "#desktop-sky-context-strip",
+              "#desktop-veil-toolbar",
               '#fs-control-bar [data-fs-mode="local"]',
               '#fs-control-bar [data-fs-mode="birth"]',
-              "#top-mode-nav",
             ]
           : [
-              ".mobile-mode-nav",
-              '#mobile-glyph-dock [data-dock-panel="chart"]',
+              "#mobile-chalk-stage-bar",
+              "#mobile-crown",
             ],
         1600
       );
@@ -2167,17 +2321,33 @@ export function createOnboardingTourController(options = {}) {
       demoTimers.push(
         setTimeout(() => {
           if (token !== stepDemoToken || activePhase !== "tour") return;
-          const ui = readHostUiState();
-          if (!ui.hasActiveAspectDemo && typeof onDemoTopAspect === "function") {
-            try {
-              onDemoTopAspect();
-            } catch {
-              // Non-fatal
-            }
-          }
           renderInteractiveTryControls(step);
           applySpotlightAndPosition();
-        }, 350)
+        }, 240)
+      );
+      return;
+    }
+
+    if (step.id === "instruments-time") {
+      setTourMotionPlaying(false);
+      try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
+      try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
+      try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
+      if (typeof onDemoCompass === "function") {
+        try { onDemoCompass(false); } catch { /* non-fatal */ }
+      }
+      pulseElementsBriefly(
+        isDesktop
+          ? ["#studio-rail", "#desktop-compass-orb", "#view-orb-instrument"]
+          : ["#mobile-edge-timeline", "#mobile-view-orb", "#btn-mobile-compass-orb", "#btn-mobile-skysight-orb"],
+        1600
+      );
+      demoTimers.push(
+        setTimeout(() => {
+          if (token !== stepDemoToken || activePhase !== "tour") return;
+          renderInteractiveTryControls(step);
+          applySpotlightAndPosition();
+        }, 160)
       );
       return;
     }
@@ -2264,9 +2434,9 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
       if (!isDesktop) {
-        pulseElementsBriefly(["#btn-mobile-moments-orb"], 1600);
+        pulseElementsBriefly(["#btn-mobile-dock-glyph", "#btn-mobile-moments-orb"], 1600);
       } else {
-        pulseElementsBriefly(["#saved-moments-trigger"], 1600);
+        pulseElementsBriefly(["#btn-fs-guide", "#saved-moments-trigger"], 1600);
       }
     }
   }
@@ -2275,7 +2445,8 @@ export function createOnboardingTourController(options = {}) {
     if (!tourDotsEl) return;
     tourDotsEl.textContent = "";
     const isMobile = Boolean(isMobileViewport());
-    APP_TOUR_STEPS.forEach((step, idx) => {
+    const steps = getActiveTourSteps();
+    steps.forEach((step, idx) => {
       const dot = document.createElement("button");
       dot.type = "button";
       dot.className = "ob-tour-dot" + (idx === currentStepIndex ? " is-active" : idx < currentStepIndex ? " is-done" : "");
@@ -2382,7 +2553,7 @@ export function createOnboardingTourController(options = {}) {
       tourInteractiveEl.querySelector("[data-try-aspect]")?.addEventListener("click", () => {
         onDemoTopAspect();
         setTimeout(() => {
-          if (activePhase === "tour" && APP_TOUR_STEPS[currentStepIndex]?.id === step.id) {
+          if (activePhase === "tour" && getActiveTourSteps()[currentStepIndex]?.id === step.id) {
             renderInteractiveTryControls(step);
             scheduleReposition();
           }
@@ -2394,7 +2565,7 @@ export function createOnboardingTourController(options = {}) {
 
     if (kind === "timeline" && (typeof onTogglePlay === "function" || typeof onSelectOutlookRange === "function")) {
       const playing = Boolean(ui.isPlaying);
-      const span = String(ui.timelineSpan || "30d");
+      const span = String(ui.timelineSpan || "24h");
       tourInteractiveEl.innerHTML = `
         <span class="ob-tour-try-label">Try live time travel</span>
         <div class="ob-tour-try-row">
@@ -2436,7 +2607,7 @@ export function createOnboardingTourController(options = {}) {
           onToggleCompass?.();
         }
         setTimeout(() => {
-          if (activePhase === "tour" && APP_TOUR_STEPS[currentStepIndex]?.id === step.id) {
+          if (activePhase === "tour" && getActiveTourSteps()[currentStepIndex]?.id === step.id) {
             renderInteractiveTryControls(step);
             scheduleReposition();
           }
@@ -2470,7 +2641,7 @@ export function createOnboardingTourController(options = {}) {
           const curOpen = Boolean(document.getElementById("mobile-view-orb")?.classList.contains("is-open"));
           onOpenOrbitalView?.(!curOpen);
           setTimeout(() => {
-            if (activePhase === "tour" && APP_TOUR_STEPS[currentStepIndex]?.id === step.id) {
+            if (activePhase === "tour" && getActiveTourSteps()[currentStepIndex]?.id === step.id) {
               renderInteractiveTryControls(step);
               scheduleReposition();
             }
@@ -2556,7 +2727,7 @@ export function createOnboardingTourController(options = {}) {
           tourInteractiveEl.querySelector("[data-try-keepsake]")?.addEventListener("click", () => {
             onOpenSavedMoments(true);
             setTimeout(() => {
-              if (activePhase === "tour" && APP_TOUR_STEPS[currentStepIndex]?.id === step.id) {
+              if (activePhase === "tour" && getActiveTourSteps()[currentStepIndex]?.id === step.id) {
                 scheduleReposition();
               }
             }, 90);
@@ -2612,7 +2783,7 @@ export function createOnboardingTourController(options = {}) {
         tourInteractiveEl.querySelector("[data-try-keepsake]")?.addEventListener("click", () => {
           onOpenSavedMoments(true);
           setTimeout(() => {
-            if (activePhase === "tour" && APP_TOUR_STEPS[currentStepIndex]?.id === step.id) {
+            if (activePhase === "tour" && getActiveTourSteps()[currentStepIndex]?.id === step.id) {
               scheduleReposition();
             }
           }, 90);
@@ -2624,9 +2795,14 @@ export function createOnboardingTourController(options = {}) {
 
   function renderTourStepContent(step) {
     const mobile = Boolean(isMobileViewport());
-    const total = APP_TOUR_STEPS.length;
+    const steps = getActiveTourSteps();
+    const total = steps.length;
+    const totalSec = getActiveTourTotalSec(steps);
 
-    tourStepCounterEl.textContent = `STEP ${currentStepIndex + 1} OF ${total}`;
+    tourStepCounterEl.textContent = `STEP ${currentStepIndex + 1} OF ${total} \u00b7 ~${totalSec}S`;
+    if (tourVoiceBarEl) {
+      tourVoiceBarEl.hidden = !step?.audioUrl;
+    }
     renderTourDots();
     tourKickerEl.textContent = mobile
       ? (step.mobileKicker || step.kicker)
@@ -2647,9 +2823,12 @@ export function createOnboardingTourController(options = {}) {
 
     renderInteractiveTryControls(step);
 
-    if (step.id === "your-sky") {
+    if (step.tip) {
+      tourMetaTipEl.textContent = step.tip;
+      tourMetaTipEl.hidden = false;
+    } else if (step.id === "your-sky") {
       tourMetaTipEl.textContent = mobile
-        ? "Tap Chart in the dock anytime to view your full placements or update your on-device birthdate."
+        ? "Tap the bottom glyph anytime to view your full placements or update your on-device birthdate."
         : "Tip: Open Chart anytime to edit or erase your on-device birth details.";
       tourMetaTipEl.hidden = false;
     } else if (step.id === "themes-veils") {
@@ -2672,7 +2851,7 @@ export function createOnboardingTourController(options = {}) {
     tourBackBtnEl.hidden = currentStepIndex === 0;
 
     if (step.isFinal) {
-      tourNextBtnEl.textContent = "Start Exploring My Sky";
+      tourNextBtnEl.textContent = "Start Exploring";
       tourLedaLaunchBtnEl.hidden = false;
     } else {
       tourNextBtnEl.innerHTML = `<span>Next</span> <span aria-hidden="true">&rarr;</span>`;
@@ -2759,7 +2938,8 @@ export function createOnboardingTourController(options = {}) {
       el.id === "btn-mobile-view-orb-hub" ||
       el.id === "btn-mobile-compass-orb" ||
       el.id === "btn-mobile-skysight-orb" ||
-      el.id === "btn-mobile-moments-orb"
+      el.id === "btn-mobile-moments-orb" ||
+      el.id === "btn-mobile-dock-glyph"
     ) {
       return true;
     }
@@ -2775,7 +2955,7 @@ export function createOnboardingTourController(options = {}) {
   function applySpotlightAndPosition() {
     if (activePhase !== "tour" || !tourRootEl || tourRootEl.hidden) return;
 
-    const step = APP_TOUR_STEPS[currentStepIndex];
+    const step = getActiveTourSteps()[currentStepIndex];
     if (!step) return;
 
     const mobile = Boolean(isMobileViewport());
@@ -3068,8 +3248,9 @@ export function createOnboardingTourController(options = {}) {
 
   function goToTourStep(index) {
     clearSettleTimers();
-    currentStepIndex = Math.max(0, Math.min(APP_TOUR_STEPS.length - 1, index));
-    const step = APP_TOUR_STEPS[currentStepIndex];
+    const steps = getActiveTourSteps();
+    currentStepIndex = Math.max(0, Math.min(steps.length - 1, index));
+    const step = steps[currentStepIndex];
     const isDesktop = !isMobileViewport();
     activateStepHostState(step);
     applyStepDemo(step, { isDesktop });
@@ -3126,7 +3307,9 @@ export function createOnboardingTourController(options = {}) {
       if (typeof onLaunchLedaGuide === "function") {
         onLaunchLedaGuide();
       } else if (typeof document !== "undefined") {
-        const trigger = document.getElementById(isMobileViewport() ? "btn-mobile-guide" : "btn-top-guide");
+        const trigger = isMobileViewport()
+          ? (document.querySelector('#mobile-glyph-dock [data-dock-panel="guide"]') || document.getElementById("btn-mobile-dock-glyph"))
+          : (document.getElementById("btn-fs-guide") || document.getElementById("btn-top-guide"));
         trigger?.click();
       }
     }
@@ -3155,7 +3338,7 @@ export function createOnboardingTourController(options = {}) {
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        if (currentStepIndex < APP_TOUR_STEPS.length - 1) {
+        if (currentStepIndex < getActiveTourSteps().length - 1) {
           goToTourStep(currentStepIndex + 1);
         } else {
           completeOrSkipTour({ completed: true, skipped: false });
@@ -3200,6 +3383,10 @@ export function createOnboardingTourController(options = {}) {
     if (destroyed) return;
     ensureMounted();
     if (!modalBackdropEl) return;
+
+    if (typeof onEnterExplorer === "function") {
+      onEnterExplorer();
+    }
 
     stopTourAudio();
     clearSettleTimers();

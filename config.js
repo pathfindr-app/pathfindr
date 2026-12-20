@@ -89,6 +89,7 @@ const PathfindrConfig = {
       heavens_daily_oracle_monthly: '',
       heavens_daily_oracle_annual: '',
     },
+    heavensCheckoutEndpoint: '/api/heavens-checkout',
     physicalCheckoutEndpoint: 'https://www.pathfindr.world/api/prints?action=checkout',
   },
 

@@ -29,7 +29,12 @@ import { toFiniteNumberOrNull, mod360 } from "../ephemeris/compass-engine.js";
 import { computeVerifiedTruthSnapshot } from "../ephemeris/truth-engine.js";
 import { buildPersonalizedChartAndAppTour } from "../ui/personal-guide-compiler.js";
 import { buildSceneDirectiveBeat, verifyLessonDirectives } from "../ui/scene-directive.js";
-import { computeAnonymousChartSignature } from "../ui/leda-personalization.js";
+import {
+  buildDailyLedaLesson,
+  buildMonthlyLedaLesson,
+  buildNatalIntroLesson,
+  computeAnonymousChartSignature,
+} from "../ui/leda-personalization.js";
 import {
   FULL_DISC_LOCKED_MODES,
   MAX_GUIDED_APERTURE_ZOOM,
@@ -166,6 +171,7 @@ export function enforceEngineLawsOnCourse(course, { natalChart, birthProfile, re
           if (beat.chalk) beat.chalk = enforceOtherModePronouns(beat.chalk, ownerFirstName);
           if (beat.formula) beat.formula = enforceOtherModePronouns(beat.formula, ownerFirstName);
           if (beat.spokenText) beat.spokenText = enforceOtherModePronouns(beat.spokenText, ownerFirstName);
+          if (beat.anchorPhrase) beat.anchorPhrase = enforceOtherModePronouns(beat.anchorPhrase, ownerFirstName);
         }
 
         // Law A: Locked Outer Brass Rim + Smooth Internal Aperture Lens Zoom (1.0x -> 2.1x)!
@@ -890,6 +896,158 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
 registerEpisodeTemplate(FIRST_SKY_TEMPLATE_ID, (ctx = {}) =>
   buildFirstSkyInteractiveEpisode(ctx, { enforceLawsFn: enforceEngineLawsOnCourse })
 );
+
+function buildCompactChartFacts({ natalChart, birthProfile, displayName = "", lessons = [] }) {
+  const isNoon = Boolean(birthProfile?.timeUnknown || natalChart?.timeUnknown || !natalChart?.risingSign);
+  const placements = Array.isArray(natalChart?.placements) ? natalChart.placements : [];
+  const elementTally = isNoon
+    ? placements.reduce(
+        (acc, p) => {
+          if (p?.element && Object.hasOwn(acc, p.element)) acc[p.element] += 1;
+          return acc;
+        },
+        { Fire: 0, Earth: 0, Air: 0, Water: 0 }
+      )
+    : { ...(natalChart?.elementTally || { Fire: 3, Earth: 3, Air: 3, Water: 3 }) };
+  const verifiedDates = [];
+  for (const l of lessons) {
+    for (const s of l.steps || []) {
+      for (const b of s.beats || []) {
+        if (b?.realDate?.iso && b?.realDate?.liveBody) {
+          verifiedDates.push({
+            isoDate: String(b.realDate.iso).slice(0, 10),
+            transitPlanet: b.realDate.liveBody,
+            orbDeg: toFiniteNumberOrNull(b.sceneDirective?.aspectBeam?.orbDeg) ?? 0.0,
+          });
+        }
+      }
+    }
+  }
+  return {
+    displayName: String(displayName || "").trim(),
+    sunSign: natalChart?.sunSign?.name || "Aries",
+    moonSign: natalChart?.moonSign?.name || "Taurus",
+    risingSign: isNoon ? null : (natalChart?.risingSign?.name || null),
+    timeUnknown: isNoon,
+    elementTally,
+    verifiedDates,
+  };
+}
+
+function wrapLedaLessonAsEpisode(lesson, { mode, displayName = "", readingFor = "other", birthProfile, natalChart }) {
+  const estTotalSec = Math.round((lesson.steps || []).reduce((acc, s) => acc + (toFiniteNumberOrNull(s.estSec) ?? 0), 0));
+  const rawCourse = {
+    schemaVersion: "4.0.0",
+    engineVersion: STORY_ENGINE_VERSION,
+    mode,
+    readingFor,
+    chartSignature: lesson.chartSignature,
+    displayName: String(displayName || "").trim(),
+    dateStr: lesson.dateStr,
+    timeUnknown: Boolean(lesson.timeUnknown),
+    headlineTransit: lesson.headlineTransit || null,
+    chartFacts: buildCompactChartFacts({ natalChart, birthProfile, displayName, lessons: [lesson] }),
+    lessons: [lesson],
+    lessonCount: 1,
+    stepCount: (lesson.steps || []).length,
+    estTotalSec,
+  };
+  return enforceEngineLawsOnCourse(rawCourse, {
+    natalChart,
+    birthProfile: birthProfile || natalChart?.profile,
+    readingFor,
+  });
+}
+
+registerEpisodeTemplate("daily_leda", (ctx = {}) => {
+  const {
+    displayName = "",
+    readingFor = "other",
+    birthProfile = null,
+    natalChart: providedChart = null,
+    dailyBrief = null,
+    personalReading = null,
+    nowDateStr = null,
+    catalogs = null,
+  } = ctx;
+  const natalChart = providedChart && providedChart.sunSign && providedChart.moonSign
+    ? providedChart
+    : computeBirthChart(birthProfile || {}, catalogs);
+  const lesson = buildDailyLedaLesson({
+    birthProfile,
+    natalChart,
+    dailyBrief,
+    personalReading,
+    nowDateStr,
+    displayName,
+    catalogs,
+  });
+  return wrapLedaLessonAsEpisode(lesson, {
+    mode: "daily_leda",
+    displayName,
+    readingFor,
+    birthProfile,
+    natalChart,
+  });
+});
+
+registerEpisodeTemplate("monthly_leda", (ctx = {}) => {
+  const {
+    displayName = "",
+    readingFor = "other",
+    birthProfile = null,
+    natalChart: providedChart = null,
+    outlook = null,
+    nowDateStr = null,
+    catalogs = null,
+  } = ctx;
+  const natalChart = providedChart && providedChart.sunSign && providedChart.moonSign
+    ? providedChart
+    : computeBirthChart(birthProfile || {}, catalogs);
+  const lesson = buildMonthlyLedaLesson({
+    birthProfile,
+    natalChart,
+    outlook,
+    nowDateStr,
+    displayName,
+    catalogs,
+  });
+  return wrapLedaLessonAsEpisode(lesson, {
+    mode: "monthly_leda",
+    displayName,
+    readingFor,
+    birthProfile,
+    natalChart,
+  });
+});
+
+registerEpisodeTemplate("natal_intro", (ctx = {}) => {
+  const {
+    displayName = "",
+    readingFor = "other",
+    birthProfile = null,
+    natalChart: providedChart = null,
+    nowDateStr = null,
+    catalogs = null,
+  } = ctx;
+  const natalChart = providedChart && providedChart.sunSign && providedChart.moonSign
+    ? providedChart
+    : computeBirthChart(birthProfile || {}, catalogs);
+  const lesson = buildNatalIntroLesson({
+    birthProfile,
+    natalChart,
+    nowDateStr,
+    displayName,
+    catalogs,
+  });
+  return wrapLedaLessonAsEpisode(lesson, {
+    mode: "natal_intro",
+    displayName,
+    readingFor,
+    birthProfile,
+    natalChart,
+  });
+});
 
 function dateToJdUtcSafe(isoDateStr) {
   const ms = Date.parse(`${String(isoDateStr || "2026-12-18").slice(0, 10)}T12:00:00Z`);

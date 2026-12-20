@@ -12,8 +12,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
 import { SHOWCASE_PERSONAS, computeBirthChart } from "../src/ephemeris/astrology.js";
+import { computePersonalReadingForHorizon } from "../src/ephemeris/readings-engine.js";
 import {
   collectElementPlacements,
   detectChartCusps,
@@ -29,6 +31,8 @@ import { buildMagicSquareCells, renderNatalMagicSquareHtml } from "../src/ui/mag
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HEAVENS_ROOT = path.resolve(__dirname, "..");
+const require = createRequire(import.meta.url);
+const { runTier1SchemaAndLeakAudit } = require("../server/guide-qa-gate.cjs");
 
 test("StoryEngine Registry: supports modular episode templates (intro_astrology_course + cusp_explainer + custom registration)", () => {
   const templates = listEpisodeTemplates();
@@ -148,5 +152,114 @@ test("Static Law 2 Guardrail: all files in heavens/src/engine/ contain zero ungu
       false,
       `${f} violated Law 2 with Number.isFinite(Number(...))`
     );
+  }
+});
+
+test("P0-2: daily_leda, monthly_leda & natal_intro pass verifyCompiledStoryEndToEnd() (12 laws) + Zero-DB-PII Tier 1 QA across all 5 SHOWCASE_PERSONAS and match readings-engine.js headline transit", () => {
+  const templates = listEpisodeTemplates();
+  for (const reqTpl of ["daily_leda", "monthly_leda", "natal_intro"]) {
+    assert.ok(templates.includes(reqTpl), `StoryEngine must register "${reqTpl}"`);
+  }
+
+  const personaEntries = Object.entries(SHOWCASE_PERSONAS);
+  assert.equal(personaEntries.length, 5, "Must audit all 5 SHOWCASE_PERSONAS");
+
+  for (const [key, profile] of personaEntries) {
+    const natalChart = computeBirthChart(profile);
+    const reading24h = computePersonalReadingForHorizon({
+      birthProfile: profile,
+      natalChart,
+      observationDate: "2026-12-20",
+      latDeg: profile.latDeg,
+      lonDeg: profile.lonDeg,
+      tzOffsetStr: profile.tzOffsetStr,
+      horizon: "24h",
+    });
+    const expectedHeadlineTransit =
+      reading24h.items.find((it) => it?.isTransit) ||
+      reading24h.sections?.transitPeaks?.[0] ||
+      null;
+
+    for (const templateId of ["daily_leda", "monthly_leda", "natal_intro"]) {
+      for (const readingFor of ["other", "self"]) {
+        const report = verifyCompiledStoryEndToEnd({
+          templateId,
+          displayName: profile.firstName,
+          readingFor,
+          birthProfile: profile,
+          natalChart,
+          nowDateStr: "2026-12-20",
+        });
+        assert.equal(
+          report.passed,
+          true,
+          `${key}/${templateId}/${readingFor} failed StoryVerifier with ${report.violationCount} violations: ${JSON.stringify(report.violations)}`
+        );
+
+        const ep = compileEpisode(templateId, {
+          displayName: profile.firstName,
+          readingFor,
+          birthProfile: profile,
+          natalChart,
+          nowDateStr: "2026-12-20",
+        });
+
+        // Tier 1 Schema + Zero-DB-PII audit MUST PASS with 0 defects (no raw birthdates anywhere!)
+        const t1 = runTier1SchemaAndLeakAudit(ep);
+        assert.equal(
+          t1.pass,
+          true,
+          `${key}/${templateId}/${readingFor} failed Tier 1 Zero-DB-PII QA: ${JSON.stringify(t1.defects)}`
+        );
+        const birthYear = String(profile.dateStr).slice(0, 4);
+        assert.equal(
+          JSON.stringify(ep.lessons).includes(birthYear),
+          false,
+          `${key}/${templateId} leaked raw birth year ${birthYear} in lessons JSON`
+        );
+
+        // Anchor phrases remain sequentially verbatim even after "other" pronoun transform
+        for (const step of ep.lessons[0].steps) {
+          let cursor = 0;
+          const lower = step.narrationScript.toLowerCase();
+          for (const b of step.beats) {
+            const anchor = String(b.anchorPhrase || "").trim();
+            assert.ok(anchor.length >= 3, `${key}/${templateId}/${step.clipId} missing anchorPhrase`);
+            const pos = lower.indexOf(anchor.toLowerCase(), cursor);
+            assert.ok(
+              pos >= cursor,
+              `${key}/${templateId}/${readingFor}/${step.clipId} anchorPhrase "${anchor}" not found sequentially in script`
+            );
+            cursor = pos + anchor.length;
+          }
+        }
+
+        // Daily Leda MUST match readings-engine.js headline transit (zero dual-truth contradiction!)
+        if (templateId === "daily_leda" && expectedHeadlineTransit) {
+          assert.equal(
+            ep.headlineTransit?.transitPlanet,
+            expectedHeadlineTransit.transitPlanet,
+            `${key} daily_leda transitPlanet mismatch vs readings-engine.js`
+          );
+          assert.equal(
+            ep.headlineTransit?.natalBodyName,
+            expectedHeadlineTransit.natalBodyName,
+            `${key} daily_leda natalBodyName mismatch vs readings-engine.js`
+          );
+          assert.equal(
+            ep.headlineTransit?.aspectName,
+            expectedHeadlineTransit.aspectName,
+            `${key} daily_leda aspectName mismatch vs readings-engine.js`
+          );
+          const s2Script = ep.lessons[0].steps[1].narrationScript;
+          assert.ok(
+            s2Script.includes(expectedHeadlineTransit.transitPlanet) &&
+            s2Script.includes(expectedHeadlineTransit.aspectName) &&
+            s2Script.includes(expectedHeadlineTransit.natalBodyName),
+            `${key} daily_leda step 2 narration must match readings-engine headline transit (${expectedHeadlineTransit.transitPlanet} ${expectedHeadlineTransit.aspectName} ${expectedHeadlineTransit.natalBodyName})`
+          );
+        }
+      }
+    }
   }
 });

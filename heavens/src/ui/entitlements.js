@@ -155,7 +155,7 @@ function writeStoredEntitlement(state) {
   } catch {}
 }
 
-export function createEntitlementController({ enforceGate = false } = {}) {
+export function createEntitlementController({ enforceGate = true } = {}) {
   let state = readStoredEntitlement() || {
     tier: "free",
     unlockedVia: null,
@@ -166,12 +166,14 @@ export function createEntitlementController({ enforceGate = false } = {}) {
   let gateEnforced = Boolean(enforceGate);
   const listeners = new Set();
 
-  // Detect Stripe checkout return and schedule verified server entitlement refresh (NEVER self-grant from URL params!)
+  // Detect Stripe checkout / physical unlock return and schedule verified server entitlement refresh (NEVER self-grant from URL params!)
   let pendingCheckoutVerify = false;
   if (typeof window !== "undefined") {
     try {
       const sp = new URLSearchParams(window.location.search);
+      const isLocalDev = /^(localhost|127\.0\.0\.1)$/i.test(window.location?.hostname || "");
       if (sp.get("paywall") === "1") gateEnforced = true;
+      else if (isLocalDev && sp.get("paywall") === "0") gateEnforced = false;
       if (sp.get("checkout") === "success" || sp.has("session_id")) {
         pendingCheckoutVerify = true;
       }
@@ -195,10 +197,21 @@ export function createEntitlementController({ enforceGate = false } = {}) {
   }
 
   function hasFeature(featureKey) {
-    // Preserve all free / QA workflows when paywall gate is in preview mode
+    // Preserve all free / QA workflows when paywall gate is explicitly disabled in local dev
     if (!gateEnforced) return true;
     const tierDef = HEAVENS_PRICING.tiers[state.tier] || HEAVENS_PRICING.tiers.free;
     return tierDef.features.includes(featureKey);
+  }
+
+  function requireFeature(featureKey, onLocked = null) {
+    if (hasFeature(featureKey)) return true;
+    const requiredTier = HEAVENS_PRICING.tiers.full_folio.features.includes(featureKey)
+      ? "full_folio"
+      : "daily_oracle";
+    if (typeof onLocked === "function") {
+      try { onLocked({ featureKey, requiredTier, currentTier: state.tier }); } catch {}
+    }
+    return false;
   }
 
   function getPhysicalPerk() {
@@ -251,7 +264,7 @@ export function createEntitlementController({ enforceGate = false } = {}) {
     emit();
   }
 
-  function applyPaymentsEntitlementResult(result, unlockedVia = "payments_sync") {
+  function applyPaymentsEntitlementResult(result, unlockedVia = "payments_sync", { authoritative = false } = {}) {
     const resolvedTier = resolveTierFromPaymentsResult(result);
     if (resolvedTier) {
       setTier(resolvedTier, {
@@ -260,16 +273,48 @@ export function createEntitlementController({ enforceGate = false } = {}) {
       });
       return resolvedTier;
     }
+    if (authoritative) {
+      // Server/store confirmed no active paid entitlement — override any tampered localStorage cache!
+      setTier("free", { unlockedVia, printCreditAvailable: false });
+      return "free";
+    }
     return null;
+  }
+
+  /**
+   * Authoritatively reconcile client entitlement state with a server `public.users` profile.
+   * Always overrides any tampered localStorage tier (including downgrading to `free`).
+   */
+  function syncFromServerProfile(profile, { source = "server_profile" } = {}) {
+    if (!profile || typeof profile !== "object") {
+      setTier("free", { unlockedVia: source, printCreditAvailable: false });
+      return "free";
+    }
+    const oracleExp = profile.heavens_daily_oracle_expires_at
+      ? Date.parse(profile.heavens_daily_oracle_expires_at)
+      : NaN;
+    const hasDailyOracle = Number.isFinite(oracleExp) && oracleExp > Date.now();
+    const hasFullFolio = Boolean(hasDailyOracle || profile.heavens_full_folio || profile.has_purchased);
+    const tier = hasDailyOracle ? "daily_oracle" : (hasFullFolio ? "full_folio" : "free");
+    setTier(tier, {
+      unlockedVia: source,
+      printCreditAvailable: tier === "full_folio" && profile.print_credit_redeemed !== true,
+    });
+    return tier;
   }
 
   async function restorePurchases() {
     if (typeof window !== "undefined" && window.PathfindrPayments?.restorePurchases) {
       try {
         const restored = await window.PathfindrPayments.restorePurchases();
-        const mappedTier = applyPaymentsEntitlementResult(restored, isNativeCapacitor() ? "revenuecat_restore" : "account_restore");
+        const authoritative = Boolean(restored && restored.success === true && !restored.error);
+        const mappedTier = applyPaymentsEntitlementResult(
+          restored,
+          isNativeCapacitor() ? "revenuecat_restore" : "account_restore",
+          { authoritative }
+        );
         return {
-          restored: Boolean(mappedTier || state.tier !== "free"),
+          restored: Boolean((mappedTier && mappedTier !== "free") || state.tier !== "free"),
           rail: getPaymentRail("digital"),
           tier: state.tier,
           error: restored?.error || null,
@@ -310,7 +355,7 @@ export function createEntitlementController({ enforceGate = false } = {}) {
       }
     });
 
-    if (pendingCheckoutVerify) {
+    if (pendingCheckoutVerify || state.tier !== "free") {
       window.addEventListener("load", () => {
         restorePurchases().catch(() => {});
       }, { once: true });
@@ -320,9 +365,11 @@ export function createEntitlementController({ enforceGate = false } = {}) {
   return {
     getState,
     hasFeature,
+    requireFeature,
     getPhysicalPerk,
     applyPhysicalOrderUnlock,
     applyPaymentsEntitlementResult,
+    syncFromServerProfile,
     setTier,
     setGateEnforced(v) { gateEnforced = Boolean(v); emit(); },
     restorePurchases,

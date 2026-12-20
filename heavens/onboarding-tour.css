@@ -1010,6 +1010,10 @@ body.is-onboarding-tour-open .ob-sample-pill {
   border: 1px solid var(--line-hair);
 }
 
+.ob-tour-voice-bar[hidden] {
+  display: none !important;
+}
+
 .ob-tour-voice-bar.is-speaking {
   border-color: var(--line-mid);
 }
@@ -1460,6 +1464,19 @@ body.is-onboarding-tour-open .ob-sample-pill {
   border-color: var(--line-strong);
   color: var(--ink-gold-bright);
   outline: none;
+}
+
+.ob-tour-btn--leda {
+  border-color: var(--ink-gold);
+  color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--bg-vellum) 52%, transparent);
+}
+
+.ob-tour-btn--leda:hover,
+.ob-tour-btn--leda:focus-visible {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  box-shadow: 0 0 12px var(--line-hair);
 }
 
 .ob-tour-btn--primary {

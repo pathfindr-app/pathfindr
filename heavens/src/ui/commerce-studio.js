@@ -22,6 +22,7 @@ import {
   COUPONS,
   DEFAULT_SKY_VEIL,
   FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+  HEAVENS_POSTER,
   HEAVENS_POSTER_SIZES,
   HEAVENS_TAROT,
   HEAVENS_TAROT_EDITIONS,
@@ -31,7 +32,14 @@ import {
   TEE_COLOR_SWATCHES,
   getPosterFrameColors,
 } from "../../../prints/catalog-ssot.mjs";
-import { renderMagicSquareCanvas } from "../../../prints/celestial-mockup-compositor.js";
+import {
+  buildCheckoutArtworkBundle,
+  buildUnifiedMerchModel,
+  getPosterUploadDimensions,
+  MAX_CHECKOUT_PAYLOAD_BYTES,
+  renderTeeBackArtworkCanvas,
+  trimCapturedPlateSafe,
+} from "../../../prints/merch-engine.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 const ZODIAC_GLYPHS = Object.freeze({
@@ -44,125 +52,36 @@ function asMonochromeGlyph(g) {
   return g ? String(g).replace(/\uFE0F/g, "").replace(/([\u2600-\u27BF])/g, "$1\uFE0E") : "";
 }
 
-function buildDrawerNatalSummary(ctx, fallbackSunSign) {
+function buildDrawerMerchModel(ctx, fallbackSunSign) {
   const birthChart = ctx?.natalChart || null;
-  const sunSign = birthChart?.sunSign?.name || ctx?.sunSign || fallbackSunSign || "Gemini";
-  const sunGlyph = asMonochromeGlyph(birthChart?.sunSign?.glyph || ZODIAC_GLYPHS[sunSign] || "\u2609");
-  const cells = [];
-  const placements = Array.isArray(birthChart?.placements) ? birthChart.placements : [];
-  for (const p of placements) {
-    const degVal = toFiniteNumberOrNull(p.degInSign);
-    cells.push({
-      glyph: asMonochromeGlyph(p.symbol || "\u2726"),
-      signGlyph: asMonochromeGlyph(p.glyph || ""),
-      degLabel: degVal !== null ? `${Math.floor(degVal)}\u00b0${p.isRetrograde ? "\u211e" : ""}` : "",
-    });
-  }
-  if (birthChart?.northNodeSign) {
-    const nnDeg = toFiniteNumberOrNull(birthChart.northNodeSign.degInSign);
-    cells.push({
-      glyph: asMonochromeGlyph("\u260A"),
-      signGlyph: asMonochromeGlyph(birthChart.northNodeSign.glyph || ""),
-      degLabel: nnDeg !== null ? `${Math.floor(nnDeg)}\u00b0` : "",
-    });
-  }
-  if (!ctx?.timeUnknown && birthChart?.risingSign) {
-    const ascDeg = toFiniteNumberOrNull(birthChart.risingSign.degInSign);
-    cells.push({
-      glyph: "ASC",
-      signGlyph: asMonochromeGlyph(birthChart.risingSign.glyph || ""),
-      degLabel: ascDeg !== null ? `${Math.floor(ascDeg)}\u00b0` : "",
-    });
-  } else if (birthChart?.southNodeSign) {
-    const snDeg = toFiniteNumberOrNull(birthChart.southNodeSign.degInSign);
-    cells.push({
-      glyph: asMonochromeGlyph("\u260B"),
-      signGlyph: asMonochromeGlyph(birthChart.southNodeSign.glyph || ""),
-      degLabel: snDeg !== null ? `${Math.floor(snDeg)}\u00b0` : "",
-    });
-  }
-  const datePart = String(ctx?.birthDate || "").trim();
-  return {
-    epochLabel: datePart ? `EPOCH ${datePart}` : "EPHEMERIS NATALIS",
-    sunGlyph,
-    sunSign,
-    moonSign: birthChart?.moonSign?.name || ctx?.moonSign || "",
-    risingSign: !ctx?.timeUnknown ? (birthChart?.risingSign?.name || ctx?.risingSign || "") : "",
-    footerLabel: `${ctx?.titleLocation || ctx?.birthLocation || "EARTH"} \u00b7 PATHFINDR`,
-    cells: cells.slice(0, 12),
-  };
-}
-
-async function renderDrawerTarotCard(rawUrl, { role = "sun", ctx = {}, natalSummary = null } = {}) {
-  if (!rawUrl || typeof document === "undefined") return rawUrl;
-  const W = 1500;
-  const H = 2100;
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const c = document.createElement("canvas");
-        c.width = W;
-        c.height = H;
-        const g = c.getContext("2d");
-        g.fillStyle = "#0e121a";
-        g.fillRect(0, 0, W, H);
-        // Subtle gilded double tarot border
-        g.strokeStyle = "#c9a662";
-        g.lineWidth = 5;
-        g.strokeRect(48, 48, W - 96, H - 96);
-        g.lineWidth = 2;
-        g.strokeRect(68, 68, W - 136, H - 136);
-
-        const roleMeta = {
-          sun: { numeral: "I \u00b7 SOL", label: natalSummary?.sunSign ? `SUN IN ${natalSummary.sunSign.toUpperCase()}` : "NATAL SUN SKY" },
-          moon: { numeral: "II \u00b7 LUNA", label: natalSummary?.moonSign ? `MOON IN ${natalSummary.moonSign.toUpperCase()}` : "LUNAR EPOCH PLATE" },
-          rising: { numeral: "III \u00b7 CLAVIS", label: natalSummary?.risingSign ? `ASCENDANT ${natalSummary.risingSign.toUpperCase()}` : "4\u00d74 ARCANE MAGIC SQUARE" },
-        }[role] || { numeral: "I \u00b7 CAELUM", label: "MAP OF THE HEAVENS" };
-
-        g.fillStyle = "#e6ca85";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.font = '500 34px "EB Garamond", Georgia, serif';
-        g.fillText(roleMeta.numeral, W / 2, 134);
-
-        if (role === "rising" && natalSummary) {
-          const msq = renderMagicSquareCanvas(natalSummary, { lightGarment: false, width: 1200, height: 1395 });
-          g.drawImage(msq, (W - 1200) / 2, 230, 1200, 1395);
-        } else {
-          // Center-crop source plate cleanly inside inner tarot window
-          const frameX = 110, frameY = 200, frameW = W - 220, frameH = H - 460;
-          const srcRatio = img.naturalWidth / img.naturalHeight;
-          const dstRatio = frameW / frameH;
-          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
-          if (srcRatio > dstRatio) {
-            sw = img.naturalHeight * dstRatio;
-            sx = (img.naturalWidth - sw) / 2;
-          } else {
-            sh = img.naturalWidth / dstRatio;
-            sy = (img.naturalHeight - sh) / 2;
-          }
-          g.drawImage(img, sx, sy, sw, sh, frameX, frameY, frameW, frameH);
-          g.strokeStyle = "rgba(201, 166, 98, 0.55)";
-          g.lineWidth = 2;
-          g.strokeRect(frameX, frameY, frameW, frameH);
-        }
-
-        g.fillStyle = "#f2e5c6";
-        g.font = '500 44px "EB Garamond", Georgia, serif';
-        g.fillText(roleMeta.label, W / 2, H - 178);
-        g.fillStyle = "rgba(230, 202, 133, 0.85)";
-        g.font = '400 28px "EB Garamond", Georgia, serif';
-        g.fillText(String(ctx?.subtitle || "PATHFINDR OBSERVATORY").slice(0, 56), W / 2, H - 118);
-
-        resolve(c.toDataURL("image/jpeg", 0.91) || rawUrl);
-      } catch {
-        resolve(rawUrl);
-      }
-    };
-    img.onerror = () => resolve(rawUrl);
-    img.src = rawUrl;
+  const presetId = ctx?.preset || "ASA_SMITH_1850";
+  const model = buildUnifiedMerchModel({
+    birthChart,
+    skyState: ctx?.skyState || null,
+    dateStr: ctx?.birthDate || "",
+    timeStr: ctx?.birthTime || "12:00",
+    useExactTime: !ctx?.timeUnknown && Boolean(ctx?.birthTime),
+    location: {
+      label: ctx?.birthLocation || ctx?.titleLocation || "Maui, Hawaiʻi",
+      titleLocation: ctx?.titleLocation || ctx?.birthLocation || "MAUI",
+      latDeg: toFiniteNumberOrNull(ctx?.latDeg),
+      lonDeg: toFiniteNumberOrNull(ctx?.lonDeg),
+      tzLabel: ctx?.tzLabel || "",
+    },
+    customName: ctx?.customName || "",
+    customTitle: ctx?.customTitle || "",
+    presetId,
   });
+  if (!birthChart && fallbackSunSign) {
+    return {
+      ...model,
+      sunSign: ctx?.sunSign || fallbackSunSign,
+      sunGlyph: asMonochromeGlyph(ZODIAC_GLYPHS[ctx?.sunSign || fallbackSunSign] || "\u2609"),
+      moonSign: ctx?.moonSign || model.moonSign,
+      risingSign: !ctx?.timeUnknown ? (ctx?.risingSign || model.risingSign) : "",
+    };
+  }
+  return model;
 }
 
 const SHIRT_COLOR_SWATCHES = TEE_COLOR_SWATCHES;
@@ -192,29 +111,6 @@ function generateUuidV4() {
   });
 }
 
-async function downscalePosterForUpload(dataUrl, maxWidth = 1600, maxHeight = 2000) {
-  if (!dataUrl || typeof document === "undefined") return dataUrl;
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const c = document.createElement("canvas");
-        c.width = maxWidth;
-        c.height = maxHeight;
-        const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0, maxWidth, maxHeight);
-        // High-quality JPEG keeps upload ~450-850 KB (well under 4.5 MB Vercel limit) with sharp typography
-        const jpg = c.toDataURL("image/jpeg", 0.92);
-        resolve(jpg || dataUrl);
-      } catch {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-}
-
 export function createHeavensCommerceStudio({
   drawerEl,
   backdropEl,
@@ -236,6 +132,8 @@ export function createHeavensCommerceStudio({
   let isOpen = false;
   let activeTab = "poster"; // "poster" | "tee" | "membership"
   let capturedDataUrl = null;
+  let trimmedPlateUrl = null;
+  let teePreviewToken = 0;
   let checkoutBusy = false;
   let liveQuote = null;
   let quoteAbort = null;
@@ -437,6 +335,27 @@ export function createHeavensCommerceStudio({
     };
   }
 
+  async function resolvePrintsRequestHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    if (typeof window !== "undefined" && window.PathfindrAuth) {
+      try {
+        if (!window.PathfindrAuth.initialized && typeof window.PathfindrAuth.init === "function") {
+          await window.PathfindrAuth.init();
+        }
+        if (window.PathfindrAuth.client?.auth?.getSession) {
+          const { data } = await window.PathfindrAuth.client.auth.getSession();
+          const accessToken = data?.session?.access_token || null;
+          if (accessToken) {
+            headers.Authorization = `Bearer ${accessToken}`;
+          }
+        }
+      } catch {
+        // Guest / offline gracefully proceeds without Authorization header
+      }
+    }
+    return headers;
+  }
+
   async function refreshLiveQuote() {
     if (activeTab === "membership") return;
     if (quoteAbort) {
@@ -447,9 +366,11 @@ export function createHeavensCommerceStudio({
     if (typeof fetch !== "function") return;
     quoteAbort = typeof AbortController !== "undefined" ? new AbortController() : null;
     try {
+      const headers = await resolvePrintsRequestHeaders();
+      if (quoteAbort?.signal?.aborted) return;
       const res = await fetch(resolvePrintsApiUrl("quote"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(buildQuotePayload()),
         signal: quoteAbort?.signal,
       });
@@ -525,13 +446,14 @@ export function createHeavensCommerceStudio({
     if (membershipPane) membershipPane.hidden = activeTab !== "membership";
     if (footerSummaryEl) footerSummaryEl.hidden = activeTab === "membership";
 
-    // Poster options sync (strictly obeys SSOT per-size finishes & verified frame colors)
+    // Poster options sync (strictly obeys SSOT per-size finishes, verified gold-foil gate & verified frame colors)
     const sizeSpec = catalog.posters[selection.size] || catalog.posters["16x20"];
+    const goldFoilEnabled = Boolean(HEAVENS_POSTER.goldFoilEnabled);
     const allowedFrames = getPosterFrameColors(selection.size);
-    if (selection.finish === "framed-gold-foil" && !sizeSpec.framedGoldFoil) {
+    if (selection.finish === "framed-gold-foil" && (!goldFoilEnabled || !sizeSpec.framedGoldFoil)) {
       selection.finish = "framed";
     }
-    if (selection.finish === "gold-foil" && !sizeSpec.goldFoil) {
+    if (selection.finish === "gold-foil" && (!goldFoilEnabled || !sizeSpec.goldFoil)) {
       selection.finish = "fine-art";
     }
     if (!allowedFrames.includes(selection.frameColor)) {
@@ -544,9 +466,13 @@ export function createHeavensCommerceStudio({
     }
     for (const btn of finishBtns) {
       const f = btn.dataset.posterFinish;
+      const isFoilFinish = f === "gold-foil" || f === "framed-gold-foil";
+      const hiddenByGate = isFoilFinish && !goldFoilEnabled;
       const disabled =
+        hiddenByGate ||
         (f === "framed-gold-foil" && !sizeSpec.framedGoldFoil) ||
         (f === "gold-foil" && !sizeSpec.goldFoil);
+      btn.hidden = hiddenByGate;
       btn.disabled = disabled;
       btn.classList.toggle("is-active", f === selection.finish);
       btn.setAttribute("aria-pressed", String(f === selection.finish));
@@ -574,9 +500,17 @@ export function createHeavensCommerceStudio({
       tarotSpecEl.textContent = `${tarotSpec.finishSpec} \u00b7 ${formatUsd(tarotSpec.retailCents)}`;
     }
 
-    // Tee options & live Front + Back mockup preview
-    const blank = catalog.tees[selection.blankId] || catalog.tees["CC-1717"];
+    // Tee options & live Front + Back mockup preview (hide unverified blanks lacking blueprintId)
+    let blank = catalog.tees[selection.blankId] || catalog.tees["CC-1717"];
+    if (blank.availableForCheckout === false || !blank.blueprintId) {
+      selection.blankId = "CC-1717";
+      blank = catalog.tees["CC-1717"];
+    }
     for (const btn of teeBlankBtns) {
+      const btnBlank = catalog.tees[btn.dataset.teeBlank];
+      const unavailable = !btnBlank || btnBlank.availableForCheckout === false || !btnBlank.blueprintId;
+      btn.hidden = unavailable;
+      btn.disabled = unavailable;
       const on = btn.dataset.teeBlank === selection.blankId;
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", String(on));
@@ -605,7 +539,28 @@ export function createHeavensCommerceStudio({
     if (capturedDataUrl) {
       if (posterPreviewImg) posterPreviewImg.src = capturedDataUrl;
       if (tarotPreviewImg) tarotPreviewImg.src = capturedDataUrl;
-      if (teeBackImg) teeBackImg.src = capturedDataUrl;
+      if (teeBackImg && typeof document !== "undefined") {
+        const token = ++teePreviewToken;
+        const previewCtx = typeof getContext === "function" ? getContext() : {};
+        const previewModel = buildDrawerMerchModel(previewCtx, selection.sunSign);
+        const lightGarment = sw.inkPolarity === "light";
+        Promise.resolve(trimmedPlateUrl || trimCapturedPlateSafe(capturedDataUrl))
+          .then((trimmed) => {
+            if (!trimmed || token !== teePreviewToken) return null;
+            trimmedPlateUrl = trimmed;
+            return renderTeeBackArtworkCanvas(trimmed, previewModel, {
+              lightGarment,
+              width: 640,
+              height: 785,
+            });
+          })
+          .then((canvas) => {
+            if (canvas && token === teePreviewToken && teeBackImg) {
+              teeBackImg.src = canvas.toDataURL("image/png");
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     const ctx = typeof getContext === "function" ? getContext() : {};
@@ -652,34 +607,29 @@ export function createHeavensCommerceStudio({
       const rawUrl = capturedDataUrl || (typeof capturePlate === "function" ? capturePlate() : null);
       if (!rawUrl) throw Error("Could not capture the sky plate canvas.");
       const ctx = typeof getContext === "function" ? getContext() : {};
-      const natalSummary = buildDrawerNatalSummary(ctx, selection.sunSign);
-      let uploadDataUrl;
-      const extraArtFields = {};
-      if (activeTab === "tarot") {
-        uploadDataUrl = await renderDrawerTarotCard(rawUrl, {
-          role: "sun",
-          ctx,
-          natalSummary,
-        });
-        if (selection.tarotEdition === "folio-3") {
-          const [card2, card3] = await Promise.all([
-            renderDrawerTarotCard(rawUrl, { role: "moon", ctx, natalSummary }),
-            renderDrawerTarotCard(rawUrl, { role: "rising", ctx, natalSummary }),
-          ]);
-          extraArtFields.extraArtworkDataUrls = [card2, card3];
-        }
-      } else {
-        uploadDataUrl = await downscalePosterForUpload(rawUrl, 1600, 2000);
-        if (activeTab === "tee" && typeof document !== "undefined") {
-          const sw = SHIRT_COLOR_SWATCHES[selection.shirtColor] || SHIRT_COLOR_SWATCHES.pepper;
-          const msqCanvas = renderMagicSquareCanvas(natalSummary, {
-            lightGarment: sw.inkPolarity === "light",
-            width: 1600,
-            height: 1860,
-          });
-          extraArtFields.frontArtworkDataUrl = msqCanvas.toDataURL("image/png");
-        }
-      }
+      const merchModel = buildDrawerMerchModel(ctx, selection.sunSign);
+      const productKind = activeTab === "tarot"
+        ? "heavens_tarot"
+        : activeTab === "tee"
+          ? "heavens_tee"
+          : "heavens_poster";
+      const sw = SHIRT_COLOR_SWATCHES[selection.shirtColor] || SHIRT_COLOR_SWATCHES.pepper;
+      const bundle = await buildCheckoutArtworkBundle({
+        rawPlateUrl: rawUrl,
+        trimmedPlateUrl,
+        merchModel,
+        productKind,
+        size: selection.size,
+        tarotEdition: selection.tarotEdition,
+        lightGarment: sw.inkPolarity === "light",
+        maxPayloadBytes: MAX_CHECKOUT_PAYLOAD_BYTES,
+      });
+      const uploadDataUrl = bundle.artworkDataUrl;
+      const extraArtFields = {
+        ...(bundle.extraArtFields.frontArtworkDataUrl ? { frontArtworkDataUrl: bundle.extraArtFields.frontArtworkDataUrl } : {}),
+        ...(bundle.extraArtFields.backArtworkDataUrl ? { backArtworkDataUrl: bundle.extraArtFields.backArtworkDataUrl } : {}),
+        ...(Array.isArray(bundle.extraArtFields.extraArtworkDataUrls) ? { extraArtworkDataUrls: bundle.extraArtFields.extraArtworkDataUrls } : {}),
+      };
       const requestId = generateUuidV4();
       const quoteSnap = liveQuote || computeLocalEstimate();
       const payload = {
@@ -690,6 +640,10 @@ export function createHeavensCommerceStudio({
         ...extraArtFields,
         attribution: collectHeavensAttribution(),
       };
+      const serializedPayload = JSON.stringify(payload);
+      if (serializedPayload.length > MAX_CHECKOUT_PAYLOAD_BYTES) {
+        throw Error("Artwork payload exceeded the upload limit. Please try again.");
+      }
       trackHeavensCheckout({
         productKind: payload.heavensProduct,
         sku: quoteSnap.sku || `${payload.heavensProduct}_${payload.size || payload.shirtSize || "16x20"}`,
@@ -697,10 +651,11 @@ export function createHeavensCommerceStudio({
         size: payload.size || payload.shirtSize,
         finish: payload.paperType || payload.blankId,
       });
+      const headers = await resolvePrintsRequestHeaders();
       const res = await fetch(resolvePrintsApiUrl("checkout"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        headers,
+        body: serializedPayload,
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.url) {
@@ -914,6 +869,7 @@ export function createHeavensCommerceStudio({
       }
       if (typeof capturePlate === "function") {
         capturedDataUrl = capturePlate();
+        trimmedPlateUrl = null;
       }
       if (statusEl) statusEl.textContent = "";
       render();

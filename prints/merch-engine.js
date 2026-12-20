@@ -28,7 +28,24 @@ import { SHEET } from "../heavens/src/contracts.js";
 import { toFiniteNumberOrNull } from "../heavens/src/ephemeris/compass-engine.js";
 import { PLATE_THEMES, DEFAULT_PLATE_THEME } from "./catalog-ssot.mjs";
 
-export const MERCH_ENGINE_VERSION = "2.0.0";
+export const MERCH_ENGINE_VERSION = "2.1.0";
+
+// Vercel serverless JSON body limit is 4.5 MB; keep total serialized checkout payloads <= 3.8 MB.
+export const MAX_CHECKOUT_PAYLOAD_BYTES = 3_800_000;
+
+// Exact physical aspect-matched upload masters for Prodigi posters (ZERO fillPrintArea border crop!)
+export const POSTER_UPLOAD_SPECS = Object.freeze({
+  "8x10": Object.freeze({ size: "8x10", width: 2400, height: 3000, aspectRatio: 8 / 10, dpi: 300 }),
+  "12x16": Object.freeze({ size: "12x16", width: 2700, height: 3600, aspectRatio: 12 / 16, dpi: 225 }),
+  "16x20": Object.freeze({ size: "16x20", width: 2880, height: 3600, aspectRatio: 16 / 20, dpi: 180 }),
+  "18x24": Object.freeze({ size: "18x24", width: 2700, height: 3600, aspectRatio: 18 / 24, dpi: 150 }),
+  "24x36": Object.freeze({ size: "24x36", width: 2600, height: 3900, aspectRatio: 24 / 36, dpi: 108 }),
+});
+
+export function getPosterUploadDimensions(sizeId) {
+  const key = String(sizeId || "16x20").trim().toLowerCase();
+  return POSTER_UPLOAD_SPECS[key] || POSTER_UPLOAD_SPECS["16x20"];
+}
 
 // Exact supplier print specs (dimensions in inches & 300 DPI pixel masters)
 export const MERCH_SPECS = Object.freeze({
@@ -1135,6 +1152,7 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   cardRole = null,   // null | "sun" | "moon" | "rising"
   mime = "image/png",
   quality = 0.94,
+  maxChars = 0,
 } = {}) {
   if (!trimmedPlateUrl || typeof document === "undefined") return trimmedPlateUrl;
   const plateImg = await loadImage(trimmedPlateUrl);
@@ -1301,6 +1319,9 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
     ctx.fillText(outerRow, width / 2, ephY1 + Math.round(72 * s), width - mInner * 2 - 40 * s);
   }
 
+  if (maxChars > 0) {
+    return encodeCanvasWithinBudget(c, { mime, quality, maxChars });
+  }
   return c.toDataURL(mime, quality);
 }
 
@@ -1319,6 +1340,7 @@ export function renderTarotBackArtwork(model, {
   height = 1050,
   mime = "image/png",
   quality = 0.94,
+  maxChars = 0,
 } = {}) {
   if (typeof document === "undefined") return null;
   const theme = model?.theme || PLATE_THEMES[DEFAULT_PLATE_THEME];
@@ -1408,6 +1430,9 @@ export function renderTarotBackArtwork(model, {
     compact: true,
   });
 
+  if (maxChars > 0) {
+    return encodeCanvasWithinBudget(c, { mime, quality, maxChars });
+  }
   return c.toDataURL(mime, quality);
 }
 
@@ -1513,4 +1538,186 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   });
 
   return c;
+}
+
+// =========================================================================
+// 4. VERCEL 4.5 MB PAYLOAD GUARD & UNIFIED CHECKOUT ARTWORK BUNDLER
+// =========================================================================
+
+/**
+ * Encode an HTMLCanvasElement into a data URL guaranteed to stay <= `maxChars`
+ * while preserving exact aspect ratio and PNG alpha transparency.
+ */
+export function encodeCanvasWithinBudget(canvas, {
+  mime = "image/jpeg",
+  quality = 0.92,
+  minQuality = 0.74,
+  maxChars = 1_600_000,
+  maxDownscaleSteps = 4,
+} = {}) {
+  if (!canvas || typeof canvas.toDataURL !== "function") return null;
+  let current = canvas;
+  let q = quality;
+  let out = mime === "image/png" ? current.toDataURL("image/png") : current.toDataURL(mime, q);
+  if (!maxChars || out.length <= maxChars) return out;
+
+  // For JPEG, step quality down smoothly before touching resolution
+  if (mime !== "image/png") {
+    while (out.length > maxChars && q > minQuality + 0.01) {
+      q = Math.max(minQuality, Number((q - 0.06).toFixed(2)));
+      out = current.toDataURL(mime, q);
+    }
+    if (out.length <= maxChars) return out;
+  }
+
+  // Proportionally downscale (preserving exact aspect ratio and alpha channel)
+  for (let step = 0; step < maxDownscaleSteps && out.length > maxChars; step++) {
+    if (typeof document === "undefined") break;
+    const ratio = Math.min(0.86, Math.max(0.62, Math.sqrt(maxChars / out.length) * 0.96));
+    const nextW = Math.max(600, Math.round(current.width * ratio));
+    const nextH = Math.max(600, Math.round(current.height * ratio));
+    const scaled = document.createElement("canvas");
+    scaled.width = nextW;
+    scaled.height = nextH;
+    const sctx = scaled.getContext("2d");
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = "high";
+    sctx.drawImage(current, 0, 0, nextW, nextH);
+    current = scaled;
+    out = mime === "image/png" ? current.toDataURL("image/png") : current.toDataURL(mime, q);
+  }
+  return out;
+}
+
+/**
+ * Unified checkout artwork generator shared by `/heavens` commerce drawer AND `/prints/` studio:
+ *   - `heavens_poster`: exact physical aspect ratio (`8x10` 4:5, `12x16` 3:4, `16x20` 4:5, `18x24` 3:4, `24x36` 2:3)
+ *   - `heavens_tarot`: 5×7 unified front (`1500×2100`) + personalized Magic Square back (`backArtworkDataUrl`)
+ *                      + Moon & Rising cards (`extraArtworkDataUrls`) for `folio-3`
+ *   - `heavens_tee`: transparent borderless sky globe PNG back (`artworkDataUrl`)
+ *                    + transparent 4×4 Arcane Magic Square PNG front (`frontArtworkDataUrl`)
+ *   - Guarantees total serialized artwork payload stays well under `MAX_CHECKOUT_PAYLOAD_BYTES` (3.8 MB).
+ */
+export async function buildCheckoutArtworkBundle({
+  rawPlateUrl,
+  trimmedPlateUrl = null,
+  merchModel,
+  productKind,
+  size = "16x20",
+  tarotEdition = "foil-400",
+  lightGarment = false,
+  maxPayloadBytes = MAX_CHECKOUT_PAYLOAD_BYTES,
+} = {}) {
+  const trimmed = trimmedPlateUrl || (await trimCapturedPlateSafe(rawPlateUrl));
+  if (!trimmed) throw new Error("Could not prepare celestial plate artwork.");
+
+  const artworkBudget = Math.max(1_500_000, maxPayloadBytes - 160_000);
+
+  if (productKind === "heavens_poster") {
+    const dims = getPosterUploadDimensions(size);
+    const artworkDataUrl = await renderUnifiedPlateArtwork(trimmed, merchModel, {
+      width: dims.width,
+      height: dims.height,
+      variant: "poster",
+      mime: "image/jpeg",
+      quality: 0.92,
+      maxChars: Math.min(3_200_000, artworkBudget),
+    });
+    return {
+      artworkDataUrl,
+      extraArtFields: {},
+      meta: { width: dims.width, height: dims.height, aspectRatio: dims.aspectRatio, mime: "image/jpeg" },
+    };
+  }
+
+  if (productKind === "heavens_tarot") {
+    const isFolio3 = tarotEdition === "folio-3";
+    const perCardBudget = isFolio3 ? Math.floor(artworkBudget / 4) : Math.floor(artworkBudget / 2);
+    const quality = isFolio3 ? 0.88 : 0.92;
+    const artworkDataUrl = await renderUnifiedPlateArtwork(trimmed, merchModel, {
+      width: 1500,
+      height: 2100,
+      variant: "tarot",
+      cardRole: isFolio3 ? "sun" : null,
+      mime: "image/jpeg",
+      quality,
+      maxChars: perCardBudget,
+    });
+    const backArtworkDataUrl = renderTarotBackArtwork(merchModel, {
+      width: 1500,
+      height: 2100,
+      mime: "image/jpeg",
+      quality: isFolio3 ? 0.88 : 0.90,
+      maxChars: perCardBudget,
+    });
+    const extraArtFields = { backArtworkDataUrl };
+    if (isFolio3) {
+      const [card2, card3] = await Promise.all([
+        renderUnifiedPlateArtwork(trimmed, merchModel, {
+          width: 1500,
+          height: 2100,
+          variant: "tarot",
+          cardRole: "moon",
+          mime: "image/jpeg",
+          quality,
+          maxChars: perCardBudget,
+        }),
+        renderUnifiedPlateArtwork(trimmed, merchModel, {
+          width: 1500,
+          height: 2100,
+          variant: "tarot",
+          cardRole: "rising",
+          mime: "image/jpeg",
+          quality,
+          maxChars: perCardBudget,
+        }),
+      ]);
+      extraArtFields.extraArtworkDataUrls = [card2, card3];
+    }
+    return {
+      artworkDataUrl,
+      extraArtFields,
+      meta: { width: 1500, height: 2100, aspectRatio: 5 / 7, cardCount: isFolio3 ? 3 : 1, hasBack: Boolean(backArtworkDataUrl) },
+    };
+  }
+
+  if (productKind === "heavens_tee") {
+    const backCanvas = await renderTeeBackArtworkCanvas(trimmed, merchModel, {
+      lightGarment,
+      width: 1800,
+      height: 2208,
+    });
+    if (!backCanvas) throw new Error("Could not render transparent heavyweight tee back sky globe.");
+    const backBudget = Math.floor(artworkBudget * 0.65);
+    const frontBudget = Math.floor(artworkBudget * 0.35);
+    const artworkDataUrl = encodeCanvasWithinBudget(backCanvas, {
+      mime: "image/png",
+      maxChars: backBudget,
+    });
+    const msqCanvas = renderEsotericMagicSquareCanvas(merchModel, {
+      lightGarment,
+      width: 1600,
+      height: 1860,
+      includeHeaderFooter: true,
+      ornateVernier: true,
+    });
+    const frontArtworkDataUrl = encodeCanvasWithinBudget(msqCanvas, {
+      mime: "image/png",
+      maxChars: frontBudget,
+    });
+    return {
+      artworkDataUrl,
+      extraArtFields: { frontArtworkDataUrl },
+      meta: {
+        backWidth: backCanvas.width,
+        backHeight: backCanvas.height,
+        frontWidth: msqCanvas.width,
+        frontHeight: msqCanvas.height,
+        mime: "image/png",
+        transparent: true,
+      },
+    };
+  }
+
+  throw new Error(`Unsupported productKind for checkout artwork bundle: ${productKind}`);
 }

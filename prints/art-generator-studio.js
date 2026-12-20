@@ -26,7 +26,9 @@ import {
 } from "/heavens/src/ui/world-location-picker.js";
 
 import {
+  buildCheckoutArtworkBundle,
   buildUnifiedMerchModel,
+  MAX_CHECKOUT_PAYLOAD_BYTES,
   trimCapturedPlateSafe,
   renderUnifiedPlateArtwork,
   renderTarotBackArtwork,
@@ -88,13 +90,16 @@ const COUNTRY_NAMES = Object.freeze({
   FR: "France",
 });
 
-const POSTER_FINISHES = Object.freeze([
+const ALL_POSTER_FINISHES = Object.freeze([
   Object.freeze({ id: "fine-art",         label: "Fine Art Matte 200gsm",        deliveryFormat: "print",  paperType: "fine-art" }),
   Object.freeze({ id: "cotton",           label: "Hahnemühle Cotton 308gsm",     deliveryFormat: "print",  paperType: "cotton" }),
-  Object.freeze({ id: "gold-foil",        label: "22k Metallic Gold Foil 350gsm", deliveryFormat: "print",  paperType: "gold-foil" }),
+  Object.freeze({ id: "gold-foil",        label: "22k Metallic Gold Foil 350gsm", deliveryFormat: "print",  paperType: "gold-foil", requiresGoldFoil: true }),
   Object.freeze({ id: "framed",           label: "Solid Wood Framed",            deliveryFormat: "framed", paperType: "fine-art" }),
-  Object.freeze({ id: "framed-gold-foil", label: 'Framed 22k Gold Foil 16×20"',  deliveryFormat: "framed", paperType: "gold-foil" }),
+  Object.freeze({ id: "framed-gold-foil", label: 'Framed 22k Gold Foil 16×20"',  deliveryFormat: "framed", paperType: "gold-foil", requiresGoldFoil: true }),
 ]);
+const POSTER_FINISHES = Object.freeze(
+  ALL_POSTER_FINISHES.filter((f) => !f.requiresGoldFoil || HEAVENS_POSTER.goldFoilEnabled)
+);
 
 const FRAME_LABELS = Object.freeze({
   black: "Black",
@@ -1487,69 +1492,19 @@ export async function mountCelestialArtStudio({
 
       let artworkDataUrl = extra.artworkDataUrl || null;
       if (!artworkDataUrl) {
-        if (productKind === "heavens_poster") {
-          artworkDataUrl = await renderUnifiedPlateArtwork(trimmedHiRes, state.merchModel, {
-            width: 2400,
-            height: 3000,
-            variant: "poster",
-            mime: "image/jpeg",
-            quality: 0.94,
-          });
-        } else if (productKind === "heavens_tarot") {
-          const isFolio3 = extra.tarotEdition === "folio-3";
-          artworkDataUrl = await renderUnifiedPlateArtwork(trimmedHiRes, state.merchModel, {
-            width: 1500,
-            height: 2100,
-            variant: "tarot",
-            cardRole: isFolio3 ? "sun" : null,
-            mime: "image/jpeg",
-            quality: isFolio3 ? 0.88 : 0.92,
-          });
-          const backArtworkDataUrl = renderTarotBackArtwork(state.merchModel, {
-            width: 1500,
-            height: 2100,
-            mime: "image/jpeg",
-            quality: 0.90,
-          });
-          extra = { ...extra, backArtworkDataUrl };
-          if (isFolio3) {
-            const card2 = await renderUnifiedPlateArtwork(trimmedHiRes, state.merchModel, {
-              width: 1500,
-              height: 2100,
-              variant: "tarot",
-              cardRole: "moon",
-              mime: "image/jpeg",
-              quality: 0.88,
-            });
-            const card3 = await renderUnifiedPlateArtwork(trimmedHiRes, state.merchModel, {
-              width: 1500,
-              height: 2100,
-              variant: "tarot",
-              cardRole: "rising",
-              mime: "image/jpeg",
-              quality: 0.88,
-            });
-            extra = { ...extra, extraArtworkDataUrls: [card2, card3] };
-          }
-        } else if (productKind === "heavens_tee") {
-          const sw = TEE_COLOR_SWATCHES[extra.shirtColor || teeState.shirtColor] || TEE_COLOR_SWATCHES.pepper;
-          const lightGarment = sw.inkPolarity === "light";
-          const backCanvas = await renderTeeBackArtworkCanvas(trimmedHiRes, state.merchModel, {
-            lightGarment,
-            width: 1800,
-            height: 2208,
-          });
-          artworkDataUrl = backCanvas ? backCanvas.toDataURL("image/png") : trimmedHiRes;
-          const msqCanvas = renderMagicSquareCanvas(state.merchModel, {
-            lightGarment,
-            width: 1600,
-            height: 1860,
-          });
-          extra = {
-            ...extra,
-            frontArtworkDataUrl: msqCanvas.toDataURL("image/png"),
-          };
-        }
+        const sw = TEE_COLOR_SWATCHES[extra.shirtColor || teeState.shirtColor] || TEE_COLOR_SWATCHES.pepper;
+        const bundle = await buildCheckoutArtworkBundle({
+          rawPlateUrl: rawHiRes,
+          trimmedPlateUrl: trimmedHiRes,
+          merchModel: state.merchModel,
+          productKind,
+          size: extra.size || posterState.size,
+          tarotEdition: extra.tarotEdition || tarotState.editionId,
+          lightGarment: sw.inkPolarity === "light",
+          maxPayloadBytes: MAX_CHECKOUT_PAYLOAD_BYTES,
+        });
+        artworkDataUrl = bundle.artworkDataUrl;
+        extra = { ...extra, ...bundle.extraArtFields };
       }
 
       const basePayload = {
@@ -1574,11 +1529,15 @@ export async function mountCelestialArtStudio({
       };
 
       const payload = { ...basePayload, ...extra };
+      const serializedPayload = JSON.stringify(payload);
+      if (serializedPayload.length > MAX_CHECKOUT_PAYLOAD_BYTES) {
+        throw Error("Artwork payload exceeded the upload limit. Please try again.");
+      }
 
       const res = await fetch("/api/prints?action=checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: serializedPayload,
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.url) {
@@ -1903,9 +1862,15 @@ export async function mountCelestialArtStudio({
 
       if (specEl) specEl.textContent = blank.spec;
 
-      // Blanks
+      // Blanks (only show verified checkout-enabled blanks with a valid Printify blueprintId)
+      const enabledBlanks = Object.values(HEAVENS_TEE_BLANKS).filter(
+        (b) => b.availableForCheckout !== false && Boolean(b.blueprintId)
+      );
+      if (!enabledBlanks.some((b) => b.id === blank.id)) {
+        teeState.blankId = enabledBlanks[0]?.id || HEAVENS_TEE.defaultBlankId;
+      }
       blanksRow.textContent = "";
-      for (const b of Object.values(HEAVENS_TEE_BLANKS)) {
+      for (const b of enabledBlanks) {
         const btn = document.createElement("button");
         btn.type = "button";
         const active = b.id === blank.id;

@@ -143,12 +143,13 @@
   // ---------------------------------------------------------------------------
   // B. Archival Sky Plate Prints (Prodigi v4 API)
   //    Verification notes (see `prints/server/supplier-catalog.cjs`):
-  //      - `prodigiApiVerified: true`:  GLOBAL-FAP-8X10/12X16/18X24/24X36,
-  //        GLOBAL-HPR-8X10/12X16/18X24/24X36, GLOBAL-CFP-8X10/12X16/18X24/24X36.
-  //      - `prodigiApiVerified: false` (provisional pending live Prodigi API sync
-  //        & gold-foil mask preparation; protected by mandatory owner review hold):
-  //        GLOBAL-FAP-16X20, GLOBAL-HPR-16X20, GLOBAL-CFP-16X20,
-  //        ART-FOIL-GOL-8X10/12X16/16X20/18X24, FRA-CLA-FOIL-GOL-16X20.
+  //      - `prodigiApiVerified: true` (live Prodigi v4 /products + /quotes verified):
+  //        GLOBAL-FAP-8X10/12X16/16X20/18X24/24X36,
+  //        GLOBAL-HPR-8X10/12X16/16X20/18X24/24X36,
+  //        GLOBAL-CFP-8X10/12X16/16X20/18X24/24X36.
+  //      - Gated (`goldFoilEnabled: false`, `prodigiApiVerified: false`):
+  //        ART-FOIL-GOL-8X10/12X16/16X20/18X24, FRA-CLA-FOIL-GOL-16X20
+  //        (disabled in storefront & checkout until 600 DPI spot-foil mask is verified end-to-end).
   // ---------------------------------------------------------------------------
   const ALL_FRAME_COLORS = Object.freeze(['black', 'natural', 'brown', 'white', 'gold']);
   const FRAME_COLORS_NO_GOLD = Object.freeze(['black', 'natural', 'brown', 'white']);
@@ -304,6 +305,7 @@
     defaultFormat: 'print',
     defaultPaperType: 'fine-art',
     defaultFrameColor: 'black',
+    goldFoilEnabled: false,
     allFrameColors: ALL_FRAME_COLORS,
     sub49UsShippingCents: SUB_49_US_SHIPPING_CENTS,
     freeUsShippingThresholdCents: FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
@@ -354,6 +356,7 @@
       skuPrefix: 'HVN-TEE-CC1717',
       customSkuPrefix: 'HVN-CUSTOM-TEE-CC1717',
       colorways: Object.freeze(['pepper', 'black', 'navy', 'ivory', 'moss', 'espresso', 'blossom']),
+      availableForCheckout: true,
       tiktokEligible: true,
     }),
     'SHAKA-SHMHSS': Object.freeze({
@@ -375,7 +378,8 @@
       skuPrefix: 'HVN-TEE-SHAKA',
       customSkuPrefix: 'HVN-CUSTOM-TEE-SHAKA',
       colorways: Object.freeze(['black', 'charcoal', 'navy', 'off-white']),
-      tiktokEligible: true,
+      availableForCheckout: false,
+      tiktokEligible: false,
     }),
   });
 
@@ -541,11 +545,10 @@
   const DEFAULT_ARTWORK_PATTERN = 'classic-plate';
 
   const COUPONS = Object.freeze({
-    FOLIO10: Object.freeze({ code: 'FOLIO10', type: 'fixed_cents', amountCents: 1000, heavensOnly: true, description: '$10 Full Folio member print credit' }),
-    ORACLE15: Object.freeze({ code: 'ORACLE15', type: 'percent', percent: 15, heavensOnly: true, description: '15% off physical prints & merch for Daily Oracle members' }),
-    MAHALO20: Object.freeze({ code: 'MAHALO20', type: 'percent', percent: 20, heavensOnly: false, description: '20% off Pathfindr prints & merch' }),
-    AQUAADVENTURE: Object.freeze({ code: 'AQUAADVENTURE', type: 'percent', percent: 25, heavensOnly: false, description: '25% off partner promo' }),
-    BESTPARENTS: Object.freeze({ code: 'BESTPARENTS', type: 'at_cost', heavensOnly: false, description: 'At-cost physical supplier pricing' }),
+    FOLIO10: Object.freeze({ code: 'FOLIO10', type: 'fixed_cents', amountCents: 1000, heavensOnly: true, singleUse: true, requiresTier: 'full_folio', description: '$10 Full Folio member print credit (single-use)' }),
+    ORACLE15: Object.freeze({ code: 'ORACLE15', type: 'percent', percent: 15, heavensOnly: true, singleUse: false, requiresTier: 'daily_oracle', description: '15% off physical prints & merch for Daily Oracle members' }),
+    MAHALO20: Object.freeze({ code: 'MAHALO20', type: 'percent', percent: 20, heavensOnly: false, singleUse: false, description: '20% off Pathfindr prints & merch' }),
+    AQUAADVENTURE: Object.freeze({ code: 'AQUAADVENTURE', type: 'percent', percent: 25, heavensOnly: false, singleUse: false, description: '25% off partner promo' }),
   });
 
   // ---------------------------------------------------------------------------

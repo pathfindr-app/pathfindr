@@ -1000,7 +1000,7 @@ test("Matrix 6: Zero legacy Kyle PII across all runtime files in heavens/src/ an
   const violations = [];
 
   for (const filePath of files) {
-    const rel = path.relative(HEAVENS_DIR, filePath);
+    const rel = path.relative(HEAVENS_DIR, filePath).replace(/\\/g, "/");
     const raw = fs.readFileSync(filePath, "utf8");
     const stripped = stripCommentsPreservingLines(raw, filePath.endsWith(".html"));
     const lines = stripped.split(/\r?\n/);

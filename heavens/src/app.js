@@ -551,9 +551,83 @@ function buildSearchIndex(catalogs) {
 async function main() {
   const params = new URLSearchParams(window.location.search);
   const cleanMode = params.get("clean") === "1";
+  const isStudioRender = params.get("studioRender") === "1";
+  const studioSafeTopPx = Math.max(0, Math.min(96, Number(params.get("studioSafeTop") || 0) || 0));
   const isShopMode = (params.get("mode") || "").toLowerCase() === "shop";
   if (cleanMode) document.body.classList.add("is-clean");
   if (isShopMode) document.body.classList.add("is-shop-mode");
+  if (isStudioRender) {
+    document.body.classList.add("is-studio-render");
+    const applyStudioRenderStyle = (safeTop) => {
+      let styleEl = document.getElementById("studio-render-style");
+      if (!styleEl) {
+        styleEl = document.createElement("style");
+        styleEl.id = "studio-render-style";
+        document.head.appendChild(styleEl);
+      }
+      const topPad = Math.max(0, Number(safeTop) || 0);
+      const effectiveTop = topPad > 0 ? topPad : 10;
+      styleEl.textContent = `
+        body.is-studio-render #pathfindr-consent-modal,
+        body.is-studio-render .pf-consent-root,
+        body.is-studio-render #loading-veil,
+        body.is-studio-render #leda-welcome-card,
+        body.is-studio-render .leda-guide-card,
+        body.is-studio-render .leda-intro-card,
+        body.is-studio-render #onboarding-overlay,
+        body.is-studio-render #heavens-onboarding-overlay,
+        body.is-studio-render [id*="onboarding"],
+        body.is-studio-render [class*="onboarding"],
+        body.is-studio-render #guided-tour-overlay,
+        body.is-studio-render #birth-quick-ribbon,
+        body.is-studio-render .birth-quick-ribbon,
+        body.is-studio-render #dune-showing-bar,
+        body.is-studio-render .dune-showing-bar,
+        body.is-studio-render #dune-showing-modal,
+        body.is-studio-render [id*="dune-showing"],
+        body.is-studio-render [class*="dune-showing"],
+        body.is-studio-render [id*="dune-banner"],
+        body.is-studio-render [class*="dune-banner"],
+        body.is-studio-render .place-finish-popover,
+        body.is-studio-render #share-toast,
+        body.is-studio-render #sample-birth-banner,
+        body.is-studio-render .sample-birth-banner {
+          display: none !important;
+          opacity: 0 !important;
+          visibility: hidden !important;
+          pointer-events: none !important;
+        }
+        body.is-studio-render #mobile-crown,
+        body.is-studio-render #mobile-crown.mobile-crown {
+          padding-top: ${effectiveTop}px !important;
+          padding-left: 14px !important;
+          padding-right: 14px !important;
+          box-sizing: border-box !important;
+          overflow: visible !important;
+        }
+        body.is-studio-render #mobile-crown .mobile-crown-row {
+          overflow: visible !important;
+          padding-left: 4px !important;
+          padding-right: 4px !important;
+        }
+        body.is-studio-render #mobile-chalk-top-readout,
+        body.is-studio-render #mobile-chalk-top-readout.mobile-chalk-top-readout {
+          top: ${effectiveTop + 48}px !important;
+        }
+        body.is-studio-render #mobile-chalk-stage-bar,
+        body.is-studio-render #mobile-chalk-stage-bar.mobile-chalk-stage-bar {
+          top: ${effectiveTop + 92}px !important;
+        }
+        body.is-studio-render #top-bar {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+          box-sizing: border-box !important;
+        }
+      `;
+    };
+    applyStudioRenderStyle(studioSafeTopPx);
+    window.__applyStudioRenderStyle = applyStudioRenderStyle;
+  }
 
   const initialDuneShowing = parseDuneShowingFromUrl(params);
   const initialPreset = params.has("preset")
@@ -568,6 +642,36 @@ async function main() {
   const hasOffsetParam = params.has("offsetMin");
   const initialOffsetParam = Number(params.get("offsetMin") || 0) || 0;
   const isolateParam = params.get("isolate") || "";
+
+  // Entitlements controller: enforce paywall gate by default in production;
+  // allow ?paywall=0 ONLY on localhost/127.0.0.1 for local dev, and always keep
+  // gate disabled during headless studioRender / benchmark captures.
+  const isLocalDevHost = /^(localhost|127\.0\.0\.1)$/i.test(window.location?.hostname || "");
+  const enforcePaywallGate =
+    isStudioRender || isBenchmarkMode
+      ? false
+      : (params.get("paywall") === "1"
+          ? true
+          : !(isLocalDevHost && params.get("paywall") === "0"));
+  const heavensEntitlements = createEntitlementController({ enforceGate: enforcePaywallGate });
+  window.__HEAVENS_ENTITLEMENTS__ = heavensEntitlements;
+
+  // Free Stargazer ($0) unlocked defaults vs Full Folio ($12.99) gated features
+  const FREE_PLATE_PRESETS = new Set(["ASA_SMITH_1850"]);
+  const FREE_SKY_VEILS = new Set(["figures"]);
+  const FREE_TIMELINE_SPANS = new Set(["6h", "24h"]);
+  let heavensCommerceStudio = null;
+
+  function openUpgradeDrawer(lockInfo = null) {
+    if (isStudioRender || isBenchmarkMode) return;
+    heavensCommerceStudio?.open?.({ tab: "membership", lockedFeature: lockInfo || null });
+  }
+
+  function requirePaidFeature(featureKey) {
+    return heavensEntitlements.requireFeature(featureKey, (info) => {
+      openUpgradeDrawer(info);
+    });
+  }
 
   // DOM References
   const stageEl = document.getElementById("stage");
@@ -824,11 +928,78 @@ async function main() {
   const searchIndex = buildSearchIndex(catalogs);
 
   // 2. Create Three.js Engine (Poster Mode + AHSOKA_HOLO + Rock-Steady Labels!)
+  let webglRecoveryBannerEl = null;
+  let webglRestoreHideTimer = null;
+
+  function ensureWebglRecoveryBanner() {
+    if (webglRecoveryBannerEl && webglRecoveryBannerEl.isConnected) return webglRecoveryBannerEl;
+    const existing = document.getElementById("heavens-webgl-recovery-banner");
+    if (existing) {
+      webglRecoveryBannerEl = existing;
+      return existing;
+    }
+    const banner = document.createElement("aside");
+    banner.id = "heavens-webgl-recovery-banner";
+    banner.className = "webgl-recovery-banner";
+    banner.setAttribute("role", "status");
+    banner.setAttribute("aria-live", "polite");
+    banner.hidden = true;
+    const msg = document.createElement("span");
+    msg.className = "webgl-recovery-banner__msg";
+    msg.textContent = "Graphics context paused — restoring celestial plate\u2026";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "webgl-recovery-banner__btn";
+    btn.textContent = "Reload Sky";
+    btn.addEventListener("click", () => window.location.reload());
+    banner.appendChild(msg);
+    banner.appendChild(btn);
+    document.body.appendChild(banner);
+    webglRecoveryBannerEl = banner;
+    return banner;
+  }
+
+  function showWebglRecoveryBanner(message, { autoHideMs = 0 } = {}) {
+    if (webglRestoreHideTimer) {
+      clearTimeout(webglRestoreHideTimer);
+      webglRestoreHideTimer = null;
+    }
+    const banner = ensureWebglRecoveryBanner();
+    const msgEl = banner.querySelector(".webgl-recovery-banner__msg");
+    if (msgEl && message) msgEl.textContent = message;
+    banner.hidden = false;
+    if (autoHideMs > 0) {
+      webglRestoreHideTimer = setTimeout(() => {
+        banner.hidden = true;
+        webglRestoreHideTimer = null;
+      }, autoHideMs);
+    }
+  }
+
   const engine = createHeavensEngine({
     canvas,
     catalogs,
     layoutBuilder: createLayoutRenderer,
     initialPreset,
+    onContextLost: () => {
+      document.body.classList.add("is-webgl-context-lost");
+      showWebglRecoveryBanner("Graphics context paused — restoring celestial plate\u2026");
+    },
+    onContextRestored: () => {
+      document.body.classList.remove("is-webgl-context-lost");
+      if (webglRecoveryBannerEl) {
+        webglRecoveryBannerEl.hidden = true;
+      }
+      if (webglRestoreHideTimer) {
+        clearTimeout(webglRestoreHideTimer);
+        webglRestoreHideTimer = null;
+      }
+      requestAnimationFrame(() => {
+        engine.resize();
+        syncGuidedOrreryBounds?.();
+        engine.renderOnce(0);
+      });
+    },
   });
   engine.setLayoutMode(initialFrame);
   engine.setFocusedOrbitEnabled(false);
@@ -845,6 +1016,7 @@ async function main() {
     || params.get("view") === "3d"
     || params.get("view") === "relief3d"
     || cleanMode
+    || isStudioRender
     || isShopMode
     || isBenchmarkMode
     || Boolean(isolateParam);
@@ -1701,6 +1873,7 @@ async function main() {
     let lastT = 0;
     let vy = 0;
     let moved = false;
+    let pullDownPx = 0;
 
     const beginDrag = (e) => {
       if (!activeMobileSheet || !isMobileViewport()) return;
@@ -1711,6 +1884,7 @@ async function main() {
       lastT = performance.now();
       vy = 0;
       moved = false;
+      pullDownPx = 0;
       startH = mobileSheetEl.getBoundingClientRect().height;
       mobileSheetEl.classList.add("is-dragging");
       try { mobileSheetHeadEl.setPointerCapture(e.pointerId); } catch {}
@@ -1730,11 +1904,13 @@ async function main() {
       const maxH = hMap.full;
       const nextH = startH - dy;
       if (nextH >= hMap.peek) {
+        pullDownPx = 0;
         mobileSheetEl.style.setProperty("--sheet-h", `${Math.min(maxH, Math.round(nextH))}px`);
         mobileSheetEl.style.transform = "translateY(0px)";
       } else {
+        pullDownPx = Math.min(Math.max(120, Math.round(hMap.peek)), Math.round(hMap.peek - nextH));
         mobileSheetEl.style.setProperty("--sheet-h", `${hMap.peek}px`);
-        mobileSheetEl.style.transform = `translateY(${Math.min(72, Math.round(hMap.peek - nextH))}px)`;
+        mobileSheetEl.style.transform = `translateY(${pullDownPx}px)`;
       }
     };
 
@@ -1754,8 +1930,9 @@ async function main() {
 
       const hMap = getMobileDetentHeights();
       const curH = mobileSheetEl.getBoundingClientRect().height;
-      const projH = curH - vy * 170;
-      if ((sheetDetent === "peek" && vy > 0.45) || projH < 24) {
+      const effectiveH = curH - pullDownPx;
+      const projH = effectiveH - vy * 170;
+      if (pullDownPx >= 40 || (sheetDetent === "peek" && vy > 0.45) || projH < 24) {
         closeMobileSheet();
         return;
       }
@@ -2575,7 +2752,11 @@ async function main() {
       if (activeMode !== "birth") {
         const mappedSpan = horizon === "7d" ? "7d" : (horizon === "30d" ? "30d" : (horizon === "now" ? "6h" : "24h"));
         if (timelineSpan !== mappedSpan) {
-          setTimelineSpan(mappedSpan);
+          if (!setTimelineSpan(mappedSpan)) {
+            const fallbackHorizon = timelineSpan === "6h" ? "now" : "24h";
+            stearnsMargins.setReadingHorizon?.(fallbackHorizon, { silent: true });
+            return;
+          }
         }
       }
     },
@@ -7746,6 +7927,10 @@ async function main() {
       nextLesson = guidedState.lessonIdx - 1;
       nextStep = activeGuidedLessons[nextLesson].steps.length - 1;
     }
+    if (nextLesson > 0 && nextLesson !== prevLessonIdx && !requirePaidFeature("all_guide_lessons")) {
+      pauseGuidedTour();
+      return;
+    }
     guidedState.completed = false;
     guidedState.lessonIdx = nextLesson;
     guidedState.stepIdx = nextStep;
@@ -9885,10 +10070,19 @@ async function main() {
         b.type = "button";
         b.role = "tab";
         const isAct = idx === guidedState.lessonIdx;
-        b.className = `guided-lesson-tab${isAct ? " is-active" : ""}`;
+        const isLockedLesson = idx > 0 && !heavensEntitlements.hasFeature("all_guide_lessons");
+        b.className = `guided-lesson-tab${isAct ? " is-active" : ""}${isLockedLesson ? " is-feature-locked" : ""}`;
         b.setAttribute("aria-selected", String(isAct));
+        if (isLockedLesson) {
+          b.dataset.lockedFeature = "all_guide_lessons";
+          b.title = `${l.shortTitle} — Full Folio`;
+        }
         b.textContent = l.shortTitle;
         b.addEventListener("click", () => {
+          if (idx > 0 && !requirePaidFeature("all_guide_lessons")) {
+            pauseGuidedTour();
+            return;
+          }
           guidedState.lessonIdx = idx;
           guidedState.stepIdx = 0;
           guidedState.playing = true;
@@ -9999,8 +10193,11 @@ async function main() {
     }
   }
 
-  function openGuidedTour(lessonIdx = 0, { lessonsOverride = null } = {}) {
+  function openGuidedTour(lessonIdx = 0, { lessonsOverride = null, bypassGate = false } = {}) {
     if (!guidedTourOverlay) return;
+    if (!bypassGate && Number(lessonIdx) > 0 && !requirePaidFeature("all_guide_lessons")) {
+      return;
+    }
     if (!Array.isArray(lessonsOverride) || lessonsOverride.length === 0) {
       const showcase = SHOWCASE_PERSONAS.rowan;
       const useSample = Boolean(isSampleBirthProfile || !birthProfile?.dateStr);
@@ -10113,7 +10310,8 @@ async function main() {
     btnGuidedPersonalize?.classList.remove("is-active");
     isGuidedTourOpen = false;
     guidedState.isGuidedFullscreen = false;
-    document.body.classList.remove("is-guided-tour", "is-guided-fullscreen");
+    setGuidedReadingExpanded(false);
+    document.body.classList.remove("is-guided-tour", "is-guided-fullscreen", "is-guided-reading-expanded");
     if (guidedTourOverlay) guidedTourOverlay.hidden = true;
     clearGuidedInteractiveUi();
     clearSkyDemo({ preservePersonalOverlay: false });
@@ -10128,14 +10326,14 @@ async function main() {
       document.body.dataset.plateLight = activePresetId === "ARCHIVAL_SUN" ? "true" : "false";
     }
     if (guidedState.prevSkyVeilMode) {
-      setSkyVeilMode(guidedState.prevSkyVeilMode);
+      setSkyVeilMode(guidedState.prevSkyVeilMode, { bypassGate: true });
       engine.setSkyVeilMode?.(guidedState.prevSkyVeilMode, { immediate: true });
     }
     if (guidedState.prevMode && guidedState.prevMode !== activeMode) {
-      setMode(guidedState.prevMode);
+      setMode(guidedState.prevMode, { bypassGate: true });
     }
     if (guidedState.prevTimelineSpan && guidedState.prevTimelineSpan !== timelineSpan) {
-      setTimelineSpan(guidedState.prevTimelineSpan);
+      setTimelineSpan(guidedState.prevTimelineSpan, { bypassGate: true });
     }
     if (Number.isFinite(guidedState.prevOffset)) {
       targetOffset = guidedState.prevOffset;
@@ -11797,8 +11995,11 @@ async function main() {
     el.innerHTML = svgSkyVeilGlyph(mode, { size: 15 });
   });
 
-  function setSkyVeilMode(nextMode) {
+  function setSkyVeilMode(nextMode, { bypassGate = false } = {}) {
     const norm = SKY_VEIL_ORDER.includes(nextMode) ? nextMode : "figures";
+    if (!bypassGate && !FREE_SKY_VEILS.has(norm) && !requirePaidFeature("all_veils")) {
+      return false;
+    }
     const changed = norm !== skyVeilMode;
     skyVeilMode = norm;
     engine.setSkyVeilMode?.(norm);
@@ -11830,11 +12031,12 @@ async function main() {
     if (changed) recordMobileUndoSnapshot();
     syncMyAspectsButtons();
     syncFullScreenHud();
+    return true;
   }
   for (const btn of skyVeilBtns) {
     btn.addEventListener("click", () => setSkyVeilMode(btn.dataset.skyVeil));
   }
-  setSkyVeilMode(isShopMode ? (params.get("veil") || "veiled") : "figures");
+  setSkyVeilMode(isShopMode ? (params.get("veil") || "veiled") : "figures", { bypassGate: true });
 
   // Inline Docked Place & Finish Folio (lives calmly inside #stearns-left on desktop; always inline below poster on mobile!)
   function setPlacePopoverOpen(next) {
@@ -11966,8 +12168,11 @@ async function main() {
     }
   }
 
-  function setTimelineSpan(nextSpan) {
+  function setTimelineSpan(nextSpan, { bypassGate = false } = {}) {
     const valid = ["6h", "24h", "7d", "30d"].includes(nextSpan) ? nextSpan : "24h";
+    if (!bypassGate && !FREE_TIMELINE_SPANS.has(valid) && !requirePaidFeature("full_time_travel")) {
+      return false;
+    }
     const prevMulti = isMultiDayMode();
     const prevOffset = renderedOffset;
     timelineSpan = valid;
@@ -12037,6 +12242,7 @@ async function main() {
     syncMobileTabVisibility();
     syncScrubberBounds();
     applySkyAtContinuousOffset(targetOffset, false, true);
+    return true;
   }
 
   for (const sBtn of timelineSpanBtns) {
@@ -12194,7 +12400,7 @@ async function main() {
     stearnsMargins.setTransitsExpanded(false);
   });
 
-  // Standalone Printable Poster (`Print Plate` Clean Studio + High-Res PNG & 16×20 Print)
+  // Standalone Printable Poster (`Print Plate` Clean Studio for Physical Print & Shirt Ordering)
   const printStudioOverlay = document.getElementById("print-studio-overlay");
   const btnPrintStudioExit = document.getElementById("btn-print-studio-exit");
   const btnPrintTogglePlanets = document.getElementById("btn-print-toggle-planets");
@@ -12203,8 +12409,6 @@ async function main() {
   const printWhiteLabelBar = document.getElementById("print-whitelabel-bar");
   const printWlClientInput = document.getElementById("print-wl-client");
   const printWlStudioInput = document.getElementById("print-wl-studio");
-  const btnPrintDownloadPng = document.getElementById("btn-print-download-png");
-  const btnPrintExecute = document.getElementById("btn-print-execute");
   const printPresetBtns = Array.from(document.querySelectorAll("[data-print-preset]"));
   const printVeilBtns = Array.from(document.querySelectorAll("[data-print-veil]"));
 
@@ -12252,10 +12456,7 @@ async function main() {
   }
 
   function openPrintStudio() {
-    if (!printStudioOverlay) {
-      executeBrowserPrint();
-      return;
-    }
+    if (!printStudioOverlay) return;
     if (isGuidedTourOpen) closeGuidedTour();
     exitSkySightIfActive({ restore: false });
     if (mobileIndexOpen) openMobileIndex(false);
@@ -12311,105 +12512,9 @@ async function main() {
     });
   }
 
-  function capturePrintSnapshot() {
-    if (!posterPrintImage) return;
-    try {
-      let dataUrl = null;
-      if (typeof engine.capturePosterDataUrl === "function") {
-        dataUrl = engine.capturePosterDataUrl({
-          showPlanets: printStudioState.showPlanets,
-          showNatal: printStudioState.showNatal,
-        });
-      } else {
-        engine.renderOnce(0);
-        dataUrl = canvas.toDataURL("image/png");
-      }
-      if (dataUrl) {
-        posterPrintImage.src = dataUrl;
-        document.body.classList.add("has-print-snapshot");
-      } else {
-        document.body.classList.remove("has-print-snapshot");
-      }
-    } catch (err) {
-      document.body.classList.remove("has-print-snapshot");
-      console.warn("[Map of the Heavens] Print snapshot fallback:", err);
-    }
-  }
-
   function cleanupPrintSnapshot() {
     document.body.classList.remove("is-printing", "has-print-snapshot");
     posterPrintImage?.removeAttribute("src");
-  }
-
-  function executeBrowserPrint() {
-    capturePrintSnapshot();
-    document.body.classList.add("is-printing");
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.print();
-      });
-    });
-  }
-
-  function downloadCleanPrintPng() {
-    const dataUrl = engine.capturePosterDataUrl?.({
-      width: 2000,
-      height: 2500,
-      showPlanets: printStudioState.showPlanets,
-      showNatal: printStudioState.showNatal,
-    });
-    if (!dataUrl) return;
-    const locSlug = String(currentSkyState?.titleLocation || currentSkyState?.locationName || "celestial-sky")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-    const presetSlug = String(activePresetId || "archival").toLowerCase().replace(/_/g, "-");
-    const wlActive = Boolean(printStudioState.whiteLabel);
-    const wlClient = String(printWlClientInput?.value || "").trim();
-    const wlStudio = String(printWlStudioInput?.value || "").trim();
-
-    const triggerDownload = (url, fname) => {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fname;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    };
-
-    if (!wlActive || (!wlClient && !wlStudio)) {
-      const fname = wlActive
-        ? `${(wlClient || locSlug || "celestial").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-celestial-plate-${presetSlug}.png`
-        : `map-of-the-heavens-${locSlug}-${presetSlug}.png`;
-      triggerDownload(dataUrl, fname);
-      return;
-    }
-
-    // Astrologer White-Label composite: crisp archival letterpress footer credit with zero Pathfindr branding
-    const img = new Image();
-    img.onload = () => {
-      const outCanvas = document.createElement("canvas");
-      outCanvas.width = img.width || 2000;
-      outCanvas.height = img.height || 2500;
-      const ctx = outCanvas.getContext("2d");
-      if (!ctx) {
-        triggerDownload(dataUrl, `${locSlug}-celestial-plate.png`);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, outCanvas.width, outCanvas.height);
-      const isLightPaper = activePresetId === "ARCHIVAL_SUN";
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = isLightPaper ? "rgba(38, 28, 16, 0.86)" : "rgba(245, 236, 212, 0.88)";
-      ctx.font = `500 ${Math.round(outCanvas.width * 0.0155)}px "EB Garamond", Georgia, serif`;
-      const parts = [wlClient ? wlClient.toUpperCase() : "", wlStudio ? wlStudio.toUpperCase() : ""].filter(Boolean);
-      ctx.fillText(parts.join("   \u00b7   "), outCanvas.width / 2, outCanvas.height - Math.round(outCanvas.height * 0.017));
-      ctx.restore();
-      const clientSlug = (wlClient || locSlug).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      triggerDownload(outCanvas.toDataURL("image/png"), `${clientSlug || "reading"}-celestial-plate.png`);
-    };
-    img.src = dataUrl;
   }
 
   btnPrintStudioExit?.addEventListener("click", closePrintStudio);
@@ -12428,28 +12533,21 @@ async function main() {
   });
   for (const btn of printPresetBtns) {
     btn.addEventListener("click", () => {
-      if (btn.dataset.printPreset) {
-        selectPreset(btn.dataset.printPreset);
+      if (btn.dataset.printPreset && selectPreset(btn.dataset.printPreset)) {
         applyPrintStudioToEngine();
       }
     });
   }
   for (const btn of printVeilBtns) {
     btn.addEventListener("click", () => {
-      if (btn.dataset.printVeil) {
-        setSkyVeilMode(btn.dataset.printVeil);
+      if (btn.dataset.printVeil && setSkyVeilMode(btn.dataset.printVeil)) {
         applyPrintStudioToEngine();
       }
     });
   }
-  btnPrintDownloadPng?.addEventListener("click", downloadCleanPrintPng);
-  btnPrintExecute?.addEventListener("click", executeBrowserPrint);
 
-  // Entitlements, PWA Install / Native Coming Soon Drawer, & Seamless Print / Heavyweight Tee Checkout
-  const heavensEntitlements = createEntitlementController({ enforceGate: params.get("paywall") === "1" });
-  window.__HEAVENS_ENTITLEMENTS__ = heavensEntitlements;
-
-  const heavensCommerceStudio = createHeavensCommerceStudio({
+  // PWA Install / Native Coming Soon Drawer, & Seamless Print / Heavyweight Tee Checkout
+  heavensCommerceStudio = createHeavensCommerceStudio({
     drawerEl: document.getElementById("heavens-order-drawer"),
     backdropEl: document.getElementById("heavens-order-backdrop"),
     closeBtn: document.getElementById("btn-order-drawer-close"),
@@ -12490,6 +12588,57 @@ async function main() {
       };
     },
   });
+
+  function syncEntitlementLockBadges() {
+    const canAllFinishes = heavensEntitlements.hasFeature("all_finishes");
+    const canAllVeils = heavensEntitlements.hasFeature("all_veils");
+    const canFullTime = heavensEntitlements.hasFeature("full_time_travel");
+    const syncBtnLock = (el, locked, featureKey) => {
+      if (!el) return;
+      el.classList.toggle("is-feature-locked", locked);
+      if (locked) el.dataset.lockedFeature = featureKey;
+      else delete el.dataset.lockedFeature;
+    };
+    const namedPresetBtns = [
+      [btnArchival, "ASA_SMITH_1850"],
+      [btnGilded, "GILDED_OBSIDIAN"],
+      [btnAhsoka, "AHSOKA_HOLO"],
+      [btnRose, "ROSE_AMETHYST"],
+      [btnDune, "DUNE_TAROT"],
+      [btnEmerald, "CELESTIAL_EMERALD"],
+      [btnSky, "CELESTIAL_SKY"],
+      [btnSun, "ARCHIVAL_SUN"],
+      [document.getElementById("btn-cosmic-rose"), "COSMIC_ROSE"],
+      [document.getElementById("btn-cosmic-emerald"), "COSMIC_EMERALD"],
+    ];
+    for (const [el, pid] of namedPresetBtns) {
+      syncBtnLock(el, !FREE_PLATE_PRESETS.has(pid) && !canAllFinishes, "all_finishes");
+    }
+    for (const btn of [...quickPresetBtns, ...fsPresetBtns, ...printPresetBtns]) {
+      const pid = btn.dataset.quickPreset || btn.dataset.fsPreset || btn.dataset.printPreset;
+      syncBtnLock(btn, Boolean(pid && !FREE_PLATE_PRESETS.has(pid) && !canAllFinishes), "all_finishes");
+    }
+    for (const btn of [...skyVeilBtns, ...fsVeilBtns, ...printVeilBtns]) {
+      const v = btn.dataset.skyVeil || btn.dataset.fsVeil || btn.dataset.printVeil;
+      syncBtnLock(btn, Boolean(v && !FREE_SKY_VEILS.has(v) && !canAllVeils), "all_veils");
+    }
+    for (const btn of timelineSpanBtns) {
+      const s = btn.dataset.timelineSpan;
+      syncBtnLock(btn, Boolean(s && !FREE_TIMELINE_SPANS.has(s) && !canFullTime), "full_time_travel");
+    }
+    for (const btn of rangeBtns) {
+      const r = btn.dataset.range;
+      syncBtnLock(btn, Boolean(r && r !== "daily" && !canFullTime), "full_time_travel");
+    }
+    if (guidedTourLessonsEl && isGuidedTourOpen) {
+      const canAllLessons = heavensEntitlements.hasFeature("all_guide_lessons");
+      guidedTourLessonsEl.querySelectorAll(".guided-lesson-tab").forEach((tab, idx) => {
+        syncBtnLock(tab, idx > 0 && !canAllLessons, "all_guide_lessons");
+      });
+    }
+  }
+  syncEntitlementLockBadges();
+  heavensEntitlements.onChange(syncEntitlementLockBadges);
 
   const heavensPwa = createPwaController({
     drawerEl: document.getElementById("heavens-pwa-drawer"),
@@ -12604,7 +12753,6 @@ async function main() {
     return false;
   }
 
-  window.addEventListener("beforeprint", capturePrintSnapshot);
   window.addEventListener("afterprint", cleanupPrintSnapshot);
   btnPrintPlate?.addEventListener("click", openPrintStudio);
   btnMobilePrintPlate?.addEventListener("click", openPrintStudio);
@@ -14165,7 +14313,10 @@ async function main() {
     return skyState;
   }
 
-  function setMode(nextMode, { immediate = false, autoFocusNatal = false, openZoom = false } = {}) {
+  function setMode(nextMode, { immediate = false, autoFocusNatal = false, openZoom = false, bypassGate = false } = {}) {
+    if (nextMode === "outlook" && !bypassGate && !requirePaidFeature("full_time_travel")) {
+      return false;
+    }
     const prevMode = activeMode;
     activeMode = nextMode;
     for (const [m, btn] of Object.entries(topModeBtns)) {
@@ -14340,7 +14491,7 @@ async function main() {
     if (immediate) engine.snapLabelMotion();
   }
 
-  setMode(activeMode, { immediate: true });
+  setMode(activeMode, { immediate: true, bypassGate: true });
   applyTarotIntroChrome();
   if (!isTarotIntro) {
     engine.setLayoutMode("stage");
@@ -14658,7 +14809,9 @@ async function main() {
     syncPrefocusButton();
     activeFilter = "planets";
     syncQuickFilterButtons();
-    setSkyVeilMode("planets");
+    if (heavensEntitlements.hasFeature("all_veils")) {
+      setSkyVeilMode("planets", { bypassGate: true });
+    }
     const visiblePlanets = (currentSkyState?.planets || [])
       .filter((p) => p.visible && (p.name !== "Sun" || currentSkyState.showSun))
       .map((p) => p.entityIndex);
@@ -14797,6 +14950,9 @@ async function main() {
   for (const rBtn of rangeBtns) {
     rBtn.addEventListener("click", () => {
       const nextRange = rBtn.dataset.range || "weekly";
+      if (nextRange !== "daily" && !requirePaidFeature("full_time_travel")) {
+        return;
+      }
       outlookRangeId = nextRange;
       for (const b of rangeBtns) b.classList.toggle("is-active", b.dataset.range === outlookRangeId);
       const mappedSpan = nextRange === "daily" ? "24h" : (nextRange === "weekly" ? "7d" : "30d");
@@ -14809,6 +14965,11 @@ async function main() {
   }
 
   function syncDuneShowingRibbon() {
+    if (isStudioRender) {
+      const duneBar = document.getElementById("dune-showing-bar");
+      if (duneBar) duneBar.hidden = true;
+      return;
+    }
     if (!duneShowingSummaryEl || !btnDuneShowingOpen) return;
     if (activeDuneShowing) {
       const when = formatDuneShowtimePill(
@@ -14954,7 +15115,10 @@ async function main() {
     syncDuneShowingRibbon();
   }
 
-  function selectPreset(presetId) {
+  function selectPreset(presetId, { bypassGate = false } = {}) {
+    if (!bypassGate && !FREE_PLATE_PRESETS.has(presetId) && !requirePaidFeature("all_finishes")) {
+      return false;
+    }
     const prevPreset = activePresetId;
     engine.setPreset(presetId);
     syncPresetButtons(presetId);
@@ -14979,6 +15143,7 @@ async function main() {
                 ? "sky"
                 : (presetId === "ARCHIVAL_SUN" ? "sun" : "archival"))))));
     soundEngine.play("themeShift", { theme: soundTheme });
+    return true;
   }
   btnArchival?.addEventListener("click", () => selectPreset("ASA_SMITH_1850"));
   btnGilded?.addEventListener("click", () => selectPreset("GILDED_OBSIDIAN"));
@@ -14993,8 +15158,7 @@ async function main() {
   for (const qBtn of quickPresetBtns) {
     qBtn.addEventListener("click", (e) => {
       const pid = qBtn.dataset.quickPreset;
-      if (pid) {
-        selectPreset(pid);
+      if (pid && selectPreset(pid)) {
         spawnTapRipple(e, { variant: "gold" });
       }
     });
@@ -15576,16 +15740,14 @@ async function main() {
   });
   for (const b of fsVeilBtns) {
     b.addEventListener("click", () => {
-      if (b.dataset.fsVeil) {
-        setSkyVeilMode(b.dataset.fsVeil);
+      if (b.dataset.fsVeil && setSkyVeilMode(b.dataset.fsVeil)) {
         syncFullScreenHud();
       }
     });
   }
   for (const b of fsPresetBtns) {
     b.addEventListener("click", () => {
-      if (b.dataset.fsPreset) {
-        selectPreset(b.dataset.fsPreset);
+      if (b.dataset.fsPreset && selectPreset(b.dataset.fsPreset)) {
         syncFullScreenHud();
       }
     });
@@ -16129,7 +16291,7 @@ async function main() {
 
   // Capture taps landing on #stage OUTSIDE CSS-clipped #poster-viewport-slot (both Guided Tour & Explorer Stage Zoom!)
   const OUTSIDE_TAP_IGNORE_SELECTOR =
-    ".guided-tour-top, .guided-tour-caption-stage, .guided-personalize-panel, #guided-orrery-portal, #reading-nested-nav, #mobile-veil-strip, #top-veil-strip, #st-compass-bar, #compass-drawer, #sky-compass-pill, #sky-compass-arc-label, #sky-focus-pin, #sky-zoom-pill, #btn-fs-reveal-ui, #dune-showing-ribbon, #stearns-left, #stearns-right, #top-bar, #mobile-crown, #mobile-view-orb, #mobile-chalk-top-readout, #mobile-chalk-stage-bar, #mobile-horizon-collar-hud, #mobile-compass-stage, #mobile-moments-drawer, #mobile-sources-drawer, #mobile-log-popover, #mobile-edge-timeline, #mobile-edge-timeline-panel, #mobile-glyph-dock, #btn-mobile-dock-glyph, #mobile-sheet, #studio-rail, #fs-control-bar, #fs-tools-dock, #fs-floating-panel, #desktop-sky-context-strip, #desktop-veil-toolbar, #view-orb-instrument, #desktop-compass-orb, #saved-moments-trigger, #saved-moments-drawer, #sky-target-status, #birth-quick-ribbon, #stearns-zoom-overlay, #constellation-overlay, #heavens-order-drawer, #heavens-pwa-drawer, #heavens-account-drawer, #mobile-index-sheet, #ob-birth-modal, #ob-app-tour, #ob-sample-pill, #print-studio-overlay, #tarot-intro-overlay, #pathfindr-consent-modal, button, a, input, select, textarea, summary";
+    ".guided-tour-top, .guided-tour-caption-stage, .guided-personalize-panel, #guided-personalize-bar, #guided-right-wing, #guided-orrery-portal, #reading-nested-nav, #mobile-veil-strip, #top-veil-strip, #st-compass-bar, #compass-drawer, #sky-compass-pill, #sky-compass-arc-label, #sky-focus-pin, #sky-zoom-pill, #btn-fs-reveal-ui, #dune-showing-ribbon, #dune-showing-bar, #dune-showing-modal, #stearns-left, #stearns-right, #top-bar, #mobile-crown, #mobile-view-orb, #mobile-chalk-top-readout, #mobile-chalk-stage-bar, #mobile-horizon-collar-hud, #mobile-compass-stage, #mobile-moments-drawer, #mobile-sources-drawer, #mobile-log-popover, #mobile-edge-timeline, #mobile-edge-timeline-panel, #mobile-glyph-dock, #btn-mobile-dock-glyph, #mobile-sheet, #studio-rail, #fs-control-bar, #fs-tools-dock, #fs-floating-panel, #desktop-sky-context-strip, #desktop-veil-toolbar, #view-orb-instrument, #desktop-compass-orb, #saved-moments-trigger, #saved-moments-drawer, #sky-target-status, #birth-quick-ribbon, #stearns-zoom-overlay, #constellation-overlay, .heavens-drawer-backdrop, #heavens-order-drawer, #heavens-pwa-drawer, #heavens-account-drawer, #heavens-shop-bridge, #heavens-webgl-recovery-banner, #mobile-index-sheet, #ob-birth-modal, #ob-app-tour, #ob-sample-pill, #print-studio-overlay, #tarot-intro-overlay, #pathfindr-consent-modal, [role='dialog'], button, a, input, select, textarea, summary";
   let stageOutsideTap = null;
 
   document.addEventListener("pointerdown", (e) => {
@@ -16215,62 +16377,59 @@ async function main() {
     resetSkyZoom({ silent: true });
   });
 
-  // Keyboard shortcuts
-  window.addEventListener("keydown", (e) => {
-    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
-    if (e.code === "Space") {
-      e.preventDefault();
-      if (skySight?.isActive?.()) return;
-      if (isGuidedTourOpen) {
-        if (guidedState.playing) pauseGuidedTour();
-        else resumeGuidedTour();
-      } else {
-        setPlaying(!isPlaying);
-      }
-    } else if (e.key === "[") {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      setSpeedIndex(speedIndex - 1);
-    } else if (e.key === "]") {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      setSpeedIndex(speedIndex + 1);
-    } else if (e.code === "KeyM") {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      if (!isFullScreenMode && isDrawerMode()) setMenuOpen(!menuOpen);
-    } else if (e.code === "KeyF") {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      setFullScreenMode(!isFullScreenMode);
-    } else if (e.code === "KeyV") {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      const idx = SKY_VEIL_ORDER.indexOf(skyVeilMode);
-      setSkyVeilMode(SKY_VEIL_ORDER[(idx + 1) % SKY_VEIL_ORDER.length]);
-    } else if (e.code === "KeyP") {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      selectFrame(engine.getLayoutMode() === "plate" ? "stage" : "plate");
-    } else if (e.code === "KeyH" && isFullScreenMode) {
-      if (skySight?.isActive?.()) return;
-      e.preventDefault();
-      setFsPureSky(!isFsPureSky);
-    } else if (
-      skySight?.isActive?.() &&
-      !onboardingController?.isOpen?.() &&
-      !constellationInspector.isMobileOverlayOpen() &&
-      (e.code === "ArrowLeft" || e.code === "ArrowRight" || e.code === "ArrowUp" || e.code === "ArrowDown")
+  // Keyboard shortcuts (strictly gated behind focused interactive controls & open modals/drawers)
+  function isEditableKeyboardTarget(target) {
+    if (!target || typeof target !== "object") return false;
+    const tag = target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (target.isContentEditable) return true;
+    return Boolean(target.closest?.('[contenteditable="true"], [contenteditable=""]'));
+  }
+
+  function isInteractiveKeyboardTarget(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    return Boolean(
+      target.closest(
+        'button, a[href], summary, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitem"], [role="option"], [role="slider"]'
+      )
+    );
+  }
+
+  function isModalOrOverlayBlockingSkyShortcuts() {
+    if (
+      isTarotIntro ||
+      isPrintStudioOpen ||
+      heavensAccount?.isOpen?.() ||
+      heavensCommerceStudio?.isOpen?.() ||
+      heavensPwa?.isOpen?.() ||
+      onboardingController?.isOpen?.() ||
+      duneShowingController?.isOpen?.() ||
+      constellationInspector?.isMobileOverlayOpen?.() ||
+      Boolean(activeZoomPane) ||
+      mobileIndexOpen
     ) {
-      e.preventDefault();
-      const step = e.shiftKey ? 10 : 3;
-      if (e.code === "ArrowLeft") skySight.nudgeSimulatedAim(-step, 0, 0);
-      else if (e.code === "ArrowRight") skySight.nudgeSimulatedAim(step, 0, 0);
-      else if (e.code === "ArrowUp") skySight.nudgeSimulatedAim(0, step, 0);
-      else skySight.nudgeSimulatedAim(0, -step, 0);
-    } else if (e.code === "Escape") {
+      return true;
+    }
+    const consentModal = document.getElementById("pathfindr-consent-modal");
+    if (consentModal && !consentModal.hidden && consentModal.offsetParent !== null) {
+      return true;
+    }
+    const openDialog = document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
+    if (openDialog && openDialog.offsetParent !== null) {
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented) return;
+    if (isEditableKeyboardTarget(e.target)) return;
+
+    if (e.code === "Escape") {
       if (onboardingController?.isOpen?.()) {
         return;
+      } else if (duneShowingController?.isOpen?.()) {
+        duneShowingController.close();
       } else if (heavensAccount.isOpen()) {
         heavensAccount.close();
       } else if (heavensCommerceStudio.isOpen()) {
@@ -16306,12 +16465,68 @@ async function main() {
         soundEngine.play("panelClose");
       } else if (activeZoomPane) {
         closeZoomPlate();
-      } else if (constellationInspector.isMobileOverlayOpen()) {
-        constellationInspector.closeOverlay();
       } else if (menuOpen) setMenuOpen(false);
       else if (isFullScreenMode) setFullScreenMode(false);
       else if (zenithZoom > 1.06) resetSkyZoom();
       else if (engine.focus.isActive() || atlasStack.length > 0) clearAllIsolation();
+      return;
+    }
+
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (isModalOrOverlayBlockingSkyShortcuts()) return;
+
+    if (e.code === "Space") {
+      if (isInteractiveKeyboardTarget(e.target) || isInteractiveKeyboardTarget(document.activeElement)) return;
+      if (skySight?.isActive?.()) return;
+      e.preventDefault();
+      if (isGuidedTourOpen) {
+        if (guidedState.playing) pauseGuidedTour();
+        else resumeGuidedTour();
+      } else {
+        setPlaying(!isPlaying);
+      }
+    } else if (e.key === "[") {
+      if (skySight?.isActive?.() || isGuidedTourOpen) return;
+      e.preventDefault();
+      setSpeedIndex(speedIndex - 1);
+    } else if (e.key === "]") {
+      if (skySight?.isActive?.() || isGuidedTourOpen) return;
+      e.preventDefault();
+      setSpeedIndex(speedIndex + 1);
+    } else if (e.code === "KeyM") {
+      if (skySight?.isActive?.() || isGuidedTourOpen) return;
+      e.preventDefault();
+      if (!isFullScreenMode && isDrawerMode()) setMenuOpen(!menuOpen);
+    } else if (e.code === "KeyF") {
+      if (skySight?.isActive?.()) return;
+      e.preventDefault();
+      if (isGuidedTourOpen) toggleGuidedFullscreen();
+      else setFullScreenMode(!isFullScreenMode);
+    } else if (e.code === "KeyV") {
+      if (skySight?.isActive?.() || isGuidedTourOpen) return;
+      e.preventDefault();
+      const idx = SKY_VEIL_ORDER.indexOf(skyVeilMode);
+      setSkyVeilMode(SKY_VEIL_ORDER[(idx + 1) % SKY_VEIL_ORDER.length]);
+    } else if (e.code === "KeyP") {
+      if (skySight?.isActive?.() || isGuidedTourOpen) return;
+      e.preventDefault();
+      selectFrame(engine.getLayoutMode() === "plate" ? "stage" : "plate");
+    } else if (e.code === "KeyH" && isFullScreenMode) {
+      if (skySight?.isActive?.() || isGuidedTourOpen) return;
+      e.preventDefault();
+      setFsPureSky(!isFsPureSky);
+    } else if (
+      skySight?.isActive?.() &&
+      !onboardingController?.isOpen?.() &&
+      !constellationInspector.isMobileOverlayOpen() &&
+      (e.code === "ArrowLeft" || e.code === "ArrowRight" || e.code === "ArrowUp" || e.code === "ArrowDown")
+    ) {
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 3;
+      if (e.code === "ArrowLeft") skySight.nudgeSimulatedAim(-step, 0, 0);
+      else if (e.code === "ArrowRight") skySight.nudgeSimulatedAim(step, 0, 0);
+      else if (e.code === "ArrowUp") skySight.nudgeSimulatedAim(0, step, 0);
+      else skySight.nudgeSimulatedAim(0, -step, 0);
     }
   });
 
@@ -16372,7 +16587,7 @@ async function main() {
     tourSavedTimelineState = null;
     outlookRangeId = snap.outlookRangeId;
     if (timelineSpan !== snap.timelineSpan) {
-      setTimelineSpan(snap.timelineSpan);
+      setTimelineSpan(snap.timelineSpan, { bypassGate: true });
     }
     if (Number.isFinite(snap.renderedOffset)) {
       targetOffset = snap.renderedOffset;
@@ -16493,10 +16708,10 @@ async function main() {
       }
     },
     onSelectPreset: (presetId) => {
-      if (presetId) selectPreset(presetId);
+      if (presetId) selectPreset(presetId, { bypassGate: true });
     },
     onSetSkyVeil: (veil) => {
-      if (veil) setSkyVeilMode(veil);
+      if (veil) setSkyVeilMode(veil, { bypassGate: true });
     },
     onSetAppView: (nextView) => {
       if (nextView === "relief3d" || nextView === "sky") {
@@ -16741,9 +16956,9 @@ async function main() {
       }
       if (isPlaying) setPlaying(false);
       outlookRangeId = rangeId === "monthly" ? "monthly" : (rangeId === "yearly" ? "yearly" : (rangeId === "daily" ? "daily" : "weekly"));
-      if (rangeId === "monthly") setTimelineSpan("30d");
-      else if (rangeId === "weekly") setTimelineSpan("7d");
-      else if (rangeId === "daily") setTimelineSpan("24h");
+      if (rangeId === "monthly") setTimelineSpan("30d", { bypassGate: true });
+      else if (rangeId === "weekly") setTimelineSpan("7d", { bypassGate: true });
+      else if (rangeId === "daily") setTimelineSpan("24h", { bypassGate: true });
       renderOutlookAlerts();
     },
     onTourClose: () => {
@@ -17139,10 +17354,10 @@ async function main() {
       if (!snap) return;
       isApplyingMobileUndo = true;
       try {
-        if (snap.presetId && snap.presetId !== activePresetId) selectPreset(snap.presetId);
-        if (snap.mode && snap.mode !== activeMode) setMode(snap.mode);
+        if (snap.presetId && snap.presetId !== activePresetId) selectPreset(snap.presetId, { bypassGate: true });
+        if (snap.mode && snap.mode !== activeMode) setMode(snap.mode, { bypassGate: true });
         if (snap.skyVeil && snap.skyVeil !== skyVeilMode) {
-          setSkyVeilMode(snap.skyVeil === "all" ? "figures" : snap.skyVeil);
+          setSkyVeilMode(snap.skyVeil === "all" ? "figures" : snap.skyVeil, { bypassGate: true });
         }
         if (typeof snap.showLivePlanets === "boolean" || typeof snap.showNatalGold === "boolean" || typeof snap.showAspects === "boolean") {
           showCyanMarkers = Boolean(snap.showLivePlanets);
@@ -17292,7 +17507,7 @@ async function main() {
       syncVernierNeedle(renderedOffset);
     },
     onSelectTimelineSpan: (span) => {
-      setTimelineSpan(span);
+      if (!setTimelineSpan(span)) return;
       syncVernierNeedle(renderedOffset);
       soundEngine.play("tapSoft");
     },
@@ -17477,15 +17692,15 @@ async function main() {
 
   // Non-blocking Consent + Live-Sky Leda Onboarding Sequence (ZERO stacked blocking modals!)
   const hasDuneDeepLink = Boolean(activeDuneShowing) || params.has("theater") || params.has("dune");
-  const shouldAutoOnboard = !cleanMode && !isShopMode && !hasDuneDeepLink && shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
+  const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink && shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
   if (shouldAutoOnboard) {
     const forceTourOnly = params.get("tour") === "1" && params.get("onboarding") !== "1";
     const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
     let onboardingAutoLaunched = false;
     const triggerAutoOnboarding = () => {
-      if (onboardingAutoLaunched || isGuidedTourOpen || isPrintStudioOpen) return;
+      if (onboardingAutoLaunched || isGuidedTourOpen || isPrintStudioOpen || skySight?.isActive?.()) return;
       onboardingAutoLaunched = true;
-      if (!isMobileViewport() && isTarotIntro) {
+      if (isTarotIntro) {
         enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
       }
       if (forceTourOnly) {
@@ -17500,23 +17715,33 @@ async function main() {
       triggerConsentPromptIfNeeded();
     }, 320);
 
-    // On Desktop: if arriving naturally on the Tarot card, let user admire the Tarot sky and launch
-    // Leda's conversational welcome over the live circular sky the moment they click "Enter the Sky"
-    // (or immediately if ?onboarding=1 / ?tour=1 / ?intro=0 was passed!).
-    if (!isMobileViewport() && isTarotIntro && !explicitOnboardingParam) {
-      const tarotEnterBtn = document.getElementById("btn-tarot-enter");
-      tarotEnterBtn?.addEventListener("click", () => {
-        setTimeout(() => triggerAutoOnboarding(), 380);
-      }, { once: true });
+    // On both Mobile and Desktop: when arriving naturally on the Tarot card, keep the intro single-layer
+    // (never stack #ob-birth-modal on top of #tarot-intro-overlay) and launch Leda's welcome smoothly
+    // once the user exits Tarot via ANY entry path (Enter button, 3D button, or tapping the Tarot canvas).
+    if (isTarotIntro && !explicitOnboardingParam) {
+      const unsubTarotExit = stateBus.subscribe((fullState) => {
+        if (onboardingAutoLaunched) {
+          unsubTarotExit();
+          return;
+        }
+        if (isTarotIntro) return;
+        const view = fullState?.activeView;
+        if (view === "sky" || view === "relief3d") {
+          unsubTarotExit();
+          setTimeout(() => triggerAutoOnboarding(), 380);
+        }
+      });
     } else {
       setTimeout(() => triggerAutoOnboarding(), 560);
     }
   } else {
     // Non-onboarding boots still present compact non-blocking consent corner notice when needed
-    if (!cleanMode && !isBenchmarkMode) {
+    if (!cleanMode && !isStudioRender && !isBenchmarkMode) {
       setTimeout(() => triggerConsentPromptIfNeeded(), 900);
     }
-    onboardingController.syncSampleBanner();
+    if (!isStudioRender) {
+      onboardingController.syncSampleBanner();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -17653,8 +17878,58 @@ async function main() {
     syncLiveReadingInstruments(performance.now() * 0.001);
   });
 
+  const TRANSIENT_BODY_CLASSES = [
+    "is-guided-reading-expanded",
+    "is-printing",
+    "has-print-snapshot",
+    "is-tarot-transitioning",
+    "is-mobile-orb-open",
+    "is-mobile-compass-open",
+    "is-compass-measuring",
+    "is-compass-open",
+    "is-zoom-open",
+    "is-index-open",
+    "has-mobile-sheet",
+    "is-menu-open",
+    "is-fs-pure-sky",
+    "has-sky-demo",
+    "has-sky-target-status",
+    "is-sky-sight",
+    "is-print-studio",
+    "is-guided-tour",
+    "is-guided-fullscreen",
+  ];
+
+  function resetTransientUiState({ silent = true } = {}) {
+    if (isGuidedTourOpen) closeGuidedTour();
+    if (isPrintStudioOpen) closePrintStudio();
+    exitSkySightIfActive?.({ restore: false });
+    if (compassState.active) setCompassMeasureActive(false, { silent });
+    if (activeMobileSheet) closeMobileSheet({ silent });
+    if (activeFsPanel) closeFsFloatingPanel?.();
+    if (activeZoomPane) closeZoomPlate();
+    if (mobileIndexOpen) openMobileIndex(false);
+    if (placePopoverOpen) setPlacePopoverOpen(false);
+    if (menuOpen) setMenuOpen(false);
+    if (isFsPureSky) setFsPureSky(false);
+    if (activeDemo) clearSkyDemo({ preservePersonalOverlay: false });
+    if (constellationInspector?.isMobileOverlayOpen?.()) constellationInspector.closeOverlay();
+    duneShowingController?.close?.();
+    heavensAccount?.close?.();
+    heavensCommerceStudio?.close?.();
+    heavensPwa?.close?.();
+    mobileInstruments?.closeAllPopovers?.();
+    desktopInstruments?.closeAllPopovers?.();
+    setGuidedReadingExpanded(false);
+    cleanupPrintSnapshot();
+    document.body.classList.remove(...TRANSIENT_BODY_CLASSES);
+  }
+
   // Deterministic QA & inspection handle
   window.__heavens = {
+    resetTransientUiState,
+    isStudioRender,
+    setStudioSafeTop: (px) => window.__applyStudioRenderStyle?.(px),
     bootMs,
     fontStatus,
     engine,
@@ -17684,14 +17959,13 @@ async function main() {
     triggerPrintPoster: openPrintStudio,
     openPrintStudio,
     closePrintStudio,
-    downloadCleanPrintPng,
     startSkyDemo,
     clearSkyDemo,
     openGuidedTour,
     closeGuidedTour,
     jumpToGuidedStep: (lessonIdx, stepIdx = 0) => {
       const prevLessonIdx = guidedState.lessonIdx;
-      if (!isGuidedTourOpen) openGuidedTour(lessonIdx);
+      if (!isGuidedTourOpen) openGuidedTour(lessonIdx, { bypassGate: true });
       const nextLessonIdx = Math.max(0, Math.min(Math.max(0, activeGuidedLessons.length - 1), Number(lessonIdx) || 0));
       guidedState.lessonIdx = nextLessonIdx;
       const maxS = (activeGuidedLessons[guidedState.lessonIdx]?.steps?.length || 1) - 1;
@@ -18079,6 +18353,9 @@ main().catch((err) => {
   console.error("[Map of the Heavens] Boot error:", err);
   const veil = document.getElementById("loading-veil");
   if (veil) {
+    veil.classList.remove("is-hidden");
+    veil.classList.add("is-boot-error");
+    veil.hidden = false;
     veil.textContent = "";
     const span = document.createElement("span");
     span.className = "loading-title";
@@ -18086,5 +18363,15 @@ main().catch((err) => {
     span.style.color = "#e89b8e";
     span.textContent = `Render Error: ${String(err?.message || err)}`;
     veil.appendChild(span);
+
+    const retryBtn = document.createElement("button");
+    retryBtn.id = "btn-boot-retry";
+    retryBtn.type = "button";
+    retryBtn.className = "loading-retry-btn";
+    retryBtn.textContent = "Retry";
+    retryBtn.addEventListener("click", () => {
+      window.location.reload();
+    });
+    veil.appendChild(retryBtn);
   }
 });

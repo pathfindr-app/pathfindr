@@ -8,7 +8,12 @@ import {
   applyAlignedBeatsToStep,
 } from "../src/ui/personal-guide-compiler.js";
 import { createPersonalGuideClient } from "../src/ui/personal-guide-client.js";
-import { validateGuidedLesson } from "../src/ui/leda-personalization.js";
+import {
+  buildDailyLedaLesson,
+  buildMonthlyLedaLesson,
+  buildNatalIntroLesson,
+  validateGuidedLesson,
+} from "../src/ui/leda-personalization.js";
 
 const require = createRequire(import.meta.url);
 const { alignBeatsToWordTimings, parseDurationSec } = require("../server/beat-aligner.cjs");
@@ -17,6 +22,9 @@ const {
   LOCKED_TTS_MODEL,
   LOCKED_VOICE_NAME,
   LOCKED_TRANSCRIBE_MODEL,
+  DEFAULT_TTS_TIMEOUT_MS,
+  DEFAULT_STT_TIMEOUT_MS,
+  MAX_STEP_SYNTH_BUDGET_MS,
   parseWavMetrics,
   extractWordTimingsFromInteraction,
   synthesizeLedaSpeech,
@@ -25,7 +33,9 @@ const {
 } = require("../server/gemini-audio.cjs");
 const { runFourLevelGuideQA } = require("../server/guide-qa-gate.cjs");
 const {
+  createSupabaseDeliveryStore,
   createMemoryDeliveryStore,
+  DEFAULT_AI_QUOTA_BY_TIER,
   sanitizeStorageSegment,
   isValidCacheKey,
 } = require("../server/guide-delivery-store.cjs");
@@ -633,4 +643,789 @@ test("APIs fail closed (503/401/403), block traversal & cache poisoning, support
     resHuge
   );
   assert.equal(resHuge.statusCode, 400);
+});
+
+// ---------------------------------------------------------------------------
+// 6. P0-1 Regression: 11/11 Daily Leda & 8/8 Monthly Leda anchorPhrase + 2nd Playback Cache Hit
+// ---------------------------------------------------------------------------
+
+function buildSyntheticWordTimings(script, durationSec = 20.0) {
+  const tokens = String(script || "").trim().split(/\s+/).filter(Boolean);
+  const stepSec = durationSec / Math.max(1, tokens.length);
+  return tokens.map((word, idx) => ({
+    word,
+    startSec: Number((idx * stepSec).toFixed(3)),
+    endSec: Number(((idx + 0.85) * stepSec).toFixed(3)),
+  }));
+}
+
+test("P0-1: 11/11 daily_leda beats & 8/8 monthly_leda beats emit valid anchorPhrase; 2nd playback hits leda_audio_cache with 0 Gemini API calls", async () => {
+  const birthProfile = {
+    dateStr: "1994-03-14",
+    timeStr: "06:45:00",
+    tzOffsetStr: "+09:00",
+    latDeg: 35.6762,
+    lonDeg: 139.6503,
+    timeUnknown: false,
+  };
+  const daily = buildDailyLedaLesson({
+    birthProfile,
+    nowDateStr: "2026-12-20",
+    displayName: "Maya",
+  });
+  const monthly = buildMonthlyLedaLesson({
+    birthProfile,
+    nowDateStr: "2026-12-20",
+    displayName: "Maya",
+  });
+  const natal = buildNatalIntroLesson({
+    birthProfile,
+    nowDateStr: "2026-12-20",
+    displayName: "Maya",
+  });
+
+  const dailyBeats = daily.steps.flatMap((s) => s.beats);
+  const monthlyBeats = monthly.steps.flatMap((s) => s.beats);
+  const natalBeats = natal.steps.flatMap((s) => s.beats);
+  assert.equal(dailyBeats.length, 11, "daily_leda must have 11 total beats");
+  assert.equal(monthlyBeats.length, 8, "monthly_leda must have 8 total beats");
+  assert.equal(natalBeats.length, 6, "natal_intro must have 6 total beats");
+
+  for (const [label, lesson] of [["daily_leda", daily], ["monthly_leda", monthly], ["natal_intro", natal]]) {
+    for (const step of lesson.steps) {
+      let cursor = 0;
+      const lower = step.narrationScript.toLowerCase();
+      for (let bIdx = 0; bIdx < step.beats.length; bIdx++) {
+        const anchor = String(step.beats[bIdx].anchorPhrase || "").trim();
+        assert.ok(anchor.length >= 4, `${label} ${step.clipId} beat[${bIdx}] must emit valid anchorPhrase`);
+        const pos = lower.indexOf(anchor.toLowerCase(), cursor);
+        assert.ok(
+          pos >= cursor,
+          `${label} ${step.clipId} beat[${bIdx}] anchorPhrase "${anchor}" not found sequentially in script`
+        );
+        cursor = pos + anchor.length;
+      }
+    }
+  }
+
+  // Full end-to-end 2-playback cache hit proof via /api/heavens-leda-narration
+  const store = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    usersByToken: {
+      "oracle-jwt": {
+        id: "u-maya",
+        email: "maya@e.com",
+        displayName: "Maya",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString(),
+        },
+      },
+    },
+  });
+
+  const wavBuf = makeTestWavBuffer({ durationSec: 20.0, amplitude: 0.24 });
+  let ttsCalls = 0;
+  let sttCalls = 0;
+  let lastScript = "";
+  const narrationHandler = createNarrationHandler({
+    getStore: () => store,
+    synthesizeLedaSpeech: async ({ script }) => {
+      ttsCalls++;
+      lastScript = script;
+      return {
+        model: LOCKED_TTS_MODEL,
+        voice: LOCKED_VOICE_NAME,
+        mimeType: "audio/wav",
+        audioBuffer: wavBuf,
+        byteLength: wavBuf.length,
+        durationSec: 20.0,
+        wavMetrics: parseWavMetrics(wavBuf),
+      };
+    },
+    transcribeWordTimings: async () => {
+      sttCalls++;
+      return {
+        text: lastScript,
+        wordTimings: buildSyntheticWordTimings(lastScript, 20.0),
+      };
+    },
+  });
+
+  const makeClient = () =>
+    createPersonalGuideClient({
+      getAuthToken: async () => "oracle-jwt",
+      narrationEndpoint: "/api/heavens-leda-narration",
+      fetchImpl: async (url, init) => {
+        const mRes = makeMockRes();
+        await narrationHandler(
+          {
+            method: init.method || "POST",
+            url,
+            headers: {
+              origin: "https://www.pathfindr.world",
+              ...Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v])),
+            },
+            body: init.body,
+          },
+          mRes
+        );
+        return { ok: mRes.statusCode >= 200 && mRes.statusCode < 300, status: mRes.statusCode, json: async () => mRes.json() };
+      },
+    });
+
+  // Playback 1 (cold cache): synthesizes & aligns every daily_leda + monthly_leda step once
+  const client1 = makeClient();
+  const allSteps = [...daily.steps, ...monthly.steps];
+  for (const step of allSteps) {
+    const r1 = await client1.requestStepNarration(structuredClone(step));
+    assert.equal(r1.ok, true, `${step.clipId} playback 1 failed`);
+    assert.equal(r1.cacheHit, false, `${step.clipId} playback 1 should be cold miss`);
+    assert.equal(r1.alignedBeats.length, step.beats.length);
+    assert.equal(
+      r1.alignedBeats.every((b) => b.matched),
+      true,
+      `${step.clipId} must match 100% of beats`
+    );
+  }
+  assert.equal(ttsCalls, allSteps.length);
+  assert.equal(sttCalls, allSteps.length);
+
+  // Playback 2 (brand new client -> empty client memory cache -> MUST hit server leda_audio_cache with 0 Gemini calls!)
+  const client2 = makeClient();
+  for (const step of allSteps) {
+    const r2 = await client2.requestStepNarration(structuredClone(step));
+    assert.equal(r2.ok, true, `${step.clipId} playback 2 failed`);
+    assert.equal(r2.cacheHit, true, `${step.clipId} playback 2 MUST hit leda_audio_cache`);
+    assert.equal(r2.alignedBeats.length, step.beats.length);
+  }
+  assert.equal(ttsCalls, allSteps.length, "2nd playback must make 0 additional Gemini TTS calls");
+  assert.equal(sttCalls, allSteps.length, "2nd playback must make 0 additional Gemini STT calls");
+});
+
+// ---------------------------------------------------------------------------
+// 7. P0-4 Regression: 1-Step Sync Cap (<45s Budget) & Single-Flight Coalescing
+// ---------------------------------------------------------------------------
+
+test("P0-4: Caps sync synthesis to 1 step per request (<45s budget) and coalesces duplicate in-flight keys across both APIs", async () => {
+  // Verify <45s worst-case single-step budget
+  assert.ok(MAX_STEP_SYNTH_BUDGET_MS < 45000, `MAX_STEP_SYNTH_BUDGET_MS (${MAX_STEP_SYNTH_BUDGET_MS}) must be < 45000`);
+  assert.ok(
+    DEFAULT_TTS_TIMEOUT_MS + DEFAULT_STT_TIMEOUT_MS < 45000,
+    `TTS (${DEFAULT_TTS_TIMEOUT_MS}) + STT (${DEFAULT_STT_TIMEOUT_MS}) must fit inside <45s budget`
+  );
+
+  const store = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    usersByToken: {
+      "oracle-jwt": {
+        id: "u-maya",
+        email: "maya@e.com",
+        displayName: "Maya",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString(),
+        },
+      },
+    },
+  });
+
+  const wavBuf = makeTestWavBuffer({ durationSec: 18.0, amplitude: 0.25 });
+  const observedTimeouts = { tts: [], stt: [] };
+  let ttsCalls = 0;
+  let sttCalls = 0;
+
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya",
+    birthProfile: { dateStr: "1994-03-14", timeStr: "06:45:00", tzOffsetStr: "+09:00", latDeg: 35.6762, lonDeg: 139.6503 },
+    nowDateStr: "2026-12-20",
+  });
+  const step0 = tour.lessons[0].steps[0];
+
+  const slowSynth = async ({ script, timeoutMs }) => {
+    ttsCalls++;
+    observedTimeouts.tts.push(timeoutMs);
+    await new Promise((r) => setTimeout(r, 40));
+    return {
+      model: LOCKED_TTS_MODEL,
+      voice: LOCKED_VOICE_NAME,
+      mimeType: "audio/wav",
+      audioBuffer: wavBuf,
+      byteLength: wavBuf.length,
+      durationSec: 18.0,
+      wavMetrics: parseWavMetrics(wavBuf),
+      _script: script,
+    };
+  };
+  const slowTranscribe = async ({ timeoutMs }) => {
+    sttCalls++;
+    observedTimeouts.stt.push(timeoutMs);
+    await new Promise((r) => setTimeout(r, 25));
+    return {
+      text: step0.narrationScript,
+      wordTimings: buildSyntheticWordTimings(step0.narrationScript, 18.0),
+    };
+  };
+
+  // A. Single-flight coalescing on /api/heavens-leda-narration: 3 concurrent identical requests -> 1 TTS + 1 STT
+  const narrationHandler = createNarrationHandler({
+    getStore: () => store,
+    synthesizeLedaSpeech: slowSynth,
+    transcribeWordTimings: slowTranscribe,
+  });
+
+  const reqBody = {
+    voiceId: "leda-v1",
+    cacheKey: step0.audioSource.cacheKey,
+    clipId: step0.clipId,
+    script: step0.narrationScript,
+    alignBeats: true,
+    beatAnchors: step0.beats.map((b, i) => ({ index: i, anchorPhrase: b.anchorPhrase, fallbackAtFrac: b.atFrac })),
+  };
+  const [nRes1, nRes2, nRes3] = [makeMockRes(), makeMockRes(), makeMockRes()];
+  await Promise.all([
+    narrationHandler({ method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: structuredClone(reqBody) }, nRes1),
+    narrationHandler({ method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: structuredClone(reqBody) }, nRes2),
+    narrationHandler({ method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: structuredClone(reqBody) }, nRes3),
+  ]);
+
+  assert.equal(nRes1.statusCode, 200);
+  assert.equal(nRes2.statusCode, 200);
+  assert.equal(nRes3.statusCode, 200);
+  assert.equal(ttsCalls, 1, "3 concurrent narration requests must coalesce into 1 Gemini TTS call");
+  assert.equal(sttCalls, 1, "3 concurrent narration requests must coalesce into 1 Gemini STT call");
+  assert.equal([nRes1.json(), nRes2.json(), nRes3.json()].filter((r) => r.coalesced).length, 2, "2 followers must report coalesced:true");
+  assert.ok(observedTimeouts.tts[0] <= DEFAULT_TTS_TIMEOUT_MS, "TTS timeout must stay within budget");
+  assert.ok(observedTimeouts.stt[0] <= DEFAULT_STT_TIMEOUT_MS, "STT timeout must stay within budget");
+
+  // B. 1-step sync cap + single-flight coalescing on /api/heavens-personal-guide
+  const step1 = tour.lessons[0].steps[1];
+  const step1Dur = Math.max(24.0, Number(step1.estSec) || 28.0);
+  const step1Wav = makeTestWavBuffer({ durationSec: step1Dur, amplitude: 0.25 });
+  let guideTtsCalls = 0;
+  let guideSttCalls = 0;
+  const guideHandler = createPersonalGuideHandler({
+    getStore: () => store,
+    synthesizeLedaSpeech: async ({ timeoutMs }) => {
+      guideTtsCalls++;
+      assert.ok(timeoutMs <= DEFAULT_TTS_TIMEOUT_MS);
+      await new Promise((r) => setTimeout(r, 40));
+      return {
+        model: LOCKED_TTS_MODEL,
+        voice: LOCKED_VOICE_NAME,
+        mimeType: "audio/wav",
+        audioBuffer: step1Wav,
+        byteLength: step1Wav.length,
+        durationSec: step1Dur,
+        wavMetrics: parseWavMetrics(step1Wav),
+      };
+    },
+    transcribeWordTimings: async ({ timeoutMs }) => {
+      guideSttCalls++;
+      assert.ok(timeoutMs <= DEFAULT_STT_TIMEOUT_MS);
+      await new Promise((r) => setTimeout(r, 25));
+      return {
+        text: step1.narrationScript,
+        wordTimings: buildSyntheticWordTimings(step1.narrationScript, step1Dur),
+      };
+    },
+  });
+
+  // Request synthesizeSteps: [1, 2, 3] concurrently from 2 callers -> capped at 1 step ([1]), deferred [2, 3], coalesced into 1 TTS + 1 STT!
+  const [gRes1, gRes2] = [makeMockRes(), makeMockRes()];
+  await Promise.all([
+    guideHandler(
+      { method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: { tour: structuredClone(tour), synthesizeSteps: [1, 2, 3] } },
+      gRes1
+    ),
+    guideHandler(
+      { method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: { tour: structuredClone(tour), synthesizeSteps: [1, 2, 3] } },
+      gRes2
+    ),
+  ]);
+
+  assert.equal(gRes1.statusCode, 200);
+  assert.equal(gRes2.statusCode, 200);
+  assert.equal(Object.keys(gRes1.json().audioClips).length, 1, "Sync synthesis must be strictly capped to 1 step per request");
+  assert.deepEqual(gRes1.json().deferredSteps, [2, 3], "Extra requested steps must be returned in deferredSteps");
+  assert.equal(guideTtsCalls, 1, "Concurrent duplicate personal-guide step synthesis must coalesce into 1 TTS call");
+  assert.equal(guideSttCalls, 1, "Concurrent duplicate personal-guide step synthesis must coalesce into 1 STT call");
+});
+
+// ---------------------------------------------------------------------------
+// 8. M3 Security: Per-User AI Quota (No Charge on Cache Hits, 429 on Cold Limit, Fail-Closed RPC)
+// ---------------------------------------------------------------------------
+
+test("M3 AI Quota: cache hits never consume quota, cold synthesis exceeding quota returns 429 with 0 Gemini calls, and Supabase RPC fails closed", async () => {
+  const birthProfile = {
+    dateStr: "1994-03-14",
+    timeStr: "06:45:00",
+    tzOffsetStr: "+09:00",
+    latDeg: 35.6762,
+    lonDeg: 139.6503,
+    timeUnknown: false,
+  };
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya",
+    birthProfile,
+    nowDateStr: "2026-12-20",
+  });
+  const step1 = tour.lessons[0].steps[1];
+  const step2 = tour.lessons[0].steps[2];
+
+  const store = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    quotaLimitsByTier: {
+      daily_oracle: { dailyLimit: 1, monthlyCapMicrocents: 2500000 },
+      full_folio: { dailyLimit: 1, monthlyCapMicrocents: 350000 },
+    },
+    usersByToken: {
+      "oracle-jwt": {
+        id: "u-quota-oracle",
+        email: "quota-oracle@e.com",
+        displayName: "Maya",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString(),
+        },
+      },
+      "folio-jwt": {
+        id: "u-quota-folio",
+        email: "quota-folio@e.com",
+        displayName: "Maya",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: null,
+        },
+      },
+    },
+  });
+
+  const step1Dur = Math.max(24.0, Number(step1.estSec) || 28.0);
+  const wavBuf = makeTestWavBuffer({ durationSec: step1Dur, amplitude: 0.25 });
+  let ttsCalls = 0;
+  let sttCalls = 0;
+  let lastScript = "";
+  const mockSynth = async ({ script }) => {
+    ttsCalls++;
+    lastScript = script;
+    return {
+      model: LOCKED_TTS_MODEL,
+      voice: LOCKED_VOICE_NAME,
+      mimeType: "audio/wav",
+      audioBuffer: wavBuf,
+      byteLength: wavBuf.length,
+      durationSec: step1Dur,
+      wavMetrics: parseWavMetrics(wavBuf),
+    };
+  };
+  const mockTranscribe = async () => {
+    sttCalls++;
+    return {
+      text: lastScript,
+      wordTimings: buildSyntheticWordTimings(lastScript, step1Dur),
+    };
+  };
+
+  const narrationHandler = createNarrationHandler({
+    getStore: () => store,
+    synthesizeLedaSpeech: mockSynth,
+    transcribeWordTimings: mockTranscribe,
+  });
+  const guideHandler = createPersonalGuideHandler({
+    getStore: () => store,
+    synthesizeLedaSpeech: mockSynth,
+    transcribeWordTimings: mockTranscribe,
+  });
+
+  // 1. Cold narration on step1 succeeds and consumes exactly 1 quota unit (hitting dailyLimit=1)
+  const coldRes = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" },
+      body: {
+        voiceId: "leda-v1",
+        cacheKey: step1.audioSource.cacheKey,
+        clipId: step1.clipId,
+        script: step1.narrationScript,
+        alignBeats: true,
+        beatAnchors: step1.beats.map((b, i) => ({ index: i, anchorPhrase: b.anchorPhrase, fallbackAtFrac: b.atFrac })),
+      },
+    },
+    coldRes
+  );
+  assert.equal(coldRes.statusCode, 200);
+  assert.equal(coldRes.json().cacheHit, false);
+  assert.equal(ttsCalls, 1);
+  assert.equal(sttCalls, 1);
+  assert.equal(store._aiUsageLedger.length, 1);
+
+  // 2. Cache hit on step1 (even though dailyLimit=1 is now exhausted!) MUST return 200 with 0 quota & 0 Gemini calls
+  const hitNarration = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" },
+      body: {
+        voiceId: "leda-v1",
+        cacheKey: step1.audioSource.cacheKey,
+        clipId: step1.clipId,
+        script: step1.narrationScript,
+        alignBeats: true,
+        beatAnchors: step1.beats.map((b, i) => ({ index: i, anchorPhrase: b.anchorPhrase, fallbackAtFrac: b.atFrac })),
+      },
+    },
+    hitNarration
+  );
+  assert.equal(hitNarration.statusCode, 200);
+  assert.equal(hitNarration.json().cacheHit, true);
+  assert.equal(ttsCalls, 1, "Cache hit on narration API must make 0 Gemini TTS calls");
+  assert.equal(sttCalls, 1, "Cache hit on narration API must make 0 Gemini STT calls");
+  assert.equal(store._aiUsageLedger.length, 1, "Cache hit on narration API must NOT consume AI quota");
+
+  // 3. Cache hit on /api/heavens-personal-guide for step1 MUST ALSO succeed with 0 quota & 0 Gemini calls
+  const hitGuide = makeMockRes();
+  await guideHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" },
+      body: { tour: structuredClone(tour), synthesizeSteps: [1] },
+    },
+    hitGuide
+  );
+  assert.equal(hitGuide.statusCode, 200);
+  assert.equal(hitGuide.json().audioClips[step1.clipId].cacheHit, true);
+  assert.equal(ttsCalls, 1, "Cache hit on personal-guide API must make 0 Gemini TTS calls");
+  assert.equal(sttCalls, 1, "Cache hit on personal-guide API must make 0 Gemini STT calls");
+  assert.equal(store._aiUsageLedger.length, 1, "Cache hit on personal-guide API must NOT consume AI quota");
+
+  // 4. Cold synthesis on step2 exceeding daily quota on /api/heavens-leda-narration -> HTTP 429 QUOTA_EXCEEDED, 0 Gemini calls
+  const overQuotaNarration = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" },
+      body: {
+        voiceId: "leda-v1",
+        cacheKey: step2.audioSource.cacheKey,
+        clipId: step2.clipId,
+        script: step2.narrationScript,
+        alignBeats: true,
+        beatAnchors: step2.beats.map((b, i) => ({ index: i, anchorPhrase: b.anchorPhrase, fallbackAtFrac: b.atFrac })),
+      },
+    },
+    overQuotaNarration
+  );
+  assert.equal(overQuotaNarration.statusCode, 429);
+  assert.equal(overQuotaNarration.json().error, "QUOTA_EXCEEDED");
+  assert.equal(overQuotaNarration.json().code, "QUOTA_EXCEEDED");
+  assert.equal(ttsCalls, 1, "Quota-exceeded narration request must trigger 0 Gemini TTS calls");
+  assert.equal(sttCalls, 1, "Quota-exceeded narration request must trigger 0 Gemini STT calls");
+
+  // 5. Cold synthesis on step2 exceeding daily quota on /api/heavens-personal-guide -> HTTP 429 QUOTA_EXCEEDED, 0 Gemini calls
+  const overQuotaGuide = makeMockRes();
+  await guideHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" },
+      body: { tour: structuredClone(tour), synthesizeSteps: [2] },
+    },
+    overQuotaGuide
+  );
+  assert.equal(overQuotaGuide.statusCode, 429);
+  assert.equal(overQuotaGuide.json().error, "QUOTA_EXCEEDED");
+  assert.equal(overQuotaGuide.json().code, "QUOTA_EXCEEDED");
+  assert.equal(ttsCalls, 1, "Quota-exceeded personal-guide request must trigger 0 Gemini TTS calls");
+  assert.equal(sttCalls, 1, "Quota-exceeded personal-guide request must trigger 0 Gemini STT calls");
+
+  // 6. Monthly spend cap exceeded -> HTTP 429 QUOTA_EXCEEDED, 0 Gemini calls
+  const capStore = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    quotaLimitsByTier: {
+      daily_oracle: { dailyLimit: 15, monthlyCapMicrocents: 5000 },
+    },
+    usersByToken: {
+      "cap-jwt": {
+        id: "u-monthly-cap",
+        email: "cap@e.com",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString(),
+        },
+      },
+    },
+  });
+  let capTts = 0;
+  const capHandler = createNarrationHandler({
+    getStore: () => capStore,
+    synthesizeLedaSpeech: async () => { capTts++; return mockSynth({ script: step2.narrationScript }); },
+    transcribeWordTimings: mockTranscribe,
+  });
+  const capRes = makeMockRes();
+  await capHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer cap-jwt" },
+      body: {
+        voiceId: "leda-v1",
+        cacheKey: step2.audioSource.cacheKey,
+        clipId: step2.clipId,
+        script: step2.narrationScript,
+        alignBeats: true,
+      },
+    },
+    capRes
+  );
+  assert.equal(capRes.statusCode, 429);
+  assert.equal(capRes.json().error, "QUOTA_EXCEEDED");
+  assert.equal(capRes.json().code, "QUOTA_EXCEEDED");
+  assert.equal(capRes.json().reason, "monthly_spend_cap_exceeded");
+  assert.equal(capTts, 0, "Monthly spend cap breach must trigger 0 Gemini TTS calls");
+
+  // 7. Supabase store calls exact `consume_heavens_ai_allowance` RPC signature & fails CLOSED (503) on RPC error/missing
+  const rpcCalls = [];
+  const supaStoreOk = createSupabaseDeliveryStore({
+    db: {
+      rpc: async (fnName, params) => {
+        rpcCalls.push({ fnName, params });
+        return {
+          data: {
+            allowed: true,
+            day_used: 1,
+            daily_limit: params.p_daily_limit,
+            month_cost_microcents: params.p_cost_microcents,
+            monthly_cap_microcents: params.p_monthly_cap_microcents,
+          },
+          error: null,
+        };
+      },
+    },
+  });
+  await supaStoreOk.consumeAiAllowance({
+    authCtx: {
+      isPreviewKey: false,
+      user: { id: "11111111-1111-4111-8111-111111111111" },
+      entitlement: { tier: "full_folio", hasFullFolio: true, hasDailyOracle: false },
+    },
+    endpoint: "heavens-leda-narration",
+    mode: "natal_intro",
+    units: 1,
+    costMicrocents: 10000,
+  });
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].fnName, "consume_heavens_ai_allowance");
+  assert.deepEqual(rpcCalls[0].params, {
+    p_user_id: "11111111-1111-4111-8111-111111111111",
+    p_endpoint: "heavens-leda-narration",
+    p_mode: "natal_intro",
+    p_units: 1,
+    p_cost_microcents: 10000,
+    p_daily_limit: DEFAULT_AI_QUOTA_BY_TIER.full_folio.dailyLimit,
+    p_monthly_cap_microcents: DEFAULT_AI_QUOTA_BY_TIER.full_folio.monthlyCapMicrocents,
+  });
+
+  const supaStoreRpcErr = createSupabaseDeliveryStore({
+    db: {
+      rpc: async () => ({ data: null, error: { message: "function consume_heavens_ai_allowance does not exist" } }),
+    },
+  });
+  await assert.rejects(
+    () =>
+      supaStoreRpcErr.consumeAiAllowance({
+        authCtx: {
+          isPreviewKey: false,
+          user: { id: "11111111-1111-4111-8111-111111111111" },
+          entitlement: { tier: "daily_oracle", hasFullFolio: true, hasDailyOracle: true },
+        },
+        endpoint: "heavens-leda-narration",
+        mode: "daily_leda",
+      }),
+    (err) => err.status === 503 && err.code === "AI_QUOTA_UNAVAILABLE"
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 9. M3 Security: Close `cacheKey` Tier-Escalation Bypass for `full_folio`
+// ---------------------------------------------------------------------------
+
+test("M3 Tier Escalation: full_folio user attempting polish:true or daily/monthly smuggling under natal_intro is rejected with 403 and 0 Gemini calls", async () => {
+  const birthProfile = {
+    dateStr: "1994-03-14",
+    timeStr: "06:45:00",
+    tzOffsetStr: "+09:00",
+    latDeg: 35.6762,
+    lonDeg: 139.6503,
+    timeUnknown: false,
+  };
+  const natalLesson = buildNatalIntroLesson({ displayName: "Maya", birthProfile, nowDateStr: "2026-12-20" });
+  const dailyLesson = buildDailyLedaLesson({ displayName: "Maya", birthProfile, nowDateStr: "2026-12-20" });
+  const monthlyLesson = buildMonthlyLedaLesson({ displayName: "Maya", birthProfile, nowDateStr: "2026-12-20" });
+  const natalStep = natalLesson.steps[0];
+  const dailyStep = dailyLesson.steps[1];
+  const monthlyStep = monthlyLesson.steps[0];
+
+  const store = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    usersByToken: {
+      "folio-jwt": {
+        id: "u-folio-only",
+        email: "folio@e.com",
+        displayName: "Maya",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: null,
+        },
+      },
+    },
+  });
+
+  const wavBuf = makeTestWavBuffer({ durationSec: 16.0, amplitude: 0.24 });
+  let ttsCalls = 0;
+  let sttCalls = 0;
+  let polishCalls = 0;
+  let lastScript = "";
+
+  const narrationHandler = createNarrationHandler({
+    getStore: () => store,
+    polishPersonalizedScript: async ({ script }) => {
+      polishCalls++;
+      return { polished: true, script };
+    },
+    synthesizeLedaSpeech: async ({ script }) => {
+      ttsCalls++;
+      lastScript = script;
+      return {
+        model: LOCKED_TTS_MODEL,
+        voice: LOCKED_VOICE_NAME,
+        mimeType: "audio/wav",
+        audioBuffer: wavBuf,
+        byteLength: wavBuf.length,
+        durationSec: 16.0,
+        wavMetrics: parseWavMetrics(wavBuf),
+      };
+    },
+    transcribeWordTimings: async () => {
+      sttCalls++;
+      return {
+        text: lastScript,
+        wordTimings: buildSyntheticWordTimings(lastScript, 16.0),
+      };
+    },
+  });
+
+  const postAsFolio = async (body) => {
+    const res = makeMockRes();
+    await narrationHandler(
+      {
+        method: "POST",
+        headers: { origin: "https://www.pathfindr.world", authorization: "Bearer folio-jwt" },
+        body,
+      },
+      res
+    );
+    return res;
+  };
+
+  // Attack 1: full_folio sends valid natal_intro cacheKey with polish: true -> 403
+  const rPolish = await postAsFolio({
+    voiceId: "leda-v1",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: natalStep.clipId,
+    script: natalStep.narrationScript,
+    polish: true,
+  });
+  assert.equal(rPolish.statusCode, 403, "full_folio must be rejected with 403 when requesting polish:true");
+  assert.equal(rPolish.json().code, "POLISH_TIER_REQUIRED");
+
+  // Attack 2: full_folio sends natal_intro cacheKey with mismatched explicit mode="daily_leda" -> 403
+  const rModeMismatch = await postAsFolio({
+    voiceId: "leda-v1",
+    mode: "daily_leda",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: natalStep.clipId,
+    script: natalStep.narrationScript,
+  });
+  assert.equal(rModeMismatch.statusCode, 403, "Mismatched explicit mode vs cacheKey must be rejected with 403");
+  assert.equal(rModeMismatch.json().code, "TIER_ESCALATION_BLOCKED");
+
+  // Attack 3: full_folio spoofs clipId ("daily_leda_1") inside a natal_intro cacheKey -> 403
+  const spoofedKey = natalStep.audioSource.cacheKey.replace(/:natal_intro_1$/, ":daily_leda_1");
+  const rSpoofClip = await postAsFolio({
+    voiceId: "leda-v1",
+    cacheKey: spoofedKey,
+    clipId: "daily_leda_1",
+    script: natalStep.narrationScript,
+  });
+  assert.equal(rSpoofClip.statusCode, 403, "Spoofed daily_leda clipId under natal_intro mode must be rejected with 403");
+  assert.equal(rSpoofClip.json().code, "TIER_ESCALATION_BLOCKED");
+
+  // Attack 4: full_folio sends mismatched body.clipId vs cacheKey clip segment -> 403
+  const rClipMismatch = await postAsFolio({
+    voiceId: "leda-v1",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: "daily_leda_2",
+    script: natalStep.narrationScript,
+  });
+  assert.equal(rClipMismatch.statusCode, 403, "Mismatched body.clipId vs cacheKey clip segment must be rejected with 403");
+
+  // Attack 5: full_folio smuggles an actual Daily Leda brief script under a valid natal_intro key -> 403
+  const rDailySmuggle = await postAsFolio({
+    voiceId: "leda-v1",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: natalStep.clipId,
+    script: dailyStep.narrationScript,
+  });
+  assert.equal(rDailySmuggle.statusCode, 403, "Daily Leda script smuggled under natal_intro cacheKey must be rejected with 403");
+  assert.equal(rDailySmuggle.json().code, "TIER_ESCALATION_BLOCKED");
+
+  // Attack 6: full_folio smuggles an actual Monthly Leda brief script under a valid natal_intro key -> 403
+  const rMonthlySmuggle = await postAsFolio({
+    voiceId: "leda-v1",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: natalStep.clipId,
+    script: monthlyStep.narrationScript,
+  });
+  assert.equal(rMonthlySmuggle.statusCode, 403, "Monthly Leda script smuggled under natal_intro cacheKey must be rejected with 403");
+  assert.equal(rMonthlySmuggle.json().code, "TIER_ESCALATION_BLOCKED");
+
+  // Attack 7: full_folio attempts arbitrary oversized script under natal_intro (>900 chars) -> 403
+  const rOversized = await postAsFolio({
+    voiceId: "leda-v1",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: natalStep.clipId,
+    script: `${natalStep.narrationScript} ${"Extra arbitrary prompt text. ".repeat(40)}`,
+  });
+  assert.equal(rOversized.statusCode, 403, "Oversized arbitrary script under natal_intro must be rejected with 403");
+
+  // Zero Gemini calls & zero quota ledger writes across ALL 7 rejected attacks!
+  assert.equal(polishCalls, 0);
+  assert.equal(ttsCalls, 0);
+  assert.equal(sttCalls, 0);
+  assert.equal(store._aiUsageLedger.length, 0);
+
+  // Legitimate full_folio request for authentic natal_intro succeeds (200) under full_folio tier quota
+  const rLegit = await postAsFolio({
+    voiceId: "leda-v1",
+    mode: "natal_intro",
+    cacheKey: natalStep.audioSource.cacheKey,
+    clipId: natalStep.clipId,
+    script: natalStep.narrationScript,
+    alignBeats: true,
+    beatAnchors: natalStep.beats.map((b, i) => ({ index: i, anchorPhrase: b.anchorPhrase, fallbackAtFrac: b.atFrac })),
+  });
+  assert.equal(rLegit.statusCode, 200);
+  assert.equal(rLegit.json().ok, true);
+  assert.equal(ttsCalls, 1);
+  assert.equal(sttCalls, 1);
+  assert.equal(store._aiUsageLedger.length, 1);
+  assert.equal(store._aiUsageLedger[0].tier, "full_folio");
+  assert.equal(store._aiUsageLedger[0].dailyLimit, DEFAULT_AI_QUOTA_BY_TIER.full_folio.dailyLimit);
+  assert.equal(store._aiUsageLedger[0].monthlyCapMicrocents, DEFAULT_AI_QUOTA_BY_TIER.full_folio.monthlyCapMicrocents);
 });

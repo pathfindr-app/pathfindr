@@ -17,6 +17,9 @@
 const {
   LOCKED_VOICE_NAME,
   LOCKED_LEDA_STYLE,
+  DEFAULT_TTS_TIMEOUT_MS,
+  DEFAULT_STT_TIMEOUT_MS,
+  MAX_STEP_SYNTH_BUDGET_MS,
   synthesizeLedaSpeech,
   transcribeWordTimings,
   polishPersonalizedScript,
@@ -25,11 +28,64 @@ const { alignBeatsToWordTimings } = require('../heavens/server/beat-aligner.cjs'
 const {
   isValidCacheKey,
   sha256Hex,
+  estimateAiCostMicrocents,
+  createSingleFlightCoalescer,
   createSupabaseDeliveryStore,
 } = require('../heavens/server/guide-delivery-store.cjs');
 
 const MAX_SCRIPT_CHARS = 2400;
 const MAX_BODY_BYTES = 120000;
+
+const ALLOWED_NARRATION_MODES = Object.freeze(new Set([
+  'daily_leda',
+  'monthly_leda',
+  'personal_chart_and_app_tour',
+  'first_sky_interactive',
+  'natal_intro',
+]));
+
+const FOLIO_TOUR_MODES = Object.freeze(new Set([
+  'personal_chart_and_app_tour',
+  'first_sky_interactive',
+  'natal_intro',
+]));
+
+const MODE_CLIP_ID_PATTERNS = Object.freeze({
+  daily_leda: /^daily_leda_[1-4]$/,
+  monthly_leda: /^monthly_leda_[1-4]$/,
+  natal_intro: /^natal_intro_[1-3]$/,
+  first_sky_interactive: /^fs_ch[1-5]$/,
+  personal_chart_and_app_tour: /^personal_m[1-7]_[1-5]$/,
+});
+
+const FOLIO_MAX_SCRIPT_CHARS_BY_MODE = Object.freeze({
+  natal_intro: 900,
+  first_sky_interactive: 1300,
+  personal_chart_and_app_tour: 1900,
+});
+
+// Detects Daily/Monthly Oracle brief payloads smuggled under a Full Folio tour cacheKey
+const ORACLE_BRIEF_SMUGGLING_RE = new RegExp([
+  '\\b(?:daily|monthly)\\s+(?:leda|oracle|brief|horoscope)\\b',
+  '\\bmonthly\\s+leda\\s+outlook\\b',
+  '\\b30-day\\s+monthly\\s+leda\\b',
+  'welcome\\s+back\\s+to\\s+your\\s+sky\\s+for\\b',
+  'your\\s+day\\s+comes\\s+into\\s+focus',
+  'today[\\u2019\']s\\s+tightest\\s+live\\s+alignment',
+  'right\\s+underneath\\s+your\\s+main\\s+transit',
+  'coloring\\s+today[\\u2019\']s\\s+pace',
+  'bringing\\s+your\\s+whole\\s+sky\\s+together\\s+for\\b',
+  'check\\s+back\\s+tomorrow\\b',
+  'over\\s+the\\s+next\\s+month\\b',
+  'standout\\s+personal\\s+transit\\s+of\\s+the\\s+month',
+  'jump\\s+your\\s+(?:live\\s+)?star\\s+map\\s+forward\\s+to\\b',
+  'watch\\s+[a-z]+\\s+station\\s+retrograde',
+  'month[\\u2019\']s\\s+headline\\s+(?:new|full)\\s+moon',
+  'resets\\s+the\\s+monthly\\s+slate',
+  'keep\\s+these\\s+dates\\s+in\\s+your\\s+pocket',
+].join('|'), 'i');
+
+const NATAL_INTRO_FORBIDDEN_RE = /\b(?:30-day|monthly\s+outlook|daily\s+reading)\b/i;
 
 function getAllowedOrigins() {
   const defaults = [
@@ -68,14 +124,75 @@ function applyCors(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
 
-function inferModeFromCacheKey(cacheKey) {
-  const s = String(cacheKey || '').toLowerCase();
-  if (s.includes('daily_leda')) return 'daily_leda';
-  if (s.includes('monthly_leda')) return 'monthly_leda';
-  if (s.includes('personal_chart_and_app_tour')) return 'personal_chart_and_app_tour';
-  if (s.includes('first_sky_interactive')) return 'first_sky_interactive';
-  if (s.includes('natal_intro')) return 'natal_intro';
-  return 'daily_leda';
+function parseStrictCacheKey(cacheKey) {
+  const parts = String(cacheKey || '').split(':');
+  if (parts.length !== 4) return null;
+  const [signature, bucket, mode, clipId] = parts;
+  if (!ALLOWED_NARRATION_MODES.has(mode)) return null;
+  return { signature, bucket, mode, clipId };
+}
+
+function assertValidFolioTourRequest({ authCtx, parsedKey, explicitMode, clipId, rawScript, beatAnchors, wantPolish }) {
+  if (explicitMode && explicitMode !== parsedKey.mode) {
+    const err = new Error('Requested narration mode does not match cacheKey mode.');
+    err.status = 403;
+    err.code = 'TIER_ESCALATION_BLOCKED';
+    throw err;
+  }
+
+  const hasDailyOracle = Boolean(authCtx?.isPreviewKey || authCtx?.entitlement?.hasDailyOracle);
+  if (wantPolish && !hasDailyOracle) {
+    const err = new Error('Daily Oracle membership is required for AI narration polish.');
+    err.status = 403;
+    err.code = 'POLISH_TIER_REQUIRED';
+    throw err;
+  }
+
+  if (hasDailyOracle) return;
+
+  if (!FOLIO_TOUR_MODES.has(parsedKey.mode)) {
+    const err = new Error('Daily Oracle membership is required for live personalized Daily/Monthly Leda audio.');
+    err.status = 403;
+    err.code = 'ENTITLEMENT_REQUIRED';
+    throw err;
+  }
+
+  if (clipId !== parsedKey.clipId) {
+    const err = new Error('Requested clipId does not match cacheKey clip identifier.');
+    err.status = 403;
+    err.code = 'TIER_ESCALATION_BLOCKED';
+    throw err;
+  }
+
+  const clipPattern = MODE_CLIP_ID_PATTERNS[parsedKey.mode];
+  if (!clipPattern || !clipPattern.test(parsedKey.clipId)) {
+    const err = new Error(`Invalid clipId "${parsedKey.clipId}" for Full Folio mode "${parsedKey.mode}".`);
+    err.status = 403;
+    err.code = 'TIER_ESCALATION_BLOCKED';
+    throw err;
+  }
+
+  const maxChars = FOLIO_MAX_SCRIPT_CHARS_BY_MODE[parsedKey.mode] || MAX_SCRIPT_CHARS;
+  if (rawScript.length > maxChars) {
+    const err = new Error(`Script exceeds ${maxChars} character limit for Full Folio mode "${parsedKey.mode}".`);
+    err.status = 403;
+    err.code = 'TIER_ESCALATION_BLOCKED';
+    throw err;
+  }
+
+  const anchorText = (Array.isArray(beatAnchors) ? beatAnchors : [])
+    .map((b) => String(b?.anchorPhrase || ''))
+    .join(' ');
+  const combined = `${rawScript}\n${anchorText}`;
+  if (
+    ORACLE_BRIEF_SMUGGLING_RE.test(combined) ||
+    (parsedKey.mode === 'natal_intro' && NATAL_INTRO_FORBIDDEN_RE.test(combined))
+  ) {
+    const err = new Error('Daily or Monthly Oracle brief narration requires a Daily Oracle membership.');
+    err.status = 403;
+    err.code = 'TIER_ESCALATION_BLOCKED';
+    throw err;
+  }
 }
 
 let cachedDefaultStore = null;
@@ -95,6 +212,10 @@ function createNarrationHandler(deps = {}) {
   const transcribeFn = deps.transcribeWordTimings || transcribeWordTimings;
   const polishFn = deps.polishPersonalizedScript || polishPersonalizedScript;
   const resolveStore = deps.getStore || getDefaultStore;
+  const singleFlight = deps.singleFlight || createSingleFlightCoalescer();
+  const synthBudgetMs = Number.isFinite(Number(deps.synthBudgetMs))
+    ? Math.max(5000, Math.min(MAX_STEP_SYNTH_BUDGET_MS, Number(deps.synthBudgetMs)))
+    : MAX_STEP_SYNTH_BUDGET_MS;
 
   return async function heavensLedaNarrationHandler(req, res) {
     applyCors(req, res);
@@ -138,11 +259,13 @@ function createNarrationHandler(deps = {}) {
 
     const rawScript = String(body.script || '').trim();
     const cacheKey = String(body.cacheKey || '').trim();
-    const clipId = String(body.clipId || 'clip').trim().slice(0, 64);
     const voiceId = String(body.voiceId || 'leda-v1').trim();
     const alignBeats = body.alignBeats !== false;
     const beatAnchors = Array.isArray(body.beatAnchors) ? body.beatAnchors.slice(0, 16) : [];
     const wantPolish = Boolean(body.polish);
+    const explicitMode = body.mode != null && String(body.mode).trim() !== ''
+      ? String(body.mode).trim()
+      : null;
 
     if (!rawScript) {
       return reply(400, { ok: false, error: 'Missing required narration script.' });
@@ -156,6 +279,24 @@ function createNarrationHandler(deps = {}) {
         error: 'Invalid anonymous cacheKey format (expected leda_<hex>:<bucket>:<mode>:<clipId>).',
       });
     }
+    const parsedKey = parseStrictCacheKey(cacheKey);
+    if (!parsedKey) {
+      return reply(400, {
+        ok: false,
+        code: 'INVALID_CACHE_KEY_MODE',
+        error: 'Unsupported narration mode in cacheKey.',
+      });
+    }
+    if (explicitMode && !ALLOWED_NARRATION_MODES.has(explicitMode)) {
+      return reply(400, {
+        ok: false,
+        code: 'INVALID_MODE',
+        error: `Unsupported narration mode "${explicitMode}".`,
+      });
+    }
+    const clipId = body.clipId != null && String(body.clipId).trim() !== ''
+      ? String(body.clipId).trim().slice(0, 64)
+      : parsedKey.clipId;
     if (voiceId !== 'leda-v1') {
       return reply(400, { ok: false, error: 'Voice is locked to leda-v1 (Leda).' });
     }
@@ -176,12 +317,48 @@ function createNarrationHandler(deps = {}) {
         authHeader: req.headers?.authorization,
         previewHeader: req.headers?.['x-heavens-preview-key'],
       });
-      store.assertCanGenerate(authCtx, inferModeFromCacheKey(cacheKey));
+      const resolvedMode = parsedKey.mode;
+      store.assertCanGenerate(authCtx, resolvedMode);
+      assertValidFolioTourRequest({
+        authCtx,
+        parsedKey,
+        explicitMode,
+        clipId,
+        rawScript,
+        beatAnchors,
+        wantPolish,
+      });
+
+      const consumeAllowanceFn = deps.consumeAiAllowance || (
+        typeof store.consumeAiAllowance === 'function' ? store.consumeAiAllowance : null
+      );
+      if (!consumeAllowanceFn && !authCtx?.isPreviewKey) {
+        const err = new Error('AI quota verification service is currently unavailable.');
+        err.status = 503;
+        err.code = 'AI_QUOTA_UNAVAILABLE';
+        throw err;
+      }
 
       // Optional fact-locked warm conversational polish via Gemini 4 Hydrogen
+      // Strictly restricted to owner preview key or Daily Oracle tier with explicit server opt-in
       let finalScript = rawScript;
       let polishMeta = { polished: false, reason: 'disabled' };
-      if (wantPolish) {
+      const allowPolish = Boolean(
+        wantPolish && (
+          authCtx?.isPreviewKey ||
+          (authCtx?.entitlement?.hasDailyOracle && process.env.HEAVENS_ENABLE_PUBLIC_POLISH === 'true')
+        )
+      );
+      if (allowPolish) {
+        if (!authCtx?.isPreviewKey) {
+          await consumeAllowanceFn({
+            authCtx,
+            endpoint: 'heavens-leda-narration',
+            mode: `${resolvedMode}_polish`,
+            units: 1,
+            costMicrocents: 5000,
+          });
+        }
         polishMeta = await polishFn({
           script: rawScript,
           chartFacts: body.chartFacts || null,
@@ -194,6 +371,7 @@ function createNarrationHandler(deps = {}) {
 
       const scriptHash = sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\n${finalScript}`);
       const requireAlignedBeats = Boolean(alignBeats && beatAnchors.length > 0);
+      const flightKey = `${cacheKey}|${scriptHash}|${voiceId}|${requireAlignedBeats ? 'aligned' : 'raw'}`;
 
       // 1. Check ephemeral zero-PII audio cache (prevents unaligned cache poisoning)
       const cached = await store.lookupAudioCache({
@@ -207,6 +385,7 @@ function createNarrationHandler(deps = {}) {
           ok: true,
           mode: 'voiced_instrument',
           cacheHit: true,
+          coalesced: false,
           cacheKey: cached.cacheKey,
           clipId,
           voice: LOCKED_VOICE_NAME,
@@ -219,83 +398,155 @@ function createNarrationHandler(deps = {}) {
         });
       }
 
-      // 2. Synthesize studio narration via Gemini 3.8 Flash TTS (`Leda`)
-      const synth = await synthFn({
-        script: finalScript,
-        voice: LOCKED_VOICE_NAME,
-        style: LOCKED_LEDA_STYLE,
-        apiKey: deps.apiKey,
-        fetchImpl: deps.fetchImpl,
-      });
-
-      // 3. Extract verbatim word-level timestamps & align beats with -0.30s anticipation lead
-      let wordTimings = [];
-      let alignedBeats = null;
-      let alignmentStats = null;
-      if (alignBeats) {
-        try {
-          const stt = await transcribeFn({
-            audioBuffer: synth.audioBuffer,
-            mimeType: synth.mimeType,
-            apiKey: deps.apiKey,
-            fetchImpl: deps.fetchImpl,
-          });
-          wordTimings = stt.wordTimings || [];
-        } catch {
-          wordTimings = [];
-        }
-        if (beatAnchors.length > 0) {
-          const aligned = alignBeatsToWordTimings({
-            beatAnchors,
-            wordTimings,
-            durationSec: synth.durationSec || 0,
-          });
-          alignedBeats = aligned.alignedBeats;
-          alignmentStats = {
-            matchedBeats: aligned.matchedBeats,
-            totalBeats: aligned.totalBeats,
-            alignmentRatio: aligned.alignmentRatio,
+      // 2. Single-flight coalesce concurrent cold synthesis for the exact same key (<45s budget)
+      const { value: synthResult, coalesced } = await singleFlight.run(flightKey, async () => {
+        // Re-check cache once inside single-flight in case a sibling finished milliseconds earlier
+        const lateHit = await store.lookupAudioCache({
+          cacheKey,
+          scriptHash,
+          voiceId,
+          requireAlignedBeats,
+        });
+        if (lateHit) {
+          return {
+            cacheHit: true,
+            audioUrl: lateHit.audioUrl,
+            mimeType: lateHit.mimeType,
+            durationSec: lateHit.durationSec,
+            wordTimings: lateHit.wordTimings,
+            alignedBeats: lateHit.alignedBeats,
+            alignmentStats: null,
+            expiresAt: lateHit.expiresAt,
           };
         }
-      }
 
-      const finalDurationSec =
-        synth.durationSec ||
-        (wordTimings.length ? Number((wordTimings[wordTimings.length - 1].endSec + 0.35).toFixed(2)) : null);
+        // Enforce per-user daily call limit & monthly spend cap BEFORE cold Gemini TTS/STT spend
+        if (consumeAllowanceFn) {
+          await consumeAllowanceFn({
+            authCtx,
+            endpoint: 'heavens-leda-narration',
+            mode: resolvedMode,
+            units: 1,
+            costMicrocents: estimateAiCostMicrocents({
+              scriptChars: finalScript.length,
+              alignBeats,
+              polish: false,
+            }),
+          });
+        }
 
-      // 4. Upload to anonymous ephemeral Storage path & return fresh signed URL
-      // Guard T3-B1: never persist 0%-matched/failed alignment into cache when beatAnchors were requested!
-      const cacheableAlignedBeats =
-        alignmentStats && alignmentStats.alignmentRatio < 0.6 ? [] : alignedBeats;
-      const delivery = await store.storeAudioAndCache({
-        cacheKey,
-        scriptHash,
-        voiceId,
-        audioBuffer: synth.audioBuffer,
-        mimeType: synth.mimeType,
-        durationSec: finalDurationSec,
-        wordTimings,
-        alignedBeats: cacheableAlignedBeats,
+        const tStart = Date.now();
+        const ttsTimeoutMs = Math.min(DEFAULT_TTS_TIMEOUT_MS, Math.max(8000, synthBudgetMs - 14000));
+        const synth = await synthFn({
+          script: finalScript,
+          voice: LOCKED_VOICE_NAME,
+          style: LOCKED_LEDA_STYLE,
+          timeoutMs: ttsTimeoutMs,
+          apiKey: deps.apiKey,
+          fetchImpl: deps.fetchImpl,
+        });
+
+        // 3. Extract verbatim word-level timestamps & align beats with -0.30s anticipation lead
+        let wordTimings = [];
+        let alignedBeats = null;
+        let alignmentStats = null;
+        if (alignBeats) {
+          const remainingMs = synthBudgetMs - (Date.now() - tStart);
+          const sttTimeoutMs = Math.min(DEFAULT_STT_TIMEOUT_MS, remainingMs - 2000);
+          if (sttTimeoutMs >= 3000) {
+            try {
+              const stt = await transcribeFn({
+                audioBuffer: synth.audioBuffer,
+                mimeType: synth.mimeType,
+                timeoutMs: sttTimeoutMs,
+                apiKey: deps.apiKey,
+                fetchImpl: deps.fetchImpl,
+              });
+              wordTimings = stt.wordTimings || [];
+            } catch {
+              wordTimings = [];
+            }
+          }
+          if (beatAnchors.length > 0) {
+            const aligned = alignBeatsToWordTimings({
+              beatAnchors,
+              wordTimings,
+              durationSec: synth.durationSec || 0,
+            });
+            alignedBeats = aligned.alignedBeats;
+            alignmentStats = {
+              matchedBeats: aligned.matchedBeats,
+              totalBeats: aligned.totalBeats,
+              alignmentRatio: aligned.alignmentRatio,
+            };
+          }
+        }
+
+        const finalDurationSec =
+          synth.durationSec ||
+          (wordTimings.length ? Number((wordTimings[wordTimings.length - 1].endSec + 0.35).toFixed(2)) : null);
+
+        // 4. Upload to anonymous ephemeral Storage path & return fresh signed URL
+        // Guard T3-B1: never persist 0%-matched/failed alignment into cache when beatAnchors were requested!
+        const cacheableAlignedBeats =
+          alignmentStats && alignmentStats.alignmentRatio < 0.6 ? [] : alignedBeats;
+        const delivery = await store.storeAudioAndCache({
+          cacheKey,
+          scriptHash,
+          voiceId,
+          audioBuffer: synth.audioBuffer,
+          mimeType: synth.mimeType,
+          durationSec: finalDurationSec,
+          wordTimings,
+          alignedBeats: cacheableAlignedBeats,
+        });
+
+        return {
+          cacheHit: false,
+          audioUrl: delivery.audioUrl,
+          mimeType: delivery.mimeType,
+          durationSec: finalDurationSec,
+          wordTimings,
+          alignedBeats,
+          alignmentStats,
+          expiresAt: delivery.expiresAt,
+        };
       });
 
       return reply(200, {
         ok: true,
         mode: 'voiced_instrument',
-        cacheHit: false,
+        cacheHit: Boolean(synthResult.cacheHit),
+        coalesced: Boolean(coalesced),
         cacheKey,
         clipId,
         voice: LOCKED_VOICE_NAME,
         polished: polishMeta.polished,
-        audioUrl: delivery.audioUrl,
-        mimeType: delivery.mimeType,
-        durationSec: finalDurationSec,
-        wordTimings,
-        alignedBeats,
-        alignmentStats,
-        expiresAt: delivery.expiresAt,
+        audioUrl: synthResult.audioUrl,
+        mimeType: synthResult.mimeType,
+        durationSec: synthResult.durationSec,
+        wordTimings: synthResult.wordTimings,
+        alignedBeats: synthResult.alignedBeats,
+        alignmentStats: synthResult.alignmentStats,
+        expiresAt: synthResult.expiresAt,
       });
     } catch (err) {
       const status = err?.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+      if (status === 429 && err?.code === 'QUOTA_EXCEEDED') {
+        return reply(429, {
+          ok: false,
+          mode: 'captioned_instrument',
+          error: 'QUOTA_EXCEEDED',
+          code: 'QUOTA_EXCEEDED',
+          message: err.message,
+          reason: err.quota?.reason || 'daily_quota_exceeded',
+          dayUsed: err.quota?.dayUsed ?? null,
+          dailyLimit: err.quota?.dailyLimit ?? null,
+          resetAt: err.quota?.resetAt ?? null,
+          monthCostMicrocents: err.quota?.monthCostMicrocents ?? null,
+          monthlyCapMicrocents: err.quota?.monthlyCapMicrocents ?? null,
+        });
+      }
       return reply(status, {
         ok: false,
         mode: 'captioned_instrument',

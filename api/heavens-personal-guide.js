@@ -16,6 +16,9 @@
 const {
   LOCKED_VOICE_NAME,
   LOCKED_LEDA_STYLE,
+  DEFAULT_TTS_TIMEOUT_MS,
+  DEFAULT_STT_TIMEOUT_MS,
+  MAX_STEP_SYNTH_BUDGET_MS,
   synthesizeLedaSpeech,
   transcribeWordTimings,
 } = require('../heavens/server/gemini-audio.cjs');
@@ -25,11 +28,14 @@ const {
   isValidCacheKey,
   isValidChartSignature,
   sha256Hex,
+  estimateAiCostMicrocents,
+  createSingleFlightCoalescer,
   createSupabaseDeliveryStore,
 } = require('../heavens/server/guide-delivery-store.cjs');
 
 const MAX_BODY_BYTES = 500000;
 const MAX_SCRIPT_CHARS = 2400;
+const MAX_SYNC_SYNTH_STEPS = 1;
 const ALLOWED_GUIDE_MODES = new Set([
   'personal_chart_and_app_tour',
   'first_sky_interactive',
@@ -99,6 +105,10 @@ function createPersonalGuideHandler(deps = {}) {
   const synthFn = deps.synthesizeLedaSpeech || synthesizeLedaSpeech;
   const transcribeFn = deps.transcribeWordTimings || transcribeWordTimings;
   const resolveStore = deps.getStore || getDefaultStore;
+  const singleFlight = deps.singleFlight || createSingleFlightCoalescer();
+  const synthBudgetMs = Number.isFinite(Number(deps.synthBudgetMs))
+    ? Math.max(5000, Math.min(MAX_STEP_SYNTH_BUDGET_MS, Number(deps.synthBudgetMs)))
+    : MAX_STEP_SYNTH_BUDGET_MS;
 
   return async function heavensPersonalGuideHandler(req, res) {
     applyCors(req, res);
@@ -197,11 +207,13 @@ function createPersonalGuideHandler(deps = {}) {
         });
       }
 
-      // 2. Optionally synthesize requested initial step indices (deduplicated, capped at 3 per call)
+      // 2. Cap synchronous synthesis strictly to 1 step per request (<45s budget inside 60s Vercel limit)
       const allSteps = tour.lessons.flatMap((l) => l.steps || []);
-      const synthIndices = Array.isArray(body.synthesizeSteps)
-        ? [...new Set(body.synthesizeSteps.filter((n) => Number.isInteger(n) && n >= 0 && n < allSteps.length))].slice(0, 3)
+      const requestedIndices = Array.isArray(body.synthesizeSteps)
+        ? [...new Set(body.synthesizeSteps.filter((n) => Number.isInteger(n) && n >= 0 && n < allSteps.length))]
         : [];
+      const synthIndices = requestedIndices.slice(0, MAX_SYNC_SYNTH_STEPS);
+      const deferredSteps = requestedIndices.slice(MAX_SYNC_SYNTH_STEPS);
 
       // Validate per-step script bounds and cacheKey mode consistency before spending TTS credits
       for (const idx of synthIndices) {
@@ -219,6 +231,9 @@ function createPersonalGuideHandler(deps = {}) {
 
       const audioClips = {};
       const audioArtifacts = [];
+      const consumeAllowanceFn = deps.consumeAiAllowance || (
+        typeof store.consumeAiAllowance === 'function' ? store.consumeAiAllowance : null
+      );
 
       for (const idx of synthIndices) {
         const step = allSteps[idx];
@@ -238,61 +253,100 @@ function createPersonalGuideHandler(deps = {}) {
         });
 
         if (!clipResult) {
-          const synth = await synthFn({
-            script: step.narrationScript,
-            voice: LOCKED_VOICE_NAME,
-            style: LOCKED_LEDA_STYLE,
-            apiKey: deps.apiKey,
-            fetchImpl: deps.fetchImpl,
-          });
-          let wordTimings = [];
-          try {
-            const stt = await transcribeFn({
-              audioBuffer: synth.audioBuffer,
-              mimeType: synth.mimeType,
-              apiKey: deps.apiKey,
-              fetchImpl: deps.fetchImpl,
-            });
-            wordTimings = stt.wordTimings || [];
-          } catch {
-            wordTimings = [];
-          }
-          const beatAnchors = (step.beats || []).map((b, bIdx) => ({
-            index: bIdx,
-            anchorPhrase: b.anchorPhrase || '',
-            fallbackAtFrac: b.atFrac,
-          }));
-          const aligned = alignBeatsToWordTimings({
-            beatAnchors,
-            wordTimings,
-            durationSec: synth.durationSec || step.estSec,
-          });
-
-          // Guard T3-B1: NEVER poison 30-day cache with a failed-STT / low-alignment clip!
-          const alignmentHealthy = !requireAlignedBeats || aligned.alignmentRatio >= 0.6;
-          if (alignmentHealthy) {
-            const stored = await store.storeAudioAndCache({
+          const flightKey = `${cacheKey}|${scriptHash}|leda-v1|${requireAlignedBeats ? 'aligned' : 'raw'}`;
+          const { value: sfResult, coalesced } = await singleFlight.run(flightKey, async () => {
+            const lateHit = await store.lookupAudioCache({
               cacheKey,
               scriptHash,
               voiceId: 'leda-v1',
-              audioBuffer: synth.audioBuffer,
-              mimeType: synth.mimeType,
-              durationSec: aligned.durationSec,
-              wordTimings,
-              alignedBeats: aligned.alignedBeats,
+              requireAlignedBeats,
             });
-            clipResult = {
-              cacheHit: false,
-              audioUrl: stored.audioUrl,
-              storagePath: stored.storagePath,
-              mimeType: stored.mimeType,
-              durationSec: aligned.durationSec,
-              alignedBeats: aligned.alignedBeats,
-              expiresAt: stored.expiresAt,
-              wavMetrics: synth.wavMetrics,
-            };
-          } else {
-            clipResult = {
+            if (lateHit) return lateHit;
+
+            // Enforce per-user daily call limit & monthly spend cap BEFORE cold Gemini TTS/STT spend
+            if (!consumeAllowanceFn && !authCtx?.isPreviewKey) {
+              const err = new Error('AI quota verification service is currently unavailable.');
+              err.status = 503;
+              err.code = 'AI_QUOTA_UNAVAILABLE';
+              throw err;
+            }
+            if (consumeAllowanceFn) {
+              await consumeAllowanceFn({
+                authCtx,
+                endpoint: 'heavens-personal-guide',
+                mode: tourMode,
+                units: 1,
+                costMicrocents: estimateAiCostMicrocents({
+                  scriptChars: String(step.narrationScript || '').length,
+                  alignBeats: true,
+                  polish: false,
+                }),
+              });
+            }
+
+            const tStart = Date.now();
+            const ttsTimeoutMs = Math.min(DEFAULT_TTS_TIMEOUT_MS, Math.max(8000, synthBudgetMs - 14000));
+            const synth = await synthFn({
+              script: step.narrationScript,
+              voice: LOCKED_VOICE_NAME,
+              style: LOCKED_LEDA_STYLE,
+              timeoutMs: ttsTimeoutMs,
+              apiKey: deps.apiKey,
+              fetchImpl: deps.fetchImpl,
+            });
+            let wordTimings = [];
+            const remainingMs = synthBudgetMs - (Date.now() - tStart);
+            const sttTimeoutMs = Math.min(DEFAULT_STT_TIMEOUT_MS, remainingMs - 2000);
+            if (sttTimeoutMs >= 3000) {
+              try {
+                const stt = await transcribeFn({
+                  audioBuffer: synth.audioBuffer,
+                  mimeType: synth.mimeType,
+                  timeoutMs: sttTimeoutMs,
+                  apiKey: deps.apiKey,
+                  fetchImpl: deps.fetchImpl,
+                });
+                wordTimings = stt.wordTimings || [];
+              } catch {
+                wordTimings = [];
+              }
+            }
+            const beatAnchors = (step.beats || []).map((b, bIdx) => ({
+              index: bIdx,
+              anchorPhrase: b.anchorPhrase || '',
+              fallbackAtFrac: b.atFrac,
+            }));
+            const aligned = alignBeatsToWordTimings({
+              beatAnchors,
+              wordTimings,
+              durationSec: synth.durationSec || step.estSec,
+            });
+
+            // Guard T3-B1: NEVER poison 30-day cache with a failed-STT / low-alignment clip!
+            const alignmentHealthy = !requireAlignedBeats || aligned.alignmentRatio >= 0.6;
+            if (alignmentHealthy) {
+              const stored = await store.storeAudioAndCache({
+                cacheKey,
+                scriptHash,
+                voiceId: 'leda-v1',
+                audioBuffer: synth.audioBuffer,
+                mimeType: synth.mimeType,
+                durationSec: aligned.durationSec,
+                wordTimings,
+                alignedBeats: aligned.alignedBeats,
+              });
+              return {
+                cacheHit: false,
+                audioUrl: stored.audioUrl,
+                storagePath: stored.storagePath,
+                mimeType: stored.mimeType,
+                durationSec: aligned.durationSec,
+                alignedBeats: aligned.alignedBeats,
+                expiresAt: stored.expiresAt,
+                wavMetrics: synth.wavMetrics,
+              };
+            }
+            return {
               cacheHit: false,
               audioUrl: null,
               storagePath: null,
@@ -302,7 +356,8 @@ function createPersonalGuideHandler(deps = {}) {
               expiresAt: null,
               wavMetrics: synth.wavMetrics,
             };
-          }
+          });
+          clipResult = { ...sfResult, coalesced: Boolean(coalesced) };
         }
 
         if (Array.isArray(clipResult.alignedBeats) && clipResult.alignedBeats.length === (step.beats || []).length) {
@@ -321,6 +376,7 @@ function createPersonalGuideHandler(deps = {}) {
           durationSec: clipResult.durationSec,
           expiresAt: clipResult.expiresAt || null,
           cacheHit: Boolean(clipResult.cacheHit),
+          coalesced: Boolean(clipResult.coalesced),
         };
         audioArtifacts.push({
           clipId: step.clipId,
@@ -352,6 +408,7 @@ function createPersonalGuideHandler(deps = {}) {
           chartSignature: tour.chartSignature,
           qa: finalQA,
           audioClips,
+          deferredSteps,
         });
       }
 
@@ -375,10 +432,25 @@ function createPersonalGuideHandler(deps = {}) {
         chartSignature: saved.chart_signature,
         qa: finalQA,
         audioClips,
+        deferredSteps,
         expiresAt: saved.expires_at,
       });
     } catch (err) {
       const status = err?.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+      if (status === 429 && err?.code === 'QUOTA_EXCEEDED') {
+        return reply(429, {
+          ok: false,
+          error: 'QUOTA_EXCEEDED',
+          code: 'QUOTA_EXCEEDED',
+          message: err.message,
+          reason: err.quota?.reason || 'daily_quota_exceeded',
+          dayUsed: err.quota?.dayUsed ?? null,
+          dailyLimit: err.quota?.dailyLimit ?? null,
+          resetAt: err.quota?.resetAt ?? null,
+          monthCostMicrocents: err.quota?.monthCostMicrocents ?? null,
+          monthlyCapMicrocents: err.quota?.monthlyCapMicrocents ?? null,
+        });
+      }
       return reply(status, {
         ok: false,
         code: err?.code || 'GUIDE_DELIVERY_FAILED',

@@ -2099,12 +2099,10 @@ module.exports={
         }
       ]
     },
-    /* Heavens Friday Launch provisional SKUs (prodigiApiVerified: false).
-     * Requires live Prodigi v4 /products/{sku} sync + manual gold-foil mask preparation
-     * under the mandatory live physical-order owner review hold before auto-submission. */
+    /* Verified live against Prodigi v4 /products/{sku} & /quotes on 2026-12-20 */
     "GLOBAL-HPR-16X20": {
-      "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync; held under mandatory owner review before submission.",
+      "prodigiApiVerified": true,
+      "verifiedAt": "2026-12-20",
       "dimensions": {
         "width": 16,
         "height": 20,
@@ -2130,12 +2128,12 @@ module.exports={
       ]
     },
     "GLOBAL-CFP-16X20": {
-      "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync; held under mandatory owner review before submission.",
+      "prodigiApiVerified": true,
+      "verifiedAt": "2026-12-20",
       "dimensions": {
-        "width": 16,
-        "height": 20,
-        "units": "in"
+        "width": 40,
+        "height": 50,
+        "units": "cm"
       },
       "variants": [
         {
@@ -2205,9 +2203,12 @@ module.exports={
         }
       ]
     },
+    /* Metallic Gold Foil SKUs gated (`checkoutDisabled: true`, `prodigiApiVerified: false`):
+     * Prodigi v4 requires 600 DPI dedicated spot-foil artwork/mask; gated until verified end-to-end. */
     "ART-FOIL-GOL-8X10": {
       "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync and manual gold-foil mask preparation under mandatory owner review hold.",
+      "checkoutDisabled": true,
+      "reviewNote": "Gated until 600 DPI gold-foil spot-mask pipeline is verified end-to-end.",
       "dimensions": { "width": 8, "height": 10, "units": "in" },
       "variants": [
         {
@@ -2220,7 +2221,8 @@ module.exports={
     },
     "ART-FOIL-GOL-12X16": {
       "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync and manual gold-foil mask preparation under mandatory owner review hold.",
+      "checkoutDisabled": true,
+      "reviewNote": "Gated until 600 DPI gold-foil spot-mask pipeline is verified end-to-end.",
       "dimensions": { "width": 12, "height": 16, "units": "in" },
       "variants": [
         {
@@ -2233,7 +2235,8 @@ module.exports={
     },
     "ART-FOIL-GOL-16X20": {
       "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync and manual gold-foil mask preparation under mandatory owner review hold.",
+      "checkoutDisabled": true,
+      "reviewNote": "Gated until 600 DPI gold-foil spot-mask pipeline is verified end-to-end.",
       "dimensions": {
         "width": 16,
         "height": 20,
@@ -2254,7 +2257,8 @@ module.exports={
     },
     "ART-FOIL-GOL-18X24": {
       "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync and manual gold-foil mask preparation under mandatory owner review hold.",
+      "checkoutDisabled": true,
+      "reviewNote": "Gated until 600 DPI gold-foil spot-mask pipeline is verified end-to-end.",
       "dimensions": { "width": 18, "height": 24, "units": "in" },
       "variants": [
         {
@@ -2267,7 +2271,8 @@ module.exports={
     },
     "FRA-CLA-FOIL-GOL-16X20": {
       "prodigiApiVerified": false,
-      "reviewNote": "Pending live Prodigi API sync and manual gold-foil mask preparation under mandatory owner review hold.",
+      "checkoutDisabled": true,
+      "reviewNote": "Gated until 600 DPI gold-foil spot-mask pipeline is verified end-to-end.",
       "dimensions": {
         "width": 16,
         "height": 20,

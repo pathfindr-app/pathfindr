@@ -46,6 +46,7 @@ import {
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
 import { computeVerifiedTruthSnapshot } from "../ephemeris/truth-engine.js";
+import { computePersonalReadingForHorizon } from "../ephemeris/readings-engine.js";
 import {
   buildSceneDirectiveBeat,
   verifyLessonDirectives,
@@ -330,19 +331,41 @@ export function estimateNarrationSec(script, wpm = LEDA_AUDIO_DEFAULTS.wpm) {
   return Math.max(8, Math.round(rawSec * 10) / 10);
 }
 
-function buildTimedBeats(beatSpecs, totalSec) {
+function buildTimedBeats(beatSpecs, totalSec, narrationScript = "") {
   const count = beatSpecs.length;
   if (count === 0) return [];
   const rawWeights = beatSpecs.map((b) => Math.max(0.1, Number(b._weight) || 1));
   const totalWeight = rawWeights.reduce((a, b) => a + b, 0);
+  const scriptLower = String(narrationScript || "").toLowerCase();
+  const leadFrac = Math.min(0.03, 0.30 / Math.max(8, Number(totalSec) || 24));
 
   let acc = 0;
+  let prevFrac = 0;
+  let searchFrom = 0;
   return beatSpecs.map((raw, idx) => {
     const { _weight, ...clean } = raw;
-    let atFrac = idx === 0 ? 0.0 : acc / totalWeight;
+    let atFrac = 0.0;
+    if (idx > 0) {
+      let matchedPos = -1;
+      const anchor = String(clean.anchorPhrase || "").trim().toLowerCase();
+      if (scriptLower && anchor) {
+        matchedPos = scriptLower.indexOf(anchor, searchFrom);
+        if (matchedPos < 0) matchedPos = scriptLower.indexOf(anchor);
+      }
+      if (matchedPos > 0 && scriptLower.length > 0) {
+        searchFrom = matchedPos + anchor.length;
+        atFrac = Math.max(prevFrac + 0.035, (matchedPos / scriptLower.length) - leadFrac);
+      } else {
+        atFrac = Math.max(prevFrac + 0.035, acc / totalWeight);
+      }
+      // Guarantee strict monotonic progression within [0.05, 0.94] leaving room for trailing beats
+      const remaining = count - 1 - idx;
+      const upperBound = Math.max(prevFrac + 0.035, 0.94 - remaining * 0.035);
+      atFrac = Math.min(upperBound, Math.max(Math.max(0.05, prevFrac + 0.035), Number(atFrac.toFixed(3))));
+      atFrac = Number(atFrac.toFixed(3));
+      prevFrac = atFrac;
+    }
     acc += rawWeights[idx];
-    // Guarantee strict monotonic progression within [0, 0.94]
-    atFrac = idx === 0 ? 0.0 : Math.min(0.94, Math.max(0.05, Number(atFrac.toFixed(3))));
     const estSec = Number((atFrac * totalSec).toFixed(2));
     return {
       ...clean,
@@ -444,12 +467,62 @@ function computeMoonEclipticLonDeg(jdUtc) {
   return moon && Number.isFinite(moon.eclLonDeg) ? moon.eclLonDeg : 0;
 }
 
-function resolveTopDailyHits({ dailyBrief, natalChart, truthSnapshot, nowDateStr }) {
+function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, truthSnapshot, nowDateStr }) {
   const jdUtc = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc) ?? dateToJdUtc(nowDateStr, "18:00:00", "+00:00");
   const jdTt = toFiniteNumberOrNull(truthSnapshot?.observation?.jdTt) ?? (jdUtc + 69.2 / 86400.0);
   const timeUnknown = Boolean(truthSnapshot?.timeUnknown || natalChart?.timeUnknown || natalChart?.profile?.timeUnknown);
-  const highlights = Array.isArray(dailyBrief?.highlights) ? dailyBrief.highlights : [];
+  const hasExplicitBrief = Boolean(dailyBrief && Array.isArray(dailyBrief.highlights));
+  const highlights = hasExplicitBrief ? dailyBrief.highlights : [];
   const activeTransits = Array.isArray(truthSnapshot?.activeTransits) ? truthSnapshot.activeTransits : [];
+
+  const toHitFromReadingTransit = (tr) => {
+    if (!tr || !VALID_PLANET_NAMES.has(tr.transitPlanet)) return null;
+    const natalBody = tr.natalBodyName || tr.natalBody || "Sun";
+    const liveEntry = truthSnapshot?.liveByName?.[tr.transitPlanet] || null;
+    const natalEntry = truthSnapshot?.natalByName?.[natalBody] || null;
+    const liveLonNow = liveEntry?.tropical?.eclLonDeg ?? null;
+    const natalLon = toFiniteNumberOrNull(tr.natalLonDeg) ?? natalEntry?.tropical?.eclLonDeg ?? null;
+    const peakLon = toFiniteNumberOrNull(tr.transitLonDeg) ?? liveLonNow;
+    const aspectName = tr.aspectName || "Conjunction";
+    const compassAsp = COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === String(aspectName).toLowerCase());
+    const deltaNow = liveLonNow !== null && natalLon !== null ? computeEclipticDeltaDeg(liveLonNow, natalLon) : null;
+    const inOrbNow = Boolean(
+      compassAsp &&
+      deltaNow !== null &&
+      Math.abs(deltaNow - compassAsp.angle) <= compassAsp.maxOrb + 0.05 &&
+      natalEntry
+    );
+    const matchedTruth = activeTransits.find(
+      (t) => t.liveBody === tr.transitPlanet && t.natalBody === natalBody && t.aspectName === aspectName
+    );
+    const chosenTransitLon = inOrbNow && liveLonNow !== null ? liveLonNow : peakLon;
+    const chosenOrb = toFiniteNumberOrNull(tr.currentOrbDeg) ?? toFiniteNumberOrNull(tr.orbDeg) ?? matchedTruth?.orbDeg ?? null;
+    const peakIso = typeof tr.timestamp?.isoUtc === "string" && tr.timestamp.isoUtc.endsWith("Z")
+      ? tr.timestamp.isoUtc
+      : (typeof tr.isoUtc === "string" && tr.isoUtc.endsWith("Z") ? tr.isoUtc : null);
+    return {
+      kind: "aspect",
+      transitPlanet: tr.transitPlanet,
+      transitBodyName: tr.transitPlanet,
+      transitLonDeg: chosenTransitLon,
+      transitSign: tr.transitSign || liveEntry?.tropical?.signName || null,
+      transitDegFormatted: tr.transitDegFormatted || liveEntry?.tropical?.degFormatted || null,
+      natalBodyName: natalBody,
+      natalLabel: tr.natalLabel || `Natal ${natalBody}`,
+      natalLonDeg: natalLon,
+      natalSign: tr.natalSign || natalEntry?.tropical?.signName || null,
+      natalDegFormatted: tr.natalDegFormatted || natalEntry?.tropical?.degFormatted || null,
+      natalHouse: timeUnknown ? null : toFiniteNumberOrNull(tr.natalHouse),
+      aspectName,
+      angleDeg: toFiniteNumberOrNull(tr.angleDeg) ?? compassAsp?.angle ?? 0,
+      orbDeg: chosenOrb,
+      directionality: tr.currentMotionState || tr.motionState || tr.directionality?.motionState || matchedTruth?.directionality?.motionState || "Applying",
+      isRetrograde: Boolean(tr.isRetrograde),
+      peakIso,
+      fromTruthSnapshot: Boolean(matchedTruth && inOrbNow),
+      fromReadingsEngine: true,
+    };
+  };
 
   const toHitFromSnapshotTransit = (tr) => {
     if (!tr) return null;
@@ -477,13 +550,22 @@ function resolveTopDailyHits({ dailyBrief, natalChart, truthSnapshot, nowDateStr
     };
   };
 
-  // M1-T5 Single Orb Contract:
-  // Prefer caller's verified dailyBrief.highlights[0] when present (including natal_retrograde),
-  // enriching with truthSnapshot coordinates & directionality; otherwise draw directly from
-  // truthSnapshot.activeTransits (evaluated strictly through COMPASS_ASPECTS).
-  let topHit = highlights[0] || toHitFromSnapshotTransit(activeTransits[0]) || null;
+  // Unify Daily Leda with readings-engine.js (eliminating dual-truth contradiction with Daily Reading panel):
+  //   1. When caller passes an explicit dailyBrief.highlights[] (e.g. legacy/synthetic brief), honor highlights[0].
+  //   2. Otherwise prefer readings-engine.js headline personal transit (`personalReading.items` -> `transitPeaks`).
+  //   3. Fall back to truthSnapshot.activeTransits, then honest quiet-sky fallback.
+  const readingTransits = personalReading
+    ? [
+        ...(Array.isArray(personalReading.items) ? personalReading.items.filter((it) => it?.isTransit) : []),
+        ...(Array.isArray(personalReading.sections?.transitPeaks) ? personalReading.sections.transitPeaks : []),
+      ].filter((it) => it && VALID_PLANET_NAMES.has(it.transitPlanet))
+    : [];
 
-  if (topHit && !topHit.fromTruthSnapshot && topHit.kind !== "natal_retrograde") {
+  let topHit = hasExplicitBrief
+    ? (highlights[0] || toHitFromReadingTransit(readingTransits[0]) || toHitFromSnapshotTransit(activeTransits[0]) || null)
+    : (toHitFromReadingTransit(readingTransits[0]) || toHitFromSnapshotTransit(activeTransits[0]) || null);
+
+  if (topHit && !topHit.fromTruthSnapshot && !topHit.fromReadingsEngine && topHit.kind !== "natal_retrograde") {
     const matched = activeTransits.find(
       (t) =>
         t.liveBody === topHit.transitPlanet &&
@@ -502,7 +584,7 @@ function resolveTopDailyHits({ dailyBrief, natalChart, truthSnapshot, nowDateStr
     }
   }
 
-  // Honest quiet-sky fallback ONLY when neither dailyBrief nor truthSnapshot has an active transit within COMPASS_ASPECTS orb
+  // Honest quiet-sky fallback ONLY when neither dailyBrief, readings-engine, nor truthSnapshot has an active transit within COMPASS_ASPECTS orb
   if (!topHit) {
     const liveSun = truthSnapshot?.liveByName?.Sun || null;
     const sunLon = liveSun?.tropical?.eclLonDeg ?? computeBodyEclipticLonDeg("Sun", jdTt);
@@ -533,11 +615,17 @@ function resolveTopDailyHits({ dailyBrief, natalChart, truthSnapshot, nowDateStr
     };
   }
 
-  // Secondary hit: prefer 2nd distinct highlight from dailyBrief, else 2nd distinct transit from truthSnapshot
+  // Secondary hit: prefer 2nd distinct highlight from dailyBrief, else 2nd distinct reading transit, else truthSnapshot
   let secondHighlight = highlights.find((h, idx) =>
     idx > 0 &&
     (h.transitPlanet !== topHit.transitPlanet || h.natalBodyName !== topHit.natalBodyName)
   ) || null;
+  if (!secondHighlight && readingTransits.length > 0) {
+    const secRd = readingTransits.find(
+      (t) => t.transitPlanet !== topHit.transitPlanet || (t.natalBodyName || t.natalBody) !== topHit.natalBodyName
+    );
+    if (secRd) secondHighlight = toHitFromReadingTransit(secRd);
+  }
   if (!secondHighlight) {
     const secTr = activeTransits.find(
       (t) => t.liveBody !== topHit.transitPlanet || t.natalBody !== topHit.natalBodyName
@@ -636,7 +724,7 @@ function findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, timeUnknown) 
                 natalLonDeg: nt.lon,
                 natalSign: nt.sign,
                 natalDegFormatted: nt.degFormatted,
-                natalHouse: nt.house,
+                natalHouse: timeUnknown ? null : nt.house,
                 aspectName: asp.name,
                 angleDeg: asp.angle,
                 orbDeg: orb,
@@ -668,7 +756,7 @@ function findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, timeUnknown) 
       natalLonDeg: natalChart.sunSign.eclLonDeg,
       natalSign: natalChart.sunSign.name,
       natalDegFormatted: natalChart.sunSign.degFormatted,
-      natalHouse: natalChart.sunSign.house,
+      natalHouse: timeUnknown ? null : natalChart.sunSign.house,
       aspectName: "Trine",
       angleDeg: 120,
       orbDeg: Math.abs(shortestArcDeg(lon, natalChart.sunSign.eclLonDeg) - 120),
@@ -677,7 +765,7 @@ function findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, timeUnknown) 
   return best;
 }
 
-function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart) {
+function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, timeUnknown = false) {
   let bestNew = null;
   let bestFull = null;
   for (let d = 1; d <= rangeDays; d++) {
@@ -698,8 +786,8 @@ function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart) {
   // Pick whichever lunation is tighter (prefer whichever falls cleanly in the 30-day window)
   const chosen = bestFull.err < bestNew.err ? bestFull : bestNew;
   const zod = eclipticLonToZodiac(chosen.moonLon);
-  const risingIdx = natalChart.risingSign?.index ?? 0;
-  const house = ((zod.index - risingIdx + 12) % 12) + 1;
+  const risingIdx = !timeUnknown ? toFiniteNumberOrNull(natalChart.risingSign?.index) : null;
+  const house = risingIdx !== null ? ((zod.index - risingIdx + 12) % 12) + 1 : null;
   const isoDate = jdUtcToIsoDateStr(chosen.jdUtc);
   return {
     kind: chosen.kind,
@@ -713,8 +801,18 @@ function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart) {
   };
 }
 
-function getDominantElement(natalChart) {
-  const tally = natalChart?.elementTally || { Fire: 3, Earth: 3, Air: 3, Water: 3 };
+function getDominantElement(natalChart, timeUnknown = false) {
+  const isNoon = Boolean(timeUnknown || natalChart?.timeUnknown || !natalChart?.risingSign);
+  const placements = Array.isArray(natalChart?.placements) ? natalChart.placements : [];
+  const tally = isNoon && placements.length
+    ? placements.reduce(
+        (acc, p) => {
+          if (p?.element && Object.hasOwn(acc, p.element)) acc[p.element] += 1;
+          return acc;
+        },
+        { Fire: 0, Earth: 0, Air: 0, Water: 0 }
+      )
+    : (natalChart?.elementTally || { Fire: 3, Earth: 3, Air: 3, Water: 3 });
   let bestElem = "Fire";
   let bestCount = -1;
   for (const elem of ["Fire", "Earth", "Air", "Water"]) {
@@ -728,6 +826,7 @@ function getDominantElement(natalChart) {
   return {
     element: bestElem,
     count: bestCount,
+    tally,
     signs: [...meta.signs],
     indices: [...meta.indices],
     trait: meta.trait,
@@ -746,6 +845,7 @@ export function buildDailyLedaLesson({
   birthProfile,
   natalChart: providedChart,
   dailyBrief,
+  personalReading: providedReading = null,
   nowDateStr,
   displayName,
   catalogs = null,
@@ -767,9 +867,23 @@ export function buildDailyLedaLesson({
     majorOnly: true,
   });
 
+  // Unify with readings-engine.js when no explicit caller dailyBrief is provided (eliminates dual-truth!)
+  const hasExplicitBrief = Boolean(dailyBrief && Array.isArray(dailyBrief.highlights));
+  const personalReading = providedReading || (!hasExplicitBrief
+    ? computePersonalReadingForHorizon({
+        birthProfile: prof,
+        natalChart,
+        observationDate: obsInput,
+        latDeg: prof.latDeg,
+        lonDeg: prof.lonDeg,
+        tzOffsetStr: prof.tzOffsetStr,
+        horizon: "24h",
+        catalogs,
+      })
+    : null);
+
   const todayUpper = formatDateUpper(dateBucket);
   const todaySpoken = formatDateSpoken(dateBucket);
-  const birthUpper = formatDateUpper(prof.dateStr);
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
 
@@ -785,6 +899,7 @@ export function buildDailyLedaLesson({
 
   const { topHit, secondHighlight, liveMoon } = resolveTopDailyHits({
     dailyBrief,
+    personalReading,
     natalChart,
     truthSnapshot,
     nowDateStr: dateBucket,
@@ -840,6 +955,7 @@ export function buildDailyLedaLesson({
   const s1BeatsRaw = buildTimedBeats([
     {
       _weight: 1.0,
+      anchorPhrase: owner.greeting,
       legendKey: null,
       chalk: `${owner.chartLabel}: ${foundationSummaryShort}`,
       formula: `${owner.possessiveTitle} SKY · ${todayUpper}`,
@@ -848,7 +964,7 @@ export function buildDailyLedaLesson({
         mode: "dual_layer",
         phase: "intro",
         activeLayer: "both",
-        birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ LIVE SKY · ${todayUpper}`,
         badge: `${owner.possessiveTitle} SKY · ${todayUpper}`,
       },
@@ -868,6 +984,7 @@ export function buildDailyLedaLesson({
     },
     {
       _weight: 1.35,
+      anchorPhrase: "Those gold diamonds lock",
       legendKey: "natal_diamond",
       chalk: prof.timeUnknown
         ? `Gold diamonds: ${sunDeg} ${sunSign.name} Sun & ${moonDeg} ${moonSign.name} Moon (Noon chart · add birth time for Rising)`
@@ -880,13 +997,14 @@ export function buildDailyLedaLesson({
         mode: "dual_layer",
         phase: "birth",
         activeLayer: "birth",
-        birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         badge: `◆ ${sunSign.name.toUpperCase()} SUN · ${moonSign.name.toUpperCase()} MOON`,
       },
       portal: { kind: "off" },
     },
     {
       _weight: 1.15,
+      anchorPhrase: "glowing blue rings",
       legendKey: "live_planet",
       chalk: `Glowing blue rings track tonight’s live planets over ${owner.possessive} frozen birth spots`,
       formula: `◎ LIVE PLANETS TONIGHT · ${todayUpper}`,
@@ -895,13 +1013,13 @@ export function buildDailyLedaLesson({
         mode: "dual_layer",
         phase: "tonight",
         activeLayer: "live",
-        birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ LIVE SKY · ${todayUpper}`,
         badge: `◎ LIVE SKY · ${todayUpper}`,
       },
       portal: { kind: "off" },
     },
-  ], step1Sec);
+  ], step1Sec, step1Script);
 
   s1BeatsRaw[0].sceneDirective = makeBeatDirective("daily_leda_1_b0", s1BeatsRaw[0], {
     checkpoint: "chapter",
@@ -1051,6 +1169,7 @@ export function buildDailyLedaLesson({
   const s2BeatsRaw = buildTimedBeats([
     {
       _weight: 1.0,
+      anchorPhrase: isTopRx ? "Today’s headline transit" : isTopGentle ? "Today’s sky moves" : "Today’s tightest live alignment",
       legendKey: "top_aspect",
       chalk: isTopRx
         ? `Headline transit: ${topPlanet} Retrograde in ${topTransitSign}${topHouse ? ` (House ${topHouse})` : ""}`
@@ -1072,6 +1191,7 @@ export function buildDailyLedaLesson({
     },
     {
       _weight: 1.35,
+      anchorPhrase: isTopRx ? `${topPlanet} governs` : `Live ${topPlanet} brings`,
       legendKey: topPlanet,
       chalk: `Zooming onto Live ${topPlanet} in ${topTransitSign} — ${topRole.domain}`,
       formula: `◎ LIVE ${topPlanet.toUpperCase()} · ${topTransitSign.toUpperCase()} (${topRole.drive})`,
@@ -1101,13 +1221,14 @@ export function buildDailyLedaLesson({
         subline: `${topOrbText} orb · ${topAspect.shortVibe}${topHouse ? ` · House ${topHouse}` : ""}`,
         natalLabel: `◆ NATAL ${topNatalBody.toUpperCase()} · ${topNatalSign.toUpperCase()}`,
         natalShort: `${topNatalSign} ${topNatalBody}`,
-        natalSub: `${birthUpper}${topHouse ? ` · House ${topHouse}` : ""}`,
+        natalSub: `Birth Sky${topHouse ? ` · House ${topHouse}` : ""}`,
         liveLabel: `◎ LIVE ${topPlanet.toUpperCase()} · ${topTransitSign.toUpperCase()}`,
         liveSub: `${topRole.drive} · ${todayUpper}`,
       },
     },
     {
       _weight: 1.05,
+      anchorPhrase: isTopRx ? "Instead of forcing a quick answer" : "the clearest move is",
       legendKey: "top_aspect",
       chalk: `Action cue: ${topAspect.actionCue}`,
       formula: `ACTIVE BEAM · ${topPlanet.toUpperCase()} → NATAL ${topNatalBody.toUpperCase()}`,
@@ -1118,19 +1239,32 @@ export function buildDailyLedaLesson({
         mode: "dual_layer",
         phase: "beam",
         activeLayer: "transit",
-        birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ LIVE SKY · ${todayUpper}`,
         badge: `ACTIVE BEAM · ${topOrbText} ORB`,
       },
       portal: { kind: "off" },
     },
-  ], step2Sec);
+  ], step2Sec, step2Script);
 
-  const s2SkipLiveAudit = !topHit.fromTruthSnapshot && !topWithinOrb;
+  const s2SkipLiveAudit = !topHit.fromTruthSnapshot;
+  const s2ObsIso = topHit.peakIso || obsIso;
+  const s2RxStage = isTopRx
+    ? { mode: "retrograde", planetName: topPlanet, signName: topTransitSign, clampPhase: "retrograde", veilMode: "zodiac_belt", dimBackground: true }
+    : null;
+  if (s2RxStage) {
+    s2BeatsRaw[0].stage = { ...s2RxStage };
+    s2BeatsRaw[1].stage = { ...s2RxStage };
+    s2BeatsRaw[2].stage = { ...s2RxStage };
+  }
   s2BeatsRaw[0].sceneDirective = makeBeatDirective("daily_leda_2_b0", s2BeatsRaw[0], {
     checkpoint: "step",
     layerMode: isTopRx ? "retrograde" : "portal",
+    observationIso: s2ObsIso,
     rotateToLons: [topTransitLon, topNatalLon],
+    clutterDim: isTopRx
+      ? { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.35 }
+      : { dimBackgroundStars: false, veilMode: "off", starDimFactor: 1.0 },
     spotlight: { focusedTransitName: topPlanet, focusedNatalLabel: `Natal ${topNatalBody}` },
     tropicalWedges: topWedges,
     iauBodyRefs: [{ body: topPlanet, isNatal: false }],
@@ -1140,9 +1274,9 @@ export function buildDailyLedaLesson({
   s2BeatsRaw[1].sceneDirective = makeBeatDirective("daily_leda_2_b1", s2BeatsRaw[1], {
     checkpoint: "midpoint",
     layerMode: isTopRx ? "retrograde" : "dual_transit",
-    observationIso: obsIso,
+    observationIso: s2ObsIso,
     rotateToLons: [topTransitLon, topNatalLon],
-    clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
+    clutterDim: { dimBackgroundStars: true, veilMode: isTopRx ? "zodiac_belt" : "spotlight", starDimFactor: 0.35 },
     spotlight: {
       focusedTransitName: topPlanet,
       focusedNatalLabel: `Natal ${topNatalBody}`,
@@ -1157,8 +1291,9 @@ export function buildDailyLedaLesson({
   s2BeatsRaw[2].sceneDirective = makeBeatDirective("daily_leda_2_b2", s2BeatsRaw[2], {
     checkpoint: null,
     layerMode: isTopRx ? "retrograde" : "dual_transit",
+    observationIso: s2ObsIso,
     rotateToLons: [topTransitLon, topNatalLon],
-    clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.4 },
+    clutterDim: { dimBackgroundStars: true, veilMode: isTopRx ? "zodiac_belt" : "spotlight", starDimFactor: 0.4 },
     spotlight: {
       focusedTransitName: topPlanet,
       focusedNatalLabel: `Natal ${topNatalBody}`,
@@ -1242,6 +1377,7 @@ export function buildDailyLedaLesson({
   const s3BeatsRaw = buildTimedBeats([
     {
       _weight: 1.0,
+      anchorPhrase: useSecondaryAspect ? "Right underneath your main transit" : "To set your hour-to-hour rhythm",
       legendKey: secBody,
       chalk: useSecondaryAspect
         ? `Secondary pulse: Live ${secBody} (${secSign}) ${secAspect.symbol} Natal ${secNatalTarget} · Window: ${secRole.windowLabel}`
@@ -1257,6 +1393,7 @@ export function buildDailyLedaLesson({
     },
     {
       _weight: 1.25,
+      anchorPhrase: useSecondaryAspect ? `Because ${secBody} moves` : `${liveMoon.sign} Moon colors`,
       legendKey: secBody,
       chalk: `Degree lock: ${secBody} in ${secSign} (${secStyle.style})`,
       formula: `${secBody.toUpperCase()} [${secRole.drive}] × ${secSign.toUpperCase()} [${secStyle.style}]`,
@@ -1274,18 +1411,20 @@ export function buildDailyLedaLesson({
     },
     {
       _weight: 1.0,
+      anchorPhrase: useSecondaryAspect ? "Meanwhile, the fast Moon" : "Because the Moon races",
       legendKey: "Moon",
       chalk: `Fast Moon in ${liveMoon.sign} shifts mood over 6–24 hours; slower transits hold the deeper tide`,
       formula: `MOON IN ${liveMoon.sign.toUpperCase()} · 6–24 HR RHYTHM`,
       camera: { zoom: 1.32, focus: "moon", easeSec: 1.2 },
       collar: {
         mode: "pace_compare",
-        activeBody: "Moon",
+        activeBody: useSecondaryAspect ? "Moon" : "both",
+        activeFocus: useSecondaryAspect ? "moon" : "both",
         badge: `MOON IN ${liveMoon.sign.toUpperCase()} · 6–24 HR`,
       },
       portal: { kind: "off" },
     },
-  ], step3Sec);
+  ], step3Sec, step3Script);
 
   const secWedgeIn = { eclLonDeg: secLon, signName: secSign, tone: "cyan", alpha: 0.45 };
   const liveMoonWedgeIn = { eclLonDeg: liveMoon.eclLonDeg, signName: liveMoon.sign, tone: "cyan", alpha: 0.45 };
@@ -1312,7 +1451,10 @@ export function buildDailyLedaLesson({
     layerMode: "live",
     rotateToLons: [liveMoon.eclLonDeg],
     clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
-    spotlight: { focusedTransitName: "Moon" },
+    spotlight: {
+      focusedTransitName: "Moon",
+      focusedTransitNames: useSecondaryAspect ? ["Moon"] : ["Moon", "Jupiter", "Saturn"],
+    },
     tropicalWedges: [liveMoonWedgeIn],
     iauBodyRefs: [{ body: "Moon", isNatal: false }],
     truthClaims: [{ kind: "placement", body: "Moon", isNatal: false, claimedSign: liveMoon.sign }],
@@ -1342,7 +1484,7 @@ export function buildDailyLedaLesson({
   };
 
   // ---- STEP 4: Your Actionable Daily Takeaway ----
-  const domElem = getDominantElement(natalChart);
+  const domElem = getDominantElement(natalChart, prof.timeUnknown);
   const step4Script = [
     `Bringing your whole sky together for ${todaySpoken}: your chart leads with ${domElem.element} energy — ${domElem.trait}.`,
     isTopRx
@@ -1357,6 +1499,7 @@ export function buildDailyLedaLesson({
   const s4BeatsRaw = buildTimedBeats([
     {
       _weight: 1.15,
+      anchorPhrase: "Bringing your whole sky together",
       legendKey: "beam",
       chalk: `${owner.possessiveTitle} ${domElem.element}-led chart meets ${topPlanet} (${topAspect.shortVibe}) + ${liveMoon.sign} Moon`,
       formula: `${todayUpper} · ${topPlanet.toUpperCase()} × ${sunSign.name.toUpperCase()} SUN`,
@@ -1365,7 +1508,7 @@ export function buildDailyLedaLesson({
         mode: "dual_layer",
         phase: "both",
         activeLayer: "both",
-        birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ LIVE SKY · ${todayUpper}`,
         badge: `${todayUpper} · DAILY SYNTHESIS`,
       },
@@ -1373,6 +1516,7 @@ export function buildDailyLedaLesson({
     },
     {
       _weight: 1.0,
+      anchorPhrase: isTopRx ? `With ${topPlanet} retrograde` : `With live ${topPlanet}`,
       legendKey: "natal_diamond",
       chalk: `Action cue: ${topAspect.actionCue}`,
       formula: `YOUR SKY IS READY · ${todayUpper}`,
@@ -1381,7 +1525,7 @@ export function buildDailyLedaLesson({
         mode: "dual_layer",
         phase: "both",
         activeLayer: "both",
-        birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ LIVE SKY · ${todayUpper}`,
         badge: `${owner.possessiveTitle} SKY · READY TO EXPLORE`,
       },
@@ -1399,7 +1543,7 @@ export function buildDailyLedaLesson({
         },
       ],
     },
-  ], step4Sec);
+  ], step4Sec, step4Script);
 
   const domElemWedges = domElem.indices.map((idx) => ({
     eclLonDeg: idx * 30 + 15,
@@ -1408,19 +1552,35 @@ export function buildDailyLedaLesson({
     alpha: 0.35,
   }));
 
+  s4BeatsRaw[0].stage = {
+    mode: "elements",
+    element: domElem.element,
+    veilMode: "zodiac_belt",
+    dimBackground: true,
+  };
   s4BeatsRaw[0].sceneDirective = makeBeatDirective("daily_leda_4_b0", s4BeatsRaw[0], {
     checkpoint: "step",
     layerMode: "elements",
+    clutterDim: { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.35 },
     tropicalWedges: domElemWedges,
-    aspectBeam: topAspectBeam,
-    skipLiveAspectAudit: s2SkipLiveAudit,
   });
+  if (s2RxStage) {
+    s4BeatsRaw[1].stage = { ...s2RxStage };
+  }
   s4BeatsRaw[1].sceneDirective = makeBeatDirective("daily_leda_4_b1", s4BeatsRaw[1], {
     checkpoint: null,
-    layerMode: "birth",
-    rotateToLons: [sunSign.eclLonDeg, moonSign.eclLonDeg],
-    spotlight: { focusedNatalBodies: ["Sun", "Moon"] },
-    tropicalWedges: [sunWedgeIn, moonWedgeIn],
+    layerMode: isTopRx ? "retrograde" : (topAspectBeam ? "dual_transit" : "birth"),
+    observationIso: s2ObsIso,
+    rotateToLons: topAspectBeam ? [topTransitLon, topNatalLon] : [sunSign.eclLonDeg, moonSign.eclLonDeg],
+    clutterDim: isTopRx
+      ? { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.35 }
+      : { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.4 },
+    spotlight: topAspectBeam
+      ? { focusedTransitName: topPlanet, focusedNatalLabel: `Natal ${topNatalBody}`, focusedNatalBodies: [topNatalBody] }
+      : { focusedNatalBodies: ["Sun", "Moon"] },
+    tropicalWedges: topAspectBeam ? topWedges : [sunWedgeIn, moonWedgeIn],
+    aspectBeam: topAspectBeam,
+    skipLiveAspectAudit: s2SkipLiveAudit,
   });
 
   const step4 = {
@@ -1454,6 +1614,16 @@ export function buildDailyLedaLesson({
     chartSignature: signature,
     dateStr: dateBucket,
     timeUnknown: prof.timeUnknown,
+    headlineTransit: {
+      transitPlanet: topPlanet,
+      natalBodyName: topNatalBody,
+      aspectName: topAspect.name,
+      angleDeg: topAngle,
+      orbDeg: topOrb,
+      source: topHit.fromReadingsEngine
+        ? "readings_engine"
+        : (hasExplicitBrief ? "daily_brief" : (topHit.fromTruthSnapshot ? "truth_snapshot" : "quiet_sky")),
+    },
     steps: [step1, step2, step3, step4],
   };
 
@@ -1477,6 +1647,7 @@ export function buildMonthlyLedaLesson({
   outlook,
   nowDateStr,
   displayName,
+  catalogs = null,
 } = {}) {
   const prof = resolveBirthProfile(birthProfile, providedChart);
   const natalChart = ensureNatalChart(prof, providedChart);
@@ -1487,10 +1658,46 @@ export function buildMonthlyLedaLesson({
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
 
+  const truthSnapshot = computeVerifiedTruthSnapshot({
+    birthProfile: prof,
+    observationDate: dateBucket,
+    latDeg: prof.latDeg,
+    lonDeg: prof.lonDeg,
+    tzOffsetStr: prof.tzOffsetStr,
+    catalogs,
+    majorOnly: true,
+  });
+
+  const makeMonthlyDirective = (beatId, beatObj, extra = {}) =>
+    buildSceneDirectiveBeat(
+      {
+        beatId,
+        checkpoint: extra.checkpoint ?? null,
+        layerMode: extra.layerMode ?? "intro",
+        camera: beatObj.camera,
+        observationIso: extra.observationIso ?? (beatObj.realDate?.iso || null),
+        isFutureRealDate: extra.isFutureRealDate !== false,
+        rotateToLons: extra.rotateToLons ?? [],
+        clutterDim: extra.clutterDim ?? { dimBackgroundStars: false, veilMode: "off", starDimFactor: 1.0 },
+        spotlight: extra.spotlight ?? {},
+        tropicalWedges: extra.tropicalWedges ?? [],
+        iauConstellations: extra.iauConstellations ?? [],
+        iauBodyRefs: extra.iauBodyRefs ?? [],
+        aspectBeam: extra.aspectBeam ?? null,
+        skipLiveAspectAudit: true,
+        chalk: beatObj.chalk,
+        formula: beatObj.formula,
+        spokenText: extra.spokenText || "",
+        truthClaims: extra.truthClaims ?? [],
+        displayName: owner.name,
+      },
+      truthSnapshot,
+      { catalogs, displayName: owner.name }
+    );
+
   const sunSign = natalChart.sunSign;
   const moonSign = natalChart.moonSign;
   const risingSign = natalChart.risingSign;
-  const birthUpper = formatDateUpper(prof.dateStr);
   const startUpper = formatDateUpper(dateBucket);
   const endUpper = formatDateUpper(endDateStr);
   const startSpoken = formatDateSpoken(dateBucket);
@@ -1502,7 +1709,7 @@ export function buildMonthlyLedaLesson({
       : scanOutlookAlerts(startJdUtc, rangeDays, null, natalChart);
 
   const peakTransit = outlook?.peakTransits?.[0] || findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, prof.timeUnknown);
-  const lunation = outlook?.lunations?.[0] || findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart);
+  const lunation = outlook?.lunations?.[0] || findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, prof.timeUnknown);
 
   // Choose most significant retrograde/station alert in the 30-day window (prefer station_retrograde/station_direct over active)
   const stationAlert = alerts.find((a) => a.type === "station_retrograde" || a.type === "station_direct") || null;
@@ -1522,6 +1729,81 @@ export function buildMonthlyLedaLesson({
   ].join(" ");
   const m1Sec = estimateNarrationSec(m1Script);
 
+  const startSunArcDeg = Number(shortestArcDeg(startSunLon, sunSign.eclLonDeg).toFixed(1));
+  const m1BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.0,
+      anchorPhrase: owner.greeting,
+      legendKey: "natal_diamond",
+      chalk: `${owner.possessiveTitle} 30-day roadmap: ${startUpper} through ${endUpper}`,
+      formula: `MONTHLY OUTLOOK · ${startUpper} → ${endUpper}`,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
+      collar: {
+        mode: "dual_layer",
+        phase: "both",
+        activeLayer: "both",
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
+        liveLabel: `◎ MONTH START · ${startUpper}`,
+        badge: `30-DAY OUTLOOK · ${startUpper}`,
+      },
+      portal: { kind: "off" },
+      realDate: {
+        iso: `${dateBucket}T18:00:00Z`,
+        dateLabel: startUpper,
+        liveBody: "Sun",
+        natalLon: sunSign.eclLonDeg,
+        aspectAngle: startSunArcDeg,
+        aspectName: "Solar Arc",
+        accent: "gold",
+        chartOwnerLabel: owner.ownerHeader,
+        headline: `MONTH START · ${startUpper}`,
+        subline: `Sun in ${startSunZod.name} · 30-day window opens for ${owner.possessive} chart`,
+        natalLabel: `◆ ${owner.possessiveTitle} SUN · ${sunSign.name.toUpperCase()}`,
+        natalShort: `${sunSign.name} Sun`,
+        natalSub: `Birth Sky${!prof.timeUnknown ? ` · House ${sunSign.house}` : " · Noon Chart"}`,
+        liveLabel: `◎ LIVE SUN · ${startSunZod.name.toUpperCase()}`,
+        liveSub: `Window start · ${startUpper}`,
+      },
+    },
+    {
+      _weight: 1.25,
+      anchorPhrase: "Over the next month",
+      legendKey: "live_planet",
+      chalk: `Key dates ahead: ${formatDateUpper(peakTransit.isoDate)} (${peakTransit.transitPlanet}) · ${formatDateUpper(lunation.isoDate)} (${lunation.kind})`,
+      formula: `KEY DATES · ${formatDateUpper(peakTransit.isoDate)} & ${formatDateUpper(lunation.isoDate)}`,
+      camera: { zoom: 1.15, focus: "live_planets", easeSec: 1.25 },
+      collar: {
+        mode: "dual_layer",
+        phase: "tonight",
+        activeLayer: "live",
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
+        liveLabel: `◎ 30-DAY WINDOW · ${startUpper}`,
+        badge: `TIME-TRAVEL READY · 30 DAYS`,
+      },
+      portal: { kind: "off" },
+    },
+  ], m1Sec, m1Script);
+
+  m1BeatsRaw[0].sceneDirective = makeMonthlyDirective("monthly_leda_1_b0", m1BeatsRaw[0], {
+    checkpoint: "chapter",
+    layerMode: "intro",
+    observationIso: `${dateBucket}T18:00:00Z`,
+    rotateToLons: [startSunLon, sunSign.eclLonDeg],
+    tropicalWedges: [
+      { eclLonDeg: sunSign.eclLonDeg, signName: sunSign.name, tone: "gold", alpha: 0.45 },
+      { eclLonDeg: startSunLon, signName: startSunZod.name, tone: "cyan", alpha: 0.4 },
+    ],
+    iauBodyRefs: [{ body: "Sun", isNatal: true }],
+    truthClaims: [{ kind: "placement", body: "Sun", isNatal: true, claimedSign: sunSign.name }],
+  });
+  m1BeatsRaw[1].sceneDirective = makeMonthlyDirective("monthly_leda_1_b1", m1BeatsRaw[1], {
+    checkpoint: null,
+    layerMode: "live",
+    clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
+    spotlight: { focusedTransitNames: [peakTransit.transitPlanet, "Moon", "Sun"], showEclipticTrack: true },
+    tropicalWedges: [{ eclLonDeg: peakTransit.transitLonDeg, signName: peakTransit.transitSign, tone: "cyan", alpha: 0.4 }],
+  });
+
   const step1 = {
     clipId: "monthly_leda_1",
     estSec: m1Sec,
@@ -1534,57 +1816,7 @@ export function buildMonthlyLedaLesson({
       { key: "natal_diamond", icon: "diamond_gold", label: "Your Chart", meaning: `${sunSign.name} Sun · ${moonSign.name} Moon`, color: "gold" },
       { key: "live_planet", icon: "cyan_beacon", label: "30-Day Window", meaning: `${startUpper} → ${endUpper}`, color: "cyan" },
     ],
-    beats: buildTimedBeats([
-      {
-        _weight: 1.0,
-        legendKey: "natal_diamond",
-        chalk: `${owner.possessiveTitle} 30-day roadmap: ${startUpper} through ${endUpper}`,
-        formula: `MONTHLY OUTLOOK · ${startUpper} → ${endUpper}`,
-        camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
-        collar: {
-          mode: "dual_layer",
-          phase: "both",
-          activeLayer: "both",
-          birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
-          liveLabel: `◎ MONTH START · ${startUpper}`,
-          badge: `30-DAY OUTLOOK · ${startUpper}`,
-        },
-        portal: { kind: "off" },
-        realDate: {
-          iso: `${dateBucket}T18:00:00Z`,
-          dateLabel: startUpper,
-          liveBody: "Sun",
-          natalLon: sunSign.eclLonDeg,
-          aspectAngle: 0,
-          aspectName: "Conjunction",
-          accent: "gold",
-          chartOwnerLabel: owner.ownerHeader,
-          headline: `MONTH START · ${startUpper}`,
-          subline: `Sun in ${startSunZod.name} · 30-day window opens for ${owner.possessive} chart`,
-          natalLabel: `◆ ${owner.possessiveTitle} SUN · ${sunSign.name.toUpperCase()}`,
-          natalShort: `${sunSign.name} Sun`,
-          natalSub: `${birthUpper}${!prof.timeUnknown ? ` · House ${sunSign.house}` : " · Noon Chart"}`,
-          liveLabel: `◎ LIVE SUN · ${startSunZod.name.toUpperCase()}`,
-          liveSub: `Window start · ${startUpper}`,
-        },
-      },
-      {
-        _weight: 1.25,
-        legendKey: "live_planet",
-        chalk: `Key dates ahead: ${formatDateUpper(peakTransit.isoDate)} (${peakTransit.transitPlanet}) · ${formatDateUpper(lunation.isoDate)} (${lunation.kind})`,
-        formula: `KEY DATES · ${formatDateUpper(peakTransit.isoDate)} & ${formatDateUpper(lunation.isoDate)}`,
-        camera: { zoom: 1.15, focus: "live_planets", easeSec: 1.25 },
-        collar: {
-          mode: "dual_layer",
-          phase: "tonight",
-          activeLayer: "live",
-          birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
-          liveLabel: `◎ 30-DAY WINDOW · ${startUpper}`,
-          badge: `TIME-TRAVEL READY · 30 DAYS`,
-        },
-        portal: { kind: "off" },
-      },
-    ], m1Sec),
+    beats: m1BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -1611,6 +1843,126 @@ export function buildMonthlyLedaLesson({
   ].join(" ");
   const m2Sec = estimateNarrationSec(m2Script);
 
+  const peakCompassAsp = COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === peakAspect.name.toLowerCase());
+  const peakDelta = computeEclipticDeltaDeg(peakTransit.transitLonDeg, peakTransit.natalLonDeg);
+  const peakWithinOrb = Boolean(
+    peakCompassAsp &&
+    peakDelta !== null &&
+    Math.abs(peakDelta - peakCompassAsp.angle) <= peakCompassAsp.maxOrb + 0.05
+  );
+  const peakAspectBeam = peakWithinOrb
+    ? {
+        fromBody: peakTransit.transitPlanet,
+        fromLonDeg: peakTransit.transitLonDeg,
+        fromSign: peakTransit.transitSign,
+        toNatalBody: peakTransit.natalBodyName,
+        toLonDeg: peakTransit.natalLonDeg,
+        toSign: peakTransit.natalSign,
+        aspectName: peakAspect.name,
+        angleDeg: peakAspect.angleDeg,
+        orbDeg: peakOrbVal ?? Math.abs(peakDelta - peakCompassAsp.angle),
+        directionality: "Exact",
+      }
+    : null;
+  const peakObsIso = peakTransit.iso || `${peakTransit.isoDate}T18:00:00Z`;
+  const peakWedges = [
+    { eclLonDeg: peakTransit.transitLonDeg, signName: peakTransit.transitSign, tone: "cyan", alpha: 0.45 },
+    { eclLonDeg: peakTransit.natalLonDeg, signName: peakTransit.natalSign, tone: "gold", alpha: 0.45 },
+  ];
+
+  const m2BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.0,
+      anchorPhrase: "Jump your star map forward",
+      legendKey: "peak_aspect",
+      chalk: `${peakDateUpper}: Live ${peakTransit.transitPlanet} (${peakTransit.transitSign}) ${peakAspect.angleDeg}\u00b0 ${peakAspect.name} Natal ${peakTransit.natalBodyName}`,
+      formula: `${peakDateUpper} · ${peakTransit.transitPlanet.toUpperCase()} ${peakAspect.symbol} ${peakTransit.natalBodyName.toUpperCase()}`,
+      aspectAngle: peakAspect.angleDeg,
+      aspectName: peakAspect.name,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.05 },
+      collar: {
+        mode: "aspect_vernier",
+        angleDeg: peakAspect.angleDeg,
+        divisor: peakAspect.divisor,
+        aspectName: peakAspect.name,
+        orbDeg: peakOrbVal !== null ? Number(peakOrbVal.toFixed(2)) : null,
+        badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
+      },
+      portal: {
+        kind: "aspect_hinge",
+        storyStage: peakAspect.storyStage,
+        fromAngleDeg: peakAspect.angleDeg === 0 ? 30 : Math.max(0, peakAspect.angleDeg - 26),
+        angleDeg: peakAspect.angleDeg,
+        glideSec: 2.0,
+        goldLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
+        blueLabel: `◎ ${peakTransit.transitPlanet.toUpperCase()} · ${peakDateUpper}`,
+        footTitle: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
+        footSub: `${peakOrbStr} orb · ${peakAspect.shortVibe}`,
+      },
+    },
+    {
+      _weight: 1.35,
+      anchorPhrase: `Live ${peakTransit.transitPlanet} in ${peakTransit.transitSign}`,
+      legendKey: peakTransit.transitPlanet,
+      chalk: `REAL SKY · ${peakDateUpper}: Live ${peakTransit.transitPlanet} hits ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}`,
+      formula: `REAL SKY · ${peakDateUpper} (${peakOrbStr} ORB)`,
+      aspectAngle: peakAspect.angleDeg,
+      aspectName: peakAspect.name,
+      camera: { zoom: 1.45, focus: `planet:${peakTransit.transitPlanet}`, easeSec: 1.3 },
+      collar: {
+        mode: "dual_layer",
+        phase: "both",
+        activeLayer: "both",
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
+        liveLabel: `◎ REAL SKY · ${peakDateUpper}`,
+        badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
+      },
+      portal: { kind: "off" },
+      realDate: {
+        iso: peakObsIso,
+        dateLabel: peakDateUpper,
+        liveBody: peakTransit.transitPlanet,
+        natalLon: peakTransit.natalLonDeg,
+        aspectAngle: peakAspect.angleDeg,
+        aspectName: peakAspect.name,
+        accent: peakAspect.accent,
+        chartOwnerLabel: owner.ownerHeader,
+        headline: `${peakDateUpper} · PEAK ${peakAspect.name.toUpperCase()}`,
+        subline: `Live ${peakTransit.transitPlanet} → ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}${!prof.timeUnknown && peakTransit.natalHouse ? ` (House ${peakTransit.natalHouse})` : ""}`,
+        natalLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
+        natalShort: `${peakTransit.natalSign} ${peakTransit.natalBodyName}`,
+        natalSub: `Birth Sky${!prof.timeUnknown && peakTransit.natalHouse ? ` · House ${peakTransit.natalHouse}` : ""}`,
+        liveLabel: `◎ LIVE ${peakTransit.transitPlanet.toUpperCase()} · ${peakTransit.transitSign.toUpperCase()}`,
+        liveSub: `${peakOrbStr} orb · ${peakDateUpper}`,
+      },
+    },
+  ], m2Sec, m2Script);
+
+  m2BeatsRaw[0].sceneDirective = makeMonthlyDirective("monthly_leda_2_b0", m2BeatsRaw[0], {
+    checkpoint: "step",
+    layerMode: "portal",
+    observationIso: peakObsIso,
+    rotateToLons: [peakTransit.transitLonDeg, peakTransit.natalLonDeg],
+    spotlight: { focusedTransitName: peakTransit.transitPlanet, focusedNatalLabel: `Natal ${peakTransit.natalBodyName}` },
+    tropicalWedges: peakWedges,
+    aspectBeam: peakAspectBeam,
+  });
+  m2BeatsRaw[1].sceneDirective = makeMonthlyDirective("monthly_leda_2_b1", m2BeatsRaw[1], {
+    checkpoint: "midpoint",
+    layerMode: "dual_transit",
+    observationIso: peakObsIso,
+    rotateToLons: [peakTransit.transitLonDeg, peakTransit.natalLonDeg],
+    clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
+    spotlight: {
+      focusedTransitName: peakTransit.transitPlanet,
+      focusedNatalLabel: `Natal ${peakTransit.natalBodyName}`,
+      focusedNatalBodies: [peakTransit.natalBodyName],
+      showEclipticTrack: true,
+    },
+    tropicalWedges: peakWedges,
+    aspectBeam: peakAspectBeam,
+  });
+
   const step2 = {
     clipId: "monthly_leda_2",
     estSec: m2Sec,
@@ -1625,71 +1977,7 @@ export function buildMonthlyLedaLesson({
       { key: "peak_aspect", icon: `aspect_${peakAspect.name}`, label: `${peakAspect.angleDeg}\u00b0 ${peakAspect.name}`, meaning: `${peakDateUpper} · ${peakOrbStr} orb`, color: peakAspect.accent === "cinnabar" ? "ember" : "gold" },
       { key: peakTransit.transitPlanet, icon: peakTransit.transitPlanet, label: `Live ${peakTransit.transitPlanet}`, meaning: `${peakTransit.transitSign} · ${peakRole.shortWindow}`, color: "cyan" },
     ],
-    beats: buildTimedBeats([
-      {
-        _weight: 1.0,
-        legendKey: "peak_aspect",
-        chalk: `${peakDateUpper}: Live ${peakTransit.transitPlanet} (${peakTransit.transitSign}) ${peakAspect.angleDeg}\u00b0 ${peakAspect.name} Natal ${peakTransit.natalBodyName}`,
-        formula: `${peakDateUpper} · ${peakTransit.transitPlanet.toUpperCase()} ${peakAspect.symbol} ${peakTransit.natalBodyName.toUpperCase()}`,
-        aspectAngle: peakAspect.angleDeg,
-        aspectName: peakAspect.name,
-        camera: { zoom: 1.0, focus: "center", easeSec: 1.05 },
-        collar: {
-          mode: "aspect_vernier",
-          angleDeg: peakAspect.angleDeg,
-          divisor: peakAspect.divisor,
-          aspectName: peakAspect.name,
-          orbDeg: peakOrbVal !== null ? Number(peakOrbVal.toFixed(2)) : null,
-          badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
-        },
-        portal: {
-          kind: "aspect_hinge",
-          storyStage: peakAspect.storyStage,
-          fromAngleDeg: peakAspect.angleDeg === 0 ? 30 : Math.max(0, peakAspect.angleDeg - 26),
-          angleDeg: peakAspect.angleDeg,
-          glideSec: 2.0,
-          goldLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
-          blueLabel: `◎ ${peakTransit.transitPlanet.toUpperCase()} · ${peakDateUpper}`,
-          footTitle: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
-          footSub: `${peakOrbStr} orb · ${peakAspect.shortVibe}`,
-        },
-      },
-      {
-        _weight: 1.35,
-        legendKey: peakTransit.transitPlanet,
-        chalk: `REAL SKY · ${peakDateUpper}: Live ${peakTransit.transitPlanet} hits ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}`,
-        formula: `REAL SKY · ${peakDateUpper} (${peakOrbStr} ORB)`,
-        aspectAngle: peakAspect.angleDeg,
-        aspectName: peakAspect.name,
-        camera: { zoom: 1.45, focus: `planet:${peakTransit.transitPlanet}`, easeSec: 1.3 },
-        collar: {
-          mode: "dual_layer",
-          phase: "both",
-          activeLayer: "both",
-          birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
-          liveLabel: `◎ REAL SKY · ${peakDateUpper}`,
-          badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
-        },
-        portal: { kind: "off" },
-        realDate: {
-          iso: peakTransit.iso || `${peakTransit.isoDate}T18:00:00Z`,
-          dateLabel: peakDateUpper,
-          liveBody: peakTransit.transitPlanet,
-          natalLon: peakTransit.natalLonDeg,
-          aspectAngle: peakAspect.angleDeg,
-          aspectName: peakAspect.name,
-          accent: peakAspect.accent,
-          chartOwnerLabel: owner.ownerHeader,
-          headline: `${peakDateUpper} · PEAK ${peakAspect.name.toUpperCase()}`,
-          subline: `Live ${peakTransit.transitPlanet} → ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}${!prof.timeUnknown && peakTransit.natalHouse ? ` (House ${peakTransit.natalHouse})` : ""}`,
-          natalLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
-          natalShort: `${peakTransit.natalSign} ${peakTransit.natalBodyName}`,
-          natalSub: `${birthUpper}${!prof.timeUnknown && peakTransit.natalHouse ? ` · House ${peakTransit.natalHouse}` : ""}`,
-          liveLabel: `◎ LIVE ${peakTransit.transitPlanet.toUpperCase()} · ${peakTransit.transitSign.toUpperCase()}`,
-          liveSub: `${peakOrbStr} orb · ${peakDateUpper}`,
-        },
-      },
-    ], m2Sec),
+    beats: m2BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -1713,10 +2001,13 @@ export function buildMonthlyLedaLesson({
   const alertIsActiveRx = chosenAlert?.type === "retrograde_active";
   const hasRxEvent = Boolean(alertIsStationRx || alertIsStationDir || alertIsActiveRx);
 
+  const isAlertInferior = alertBody === "Mercury" || alertBody === "Venus";
   const m3Script = alertIsStationRx
     ? [
         `On ${alertDateSpoken}, watch ${alertBody} station retrograde in ${alertSign}.`,
-        `Remember, planets never truly fly backward — Earth is simply passing in the inner lane, creating a calm pit stop for ${alertRole.domain}.`,
+        isAlertInferior
+          ? `Remember, planets never truly fly backward — ${alertBody} is simply lapping Earth on the faster inner lane, creating a calm pit stop for ${alertRole.domain}.`
+          : `Remember, planets never truly fly backward — Earth is simply passing in the inner lane, creating a calm pit stop for ${alertRole.domain}.`,
         `Use the weeks after ${alertDateSpoken} to revisit drafts, tighten schedules, and polish what you already started.`,
       ].join(" ")
     : alertIsStationDir
@@ -1734,6 +2025,121 @@ export function buildMonthlyLedaLesson({
             `While fast inner planets shift week to week, ${alertBody} moves at ${alertRole.pace}, quietly building long-range momentum around ${alertRole.domain}.`,
           ].join(" ");
   const m3Sec = estimateNarrationSec(m3Script);
+  const alertIso = `${alertIsoDate}T18:00:00Z`;
+  const alertArcDeg = Number(shortestArcDeg(alertLon, sunSign.eclLonDeg).toFixed(1));
+  const m3RxStage = hasRxEvent
+    ? {
+        mode: "retrograde",
+        planetName: alertBody,
+        signName: alertSign,
+        clampPhase: alertIsStationDir ? "station_dir" : "retrograde",
+        veilMode: "zodiac_belt",
+        dimBackground: true,
+      }
+    : null;
+
+  const m3BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.0,
+      anchorPhrase: alertIsStationRx
+        ? `watch ${alertBody} station retrograde`
+        : alertIsStationDir
+          ? `${alertBody} stations direct`
+          : alertIsActiveRx
+            ? "Throughout this month"
+            : `slow outer giant ${alertBody}`,
+      legendKey: alertBody,
+      chalk: hasRxEvent
+        ? `${alertDateUpper}: ${chosenAlert.title} in ${alertSign} — passing-lane pit stop`
+        : `${alertDateUpper}: Slow giant ${alertBody} glides forward through ${alertSign}`,
+      formula: `${alertDateUpper} · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.1 },
+      collar: hasRxEvent
+        ? {
+            mode: "degree_tracker",
+            activeBody: alertBody,
+            activeSign: alertSign,
+            degEcl: Number(alertLon.toFixed(2)),
+            isRetrograde: !alertIsStationDir,
+            motionDir: alertIsStationDir ? "prograde" : "retrograde",
+            badge: `${alertDateUpper} · ${alertBody.toUpperCase()} ${alertIsStationDir ? "DIRECT" : "Rx"}`,
+          }
+        : {
+            mode: "pace_compare",
+            activeBody: "Jupiter_Saturn",
+            activeFocus: "outer",
+            badge: `SLOW TIDE · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
+          },
+      portal: hasRxEvent
+        ? { kind: "retrograde", stepMode: alertIsStationRx ? "station_rx" : (alertIsStationDir ? "station_dir" : "overtake") }
+        : { kind: "planetary_pace", focus: "outer" },
+      ...(m3RxStage ? { stage: { ...m3RxStage } } : {}),
+    },
+    {
+      _weight: 1.25,
+      anchorPhrase: alertIsStationRx
+        ? "Use the weeks after"
+        : alertIsStationDir
+          ? "Everything you reviewed"
+          : alertIsActiveRx
+            ? "Rather than rushing"
+            : "While fast inner planets",
+      legendKey: "pace",
+      chalk: `REAL SKY · ${alertDateUpper}: ${alertBody} at ${formatWholeDeg(alertLon)} ${alertSign} (${alertRole.drive})`,
+      formula: `REAL SKY · ${alertDateUpper} · ${alertBody.toUpperCase()} ${formatWholeDeg(alertLon)} ${alertSign.toUpperCase()}`,
+      camera: { zoom: hasRxEvent ? 1.0 : 1.42, focus: hasRxEvent ? "center" : `planet:${alertBody}`, easeSec: 1.25 },
+      collar: {
+        mode: "degree_tracker",
+        activeBody: alertBody,
+        activeSign: alertSign,
+        degEcl: Number(alertLon.toFixed(2)),
+        isRetrograde: hasRxEvent && !alertIsStationDir,
+        motionDir: (hasRxEvent && !alertIsStationDir) ? "retrograde" : "prograde",
+        badge: `${alertDateUpper} · ${alertBody.toUpperCase()} ${alertSign.toUpperCase()}`,
+      },
+      portal: { kind: "off" },
+      ...(m3RxStage ? { stage: { ...m3RxStage } } : {}),
+      realDate: {
+        iso: alertIso,
+        dateLabel: alertDateUpper,
+        liveBody: alertBody,
+        natalLon: sunSign.eclLonDeg,
+        aspectAngle: hasRxEvent ? 0 : alertArcDeg,
+        aspectName: hasRxEvent ? (alertIsStationDir ? "Direct" : "Retrograde") : "Direct",
+        accent: hasRxEvent ? "cinnabar" : "gold",
+        chartOwnerLabel: owner.ownerHeader,
+        headline: `${alertDateUpper} · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
+        subline: hasRxEvent ? `${chosenAlert.title} · Refine & polish` : `Long-range ${alertRole.drive.toLowerCase()} tide`,
+        natalLabel: `◆ ${owner.possessiveTitle} SUN · ${sunSign.name.toUpperCase()}`,
+        natalShort: `${sunSign.name} Sun`,
+        natalSub: `Birth Sky`,
+        liveLabel: `◎ LIVE ${alertBody.toUpperCase()} · ${alertSign.toUpperCase()}`,
+        liveSub: `${alertDateUpper} · ${alertRole.shortWindow}`,
+      },
+    },
+  ], m3Sec, m3Script);
+
+  const alertWedge = { eclLonDeg: alertLon, signName: alertSign, tone: "cyan", alpha: 0.45 };
+  m3BeatsRaw[0].sceneDirective = makeMonthlyDirective("monthly_leda_3_b0", m3BeatsRaw[0], {
+    checkpoint: "step",
+    layerMode: hasRxEvent ? "retrograde" : "portal",
+    observationIso: alertIso,
+    rotateToLons: [alertLon],
+    clutterDim: hasRxEvent
+      ? { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.35 }
+      : { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.4 },
+    spotlight: { focusedTransitName: alertBody, focusedTransitNames: hasRxEvent ? [alertBody] : [alertBody, "Jupiter", "Saturn"] },
+    tropicalWedges: [alertWedge],
+  });
+  m3BeatsRaw[1].sceneDirective = makeMonthlyDirective("monthly_leda_3_b1", m3BeatsRaw[1], {
+    checkpoint: null,
+    layerMode: hasRxEvent ? "retrograde" : "live",
+    observationIso: alertIso,
+    rotateToLons: [alertLon],
+    clutterDim: { dimBackgroundStars: true, veilMode: hasRxEvent ? "zodiac_belt" : "spotlight", starDimFactor: 0.35 },
+    spotlight: { focusedTransitName: alertBody, showEclipticTrack: true },
+    tropicalWedges: [alertWedge],
+  });
 
   const step3 = {
     clipId: "monthly_leda_3",
@@ -1762,69 +2168,7 @@ export function buildMonthlyLedaLesson({
         color: "cyan",
       },
     ],
-    beats: buildTimedBeats([
-      {
-        _weight: 1.0,
-        legendKey: alertBody,
-        chalk: hasRxEvent
-          ? `${alertDateUpper}: ${chosenAlert.title} in ${alertSign} — passing-lane pit stop`
-          : `${alertDateUpper}: Slow giant ${alertBody} glides forward through ${alertSign}`,
-        formula: `${alertDateUpper} · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
-        camera: { zoom: 1.0, focus: "center", easeSec: 1.1 },
-        collar: hasRxEvent
-          ? {
-              mode: "degree_tracker",
-              activeBody: alertBody,
-              activeSign: alertSign,
-              degEcl: Number(alertLon.toFixed(2)),
-              isRetrograde: !alertIsStationDir,
-              motionDir: alertIsStationDir ? "prograde" : "retrograde",
-              badge: `${alertDateUpper} · ${alertBody.toUpperCase()} ${alertIsStationDir ? "DIRECT" : "Rx"}`,
-            }
-          : {
-              mode: "pace_compare",
-              activeBody: "Jupiter_Saturn",
-              badge: `SLOW TIDE · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
-            },
-        portal: hasRxEvent
-          ? { kind: "retrograde", stepMode: alertIsStationRx ? "station_rx" : "overtake" }
-          : { kind: "planetary_pace", focus: "outer" },
-      },
-      {
-        _weight: 1.25,
-        legendKey: "pace",
-        chalk: `REAL SKY · ${alertDateUpper}: ${alertBody} at ${formatWholeDeg(alertLon)} ${alertSign} (${alertRole.drive})`,
-        formula: `REAL SKY · ${alertDateUpper} · ${alertBody.toUpperCase()} ${formatWholeDeg(alertLon)} ${alertSign.toUpperCase()}`,
-        camera: { zoom: 1.42, focus: `planet:${alertBody}`, easeSec: 1.25 },
-        collar: {
-          mode: "degree_tracker",
-          activeBody: alertBody,
-          activeSign: alertSign,
-          degEcl: Number(alertLon.toFixed(2)),
-          isRetrograde: hasRxEvent && !alertIsStationDir,
-          motionDir: (hasRxEvent && !alertIsStationDir) ? "retrograde" : "prograde",
-          badge: `${alertDateUpper} · ${alertBody.toUpperCase()} ${alertSign.toUpperCase()}`,
-        },
-        portal: { kind: "off" },
-        realDate: {
-          iso: `${alertIsoDate}T18:00:00Z`,
-          dateLabel: alertDateUpper,
-          liveBody: alertBody,
-          natalLon: sunSign.eclLonDeg,
-          aspectAngle: 0,
-          aspectName: hasRxEvent ? "Retrograde" : "Conjunction",
-          accent: hasRxEvent ? "cinnabar" : "gold",
-          chartOwnerLabel: owner.ownerHeader,
-          headline: `${alertDateUpper} · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
-          subline: hasRxEvent ? `${chosenAlert.title} · Refine & polish` : `Long-range ${alertRole.drive.toLowerCase()} tide`,
-          natalLabel: `◆ ${owner.possessiveTitle} SUN · ${sunSign.name.toUpperCase()}`,
-          natalShort: `${sunSign.name} Sun`,
-          natalSub: `${birthUpper}`,
-          liveLabel: `◎ LIVE ${alertBody.toUpperCase()} · ${alertSign.toUpperCase()}`,
-          liveSub: `${alertDateUpper} · ${alertRole.shortWindow}`,
-        },
-      },
-    ], m3Sec),
+    beats: m3BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -1851,6 +2195,83 @@ export function buildMonthlyLedaLesson({
   ].join(" ");
   const m4Sec = estimateNarrationSec(m4Script);
 
+  const lunObsIso = lunation.iso || `${lunation.isoDate}T18:00:00Z`;
+  const m4BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.2,
+      anchorPhrase: "Finally, jump to",
+      legendKey: "Moon",
+      chalk: `REAL SKY · ${lunDateUpper}: ${lunation.kind} at ${formatWholeDeg(lunation.moonLon)} ${lunation.sign}${!prof.timeUnknown && lunation.house ? ` (House ${lunation.house})` : ""}`,
+      formula: `${lunDateUpper} · ${lunation.kind.toUpperCase()} IN ${lunation.sign.toUpperCase()}`,
+      camera: { zoom: 1.38, focus: "moon", easeSec: 1.25 },
+      collar: {
+        mode: "dual_layer",
+        phase: "both",
+        activeLayer: "both",
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
+        liveLabel: `◎ ${lunation.kind.toUpperCase()} · ${lunDateUpper}`,
+        badge: `${lunDateUpper} · ${lunation.kind.toUpperCase()}`,
+      },
+      portal: { kind: "off" },
+      realDate: {
+        iso: lunObsIso,
+        dateLabel: lunDateUpper,
+        liveBody: "Moon",
+        natalLon: moonSign.eclLonDeg,
+        aspectAngle: isFullMoon ? 180 : 0,
+        aspectName: lunation.kind,
+        accent: "cyan",
+        chartOwnerLabel: owner.ownerHeader,
+        headline: `${lunDateUpper} · ${lunation.kind.toUpperCase()} IN ${lunation.sign.toUpperCase()}`,
+        subline: !prof.timeUnknown && lunation.house
+          ? `House ${lunation.house} (${getHouseTheme(lunation.house)}) · ${isFullMoon ? "Clarity & release" : "Fresh monthly reset"}`
+          : `${lunStyle.style} · ${isFullMoon ? "Clarity & release" : "Fresh monthly reset"}`,
+        natalLabel: `◆ ${owner.possessiveTitle} MOON · ${moonSign.name.toUpperCase()}`,
+        natalShort: `${moonSign.name} Moon`,
+        natalSub: `Birth Sky`,
+        liveLabel: `◎ ${lunation.kind.toUpperCase()} · ${lunation.sign.toUpperCase()}`,
+        liveSub: `${lunDateUpper}`,
+      },
+    },
+    {
+      _weight: 1.0,
+      anchorPhrase: "Keep these dates in your pocket",
+      legendKey: "natal_diamond",
+      chalk: `Monthly takeaway: ${peakDateUpper} (${peakTransit.transitPlanet}) + ${lunDateUpper} (${lunation.kind})`,
+      formula: `30-DAY COMPASS COMPLETE · ${startUpper}–${endUpper}`,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
+      collar: {
+        mode: "dual_layer",
+        phase: "both",
+        activeLayer: "both",
+        birthLabel: `◆ GOLD · ${owner.chartLabel}`,
+        liveLabel: `◎ ${lunDateUpper} · MONTHLY CLOSE`,
+        badge: `MONTHLY OUTLOOK COMPLETE`,
+      },
+      portal: { kind: "off" },
+    },
+  ], m4Sec, m4Script);
+
+  m4BeatsRaw[0].sceneDirective = makeMonthlyDirective("monthly_leda_4_b0", m4BeatsRaw[0], {
+    checkpoint: "step",
+    layerMode: "live",
+    observationIso: lunObsIso,
+    rotateToLons: [lunation.moonLon],
+    clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
+    spotlight: { focusedTransitName: "Moon", showEclipticTrack: true },
+    tropicalWedges: [{ eclLonDeg: lunation.moonLon, signName: lunation.sign, tone: "cyan", alpha: 0.45 }],
+  });
+  m4BeatsRaw[1].sceneDirective = makeMonthlyDirective("monthly_leda_4_b1", m4BeatsRaw[1], {
+    checkpoint: null,
+    layerMode: "birth",
+    rotateToLons: [sunSign.eclLonDeg, moonSign.eclLonDeg],
+    spotlight: { focusedNatalBodies: ["Sun", "Moon"] },
+    tropicalWedges: [
+      { eclLonDeg: sunSign.eclLonDeg, signName: sunSign.name, tone: "gold", alpha: 0.45 },
+      { eclLonDeg: moonSign.eclLonDeg, signName: moonSign.name, tone: "gold", alpha: 0.4 },
+    ],
+  });
+
   const step4 = {
     clipId: "monthly_leda_4",
     estSec: m4Sec,
@@ -1861,61 +2282,9 @@ export function buildMonthlyLedaLesson({
     focusHint: "monthly_lunation",
     legend: [
       { key: "Moon", icon: "Moon", label: lunation.kind, meaning: `${lunDateUpper} · ${lunation.sign}`, color: "cyan" },
-      { key: "natal_diamond", icon: "diamond_gold", label: "Monthly Compass", meaning: !prof.timeUnknown ? `House ${lunation.house} · ${getHouseTheme(lunation.house)}` : `${sunSign.name} Sun anchor`, color: "gold" },
+      { key: "natal_diamond", icon: "diamond_gold", label: "Monthly Compass", meaning: !prof.timeUnknown && lunation.house ? `House ${lunation.house} · ${getHouseTheme(lunation.house)}` : `${sunSign.name} Sun anchor`, color: "gold" },
     ],
-    beats: buildTimedBeats([
-      {
-        _weight: 1.2,
-        legendKey: "Moon",
-        chalk: `REAL SKY · ${lunDateUpper}: ${lunation.kind} at ${formatWholeDeg(lunation.moonLon)} ${lunation.sign}${!prof.timeUnknown ? ` (House ${lunation.house})` : ""}`,
-        formula: `${lunDateUpper} · ${lunation.kind.toUpperCase()} IN ${lunation.sign.toUpperCase()}`,
-        camera: { zoom: 1.38, focus: "moon", easeSec: 1.25 },
-        collar: {
-          mode: "dual_layer",
-          phase: "both",
-          activeLayer: "both",
-          birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
-          liveLabel: `◎ ${lunation.kind.toUpperCase()} · ${lunDateUpper}`,
-          badge: `${lunDateUpper} · ${lunation.kind.toUpperCase()}`,
-        },
-        portal: { kind: "off" },
-        realDate: {
-          iso: lunation.iso || `${lunation.isoDate}T18:00:00Z`,
-          dateLabel: lunDateUpper,
-          liveBody: "Moon",
-          natalLon: moonSign.eclLonDeg,
-          aspectAngle: isFullMoon ? 180 : 0,
-          aspectName: isFullMoon ? "Opposition" : "Conjunction",
-          accent: "cyan",
-          chartOwnerLabel: owner.ownerHeader,
-          headline: `${lunDateUpper} · ${lunation.kind.toUpperCase()} IN ${lunation.sign.toUpperCase()}`,
-          subline: !prof.timeUnknown
-            ? `House ${lunation.house} (${getHouseTheme(lunation.house)}) · ${isFullMoon ? "Clarity & release" : "Fresh monthly reset"}`
-            : `${lunStyle.style} · ${isFullMoon ? "Clarity & release" : "Fresh monthly reset"}`,
-          natalLabel: `◆ ${owner.possessiveTitle} MOON · ${moonSign.name.toUpperCase()}`,
-          natalShort: `${moonSign.name} Moon`,
-          natalSub: `${birthUpper}`,
-          liveLabel: `◎ ${lunation.kind.toUpperCase()} · ${lunation.sign.toUpperCase()}`,
-          liveSub: `${lunDateUpper}`,
-        },
-      },
-      {
-        _weight: 1.0,
-        legendKey: "natal_diamond",
-        chalk: `Monthly takeaway: ${peakDateUpper} (${peakTransit.transitPlanet}) + ${lunDateUpper} (${lunation.kind})`,
-        formula: `30-DAY COMPASS COMPLETE · ${startUpper}–${endUpper}`,
-        camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
-        collar: {
-          mode: "dual_layer",
-          phase: "both",
-          activeLayer: "both",
-          birthLabel: `◆ GOLD · ${owner.possessiveTitle} ${birthUpper} SKY`,
-          liveLabel: `◎ ${lunDateUpper} · MONTHLY CLOSE`,
-          badge: `MONTHLY OUTLOOK COMPLETE`,
-        },
-        portal: { kind: "off" },
-      },
-    ], m4Sec),
+    beats: m4BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -1924,7 +2293,7 @@ export function buildMonthlyLedaLesson({
     }),
   };
 
-  return {
+  const monthlyLesson = {
     id: `monthly_leda_${dateBucket}`,
     mode: LEDA_SESSION_MODES.MONTHLY_LEDA,
     label: "MONTHLY LEDA",
@@ -1937,6 +2306,9 @@ export function buildMonthlyLedaLesson({
     timeUnknown: prof.timeUnknown,
     steps: [step1, step2, step3, step4],
   };
+
+  verifyLessonDirectives(monthlyLesson, truthSnapshot, { displayName: owner.name, catalogs });
+  return monthlyLesson;
 }
 
 // ---------------------------------------------------------------------------
@@ -1952,13 +2324,46 @@ export function buildNatalIntroLesson({
   natalChart: providedChart,
   nowDateStr,
   displayName,
+  catalogs = null,
 } = {}) {
   const prof = resolveBirthProfile(birthProfile, providedChart);
   const natalChart = ensureNatalChart(prof, providedChart);
   const dateBucket = normalizeIsoDateStr(nowDateStr);
-  const birthUpper = formatDateUpper(prof.dateStr);
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
+
+  const truthSnapshot = computeVerifiedTruthSnapshot({
+    birthProfile: prof,
+    observationDate: dateBucket,
+    latDeg: prof.latDeg,
+    lonDeg: prof.lonDeg,
+    tzOffsetStr: prof.tzOffsetStr,
+    catalogs,
+    majorOnly: true,
+  });
+
+  const makeNatalDirective = (beatId, beatObj, extra = {}) =>
+    buildSceneDirectiveBeat(
+      {
+        beatId,
+        checkpoint: extra.checkpoint ?? null,
+        layerMode: extra.layerMode ?? "birth",
+        camera: beatObj.camera,
+        rotateToLons: extra.rotateToLons ?? [],
+        clutterDim: extra.clutterDim ?? { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.35 },
+        spotlight: extra.spotlight ?? {},
+        tropicalWedges: extra.tropicalWedges ?? [],
+        iauConstellations: extra.iauConstellations ?? [],
+        iauBodyRefs: extra.iauBodyRefs ?? [],
+        chalk: beatObj.chalk,
+        formula: beatObj.formula,
+        spokenText: extra.spokenText || "",
+        truthClaims: extra.truthClaims ?? [],
+        displayName: owner.name,
+      },
+      truthSnapshot,
+      { catalogs, displayName: owner.name }
+    );
 
   const sunSign = natalChart.sunSign;
   const moonSign = natalChart.moonSign;
@@ -1966,7 +2371,7 @@ export function buildNatalIntroLesson({
   const sunStyle = getSignStyle(sunSign.name);
   const moonStyle = getSignStyle(moonSign.name);
   const risingStyle = risingSign?.name ? getSignStyle(risingSign.name) : null;
-  const domElem = getDominantElement(natalChart);
+  const domElem = getDominantElement(natalChart, prof.timeUnknown);
 
   const n1Script = [
     `${owner.greeting} — let’s read your personal birth sky blueprint.`,
@@ -1992,6 +2397,63 @@ export function buildNatalIntroLesson({
   ].join(" ");
   const n3Sec = estimateNarrationSec(n3Script);
 
+  const nSunWedge = { eclLonDeg: sunSign.eclLonDeg, signName: sunSign.name, tone: "gold", alpha: 0.45 };
+  const nMoonWedge = { eclLonDeg: moonSign.eclLonDeg, signName: moonSign.name, tone: "gold", alpha: 0.42 };
+
+  const n1BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.0,
+      anchorPhrase: owner.greeting,
+      legendKey: "Sun",
+      chalk: `${owner.possessiveTitle} Sun in ${sunSign.name} (${formatWholeDeg(sunSign)}) — ${sunStyle.phrase}`,
+      formula: `SUN [CORE SELF] × ${sunSign.name.toUpperCase()} [${sunStyle.style}]`,
+      camera: { zoom: 1.48, focus: `sign_slice:${sunSign.name}`, easeSec: 1.25 },
+      collar: {
+        mode: "degree_tracker",
+        activeBody: "Sun",
+        activeSign: sunSign.name,
+        degEcl: Number(sunSign.eclLonDeg.toFixed(2)),
+        badge: `NATAL SUN · ${formatWholeDeg(sunSign)} ${sunSign.name.toUpperCase()}`,
+      },
+      portal: { kind: "off" },
+    },
+    {
+      _weight: 1.0,
+      anchorPhrase: `Your Moon rests in ${moonSign.name}`,
+      legendKey: "Moon",
+      chalk: `${owner.possessiveTitle} Moon in ${moonSign.name} (${formatWholeDeg(moonSign)}) — ${moonStyle.phrase}`,
+      formula: `MOON [MOOD] × ${moonSign.name.toUpperCase()} [${moonStyle.style}]`,
+      camera: { zoom: 1.48, focus: `sign_slice:${moonSign.name}`, easeSec: 1.25 },
+      collar: {
+        mode: "degree_tracker",
+        activeBody: "Moon",
+        activeSign: moonSign.name,
+        degEcl: Number(moonSign.eclLonDeg.toFixed(2)),
+        badge: `NATAL MOON · ${formatWholeDeg(moonSign)} ${moonSign.name.toUpperCase()}`,
+      },
+      portal: { kind: "off" },
+    },
+  ], n1Sec, n1Script);
+
+  n1BeatsRaw[0].sceneDirective = makeNatalDirective("natal_intro_1_b0", n1BeatsRaw[0], {
+    checkpoint: "chapter",
+    layerMode: "birth",
+    rotateToLons: [sunSign.eclLonDeg],
+    spotlight: { focusedNatalBodies: ["Sun"], focusedNatalLabel: "Natal Sun", showEclipticTrack: true },
+    tropicalWedges: [nSunWedge],
+    iauBodyRefs: [{ body: "Sun", isNatal: true }],
+    truthClaims: [{ kind: "placement", body: "Sun", isNatal: true, claimedSign: sunSign.name }],
+  });
+  n1BeatsRaw[1].sceneDirective = makeNatalDirective("natal_intro_1_b1", n1BeatsRaw[1], {
+    checkpoint: null,
+    layerMode: "birth",
+    rotateToLons: [moonSign.eclLonDeg],
+    spotlight: { focusedNatalBodies: ["Moon"], focusedNatalLabel: "Natal Moon", showEclipticTrack: true },
+    tropicalWedges: [nMoonWedge],
+    iauBodyRefs: [{ body: "Moon", isNatal: true }],
+    truthClaims: [{ kind: "placement", body: "Moon", isNatal: true, claimedSign: moonSign.name }],
+  });
+
   const step1 = {
     clipId: "natal_intro_1",
     estSec: n1Sec,
@@ -2004,38 +2466,7 @@ export function buildNatalIntroLesson({
       { key: "Sun", icon: "Sun", label: `${sunSign.name} Sun`, meaning: sunStyle.style, color: "gold" },
       { key: "Moon", icon: "Moon", label: `${moonSign.name} Moon`, meaning: moonStyle.style, color: "cyan" },
     ],
-    beats: buildTimedBeats([
-      {
-        _weight: 1.0,
-        legendKey: "Sun",
-        chalk: `${owner.possessiveTitle} Sun in ${sunSign.name} (${formatWholeDeg(sunSign)}) — ${sunStyle.phrase}`,
-        formula: `SUN [CORE SELF] × ${sunSign.name.toUpperCase()} [${sunStyle.style}]`,
-        camera: { zoom: 1.48, focus: `sign_slice:${sunSign.name}`, easeSec: 1.25 },
-        collar: {
-          mode: "degree_tracker",
-          activeBody: "Sun",
-          activeSign: sunSign.name,
-          degEcl: Number(sunSign.eclLonDeg.toFixed(2)),
-          badge: `NATAL SUN · ${formatWholeDeg(sunSign)} ${sunSign.name.toUpperCase()}`,
-        },
-        portal: { kind: "off" },
-      },
-      {
-        _weight: 1.0,
-        legendKey: "Moon",
-        chalk: `${owner.possessiveTitle} Moon in ${moonSign.name} (${formatWholeDeg(moonSign)}) — ${moonStyle.phrase}`,
-        formula: `MOON [MOOD] × ${moonSign.name.toUpperCase()} [${moonStyle.style}]`,
-        camera: { zoom: 1.48, focus: `sign_slice:${moonSign.name}`, easeSec: 1.25 },
-        collar: {
-          mode: "degree_tracker",
-          activeBody: "Moon",
-          activeSign: moonSign.name,
-          degEcl: Number(moonSign.eclLonDeg.toFixed(2)),
-          badge: `NATAL MOON · ${formatWholeDeg(moonSign)} ${moonSign.name.toUpperCase()}`,
-        },
-        portal: { kind: "off" },
-      },
-    ], n1Sec),
+    beats: n1BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -2043,6 +2474,65 @@ export function buildNatalIntroLesson({
       clipId: "natal_intro_1",
     }),
   };
+
+  const n2BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.0,
+      anchorPhrase: prof.timeUnknown ? "Because your exact birth time" : "At your exact birth minute",
+      legendKey: "asc",
+      chalk: prof.timeUnknown
+        ? `Noon chart active for ${owner.chartLabel} — add your exact birth minute to unlock Rising & 12 Houses`
+        : `Eastern Horizon locked ${formatWholeDeg(risingSign)} ${risingSign.name} Rising (House 1)`,
+      formula: prof.timeUnknown
+        ? `NOON CHART · BIRTH SKY`
+        : `EAST HORIZON · ${formatWholeDeg(risingSign)} ${risingSign.name.toUpperCase()} RISING`,
+      camera: { zoom: prof.timeUnknown ? 1.12 : 1.35, focus: prof.timeUnknown ? "natal_core" : "horizon:east", easeSec: 1.25 },
+      collar: prof.timeUnknown
+        ? { mode: "dual_layer", phase: "birth", activeLayer: "birth", badge: `NOON CHART · BIRTH SKY` }
+        : { mode: "houses_dial", activeHouse: 1, rotating: false, badge: `${risingSign.name.toUpperCase()} RISING · HOUSE 1` },
+      portal: { kind: "off" },
+    },
+    {
+      _weight: 1.0,
+      anchorPhrase: prof.timeUnknown ? `Your ${sunSign.name} Sun and ${moonSign.name} Moon` : "That locks all twelve Houses",
+      legendKey: prof.timeUnknown ? "natal_diamond" : "sun_house",
+      chalk: prof.timeUnknown
+        ? `${sunSign.name} Sun & ${moonSign.name} Moon stay accurate all day`
+        : `Sun in House ${sunSign.house} (${getHouseTheme(sunSign.house)}) · Moon in House ${moonSign.house} (${getHouseTheme(moonSign.house)})`,
+      formula: prof.timeUnknown
+        ? `${sunSign.name.toUpperCase()} SUN · ${moonSign.name.toUpperCase()} MOON`
+        : `SUN (H${sunSign.house}) · MOON (H${moonSign.house})`,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
+      collar: prof.timeUnknown
+        ? { mode: "dual_layer", phase: "birth", activeLayer: "birth", badge: `${sunSign.name.toUpperCase()} · ${moonSign.name.toUpperCase()}` }
+        : { mode: "houses_dial", activeHouse: sunSign.house, badge: `HOUSE ${sunSign.house} · ${getHouseTheme(sunSign.house).toUpperCase()}` },
+      portal: { kind: "off" },
+    },
+  ], n2Sec, n2Script);
+
+  n2BeatsRaw[0].sceneDirective = makeNatalDirective("natal_intro_2_b0", n2BeatsRaw[0], {
+    checkpoint: "step",
+    layerMode: prof.timeUnknown ? "birth" : "houses",
+    rotateToLons: prof.timeUnknown ? [sunSign.eclLonDeg] : [risingSign.eclLonDeg],
+    spotlight: prof.timeUnknown
+      ? { focusedNatalBodies: ["Sun", "Moon"], showEclipticTrack: true }
+      : { activeHouse: 1, focusedNatalBodies: ["Rising"], showEclipticTrack: true },
+    tropicalWedges: prof.timeUnknown
+      ? [nSunWedge, nMoonWedge]
+      : [{ eclLonDeg: risingSign.eclLonDeg, signName: risingSign.name, tone: "gold", alpha: 0.45 }],
+    truthClaims: prof.timeUnknown
+      ? [{ kind: "placement", body: "Sun", isNatal: true, claimedSign: sunSign.name }]
+      : [{ kind: "placement", body: "Ascendant", isNatal: true, claimedSign: risingSign.name }],
+  });
+  n2BeatsRaw[1].sceneDirective = makeNatalDirective("natal_intro_2_b1", n2BeatsRaw[1], {
+    checkpoint: null,
+    layerMode: prof.timeUnknown ? "birth" : "houses",
+    rotateToLons: [sunSign.eclLonDeg, moonSign.eclLonDeg],
+    spotlight: prof.timeUnknown
+      ? { focusedNatalBodies: ["Sun", "Moon"] }
+      : { activeHouse: sunSign.house, focusedNatalBodies: ["Sun", "Moon"], houseHighlightBodies: ["Sun"] },
+    tropicalWedges: [nSunWedge, nMoonWedge],
+  });
 
   const step2 = {
     clipId: "natal_intro_2",
@@ -2063,38 +2553,7 @@ export function buildNatalIntroLesson({
           { key: "asc", icon: "Ascendant", label: `House 1 · ${risingSign.name}`, meaning: "Eastern horizon Rising sign", color: "cyan" },
           { key: "sun_house", icon: "Sun", label: `House ${sunSign.house}`, meaning: `${sunSign.name} Sun · ${getHouseTheme(sunSign.house)}`, color: "gold" },
         ],
-    beats: buildTimedBeats([
-      {
-        _weight: 1.0,
-        legendKey: "asc",
-        chalk: prof.timeUnknown
-          ? `Noon chart active for ${birthUpper} — add your exact birth minute to unlock Rising & 12 Houses`
-          : `Eastern Horizon locked ${formatWholeDeg(risingSign)} ${risingSign.name} Rising (House 1)`,
-        formula: prof.timeUnknown
-          ? `NOON CHART · ${birthUpper}`
-          : `EAST HORIZON · ${formatWholeDeg(risingSign)} ${risingSign.name.toUpperCase()} RISING`,
-        camera: { zoom: prof.timeUnknown ? 1.12 : 1.35, focus: prof.timeUnknown ? "natal_core" : "horizon:east", easeSec: 1.25 },
-        collar: prof.timeUnknown
-          ? { mode: "dual_layer", phase: "birth", activeLayer: "birth", badge: `NOON CHART · ${birthUpper}` }
-          : { mode: "houses_dial", activeHouse: 1, rotating: false, badge: `${risingSign.name.toUpperCase()} RISING · HOUSE 1` },
-        portal: { kind: "off" },
-      },
-      {
-        _weight: 1.0,
-        legendKey: prof.timeUnknown ? "natal_diamond" : "sun_house",
-        chalk: prof.timeUnknown
-          ? `${sunSign.name} Sun & ${moonSign.name} Moon stay accurate all day`
-          : `Sun in House ${sunSign.house} (${getHouseTheme(sunSign.house)}) · Moon in House ${moonSign.house} (${getHouseTheme(moonSign.house)})`,
-        formula: prof.timeUnknown
-          ? `${sunSign.name.toUpperCase()} SUN · ${moonSign.name.toUpperCase()} MOON`
-          : `SUN (H${sunSign.house}) · MOON (H${moonSign.house})`,
-        camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
-        collar: prof.timeUnknown
-          ? { mode: "dual_layer", phase: "birth", activeLayer: "birth", badge: `${sunSign.name.toUpperCase()} · ${moonSign.name.toUpperCase()}` }
-          : { mode: "houses_dial", activeHouse: sunSign.house, badge: `HOUSE ${sunSign.house} · ${getHouseTheme(sunSign.house).toUpperCase()}` },
-        portal: { kind: "off" },
-      },
-    ], n2Sec),
+    beats: n2BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -2102,6 +2561,60 @@ export function buildNatalIntroLesson({
       clipId: "natal_intro_2",
     }),
   };
+
+  const nDomElemWedges = domElem.indices.map((idx) => ({
+    eclLonDeg: idx * 30 + 15,
+    signName: ZODIAC_SIGNS[idx]?.name,
+    tone: domElem.element === "Fire" || domElem.element === "Earth" ? "gold" : "cyan",
+    alpha: 0.35,
+  }));
+  const n3BeatsRaw = buildTimedBeats([
+    {
+      _weight: 1.0,
+      anchorPhrase: "Zooming out across your full birth wheel",
+      legendKey: domElem.signs[0],
+      chalk: `${owner.possessiveTitle} strongest element: ${domElem.element} (${domElem.count} placements) — ${domElem.trait}`,
+      formula: `${domElem.element.toUpperCase()} LEAD · ${domElem.signs.join(" · ").toUpperCase()}`,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
+      collar: {
+        mode: "element_triad",
+        element: domElem.element,
+        signIndices: domElem.indices,
+        activeSign: domElem.signs[0],
+        badge: `${domElem.element.toUpperCase()} LEAD · ${domElem.count} PLACEMENTS`,
+      },
+      portal: { kind: "off" },
+      stage: { mode: "elements", element: domElem.element, veilMode: "zodiac_belt", dimBackground: true },
+    },
+    {
+      _weight: 1.0,
+      anchorPhrase: "Whenever live planets move overhead",
+      legendKey: domElem.signs[1],
+      chalk: `Personal blueprint ready — tonight’s live sky connects straight to your chart`,
+      formula: `${owner.chartLabel} · READY`,
+      camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
+      collar: {
+        mode: "element_triad",
+        element: domElem.element,
+        signIndices: domElem.indices,
+        activeSign: domElem.signs[1],
+        badge: `${owner.possessiveTitle} BLUEPRINT · COMPLETE`,
+      },
+      portal: { kind: "off" },
+      stage: { mode: "elements", element: domElem.element, veilMode: "zodiac_belt", dimBackground: true },
+    },
+  ], n3Sec, n3Script);
+
+  n3BeatsRaw[0].sceneDirective = makeNatalDirective("natal_intro_3_b0", n3BeatsRaw[0], {
+    checkpoint: "step",
+    layerMode: "elements",
+    tropicalWedges: nDomElemWedges,
+  });
+  n3BeatsRaw[1].sceneDirective = makeNatalDirective("natal_intro_3_b1", n3BeatsRaw[1], {
+    checkpoint: null,
+    layerMode: "elements",
+    tropicalWedges: nDomElemWedges,
+  });
 
   const step3 = {
     clipId: "natal_intro_3",
@@ -2119,38 +2632,7 @@ export function buildNatalIntroLesson({
       meaning: `${domElem.element} triad`,
       color: domElem.element === "Fire" || domElem.element === "Earth" ? "gold" : "cyan",
     })),
-    beats: buildTimedBeats([
-      {
-        _weight: 1.0,
-        legendKey: domElem.signs[0],
-        chalk: `${owner.possessiveTitle} strongest element: ${domElem.element} (${domElem.count} placements) — ${domElem.trait}`,
-        formula: `${domElem.element.toUpperCase()} LEAD · ${domElem.signs.join(" · ").toUpperCase()}`,
-        camera: { zoom: 1.35, focus: `sign:${domElem.signs[0]}`, easeSec: 1.25 },
-        collar: {
-          mode: "element_triad",
-          element: domElem.element,
-          signIndices: domElem.indices,
-          activeSign: domElem.signs[0],
-          badge: `${domElem.element.toUpperCase()} LEAD · ${domElem.count} PLACEMENTS`,
-        },
-        portal: { kind: "off" },
-      },
-      {
-        _weight: 1.0,
-        legendKey: domElem.signs[1],
-        chalk: `Personal blueprint ready — tonight’s live sky connects straight to your chart`,
-        formula: `${owner.chartLabel} · READY`,
-        camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
-        collar: {
-          mode: "element_triad",
-          element: domElem.element,
-          signIndices: domElem.indices,
-          activeSign: domElem.signs[1],
-          badge: `${owner.possessiveTitle} BLUEPRINT · COMPLETE`,
-        },
-        portal: { kind: "off" },
-      },
-    ], n3Sec),
+    beats: n3BeatsRaw,
     audioSource: makeAudioSource({
       signature,
       dateBucket,
@@ -2159,7 +2641,7 @@ export function buildNatalIntroLesson({
     }),
   };
 
-  return {
+  const natalLesson = {
     id: `natal_intro_${signature}`,
     mode: LEDA_SESSION_MODES.NATAL_INTRO,
     label: "NATAL LEDA",
@@ -2171,6 +2653,9 @@ export function buildNatalIntroLesson({
     timeUnknown: prof.timeUnknown,
     steps: [step1, step2, step3],
   };
+
+  verifyLessonDirectives(natalLesson, truthSnapshot, { displayName: owner.name, catalogs });
+  return natalLesson;
 }
 
 // ---------------------------------------------------------------------------
@@ -2250,6 +2735,10 @@ export function validateGuidedLesson(lesson) {
 
       if (!beat.portal || !SUPPORTED_PORTAL_KINDS.includes(beat.portal.kind)) {
         errors.push(`${bPrefix}: invalid portal.kind "${beat.portal?.kind}"`);
+      }
+
+      if (step.audioSource?.kind === "on_demand_tts" && (!beat.anchorPhrase || !String(beat.anchorPhrase).trim())) {
+        errors.push(`${bPrefix}: missing anchorPhrase required for word-level beat alignment and cache hits`);
       }
 
       if (beat.realDate != null) {
@@ -2626,13 +3115,22 @@ export function createPersonalizedLedaAdapter({
       return fallback("fetch_unavailable");
     }
 
-    // Zero-PII request body: ONLY narration text + voiceId + anonymous cacheKey!
+    // Zero-PII request body: ONLY narration text + beat anchors + voiceId + anonymous cacheKey!
+    const beatAnchors = Array.isArray(step.beats)
+      ? step.beats.map((b, idx) => ({
+          index: idx,
+          anchorPhrase: b.anchorPhrase || "",
+          fallbackAtFrac: b.atFrac,
+        }))
+      : [];
     const payload = {
       voiceId: audioCfg?.voiceId || LEDA_AUDIO_DEFAULTS.voiceId,
       cacheKey,
       clipId: step.clipId,
       script: step.narrationScript,
       wpm: LEDA_AUDIO_DEFAULTS.wpm,
+      alignBeats: beatAnchors.length > 0,
+      beatAnchors,
     };
 
     try {
@@ -2664,6 +3162,8 @@ export function createPersonalizedLedaAdapter({
           ? parsedDurationSec
           : step.estSec,
         wordTimings: Array.isArray(data.wordTimings) ? data.wordTimings : null,
+        alignedBeats: Array.isArray(data.alignedBeats) ? data.alignedBeats : null,
+        cacheHit: Boolean(data.cacheHit),
         cacheKey: data.cacheKey || cacheKey,
       };
     } catch (err) {

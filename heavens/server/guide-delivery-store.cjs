@@ -24,6 +24,51 @@ const SIGNED_URL_TTL_SEC = 60 * 60 * 6; // 6 hours
 const STRICT_CACHE_KEY_RE = /^leda_[a-f0-9]{8,32}:[a-zA-Z0-9_-]{2,40}:[a-zA-Z0-9_-]{2,40}:[a-zA-Z0-9_-]{2,64}$/;
 const STRICT_SIGNATURE_RE = /^leda_[a-f0-9]{8,32}$/;
 
+const DEFAULT_AI_QUOTA_BY_TIER = Object.freeze({
+  free: Object.freeze({ dailyLimit: 3, monthlyCapMicrocents: 100000 }),
+  full_folio: Object.freeze({ dailyLimit: 6, monthlyCapMicrocents: 350000 }),
+  daily_oracle: Object.freeze({ dailyLimit: 15, monthlyCapMicrocents: 2500000 }),
+});
+
+function resolveAiQuotaPolicy(tier = 'free', overrides = null) {
+  const normalized = String(tier || 'free').toLowerCase();
+  const base = DEFAULT_AI_QUOTA_BY_TIER[normalized] || DEFAULT_AI_QUOTA_BY_TIER.free;
+  const custom = overrides && overrides[normalized] ? overrides[normalized] : null;
+  const dailyLimit = Number.isInteger(custom?.dailyLimit) && custom.dailyLimit > 0
+    ? custom.dailyLimit
+    : base.dailyLimit;
+  const monthlyCapMicrocents = Number.isInteger(custom?.monthlyCapMicrocents) && custom.monthlyCapMicrocents > 0
+    ? custom.monthlyCapMicrocents
+    : base.monthlyCapMicrocents;
+  return { tier: normalized, dailyLimit, monthlyCapMicrocents };
+}
+
+function estimateAiCostMicrocents({ scriptChars = 0, alignBeats = true, polish = false } = {}) {
+  let cost = alignBeats ? 10000 : 7500;
+  if (polish) cost += 5000;
+  if (Number(scriptChars) > 1200) cost += 2500;
+  return cost;
+}
+
+function buildQuotaExceededError(quotaData = {}) {
+  const reason = String(quotaData?.reason || 'daily_quota_exceeded');
+  const message = reason === 'monthly_spend_cap_exceeded'
+    ? 'Monthly Leda narration allowance reached. Captioned instrument mode remains active.'
+    : 'Daily Leda narration allowance reached. Captioned instrument mode remains active.';
+  const err = new Error(message);
+  err.status = 429;
+  err.code = 'QUOTA_EXCEEDED';
+  err.quota = {
+    reason,
+    dayUsed: quotaData?.day_used ?? quotaData?.dayUsed ?? null,
+    dailyLimit: quotaData?.daily_limit ?? quotaData?.dailyLimit ?? null,
+    resetAt: quotaData?.reset_at ?? quotaData?.resetAt ?? null,
+    monthCostMicrocents: quotaData?.month_cost_microcents ?? quotaData?.monthCostMicrocents ?? null,
+    monthlyCapMicrocents: quotaData?.monthly_cap_microcents ?? quotaData?.monthlyCapMicrocents ?? null,
+  };
+  return err;
+}
+
 function sha256Hex(str) {
   return crypto.createHash('sha256').update(String(str || ''), 'utf8').digest('hex');
 }
@@ -79,6 +124,41 @@ function timingSafeMatch(supplied, expected) {
 }
 
 /**
+ * In-process single-flight coalescer: ensures concurrent duplicate synthesis
+ * requests for the exact same `(cacheKey, scriptHash, voiceId, aligned)` key
+ * share ONE Gemini TTS + STT execution instead of duplicating API spend.
+ */
+function createSingleFlightCoalescer() {
+  const inflight = new Map();
+
+  async function run(key, fn) {
+    const existing = inflight.get(key);
+    if (existing) {
+      const value = await existing;
+      return { value, coalesced: true };
+    }
+    const promise = (async () => fn())();
+    inflight.set(key, promise);
+    try {
+      const value = await promise;
+      return { value, coalesced: false };
+    } finally {
+      if (inflight.get(key) === promise) {
+        inflight.delete(key);
+      }
+    }
+  }
+
+  return {
+    run,
+    size: () => inflight.size,
+    has: (key) => inflight.has(key),
+  };
+}
+
+const defaultSingleFlight = createSingleFlightCoalescer();
+
+/**
  * Create the production Supabase-backed delivery & cache store.
  */
 function createSupabaseDeliveryStore({
@@ -86,6 +166,8 @@ function createSupabaseDeliveryStore({
   bucket = process.env.HEAVENS_LEDA_STORAGE_BUCKET || DEFAULT_BUCKET,
   previewKey = process.env.HEAVENS_LEDA_PREVIEW_KEY || '',
   enforcePaidEntitlement = process.env.HEAVENS_ENFORCE_PAID_LEDA !== 'false',
+  quotaLimitsByTier = null,
+  consumeAiAllowanceImpl = null,
 } = {}) {
   if (!db) {
     throw new Error('Supabase client (`db`) is required for createSupabaseDeliveryStore.');
@@ -147,6 +229,96 @@ function createSupabaseDeliveryStore({
       throw err;
     }
     return true;
+  }
+
+  /**
+   * Atomically reserve per-user daily call allowance and monthly spend cap via
+   * `public.consume_heavens_ai_allowance(...)` BEFORE triggering cold Gemini API spend.
+   * Fails CLOSED (503) if the RPC is missing or errors.
+   */
+  async function consumeAiAllowance({
+    authCtx,
+    endpoint = 'unknown',
+    mode = 'unknown',
+    units = 1,
+    costMicrocents = 10000,
+    dailyLimit = null,
+    monthlyCapMicrocents = null,
+  } = {}) {
+    if (authCtx?.isPreviewKey) {
+      return { allowed: true, bypassed: true, reason: 'preview_key' };
+    }
+    const userId = authCtx?.user?.id || null;
+    if (!userId) {
+      const err = new Error('Authentication required to consume Leda AI allowance.');
+      err.status = 401;
+      err.code = 'AUTH_REQUIRED';
+      throw err;
+    }
+
+    const policy = resolveAiQuotaPolicy(authCtx?.entitlement?.tier, quotaLimitsByTier);
+    const effDailyLimit = Number.isInteger(dailyLimit) && dailyLimit > 0 ? dailyLimit : policy.dailyLimit;
+    const effMonthlyCap = Number.isInteger(monthlyCapMicrocents) && monthlyCapMicrocents > 0
+      ? monthlyCapMicrocents
+      : policy.monthlyCapMicrocents;
+    const effUnits = Math.max(1, Math.min(20, Math.round(Number(units) || 1)));
+    const effCost = Math.max(0, Math.round(Number(costMicrocents) || 0));
+
+    let data = null;
+    if (typeof consumeAiAllowanceImpl === 'function') {
+      data = await consumeAiAllowanceImpl({
+        userId,
+        tier: policy.tier,
+        endpoint: String(endpoint || 'unknown').slice(0, 64),
+        mode: String(mode || 'unknown').slice(0, 64),
+        units: effUnits,
+        costMicrocents: effCost,
+        dailyLimit: effDailyLimit,
+        monthlyCapMicrocents: effMonthlyCap,
+      });
+    } else {
+      if (typeof db?.rpc !== 'function') {
+        const err = new Error('AI quota enforcement RPC is unavailable.');
+        err.status = 503;
+        err.code = 'AI_QUOTA_UNAVAILABLE';
+        throw err;
+      }
+      const res = await db.rpc('consume_heavens_ai_allowance', {
+        p_user_id: userId,
+        p_endpoint: String(endpoint || 'unknown').slice(0, 64),
+        p_mode: String(mode || 'unknown').slice(0, 64),
+        p_units: effUnits,
+        p_cost_microcents: effCost,
+        p_daily_limit: effDailyLimit,
+        p_monthly_cap_microcents: effMonthlyCap,
+      });
+      if (res?.error) {
+        const err = new Error('AI quota verification service is currently unavailable.');
+        err.status = 503;
+        err.code = 'AI_QUOTA_UNAVAILABLE';
+        throw err;
+      }
+      data = res?.data;
+    }
+
+    if (!data || typeof data !== 'object') {
+      const err = new Error('Invalid response from AI quota enforcement service.');
+      err.status = 503;
+      err.code = 'AI_QUOTA_UNAVAILABLE';
+      throw err;
+    }
+
+    if (data.allowed !== true) {
+      if (data.reason === 'auth_required') {
+        const err = new Error('Authentication required to consume Leda AI allowance.');
+        err.status = 401;
+        err.code = 'AUTH_REQUIRED';
+        throw err;
+      }
+      throw buildQuotaExceededError(data);
+    }
+
+    return data;
   }
 
   async function lookupAudioCache({ cacheKey, scriptHash, voiceId = 'leda-v1', requireAlignedBeats = false }) {
@@ -414,6 +586,7 @@ function createSupabaseDeliveryStore({
   return {
     authorizeRequest,
     assertCanGenerate,
+    consumeAiAllowance,
     lookupAudioCache,
     storeAudioAndCache,
     savePersonalizedGuide,
@@ -430,10 +603,13 @@ function createMemoryDeliveryStore({
   usersByToken = {},
   previewKey = 'test-preview-key-1234567890',
   enforcePaidEntitlement = true,
+  quotaLimitsByTier = null,
+  consumeAiAllowanceImpl = null,
 } = {}) {
   const audioCache = new Map();
   const blobs = new Map(); // storagePath -> { audioUrl, mimeType }
   const guides = new Map(); // id -> row
+  const aiUsageLedger = [];
 
   async function authorizeRequest({ authHeader, previewHeader } = {}) {
     if (previewHeader && previewKey && timingSafeMatch(previewHeader, previewKey)) {
@@ -476,6 +652,118 @@ function createMemoryDeliveryStore({
       throw err;
     }
     return true;
+  }
+
+  async function consumeAiAllowance({
+    authCtx,
+    endpoint = 'unknown',
+    mode = 'unknown',
+    units = 1,
+    costMicrocents = 10000,
+    dailyLimit = null,
+    monthlyCapMicrocents = null,
+  } = {}) {
+    if (authCtx?.isPreviewKey) {
+      return { allowed: true, bypassed: true, reason: 'preview_key' };
+    }
+    const userId = authCtx?.user?.id || null;
+    if (!userId) {
+      const err = new Error('Authentication required to consume Leda AI allowance.');
+      err.status = 401;
+      err.code = 'AUTH_REQUIRED';
+      throw err;
+    }
+
+    const policy = resolveAiQuotaPolicy(authCtx?.entitlement?.tier, quotaLimitsByTier);
+    const effDailyLimit = Number.isInteger(dailyLimit) && dailyLimit > 0 ? dailyLimit : policy.dailyLimit;
+    const effMonthlyCap = Number.isInteger(monthlyCapMicrocents) && monthlyCapMicrocents > 0
+      ? monthlyCapMicrocents
+      : policy.monthlyCapMicrocents;
+    const effUnits = Math.max(1, Math.min(20, Math.round(Number(units) || 1)));
+    const effCost = Math.max(0, Math.round(Number(costMicrocents) || 0));
+
+    if (typeof consumeAiAllowanceImpl === 'function') {
+      const data = await consumeAiAllowanceImpl({
+        userId,
+        tier: policy.tier,
+        endpoint: String(endpoint || 'unknown').slice(0, 64),
+        mode: String(mode || 'unknown').slice(0, 64),
+        units: effUnits,
+        costMicrocents: effCost,
+        dailyLimit: effDailyLimit,
+        monthlyCapMicrocents: effMonthlyCap,
+      });
+      if (!data || typeof data !== 'object') {
+        const err = new Error('Invalid response from AI quota enforcement service.');
+        err.status = 503;
+        err.code = 'AI_QUOTA_UNAVAILABLE';
+        throw err;
+      }
+      if (data.allowed !== true) {
+        if (data.reason === 'auth_required') {
+          const err = new Error('Authentication required to consume Leda AI allowance.');
+          err.status = 401;
+          err.code = 'AUTH_REQUIRED';
+          throw err;
+        }
+        throw buildQuotaExceededError(data);
+      }
+      return data;
+    }
+
+    const now = new Date();
+    const dayBucket = now.toISOString().slice(0, 10);
+    const monthBucket = dayBucket.slice(0, 7);
+    const nextDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)).toISOString();
+
+    const dayUsed = aiUsageLedger
+      .filter((r) => r.userId === userId && r.dayBucket === dayBucket)
+      .reduce((acc, r) => acc + r.units, 0);
+
+    if (dayUsed + effUnits > effDailyLimit) {
+      throw buildQuotaExceededError({
+        allowed: false,
+        reason: 'daily_quota_exceeded',
+        day_used: dayUsed,
+        daily_limit: effDailyLimit,
+        reset_at: nextDay,
+      });
+    }
+
+    const monthCost = aiUsageLedger
+      .filter((r) => r.userId === userId && r.monthBucket === monthBucket)
+      .reduce((acc, r) => acc + r.costMicrocents, 0);
+
+    if (monthCost + effCost > effMonthlyCap) {
+      throw buildQuotaExceededError({
+        allowed: false,
+        reason: 'monthly_spend_cap_exceeded',
+        month_cost_microcents: monthCost,
+        monthly_cap_microcents: effMonthlyCap,
+      });
+    }
+
+    aiUsageLedger.push({
+      userId,
+      tier: policy.tier,
+      endpoint: String(endpoint || 'unknown').slice(0, 64),
+      mode: String(mode || 'unknown').slice(0, 64),
+      dayBucket,
+      monthBucket,
+      units: effUnits,
+      costMicrocents: effCost,
+      dailyLimit: effDailyLimit,
+      monthlyCapMicrocents: effMonthlyCap,
+      createdAt: now.toISOString(),
+    });
+
+    return {
+      allowed: true,
+      day_used: dayUsed + effUnits,
+      daily_limit: effDailyLimit,
+      month_cost_microcents: monthCost + effCost,
+      monthly_cap_microcents: effMonthlyCap,
+    };
   }
 
   async function lookupAudioCache({ cacheKey, scriptHash, voiceId = 'leda-v1', requireAlignedBeats = false }) {
@@ -605,6 +893,7 @@ function createMemoryDeliveryStore({
   return {
     authorizeRequest,
     assertCanGenerate,
+    consumeAiAllowance,
     lookupAudioCache,
     storeAudioAndCache,
     savePersonalizedGuide,
@@ -613,6 +902,7 @@ function createMemoryDeliveryStore({
     purgeExpiredAudioBlobs: async () => ({ purgedCount: 0 }),
     _audioCache: audioCache,
     _guides: guides,
+    _aiUsageLedger: aiUsageLedger,
   };
 }
 
@@ -621,12 +911,18 @@ module.exports = {
   SIGNED_URL_TTL_SEC,
   STRICT_CACHE_KEY_RE,
   STRICT_SIGNATURE_RE,
+  DEFAULT_AI_QUOTA_BY_TIER,
   isValidCacheKey,
   isValidChartSignature,
   sanitizeStorageSegment,
   sha256Hex,
   resolveTtlHours,
   computeEntitlementFromProfile,
+  resolveAiQuotaPolicy,
+  estimateAiCostMicrocents,
+  buildQuotaExceededError,
+  createSingleFlightCoalescer,
+  defaultSingleFlight,
   createSupabaseDeliveryStore,
   createMemoryDeliveryStore,
 };

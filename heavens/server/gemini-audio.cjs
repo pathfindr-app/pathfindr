@@ -297,11 +297,16 @@ function extractWordTimingsFromInteraction(resp) {
 /**
  * Synthesize studio Leda narration via `gemini-3.8-flash-tts` on `v1beta/interactions`.
  */
+const DEFAULT_TTS_TIMEOUT_MS = 26000;
+const DEFAULT_STT_TIMEOUT_MS = 16000;
+const MAX_STEP_SYNTH_BUDGET_MS = 44000;
+
 async function synthesizeLedaSpeech({
   script,
   voice = LOCKED_VOICE_NAME,
   style = LOCKED_LEDA_STYLE,
   model = LOCKED_TTS_MODEL,
+  timeoutMs = DEFAULT_TTS_TIMEOUT_MS,
   apiKey,
   fetchImpl,
 } = {}) {
@@ -343,7 +348,15 @@ async function synthesizeLedaSpeech({
     },
   };
 
-  const resp = await callGeminiInteractions(reqBody, { apiKey, fetchImpl, timeoutMs: 45000 });
+  const safeTimeoutMs = Number.isFinite(Number(timeoutMs))
+    ? Math.max(4000, Math.min(30000, Number(timeoutMs)))
+    : DEFAULT_TTS_TIMEOUT_MS;
+  const resp = await callGeminiInteractions(reqBody, {
+    apiKey,
+    fetchImpl,
+    timeoutMs: safeTimeoutMs,
+    maxRetries: safeTimeoutMs <= 16000 ? 0 : 1,
+  });
   const audioBlock = extractAudioFromInteraction(resp);
   if (!audioBlock || !audioBlock.data) {
     const err = new Error('Gemini TTS response did not include audio data.');
@@ -382,6 +395,7 @@ async function transcribeWordTimings({
   mimeType = 'audio/wav',
   languageCodes = ['en-US'],
   model = LOCKED_TRANSCRIBE_MODEL,
+  timeoutMs = DEFAULT_STT_TIMEOUT_MS,
   apiKey,
   fetchImpl,
 } = {}) {
@@ -411,7 +425,15 @@ async function transcribeWordTimings({
     },
   };
 
-  const resp = await callGeminiInteractions(reqBody, { apiKey, fetchImpl, timeoutMs: 35000 });
+  const safeTimeoutMs = Number.isFinite(Number(timeoutMs))
+    ? Math.max(3000, Math.min(20000, Number(timeoutMs)))
+    : DEFAULT_STT_TIMEOUT_MS;
+  const resp = await callGeminiInteractions(reqBody, {
+    apiKey,
+    fetchImpl,
+    timeoutMs: safeTimeoutMs,
+    maxRetries: safeTimeoutMs <= 10000 ? 0 : 1,
+  });
   return extractWordTimingsFromInteraction(resp);
 }
 
@@ -504,6 +526,9 @@ module.exports = {
   LOCKED_TRANSCRIBE_MODEL,
   LOCKED_POLISH_MODEL,
   LOCKED_LEDA_STYLE,
+  DEFAULT_TTS_TIMEOUT_MS,
+  DEFAULT_STT_TIMEOUT_MS,
+  MAX_STEP_SYNTH_BUDGET_MS,
   parseWavMetrics,
   extractAudioFromInteraction,
   extractWordTimingsFromInteraction,

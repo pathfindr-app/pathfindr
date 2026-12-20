@@ -172,6 +172,8 @@ export function createHeavensEngine({
   initialPreset = DEFAULT_PRESET_ID,
   quality = "high",
   onFocusChange = null,
+  onContextLost = null,
+  onContextRestored = null,
 }) {
   if (!canvas) {
     throw new Error("createHeavensEngine requires a valid HTMLCanvasElement `canvas`.");
@@ -3090,8 +3092,12 @@ export function createHeavensEngine({
     }
   }
 
+  let contextLost = false;
+  let wasRunningBeforeContextLoss = false;
+  let wasRunningBeforeHidden = false;
+
   function renderOnce(dtSec = 0) {
-    if (disposed) return;
+    if (disposed || contextLost) return;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     stepAnimations(dtSec);
 
@@ -3111,10 +3117,13 @@ export function createHeavensEngine({
     } else if (onTick === null) {
       savedOnTick = null;
     }
-    if (rafId !== null || disposed) return;
+    if (rafId !== null || disposed || contextLost) return;
     lastFrameAt = typeof performance !== "undefined" ? performance.now() : Date.now();
     const tick = (now) => {
-      if (disposed) return;
+      if (disposed || contextLost) {
+        rafId = null;
+        return;
+      }
       rafId = requestAnimationFrame(tick);
       const dtSec = Math.min(0.1, Math.max(0.001, (now - lastFrameAt) * 0.001));
       lastFrameAt = now;
@@ -3130,6 +3139,96 @@ export function createHeavensEngine({
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+  }
+
+  function handleWebGLContextLost(event) {
+    if (event && typeof event.preventDefault === "function") {
+      event.preventDefault();
+    }
+    if (disposed) return;
+    contextLost = true;
+    wasRunningBeforeContextLoss = rafId !== null || wasRunningBeforeHidden;
+    stop();
+    try {
+      onContextLost?.(event);
+    } catch (err) {
+      console.warn("[Map of the Heavens] onContextLost callback error:", err);
+    }
+  }
+
+  function handleWebGLContextRestored(event) {
+    if (disposed) return;
+    contextLost = false;
+    try {
+      // Mark dynamic textures and scene materials for clean re-upload on the restored context
+      focusTexObj.texture.needsUpdate = true;
+      uploadFocusWeights(focusTexObj, focus.weights);
+      scene.traverse((obj) => {
+        const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+        for (const mat of mats) {
+          if (!mat) continue;
+          if (mat.map) mat.map.needsUpdate = true;
+          if (mat.uniforms) {
+            for (const u of Object.values(mat.uniforms)) {
+              if (u?.value && u.value.isTexture) {
+                u.value.needsUpdate = true;
+              }
+            }
+          }
+          mat.needsUpdate = true;
+        }
+      });
+
+      const st = bloomPipeline.getStatus();
+      renderer.setPixelRatio(st.pixelRatio);
+      renderer.setSize(st.width, st.height, false);
+      bloomPipeline.composer.setPixelRatio(st.pixelRatio);
+      bloomPipeline.composer.setSize(st.width, st.height);
+      bloomPipeline.bloomPass.setSize(
+        Math.max(1, Math.round(st.width * st.pixelRatio * st.bloomScale)),
+        Math.max(1, Math.round(st.height * st.pixelRatio * st.bloomScale))
+      );
+
+      resize();
+      if (latestSkyState) {
+        setSkyState(latestSkyState);
+      }
+      renderOnce(0);
+    } catch (err) {
+      console.warn("[Map of the Heavens] WebGL context restore recovery warning:", err);
+    }
+
+    if (wasRunningBeforeContextLoss && !disposed && (typeof document === "undefined" || !document.hidden)) {
+      wasRunningBeforeContextLoss = false;
+      start();
+    }
+
+    try {
+      onContextRestored?.(event);
+    } catch (err) {
+      console.warn("[Map of the Heavens] onContextRestored callback error:", err);
+    }
+  }
+
+  function handleVisibilityChange() {
+    if (disposed || typeof document === "undefined") return;
+    if (document.hidden) {
+      if (rafId !== null) {
+        wasRunningBeforeHidden = true;
+        stop();
+      }
+    } else if (wasRunningBeforeHidden) {
+      wasRunningBeforeHidden = false;
+      if (!contextLost) {
+        start();
+      }
+    }
+  }
+
+  canvas.addEventListener("webglcontextlost", handleWebGLContextLost, false);
+  canvas.addEventListener("webglcontextrestored", handleWebGLContextRestored, false);
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", handleVisibilityChange);
   }
 
   async function warmShaders() {
@@ -3162,6 +3261,11 @@ export function createHeavensEngine({
     if (disposed) return;
     disposed = true;
     stop();
+    canvas.removeEventListener("webglcontextlost", handleWebGLContextLost, false);
+    canvas.removeEventListener("webglcontextrestored", handleWebGLContextRestored, false);
+    if (typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    }
 
     layoutInstance?.dispose?.();
     duneTarotLayer.dispose();
@@ -3295,6 +3399,7 @@ export function createHeavensEngine({
     start,
     stop,
     renderOnce,
+    isContextLost: () => contextLost,
     dispose,
 
     // Advanced inspection hooks (for QA & Layout Track)

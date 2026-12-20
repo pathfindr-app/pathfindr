@@ -152,6 +152,48 @@ function normalizeGarmentSelection(orderPayload = {}) {
   };
 }
 
+const PRINTIFY_FRONT_LEFT_CHEST_IN = Object.freeze({ widthIn: 3.55, heightIn: 4.13 });
+const PRINTIFY_BACK_GLOBE_IN = Object.freeze({ widthIn: 12.4, heightIn: 15.2 });
+const PRINTIFY_DEFAULT_PLACEHOLDER_PX = Object.freeze({ width: 4200, height: 4800, dpi: 300 });
+
+/**
+ * Compute calibrated Printify `x`, `y`, `scale` placement for Blueprint 706 / Monster Digital.
+ * Printify's `scale` is relative to the placeholder width (`scale: 1` spans 100% of placeholder width).
+ * - Front `left_chest` targets 3.55" × 4.13" on the wearer's left chest (viewer's right: `x: 0.74, y: 0.22`).
+ * - Back `shoulder_globe` targets 12.4" × 15.2" centered across the upper/mid back (`x: 0.5, y: 0.49`).
+ * - Pass `frontPlacement: 'full_canvas'` / `backPlacement: 'full_canvas'` ONLY for pre-padded full-bleed canvases.
+ */
+function computePrintifyTeePlacements({
+  frontPlaceholder = null,
+  backPlaceholder = null,
+  frontPlacement = 'left_chest',
+  backPlacement = 'shoulder_globe',
+} = {}) {
+  const dpi = PRINTIFY_DEFAULT_PLACEHOLDER_PX.dpi;
+  const frontPhW = Number(frontPlaceholder?.width) > 0 ? Number(frontPlaceholder.width) : PRINTIFY_DEFAULT_PLACEHOLDER_PX.width;
+  const backPhW = Number(backPlaceholder?.width) > 0 ? Number(backPlaceholder.width) : PRINTIFY_DEFAULT_PLACEHOLDER_PX.width;
+
+  const front = frontPlacement === 'full_canvas'
+    ? { x: 0.5, y: 0.5, scale: 1, angle: 0 }
+    : {
+        x: 0.74,
+        y: 0.22,
+        scale: Number(Math.min(0.45, Math.max(0.18, PRINTIFY_FRONT_LEFT_CHEST_IN.widthIn / (frontPhW / dpi))).toFixed(4)),
+        angle: 0,
+      };
+
+  const back = backPlacement === 'full_canvas'
+    ? { x: 0.5, y: 0.5, scale: 1, angle: 0 }
+    : {
+        x: 0.5,
+        y: 0.49,
+        scale: Number(Math.min(0.8857, Math.max(0.75, PRINTIFY_BACK_GLOBE_IN.widthIn / (backPhW / dpi))).toFixed(4)),
+        angle: 0,
+      };
+
+  return { front, back };
+}
+
 function buildPrintifyCustomProductPayload({
   title,
   description,
@@ -161,6 +203,10 @@ function buildPrintifyCustomProductPayload({
   backImageId,
   blueprintId = COMFORT_COLORS_1717_BLUEPRINT_ID,
   printProviderId = MONSTER_DIGITAL_PROVIDER_ID,
+  frontPlacement = 'left_chest',
+  backPlacement = 'shoulder_globe',
+  frontPlaceholder = null,
+  backPlaceholder = null,
 }) {
   if (!variantId) {
     throw new Error('buildPrintifyCustomProductPayload requires a numeric `variantId`.');
@@ -168,6 +214,13 @@ function buildPrintifyCustomProductPayload({
   if (!frontImageId || !backImageId) {
     throw new Error('buildPrintifyCustomProductPayload requires both `frontImageId` and `backImageId`.');
   }
+
+  const placements = computePrintifyTeePlacements({
+    frontPlaceholder,
+    backPlaceholder,
+    frontPlacement,
+    backPlacement,
+  });
 
   return {
     title: String(title || 'Pathfindr Map of the Heavens — Custom Birth-Sky Tee').slice(0, 200),
@@ -194,10 +247,10 @@ function buildPrintifyCustomProductPayload({
             images: [
               {
                 id: String(frontImageId),
-                x: 0.5,
-                y: 0.5,
-                scale: 1,
-                angle: 0,
+                x: placements.front.x,
+                y: placements.front.y,
+                scale: placements.front.scale,
+                angle: placements.front.angle,
               },
             ],
           },
@@ -206,10 +259,10 @@ function buildPrintifyCustomProductPayload({
             images: [
               {
                 id: String(backImageId),
-                x: 0.5,
-                y: 0.5,
-                scale: 1,
-                angle: 0,
+                x: placements.back.x,
+                y: placements.back.y,
+                scale: placements.back.scale,
+                angle: placements.back.angle,
               },
             ],
           },
@@ -460,7 +513,7 @@ class PrintifyClient {
     return res;
   }
 
-  async resolveVariantId({
+  async resolveVariantSpec({
     blueprintId = COMFORT_COLORS_1717_BLUEPRINT_ID,
     printProviderId = MONSTER_DIGITAL_PROVIDER_ID,
     colorName,
@@ -468,11 +521,15 @@ class PrintifyClient {
     fallbackVariantId = null,
   }) {
     if (Number.isFinite(Number(fallbackVariantId)) && Number(fallbackVariantId) > 0) {
-      return Number(fallbackVariantId);
+      return { variantId: Number(fallbackVariantId), frontPlaceholder: null, backPlaceholder: null };
     }
     if (this.dryRun) {
       // Deterministic synthetic placeholder ID for dry-run payload inspection
-      return 900000 + Math.abs(hashString(`${colorName}:${size}`)) % 99999;
+      return {
+        variantId: 900000 + Math.abs(hashString(`${colorName}:${size}`)) % 99999,
+        frontPlaceholder: { width: PRINTIFY_DEFAULT_PLACEHOLDER_PX.width, height: PRINTIFY_DEFAULT_PLACEHOLDER_PX.height },
+        backPlaceholder: { width: PRINTIFY_DEFAULT_PLACEHOLDER_PX.width, height: PRINTIFY_DEFAULT_PLACEHOLDER_PX.height },
+      };
     }
     const catalog = await this.getBlueprintVariants(blueprintId, printProviderId);
     const variants = Array.isArray(catalog?.variants) ? catalog.variants : [];
@@ -492,7 +549,15 @@ class PrintifyClient {
         `No Printify variant found on blueprint ${blueprintId} provider ${printProviderId} for ${colorName} / ${targetSize}.`
       );
     }
-    return Number(match.id);
+    const placeholders = Array.isArray(match.placeholders) ? match.placeholders : [];
+    const frontPlaceholder = placeholders.find((p) => p.position === 'front') || null;
+    const backPlaceholder = placeholders.find((p) => p.position === 'back') || null;
+    return { variantId: Number(match.id), frontPlaceholder, backPlaceholder };
+  }
+
+  async resolveVariantId(opts) {
+    const spec = await this.resolveVariantSpec(opts);
+    return spec.variantId;
   }
 
   async uploadImage({ filePath, buffer, fileName, url }) {
@@ -756,16 +821,19 @@ async function processCustomTeeOrder(orderPayload, options = {}) {
     throw new Error(`Artwork render failed for order ${orderKey}: ${JSON.stringify(renderResult)}`);
   }
 
-  // 5. Resolve Printify variant ID on Blueprint 706 / Monster Digital 29
-  const variantId = await activeClient.resolveVariantId({
+  // 5. Resolve Printify variant ID & placeholder dimensions on Blueprint 706 / Monster Digital 29
+  const variantSpec = await activeClient.resolveVariantSpec({
     blueprintId: COMFORT_COLORS_1717_BLUEPRINT_ID,
     printProviderId: MONSTER_DIGITAL_PROVIDER_ID,
     colorName: garment.colorName,
     size: garment.size,
     fallbackVariantId: garment.variantId,
   });
+  const variantId = variantSpec.variantId;
 
-  // 6. Upload Printify 4500x5400 300 DPI Front & Back PNGs
+  // 6. Upload Printify 300 DPI Front & Back PNGs
+  const hasFrontFullCanvas = Boolean(renderResult.files.frontPrintify?.path);
+  const hasBackFullCanvas = Boolean(renderResult.files.backPrintify?.path);
   const frontUploadPath = renderResult.files.frontPrintify?.path || renderResult.files.frontDtg.path;
   const backUploadPath = renderResult.files.backPrintify?.path || renderResult.files.backDtg.path;
 
@@ -790,6 +858,10 @@ async function processCustomTeeOrder(orderPayload, options = {}) {
     priceCents,
     frontImageId: frontUpload.id,
     backImageId: backUpload.id,
+    frontPlacement: hasFrontFullCanvas ? 'full_canvas' : 'left_chest',
+    backPlacement: hasBackFullCanvas ? 'full_canvas' : 'shoulder_globe',
+    frontPlaceholder: variantSpec.frontPlaceholder,
+    backPlaceholder: variantSpec.backPlaceholder,
   });
   const productDraft = await activeClient.createProductDraft(productPayload);
 
@@ -909,6 +981,10 @@ module.exports = {
   normalizeGarmentSelection,
   normalizeColorway,
   normalizeSize,
+  PRINTIFY_FRONT_LEFT_CHEST_IN,
+  PRINTIFY_BACK_GLOBE_IN,
+  PRINTIFY_DEFAULT_PLACEHOLDER_PX,
+  computePrintifyTeePlacements,
   buildPrintifyCustomProductPayload,
   buildPrintifyOrderPayload,
   buildHeavensTeeFulfillmentJob,

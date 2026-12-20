@@ -5,6 +5,7 @@ const crypto=require('node:crypto');
 function createFunding({db,env=process.env,fetcher=fetch}) {
  return async function authorize(order) {
   if(order.mode!=='live')return;
+  if(['heavens_tee','heavens_tarot'].includes(order?.design?.heavensProduct))return;
   const amount=order.supplier_budget;
   if(!Number.isSafeInteger(amount)||amount<=0||amount>order.total)throw Error('Supplier allowance is not covered by this paid order.');
   if(!env.PRIVACY_API_KEY||!env.PRIVACY_PRODIGI_CARD_TOKEN)throw Error('Fulfillment payment card is not configured.');

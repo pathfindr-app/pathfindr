@@ -135,9 +135,84 @@ function createCommerceHarness({ mode = 'sandbox', allowLiveOrders = 'true', rev
     return { ok: true, json: async () => ({}) };
   };
 
+  const heavensUsers = {
+    'tok-free': { id: '00000000-0000-4000-8000-000000000001', email: 'free@example.com', has_purchased: false, heavens_full_folio: false, heavens_daily_oracle_expires_at: null },
+    'tok-folio': { id: '00000000-0000-4000-8000-000000000002', email: 'folio@example.com', has_purchased: true, heavens_full_folio: true, heavens_daily_oracle_expires_at: null },
+    'tok-oracle': { id: '00000000-0000-4000-8000-000000000003', email: 'oracle@example.com', has_purchased: true, heavens_full_folio: true, heavens_daily_oracle_expires_at: new Date(Date.now() + 30 * 86400 * 1000).toISOString() },
+  };
+  const couponRedemptions = new Map();
+  const heavensDb = {
+    auth: {
+      getUser: async (token) => {
+        const u = heavensUsers[token];
+        return u ? { data: { user: { id: u.id, email: u.email } }, error: null } : { data: { user: null }, error: Error('Invalid JWT') };
+      },
+    },
+    from(table) {
+      let filters = [];
+      let action = 'select';
+      let values = null;
+      const q = {
+        select() { action = 'select'; return q; },
+        update(v) { action = 'update'; values = v; return q; },
+        eq(k, v) { filters.push([k, v]); return q; },
+        maybeSingle() {
+          if (table === 'users') {
+            const u = Object.values(heavensUsers).find((row) => filters.every(([k, v]) => row[k] === v)) || null;
+            return Promise.resolve({ data: u, error: null });
+          }
+          if (table === 'coupon_redemptions') {
+            const key = `${filters.find(([k]) => k === 'user_id')?.[1]}:${filters.find(([k]) => k === 'coupon_code')?.[1]}`;
+            return Promise.resolve({ data: couponRedemptions.get(key) || null, error: null });
+          }
+          return Promise.resolve({ data: null, error: null });
+        },
+        upsert(row) {
+          if (table === 'coupon_redemptions') {
+            couponRedemptions.set(`${row.user_id}:${row.coupon_code}`, { ...row });
+          }
+          return Promise.resolve({ data: row, error: null });
+        },
+        then(resolve, reject) {
+          return Promise.resolve().then(() => {
+            if (table === 'users' && action === 'update') {
+              const u = Object.values(heavensUsers).find((row) => filters.every(([k, v]) => row[k] === v));
+              if (u) Object.assign(u, values);
+              return { data: u || null, error: null };
+            }
+            return { data: null, error: null };
+          }).then(resolve, reject);
+        },
+      };
+      return q;
+    },
+    rpc: async (fn, params) => {
+      const key = `${params.p_user_id}:${params.p_coupon_code}`;
+      const existing = couponRedemptions.get(key);
+      if (fn === 'reserve_heavens_coupon') {
+        if (existing?.status === 'redeemed') return { data: { allowed: false, reason: 'already_redeemed' }, error: null };
+        if (existing?.status === 'reserved' && existing.order_id !== params.p_order_id) return { data: { allowed: false, reason: 'reserved' }, error: null };
+        couponRedemptions.set(key, { user_id: params.p_user_id, coupon_code: params.p_coupon_code, order_id: params.p_order_id, status: 'reserved', created_at: new Date().toISOString() });
+        return { data: { allowed: true, status: 'reserved' }, error: null };
+      }
+      if (fn === 'redeem_heavens_coupon') {
+        couponRedemptions.set(key, { user_id: params.p_user_id, coupon_code: params.p_coupon_code, order_id: params.p_order_id, stripe_session_id: params.p_stripe_session_id, status: 'redeemed', redeemed_at: new Date().toISOString() });
+        return { data: { redeemed: true }, error: null };
+      }
+      if (fn === 'release_heavens_coupon') {
+        if (existing?.status === 'reserved' && existing.order_id === params.p_order_id) {
+          couponRedemptions.set(key, { ...existing, status: 'released' });
+        }
+        return { data: { released: true }, error: null };
+      }
+      return { data: null, error: Error(`Unknown RPC ${fn}`) };
+    },
+  };
+
   const service = Commerce.createService({
     env,
     db,
+    heavensDb,
     stripe,
     fetcher,
     authorizeFunding: async () => { fundingAuthorized++; },
@@ -152,6 +227,7 @@ function createCommerceHarness({ mode = 'sandbox', allowLiveOrders = 'true', rev
     uploads,
     calls,
     emails,
+    couponRedemptions,
     setPaidSession(s) { paidSession = s; },
     get fundingAuthorized() { return fundingAuthorized; },
   };
@@ -252,10 +328,13 @@ test('Prodigi Heavens SKUs (Fine Art, Cotton, Metallic Gold Foil, Framed) match 
     assert.equal(p.sku, expectedSku);
     assert.ok(SupplierCatalog.products[expectedSku], `Missing supplier catalog SKU ${expectedSku}`);
   }
-  // Provisional Heavens SKUs explicitly annotated pending live Prodigi sync & manual gold-foil mask review
+  // Live-verified Cotton Rag & Framed SKUs vs gated Metallic Gold Foil SKUs
   assert.equal(SupplierCatalog.products['ART-FOIL-GOL-16X20'].prodigiApiVerified, false);
+  assert.equal(SupplierCatalog.products['ART-FOIL-GOL-16X20'].checkoutDisabled, true);
   assert.equal(SupplierCatalog.products['FRA-CLA-FOIL-GOL-16X20'].prodigiApiVerified, false);
-  assert.equal(SupplierCatalog.products['GLOBAL-HPR-16X20'].prodigiApiVerified, false);
+  assert.equal(SupplierCatalog.products['FRA-CLA-FOIL-GOL-16X20'].checkoutDisabled, true);
+  assert.equal(SupplierCatalog.products['GLOBAL-HPR-16X20'].prodigiApiVerified, true);
+  assert.equal(SupplierCatalog.products['GLOBAL-CFP-16X20'].prodigiApiVerified, true);
   assert.throws(() => Commerce.product('12x16', 'US', 'framed', 'black', 'gold-foil'), /Metallic gold foil/);
   assert.throws(() => Commerce.product('16x20', 'US', 'framed', 'black', 'cotton'), /Cotton rag/);
 });
@@ -276,20 +355,40 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
   assert.equal(qAltar.total, 4595);
   assert.equal(qAltar.unlocksFullFolio, false);
 
-  // 16x20 Metallic Gold Foil ($119) with FOLIO10 ($10 credit) -> $109 Free US Ship + Full Folio unlock
-  const qFoil = await h.service.heavensQuote({
+  // Unauthenticated FOLIO10 / ORACLE15 MUST fail closed with 401
+  await assert.rejects(
+    () => h.service.heavensQuote({ heavensProduct: 'heavens_poster', size: '16x20', deliveryFormat: 'print', paperType: 'cotton', country: 'US', coupon: 'FOLIO10' }),
+    (err) => err.status === 401
+  );
+  // 16x20 Cotton Rag ($94) with authenticated Full Folio member + FOLIO10 ($10 credit) -> $84 Free US Ship + Full Folio unlock
+  const qCotton = await h.service.heavensQuote({
     heavensProduct: 'heavens_poster',
     size: '16x20',
     deliveryFormat: 'print',
-    paperType: 'gold-foil',
+    paperType: 'cotton',
     country: 'US',
     coupon: 'FOLIO10',
-  });
-  assert.equal(qFoil.sku, 'ART-FOIL-GOL-16X20');
-  assert.equal(qFoil.item, 10900);
-  assert.equal(qFoil.shipping, 0);
-  assert.equal(qFoil.discount, 1000);
-  assert.equal(qFoil.unlocksFullFolio, true);
+  }, { authHeader: 'Bearer tok-folio' });
+  assert.equal(qCotton.sku, 'GLOBAL-HPR-16X20');
+  assert.equal(qCotton.item, 8400);
+  assert.equal(qCotton.shipping, 0);
+  assert.equal(qCotton.discount, 1000);
+  assert.equal(qCotton.unlocksFullFolio, true);
+
+  // Disabled Metallic Gold Foil MUST reject at checkout with 503 until spot-foil mask verification is enabled
+  await assert.rejects(
+    () => h.service.checkout({
+      heavensProduct: 'heavens_poster',
+      size: '16x20',
+      deliveryFormat: 'print',
+      paperType: 'gold-foil',
+      country: 'US',
+      requestId: '7b542e91-77cb-4a62-b219-444a67457aa0',
+      proofApproved: true,
+      artworkDataUrl: fakeValidPngDataUrl(),
+    }),
+    (err) => err.status === 503 && /Metallic gold foil prints are temporarily unavailable/i.test(err.message)
+  );
 
   // Rejects non-image SVG payload safely
   await assert.rejects(
@@ -297,7 +396,7 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
       heavensProduct: 'heavens_poster',
       size: '16x20',
       deliveryFormat: 'print',
-      paperType: 'gold-foil',
+      paperType: 'cotton',
       country: 'US',
       requestId: '7b542e91-77cb-4a62-b219-444a67457aa1',
       proofApproved: true,
@@ -312,7 +411,7 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
     heavensProduct: 'heavens_poster',
     size: '16x20',
     deliveryFormat: 'print',
-    paperType: 'gold-foil',
+    paperType: 'cotton',
     country: 'US',
     coupon: 'ORACLE15',
     title: 'Birth Sky · Winchester',
@@ -321,7 +420,7 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
     requestId: id,
     proofApproved: true,
     artworkDataUrl: fakeValidPngDataUrl(),
-  });
+  }, { authHeader: 'Bearer tok-oracle' });
   assert.equal(co.unlocksFullFolio, true);
   assert.ok(co.url.startsWith('https://checkout.stripe.com/'));
   assert.equal(h.uploads.has(`${id}/heavens-plate.png`), true);
@@ -331,24 +430,24 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
   assert.equal(stripeCfg.metadata.heavens_product, 'heavens_poster');
   assert.equal(stripeCfg.metadata.unlocks_full_folio, 'true');
   assert.ok(!stripeCfg.success_url.includes('unlock=folio'), 'success_url must never include spoofable unlock=folio param');
-  assert.ok(stripeCfg.line_items[0].price_data.product_data.description.includes('16×20"'));
-  assert.ok(stripeCfg.line_items[0].price_data.product_data.description.includes('350 gsm'));
+  assert.ok(stripeCfg.line_items[0].price_data.product_data.name.includes('16×20"'));
+  assert.ok(stripeCfg.line_items[0].price_data.product_data.description.includes('308 gsm'));
 
-  // Verify 12x16 gold foil description uses actual 12x16 dimensions and 350 gsm stock (not hardcoded 16x20)
+  // Verify 12x16 fine art checkout uses actual 12x16 dimensions and 200 gsm stock (not hardcoded 16x20)
   const id12 = '7b542e91-77cb-4a62-b219-444a67457ab9';
   await h.service.checkout({
     heavensProduct: 'heavens_poster',
     size: '12x16',
     deliveryFormat: 'print',
-    paperType: 'gold-foil',
+    paperType: 'fine-art',
     country: 'US',
     requestId: id12,
     proofApproved: true,
     artworkDataUrl: fakeValidPngDataUrl(),
   });
   const stripeCfg12 = h.calls.filter((c) => c.kind === 'stripe_create')[1].config;
-  assert.ok(stripeCfg12.line_items[0].price_data.product_data.description.includes('12×16"'));
-  assert.ok(stripeCfg12.line_items[0].price_data.product_data.description.includes('350 gsm'));
+  assert.ok(stripeCfg12.line_items[0].price_data.product_data.name.includes('12×16"'));
+  assert.ok(stripeCfg12.line_items[0].price_data.product_data.description.includes('200 gsm'));
 
   // Fulfill in live mode MUST hold for mandatory owner review (zero Prodigi /orders call yet!)
   const order = h.rows.get(id);
@@ -373,14 +472,14 @@ test('heavens_poster checkout syncs locked merch pricing, applies FOLIO10/ORACLE
   assert.equal(h.calls.filter((c) => c.url?.endsWith('/orders')).length, 0, 'Must NEVER submit to Prodigi before owner approval');
   assert.equal(h.emails.some((e) => e.kind === 'review'), true);
 
-  // Explicit owner approval authorizes funding and submits ART-FOIL-GOL-16X20 to Prodigi v4
+  // Explicit owner approval authorizes funding and submits GLOBAL-HPR-16X20 to Prodigi v4
   const reviewUrl = h.emails.find((e) => e.kind === 'review').url;
   const reviewKey = new URL(reviewUrl).hash.match(/key=([a-f0-9]{64})/)[1];
   const approvedRes = await h.service.reviewOrder({ id, key: reviewKey, action: 'approve', confirmed: true });
   assert.deepEqual(approvedRes, { fulfilled: true });
   assert.equal(h.fundingAuthorized, 1);
   const prodigiOrder = h.calls.find((c) => c.url?.endsWith('/orders')).body;
-  assert.equal(prodigiOrder.items[0].sku, 'ART-FOIL-GOL-16X20');
+  assert.equal(prodigiOrder.items[0].sku, 'GLOBAL-HPR-16X20');
   assert.ok(prodigiOrder.items[0].assets[0].url.includes(`${id}/heavens-plate.png`));
 });
 
@@ -433,6 +532,22 @@ test('heavens_tee custom Birth-Sky Heavyweight Tee holds for MTO review and neve
     'HVN-TEE-CC1717-PSC-XL'
   );
 
+  // Missing front left-chest Magic Square artwork MUST reject with 400
+  await assert.rejects(
+    () => h.service.checkout({
+      heavensProduct: 'heavens_tee',
+      teeTrack: 'track_b',
+      blankId: 'CC-1717',
+      shirtColor: 'midnight',
+      shirtSize: 'L',
+      sunSign: 'Gemini',
+      requestId: '8b542e91-77cb-4a62-b219-444a67457ac8',
+      proofApproved: true,
+      artworkDataUrl: fakeValidPngDataUrl(),
+    }),
+    (err) => err.status === 400 && /Front left-chest Magic Square artwork is required/i.test(err.message)
+  );
+
   const id = '8b542e91-77cb-4a62-b219-444a67457ac9';
   const co = await h.service.checkout({
     heavensProduct: 'heavens_tee',
@@ -443,9 +558,11 @@ test('heavens_tee custom Birth-Sky Heavyweight Tee holds for MTO review and neve
     sunSign: 'Gemini',
     requestId: id,
     proofApproved: true,
+    frontArtworkDataUrl: fakeValidPngDataUrl(),
     artworkDataUrl: fakeValidPngDataUrl(),
   });
   assert.equal(co.unlocksFullFolio, true);
+  assert.equal(h.uploads.has(`${id}/heavens-tee-front.png`), true);
   assert.equal(h.uploads.has(`${id}/heavens-tee-back.png`), true);
 
   const order = h.rows.get(id);

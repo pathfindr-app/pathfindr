@@ -18,7 +18,7 @@
  *   - Law 4: Single deterministic engine & fail-closed Truth VETO on every beat.
  */
 
-import { computeBirthChart } from "../ephemeris/astrology.js";
+import { SHOWCASE_PERSONAS, computeBirthChart } from "../ephemeris/astrology.js";
 import { computeTimeState } from "../ephemeris/ephemeris.js";
 import {
   COMPASS_ASPECTS,
@@ -37,7 +37,10 @@ import {
   selectBelowHorizonPlanet,
   verifyLessonDirectives,
 } from "../ui/scene-directive.js";
-import { computeAnonymousChartSignature } from "../ui/leda-personalization.js";
+import {
+  LEDA_AUDIO_DEFAULTS,
+  computeAnonymousChartSignature,
+} from "../ui/leda-personalization.js";
 import {
   FULL_DISC_LOCKED_MODES,
   MAX_GUIDED_APERTURE_ZOOM,
@@ -51,6 +54,14 @@ import {
 export const FIRST_SKY_TEMPLATE_ID = "first_sky_interactive";
 export const FIRST_SKY_SCHEMA_VERSION = "4.0.0";
 export const FIRST_SKY_ENGINE_VERSION = "2.1.0";
+
+export const FIRST_SKY_ROWAN_SAMPLE_AUDIO = Object.freeze({
+  fs_ch1: "./assets/audio/onboarding/step_1_your_sky.mp3",
+  fs_ch2: "./assets/audio/onboarding/step_4_compass_astronomy.mp3",
+  fs_ch3: "./assets/audio/onboarding/step_2_daily_reading.mp3",
+  fs_ch4: "./assets/audio/onboarding/step_3_monthly_outlook.mp3",
+  fs_ch5: "./assets/audio/onboarding/step_7_leda_guide.mp3",
+});
 
 const MONTH_UPPER = Object.freeze([
   "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
@@ -375,6 +386,8 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     natalChart: providedChart = null,
     nowDateStr = null,
     catalogs = null,
+    signedOut = false,
+    usePrebakedSample = false,
   } = ctx;
 
   const prof = birthProfile && typeof birthProfile === "object"
@@ -388,7 +401,31 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
 
   const isNoon = Boolean(prof.timeUnknown || natalChart.timeUnknown || !natalChart.risingSign);
   const signature = computeAnonymousChartSignature(prof);
+  const rowanSignature = computeAnonymousChartSignature(SHOWCASE_PERSONAS.rowan);
+  const isRowanShowcase = signature === rowanSignature;
   const picked = resolvePickedDate(nowDateStr);
+  const dateBucket = picked.dateOnly;
+  const monthBucket = dateBucket.slice(0, 7);
+
+  const makeFirstSkyAudioSource = (clipId, { evergreen = false } = {}) => {
+    const bucket = evergreen ? monthBucket : dateBucket;
+    const sampleUrl = isRowanShowcase ? (FIRST_SKY_ROWAN_SAMPLE_AUDIO[clipId] || null) : null;
+    const attachPrebakedNow = Boolean(sampleUrl && (signedOut || usePrebakedSample));
+    return {
+      kind: "on_demand_tts",
+      endpoint: LEDA_AUDIO_DEFAULTS.endpoint,
+      voiceId: LEDA_AUDIO_DEFAULTS.voiceId,
+      cacheKey: `${signature}:${bucket}:${FIRST_SKY_TEMPLATE_ID}:${clipId}`,
+      fallbackMode: LEDA_AUDIO_DEFAULTS.fallbackMode,
+      ...(sampleUrl
+        ? {
+            sampleAudioUrl: sampleUrl,
+            sampleAudioKind: "prebaked_sample",
+            ...(attachPrebakedNow ? { audioUrl: sampleUrl } : {}),
+          }
+        : {}),
+    };
+  };
   const birthTimeForIso = isNoon ? "12:00:00" : (prof.timeStr || "12:00:00");
   const birthLonForIso = toFiniteNumberOrNull(prof.lonDeg) ?? DEFAULT_NEUTRAL_PROFILE.lonDeg;
   const birthTsObj = computeTimeState(prof.dateStr, birthTimeForIso, prof.tzOffsetStr || "+00:00", birthLonForIso);
@@ -599,7 +636,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     estSec: 34,
     caption: ch1Narration,
     narrationScript: ch1Narration,
-    audioSource: { kind: "none" },
+    audioSource: makeFirstSkyAudioSource("fs_ch1"),
     beats: [
       mkBeat("fs_ch1", 0, {
         atFrac: 0.0,
@@ -763,7 +800,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     estSec: 34,
     caption: ch2Narration,
     narrationScript: ch2Narration,
-    audioSource: { kind: "none" },
+    audioSource: makeFirstSkyAudioSource("fs_ch2", { evergreen: true }),
     beats: [
       mkBeat("fs_ch2", 0, {
         atFrac: 0.0,
@@ -1021,7 +1058,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     estSec: 36,
     caption: ch3Narration,
     narrationScript: ch3Narration,
-    audioSource: { kind: "none" },
+    audioSource: makeFirstSkyAudioSource("fs_ch3"),
     beats: [
       mkBeat("fs_ch3", 0, {
         atFrac: 0.0,
@@ -1243,7 +1280,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     estSec: 34,
     caption: ch4Narration,
     narrationScript: ch4Narration,
-    audioSource: { kind: "none" },
+    audioSource: makeFirstSkyAudioSource("fs_ch4"),
     beats: [
       mkBeat("fs_ch4", 0, {
         atFrac: 0.0,
@@ -1404,7 +1441,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     estSec: 32,
     caption: ch5Narration,
     narrationScript: ch5Narration,
-    audioSource: { kind: "none" },
+    audioSource: makeFirstSkyAudioSource("fs_ch5"),
     beats: [
       mkBeat("fs_ch5", 0, {
         atFrac: 0.0,
