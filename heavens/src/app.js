@@ -1610,6 +1610,60 @@ async function main() {
   let cachedMobileRestingHalfH = null;
   let mobileSheetCustomHeightPx = null;
   let mobileDynamicFrameActive = false;
+  let mobileSheetAnimRaf = null;
+
+  function cancelMobileSheetAnimation() {
+    if (mobileSheetAnimRaf !== null) {
+      cancelAnimationFrame(mobileSheetAnimRaf);
+      mobileSheetAnimRaf = null;
+    }
+  }
+
+  function animateMobileSheetToHeight(fromH, toH, { durationMs = 260, finalDetent = "full" } = {}) {
+    cancelMobileSheetAnimation();
+    if (!mobileSheetEl || !Number.isFinite(fromH) || !Number.isFinite(toH) || Math.abs(toH - fromH) < 4) {
+      setMobileSheetDetent(finalDetent, { silent: true, customHeightPx: finalDetent === "full" ? toH : null });
+      return;
+    }
+    const startT = performance.now();
+    sheetDetent = finalDetent;
+    mobileSheetCustomHeightPx = finalDetent === "full" ? Math.round(toH) : null;
+    mobileSheetEl.dataset.detent = finalDetent;
+    mobileSheetEl.classList.add("is-dragging");
+    const step = (now) => {
+      if (!activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
+        mobileSheetAnimRaf = null;
+        mobileSheetEl?.classList?.remove("is-dragging");
+        return;
+      }
+      const p = Math.min(1, Math.max(0, (now - startT) / Math.max(80, durationMs)));
+      const eased = 1 - Math.pow(1 - p, 3);
+      const curH = Math.round(fromH + (toH - fromH) * eased);
+      mobileSheetEl.style.setProperty("--sheet-h", `${curH}px`);
+      syncMobileDynamicMapScale(curH);
+      if (p < 1) {
+        mobileSheetAnimRaf = requestAnimationFrame(step);
+      } else {
+        mobileSheetAnimRaf = null;
+        mobileSheetEl.classList.remove("is-dragging");
+        setMobileSheetDetent(finalDetent, { silent: true, customHeightPx: finalDetent === "full" ? Math.round(toH) : null });
+      }
+    };
+    mobileSheetAnimRaf = requestAnimationFrame(step);
+  }
+
+  function reclampExpandedMobileSheet() {
+    if (!isMobileViewport() || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) return;
+    if (sheetDetent !== "full") return;
+    const hMap = getMobileDetentHeights();
+    const curH = Number.isFinite(mobileSheetCustomHeightPx)
+      ? mobileSheetCustomHeightPx
+      : mobileSheetEl.getBoundingClientRect().height;
+    const clampedH = Math.max(hMap.half, Math.min(hMap.full, Math.round(curH)));
+    mobileSheetCustomHeightPx = clampedH;
+    mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
+    syncMobileDynamicMapScale(clampedH);
+  }
 
   function getMobileFixedTopSafePx() {
     const edgeEl = document.getElementById("mobile-edge-timeline");
@@ -1815,6 +1869,7 @@ async function main() {
 
   function closeMobileSheet({ silent = false } = {}) {
     if (!activeMobileSheet) return;
+    cancelMobileSheetAnimation();
     activeMobileSheet = null;
     sheetNav.level = 0;
     sheetNav.panelId = null;
@@ -1898,11 +1953,19 @@ async function main() {
     mobileSheetEl.dataset.panel = panelId;
     const resolvedDetent = panelId === "time"
       ? "half"
-      : (detent || (wasAlreadyOpen && prevDetent === "full" ? "full" : "half"));
-    setMobileSheetDetent(resolvedDetent, {
-      silent: true,
-      customHeightPx: resolvedDetent === "full" && wasAlreadyOpen ? prevCustomH : null,
-    });
+      : (detent || (wasAlreadyOpen ? (prevDetent === "full" ? "full" : "half") : "full"));
+    const shouldAnimateOpen = !wasAlreadyOpen && resolvedDetent === "full" && panelId !== "time";
+    if (shouldAnimateOpen) {
+      const hMap = getMobileDetentHeights();
+      mobileSheetEl.dataset.detent = "full";
+      mobileSheetEl.style.setProperty("--sheet-h", `${hMap.half}px`);
+      animateMobileSheetToHeight(hMap.half, hMap.full, { durationMs: 260, finalDetent: "full" });
+    } else {
+      setMobileSheetDetent(resolvedDetent, {
+        silent: true,
+        customHeightPx: resolvedDetent === "full" && wasAlreadyOpen ? prevCustomH : null,
+      });
+    }
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = false;
     requestAnimationFrame(() => mobileSheetEl.classList.add("is-open"));
 
@@ -2017,6 +2080,7 @@ async function main() {
 
     const beginDrag = (e) => {
       if (!activeMobileSheet || !isMobileViewport()) return;
+      cancelMobileSheetAnimation();
       dragging = true;
       dragPointerId = e.pointerId;
       startY = e.clientY;
@@ -2134,6 +2198,17 @@ async function main() {
     }
   }
   attachMobileSheetGestures();
+
+  // Re-clamp expanded sheet height & mini-map whenever `#mobile-focus-whisper` appears or disappears (zero clipping!)
+  {
+    const focusWhisperNode = document.getElementById("mobile-focus-whisper");
+    if (focusWhisperNode && typeof MutationObserver !== "undefined") {
+      const whisperLayoutObs = new MutationObserver(() => {
+        requestAnimationFrame(() => reclampExpandedMobileSheet());
+      });
+      whisperLayoutObs.observe(focusWhisperNode, { attributes: true, attributeFilter: ["hidden", "data-state"] });
+    }
+  }
 
   // Standalone Mobile Compass Stage (`#mobile-compass-stage`) dynamic pull-up map scaling + pull-down dismiss
   function attachMobileCompassStageGestures() {
@@ -12486,10 +12561,68 @@ async function main() {
     el.innerHTML = svgSkyVeilGlyph(mode, { size: 15 });
   });
 
+  let veilPreviewMode = null;
+  let veilPreviewTimer = null;
+  let veilPreviewCount = 0;
+  const VEIL_TAP_PREVIEW_MS = 3600;
+
+  function endLockedVeilPreview({ playRevertCue = false } = {}) {
+    if (veilPreviewTimer) {
+      clearTimeout(veilPreviewTimer);
+      veilPreviewTimer = null;
+    }
+    const wasActive = Boolean(veilPreviewMode);
+    veilPreviewMode = null;
+    if (wasActive) {
+      heavensMembershipVeils?.hideThemePreviewWhisper?.();
+      setSkyVeilMode("figures", { bypassGate: true });
+      if (playRevertCue) soundEngine.play("tapSoft");
+    }
+  }
+
+  function startLockedVeilPreview(norm) {
+    // Repeat tap on the currently previewing veil OR 3rd preview tap opens the Unlock modal directly!
+    if (veilPreviewMode === norm || veilPreviewCount >= 2) {
+      endLockedVeilPreview();
+      openUpgradeDrawer({ featureKey: "all_veils", label: UI_LEXICON.skyVeils[norm]?.label || norm });
+      return false;
+    }
+    if (veilPreviewTimer) {
+      clearTimeout(veilPreviewTimer);
+      veilPreviewTimer = null;
+    }
+    veilPreviewCount += 1;
+    veilPreviewMode = norm;
+    setSkyVeilMode(norm, { bypassGate: true });
+    const label = `${UI_LEXICON.skyVeils[norm]?.label || norm} View`;
+    heavensMembershipVeils?.showThemePreviewWhisper?.({
+      label,
+      mode: "tap",
+      durationMs: VEIL_TAP_PREVIEW_MS,
+      onUnlock: () => {
+        endLockedVeilPreview();
+        openUpgradeDrawer({ featureKey: "all_veils", label });
+      },
+    });
+    soundEngine.play("tapSoft");
+    veilPreviewTimer = setTimeout(() => {
+      endLockedVeilPreview({ playRevertCue: true });
+    }, VEIL_TAP_PREVIEW_MS);
+    return true;
+  }
+
   function setSkyVeilMode(nextMode, { bypassGate = false } = {}) {
     const norm = SKY_VEIL_ORDER.includes(nextMode) ? nextMode : "figures";
-    if (!bypassGate && !FREE_SKY_VEILS.has(norm) && !requirePaidFeature("all_veils")) {
-      return false;
+    if (!bypassGate && !FREE_SKY_VEILS.has(norm) && !heavensEntitlements.hasFeature("all_veils")) {
+      return startLockedVeilPreview(norm);
+    }
+    if (!bypassGate && FREE_SKY_VEILS.has(norm) && veilPreviewMode) {
+      if (veilPreviewTimer) {
+        clearTimeout(veilPreviewTimer);
+        veilPreviewTimer = null;
+      }
+      veilPreviewMode = null;
+      heavensMembershipVeils?.hideThemePreviewWhisper?.();
     }
     const changed = norm !== skyVeilMode;
     skyVeilMode = norm;
@@ -18923,6 +19056,100 @@ async function main() {
   });
 
   // ---------------------------------------------------------------------------
+  // Mobile Tarot Intro Blurred Bokeh Starfield Backdrop (`#mobile-tarot-bokeh-bg`):
+  // Live-rotating super-scaled projection of real catalog stars behind the Tarot card with clear window over the card!
+  const mobileTarotBokehCanvas = document.getElementById("mobile-tarot-bokeh-bg");
+  let lastTarotBokehDrawMs = 0;
+
+  function renderMobileTarotBokehBackdrop(nowMs) {
+    if (!mobileTarotBokehCanvas) return;
+    const shouldShow = Boolean(isTarotIntro && isMobileViewport() && currentSkyState?.skyMatrix && catalogs?.stars);
+    if (!shouldShow) {
+      if (!mobileTarotBokehCanvas.hidden) mobileTarotBokehCanvas.hidden = true;
+      return;
+    }
+    mobileTarotBokehCanvas.hidden = false;
+    if (nowMs - lastTarotBokehDrawMs < 80) return;
+    lastTarotBokehDrawMs = nowMs;
+
+    const vw = Math.max(320, window.innerWidth || 390);
+    const vh = Math.max(480, window.innerHeight || 844);
+    const scaleDown = 0.5; // Half-res canvas + CSS blur = creamy 60fps optical bokeh!
+    const cw = Math.round(vw * scaleDown);
+    const ch = Math.round(vh * scaleDown);
+    if (mobileTarotBokehCanvas.width !== cw || mobileTarotBokehCanvas.height !== ch) {
+      mobileTarotBokehCanvas.width = cw;
+      mobileTarotBokehCanvas.height = ch;
+    }
+    const ctx = mobileTarotBokehCanvas.getContext("2d");
+    if (!ctx) return;
+
+    const isSun = document.body.classList.contains("is-sun");
+    const isAhsoka = document.body.classList.contains("is-ahsoka");
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = isSun
+      ? "rgba(232, 220, 178, 0.72)"
+      : (isAhsoka ? "rgba(4, 15, 24, 0.76)" : "rgba(18, 17, 14, 0.74)");
+    ctx.fillRect(0, 0, cw, ch);
+
+    const M = currentSkyState.skyMatrix;
+    const stars = catalogs.stars;
+    const pos = stars.positions;
+    const mags = stars.mags;
+    const count = stars.count || 0;
+    const cx = cw * 0.5;
+    const cy = ch * 0.5;
+    const bokehR = Math.max(cw, ch) * 1.18; // Super-scaled 2.35x bokeh field!
+
+    for (let i = 0; i < count; i += 1) {
+      const mag = mags[i];
+      if (mag > 4.6) continue;
+      const idx = i * 3;
+      const sx = pos[idx], sy = pos[idx + 1], sz = pos[idx + 2];
+      const ex = M[0] * sx + M[3] * sy + M[6] * sz;
+      const ey = M[1] * sx + M[4] * sy + M[7] * sz;
+      const ez = M[2] * sx + M[5] * sy + M[8] * sz;
+      if (ez <= 0.02) continue;
+      const inv = 1.0 / (1.0 + ez);
+      const px = cx + (-ex * inv) * bokehR;
+      const py = cy - (ey * inv) * bokehR;
+      if (px < -30 || px > cw + 30 || py < -30 || py > ch + 30) continue;
+
+      const bright = Math.max(0.14, Math.min(1.0, (4.8 - mag) / 4.2));
+      const rad = 2.6 + bright * 9.5;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
+      if (isSun) {
+        g.addColorStop(0, `rgba(146, 102, 28, ${(0.34 * bright).toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(22, 93, 122, ${(0.16 * bright).toFixed(3)})`);
+        g.addColorStop(1, "rgba(232, 220, 178, 0)");
+      } else if (isAhsoka) {
+        g.addColorStop(0, `rgba(124, 238, 255, ${(0.52 * bright).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(248, 212, 116, ${(0.22 * bright).toFixed(3)})`);
+        g.addColorStop(1, "rgba(4, 15, 24, 0)");
+      } else {
+        g.addColorStop(0, `rgba(246, 224, 166, ${(0.52 * bright).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(168, 214, 232, ${(0.18 * bright).toFixed(3)})`);
+        g.addColorStop(1, "rgba(18, 17, 14, 0)");
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Cut a crisp transparent window over the live 3D WebGL Tarot poster card so the card stays 100% razor-sharp!
+    const pb = engine.getPosterScreenBounds?.();
+    if (pb && Number.isFinite(pb.left) && Number.isFinite(pb.top) && pb.width > 40 && pb.height > 40) {
+      const pad = 2;
+      ctx.clearRect(
+        Math.floor((pb.left - pad) * scaleDown),
+        Math.floor((pb.top - pad) * scaleDown),
+        Math.ceil((pb.width + pad * 2) * scaleDown),
+        Math.ceil((pb.height + pad * 2) * scaleDown)
+      );
+    }
+  }
+
   // Continuous 60fps Loop
   // ---------------------------------------------------------------------------
   const PLAY_RATE_MIN_PER_SEC = 16.0;
@@ -18989,6 +19216,7 @@ async function main() {
     syncSkyFocusPin();
     syncCompassArcLabel();
     syncMobileArcTags();
+    renderMobileTarotBokehBackdrop(performance.now());
 
     // Smooth ease-in-out auto-spin to reveal below-horizon Chart / Ephemeris targets!
     if (skySpinAnim) {

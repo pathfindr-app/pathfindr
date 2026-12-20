@@ -437,6 +437,7 @@ export function createPaperKnockoutMaterial(sharedUniforms, options = {}) {
   const entityAttrName = options.entityAttrName || "aEntityIdx";
   const useMeshTransformZ = Boolean(options.useMeshTransformZ);
   const useSoftKnockout = !isSphereInstance && Boolean(options.useSoftKnockout);
+  const useLocalPaperSpace = !isSphereInstance && Boolean(options.useLocalPaperSpace);
 
   const vertShader = isSphereInstance
     ? /* glsl */ `
@@ -499,7 +500,7 @@ void main() {
   vec3 localPos = vec3(position.xy, ${useMeshTransformZ ? "position.z" : "uLayerZ + position.z"});
   vec4 wp = modelMatrix * vec4(localPos, 1.0);
 
-  vWorldPos = wp.xyz;
+  vWorldPos = ${useLocalPaperSpace ? "vec3(position.xy + uDiscCenter, 0.0)" : "wp.xyz"};
   vDiscUV = (wp.xy - uDiscCenter) / uDiscRadius;
   #ifdef USE_ENTITY_ATTR
     vEntityIdx = ${entityAttrName};

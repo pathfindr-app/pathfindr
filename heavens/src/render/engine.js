@@ -695,6 +695,7 @@ export function createHeavensEngine({
     outerRimRM: SHEET.discOuterRimRM,
     innerRimStrokeMm: SHEET.discInnerRimStrokeMm,
     outerRimStrokeMm: SHEET.discOuterRimStrokeMm,
+    maskOuterRM: 4.5,
   });
 
   const lockedApertureMaskMat = createPaperKnockoutMaterial(sharedUniforms, {
@@ -702,6 +703,7 @@ export function createHeavensEngine({
     projectionMode: "sheet",
     clipR: 100.0,
     useMeshTransformZ: true,
+    useLocalPaperSpace: true,
     useFocus: false,
     depthWrite: true,
     side: THREE.DoubleSide,

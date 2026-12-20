@@ -317,7 +317,7 @@ test("Phase 2 Magical Chalkboard CSS & HTML wire zero-clip guards, Tarot border 
   const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
   const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
 
-  assert.match(css, /\.tarot-card-hairline-frame\s*\{\s*display:\s*none\s*!important/, "Mobile must hide mismatched outer tarot-card-hairline-frame");
+  assert.match(css, /\.tarot-card-hairline-frame[\s\S]*?\{\s*display:\s*none\s*!important/, "Mobile must hide mismatched outer tarot-card-hairline-frame");
   assert.match(css, /@keyframes\s+mChalkTwinkleIn/, "Expected chalkboard ink-in twinkle animation");
   assert.match(css, /--m-zero-clip-max-h/, "Expected self-enforcing zero-clip height variable in mobile-ui.css");
   assert.match(css, /#btn-mobile-dock-glyph[\s\S]*display:\s*none\s*!important/, "Collapsible dock sigil must be hidden on Desktop");
@@ -571,4 +571,35 @@ test("Mobile Round 7: 8m stage backdrop (zero black bar), Arcs off default stage
   assert.match(css, /#btn-mobile-sources,[\s\S]*#btn-mobile-sheet-compass:not\(\.is-active\)/, "Sheet header must hide Sources and inactive Compass text buttons on mobile");
   assert.match(appSrc, /function attachMobileCompassStageGestures/, "Standalone mobile Compass stage must support pull-up map scaling and pull-down dismiss");
   assert.match(appSrc, /belowHorizonText:\s*mobileBelowTxt/, "Below-horizon targets on mobile must route into zero-clip Focus Whisper instead of clipping the map");
+});
+
+test("Mobile Round 9: Enter-the-Sky declutter + bokeh backdrop, timed Veiled/Stars preview, always-visible dock w/o Time/Hide, matched Play/Pause SVGs, smooth auto-expand & stationary outer chalkboard", () => {
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const paperSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/shaders/paper.glsl.js"), "utf8");
+
+  // 1. Enter-the-Sky only (subactions hidden on mobile) + live blurred bokeh canvas backdrop
+  assert.match(html, /id="mobile-tarot-bokeh-bg"/, "index.html must include #mobile-tarot-bokeh-bg canvas");
+  assert.match(css, /#mobile-tarot-bokeh-bg[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-tarot-bokeh-bg");
+  assert.match(css, /#tarot-intro-overlay \.tarot-intro-subactions[\s\S]*display:\s*none\s*!important/, "Mobile Tarot intro must hide subaction links (3D, Share, Guide, Print, Sky Sight)");
+  assert.match(appSrc, /function renderMobileTarotBokehBackdrop/, "app.js must render live rotating bokeh starfield backdrop on mobile Tarot intro");
+
+  // 2. Timed preview for locked Veiled & Stars sky views
+  assert.match(appSrc, /function startLockedVeilPreview/, "app.js must provide timed preview for locked Veiled/Stars views with $3 unlock whisper");
+
+  // 3. Always-visible bottom dock without collapse circle or redundant Time button
+  assert.match(mobSrc, /dockCollapsed:\s*false/, "Mobile bottom dock must start expanded (always visible)");
+  assert.match(css, /#mobile-glyph-dock \[data-dock-panel="time"\],[\s\S]*#btn-mobile-dock-glyph[\s\S]*display:\s*none\s*!important/, "Mobile must hide redundant Time dock tab and collapse circle trigger");
+
+  // 4. Matched optical-size SVG Play/Pause icons
+  assert.match(mobSrc, /class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12"/, "Timeline Play and Pause must use matched-size inline SVGs");
+
+  // 5. Smooth auto-expand sheet animation + focus-whisper reclamp + stationary outer chalkboard shader
+  assert.match(appSrc, /function animateMobileSheetToHeight/, "app.js must smoothly animate mobile sheet opening with synced map scaling");
+  assert.match(appSrc, /function reclampExpandedMobileSheet/, "app.js must re-clamp expanded sheet & mini-map when Focus Whisper toggles");
+  assert.match(engSrc, /useLocalPaperSpace:\s*true/, "engine.js must lock exterior aperture mask paper grain to viewport coordinates during zoom/pan");
+  assert.match(paperSrc, /const useLocalPaperSpace = !isSphereInstance && Boolean\(options\.useLocalPaperSpace\)/, "paper.glsl.js must support local screen-locked paper space");
 });

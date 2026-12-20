@@ -701,7 +701,7 @@ export function createMobileInstruments(deps = {}) {
     sourcesOpen: false,
     edgeTimelineOpen: false,
     textDialOpen: false,
-    dockCollapsed: true,
+    dockCollapsed: false,
     compassActive: false,
     presetId: "ASA_SMITH_1850",
     skyVeil: "all",
@@ -3435,20 +3435,19 @@ export function createMobileInstruments(deps = {}) {
     `.trim();
   }
 
-  function applyDockCollapsedState(collapsed, { animate = false } = {}) {
-    uiState.dockCollapsed = Boolean(collapsed);
+  function applyDockCollapsedState(_collapsed, { animate = false } = {}) {
+    // Bottom dock stays always visible on mobile (no collapse circle tap required)
+    uiState.dockCollapsed = false;
     if (typeof document !== "undefined" && document.body) {
-      document.body.classList.toggle("is-mobile-dock-collapsed", uiState.dockCollapsed);
+      document.body.classList.remove("is-mobile-dock-collapsed");
     }
     if (els.dockGlyphBtn) {
-      els.dockGlyphBtn.setAttribute("aria-expanded", uiState.dockCollapsed ? "false" : "true");
+      els.dockGlyphBtn.setAttribute("aria-expanded", "true");
     }
-    if (animate && !uiState.dockCollapsed && els.dockEl) {
+    if (animate && els.dockEl) {
       triggerChalkboardTwinkle(els.dockEl);
-    } else if (animate && uiState.dockCollapsed && els.dockGlyphBtn) {
-      triggerChalkboardTwinkle(els.dockGlyphBtn);
     }
-    return !uiState.dockCollapsed;
+    return true;
   }
 
   function expandDock() {
@@ -3601,7 +3600,9 @@ export function createMobileInstruments(deps = {}) {
       btn.classList.toggle("is-playing", Boolean(st.isPlaying));
       btn.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
       btn.setAttribute("aria-label", st.isPlaying ? "Pause sky motion" : "Play sky motion");
-      btn.innerHTML = st.isPlaying ? "&#x275A;&#x275A;" : "&#x25B8;";
+      btn.innerHTML = st.isPlaying
+        ? `<svg class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3.4" y="2.8" width="3" height="10.4" rx="0.6" fill="currentColor"/><rect x="9.6" y="2.8" width="3" height="10.4" rx="0.6" fill="currentColor"/></svg>`
+        : `<svg class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.2 2.6L13.2 8L4.2 13.4Z" fill="currentColor"/></svg>`;
     };
     syncPlayEl(els.edgeTimelinePlayBtn);
     syncPlayEl(els.edgeTimelineInlinePlayBtn);

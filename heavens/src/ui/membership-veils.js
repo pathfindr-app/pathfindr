@@ -336,7 +336,7 @@ export function createHeavensMembershipVeils({
     whisperEl.dataset.previewMode = mode;
     if (whisperTextEl) {
       whisperTextEl.textContent = mode === "tap"
-        ? `Previewing ${label} \u00b7 Auto-reverts`
+        ? `Previewing ${label} \u00b7 Keep all views & themes ($3)`
         : `${label} \u00b7 Paid preview`;
     }
     if (whisperUnlockBtn) {
