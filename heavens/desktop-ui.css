@@ -693,7 +693,7 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 18px;
+    gap: clamp(10px, 1.15vw, 18px);
     padding: 0;
     border: none;
     border-radius: 0;
@@ -705,6 +705,19 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   #fs-tools-dock.fs-tools-dock[hidden] {
     display: none !important;
+  }
+
+  @media (max-width: 1360px) {
+    #fs-tools-dock.fs-tools-dock {
+      left: 16px;
+      gap: 11px;
+    }
+
+    #fs-tools-dock .fs-tool-glyph-btn {
+      gap: 5px;
+      font-size: 10.5px;
+      letter-spacing: 0.11em;
+    }
   }
 
   #fs-tools-dock .fs-tool-glyph-btn {
