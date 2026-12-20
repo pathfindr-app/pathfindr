@@ -188,6 +188,9 @@ const PathfindrAuth = {
           this.currentUser = null;
           this.currentProfile = null;
           window.pathfindrUser = null;
+          if (event === 'SIGNED_OUT') {
+            this._clearCachedHeavensEntitlement('signed_out');
+          }
         }
 
         // Notify listeners
@@ -421,19 +424,90 @@ const PathfindrAuth = {
   },
 
   /**
+   * Reset cached Heavens entitlement state to free and remove the localStorage cache key
+   * so paid entitlements never leak to a subsequent user on the same device.
+   */
+  _clearCachedHeavensEntitlement(source = 'signed_out') {
+    try {
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('pathfindr:entitlement-updated', {
+          detail: { tier: 'free', reset: true, source },
+        }));
+      }
+    } catch (_) {
+      // Ignore event dispatch errors in non-DOM runtimes
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('pathfindr_heavens_entitlement_v1');
+      }
+    } catch (_) {
+      // Ignore storage errors in private browsing contexts
+    }
+  },
+
+  /**
+   * Remove all local PII, cached entitlements, and Supabase auth keys for the active surface.
+   */
+  _clearLocalAccountStorage() {
+    try {
+      if (typeof localStorage === 'undefined') return [];
+      let sbPrefix = 'sb-';
+      if (this.supabaseUrl) {
+        try {
+          const host = new URL(this.supabaseUrl).hostname;
+          const ref = host.split('.')[0];
+          if (ref) sbPrefix = `sb-${ref}-`;
+        } catch (_) {}
+      }
+      const isHeavens = this.surface === 'heavens' || this.isHeavensSurface();
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (isHeavens) {
+          if (
+            key.startsWith('heavens_') ||
+            key.startsWith('heavens.') ||
+            key.startsWith('pathfindr_heavens_') ||
+            key.startsWith('pathfindr.heavens.') ||
+            key.startsWith(sbPrefix)
+          ) {
+            keysToRemove.push(key);
+          }
+        } else if (
+          key.startsWith('pathfindr_') ||
+          key.startsWith('pathfindr.') ||
+          key.startsWith('heavens_') ||
+          key.startsWith('heavens.') ||
+          key.startsWith(sbPrefix)
+        ) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+      return keysToRemove;
+    } catch (_) {
+      // Ignore storage errors in private browsing contexts
+      return [];
+    }
+  },
+
+  /**
    * Log out current user
    */
   async logout() {
-    if (!this.client) return;
+    if (this.client) {
+      if (typeof PathfindrPayments !== 'undefined' && typeof PathfindrPayments.logOutRevenueCat === 'function') {
+        await PathfindrPayments.logOutRevenueCat().catch(() => {});
+      }
 
-    if (typeof PathfindrPayments !== 'undefined' && typeof PathfindrPayments.logOutRevenueCat === 'function') {
-      await PathfindrPayments.logOutRevenueCat().catch(() => {});
+      await this.client.auth.signOut();
     }
-
-    await this.client.auth.signOut();
     this.currentUser = null;
     this.currentProfile = null;
     window.pathfindrUser = null;
+    this._clearCachedHeavensEntitlement('signed_out');
   },
 
   /**
@@ -519,34 +593,9 @@ const PathfindrAuth = {
       // Sign out local Supabase session (user is already deleted server-side)
       await this.client.auth.signOut({ scope: 'local' }).catch(() => {});
 
-      // Clear local client-side profile & preference storage (scoped to active Supabase project ref!)
-      try {
-        if (typeof localStorage !== 'undefined') {
-          let sbPrefix = 'sb-';
-          if (this.supabaseUrl) {
-            try {
-              const host = new URL(this.supabaseUrl).hostname;
-              const ref = host.split('.')[0];
-              if (ref) sbPrefix = `sb-${ref}-`;
-            } catch (_) {}
-          }
-          const keysToRemove = [];
-          for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (!key) continue;
-            if (this.surface === 'heavens') {
-              if (key.startsWith('heavens_') || key.startsWith('pathfindr_heavens_') || key.startsWith(sbPrefix)) {
-                keysToRemove.push(key);
-              }
-            } else if (key.startsWith('pathfindr_') || key.startsWith('heavens_') || key.startsWith(sbPrefix)) {
-              keysToRemove.push(key);
-            }
-          }
-          keysToRemove.forEach((k) => localStorage.removeItem(k));
-        }
-      } catch (_) {
-        // Ignore storage errors in private browsing contexts
-      }
+      // Clear local client-side profile, dot-prefixed PII & preference storage (scoped to active Supabase project ref!)
+      this._clearCachedHeavensEntitlement('account_deleted');
+      this._clearLocalAccountStorage();
 
       this.currentUser = null;
       this.currentProfile = null;
@@ -560,6 +609,9 @@ const PathfindrAuth = {
           // Ignore listener errors
         }
       });
+
+      // Re-sweep storage after listener notifications so no reset handler leaves a cached key behind
+      this._clearLocalAccountStorage();
 
       return {
         success: true,
@@ -746,10 +798,10 @@ const PathfindrAuth = {
       if (data?.upgrade_required) {
         return {
           success: false,
-          locked: true,
+          locked: Boolean(data?.locked),
           upgradeRequired: true,
           lockedBirthDate: data.locked_birth_date || null,
-          error: data.message || 'Free accounts are locked to one natal birthday.',
+          error: data.message || 'Free tier accounts are limited to 10 saved skies.',
         };
       }
       await this.refreshProfile();

@@ -104,6 +104,15 @@ export function createHeavensAccountDrawer({
     return typeof window !== "undefined" ? window.PathfindrAuth : null;
   }
 
+  function clearCachedEntitlementState(reason = "signed_out") {
+    entitlements?.setTier?.("free", { unlockedVia: reason });
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem("pathfindr_heavens_entitlement_v1");
+      }
+    } catch {}
+  }
+
   function sync() {
     const auth = getAuth();
     const user = auth?.currentUser || null;
@@ -391,6 +400,7 @@ export function createHeavensAccountDrawer({
     try {
       const auth = getAuth();
       if (auth?.logout) await auth.logout();
+      clearCachedEntitlementState("signed_out");
       setStatus("Signed out.");
     } finally {
       busy = false;
@@ -419,7 +429,7 @@ export function createHeavensAccountDrawer({
     try {
       const res = await auth.deleteAccount({ confirmed: true });
       if (res?.success) {
-        entitlements?.setTier?.("free", { unlockedVia: "account_deleted" });
+        clearCachedEntitlementState("account_deleted");
         setStatus("Your account and personal data have been permanently deleted.");
       } else {
         setStatus(res?.error || "Could not delete account right now.");
@@ -521,7 +531,9 @@ export function createHeavensAccountDrawer({
         auth.__heavensDrawerBound = true;
         auth.onAuthStateChange((event, payload) => {
           if (event === "ACCOUNT_DELETED") {
-            entitlements?.setTier?.("free", { unlockedVia: "account_deleted" });
+            clearCachedEntitlementState("account_deleted");
+          } else if (event === "SIGNED_OUT") {
+            clearCachedEntitlementState("signed_out");
           } else if (event === "AUTH_ERROR" && payload?.error) {
             setStatus(payload.error);
           } else if (event === "PROFILE_LOADED") {
