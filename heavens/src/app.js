@@ -2274,9 +2274,27 @@ async function main() {
     skySpinAnim = null;
     if (nextView === "tarot") {
       if (zenithZoom > 1.02) resetSkyZoom({ silent: true });
-      // Module 4 Tarot Parity Seam: ALWAYS present the canonical unified #tarot-intro-overlay
-      // even when entering from Full-Screen mode (recording tarotFullScreenReturn to restore cleanly).
-      returnToTarotCard({ fromInApp: true });
+      if (isTarotIntro) {
+        // Already on the intro Tarot landing screen
+        returnToTarotCard({ fromInApp: false });
+      } else {
+        // Stay directly inside the Explorer and display the framed Tarot Card poster live!
+        appView = "tarot";
+        engine.setLayoutMode("plate");
+        engine.setFullScreenFraming(false);
+        syncFrameButtons("plate");
+        selectView("zenith");
+        engine.setStageShiftY(0);
+        syncAppViewButtons();
+        syncFullScreenHud();
+        dispatchTarotSurfaceSync();
+        stateBus.dispatch(ACTION_TYPES.SET_VIEW, { activeView: "tarot" });
+        soundEngine.play("viewSwitch");
+        requestAnimationFrame(() => {
+          engine.resize();
+          engine.renderOnce(0);
+        });
+      }
     } else if (nextView === "relief3d") {
       if (zenithZoom > 1.02) resetSkyZoom({ silent: true });
       if (isTarotIntro) {
@@ -2284,6 +2302,7 @@ async function main() {
       } else {
         appView = "relief3d";
         engine.setLayoutMode("stage");
+        engine.setFullScreenFraming(isFullScreenMode);
         selectView("macro3q");
         syncAppViewButtons();
         syncFullScreenHud();
@@ -2297,6 +2316,7 @@ async function main() {
       } else {
         appView = "sky";
         engine.setLayoutMode("stage");
+        engine.setFullScreenFraming(isFullScreenMode);
         selectView("zenith");
         syncAppViewButtons();
         syncFullScreenHud();
@@ -17238,9 +17258,7 @@ async function main() {
       soundEngine.play("tapSoft");
     },
     onSelectView: (viewId) => {
-      if (viewId === "tarot") {
-        returnToTarotCard({ fromInApp: true });
-      } else if (viewId === "relief3d" || viewId === "sky") {
+      if (viewId === "tarot" || viewId === "relief3d" || viewId === "sky") {
         setAppView(viewId);
       }
     },

@@ -732,17 +732,16 @@ test("Module 4A integration guardrails: stateBus, 5-Persona Switcher, Tarot Pari
   assert.ok(appSrc.includes("Object.values(SHOWCASE_PERSONAS)"), "app.js must idempotently populate all 5 SHOWCASE_PERSONAS");
   assert.ok(appSrc.includes("heavens:tarot-surface-sync"), "app.js must dispatch heavens:tarot-surface-sync custom event");
   assert.ok(appSrc.includes("tarotIntroOverlayEl.dataset.tarotSurface"), "app.js must set tarotIntroOverlayEl.dataset.tarotSurface");
-  assert.ok(appSrc.includes("returnToTarotCard({ fromInApp: true })"), "app.js setAppView('tarot') must route unconditionally to unified Tarot overlay");
+  assert.ok(appSrc.includes("function returnToTarotCard"), "app.js must define returnToTarotCard");
   assert.ok(appSrc.includes("getSyncedState,"), "app.js must expose getSyncedState on window.__heavensDebug");
 
-  // Verify setAppView("tarot") no longer short-circuits on isFullScreenMode
+  // Verify setAppView("tarot") keeps Explorer active with live framed Tarot plate instead of kicking back to homepage intro
   const setViewIdx = appSrc.indexOf("function setAppView(nextView)");
   assert.ok(setViewIdx > 0);
   const tarotBranch = appSrc.slice(setViewIdx, setViewIdx + 800);
-  assert.strictEqual(
-    /if\s*\(isFullScreenMode\)\s*\{\s*appView\s*=\s*"tarot"/.test(tarotBranch),
-    false,
-    "setAppView('tarot') must not bypass #tarot-intro-overlay when isFullScreenMode is true"
+  assert.ok(
+    tarotBranch.includes('engine.setLayoutMode("plate")'),
+    "setAppView('tarot') must render the framed Tarot poster plate inside Explorer"
   );
 
   // Verify app.js clears DOM compass readout text when compass closes or readout is null

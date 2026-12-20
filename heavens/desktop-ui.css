@@ -1849,41 +1849,34 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     border-bottom-color: #165d7a;
   }
 
-  /* Yield Compass, Saved, & Veil toolbar ONLY while the horizontal View bar is actively open over them */
-  body:has(#view-orb-instrument.is-open.is-compass-compact) #desktop-compass-orb.desktop-compass-orb,
-  body:has(#view-orb-instrument.is-open.is-compass-compact) #saved-moments-trigger.saved-moments-trigger,
-  body:has(#view-orb-instrument.is-open.is-compass-compact) #desktop-veil-toolbar.desktop-veil-toolbar,
-  body.is-compass-open:has(#view-orb-instrument.is-open) #desktop-compass-orb.desktop-compass-orb,
-  body.is-compass-open:has(#view-orb-instrument.is-open) #saved-moments-trigger.saved-moments-trigger,
-  body.is-compass-open:has(#view-orb-instrument.is-open) #desktop-veil-toolbar.desktop-veil-toolbar,
-  body:has(#compass-drawer:not([hidden])):has(#view-orb-instrument.is-open) #desktop-compass-orb.desktop-compass-orb,
-  body:has(#compass-drawer:not([hidden])):has(#view-orb-instrument.is-open) #saved-moments-trigger.saved-moments-trigger,
-  body:has(#compass-drawer:not([hidden])):has(#view-orb-instrument.is-open) #desktop-veil-toolbar.desktop-veil-toolbar {
+  /* Yield Compass & Saved triggers while the Theme & View orbital dial is open over the top-right corner */
+  body:has(#view-orb-instrument.is-open) #desktop-compass-orb.desktop-compass-orb,
+  body:has(#view-orb-instrument.is-open) #saved-moments-trigger.saved-moments-trigger {
     opacity: 0 !important;
     pointer-events: none !important;
   }
 
   /* -----------------------------------------------------------------------
-   * 2E-iii. Always-Accessible Desktop Top-Right Sky Veil Toolbar (`#desktop-veil-toolbar`)
-   *         Figures · Veiled · Stars with engraved copperplate SVG glyphs directly on canvas
+   * 2E-iii. Always-Accessible Desktop Bottom-Right Sky Veil & Layer Toolbar (`#desktop-veil-toolbar`)
+   *         Anchored cleanly in the open bottom-right corner — zero map or top-bar clipping!
    * ----------------------------------------------------------------------- */
   #desktop-veil-toolbar.desktop-veil-toolbar {
     position: fixed;
-    top: 48px;
-    right: 292px;
+    top: auto;
+    bottom: 18px;
+    right: 22px;
     z-index: 44;
     display: inline-flex;
     flex-direction: column;
     align-items: flex-end;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 3px;
-    padding: 3px 14px 3px 0;
+    padding: 0;
     border: none;
-    border-right: 1px solid var(--line-hair);
     background: transparent;
     font-family: "EB Garamond", Georgia, serif;
     white-space: nowrap;
-    transition: right 180ms ease, opacity 180ms ease;
+    transition: opacity 180ms ease;
   }
 
   #desktop-veil-toolbar .dvt-row {
@@ -1893,10 +1886,6 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     align-items: center;
     justify-content: flex-end;
     gap: 11px;
-  }
-
-  body:has(#desktop-compass-angle-badge:not([hidden])) #desktop-veil-toolbar.desktop-veil-toolbar {
-    right: 346px;
   }
 
   #desktop-veil-toolbar .dvt-btn {
