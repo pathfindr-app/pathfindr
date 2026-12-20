@@ -1,0 +1,577 @@
+{
+  "episode_id": "28-chinese-28-lunar-mansions-animals",
+  "version": "v1",
+  "title": "Chinese Astrology Isn't Just 12 Animals\u2014It's a 28-Star-Palace Sky Grid",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 50.82,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Omni 1.2 Flash: Imperial Beijing Observatory Rotating Bronze Armillary Sphere + Frame-1 Hook Plaque)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/assets/ep28_omni_imperial_observatory.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.75,
+      "src_start_sec": 0.0,
+      "speed": 1.04,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Four Celestial Guardians Revealed (Omni 1.2 Flash: Azure Dragon, Vermilion Bird, White Tiger, Black Tortoise Orbiting North Star)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/assets/ep28_omni_four_guardians_sky.mp4",
+      "start_sec": 4.75,
+      "duration_sec": 4.85,
+      "src_start_sec": 0.0,
+      "speed": 1.02,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Western Solar Zodiac Contrast (3D Macro Stars Solstice Arc: Sun's Yearly Path)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/edit/_v2_fitted_clips/v2_fit_02_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 9.6,
+      "duration_sec": 3.95,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Imperial Beijing Observatory Armillary Push-In (Ken Burns ascending from bronze sphere toward the polar sky)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/28-chinese-28-lunar-mansions-animals/assets/ep28_plate_imperial_observatory.png",
+      "start_sec": 13.55,
+      "duration_sec": 3.65,
+      "zoom_start": 1.03,
+      "zoom_end": 1.15,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.04,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 North Star: Purple Forbidden Enclosure (3D Macro Stars Polar Zenith)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/edit/_v2_fitted_clips/v2_fit_04_mobile_sky_draco_thuban.mp4",
+      "start_sec": 17.2,
+      "duration_sec": 3.6,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Blender GP Sky Disc Part 1 (Uncropped 1.0x: Four Directional Quadrant Lines Draw Around North Pole + Callout 1)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/lookdev/ep28_v2_nb_four_palaces_compass.mp4",
+      "start_sec": 20.8,
+      "duration_sec": 4.65,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Azure Dragon of the East & Vermilion Bird of the South (Four Guardians Plate Ken Burns)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/28-chinese-28-lunar-mansions-animals/assets/ep28_plate_four_guardians_sky.png",
+      "start_sec": 25.45,
+      "duration_sec": 3.15,
+      "zoom_start": 1.18,
+      "zoom_end": 1.15,
+      "pan_x_start": -0.06,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.01,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 White Tiger of the West & Black Tortoise of the North (Four Guardians Plate Ken Burns)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/28-chinese-28-lunar-mansions-animals/assets/ep28_plate_four_guardians_sky.png",
+      "start_sec": 28.6,
+      "duration_sec": 3.15,
+      "zoom_start": 1.18,
+      "zoom_end": 1.15,
+      "pan_x_start": 0.06,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.02,
+      "pan_y_end": 0.09,
+      "keep_foley": false
+    },
+    {
+      "id": "08",
+      "beat": "Beat 08 \u2014 Blender GP Sky Disc Part 2 (Uncropped 1.0x: 28 Xi\u00f9 Golden Rim Ticks Complete + Callout 2)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/edit/_v2_fitted_clips/v2_fit_08_mobile_sky_lunar_compass.mp4",
+      "start_sec": 31.75,
+      "duration_sec": 4.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "09",
+      "beat": "Beat 09 \u2014 Blender GP Sky Disc Part 3 (Uncropped 1.0x: Jupiter Sweeps Outer 12-Year Orbit Track + Callout 3)",
+      "kind": "video",
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/lookdev/ep28_v2_nb_jupiter_twelve_stations.mp4",
+      "start_sec": 35.75,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.65,
+      "keep_foley": false
+    },
+    {
+      "id": "10",
+      "beat": "Beat 10 \u2014 Jupiter's 12 Stations Cosmic Calendar (3D Macro Stars Twilight + Elastic True-RGBA Jupiter 12-Animal Wheel Pop-In)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_archival_3d_leo_cancer.mp4",
+      "start_sec": 41.25,
+      "duration_sec": 4.32,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "11",
+    "beat": "Beat 11 \u2014 Natural Pathfindr Web Engine Payoff (Archival 1850 Beijing Intact 360\u00b0 Zenith at STRICT 1.0x, NEVER crop_zoom + Opaque Finale Plaque + 0.92s Exhale)",
+    "src": "episodes/28-chinese-28-lunar-mansions-animals/edit/_v2_fitted_clips/v2_fit_finale_desktop_sky_compass_explorer.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 45.32,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 50.82
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "28 LUNAR MANSIONS",
+        "line2": "Four Guardians \u00b7 Ancient Chinese Sky Grid",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 9.6,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "north_star_plaque",
+        "line1": "PURPLE FORBIDDEN ENCLOSURE",
+        "line2": "North Star \u00b7 The Center of Heaven",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/plaque_02_north_star.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 9.6,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 20.8,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "four_guardians_plaque",
+        "line1": "FOUR GUARDIANS \u00b7 28 XI\u00d9",
+        "line2": "4 Directional Palaces \u00b7 28 Lunar Mansions",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/plaque_03_guardians.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 20.8,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 35.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "jupiter_cycle_plaque",
+        "line1": "JUPITER'S 12-YEAR CYCLE",
+        "line2": "12 Cosmic Stations \u00b7 12 Sacred Signs",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/plaque_04_jupiter.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 35.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 45.32,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [],
+    "icon_popins": [
+      {
+        "id": "popin_jupiter_wheel",
+        "icon_src": "episodes/28-chinese-28-lunar-mansions-animals/assets/popin_chinese_jupiter_wheel.png",
+        "max_w_px": 540,
+        "max_h_px": 540,
+        "pill_w_px": 660,
+        "pill_title": "JUPITER'S 12 COSMIC STATIONS",
+        "pill_sub": "12-Year Orbit \u00b7 12 Sacred Animal Signs",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/pop_jupiter_wheel.png",
+        "center_xy": [
+          540,
+          845
+        ],
+        "enter_sec": 41.4,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 44.95,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "so ancient Chinese astronomers tracked Jupiter's twelve stations like a cosmic calendar"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "1850 BEIJING \u00b7 28 XI\u00d9 ZENITH",
+      "enable_start_sec": 45.32,
+      "enable_end_sec": 50.82,
+      "fade_in_start_sec": 45.32,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 50.81,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 3.43,
+        "lines": [
+          "Everyone thinks Chinese astrology",
+          "is just 12 birth-year animals\u2014"
+        ],
+        "highlight": "12 birth-year animals",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 3.81,
+        "end_sec": 5.2,
+        "lines": [
+          "almost nobody knows"
+        ],
+        "highlight": "nobody knows",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 5.25,
+        "end_sec": 7.35,
+        "lines": [
+          "about the four giant",
+          "celestial creatures"
+        ],
+        "highlight": "celestial creatures",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.35,
+        "end_sec": 9.25,
+        "lines": [
+          "guarding 28 star",
+          "palaces overhead."
+        ],
+        "highlight": "28 star",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.85,
+        "end_sec": 11.75,
+        "lines": [
+          "While Western astrology",
+          "built its zodiac"
+        ],
+        "highlight": "Western astrology",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.75,
+        "end_sec": 13.45,
+        "lines": [
+          "around the Sun's",
+          "yearly path,"
+        ],
+        "highlight": "Sun's",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.65,
+        "end_sec": 16.05,
+        "lines": [
+          "ancient Chinese astronomers",
+          "anchored their entire sky"
+        ],
+        "highlight": "anchored their entire sky",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 16.05,
+        "end_sec": 17.8,
+        "lines": [
+          "to the North Star\u2014"
+        ],
+        "highlight": "North Star",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.95,
+        "end_sec": 20.55,
+        "lines": [
+          "the Purple Forbidden Enclosure",
+          "at the center of heaven."
+        ],
+        "highlight": "Purple Forbidden Enclosure",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 21.1,
+        "end_sec": 23.38,
+        "lines": [
+          "Surrounding that pole,",
+          "they divided the night"
+        ],
+        "highlight": "Surrounding that pole,",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 23.45,
+        "end_sec": 25.35,
+        "lines": [
+          "into four vast",
+          "directional palaces:"
+        ],
+        "highlight": "directional palaces:",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 25.6,
+        "end_sec": 26.95,
+        "lines": [
+          "the Azure Dragon",
+          "of the East,"
+        ],
+        "highlight": "Azure Dragon",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 27.1,
+        "end_sec": 28.4,
+        "lines": [
+          "the Vermilion Bird",
+          "of the South,"
+        ],
+        "highlight": "Vermilion Bird",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 28.62,
+        "end_sec": 29.9,
+        "lines": [
+          "the White Tiger",
+          "of the West,"
+        ],
+        "highlight": "White Tiger",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 30.02,
+        "end_sec": 31.58,
+        "lines": [
+          "and the Black Tortoise",
+          "of the North\u2014"
+        ],
+        "highlight": "Black Tortoise",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 31.88,
+        "end_sec": 34.15,
+        "lines": [
+          "broken down into 28 precise",
+          "Lunar Mansions"
+        ],
+        "highlight": "28 precise",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 34.15,
+        "end_sec": 35.6,
+        "lines": [
+          "called Xi\u00f9."
+        ],
+        "highlight": "Xi\u00f9.",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 35.98,
+        "end_sec": 38.4,
+        "lines": [
+          "And where did the famous",
+          "12 animals come from?"
+        ],
+        "highlight": "12 animals",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 38.68,
+        "end_sec": 41.45,
+        "lines": [
+          "Jupiter takes almost 12 years",
+          "to orbit the sky\u2014"
+        ],
+        "highlight": "12 years",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 41.58,
+        "end_sec": 44.1,
+        "lines": [
+          "so ancient Chinese astronomers",
+          "tracked Jupiter's 12 stations"
+        ],
+        "highlight": "Jupiter's 12 stations",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 44.1,
+        "end_sec": 46.5,
+        "lines": [
+          "like a cosmic calendar,"
+        ],
+        "highlight": "cosmic calendar,",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 46.72,
+        "end_sec": 48.55,
+        "lines": [
+          "turning one planet's cycle"
+        ],
+        "highlight": "planet's cycle",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 48.62,
+        "end_sec": 49.9,
+        "lines": [
+          "into 12 sacred signs."
+        ],
+        "highlight": "12 sacred signs.",
+        "theme": "dark",
+        "png": "episodes/28-chinese-28-lunar-mansions-animals/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/28-chinese-28-lunar-mansions-animals/audio/ep28_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_vedic_silkroad.mp3",
+      "src_offset_sec": 62.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 49.68,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 50.32,
+      "fade_out_dur_sec": 0.5
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/28-chinese-28-lunar-mansions-animals/edit/ep28_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/28-chinese-28-lunar-mansions-animals/edit/ep28_chinese_sky_grid_v1.mp4",
+    "poster_png": "episodes/28-chinese-28-lunar-mansions-animals/edit/ep28_poster.png",
+    "manifest_json": "episodes/28-chinese-28-lunar-mansions-animals/edit/ep28_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/28-chinese-28-lunar-mansions-animals/qa/ep28_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      7.2,
+      15.2,
+      23.0,
+      33.8,
+      39.2,
+      43.2,
+      48.2
+    ]
+  }
+}

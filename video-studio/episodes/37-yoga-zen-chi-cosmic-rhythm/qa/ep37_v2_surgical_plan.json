@@ -1,0 +1,61 @@
+{
+  "ep_num": 37,
+  "slug": "37-yoga-zen-chi-cosmic-rhythm",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation on Beat 04 (24.00s-34.75s, visible at 31.4s in ep37_contact_sheet_8.png): uses banned Blender Grease Pencil floating-balls diagram (episodes/37-yoga-zen-chi-cosmic-rhythm/blender/ep37_gp_surya_24_solar_terms.mp4) with 3 pixel-locked GP hairline callouts.",
+    "Rule B & D weakness on Beat 02 -> Beat 03 (10.00s-24.00s, visible at 13.4s and 20.8s): back-to-back cardstock-v2 captures (cardstock_sage_stars_drift.mp4 into static circular cardstock_sun_zenith_solar.mp4) with zero live Pathfindr app UI demonstration during the 12 zodiac solar stations beat.",
+    "Rule B & C violation on Beat 05 -> Beat 06 (34.75s-48.60s, visible at 38.6s and 44.8s): two consecutive flat framed magic-square push-ins (ms_03_taurus_sage_emerald_tarot_back.png directly into ms_06_aquarius_archival_sun_tarot_back.png), and Beat 05 shows an unrelated Taurus card while narration describes seasonal tea, stillness, and Zen monastery dawn bells by the turning stars.",
+    "Rule D violation on Beat 07 Finale (47.85s-56.48s, visible at 52.8s): ends on a flat static green chart (web-engine-captures/cardstock-v2/cardstock_sage_zenith_compass.mp4) instead of showcasing the real Pathfindr mobile/3D phone app."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/37-yoga-zen-chi-cosmic-rhythm/blender/ep37_gp_surya_24_solar_terms.mp4",
+      "new_rel_path": "episodes/37-yoga-zen-chi-cosmic-rhythm/assets/ep37_v2_nb_daoist_solar_terms.png",
+      "reason": "Purges banned *_gp_*.mp4 floating-balls diagram (Rule A) and replaces Beat 04 with a dedicated Ken Burns Nano Banana editorial illustration of ancient Chinese Daoist physician-astronomers mapping the 24 Solar Terms."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sun_zenith_solar.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Replaces static ARCHIVAL_SUN zenith chart on Beat 03 with the real interactive Pathfindr mobile app showing ARCHIVAL_SUN Solstice Ecliptic & 12 Houses live, matching 'twelve sacred solar stations, echoing the twelve months of the zodiac' (Rules B & D)."
+    },
+    {
+      "old_substr": "library/magic-squares/ms_03_taurus_sage_emerald_tarot_back.png",
+      "new_rel_path": "episodes/37-yoga-zen-chi-cosmic-rhythm/assets/ep37_v2_nb_zen_dawn_bell_tea.png",
+      "reason": "Breaks the back-to-back flat magic-square card cut (Beat 05 -> Beat 06, Rule B) and replaces an off-topic Taurus product card in a non-merch episode with a direct illustration of seasonal tea and Zen monastery dawn bells under turning stars (Rule C)."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sage_zenith_compass.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+      "reason": "Upgrades Beat 07 finale from flat green cardstock chart to a sunlit Blender 5.3 EEVEE 3D smartphone mockup running the live Pathfindr interactive star compass and lunar arc (Rule D)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "04",
+      "target_filename": "ep37_v2_nb_daoist_solar_terms.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache/ink illustration on cotton parchment #FAF3E6, terracotta coral & champagne brass accents, sage celadon pine silhouettes, NO TEXT, NO LETTERS, NO NUMBERS: Ancient Chinese Daoist physician-astronomers in a serene timber mountain courtyard observatory at golden dawn, gathered around an engraved champagne-brass armillary sphere and an unrolled radial parchment wheel subtly divided into twenty-four seasonal wedges.",
+      "reason": "Replaces the banned ep37_gp_surya_24_solar_terms.mp4 Grease Pencil diagram on Beat 04 (24.00s-34.75s) while visually illustrating 'Daoist physicians mapped qi through twenty-four Solar Terms— fifteen-degree slices of Earth's orbit'."
+    },
+    {
+      "beat_id": "05",
+      "target_filename": "ep37_v2_nb_zen_dawn_bell_tea.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache/ink illustration on cotton parchment #FAF3E6, terracotta coral & champagne brass accents, deep forest sage twilight-to-dawn sky with subtle gold starlight, NO TEXT, NO LETTERS, NO NUMBERS: Pre-dawn Japanese Zen monastery timber pavilion overlooking misted cedar hills, a steaming ceramic tea bowl resting quietly on a low wooden tray beside a monk in simple robes gently swinging a wooden beam into a suspended bronze temple bell as the eastern horizon warms.",
+      "reason": "Replaces the off-topic flat Taurus magic-square product card on Beat 05 (34.75s-41.80s), breaks the Beat 05 -> Beat 06 back-to-back flat card cut, and directly illustrates 'guiding seasonal tea, stillness, and movement— while Zen monasteries struck their dawn bells by the turning stars'."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "batch6_clean_finale",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Episode 37 is a non-merch community episode (29-episode bucket) whose existing ep37_vo.wav already ends cleanly at 48.00s-55.58s with a single cohesive community CTA ('Follow our page for daily stories blending astrology, ancient astronomy, and mindful sky rhythms— and come join our community'). Keeping the clean Batch 6 VO intact avoids double endings and preserves approved audio, while swapping finale_transition.src to phone_05_lunar_compass.mp4 showcases the real Pathfindr app in a sunlit 3D phone mockup."
+  },
+  "special_fixes": [
+    "Convert Beat 04 in timeline.json from kind='video' (ep37_gp_surya_24_solar_terms.mp4) to kind='ken_burns_plate' with plate_src='episodes/37-yoga-zen-chi-cosmic-rhythm/assets/ep37_v2_nb_daoist_solar_terms.png' (zoom_start=1.00, zoom_end=1.09, pan_y_start=0.01, pan_y_end=-0.03), and clear overlays.gp_callouts to [] so callout_prana_qi, callout_surya_12, and callout_daoist_24 (locked to the removed GP disc) do not float over the new illustration.",
+    "Convert Beat 05 in timeline.json from kind='framed_archival_pushin' (ms_03_taurus_sage_emerald_tarot_back.png) to kind='ken_burns_plate' with plate_src='episodes/37-yoga-zen-chi-cosmic-rhythm/assets/ep37_v2_nb_zen_dawn_bell_tea.png' (zoom_start=1.02, zoom_end=1.10, pan_x_start=-0.02, pan_x_end=0.02).",
+    "Keep strict_uncropped=true on Beat 03 (mobile_sun_solstice_ecliptic.mp4) and Beat 07 finale_transition (phone_05_lunar_compass.mp4) at 1080x1920, 24fps, CRF 17.",
+    "Write V2 outputs alongside V1 without overwriting V1 backups: master_mp4 -> episodes/37-yoga-zen-chi-cosmic-rhythm/edit/ep37_yoga_zen_qi_v2.mp4 and qa_contact_sheet_8f -> episodes/37-yoga-zen-chi-cosmic-rhythm/qa/ep37_v2_contact_sheet_8f.png."
+  ]
+}

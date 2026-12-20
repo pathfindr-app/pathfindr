@@ -1,0 +1,624 @@
+{
+  "episode_id": "11-caroline-herschel-comets",
+  "version": "v1",
+  "title": "Caroline Herschel: The First Woman Paid to Map the Night Sky",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 49.375,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 0-2s Viral Height Hook (Bath Rooftop Comet Diorama + Caroline Cutout + 4'3\" vs 6'0\" Brass Height Scale)",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/11-caroline-herschel-comets/assets/ep11_plate_bath_rooftop.png",
+      "cutout_src": "episodes/11-caroline-herschel-comets/assets/cutout_caroline_herschel.png",
+      "start_sec": 0.0,
+      "duration_sec": 4.3333,
+      "zoom_start": 1.0,
+      "zoom_end": 1.13,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.01,
+      "pan_y_end": -0.02,
+      "cutout_enter_sec": 0.8,
+      "cutout_enter_dur_sec": 0.34,
+      "cutout_height_px": 700,
+      "cutout_anchor_xy": [
+        410,
+        1095
+      ],
+      "cutout_drift_x": 14,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Hero Caroline Herschel Diorama Reveal + Archival Plaque ('first woman in history paid a royal salary')",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/11-caroline-herschel-comets/assets/ep11_plate_bath_rooftop.png",
+      "cutout_src": "episodes/11-caroline-herschel-comets/assets/cutout_caroline_herschel.png",
+      "start_sec": 4.3333,
+      "duration_sec": 4.6667,
+      "zoom_start": 1.18,
+      "zoom_end": 1.07,
+      "pan_x_start": 0.02,
+      "pan_x_end": -0.01,
+      "pan_y_start": -0.04,
+      "pan_y_end": 0.0,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_height_px": 970,
+      "cutout_anchor_xy": [
+        380,
+        1020
+      ],
+      "cutout_drift_x": 28,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Natural Earth 50m Northern Europe GIS Route Map (Hanover -> Bath -> Slough) + William Herschel Medallion",
+      "kind": "video",
+      "src": "episodes/11-caroline-herschel-comets/assets/ep11_route_map.mp4",
+      "start_sec": 9.0,
+      "duration_sec": 6.2083,
+      "src_start_sec": 0.0,
+      "speed": 0.8859,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Macro Workbench, Candle Lantern & Star Charts Glide ('ground bronze telescope mirrors by hand')",
+      "kind": "video",
+      "start_sec": 15.2083,
+      "duration_sec": 3.625,
+      "pan_x_start": -0.05,
+      "pan_x_end": 0.06,
+      "pan_y_start": 0.34,
+      "pan_y_end": 0.25,
+      "keep_foley": false,
+      "src": "episodes/11-caroline-herschel-comets/lookdev/ep11_v2_nb_mirror_grinding.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Animated Bath Rooftop Comet Sweeper + Comet Sweeper Optical Cutaway Explainer Pop-In",
+      "kind": "video",
+      "src": "episodes/11-caroline-herschel-comets/assets/ep11_omni_rooftop_comet.mp4",
+      "start_sec": 18.8333,
+      "duration_sec": 5.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": true,
+      "foley_volume": 0.12
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Close Skyward Telescope & Sweeping Comet Push ('While England slept, Caroline swept the stars inch by inch')",
+      "kind": "video_zoom",
+      "src": "episodes/11-caroline-herschel-comets/assets/ep11_omni_rooftop_comet.mp4",
+      "start_sec": 23.8333,
+      "duration_sec": 4.2083,
+      "src_start_sec": 0.6,
+      "speed": 1.0,
+      "crop_zoom": 1.24,
+      "crop_center_y_frac": 0.36,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Precision Blender EEVEE Brass Comet Sweeper + 8 Parabolic Comet Orbits + '8 NEW COMETS \u00b7 1786\u20131797' Plaque",
+      "kind": "video",
+      "src": "episodes/11-caroline-herschel-comets/blender/ep11_blender_herschel_comets.mp4",
+      "start_sec": 28.0417,
+      "duration_sec": 5.0833,
+      "src_start_sec": 0.0,
+      "speed": 0.98,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Geodesic Star-Dome Unfolding Hero + Royal Pension Wax Seal & Coins Pop-In",
+      "kind": "video",
+      "src": "episodes/11-caroline-herschel-comets/edit/_v2_fitted_clips/v2_fit_06_desktop_rose_andromeda_skins.mp4",
+      "start_sec": 33.125,
+      "duration_sec": 7.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Triumphant Caroline Herschel Royal Astronomer Hero Diorama + 'ROYAL PENSION \u00b7 1787' Plaque",
+      "kind": "video",
+      "cutout_src": "episodes/11-caroline-herschel-comets/assets/cutout_caroline_herschel.png",
+      "start_sec": 40.375,
+      "duration_sec": 3.5,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.02,
+      "pan_y_start": -0.08,
+      "pan_y_end": -0.03,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_height_px": 940,
+      "cutout_anchor_xy": [
+        420,
+        1025
+      ],
+      "cutout_drift_x": 22,
+      "keep_foley": false,
+      "src": "episodes/11-caroline-herschel-comets/lookdev/ep11_v2_nb_rooftop_comet_fire.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    }
+  ],
+  "finale_transition": {
+    "id": "08",
+    "beat": "Beat 08 \u2014 Clean Archival 1850 Pure Stars Finale (Intact Circular Borders + Opaque Archival Header Plaque + 0.925s Exhale)",
+    "src": "episodes/11-caroline-herschel-comets/edit/_v2_fitted_clips/v2_fit_finale_mobile_sky_lunar_compass.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 43.625,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 49.375
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_4ft3_comets",
+        "line1": "ONLY 4'3\" TALL",
+        "line2": "THE FIRST WOMAN",
+        "line3": "PAID TO HUNT COMETS",
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          260
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 4.06,
+        "exit_dur_sec": 0.22,
+        "frame1_immediate": true,
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.0
+      }
+    ],
+    "height_rulers": [
+      {
+        "id": "height_ruler_4ft3",
+        "baseline_y": 1380,
+        "caroline_top_y": 810,
+        "px_per_inch": 11.1765,
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/height_ruler_4ft3.png",
+        "center_xy": [
+          146,
+          975
+        ],
+        "enter_sec": 0.88,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 4.06,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "explainer_popins": [
+      {
+        "id": "comet_sweeper_popin",
+        "kind": "parchment_card",
+        "image_src": "episodes/11-caroline-herschel-comets/assets/popin_comet_sweeper_diagram.png",
+        "title": "Comet Sweeper",
+        "subtitle": "Short Wide-Field Telescope",
+        "width_px": 560,
+        "height_px": 585,
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/pop_comet_sweeper.png",
+        "center_xy": [
+          540,
+          555
+        ],
+        "enter_sec": 19.65,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 23.52,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "built her own brass comet sweeper (19.65s)"
+      },
+      {
+        "id": "royal_pension_crest_popin",
+        "kind": "floating_crest",
+        "image_src": "episodes/11-caroline-herschel-comets/assets/popin_royal_pension_crest.png",
+        "title": "Royal Pension",
+        "subtitle": "King George III \u00b7 1787",
+        "width_px": 430,
+        "height_px": 455,
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/pop_royal_pension_crest.png",
+        "center_xy": [
+          242,
+          765
+        ],
+        "enter_sec": 37.12,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 40.08,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "King George the Third granted her an official astronomer's pension (37.12s)"
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "caroline_tag",
+        "title": "Caroline Herschel",
+        "era": "1750 \u2013 1848 \u00b7 Bath & Slough",
+        "style": "light",
+        "width_px": 490,
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/tag_caroline_herschel.png",
+        "center_xy": [
+          540,
+          255
+        ],
+        "enter_sec": 4.55,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 8.68,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "first woman in history paid a royal salary (4.49s)",
+        "sfx_pitch": 1.04,
+        "sfx_pan": 0.14
+      },
+      {
+        "id": "comets_header_plaque",
+        "title": "8 New Comets",
+        "era": "1786 \u2013 1797",
+        "style": "twilight",
+        "width_px": 480,
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/tag_8_new_comets.png",
+        "center_xy": [
+          540,
+          295
+        ],
+        "enter_sec": 28.35,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 32.85,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "discovering eight brand-new comets (28.26s)",
+        "sfx_pitch": 1.18,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "royal_pension_tag",
+        "title": "Royal Pension \u00b7 1787",
+        "era": "First Salaried Woman Astronomer",
+        "style": "light",
+        "width_px": 540,
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/tag_royal_pension.png",
+        "center_xy": [
+          540,
+          255
+        ],
+        "enter_sec": 40.55,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 43.45,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "making her history's first salaried woman astronomer (40.62s)",
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.0
+      }
+    ],
+    "medallions": [
+      {
+        "id": "william_medallion",
+        "portrait_src": "episodes/11-caroline-herschel-comets/assets/portrait_william_herschel.png",
+        "name": "William Herschel",
+        "era": "1738 \u2013 1822",
+        "bg_tint_outer": [
+          212,
+          224,
+          228
+        ],
+        "resting_overlay_png": "episodes/11-caroline-herschel-comets/edit/overlays/pop_william_herschel.png",
+        "center_xy": [
+          540,
+          265
+        ],
+        "enter_sec": 11.95,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 14.9,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "before her brother William brought her to Bath and Slough (11.81s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.06
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/11-caroline-herschel-comets/edit/overlays/finale_archival_header.png",
+      "title": "Map of the Heavens",
+      "subtitle": "Pathfindr \u00b7 Archival 1850",
+      "enable_start_sec": 43.7,
+      "enable_end_sec": 49.375,
+      "fade_in_start_sec": 43.8,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.0,
+      "fade_out_dur_sec": 0.36
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.14,
+        "end_sec": 2.34,
+        "lines": [
+          "She stood just 4'3\","
+        ],
+        "highlight": "4'3\",",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.46,
+        "end_sec": 4.24,
+        "lines": [
+          "survived childhood typhus,"
+        ],
+        "highlight": "childhood typhus,",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.44,
+        "end_sec": 6.42,
+        "lines": [
+          "and became the first woman",
+          "in history"
+        ],
+        "highlight": "first woman",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.44,
+        "end_sec": 8.68,
+        "lines": [
+          "paid a royal salary",
+          "to study the sky."
+        ],
+        "highlight": "royal salary",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.35,
+        "end_sec": 11.72,
+        "lines": [
+          "Caroline Herschel grew up",
+          "in Hanover, Germany,"
+        ],
+        "highlight": "Hanover, Germany,",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.76,
+        "end_sec": 13.14,
+        "lines": [
+          "before her brother William"
+        ],
+        "highlight": "brother William",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.16,
+        "end_sec": 15.02,
+        "lines": [
+          "brought her to Bath and Slough",
+          "in England."
+        ],
+        "highlight": "Bath and Slough",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.38,
+        "end_sec": 18.72,
+        "lines": [
+          "At first, she ground bronze",
+          "telescope mirrors by hand\u2014"
+        ],
+        "highlight": "telescope mirrors",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 18.92,
+        "end_sec": 21.04,
+        "lines": [
+          "then she built her own",
+          "brass comet sweeper,"
+        ],
+        "highlight": "brass comet sweeper,",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 21.12,
+        "end_sec": 23.56,
+        "lines": [
+          "and claimed the rooftop",
+          "every freezing night."
+        ],
+        "highlight": "every freezing night.",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 24.02,
+        "end_sec": 25.22,
+        "lines": [
+          "While England slept,"
+        ],
+        "highlight": "England slept,",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 25.28,
+        "end_sec": 27.95,
+        "lines": [
+          "Caroline swept the stars",
+          "inch by inch,"
+        ],
+        "highlight": "inch by inch,",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 28.2,
+        "end_sec": 30.3,
+        "lines": [
+          "discovering eight",
+          "brand-new comets"
+        ],
+        "highlight": "brand-new comets",
+        "theme": "dark",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 30.38,
+        "end_sec": 32.25,
+        "lines": [
+          "and hundreds of",
+          "deep-sky nebulae,"
+        ],
+        "highlight": "deep-sky nebulae,",
+        "theme": "dark",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 32.38,
+        "end_sec": 34.85,
+        "lines": [
+          "including the companion",
+          "galaxy to Andromeda."
+        ],
+        "highlight": "Andromeda.",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.38,
+        "end_sec": 36.78,
+        "lines": [
+          "In 1787,"
+        ],
+        "highlight": "1787,",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 36.86,
+        "end_sec": 40.24,
+        "lines": [
+          "King George III granted her an",
+          "official astronomer's pension,"
+        ],
+        "highlight": "astronomer's pension,",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 40.54,
+        "end_sec": 43.45,
+        "lines": [
+          "making her history's first",
+          "salaried woman astronomer."
+        ],
+        "highlight": "salaried woman astronomer.",
+        "theme": "light",
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 43.98,
+        "end_sec": 46.38,
+        "lines": [
+          "Quiet precision,",
+          "freezing rooftops,"
+        ],
+        "highlight": "Quiet precision,",
+        "theme": "archival_dark",
+        "y_center": 1590,
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 46.5,
+        "end_sec": 48.55,
+        "lines": [
+          "and a sky full of",
+          "moving fire."
+        ],
+        "highlight": "moving fire.",
+        "theme": "archival_dark",
+        "y_center": 1590,
+        "png": "episodes/11-caroline-herschel-comets/edit/overlays/cap_20.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/11-caroline-herschel-comets/audio/ep11_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_cosmic_prism.mp3",
+      "src_offset_sec": 25.0,
+      "base_volume": 0.115,
+      "outro_bloom_start_sec": 48.28,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.25,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 48.88,
+      "fade_out_dur_sec": 0.49
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/11-caroline-herschel-comets/edit/ep11_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/11-caroline-herschel-comets/edit/ep11_caroline_herschel_v1.mp4",
+    "poster_png": "episodes/11-caroline-herschel-comets/edit/ep11_poster.png",
+    "manifest_json": "episodes/11-caroline-herschel-comets/edit/ep11_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/11-caroline-herschel-comets/qa/ep11_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      6.8,
+      13.8,
+      21.5,
+      29.8,
+      38.4,
+      42.0,
+      47.6
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "ep_num": 2,
+  "slug": "02-mariam-al-astrulabi",
+  "is_merch_push": false,
+  "preserve_approved_body": true,
+  "visual_issues_found": [
+    "Awkward double-ending tail in v3 master (61.71s vs 53.70s target): cta_01_community_daily.wav ('Follow for daily sky stories and come join our community.') plus static cardstock_rose_zenith_moon.mp4 (Frames 7-8 at 59.5s and 60.9s on ep02_v3_contact_sheet_8f.png) was bolted on after the episode already concluded cleanly at 53.05s with 'Follow along for part three.'",
+    "Beat 06 finale (46.15s-53.70s, Frame 6 at 49.8s) uses legacy abstract Ep 01 render episodes/01-astrolabe/video-clips/beat07_heavens_portal.mp4 right after Beat 05b ends on a framed Map of the Heavens print (46.15s), instead of showcasing the real Pathfindr web/mobile app per Rule D and the Episode 02 owner directive.",
+    "Beat 06 poster_neatline overlay (edit/overlays/beat06_poster_frame.png, active 46.45s-53.65s) places a dark slate 'MAP OF THE HEAVENS / pathfindr.world' banner near the top of the frame that will obstruct the real Pathfindr app UI header once beat07_heavens_portal.mp4 is swapped."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/01-astrolabe/video-clips/beat07_heavens_portal.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Replaces the legacy Ep 01 abstract astrolabe-over-sky finale with a crisp real Pathfindr Desktop Web App interactive star-compass explorer showcase (directly honoring Mariam's astrolabe lineage and 'our live Map of the Heavens' VO at 49.08s-51.45s, while breaking the framed-print-to-astrolabe-print cut after Beat 05b and alternating cleanly with Ep 01's 3D phone mockup)."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "keep_body_only",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+    "ending_rationale": "Episode 02's pre-CTA body (0.00s-53.70s) already closes cleanly with 'That exact lineage inspired every Pathfindr map—and our live Map of the Heavens. Follow along for part three.' Cutting off the appended 53.70s-61.71s cta_01_community_daily.wav + cardstock_rose_zenith_moon.mp4 tail eliminates the awkward double ending, while swapping Beat 06 (46.15s-53.70s) to desktop_sky_compass_explorer.mp4 delivers a real interactive Pathfindr app payoff matched to the VO."
+  },
+  "special_fixes": [
+    "Cut off the bolted-on cta_01_community_daily.wav + cardstock_rose_zenith_moon.mp4 tail (53.70s-61.71s) so master duration returns to the exact 53.70s timeline.json target with a single clean ending.",
+    "Preserve approved body beats 01a through 05b intact (including Hipparchus & Hypatia spring medallion pop-ins in Beat 02, Baghdad/Cordoba/Damascus/Aleppo route map in Beat 03, and Mariam's Aleppo courtyard & workshop in Beat 04a/04b).",
+    "Disable or omit overlays.poster_neatline (edit/overlays/beat06_poster_frame.png) during Beat 06 (46.45s-53.65s) when swapping beat07_heavens_portal.mp4 to web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4 so the legacy banner does not collide with the live Pathfindr desktop UI.",
+    "Verify final V2 master audio at -14.0 +/- 0.5 LUFS, true peak <= -1.2 dBTP, and export fresh qa/ep02_v2_contact_sheet_8f.png covering 0.00s-53.70s."
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "ep_num": 28,
+  "slug": "28-chinese-28-lunar-mansions-animals",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beats 05, 08, and 09 (20.80s-25.45s and 31.75s-41.25s, seen at 39.4s in contact sheet) all reuse banned Blender Grease Pencil floating-balls disc clip episodes/28-chinese-28-lunar-mansions-animals/blender/ep28_gp_chinese_4_guardians_28_xiu.mp4, creating both a banned GP visual and a back-to-back identical clip run across Beats 08-09.",
+    "Beat 11 (45.32s-50.82s, seen at 48.8s in contact sheet) uses banned legacy dark capture web-engine-captures/heavens_b5_ep28_archival_28_mansions_zenith.mp4 instead of a real interactive Pathfindr V2 app demo.",
+    "Beat 04 (17.20s-20.80s, seen at 20.4s in contact sheet) uses generic drifting 5-point stars web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4 while narrating the Purple Forbidden Enclosure at the North Star instead of highlighting the actual circumpolar constellations.",
+    "Beat 02 (9.60s-13.55s, seen at 11.0s in contact sheet) uses static-looking web-engine-captures/cardstock-v2/cardstock_sage_zenith_compass.mp4 (same sage palette as Beat 04) while narrating Western astrology's Sun-path zodiac instead of showing the solar ecliptic and 12 zodiac houses live.",
+    "Beat 10 (41.25s-45.57s) uses physical product video library/tarot-foil/cycles_tarot_front_macro_glide.mp4 behind popin_jupiter_wheel even though Episode 28 is NOT a merch-push episode and the narration discusses Jupiter's 12-year cosmic calendar with zero mention of tarot cards.",
+    "V1 CTA tail (50.82s-60.50s, seen at 58.3s and 59.7s in contact sheet and confirmed in ep28_v1_manifest.json) uses merch-push audio cta_06_yoga_mindful_tarot.wav paired with flat static product PNG ms_03_taurus_sage_emerald_tarot_back.png ('Personal Tarot Cards & Star Maps'), violating Rule B (flat product card), Rule D (real Pathfindr app ending), and Rule E (Ep 28 is non-merch and audio/visual do not match)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sage_zenith_compass.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Replaces generic sage zenith compass on Beat 02 with ARCHIVAL_SUN live mobile app demo showing the Sun's yearly ecliptic path and 12 zodiac houses, directly matching 'Western astrology built its zodiac around the Sun's yearly path' and adding colorway variety."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_draco_thuban.mp4",
+      "reason": "Replaces generic drifting cartoon stars on Beat 04 (20.4s contact sheet) with CELESTIAL_SKY live interactive highlight of Draco and Ursa Minor (Thuban / North Pole stars) for 'the Purple Forbidden Enclosure at the center of heaven'."
+    },
+    {
+      "old_substr": "episodes/28-chinese-28-lunar-mansions-animals/blender/ep28_gp_chinese_4_guardians_28_xiu.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_lunar_compass.mp4",
+      "reason": "Purges banned Grease Pencil clip ep28_gp_chinese_4_guardians_28_xiu.mp4. Combined with nano_banana_inserts on Beats 05 and 09, Beat 08 ('broken down into 28 precise Lunar Mansions called Xiu') upgrades to the live CELESTIAL_SKY lunar arc & star compass app capture."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_front_macro_glide.mp4",
+      "new_rel_path": "web-engine-captures/cardstock-v2/cardstock_archival_3d_leo_cancer.mp4",
+      "reason": "Removes inappropriate 22k gold-foil tarot card video from Beat 10 (non-merch Jupiter cosmic calendar beat) and replaces the backdrop behind popin_jupiter_wheel with a clean archival 3D ecliptic sky spotlight."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b5_ep28_archival_28_mansions_zenith.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Purges banned legacy heavens_b5 dark capture on Beat 11 (48.8s contact sheet) and upgrades the finale transition to the crisp sunlit Desktop Pathfindr Web App Studio showcase."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "05",
+      "target_filename": "ep28_v2_nb_four_palaces_compass.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS: an ancient Chinese imperial bronze-and-jade celestial planisphere ring centered on the North Pole star, subtly divided into four directional quarters toward East, South, West, and North with delicate ink meridian lines and classical cloud borders, clean museum editorial framing.",
+      "reason": "Replaces Beat 05 (20.80s-25.45s) where banned ep28_gp_chinese_4_guardians_28_xiu.mp4 sat between Beat 04 (mobile_sky_draco_thuban.mp4) and Beat 06 (ep28_plate_four_guardians_sky.png), preventing a back-to-back sky-app cut while illustrating 'Surrounding that pole, they divided the night into four vast directional palaces'."
+    },
+    {
+      "beat_id": "09",
+      "target_filename": "ep28_v2_nb_jupiter_twelve_stations.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS: an ancient Han-dynasty Chinese court astronomer beside a brass armillary ring charting a glowing golden Jupiter moving step-by-step along twelve orbital stations around an ink-wash celestial belt, serene observatory terrace at twilight, clean editorial illustration.",
+      "reason": "Replaces Beat 09 (35.75s-41.25s, 39.4s contact sheet) where banned ep28_gp_chinese_4_guardians_28_xiu.mp4 sat directly after Beat 08 (mobile_sky_lunar_compass.mp4), breaking the sky-to-sky cut and vividly illustrating 'And where did the famous 12 animals come from? Jupiter takes almost 12 years to orbit the sky'."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_08_birth_sky_curious.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4",
+    "ending_rationale": "Episode 28 is a non-merch community/curiosity episode whose pre-CTA body ends cleanly at 50.82s ('into 12 sacred signs.') with no prior CTA. Replacing V1's mismatched tarot merch tail (cta_06_yoga_mindful_tarot.wav + flat static ms_03_taurus_sage_emerald_tarot_back.png) with cta_08_birth_sky_curious.wav paired 1:1 with the sunlit Blender 5.3 EEVEE 3D smartphone mockup (phone_04_birth_sky.mp4) delivers a single cohesive ending after Beat 11's desktop_sky_compass_explorer.mp4."
+  },
+  "special_fixes": [
+    "Disable or remove the 3 legacy gp_callouts in timeline.json (callout_north_pole, callout_28_xiu_rim, callout_jupiter_orbit) when replacing Beats 05, 08, and 09 so hairline leader dots locked to the removed GP disc coordinates do not float over the new Nano Banana plates and mobile_sky_lunar_compass.mp4.",
+    "Update Beat 05 and Beat 09 in timeline.json from kind='video' (with speed=0.5269/0.2455 slow-mo on the removed GP clip) to kind='ken_burns_plate' pointing at the two new Nano Banana illustrations with gentle Ken Burns push-in.",
+    "Ensure Beat 08 (mobile_sky_lunar_compass.mp4) plays at normal speed=1.0 (remove GP slowmo speed=0.3 and src_start_sec=2.45 offset from timeline.json) and Beat 10 (cardstock_archival_3d_leo_cancer.mp4) keeps popin_jupiter_wheel centered cleanly.",
+    "Remove V1's 'PATHFINDR · MINDFUL SKY RHYTHMS / Personal Tarot Cards & Star Maps' CTA plaque and replace with a clean Pathfindr live birth-sky / pathfindr.world plaque matching cta_08_birth_sky_curious.wav, outputting to edit/ep28_chinese_sky_grid_v2.mp4 and qa/ep28_v2_contact_sheet_8f.png."
+  ]
+}

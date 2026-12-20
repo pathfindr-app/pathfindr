@@ -1,0 +1,18 @@
+{
+  "ep_num": 7,
+  "slug": "07-polynesian-star-compass",
+  "batch_folder": "01_Batch1_Instruments_Ep01-07_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/01_Batch1_Instruments_Ep01-07_V2/Ep07_07-polynesian-star-compass_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/qa/ep07_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 54.01,
+  "master_lufs": -14.03,
+  "master_tp_dbtp": -1.8,
+  "size_mb": 48.65,
+  "is_merch_push": false,
+  "cta_mode": "keep_body_only",
+  "cta_wav": "",
+  "cta_visual": "v2_fit_finale_phone_05_lunar_compass.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 1316.5
+}

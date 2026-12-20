@@ -1,0 +1,2469 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#141310" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Heavens" />
+  <meta name="pathfindr-app-surface" content="heavens" />
+  <meta name="tiktok-pixel-id" content="" />
+  <base href="/heavens/" />
+  <title>Map of the Heavens — First Sky Interactive Guide | Pathfindr</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a14'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f6d479'/%3E%3C/svg%3E" />
+  <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" href="./styles.css?v=20261219m8" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261219m8" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261219m8" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261219m8" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261219m8" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261219m8" />
+  <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
+  <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body class="is-archival" data-heavens-entry="first_sky">
+  <main id="stage" class="stage" aria-label="Map of the Heavens Celestial Folio">
+
+    <!-- ===================================================================
+         LOCKED TAROT POSTER INTRO OVERLAY (Initial View & Shareable Card View)
+         First tap/click dissolves borders smoothly into Open Sky Explorer!
+         =================================================================== -->
+    <section id="tarot-intro-overlay" class="tarot-intro-overlay" data-tarot-surface="intro" data-tarot-version="heavens.tarot-card.v1" data-preset="ASA_SMITH_1850" data-sky-mode="local" data-fullscreen-return="false" data-archival-light="false" aria-label="Celestial Tarot Card Welcome">
+      <div class="tarot-card-hairline-frame" data-tarot-part="frame" aria-hidden="true">
+        <svg class="tarot-archival-frame-svg" data-tarot-frame="archival-1px" viewBox="0 0 1000 1400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <rect x="10" y="10" width="980" height="1380" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" vector-effect="non-scaling-stroke" />
+          <rect x="15" y="15" width="970" height="1370" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.112" vector-effect="non-scaling-stroke" />
+          <line x1="500" y1="7" x2="500" y2="18" stroke="currentColor" stroke-width="1" stroke-opacity="0.29" vector-effect="non-scaling-stroke" />
+          <line x1="500" y1="1382" x2="500" y2="1393" stroke="currentColor" stroke-width="1" stroke-opacity="0.29" vector-effect="non-scaling-stroke" />
+          <line x1="7" y1="700" x2="18" y2="700" stroke="currentColor" stroke-width="1" stroke-opacity="0.29" vector-effect="non-scaling-stroke" />
+          <line x1="982" y1="700" x2="993" y2="700" stroke="currentColor" stroke-width="1" stroke-opacity="0.29" vector-effect="non-scaling-stroke" />
+          <path d="M10 22 V10 H22 M978 10 H990 V22 M10 1378 V1390 H22 M978 1390 H990 V1378" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.29" vector-effect="non-scaling-stroke" />
+        </svg>
+      </div>
+      <header class="tarot-intro-top tarot-card-header" data-tarot-part="header">
+        <div class="theme-swatch-strip theme-swatch-strip--intro" role="group" aria-label="Theme">
+          <span class="top-theme-label">Theme</span>
+          <button class="theme-swatch-btn is-active" type="button" aria-pressed="true" data-quick-preset="ASA_SMITH_1850" title="Archival theme">
+            <span class="theme-seal theme-seal--archival" aria-hidden="true"></span>
+            <span>Archival</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="AHSOKA_HOLO" title="Indigo theme">
+            <span class="theme-seal theme-seal--indigo" aria-hidden="true"></span>
+            <span>Indigo</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="GILDED_OBSIDIAN" title="Obsidian theme">
+            <span class="theme-seal theme-seal--obsidian" aria-hidden="true"></span>
+            <span>Obsidian</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="ROSE_AMETHYST" title="Rose Amethyst theme">
+            <span class="theme-seal theme-seal--rose" aria-hidden="true"></span>
+            <span>Rose</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="DUNE_TAROT" title="Dune Tarot theme">
+            <span class="theme-seal theme-seal--dune" aria-hidden="true"></span>
+            <span>Dune</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_EMERALD" title="Celestial Emerald theme">
+            <span class="theme-seal theme-seal--emerald" aria-hidden="true"></span>
+            <span>Emerald</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_SKY" title="Archival Sky theme">
+            <span class="theme-seal theme-seal--sky" aria-hidden="true"></span>
+            <span>Sky</span>
+          </button>
+          <button class="theme-swatch-btn" type="button" aria-pressed="false" data-quick-preset="ARCHIVAL_SUN" title="Archival Sun theme">
+            <span class="theme-seal theme-seal--sun" aria-hidden="true"></span>
+            <span>Sun</span>
+          </button>
+        </div>
+        <div class="tarot-intro-top-right">
+          <nav class="tarot-intro-mode" role="tablist" aria-label="Card sky mode">
+            <button class="tarot-mode-pill is-active" type="button" role="tab" aria-selected="true" data-intro-mode="local">Tonight</button>
+            <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+            <button class="tarot-mode-pill" type="button" role="tab" aria-selected="false" data-intro-mode="birth">Birth Sky</button>
+          </nav>
+          <button id="btn-intro-account" class="tarot-sub-link top-account-btn" type="button" data-auth-state="guest" title="Sign in or manage your Map of the Heavens account" aria-label="Account and Sign In">
+            <span class="account-status-dot" aria-hidden="true"></span>
+            <span class="account-btn-label">Sign In</span>
+          </button>
+          <button id="btn-intro-sound" class="esoteric-icon-btn" type="button" aria-pressed="false" data-sound-toggle="true" title="Toggle celestial UI sounds" aria-label="Toggle celestial UI sounds">
+            <span class="ui-glyph-host" data-ui-glyph="soundOn" data-ui-glyph-size="15"></span>
+          </button>
+        </div>
+      </header>
+
+      <footer class="tarot-intro-footer tarot-card-footer" data-tarot-part="footer">
+        <div class="tarot-intro-primary-row">
+          <button id="btn-tarot-enter" class="tarot-enter-cta" type="button" data-tarot-surface="intro" data-fullscreen-return="false">
+            <span class="ui-glyph-host tarot-enter-glyph" data-ui-glyph="sky" data-ui-glyph-size="17" aria-hidden="true"></span>
+            <span class="tarot-enter-label">Enter the Sky</span>
+            <span class="tarot-enter-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button id="btn-tarot-signin-cta" class="tarot-signin-cta" type="button" data-auth-state="guest" title="Sign in with Apple, Google, or Email to sync your membership across devices">
+            <span class="account-status-dot" aria-hidden="true"></span>
+            <span class="account-btn-label">Sign In</span>
+          </button>
+        </div>
+        <div class="tarot-intro-subactions">
+          <button id="btn-tarot-enter-3d" class="tarot-sub-link" type="button">
+            <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="13" aria-hidden="true"></span>
+            <span>3D Relief</span>
+          </button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-tarot-share" class="tarot-sub-link" type="button">
+            <span class="ui-glyph-host" data-ui-glyph="share" data-ui-glyph-size="13" aria-hidden="true"></span>
+            <span>Share Card</span>
+          </button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-tarot-guide" class="tarot-sub-link" type="button">
+            <span class="ui-glyph-host" data-ui-glyph="guide" data-ui-glyph-size="13" aria-hidden="true"></span>
+            <span>Guide</span>
+          </button>
+          <span class="top-mode-sep tarot-sub-sep--hide-sm" aria-hidden="true">&middot;</span>
+          <button id="btn-tarot-print" class="tarot-sub-link" type="button">
+            <span>Print &amp; Merch</span>
+          </button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-tarot-skysight" class="tarot-sub-link" type="button">
+            <svg class="sky-sight-trigger-glyph" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.1" />
+              <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+              <line x1="8" y1="1.2" x2="8" y2="3.8" stroke="currentColor" stroke-width="1.1" />
+              <line x1="8" y1="12.2" x2="8" y2="14.8" stroke="currentColor" stroke-width="1.1" />
+              <line x1="1.2" y1="8" x2="3.8" y2="8" stroke="currentColor" stroke-width="1.1" />
+              <line x1="12.2" y1="8" x2="14.8" y2="8" stroke="currentColor" stroke-width="1.1" />
+            </svg>
+            <span><span class="skysight-trigger-prefix">Sky </span>Sight</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         MOBILE ONE-SCREEN ESOTERIC TOP BAR (<= 1039px only: Single 44px row!)
+         Zero scroll-away — sky stays live in 100dvh at all times!
+         =================================================================== -->
+    <header id="mobile-crown" class="mobile-crown" aria-label="Celestial observation controls">
+      <div class="mobile-crown-row mobile-crown-row--single">
+        <nav class="mobile-mode-nav" role="tablist" aria-label="Sky view">
+          <button class="mobile-mode-tab is-active" type="button" role="tab" aria-selected="true" data-mobile-mode="local">
+            <span class="top-mode-pip" aria-hidden="true"></span>
+            <span>Tonight</span>
+          </button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button class="mobile-mode-tab" type="button" role="tab" aria-selected="false" data-mobile-mode="birth">
+            <span class="top-mode-pip" aria-hidden="true"></span>
+            <span>Birth</span>
+          </button>
+        </nav>
+
+        <div id="mobile-theme-dropdown" class="top-theme-dropdown mobile-theme-dropdown">
+          <button id="btn-mobile-theme-picker" class="top-theme-picker-btn mobile-theme-picker-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-theme-menu" title="Choose sky map color theme">
+            <span id="mobile-theme-current-seal" class="theme-seal theme-seal--archival" aria-hidden="true"></span>
+            <span id="mobile-theme-current-label" class="top-theme-current-label">Theme</span>
+            <span class="top-theme-caret" aria-hidden="true">&#x25BE;</span>
+          </button>
+          <div id="mobile-theme-menu" class="top-theme-menu mobile-theme-menu" role="menu" aria-label="Choose theme" hidden>
+            <div class="top-theme-grid">
+              <button class="theme-swatch-btn top-theme-option is-active" type="button" aria-pressed="true" data-quick-preset="ASA_SMITH_1850" title="Archival theme">
+                <span class="theme-seal theme-seal--archival" aria-hidden="true"></span>
+                <span>Archival</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="AHSOKA_HOLO" title="Indigo theme">
+                <span class="theme-seal theme-seal--indigo" aria-hidden="true"></span>
+                <span>Indigo</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="GILDED_OBSIDIAN" title="Obsidian theme">
+                <span class="theme-seal theme-seal--obsidian" aria-hidden="true"></span>
+                <span>Obsidian</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="ROSE_AMETHYST" title="Rose Amethyst theme">
+                <span class="theme-seal theme-seal--rose" aria-hidden="true"></span>
+                <span>Rose</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="DUNE_TAROT" title="Dune Tarot theme">
+                <span class="theme-seal theme-seal--dune" aria-hidden="true"></span>
+                <span>Dune</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_EMERALD" title="Celestial Emerald theme">
+                <span class="theme-seal theme-seal--emerald" aria-hidden="true"></span>
+                <span>Emerald</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_SKY" title="Archival Sky theme">
+                <span class="theme-seal theme-seal--sky" aria-hidden="true"></span>
+                <span>Sky</span>
+              </button>
+              <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="ARCHIVAL_SUN" title="Archival Sun theme">
+                <span class="theme-seal theme-seal--sun" aria-hidden="true"></span>
+                <span>Sun</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mobile-crown-instruments" aria-label="Chalkboard instruments">
+          <div id="mobile-view-orb" class="mobile-view-orb" aria-label="Theme and sky layers dial"></div>
+          <button id="btn-mobile-compass-orb" class="m-crown-inst-btn" type="button" aria-pressed="false" title="Brass Compass: measure sky arcs &amp; planetary aspects" aria-label="Brass Compass">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <circle cx="10" cy="4" r="1.9" fill="none" stroke="currentColor" stroke-width="1.25" />
+              <line x1="9" y1="5.7" x2="4.4" y2="16.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+              <line x1="11" y1="5.7" x2="15.6" y2="16.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+              <path d="M5.8 11.8 A6 6 0 0 0 14.2 11.8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btn-mobile-skysight-orb" class="m-crown-inst-btn" type="button" title="Sky Sight Finder: point phone at the live sky" aria-label="Sky Sight Finder">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2" />
+              <circle cx="10" cy="10" r="1.6" fill="currentColor" />
+              <line x1="10" y1="1.6" x2="10" y2="4.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+              <line x1="10" y1="15.4" x2="10" y2="18.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+              <line x1="1.6" y1="10" x2="4.6" y2="10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+              <line x1="15.4" y1="10" x2="18.4" y2="10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btn-mobile-undo" class="m-crown-inst-btn" type="button" disabled data-undo-count="0" title="Undo last sky change" aria-label="Undo last sky change">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <path d="M7.2 6.2 L3.6 9.5 L7.2 12.8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4.2 9.5 H12.4 A4.2 4.2 0 1 1 12.4 17.4 H9.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button id="btn-mobile-moments-orb" class="m-crown-inst-btn" type="button" aria-expanded="false" aria-controls="mobile-moments-drawer" title="Saved Moments &amp; Keepsakes" aria-label="Saved Moments">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <path d="M5.4 3.2 H14.6 V17.2 L10 13.7 L5.4 17.2 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button id="btn-mobile-log-menu" class="m-crown-inst-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-log-popover" title="Folio Log, Account &amp; Guide" aria-label="Folio Log and Account">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <line x1="3.6" y1="5.8" x2="16.4" y2="5.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+              <line x1="3.6" y1="10" x2="16.4" y2="10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+              <line x1="3.6" y1="14.2" x2="12.2" y2="14.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="mobile-crown-icons">
+          <button id="btn-mobile-compass" class="mobile-pill-btn mobile-compass-pill" type="button" aria-pressed="false" title="Quick Measurements: measure sky distances &amp; planetary aspects" aria-label="Celestial Compass">
+            <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
+              <circle cx="9" cy="3.6" r="1.7" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <line x1="8.1" y1="5.1" x2="4.1" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              <line x1="9.9" y1="5.1" x2="13.9" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+              <path d="M5.4 10.8 A5.2 5.2 0 0 0 12.6 10.8" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+            </svg>
+            <span>Compass</span>
+          </button>
+          <button id="btn-mobile-account" class="mobile-pill-btn mobile-account-pill" type="button" title="Account &amp; Sign In (independent of client charts)" aria-label="Account and Sign In">
+            <span class="account-status-dot" aria-hidden="true"></span>
+            <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+              <circle cx="8" cy="5.4" r="2.7" fill="none" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M3.0 13.8 C3.4 10.7 5.4 9.2 8 9.2 C10.6 9.2 12.6 10.7 13.0 13.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span class="account-btn-label">Sign In</span>
+          </button>
+          <button id="btn-mobile-sound" class="mobile-icon-btn" type="button" aria-pressed="false" data-sound-toggle="true" title="Toggle UI sounds" aria-label="Toggle UI sounds">
+            <span class="ui-glyph-host" data-ui-glyph="soundOn" data-ui-glyph-size="14"></span>
+          </button>
+          <button id="btn-mobile-search-toggle" class="mobile-icon-btn" type="button" aria-expanded="false" aria-controls="mobile-search-bar" title="Seek a star, planet, or sign" aria-label="Seek a star, planet, or sign">
+            <svg class="top-search-glyph" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.15"/>
+              <line x1="10.2" y1="10.2" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="btn-mobile-tarot" class="mobile-icon-btn" type="button" title="View Tarot Poster Card" aria-label="View Tarot Poster Card">
+            <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="14"></span>
+          </button>
+          <button id="btn-mobile-fullscreen" class="mobile-icon-btn" type="button" aria-pressed="false" title="Full Sky view" aria-label="Full Sky view">
+            <span class="ui-glyph-host" data-ui-glyph="fullscreen" data-ui-glyph-size="14"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiet legacy hooks preserved invisibly for script compatibility -->
+      <div class="mobile-crown-legacy-hooks" hidden>
+        <button id="btn-mobile-location" type="button"><span id="mobile-location-label">Maui, Hawai&#x02BB;i</span></button>
+        <span id="mobile-aspects-sep"></span>
+        <button id="btn-mobile-aspects-toggle" type="button" aria-pressed="true"></button>
+        <button id="btn-mobile-crown-print" type="button"></button>
+        <button id="btn-mobile-crown-app" type="button"></button>
+        <button id="btn-mobile-crown-account" type="button"></button>
+      </div>
+
+      <div class="mobile-crown-subrow">
+        <div id="mobile-veil-strip" class="veil-inline-strip" role="group" aria-label="Sky Veil">
+          <button class="veil-inline-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures">Figures</button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="veiled">Veiled</button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="stars">Stars</button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="planets">Planets</button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="focus">Focus</button>
+          <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-mobile-birth-markers" class="veil-markers-btn is-active" type="button" aria-pressed="true" data-birth-markers-toggle="true" title="Toggle gold birth placements &amp; live planet markers on map">&#x25C6;</button>
+        </div>
+        <span class="mobile-subrow-sep" aria-hidden="true">|</span>
+        <div id="mobile-sky-caption" class="mobile-sky-caption" aria-live="polite">Maui, Hawai&#x02BB;i &middot; Live Sky</div>
+        <span class="mobile-subrow-sep" aria-hidden="true">|</span>
+        <button id="btn-mobile-guide" class="mobile-guide-trigger" type="button" title="Launch Full-Screen Voiced Astrology Guide">
+          <span class="mobile-guide-glyph" aria-hidden="true">&#x25B8;</span>
+          <span>Guide</span>
+        </button>
+      </div>
+      <div id="mobile-search-bar" class="mobile-search-bar" hidden>
+        <div class="search-wrap">
+          <input id="mobile-sky-search" class="st-search-input mobile-search-input" type="search" placeholder="Seek a star, planet, or sign..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
+          <button id="btn-mobile-search-close" class="m-search-close-btn" type="button" aria-label="Close search">&times;</button>
+          <div id="mobile-search-results" class="st-dropdown" hidden></div>
+        </div>
+      </div>
+      <div id="mobile-birth-ribbon-slot" class="mobile-birth-ribbon-slot"></div>
+    </header>
+
+    <!-- Synchronized Mobile Top Chalkboard Readout, Always-Visible Stage & Layer Bar, Horizon Collar HUD, Compass Stage, Moments Drawer & Log Menu (<= 1039px) -->
+    <div id="mobile-chalk-top-readout" class="mobile-chalk-top-readout" aria-live="polite"></div>
+    <div id="mobile-chalk-stage-bar" class="mobile-chalk-stage-bar" role="toolbar" aria-label="Sky view stages and planetary layers"></div>
+    <div id="mobile-horizon-collar-hud" class="mobile-horizon-collar-hud"></div>
+    <section id="mobile-compass-stage" class="mobile-compass-stage" hidden aria-label="Brass Compass measurement"></section>
+    <aside id="mobile-moments-drawer" class="mobile-moments-drawer" hidden aria-label="Saved Sky Moments"></aside>
+    <aside id="mobile-sources-drawer" class="mobile-sources-drawer" hidden role="dialog" aria-label="Sources and Lineage"></aside>
+    <div id="mobile-log-popover" class="mobile-log-popover" hidden role="menu" aria-label="Folio Log and Account"></div>
+    <button id="mobile-edge-timeline" class="mobile-edge-timeline" type="button" aria-label="Open Sky Timeline scrubber" aria-controls="mobile-edge-timeline-panel" aria-expanded="false" title="Sky Timeline"></button>
+    <aside id="mobile-edge-timeline-panel" class="mobile-edge-timeline-panel" hidden aria-label="Sky Timeline"></aside>
+
+    <!-- ===================================================================
+         ON-MAP PLANET TARGET STATUS WHISPER (Clear Visible vs Below-Horizon Cue!)
+         =================================================================== -->
+    <div id="sky-target-status" class="sky-target-status" data-hud-zone="target-status" hidden aria-live="polite">
+      <span id="sky-target-icon" class="sky-target-icon" aria-hidden="true"></span>
+      <span id="sky-target-text" class="sky-target-text"></span>
+      <button id="btn-sky-target-action" class="sky-target-action" type="button" hidden></button>
+      <button id="btn-sky-target-clear" class="sky-target-clear" type="button" title="Clear highlight" aria-label="Clear highlight">&times;</button>
+    </div>
+
+    <!-- On-Map Live Compass Measurement Whisper (active during 2-point angle measurement) -->
+    <div id="sky-compass-pill" class="sky-target-status sky-compass-pill" hidden aria-live="polite">
+      <span class="compass-glyph" aria-hidden="true">&#x2316;</span>
+      <span id="sky-compass-pill-text" class="sky-target-text">Compass: Tap Point A (Natal Chart, Ephemeris, or Sky)</span>
+      <button id="btn-sky-compass-swap" class="sky-target-action" type="button" hidden title="Swap A and B">&#x21C4;</button>
+      <button id="btn-sky-compass-clear" class="sky-target-clear" type="button" title="Exit compass measurement" aria-label="Exit compass measurement">&times;</button>
+    </div>
+
+    <!-- On-Map Unobstructed Zoom Whisper (auto-parts side columns when zoomed > 1.06x so text never clips sky circle!) -->
+    <div id="sky-zoom-pill" class="sky-zoom-pill" data-hud-zone="zoom-pill" hidden aria-live="polite">
+      <span id="sky-zoom-readout" class="sky-zoom-readout">1.5&times;</span>
+      <span class="sky-zoom-sep" aria-hidden="true">&middot;</span>
+      <button id="btn-sky-zoom-panels" class="sky-zoom-btn" type="button" aria-pressed="false" title="Toggle side panels while zoomed">Show Panels</button>
+      <span class="sky-zoom-sep" aria-hidden="true">&middot;</span>
+      <button id="btn-sky-zoom-reset" class="sky-zoom-btn sky-zoom-btn--accent" type="button" title="Return to 1x full view (Double-click or Esc)">Reset 1&times;</button>
+    </div>
+
+    <!-- Boxless Engraved On-Map Horizon Rim / Natal Callout & Compass Arc Numeral -->
+    <div id="sky-focus-pin" class="sky-focus-pin" hidden aria-hidden="true">
+      <span id="sky-focus-pin-glyph" class="sky-focus-pin-glyph">&#x25C6;</span>
+      <span id="sky-focus-pin-label" class="sky-focus-pin-label"></span>
+    </div>
+    <div id="sky-compass-arc-label" class="sky-compass-arc-label" hidden aria-hidden="true"></div>
+
+    <!-- Always-Visible Esoteric Live Sky Clock (shows exact sky date/time/status at a glance) -->
+    <div id="sky-live-clock" class="sky-live-clock" data-hud-zone="live-clock" aria-live="polite">
+      <span id="sky-live-clock-pip" class="sky-live-clock-pip" aria-hidden="true"></span>
+      <span id="sky-live-clock-mode" class="sky-live-clock-mode">TONIGHT</span>
+      <span class="sky-live-clock-sep" aria-hidden="true">&middot;</span>
+      <span id="sky-live-clock-time" class="sky-live-clock-time">Live Sky</span>
+      <span class="sky-live-clock-sep sky-live-clock-loc-sep" aria-hidden="true">&middot;</span>
+      <span id="sky-live-clock-loc" class="sky-live-clock-loc">Maui</span>
+      <button id="btn-sky-clock-now" class="sky-live-clock-now" type="button" hidden title="Return to current live time">Now</button>
+    </div>
+
+    <!-- Dedicated Interactive On-Map Celestial Key Legend (Click Gold / Cyan / Both to focus layers!) -->
+    <aside id="sky-map-legend" class="sky-map-legend" aria-label="Interactive map layer focus">
+      <button id="btn-legend-gold" class="sky-legend-btn is-active" type="button" aria-pressed="true" title="Focus or toggle Gold Birth Placement diamonds on the sky">
+        <span class="sky-legend-swatch sky-legend-swatch--gold" aria-hidden="true">&#x25C6;</span>
+        <span class="sky-legend-copy"><strong>Gold</strong> &middot; Birth</span>
+      </button>
+      <button id="btn-legend-cyan" class="sky-legend-btn is-active" type="button" aria-pressed="true" title="Focus or toggle Cyan Live Planet rings on the sky">
+        <span class="sky-legend-swatch sky-legend-swatch--cyan" aria-hidden="true">&#x25CE;</span>
+        <span class="sky-legend-copy"><strong>Cyan</strong> &middot; Live Planets</span>
+      </button>
+      <button id="btn-legend-beams" class="sky-legend-btn is-active" type="button" aria-pressed="true" title="Show or hide active connecting aspect arcs">
+        <span class="sky-legend-swatch sky-legend-swatch--beam" aria-hidden="true">&#x2505;</span>
+        <span class="sky-legend-copy"><strong>Arcs</strong></span>
+      </button>
+      <button id="btn-legend-toggle-markers" class="sky-legend-toggle is-active" type="button" aria-pressed="true" data-birth-markers-toggle="true" title="Toggle all Birth &amp; Live markers on or off">
+        <span class="sky-legend-toggle-label">Both On</span>
+      </button>
+    </aside>
+
+    <!-- ===================================================================
+         CENTERED 16x20 ENGRAVED POSTER PLATE VIEWPORT SLOT
+         =================================================================== -->
+    <div id="poster-viewport-slot" class="poster-viewport-slot">
+      <img id="poster-print-image" class="poster-print-image" alt="Map of the Heavens engraved 16 by 20 celestial poster plate" />
+      <canvas id="heavens-canvas" class="heavens-canvas"></canvas>
+    </div>
+
+    <!-- Drawer Trigger (visible only on narrow desktop / oblique relief where side gutters are narrow) -->
+    <button id="btn-menu" class="corner-trigger corner-trigger--left" type="button" aria-expanded="false" aria-controls="stearns-left" title="Open celestial folio (M)">
+      <svg class="trigger-glyph" viewBox="0 0 18 12" width="15" height="10" aria-hidden="true">
+        <line x1="0" y1="2.5" x2="18" y2="2.5" stroke="currentColor" stroke-width="0.9" />
+        <line x1="0" y1="9.5" x2="12" y2="9.5" stroke="currentColor" stroke-width="0.9" />
+        <polygon points="16,7.5 18,9.5 16,11.5 14,9.5" fill="currentColor" />
+      </svg>
+      <span class="trigger-label">Folio</span>
+      <span id="menu-mode-tag" class="menu-mode-tag" hidden>Today</span>
+    </button>
+
+    <!-- Ultra-Refined Top Gilded Masthead Bar: Tonight/Birth + Constant Theme + Tarot/Sky/3D + Seek + Place + Guide + Print + Sound -->
+    <header id="top-bar" class="top-bar">
+      <nav id="top-mode-nav" class="top-mode-nav" role="tablist" aria-label="Sky view">
+        <button id="top-mode-local" class="top-mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="local">
+          <span class="top-mode-pip" aria-hidden="true"></span>
+          <span class="top-tab-full">Tonight&#x2019;s Sky</span>
+          <span class="top-tab-short">Tonight</span>
+        </button>
+        <span class="top-mode-sep" aria-hidden="true">&#x2726;</span>
+        <button id="top-mode-birth" class="top-mode-tab" type="button" role="tab" aria-selected="false" data-mode="birth">
+          <span class="top-mode-pip" aria-hidden="true"></span>
+          <span class="top-tab-full">Birth Sky</span>
+          <span class="top-tab-short">Birth</span>
+        </button>
+      </nav>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Compact Top-Bar Theme Dropdown (frees header room so Account, Veil & Status stay crisp!) -->
+      <div id="top-theme-dropdown" class="top-theme-dropdown">
+        <button id="btn-top-theme-picker" class="top-theme-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="top-theme-menu" title="Choose engraved plate theme">
+          <span id="top-theme-active-seal" class="theme-seal theme-seal--archival" aria-hidden="true"></span>
+          <span id="top-theme-active-name">Archival</span>
+          <span class="top-theme-caret" aria-hidden="true">&#x25BE;</span>
+        </button>
+        <div id="top-theme-menu" class="top-theme-menu" role="group" aria-label="Plate Themes" hidden>
+          <div id="top-theme-strip" class="top-theme-grid">
+            <button class="theme-swatch-btn top-theme-option is-active" type="button" aria-pressed="true" data-quick-preset="ASA_SMITH_1850" title="Archival theme">
+              <span class="theme-seal theme-seal--archival" aria-hidden="true"></span>
+              <span>Archival</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="AHSOKA_HOLO" title="Indigo theme">
+              <span class="theme-seal theme-seal--indigo" aria-hidden="true"></span>
+              <span>Indigo</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="GILDED_OBSIDIAN" title="Obsidian theme">
+              <span class="theme-seal theme-seal--obsidian" aria-hidden="true"></span>
+              <span>Obsidian</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="ROSE_AMETHYST" title="Rose Amethyst theme">
+              <span class="theme-seal theme-seal--rose" aria-hidden="true"></span>
+              <span>Rose</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="DUNE_TAROT" title="Dune Tarot theme">
+              <span class="theme-seal theme-seal--dune" aria-hidden="true"></span>
+              <span>Dune</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_EMERALD" title="Celestial Emerald theme">
+              <span class="theme-seal theme-seal--emerald" aria-hidden="true"></span>
+              <span>Emerald</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_SKY" title="Archival Sky theme">
+              <span class="theme-seal theme-seal--sky" aria-hidden="true"></span>
+              <span>Sky</span>
+            </button>
+            <button class="theme-swatch-btn top-theme-option" type="button" aria-pressed="false" data-quick-preset="ARCHIVAL_SUN" title="Archival Sun theme">
+              <span class="theme-seal theme-seal--sun" aria-hidden="true"></span>
+              <span>Sun</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Always-Accessible Quick Sky Veil (Figures · Veiled · Stars · Planets + Birth Markers Toggle) -->
+      <div id="top-veil-strip" class="veil-inline-strip veil-inline-strip--topbar" role="group" aria-label="Sky Veil">
+        <button class="veil-inline-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures" title="Full engraved constellation figures">Figures</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="veiled" title="Diminished veiled figures behind stars">Veiled</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="stars" title="Pure stars (toggle Birth Markers anytime)">Stars</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="planets" title="Isolate live planets and dimmed ecliptic (hide stars)">Planets</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="focus" title="Dim background sky to spotlight focused reading &amp; measurements">Focus</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button id="btn-top-birth-markers" class="veil-markers-btn is-active" type="button" aria-pressed="true" data-birth-markers-toggle="true" title="Show or hide Birth Placements &amp; Aspect Arcs on the sky map">
+          <span class="veil-markers-diamond" aria-hidden="true">&#x25C6;</span>
+          <span>Birth</span>
+        </button>
+      </div>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Instant Tarot Poster / Open Sky / 3D Relief View Switcher -->
+      <div id="top-view-nav" class="top-view-nav" role="group" aria-label="Display view">
+        <button class="top-view-btn" type="button" data-app-view="tarot" aria-pressed="false" title="Locked Tarot Poster Card (Shareable)">
+          <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="13" aria-hidden="true"></span>
+          <span>Tarot</span>
+        </button>
+        <button class="top-view-btn is-active" type="button" data-app-view="sky" aria-pressed="true" title="Open Sky Explorer">
+          <span class="ui-glyph-host" data-ui-glyph="sky" data-ui-glyph-size="13" aria-hidden="true"></span>
+          <span>Sky</span>
+        </button>
+        <button class="top-view-btn" type="button" data-app-view="relief3d" aria-pressed="false" title="3D Gold-Foil Relief">
+          <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="13" aria-hidden="true"></span>
+          <span>3D</span>
+        </button>
+      </div>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Always-Present Brass Dividers Compass Tool (1-tap angle measurement & aspect significance) -->
+      <button id="btn-top-compass" class="top-loc-trigger top-compass-trigger" type="button" aria-pressed="false" title="Celestial Compass: measure sky distances &amp; planetary aspects between constellations, stars, planets, or natal placements">
+        <svg class="top-compass-glyph" viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
+          <circle cx="9" cy="3.5" r="1.65" fill="none" stroke="currentColor" stroke-width="1.2"/>
+          <line x1="8.1" y1="5.0" x2="4.1" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="9.9" y1="5.0" x2="13.9" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M5.3 10.9 A5.4 5.4 0 0 0 12.7 10.9" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+        </svg>
+        <span>Compass</span>
+      </button>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Prominent Featured Full-Screen Voiced Guided Sky Tour Trigger -->
+      <button id="btn-top-guide" class="top-loc-trigger top-guide-trigger top-guide-trigger--featured" type="button" title="Launch Full-Screen Voiced Astrology Guide">
+        <span class="top-guide-star" aria-hidden="true">&#x25B8;</span>
+        <span>Guide</span>
+      </button>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Quiet Main-Page Inline Search Hairline -->
+      <div class="top-search-wrap">
+        <svg class="top-search-glyph" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+          <line x1="10.2" y1="10.2" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+        </svg>
+        <input id="sky-search" class="top-search-input" type="search" placeholder="Seek sky..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
+        <div id="search-results" class="st-dropdown st-dropdown--top" hidden></div>
+      </div>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Quiet Worldwide Place & Settings Popover Trigger -->
+      <button id="btn-top-location" class="top-loc-trigger" type="button" aria-expanded="false" aria-controls="place-finish-popover" title="Choose where on Earth you stand and sky settings">
+        <svg class="top-loc-glyph" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <circle cx="8" cy="8" r="4.8" fill="none" stroke="currentColor" stroke-width="1"/>
+          <line x1="8" y1="1.2" x2="8" y2="3.8" stroke="currentColor" stroke-width="1"/>
+          <line x1="8" y1="12.2" x2="8" y2="14.8" stroke="currentColor" stroke-width="1"/>
+          <line x1="1.2" y1="8" x2="3.8" y2="8" stroke="currentColor" stroke-width="1"/>
+          <line x1="12.2" y1="8" x2="14.8" y2="8" stroke="currentColor" stroke-width="1"/>
+        </svg>
+        <span id="top-location-label">Maui, Hawai&#x02BB;i</span>
+      </button>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Quiet Gilded Standalone Print & Merch Link -->
+      <button id="btn-print-plate" class="top-print-seal" type="button" title="Archival Print Studio: order Fine Art, Gold Foil, Framed Plate, or Birth-Sky Heavyweight Tee">
+        <svg class="top-print-glyph" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <rect x="2.2" y="1.6" width="11.6" height="12.8" fill="none" stroke="currentColor" stroke-width="1"/>
+          <rect x="4.2" y="3.6" width="7.6" height="8.8" fill="none" stroke="currentColor" stroke-width="0.65" opacity="0.72"/>
+          <circle cx="8" cy="7.4" r="2.2" fill="none" stroke="currentColor" stroke-width="0.8"/>
+        </svg>
+        <span>Print</span>
+      </button>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Quiet Box-Free PWA Install & Account -->
+      <button id="btn-top-install-app" class="top-loc-trigger" type="button" title="Install Map of the Heavens App or join Native App Store waitlist">
+        <span>App</span>
+      </button>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <button id="btn-top-account" class="top-loc-trigger top-account-btn" type="button" title="Account, Sign in with Apple / Google, Restore Purchases &amp; Delete Account">
+        <span class="account-status-dot" aria-hidden="true"></span>
+        <span class="account-btn-label">Sign In</span>
+      </button>
+
+      <span class="top-bar-divider" aria-hidden="true"></span>
+
+      <!-- Quiet Celestial Sound Toggle -->
+      <button id="btn-top-sound" class="esoteric-icon-btn" type="button" aria-pressed="false" data-sound-toggle="true" title="Toggle celestial UI sounds" aria-label="Toggle celestial UI sounds">
+        <span class="ui-glyph-host" data-ui-glyph="soundOn" data-ui-glyph-size="14"></span>
+      </button>
+    </header>
+
+    <!-- Single-Line Natal Sky Quick Ribbon (shown cleanly below top bar only in Natal Sky mode) -->
+    <div id="birth-quick-ribbon" class="birth-quick-ribbon" hidden>
+      <span id="birth-ribbon-meta" class="birth-ribbon-meta">Oct 14, 1994 &middot; 09:45 PDT &middot; Seattle, Washington</span>
+      <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+      <button id="btn-ribbon-play6h" class="ribbon-link ribbon-link--accent" type="button">Watch Six Hours Unfold</button>
+      <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+      <button id="btn-ribbon-edit" class="ribbon-link" type="button">Birth Inscription</button>
+      <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+      <button id="btn-ribbon-tonight" class="ribbon-link" type="button">Today&#x2019;s Sky with Natal</button>
+    </div>
+
+    <button id="btn-fullscreen" class="corner-trigger corner-trigger--right" type="button" aria-pressed="false" title="Full Plate (F)">
+      <svg class="reticle-svg" viewBox="0 0 22 22" width="19" height="19" aria-hidden="true">
+        <path d="M2 7V2h5M15 2h5v5M20 15v5h-5M7 20H2v-5" fill="none" stroke="currentColor" stroke-width="1" />
+        <circle cx="11" cy="11" r="1.3" fill="currentColor" opacity="0.7" />
+      </svg>
+      <span class="sr-only">Full Plate</span>
+    </button>
+
+    <!-- Full-Screen Mode Complete Esoteric Floating HUD (Full app controls + collapsible glyph drawer + Hide UI!) -->
+    <header id="fs-control-bar" class="fs-control-bar" hidden aria-label="Full-screen sky controls">
+      <div class="fs-control-group">
+        <div class="fs-pill-group" role="group" aria-label="Sky mode">
+          <button class="fs-ctrl-btn is-active" type="button" data-fs-mode="local">Tonight</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-mode="birth">Birth</button>
+        </div>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <div class="fs-pill-group" role="group" aria-label="Display view">
+          <button class="fs-ctrl-btn" type="button" data-fs-view="tarot">Tarot</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn is-active" type="button" data-fs-view="sky">Sky</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-view="relief3d">3D</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button id="btn-fs-skysight" class="fs-ctrl-btn" type="button" data-fs-view="skysight">Sight</button>
+        </div>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <div class="fs-pill-group" role="group" aria-label="Unified sky view and layers">
+          <button class="fs-ctrl-btn is-active" type="button" data-fs-veil="figures" title="Full engraved sky with figures and stars">All</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-veil="veiled" title="Softened figures behind starlight">Veiled</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-veil="stars" title="Pure stars without constellation figures">Stars</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-veil="planets" title="Planets &amp; dimmed ecliptic only (stars hidden)">Planets</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-veil="focus" title="Spotlight focused reading &amp; measurements">Focus</button>
+          <span class="fs-sep fs-sep--subtle" aria-hidden="true">&middot;</span>
+          <button id="btn-fs-layer-gold" class="fs-ctrl-btn is-active" type="button" aria-pressed="true" title="Toggle Birth Placement diamonds on sky">&#x25C6; Birth</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button id="btn-fs-aspects" class="fs-ctrl-btn is-active" type="button" aria-pressed="true" title="Toggle transit aspect arcs on sky">&#x2505; Arcs</button>
+        </div>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <button id="btn-fs-compass" class="fs-ctrl-btn" type="button" aria-pressed="false" title="Measure sky distances &amp; planetary aspects between any two targets">&#x2316; Compass</button>
+        <span class="fs-dot" aria-hidden="true">&middot;</span>
+        <button id="btn-fs-rx" class="fs-ctrl-btn" type="button" aria-pressed="false" title="Highlight retrograde planets and show retrograde loop"><span class="ui-glyph-host" data-ui-glyph="retrograde" data-ui-glyph-size="12" aria-hidden="true"></span><span>Rx</span></button>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <div class="fs-pill-group" role="group" aria-label="Theme">
+          <span class="fs-label-kicker">Theme</span>
+          <button class="fs-ctrl-btn is-active" type="button" data-fs-preset="ASA_SMITH_1850"><span class="theme-seal theme-seal--archival" aria-hidden="true"></span><span>Archival</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="AHSOKA_HOLO"><span class="theme-seal theme-seal--indigo" aria-hidden="true"></span><span>Indigo</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="GILDED_OBSIDIAN"><span class="theme-seal theme-seal--obsidian" aria-hidden="true"></span><span>Obsidian</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="ROSE_AMETHYST"><span class="theme-seal theme-seal--rose" aria-hidden="true"></span><span>Rose</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="DUNE_TAROT"><span class="theme-seal theme-seal--dune" aria-hidden="true"></span><span>Dune</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="CELESTIAL_EMERALD"><span class="theme-seal theme-seal--emerald" aria-hidden="true"></span><span>Emerald</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="CELESTIAL_SKY"><span class="theme-seal theme-seal--sky" aria-hidden="true"></span><span>Sky</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="ARCHIVAL_SUN" title="Archival Sun"><span class="theme-seal theme-seal--sun" aria-hidden="true"></span><span>Sun</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="COSMIC_ROSE" title="Cosmic Rose"><span class="theme-seal theme-seal--cosmic-rose" aria-hidden="true"></span><span>Orchid</span></button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-preset="COSMIC_EMERALD" title="Cosmic Emerald"><span class="theme-seal theme-seal--cosmic-emerald" aria-hidden="true"></span><span>Jade</span></button>
+        </div>
+      </div>
+      <div class="fs-control-actions">
+        <button id="btn-fs-account" class="fs-ctrl-btn top-account-btn" type="button" title="Account &amp; Sign In">
+          <span class="account-status-dot" aria-hidden="true"></span>
+          <span class="account-btn-label">Sign In</span>
+        </button>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <button id="btn-fs-sound" class="fs-ctrl-btn fs-ctrl-btn--icon" type="button" aria-pressed="false" data-sound-toggle="true" title="Toggle UI sounds" aria-label="Toggle UI sounds">
+          <span class="ui-glyph-host" data-ui-glyph="soundOn" data-ui-glyph-size="13"></span>
+        </button>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <button id="btn-fs-hide-ui" class="fs-ctrl-btn" type="button" aria-pressed="false" title="Hide all bottom &amp; top UI completely (H)">Hide UI</button>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <button id="btn-exit-fullscreen" class="fs-ctrl-btn fs-ctrl-btn--exit" type="button" title="Return from Full Sky (Esc / F)">Return &times;</button>
+      </div>
+    </header>
+
+    <!-- Full-Screen Left Esoteric Glyph Dock (Opens full Reading, Aspects, Chart, Ephemeris/Sky Key, or Guide inside Full-Screen!) -->
+    <nav id="fs-tools-dock" class="fs-tools-dock" hidden aria-label="Full-screen celestial tools">
+      <button id="btn-fs-reading" class="fs-tool-glyph-btn" type="button" data-fs-panel="reading" aria-pressed="false" title="Daily Reading &amp; Sky Weather">
+        <span class="ui-glyph-host" data-ui-glyph="reading" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span>Reading</span>
+      </button>
+      <button id="btn-fs-chart" class="fs-tool-glyph-btn" type="button" data-fs-panel="chart" aria-pressed="false" title="My Birth Chart">
+        <span class="ui-glyph-host" data-ui-glyph="chart" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span>Chart</span>
+      </button>
+      <button id="btn-fs-ephemeris" class="fs-tool-glyph-btn" type="button" data-fs-panel="ephemeris" aria-pressed="false" title="Sky Key &amp; Ephemeris">
+        <span class="ui-glyph-host" data-ui-glyph="ephemeris" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span>Sky Key</span>
+      </button>
+      <button class="fs-tool-glyph-btn" type="button" data-fs-panel="place" aria-pressed="false" title="Location &amp; Settings">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <circle cx="8" cy="8" r="4.8" fill="none" stroke="currentColor" stroke-width="1.1"/>
+          <line x1="8" y1="1.2" x2="8" y2="3.8" stroke="currentColor" stroke-width="1.1"/>
+          <line x1="8" y1="12.2" x2="8" y2="14.8" stroke="currentColor" stroke-width="1.1"/>
+          <line x1="1.2" y1="8" x2="3.8" y2="8" stroke="currentColor" stroke-width="1.1"/>
+          <line x1="12.2" y1="8" x2="14.8" y2="8" stroke="currentColor" stroke-width="1.1"/>
+        </svg>
+        <span>Place</span>
+      </button>
+      <button id="btn-fs-guide" class="fs-tool-glyph-btn" type="button" data-fs-panel="guide" aria-pressed="false" title="Leda's Guided Sky Walkthrough">
+        <span class="ui-glyph-host" data-ui-glyph="guide" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span>Guide</span>
+      </button>
+    </nav>
+
+    <aside id="fs-floating-panel" class="fs-floating-panel" hidden aria-label="Full-screen panel">
+      <header class="fs-floating-head">
+        <span id="fs-floating-title" class="tarot-plate-title">DAILY READING</span>
+        <span id="fs-floating-clock" class="panel-live-clock fs-floating-clock" aria-live="off"></span>
+        <button id="btn-fs-panel-close" class="fs-panel-collapse-btn" type="button" title="Collapse panel" aria-label="Collapse panel">
+          <svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
+            <path d="M9.5 2.5L4.8 7l4.7 4.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Collapse</span>
+        </button>
+      </header>
+      <div id="fs-floating-body" class="fs-floating-body"></div>
+    </aside>
+
+    <!-- Desktop-Only Chalkboard Instruments (cleanly hidden on Mobile <= 1039px via desktop-ui.css) -->
+    <div id="desktop-sky-context-strip" class="sky-context-strip" aria-live="polite"></div>
+    <div id="desktop-veil-toolbar" class="desktop-veil-toolbar" role="group" aria-label="Constellation visibility"></div>
+    <div id="view-orb-instrument" class="view-orb-instrument" aria-label="Orbital View and Theme Instrument"></div>
+    <button id="desktop-compass-orb" class="desktop-compass-orb" type="button" aria-pressed="false" title="Open Brass Compass Instrument"></button>
+    <button id="saved-moments-trigger" class="saved-moments-trigger" type="button" aria-pressed="false" title="Saved Sky Moments &amp; Keepsakes"></button>
+    <aside id="saved-moments-drawer" class="saved-moments-drawer" hidden aria-label="Saved Sky Moments Drawer"></aside>
+
+    <button id="btn-fs-reveal-ui" class="fs-reveal-ui-btn" type="button" hidden title="Show Full-Screen Controls (H or Esc)" aria-label="Show Full-Screen Controls">
+      <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+        <path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="10" cy="10" r="2.2" fill="currentColor"/>
+      </svg>
+      <span>Show UI</span>
+    </button>
+
+    <!-- Compact Focus Strip (used only when Left Margin is collapsed in drawer mode) -->
+    <div id="focus-tray" class="focus-strip" hidden aria-live="polite">
+      <div id="focus-chips" class="focus-items"></div>
+      <button id="focus-clear" class="line-action" type="button">Clear</button>
+    </div>
+
+    <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+
+    <!-- ===================================================================
+         LEFT ESOTERIC TAROT MARGIN (Sky Veil + Live Reading + Celestial Key)
+         Expands INLINE strictly within the left margin gutter (never shrouds poster!)
+         =================================================================== -->
+    <aside id="stearns-left" class="stearns-margin stearns-margin--left" aria-label="Sky Veil, Celestial Reading, and Celestial Key">
+      <div class="st-scroll st-scroll--mini">
+        <!-- Drawer-only header & search (hidden on desktop margins) -->
+        <header class="st-drawer-head">
+          <div class="st-masthead-copy">
+            <span class="st-series">CELESTIAL FOLIO &middot; PLATE I</span>
+            <span class="st-title">MAP OF THE HEAVENS</span>
+          </div>
+          <button id="btn-menu-close" class="st-close-btn" type="button" title="Close celestial folio" aria-label="Close celestial folio">&times;</button>
+        </header>
+
+        <div id="drawer-pane-tabs" class="st-drawer-tabs" role="tablist" aria-label="Folio sections">
+          <button id="tab-drawer-survey" class="st-ledger-opt is-active" type="button" role="tab" aria-selected="true">Atlas &amp; Key</button>
+          <button id="tab-drawer-natal" class="st-ledger-opt" type="button" role="tab" aria-selected="false">Natal Reading</button>
+        </div>
+
+        <div id="drawer-survey-body" class="st-drawer-body">
+          <div class="st-drawer-only-block">
+            <div class="search-wrap">
+              <input id="drawer-sky-search" class="st-search-input" type="search" placeholder="Seek a star, planet, or sign..." autocomplete="off" aria-label="Seek a star, planet, or sign" />
+              <div id="drawer-search-results" class="st-dropdown" hidden></div>
+            </div>
+            <div class="st-drawer-quick-links">
+              <button id="btn-drawer-location" class="st-mini-zoom-link" type="button">Location &amp; Theme</button>
+              <button id="btn-drawer-outlook" class="st-mini-zoom-link" type="button">Transits</button>
+            </div>
+          </div>
+
+          <!-- 0. INLINE PLACE & SETTINGS FOLIO (Collapsed quietly on mobile inside My Chart; inline left on desktop) -->
+          <section id="place-finish-popover" class="place-finish-popover tarot-plate tarot-plate--place" hidden aria-label="Location and Plate Settings">
+            <details id="st-place-details" class="astro-nested-details">
+              <summary class="tarot-plate-head tarot-plate-head--clickable astro-nested-summary">
+                <span class="tarot-plate-title">LOCATION &amp; SETTINGS</span>
+                <span class="tarot-plate-kicker">Sky Place &#x25BE;</span>
+              </summary>
+              <div class="astro-nested-body popover-stack">
+                <div class="place-close-row">
+                  <button id="btn-close-place-popover" class="tarot-chevron-btn" type="button" title="Fold Location and Settings" aria-label="Fold Location and Settings">Close &#x25B4;</button>
+                </div>
+              <div class="st-field">
+                <label class="st-field-label" for="sky-location-input">Where on Earth You Stand</label>
+                <div class="loc-picker-wrap">
+                  <input id="sky-location-input" class="st-input" type="text" value="Maui, Hawai&#x02BB;i" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
+                  <div id="sky-location-results" class="st-dropdown" hidden></div>
+                </div>
+              </div>
+
+              <div class="place-finish-veil-section">
+                <div class="st-subhead st-subhead--mt"><span>CONSTELLATION VEIL</span></div>
+                <div class="sky-veil-group" role="group" aria-label="Constellation visibility">
+                  <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures">
+                    <span class="sky-veil-icon" data-veil-icon="figures" aria-hidden="true"></span>
+                    <span class="sky-veil-label">Figures</span>
+                  </button>
+                  <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="veiled">
+                    <span class="sky-veil-icon" data-veil-icon="veiled" aria-hidden="true"></span>
+                    <span class="sky-veil-label">Veiled</span>
+                  </button>
+                  <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars">
+                    <span class="sky-veil-icon" data-veil-icon="stars" aria-hidden="true"></span>
+                    <span class="sky-veil-label">Pure Stars</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="st-subhead st-subhead--mt"><span>ILLUMINATE ON PLATE</span></div>
+              <div class="st-ledger-tabs st-ledger-tabs--2x2">
+                <button id="btn-planets-only" class="st-ledger-opt" type="button" aria-pressed="false">Planets</button>
+                <button id="btn-rx-only" class="st-ledger-opt" type="button" aria-pressed="false">Retrograde</button>
+                <button id="btn-natal-today" class="st-ledger-opt" type="button" aria-pressed="false">Natal</button>
+                <button id="btn-show-all" class="st-ledger-opt" type="button">All Heavens</button>
+              </div>
+
+              <div class="st-subhead st-subhead--mt"><span>THEME</span></div>
+              <div class="st-finish-stack" role="group" aria-label="Theme">
+                <button id="btn-archival" class="st-finish-opt is-active" type="button" aria-pressed="true" data-preset="ASA_SMITH_1850">
+                  <span>Archival Rag</span>
+                  <span class="st-finish-sub">1850 Vellum</span>
+                </button>
+                <button id="btn-ahsoka" class="st-finish-opt" type="button" aria-pressed="false" data-preset="AHSOKA_HOLO">
+                  <span>Holo Indigo</span>
+                  <span class="st-finish-sub">Midnight &amp; Gold</span>
+                </button>
+                <button id="btn-gilded" class="st-finish-opt" type="button" aria-pressed="false" data-preset="GILDED_OBSIDIAN">
+                  <span>Gilded Obsidian</span>
+                  <span class="st-finish-sub">Deep Relief</span>
+                </button>
+                <button id="btn-rose" class="st-finish-opt" type="button" aria-pressed="false" data-preset="ROSE_AMETHYST">
+                  <span>Archival Rose</span>
+                  <span class="st-finish-sub">Pastel Rag</span>
+                </button>
+                <button id="btn-emerald" class="st-finish-opt" type="button" aria-pressed="false" data-preset="CELESTIAL_EMERALD">
+                  <span>Archival Sage</span>
+                  <span class="st-finish-sub">Flat Botanical</span>
+                </button>
+                <button id="btn-sky" class="st-finish-opt" type="button" aria-pressed="false" data-preset="CELESTIAL_SKY">
+                  <span>Archival Sky</span>
+                  <span class="st-finish-sub">Sky Blue Rag</span>
+                </button>
+                <button id="btn-sun" class="st-finish-opt" type="button" aria-pressed="false" data-preset="ARCHIVAL_SUN">
+                  <span>Archival Sun</span>
+                  <span class="st-finish-sub">Sunlit Yellow</span>
+                </button>
+                <button id="btn-dune" class="st-finish-opt" type="button" aria-pressed="false" data-preset="DUNE_TAROT">
+                  <span>Dune Tarot</span>
+                  <span class="st-finish-sub">Arrakis &amp; Spice</span>
+                </button>
+                <button id="btn-cosmic-rose" class="st-finish-opt" type="button" aria-pressed="false" data-preset="COSMIC_ROSE">
+                  <span>Cosmic Rose</span>
+                  <span class="st-finish-sub">Orchid Nebula</span>
+                </button>
+                <button id="btn-cosmic-emerald" class="st-finish-opt" type="button" aria-pressed="false" data-preset="COSMIC_EMERALD">
+                  <span>Cosmic Emerald</span>
+                  <span class="st-finish-sub">Jade Nebula</span>
+                </button>
+              </div>
+
+              <div class="st-subhead st-subhead--mt"><span>FRAMING &amp; PERSPECTIVE</span></div>
+              <div class="st-view-pair-grid">
+                <div class="st-ledger-tabs st-ledger-tabs--2 st-ledger-tabs--framed" role="group" aria-label="Plate framing">
+                  <button id="btn-frame-plate" class="st-ledger-opt is-active" type="button" aria-pressed="true">Engraved Plate</button>
+                  <button id="btn-frame-stage" class="st-ledger-opt" type="button" aria-pressed="false">Open Vault</button>
+                </div>
+                <div class="st-ledger-tabs st-ledger-tabs--2 st-ledger-tabs--framed" role="group" aria-label="Camera perspective">
+                  <button id="btn-zenith" class="st-ledger-opt is-active" type="button" aria-pressed="true">Zenith Plate</button>
+                  <button id="btn-macro3q" class="st-ledger-opt" type="button" aria-pressed="false">Oblique Relief</button>
+                </div>
+              </div>
+
+              <div class="st-action-row st-field--mt">
+                <button id="btn-prefocus-natal" class="st-cmd-btn" type="button" aria-pressed="false">
+                  <span>Your Aspects</span>
+                </button>
+                <button id="btn-place-print-plate" class="st-cmd-btn" type="button" title="Print standalone 16 by 20 celestial plate">
+                  <span>Print Plate</span>
+                </button>
+              </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- A. SKY VEIL BAR (Compact 1-click constellation visibility — Theme now lives permanently in Top Bar!) -->
+          <section id="st-veil-plate" class="tarot-plate tarot-plate--veil" aria-label="Constellation visibility">
+            <div class="tarot-corners-host" data-tarot-corners="16"></div>
+            <div class="tarot-plate-head">
+              <span class="tarot-plate-title">SKY VEIL</span>
+              <span class="tarot-plate-kicker" id="sky-veil-caption">Figures</span>
+            </div>
+            <div class="sky-veil-group" role="group" aria-label="Sky Veil modes">
+              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures" title="Full engraved constellation figures and star lines">
+                <span class="sky-veil-icon" data-veil-icon="figures" aria-hidden="true"></span>
+                <span class="sky-veil-label">Figures</span>
+              </button>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="veiled" title="Softened mythic figures resting behind the starfield">
+                <span class="sky-veil-icon" data-veil-icon="veiled" aria-hidden="true"></span>
+                <span class="sky-veil-label">Veiled</span>
+              </button>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars" title="Unadorned starlight and celestial coordinates">
+                <span class="sky-veil-icon" data-veil-icon="stars" aria-hidden="true"></span>
+                <span class="sky-veil-label">Pure Stars</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- A2. INTERACTIVE ON-MAP SKY DEMO STAGE (Docked inline inside left margin on Desktop; zero poster overlap!) -->
+          <section id="sky-demo-stage" class="sky-demo-stage tarot-plate" hidden aria-live="polite" aria-label="Interactive Sky Demonstration">
+            <div class="tarot-corners-host" data-tarot-corners="14"></div>
+            <div class="sky-demo-top">
+              <div class="sky-demo-title-wrap">
+                <span class="sky-demo-live-dot" aria-hidden="true"></span>
+                <span id="sky-demo-kicker" class="sky-demo-kicker">LIVE ON SKY</span>
+                <span id="sky-demo-title" class="sky-demo-title">120&deg; TRINE</span>
+              </div>
+              <div class="sky-demo-controls">
+                <button id="btn-sky-demo-play" class="sky-demo-ctrl-btn" type="button" aria-pressed="true" title="Pause or resume live sky motion preview">Pause Motion</button>
+                <button id="btn-sky-demo-close" class="st-mini-clear" type="button" title="Clear sky demonstration" aria-label="Clear sky demonstration">&times;</button>
+              </div>
+            </div>
+            <div id="sky-demo-chips" class="sky-demo-chips" role="group" aria-label="Demonstration steps"></div>
+            <p id="sky-demo-narration" class="sky-demo-narration"></p>
+          </section>
+
+          <!-- B. HAPPENING NOW / LIVE READING (Astrology-first: shows your active transits right now at rest!) -->
+          <section id="st-reading-plate" class="tarot-plate tarot-plate--reading" aria-live="polite">
+            <div class="tarot-plate-head">
+              <span id="st-reading-title" class="tarot-plate-title">RIGHT NOW FOR YOU</span>
+              <span class="tarot-plate-head-right">
+                <span id="st-reading-breadcrumbs" class="reading-breadcrumbs" aria-label="Focused sky entries"></span>
+                <button id="btn-atlas-clear" class="st-mini-clear" type="button" hidden title="Return to your daily overview" aria-label="Return to your daily overview">&times;</button>
+              </span>
+            </div>
+            <div class="tarot-divider-host" data-tarot-divider="star"></div>
+
+            <!-- Always-Visible Nested Back / Collapse Bar (works identically in Mobile Sheet, Desktop & Fullscreen!) -->
+            <nav id="reading-nested-nav" class="reading-nested-nav" hidden aria-label="Focused item navigation">
+              <button id="btn-reading-back" class="reading-back-btn" type="button">
+                <span aria-hidden="true">&lsaquo;</span>
+                <span id="reading-back-label">Back to List</span>
+              </button>
+              <button id="btn-reading-collapse" class="reading-collapse-btn" type="button" title="Collapse focused item">
+                <span>Collapse</span>
+                <span aria-hidden="true">&#x25B4;</span>
+              </button>
+            </nav>
+
+            <div id="st-reading-body" class="reading-body"></div>
+
+            <div id="st-reading-footer" class="tarot-plate-footer" hidden>
+              <button id="btn-toggle-deeper-reading" class="tarot-action-link" type="button">Deeper Reading</button>
+            </div>
+          </section>
+
+          <!-- C. FULL-SCREEN VOICED GUIDE LAUNCHER (Clean hairline invitation — launches full-screen narrated walkthrough!) -->
+          <section id="st-primer-plate" class="tarot-plate tarot-plate--primer" aria-label="Guided Sky Tour">
+            <div class="tarot-plate-head">
+              <span class="tarot-plate-title">GUIDED TOUR</span>
+              <button id="btn-launch-guided-tour" class="tarot-action-link tarot-action-link--accent" type="button" title="Watch full-screen voiced walkthrough on the live sky">&#x25B8; Watch with Voice</button>
+            </div>
+            <p class="primer-intro">A full-screen narrated walkthrough showing how your chart and tonight&#x2019;s aspects work on the live sky.</p>
+            <div class="tarot-plate-footer" style="margin-top:6px;margin-bottom:4px;">
+              <button id="btn-replay-app-tour" class="tarot-action-link" type="button" title="Edit your birth details or replay the 5-step interactive app tour">&#x2726; Replay App Tour</button>
+            </div>
+            <button id="st-primer-head" class="primer-inline-toggle" type="button" aria-expanded="false" aria-controls="st-primer-body">
+              <span>Or browse the 6 lessons</span>
+              <span id="btn-toggle-primer" class="tarot-chevron-btn" aria-hidden="true">&#x25BE;</span>
+            </button>
+            <div id="st-primer-body" class="primer-body" hidden>
+              <div id="st-primer-lessons" class="primer-lessons-list"></div>
+            </div>
+          </section>
+
+          <!-- D. NESTED ASTRONOMY & CELESTIAL KEY (Quietly collapsed by default so astrology leads cleanly!) -->
+          <section id="st-key-plate" class="tarot-plate tarot-plate--key" aria-label="Sky Symbols & Planets">
+            <details id="st-key-details" class="astro-nested-details">
+              <summary class="tarot-plate-head tarot-plate-head--clickable astro-nested-summary">
+                <span class="tarot-plate-title">PLANETS &amp; SYMBOLS</span>
+                <span class="tarot-plate-kicker">Sky Key &#x25BE;</span>
+              </summary>
+              <div class="astro-nested-body">
+                <div id="st-symbols-grid" class="st-symbols-grid"></div>
+                <footer class="st-mini-footer">
+                  <button id="btn-open-location-zoom" class="tarot-action-link" type="button" title="Choose where on Earth you stand and sky settings">
+                    <span>Location &amp; View</span>
+                  </button>
+                  <button id="btn-mini-prefocus-natal" class="tarot-action-link" type="button" aria-pressed="false" title="Illuminate your natal placements in today's sky">
+                    <span>Your Aspects</span>
+                  </button>
+                </footer>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <!-- Drawer-Only Slot where Right Margin Plates mount when side gutters are too narrow -->
+        <div id="drawer-natal-host" class="st-drawer-body" hidden></div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         RIGHT ESOTERIC TAROT MARGIN (Field Study Inset A + Complete Natal Folio)
+         Expands INLINE strictly within the right margin gutter (never shrouds poster!)
+         =================================================================== -->
+    <aside id="stearns-right" class="stearns-margin stearns-margin--right" aria-label="Field Study Inset and Natal Chart Folio">
+      <div id="stearns-right-scroll" class="st-scroll st-scroll--mini">
+        <div id="stearns-right-content">
+
+          <!-- PLATE 1 (PRIMARY): COMPLETE PLAIN-ENGLISH NATAL CHART (Astrology-first!) -->
+          <section id="st-natal-plate" class="tarot-plate tarot-plate--natal">
+            <div class="tarot-plate-head tarot-plate-head--stacked">
+              <span class="tarot-plate-title">NATAL CHART &amp; PROFILES</span>
+              <button id="st-mini-natal-stamp" class="natal-birth-stamp-btn" type="button" aria-expanded="false" aria-controls="st-inline-birth-editor" title="Edit birth date, exact minute, and birthplace">
+                Rowan &middot; Oct 14, 1994 &middot; Seattle
+              </button>
+            </div>
+            <!-- Decoupled Multi-Chart Showcase & Client Switcher (never locked to login account!) -->
+            <div id="natal-showcase-strip" class="natal-showcase-strip" role="group" aria-label="Showcase &amp; Client Charts">
+              <button class="natal-showcase-pill is-active" type="button" data-showcase-persona="rowan" title="Rowan · Seattle, WA (Default Example)">Rowan</button>
+              <button class="natal-showcase-pill" type="button" data-showcase-persona="elena" title="Elena · Brooklyn, NY (Example)">Elena</button>
+              <button class="natal-showcase-pill" type="button" data-showcase-persona="soren" title="Soren · London, UK (Example)">Soren</button>
+              <button class="natal-showcase-pill" type="button" data-showcase-persona="maren" title="Maren · Sydney, Australia (Southern Sky Example)">Maren</button>
+              <button class="natal-showcase-pill" type="button" data-showcase-persona="kenji" title="Kenji · Tokyo, Japan (Noon Chart Example)">Kenji</button>
+              <button id="btn-save-client-chart" class="natal-showcase-pill natal-showcase-pill--add" type="button" title="Save current chart as a local client profile">+ Client</button>
+            </div>
+            <div id="saved-client-charts-strip" class="natal-showcase-strip natal-showcase-strip--clients" hidden aria-label="Saved Client Charts"></div>
+            <div class="tarot-divider-host" data-tarot-divider="sun"></div>
+
+            <!-- Inline Birth Inscription Editor (unfolds naturally when clicking the date/place engraving!) -->
+            <div id="st-inline-birth-editor" class="inline-birth-editor" hidden>
+              <div class="st-subhead">
+                <span>BIRTH DETAILS</span>
+                <button id="btn-close-birth-editor" class="st-mini-clear" type="button" aria-label="Close Birth Details">&times;</button>
+              </div>
+              <p class="ob-inline-privacy-note">&#x2726; Calculated 100% on this device &middot; decoupled from your login account so you can cast unlimited personal or client charts.</p>
+              <div class="st-field">
+                <label class="st-field-label" for="birth-first-name">Name / Client Label (Optional)</label>
+                <input id="birth-first-name" class="st-input" type="text" maxlength="40" value="Rowan" placeholder="e.g. Rowan, Elena, or Client Name" autocomplete="off" />
+              </div>
+              <div class="st-birth-grid st-field--mt">
+                <label class="st-field">
+                  <span class="st-field-label">Date of Birth</span>
+                  <input id="birth-date" class="st-input" type="date" value="1994-10-14" />
+                </label>
+                <label class="st-field">
+                  <span class="st-field-label">Exact Hour &amp; Minute</span>
+                  <input id="birth-time" class="st-input" type="time" value="09:45" />
+                </label>
+              </div>
+              <div class="st-field st-field--mt">
+                <label class="st-field-label" for="birth-location-input">Birthplace or Coordinates</label>
+                <div class="loc-picker-wrap">
+                  <input id="birth-location-input" class="st-input" type="text" value="Seattle, Washington" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
+                  <div id="birth-location-results" class="st-dropdown" hidden></div>
+                </div>
+              </div>
+              <div class="st-action-row st-field--mt">
+                <button id="btn-play-birth-6h" class="st-cmd-btn st-cmd-btn--primary" type="button">Watch Birth Sky (6h)</button>
+                <button id="btn-birth-big3" class="st-cmd-btn" type="button">Highlight Triad</button>
+              </div>
+              <button id="btn-birth-to-tonight" class="st-link-full" type="button">
+                Return to Tonight&#x2019;s Sky
+              </button>
+              <button id="btn-inline-erase-birth" class="st-link-full ob-inline-erase-btn" type="button">
+                Erase On-Device Birth Data
+              </button>
+              <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="diamond"></div>
+            </div>
+
+            <!-- Primary Triad & Midheaven (Glowing Sun, Luminous Moon, Ascendant, Midheaven) -->
+            <div id="st-mini-natal-triad" class="natal-triad-list"></div>
+
+            <div id="st-natal-planets-divider" class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
+
+            <p id="st-natal-planets-hint" class="natal-planets-hint">Where each planet stood at birth &middot; tap any to explore</p>
+
+            <!-- Planetary & Lunar Node Medallion Grid (Mercury..Pluto + Nodes) -->
+            <div id="st-mini-natal-planets" class="natal-planet-grid" aria-label="Natal planetary placements"></div>
+
+            <!-- Inline Full Natal Reading Expansion (Elemental Balance, All 16 Placements, Today's Climate, 12 Houses & Plain-English Transits!) -->
+            <div id="st-natal-expanded-body" class="natal-expanded-body" hidden>
+              <div class="tarot-divider-host" data-tarot-divider="crescent"></div>
+
+              <div id="st-natal-elements" class="natal-elements-block"></div>
+
+              <div id="st-natal-full-placements" class="natal-full-placements"></div>
+
+              <div id="st-daily-climate" class="daily-climate-card" hidden></div>
+
+              <div class="st-subhead st-subhead--mt">
+                <span id="st-natal-transits-head">ACTIVE TRANSITS TO YOUR CHART</span>
+              </div>
+              <p id="daily-natal-headline" class="natal-brief-headline"></p>
+              <div id="st-natal-transits" class="st-transits-list"></div>
+
+              <div id="st-natal-rx-footnote" class="natal-rx-footnote" hidden></div>
+
+              <details class="natal-houses-details">
+                <summary class="st-subhead natal-houses-summary">
+                  <span>THE TWELVE HOUSES</span>
+                  <span class="tarot-plate-kicker">Whole Sign</span>
+                </summary>
+                <div id="st-natal-houses" class="natal-houses-list"></div>
+              </details>
+            </div>
+
+            <!-- Quiet Filigree Footer Actions (fits cleanly on 1 line; timeline owns 6h span!) -->
+            <div class="tarot-plate-footer">
+              <button id="btn-toggle-natal-expand" class="tarot-action-link" type="button" aria-expanded="false">Full Chart</button>
+              <button id="st-btn-triad" class="tarot-action-link" type="button">Highlight Triad</button>
+            </div>
+          </section>
+
+          <!-- PLATE 1B (RIGHT-COLUMN LIVE EPHEMERIS GRID — Replaces bottom poster cartouche in Open Sky Explorer!) -->
+          <section id="st-ephemeris-plate" class="tarot-plate tarot-plate--ephemeris" aria-label="Live Sky Ephemeris">
+            <div class="tarot-plate-head">
+              <span id="st-ephemeris-title" class="tarot-plate-title">TONIGHT&#x2019;S SKY &middot; EPHEMERIS</span>
+              <span id="st-ephemeris-meta" class="tarot-plate-kicker ephemeris-meta-sub">Live Positions</span>
+              <button id="btn-compass-measure" class="tarot-action-link ephemeris-compass-btn ephemeris-compass-btn--featured" type="button" aria-pressed="false" aria-controls="st-compass-bar" title="Measure sky distances &amp; planetary aspects between any two targets (Live Sky, Constellations, or Natal Chart)">
+                <svg class="ephem-compass-svg" viewBox="0 0 18 18" width="12" height="12" aria-hidden="true">
+                  <circle cx="9" cy="3.5" r="1.65" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                  <line x1="8.1" y1="5.0" x2="4.1" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                  <line x1="9.9" y1="5.0" x2="13.9" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                  <path d="M5.3 10.9 A5.4 5.4 0 0 0 12.7 10.9" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+                </svg>
+                <span>Compass</span>
+              </button>
+            </div>
+            <p id="st-ephemeris-scope" class="ephemeris-scope-note">Live sky right now &middot; separate from Your Natal Chart</p>
+            <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="diamond"></div>
+            <div id="st-compass-bar" class="st-compass-bar" hidden aria-live="polite">
+              <p class="compass-guide-note">Pick any 2 targets from <strong>Your Natal Chart</strong>, <strong>Ephemeris</strong>, or tap the sky to measure true sky distances &amp; planetary aspects.</p>
+              <div class="compass-slots">
+                <button id="compass-slot-a" class="compass-slot is-armed" type="button" data-compass-slot="A">
+                  <span class="compass-slot-tag">A</span>
+                  <span id="compass-slot-a-val" class="compass-slot-val">Tap Natal, Sky, or Map&hellip;</span>
+                </button>
+                <span class="compass-arrow" aria-hidden="true">&harr;</span>
+                <button id="compass-slot-b" class="compass-slot" type="button" data-compass-slot="B">
+                  <span class="compass-slot-tag">B</span>
+                  <span id="compass-slot-b-val" class="compass-slot-val">Tap 2nd target&hellip;</span>
+                </button>
+              </div>
+              <div id="st-compass-constellations" class="compass-constellations-line" hidden></div>
+              <div id="st-compass-readout" class="compass-readout" hidden>
+                <span id="compass-sep-deg" class="compass-sep-deg"></span>
+                <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+                <span id="compass-aspect-val" class="compass-aspect-val"></span>
+              </div>
+              <div class="compass-actions">
+                <button id="btn-compass-swap" class="tarot-action-link" type="button" hidden>&#x21C4; Swap</button>
+                <button id="btn-compass-clear" class="tarot-action-link" type="button">Clear</button>
+                <button id="btn-compass-done" class="tarot-action-link tarot-action-link--accent" type="button">Done</button>
+              </div>
+            </div>
+            <p id="st-ephemeris-balance" class="ephemeris-balance-line"></p>
+            <div id="st-ephemeris-grid" class="ephemeris-ledger-grid" role="list" aria-label="Current planetary longitudes and sky visibility"></div>
+            <div class="ephemeris-legend-note">
+              <span class="ephemeris-legend-item"><span class="ephem-vis-pip ephem-vis-pip--up" aria-hidden="true"></span> On Map</span>
+              <span class="ephemeris-legend-item"><span class="ui-glyph-host" data-ui-glyph="belowHorizon" data-ui-glyph-size="11" aria-hidden="true"></span> Below</span>
+              <span class="ephemeris-legend-item"><span class="ui-glyph-host" data-ui-glyph="retrograde" data-ui-glyph-size="11" aria-hidden="true"></span> Rx</span>
+            </div>
+          </section>
+
+          <!-- PLATE 2 (NESTED ASTRONOMY): STAR FIELD STUDY (`INSET A`) — Collapsed quietly beneath Astrology! -->
+          <section id="st-mini-inset-plate" class="tarot-plate tarot-plate--inset">
+            <details id="st-astronomy-details" class="astro-nested-details">
+              <summary class="tarot-plate-head tarot-plate-head--clickable astro-nested-summary">
+                <span class="tarot-plate-title">SKY &amp; ASTRONOMY</span>
+                <span id="st-cluster-header-title" class="tarot-plate-kicker">Pegasus &#x25BE;</span>
+              </summary>
+              <div class="astro-nested-body">
+                <button id="st-inset-head" class="astro-inset-subbar" type="button" aria-expanded="false" title="Expand star field study">
+                  <span class="astro-inset-hint">Real starfield &amp; deep-sky coordinates</span>
+                  <span id="btn-toggle-inset-expand" class="tarot-chevron-btn" aria-hidden="true">Expand &#x25BE;</span>
+                </button>
+                <div id="st-inset-tabs" class="st-cluster-tabs" hidden aria-label="Notable deep-sky plates"></div>
+                <div class="st-inset-wrap" id="st-inset-canvas-trigger" role="button" tabindex="0" title="Unfold Star Field">
+                  <canvas id="st-cluster-canvas" class="st-inset-canvas st-inset-canvas--mini" width="240" height="176"></canvas>
+                </div>
+                <div id="st-cluster-meta" class="st-inset-meta"></div>
+                <div id="st-inset-expanded-actions" class="tarot-plate-footer" hidden>
+                  <button id="btn-inline-inset-focus" class="tarot-action-link tarot-action-link--accent" type="button">Illuminate on Sky</button>
+                  <button id="btn-inline-inset-reading" class="tarot-action-link" type="button">Deeper Notes</button>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- PLATE 3 (Contextual Upcoming Transits & Retrogrades Ledger — shown inside Right Now / Outlook) -->
+          <section id="st-transits-plate" class="tarot-plate tarot-plate--transits" hidden aria-label="Upcoming Planetary Passages">
+            <div class="tarot-plate-head">
+              <span class="tarot-plate-title">UPCOMING PASSAGES</span>
+              <button id="btn-close-inline-transits" class="st-mini-clear" type="button" title="Fold Upcoming Passages" aria-label="Fold Upcoming Passages">&times;</button>
+            </div>
+            <div class="tarot-divider-host" data-tarot-divider="crescent"></div>
+            <div class="st-ledger-tabs st-ledger-tabs--4" role="group" aria-label="Transit cadence span">
+              <button class="st-ledger-opt" type="button" data-range="daily">24h</button>
+              <button class="st-ledger-opt is-active" type="button" data-range="weekly">7d</button>
+              <button class="st-ledger-opt" type="button" data-range="monthly">30d</button>
+              <button class="st-ledger-opt" type="button" data-range="yearly">1y</button>
+            </div>
+            <p id="inline-outlook-summary" class="natal-brief-headline"></p>
+            <div id="inline-outlook-alerts" class="st-alerts-list" aria-live="polite"></div>
+          </section>
+
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================
+         MOBILE ONE-SCREEN FLOATING SHEET & ESOTERIC GLYPH DOCK (<= 1039px)
+         Map stays LIVE and VISIBLE in the upper half while any sheet is open!
+         =================================================================== -->
+    <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop" hidden></div>
+    <section id="mobile-sheet" class="mobile-sheet" hidden aria-label="Celestial drawer">
+      <header id="mobile-sheet-head" class="mobile-sheet-head">
+        <button id="mobile-sheet-handle" class="mobile-sheet-handle" type="button" aria-label="Drag or tap to resize panel">
+          <span class="mobile-sheet-handle-bar" aria-hidden="true"></span>
+        </button>
+        <div class="mobile-sheet-title-row">
+          <span id="mobile-sheet-title" class="tarot-plate-title">RIGHT NOW FOR YOU</span>
+          <div class="mobile-sheet-title-actions">
+            <button id="btn-mobile-text-dec" class="m-sheet-inline-btn m-sheet-text-btn" type="button" title="Smaller text" aria-label="Decrease text size">A&minus;</button>
+            <button id="btn-mobile-text-inc" class="m-sheet-inline-btn m-sheet-text-btn" type="button" title="Larger text" aria-label="Increase text size">A+</button>
+            <button id="btn-mobile-sources" class="m-sheet-inline-btn m-sheet-sources-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobile-sources-drawer" title="Browse astronomical &amp; classical astrological sources">Sources</button>
+            <button id="btn-mobile-sheet-copy" class="m-sheet-copy-btn" type="button" title="Copy reading or chart text" aria-label="Copy reading text">
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                <rect x="5.2" y="4.2" width="7.8" height="9.4" rx="1" fill="none" stroke="currentColor" stroke-width="1.15" />
+                <path d="M3.2 11.4 V2.8 C3.2 2.2 3.6 1.8 4.2 1.8 H10.6" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
+              </svg>
+              <span class="m-copy-label">Copy</span>
+            </button>
+            <button id="btn-mobile-sheet-close" class="st-mini-clear" type="button" aria-label="Close panel">&times;</button>
+          </div>
+        </div>
+      </header>
+      <div id="mobile-sheet-body" class="mobile-sheet-body">
+        <!-- Quick Views & Actions Pane (shown when tapping the Views glyph!) -->
+        <div id="mobile-views-pane" class="mobile-views-pane" hidden>
+          <div class="mobile-views-grid">
+            <button class="mobile-view-tile" type="button" data-mobile-view="tarot">
+              <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="20" aria-hidden="true"></span>
+              <span class="mobile-view-name">Tarot Card</span>
+              <span class="mobile-view-sub">Poster &amp; Share</span>
+            </button>
+            <button class="mobile-view-tile is-active" type="button" data-mobile-view="sky">
+              <span class="ui-glyph-host" data-ui-glyph="sky" data-ui-glyph-size="20" aria-hidden="true"></span>
+              <span class="mobile-view-name">Open Sky</span>
+              <span class="mobile-view-sub">Full Circle</span>
+            </button>
+            <button class="mobile-view-tile" type="button" data-mobile-view="relief3d">
+              <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="20" aria-hidden="true"></span>
+              <span class="mobile-view-name">3D Relief</span>
+              <span class="mobile-view-sub">Gold Macro</span>
+            </button>
+          </div>
+          <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
+          <div class="mobile-views-row">
+            <span class="mobile-views-label">Sky Veil</span>
+            <div class="sky-veil-group sky-veil-group--sheet" role="group" aria-label="Constellation visibility">
+              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures"><span class="sky-veil-label">Figures</span></button>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="veiled"><span class="sky-veil-label">Veiled</span></button>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars"><span class="sky-veil-label">Stars</span></button>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="planets"><span class="sky-veil-label">Planets</span></button>
+            </div>
+          </div>
+          <button id="btn-msheet-account" class="mobile-account-banner" type="button" title="Manage Account, Purchases &amp; White-Label Exports">
+            <span class="account-status-dot" aria-hidden="true"></span>
+            <span class="mobile-account-banner-copy">
+              <strong class="account-btn-label">Sign In</strong>
+              <small>Account &amp; purchases stay decoupled from client charts</small>
+            </span>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+          <div class="mobile-views-links">
+            <button id="btn-msheet-share" class="tarot-action-link" type="button">Share Tarot Card</button>
+            <button id="btn-msheet-guide" class="tarot-action-link tarot-action-link--accent" type="button">&#x25B8; Voiced Guide</button>
+            <button id="btn-msheet-skysight" class="tarot-action-link tarot-action-link--accent" type="button">&#x2316; Sky Sight</button>
+            <button id="btn-msheet-tour" class="tarot-action-link" type="button">&#x2726; App Tour</button>
+            <button id="btn-msheet-location" class="tarot-action-link" type="button">Location</button>
+            <button id="btn-msheet-print" class="tarot-action-link" type="button">Print &amp; White-Label</button>
+            <button id="btn-msheet-app" class="tarot-action-link" type="button">Install App</button>
+          </div>
+        </div>
+        <div id="mobile-aspects-pane" class="mobile-aspects-pane" hidden></div>
+        <div id="mobile-sheet-slot" class="mobile-sheet-slot"></div>
+        <div id="mobile-sheet-detail-slot" class="mobile-sheet-detail-slot" hidden></div>
+      </div>
+      <div id="mobile-sheet-scroll-cue" class="mobile-sheet-scroll-cue" hidden aria-hidden="true">
+        <span>&darr; More below</span>
+      </div>
+    </section>
+
+    <nav id="mobile-glyph-dock" class="mobile-glyph-dock" role="tablist" aria-label="Celestial tools">
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="reading">
+        <svg class="m-dock-scroll-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <path d="M6.2 3.6 H15.2 A1.8 1.8 0 0 1 17 5.4 V6.6 H14.8 V15 A2.2 2.2 0 0 1 12.6 17.2 H4.8 A1.8 1.8 0 0 1 3 15.4 V14.2 H5.2 V5.6 A2 2 0 0 1 7.2 3.6" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" />
+          <line x1="7.6" y1="7.6" x2="12.6" y2="7.6" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" />
+          <line x1="7.6" y1="10.6" x2="12.6" y2="10.6" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" />
+          <line x1="7.6" y1="13.6" x2="10.8" y2="13.6" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" />
+        </svg>
+        <span class="mobile-dock-label">Reading</span>
+      </button>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="aspects">
+        <span class="ui-glyph-host" data-ui-glyph="aspects" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Aspects</span>
+      </button>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="chart">
+        <span class="ui-glyph-host" data-ui-glyph="chart" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Chart</span>
+      </button>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="skykey">
+        <span class="ui-glyph-host" data-ui-glyph="ephemeris" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Sky Key</span>
+      </button>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="time">
+        <span class="ui-glyph-host" data-ui-glyph="time" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Time</span>
+      </button>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="guide">
+        <span class="ui-glyph-host" data-ui-glyph="guide" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Guide</span>
+      </button>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="views" hidden>
+        <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="18" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Views</span>
+      </button>
+    </nav>
+    <button id="btn-mobile-dock-glyph" class="m-dock-sigil-btn" type="button" aria-label="Open celestial instruments" aria-controls="mobile-glyph-dock" aria-expanded="false" title="Open celestial instruments"></button>
+
+    <!-- Whisper-Quiet Share Confirmation Toast -->
+    <div id="share-toast" class="share-toast" hidden role="status" aria-live="polite"></div>
+
+    <!-- Legacy mobile nav/folios kept as hidden parking container for smooth DOM reparenting -->
+    <nav id="mobile-folio-nav" class="mobile-folio-nav" role="tablist" aria-label="Celestial sections" hidden>
+      <button class="mobile-tab-btn is-active" type="button" role="tab" aria-selected="true" data-mobile-tab="now">Right Now</button>
+      <span class="mobile-tab-sep" aria-hidden="true">&#x2726;</span>
+      <button class="mobile-tab-btn" type="button" role="tab" aria-selected="false" data-mobile-tab="chart">My Chart</button>
+      <span class="mobile-tab-sep" aria-hidden="true">&#x2726;</span>
+      <button class="mobile-tab-btn" type="button" role="tab" aria-selected="false" data-mobile-tab="guide">&#x25B8; Guide</button>
+    </nav>
+
+    <section id="mobile-folios" class="mobile-folios" aria-label="Celestial reading workspace" hidden></section>
+
+    <!-- ===================================================================
+         MOBILE ESOTERIC FOLIO INDEX SHEET (Fast 1-Tap Themes, Jump & Full Sky)
+         =================================================================== -->
+    <div id="mobile-index-backdrop" class="mobile-index-backdrop" hidden></div>
+    <section id="mobile-index-sheet" class="mobile-index-sheet tarot-plate" hidden role="dialog" aria-modal="true" aria-label="Celestial Folio Index">
+      <div class="tarot-corners-host" data-tarot-corners="18"></div>
+      <header class="mobile-index-head">
+        <span class="tarot-plate-title">CELESTIAL INDEX</span>
+        <button id="btn-mobile-index-close" class="st-mini-clear" type="button" title="Close Celestial Index" aria-label="Close Celestial Index">&times;</button>
+      </header>
+      <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
+
+      <div class="mobile-index-body">
+        <div class="st-subhead"><span>THEME</span></div>
+        <div class="index-theme-grid" role="group" aria-label="Choose theme">
+          <button class="index-theme-card is-active" type="button" aria-pressed="true" data-quick-preset="ASA_SMITH_1850">
+            <span class="theme-seal theme-seal--lg theme-seal--archival" aria-hidden="true"></span>
+            <span class="index-theme-name">Archival Rag</span>
+            <span class="index-theme-sub">1850 Vellum</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="AHSOKA_HOLO">
+            <span class="theme-seal theme-seal--lg theme-seal--indigo" aria-hidden="true"></span>
+            <span class="index-theme-name">Holo Indigo</span>
+            <span class="index-theme-sub">Midnight &amp; Gold</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="GILDED_OBSIDIAN">
+            <span class="theme-seal theme-seal--lg theme-seal--obsidian" aria-hidden="true"></span>
+            <span class="index-theme-name">Gilded Obsidian</span>
+            <span class="index-theme-sub">22k Relief</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="ROSE_AMETHYST">
+            <span class="theme-seal theme-seal--lg theme-seal--rose" aria-hidden="true"></span>
+            <span class="index-theme-name">Archival Rose</span>
+            <span class="index-theme-sub">Pastel Paper</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_EMERALD">
+            <span class="theme-seal theme-seal--lg theme-seal--emerald" aria-hidden="true"></span>
+            <span class="index-theme-name">Archival Sage</span>
+            <span class="index-theme-sub">Flat Green</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="CELESTIAL_SKY">
+            <span class="theme-seal theme-seal--lg theme-seal--sky" aria-hidden="true"></span>
+            <span class="index-theme-name">Archival Sky</span>
+            <span class="index-theme-sub">Sky Blue Rag</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="ARCHIVAL_SUN">
+            <span class="theme-seal theme-seal--lg theme-seal--sun" aria-hidden="true"></span>
+            <span class="index-theme-name">Archival Sun</span>
+            <span class="index-theme-sub">Sunlit Yellow</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="DUNE_TAROT">
+            <span class="theme-seal theme-seal--lg theme-seal--dune" aria-hidden="true"></span>
+            <span class="index-theme-name">Dune Tarot</span>
+            <span class="index-theme-sub">Arrakis &amp; Spice</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="COSMIC_ROSE">
+            <span class="theme-seal theme-seal--lg theme-seal--cosmic-rose" aria-hidden="true"></span>
+            <span class="index-theme-name">Cosmic Rose</span>
+            <span class="index-theme-sub">Orchid Nebula</span>
+          </button>
+          <button class="index-theme-card" type="button" aria-pressed="false" data-quick-preset="COSMIC_EMERALD">
+            <span class="theme-seal theme-seal--lg theme-seal--cosmic-emerald" aria-hidden="true"></span>
+            <span class="index-theme-name">Cosmic Emerald</span>
+            <span class="index-theme-sub">Jade Nebula</span>
+          </button>
+        </div>
+
+        <div class="st-subhead st-subhead--mt"><span>QUICK ACTIONS</span></div>
+        <div class="index-actions-row">
+          <button id="btn-index-fullscreen" class="index-action-btn index-action-btn--accent" type="button">
+            <svg class="reticle-svg" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+              <path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" fill="none" stroke="currentColor" stroke-width="1.15" />
+            </svg>
+            <span>Full Sky</span>
+          </button>
+          <button id="btn-mobile-print-plate" class="index-action-btn" type="button">
+            <svg class="top-print-glyph" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <rect x="2.2" y="1.6" width="11.6" height="12.8" fill="none" stroke="currentColor" stroke-width="1"/>
+              <circle cx="8" cy="7.4" r="2.1" fill="none" stroke="currentColor" stroke-width="0.8"/>
+            </svg>
+            <span>Print &amp; Merch</span>
+          </button>
+          <button id="btn-mobile-index-app" class="index-action-btn" type="button">
+            <span>Install App</span>
+          </button>
+          <button id="btn-mobile-index-account" class="index-action-btn" type="button">
+            <span>Account</span>
+          </button>
+          <button id="btn-mobile-index-tour" class="index-action-btn" type="button">
+            <span>App Tour</span>
+          </button>
+          <button id="btn-index-search" class="index-action-btn" type="button">
+            <svg class="top-search-glyph" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+              <line x1="10.2" y1="10.2" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+            </svg>
+            <span>Seek Sky</span>
+          </button>
+        </div>
+
+        <div class="st-subhead st-subhead--mt"><span>JUMP TO SECTION</span></div>
+        <div class="index-jump-grid">
+          <button class="index-jump-btn" type="button" data-folio-jump="reading">Live Reading</button>
+          <button class="index-jump-btn" type="button" data-folio-jump="natal">Natal Chart</button>
+          <button class="index-jump-btn" type="button" data-folio-jump="transits">Transits &amp; Retrogrades</button>
+          <button class="index-jump-btn" type="button" data-folio-jump="guide">Chart Guide &amp; Demos</button>
+          <button class="index-jump-btn" type="button" data-folio-jump="field">Field Study Inset</button>
+          <button class="index-jump-btn" type="button" data-folio-jump="key">Celestial Key</button>
+          <button class="index-jump-btn index-jump-btn--wide" type="button" data-folio-jump="place">Location &amp; Birth Data</button>
+        </div>
+
+        <div class="st-subhead st-subhead--mt"><span>ILLUMINATE ON SKY</span></div>
+        <div class="index-filters-row">
+          <button id="btn-index-filter-all" class="index-filter-btn is-active" type="button" aria-pressed="true">All Heavens</button>
+          <button id="btn-index-filter-planets" class="index-filter-btn" type="button" aria-pressed="false">Planets</button>
+          <button id="btn-index-filter-rx" class="index-filter-btn" type="button" aria-pressed="false">Retrograde</button>
+          <button id="btn-index-filter-natal" class="index-filter-btn" type="button" aria-pressed="false">Natal Stars</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         COMPACT-VIEWPORT TAROT OVERLAY (Only opened for Transits Ledger OR
+         when viewport gutter < 250px cannot fit inline side expansion)
+         =================================================================== -->
+    <section id="stearns-zoom-overlay" class="stearns-zoom-overlay" hidden aria-label="Celestial folio plate" role="dialog" aria-modal="true">
+      <button id="btn-zoom-close" class="dossier-close-btn" type="button" title="Return to the Plate (Esc)" aria-label="Return to the Plate">
+        <span>Return to the Plate</span>
+        <span class="dossier-close-x" aria-hidden="true">&times;</span>
+      </button>
+
+      <div id="stearns-zoom-stage" class="stearns-zoom-stage">
+        <!-- PANE 1: MAGNIFIED FIELD STUDY (narrow-viewport fallback) -->
+        <div id="zoom-pane-inset" class="zoom-pane tarot-plate" hidden>
+          <div class="tarot-corners-host" data-tarot-corners="22"></div>
+          <header class="zoom-header">
+            <p class="zoom-kicker">CELESTIAL FIELD STUDY &middot; INSET A</p>
+            <h2 id="zoom-inset-title" class="zoom-title">M45 PLEIADES &amp; HYADES</h2>
+            <p id="zoom-inset-sub" class="zoom-subtitle">Taurus &middot; M45 / Mel 25 &middot; 444 ly</p>
+          </header>
+          <div class="tarot-divider-host" data-tarot-divider="star"></div>
+          <div id="zoom-cluster-tabs" class="zoom-tabs-row" aria-label="Select deep-sky field study"></div>
+          <div class="zoom-inset-canvas-wrap">
+            <canvas id="zoom-cluster-canvas" class="zoom-inset-canvas" width="540" height="388"></canvas>
+          </div>
+          <p id="zoom-inset-note" class="zoom-note"></p>
+          <div class="zoom-actions-row">
+            <button id="btn-zoom-inset-focus" class="st-cmd-btn st-cmd-btn--primary" type="button">Illuminate on Plate</button>
+            <button id="btn-zoom-inset-dossier" class="st-cmd-btn" type="button">Deeper Reading</button>
+          </div>
+        </div>
+
+        <!-- PANE 2: NATAL READING (narrow-viewport fallback host) -->
+        <div id="zoom-pane-natal" class="zoom-pane tarot-plate" hidden>
+          <div class="tarot-corners-host" data-tarot-corners="22"></div>
+          <header class="zoom-header">
+            <p class="zoom-kicker">NATAL EPHEMERIS &amp; CELESTIAL READING</p>
+            <h2 class="zoom-title">NATAL READING</h2>
+          </header>
+          <div class="tarot-divider-host" data-tarot-divider="sun"></div>
+          <div id="zoom-natal-mirror" class="zoom-natal-mirror"></div>
+        </div>
+
+        <!-- PANE 3: TRANSITS & RETROGRADES LEDGER -->
+        <div id="zoom-pane-outlook" class="zoom-pane zoom-pane--compact tarot-plate" hidden>
+          <div class="tarot-corners-host" data-tarot-corners="22"></div>
+          <header class="zoom-header">
+            <p class="zoom-kicker">PLANETARY PASSAGES &amp; STATIONS</p>
+            <h2 class="zoom-title">TRANSITS &amp; RETROGRADES</h2>
+          </header>
+          <div class="tarot-divider-host" data-tarot-divider="crescent"></div>
+
+          <div class="st-ledger-tabs st-ledger-tabs--4" role="group" aria-label="Transit cadence span">
+            <button class="st-ledger-opt" type="button" data-range="daily">1 Day</button>
+            <button class="st-ledger-opt is-active" type="button" data-range="weekly">7 Days</button>
+            <button class="st-ledger-opt" type="button" data-range="monthly">30 Days</button>
+            <button class="st-ledger-opt" type="button" data-range="yearly">1 Year</button>
+          </div>
+          <p id="outlook-summary" class="zoom-subtitle zoom-subtitle--left"></p>
+          <div id="outlook-alerts" class="st-alerts-list" aria-live="polite"></div>
+        </div>
+
+        <p class="con-dismiss-hint" aria-hidden="true">Touch outside the folio or press Esc to return</p>
+      </div>
+    </section>
+
+    <!-- Mobile Bottom Summary Cue -->
+    <button id="mobile-target-cue" class="mobile-target-cue" type="button" hidden aria-label="Read full entry">
+      <span class="cue-hairline" aria-hidden="true">
+        <span class="cue-tick"></span>
+        <span class="cue-line"></span>
+        <span class="cue-chevron">&#x2303;</span>
+        <span class="cue-line"></span>
+        <span class="cue-tick"></span>
+      </span>
+      <span class="cue-head">
+        <span id="cue-numeral" class="cue-numeral">I</span>
+        <span id="cue-title" class="cue-title">ORION</span>
+        <span id="cue-meaning" class="cue-meaning">The Hunter</span>
+      </span>
+      <span id="cue-summary" class="cue-summary"></span>
+      <span id="cue-prompt" class="cue-prompt">Read full entry</span>
+    </button>
+
+    <!-- Narrow-Viewport Celestial Reading Overlay (Desktop widens left margin inline instead!) -->
+    <section id="constellation-overlay" class="constellation-overlay" hidden aria-label="Celestial reading entry" role="dialog" aria-modal="true">
+      <button id="btn-dossier-close" class="dossier-close-btn" type="button" title="Return to the Plate (Esc)" aria-label="Return to the Plate">
+        <span>Return to the Plate</span>
+        <span class="dossier-close-x" aria-hidden="true">&times;</span>
+      </button>
+
+      <div id="con-editorial" class="con-editorial tarot-plate">
+        <div class="tarot-corners-host" data-tarot-corners="22"></div>
+        <nav id="con-stack-nav" class="con-stack-nav" hidden aria-label="Focused sky entries"></nav>
+        <div class="tarot-divider-host" data-tarot-divider="star"></div>
+
+        <header class="con-hero">
+          <p id="con-kicker" class="con-kicker" data-keep-open="true"></p>
+          <h2 id="con-title" class="con-title" data-keep-open="true">ORION</h2>
+          <p id="con-subtitle" class="con-subtitle" data-keep-open="true"></p>
+          <p id="con-natal-badge" class="con-natal-line" hidden data-keep-open="true"></p>
+        </header>
+
+        <div id="con-lore" class="con-lore"></div>
+        <div id="con-ephemeris-facts" class="con-ephemeris-facts" hidden></div>
+
+        <div id="con-figure-wrap" class="con-figure-wrap">
+          <canvas id="constellation-map" class="con-map-canvas" width="520" height="230"></canvas>
+        </div>
+
+        <div id="con-stars-section" class="con-stars-section">
+          <p id="con-stars-meta" class="con-stars-meta" data-keep-open="true"></p>
+          <div id="con-star-list" class="con-star-list"></div>
+        </div>
+
+        <p class="con-dismiss-hint" aria-hidden="true">Touch outside the folio or press Esc to return</p>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         FULL-SCREEN VOICED GUIDED SKY EXPERIENCE (Live 3D Sky + Leda Voice + Engraved Field Notebook)
+         =================================================================== -->
+    <section id="guided-tour-overlay" class="guided-tour-overlay" hidden role="dialog" aria-modal="true" aria-label="Guided Sky Walkthrough">
+      <header class="guided-tour-top">
+        <div id="guided-tour-lessons" class="guided-tour-lessons" role="tablist" aria-label="Guide lessons"></div>
+        <div class="guided-tour-top-actions">
+          <button id="btn-guided-personalize" class="guided-ghost-btn guided-ghost-btn--gold" type="button" aria-expanded="false" title="Generate a personalized guided chart &amp; app tour for any name">
+            <span id="guided-personalize-btn-label">&#x2726; Personalize</span>
+          </button>
+          <button id="btn-guided-pace" class="guided-ghost-btn" type="button" title="Cycle narration &amp; animation pace (0.85x, 1x, 1.25x)" aria-label="Narration and animation pace">
+            <span id="guided-pace-label">1&times; Pace</span>
+          </button>
+          <button id="btn-guided-music" class="guided-ghost-btn is-active" type="button" aria-pressed="true" title="Toggle subtle yoga background music">
+            <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+              <path d="M2.5 11.5c1.6-4.2 3.2-4.2 4.8 0s3.2 4.2 4.8 0 2.4-2.8 3.4 0" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+              <circle cx="9" cy="4.2" r="1.2" fill="currentColor" opacity="0.8"/>
+            </svg>
+            <span id="guided-music-label">Music On</span>
+          </button>
+          <button id="btn-guided-voice" class="guided-ghost-btn is-active" type="button" aria-pressed="true" title="Toggle Leda spoken narration">
+            <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+              <path d="M2.5 6.8h3.2L10 3.2v11.6L5.7 11.2H2.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+              <path id="guided-voice-waves" d="M12.6 6.2c1.2 1.2 1.2 4.4 0 5.6M14.7 4.2c2.2 2.2 2.2 7.4 0 9.6" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+            </svg>
+            <span id="guided-voice-label">Voice On</span>
+          </button>
+          <button id="btn-guided-fullscreen" class="guided-ghost-btn" type="button" aria-pressed="false" title="Expand full-screen Pathfindr instrument (F)">
+            <span id="guided-fullscreen-label">&#x26F6; Full Screen</span>
+          </button>
+          <button id="btn-guided-exit" class="guided-ghost-btn" type="button" title="Exit Guide (Esc)">Exit &times;</button>
+        </div>
+      </header>
+
+      <!-- Inline Personalize Drawer (Any Name + Birth Chart -> Personalized Leda Voice & App Tour) -->
+      <div id="guided-personalize-bar" class="guided-personalize-bar" hidden aria-label="Personalize your guided tour">
+        <form id="guided-personalize-form" class="guided-personalize-inner" autocomplete="off">
+          <label class="guided-personalize-field" for="guided-personalize-name">
+            <span class="guided-personalize-label">Name</span>
+            <input id="guided-personalize-name" class="guided-personalize-input" type="text" maxlength="40" placeholder="Enter any name (e.g. Maya)" />
+          </label>
+          <label class="guided-personalize-field guided-personalize-field--date" for="guided-personalize-date">
+            <span class="guided-personalize-label">Sky Date</span>
+            <input id="guided-personalize-date" class="guided-personalize-input guided-personalize-date" type="date" title="Pick any date to test the guided sky &amp; live reading" />
+          </label>
+          <div id="guided-reading-for-group" class="guided-reading-for-group" role="group" aria-label="Is this reading for you or somebody else?">
+            <span class="guided-personalize-label">Reading for</span>
+            <button class="guided-ghost-btn" type="button" data-reading-for="self" aria-pressed="false" title="Speak directly to you (&ldquo;your Sun&rdquo;, &ldquo;your sky&rdquo;)">For Me</button>
+            <button class="guided-ghost-btn is-active" type="button" data-reading-for="other" aria-pressed="true" title="Refer to this person by name">Someone Else</button>
+          </div>
+          <span id="guided-personalize-chart-summary" class="guided-personalize-summary"></span>
+          <div class="guided-personalize-actions">
+            <button id="btn-guided-edit-birth" class="guided-ghost-btn" type="button" title="Edit birth date, time &amp; place">Edit Birth Chart</button>
+            <button id="btn-guided-start-personal" class="guided-personalize-primary guided-personalize-primary--gold" type="submit">&#x2726; Start First Sky</button>
+            <span class="guided-showcase-switcher" role="group" aria-label="Try Showcase Examples">
+              <button class="guided-ghost-btn" type="button" data-guided-showcase="rowan" title="Load Rowan's Seattle showcase tour">Rowan</button>
+              <button class="guided-ghost-btn" type="button" data-guided-showcase="elena" title="Load Elena's New York showcase tour">Elena</button>
+              <button class="guided-ghost-btn" type="button" data-guided-showcase="soren" title="Load Soren's London showcase tour">Soren</button>
+              <button class="guided-ghost-btn" type="button" data-guided-showcase="maren" title="Load Maren's Sydney showcase tour">Maren</button>
+              <button class="guided-ghost-btn" type="button" data-guided-showcase="kenji" title="Load Kenji's Tokyo Noon Chart showcase tour">Kenji</button>
+              <button id="btn-guided-first-sky" class="guided-ghost-btn guided-ghost-btn--gold" type="button" title="Run interactive First Sky curriculum on this chart &amp; picked date">&#x2726; First Sky</button>
+              <button id="btn-guided-original-course" class="guided-ghost-btn" type="button" title="Compare against the original 7-chapter course on this chart &amp; picked date">Original Course</button>
+              <button id="btn-guided-cusp-episode" class="guided-ghost-btn guided-ghost-btn--gold" type="button" title="Run modular Cusps Decoded micro-lesson on this chart">&#x2726; Cusps</button>
+              <button id="btn-guided-hvc-episode" class="guided-ghost-btn guided-ghost-btn--gold" type="button" title="Run modular Houses vs. Constellations &amp; Signs micro-lesson on this chart">&#x2726; Houses vs. Stars</button>
+              <a class="guided-ghost-btn guided-compare-link" href="/heavens/" title="Open original /heavens/ entry point">Open /heavens/</a>
+            </span>
+          </div>
+          <span id="guided-personalize-status" class="guided-personalize-status" aria-live="polite"></span>
+        </form>
+      </div>
+
+      <!-- Precision Engraved Exterior Instrument Collar (1:1 Locked Around Outer Sky Circle) -->
+      <div id="guided-collar-portal" class="guided-collar-portal" hidden aria-hidden="true">
+        <div id="guided-collar-host" class="guided-collar-host"></div>
+      </div>
+
+      <!-- Unified In-Circle Copperplate Mechanical Portal (Planetary Pace, Aspect Hinge & Retrograde Orrery) -->
+      <div id="guided-orrery-portal" class="guided-orrery-portal" hidden aria-hidden="true">
+        <div id="guided-orrery-host" class="guided-orrery-host"></div>
+        <div id="guided-orrery-iris" class="guided-orrery-iris" aria-hidden="true"></div>
+      </div>
+
+      <div class="guided-tour-caption-stage" aria-live="polite">
+        <div class="guided-whisper-row" data-hud-zone="guided-whisper">
+          <p id="guided-whisper-cue" class="guided-whisper-cue">Tap outside the circle for full starfield</p>
+          <div id="guided-wing-reading-for" class="guided-wing-reading-for" role="group" aria-label="Reading perspective">
+            <button class="guided-wing-rf-btn" type="button" data-reading-for="self" aria-pressed="false">For Me</button>
+            <button class="guided-wing-rf-btn is-active" type="button" data-reading-for="other" aria-pressed="true">By Name</button>
+          </div>
+          <button id="btn-guided-signin-voice" class="guided-signin-voice-btn" type="button" hidden>Sign in for Leda Voice</button>
+        </div>
+        <div id="guided-dock-divider-host" class="guided-dock-divider-host" aria-hidden="true"></div>
+
+        <div id="guided-board" class="guided-board">
+          <div class="guided-board-copy">
+            <div class="guided-caption-meta">
+              <span id="guided-caption-kicker" class="guided-caption-kicker">LESSON I &middot; STEP 1 OF 5</span>
+              <span class="guided-caption-dot" aria-hidden="true">&#x2726;</span>
+              <span id="guided-caption-title" class="guided-caption-title">WELCOME TO MAP OF THE HEAVENS</span>
+            </div>
+            <p id="guided-caption-text" class="guided-caption-text" role="button" tabindex="0" aria-expanded="false" title="Tap to pause narration and open focused reading viewer"></p>
+          </div>
+          <div id="guided-mobile-chalkboard-plate" class="guided-mobile-chalkboard-plate" aria-label="Simultaneous Celestial Diagram"></div>
+          <div id="guided-mini-diagram" class="guided-mini-diagram is-clickable" role="button" tabindex="0" title="Click to replay this demonstration on the instrument" aria-live="off"></div>
+          <div id="guided-chalk-notes" class="guided-chalk-notes">
+            <span id="guided-chalk-line" class="guided-chalk-line"></span>
+            <button id="guided-formula-line" class="guided-formula-line is-clickable" type="button" title="Click to trigger this demonstration on the sky instrument"></button>
+          </div>
+          <div id="guided-legend-strip" class="guided-legend-strip" aria-label="Symbol key"></div>
+        </div>
+
+        <div id="guided-interactive-bar" class="guided-interactive-bar" hidden aria-label="Live interactive sky actions">
+          <span id="guided-interactive-prompt" class="guided-interactive-prompt"></span>
+          <div id="guided-interactive-actions" class="guided-interactive-actions" role="group"></div>
+          <div id="guided-interactive-feedback" class="guided-interactive-feedback" hidden aria-live="polite"></div>
+          <div id="guided-why-drawer" class="guided-why-drawer" hidden aria-live="polite"></div>
+        </div>
+
+        <div id="guided-scrubber-row" class="guided-scrubber-row">
+          <span id="guided-time-cur" class="guided-time-readout">0:00</span>
+          <div id="guided-scrubber-track" class="guided-scrubber-track">
+            <div id="guided-scrubber-fill" class="guided-scrubber-fill"></div>
+            <div id="guided-scrubber-ticks" class="guided-scrubber-ticks" aria-hidden="true"></div>
+            <span id="guided-scrubber-thumb" class="guided-scrubber-thumb" aria-hidden="true"></span>
+            <input id="guided-scrubber" class="guided-scrubber-native" type="range" min="0" max="1000" step="1" value="0" aria-label="Scrub current lesson step" />
+          </div>
+          <span id="guided-time-dur" class="guided-time-readout">0:15</span>
+        </div>
+
+        <div id="guided-caption-controls" class="guided-caption-controls">
+          <button id="btn-guided-prev" class="guided-step-btn" type="button" aria-label="Previous step">&lsaquo; Prev</button>
+          <button id="btn-guided-play" class="guided-step-btn guided-step-btn--play is-active" type="button" aria-pressed="true">Pause</button>
+          <div id="guided-step-dots" class="guided-step-dots" role="group" aria-label="Lesson steps"></div>
+          <button id="btn-guided-next" class="guided-step-btn" type="button" aria-label="Next step">Next &rsaquo;</button>
+        </div>
+        <div id="guided-outro-actions" class="guided-outro-actions" hidden>
+          <button id="btn-guided-explore-tonight" class="guided-step-btn guided-step-btn--play is-active" type="button">Explore Tonight&rsquo;s Sky</button>
+          <span class="guided-outro-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-guided-open-birth" class="guided-step-btn" type="button">Open Birth Sky</button>
+          <span class="guided-outro-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-guided-replay" class="guided-step-btn" type="button">Replay Guide</button>
+        </div>
+      </div>
+
+      <!-- Right Archival Instrument Wing: Dynamic Chronometer Clock + Natal Magic Square + Esoteric Tarot Plate -->
+      <aside id="guided-right-wing" class="guided-right-wing" aria-label="Instrument clock, natal magic square, and esoteric tarot plate">
+        <div id="guided-instrument-clock" class="guided-instrument-clock" aria-live="off"></div>
+        <div id="guided-geometry-readout" class="guided-geometry-readout" hidden aria-live="polite"></div>
+        <div id="guided-magic-square-host" class="guided-magic-square-host" aria-label="Natal Magic Square"></div>
+        <div id="guided-tarot-plate" class="guided-tarot-plate" aria-label="Dynamic Esoteric Tarot Plate"></div>
+      </aside>
+    </section>
+
+    <!-- ===================================================================
+         CLEAN PRINT PLATE STUDIO (Zero Cyan / Zero Tracking Overlays)
+         Pure constellations, stars, grid, and title — ready to download or print!
+         =================================================================== -->
+    <section id="print-studio-overlay" class="print-studio-overlay" hidden role="dialog" aria-modal="true" aria-label="Clean Print Plate">
+      <header class="print-studio-top">
+        <div class="print-studio-group">
+          <span class="print-studio-kicker">CLEAN PRINT PLATE</span>
+          <span class="print-studio-sep" aria-hidden="true">|</span>
+          <div class="print-studio-pills" role="group" aria-label="Theme">
+            <button class="print-studio-btn is-active" type="button" data-print-preset="ASA_SMITH_1850">Archival</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="AHSOKA_HOLO">Indigo</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="GILDED_OBSIDIAN">Obsidian</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="ROSE_AMETHYST">Rose</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="DUNE_TAROT">Dune</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="CELESTIAL_EMERALD">Emerald</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="CELESTIAL_SKY">Sky</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-preset="ARCHIVAL_SUN">Sun</button>
+          </div>
+          <span class="print-studio-sep" aria-hidden="true">|</span>
+          <div class="print-studio-pills" role="group" aria-label="Print sky veil">
+            <button class="print-studio-btn" type="button" data-print-veil="figures">Figures</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-veil="veiled">Veiled</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-veil="stars">Pure Stars</button>
+            <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+            <button class="print-studio-btn" type="button" data-print-veil="planets">Planets</button>
+          </div>
+        </div>
+        <button id="btn-print-studio-exit" class="print-studio-btn print-studio-btn--exit" type="button" title="Exit Print Studio (Esc)">Exit &times;</button>
+      </header>
+
+      <footer class="print-studio-bottom">
+        <div class="print-studio-pills" role="group" aria-label="Optional print layers">
+          <button id="btn-print-toggle-planets" class="print-studio-btn is-active" type="button" aria-pressed="true">Planets: On</button>
+          <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+          <button id="btn-print-toggle-natal" class="print-studio-btn is-active" type="button" aria-pressed="true">Natal Text: On</button>
+          <span class="print-studio-dot" aria-hidden="true">&middot;</span>
+          <button id="btn-print-whitelabel" class="print-studio-btn" type="button" aria-pressed="false" title="Astrologer White-Label Studio: remove brand watermark and add your own client/studio attribution">White-Label: Off</button>
+        </div>
+        <div id="print-whitelabel-bar" class="print-whitelabel-bar" hidden>
+          <input id="print-wl-client" class="print-wl-input" type="text" maxlength="48" placeholder="Prepared for (e.g. Elena)" aria-label="Client name for white-label print" />
+          <input id="print-wl-studio" class="print-wl-input" type="text" maxlength="56" placeholder="Studio / Reader credit (optional — leave blank for unbranded)" aria-label="Astrologer or studio attribution" />
+        </div>
+        <div class="print-studio-actions">
+          <button id="btn-print-download-png" class="print-studio-action" type="button">Download PNG</button>
+          <span class="print-studio-sep" aria-hidden="true">|</span>
+          <button id="btn-print-execute" class="print-studio-action" type="button">Browser Print</button>
+          <span class="print-studio-sep" aria-hidden="true">|</span>
+          <button id="btn-print-order-studio" class="print-studio-action print-studio-action--primary" type="button">&#x2726; Order Print &amp; Shirt</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         SEAMLESS PRINT & HEAVYWEIGHT BIRTH-SKY TEE CHECKOUT DRAWER
+         Stripe Checkout + Apple Pay (Apple Guideline 3.1.3(e) Compliant)
+         =================================================================== -->
+    <div id="heavens-order-backdrop" class="heavens-drawer-backdrop" hidden></div>
+    <section id="heavens-order-drawer" class="heavens-commerce-drawer tarot-plate" hidden role="dialog" aria-modal="true" aria-label="Order Your Sky Print and Custom Shirt">
+      <div class="tarot-corners-host" data-tarot-corners="18"></div>
+      <header class="heavens-drawer-head">
+        <div>
+          <p class="heavens-drawer-kicker">PATHFINDR ARCHIVAL EDITION</p>
+          <h2 class="heavens-drawer-title">ORDER YOUR SKY PRINT &amp; CUSTOM SHIRT</h2>
+        </div>
+        <button id="btn-order-drawer-close" class="st-mini-clear" type="button" aria-label="Close order studio">&times;</button>
+      </header>
+
+      <nav class="heavens-drawer-tabs" role="tablist" aria-label="Product type">
+        <button class="heavens-tab-link is-active" type="button" role="tab" aria-selected="true" data-order-tab="poster">Sky Plate</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="heavens-tab-link" type="button" role="tab" aria-selected="false" data-order-tab="tarot">5&times;7 Tarot</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="heavens-tab-link" type="button" role="tab" aria-selected="false" data-order-tab="tee">Heavyweight Tee</button>
+        <span class="top-mode-sep" aria-hidden="true">&middot;</span>
+        <button class="heavens-tab-link" type="button" role="tab" aria-selected="false" data-order-tab="membership">Folio Tiers</button>
+      </nav>
+
+      <div class="heavens-drawer-scroll">
+        <!-- TAB 1: PRODIGI ARCHIVAL SKY PLATE -->
+        <div id="order-pane-poster" class="order-pane">
+          <div class="order-preview-row">
+            <div class="order-plate-frame">
+              <img id="order-poster-preview" class="order-plate-img" alt="Preview of your captured Map of the Heavens celestial plate" />
+            </div>
+            <div class="order-preview-meta">
+              <p id="order-poster-caption" class="order-caption">300 DPI Archival Edition</p>
+              <p class="order-note">Every physical order is verified by our studio before fulfillment for museum-grade sharpness.</p>
+            </div>
+          </div>
+
+          <div class="order-group">
+            <span class="order-label">PLATE SIZE</span>
+            <div class="order-choice-row" role="group" aria-label="Print size">
+              <button class="order-choice-btn" type="button" data-poster-size="8x10" aria-pressed="false">8&times;10&quot; Altar</button>
+              <button class="order-choice-btn" type="button" data-poster-size="12x16" aria-pressed="false">12&times;16&quot;</button>
+              <button class="order-choice-btn is-active" type="button" data-poster-size="16x20" aria-pressed="true">16&times;20&quot; Signature</button>
+              <button class="order-choice-btn" type="button" data-poster-size="18x24" aria-pressed="false">18&times;24&quot; Grand</button>
+              <button class="order-choice-btn" type="button" data-poster-size="24x36" aria-pressed="false">24&times;36&quot; Statement</button>
+            </div>
+          </div>
+
+          <div class="order-group">
+            <span class="order-label">ARCHIVAL FINISH</span>
+            <div class="order-choice-row" role="group" aria-label="Print finish">
+              <button class="order-choice-btn is-active" type="button" data-poster-finish="fine-art" aria-pressed="true">Fine Art 200gsm</button>
+              <button class="order-choice-btn" type="button" data-poster-finish="cotton" aria-pressed="false">Cotton Rag 308gsm</button>
+              <button class="order-choice-btn" type="button" data-poster-finish="gold-foil" aria-pressed="false">&#x2726; Metallic Gold Foil</button>
+              <button class="order-choice-btn" type="button" data-poster-finish="framed" aria-pressed="false">Framed Heirloom</button>
+              <button class="order-choice-btn" type="button" data-poster-finish="framed-gold-foil" aria-pressed="false">Framed Gold Foil (16&times;20)</button>
+            </div>
+          </div>
+
+          <div id="order-frame-row" class="order-group" hidden>
+            <span class="order-label">CLASSIC WOOD FRAME</span>
+            <div class="order-choice-row" role="group" aria-label="Frame color">
+              <button class="order-choice-btn is-active" type="button" data-frame-color="black" aria-pressed="true">Black</button>
+              <button class="order-choice-btn" type="button" data-frame-color="gold" aria-pressed="false">Gold</button>
+              <button class="order-choice-btn" type="button" data-frame-color="brown" aria-pressed="false">Walnut Brown</button>
+              <button class="order-choice-btn" type="button" data-frame-color="natural" aria-pressed="false">Natural Oak</button>
+              <button class="order-choice-btn" type="button" data-frame-color="white" aria-pressed="false">Gallery White</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 1B: 5x7 HEAVYWEIGHT GOLD-FOIL TAROT CARDS (QPMN) -->
+        <div id="order-pane-tarot" class="order-pane" hidden>
+          <div class="order-preview-row">
+            <div class="order-plate-frame">
+              <img id="order-tarot-preview" class="order-plate-img" alt="Preview of your custom 5x7 celestial tarot card" />
+            </div>
+            <div class="order-preview-meta">
+              <p class="order-caption">5&times;7&quot; Heavyweight Collector Tarot Card</p>
+              <p id="order-tarot-spec" class="order-note">400gsm heavyweight cardstock with 22k gold-foil stamping &amp; rounded tarot corners.</p>
+            </div>
+          </div>
+          <div class="order-group">
+            <span class="order-label">TAROT EDITION</span>
+            <div class="order-choice-row" role="group" aria-label="Tarot card edition">
+              <button class="order-choice-btn" type="button" data-tarot-edition="matte-350" aria-pressed="false">350gsm Rigid Matte ($15)</button>
+              <button class="order-choice-btn is-active" type="button" data-tarot-edition="foil-400" aria-pressed="true">400gsm 22k Gold-Foil ($18)</button>
+              <button class="order-choice-btn" type="button" data-tarot-edition="folio-3" aria-pressed="false">3-Card Foil Folio ($39)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CUSTOM 4x4 ARCANE MAGIC SQUARE & BIRTH-SKY HEAVYWEIGHT TEE -->
+        <div id="order-pane-tee" class="order-pane" hidden>
+          <div class="order-tee-stage">
+            <div id="order-tee-front-mock" class="order-tee-card">
+              <span class="order-tee-side-tag">FRONT &middot; 4&times;4 MAGIC SQUARE</span>
+              <span id="order-tee-front-glyph" class="order-tee-glyph" aria-hidden="true">&#x264A;&#xFE0E;</span>
+              <span id="order-tee-front-sign" class="order-tee-lockup">Gemini &middot; 4&times;4 Arcane Magic Square</span>
+              <span class="order-tee-sub-mark">LEFT CHEST &middot; PATHFINDR</span>
+            </div>
+            <div id="order-tee-back-mock" class="order-tee-card order-tee-card--back">
+              <span class="order-tee-side-tag">BACK &middot; YOUR BIRTH SKY</span>
+              <img id="order-tee-back-img" class="order-tee-back-img" alt="Your custom birth sky plate printed on the back of the heavyweight tee" />
+            </div>
+          </div>
+          <p id="order-tee-spec" class="order-note">Comfort Colors 1717 (6.1 oz Garment-Dyed) &middot; 4&times;4 Arcane Magic Square front chest + custom birth sky back.</p>
+
+          <div class="order-group">
+            <span class="order-label">HEAVYWEIGHT BLANK</span>
+            <div class="order-choice-row" role="group" aria-label="Heavyweight cotton blank">
+              <button class="order-choice-btn is-active" type="button" data-tee-blank="CC-1717" aria-pressed="true">Comfort Colors 1717 (6.1 oz &middot; $49)</button>
+              <button class="order-choice-btn" type="button" data-tee-blank="SHAKA-SHMHSS" aria-pressed="false">Shaka Wear 7.5 oz Max ($58)</button>
+            </div>
+          </div>
+
+          <div class="order-two-col">
+            <label class="order-group">
+              <span class="order-label">SUN SIGN (4&times;4 MAGIC SQUARE)</span>
+              <select id="order-tee-sign" class="st-input order-select">
+                <option value="Aries">Aries &middot; 4&times;4 Magic Square</option>
+                <option value="Taurus">Taurus &middot; 4&times;4 Magic Square</option>
+                <option value="Gemini" selected>Gemini &middot; 4&times;4 Magic Square</option>
+                <option value="Cancer">Cancer &middot; 4&times;4 Magic Square</option>
+                <option value="Leo">Leo &middot; 4&times;4 Magic Square</option>
+                <option value="Virgo">Virgo &middot; 4&times;4 Magic Square</option>
+                <option value="Libra">Libra &middot; 4&times;4 Magic Square</option>
+                <option value="Scorpio">Scorpio &middot; 4&times;4 Magic Square</option>
+                <option value="Sagittarius">Sagittarius &middot; 4&times;4 Magic Square</option>
+                <option value="Capricorn">Capricorn &middot; 4&times;4 Magic Square</option>
+                <option value="Aquarius">Aquarius &middot; 4&times;4 Magic Square</option>
+                <option value="Pisces">Pisces &middot; 4&times;4 Magic Square</option>
+              </select>
+            </label>
+            <div class="order-group">
+              <span class="order-label">SIZE</span>
+              <div class="order-choice-row" role="group" aria-label="Shirt size">
+                <button class="order-choice-btn" type="button" data-tee-size="S" aria-pressed="false">S</button>
+                <button class="order-choice-btn" type="button" data-tee-size="M" aria-pressed="false">M</button>
+                <button class="order-choice-btn is-active" type="button" data-tee-size="L" aria-pressed="true">L</button>
+                <button class="order-choice-btn" type="button" data-tee-size="XL" aria-pressed="false">XL</button>
+                <button class="order-choice-btn" type="button" data-tee-size="2XL" aria-pressed="false">2XL +$3</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="order-group">
+            <span class="order-label">GARMENT COLORWAY</span>
+            <div id="order-tee-colors" class="order-choice-row" role="group" aria-label="Garment colorway"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: LOCKED FOLIO PRICING & ENTITLEMENTS -->
+        <div id="order-pane-membership" class="order-pane" hidden>
+          <p id="order-member-status" class="order-note"></p>
+          <div class="folio-tier-list">
+            <article class="folio-tier-row">
+              <div class="folio-tier-head">
+                <span class="folio-tier-name">Free Stargazer</span>
+                <span class="folio-tier-price">$0</span>
+              </div>
+              <p class="folio-tier-desc">Live Tonight&#x2019;s Sky, Sun Sign, Lesson I, watermarked preview, and direct physical print &amp; tee checkout.</p>
+            </article>
+            <article class="folio-tier-row folio-tier-row--featured">
+              <div class="folio-tier-head">
+                <span class="folio-tier-name">Full Folio Unlock</span>
+                <span class="folio-tier-price">$12.99 one-time</span>
+              </div>
+              <p class="folio-tier-desc">All 8 themes, all 4 sky veils, complete birth chart, unlimited saved skies, full time travel (24H&#x2013;1Y), all 6 Leda lessons + <strong>$10 print credit</strong> (<code>FOLIO10</code>).</p>
+              <div class="folio-tier-actions">
+                <button class="order-inline-cta" type="button" data-membership-action="full_folio">Unlock Full Folio ($12.99)</button>
+                <button class="order-inline-cta order-inline-cta--muted" type="button" data-membership-action="physical_free_unlock">Or Get Free with $49+ Print/Tee</button>
+              </div>
+            </article>
+            <article class="folio-tier-row">
+              <div class="folio-tier-head">
+                <span class="folio-tier-name">Daily Oracle</span>
+                <span class="folio-tier-price">$3.99/mo &middot; $29.99/yr</span>
+              </div>
+              <p class="folio-tier-desc">Daily personalized AI + Leda voiced sky walkthrough, synastry, and <strong>15% off all prints &amp; heavyweight apparel</strong> (<code>ORACLE15</code>).</p>
+              <div class="folio-tier-actions">
+                <button class="order-inline-cta" type="button" data-membership-action="daily_oracle_monthly">Monthly ($3.99/mo)</button>
+                <button class="order-inline-cta" type="button" data-membership-action="daily_oracle_annual">Annual ($29.99/yr &middot; Best Value)</button>
+              </div>
+            </article>
+          </div>
+          <div class="folio-tier-actions">
+            <button id="btn-order-restore-purchases" class="order-inline-cta order-inline-cta--muted" type="button">Restore Purchases</button>
+          </div>
+          <p class="legal-disclosure-note">
+            <strong>Subscription &amp; Billing Terms:</strong> Payment is charged to your Apple ID or Google Play account at confirmation of purchase (or via Stripe on web). Daily Oracle subscriptions ($3.99/month or $29.99/year) renew automatically unless cancelled at least 24 hours before the end of the current billing period. Manage or cancel anytime in your Apple App Store or Google Play account settings.
+          </p>
+          <p class="account-legal-links">
+            <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+            <span aria-hidden="true">&middot;</span>
+            <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+            <span aria-hidden="true">&middot;</span>
+            <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
+          </p>
+          <p id="order-member-feedback" class="order-status-msg" aria-live="polite"></p>
+        </div>
+
+        <!-- SHARED SHIPPING COUNTRY & PROMO CODE -->
+        <div id="order-checkout-footer" class="order-checkout-footer">
+          <div class="order-two-col">
+            <label class="order-group">
+              <span class="order-label">DELIVER TO</span>
+              <select id="order-country" class="st-input order-select">
+                <option value="US" selected>United States</option>
+                <option value="CA">Canada</option>
+                <option value="GB">United Kingdom</option>
+                <option value="AU">Australia</option>
+                <option value="DE">Germany</option>
+                <option value="FR">France</option>
+              </select>
+            </label>
+            <label class="order-group">
+              <span class="order-label">CREDIT / PROMO CODE</span>
+              <input id="order-coupon" class="st-input" type="text" placeholder="FOLIO10 or ORACLE15" autocomplete="off" />
+            </label>
+          </div>
+          <button id="order-perk-hint" class="order-perk-link" type="button" hidden></button>
+
+          <p id="order-flywheel-badge" class="order-flywheel-badge">&#x2726; Orders $49+ unlock Full Folio ($12.99) free + Free US Shipping</p>
+
+          <label class="order-proof-check">
+            <input id="order-proof-approved" type="checkbox" checked />
+            <span>I approve this live celestial plate for archival production.</span>
+          </label>
+
+          <div class="order-total-bar">
+            <div class="order-price-stack">
+              <span id="order-price-main" class="order-price-main">$79</span>
+              <span id="order-price-meta" class="order-price-meta">Free US Shipping &middot; Apple Pay &amp; Card via Stripe</span>
+            </div>
+            <button id="btn-order-stripe-checkout" class="order-checkout-cta" type="button">Checkout with Stripe / Apple Pay</button>
+          </div>
+          <p id="order-status-msg" class="order-status-msg" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         SUBTLE BOX-FREE ESOTERIC PWA INSTALL & NATIVE APP STORE COMING SOON DRAWER
+         =================================================================== -->
+    <div id="heavens-pwa-backdrop" class="heavens-drawer-backdrop" hidden></div>
+    <section id="heavens-pwa-drawer" class="heavens-pwa-drawer tarot-plate" hidden role="dialog" aria-modal="true" aria-label="Install Map of the Heavens App">
+      <div class="tarot-corners-host" data-tarot-corners="16"></div>
+      <header class="heavens-drawer-head">
+        <div>
+          <p class="heavens-drawer-kicker">MAP OF THE HEAVENS &middot; APP</p>
+          <h2 class="heavens-drawer-title">INSTALL ON YOUR HOME SCREEN</h2>
+        </div>
+        <button id="btn-pwa-drawer-close" class="st-mini-clear" type="button" aria-label="Close app install guide">&times;</button>
+      </header>
+      <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
+
+      <p id="pwa-install-status" class="order-note">Add Map of the Heavens to your home screen for full-screen sky observation and instant offline ephemeris.</p>
+
+      <button id="btn-pwa-install-now" class="order-checkout-cta order-checkout-cta--full" type="button">Install Heavens App</button>
+
+      <ol id="pwa-ios-steps" class="pwa-ios-steps">
+        <li>In Safari, tap the <strong>Share</strong> icon (&#x2B06;&#xFE0E;) at the bottom of your screen.</li>
+        <li>Scroll down and choose <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> for full-screen standalone sky access with zero browser bars.</li>
+      </ol>
+
+      <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="crescent"></div>
+
+      <div class="pwa-waitlist-block">
+        <p class="heavens-drawer-kicker">NATIVE iOS &amp; ANDROID APP STORE COMING SOON</p>
+        <p class="order-note">Native App Store &amp; Google Play editions with compass live-sky alignment and Daily Oracle push briefings are in final review. Leave your email for first access.</p>
+        <form id="pwa-waitlist-form" class="pwa-waitlist-form" novalidate>
+          <input id="pwa-waitlist-email" class="st-input" type="email" placeholder="you@domain.com" aria-label="Email for Native App Store notification" required />
+          <button class="order-inline-cta" type="submit">Notify Me</button>
+        </form>
+        <p id="pwa-waitlist-status" class="order-status-msg" aria-live="polite"></p>
+      </div>
+
+      <footer class="pwa-drawer-foot">
+        <button id="btn-pwa-open-tiers" class="tarot-action-link" type="button">Folio Pricing &amp; Tiers</button>
+        <button id="btn-pwa-open-account" class="tarot-action-link" type="button">Account</button>
+        <button id="btn-pwa-privacy" class="tarot-action-link" type="button">Privacy Preferences</button>
+      </footer>
+    </section>
+
+    <!-- ===================================================================
+         MINIMAL ARCHIVAL ESOTERIC ACCOUNT & MEMBERSHIP SHEET
+         Apple Guideline 4.8 (Sign in with Apple), 3.1.1 (Restore Purchases),
+         and 5.1.1(v) / Google Play Data Deletion (In-App Delete Account).
+         Decoupled cleanly from local client charts & White-Label prints.
+         =================================================================== -->
+    <div id="heavens-account-backdrop" class="heavens-drawer-backdrop heavens-account-backdrop" hidden></div>
+    <section id="heavens-account-drawer" class="heavens-pwa-drawer archival-account-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="account-drawer-heading">
+      <button id="btn-account-drawer-close" class="archival-sheet-close" type="button" aria-label="Close account drawer">&times;</button>
+      <div class="archival-account-scroll">
+        <header class="archival-account-head">
+          <div id="account-archival-emblem" class="archival-account-emblem" aria-hidden="true">
+            <svg class="archival-account-emblem-svg" data-archival-emblem="astrolabe-crescent" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true" focusable="false">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.355" vector-effect="non-scaling-stroke" />
+              <circle cx="18" cy="18" r="11.2" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.74" vector-effect="non-scaling-stroke" />
+              <line x1="18" y1="1.5" x2="18" y2="5.6" stroke="currentColor" stroke-width="1" stroke-opacity="0.74" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              <line x1="18" y1="30.4" x2="18" y2="34.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.74" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              <line x1="1.5" y1="18" x2="5.6" y2="18" stroke="currentColor" stroke-width="1" stroke-opacity="0.74" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              <line x1="30.4" y1="18" x2="34.5" y2="18" stroke="currentColor" stroke-width="1" stroke-opacity="0.74" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              <path d="M20.4 12.1 A6.2 6.2 0 1 0 20.4 23.9 A4.9 4.9 0 1 1 20.4 12.1 Z" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.74" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+              <circle cx="22.8" cy="18" r="1.05" fill="currentColor" fill-opacity="0.74" />
+            </svg>
+          </div>
+          <p class="archival-account-kicker">Pathfindr Observatory &middot; Account</p>
+          <h2 id="account-drawer-heading" class="archival-account-title">Account &amp; Membership</h2>
+          <p id="account-tier-summary" class="archival-account-tier">Membership: Free Stargazer ($0)</p>
+        </header>
+
+        <hr class="archival-hairline" aria-hidden="true" />
+
+        <p id="account-user-summary" class="archival-account-summary">Exploring as Guest &mdash; unlimited local client charts, showcase personas, and White-Label print exports work freely without signing in; birth details stay strictly on this device.</p>
+
+        <div id="account-signed-out-block" class="account-auth-stack archival-auth-stack">
+          <div class="account-oauth-grid archival-oauth-grid" role="group" aria-label="One-click social sign-in">
+            <button id="btn-account-apple" class="account-oauth-btn archival-hairline-btn" type="button" data-oauth-provider="apple">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span>Continue with Apple</span>
+            </button>
+            <button id="btn-account-google" class="account-oauth-btn archival-hairline-btn" type="button" data-oauth-provider="google">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+              <span>Continue with Google</span>
+            </button>
+            <button id="btn-account-facebook" class="account-oauth-btn archival-hairline-btn" type="button" data-oauth-provider="facebook">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              <span>Continue with Facebook</span>
+            </button>
+            <button id="btn-account-x" class="account-oauth-btn archival-hairline-btn" type="button" data-oauth-provider="x">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              <span>Continue with X</span>
+            </button>
+          </div>
+
+          <div class="account-email-mode-row account-mode-tabs archival-email-tabs" role="tablist" aria-label="Email sign-in method">
+            <button id="btn-account-mode-magic" class="archival-mode-tab is-active" type="button" data-account-mode="magic" role="tab" aria-selected="true">Magic Link</button>
+            <button id="btn-account-mode-signin" class="archival-mode-tab" type="button" data-account-mode="signin" role="tab" aria-selected="false">Password</button>
+            <button id="btn-account-mode-signup" class="archival-mode-tab" type="button" data-account-mode="signup" role="tab" aria-selected="false">Create Account</button>
+          </div>
+
+          <form id="account-email-form" class="account-email-form archival-email-form" novalidate>
+            <input id="account-username-input" class="archival-input" type="text" placeholder="Display callsign (optional)" autocomplete="nickname" aria-label="Display callsign" hidden />
+            <input id="account-email-input" class="archival-input" type="email" placeholder="Email address" autocomplete="email" aria-label="Email address" required />
+            <input id="account-password-input" class="archival-input" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" aria-label="Password" hidden />
+            <input id="account-otp-input" class="archival-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code (after sending)" autocomplete="one-time-code" aria-label="Email verification code" hidden />
+            <div class="archival-action-row">
+              <button id="btn-account-email-submit" class="archival-primary-btn" type="submit">Email One-Click Sign-In Link</button>
+              <button id="btn-account-mode-toggle" class="archival-quiet-link" type="button">Use Password</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="account-signed-in-block" class="account-auth-stack archival-auth-stack" hidden>
+          <div class="archival-action-row archival-action-row--spread">
+            <button id="btn-account-signout" class="archival-hairline-btn" type="button">Sign Out</button>
+            <button id="btn-account-delete" class="archival-quiet-link archival-quiet-link--danger" type="button">Delete Account</button>
+          </div>
+        </div>
+
+        <hr class="archival-hairline" aria-hidden="true" />
+
+        <div class="archival-section-links" role="group" aria-label="Membership and purchases">
+          <button id="btn-account-open-tiers" class="archival-quiet-link archival-quiet-link--accent" type="button">Folio Tiers &amp; Upgrades</button>
+          <button id="btn-account-restore" class="archival-quiet-link" type="button">Restore Purchases</button>
+        </div>
+
+        <hr class="archival-hairline" aria-hidden="true" />
+
+        <div class="archival-section-links archival-section-links--utility" role="group" aria-label="Device privacy and tour controls">
+          <button id="btn-account-replay-tour" class="archival-quiet-link" type="button">Replay Onboarding &amp; App Tour</button>
+          <button id="btn-account-privacy-settings" class="archival-quiet-link" type="button">Privacy &amp; Consent Settings</button>
+          <button id="btn-account-export-data" class="archival-quiet-link" type="button">Download My Data (JSON)</button>
+          <button id="btn-account-erase-local" class="archival-quiet-link archival-quiet-link--danger" type="button">Erase Local Data</button>
+        </div>
+
+        <p class="account-legal-links archival-legal-links">
+          <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
+          <span aria-hidden="true">&middot;</span>
+          <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+        </p>
+        <p id="account-status-msg" class="archival-status-msg order-status-msg" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         LOWER SKY-KEY COMPASS DRAWER (Always-ready measurement, anchor-lock,
+         quick-pick planet strip & plain-English aspect significance readout!)
+         =================================================================== -->
+    <section id="compass-drawer" class="compass-drawer" hidden aria-label="Celestial Compass Measurement: Sky Distances and Planetary Aspects" aria-live="polite">
+      <div class="compass-drawer-top">
+        <div class="compass-drawer-brand">
+          <svg class="compass-drawer-icon" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+            <circle cx="9" cy="3.5" r="1.65" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="8.1" y1="5.0" x2="4.1" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="9.9" y1="5.0" x2="13.9" y2="15.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M5.3 10.9 A5.4 5.4 0 0 0 12.7 10.9" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+          </svg>
+          <span class="compass-drawer-title">COMPASS</span>
+        </div>
+        <div class="compass-drawer-slots">
+          <button id="compass-tray-slot-a" class="compass-tray-slot is-armed" type="button" title="Anchor A (stays pinned while you measure other targets)">
+            <span class="compass-tray-badge">A</span>
+            <span id="compass-tray-a-val" class="compass-tray-val">Pick Anchor&hellip;</span>
+          </button>
+          <span class="compass-tray-arrow" aria-hidden="true">&harr;</span>
+          <button id="compass-tray-slot-b" class="compass-tray-slot" type="button" title="Target B (tap any second planet or star to compare against A)">
+            <span class="compass-tray-badge">B</span>
+            <span id="compass-tray-b-val" class="compass-tray-val">Pick Target&hellip;</span>
+          </button>
+        </div>
+        <div class="compass-drawer-controls">
+          <button id="btn-compass-tray-swap" class="compass-tray-btn" type="button" hidden title="Swap Anchor A and Target B">&#x21C4;</button>
+          <button id="btn-compass-tray-clear" class="compass-tray-btn" type="button" title="Clear targets">Clear</button>
+          <button id="btn-compass-tray-close" class="compass-tray-btn compass-tray-btn--close" type="button" title="Close Compass" aria-label="Close Compass">&times;</button>
+        </div>
+      </div>
+
+      <div id="compass-tray-quickpick" class="compass-tray-quickpick" role="group" aria-label="Quick-pick sky planets and natal anchors"></div>
+
+      <!-- Dynamic Brass Arc & Mathematical Equation Readout Diagram (docked cleanly beside map) -->
+      <div id="compass-dynamic-stage" class="compass-dynamic-stage" aria-live="polite"></div>
+      <div id="compass-live-diagram" class="compass-live-diagram" aria-live="polite"></div>
+
+      <div id="compass-tray-insight" class="compass-tray-insight">
+        <div class="compass-insight-head">
+          <span id="compass-insight-badge" class="compass-insight-badge">READY</span>
+          <span id="compass-insight-angles" class="compass-insight-angles">Select Anchor A (e.g. a planet or constellation), then tap any second target to measure sky distances &amp; planetary aspects</span>
+        </div>
+        <p id="compass-insight-meaning" class="compass-insight-meaning"></p>
+        <div id="compass-insight-formula" class="compass-insight-formula" hidden></div>
+        <div id="compass-insight-existing" class="compass-insight-existing" hidden></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ESOTERIC AUTO-LOOPING TIMELINE (Owns 6h · 24h · 7d · 30d + Vernier + Tempo)
+         =================================================================== -->
+    <footer id="studio-rail" class="chronometer-bar" role="toolbar" aria-label="Sky Timeline">
+      <div id="timeline-span-strip" class="timeline-span-strip" role="group" aria-label="Timeline span">
+        <button id="btn-timeline-now" class="timeline-span-btn timeline-now-btn" type="button" title="Jump to current live sky">Now</button>
+        <span class="timeline-span-sep" aria-hidden="true">&middot;</span>
+        <button class="timeline-span-btn" type="button" data-timeline-span="6h" aria-pressed="false">6 Hours</button>
+        <span class="timeline-span-sep" aria-hidden="true">&middot;</span>
+        <button class="timeline-span-btn is-active" type="button" data-timeline-span="24h" aria-pressed="true">24 Hours</button>
+        <span class="timeline-span-sep" aria-hidden="true">&middot;</span>
+        <button class="timeline-span-btn" type="button" data-timeline-span="7d" aria-pressed="false">7 Days</button>
+        <span class="timeline-span-sep" aria-hidden="true">&middot;</span>
+        <button class="timeline-span-btn" type="button" data-timeline-span="30d" aria-pressed="false">30 Days</button>
+      </div>
+
+      <div class="chronometer-controls-row">
+        <button id="btn-play" class="astro-dial-btn" type="button" aria-pressed="false" title="Set the sky in motion (Space)">
+          <svg class="astro-dial-svg" viewBox="0 0 42 42" width="40" height="40" aria-hidden="true">
+            <circle cx="21" cy="21" r="18.2" fill="none" stroke="currentColor" stroke-width="0.65" opacity="0.52" />
+            <circle class="dial-inner-ring" cx="21" cy="21" r="14.2" fill="none" stroke="currentColor" stroke-width="0.65" opacity="0.72" />
+            <!-- 8-point celestial compass rose rays -->
+            <g fill="currentColor" opacity="0.78">
+              <polygon points="21,1.2 22.1,5.2 21,6.6 19.9,5.2" />
+              <polygon points="21,40.8 22.1,36.8 21,35.4 19.9,36.8" />
+              <polygon points="1.2,21 5.2,19.9 6.6,21 5.2,22.1" />
+              <polygon points="40.8,21 36.8,19.9 35.4,21 36.8,22.1" />
+            </g>
+            <g stroke="currentColor" stroke-width="0.7" opacity="0.48">
+              <line x1="8.2" y1="8.2" x2="10.6" y2="10.6" />
+              <line x1="33.8" y1="8.2" x2="31.4" y2="10.6" />
+              <line x1="8.2" y1="33.8" x2="10.6" y2="31.4" />
+              <line x1="33.8" y1="33.8" x2="31.4" y2="31.4" />
+            </g>
+            <polygon id="play-glyph" points="18.0,15.2 26.8,21 18.0,26.8" fill="currentColor" />
+            <g id="pause-glyph" style="display:none">
+              <line x1="17.6" y1="15.4" x2="17.6" y2="26.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" />
+              <line x1="24.4" y1="15.4" x2="24.4" y2="26.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" />
+            </g>
+          </svg>
+          <span class="sr-only">Set the sky in motion or still the heavens</span>
+        </button>
+
+        <div class="vernier-scale-wrap">
+          <div class="vernier-meta-row">
+            <span id="vernier-min-label" class="vernier-end-label">12:00 AM</span>
+            <output id="time-readout" class="time-readout" for="time-scrubber">Today</output>
+            <span id="vernier-max-label" class="vernier-end-label">11:59 PM</span>
+          </div>
+          <div id="vernier-track" class="vernier-track">
+            <svg class="vernier-ticks-svg" viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="0" y1="11" x2="240" y2="11" stroke="currentColor" stroke-width="0.7" opacity="0.52" />
+              <g stroke="currentColor" stroke-width="0.75" opacity="0.62">
+                <line x1="0" y1="4" x2="0" y2="14" />
+                <line x1="10" y1="8.5" x2="10" y2="11" opacity="0.55" />
+                <line x1="20" y1="8.5" x2="20" y2="11" opacity="0.55" />
+                <line x1="30" y1="6.5" x2="30" y2="11" opacity="0.75" />
+                <line x1="40" y1="8.5" x2="40" y2="11" opacity="0.55" />
+                <line x1="50" y1="8.5" x2="50" y2="11" opacity="0.55" />
+                <line x1="60" y1="4.5" x2="60" y2="13.5" />
+                <line x1="70" y1="8.5" x2="70" y2="11" opacity="0.55" />
+                <line x1="80" y1="8.5" x2="80" y2="11" opacity="0.55" />
+                <line x1="90" y1="6.5" x2="90" y2="11" opacity="0.75" />
+                <line x1="100" y1="8.5" x2="100" y2="11" opacity="0.55" />
+                <line x1="110" y1="8.5" x2="110" y2="11" opacity="0.55" />
+                <line x1="120" y1="3.5" x2="120" y2="14.5" />
+                <line x1="130" y1="8.5" x2="130" y2="11" opacity="0.55" />
+                <line x1="140" y1="8.5" x2="140" y2="11" opacity="0.55" />
+                <line x1="150" y1="6.5" x2="150" y2="11" opacity="0.75" />
+                <line x1="160" y1="8.5" x2="160" y2="11" opacity="0.55" />
+                <line x1="170" y1="8.5" x2="170" y2="11" opacity="0.55" />
+                <line x1="180" y1="4.5" x2="180" y2="13.5" />
+                <line x1="190" y1="8.5" x2="190" y2="11" opacity="0.55" />
+                <line x1="200" y1="8.5" x2="200" y2="11" opacity="0.55" />
+                <line x1="210" y1="6.5" x2="210" y2="11" opacity="0.75" />
+                <line x1="220" y1="8.5" x2="220" y2="11" opacity="0.55" />
+                <line x1="230" y1="8.5" x2="230" y2="11" opacity="0.55" />
+                <line x1="240" y1="4" x2="240" y2="14" />
+              </g>
+            </svg>
+            <span id="vernier-needle" class="vernier-needle" aria-hidden="true"></span>
+            <input id="time-scrubber" class="time-scrubber-native" type="range" min="0" max="1440" step="0.5" value="720" aria-label="Celestial Cadence" />
+          </div>
+        </div>
+
+        <div id="speed-control" class="speed-dial-wrap" role="group" aria-label="Celestial Cadence Tempo">
+          <button id="btn-speed-down" class="speed-step-btn" type="button" title="Slower cadence ([)" aria-label="Slower cadence">&minus;</button>
+          <button id="btn-speed-cycle" class="speed-reticle-btn" type="button" title="Cycle celestial cadence">
+            <span id="speed-astrolabe-host" class="speed-astrolabe-host" aria-hidden="true"></span>
+            <span id="speed-readout" class="speed-readout">1&times;</span>
+          </button>
+          <button id="btn-speed-up" class="speed-step-btn" type="button" title="Swifter cadence (])" aria-label="Swifter cadence">+</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Whisper-Quiet Desktop Explorer Sky Sight Trigger (flanking bottom chronometer without widening top bar) -->
+    <button id="btn-top-skysight" class="desktop-skysight-trigger" type="button" data-app-view="skysight" aria-pressed="false" title="Sky Sight — Live Point &amp; Trace">
+      <svg class="sky-sight-trigger-glyph" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.1" />
+        <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+        <line x1="8" y1="1.2" x2="8" y2="3.8" stroke="currentColor" stroke-width="1.1" />
+        <line x1="8" y1="12.2" x2="8" y2="14.8" stroke="currentColor" stroke-width="1.1" />
+        <line x1="1.2" y1="8" x2="3.8" y2="8" stroke="currentColor" stroke-width="1.1" />
+        <line x1="12.2" y1="8" x2="14.8" y2="8" stroke="currentColor" stroke-width="1.1" />
+      </svg>
+      <span><span class="skysight-trigger-prefix">Sky </span>Sight</span>
+    </button>
+
+    <!-- ===================================================================
+         DUNE TAROT "STARS OVER YOUR SHOWING" RIBBON & THEATER PICKER MODAL
+         Visible automatically whenever the Dune Tarot theme is selected!
+         =================================================================== -->
+    <div id="dune-showing-bar" class="dune-showing-bar" role="region" aria-label="Dune Theater Showing">
+      <span class="dune-showing-diamond" aria-hidden="true">&#x2726;</span>
+      <span id="dune-showing-summary" class="dune-showing-summary"><strong>Dune Tarot</strong> &middot; Cast the stars over your movie theater &amp; showing time</span>
+      <button id="btn-dune-showing-open" class="dune-showing-cta" type="button">Set Showing</button>
+    </div>
+
+    <section id="dune-showing-modal" class="dune-showing-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dune-showing-title">
+      <div class="dune-showing-card">
+        <header class="dune-showing-head">
+          <div>
+            <span class="dune-showing-kicker">ARRAKIS CELESTIAL EDITION &middot; DUNE TAROT</span>
+            <h2 id="dune-showing-title" class="dune-showing-title">The Stars Over Your Showing</h2>
+          </div>
+          <button id="btn-dune-showing-close" class="st-mini-clear" type="button" title="Close Dune Showing picker" aria-label="Close Dune Showing picker">&times;</button>
+        </header>
+        <p class="dune-showing-lead">Enter your movie theater and showtime to cast the exact stars overhead during your screening of Dune. Arrakis orbits <strong>Canopus (&alpha; Carinae)</strong> with twin moons Krelln &amp; Arvon &mdash; highlighted live on your Dune sky plate.</p>
+
+        <div class="st-field">
+          <label class="st-field-label" for="dune-theater-input">Movie Theater</label>
+          <div class="loc-picker-wrap">
+            <input id="dune-theater-input" class="st-input" type="text" placeholder="Search IMAX or type any movie theater..." autocomplete="off" />
+            <div id="dune-theater-results" class="st-dropdown" hidden></div>
+          </div>
+        </div>
+
+        <div class="st-field st-field--mt">
+          <label class="st-field-label" for="dune-city-input">Theater City (or lat, lon)</label>
+          <div class="loc-picker-wrap">
+            <input id="dune-city-input" class="st-input" type="text" placeholder="City, state, country, or coordinates..." autocomplete="off" />
+            <div id="dune-city-results" class="st-dropdown" hidden></div>
+          </div>
+        </div>
+
+        <div class="st-subhead st-subhead--mt"><span>RELEASE SHOWTIMES</span></div>
+        <div id="dune-quick-times" class="dune-slot-strip" role="group" aria-label="Quick Dune release showtimes"></div>
+
+        <div class="dune-showing-grid">
+          <div class="st-field">
+            <label class="st-field-label" for="dune-date-input">Showing Date</label>
+            <input id="dune-date-input" class="st-input" type="date" value="2026-12-18" />
+          </div>
+          <div class="st-field">
+            <label class="st-field-label" for="dune-time-input">Showtime (Local)</label>
+            <input id="dune-time-input" class="st-input" type="time" value="19:00" />
+          </div>
+        </div>
+
+        <div id="dune-preview-badge" class="dune-preview-box" aria-live="polite"></div>
+
+        <div class="dune-showing-actions">
+          <button id="btn-dune-showing-apply" class="dune-btn-primary" type="button">&#x2726; Cast Showing Sky</button>
+          <button id="btn-dune-showing-share" class="dune-btn-secondary" type="button">Share Link</button>
+          <button id="btn-dune-showing-clear" class="dune-btn-ghost" type="button" hidden>Live Sky</button>
+        </div>
+        <div id="dune-showing-status" class="dune-showing-status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div id="loading-veil" class="loading-veil" aria-live="polite">
+      <span class="loading-title">MAP OF THE HEAVENS</span>
+    </div>
+  </main>
+
+  <script defer src="../vendor/supabase.js?v=2.118.0"></script>
+  <script defer src="../config.js?v=57"></script>
+  <script defer src="../consent.js?v=20261218m5"></script>
+  <script defer src="../auth.js"></script>
+  <script defer src="../payments.js?v=55"></script>
+  <script defer src="../ads.js"></script>
+  <script type="module">
+    import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261219m8";
+    initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
+  </script>
+  <script type="module" src="./src/app.js?v=20261219m8"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "version": "v3",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/timeline.json",
+  "duration_sec": 53.7,
+  "target_duration_sec": 53.7,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.01,
+  "master_true_peak_dbtp": -2.54,
+  "size_mb": 69.98,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/qa/ep02_v3_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_v3_poster.png",
+  "upgrades": [
+    "Beat 02 illustrated archival medallion pop-ins: Hipparchus (12.10s) & Hypatia (12.96s) synced to Leda VO with spring animation & tactile cardstock pop SFX, exiting cleanly at 16.58-16.86s",
+    "Beat 05b trimmed tight (40.40-46.40s) landing dead-center on framed Map of the Heavens at 46.15s -> 0.25s dissolve into live star vault",
+    "Beat 06 punchy non-ad ending: 0.9s singing-bowl exhale fade after 'Follow along for part three.' (52.78s) -> 53.70s total"
+  ]
+}

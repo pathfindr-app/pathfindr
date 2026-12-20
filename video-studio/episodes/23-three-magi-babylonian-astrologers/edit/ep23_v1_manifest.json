@@ -1,0 +1,21 @@
+{
+  "episode_id": "23-three-magi-babylonian-astrologers",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/edit/ep23_three_magi_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/timeline.json",
+  "duration_sec": 52.67,
+  "target_duration_sec": 52.67,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -1.63,
+  "size_mb": 64.79,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/qa/ep23_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/edit/ep23_poster.png",
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (strictly inside 115..249, 0.00s seamless handovers)",
+    "captions_y": "1482..1608 (strictly inside 1480..1610)"
+  },
+  "audio_score_offset_sec": 48.0
+}

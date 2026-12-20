@@ -1,0 +1,33 @@
+{
+  "ep_num": 6,
+  "slug": "06-celestial-globes-zodiac-atlases",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 06 (finale_transition at 42.875s-49.72s) uses banned legacy dark capture web-engine-captures/heavens_web_astro_switch.mp4 (Rule A) overlaid with dark beat06_poster_frame.png and dark-theme captions (see 46.5s frame in qa/ep06_v1_contact_sheet_8f.png).",
+    "Double ending in ep06_celestial_globes_v1.mp4 (57.71s total): pre-CTA body already closes with 'Follow along for our finale in part seven.' (46.85s-49.05s), followed immediately by bolted-on cta_01_community_daily.wav over flat web-engine-captures/cardstock-v2/cardstock_sky_orion_spotlight.mp4 (frames 55.5s and 56.9s in contact sheet).",
+    "Ending violates Ep 06 Owner Directive: lacks the required Blender 3D Mobile Phone + Desktop Web App multi-skin demonstration of real Pathfindr functionality.",
+    "Beat 01b (1.50s-7.08s) and Beat 04 (27.83s-37.79s) both reuse beat04_illuminated_atlas.mp4 (appearing in 3 of 8 contact-sheet frames: 01.5s, 28.5s, 37.5s), though separated by Beat 01c, Beat 02, and Beat 03 so there are no consecutive duplicate cuts."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/heavens_web_astro_switch.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_rose_andromeda_skins.mp4",
+      "reason": "Purge banned legacy dark heavens_web_astro_switch.mp4 (Rule A) and satisfy Ep 06 Owner Directive by showcasing the real Pathfindr Desktop Web App with live skin switching during 'That's the exact spirit behind our live Map of the Heavens.'"
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 2.95,
+    "cta_wav": "cta_02_ask_comment.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Trims the redundant 'Follow along for our finale in part seven.' tail (46.85s-49.72s) right after 'That's the exact spirit behind our live Map of the Heavens.' (46.68s) to eliminate the V1 double ending, then flows cleanly from the Desktop Web App multi-skin showcase (Beat 06: desktop_rose_andromeda_skins.mp4) into the Blender 5.3 EEVEE 3D Mobile Phone multi-skin tour (phone_01_skins_tour.mp4) paired with non-merch community/curiosity CTA cta_02_ask_comment.wav ('Have an astrology question or sky mystery you want us to explore next?')."
+  },
+  "special_fixes": [
+    "Remove/disable dark beat06_poster_frame.png neatline overlay during Beat 06 and switch caption_17 ('That's the exact spirit behind our live Map of the Heavens.') from dark Ahsoka teal theme to light parchment theme to match the sunlit Desktop Web App frame (desktop_rose_andromeda_skins.mp4).",
+    "Drop caption_18 ('Follow along for our finale in part seven.') along with the 2.95s trimmed pre-CTA tail (46.77s-49.72s) so the spoken body connects cleanly into cta_02_ask_comment.wav with zero double ending.",
+    "Preserve approved Beat 01a/02 Blender 3D Celestial Globe, Beat 03 Alexandria-to-Amsterdam GIS route map + Ptolemy/Cellarius portrait medallions, Beat 04 illuminated zodiac atlas, Beat 05 sunlit relief gallery, and audio-beds/score_esoteric_ocean_cosmos.mp3.",
+    "Output V2 master alongside V1 without overwriting V1 backups, plus fresh 8-frame post-MP4 QA contact sheet at qa/ep06_v2_contact_sheet_8f.png mastered to -14.0 +/- 0.5 LUFS and <= -1.2 dBTP."
+  ]
+}

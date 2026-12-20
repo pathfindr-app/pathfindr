@@ -1,0 +1,46 @@
+{
+  "ep_num": 13,
+  "slug": "13-henrietta-swan-leavitt",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 05 (22.00s-28.50s) uses banned legacy dark obsidian-floor geodesic star-dome render episodes/13-henrietta-swan-leavitt/blender/ep13_stardome_henrietta.mp4 (*_stardome_*.mp4, confirmed in qa/ep13_stardome_qa.png with cartoon constellation line art and dark floor).",
+    "Beat 09 (46.50s-50.125s) still uses banned legacy dark capture web-engine-captures/heavens_b2r_ep13_archival_34relief_stars.mp4 (confirmed in contact sheet Frame 6 at 47.5s as a dark charcoal/black tilted star chart with 'ZENITH'); V1 upgrade_catalog_ep01_31.py missed it because its swap key looked for 'heavens_b2_ep13_ahsoka_34relief.mp4'.",
+    "V1 ending (50.125s-58.90s, contact sheet Frames 7-8 at 56.7s & 58.1s) cuts directly from Beat 09's sky map into a flat rose circular sky map (cardstock_rose_zenith_moon.mp4), violating Rule B (back-to-back sky maps) and Rule D (no real interactive Pathfindr mobile/desktop app showcase).",
+    "V1 CTA audio cta_05_open_reflection.wav asks 'does the sky still shape how we measure time?' which slightly mismatches Ep 13's topic (measuring cosmic distance/space, not time); cta_07_next_sky_story.wav fits Ep 13's community/curiosity mandate cleanly.",
+    "ep13_plate_harvard_plates.png is reused across five beats (01a, 01b, 04a, 06, 08b); adding one bespoke Nano Banana editorial plate for Beat 09 ('and the heartbeat that measured deep space') prevents repeating desk assets and cleanly breaks any sky-map-to-sky-map cut into the CTA 3D phone demo."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/13-henrietta-swan-leavitt/blender/ep13_stardome_henrietta.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_scorpius_cusco.mp4",
+      "reason": "Purge banned *_stardome_*.mp4 dark cartoon dome in Beat 05 and showcase a real interactive Pathfindr mobile app demo (CELESTIAL_SKY, Southern Milky Way / Magellanic hemisphere) between illustrated plates Beat 04b and Beat 06."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b2r_ep13_archival_34relief_stars.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_rose_andromeda_skins.mp4",
+      "reason": "Purge banned legacy dark heavens_b* capture in Beat 09 (which V1 missed due to mismatched filename) so zero legacy heavens_b* references remain in timeline.json or assemble_ep13.py; pair with Beat 09 Nano Banana bridge below so Beat 09 -> CTA never cuts sky-map-to-sky-map."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "09",
+      "target_filename": "ep13_v2_nb_andromeda_cosmic_ruler.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS. In the foreground, a sunlit wooden observatory desk corner with a brass magnifying loupe and brass proportional dividers pointing upward along delicate golden rhythmic pulse-wave arcs that stretch across a luminous watercolor deep-space vista toward a glowing spiral galaxy (Andromeda) framed by delicate botanical sage leaves and warm cream clouds.",
+      "reason": "Replace Beat 09's visual (46.50s-50.125s, 'and the heartbeat that measured deep space') with a cohesive sunlit editorial illustration bridging Beat 08b (brass loupe) and the CTA's 3D Blender smartphone Andromeda app demo—eliminating the V1 sky-map-to-sky-map cut while preserving Beat 05 as the dedicated mid-episode live Pathfindr app beat."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_02_andromeda_click.mp4",
+    "ending_rationale": "Ep 13 is a non-merch community/curiosity episode (is_merch_push: false) whose pre-CTA body ends cleanly at 50.125s with a 0.90s exhale and zero 'Part X is next' overlap. Replacing the static flat rose sky chart CTA with Blender 5.3 EEVEE 3D sunlit smartphone mockup phone_02_andromeda_click.mp4 (highlighting Andromeda + Cassiopeia, the exact field Edwin Hubble measured with Leavitt's Cepheids) and cta_07_next_sky_story.wav delivers a single, authoritative community curiosity ending with zero back-to-back sky-map cuts."
+  },
+  "special_fixes": [
+    "Keep core body VO (audio/ep13_vo.wav), score (audio-beds/score_esoteric_cosmic_prism.mp3), Beat 02 (ep13_omni_harvard_plates.mp4), Beat 03 GIS route map (ep13_route_map.mp4: Arequipa, Peru -> Cambridge, MA, verified clean in qa/route_map_qa.png), Beat 07 (ep13_omni_galaxies_beyond.mp4 + Edwin Hubble 1924 medallion), and all existing overlays/captions intact.",
+    "Verify Beat 05 animated cepheid_explainer card (center_xy [540, 1485]) and captions (y_center 1682) remain legible over mobile_sky_scorpius_cusco.mp4; if mobile bottom dock collides with cepheid_explainer at y=1485 during assembly QA, fall back Beat 05 to web-engine-captures/cardstock-v2/cardstock_sky_southern_milkyway.mp4 and use desktop_rose_andromeda_skins.mp4 in a split mid/late beat.",
+    "When Beat 09 uses ep13_v2_nb_andromeda_cosmic_ruler.png, omit or move the finale_whisper_watermark ('Pathfindr · Map of the Heavens') from Beat 09 so it does not float over the editorial illustration before the CTA phone showcase.",
+    "Output V2 master alongside V1 (never overwriting V1) and render a fresh 8-frame post-MP4 QA contact sheet at qa/ep13_v2_contact_sheet_8f.png mastered to -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP, 1080x1920 24fps."
+  ]
+}

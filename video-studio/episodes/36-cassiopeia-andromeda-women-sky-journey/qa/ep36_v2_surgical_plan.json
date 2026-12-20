@@ -1,0 +1,62 @@
+{
+  "ep_num": 36,
+  "slug": "36-cassiopeia-andromeda-women-sky-journey",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 01a (01.8s), Beat 02 (13.8s), and Beat 03b (26.8s) all display the exact same cliffside illustration (ep36_omni_cassiopeia_andromeda.mp4 and two Ken Burns reuses of ep36_plate_cassiopeia_andromeda.png), leaving Beat 02 (Cassiopeia boasting to sea nymphs) and Beat 03b (Andromeda chained by waves as Perseus crosses the Aegean) without distinct story visuals.",
+    "Beat 01b (08.2s) uses generic cardstock_rose_zenith_moon.mp4 instead of showcasing the real Pathfindr app highlighting Cassiopeia + Andromeda.",
+    "Beat 04 (cardstock_rose_cassiopeia_andromeda.mp4, 31.8s) cuts directly into Beat 05 (cardstock_rose_stars_drift.mp4, 42.2s) \u2014 a Rule B back-to-back sky-map-to-sky-map cut, and Beat 05 uses generic large cartoon sparkle stars instead of the real Pathfindr app highlighting Andromeda.",
+    "Beat 06a (cycles_magic_square_rose_cardstock.mp4) cuts directly into Beat 06b (cycles_tarot_dual_reveal.mp4, 51.8s) \u2014 a Rule B back-to-back flat-product-to-flat-product cut, and Beat 06a mismatches the VO ('northern sky map').",
+    "Rule E Merch-Split violation: Ep 36 is assigned NON-MERCH (is_merch_push: false), yet V1 VO (47.52s-54.78s), finale_watermark ('Northern Sky Maps & Gold-Foil Tarot \u00b7 pathfindr.world'), and Beat 06b (cycles_tarot_dual_reveal.mp4) push the gold-foil tarot card instead of a community/curiosity ending with a real Pathfindr 3D phone/app demo."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_rose_zenith_moon.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_rose_andromeda_cassiopeia.mp4",
+      "reason": "Replaces generic zenith globe/brass compass in Beat 01b with the real Pathfindr mobile interactive tap-to-highlight demo (ROSE_AMETHYST) clicking and spotlighting Cassiopeia + Andromeda right as the VO names both women."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_rose_stars_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_rose_andromeda_skins.mp4",
+      "reason": "Kills generic drifting cartoon stars in Beat 05 and breaks the Beat 04 -> Beat 05 sky-map-to-sky-map cut by switching from Beat 04's borderless cardstock northern vault to the real Pathfindr Desktop Web App Showcase highlighting Andromeda across archival skins."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_magic_square_rose_cardstock.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_skin_switcher_tour.mp4",
+      "reason": "Removes unmotivated rose magic square flat product card in Beat 06a (which broke Rule B against Beat 06b and mismatched Ep 36's non-merch assignment) in case Beat 06a is retained prior to CTA trim."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_02_andromeda_click.mp4",
+      "reason": "Removes gold-foil tarot merch visual from non-merch Ep 36 finale and replaces it with the Blender 5.3 EEVEE 3D sunlit smartphone mockup tapping Andromeda in the live Pathfindr app."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "02",
+      "target_filename": "ep36_v2_nb_cassiopeia_boast.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine sepia ink illustration on cotton parchment #FAF3E6, terracotta coral, rose amethyst, and champagne brass accents, NO TEXT, vertical 9:16 composition with generous clean breathing room at top and bottom for captions. Proud ancient Aethiopian Queen Cassiopeia in regal gold-embroidered drapery seated on a sunlit Mediterranean stone terrace gazing into a polished bronze hand-mirror, while startled sea nymphs with pearl-woven hair rise from foamy Aegean surf below under gathering storm clouds.",
+      "reason": "Beat 02 (10.75s-18.00s) currently reuses ep36_plate_cassiopeia_andromeda.png right after Beat 01a's identical Omni scene, failing to illustrate Queen Cassiopeia boasting that her beauty outshone the sea nymphs."
+    },
+    {
+      "beat_id": "03b",
+      "target_filename": "ep36_v2_nb_andromeda_perseus_aegean.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine sepia ink illustration on cotton parchment #FAF3E6, terracotta coral, blush rose, and champagne brass accents, NO TEXT, vertical 9:16 composition with clean top and bottom framing. Defiant Princess Andromeda in windswept ivory and rose chiton standing tall on jagged Jaffa coastal sea rocks as heavy bronze chains fall slack beside crashing turquoise-slate waves, while in the distant sunlit Aegean sky Perseus sweeps across on winged sandals.",
+      "reason": "Beat 03b (24.05s-29.45s) reuses ep36_plate_cassiopeia_andromeda.png a third time (showing both women standing calmly together) instead of Princess Andromeda defiant at the Jaffa surf with Perseus crossing the Aegean."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 7.8,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_02_andromeda_click.mp4",
+    "ending_rationale": "Ep 36 is strictly NON-MERCH (29 community/curiosity episodes). Story body finishes cleanly at 47.02s ('...without a telescope.'); trimming V1 VO at ~47.25s removes the unapproved 'or gold-foil tarot card at pathfindr.world' tail and Beat 06a/06b back-to-back flat product cards, replacing them with a clean single community curiosity ending (cta_07_next_sky_story.wav) paired with the Blender 5.3 EEVEE 3D smartphone mockup clicking Andromeda (phone_02_andromeda_click.mp4)."
+  },
+  "special_fixes": [
+    "Ep 36 Andromeda constellation spotlight: Beat 01b uses mobile_rose_andromeda_cassiopeia.mp4 (tapping Cassiopeia + Andromeda in-app), Beat 04 retains pure cardstock_rose_cassiopeia_andromeda.mp4 for 'lifted forever into the northern vault', Beat 05 switches to desktop_rose_andromeda_skins.mp4, and Finale uses phone_02_andromeda_click.mp4 \u2014 zero generic zenith/stars drift clips and zero consecutive sky-to-sky cuts.",
+    "Replace Beat 02 and Beat 03b plate_src references in timeline.json with the two new Nano Banana illustrations (ep36_v2_nb_cassiopeia_boast.png and ep36_v2_nb_andromeda_perseus_aegean.png) so Beat 01a, 02, and 03b never repeat the same painting.",
+    "Update finale_watermark (finale_header_plaque.png) text from 'Northern Sky Maps & Gold-Foil Tarot \u00b7 pathfindr.world' to 'Live Northern Sky Maps \u00b7 pathfindr.world' (removing merch copy) and regenerate finale captions (from 47.25s onward) to match cta_07_next_sky_story.wav.",
+    "Verify Beat 05 popin_crown_galaxy & andromeda_distance_badge placement over desktop_rose_andromeda_skins.mp4 so the Andromeda constellation in the desktop UI remains clearly legible alongside the M31 medallion and badge."
+  ]
+}

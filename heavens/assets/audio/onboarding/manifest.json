@@ -1,0 +1,50 @@
+{
+  "voice": "Leda",
+  "model": "gemini-3.8-flash-tts",
+  "style": "Warm, cozy, intimate close-mic storytelling; genuinely human, calm, and conversational like a knowledgeable friend showing you the night sky, natural unhurried pacing, zero announcer polish, zero whisperiness.",
+  "generatedAt": "2026-12-18T05:35:37.745Z",
+  "clips": {
+    "your-sky": {
+      "file": "step_1_your_sky.mp3",
+      "url": "./assets/audio/onboarding/step_1_your_sky.mp3",
+      "durationSec": 20.85,
+      "bytes": 334893
+    },
+    "daily-reading": {
+      "file": "step_2_daily_reading.mp3",
+      "url": "./assets/audio/onboarding/step_2_daily_reading.mp3",
+      "durationSec": 19.61,
+      "bytes": 315309
+    },
+    "monthly-outlook": {
+      "file": "step_3_monthly_outlook.mp3",
+      "url": "./assets/audio/onboarding/step_3_monthly_outlook.mp3",
+      "durationSec": 17.27,
+      "bytes": 277677
+    },
+    "compass-astronomy": {
+      "file": "step_4_compass_astronomy.mp3",
+      "url": "./assets/audio/onboarding/step_4_compass_astronomy.mp3",
+      "durationSec": 20.23,
+      "bytes": 324909
+    },
+    "themes-veils": {
+      "file": "step_5_themes_veils.mp3",
+      "url": "./assets/audio/onboarding/step_5_themes_veils.mp3",
+      "durationSec": 18.49,
+      "bytes": 297261
+    },
+    "skysight-print": {
+      "file": "step_6_skysight_print.mp3",
+      "url": "./assets/audio/onboarding/step_6_skysight_print.mp3",
+      "durationSec": 19.02,
+      "bytes": 305709
+    },
+    "leda-guide": {
+      "file": "step_7_leda_guide.mp3",
+      "url": "./assets/audio/onboarding/step_7_leda_guide.mp3",
+      "durationSec": 18.99,
+      "bytes": 305325
+    }
+  }
+}

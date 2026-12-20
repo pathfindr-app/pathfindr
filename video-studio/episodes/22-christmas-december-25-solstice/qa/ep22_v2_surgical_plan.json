@@ -1,0 +1,52 @@
+{
+  "ep_num": 22,
+  "slug": "22-christmas-december-25-solstice",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation (Beats 03a, 03b, 03c at 10.33s-22.83s): uses banned Blender Grease Pencil clip episodes/22-christmas-december-25-solstice/blender/ep22_gp_solstice_standstill.mp4 (generic floating white circles/dots on a flat dark-blue void and grey pillar disc, confirmed in ep22_contact8.png frames 10.8s & 20.0s and ep22_gp_solstice_qa.png).",
+    "Rule A violation (Beat 06 at 44.92s-50.54s): uses banned legacy dark capture web-engine-captures/heavens_b4_ep22_gilded_capricorn_solstice.mp4 (confirmed in ep22_contact8.png frame 47.8s).",
+    "Rule B violation (38.00s-59.30s): four consecutive flat circular sky-map beats back-to-back — Beat 05a (cardstock_sun_zenith_solar.mp4) -> Beat 05b (cardstock_sun_zenith_solar.mp4 hflip zoom) -> Beat 06 (heavens_b4_ep22_gilded_capricorn_solstice.mp4) -> V1 CTA tail (cardstock_sun_zenith_solar.mp4 again at 57.1s & 58.5s in ep22_contact8.png).",
+    "Rule D violation: zero showcase of the real Pathfindr web/mobile app UI (no mobile tap-to-highlight demo, no desktop browser studio, and no Blender 3D smartphone mockup anywhere in V1).",
+    "Overlay coupling hazard: diagram_callouts (callout_solstitium_ring target_xy [318,840] and callout_dec25_north target_xy [535,812] at 15.25s-22.65s) are pixel-locked to the banned ep22_gp_solstice_standstill.mp4 pillars and must be removed or re-anchored when swapping Beat 03."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/22-christmas-december-25-solstice/blender/ep22_gp_solstice_standstill.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Purges 100% of banned Blender Grease Pencil (*_gp_*) floating-balls sky from Beats 03a/03b/03c and replaces it with the real Pathfindr mobile app Solstice Ecliptic & 12 Houses live demo (ARCHIVAL_SUN). Paired with a Nano Banana insert on Beat 03b to break up the 12.5s stretch."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b4_ep22_gilded_capricorn_solstice.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_obsidian_birth_toggle.mp4",
+      "reason": "Purges banned legacy dark heavens_b* capture in Beat 06 and replaces it with the real Pathfindr Desktop Web App Studio (GILDED_OBSIDIAN colorway in sunlit parchment browser frame), satisfying Rule A and Rule D."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03b",
+      "target_filename": "ep22_v2_nb_solstice_horizon_standstill.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT. Vertical 9:16 composition showing an ancient Mediterranean stone horizon marker and tall brass meridian gnomon on a coastal marble terrace at winter dawn, three faint golden sun-disc positions resting low at the exact same notch on the southern sea horizon to evoke the three-day solstice standstill, delicate hand-inked celestial degree arcs in the pale apricot-ivory sky, open calm sky margin at top and bottom for plaques and captions.",
+      "reason": "Replaces Beat 03b (15.17s-19.00s, 'when its sunrise point appears to freeze in place for three full days') as a ken_burns_plate so Beats 03a (Mobile Solstice Ecliptic app) and 03c (Mobile Solstice Ecliptic app) are broken up by a bespoke horizon-standstill illustration instead of looping one app clip for 12.5s."
+    },
+    {
+      "beat_id": "05b",
+      "target_filename": "ep22_v2_nb_winter_spark_horizon.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT. Vertical 9:16 composition showing a serene Roman winter pine and cypress ridge under deep twilight blue-indigo fading into a luminous champagne-gold pinhole spark of sunrise breaking over a carved marble solstice stone at the valley's lowest notch, fine inked astronomical sighting lines and subtle frost on laurel leaves, clean uncluttered top and bottom bands for UI plaques and captions.",
+      "reason": "Converts Beat 05b (42.125s-45.167s, 'the spark of light returning at winter's lowest point') from a duplicate hflip zoom of cardstock_sun_zenith_solar.mp4 into a ken_burns_plate, breaking up Beat 05a (flat solar zenith cardstock) -> Beat 05b (editorial illustration) -> Beat 06 (Desktop Web App) -> CTA (3D Phone Mockup) so zero sky maps cut back-to-back."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_05_open_reflection.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 22 is a non-merch curiosity/community episode (is_merch_push=false) whose pre-CTA body ends cleanly at 49.68s with 'December 25th was written directly into the horizon' (no redundant 'Part X is next' line to trim). Keeping cta_05_open_reflection.wav ('does the sky still shape how we measure time?') preserves the thematic question while replacing V1's repetitive flat cardstock_sun_zenith_solar.mp4 tail with the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_01_skins_tour.mp4) following Beat 06's Desktop Web App Studio (desktop_obsidian_birth_toggle.mp4) for a single authoritative ending with varied Pathfindr app views."
+  },
+  "special_fixes": [
+    "Remove or disable the two GP-pixel-locked diagram_callouts (callout_solstitium_ring at 15.25s-22.65s target [318,840] and callout_dec25_north at 19.15s-22.65s target [535,812]) from timeline.json during V2 assembly, as their coordinates were calibrated to the purged ep22_gp_solstice_standstill.mp4 pillars and would point at empty space on the Solstice Ecliptic app and Beat 03b Nano Banana plate.",
+    "Update Beat 03b (15.166667s-19.000000s) kind from 'video' to 'ken_burns_plate' using plate_src 'episodes/22-christmas-december-25-solstice/assets/ep22_v2_nb_solstice_horizon_standstill.png' (slow push-in zoom 1.03->1.14) so Beat 03 alternates App -> Editorial Plate -> App.",
+    "Update Beat 05b (42.125000s-45.166667s) kind from 'video_zoom' (duplicate hflip of cardstock_sun_zenith_solar.mp4) to 'ken_burns_plate' using plate_src 'episodes/22-christmas-december-25-solstice/assets/ep22_v2_nb_winter_spark_horizon.png' (slow push-in zoom 1.04->1.15) to break the Beat 05a -> 05b -> 06 -> CTA sky-map chain.",
+    "Update timeline.json outputs paths to V2 targets (master_mp4 -> edit/ep22_christmas_solstice_v2.mp4, qa_contact_sheet_8f -> qa/ep22_v2_contact_sheet_8f.png) without overwriting V1 backups."
+  ]
+}

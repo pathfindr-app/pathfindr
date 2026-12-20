@@ -1,0 +1,52 @@
+{
+  "ep_num": 17,
+  "slug": "17-stonehenge-megalith-computer",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 03a, 03c, 04b, 04c, and 04d (18.25s total; seen at 22.1s and 32.4s in qa/ep17_contact8.png and qa/ep17_gp_stonehenge_qa.png) use banned Blender Grease Pencil render episodes/17-stonehenge-megalith-computer/blender/ep17_gp_stonehenge_solstice.mp4 with flat dark-blue void, polygonal grey stones, and floating glowing balls (Rule A violation).",
+    "Beat 06a and Beat 07 finale (seen at 52.9s in qa/ep17_contact8.png) use banned legacy dark capture web-engine-captures/heavens_b3_ep17_archival_solstice_compass.mp4 (Rule A violation).",
+    "Beat 02b (10.04s-13.42s; seen at 11.8s in qa/ep17_contact8.png) keeps ep17_route_map.mp4 (Preseli Hills, Wales -> Marlborough Downs -> Stonehenge) on screen after narration has moved to 'Stand inside its giant sarsen trilithons' (Rule C violation).",
+    "Beat 05a and Beat 05b both use web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4 back-to-back and cut straight into Beat 06a heavens_b3_ep17_archival_solstice_compass.mp4, creating a 3-beat consecutive sky-chart run (Rule B violation).",
+    "V1 master (65.42s, manifest ep17_v1_manifest.json; seen at 63.2s and 64.6s in qa/ep17_contact8.png) cuts directly from Beat 07 heavens_b3_ep17_archival_solstice_compass.mp4 into static cardstock_sage_zenith_compass.mp4 with cta_05_open_reflection.wav, violating Rule B (sky-map-to-sky-map cut) and Rule D (zero real Pathfindr mobile/desktop app or 3D phone showcase)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/17-stonehenge-megalith-computer/blender/ep17_gp_stonehenge_solstice.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Purges 100% of banned Grease Pencil ep17_gp_stonehenge_solstice.mp4 across Beat 03a and Beat 03c (summer solstice sunrise & winter solstice axis) with live ARCHIVAL_SUN Pathfindr mobile app Solstice Ecliptic demo (separated by sunlit Stonehenge diorama in Beat 03b); Beats 04b-04d are upgraded to the Aubrey Holes Nano Banana editorial diagram."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b3_ep17_archival_solstice_compass.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Purges 100% of banned legacy dark heavens_b3_ep17_archival_solstice_compass.mp4 in Beat 06a ('Long before brass gears or paper charts') and Beat 07 ('living observatory of sun, moon, and shadow'), upgrading both to the crisp sunlit-parchment Pathfindr Desktop Web App compass explorer (separated by sunlit Stonehenge diorama in Beat 06b)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "02b",
+      "target_filename": "ep17_v2_nb_trilithons_solstice_axis.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and warm espresso ink illustration on cotton parchment #FAF3E6, low-angle view standing inside Stonehenge's towering lichen-dappled sarsen trilithon archway on Salisbury Plain looking down the dewy meadow avenue toward the distant Heel Stone, golden summer solstice sunlight streaming dead-center through the stone frame, terracotta coral #E68473 and champagne brass #DCBA6C geometric alignment rays, sage celadon #8FB8A6 grass and wildflower foreground, layered watercolor clouds, vertical 9:16 composition, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces stuck ep17_route_map.mp4 on Beat 02b (10.04s-13.42s) where narration has moved on to 'Stand inside its giant sarsen trilithons' (Rule C), eliminating the 7-second static route map overhang and setting up Beat 03a."
+    },
+    {
+      "beat_id": "04b",
+      "target_filename": "ep17_v2_nb_aubrey_holes_eclipse_ring.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and warm espresso ink illustration on cotton parchment #FAF3E6, clean three-quarter overhead architectural diagram of Neolithic Stonehenge showing the central sarsen horseshoe and outer ring encircled by a wide sage celadon #8FB8A6 chalk-earth bank dotted with 56 evenly spaced pale chalk Aubrey Holes around the perimeter, 3 glowing terracotta coral #E68473 and champagne brass #DCBA6C marker stones placed around the 56-pit ring with delicate hand-inked compass geometry arcs, vertical 9:16 composition with generous clean margin at top and bottom for plaques/captions, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces the 3-beat Grease Pencil Aubrey Holes sequence (Beats 04b, 04c, and 04d, 28.42s-38.67s) with an accurate, Style-Bible-matched editorial diagram of the 56 chalk pits and 3 marker stones (progressive Ken Burns zoom from full ring in 04b into the 3 orbiting marker stones in 04c-04d), preventing any Beat 04d->05a sky-to-sky cut."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Keeps Episode 17 in the 75% community/curiosity bucket (is_merch_push: false) with zero double ending: Beat 07 finishes cleanly at 56.67s ('living observatory of sun, moon, and shadow') on desktop_sky_compass_explorer.mp4, then transitions smoothly into cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?') paired with the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_01_skins_tour.mp4) touring Pathfindr skins — breaking V1's sky-map-to-sky-map ending."
+  },
+  "special_fixes": [
+    "Beat 05b (42.83s-46.50s, 'matching the 18.6-year lunar standstill cycle'): swap ONLY Beat 05b (not Beat 05a) from web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4 to web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4 so Beat 05a retains uncluttered sage cardstock behind the centered popin_eclipse_moon_sun.png medallion while breaking the duplicate cardstock->cardstock cut and showcasing the 3D Blender lunar compass phone mid-episode.",
+    "Beats 04b, 04c, and 04d (28.42s-38.67s): convert all three Aubrey Holes beats to ken_burns_plate using ep17_v2_nb_aubrey_holes_eclipse_ring.png (progressive zoom/pan onto the 3 marker stones across 04c-04d) while preserving the existing 56 AUBREY HOLES and 3 LUNAR ECLIPSE MARKERS callouts/captions and ensuring zero residual ep17_gp_stonehenge_solstice.mp4.",
+    "Beat 02b (10.04s-13.42s): convert Beat 02b to ken_burns_plate using ep17_v2_nb_trilithons_solstice_axis.png while keeping Beat 02a (6.42s-10.04s) on ep17_route_map.mp4 and preserving popin_sarsen_megalith.png.",
+    "Audio mastering & QA export: preserve existing audio-beds/score_esoteric_stone_solstice.mp3, master final V2 MP4 to edit/ep17_stonehenge_megalith_computer_v2.mp4 (1080x1920, 24fps, CRF 17, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) and export fresh 8-frame post-MP4 contact sheet to qa/ep17_v2_contact_sheet_8f.png."
+  ]
+}

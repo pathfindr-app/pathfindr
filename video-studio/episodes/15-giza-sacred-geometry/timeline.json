@@ -1,0 +1,786 @@
+{
+  "episode_id": "15-giza-sacred-geometry",
+  "version": "v1",
+  "title": "The Great Pyramid of Giza: Earth's Hidden Dimensions",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 46.2917,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Hook (Sunlit Golden Giza Diorama Omni 1.2 Flash + 'GIZA \u00d7 43,200 = EARTH' + Earth-Scale Pyramid Pop-In)",
+      "kind": "video",
+      "src": "episodes/15-giza-sacred-geometry/assets/ep15_omni_giza_golden.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.833333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Earth Scale Showcase (Sunlit Giza Diorama Plate Push-In + Earth-Scale Globe Pop-In + 'POLAR RADIUS \u00b7 EQUATOR')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/15-giza-sacred-geometry/assets/ep15_plate_giza_golden.png",
+      "start_sec": 4.833333,
+      "duration_sec": 4.5,
+      "zoom_start": 1.06,
+      "zoom_end": 1.18,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.015,
+      "pan_y_start": -0.02,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Nile Quarry GIS Route Map (Aswan -> Memphis -> Giza Plateau -> Heliopolis, 'Coincidence? Look closer at the geometry.')",
+      "kind": "video",
+      "src": "episodes/15-giza-sacred-geometry/assets/ep15_route_map.mp4",
+      "start_sec": 9.333333,
+      "duration_sec": 2.875,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Nile Quarry GIS Zoom + 2.3 Million Limestone Blocks Pop-In ('Built from 2.3 million limestone blocks,')",
+      "kind": "video_zoom",
+      "src": "episodes/15-giza-sacred-geometry/assets/ep15_route_map.mp4",
+      "start_sec": 12.208333,
+      "duration_sec": 2.625,
+      "src_start_sec": 2.875,
+      "speed": 1.0,
+      "crop_zoom": 1.14,
+      "crop_center_y_frac": 0.42,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Blender 5.3 Grease Pencil Sacred Geometry Part 1 (51.84\u00b0 Cyan Cross-Section Draw + Diagram Callout)",
+      "kind": "video",
+      "src": "episodes/15-giza-sacred-geometry/lookdev/ep15_v2_nb_pyramid_sacred_geometry.mp4",
+      "start_sec": 14.833333,
+      "duration_sec": 3.833333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Blender 5.3 Grease Pencil Sacred Geometry Part 2 (Push-In on Pi & Golden Ratio Orbital Rings + 3 Diagram Callouts)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+      "start_sec": 18.666667,
+      "duration_sec": 3.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 True North Cardinal Meridian Lock (1.0x Full Intact 360\u00b0 Gilded Zenith Ring + Brass Drafting Compass)",
+      "kind": "video",
+      "src": "episodes/15-giza-sacred-geometry/edit/_v2_fitted_clips/v2_fit_05a_desktop_sky_compass_explorer.mp4",
+      "start_sec": 21.666667,
+      "duration_sec": 3.583333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 0.05\u00b0 True North Precision Lock (1.0x Full Intact 360\u00b0 Gilded Zenith Ring Continuation)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "start_sec": 25.25,
+      "duration_sec": 2.166667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05c",
+      "beat": "Beat 05c \u2014 Sunlit Giza Monolith Precision Breath ('more accurate than modern royal observatories.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/15-giza-sacred-geometry/assets/ep15_plate_giza_golden.png",
+      "start_sec": 27.416667,
+      "duration_sec": 2.75,
+      "zoom_start": 1.16,
+      "zoom_end": 1.28,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.02,
+      "pan_y_start": -0.02,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Draco / Thuban Macro Star-Field ('And why 43,200?')",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_sky_draco_thuban.mp4",
+      "start_sec": 30.166667,
+      "duration_sec": 2.041667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Precession 72-Year Wobble Push-In ('Because Earth wobbles one degree every 72 years\u2014')",
+      "kind": "video",
+      "src": "episodes/15-giza-sacred-geometry/lookdev/ep15_v2_nb_axial_precession_wobble.mp4",
+      "start_sec": 32.208333,
+      "duration_sec": 3.208333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.16,
+      "crop_center_y_frac": 0.48,
+      "keep_foley": false
+    },
+    {
+      "id": "06c",
+      "beat": "Beat 06c \u2014 Sacred 600 \u00d7 72 = 43,200 Star Cycle Drift ('a sacred number woven straight into ancient sky cycles and astrological ages.')",
+      "kind": "video",
+      "src": "episodes/15-giza-sacred-geometry/edit/_v2_fitted_clips/v2_fit_06c_mobile_sky_draco_thuban.mp4",
+      "start_sec": 35.416667,
+      "duration_sec": 4.125,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.22,
+      "crop_center_y_frac": 0.54,
+      "keep_foley": false
+    },
+    {
+      "id": "07a",
+      "beat": "Beat 07a \u2014 Golden Giza Bookend ('The Great Pyramid isn't just a tomb\u2014')",
+      "kind": "video_zoom",
+      "src": "episodes/15-giza-sacred-geometry/assets/ep15_omni_giza_golden.mp4",
+      "start_sec": 39.541667,
+      "duration_sec": 2.125,
+      "src_start_sec": 2.85,
+      "speed": 1.0,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.47,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "08",
+    "beat": "Beat 08 \u2014 Natural Pathfindr Payoff (1.0x Intact Gilded Obsidian Map of the Heavens + Live 3D Brass Drafting Compass + 0.90s Exhale)",
+    "src": "episodes/15-giza-sacred-geometry/edit/_v2_fitted_clips/v2_fit_finale_desktop_sky_compass_explorer.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 41.416667,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 46.2917
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "GIZA \u00d7 43,200 = EARTH",
+        "line2": "GREAT PYRAMID \u00b7 29.98\u00b0 N",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.16,
+        "exit_sec": 4.65,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_earth_scale",
+        "title": "POLAR RADIUS \u00b7 EQUATOR",
+        "era": "Exact 43,200 : 1 Scale Model",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_earth_scale.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 4.83,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 9.15,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "polar radius and equatorial circumference (4.83s)"
+      },
+      {
+        "id": "tag_coincidence",
+        "title": "COINCIDENCE?",
+        "era": "Nile Quarry Route \u00b7 Aswan \u2192 Giza",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_coincidence.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 9.33,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 12.03,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Coincidence? (Beat 02 start 9.33s)"
+      },
+      {
+        "id": "tag_23m_blocks",
+        "title": "2.3 MILLION BLOCKS",
+        "era": "Aswan Granite & Tura Limestone",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_23m_blocks.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 12.21,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 14.65,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Built from 2.3 million limestone blocks (12.21s)"
+      },
+      {
+        "id": "tag_slope_5184",
+        "title": "51.84\u00b0 SLOPE",
+        "era": "Exact Pyramidal Seked Angle",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_slope_5184.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 14.83,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 18.49,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "51.84 degrees (14.83s)"
+      },
+      {
+        "id": "tag_pi_ratio",
+        "title": "\u03c0 = PERIMETER \u00f7 2H",
+        "era": "Circle Encoded in Stone",
+        "theme": "dark",
+        "compact": true,
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_pi_ratio.png",
+        "center_xy": [
+          288,
+          182
+        ],
+        "enter_sec": 18.67,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 21.49,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "encoding both pi (18.67s)"
+      },
+      {
+        "id": "tag_phi_ratio",
+        "title": "\u03c6 = GOLDEN RATIO",
+        "era": "1.618 Sacred Proportion",
+        "theme": "dark",
+        "compact": true,
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_phi_ratio.png",
+        "center_xy": [
+          792,
+          182
+        ],
+        "enter_sec": 19.25,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 21.49,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "and the golden ratio (19.25s)"
+      },
+      {
+        "id": "tag_cardinal_lock",
+        "title": "TRUE NORTH \u00b7 S \u00b7 E \u00b7 W",
+        "era": "Cardinal Meridian Alignment",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_cardinal_lock.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 21.67,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 25.07,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "true north, south, east, and west (21.67s)"
+      },
+      {
+        "id": "tag_true_north_005",
+        "title": "0.05\u00b0 TRUE NORTH",
+        "era": "Within 3/60 of a Single Degree",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_true_north_005.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 25.25,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 29.99,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "three-sixtieths of a single degree (25.25s)"
+      },
+      {
+        "id": "tag_why_43200",
+        "title": "WHY 43,200?",
+        "era": "Precession of the Equinoxes",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_why_43200.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 30.17,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 32.03,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "And why 43,200? (30.17s)"
+      },
+      {
+        "id": "tag_72_years",
+        "title": "72 YRS = 1\u00b0",
+        "era": "Earth's Axial Precession Wobble",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_72_years.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 32.21,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 35.24,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "one degree every 72 years (32.21s)"
+      },
+      {
+        "id": "tag_600x72",
+        "title": "600 \u00d7 72 = 43,200",
+        "era": "Ancient Sky Cycles & Astrological Ages",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_600x72.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 35.42,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 39.36,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "a sacred number woven straight into ancient sky cycles (35.42s)"
+      },
+      {
+        "id": "tag_scale_model",
+        "title": "MATHEMATICAL SCALE MODEL",
+        "era": "Earth Locked to the Stars",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/tag_scale_model.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 39.54,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 41.27,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "The Great Pyramid isn't just a tomb (39.54s)"
+      }
+    ],
+    "diagram_callouts": [
+      {
+        "id": "callout_seked_slope",
+        "label": "51.84\u00b0 SEKED SLOPE",
+        "pill_center_xy": [
+          250,
+          625
+        ],
+        "target_xy": [
+          392,
+          910
+        ],
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/callout_seked_slope.png",
+        "enter_sec": 15.25,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 21.48,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "callout_2pi_perimeter",
+        "label": "2\u03c0H = PERIMETER",
+        "pill_center_xy": [
+          825,
+          440
+        ],
+        "target_xy": [
+          738,
+          530
+        ],
+        "accent": "gold",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/callout_2pi_perimeter.png",
+        "enter_sec": 18.85,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 21.48,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "callout_phi_apothem",
+        "label": "\u03c6 = 1.618 APOTHEM",
+        "pill_center_xy": [
+          790,
+          1345
+        ],
+        "target_xy": [
+          688,
+          1110
+        ],
+        "accent": "gold",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/callout_phi_apothem.png",
+        "enter_sec": 19.45,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 21.48,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_earth_scale",
+        "icon_src": "episodes/15-giza-sacred-geometry/assets/popin_earth_scale_pyramid.png",
+        "width_px": 500,
+        "badge_title": "43,200 : 1 EARTH SCALE",
+        "badge_sub": "Height \u2192 Polar Radius \u00b7 Perimeter \u2192 Equator",
+        "compact_pill": false,
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/pop_earth_scale.png",
+        "center_xy": [
+          540,
+          885
+        ],
+        "enter_sec": 3.4,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 9.12,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "by forty-three thousand two hundred (3.40s)"
+      },
+      {
+        "id": "popin_limestone",
+        "icon_src": "episodes/15-giza-sacred-geometry/assets/popin_limestone_blocks.png",
+        "width_px": 350,
+        "badge_title": "2.5\u201315 TON LIMESTONE BLOCKS",
+        "badge_sub": "",
+        "compact_pill": true,
+        "theme": "dark",
+        "resting_overlay_png": "episodes/15-giza-sacred-geometry/edit/overlays/pop_limestone_blocks.png",
+        "center_xy": [
+          540,
+          1185
+        ],
+        "enter_sec": 12.28,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 14.62,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Built from 2.3 million limestone blocks (12.28s)"
+      }
+    ],
+    "medallions": [],
+    "finale_watermark": {
+      "png": "episodes/15-giza-sacred-geometry/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "GIZA \u00b7 29.98\u00b0 N",
+      "enable_start_sec": 41.45,
+      "enable_end_sec": 46.29,
+      "fade_in_start_sec": 41.48,
+      "fade_in_dur_sec": 0.36,
+      "fade_out_start_sec": 45.95,
+      "fade_out_dur_sec": 0.34
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.18,
+        "end_sec": 1.96,
+        "lines": [
+          "Multiply the height",
+          "and perimeter"
+        ],
+        "highlight": "height",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.96,
+        "end_sec": 3.42,
+        "lines": [
+          "of the Great Pyramid",
+          "of Giza"
+        ],
+        "highlight": "Great Pyramid",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.42,
+        "end_sec": 4.86,
+        "lines": [
+          "by 43,200\u2014"
+        ],
+        "highlight": "43,200",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 4.9,
+        "end_sec": 7.0,
+        "lines": [
+          "and you get the exact",
+          "polar radius"
+        ],
+        "highlight": "polar radius",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.0,
+        "end_sec": 9.18,
+        "lines": [
+          "and equatorial circumference",
+          "of Planet Earth."
+        ],
+        "highlight": "Planet Earth.",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 9.55,
+        "end_sec": 10.3,
+        "lines": [
+          "Coincidence?"
+        ],
+        "highlight": "Coincidence?",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 10.48,
+        "end_sec": 12.12,
+        "lines": [
+          "Look closer",
+          "at the geometry."
+        ],
+        "highlight": "geometry.",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 12.24,
+        "end_sec": 14.78,
+        "lines": [
+          "Built from 2.3 million",
+          "limestone blocks,"
+        ],
+        "highlight": "2.3 million",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 14.8,
+        "end_sec": 16.85,
+        "lines": [
+          "its sides slope",
+          "at an exact"
+        ],
+        "highlight": "exact",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 16.85,
+        "end_sec": 18.68,
+        "lines": [
+          "51.84 degrees\u2014"
+        ],
+        "highlight": "51.84 degrees",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 18.72,
+        "end_sec": 20.56,
+        "lines": [
+          "encoding both pi and",
+          "the golden ratio"
+        ],
+        "highlight": "golden ratio",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 20.56,
+        "end_sec": 21.66,
+        "lines": [
+          "directly into stone."
+        ],
+        "highlight": "stone.",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 21.74,
+        "end_sec": 25.22,
+        "lines": [
+          "Its four faces align to",
+          "true north, south, east, and west"
+        ],
+        "highlight": "true north",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 25.22,
+        "end_sec": 27.38,
+        "lines": [
+          "within three-sixtieths",
+          "of a single degree\u2014"
+        ],
+        "highlight": "three-sixtieths",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 27.46,
+        "end_sec": 30.08,
+        "lines": [
+          "more accurate than modern",
+          "royal observatories."
+        ],
+        "highlight": "royal observatories.",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 30.22,
+        "end_sec": 32.18,
+        "lines": [
+          "And why 43,200?"
+        ],
+        "highlight": "43,200?",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 32.26,
+        "end_sec": 35.38,
+        "lines": [
+          "Because Earth wobbles",
+          "one degree every 72 years\u2014"
+        ],
+        "highlight": "72 years",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 35.46,
+        "end_sec": 37.4,
+        "lines": [
+          "a sacred number woven",
+          "straight into"
+        ],
+        "highlight": "sacred number",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 37.4,
+        "end_sec": 39.46,
+        "lines": [
+          "ancient sky cycles and",
+          "astrological ages."
+        ],
+        "highlight": "astrological ages.",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 39.62,
+        "end_sec": 41.64,
+        "lines": [
+          "The Great Pyramid",
+          "isn't just a tomb\u2014"
+        ],
+        "highlight": "just a tomb",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 41.76,
+        "end_sec": 43.45,
+        "lines": [
+          "it's a mathematical",
+          "scale model"
+        ],
+        "highlight": "scale model",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 43.45,
+        "end_sec": 45.45,
+        "lines": [
+          "of our planet",
+          "locked to the stars."
+        ],
+        "highlight": "locked to the stars.",
+        "png": "episodes/15-giza-sacred-geometry/edit/overlays/cap_22.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/15-giza-sacred-geometry/audio/ep15_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_giza_monolith.mp3",
+      "src_offset_sec": 22.0,
+      "base_volume": 0.21,
+      "outro_bloom_start_sec": 45.2,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 45.75,
+      "fade_out_dur_sec": 0.54
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/15-giza-sacred-geometry/edit/ep15_v1_foley_sfx.wav",
+      "volume": 0.9
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/15-giza-sacred-geometry/edit/ep15_giza_sacred_geometry_v1.mp4",
+    "poster_png": "episodes/15-giza-sacred-geometry/edit/ep15_poster.png",
+    "manifest_json": "episodes/15-giza-sacred-geometry/edit/ep15_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/15-giza-sacred-geometry/qa/ep15_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      6.2,
+      13.5,
+      16.8,
+      20.1,
+      26.2,
+      40.5,
+      43.8
+    ]
+  }
+}

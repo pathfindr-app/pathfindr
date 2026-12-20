@@ -1,0 +1,63 @@
+{
+  "ep_num": 26,
+  "slug": "26-birth-minute-sky-never-repeats",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation (Beats 02 at 12.25s-20.00s, 03b at 24.00s-29.95s, and 04a at 29.95s-33.45s — 17.20s total): repeats banned Blender Grease Pencil floating-balls clip episodes/26-birth-minute-sky-never-repeats/blender/ep26_gp_cosmic_clock_rings.mp4 three times (confirmed in qa/ep26_contact8.png frame 29.9s and qa/ep26_gp_clock_qa.png: faceted low-poly blue Earth sphere with 3 glowing floating balls inside thin rings on a flat dark-navy background).",
+    "Rule C / visual relevance mismatch on Beat 03a (20.00s-24.00s): uses web-engine-captures/cardstock-v2/cardstock_rose_stars_drift.mp4 (confirmed in qa/ep26_contact8.png frame 20.5s as generic drifting white stars on rose cardstock with zero Moon) while the VO says 'At the same time, the Moon shifts 13 degrees every day'.",
+    "Rule E / narrative timing mismatch on Beat 04b (33.45s-38.40s): plays library/tarot-foil/cycles_tarot_dual_reveal.mp4 (a 22k gold-foil tarot product reveal) while the VO is still narrating Earth's 26,000-year axial precession ('takes nearly 26,000 years to drift through one full circle of the stars'), prematurely burning the gold-foil tarot visual before the actual tarot CTA tail (58.4s & 59.8s in qa/ep26_contact8.png).",
+    "Rule D gap on Beat 05b (43.15s-50.67s) and mid-episode beats: Episode 26 V1 contains zero showcases of the real interactive Pathfindr mobile app, desktop web studio, or Blender 3D smartphone mockup. Beat 05b currently shows passive cardstock_3colorway_stars_morph.mp4 (dark obsidian stars at 48.9s in qa/ep26_contact8.png, still annotated as 'Ahsoka Hologram' in timeline.json) even while the narrator says 'And you can still hold it in your hands.'",
+    "Overlay coupling hazard: three GP-pixel-locked diagram_callouts in timeline.json (callout_horizon_spin target [535,785] at 12.65s-19.72s, callout_moon_planets target [632,725] at 24.30s-29.70s, and callout_precession_cycle target [786,682] at 30.15s-33.20s) point to ring coordinates of the purged ep26_gp_cosmic_clock_rings.mp4 render and must be removed in V2."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/26-birth-minute-sky-never-repeats/blender/ep26_gp_cosmic_clock_rings.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Purges 100% of banned Blender Grease Pencil (*_gp_*) floating-balls render from Beat 02 ('Earth spins once every 24 hours, tilting your exact horizon and rising constellation past the eastern rim') and upgrades it to the real Pathfindr Desktop Web App Studio (live rotating star compass & horizon in a sunlit parchment browser frame). NOTE: Apply desktop_sky_compass_explorer.mp4 ONLY to Beat 02; Beat 03b uses mobile_sun_solstice_ecliptic.mp4 and Beat 04a uses Nano Banana plate ep26_v2_nb_axial_precession_wobble.png so the same clip never repeats."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_rose_stars_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Eliminates generic star-drift clip from Beat 03a and introduces the live Pathfindr ARCHIVAL_SUN Ecliptic & 12 Houses mobile app demo on Beat 03b ('while Mercury, Venus, Mars, Jupiter, and Saturn trace independent orbits'), while Beat 03a itself is converted to Nano Banana ken_burns_plate ep26_v2_nb_moon_13deg_ecliptic.png (see nano_banana_inserts & special_fixes) so Beat 02 (Desktop) -> Beat 03a (Illustration) -> Beat 03b (Mobile) never cuts sky-map-to-sky-map."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_draco_thuban.mp4",
+      "reason": "Fixes Beat 04b ('takes nearly 26,000 years to drift through one full circle of the stars') by removing the premature gold-foil tarot product clip and replacing it with the real Pathfindr mobile app CELESTIAL_SKY demo highlighting Draco & Ursa Minor / Thuban (the actual precession pole-star shift), cleanly separated from Beat 03b by the Beat 04a axial-wobble illustration."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_3colorway_stars_morph.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4",
+      "reason": "Replaces Beat 05b ('that sky happened once in human history. And you can still hold it in your hands') passive dark cardstock morph with the Blender 5.3 EEVEE 3D sunlit smartphone mockup showing the live Birth Sky app held over warm cotton parchment, fulfilling Rule D and leading naturally into the gold-foil tarot CTA."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03a",
+      "target_filename": "ep26_v2_nb_moon_13deg_ecliptic.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS. Vertical 9:16 composition showing a luminous pearl-ivory crescent Moon stepping eastward along a delicate golden-brass ecliptic arc above soft twilight indigo hills, faint geometric 13-degree celestial tick marks and delicate inked starfield behind it, calm uncluttered top and bottom bands for UI plaques and captions.",
+      "reason": "Beat 03a (20.00s-24.00s) narrates 'At the same time, the Moon shifts 13 degrees every day' while V1 showed generic Moon-less rose stars. Rendering Beat 03a as a gentle Ken Burns plate of this illustration directly depicts the Moon's daily 13-degree shift (Rule C) and breaks the cut between Beat 02 (Desktop App) and Beat 03b (Mobile Ecliptic App) (Rule B)."
+    },
+    {
+      "beat_id": "04a",
+      "target_filename": "ep26_v2_nb_axial_precession_wobble.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS. Vertical 9:16 composition showing an archival engraved brass celestial globe of Earth tilted at 23.5 degrees on a fine brass precession spindle, its upper axis needle tracing a glowing champagne-gold slow circle among subtle northern stars in a pale indigo-parchment sky, clean uncluttered top and bottom bands for UI plaques and captions.",
+      "reason": "Replaces the 3rd repeat of banned ep26_gp_cosmic_clock_rings.mp4 on Beat 04a (29.95s-33.45s, 'And underneath it all, Earth's slow axial wobble') with a bespoke archival illustration of axial precession, cleanly breaking Beat 03b (mobile_sun_solstice_ecliptic.mp4) from Beat 04b (mobile_sky_draco_thuban.mp4) (Rule A + Rule B)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_03_tarot_card_invite.wav",
+    "cta_visual": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+    "ending_rationale": "Ep 26 is one of the 9 designated Merch-Push episodes (is_merch_push=true) and its pre-CTA body ends cleanly at 50.67s on 'And you can still hold it in your hands' (zero 'Part X is next' line to trim). Pairing Beat 05b's Blender 3D smartphone Birth Sky mockup (phone_04_birth_sky.mp4) with the CTA tail cta_03_tarot_card_invite.wav ('Explore your own sky or create a personal gold-foil tarot card at pathfindr.world...') and library/tarot-foil/cycles_tarot_dual_reveal.mp4 delivers a clean single ending, showcases the physical 22k gold-foil tarot card ONLY when tarot is spoken (100% Rule E match), and avoids Beat 04b's premature tarot duplicate."
+  },
+  "special_fixes": [
+    "Preserve Beats 01a (ep26_omni_birth_sky_window.mp4), 01b (ep26_plate_birth_sky_window.png + popin_three_cosmic_clocks.png), and 05a (ep26_plate_birth_sky_window.png Ken Burns pull-back), plus the custom audio score audio-beds/score_esoteric_winter_solstice.mp3.",
+    "Assign the 3 former GP beats individually in timeline.json so ZERO GP clips remain and ZERO beats repeat: Beat 02 -> video web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4; Beat 03b -> video web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4; Beat 04a -> ken_burns_plate episodes/26-birth-minute-sky-never-repeats/assets/ep26_v2_nb_axial_precession_wobble.png (zoom_start 1.03 -> zoom_end 1.12).",
+    "Convert Beat 03a in timeline.json from kind='video' (cardstock_rose_stars_drift.mp4) to kind='ken_burns_plate' using plate_src 'episodes/26-birth-minute-sky-never-repeats/assets/ep26_v2_nb_moon_13deg_ecliptic.png' (zoom_start 1.02 -> zoom_end 1.11).",
+    "Remove the three GP-pixel-locked diagram_callouts (callout_horizon_spin, callout_moon_planets, callout_precession_cycle) from timeline.json during V2 assembly so leader lines do not point to dead coordinates over the Pathfindr Desktop/Mobile app UI or Nano Banana illustrations.",
+    "Update timeline.json outputs to V2 paths (edit/ep26_birth_minute_sky_v2.mp4 and qa/ep26_v2_contact_sheet_8f.png) without overwriting V1 backups, and verify final mastering at 1080x1920 24fps, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP."
+  ]
+}

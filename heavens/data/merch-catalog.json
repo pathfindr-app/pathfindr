@@ -1,0 +1,3417 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-16T07:10:00Z",
+  "currency": "USD",
+  "pricing_locked_reference": "output/launch-command/LAUNCH_SPEC.json",
+  "strategy_doc": "output/launch-command/MERCH_PRICING_AND_TIKTOK_SHOP.md",
+  "fee_models": {
+    "stripe_web": {
+      "pct": 2.9,
+      "fixed_usd": 0.3,
+      "applies_to": "Web/PWA digital + all physical goods across Web/iOS/Android (Apple Guideline 3.1.3(e): 0% Apple cut on physical)"
+    },
+    "tiktok_shop_us": {
+      "referral_pct": 6,
+      "includes_payment_processing": true,
+      "fee_base": "item_price + buyer_shipping - tax",
+      "optional_creator_affiliate_pct_range": [
+        10,
+        20
+      ]
+    },
+    "app_store_iap_small_business": {
+      "pct": 15,
+      "applies_to": "Native iOS/Android digital goods ONLY via RevenueCat"
+    }
+  },
+  "flywheel_rules": {
+    "free_us_shipping_threshold_usd": 49,
+    "sub_49_flat_us_shipping_usd": 6.95,
+    "full_folio_free_unlock_threshold_usd": 49,
+    "full_folio_buyer_print_credit_usd": 10,
+    "daily_oracle_member_physical_discount_pct": 15,
+    "printful_q4_peak_surcharge_usd": 0.4,
+    "printful_q4_peak_window": "Mid-October to Mid-January"
+  },
+  "digital_tiers": [
+    {
+      "sku": "HVN-DIG-FREE",
+      "name": "Free Stargazer",
+      "billing": "free",
+      "price_usd": 0,
+      "channels": [
+        "web",
+        "ios",
+        "android"
+      ],
+      "summary": "Live Tonight Sky, Sun Sign, Lesson I, watermarked print preview, physical store open"
+    },
+    {
+      "sku": "HVN-DIG-FOLIO",
+      "name": "Full Folio Unlock",
+      "billing": "one_time",
+      "price_usd": 12.99,
+      "channels": [
+        "web_stripe",
+        "ios_iap_revenuecat",
+        "android_iap_revenuecat"
+      ],
+      "includes_physical_credit_usd": 10,
+      "web_stripe_net_usd": 12.31,
+      "iap_net_usd": 11.04,
+      "summary": "All 3 themes, all 3 sky veils, complete birth chart, unlimited profiles, full time travel (24H-1Y), all 6 Leda lessons + $10 print credit"
+    },
+    {
+      "sku": "HVN-DIG-ORACLE-MO",
+      "name": "Daily Oracle (Monthly)",
+      "billing": "monthly",
+      "price_usd": 3.99,
+      "channels": [
+        "web_stripe",
+        "ios_iap_revenuecat",
+        "android_iap_revenuecat"
+      ],
+      "physical_discount_pct": 15,
+      "web_stripe_net_usd": 3.57,
+      "iap_net_usd": 3.39,
+      "summary": "Daily personalized AI + Leda voiced sky walkthrough, synastry, 15% off all physical prints & merch"
+    },
+    {
+      "sku": "HVN-DIG-ORACLE-YR",
+      "name": "Daily Oracle (Annual)",
+      "billing": "annual",
+      "price_usd": 29.99,
+      "channels": [
+        "web_stripe",
+        "ios_iap_revenuecat",
+        "android_iap_revenuecat"
+      ],
+      "physical_discount_pct": 15,
+      "web_stripe_net_usd": 28.82,
+      "iap_net_usd": 25.49,
+      "summary": "Annual Daily Oracle membership (best LTV/margin) + 15% off all physical prints & merch"
+    }
+  ],
+  "heavyweight_blanks_comparison": [
+    {
+      "blank_id": "CC-1717",
+      "brand": "Comfort Colors",
+      "model": "1717 Unisex Garment-Dyed Heavyweight Tee",
+      "role": "PRIMARY_HERO_BLANK",
+      "weight_oz": 6.1,
+      "weight_gsm": 207,
+      "cotton_spec": "100% ring-spun US cotton (32 singles), soft-washed & garment-dyed",
+      "stitch_spec": "Double-needle collar, sleeves, and bottom hem; shoulder-to-shoulder twill tape; topstitched classic rib collar",
+      "fit": "Relaxed vintage boxy",
+      "external_brand_logos": "None (tear-away tag; Printful inside neck label supported)",
+      "suppliers": {
+        "printful_free": {
+          "available": true,
+          "base_front_usd": 15.6,
+          "back_dtg_usd": 5.95,
+          "inside_label_usd": 0.99,
+          "us_ship_first_usd": 4.95,
+          "us_ship_addl_usd": 2.2,
+          "landed_front_back_no_label_usd": 26.5,
+          "landed_front_back_with_label_usd": 27.49,
+          "tiktok_native_mto": true
+        },
+        "printful_growth": {
+          "available": true,
+          "plan_monthly_usd": 24.99,
+          "base_front_usd": 12.25,
+          "back_dtg_usd": 5.95,
+          "inside_label_usd": 0.9,
+          "us_ship_first_usd": 4.95,
+          "us_ship_addl_usd": 2.2,
+          "landed_front_back_no_label_usd": 23.15,
+          "landed_front_back_with_label_usd": 24.05,
+          "tiktok_native_mto": true
+        },
+        "printify_free_monster_digital": {
+          "available": true,
+          "base_front_usd": 12.95,
+          "back_dtg_usd": 4.5,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 4.75,
+          "us_ship_addl_usd": 2,
+          "landed_front_back_no_label_usd": 22.2,
+          "tiktok_native_mto": true
+        },
+        "printify_premium_monster_digital": {
+          "available": true,
+          "plan_monthly_usd": 29,
+          "base_front_usd": 10.93,
+          "back_dtg_usd": 3.95,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 4.75,
+          "us_ship_addl_usd": 2,
+          "landed_front_back_no_label_usd": 19.63,
+          "tiktok_native_mto": true
+        },
+        "prodigi_apparel": {
+          "available": true,
+          "sku": "TEE-CC-1717",
+          "base_front_usd": 15,
+          "back_dtg_usd": 5.5,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 5.5,
+          "landed_front_back_no_label_usd": 26,
+          "tiktok_native_mto": false,
+          "note": "No native TikTok Shop MTO app"
+        }
+      }
+    },
+    {
+      "blank_id": "SHAKA-SHMHSS",
+      "brand": "Shaka Wear",
+      "model": "SHMHSS Max Heavyweight Short Sleeve Tee",
+      "role": "COLLECTOR_HEAVYWEIGHT_TIER",
+      "weight_oz": 7.5,
+      "weight_gsm": 255,
+      "cotton_spec": "100% USA open-end cotton (16 singles), heavyweight knit",
+      "stitch_spec": "Double-needle neck, sleeve, and bottom hems; 1 in stretch-proof 2% Lycra rib collar; forward-thrusted shoulder seams; quarter-turned",
+      "fit": "Structured heavyweight streetwear boxy",
+      "external_brand_logos": "None",
+      "suppliers": {
+        "printful_free": {
+          "available": true,
+          "base_front_usd": 17.47,
+          "back_dtg_usd": 5.95,
+          "inside_label_usd": 0.99,
+          "us_ship_first_usd": 4.95,
+          "us_ship_addl_usd": 2.2,
+          "landed_front_back_no_label_usd": 28.37,
+          "landed_front_back_with_label_usd": 29.36,
+          "tiktok_native_mto": true
+        },
+        "printful_growth": {
+          "available": true,
+          "plan_monthly_usd": 24.99,
+          "base_front_usd": 13.85,
+          "back_dtg_usd": 5.95,
+          "inside_label_usd": 0.9,
+          "us_ship_first_usd": 4.95,
+          "us_ship_addl_usd": 2.2,
+          "landed_front_back_no_label_usd": 24.75,
+          "landed_front_back_with_label_usd": 25.65,
+          "tiktok_native_mto": true
+        },
+        "printify_free": {
+          "available": true,
+          "base_front_usd": 16.19,
+          "back_dtg_usd": 5,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 26.14,
+          "tiktok_native_mto": true
+        },
+        "printify_premium": {
+          "available": true,
+          "plan_monthly_usd": 29,
+          "base_front_usd": 12.09,
+          "back_dtg_usd": 4.25,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 21.29,
+          "tiktok_native_mto": true
+        },
+        "prodigi_apparel": {
+          "available": false
+        }
+      }
+    },
+    {
+      "blank_id": "ASCOLOUR-5080",
+      "brand": "AS Colour",
+      "model": "5080 Heavy Oversized Tee (Note: 5080 is 8.2 oz / 280 gsm; AS Colour 5026 Classic is 6.5 oz / 220 gsm)",
+      "role": "LIMITED_MUSEUM_EDITION_OPTION",
+      "weight_oz": 8.2,
+      "weight_gsm": 280,
+      "cotton_spec": "100% carded cotton (26-doubles), pre-shrunk",
+      "stitch_spec": "Double-needle sleeve and bottom hems; wide chunky neck ribbing; side-seamed; shoulder-to-shoulder tape",
+      "fit": "Heavy oversized dropped shoulder",
+      "external_brand_logos": "None",
+      "suppliers": {
+        "printful_free": {
+          "available": true,
+          "base_front_usd": 28.1,
+          "back_dtg_usd": 5.95,
+          "inside_label_usd": 0.99,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 39,
+          "landed_front_back_with_label_usd": 39.99,
+          "tiktok_native_mto": true
+        },
+        "printify_free": {
+          "available": true,
+          "base_front_usd": 24.79,
+          "back_dtg_usd": 5.5,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 35.24,
+          "tiktok_native_mto": true
+        },
+        "printify_premium": {
+          "available": true,
+          "plan_monthly_usd": 29,
+          "base_front_usd": 18.5,
+          "back_dtg_usd": 4.75,
+          "inside_label_usd": null,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 28.2,
+          "tiktok_native_mto": true
+        },
+        "prodigi_apparel": {
+          "available": false
+        }
+      }
+    },
+    {
+      "blank_id": "LAA-1801GD",
+      "brand": "Los Angeles Apparel",
+      "model": "1801GD Garment-Dye Heavyweight Crewneck",
+      "role": "PHASE_2_BULK_SCREENPRINT_ONLY",
+      "weight_oz": 6.5,
+      "weight_gsm": 220,
+      "cotton_spec": "100% USA open-end cotton (18/1), garment-dyed, enzyme-washed, Made in USA",
+      "stitch_spec": "Heavy double-needle construction; rigid high-set topstitched crewneck collar",
+      "fit": "Boxy structured Made-in-USA streetwear",
+      "external_brand_logos": "None",
+      "suppliers": {
+        "printful_free": {
+          "available": false,
+          "note": "Not offered as standard DTG POD blank on Printful"
+        },
+        "printify_premium": {
+          "available": "intermittent",
+          "base_front_usd": 15.5,
+          "back_dtg_usd": 4.75,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 25.2,
+          "tiktok_native_mto": false,
+          "note": "Unreliable POD stock; reserve for Phase 2 bulk screen-print drops"
+        },
+        "prodigi_apparel": {
+          "available": false
+        }
+      }
+    },
+    {
+      "blank_id": "CHAMPION-T425",
+      "brand": "Champion",
+      "model": "T425 Heritage Cotton Heavy Tee",
+      "role": "REJECTED_BRAND_FIT",
+      "weight_oz": 6.1,
+      "weight_gsm": 207,
+      "cotton_spec": "100% US cotton (solids)",
+      "stitch_spec": "Double-needle sleeves and bottom hem; bound ribbed crew neck",
+      "fit": "Classic relaxed athletic",
+      "external_brand_logos": "Embroidered Champion C patch on left sleeve (clashes with archival astronomy aesthetic)",
+      "suppliers": {
+        "printful_free": {
+          "available": true,
+          "base_front_usd": 14.94,
+          "back_dtg_usd": 5.95,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_no_label_usd": 25.84,
+          "tiktok_native_mto": true
+        },
+        "printify_premium": {
+          "available": true,
+          "base_front_usd": 10.83,
+          "back_dtg_usd": 3.95,
+          "us_ship_first_usd": 4.75,
+          "landed_front_back_no_label_usd": 19.53,
+          "tiktok_native_mto": true
+        },
+        "prodigi_apparel": {
+          "available": false
+        }
+      }
+    },
+    {
+      "blank_id": "BC-3010",
+      "brand": "Bella+Canvas",
+      "model": "3010 Unisex Heavyweight Boxy Tee",
+      "role": "BACKUP_SMOOTH_DTG_OPTION",
+      "weight_oz": 6,
+      "weight_gsm": 203,
+      "cotton_spec": "100% Airlume combed and ring-spun cotton",
+      "stitch_spec": "Wide double-needle topstitching on seams; side-seamed; dropped shoulders",
+      "fit": "Modern boxy oversized",
+      "external_brand_logos": "None (tear-away label)",
+      "suppliers": {
+        "printful_free": {
+          "available": true,
+          "base_front_usd": 16.95,
+          "back_dtg_usd": 5.95,
+          "inside_label_usd": 0.99,
+          "us_ship_first_usd": 4.95,
+          "landed_front_back_with_label_usd": 28.84,
+          "tiktok_native_mto": true
+        },
+        "printify_premium": {
+          "available": true,
+          "base_front_usd": 12.15,
+          "back_dtg_usd": 3.95,
+          "us_ship_first_usd": 4.75,
+          "landed_front_back_no_label_usd": 20.85,
+          "tiktok_native_mto": true
+        },
+        "prodigi_apparel": {
+          "available": false
+        }
+      }
+    }
+  ],
+  "fulfillment_decision": {
+    "launch_primary_supplier": "Printful",
+    "launch_plan": "Printful Free (Day 1) -> Printful Growth ($24.99/mo, auto-upgrade at 8+ shirts/mo)",
+    "launch_hero_blank": "Comfort Colors 1717 (6.1 oz / 207 gsm)",
+    "launch_collector_blank": "Shaka Wear SHMHSS (7.5 oz / 255 gsm)",
+    "volume_margin_lever": "Printify Premium ($29/mo) via Monster Digital (after dark-garment sample QA) for viral Track A TikTok Shop affiliate SKUs >100 units/mo",
+    "disqualified_for_tiktok_apparel": "Prodigi Apparel (no native TikTok Shop MTO app or auto-tracking sync; keep Prodigi exclusively for Fine Art, Cotton Rag, Gold Foil, and Framed wall plates)"
+  },
+  "tiktok_shop_mto_config": {
+    "shipping_option": "Seller Shipping (TikTok-approved USPS / UPS / FedEx via Printful native sync)",
+    "mto_handling_business_days": 5,
+    "printful_avg_us_production_days": "2-3 business days",
+    "tiktok_dispatch_sla_rule": "Handling time + 1 business day (must receive carrier In-Transit scan within 6 business days)",
+    "tiktok_auto_cancel_sla_rule": "Handling time + 4 business days (9 business days)",
+    "order_approval_delay_hours": 1,
+    "account_health_guardrails": {
+      "min_sps": 3.5,
+      "min_ahr": 150
+    },
+    "app_funnel_mechanics": "Inside neck 3x3 in Pathfindr seal + URL pathfindr.world/heavens on Day 1 ($0 storage); add physical 4x6 in gilded QR Full Folio Unlock pack-in card ($0.50 pick + $25/mo warehouse storage) once volume exceeds 50 orders/mo."
+  },
+  "products": {
+    "apparel_track_a_tiktok_shop": {
+      "track": "Track A — Native TikTok Shop MTO & Direct Ready-to-Order 12-Sign Editions",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL (+$3 retail)"
+      ],
+      "colorways": [
+        "Pepper",
+        "Black",
+        "Midnight",
+        "Ivory"
+      ],
+      "hero_cc1717_skus": [
+        {
+          "sku": "HVN-TEE-CC1717-ARI",
+          "sign": "Aries",
+          "glyph": "♈",
+          "front_copy": "Aries to the core",
+          "back_artwork": "Signature Aries Constellation Sky Plate (Hamal (α Ari), 02h 38m · +20° 46′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/01_aries_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-TAU",
+          "sign": "Taurus",
+          "glyph": "♉",
+          "front_copy": "Taurus to the core",
+          "back_artwork": "Signature Taurus Constellation Sky Plate (Aldebaran (α Tau), 04h 42m · +14° 52′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/02_taurus_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-GEM",
+          "sign": "Gemini",
+          "glyph": "♊",
+          "front_copy": "Gemini to the core",
+          "back_artwork": "Signature Gemini Constellation Sky Plate (Pollux (β Gem), 07h 04m · +22° 36′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/03_gemini_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-CNC",
+          "sign": "Cancer",
+          "glyph": "♋",
+          "front_copy": "Cancer to the core",
+          "back_artwork": "Signature Cancer Constellation Sky Plate (Tarf (β Cnc), 08h 38m · +19° 48′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/04_cancer_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-LEO",
+          "sign": "Leo",
+          "glyph": "♌",
+          "front_copy": "Leo to the core",
+          "back_artwork": "Signature Leo Constellation Sky Plate (Regulus (α Leo), 10h 40m · +13° 08′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/05_leo_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-VIR",
+          "sign": "Virgo",
+          "glyph": "♍",
+          "front_copy": "Virgo to the core",
+          "back_artwork": "Signature Virgo Constellation Sky Plate (Spica (α Vir), 13h 24m · -04° 09′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/06_virgo_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-LIB",
+          "sign": "Libra",
+          "glyph": "♎",
+          "front_copy": "Libra to the core",
+          "back_artwork": "Signature Libra Constellation Sky Plate (Zubeneschamali (β Lib), 15h 11m · -15° 14′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/07_libra_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-SCO",
+          "sign": "Scorpio",
+          "glyph": "♏",
+          "front_copy": "Scorpio to the core",
+          "back_artwork": "Signature Scorpio Constellation Sky Plate (Antares (α Sco), 16h 53m · -27° 01′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/08_scorpio_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-SGR",
+          "sign": "Sagittarius",
+          "glyph": "♐",
+          "front_copy": "Sagittarius to the core",
+          "back_artwork": "Signature Sagittarius Constellation Sky Plate (Kaus Australis (ε Sgr), 19h 05m · -28° 28′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/09_sagittarius_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-CAP",
+          "sign": "Capricorn",
+          "glyph": "♑",
+          "front_copy": "Capricorn to the core",
+          "back_artwork": "Signature Capricorn Constellation Sky Plate (Deneb Algedi (δ Cap), 21h 02m · -18° 01′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/10_capricorn_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-AQR",
+          "sign": "Aquarius",
+          "glyph": "♒",
+          "front_copy": "Aquarius to the core",
+          "back_artwork": "Signature Aquarius Constellation Sky Plate (Sadalsuud (β Aqr), 22h 17m · -10° 47′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/11_aquarius_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-CC1717-PSC",
+          "sign": "Pisces",
+          "glyph": "♓",
+          "front_copy": "Pisces to the core",
+          "back_artwork": "Signature Pisces Constellation Sky Plate (Kullat Nunu (η Psc), 00h 28m · +13° 41′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/12_pisces_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed ring-spun US cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 21.51,
+            "gross_margin_pct": 43.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 19.79,
+              "net_margin_pct": 40.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 18.57,
+              "organic_net_margin_pct": 37.9,
+              "with_15pct_affiliate_net_profit_usd": 11.22,
+              "with_15pct_affiliate_net_margin_pct": 22.9
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 24.95,
+            "gross_margin_pct": 50.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.72,
+              "net_profit_usd": 23.23,
+              "net_margin_pct": 47.4
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 22.01,
+              "organic_net_margin_pct": 44.9,
+              "with_15pct_affiliate_net_profit_usd": 14.66,
+              "with_15pct_affiliate_net_margin_pct": 29.9
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 10.93,
+            "back_print_fee_usd": 3.95,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.75,
+            "total_landed_cogs_usd": 19.63,
+            "retail_price_usd": 49,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 49,
+            "gross_profit_usd": 29.37,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 2.94,
+              "organic_net_profit_usd": 26.43,
+              "organic_net_margin_pct": 53.9,
+              "with_15pct_affiliate_net_profit_usd": 19.08,
+              "with_15pct_affiliate_net_margin_pct": 38.9
+            }
+          }
+        }
+      ],
+      "collector_shaka_skus": [
+        {
+          "sku": "HVN-TEE-SHAKA-ARI",
+          "sign": "Aries",
+          "glyph": "♈",
+          "front_copy": "Aries to the core",
+          "back_artwork": "Signature Aries Constellation Sky Plate (Hamal (α Ari), 02h 38m · +20° 46′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/01_aries_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-TAU",
+          "sign": "Taurus",
+          "glyph": "♉",
+          "front_copy": "Taurus to the core",
+          "back_artwork": "Signature Taurus Constellation Sky Plate (Aldebaran (α Tau), 04h 42m · +14° 52′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/02_taurus_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-GEM",
+          "sign": "Gemini",
+          "glyph": "♊",
+          "front_copy": "Gemini to the core",
+          "back_artwork": "Signature Gemini Constellation Sky Plate (Pollux (β Gem), 07h 04m · +22° 36′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/03_gemini_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-CNC",
+          "sign": "Cancer",
+          "glyph": "♋",
+          "front_copy": "Cancer to the core",
+          "back_artwork": "Signature Cancer Constellation Sky Plate (Tarf (β Cnc), 08h 38m · +19° 48′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/04_cancer_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-LEO",
+          "sign": "Leo",
+          "glyph": "♌",
+          "front_copy": "Leo to the core",
+          "back_artwork": "Signature Leo Constellation Sky Plate (Regulus (α Leo), 10h 40m · +13° 08′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/05_leo_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-VIR",
+          "sign": "Virgo",
+          "glyph": "♍",
+          "front_copy": "Virgo to the core",
+          "back_artwork": "Signature Virgo Constellation Sky Plate (Spica (α Vir), 13h 24m · -04° 09′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/06_virgo_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-LIB",
+          "sign": "Libra",
+          "glyph": "♎",
+          "front_copy": "Libra to the core",
+          "back_artwork": "Signature Libra Constellation Sky Plate (Zubeneschamali (β Lib), 15h 11m · -15° 14′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/07_libra_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-SCO",
+          "sign": "Scorpio",
+          "glyph": "♏",
+          "front_copy": "Scorpio to the core",
+          "back_artwork": "Signature Scorpio Constellation Sky Plate (Antares (α Sco), 16h 53m · -27° 01′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/08_scorpio_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-SGR",
+          "sign": "Sagittarius",
+          "glyph": "♐",
+          "front_copy": "Sagittarius to the core",
+          "back_artwork": "Signature Sagittarius Constellation Sky Plate (Kaus Australis (ε Sgr), 19h 05m · -28° 28′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/09_sagittarius_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-CAP",
+          "sign": "Capricorn",
+          "glyph": "♑",
+          "front_copy": "Capricorn to the core",
+          "back_artwork": "Signature Capricorn Constellation Sky Plate (Deneb Algedi (δ Cap), 21h 02m · -18° 01′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/10_capricorn_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-AQR",
+          "sign": "Aquarius",
+          "glyph": "♒",
+          "front_copy": "Aquarius to the core",
+          "back_artwork": "Signature Aquarius Constellation Sky Plate (Sadalsuud (β Aqr), 22h 17m · -10° 47′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/11_aquarius_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        },
+        {
+          "sku": "HVN-TEE-SHAKA-PSC",
+          "sign": "Pisces",
+          "glyph": "♓",
+          "front_copy": "Pisces to the core",
+          "back_artwork": "Signature Pisces Constellation Sky Plate (Kullat Nunu (η Psc), 00h 28m · +13° 41′)",
+          "front_lockup_svg": "output/launch-command/shirt_designs/12_pisces_front_lockup.svg",
+          "supplier_primary": "Printful",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "channels": [
+            "tiktok_shop",
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 26.64,
+            "gross_margin_pct": 47.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 24.72,
+              "net_margin_pct": 44.1
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 23.28,
+              "organic_net_margin_pct": 41.6,
+              "with_15pct_affiliate_net_profit_usd": 14.88,
+              "with_15pct_affiliate_net_margin_pct": 26.6
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 30.35,
+            "gross_margin_pct": 54.2,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.92,
+              "net_profit_usd": 28.43,
+              "net_margin_pct": 50.8
+            },
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 26.99,
+              "organic_net_margin_pct": 48.2,
+              "with_15pct_affiliate_net_profit_usd": 18.59,
+              "with_15pct_affiliate_net_margin_pct": 33.2
+            }
+          },
+          "pricing_printify_premium_scale": {
+            "production_cost_usd": 12.09,
+            "back_print_fee_usd": 4.25,
+            "inside_label_fee_usd": 0,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 21.29,
+            "retail_price_usd": 56,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 56,
+            "gross_profit_usd": 34.71,
+            "gross_margin_pct": 62,
+            "unlocks_full_folio_free": true,
+            "tiktok_shop": {
+              "referral_fee_6pct_usd": 3.36,
+              "organic_net_profit_usd": 31.35,
+              "organic_net_margin_pct": 56,
+              "with_15pct_affiliate_net_profit_usd": 22.95,
+              "with_15pct_affiliate_net_margin_pct": 41
+            }
+          }
+        }
+      ]
+    },
+    "apparel_track_b_custom_birth_chart": {
+      "track": "Track B — pathfindr.world/heavens 100% Personalized Birth-Chart & Sky Plate Back",
+      "fulfillment_pipeline": "Heavens WebGL/Canvas exports 3600x4800 px transparent PNG -> Supabase print-artwork bucket -> Stripe Checkout -> Owner Review Hold -> Printful API v2 dynamic file URLs (front sign lockup + back personal birth sky) -> Webhook package_shipped",
+      "skus": [
+        {
+          "sku": "HVN-CUSTOM-TEE-CC1717",
+          "name": "Custom Birth-Sky Heavyweight Tee (Comfort Colors 1717)",
+          "blank_id": "CC-1717",
+          "weight_oz": 6.1,
+          "weight_gsm": 207,
+          "stitch_spec": "Double-needle neck, sleeves, hem; garment-dyed 100% ring-spun US cotton",
+          "supplier_primary": "Printful API v2",
+          "colorways": [
+            "Pepper",
+            "Black",
+            "Midnight",
+            "Ivory"
+          ],
+          "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL (+$3)"
+          ],
+          "front_spec": "Customer-selected \"<Sign> to the core\" archival lockup",
+          "back_spec": "Customer exact birth date, time & location natal chart + live sky plate (12x16 in, 3600x4800 px)",
+          "channels": [
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 15.6,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 27.49,
+            "retail_price_usd": 58,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 58,
+            "gross_profit_usd": 30.51,
+            "gross_margin_pct": 52.6,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.98,
+              "net_profit_usd": 28.53,
+              "net_margin_pct": 49.2
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 12.25,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 24.05,
+            "retail_price_usd": 58,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 58,
+            "gross_profit_usd": 33.95,
+            "gross_margin_pct": 58.5,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 1.98,
+              "net_profit_usd": 31.97,
+              "net_margin_pct": 55.1
+            }
+          }
+        },
+        {
+          "sku": "HVN-CUSTOM-TEE-SHAKA",
+          "name": "Custom Birth-Sky Max Heavyweight Tee (Shaka Wear SHMHSS)",
+          "blank_id": "SHAKA-SHMHSS",
+          "weight_oz": 7.5,
+          "weight_gsm": 255,
+          "stitch_spec": "Double-needle neck, sleeves, hem; 1 in Lycra stretch-proof collar; 100% USA cotton",
+          "supplier_primary": "Printful API v2",
+          "colorways": [
+            "Black",
+            "Charcoal",
+            "Navy",
+            "Off-White"
+          ],
+          "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL (+$3)"
+          ],
+          "front_spec": "Customer-selected \"<Sign> to the core\" archival lockup",
+          "back_spec": "Customer exact birth date, time & location natal chart + live sky plate (12x16 in, 3600x4800 px)",
+          "channels": [
+            "web"
+          ],
+          "pricing_printful_free": {
+            "production_cost_usd": 17.47,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.99,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 29.36,
+            "retail_price_usd": 64,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 64,
+            "gross_profit_usd": 34.64,
+            "gross_margin_pct": 54.1,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 2.16,
+              "net_profit_usd": 32.48,
+              "net_margin_pct": 50.7
+            }
+          },
+          "pricing_printful_growth": {
+            "production_cost_usd": 13.85,
+            "back_print_fee_usd": 5.95,
+            "inside_label_fee_usd": 0.9,
+            "supplier_us_shipping_usd": 4.95,
+            "total_landed_cogs_usd": 25.65,
+            "retail_price_usd": 64,
+            "customer_us_shipping_usd": 0,
+            "gross_collected_usd": 64,
+            "gross_profit_usd": 38.35,
+            "gross_margin_pct": 59.9,
+            "unlocks_full_folio_free": true,
+            "web_stripe": {
+              "fee_usd": 2.16,
+              "net_profit_usd": 36.19,
+              "net_margin_pct": 56.5
+            }
+          }
+        }
+      ]
+    },
+    "prints_and_keepsakes": [
+      {
+        "sku": "HVN-ALTAR-8X10-HPR",
+        "category": "altar_card",
+        "name": "8×10\" Natal Altar Plate (308gsm Hahnemühle Cotton Rag)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-HPR-8X10",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "8x10",
+        "px_300dpi": "2400x3000",
+        "substrate": "308gsm Hahnemühle Photo Rag, 100% cotton",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 12,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 23.85,
+          "retail_price_usd": 39,
+          "customer_us_shipping_usd": 6.95,
+          "gross_collected_usd": 45.95,
+          "gross_profit_usd": 22.1,
+          "gross_margin_pct": 48.1,
+          "unlocks_full_folio_free": false,
+          "web_stripe": {
+            "fee_usd": 1.63,
+            "net_profit_usd": 20.47,
+            "net_margin_pct": 44.5
+          }
+        },
+        "notes": "Sub-$49 order charges $6.95 flat US shipping to protect margin against Prodigi $11.85 Priority US ship and incentivize $49+ upgrade."
+      },
+      {
+        "sku": "HVN-POSTER-12X16-FAP",
+        "category": "fine_art_poster",
+        "name": "12×16\" Archival Birth Sky Plate (200gsm Fine Art Matte)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-FAP-12X16",
+        "repo_verified_in_supplier_catalog": true,
+        "verified_quote_source": "prints/launch/prodigi-quotes.json",
+        "dimensions_in": "12x16",
+        "px_300dpi": "3600x4800",
+        "substrate": "200gsm Enhanced Matte Archival Art Paper",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 14,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 25.85,
+          "retail_price_usd": 59,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 59,
+          "gross_profit_usd": 33.15,
+          "gross_margin_pct": 56.2,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 2.01,
+            "net_profit_usd": 31.14,
+            "net_margin_pct": 52.8
+          }
+        }
+      },
+      {
+        "sku": "HVN-POSTER-16X20-FAP",
+        "category": "fine_art_poster",
+        "name": "16×20\" Archival Birth Sky Plate (200gsm Fine Art Matte)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-FAP-16X20",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "16x20",
+        "px_300dpi": "4800x6000",
+        "substrate": "200gsm Enhanced Matte Archival Art Paper",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 15.5,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 27.35,
+          "retail_price_usd": 79,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 79,
+          "gross_profit_usd": 51.65,
+          "gross_margin_pct": 65.4,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 2.59,
+            "net_profit_usd": 49.06,
+            "net_margin_pct": 62.1
+          }
+        }
+      },
+      {
+        "sku": "HVN-POSTER-18X24-FAP",
+        "category": "fine_art_poster",
+        "name": "18×24\" Archival Birth Sky Plate (200gsm Fine Art Matte)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-FAP-18X24",
+        "repo_verified_in_supplier_catalog": true,
+        "verified_quote_source": "prints/launch/prodigi-quotes.json",
+        "dimensions_in": "18x24",
+        "px_300dpi": "5400x7200",
+        "substrate": "200gsm Enhanced Matte Archival Art Paper",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 17,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 12.95,
+          "total_landed_cogs_usd": 29.95,
+          "retail_price_usd": 99,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 99,
+          "gross_profit_usd": 69.05,
+          "gross_margin_pct": 69.7,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.17,
+            "net_profit_usd": 65.88,
+            "net_margin_pct": 66.5
+          }
+        }
+      },
+      {
+        "sku": "HVN-COTTON-12X16-HPR",
+        "category": "cotton_rag",
+        "name": "12×16\" Museum Birth Sky Plate (308gsm Hahnemühle Cotton Rag)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-HPR-12X16",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "12x16",
+        "px_300dpi": "3600x4800",
+        "substrate": "308gsm Hahnemühle Photo Rag, 100% cotton",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 19.5,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 31.35,
+          "retail_price_usd": 74,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 74,
+          "gross_profit_usd": 42.65,
+          "gross_margin_pct": 57.6,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 2.45,
+            "net_profit_usd": 40.2,
+            "net_margin_pct": 54.3
+          }
+        }
+      },
+      {
+        "sku": "HVN-COTTON-16X20-HPR",
+        "category": "cotton_rag",
+        "name": "16×20\" Museum Birth Sky Plate (308gsm Hahnemühle Cotton Rag)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-HPR-16X20",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "16x20",
+        "px_300dpi": "4800x6000",
+        "substrate": "308gsm Hahnemühle Photo Rag, 100% cotton",
+        "rollout_phase": "Phase 1 (Verify SKU in supplier-catalog.cjs)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 23,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 34.85,
+          "retail_price_usd": 94,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 94,
+          "gross_profit_usd": 59.15,
+          "gross_margin_pct": 62.9,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.03,
+            "net_profit_usd": 56.12,
+            "net_margin_pct": 59.7
+          }
+        }
+      },
+      {
+        "sku": "HVN-COTTON-18X24-HPR",
+        "category": "cotton_rag",
+        "name": "18×24\" Museum Birth Sky Plate (308gsm Hahnemühle Cotton Rag)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-HPR-18X24",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "18x24",
+        "px_300dpi": "5400x7200",
+        "substrate": "308gsm Hahnemühle Photo Rag, 100% cotton",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 27,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 12.95,
+          "total_landed_cogs_usd": 39.95,
+          "retail_price_usd": 114,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 114,
+          "gross_profit_usd": 74.05,
+          "gross_margin_pct": 65,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.61,
+            "net_profit_usd": 70.44,
+            "net_margin_pct": 61.8
+          }
+        }
+      },
+      {
+        "sku": "HVN-FOIL-8X10-GOL",
+        "category": "metallic_gold_foil",
+        "name": "8×10\" Real Metallic Gold Foil Celestial Plate (350gsm)",
+        "supplier": "Prodigi",
+        "supplier_sku": "ART-FOIL-GOL-8X10",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "8x10",
+        "px_300dpi": "2400x3000",
+        "substrate": "350gsm specialist metallic gold foil substrate (transparent/white PNG areas reveal real gold foil)",
+        "rollout_phase": "Phase 1.5 (After 1 Prodigi physical foil sample proof)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 11.5,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 23.35,
+          "retail_price_usd": 54,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 54,
+          "gross_profit_usd": 30.65,
+          "gross_margin_pct": 56.8,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 1.87,
+            "net_profit_usd": 28.78,
+            "net_margin_pct": 53.3
+          }
+        }
+      },
+      {
+        "sku": "HVN-FOIL-12X16-GOL",
+        "category": "metallic_gold_foil",
+        "name": "12×16\" Real Metallic Gold Foil Celestial Plate (350gsm)",
+        "supplier": "Prodigi",
+        "supplier_sku": "ART-FOIL-GOL-12X16",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "12x16",
+        "px_300dpi": "3600x4800",
+        "substrate": "350gsm specialist metallic gold foil substrate (ships rolled in US tube)",
+        "rollout_phase": "Phase 1.5 (After 1 Prodigi physical foil sample proof)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 18,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 11.85,
+          "total_landed_cogs_usd": 29.85,
+          "retail_price_usd": 89,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 89,
+          "gross_profit_usd": 59.15,
+          "gross_margin_pct": 66.5,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 2.88,
+            "net_profit_usd": 56.27,
+            "net_margin_pct": 63.2
+          }
+        }
+      },
+      {
+        "sku": "HVN-FOIL-16X20-GOL",
+        "category": "metallic_gold_foil",
+        "name": "16×20\" Real Metallic Gold Foil Celestial Plate (350gsm)",
+        "supplier": "Prodigi",
+        "supplier_sku": "ART-FOIL-GOL-16X20",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "16x20",
+        "px_300dpi": "4800x6000",
+        "substrate": "350gsm specialist metallic gold foil substrate",
+        "rollout_phase": "Phase 1.5 (After 1 Prodigi physical foil sample proof)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 24,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 12.95,
+          "total_landed_cogs_usd": 36.95,
+          "retail_price_usd": 119,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 119,
+          "gross_profit_usd": 82.05,
+          "gross_margin_pct": 68.9,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.75,
+            "net_profit_usd": 78.3,
+            "net_margin_pct": 65.8
+          }
+        }
+      },
+      {
+        "sku": "HVN-FOIL-18X24-GOL",
+        "category": "metallic_gold_foil",
+        "name": "18×24\" Real Metallic Gold Foil Celestial Plate (350gsm)",
+        "supplier": "Prodigi",
+        "supplier_sku": "ART-FOIL-GOL-18X24",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "18x24",
+        "px_300dpi": "5400x7200",
+        "substrate": "350gsm specialist metallic gold foil substrate",
+        "rollout_phase": "Phase 1.5 (After 1 Prodigi physical foil sample proof)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 29,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 12.95,
+          "total_landed_cogs_usd": 41.95,
+          "retail_price_usd": 139,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 139,
+          "gross_profit_usd": 97.05,
+          "gross_margin_pct": 69.8,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 4.33,
+            "net_profit_usd": 92.72,
+            "net_margin_pct": 66.7
+          }
+        }
+      },
+      {
+        "sku": "HVN-FRAMED-12X16-CFP",
+        "category": "framed_plate",
+        "name": "12×16\" Framed Heirloom Birth Sky Plate (Black / Brown / Natural Wood)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-CFP-12X16",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "12x16",
+        "px_300dpi": "3600x4800",
+        "substrate": "200gsm Fine Art Matte in 20mm solid wood frame with acrylic glazing",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 31,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 15,
+          "total_landed_cogs_usd": 46,
+          "retail_price_usd": 119,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 119,
+          "gross_profit_usd": 73,
+          "gross_margin_pct": 61.3,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.75,
+            "net_profit_usd": 69.25,
+            "net_margin_pct": 58.2
+          }
+        }
+      },
+      {
+        "sku": "HVN-FRAMED-16X20-CFP",
+        "category": "framed_plate",
+        "name": "16×20\" Framed Heirloom Birth Sky Plate (Black / Brown / Natural Wood)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-CFP-16X20",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "16x20",
+        "px_300dpi": "4800x6000",
+        "substrate": "200gsm Fine Art Matte in 20mm solid wood frame with acrylic glazing",
+        "rollout_phase": "Phase 1 (Verify SKU in supplier-catalog.cjs)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 39,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 17,
+          "total_landed_cogs_usd": 56,
+          "retail_price_usd": 149,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 149,
+          "gross_profit_usd": 93,
+          "gross_margin_pct": 62.4,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 4.62,
+            "net_profit_usd": 88.38,
+            "net_margin_pct": 59.3
+          }
+        }
+      },
+      {
+        "sku": "HVN-FRAMED-18X24-CFP",
+        "category": "framed_plate",
+        "name": "18×24\" Framed Heirloom Birth Sky Plate (Black / Brown / Natural Wood)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-CFP-18X24",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "18x24",
+        "px_300dpi": "5400x7200",
+        "substrate": "200gsm Fine Art Matte in 20mm solid wood frame with acrylic glazing",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 47,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 19,
+          "total_landed_cogs_usd": 66,
+          "retail_price_usd": 169,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 169,
+          "gross_profit_usd": 103,
+          "gross_margin_pct": 60.9,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 5.2,
+            "net_profit_usd": 97.8,
+            "net_margin_pct": 57.9
+          }
+        }
+      },
+      {
+        "sku": "HVN-TAROT-3CARD-FOIL",
+        "category": "custom_tarot",
+        "name": "3-Card Personalized Natal Tarot Folio (Spot Gold Foil)",
+        "supplier": "QPMN / MakePlayingCards",
+        "supplier_sku": "QPMN-TAROT-275X475-3C-FOIL",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "2.75x4.75",
+        "substrate": "330gsm black-core linen cardstock with Spot Gold Foil + protective sleeve (No MOQ)",
+        "rollout_phase": "Phase 2 (High-Impact Gift SKU)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 9.5,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 6.5,
+          "total_landed_cogs_usd": 16,
+          "retail_price_usd": 39,
+          "customer_us_shipping_usd": 6.95,
+          "gross_collected_usd": 45.95,
+          "gross_profit_usd": 29.95,
+          "gross_margin_pct": 65.2,
+          "unlocks_full_folio_free": false,
+          "web_stripe": {
+            "fee_usd": 1.63,
+            "net_profit_usd": 28.32,
+            "net_margin_pct": 61.6
+          }
+        }
+      },
+      {
+        "sku": "HVN-TAROT-5CARD-FOIL",
+        "category": "custom_tarot",
+        "name": "5-Card Personalized Natal Tarot Folio (Spot Gold Foil + Gilt Edges)",
+        "supplier": "QPMN / MakePlayingCards",
+        "supplier_sku": "QPMN-TAROT-275X475-5C-FOIL-GILT",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "2.75x4.75",
+        "substrate": "330gsm black-core linen cardstock with Spot Gold Foil + Gold Gilt Edges (No MOQ)",
+        "rollout_phase": "Phase 2 (High-Impact Gift SKU)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "production_cost_usd": 12.5,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 6.5,
+          "total_landed_cogs_usd": 19,
+          "retail_price_usd": 49,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 49,
+          "gross_profit_usd": 30,
+          "gross_margin_pct": 61.2,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 1.72,
+            "net_profit_usd": 28.28,
+            "net_margin_pct": 57.7
+          }
+        }
+      },
+      {
+        "sku": "HVN-TAROT-78DECK-COLLECTOR",
+        "category": "custom_tarot",
+        "name": "Pathfindr Celestial Tarot — Full 78-Card Gilded Collector Deck",
+        "supplier": "QPMN (POD Single @ $24.33 / Bulk 250+ @ $11-15)",
+        "supplier_sku": "QPMN-TAROT-78-GILDED",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "2.75x4.75",
+        "substrate": "78 cards, 330gsm black-core linen, gold foil back & tuck box, gilt edges",
+        "rollout_phase": "Phase 3 (Pre-Order / Batch Run)",
+        "channels": [
+          "web"
+        ],
+        "pricing_pod_single": {
+          "production_cost_usd": 24.33,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 7.5,
+          "total_landed_cogs_usd": 31.83,
+          "retail_price_usd": 64,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 64,
+          "gross_profit_usd": 32.17,
+          "gross_margin_pct": 50.3,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 2.16,
+            "net_profit_usd": 30.01,
+            "net_margin_pct": 46.9
+          }
+        },
+        "pricing_batch_250": {
+          "production_cost_usd": 13,
+          "back_print_fee_usd": 0,
+          "inside_label_fee_usd": 0,
+          "supplier_us_shipping_usd": 6,
+          "total_landed_cogs_usd": 19,
+          "retail_price_usd": 64,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 64,
+          "gross_profit_usd": 45,
+          "gross_margin_pct": 70.3,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 2.16,
+            "net_profit_usd": 42.84,
+            "net_margin_pct": 66.9
+          }
+        }
+      },
+      {
+        "sku": "HVN-POSTER-8X10-FAP",
+        "category": "fine_art_poster",
+        "name": "8×10\" Natal Altar Plate (200gsm Fine Art Matte)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-FAP-8X10",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "8x10",
+        "px_300dpi": "2400x3000",
+        "substrate": "200gsm Enhanced Matte Archival Art Paper",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "retail_price_usd": 29,
+          "customer_us_shipping_usd": 6.95,
+          "unlocks_full_folio_free": false
+        }
+      },
+      {
+        "sku": "HVN-FRAMED-8X10-CFP",
+        "category": "framed_plate",
+        "name": "8×10\" Framed Heirloom Altar Plate (Black / Gold / Brown / Natural / White)",
+        "supplier": "Prodigi",
+        "supplier_sku": "GLOBAL-CFP-8X10",
+        "repo_verified_in_supplier_catalog": true,
+        "dimensions_in": "8x10",
+        "px_300dpi": "2400x3000",
+        "substrate": "Classic Wood Frame + Acrylic Glazing + 200gsm Fine Art Matte",
+        "rollout_phase": "Phase 1 (Launch Day)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "retail_price_usd": 89,
+          "customer_us_shipping_usd": 0,
+          "unlocks_full_folio_free": true
+        }
+      },
+      {
+        "sku": "HVN-FRAMED-FOIL-16X20",
+        "category": "framed_gold_foil",
+        "name": "16×20\" Framed Metallic Gold Foil Signature Plate (350gsm)",
+        "supplier": "Prodigi",
+        "supplier_sku": "FRA-CLA-FOIL-GOL-16X20",
+        "repo_verified_in_supplier_catalog": false,
+        "dimensions_in": "16x20",
+        "px_300dpi": "4800x6000",
+        "substrate": "Classic Wood Frame + Real Metallic Gold Foil on 350gsm Archival Stock",
+        "rollout_phase": "Phase 1 (Owner Review Hold + Live Prodigi Sync)",
+        "channels": [
+          "web"
+        ],
+        "pricing": {
+          "retail_price_usd": 179,
+          "customer_us_shipping_usd": 0,
+          "unlocks_full_folio_free": true
+        }
+      }
+    ],
+    "bundles": [
+      {
+        "sku": "HVN-BUNDLE-TEE-POSTER-16X20",
+        "name": "Birth Sky Collector Bundle (Custom Heavyweight Tee + 16×20\" Fine Art Poster + Free Full Folio)",
+        "included_skus": [
+          "HVN-CUSTOM-TEE-CC1717",
+          "HVN-POSTER-16X20-FAP",
+          "HVN-DIG-FOLIO"
+        ],
+        "standalone_value_usd": 149.99,
+        "savings_usd": 30.99,
+        "suppliers": [
+          "Printful API v2",
+          "Prodigi API"
+        ],
+        "channels": [
+          "web"
+        ],
+        "pricing_standard": {
+          "production_cost_usd": 31.1,
+          "back_print_fee_usd": 5.95,
+          "inside_label_fee_usd": 0.99,
+          "supplier_us_shipping_usd": 16.8,
+          "total_landed_cogs_usd": 54.84,
+          "retail_price_usd": 119,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 119,
+          "gross_profit_usd": 64.16,
+          "gross_margin_pct": 53.9,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.75,
+            "net_profit_usd": 60.41,
+            "net_margin_pct": 50.8
+          }
+        },
+        "pricing_scaled_growth_pro": {
+          "production_cost_usd": 25.43,
+          "back_print_fee_usd": 5.95,
+          "inside_label_fee_usd": 0.9,
+          "supplier_us_shipping_usd": 16.8,
+          "total_landed_cogs_usd": 49.08,
+          "retail_price_usd": 119,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 119,
+          "gross_profit_usd": 69.92,
+          "gross_margin_pct": 58.8,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.75,
+            "net_profit_usd": 66.17,
+            "net_margin_pct": 55.6
+          }
+        }
+      },
+      {
+        "sku": "HVN-BUNDLE-TEE-FOIL-12X16",
+        "name": "Gilded Observatory Bundle (Custom Heavyweight Tee + 12×16\" Gold Foil Plate + Free Full Folio)",
+        "included_skus": [
+          "HVN-CUSTOM-TEE-CC1717",
+          "HVN-FOIL-12X16-GOL",
+          "HVN-DIG-FOLIO"
+        ],
+        "standalone_value_usd": 159.99,
+        "savings_usd": 30.99,
+        "suppliers": [
+          "Printful API v2",
+          "Prodigi API"
+        ],
+        "channels": [
+          "web"
+        ],
+        "pricing_standard": {
+          "production_cost_usd": 33.6,
+          "back_print_fee_usd": 5.95,
+          "inside_label_fee_usd": 0.99,
+          "supplier_us_shipping_usd": 16.8,
+          "total_landed_cogs_usd": 57.34,
+          "retail_price_usd": 129,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 129,
+          "gross_profit_usd": 71.66,
+          "gross_margin_pct": 55.6,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 4.04,
+            "net_profit_usd": 67.62,
+            "net_margin_pct": 52.4
+          }
+        }
+      },
+      {
+        "sku": "HVN-BUNDLE-DUO-SYNASTRY",
+        "name": "Synastry Two-Tee Set (2 × Custom Birth-Sky Heavyweight Tees + Free Full Folio)",
+        "included_skus": [
+          "HVN-CUSTOM-TEE-CC1717",
+          "HVN-CUSTOM-TEE-CC1717",
+          "HVN-DIG-FOLIO"
+        ],
+        "standalone_value_usd": 128.99,
+        "savings_usd": 29.99,
+        "suppliers": [
+          "Printful API v2"
+        ],
+        "channels": [
+          "web"
+        ],
+        "pricing_printful_free": {
+          "production_cost_usd": 31.2,
+          "back_print_fee_usd": 11.9,
+          "inside_label_fee_usd": 1.98,
+          "supplier_us_shipping_usd": 7.15,
+          "total_landed_cogs_usd": 52.23,
+          "retail_price_usd": 99,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 99,
+          "gross_profit_usd": 46.77,
+          "gross_margin_pct": 47.2,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.17,
+            "net_profit_usd": 43.6,
+            "net_margin_pct": 44
+          }
+        },
+        "pricing_printful_growth": {
+          "production_cost_usd": 24.5,
+          "back_print_fee_usd": 11.9,
+          "inside_label_fee_usd": 1.8,
+          "supplier_us_shipping_usd": 7.15,
+          "total_landed_cogs_usd": 45.35,
+          "retail_price_usd": 99,
+          "customer_us_shipping_usd": 0,
+          "gross_collected_usd": 99,
+          "gross_profit_usd": 53.65,
+          "gross_margin_pct": 54.2,
+          "unlocks_full_folio_free": true,
+          "web_stripe": {
+            "fee_usd": 3.17,
+            "net_profit_usd": 50.48,
+            "net_margin_pct": 51
+          }
+        }
+      }
+    ]
+  }
+}

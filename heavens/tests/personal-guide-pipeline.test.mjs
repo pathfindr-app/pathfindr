@@ -1,0 +1,636 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+import {
+  PERSONAL_TOUR_MODE,
+  buildPersonalizedChartAndAppTour,
+  applyAlignedBeatsToStep,
+} from "../src/ui/personal-guide-compiler.js";
+import { createPersonalGuideClient } from "../src/ui/personal-guide-client.js";
+import { validateGuidedLesson } from "../src/ui/leda-personalization.js";
+
+const require = createRequire(import.meta.url);
+const { alignBeatsToWordTimings, parseDurationSec } = require("../server/beat-aligner.cjs");
+const {
+  GEMINI_API_REVISION,
+  LOCKED_TTS_MODEL,
+  LOCKED_VOICE_NAME,
+  LOCKED_TRANSCRIBE_MODEL,
+  parseWavMetrics,
+  extractWordTimingsFromInteraction,
+  synthesizeLedaSpeech,
+  transcribeWordTimings,
+  polishPersonalizedScript,
+} = require("../server/gemini-audio.cjs");
+const { runFourLevelGuideQA } = require("../server/guide-qa-gate.cjs");
+const {
+  createMemoryDeliveryStore,
+  sanitizeStorageSegment,
+  isValidCacheKey,
+} = require("../server/guide-delivery-store.cjs");
+const { createNarrationHandler } = require("../../api/heavens-leda-narration.js");
+const { createPersonalGuideHandler } = require("../../api/heavens-personal-guide.js");
+
+function makeTestWavBuffer({ durationSec = 14.0, sampleRate = 24000, amplitude = 0.25 } = {}) {
+  const numSamples = Math.floor(durationSec * sampleRate);
+  const dataSize = numSamples * 2;
+  const buf = Buffer.alloc(44 + dataSize);
+  buf.write("RIFF", 0, "ascii");
+  buf.writeUInt32LE(36 + dataSize, 4);
+  buf.write("WAVE", 8, "ascii");
+  buf.write("fmt ", 12, "ascii");
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24);
+  buf.writeUInt32LE(sampleRate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write("data", 36, "ascii");
+  buf.writeUInt32LE(dataSize, 40);
+  for (let i = 0; i < numSamples; i++) {
+    const val = Math.round(Math.sin((2 * Math.PI * 220 * i) / sampleRate) * amplitude * 32767);
+    buf.writeInt16LE(val, 44 + i * 2);
+  }
+  return buf;
+}
+
+function makeMockRes() {
+  const headers = {};
+  let bodyStr = "";
+  return {
+    statusCode: 200,
+    headers,
+    setHeader(k, v) {
+      headers[k.toLowerCase()] = v;
+    },
+    end(chunk = "") {
+      bodyStr += String(chunk || "");
+    },
+    json() {
+      return bodyStr ? JSON.parse(bodyStr) : null;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 1. Multi-Persona Compiler (incl. Unicode, Honorifics, Noon Chart, Kyle Smith)
+// ---------------------------------------------------------------------------
+
+test("buildPersonalizedChartAndAppTour compiles valid, fast, Zero-PII 7-chapter (19-step) full modular tours across 8 diverse personas", () => {
+  const personas = [
+    { displayName: "Reese", birthProfile: { dateStr: "1993-12-10", timeStr: "07:30:00", tzOffsetStr: "-05:00", latDeg: 38.8951, lonDeg: -77.0364, timeUnknown: false } },
+    { displayName: "Maya Sato", birthProfile: { dateStr: "1994-03-14", timeStr: "06:45:00", tzOffsetStr: "+09:00", latDeg: 35.6762, lonDeg: 139.6503, timeUnknown: false } },
+    { displayName: "Elena", birthProfile: { dateStr: "1989-08-22", timeStr: "", tzOffsetStr: "+01:00", latDeg: 51.5074, lonDeg: -0.1278, timeUnknown: true } },
+    { displayName: "Jordan", birthProfile: { dateStr: "1997-12-09", timeStr: "21:15:00", tzOffsetStr: "+11:00", latDeg: -33.8688, lonDeg: 151.2093, timeUnknown: false } },
+    { displayName: "Chris", birthProfile: { dateStr: "1988-11-03", timeStr: "14:20:00", tzOffsetStr: "-05:00", latDeg: 40.7128, lonDeg: -74.006, timeUnknown: false } },
+    { displayName: "José García", birthProfile: { dateStr: "1992-05-19", timeStr: "10:15:00", tzOffsetStr: "-05:00", latDeg: 19.4326, lonDeg: -99.1332, timeUnknown: false } },
+    { displayName: "美咲", birthProfile: { dateStr: "1996-07-02", timeStr: "18:30:00", tzOffsetStr: "+09:00", latDeg: 34.6937, lonDeg: 135.5023, timeUnknown: false } },
+    { displayName: "Dr. Patel", birthProfile: { dateStr: "1985-01-25", timeStr: "09:10:00", tzOffsetStr: "+05:30", latDeg: 19.076, lonDeg: 72.8777, timeUnknown: false } },
+  ];
+
+  const t0 = performance.now();
+  for (const p of personas) {
+    const tour = buildPersonalizedChartAndAppTour({
+      displayName: p.displayName,
+      birthProfile: p.birthProfile,
+      nowDateStr: "2026-12-17",
+    });
+
+    assert.equal(tour.mode, PERSONAL_TOUR_MODE);
+    assert.equal(tour.lessonCount, 7);
+    assert.equal(tour.stepCount, 19);
+    assert.ok(tour.chartSignature.startsWith("leda_"));
+
+    for (const lesson of tour.lessons) {
+      // Every personalized chapter MUST use kind: "natal_transits" to prevent V1 Kyle hijacks
+      assert.equal(lesson.kind, "natal_transits");
+      const schema = validateGuidedLesson(lesson);
+      assert.equal(schema.valid, true, `Schema errors for ${p.displayName}: ${schema.errors.join("; ")}`);
+    }
+
+    // Zero raw birthdate year in serialized tour manifest (Zero-DB-PII!)
+    const birthYear = p.birthProfile.dateStr.slice(0, 4);
+    assert.equal(JSON.stringify(tour.lessons).includes(birthYear), false, `Birth year ${birthYear} leaked into manifest for ${p.displayName}`);
+
+    // Honorific check
+    if (p.displayName === "Dr. Patel") {
+      assert.equal(tour.displayName, "Dr. Patel");
+      assert.ok(tour.lessons[0].steps[0].narrationScript.includes("Hey Dr. Patel"));
+    }
+    // Possessive grammar check
+    if (p.displayName === "Chris") {
+      assert.ok(tour.lessons[0].steps[0].narrationScript.includes("Chris\u2019"));
+      assert.ok(!tour.lessons[0].steps[0].narrationScript.includes("Chris\u2019s"));
+    }
+    // Noon-chart honest 10-planet tally check
+    if (p.birthProfile.timeUnknown) {
+      const tallySum = Object.values(tour.chartFacts.elementTally).reduce((a, b) => a + b, 0);
+      assert.equal(tallySum, 10, "Noon chart elementTally must sum to 10 planets (excluding fake Noon ASC/MC)");
+    }
+    // Chapter VII (App Tour) 30-day timeline must cite a date within 30 days (Moon Return)
+    assert.ok(
+      tour.lessons[6].steps[0].narrationScript.includes(tour.showcaseTransits.moonReturn.dateSpoken),
+      `Chapter VII 30-day timeline should cite < 30d Moon Return date for ${p.displayName}`
+    );
+    // Chapter III covers all 5 major aspects, Chapter V covers Precession (Signs vs Stars)
+    assert.equal(tour.lessons[2].steps.length, 5);
+    assert.equal(tour.lessons[4].steps[0].diagramKind, "precession_wobble");
+
+    // Full 4-Level Runtime QA Gate MUST PASS
+    const qa = runFourLevelGuideQA(tour);
+    assert.equal(
+      qa.verdict,
+      "PASS",
+      `4-Level QA failed for ${p.displayName}: ${JSON.stringify(qa.tiers.map((t) => ({ tier: t.tier, defects: t.defects })))}`
+    );
+  }
+  const avgMs = (performance.now() - t0) / personas.length;
+  assert.ok(avgMs < 250, `Expected fast precomputed ephemeris scan (< 250ms avg), got ${avgMs.toFixed(1)}ms`);
+});
+
+// ---------------------------------------------------------------------------
+// 2. 4-Level Runtime QA Gate VETO Proof (Hardened Against All Tier 1+2 Bypasses)
+// ---------------------------------------------------------------------------
+
+test("runFourLevelGuideQA catches & VETOs every defect & bypass loophole across ALL 4 tiers", () => {
+  const cleanTour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya",
+    birthProfile: { dateStr: "1994-03-14", timeStr: "06:45:00", tzOffsetStr: "+09:00", latDeg: 35.6762, lonDeg: 139.6503 },
+    nowDateStr: "2026-12-17",
+  });
+
+  // Tier 1 VETO: Kyle leak inside beat.chalk, invalid camera zoom, raw birth date in manifest, path traversal cacheKey
+  const t1Bad = structuredClone(cleanTour);
+  t1Bad.lessons[0].steps[0].beats[0].chalk = "Kyle's June 20, 1991 chart";
+  t1Bad.lessons[0].steps[0].beats[0].camera.zoom = 4.2;
+  t1Bad.lessons[0].steps[0].audioSource.cacheKey = "leda_deadbeef:..:..:escape";
+  t1Bad.lessons[2].steps[0].beats[1].realDate.natalSub = "MAR 14, 1994";
+  const r1 = runFourLevelGuideQA(t1Bad);
+  assert.equal(r1.verdict, "VETO");
+  assert.equal(r1.tiers[0].pass, false);
+  assert.ok(r1.tiers[0].defects.some((d) => /Kyle/i.test(d)));
+  assert.ok(r1.tiers[0].defects.some((d) => /zoom/i.test(d)));
+  assert.ok(r1.tiers[0].defects.some((d) => /cacheKey/i.test(d)));
+  assert.ok(r1.tiers[0].defects.some((d) => /Zero-DB-PII/i.test(d)));
+
+  // Tier 2 VETO: Empty verifiedDates MUST FAIL CLOSED (cannot bypass forged realDate!)
+  const t2Empty = structuredClone(cleanTour);
+  t2Empty.chartFacts.verifiedDates = [];
+  const r2Empty = runFourLevelGuideQA(t2Empty);
+  assert.equal(r2Empty.verdict, "VETO");
+  assert.equal(r2Empty.tiers[1].pass, false);
+
+  // Tier 2 VETO: Noon chart falsely using houses_dial + fabricated House 5 claim
+  const noonTour = buildPersonalizedChartAndAppTour({
+    displayName: "Elena",
+    birthProfile: { dateStr: "1989-08-22", timeUnknown: true, latDeg: 51.5, lonDeg: -0.1 },
+    nowDateStr: "2026-12-17",
+  });
+  noonTour.lessons[0].steps[2].beats[0].collar.mode = "houses_dial";
+  noonTour.lessons[0].steps[2].narrationScript += " Your Sun lands in House 5.";
+  const r2Noon = runFourLevelGuideQA(noonTour);
+  assert.equal(r2Noon.verdict, "VETO");
+  assert.ok(r2Noon.tiers[1].defects.some((d) => /houses_dial/i.test(d)));
+  assert.ok(r2Noon.tiers[1].defects.some((d) => /House number/i.test(d)));
+
+  // Tier 3 VETO: voice="Kore" even when voiceId="leda-v1", silent WAV, AND empty alignedBeats!
+  const r3 = runFourLevelGuideQA(cleanTour, {
+    audioArtifacts: [
+      {
+        clipId: "personal_m1_1",
+        voice: "Kore",
+        voiceId: "leda-v1",
+        durationSec: 18.2,
+        wavMetrics: parseWavMetrics(makeTestWavBuffer({ durationSec: 10, amplitude: 0 })),
+        alignedBeats: [],
+      },
+    ],
+  });
+  assert.equal(r3.verdict, "VETO");
+  assert.equal(r3.tiers[2].pass, false);
+  assert.ok(r3.tiers[2].defects.some((d) => /voice drift/i.test(d)));
+  assert.ok(r3.tiers[2].defects.some((d) => /silent|integrity/i.test(d)));
+  assert.ok(r3.tiers[2].defects.some((d) => /missing alignedBeats/i.test(d)));
+
+  // Tier 4 VETO: Banned jargon + missing app tour guidance
+  const t4Bad = structuredClone(cleanTour);
+  t4Bad.lessons[6].steps[0].narrationScript = "Here is an IAU J2000 ephemeris summary with zero app tips.";
+  t4Bad.lessons[6].steps[1].narrationScript = "Finished.";
+  const r4 = runFourLevelGuideQA(t4Bad);
+  assert.equal(r4.verdict, "VETO");
+  assert.equal(r4.tiers[3].pass, false);
+  assert.ok(r4.tiers[3].defects.some((d) => /Brass Compass/i.test(d)));
+  assert.ok(r4.tiers[3].defects.some((d) => /J2000/i.test(d)));
+
+  // User literally named "Kyle Smith" must NOT trigger false Kyle leakage veto
+  const kyleSmith = buildPersonalizedChartAndAppTour({
+    displayName: "Kyle Smith",
+    birthProfile: { dateStr: "1995-04-10", timeStr: "10:00:00", tzOffsetStr: "-04:00", latDeg: 40.7, lonDeg: -74.0 },
+    nowDateStr: "2026-12-17",
+  });
+  assert.equal(runFourLevelGuideQA(kyleSmith).verdict, "PASS");
+});
+
+// ---------------------------------------------------------------------------
+// 3. Beat Aligner: Ordinals, Unicode, Empty Timestamp & No Beat-0 False Positive
+// ---------------------------------------------------------------------------
+
+test("alignBeatsToWordTimings handles ordinals, Unicode, MM:SS.xx, empty strings, and honest Beat 0", () => {
+  assert.equal(parseDurationSec(""), null);
+  assert.equal(parseDurationSec("   "), null);
+  assert.equal(parseDurationSec("12.450s"), 12.45);
+  assert.equal(parseDurationSec("00:19.24"), 19.24);
+  assert.equal(parseDurationSec("01:02:03.5"), 3723.5);
+
+  // Ordinal mismatch: "April 14th" MUST match STT "April 14" AND "April fourteenth"!
+  const ord1 = alignBeatsToWordTimings({
+    beatAnchors: [
+      { index: 0, anchorPhrase: "Conjunction" },
+      { index: 1, anchorPhrase: "April 14th" },
+    ],
+    wordTimings: [
+      { word: "Conjunction", startSec: 1.0, endSec: 1.7 },
+      { word: "April", startSec: 8.2, endSec: 8.6 },
+      { word: "14", startSec: 8.65, endSec: 9.1 },
+    ],
+    durationSec: 18.0,
+  });
+  assert.equal(ord1.matchedBeats, 2);
+  assert.equal(ord1.alignmentRatio, 1);
+  assert.equal(ord1.alignedBeats[1].matched, true);
+
+  const ord2 = alignBeatsToWordTimings({
+    beatAnchors: [
+      { index: 0, anchorPhrase: "José" },
+      { index: 1, anchorPhrase: "April 14th" },
+    ],
+    wordTimings: [
+      { word: "Jose", startSec: 0.3, endSec: 0.7 },
+      { word: "April", startSec: 9.0, endSec: 9.4 },
+      { word: "fourteenth", startSec: 9.45, endSec: 10.0 },
+    ],
+    durationSec: 20.0,
+  });
+  assert.equal(ord2.matchedBeats, 2);
+  assert.equal(ord2.alignedBeats[0].matched, true);
+  assert.equal(ord2.alignedBeats[1].matched, true);
+
+  // Honest Beat 0: missing anchor MUST report matched: false (never inflated!)
+  const miss0 = alignBeatsToWordTimings({
+    beatAnchors: [{ index: 0, anchorPhrase: "nonexistent phrase" }],
+    wordTimings: [{ word: "hello", startSec: 0.1, endSec: 0.4 }],
+    durationSec: 10.0,
+  });
+  assert.equal(miss0.matchedBeats, 0);
+  assert.equal(miss0.alignedBeats[0].matched, false);
+});
+
+// ---------------------------------------------------------------------------
+// 4. Gemini REST Wire Contract (stream:false, Api-Revision, UTF-8 byte offsets)
+// ---------------------------------------------------------------------------
+
+test("gemini-audio.cjs enforces stream:false, Api-Revision, UTF-8 word_info offsets, outputs[] & AbortError no-retry", async () => {
+  const validWav = makeTestWavBuffer({ durationSec: 12.5, amplitude: 0.22 });
+  assert.equal(parseWavMetrics(validWav).valid, true);
+  assert.equal(parseWavMetrics(validWav).isSilent, false);
+
+  // UTF-8 byte-offset extraction (when ann.text is omitted!) + outputs[] shape
+  const utf8Parsed = extractWordTimingsFromInteraction({
+    steps: [
+      {
+        type: "model_output",
+        content: [
+          {
+            type: "text",
+            text: "Hey José",
+            annotations: [
+              { type: "word_info", start_index: 0, end_index: 3, start_offset: "0.1s", end_offset: "0.3s" },
+              { type: "word_info", start_index: 4, end_index: 9, start_offset: "0.35s", end_offset: "0.8s" },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(utf8Parsed.wordTimings.map((w) => w.word), ["Hey", "José"]);
+
+  const outputsParsed = extractWordTimingsFromInteraction({
+    outputs: [
+      {
+        type: "text",
+        text: "Hey Maya",
+        annotations: [{ type: "word_info", text: "Hey", start_offset: "0.1s", end_offset: "0.3s" }],
+      },
+    ],
+  });
+  assert.equal(outputsParsed.wordTimings.length, 1);
+
+  const calls = [];
+  const mockFetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push({ url, headers: init.headers, body });
+    if (body.model === LOCKED_TTS_MODEL) {
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            steps: [{ type: "model_output", content: [{ type: "audio", mime_type: "audio/wav", data: validWav.toString("base64") }] }],
+          }),
+      };
+    }
+    if (body.model === LOCKED_TRANSCRIBE_MODEL) {
+      return {
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            steps: [
+              {
+                type: "model_output",
+                content: [
+                  {
+                    type: "text",
+                    text: "Hey Maya",
+                    annotations: [
+                      { type: "word_info", start_index: 0, end_index: 3, start_offset: "0.1s", end_offset: "0.3s" },
+                      { type: "word_info", start_index: 4, end_index: 8, start_offset: "0.35s", end_offset: "0.7s" },
+                    ],
+                  },
+                ],
+              },
+            ],
+          }),
+      };
+    }
+    return { ok: true, status: 200, text: async () => JSON.stringify({ outputs: [{ type: "text", text: "Hey friend welcome!" }] }) };
+  };
+
+  await synthesizeLedaSpeech({ script: "Hey Maya, welcome.", apiKey: "k", fetchImpl: mockFetch });
+  assert.equal(calls[0].headers["Api-Revision"], GEMINI_API_REVISION);
+  assert.equal(calls[0].body.stream, false);
+  assert.equal(calls[0].body.store, false);
+
+  const stt = await transcribeWordTimings({ audioBuffer: validWav, apiKey: "k", fetchImpl: mockFetch });
+  assert.equal(calls[1].body.stream, false);
+  assert.equal(stt.wordTimings.length, 2);
+
+  // Polish drops locked phrase -> must revert!
+  const pol = await polishPersonalizedScript({
+    script: "Hey Maya, your 23° Pisces Sun shines.",
+    chartFacts: { displayName: "Maya", sunSign: "Pisces", sunDeg: "23°" },
+    anchorPhrases: ["Maya"],
+    apiKey: "k",
+    fetchImpl: mockFetch,
+  });
+  assert.equal(pol.polished, false);
+
+  // AbortError must NOT retry 3x!
+  let abortAttempts = 0;
+  await assert.rejects(
+    () =>
+      synthesizeLedaSpeech({
+        script: "Test timeout",
+        apiKey: "k",
+        fetchImpl: async () => {
+          abortAttempts++;
+          const e = new Error("Aborted");
+          e.name = "AbortError";
+          throw e;
+        },
+      }),
+    (err) => err.code === "GEMINI_TIMEOUT"
+  );
+  assert.equal(abortAttempts, 1, "AbortError must not retry paid TTS synthesis");
+});
+
+// ---------------------------------------------------------------------------
+// 5. Security, Storage Hygiene, Cache-Poisoning Prevention & Account Delivery
+// ---------------------------------------------------------------------------
+
+test("APIs fail closed (503/401/403), block traversal & cache poisoning, support preview key, re-sign URLs & delete", async () => {
+  // Path sanitizer strips traversal segments
+  assert.equal(sanitizeStorageSegment("leda_deadbeef:..:..:ephemeral:escape"), "leda_deadbeef/ephemeral/escape");
+  assert.equal(isValidCacheKey("leda_deadbeef:..:..:escape"), false);
+  assert.equal(isValidCacheKey("leda_deadbeef1234:2026-12:personal_chart_and_app_tour:personal_m1_1"), true);
+
+  // Fail-closed 503 when store is null (zero Gemini spend!)
+  let spentWhenUnconfigured = false;
+  const unconfiguredHandler = createNarrationHandler({
+    getStore: () => null,
+    synthesizeLedaSpeech: async () => { spentWhenUnconfigured = true; },
+  });
+  const res503 = makeMockRes();
+  await unconfiguredHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world" },
+      body: {
+        voiceId: "leda-v1",
+        cacheKey: "leda_deadbeef1234:2026-12:personal_chart_and_app_tour:personal_m1_1",
+        script: "Hello world test script.",
+      },
+    },
+    res503
+  );
+  assert.equal(res503.statusCode, 503);
+  assert.equal(spentWhenUnconfigured, false);
+
+  const store = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    previewKey: "owner-preview-secret-key-9999",
+    usersByToken: {
+      "free-jwt": { id: "u-free", email: "free@e.com", profile: { has_purchased: false, heavens_full_folio: false } },
+      "oracle-jwt": {
+        id: "u-maya",
+        email: "maya@e.com",
+        displayName: "Maya",
+        profile: { has_purchased: true, heavens_full_folio: true, heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString() },
+      },
+    },
+  });
+
+  const wavBuf = makeTestWavBuffer({ durationSec: 18.0, amplitude: 0.25 });
+  let synthCalls = 0;
+  const mockSynth = async () => {
+    synthCalls++;
+    return { model: LOCKED_TTS_MODEL, voice: LOCKED_VOICE_NAME, mimeType: "audio/wav", audioBuffer: wavBuf, byteLength: wavBuf.length, durationSec: 18.0, wavMetrics: parseWavMetrics(wavBuf) };
+  };
+  const mockTranscribe = async () => ({
+    text: "Hey Maya gold diamonds freeze Glowing blue rings",
+    wordTimings: [
+      { word: "Hey", startSec: 0.1, endSec: 0.3 },
+      { word: "Maya", startSec: 0.35, endSec: 0.7 },
+      { word: "gold", startSec: 5.4, endSec: 5.7 },
+      { word: "diamonds", startSec: 5.75, endSec: 6.1 },
+      { word: "freeze", startSec: 6.15, endSec: 6.5 },
+      { word: "Glowing", startSec: 11.4, endSec: 11.8 },
+      { word: "blue", startSec: 11.85, endSec: 12.1 },
+      { word: "rings", startSec: 12.15, endSec: 12.5 },
+    ],
+  });
+
+  const narrationHandler = createNarrationHandler({ getStore: () => store, synthesizeLedaSpeech: mockSynth, transcribeWordTimings: mockTranscribe });
+  const personalGuideHandler = createPersonalGuideHandler({ getStore: () => store, synthesizeLedaSpeech: mockSynth, transcribeWordTimings: mockTranscribe });
+
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya",
+    birthProfile: { dateStr: "1994-03-14", timeStr: "06:45:00", tzOffsetStr: "+09:00", latDeg: 35.6762, lonDeg: 139.6503 },
+    nowDateStr: "2026-12-17",
+  });
+  const step0 = tour.lessons[0].steps[0];
+
+  // Cache-poisoning test: call with alignBeats=false first, then alignBeats=true -> MUST NOT return poisoned empty alignedBeats!
+  const resNoAlign = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" },
+      body: { voiceId: "leda-v1", cacheKey: step0.audioSource.cacheKey, clipId: step0.clipId, script: step0.narrationScript, alignBeats: false },
+    },
+    resNoAlign
+  );
+  assert.equal(resNoAlign.statusCode, 200);
+  assert.equal(synthCalls, 1);
+
+  const client = createPersonalGuideClient({
+    getAuthToken: async () => "oracle-jwt",
+    narrationEndpoint: "/api/heavens-leda-narration",
+    guideEndpoint: "/api/heavens-personal-guide",
+    fetchImpl: async (url, init) => {
+      const mRes = makeMockRes();
+      const reqObj = {
+        method: init.method || "GET",
+        url,
+        headers: { origin: "https://www.pathfindr.world", ...Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v])) },
+        body: init.body,
+      };
+      if (url.includes("heavens-leda-narration")) await narrationHandler(reqObj, mRes);
+      else await personalGuideHandler(reqObj, mRes);
+      return { ok: mRes.statusCode >= 200 && mRes.statusCode < 300, status: mRes.statusCode, json: async () => mRes.json() };
+    },
+  });
+
+  // Aligned request MUST bypass unaligned cache and produce 4 aligned beats (Sun zoom, Gold Diamonds, Blue Rings, Live Beam)
+  const alignedRes = await client.requestStepNarration(step0);
+  assert.equal(alignedRes.ok, true);
+  assert.equal(alignedRes.alignedBeats.length, 4);
+  assert.equal(synthCalls, 2);
+
+  // Zero-City-As-Name regression: Detroit passed via birthProfile.label MUST NOT become user's name
+  const detroitProfile = {
+    dateStr: "1992-07-11",
+    timeStr: "09:15:00",
+    latDeg: 42.3314,
+    lonDeg: -83.0458,
+    tzOffsetStr: "-04:00",
+    label: "Detroit, Michigan",
+    locationName: "DETROIT, MICHIGAN",
+    titleLocation: "DETROIT",
+    timeUnknown: false,
+  };
+  const detroitTour = buildPersonalizedChartAndAppTour({
+    displayName: "Detroit",
+    birthProfile: detroitProfile,
+  });
+  assert.equal(detroitTour.displayName, "");
+  assert.ok(!/Detroit['’]s birth/i.test(detroitTour.lessons[0].steps[0].narrationScript));
+  const m1s1 = detroitTour.lessons[0].steps[0];
+  assert.ok(m1s1.beats[0].stage.highlightConstellations.includes("Cancer"));
+  assert.equal(m1s1.beats[1].stage.revealStage, 1);
+  assert.equal(m1s1.beats[1].stage.natalIgnitePulse, true);
+  assert.equal(m1s1.beats[2].stage.forceCyanRings, true);
+  assert.equal(m1s1.beats[2].stage.revealStage, 2);
+  assert.equal(m1s1.beats[3].stage.revealStage, 3);
+  assert.equal(m1s1.beats[3].stage.animateBeams, true);
+
+  // Deliver to Maya's account with duplicate synthesizeSteps [0, 0] -> deduplicated & reuses aligned cache!
+  const del = await client.deliverTourToAccount(tour, { synthesizeSteps: [0, 0] });
+  assert.equal(del.ok, true);
+  assert.equal(del.delivered, true);
+  assert.equal(del.audioClips[step0.clipId].cacheHit, true);
+  assert.equal(synthCalls, 2);
+
+  // List returns fresh re-signed audioUrl + expiresAt
+  const listed = await client.listAccountGuides();
+  assert.equal(listed.count, 1);
+  assert.ok(listed.guides[0].audio_clips_json[step0.clipId].audioUrl);
+  assert.ok(listed.guides[0].audio_clips_json[step0.clipId].expiresAt);
+
+  // Delete via URL query string works cleanly
+  const delRes = await client.deleteAccountGuide(del.guideId);
+  assert.equal(delRes.ok, true);
+  assert.equal(delRes.deleted, true);
+  assert.equal((await client.listAccountGuides()).count, 0);
+
+  // Preview key skips FK DB insert and returns clean ephemeral previewMode receipt
+  const prevRes = makeMockRes();
+  await personalGuideHandler(
+    {
+      method: "POST",
+      headers: { origin: "https://www.pathfindr.world", "x-heavens-preview-key": "owner-preview-secret-key-9999" },
+      body: { tour, synthesizeSteps: [0] },
+    },
+    prevRes
+  );
+  assert.equal(prevRes.statusCode, 200);
+  assert.equal(prevRes.json().previewMode, true);
+  assert.equal(prevRes.json().delivered, false);
+
+  // T3-B1 regression: transient STT failure on attempt 1 MUST NOT poison attempt 2!
+  const retryStore = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    usersByToken: {
+      "oracle-jwt": {
+        id: "u-maya",
+        email: "maya@e.com",
+        displayName: "Maya",
+        profile: { has_purchased: true, heavens_full_folio: true, heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString() },
+      },
+    },
+  });
+  let sttAttempt = 0;
+  const flakyHandler = createPersonalGuideHandler({
+    getStore: () => retryStore,
+    synthesizeLedaSpeech: mockSynth,
+    transcribeWordTimings: async () => {
+      sttAttempt++;
+      if (sttAttempt === 1) throw new Error("Transient 503 STT");
+      return mockTranscribe();
+    },
+  });
+  const attempt1 = makeMockRes();
+  await flakyHandler(
+    { method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: { tour: structuredClone(tour), synthesizeSteps: [0] } },
+    attempt1
+  );
+  assert.equal(attempt1.statusCode, 422, "Failed STT attempt 1 should be vetoed by Tier 3 QA");
+  const attempt2 = makeMockRes();
+  await flakyHandler(
+    { method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: { tour: structuredClone(tour), synthesizeSteps: [0] } },
+    attempt2
+  );
+  assert.equal(attempt2.statusCode, 200, "Retry attempt 2 MUST recover cleanly without 30-day cache poisoning");
+  assert.equal(sttAttempt, 2);
+
+  // T3-B2 regression: invalid tour.mode -> 400; oversized narrationScript -> 400
+  const badModeTour = structuredClone(tour);
+  badModeTour.mode = "bypass_entitlement";
+  const resBadMode = makeMockRes();
+  await personalGuideHandler(
+    { method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: { tour: badModeTour, synthesizeSteps: [] } },
+    resBadMode
+  );
+  assert.equal(resBadMode.statusCode, 400);
+
+  const hugeScriptTour = structuredClone(tour);
+  hugeScriptTour.lessons[0].steps[0].narrationScript = "A".repeat(2600);
+  const resHuge = makeMockRes();
+  await personalGuideHandler(
+    { method: "POST", headers: { origin: "https://www.pathfindr.world", authorization: "Bearer oracle-jwt" }, body: { tour: hugeScriptTour, synthesizeSteps: [0] } },
+    resHuge
+  );
+  assert.equal(resHuge.statusCode, 400);
+});

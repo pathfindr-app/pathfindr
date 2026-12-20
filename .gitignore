@@ -18,6 +18,8 @@ nul
 tmpclaude-*
 tmp/stream-runtime.json
 tmp/youtube-worker-state.json
+tmp/colab-render-queue.json
+tmp/colab-gpu-lease.lock
 
 # Environment
 .env
@@ -31,17 +33,26 @@ npm-debug.log*
 android/.gradle/
 android/app/build/
 android/build/
+android/local.properties
+android/app/google-services.json
 *.apk
 *.aab
 android/keystore/
 *.keystore
 *.jks
 android/keystore.properties
+key.properties
 
-# iOS build artifacts
+# iOS build artifacts & signing secrets
 ios/App/Pods/
 ios/App/build/
+ios/App/App/GoogleService-Info.plist
 *.ipa
+*.p12
+*.mobileprovision
+*.cer
+AuthKey_*.p8
+*.pem
 
 # Local exports, downloaded datasets and editor saves. Foundation-required artwork
 # is deliberately tracked; new generated files must not grow Git history again.
@@ -76,3 +87,21 @@ prints/site-draft/
 shrub-android/
 
 .qcchEJuWy/
+.vercel
+.env*.local
+
+# Heavy rendered media & QA screenshots (kept locally on C:\Workhorse / Google Drive, scripts & manifests stay tracked)
+video-studio/**/*.mp4
+video-studio/**/*.mov
+video-studio/**/*.png
+video-studio/**/*.jpg
+video-studio/**/*.jpeg
+video-studio/**/*.wav
+video-studio/**/*.mp3
+video-studio/**/*.blend
+video-studio/**/*.partial
+video-studio/**/*.pre_cardstock_bak
+video-studio/**/*.v1_orig_bak
+heavens/qa/**/*.png
+heavens/qa/*.png
+

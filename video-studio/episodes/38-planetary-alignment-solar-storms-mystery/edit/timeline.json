@@ -1,0 +1,596 @@
+{
+  "episode_id": "38-planetary-alignment-solar-storms-mystery",
+  "version": "v1",
+  "title": "The Cosmic Coincidence Physicists Still Debate: Do the Planets Nudge the Sun's 11-Year Heartbeat?",
+  "theme": "ASA_SMITH_1850 + GILDED_OBSIDIAN + ARCHIVAL_SUN",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "sample_rate_hz": 48000,
+    "total_duration_sec": 58.17,
+    "target_lufs": -14.0
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "kind": "video",
+      "src": "episodes/38-planetary-alignment-solar-storms-mystery/assets/ep38_omni_solar_dynamo_alignment.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 0.0,
+      "duration_sec": 5.85,
+      "speed": 0.86,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.35,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "01b",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/38-planetary-alignment-solar-storms-mystery/assets/ep38_plate_solar_dynamo_alignment.png",
+      "start_sec": 5.85,
+      "duration_sec": 6.25,
+      "zoom_start": 1.0,
+      "zoom_end": 1.095,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.012,
+      "pan_y_start": 0.0,
+      "pan_y_end": -0.018
+    },
+    {
+      "id": "02",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sun_zenith_solar.mp4",
+      "src_start_sec": 0.5,
+      "start_sec": 12.1,
+      "duration_sec": 3.95,
+      "speed": 1.0,
+      "blend_slowmo": false,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.35
+    },
+    {
+      "id": "03",
+      "kind": "video",
+      "src": "episodes/38-planetary-alignment-solar-storms-mystery/edit/_v2_fitted_clips/v2_fit_03_ep38_v2_nb_venus_earth_jupiter_syzygy.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 16.05,
+      "duration_sec": 10.1,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 1.8,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "kind": "video",
+      "src": "episodes/38-planetary-alignment-solar-storms-mystery/edit/_v2_fitted_clips/v2_fit_04_mobile_sun_solstice_ecliptic.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 26.15,
+      "duration_sec": 6.55,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.4,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "kind": "video",
+      "start_sec": 32.7,
+      "duration_sec": 8.6,
+      "pan_x_start": -0.018,
+      "pan_x_end": 0.028,
+      "pan_y_start": 0.018,
+      "pan_y_end": -0.012,
+      "src": "episodes/38-planetary-alignment-solar-storms-mystery/edit/_v2_fitted_clips/v2_fit_05_ep38_v2_nb_pendulum_solar_dynamo.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "kind": "video",
+      "start_sec": 41.3,
+      "duration_sec": 7.1,
+      "velvet_style": "archival_obsidian_sun",
+      "card_max_w": 730,
+      "card_max_h": 1050,
+      "card_center_y": 866,
+      "src": "episodes/38-planetary-alignment-solar-storms-mystery/edit/_v2_fitted_clips/v2_fit_06_desktop_sky_compass_explorer.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "kind": "video",
+      "src": "library/tshirt-videos/tee_01_black_gold_terrace.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 48.4,
+      "duration_sec": 5.45,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.5,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "src": "episodes/38-planetary-alignment-solar-storms-mystery/edit/_v2_fitted_clips/v2_fit_finale_cycles_tarot_dual_reveal.mp4",
+    "speed": 1.0,
+    "blend_slowmo": true,
+    "strict_uncropped": true,
+    "xfade_type": "fade",
+    "xfade_duration_sec": 0.45,
+    "xfade_offset_sec": 53.4
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "THE SUN'S 11-YEAR HEARTBEAT",
+        "line2": "Do Venus, Earth & Jupiter Nudge Solar Storms?",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 12.1,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_01_hook.png"
+      },
+      {
+        "id": "plaque_cycle",
+        "line1": "11.07-YEAR SOLAR CYCLE",
+        "line2": "Sunspot Storms & Magnetic Field Flips",
+        "accent": "archival_sun",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 12.1,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 16.05,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_02_cycle.png"
+      },
+      {
+        "id": "plaque_syzygy",
+        "line1": "PLANETARY SYZYGY \u00b7 11.07 YRS",
+        "line2": "Venus, Earth & Jupiter Tidal Alignment",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 16.05,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 26.15,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_03_syzygy.png"
+      },
+      {
+        "id": "plaque_debate",
+        "line1": "THE GRAVITY DEBATE",
+        "line2": "Can Tiny Planetary Tides Steer a Star?",
+        "accent": "celestial_ice",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 26.15,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 32.7,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_04_debate.png"
+      },
+      {
+        "id": "plaque_dynamo",
+        "line1": "PENDULUM-CLOCK DYNAMO",
+        "line2": "Rhythmic Nudges in Plasma-Physics Models",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 32.7,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 41.3,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_05_dynamo.png"
+      },
+      {
+        "id": "plaque_rhythm",
+        "line1": "ANCIENT PLANETARY RHYTHM",
+        "line2": "Where Archaic Sky Lore Meets Modern Physics",
+        "accent": "archival_sun",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 41.3,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 48.4,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_06_rhythm.png"
+      },
+      {
+        "id": "plaque_magic_sq",
+        "line1": "WEARABLE MAGIC SQUARES",
+        "line2": "22k Gold-Foil Sky Maps \u00b7 pathfindr.world",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 48.4,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 53.4,
+        "exit_dur_sec": 0.45,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/plaque_07_magic_sq.png"
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [
+      {
+        "id": "badge_pendulum_dynamo",
+        "title": "SYNCHRONIZED SOLAR DYNAMO",
+        "subtitle": "Tiny Rhythmic Tides \u00b7 Pendulum-Clock Resonance",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          1348
+        ],
+        "enter_sec": 35.45,
+        "enter_dur_sec": 0.42,
+        "exit_sec": 40.95,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/badge_pendulum_dynamo.png"
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_solar_planets",
+        "icon_src": "episodes/38-planetary-alignment-solar-storms-mystery/assets/popin_solar_dynamo_planets.png",
+        "max_w_px": 540,
+        "max_h_px": 540,
+        "pill_title": "VENUS \u00b7 EARTH \u00b7 JUPITER",
+        "pill_sub": "Triple Planetary Alignment \u00b7 Every 11.07 Years",
+        "dark_bg": true,
+        "pill_w_px": 660,
+        "center_xy": [
+          540,
+          888
+        ],
+        "enter_sec": 8.25,
+        "enter_dur_sec": 0.45,
+        "exit_sec": 11.75,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/popin_solar_planets.png"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "Daily Sky Mysteries \u00b7 pathfindr.world",
+      "enable_start_sec": 53.4,
+      "enable_end_sec": 58.17,
+      "fade_in_start_sec": 53.4,
+      "fade_in_dur_sec": 0.35
+    },
+    "captions": [
+      {
+        "id": "cap_01",
+        "start_sec": 0.0,
+        "end_sec": 1.45,
+        "lines": [
+          "Every 11 years,"
+        ],
+        "highlight": "11 years,",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_01.png"
+      },
+      {
+        "id": "cap_02",
+        "start_sec": 1.6,
+        "end_sec": 4.35,
+        "lines": [
+          "the Sun flips its entire",
+          "magnetic field\u2014"
+        ],
+        "highlight": "magnetic field\u2014",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_02.png"
+      },
+      {
+        "id": "cap_03",
+        "start_sec": 4.6,
+        "end_sec": 8.2,
+        "lines": [
+          "and physicists still argue over",
+          "a jaw-dropping coincidence"
+        ],
+        "highlight": "jaw-dropping coincidence",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_03.png"
+      },
+      {
+        "id": "cap_04",
+        "start_sec": 8.35,
+        "end_sec": 9.6,
+        "lines": [
+          "linking that heartbeat"
+        ],
+        "highlight": "heartbeat",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_04.png"
+      },
+      {
+        "id": "cap_05",
+        "start_sec": 9.75,
+        "end_sec": 11.85,
+        "lines": [
+          "to Venus, Earth, and Jupiter."
+        ],
+        "highlight": "Venus, Earth, and Jupiter.",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_05.png"
+      },
+      {
+        "id": "cap_06",
+        "start_sec": 12.35,
+        "end_sec": 15.85,
+        "lines": [
+          "The Sun's storm cycle averages",
+          "11.07 years."
+        ],
+        "highlight": "11.07 years.",
+        "theme": "sun_dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_06.png"
+      },
+      {
+        "id": "cap_07",
+        "start_sec": 16.15,
+        "end_sec": 19.25,
+        "lines": [
+          "Astonishingly, Venus, Earth,",
+          "and Jupiter line up"
+        ],
+        "highlight": "Venus, Earth,",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_07.png"
+      },
+      {
+        "id": "cap_08",
+        "start_sec": 19.3,
+        "end_sec": 21.35,
+        "lines": [
+          "in a straight gravitational",
+          "tug on the Sun"
+        ],
+        "highlight": "gravitational",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_08.png"
+      },
+      {
+        "id": "cap_09",
+        "start_sec": 21.45,
+        "end_sec": 23.85,
+        "lines": [
+          "every 11.07 years\u2014"
+        ],
+        "highlight": "11.07 years\u2014",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_09.png"
+      },
+      {
+        "id": "cap_10",
+        "start_sec": 24.05,
+        "end_sec": 25.65,
+        "lines": [
+          "to the second decimal place."
+        ],
+        "highlight": "second decimal place.",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_10.png"
+      },
+      {
+        "id": "cap_11",
+        "start_sec": 26.4,
+        "end_sec": 29.55,
+        "lines": [
+          "For decades, mainstream astrophysicists",
+          "insisted planetary gravity"
+        ],
+        "highlight": "planetary gravity",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_11.png"
+      },
+      {
+        "id": "cap_12",
+        "start_sec": 29.6,
+        "end_sec": 32.55,
+        "lines": [
+          "is far too tiny",
+          "to steer a star\u2014"
+        ],
+        "highlight": "steer a star\u2014",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_12.png"
+      },
+      {
+        "id": "cap_13",
+        "start_sec": 32.85,
+        "end_sec": 35.4,
+        "lines": [
+          "yet recent European",
+          "plasma-physics models suggest"
+        ],
+        "highlight": "plasma-physics",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_13.png"
+      },
+      {
+        "id": "cap_14",
+        "start_sec": 35.45,
+        "end_sec": 37.3,
+        "lines": [
+          "tiny rhythmic nudges"
+        ],
+        "highlight": "rhythmic nudges",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_14.png"
+      },
+      {
+        "id": "cap_15",
+        "start_sec": 37.4,
+        "end_sec": 41.0,
+        "lines": [
+          "could synchronize the Sun's internal",
+          "dynamo like a pendulum clock."
+        ],
+        "highlight": "pendulum clock.",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_15.png"
+      },
+      {
+        "id": "cap_16",
+        "start_sec": 41.6,
+        "end_sec": 43.15,
+        "lines": [
+          "Science hasn't closed the case\u2014"
+        ],
+        "highlight": "closed the case\u2014",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_16.png"
+      },
+      {
+        "id": "cap_17",
+        "start_sec": 43.35,
+        "end_sec": 45.9,
+        "lines": [
+          "meaning the ancient idea",
+          "of planetary rhythm"
+        ],
+        "highlight": "planetary rhythm",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_17.png"
+      },
+      {
+        "id": "cap_18",
+        "start_sec": 45.95,
+        "end_sec": 48.15,
+        "lines": [
+          "still sparks real physics today."
+        ],
+        "highlight": "real physics",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_18.png"
+      },
+      {
+        "id": "cap_19",
+        "start_sec": 48.65,
+        "end_sec": 50.5,
+        "lines": [
+          "Try our Map of the Heavens",
+          "generator"
+        ],
+        "highlight": "Map of the Heavens",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_19.png"
+      },
+      {
+        "id": "cap_20",
+        "start_sec": 50.6,
+        "end_sec": 54.1,
+        "lines": [
+          "or see our wearable magic-square",
+          "designs at pathfindr.world,"
+        ],
+        "highlight": "pathfindr.world,",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_20.png"
+      },
+      {
+        "id": "cap_21",
+        "start_sec": 54.45,
+        "end_sec": 57.05,
+        "lines": [
+          "follow for daily sky mysteries,",
+          "and join our community."
+        ],
+        "highlight": "daily sky mysteries,",
+        "theme": "dark",
+        "png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/overlays/cap_21.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/38-planetary-alignment-solar-storms-mystery/audio/ep38_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_tarot_velvet.mp3",
+      "src_offset_sec": 105.0,
+      "base_volume": 0.165,
+      "outro_bloom_start_sec": 53.4,
+      "outro_bloom_dur_sec": 3.4,
+      "outro_bloom_volume": 0.32,
+      "fade_in_dur_sec": 0.65,
+      "fade_out_start_sec": 57.25,
+      "fade_out_dur_sec": 0.92
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/38-planetary-alignment-solar-storms-mystery/edit/ep38_v1_foley_sfx.wav",
+      "volume": 0.56
+    },
+    "studio_sfx_stems": [
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 0.02,
+        "volume": 0.24
+      },
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 16.05,
+        "volume": 0.18
+      },
+      {
+        "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+        "delay_sec": 48.4,
+        "volume": 0.26
+      },
+      {
+        "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+        "delay_sec": 53.4,
+        "volume": 0.22
+      }
+    ]
+  },
+  "outputs": {
+    "master_mp4": "episodes/38-planetary-alignment-solar-storms-mystery/edit/ep38_solar_dynamo_11yr_v1.mp4",
+    "poster_png": "episodes/38-planetary-alignment-solar-storms-mystery/edit/ep38_poster.png",
+    "poster_timestamp_sec": 4.46,
+    "qa_contact_sheet_8f": "episodes/38-planetary-alignment-solar-storms-mystery/qa/ep38_contact_sheet_8.png",
+    "qa_gp_callout_frame": "episodes/38-planetary-alignment-solar-storms-mystery/qa/ep38_gp_callouts_fullres.png",
+    "qa_gp_callout_ts": 24.4,
+    "qa_sample_timestamps_sec": [
+      2.2,
+      10.2,
+      14.2,
+      24.4,
+      29.8,
+      45.4,
+      51.4,
+      55.8
+    ],
+    "manifest_json": "episodes/38-planetary-alignment-solar-storms-mystery/edit/ep38_v1_manifest.json"
+  }
+}

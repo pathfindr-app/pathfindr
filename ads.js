@@ -11,6 +11,9 @@ const PathfindrAds = {
   bannerVisible: false,
   interstitialReady: false,
   rewardedReady: false,
+  trackingAuthorized: false,
+  umpConsentStatus: 'UNKNOWN',
+  umpPrivacyOptionsRequired: false,
   completedRoundStorageKey: 'pathfindr_completed_rounds_v1',
   interstitialCheckpointStorageKey: 'pathfindr_interstitial_checkpoint_v1',
 
@@ -30,13 +33,26 @@ const PathfindrAds = {
       return;
     }
 
-    // Native platforms use AdMob
+    // Native platforms use AdMob via Capacitor plugin bridge (never bare npm import in dist/)
     try {
-      const { AdMob } = await import('@capacitor-community/admob');
+      const AdMob = (typeof window !== 'undefined' && (window.Capacitor?.Plugins?.AdMob || window.AdMob)) || null;
+      if (!AdMob) {
+        console.warn('[Ads] Native AdMob plugin not found on Capacitor bridge');
+        return;
+      }
+      const isTesting = PathfindrConfig.admob?.testing === true;
 
+      // 1. Google UMP Consent (EEA / UK / Switzerland / US State Privacy — mandatory before AdMob init)
+      await this.requestUMPConsentIfNeeded(AdMob);
+
+      // 2. iOS App Tracking Transparency (ATT) — must run AFTER UMP and BEFORE personalized ad requests
+      this.trackingAuthorized = await this.requestATTIfNeeded(AdMob);
+
+      const isUnderAge = Boolean(typeof window !== 'undefined' && window.PathfindrConsent?.getState?.().isMinor);
       await AdMob.initialize({
-        testingDevices: PathfindrConfig.admob.testing ? ['DEVICE_ID'] : [],
-        initializeForTesting: PathfindrConfig.admob.testing,
+        testingDevices: [],
+        initializeForTesting: isTesting,
+        tagForUnderAgeOfConsent: isUnderAge,
       });
 
       // Set up event listeners
@@ -89,6 +105,121 @@ const PathfindrAds = {
   },
 
   /**
+   * Run Google User Messaging Platform (UMP) consent check via @capacitor-community/admob
+   * for EEA, UK, Switzerland, and supported US state privacy regimes before initializing ads.
+   */
+  async requestUMPConsentIfNeeded(AdMob) {
+    if (!AdMob || typeof AdMob.requestConsentInfo !== 'function') {
+      this.umpConsentStatus = 'UNSUPPORTED';
+      return { status: 'UNSUPPORTED' };
+    }
+    try {
+      const isMinor = Boolean(typeof window !== 'undefined' && window.PathfindrConsent?.getState?.().isMinor);
+      let info = await AdMob.requestConsentInfo({
+        tagForUnderAgeOfConsent: isMinor,
+      });
+      this.umpConsentStatus = info?.status || 'UNKNOWN';
+      this.umpPrivacyOptionsRequired = Boolean(
+        info?.privacyOptionsRequirementStatus === 'REQUIRED' ||
+        info?.isConsentFormAvailable === true
+      );
+
+      if (
+        info?.isConsentFormAvailable &&
+        info?.status === 'REQUIRED' &&
+        typeof AdMob.showConsentForm === 'function'
+      ) {
+        await AdMob.showConsentForm();
+        info = await AdMob.requestConsentInfo({
+          tagForUnderAgeOfConsent: isMinor,
+        });
+        this.umpConsentStatus = info?.status || this.umpConsentStatus;
+        this.umpPrivacyOptionsRequired = Boolean(
+          info?.privacyOptionsRequirementStatus === 'REQUIRED' ||
+          info?.isConsentFormAvailable === true
+        );
+      }
+      return info || { status: this.umpConsentStatus };
+    } catch (error) {
+      console.warn('[Ads] UMP consent check failed, enforcing non-personalized ads:', error);
+      this.umpConsentStatus = 'ERROR';
+      return { status: 'ERROR' };
+    }
+  },
+
+  /**
+   * Allow users in EEA/UK/CH/US to re-open Google UMP Privacy Options anytime
+   * (mandatory under Google EU User Consent Policy & GDPR Art. 7(3)).
+   */
+  async showPrivacyOptionsForm() {
+    try {
+      if (this.AdMob && typeof this.AdMob.showPrivacyOptionsForm === 'function') {
+        await this.AdMob.showPrivacyOptionsForm();
+        await this.requestUMPConsentIfNeeded(this.AdMob);
+        return true;
+      }
+    } catch (error) {
+      console.warn('[Ads] UMP privacy options form unavailable:', error);
+    }
+    if (typeof window !== 'undefined' && typeof window.PathfindrConsent?.showPreferences === 'function') {
+      return window.PathfindrConsent.showPreferences({ mode: 'settings' });
+    }
+    return false;
+  },
+
+  /**
+   * Determine whether non-personalized ads (npa: true) MUST be enforced across iOS & Android.
+   * Fail-closed: enforces NPA for minors, GPC/DNT, declined app consent, pending/failed UMP, or declined iOS ATT.
+   */
+  shouldUseNonPersonalizedAds() {
+    const platform = PathfindrConfig.platform;
+    try {
+      if (typeof navigator !== 'undefined' && (navigator.globalPrivacyControl === true || navigator.doNotTrack === '1')) {
+        return true;
+      }
+      if (typeof window !== 'undefined' && window.PathfindrConsent) {
+        const st = window.PathfindrConsent.getState();
+        if (st.isMinor) return true;
+        if (!window.PathfindrConsent.canUse('personalized_ads')) return true;
+      }
+    } catch (_) {
+      return true;
+    }
+    if (this.umpConsentStatus === 'REQUIRED' || this.umpConsentStatus === 'ERROR') {
+      return true;
+    }
+    if (platform === 'ios' && !this.trackingAuthorized) {
+      return true;
+    }
+    return false;
+  },
+
+  /**
+   * Check/request iOS App Tracking Transparency (ATT) status before AdMob init.
+   * Defaults to non-personalized ads (npa: true) unless explicitly authorized.
+   */
+  async requestATTIfNeeded(AdMob) {
+    if (PathfindrConfig.platform !== 'ios' || !AdMob) return false;
+    try {
+      if (typeof window !== 'undefined' && window.PathfindrConsent?.getState?.().isMinor) {
+        return false;
+      }
+      if (typeof AdMob.trackingAuthorizationStatus === 'function') {
+        const statusRes = await AdMob.trackingAuthorizationStatus();
+        if (statusRes?.status === 'notDetermined' && typeof AdMob.requestTrackingAuthorization === 'function') {
+          await AdMob.requestTrackingAuthorization();
+          const updated = await AdMob.trackingAuthorizationStatus();
+          return updated?.status === 'authorized';
+        }
+        return statusRes?.status === 'authorized';
+      }
+    } catch (error) {
+      console.warn('[Ads] ATT check failed, defaulting to non-personalized ads:', error);
+    }
+    return false;
+  },
+
+  /**
    * Show banner ad
    * @param {string} position - 'top' or 'bottom'
    */
@@ -109,14 +240,19 @@ const PathfindrAds = {
     try {
       const platform = PathfindrConfig.platform;
       const adId = PathfindrConfig.admob.banner[platform];
+      if (!adId) return;
 
-      const { BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
+      // Standard @capacitor-community/admob enum string values (no bare npm import needed in WebView)
+      const BannerAdSize = { BANNER: 'BANNER' };
+      const BannerAdPosition = { TOP_CENTER: 'TOP_CENTER', BOTTOM_CENTER: 'BOTTOM_CENTER' };
 
       await this.AdMob.showBanner({
         adId: adId,
         adSize: BannerAdSize.BANNER,
         position: position === 'top' ? BannerAdPosition.TOP_CENTER : BannerAdPosition.BOTTOM_CENTER,
         margin: 0,
+        isTesting: PathfindrConfig.admob?.testing === true,
+        npa: this.shouldUseNonPersonalizedAds(),
       });
 
       this.bannerVisible = true;
@@ -154,9 +290,12 @@ const PathfindrAds = {
     try {
       const platform = PathfindrConfig.platform;
       const adId = PathfindrConfig.admob.interstitial[platform];
+      if (!adId) return;
 
       await this.AdMob.prepareInterstitial({
         adId: adId,
+        isTesting: PathfindrConfig.admob?.testing === true,
+        npa: this.shouldUseNonPersonalizedAds(),
       });
     } catch (error) {
       console.error('[Ads] Failed to prepare interstitial:', error);
@@ -204,9 +343,12 @@ const PathfindrAds = {
     try {
       const platform = PathfindrConfig.platform;
       const adId = PathfindrConfig.admob.rewarded[platform];
+      if (!adId) return;
 
       await this.AdMob.prepareRewardedAd({
         adId: adId,
+        isTesting: PathfindrConfig.admob?.testing === true,
+        npa: this.shouldUseNonPersonalizedAds(),
       });
     } catch (error) {
       console.error('[Ads] Failed to prepare rewarded ad:', error);
@@ -319,6 +461,14 @@ const PathfindrAds = {
       console.log('[Ads] AdSense not configured');
       return;
     }
+
+    // Honor global consent / GPC / minor protection for web AdSense (non-personalized ads when not opted in)
+    try {
+      if (window.PathfindrConsent && !window.PathfindrConsent.canUse('advertising')) {
+        window.adsbygoogle = window.adsbygoogle || [];
+        window.adsbygoogle.requestNonPersonalizedAds = 1;
+      }
+    } catch (_) {}
 
     // Check if script tag already exists in DOM
     const existingScript = document.querySelector('script[src*="adsbygoogle.js"]');

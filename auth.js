@@ -45,6 +45,68 @@ const PathfindrAuth = {
   initialized: false,
   listeners: [],
   needsCallsign: false,
+  supabaseUrl: null,
+  surface: null,
+
+  isHeavensSurface() {
+    if (typeof PathfindrConfig !== 'undefined' && typeof PathfindrConfig.getAppSurface === 'function') {
+      return PathfindrConfig.getAppSurface() === 'heavens';
+    }
+    if (typeof window !== 'undefined') {
+      if (window.__PATHFINDR_APP_SURFACE__ === 'heavens') return true;
+      if (typeof document !== 'undefined') {
+        const meta = document.querySelector?.('meta[name="pathfindr-app-surface"]');
+        if (meta?.getAttribute('content') === 'heavens') return true;
+        if (document.getElementById?.('heavens-account-drawer')) return true;
+      }
+      if (/^\/heavens(\/|$)/i.test(String(window.location?.pathname || ''))) return true;
+    }
+    return false;
+  },
+
+  _getSupabaseConfig() {
+    const isHeavens = this.isHeavensSurface();
+    this.surface = isHeavens ? 'heavens' : 'game';
+    if (typeof PathfindrConfig !== 'undefined') {
+      if (typeof PathfindrConfig.getSupabaseConfig === 'function') {
+        return PathfindrConfig.getSupabaseConfig(this.surface);
+      }
+      if (isHeavens) {
+        const hs = PathfindrConfig.heavensSupabase;
+        if (hs?.url && hs?.anonKey) return hs;
+        return { url: '', anonKey: '', isolatedMissing: true };
+      }
+      if (PathfindrConfig.supabase) return PathfindrConfig.supabase;
+    }
+    return { url: '', anonKey: '', isolatedMissing: isHeavens };
+  },
+
+  _getRedirectUrl() {
+    const isNativeMobile = typeof window !== 'undefined' &&
+      Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const isCapacitorWebView = typeof window !== 'undefined' &&
+      (String(window.location?.origin || '').includes('capacitor://') ||
+       window.location?.protocol === 'capacitor:');
+    const shouldOpenExternal = isNativeMobile || isCapacitorWebView;
+    const isHeavens = this.isHeavensSurface();
+
+    if (shouldOpenExternal) {
+      return isHeavens
+        ? 'https://www.pathfindr.world/auth-callback?app=heavens&native=1'
+        : 'https://www.pathfindr.world/auth-callback?native=1';
+    }
+    return (window.location.origin || '') + (window.location.pathname || '/');
+  },
+
+  _notifyListeners(event, payload) {
+    this.listeners.forEach((cb) => {
+      try {
+        cb(event, payload);
+      } catch (_) {
+        // Ignore listener errors
+      }
+    });
+  },
 
   setAuthModalInteractivity(isOpen) {
     const authModal = document.getElementById('auth-modal');
@@ -80,10 +142,27 @@ const PathfindrAuth = {
         return;
       }
 
-      this.client = createClient(
-        PathfindrConfig.supabase.url,
-        PathfindrConfig.supabase.anonKey
-      );
+      const sbConfig = this._getSupabaseConfig();
+      if (!sbConfig || !sbConfig.url || !sbConfig.anonKey || sbConfig.isolatedMissing) {
+        console.error('[Auth] Isolated Supabase configuration missing for surface:', this.surface);
+        return;
+      }
+
+      const clientOptions = this.surface === 'heavens'
+        ? {
+            auth: {
+              flowType: 'pkce',
+              detectSessionInUrl: true,
+              persistSession: true,
+              autoRefreshToken: true,
+            },
+          }
+        : undefined;
+
+      this.supabaseUrl = sbConfig.url;
+      this.client = clientOptions
+        ? createClient(sbConfig.url, sbConfig.anonKey, clientOptions)
+        : createClient(sbConfig.url, sbConfig.anonKey);
 
       // DEV MODE: Skip OAuth, use mock user
       if (DEV_MODE.enabled) {
@@ -134,7 +213,8 @@ const PathfindrAuth = {
 
   /**
    * Set up deep link handler for mobile OAuth callback
-   * Listens for pathfindr:// URLs and extracts auth tokens
+   * Strictly validates pathfindr://auth URLs (blocks host-prefix spoofing like pathfindr://auth.evil.com)
+   * Supports both PKCE (?code=) and implicit (#access_token=&refresh_token=) flows.
    */
   setupDeepLinkHandler() {
     // Only set up on native mobile
@@ -149,38 +229,65 @@ const PathfindrAuth = {
     }
 
     App.addListener('appUrlOpen', async (event) => {
-      console.log('[Auth] Deep link received:', event.url);
+      const rawUrl = typeof event?.url === 'string' ? event.url : '';
+      if (!rawUrl) return;
 
-      // Parse the URL - format: pathfindr://auth#access_token=...&refresh_token=...
-      const url = event.url;
-      if (!url.startsWith('pathfindr://auth')) {
-        console.log('[Auth] Not an auth deep link, ignoring');
+      let parsed;
+      try {
+        parsed = new URL(rawUrl);
+      } catch (_) {
+        console.warn('[Auth] Malformed deep link ignored');
         return;
       }
 
-      // Extract the hash fragment
-      const hashIndex = url.indexOf('#');
-      if (hashIndex === -1) {
-        console.log('[Auth] No hash fragment in deep link');
+      // Strict scheme + host match (prevents pathfindr://auth.evil.com spoofing)
+      if (parsed.protocol !== 'pathfindr:' || parsed.hostname !== 'auth') {
+        console.log('[Auth] Non-auth deep link ignored:', parsed.protocol + '//' + parsed.hostname);
         return;
       }
-
-      const hashFragment = url.substring(hashIndex + 1);
-      const params = new URLSearchParams(hashFragment);
-
-      const accessToken = params.get('access_token');
-      const refreshToken = params.get('refresh_token');
-
-      if (!accessToken) {
-        console.log('[Auth] No access token in deep link');
-        return;
-      }
-
-      console.log('[Auth] Setting session from deep link...');
 
       try {
-        // Set the session using the tokens from the deep link
-        const { data, error } = await this.client.auth.setSession({
+        const deepError = parsed.searchParams.get('error');
+        if (deepError) {
+          const errDesc = parsed.searchParams.get('error_description') || deepError;
+          console.error('[Auth] OAuth error in deep link:', errDesc);
+          this._notifyListeners('AUTH_ERROR', { error: errDesc });
+          await window.Capacitor?.Plugins?.Browser?.close?.().catch?.(() => {});
+          return;
+        }
+
+        // 1) Preferred PKCE flow: pathfindr://auth?code=...
+        const pkceCode = parsed.searchParams.get('code');
+        if (pkceCode) {
+          const { error } = await this.client.auth.exchangeCodeForSession(pkceCode);
+          if (error) {
+            console.error('[Auth] Failed to exchange OAuth code from deep link:', error);
+            this._notifyListeners('AUTH_ERROR', { error: error.message });
+            await window.Capacitor?.Plugins?.Browser?.close?.().catch?.(() => {});
+            return;
+          }
+          console.log('[Auth] PKCE session established from deep link');
+          await window.Capacitor?.Plugins?.Browser?.close?.().catch?.(() => {});
+          return;
+        }
+
+        // 2) Implicit hash flow: pathfindr://auth#access_token=...&refresh_token=...
+        const hashFragment = parsed.hash ? parsed.hash.replace(/^#/, '') : '';
+        if (!hashFragment) {
+          console.log('[Auth] No OAuth payload in deep link');
+          return;
+        }
+
+        const params = new URLSearchParams(hashFragment);
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+
+        if (!accessToken || !refreshToken) {
+          console.warn('[Auth] Incomplete OAuth tokens in deep link');
+          return;
+        }
+
+        const { error } = await this.client.auth.setSession({
           access_token: accessToken,
           refresh_token: refreshToken,
         });
@@ -191,8 +298,7 @@ const PathfindrAuth = {
         }
 
         console.log('[Auth] Session set successfully from deep link');
-
-        // The onAuthStateChange listener will handle loading the profile
+        await window.Capacitor?.Plugins?.Browser?.close?.().catch?.(() => {});
       } catch (error) {
         console.error('[Auth] Error processing deep link:', error);
       }
@@ -226,32 +332,61 @@ const PathfindrAuth = {
       }
 
       // Create auth user
+      const isHeavens = this.isHeavensSurface();
       const { data, error } = await this.client.auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            username,
+            display_name: username,
+          },
+          emailRedirectTo: this._getRedirectUrl(),
+        },
       });
 
       if (error) {
         return { success: false, error: error.message };
       }
 
-      // Create user profile
-      const { error: profileError } = await this.client
-        .from('users')
-        .insert({
-          id: data.user.id,
-          email: email,
-          username: username,
-          has_purchased: false,
-          created_at: new Date().toISOString(),
-        });
+      // Create or update user profile only when a session is active (auto-trigger also provisions on Heavens)
+      if (data?.user && (data?.session || !isHeavens)) {
+        const { data: existingProfile } = await this.client
+          .from('users')
+          .select('id')
+          .eq('id', data.user.id)
+          .single();
 
-      if (profileError) {
-        console.error('[Auth] Failed to create profile:', profileError);
-        // User was created but profile failed - they can retry
+        if (existingProfile?.id) {
+          const { error: updateErr } = await this.client
+            .from('users')
+            .update({
+              username: username,
+              ...(isHeavens ? { display_name: username } : {}),
+            })
+            .eq('id', data.user.id);
+          if (updateErr) {
+            console.error('[Auth] Failed to update signup profile:', updateErr);
+          }
+        } else {
+          const { error: profileError } = await this.client
+            .from('users')
+            .insert({
+              id: data.user.id,
+              email: email,
+              username: username,
+              ...(isHeavens ? { display_name: username, auth_provider: 'email' } : {}),
+              has_purchased: false,
+              created_at: new Date().toISOString(),
+            });
+
+          if (profileError) {
+            console.error('[Auth] Failed to create profile:', profileError);
+          }
+        }
       }
 
-      return { success: true, user: data.user };
+      return { success: true, user: data.user, session: data.session || null };
     } catch (error) {
       return { success: false, error: error.message };
     }
@@ -291,10 +426,238 @@ const PathfindrAuth = {
   async logout() {
     if (!this.client) return;
 
+    if (typeof PathfindrPayments !== 'undefined' && typeof PathfindrPayments.logOutRevenueCat === 'function') {
+      await PathfindrPayments.logOutRevenueCat().catch(() => {});
+    }
+
     await this.client.auth.signOut();
     this.currentUser = null;
     this.currentProfile = null;
     window.pathfindrUser = null;
+  },
+
+  /**
+   * Record a timestamped privacy consent receipt for the signed-in user
+   * (GDPR Art. 7(1), India DPDP Act Sec. 6, Brazil LGPD Art. 8 §2).
+   */
+  async recordPrivacyConsent(details = {}) {
+    if (!this.client || !this.currentUser) {
+      return { success: false, skipped: true };
+    }
+    try {
+      const { data, error } = await this.client.rpc('record_privacy_consent', {
+        p_policy_version: String(details.policyVersion || '2026-12-16'),
+        p_region_hint: String(details.region || 'GLOBAL'),
+        p_analytics: Boolean(details.analytics),
+        p_advertising: Boolean(details.advertising),
+        p_is_minor: Boolean(details.isMinor),
+        p_gpc_applied: Boolean(details.gpcApplied),
+      });
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      return { success: true, receipt: data };
+    } catch (error) {
+      return { success: false, error: error.message || 'Consent sync failed.' };
+    }
+  },
+
+  /**
+   * Export the authenticated user's personal data in machine-readable JSON
+   * (GDPR Art. 15/20, Brazil LGPD Art. 18(V), India DPDP Sec. 11, CCPA/CPRA).
+   */
+  async exportUserData() {
+    if (!this.client || !this.currentUser) {
+      return { success: false, error: 'Sign in to export synced account data.' };
+    }
+    try {
+      const { data, error } = await this.client.rpc('export_own_data');
+      if (error) {
+        console.error('[Auth] Data export RPC failed:', error);
+        return { success: false, error: error.message || 'Failed to export account data.' };
+      }
+      return { success: true, data };
+    } catch (error) {
+      console.error('[Auth] Data export error:', error);
+      return { success: false, error: error.message || 'Failed to export account data.' };
+    }
+  },
+
+  /**
+   * Permanently delete the currently authenticated user's account and personal data.
+   * Implements Apple App Store Guideline 5.1.1(v) and Google Play Data Deletion Policy.
+   * Backed by Supabase RPC `public.delete_own_account()` which strictly scopes to auth.uid().
+   *
+   * @param {Object} options - { confirmed: boolean }
+   * @returns {Promise<{success: boolean, deletedAt?: string, error?: string}>}
+   */
+  async deleteAccount(options = {}) {
+    if (!this.client || !this.currentUser) {
+      return { success: false, error: 'You must be signed in to delete your account.' };
+    }
+
+    if (options.confirmed !== true) {
+      return {
+        success: false,
+        error: 'Explicit confirmation ({ confirmed: true }) is required to delete your account.',
+      };
+    }
+
+    try {
+      const { data, error } = await this.client.rpc('delete_own_account');
+
+      if (error) {
+        console.error('[Auth] Account deletion RPC failed:', error);
+        return { success: false, error: error.message || 'Failed to delete account.' };
+      }
+
+      // Log out of RevenueCat on native platforms
+      if (typeof PathfindrPayments !== 'undefined' && typeof PathfindrPayments.logOutRevenueCat === 'function') {
+        await PathfindrPayments.logOutRevenueCat().catch(() => {});
+      }
+
+      // Sign out local Supabase session (user is already deleted server-side)
+      await this.client.auth.signOut({ scope: 'local' }).catch(() => {});
+
+      // Clear local client-side profile & preference storage (scoped to active Supabase project ref!)
+      try {
+        if (typeof localStorage !== 'undefined') {
+          let sbPrefix = 'sb-';
+          if (this.supabaseUrl) {
+            try {
+              const host = new URL(this.supabaseUrl).hostname;
+              const ref = host.split('.')[0];
+              if (ref) sbPrefix = `sb-${ref}-`;
+            } catch (_) {}
+          }
+          const keysToRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (!key) continue;
+            if (this.surface === 'heavens') {
+              if (key.startsWith('heavens_') || key.startsWith('pathfindr_heavens_') || key.startsWith(sbPrefix)) {
+                keysToRemove.push(key);
+              }
+            } else if (key.startsWith('pathfindr_') || key.startsWith('heavens_') || key.startsWith(sbPrefix)) {
+              keysToRemove.push(key);
+            }
+          }
+          keysToRemove.forEach((k) => localStorage.removeItem(k));
+        }
+      } catch (_) {
+        // Ignore storage errors in private browsing contexts
+      }
+
+      this.currentUser = null;
+      this.currentProfile = null;
+      window.pathfindrUser = null;
+
+      // Notify listeners so UI returns to signed-out state
+      this.listeners.forEach((cb) => {
+        try {
+          cb('ACCOUNT_DELETED', null);
+        } catch (_) {
+          // Ignore listener errors
+        }
+      });
+
+      return {
+        success: true,
+        deletedAt: data?.deleted_at || new Date().toISOString(),
+      };
+    } catch (error) {
+      console.error('[Auth] Account deletion error:', error);
+      return { success: false, error: error.message || 'Account deletion failed.' };
+    }
+  },
+
+  /**
+   * Present a compliant 2-step in-app Account Deletion confirmation modal
+   * (Apple Guideline 5.1.1(v) & Google Play Data Deletion).
+   */
+  showDeleteAccountModal() {
+    if (!this.isLoggedIn()) {
+      return;
+    }
+
+    const existing = document.getElementById('delete-account-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'delete-account-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.style.cssText = 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:rgba(8,10,18,0.86);backdrop-filter:blur(6px);padding:16px;';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#121521;border:1px solid rgba(255,107,157,0.35);border-radius:16px;max-width:400px;width:100%;padding:24px;color:#f5f2eb;font-family:system-ui,-apple-system,sans-serif;box-shadow:0 24px 64px rgba(0,0,0,0.65);';
+
+    const title = document.createElement('h2');
+    title.textContent = 'Delete Account Permanently';
+    title.style.cssText = 'margin:0 0 10px;font-size:1.25rem;color:#ff6b9d;';
+
+    const desc = document.createElement('p');
+    desc.textContent = 'This permanently deletes your Pathfindr / Map of the Heavens account, saved profiles, and synced data. Active App Store or Google Play subscriptions must also be cancelled in your Apple ID or Google Play subscription settings. Type DELETE below to confirm.';
+    desc.style.cssText = 'margin:0 0 16px;font-size:0.9rem;line-height:1.5;color:rgba(245,242,235,0.78);';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Type DELETE to confirm';
+    input.autocomplete = 'off';
+    input.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#fff;font-size:0.95rem;margin-bottom:12px;';
+
+    const errorEl = document.createElement('div');
+    errorEl.style.cssText = 'min-height:18px;font-size:0.82rem;color:#ff8aa8;margin-bottom:12px;';
+
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.style.cssText = 'padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#f5f2eb;cursor:pointer;';
+
+    const confirmBtn = document.createElement('button');
+    confirmBtn.type = 'button';
+    confirmBtn.textContent = 'Delete Forever';
+    confirmBtn.disabled = true;
+    confirmBtn.style.cssText = 'padding:10px 16px;border-radius:10px;border:none;background:#e03e6d;color:#fff;font-weight:600;cursor:pointer;opacity:0.45;';
+
+    input.addEventListener('input', () => {
+      const ok = input.value.trim().toUpperCase() === 'DELETE';
+      confirmBtn.disabled = !ok;
+      confirmBtn.style.opacity = ok ? '1' : '0.45';
+    });
+
+    cancelBtn.addEventListener('click', () => modal.remove());
+
+    confirmBtn.addEventListener('click', async () => {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Deleting...';
+      errorEl.textContent = '';
+      const result = await this.deleteAccount({ confirmed: true });
+      if (result.success) {
+        modal.remove();
+        if (typeof showToast === 'function') {
+          showToast('Your account has been permanently deleted.');
+        }
+      } else {
+        errorEl.textContent = result.error || 'Could not delete account. Contact hello@pathfindr.world.';
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Delete Forever';
+      }
+    });
+
+    btnRow.appendChild(cancelBtn);
+    btnRow.appendChild(confirmBtn);
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(input);
+    card.appendChild(errorEl);
+    card.appendChild(btnRow);
+    modal.appendChild(card);
+    document.body.appendChild(modal);
+    input.focus();
   },
 
   /**
@@ -326,8 +689,13 @@ const PathfindrAuth = {
 
       this.currentProfile = data;
 
-      // Make profile available globally for ads check
+      // Make profile available globally for legacy UI checks (never used for admin/entitlement trust)
       window.pathfindrUser = data;
+
+      // Keep RevenueCat synced with authenticated Supabase user ID on native builds
+      if (typeof PathfindrPayments !== 'undefined' && typeof PathfindrPayments.syncUserWithRevenueCat === 'function') {
+        PathfindrPayments.syncUserWithRevenueCat(userId).catch(() => {});
+      }
 
       console.log('[Auth] Profile loaded:', data.username);
 
@@ -346,8 +714,48 @@ const PathfindrAuth = {
       if (typeof PathfindrPayments !== 'undefined' && PathfindrPayments.proceedWithPurchaseAfterAuth) {
         await PathfindrPayments.proceedWithPurchaseAfterAuth();
       }
+
+      this._notifyListeners('PROFILE_LOADED', { user: this.currentUser, profile: data });
     } catch (error) {
       console.error('[Auth] Error loading profile:', error);
+    }
+  },
+
+  /**
+   * Save & enforce single-birthday free-tier natal lock on Map of the Heavens.
+   * Paid users (Full Folio / Daily Oracle) can update/save arbitrary birth dates;
+   * free users are locked to their first saved natal birthday server-side.
+   * @param {Object} profile - { birthDate, birthTime, locationName, latDeg, lonDeg, ianaTz }
+   */
+  async saveNatalProfile(profile = {}) {
+    if (!this.client || !this.currentUser) {
+      return { success: false, guest: true };
+    }
+    try {
+      const { data, error } = await this.client.rpc('save_natal_profile', {
+        p_birth_date: profile.birthDate || profile.dateStr,
+        p_birth_time: profile.birthTime || profile.timeStr || null,
+        p_location: profile.locationName || profile.label || null,
+        p_lat: Number.isFinite(profile.latDeg) ? profile.latDeg : null,
+        p_lon: Number.isFinite(profile.lonDeg) ? profile.lonDeg : null,
+        p_tz: profile.ianaTz || null,
+      });
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      if (data?.upgrade_required) {
+        return {
+          success: false,
+          locked: true,
+          upgradeRequired: true,
+          lockedBirthDate: data.locked_birth_date || null,
+          error: data.message || 'Free accounts are locked to one natal birthday.',
+        };
+      }
+      await this.refreshProfile();
+      return { success: true, locked: Boolean(data?.locked), data };
+    } catch (error) {
+      return { success: false, error: error.message || 'Could not save natal profile.' };
     }
   },
 
@@ -359,9 +767,13 @@ const PathfindrAuth = {
     if (!this.client || !this.currentUser) return;
 
     try {
-      // Generate temporary username from email
+      const isHeavens = this.isHeavensSurface();
       const email = this.currentUser.email || '';
-      const tempUsername = `player_${Math.random().toString(36).substring(2, 8)}`;
+      const meta = this.currentUser.user_metadata || {};
+      const tempUsername = `${isHeavens ? 'stargazer' : 'player'}_${Math.random().toString(36).substring(2, 8)}`;
+      const displayName = meta.full_name || meta.name || meta.preferred_username || meta.user_name || null;
+      const avatarUrl = meta.avatar_url || meta.picture || null;
+      const provider = this.currentUser.app_metadata?.provider || 'oauth';
 
       const { data, error } = await this.client
         .from('users')
@@ -369,6 +781,7 @@ const PathfindrAuth = {
           id: userId,
           email: email,
           username: tempUsername,
+          ...(isHeavens ? { display_name: displayName, avatar_url: avatarUrl, auth_provider: provider } : {}),
           has_purchased: false,
           created_at: new Date().toISOString(),
         })
@@ -409,8 +822,11 @@ const PathfindrAuth = {
         }
       }
 
-      // Show callsign modal for new user
-      this.showCallsignModal();
+      // Show callsign modal for new user (only on surfaces that include #callsign-modal; skipped cleanly on /heavens/)
+      if (typeof document !== 'undefined' && document.getElementById('callsign-modal')) {
+        this.showCallsignModal();
+      }
+      this._notifyListeners('PROFILE_LOADED', { user: this.currentUser, profile: this.currentProfile });
     } catch (error) {
       console.error('[Auth] Error creating OAuth profile:', error);
     }
@@ -463,9 +879,9 @@ const PathfindrAuth = {
    * @param {boolean} isEditing - Whether this is editing an existing callsign
    */
   showCallsignModal(isEditing = false) {
-    const modal = document.getElementById('callsign-modal');
+    const modal = typeof document !== 'undefined' ? document.getElementById('callsign-modal') : null;
     if (!modal) {
-      console.error('[Auth] Callsign modal not found');
+      // Surface (e.g. /heavens/) does not render the game callsign modal — skip cleanly
       return;
     }
 
@@ -706,20 +1122,47 @@ const PathfindrAuth = {
    */
   hasPurchased() {
     if (this.isAdmin()) return true;
-    return this.currentProfile?.has_purchased === true;
+    return this.currentProfile?.has_purchased === true ||
+           this.hasHeavensFullFolio() ||
+           this.hasHeavensDailyOracle();
   },
 
   /**
-   * Check if current user is an admin
+   * Check if user owns Map of the Heavens — Full Folio ($12.99 one-time or $49+ print unlock)
+   * @returns {boolean}
+   */
+  hasHeavensFullFolio() {
+    if (this.isAdmin()) return true;
+    return this.currentProfile?.heavens_full_folio === true;
+  },
+
+  /**
+   * Check if user has an active Map of the Heavens — Daily Oracle subscription
+   * @returns {boolean}
+   */
+  hasHeavensDailyOracle() {
+    if (this.isAdmin()) return true;
+    const expiresAt = this.currentProfile?.heavens_daily_oracle_expires_at;
+    if (!expiresAt) return false;
+    const ts = Date.parse(expiresAt);
+    return Number.isFinite(ts) && ts > Date.now();
+  },
+
+  /**
+   * Check if current user is an admin (UI-only convenience; NEVER a server trust boundary).
+   * SECURITY: Reads ONLY from verified Supabase Auth session (this.currentUser), NEVER mutable window.pathfindrUser.
+   * Checks server-signed JWT app_metadata.role === 'admin' first, with verified session email fallback.
    * @returns {boolean}
    */
   isAdmin() {
-    const email = String(this.currentUser?.email || this.currentProfile?.email || '').toLowerCase();
+    if (!this.currentUser) return false;
+    if (this.currentUser.app_metadata?.role === 'admin') return true;
+    const email = String(this.currentUser.email || '').toLowerCase();
     if (!email) return false;
     if (typeof PathfindrConfig !== 'undefined' && Array.isArray(PathfindrConfig.admin?.emails)) {
       return PathfindrConfig.admin.emails.includes(email);
     }
-    return email === 'pathfindr.game@gmail.com' || email === 'pathfinder.game@gmail.com';
+    return false;
   },
 
   /**
@@ -752,7 +1195,9 @@ const PathfindrAuth = {
 
         // Update UI if purchase status changed
         if (data.has_purchased) {
-          this.updateProfileModal();
+          if (typeof this.updateProfileModal === 'function') {
+            this.updateProfileModal();
+          }
           if (typeof window.refreshPremiumUI === 'function') {
             window.refreshPremiumUI();
           }
@@ -761,6 +1206,7 @@ const PathfindrAuth = {
             PathfindrAds.removeAllAds();
           }
         }
+        this._notifyListeners('PROFILE_LOADED', { user: this.currentUser, profile: data });
       }
     } catch (error) {
       console.error('[Auth] Error refreshing profile:', error);
@@ -799,8 +1245,115 @@ const PathfindrAuth = {
   },
 
   /**
-   * Sign in with OAuth provider (Google, Apple, Facebook)
-   * @param {string} provider - 'google', 'apple', or 'facebook'
+   * Return available third-party OAuth providers for the current platform.
+   * Enforces Apple Guideline 4.8: Sign in with Apple MUST appear with equal
+   * prominence alongside Google, Facebook, and X Sign-In.
+   * Explicitly excludes Discord and Twitch per owner directive.
+   * @returns {Array<{id: string, label: string, requiredOnIOS: boolean}>}
+   */
+  getAvailableOAuthProviders() {
+    return [
+      { id: 'apple', label: 'Continue with Apple', requiredOnIOS: true },
+      { id: 'google', label: 'Continue with Google', requiredOnIOS: false },
+      { id: 'facebook', label: 'Continue with Facebook', requiredOnIOS: false },
+      { id: 'x', label: 'Continue with X', requiredOnIOS: false },
+    ];
+  },
+
+  /**
+   * Sign in with Apple (Apple Guideline 4.8 parity)
+   */
+  async signInWithApple() {
+    return await this.signInWithProvider('apple');
+  },
+
+  /**
+   * Sign in with Google
+   */
+  async signInWithGoogle() {
+    return await this.signInWithProvider('google');
+  },
+
+  /**
+   * Sign in with Facebook
+   */
+  async signInWithFacebook() {
+    return await this.signInWithProvider('facebook');
+  },
+
+  /**
+   * Sign in with X (OAuth 2.0)
+   */
+  async signInWithX() {
+    return await this.signInWithProvider('x');
+  },
+
+  /**
+   * Passwordless Email Magic Link & 6-digit OTP fallback (zero-password sign-in)
+   * @param {string} email
+   */
+  async signInWithMagicLink(email) {
+    if (!this.client) {
+      return { success: false, error: 'Auth not initialized' };
+    }
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      return { success: false, error: 'Enter a valid email address.' };
+    }
+    try {
+      const { error } = await this.client.auth.signInWithOtp({
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: this._getRedirectUrl(),
+          shouldCreateUser: true,
+        },
+      });
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      return { success: true, email: cleanEmail };
+    } catch (error) {
+      return { success: false, error: error.message || 'Could not send magic link.' };
+    }
+  },
+
+  /**
+   * Verify 6-digit Email OTP code (convenient in-app fallback on native mobile)
+   * @param {string} email
+   * @param {string} token
+   */
+  async verifyEmailOtp(email, token) {
+    if (!this.client) {
+      return { success: false, error: 'Auth not initialized' };
+    }
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanToken = String(token || '').trim();
+    if (!cleanEmail || !/^\d{6,8}$/.test(cleanToken)) {
+      return { success: false, error: 'Enter the 6-digit code from your email.' };
+    }
+    try {
+      const { data, error } = await this.client.auth.verifyOtp({
+        email: cleanEmail,
+        token: cleanToken,
+        type: 'email',
+      });
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      if (data?.user) {
+        this.currentUser = data.user;
+        await this.loadProfile(data.user.id);
+      }
+      return { success: true, user: data?.user || null };
+    } catch (error) {
+      return { success: false, error: error.message || 'Code verification failed.' };
+    }
+  },
+
+  /**
+   * Sign in with OAuth provider (Apple, Google, Facebook, X)
+   * Explicitly excludes Discord & Twitch.
+   * @param {string} provider - 'apple', 'google', 'facebook', or 'x'
    * @returns {Object} - { success, error }
    */
   async signInWithProvider(provider) {
@@ -808,33 +1361,44 @@ const PathfindrAuth = {
       return { success: false, error: 'Auth not initialized' };
     }
 
+    const rawProvider = String(provider || '').toLowerCase().trim();
+    const normalizedProvider = rawProvider === 'twitter' ? 'x' : rawProvider;
+    const allowedProviders = ['apple', 'google', 'facebook', 'x'];
+    if (!allowedProviders.includes(normalizedProvider)) {
+      return { success: false, error: 'Unsupported OAuth provider' };
+    }
+
     try {
-      // Detect platform for proper redirect URL
       const isNativeMobile = typeof window !== 'undefined' &&
                              window.Capacitor &&
                              window.Capacitor.isNativePlatform();
 
-      // Detect Capacitor WebView (NOT localhost for web dev - check protocol)
       const isCapacitorWebView = window.location.origin.includes('capacitor://') ||
                                   window.location.protocol === 'capacitor:';
 
-      // On mobile or Capacitor WebView, redirect to deployed website
-      // On web (including localhost dev), use current origin
-      const redirectUrl = (isNativeMobile || isCapacitorWebView)
-        ? 'https://www.pathfindr.world/auth-callback'
-        : window.location.origin;
-
-      console.log('[Auth] OAuth redirect URL:', redirectUrl, '(isNative:', isNativeMobile, ', isCapacitor:', isCapacitorWebView, ')');
-
+      const redirectUrl = this._getRedirectUrl();
       const shouldOpenExternal = isNativeMobile || isCapacitorWebView;
 
+      console.log('[Auth] OAuth redirect URL:', redirectUrl, '(provider:', normalizedProvider, ', surface:', this.surface, ', isNative:', isNativeMobile, ')');
+
+      const oauthOptions = {
+        redirectTo: redirectUrl,
+        // On mobile/Capacitor, open in external browser / ASWebAuthenticationSession (required for OAuth)
+        skipBrowserRedirect: shouldOpenExternal,
+      };
+
+      // Request minimal Apple scopes (name + email) for Guideline 4.8 compliance
+      if (normalizedProvider === 'apple') {
+        oauthOptions.scopes = 'name email';
+      } else if (normalizedProvider === 'google') {
+        oauthOptions.queryParams = { access_type: 'offline', prompt: 'select_account' };
+      } else if (normalizedProvider === 'facebook') {
+        oauthOptions.scopes = 'email,public_profile';
+      }
+
       const { data, error } = await this.client.auth.signInWithOAuth({
-        provider: provider,
-        options: {
-          redirectTo: redirectUrl,
-          // On mobile/Capacitor, open in external browser (required for OAuth)
-          skipBrowserRedirect: shouldOpenExternal,
-        }
+        provider: normalizedProvider,
+        options: oauthOptions,
       });
 
       if (error) {
@@ -843,12 +1407,14 @@ const PathfindrAuth = {
 
       // On mobile/Capacitor, manually open the OAuth URL in external browser
       if (shouldOpenExternal && data?.url) {
-        console.log('[Auth] Opening OAuth URL in external browser:', data.url);
-        // Use Capacitor Browser plugin or fallback to window.open
+        console.log('[Auth] Opening OAuth URL in external browser');
         if (window.Capacitor?.Plugins?.Browser) {
-          await window.Capacitor.Plugins.Browser.open({ url: data.url });
+          await window.Capacitor.Plugins.Browser.open({
+            url: data.url,
+            presentationStyle: 'popover',
+          });
         } else {
-          window.open(data.url, '_blank');
+          window.open(data.url, '_blank', 'noopener,noreferrer');
         }
       }
 
@@ -1448,16 +2014,27 @@ const PathfindrAuth = {
       const latFormatted = Math.abs(loc.lat).toFixed(3);
       const lngFormatted = Math.abs(loc.lng).toFixed(3);
 
-      // Use location name or "Unknown Location"
-      const displayName = loc.name && loc.name !== 'Unknown' ? loc.name : 'Unknown Location';
+      // Use location name or "Unknown Location" (safe DOM textContent prevents XSS)
+      const displayName = loc.name && loc.name !== 'Unknown' ? String(loc.name) : 'Unknown Location';
 
-      entry.innerHTML = `
-        <div class="entry-marker"></div>
-        <div class="entry-info">
-          <div class="entry-name">${displayName}</div>
-          <div class="entry-coords">${latFormatted}°${latDir} ${lngFormatted}°${lngDir}</div>
-        </div>
-      `;
+      const markerEl = document.createElement('div');
+      markerEl.className = 'entry-marker';
+
+      const infoEl = document.createElement('div');
+      infoEl.className = 'entry-info';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'entry-name';
+      nameEl.textContent = displayName;
+
+      const coordsEl = document.createElement('div');
+      coordsEl.className = 'entry-coords';
+      coordsEl.textContent = `${latFormatted}°${latDir} ${lngFormatted}°${lngDir}`;
+
+      infoEl.appendChild(nameEl);
+      infoEl.appendChild(coordsEl);
+      entry.appendChild(markerEl);
+      entry.appendChild(infoEl);
 
       listContainer.appendChild(entry);
     });

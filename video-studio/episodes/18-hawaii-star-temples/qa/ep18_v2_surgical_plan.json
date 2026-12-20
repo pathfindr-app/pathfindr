@@ -1,0 +1,43 @@
+{
+  "ep_num": 18,
+  "slug": "18-hawaii-star-temples",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 05 (30.125s-37.00s) uses banned Blender Grease Pencil floating-balls render episodes/18-hawaii-star-temples/blender/ep18_gp_hawaii_heiau_sky.mp4 (verified in qa/ep18_gp_hawaii_qa.png and qa/ep18_contact8.png at 32.6s: blocky cel-shaded platform with glowing white balls and laser beam over flat blue background).",
+    "Beats 02a, 02b, and 03a (9.25s-20.00s, 10.75s total) loop the same static cardstock clip web-engine-captures/cardstock-v2/cardstock_sage_taurus_pleiades.mp4 three times back-to-back with reverse:true on 02b and hflip:true on 03a (verified in qa/ep18_contact8.png at 11.9s) instead of showcasing the live interactive Pathfindr mobile app highlighting Taurus/Pleiades.",
+    "Beat 05 overlays.diagram_callouts (callout_makalii, callout_kane_arc, callout_kanaloa_arc) use pixel coordinates hardcoded to the deleted Grease Pencil heiau render and would point to wrong sky positions over a real Pathfindr app capture.",
+    "Beat 07 finale_transition (49.875s-56.21s) uses static cardstock circle web-engine-captures/cardstock-v2/cardstock_sky_zenith_lunar.mp4 (verified in qa/ep18_contact8.png at 53.3s) rather than a real Pathfindr web/mobile app UI demo.",
+    "V1 merch CTA tail (56.21s-65.90s in ep18_v1_manifest.json and qa/ep18_contact8.png at 63.7s/65.1s) pairs cta_06_yoga_mindful_tarot.wav ('explore personal tarot cards and star maps at pathfindr.world') with a flat static PNG ms_03_taurus_sage_emerald_tarot_back.png sitting in a black void instead of the 22k gold-foil tarot card motion reveal."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/18-hawaii-star-temples/blender/ep18_gp_hawaii_heiau_sky.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Purge banned Grease Pencil floating-balls render (Rule A) and replace Beat 05 ('track the Sun's yearly swing between Ke Ala Polohiwa a Kāne in the north and Kanaloa in the south') with the live Pathfindr ARCHIVAL_SUN Solstice Ecliptic & 12 Houses mobile app demo."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sage_taurus_pleiades.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_emerald_taurus_pleiades.mp4",
+      "reason": "Upgrade Makaliʻi/Pleiades beats (02a-03a) from repeated cardstock loop to the real Pathfindr CELESTIAL_EMERALD interactive mobile app tap-to-highlight demo showing Taurus & Pleiades clicked in-app (diverse skin vs Beat 05 ARCHIVAL_SUN)."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_zenith_lunar.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Replace static Beat 07 cardstock circle with the real Pathfindr Desktop Web App interactive star compass showcase on sunlit parchment (Rule D), breaking any flat sky-card run into the physical tarot CTA."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_06_yoga_mindful_tarot.wav",
+    "cta_visual": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+    "ending_rationale": "Ep 18 is one of the 9 designated merch-push episodes and its pre-CTA body ends cleanly on 'In Hawaiʻi, temple, ocean, and cosmos were one unbroken map.' with zero redundant Part-X outro to trim. Replacing the flat static PNG (ms_03_taurus_sage_emerald_tarot_back.png) in the V1 tail with library/tarot-foil/cycles_tarot_dual_reveal.mp4 achieves 100% audio-visual match to cta_06_yoga_mindful_tarot.wav ('personal tarot cards and star maps') while Beat 07 showcases the real Pathfindr desktop app (desktop_sky_compass_explorer.mp4), yielding a clean single ending with zero back-to-back sky maps."
+  },
+  "special_fixes": [
+    "CRITICAL UI ORIENTATION FIX: In timeline.json, remove 'hflip': true from Beat 03a and 'reverse': true from Beat 02b (or play Beats 02a-03a forward unflipped from mobile_emerald_taurus_pleiades.mp4) so Pathfindr app UI text and constellation labels are never mirrored backwards.",
+    "Remove or suppress Beat 05 overlays.diagram_callouts (callout_makalii, callout_kane_arc, callout_kanaloa_arc) in timeline.json / assemble_ep18.py because their target_xy coordinates were mapped to the purged ep18_gp_hawaii_heiau_sky.mp4 geometry and do not align with mobile_sun_solstice_ecliptic.mp4.",
+    "Rebuild V2 master cleanly from the updated timeline.json (without the static ms_03_taurus_sage_emerald_tarot_back.png tail) and append the single cta_06_yoga_mindful_tarot.wav + cycles_tarot_dual_reveal.mp4 tail, outputting to the V2 master MP4 and fresh qa/ep18_v2_contact_sheet_8f.png."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "ep_num": 25,
+  "slug": "25-humpback-whales-hawaii-stars",
+  "batch_folder": "04_Batch4_Winter_Skies_Whales_Ep22-26_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/04_Batch4_Winter_Skies_Whales_Ep22-26_V2/Ep25_25-humpback-whales-hawaii-stars_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/qa/ep25_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 60.54,
+  "master_lufs": -14.27,
+  "master_tp_dbtp": -1.47,
+  "size_mb": 62.07,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_05_lunar_compass.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 417.0
+}

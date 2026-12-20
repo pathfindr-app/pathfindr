@@ -1,0 +1,48 @@
+{
+  "ep_num": 23,
+  "slug": "23-three-magi-babylonian-astrologers",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 04 (21.5s-34.875s) uses banned Blender Grease Pencil floating-balls/rings asset episodes/23-three-magi-babylonian-astrologers/blender/ep23_gp_magi_triple_conjunction.mp4 over a dark navy void and flat blue disc (visible at 30.0s in qa/ep23_contact8.png), violating Rule A.",
+    "Beats 05a (34.875s-41.875s), 05b (41.875s-46.875s), and 06 (46.875s-52.667s) run three consecutive green sage cardstock sky-map clips back-to-back-to-back (cardstock_sage_stars_drift.mp4 -> zoomed cardstock_sage_stars_drift.mp4 -> cardstock_sage_pisces_spotlight.mp4), violating Rule B (and would create a 31s consecutive sky-map block after Beat 04).",
+    "Beats 05a-05b stay on generic drifting starfield cardstock while narration introduces astronomer Michael Molnar's Roman Antioch coin and the April 17, 6 BCE lunar occultation of Jupiter in Aries (Rule C).",
+    "V1 CTA ending (52.67s-60.7s, visible at 58.5s and 59.9s in qa/ep23_contact8.png) cuts from a flat cardstock sky map to a flat static product card PNG (ms_04_pisces_archival_sky_tarot_back.png) on a dark background with cta_01_community_daily.wav, violating Rule B and Rule D (must showcase the real Pathfindr app via Blender 3D phone mockup, desktop UI, or interactive mobile demo).",
+    "Beat 04 gp_callouts (callout_jupiter_saturn, callout_triple_crossings, callout_pisces_judea) in timeline.json are pixel-locked to the deleted GP rings and must be removed when replacing Beat 04 with mobile_emerald_pisces_babylon.mp4."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/23-three-magi-babylonian-astrologers/blender/ep23_gp_magi_triple_conjunction.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_emerald_pisces_babylon.mp4",
+      "reason": "Eliminates banned Grease Pencil floating-balls diagram in Beat 04 (Rule A) and replaces it with the astronomically accurate Pathfindr CELESTIAL_EMERALD mobile app capture highlighting Pisces over Babylon for the 7 BCE Jupiter-Saturn conjunction."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "05a",
+      "target_filename": "ep23_v2_nb_molnar_antioch_coin.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, vertical 9:16 composition with clean breathing room at top and bottom for UI plaques and captions. Close-up overhead editorial study scene of an ancient Roman silver-bronze coin from Antioch resting on warm parchment beside an antique brass calipers, archival star chart edge, and linen scroll; the coin relief clearly shows a leaping ram (Aries) looking backward toward a bright radiant eight-pointed star. Rich gouache brush texture, warm golden sunlight shadows, museum archival aesthetic, NO TEXT, NO LETTERS, NO NUMBERS, NO LABELS.",
+      "reason": "Replaces generic cardstock_sage_stars_drift.mp4 in Beat 05a (34.875s-41.875s) to directly illustrate Michael Molnar's Roman Antioch coin discovery (Rule C) and break up consecutive sky maps between Beat 04 and Beat 06 (Rule B)."
+    },
+    {
+      "beat_id": "05b",
+      "target_filename": "ep23_v2_nb_aries_lunar_occultation.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral, soft indigo dawn sky, and champagne brass accents, vertical 9:16 composition with clean open margins at top and bottom for plaques and captions. Dawn horizon over ancient Judean limestone hills at sunrise: a delicate crescent Moon eclipsing a radiant golden Jupiter rising low in the eastern sky, framed by subtle hand-inked brass celestial arcs and minimal unlabelled Aries ram constellation lines in warm gold ink. NO TEXT, NO LETTERS, NO NUMBERS, NO LABELS.",
+      "reason": "Replaces zoomed duplicate cardstock_sage_stars_drift.mp4 in Beat 05b (41.875s-46.875s) to directly illustrate the April 17, 6 BCE lunar occultation of Jupiter rising in Aries (Rule C) while preventing a back-to-back sky-map cut into Beat 06 (Rule B)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_08_birth_sky_curious.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4",
+    "ending_rationale": "Ep 23 is a non-merch community/curiosity episode (is_merch_push=false) whose body closes cleanly at 52.67s on 'the men who followed it were reading a real sky' with zero 'Part X is next' overlap. Replacing the static ms_04_pisces_archival_sky_tarot_back.png + cta_01 tail with the Blender 5.3 EEVEE 3D sunlit phone mockup (phone_04_birth_sky.mp4) and cta_08_birth_sky_curious.wav delivers a single cohesive ending showcasing the real Pathfindr app and ties directly into the Magi reading a newborn ruler's sky."
+  },
+  "special_fixes": [
+    "Convert Beat 05a and Beat 05b in timeline.json from video/video_zoom (cardstock_sage_stars_drift.mp4) to ken_burns_plate using ep23_v2_nb_molnar_antioch_coin.png and ep23_v2_nb_aries_lunar_occultation.png.",
+    "Remove Beat 04 gp_callouts (callout_jupiter_saturn, callout_triple_crossings, callout_pisces_judea) from timeline.json since their leader dots were pixel-locked to the removed GP rings.",
+    "Remove popin_antioch_aries_coin (37.85s-44.22s) from timeline.json icon_popins so a redundant coin cutout does not float over the full-frame ep23_v2_nb_molnar_antioch_coin.png plate; keep lunar_eclipse_badge (44.50s-46.65s) over Beat 05b.",
+    "Preserve Beat 01a (ep23_omni_magi_observatory.mp4), Beat 01b/02 (ep23_plate_magi_observatory.png + popin_cuneiform_star_diary.png), Beat 03a (ep23_route_map.mp4), Beat 03b (ep23_omni_magi_caravan.mp4), Beat 06 (cardstock_sage_pisces_spotlight.mp4), and score_esoteric_winter_solstice.mp3.",
+    "Output V2 master alongside V1 (without overwriting V1 backups) and generate a fresh 8-frame post-MP4 contact sheet qa/ep23_v2_contact_sheet_8f.png mastered to -14.0 +/- 0.5 LUFS and TP <= -1.2 dBTP."
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "ep_num": 38,
+  "slug": "38-planetary-alignment-solar-storms-mystery",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 03 (16.05s-26.15s, contact sheet 24.4s & ep38_gp_callouts_fullres.png) uses banned Blender Grease Pencil floating-balls render episodes/38-planetary-alignment-solar-storms-mystery/blender/ep38_gp_solar_dynamo_11yr.mp4 on a flat dark navy/grey slab, plus 3 gp_callouts pixel-locked to that render (Rule A violation).",
+    "Beat 04 (26.15s-32.70s, contact sheet 29.8s) uses cardstock_archival_3d_orion.mp4 displaying a blue 'ORION' star label while the narration discusses planetary gravity steering the Sun (off-topic constellation and misses mid-episode real Pathfindr app showcase).",
+    "Beat 05 (32.70s-41.30s) reuses ep38_plate_solar_dynamo_alignment.png from Beat 01b while the narrator describes European plasma-physics models synchronizing the Sun's internal dynamo like a pendulum clock.",
+    "Beats 06 -> 07 -> Finale (41.30s-58.17s, contact sheet 45.4s, 51.4s, 55.8s) form three consecutive flat/physical magic-square and tarot card beats in a row (ms_06_aquarius_archival_sun_tarot_back.png -> cycles_tarot_back_magic_square_glide.mp4 -> cycles_tarot_dual_reveal.mp4), violating Rule B (no card-to-card cuts) and leaving zero real Pathfindr web/mobile app demos anywhere in the episode (Rule D violation).",
+    "Beat 07 (48.40s-53.85s) plays cycles_tarot_back_magic_square_glide.mp4 while VO explicitly says 'or see our wearable magic-square designs at pathfindr.world' (should show wearable tee video), and Finale (53.40s-58.17s) plays cycles_tarot_dual_reveal.mp4 even though the VO never mentions gold-foil tarot cards (Rule E audio-visual mismatch)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/38-planetary-alignment-solar-storms-mystery/blender/ep38_gp_solar_dynamo_11yr.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_obsidian_birth_toggle.mp4",
+      "reason": "Purges banned *_gp_* Grease Pencil floating-balls render (Rule A). NOTE: Prefer full replacement of Beat 03 with the Nano Banana insert ep38_v2_nb_venus_earth_jupiter_syzygy.png as ken_burns_plate so Beat 02 (sky chart) and Beat 04 (mobile app) never cut sky-to-sky."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_archival_3d_orion.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Replaces off-topic Orion constellation chart (29.8s) with real Pathfindr Mobile App ARCHIVAL_SUN Solstice Ecliptic & 12 Houses live demo matching the solar/planetary gravity debate (Rule D mid-episode app demo #1)."
+    },
+    {
+      "old_substr": "library/magic-squares/ms_06_aquarius_archival_sun_tarot_back.png",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Breaks the 3-beat consecutive magic-square/tarot card run (Beats 06-07-Finale, Rule B) and adds a real Pathfindr Desktop Web App interactive showcase (Rule D mid-episode app demo #2) bridging ancient planetary rhythm with modern physics."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_back_magic_square_glide.mp4",
+      "new_rel_path": "library/tshirt-videos/tee_01_black_gold_terrace.mp4",
+      "reason": "Audio-visual product integrity fix (Rule E): matches the exact spoken VO 'or see our wearable magic-square designs at pathfindr.world' (48.65s-54.10s) with the verified Black/Gold wearable magic-square tee video, harmonizing with GILDED_OBSIDIAN & solar_gold."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+      "reason": "Replaces unspoken tarot dual-reveal finale (Rule E: only use cycles_tarot_dual_reveal.mp4 when tarot is spoken) with the Blender 5.3 EEVEE 3D sunlit smartphone mockup showcasing live Pathfindr app skins at pathfindr.world (Rule D)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03",
+      "target_filename": "ep38_v2_nb_venus_earth_jupiter_syzygy.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine archival sepia ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, depicting the blazing golden Sun with Venus, Earth, and Jupiter aligned in a straight syzygy tidal line across delicate brass orbital rings and soft solar plasma waves, museum-grade astronomical plate aesthetic, vertical 9:16 composition with generous clean breathing room at top and bottom safe zones, NO TEXT, NO LABELS, NO NUMBERS.",
+      "reason": "Replaces banned ep38_gp_solar_dynamo_11yr.mp4 (Rule A), visually illustrates the exact spoken 11.07-year Venus-Earth-Jupiter gravitational tug on the Sun, and cleanly separates Beat 02 (cardstock_sun_zenith_solar.mp4) from Beat 04 (mobile_sun_solstice_ecliptic.mp4) so there is zero sky-map-to-sky-map cut (Rule B)."
+    },
+    {
+      "beat_id": "05",
+      "target_filename": "ep38_v2_nb_pendulum_solar_dynamo.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine archival sepia ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, showing an intricate brass pendulum-clock escapement and rhythmic weights gently linked to swirling golden plasma magnetic-field loops inside a radiant cut-away Sun, illustrating resonant solar-dynamo synchronization, vertical 9:16 composition with clean safe zones top and bottom, NO TEXT, NO LABELS, NO NUMBERS.",
+      "reason": "Eliminates Beat 05's repetitive reuse of Beat 01b's ep38_plate_solar_dynamo_alignment.png and directly illustrates European plasma-physics models synchronizing the Sun's internal dynamo like a pendulum clock (32.70s-41.30s)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "batch6_clean_finale",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 38 is one of the 9 designated Merch-Push episodes and has no separate pre-CTA body backup; ep38_vo.wav already ends cleanly with a single merch-push CTA (48.65s-57.05s: 'Try our Map of the Heavens generator or see our wearable magic-square designs at pathfindr.world, follow for daily sky mysteries, and join our community'). Keeping the existing VO avoids any double ending, while pairing Beat 07 with tee_01_black_gold_terrace.mp4 (wearable magic-square tee) and the Finale with phone_01_skins_tour.mp4 (Blender 3D sunlit smartphone live Pathfindr app skins tour) achieves 100% audio-visual accuracy without showing an unspoken tarot card."
+  },
+  "special_fixes": [
+    "Disable/remove all 3 gp_callouts (callout_syzygy_planets, callout_tidal_vector, callout_solar_dynamo) from overlays.gp_callouts in timeline.json because their coordinates were pixel-locked to the banned ep38_gp_solar_dynamo_11yr.mp4 render.",
+    "Convert Beat 03 in timeline.json from kind 'video' (ep38_gp_solar_dynamo_11yr.mp4) to kind 'ken_burns_plate' pointing to episodes/38-planetary-alignment-solar-storms-mystery/assets/ep38_v2_nb_venus_earth_jupiter_syzygy.png.",
+    "Update Beat 05 plate_src in timeline.json from ep38_plate_solar_dynamo_alignment.png to episodes/38-planetary-alignment-solar-storms-mystery/assets/ep38_v2_nb_pendulum_solar_dynamo.png.",
+    "Convert Beat 06 in timeline.json from kind 'framed_archival_pushin' (plate_src ms_06_aquarius_archival_sun_tarot_back.png) to kind 'video' pointing to web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4.",
+    "Preserve V1 backup ep38_solar_dynamo_11yr_v1.mp4 untouched; write V2 master to edit/ep38_solar_dynamo_11yr_v2.mp4 (1080x1920, 24fps, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) and export fresh 8-frame post-MP4 contact sheet to qa/ep38_v2_contact_sheet_8f.png."
+  ]
+}

@@ -1,0 +1,1276 @@
+/* =========================================================================
+ * Map of the Heavens — Sky Sight Live Astrolabe & 3D Sky Dome HUD Styles
+ * =========================================================================
+ * Whisper-quiet, museum-grade copperplate / vellum & engraved brass aesthetic.
+ * Strictly theme-neutral: uses ONLY existing CSS custom properties so all 6
+ * themes (Archival, Indigo, Obsidian, Rose Amethyst, Dune Tarot, Emerald)
+ * render with authentic ink, foil, accent, and vellum parity.
+ */
+
+/* -------------------------------------------------------------------------
+ * 1. SKY SIGHT ENTRY TRIGGER (Top Bar + Mobile Views)
+ * ------------------------------------------------------------------------- */
+.sky-sight-trigger,
+.top-sky-sight-trigger,
+.mobile-sky-sight-trigger {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-gold);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.sky-sight-trigger:hover,
+.sky-sight-trigger.is-active,
+.sky-sight-trigger:focus-visible,
+.top-sky-sight-trigger:hover,
+.top-sky-sight-trigger.is-active,
+.top-sky-sight-trigger:focus-visible,
+.mobile-sky-sight-trigger:hover,
+.mobile-sky-sight-trigger.is-active,
+.mobile-sky-sight-trigger:focus-visible {
+  color: var(--ink-cyan);
+  border-color: var(--line-cyan);
+  background: var(--bg-plate-inset);
+  background: color-mix(in srgb, var(--ink-cyan) 10%, transparent);
+  outline: none;
+}
+
+.sky-sight-trigger-glyph {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+/* Desktop Explorer Sky Sight trigger flanking the centered chronometer (zero top-bar overflow) */
+.desktop-skysight-trigger {
+  position: fixed;
+  bottom: 18px;
+  left: calc(50% + 236px);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-mid, rgba(212, 180, 114, 0.32));
+  background: var(--bg-vellum, rgba(16, 15, 13, 0.78));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink-gold, #e5c678);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.desktop-skysight-trigger:hover {
+  color: var(--ink-gold-bright, #fff1c2);
+  border-color: var(--ink-gold, #e5c678);
+  transform: translateY(-1px);
+}
+
+.desktop-skysight-trigger.is-active {
+  color: var(--ink-gold-bright, #fff1c2);
+  border-color: var(--ink-gold-bright, #fff1c2);
+}
+
+@media (max-width: 1299px) and (min-width: 1040px) {
+  .desktop-skysight-trigger {
+    left: calc(50% + 228px);
+    padding: 4px 8px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .desktop-skysight-trigger .skysight-trigger-prefix {
+    display: none;
+  }
+}
+
+@media (max-width: 1039px) {
+  .desktop-skysight-trigger {
+    display: none !important;
+  }
+}
+
+body.is-tarot-intro .desktop-skysight-trigger,
+body.is-fullscreen .desktop-skysight-trigger,
+body.is-clean .desktop-skysight-trigger,
+body.is-detail-open .desktop-skysight-trigger,
+body.is-zoom-open .desktop-skysight-trigger,
+body.is-guided-tour .desktop-skysight-trigger,
+body.is-print-studio .desktop-skysight-trigger,
+body.is-sky-sight .desktop-skysight-trigger {
+  display: none !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 2. ACTIVE SKY SIGHT CHROME SUPPRESSION & MODE B 3D DOME STAGE
+ * ------------------------------------------------------------------------- */
+body.is-sky-sight .corner-trigger,
+body.is-sky-sight .top-bar,
+body.is-sky-sight .tarot-intro-overlay,
+body.is-sky-sight .birth-quick-ribbon,
+body.is-sky-sight .dune-showing-bar,
+body.is-sky-sight .ob-sample-pill,
+body.is-sky-sight .place-finish-popover,
+body.is-sky-sight .studio-rail,
+body.is-sky-sight .stearns-margin,
+body.is-sky-sight .chronometer-bar,
+body.is-sky-sight .focus-strip,
+body.is-sky-sight .sky-veil-strip,
+body.is-sky-sight .poster-fs-corner-btn,
+body.is-sky-sight .exit-fullscreen-trigger,
+body.is-sky-sight #btn-fs-reveal-ui,
+body.is-sky-sight .sky-demo-stage,
+body.is-sky-sight .menu-backdrop,
+body.is-sky-sight .mobile-index-backdrop,
+body.is-sky-sight .mobile-index-sheet,
+body.is-sky-sight .mobile-crown,
+body.is-sky-sight .mobile-folios,
+body.is-sky-sight .mobile-folio-nav,
+body.is-sky-sight .mobile-glyph-dock,
+body.is-sky-sight .mobile-sheet,
+body.is-sky-sight .mobile-sheet-backdrop,
+body.is-sky-sight .mobile-target-cue,
+body.is-sky-sight .fs-control-bar,
+body.is-sky-sight .fs-tools-dock,
+body.is-sky-sight .fs-floating-panel,
+body.is-sky-sight .sky-target-status,
+body.is-sky-sight .sky-compass-pill,
+body.is-sky-sight .sky-zoom-pill {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.sky-sight-dome-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  touch-action: none;
+  background: transparent;
+}
+
+.sky-sight-dome-stage[hidden] {
+  display: none !important;
+}
+
+/* Optional Mode B live camera AR feed layer behind transparent WebGL sky */
+.sky-sight-ar-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.sky-sight-ar-video.is-active {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------------------
+ * 3. FLOATING SKY SIGHT CONTROL HUD (Top + Bottom Hairline Vellum Bars)
+ * ------------------------------------------------------------------------- */
+.sky-sight-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding:
+    max(10px, env(safe-area-inset-top) + 6px)
+    max(14px, env(safe-area-inset-right) + 10px)
+    max(14px, env(safe-area-inset-bottom) + 10px)
+    max(14px, env(safe-area-inset-left) + 10px);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.sky-sight-hud[hidden],
+.sky-sight-hud [hidden] {
+  display: none !important;
+}
+
+.sky-sight-topbar,
+.sky-sight-bottombar {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  max-width: min(920px, calc(100vw - 24px));
+  padding: 5px 10px;
+  background: var(--bg-vellum);
+  border: 1px solid var(--line-hair);
+  box-shadow:
+    inset 0 0 0 2px var(--bg-gallery),
+    0 8px 26px var(--overlay-scrim);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--ink-cream);
+}
+
+.sky-sight-topbar {
+  justify-content: space-between;
+}
+
+.sky-sight-bottombar {
+  justify-content: center;
+}
+
+.sky-sight-bar-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--line-hair);
+  flex-shrink: 0;
+}
+
+/* Mode Switch: Compass Sight | 3D Sky Dome */
+.sky-sight-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-hair);
+  background: var(--bg-plate-inset);
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sky-sight-mode-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.sky-sight-mode-btn:hover {
+  color: var(--ink-cream);
+}
+
+.sky-sight-mode-btn.is-active,
+.sky-sight-mode-btn[aria-pressed="true"] {
+  color: var(--ink-gold-bright);
+  border-color: var(--line-mid);
+  background: var(--drawer-bg);
+  background: color-mix(in srgb, var(--ink-gold) 12%, var(--drawer-bg));
+}
+
+/* GPS Lock + Live Coordinate Chip */
+.sky-sight-gps-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sky-sight-gps-btn,
+.sky-sight-ctrl-btn,
+.sky-sight-exit-btn {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-gold);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.sky-sight-gps-btn:hover,
+.sky-sight-ctrl-btn:hover,
+.sky-sight-exit-btn:hover {
+  color: var(--ink-cyan);
+  border-color: var(--line-cyan);
+  background: var(--bg-plate-inset);
+  background: color-mix(in srgb, var(--ink-cyan) 9%, transparent);
+}
+
+.sky-sight-gps-btn.is-locked,
+.sky-sight-ctrl-btn.is-active,
+.sky-sight-ctrl-btn[aria-pressed="true"] {
+  color: var(--ink-cyan);
+  border-color: var(--line-cyan);
+  background: var(--bg-plate-inset);
+  background: color-mix(in srgb, var(--ink-cyan) 14%, var(--bg-plate-inset));
+  box-shadow: 0 0 10px var(--overlay-scrim);
+}
+
+.sky-sight-gps-btn.is-acquiring {
+  color: var(--ink-gold-bright);
+  border-color: var(--line-strong);
+}
+
+.sky-sight-coords {
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.sky-sight-coords-sub {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.sky-sight-exit-btn {
+  border-color: var(--line-hair);
+  color: var(--ink-cream);
+}
+
+.sky-sight-exit-btn:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-gold-bright);
+}
+
+.sky-sight-trace-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  font-size: 9.5px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.sky-sight-trace-count:empty,
+.sky-sight-trace-count[data-count="0"] {
+  display: none;
+}
+
+.sky-sight-sensor-pill {
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------
+ * 4. WHISPER-QUIET DOCKED TARGET TELEMETRY BADGE
+ * ------------------------------------------------------------------------- */
+.sky-sight-bottom-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.sky-sight-telemetry-badge {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 24px));
+  padding: 5px 13px;
+  background: var(--bg-vellum);
+  border: 1px solid var(--line-hair);
+  box-shadow:
+    inset 0 0 0 2px var(--bg-gallery),
+    0 6px 20px var(--overlay-scrim);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink-cream);
+  font-variant-numeric: lining-nums tabular-nums;
+  transition: border-color 180ms ease;
+}
+
+.sky-sight-telemetry-badge.is-locked {
+  border-color: var(--line-cyan);
+}
+
+.sky-sight-telemetry-badge.is-below-horizon {
+  border-color: var(--ink-rx);
+}
+
+.sky-sight-telemetry-name {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+  white-space: nowrap;
+}
+
+.sky-sight-telemetry-badge.is-locked .sky-sight-telemetry-name {
+  color: var(--ink-cyan);
+}
+
+.sky-sight-telemetry-meta {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* -------------------------------------------------------------------------
+ * 5. ENGRAVED BRASS SVG SKY-SIGHT RETICLES (Mode A + Mode B)
+ * ------------------------------------------------------------------------- */
+.sky-sight-reticle,
+.sky-sight-dome-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: left, top;
+}
+
+.sky-sight-dome-reticle {
+  position: fixed;
+  z-index: 30;
+}
+
+.sky-sight-reticle-svg {
+  display: block;
+  width: 124px;
+  height: 124px;
+  overflow: visible;
+  filter: drop-shadow(0 1px 6px var(--overlay-scrim));
+  transition: transform 180ms ease, opacity 180ms ease, filter 180ms ease;
+}
+
+.reticle-ring-outer {
+  fill: none;
+  stroke: var(--ink-gold);
+  stroke-width: 0.9;
+  stroke-opacity: 0.78;
+}
+
+.reticle-ring-inner {
+  fill: none;
+  stroke: var(--ink-gold-burnished);
+  stroke-width: 0.65;
+  stroke-opacity: 0.56;
+  stroke-dasharray: 2.5 3.5;
+}
+
+.reticle-tick-major {
+  stroke: var(--ink-gold-bright);
+  stroke-width: 1.05;
+  stroke-opacity: 0.88;
+}
+
+.reticle-tick-minor {
+  stroke: var(--ink-gold);
+  stroke-width: 0.65;
+  stroke-opacity: 0.54;
+}
+
+.reticle-crosshair {
+  stroke: var(--ink-gold);
+  stroke-width: 0.8;
+  stroke-opacity: 0.62;
+}
+
+.reticle-crosshair-fine {
+  stroke: var(--ink-gold-bright);
+  stroke-width: 0.75;
+  stroke-opacity: 0.78;
+}
+
+.reticle-ring-aperture {
+  fill: none;
+  stroke: var(--ink-gold-bright);
+  stroke-width: 1.05;
+  stroke-opacity: 0.88;
+  transition: stroke 160ms ease, stroke-opacity 160ms ease;
+}
+
+.reticle-eye {
+  fill: none;
+  stroke: var(--ink-gold-bright);
+  stroke-width: 0.95;
+  stroke-opacity: 0.92;
+  transition: stroke 160ms ease;
+}
+
+.reticle-pinpoint {
+  fill: var(--ink-gold-bright);
+  fill-opacity: 0.95;
+  transition: fill 160ms ease;
+}
+
+.reticle-bracket {
+  fill: none;
+  stroke: var(--ink-gold);
+  stroke-width: 1.15;
+  stroke-opacity: 0.36;
+  transition: stroke 160ms ease, stroke-opacity 160ms ease, transform 180ms ease;
+}
+
+.reticle-horizon-arrow {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.reticle-horizon-arc {
+  fill: none;
+  stroke: var(--ink-rx);
+  stroke-width: 1.25;
+  stroke-opacity: 0.88;
+}
+
+.reticle-horizon-tip {
+  fill: var(--ink-rx);
+  fill-opacity: 0.95;
+}
+
+/* Reticle Active Lock State */
+.sky-sight-reticle.is-locked .sky-sight-reticle-svg,
+.sky-sight-dome-reticle.is-locked .sky-sight-reticle-svg {
+  filter: var(--glow-active);
+}
+
+.sky-sight-reticle.is-locked .reticle-ring-aperture,
+.sky-sight-reticle.is-locked .reticle-eye,
+.sky-sight-reticle.is-locked .reticle-bracket,
+.sky-sight-dome-reticle.is-locked .reticle-ring-aperture,
+.sky-sight-dome-reticle.is-locked .reticle-eye,
+.sky-sight-dome-reticle.is-locked .reticle-bracket {
+  stroke: var(--ink-cyan);
+  stroke-opacity: 0.98;
+}
+
+.sky-sight-reticle.is-locked .reticle-pinpoint,
+.sky-sight-dome-reticle.is-locked .reticle-pinpoint {
+  fill: var(--ink-cyan);
+}
+
+.sky-sight-reticle.is-locked .reticle-brackets,
+.sky-sight-dome-reticle.is-locked .reticle-brackets {
+  transform: scale(0.92);
+  transform-origin: 0 0;
+}
+
+/* Reticle Traced Pin Halo */
+.sky-sight-reticle.is-traced .reticle-ring-aperture,
+.sky-sight-dome-reticle.is-traced .reticle-ring-aperture {
+  stroke: var(--ink-gold-bright);
+  stroke-width: 1.45;
+  stroke-dasharray: 4 2;
+}
+
+/* Reticle Below-Horizon Rim Clamp State */
+.sky-sight-reticle.is-below-horizon .reticle-dial,
+.sky-sight-reticle.is-below-horizon .reticle-crosshairs {
+  opacity: 0.62;
+}
+
+.sky-sight-reticle.is-below-horizon .reticle-horizon-arrow {
+  opacity: 1;
+}
+
+.sky-sight-reticle.is-below-horizon .reticle-ring-aperture,
+.sky-sight-reticle.is-below-horizon .reticle-eye {
+  stroke: var(--ink-rx);
+}
+
+.sky-sight-reticle.is-below-horizon .reticle-pinpoint {
+  fill: var(--ink-rx);
+}
+
+/* Whisper-Quiet Reticle Target Tag */
+.sky-sight-reticle-tag {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 10px;
+  min-width: max-content;
+  max-width: 240px;
+  background: var(--bg-vellum);
+  border: 1px solid var(--line-hair);
+  box-shadow:
+    inset 0 0 0 1px var(--bg-gallery),
+    0 4px 16px var(--overlay-scrim);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sky-sight-reticle.is-locked .sky-sight-reticle-tag {
+  border-color: var(--line-cyan);
+}
+
+.sky-sight-reticle.is-below-horizon .sky-sight-reticle-tag {
+  border-color: var(--ink-rx);
+}
+
+.sky-sight-reticle-tag.is-flip-top {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.sky-sight-reticle-tag.is-align-left {
+  left: 0;
+  transform: none;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.sky-sight-reticle-tag.is-align-right {
+  left: auto;
+  right: 0;
+  transform: none;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.sky-sight-reticle-name {
+  font-size: 11.5px;
+  line-height: 1.15;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+  white-space: nowrap;
+}
+
+.sky-sight-reticle.is-locked .sky-sight-reticle-name {
+  color: var(--ink-cyan);
+}
+
+.sky-sight-reticle.is-below-horizon .sky-sight-reticle-name {
+  color: var(--ink-rx);
+}
+
+.sky-sight-reticle-meta {
+  font-size: 10.5px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: var(--ink-cream);
+  opacity: 0.86;
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------
+ * 5B. CIRCULAR DIRECTIONAL EDGE-GLOW GUIDANCE RING & CALIBRATION PANEL
+ * ------------------------------------------------------------------------- */
+.skysight-cal-glow-ring {
+  position: fixed;
+  left: 50%;
+  top: 48%;
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 200ms ease;
+}
+
+.skysight-cal-glow-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.skysight-cal-glow-track {
+  fill: none;
+  stroke: var(--line-hair);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 5;
+  opacity: 0.38;
+}
+
+.skysight-cal-arc {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.skysight-cal-arc-stroke {
+  fill: none;
+  stroke: var(--ink-gold-bright);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px var(--ink-gold));
+}
+
+.skysight-cal-orb {
+  fill: var(--ink-gold-bright);
+  stroke: var(--ink-cyan);
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 10px var(--ink-gold-bright));
+}
+
+.skysight-cal-glow-ring[data-dir="left"] .skysight-cal-arc--left,
+.skysight-cal-glow-ring[data-dir="right"] .skysight-cal-arc--right,
+.skysight-cal-glow-ring[data-dir="up"] .skysight-cal-arc--top,
+.skysight-cal-glow-ring[data-dir="down"] .skysight-cal-arc--bottom,
+.skysight-cal-glow-ring[data-dir="aligned"] .skysight-cal-arc--top {
+  opacity: 1;
+  animation: skysightRimPulse 1.8s ease-in-out infinite;
+}
+
+.skysight-cal-glow-ring.is-aligned .skysight-cal-arc-stroke,
+.skysight-cal-glow-ring.is-aligned .skysight-cal-orb {
+  stroke: var(--ink-cyan);
+  fill: var(--ink-cyan);
+  filter: drop-shadow(0 0 10px var(--ink-cyan));
+}
+
+.skysight-cal-glow-cue {
+  position: absolute;
+  top: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-mid);
+  background: var(--bg-vellum);
+  background: color-mix(in srgb, var(--drawer-bg) 84%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink-gold-bright);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px var(--overlay-scrim);
+}
+
+.skysight-cal-glow-ring[data-cue-pos="above"] .skysight-cal-glow-cue {
+  top: -32px;
+}
+
+.skysight-cal-glow-ring[data-cue-pos="inside"] .skysight-cal-glow-cue {
+  top: 13%;
+}
+
+.skysight-cal-glow-ring[data-dir="left"] .skysight-cal-glow-cue {
+  top: 50%;
+  left: 10%;
+  transform: translate(0, -50%);
+}
+
+.skysight-cal-glow-ring[data-dir="right"] .skysight-cal-glow-cue {
+  top: 50%;
+  left: auto;
+  right: 10%;
+  transform: translate(0, -50%);
+}
+
+.skysight-cal-glow-ring[data-dir="down"] .skysight-cal-glow-cue {
+  top: auto;
+  bottom: 13%;
+}
+
+.skysight-cal-glow-ring[data-dir="down"][data-cue-pos="above"] .skysight-cal-glow-cue {
+  top: auto;
+  bottom: -32px;
+}
+
+.skysight-cal-glow-ring.is-aligned .skysight-cal-glow-cue {
+  border-color: var(--line-cyan);
+  color: var(--ink-cyan);
+}
+
+/* Calibrate Trigger Accuracy Dot */
+.skysight-cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ink-gold);
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.skysight-calibrate-trigger.is-locked .skysight-cal-dot {
+  background: var(--ink-cyan);
+  opacity: 1;
+  box-shadow: 0 0 6px var(--ink-cyan);
+}
+
+.skysight-calibrate-trigger.needs-cal .skysight-cal-dot {
+  background: var(--ink-rx);
+  opacity: 1;
+  box-shadow: 0 0 6px var(--ink-rx);
+}
+
+/* Compact Non-Blocking Chalkboard Calibration Panel */
+.skysight-cal-panel {
+  pointer-events: auto;
+  width: min(360px, calc(100vw - 20px));
+  padding: 10px 12px 10px;
+  background: var(--bg-vellum);
+  background: color-mix(in srgb, var(--drawer-bg) 92%, transparent);
+  border: 1px solid var(--line-mid);
+  box-shadow:
+    inset 0 0 0 1px var(--bg-gallery),
+    0 10px 28px var(--overlay-scrim);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--ink-cream);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+}
+
+.skysight-cal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.skysight-cal-title {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+  white-space: nowrap;
+}
+
+.skysight-cal-badge {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 7px;
+  border: 1px solid var(--line-hair);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.skysight-cal-badge[data-tone="good"],
+.skysight-cal-badge[data-tone="locked"] {
+  border-color: var(--line-cyan);
+  color: var(--ink-cyan);
+}
+
+.skysight-cal-badge[data-tone="fair"] {
+  border-color: var(--line-mid);
+  color: var(--ink-gold-bright);
+}
+
+.skysight-cal-badge[data-tone="poor"] {
+  border-color: var(--ink-rx);
+  color: var(--ink-rx);
+}
+
+.skysight-cal-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.skysight-cal-close:hover {
+  color: var(--ink-gold-bright);
+}
+
+.skysight-cal-fig8 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.3;
+  font-style: italic;
+}
+
+.skysight-fig8-svg {
+  flex-shrink: 0;
+  color: var(--ink-gold);
+  opacity: 0.85;
+}
+
+.skysight-cal-cardinals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.skysight-cardinal-btn {
+  appearance: none;
+  min-height: 36px;
+  border: 1px solid var(--line-faint);
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: var(--font-serif, "EB Garamond", Georgia, serif);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.skysight-cardinal-btn:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-gold-bright);
+}
+
+.skysight-cardinal-btn.is-active {
+  border-color: var(--ink-gold-bright);
+  color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 14%, transparent);
+}
+
+.skysight-cal-instruction {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.32;
+  color: var(--ink-cream);
+  text-align: center;
+}
+
+.skysight-cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.skysight-cal-lock-btn {
+  flex: 1 1 auto;
+  border-color: var(--line-strong);
+  color: var(--ink-gold-bright);
+}
+
+.skysight-cal-reset-btn {
+  flex: 0 0 auto;
+  color: var(--ink-muted);
+}
+
+.skysight-cal-reset-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* Light Archival Sun (cotton-rag) parity for Calibration Panel & Glow Ring */
+body.is-sun .skysight-cal-panel {
+  background: rgba(252, 248, 239, 0.95);
+  border-color: rgba(68, 52, 28, 0.24);
+  color: #241c11;
+}
+
+body.is-sun .skysight-cal-title,
+body.is-sun .skysight-cal-instruction,
+body.is-sun .skysight-cardinal-btn,
+body.is-sun .skysight-cal-lock-btn {
+  color: #241c11;
+}
+
+body.is-sun .skysight-cal-fig8,
+body.is-sun .skysight-cal-close {
+  color: #53422b;
+}
+
+body.is-sun .skysight-cal-glow-cue {
+  background: rgba(252, 248, 239, 0.94);
+  border-color: rgba(68, 52, 28, 0.28);
+  color: #241c11;
+}
+
+@keyframes skysightRimPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+/* -------------------------------------------------------------------------
+ * 6. RESPONSIVE MOBILE PARITY (390x844 + Safe Area Insets, Zero Overlap)
+ * ------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .sky-sight-hud {
+    padding:
+      max(8px, env(safe-area-inset-top) + 4px)
+      max(8px, env(safe-area-inset-right) + 6px)
+      max(10px, env(safe-area-inset-bottom) + 6px)
+      max(8px, env(safe-area-inset-left) + 6px);
+  }
+
+  .sky-sight-topbar {
+    width: 100%;
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    gap: 5px 6px;
+    padding: 5px 8px;
+  }
+
+  .sky-sight-mode-switch {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sky-sight-mode-btn {
+    flex: 1 1 50%;
+    min-height: 36px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    letter-spacing: 0.09em;
+  }
+
+  .sky-sight-exit-btn {
+    min-height: 36px;
+    padding: 5px 10px;
+    flex-shrink: 0;
+  }
+
+  .sky-sight-gps-chip {
+    order: 3;
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    gap: 6px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line-hair);
+    min-width: 0;
+  }
+
+  .sky-sight-sensor-btn {
+    order: 4;
+    flex: 0 0 auto !important;
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    font-size: 10px !important;
+    letter-spacing: 0.08em !important;
+    margin-top: 4px;
+  }
+
+  .sky-sight-bar-divider--top {
+    display: none;
+  }
+
+  .sky-sight-gps-btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  .sky-sight-coords {
+    max-width: 165px;
+    font-size: 10.5px;
+    text-align: left;
+  }
+
+  .sky-sight-bottom-stack {
+    width: 100%;
+    gap: 5px;
+  }
+
+  /* Compact non-blocking calibration panel clears lower sky rim cleanly on 390x844 phones */
+  .skysight-cal-panel {
+    width: min(360px, calc(100vw - 16px));
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .skysight-cal-head {
+    gap: 6px;
+    padding-bottom: 3px;
+  }
+
+  .skysight-cal-title {
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+  }
+
+  .skysight-cal-badge {
+    font-size: 9.5px;
+    padding: 1px 6px;
+  }
+
+  .skysight-cal-fig8 {
+    gap: 6px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .skysight-cal-cardinals {
+    gap: 5px;
+  }
+
+  .skysight-cardinal-btn {
+    min-height: 30px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .skysight-cal-instruction {
+    font-size: 11px;
+    line-height: 1.22;
+  }
+
+  .skysight-cal-actions {
+    gap: 6px;
+  }
+
+  .skysight-cal-actions .sky-sight-ctrl-btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  .skysight-cal-glow-cue {
+    font-size: 10px;
+    padding: 2px 9px;
+    letter-spacing: 0.12em;
+  }
+
+  .sky-sight-bottombar {
+    width: 100%;
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 5px 8px;
+  }
+
+  .sky-sight-ctrl-btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 5px 8px;
+    font-size: 10.5px;
+    letter-spacing: 0.09em;
+  }
+
+  .sky-sight-bar-divider--bottom {
+    display: none;
+  }
+
+  .sky-sight-telemetry-badge {
+    width: 100%;
+    max-width: calc(100vw - 16px);
+    justify-content: space-between;
+    padding: 5px 10px;
+  }
+
+  .sky-sight-reticle-svg {
+    width: 104px;
+    height: 104px;
+  }
+
+  .sky-sight-reticle-tag {
+    max-width: 188px;
+    padding: 3px 8px;
+  }
+
+  .sky-sight-reticle-name {
+    font-size: 10.5px;
+  }
+
+  .sky-sight-reticle-meta {
+    font-size: 9.5px;
+  }
+
+  .mobile-sky-sight-trigger {
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 400px) {
+  .sky-sight-mode-btn {
+    font-size: 9.8px;
+    letter-spacing: 0.08em;
+    padding: 6px 6px;
+  }
+
+  .sky-sight-ctrl-btn {
+    font-size: 9.8px;
+    letter-spacing: 0.08em;
+    padding: 6px 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-sight-trigger,
+  .top-sky-sight-trigger,
+  .mobile-sky-sight-trigger,
+  .sky-sight-mode-btn,
+  .sky-sight-gps-btn,
+  .sky-sight-ctrl-btn,
+  .sky-sight-exit-btn,
+  .sky-sight-ar-video,
+  .sky-sight-reticle-svg,
+  .reticle-ring-aperture,
+  .reticle-eye,
+  .reticle-pinpoint,
+  .reticle-bracket,
+  .reticle-horizon-arrow,
+  .sky-sight-telemetry-badge,
+  .skysight-cal-glow-ring,
+  .skysight-cal-arc {
+    transition: none !important;
+    animation: none !important;
+  }
+}

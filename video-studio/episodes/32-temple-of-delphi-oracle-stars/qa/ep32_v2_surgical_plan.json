@@ -1,0 +1,55 @@
+{
+  "ep_num": 32,
+  "slug": "32-temple-of-delphi-oracle-stars",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 03b (24.10s–38.30s, 14.20s) uses banned Blender Grease Pencil floating-balls render episodes/32-temple-of-delphi-oracle-stars/blender/ep32_gp_delphi_faults_stars.mp4 (confirmed at 36.0s on ep32_contact_sheet_8.png: dark void with glowing spheres, wireframe rings, and 3 pixel-locked GP callout overlays callout_fault_lines, callout_ethylene_omphalos, callout_delphinus_moon), violating Rule A.",
+    "Beat 03b spans 14.20s on a single diagram while the VO shifts from geology (24.10s–32.56s: two intersecting earthquake faults releasing ethylene gas beneath her chamber) to lunar scheduling (32.56s–38.30s: prophesying only on the seventh day after each new moon), violating Rule C.",
+    "Beat 04 (38.30s–44.20s) uses static borderless cardstock_rose_delphinus_delphi.mp4 instead of the real interactive Pathfindr mobile app tap-to-highlight demo (mobile_rose_delphinus_delphi.mp4).",
+    "Beat 06 (49.11s–55.27s, 52.8s on ep32_contact_sheet_8.png) ends on static pure-canvas cardstock_rose_zenith_moon.mp4 instead of showcasing the real Pathfindr web/mobile app (Rule D)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/32-temple-of-delphi-oracle-stars/blender/ep32_gp_delphi_faults_stars.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_lunar_compass.mp4",
+      "reason": "Purge banned Blender Grease Pencil floating-balls render (Rule A). In final V2 timeline assembly, split Beat 03b into the two Nano Banana editorial plates in nano_banana_inserts (24.10–32.56s faults/ethylene and 32.56–38.30s 7th-day lunar ritual) rather than playing a sky map in 03b so there is zero back-to-back sky-map-to-sky-map cut into Beat 04."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_rose_delphinus_delphi.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_rose_delphinus_delphi.mp4",
+      "reason": "Upgrade Beat 04 ('when the star Delphinus rose over the mountain') from static cardstock to the real interactive Pathfindr mobile app tap-to-highlight demo showing Delphinus over Delphi in ROSE_AMETHYST (Rule A & Rule D)."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_rose_zenith_moon.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+      "reason": "Upgrade Beat 06 finale from static cardstock_rose_zenith_moon.mp4 to the Blender 5.3 EEVEE 3D sunlit smartphone mockup running the live Pathfindr lunar arc & star compass app on warm cotton parchment (Rule D), cleanly buffered from Beat 04 by Beat 05's physical rose cardstock macro."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03b",
+      "target_filename": "ep32_v2_nb_delphi_faults_ethylene.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, with terracotta coral, dusty rose-amethyst, muted olive sage, and champagne brass accents. Architectural geological cross-section of the Temple of Apollo at Delphi perched on Mount Parnassus cliffs: above ground, Doric limestone columns and the Pythia seated on her bronze tripod inside the inner chamber; below the temple floor, two clearly intersecting diagonal earthquake fault fractures in layered limestone bedrock meeting directly beneath the chamber, with luminous pale-sage and ivory ethylene vapor wisps rising through the earth crack. Clean editorial clarity, NO TEXT, NO LABELS, NO LETTERS, 9:16 vertical composition leaving top y=0..260 and bottom y=1440..1920 calm for plaques and captions.",
+      "reason": "Replaces the first 8.46s of banned GP Beat 03b (24.10–32.56s) with a direct Ken Burns visual of the two intersecting earthquake faults and rising ethylene gas beneath the Pythia's chamber."
+    },
+    {
+      "beat_id": "03b",
+      "target_filename": "ep32_v2_nb_delphi_seventh_moon.png",
+      "prompt": "Warm twilight After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, dusty rose-amethyst twilight wash, terracotta stone, olive laurel leaves, and champagne gold accents. The Pythia in flowing ivory and muted rose chiton standing on the limestone terrace of the Sanctuary of Delphi overlooking the Mount Parnassus valley, gazing toward a luminous waxing seventh-day moon rising above the mountain ridge as bronze sanctuary braziers glow softly. Clean editorial clarity, NO TEXT, NO LABELS, NO LETTERS, 9:16 vertical composition leaving top y=0..260 and bottom y=1440..1920 calm for plaques and captions.",
+      "reason": "Replaces the second 5.74s of banned GP Beat 03b (32.56–38.30s: 'the Pythia only prophesied on the seventh day after each new moon') and avoids cutting sky-map-to-sky-map into Beat 04's interactive Delphinus mobile app demo."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "batch6_clean_finale",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Episode 32 is a non-merch Batch 6 episode (Pre-CTA Body Backup Exists?: False) whose existing ep32_vo.wav already ends cleanly once at 44.62–54.37s with a reflective curiosity question followed by a single community CTA ('Follow our page for daily ancient sky stories, share with a friend, and come join our community.'). Preserving the clean VO while upgrading Beat 06's visual from static cardstock_rose_zenith_moon.mp4 to the Blender 3D sunlit smartphone mockup phone_05_lunar_compass.mp4 (and keeping Beat 05's rose cardstock macro as a non-sky-map buffer after Beat 04's mobile_rose_delphinus_delphi.mp4) guarantees a single authoritative ending with a real Pathfindr app showcase and zero double ending."
+  },
+  "special_fixes": [
+    "Disable/remove the 3 GP-pixel-locked gp_callouts overlays (callout_fault_lines, callout_ethylene_omphalos, callout_delphinus_moon) from timeline.json overlays and skip qa_gp_callout_full_png extraction in V2 assembly when replacing ep32_gp_delphi_faults_stars.mp4 with the two Ken Burns Nano Banana plates (24.10–32.56s and 32.56–38.30s).",
+    "Update Beat 06 scaling in assemble_ep32.py so phone_05_lunar_compass.mp4 (1080x1920) fills 1080x1920 cleanly without legacy cardstock_rose_zenith_moon.mp4 padding.",
+    "Preserve V1 master (edit/ep32_temple_of_delphi_v1.mp4) intact; write V2 master to edit/ep32_temple_of_delphi_v2.mp4 and fresh 8-frame post-MP4 QA contact sheet to qa/ep32_v2_contact_sheet_8f.png."
+  ]
+}

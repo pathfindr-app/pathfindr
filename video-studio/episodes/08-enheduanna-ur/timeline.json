@@ -1,0 +1,527 @@
+{
+  "episode_id": "08-enheduanna-ur",
+  "version": "v1",
+  "title": "Enheduanna: The First Named Author Was a Moon Priestess",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 51.9167,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Psychological Hook (Great Ziggurat Punch-In + Enheduanna Cutout Reveal + Hook Title)",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/08-enheduanna-ur/assets/ep08_plate_ziggurat_ur.png",
+      "cutout_src": "episodes/08-enheduanna-ur/lookdev/cutout_enheduanna.png",
+      "start_sec": 0.0,
+      "duration_sec": 4.5417,
+      "zoom_start": 1.0,
+      "zoom_end": 1.14,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.02,
+      "cutout_enter_sec": 1.12,
+      "cutout_enter_dur_sec": 0.34,
+      "cutout_height_px": 670,
+      "cutout_anchor_xy": [
+        775,
+        965
+      ],
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Hook Contrast Macro Clay Tablet Glide ('Not a king, and not a general.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/08-enheduanna-ur/assets/ep08_plate_clay_tablet.png",
+      "start_sec": 4.5417,
+      "duration_sec": 2.4583,
+      "zoom_start": 1.24,
+      "zoom_end": 1.34,
+      "pan_x_start": -0.04,
+      "pan_x_end": 0.03,
+      "pan_y_start": 0.14,
+      "pan_y_end": 0.11,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Enheduanna Hero Diorama Reveal + Archival Plaque ('It was Enheduanna...')",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/08-enheduanna-ur/assets/ep08_plate_ziggurat_ur.png",
+      "cutout_src": "episodes/08-enheduanna-ur/lookdev/cutout_enheduanna.png",
+      "start_sec": 7.0,
+      "duration_sec": 4.125,
+      "zoom_start": 1.18,
+      "zoom_end": 1.08,
+      "pan_y_start": -0.03,
+      "pan_y_end": 0.01,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_height_px": 1120,
+      "cutout_crop_bottom_frac": 0.66,
+      "cutout_anchor_xy": [
+        345,
+        1385
+      ],
+      "cutout_drift_x": 22,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Ancient City of Ur & Euphrates Establishing Glide",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/08-enheduanna-ur/assets/ep08_plate_ziggurat_ur.png",
+      "start_sec": 11.125,
+      "duration_sec": 4.25,
+      "zoom_start": 1.3,
+      "zoom_end": 1.12,
+      "pan_x_start": -0.05,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.12,
+      "pan_y_end": 0.01,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Climbing the Great Ziggurat Under the Crescent Moon (Omni Clip)",
+      "kind": "video",
+      "src": "episodes/08-enheduanna-ur/assets/ep08_omni_ziggurat_moon.mp4",
+      "start_sec": 15.375,
+      "duration_sec": 6.0,
+      "src_start_sec": 0.0,
+      "speed": 0.838,
+      "keep_foley": true,
+      "foley_volume": 0.13
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Star-Dome Unfolding Hero (Look B Indigo + Mirror + Gold-to-Cyan Ahsoka Lasers)",
+      "kind": "video",
+      "src": "episodes/08-enheduanna-ur/edit/_v2_fitted_clips/v2_fit_04_mobile_sky_lunar_compass.mp4",
+      "start_sec": 21.375,
+      "duration_sec": 6.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Natural Earth 50m Mesopotamia GIS Route Map (Ur -> Uruk -> Nippur)",
+      "kind": "video",
+      "src": "episodes/08-enheduanna-ur/assets/ep08_route_map.mp4",
+      "start_sec": 28.0,
+      "duration_sec": 6.0,
+      "src_start_sec": 0.0,
+      "speed": 0.9167,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Pressing Cuneiform Hymns into Wet Clay (Omni Clip)",
+      "kind": "video",
+      "src": "episodes/08-enheduanna-ur/assets/ep08_omni_clay_writing.mp4",
+      "start_sec": 34.0,
+      "duration_sec": 5.0,
+      "src_start_sec": 0.0,
+      "speed": 1.005,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Signed Clay Tablet Glide + Homer Archival Medallion Pop-In ('1,500 years before Homer')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/08-enheduanna-ur/assets/ep08_plate_clay_tablet.png",
+      "start_sec": 39.0,
+      "duration_sec": 4.25,
+      "zoom_start": 1.14,
+      "zoom_end": 1.03,
+      "pan_x_start": 0.02,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.06,
+      "pan_y_end": -0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "08",
+      "beat": "Beat 08 \u2014 Ziggurat Rooftop Sanctuary Under Twilight Stars ('Astronomy and devotion began on the same rooftop')",
+      "kind": "video_zoom",
+      "src": "episodes/08-enheduanna-ur/assets/ep08_omni_ziggurat_moon.mp4",
+      "start_sec": 43.25,
+      "duration_sec": 3.5,
+      "src_start_sec": 1.75,
+      "speed": 0.88,
+      "crop_zoom": 1.22,
+      "crop_center_y_frac": 0.42,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "09",
+    "beat": "Beat 09 \u2014 Tight Live Coded Map of the Heavens Web Engine Payoff (Archival 1850 -> 3/4 Relief Moon)",
+    "src": "episodes/08-enheduanna-ur/edit/_v2_fitted_clips/v2_fit_finale_phone_06_tarot_to_3d.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 46.5,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 51.9167
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "WHO SIGNED THE",
+        "line2": "FIRST STORY?",
+        "resting_overlay_png": "episodes/08-enheduanna-ur/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          295
+        ],
+        "enter_sec": 0.02,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 4.22,
+        "exit_dur_sec": 0.22,
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.0
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "enheduanna_tag",
+        "title": "Enheduanna",
+        "era": "c. 2285 BCE \u00b7 Ur",
+        "resting_overlay_png": "episodes/08-enheduanna-ur/edit/overlays/tag_enheduanna.png",
+        "center_xy": [
+          785,
+          390
+        ],
+        "enter_sec": 7.28,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 10.8,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "It was Enheduanna (7.27s)",
+        "sfx_pitch": 1.04,
+        "sfx_pan": 0.22
+      },
+      {
+        "id": "ur_badge",
+        "title": "City of Ur",
+        "era": "Ancient Sumer",
+        "resting_overlay_png": "episodes/08-enheduanna-ur/edit/overlays/tag_city_of_ur.png",
+        "center_xy": [
+          540,
+          290
+        ],
+        "enter_sec": 12.15,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 15.05,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "in the city of Ur (12.8s)",
+        "sfx_pitch": 0.96,
+        "sfx_pan": 0.0
+      }
+    ],
+    "medallions": [
+      {
+        "id": "homer_medallion",
+        "portrait_src": "episodes/08-enheduanna-ur/assets/portrait_homer.png",
+        "name": "Homer",
+        "era": "c. 800 BCE",
+        "bg_tint_outer": [
+          219,
+          229,
+          219
+        ],
+        "resting_overlay_png": "episodes/08-enheduanna-ur/edit/overlays/pop_homer.png",
+        "center_xy": [
+          540,
+          485
+        ],
+        "enter_sec": 41.02,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 42.98,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "fifteen hundred years before Homer (41.01s)",
+        "sfx_pitch": 1.15,
+        "sfx_pan": 0.08
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/08-enheduanna-ur/edit/overlays/finale_whisper_watermark.png",
+      "text": "Pathfindr \u00b7 Map of the Heavens",
+      "enable_start_sec": 46.55,
+      "enable_end_sec": 51.92,
+      "fade_in_start_sec": 46.65,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 51.55,
+      "fade_out_dur_sec": 0.36
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 2.35,
+        "lines": [
+          "Who was the very first author",
+          "in human history"
+        ],
+        "highlight": "very first author",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.35,
+        "end_sec": 4.45,
+        "lines": [
+          "to sign their own name?"
+        ],
+        "highlight": "sign their own name?",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.78,
+        "end_sec": 6.85,
+        "lines": [
+          "Not a king,",
+          "and not a general."
+        ],
+        "highlight": "Not a king,",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.2,
+        "end_sec": 8.68,
+        "lines": [
+          "It was Enheduanna\u2014"
+        ],
+        "highlight": "Enheduanna",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.8,
+        "end_sec": 10.95,
+        "lines": [
+          "a Sumerian high priestess"
+        ],
+        "highlight": "high priestess",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 10.95,
+        "end_sec": 14.15,
+        "lines": [
+          "who lived 4,300 years ago",
+          "in the city of Ur."
+        ],
+        "highlight": "city of Ur.",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 14.48,
+        "end_sec": 17.85,
+        "lines": [
+          "Every night, she climbed the",
+          "towering, stepped Great Ziggurat"
+        ],
+        "highlight": "Great Ziggurat",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 17.85,
+        "end_sec": 21.25,
+        "lines": [
+          "to watch the crescent Moon",
+          "rise over the Euphrates."
+        ],
+        "highlight": "crescent Moon",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 21.62,
+        "end_sec": 24.65,
+        "lines": [
+          "Back then, priests didn't",
+          "just pray to the sky\u2014"
+        ],
+        "highlight": "pray to the sky",
+        "theme": "dark",
+        "y_center": 1665,
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 24.65,
+        "end_sec": 25.85,
+        "lines": [
+          "they timed it."
+        ],
+        "highlight": "timed it.",
+        "theme": "dark",
+        "y_center": 1665,
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 26.0,
+        "end_sec": 27.95,
+        "lines": [
+          "Enheduanna tracked",
+          "every lunar cycle"
+        ],
+        "highlight": "lunar cycle",
+        "theme": "dark",
+        "y_center": 1665,
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 27.95,
+        "end_sec": 30.35,
+        "lines": [
+          "across Ur, Uruk, and Nippur,"
+        ],
+        "highlight": "Ur, Uruk, and Nippur",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 30.52,
+        "end_sec": 33.98,
+        "lines": [
+          "syncing sacred temple calendars",
+          "to the exact rhythm of the Moon."
+        ],
+        "highlight": "rhythm of the Moon.",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 34.68,
+        "end_sec": 38.58,
+        "lines": [
+          "On wet clay tablets, she pressed",
+          "cuneiform hymns to the sky,"
+        ],
+        "highlight": "cuneiform hymns",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 38.68,
+        "end_sec": 40.75,
+        "lines": [
+          "signing her own name",
+          "at the bottom\u2014"
+        ],
+        "highlight": "her own name",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 40.95,
+        "end_sec": 43.15,
+        "lines": [
+          "1,500 years before Homer."
+        ],
+        "highlight": "before Homer.",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 43.48,
+        "end_sec": 46.5,
+        "lines": [
+          "Astronomy and devotion",
+          "began on the same rooftop."
+        ],
+        "highlight": "same rooftop.",
+        "theme": "light",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 46.9,
+        "end_sec": 49.05,
+        "lines": [
+          "Every moon phase she watched"
+        ],
+        "highlight": "Every moon phase",
+        "theme": "dark",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 49.05,
+        "end_sec": 51.03,
+        "lines": [
+          "still arcs across our sky tonight."
+        ],
+        "highlight": "our sky tonight.",
+        "theme": "dark",
+        "png": "episodes/08-enheduanna-ur/edit/overlays/cap_19.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/08-enheduanna-ur/audio/ep08_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_mesopotamia_temple.mp3",
+      "src_offset_sec": 24.5,
+      "base_volume": 0.185,
+      "outro_bloom_start_sec": 50.85,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.3,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 51.45,
+      "fade_out_dur_sec": 0.46
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/08-enheduanna-ur/edit/ep08_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/08-enheduanna-ur/edit/ep08_enheduanna_v1.mp4",
+    "poster_png": "episodes/08-enheduanna-ur/edit/ep08_poster.png",
+    "manifest_json": "episodes/08-enheduanna-ur/edit/ep08_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/08-enheduanna-ur/qa/ep08_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      8.8,
+      17.5,
+      25.4,
+      30.8,
+      36.8,
+      41.9,
+      50.6
+    ]
+  }
+}

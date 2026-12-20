@@ -1,0 +1,18 @@
+{
+  "ep_num": 6,
+  "slug": "06-celestial-globes-zodiac-atlases",
+  "batch_folder": "01_Batch1_Instruments_Ep01-07_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/01_Batch1_Instruments_Ep01-07_V2/Ep06_06-celestial-globes-zodiac-atlases_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/qa/ep06_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 55.0,
+  "master_lufs": -14.08,
+  "master_tp_dbtp": -1.53,
+  "size_mb": 52.23,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_02_ask_comment.wav",
+  "cta_visual": "phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 2.95,
+  "remaining_banned_tokens": [],
+  "build_sec": 1480.7
+}

@@ -1,0 +1,4715 @@
+/* =========================================================================
+ * Map of the Heavens — Dedicated Desktop Chalkboard Instrument Architecture
+ * =========================================================================
+ * Instruments, NOT menus or boxy pills:
+ *   - All layout & chrome changes are STRICTLY scoped to `@media (min-width: 1040px)`
+ *     so Mobile (`<= 1039px`) remains 100% untouched.
+ *   - Shared `.wlp-map-cue` vector world-map cue styles apply cleanly across
+ *     both viewports and all 10 antique & cosmic plate themes (including light
+ *     cotton-rag `body.is-sun`).
+ */
+
+/* =========================================================================
+ * 0. SHARED COMPONENT: Theme-Matched Vector World Map Cue (`.wlp-map-cue`)
+ *    Used by `world-location-picker.js` across Desktop & Mobile
+ * ========================================================================= */
+.wlp-map-cue {
+  position: relative;
+  width: 100%;
+  margin: 6px 0 4px;
+  padding: 6px 8px 5px;
+  border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  background: var(--bg-plate-inset, rgba(10, 18, 26, 0.56));
+  color: var(--ink-cream, #f4e6c4);
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+.wlp-map-cue[hidden] {
+  display: none !important;
+}
+
+.wlp-map-cue svg,
+.wlp-map-cue-svg,
+.wlp-map-svg {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.wlp-map-cue .wlp-map-ocean,
+.wlp-map-cue rect.wlp-map-bg {
+  fill: transparent;
+  stroke: var(--line-hair, rgba(232, 196, 104, 0.20));
+  stroke-width: 0.7;
+}
+
+.wlp-map-cue .wlp-map-graticule,
+.wlp-map-cue .wlp-map-grid line,
+.wlp-map-cue .wlp-map-grid path {
+  fill: none;
+  stroke: var(--line-hair, rgba(232, 196, 104, 0.18));
+  stroke-width: 0.55;
+  stroke-dasharray: 2 3;
+}
+
+.wlp-map-cue .wlp-map-equator {
+  fill: none;
+  stroke: var(--line-faint, rgba(232, 196, 104, 0.32));
+  stroke-width: 0.75;
+}
+
+.wlp-map-cue .wlp-map-land,
+.wlp-map-cue .wlp-map-continents path,
+.wlp-map-cue path[data-continent],
+.wlp-map-cue path[data-region] {
+  fill: var(--ink-gold-burnished, #c7a24f);
+  fill-opacity: 0.24;
+  stroke: var(--ink-gold, #e8c468);
+  stroke-opacity: 0.52;
+  stroke-width: 0.65;
+  stroke-linejoin: round;
+  transition: fill-opacity 160ms ease, stroke-opacity 160ms ease;
+}
+
+.wlp-map-cue .wlp-map-crosshair,
+.wlp-map-cue .wlp-map-crosshair line {
+  stroke: var(--ink-cyan, #7ceeff);
+  stroke-opacity: 0.62;
+  stroke-width: 0.75;
+  stroke-dasharray: 2.5 2.5;
+}
+
+.wlp-map-cue .wlp-map-pin-ring {
+  fill: none;
+  stroke: var(--ink-cyan, #7ceeff);
+  stroke-width: 1.1;
+  stroke-opacity: 0.84;
+}
+
+.wlp-map-cue .wlp-map-pin,
+.wlp-map-cue .wlp-map-pin-dot {
+  fill: var(--ink-gold-bright, #f6d479);
+  stroke: var(--ink-cyan, #7ceeff);
+  stroke-width: 1.1;
+  filter: var(--glow-active, drop-shadow(0 0 4px rgba(124, 238, 255, 0.56)));
+}
+
+.wlp-map-cue .wlp-map-caption,
+.wlp-map-cue .wlp-map-coords {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted, #d2c29d);
+  font-variant-numeric: tabular-nums;
+}
+
+.wlp-map-cue .wlp-map-caption strong {
+  color: var(--ink-gold-bright, #f6d479);
+  font-weight: 500;
+}
+
+/* Light cotton-rag theme parity for `.wlp-map-cue` */
+body.is-sun .wlp-map-cue {
+  background: rgba(235, 224, 176, 0.72);
+  border-color: rgba(58, 44, 22, 0.24);
+  color: #292012;
+}
+
+body.is-sun .wlp-map-cue .wlp-map-land,
+body.is-sun .wlp-map-cue .wlp-map-continents path,
+body.is-sun .wlp-map-cue path[data-continent],
+body.is-sun .wlp-map-cue path[data-region] {
+  fill: #6e5832;
+  fill-opacity: 0.22;
+  stroke: #3d2e17;
+  stroke-opacity: 0.62;
+}
+
+body.is-sun .wlp-map-cue .wlp-map-crosshair,
+body.is-sun .wlp-map-cue .wlp-map-crosshair line,
+body.is-sun .wlp-map-cue .wlp-map-pin-ring {
+  stroke: #165d7a;
+}
+
+body.is-sun .wlp-map-cue .wlp-map-pin,
+body.is-sun .wlp-map-cue .wlp-map-pin-dot {
+  fill: #1f170c;
+  stroke: #165d7a;
+  filter: none;
+}
+
+/* =========================================================================
+ * 1. MOBILE SAFETY GUARD (`<= 1039px`): Zero Desktop Instrument Leakage
+ * ========================================================================= */
+@media (max-width: 1039px) {
+  #view-orb-instrument,
+  #desktop-veil-toolbar,
+  #desktop-compass-orb,
+  #saved-moments-trigger,
+  #saved-moments-drawer,
+  #sky-context-strip,
+  #desktop-sky-context-strip {
+    display: none !important;
+  }
+}
+
+/* =========================================================================
+ * 2. DESKTOP-ONLY INSTRUMENT ARCHITECTURE (`>= 1040px`)
+ * ========================================================================= */
+@media (min-width: 1040px) {
+
+  /* -----------------------------------------------------------------------
+   * 2A. Declutter Rules: Hide SkySight, Dead Place Button, & 10 Inline Orbs
+   * ----------------------------------------------------------------------- */
+  #btn-fs-skysight,
+  #btn-top-skysight,
+  #btn-tarot-skysight,
+  #tarot-intro-overlay .top-mode-sep:has(+ #btn-tarot-skysight),
+  .desktop-skysight-trigger,
+  #fs-control-bar .fs-dot:has(+ #btn-fs-skysight),
+  #fs-tools-dock [data-fs-panel="place"],
+  #fs-control-bar .fs-theme-strip,
+  #fs-control-bar [aria-label="Theme"],
+  #fs-control-bar [aria-label="Unified sky view and layers"],
+  #fs-control-bar #btn-fs-compass,
+  #fs-control-bar .fs-sep:has(+ #btn-fs-compass),
+  #fs-control-bar .fs-dot:has(+ #btn-fs-rx),
+  #fs-control-bar [data-fs-preset],
+  #fs-control-bar .fs-sep:has(+ [aria-label="Theme"]),
+  #fs-control-bar .fs-sep:has(+ [aria-label="Unified sky view and layers"]),
+  body.is-fullscreen #sky-live-clock {
+    display: none !important;
+  }
+
+  /* Match Tarot secondary Sign-In CTA height cleanly to tightened Enter CTA on Desktop */
+  #tarot-intro-overlay .tarot-signin-cta {
+    padding: 8px 18px;
+    font-size: 12.5px;
+  }
+
+  /* Strict visibility contract for Guided Tour, Print Studio, Tarot Intro, & Pure Sky */
+  body.is-guided-tour #fs-tools-dock,
+  body.is-guided-tour #fs-floating-panel,
+  body.is-guided-tour #compass-drawer,
+  body.is-guided-tour #desktop-veil-toolbar,
+  body.is-guided-tour #view-orb-instrument,
+  body.is-guided-tour #desktop-compass-orb,
+  body.is-guided-tour #saved-moments-trigger,
+  body.is-guided-tour #saved-moments-drawer,
+  body.is-guided-tour #sky-context-strip,
+  body.is-guided-tour #desktop-sky-context-strip,
+  body.is-print-studio #fs-tools-dock,
+  body.is-print-studio #fs-floating-panel,
+  body.is-print-studio #compass-drawer,
+  body.is-print-studio #desktop-veil-toolbar,
+  body.is-print-studio #view-orb-instrument,
+  body.is-print-studio #desktop-compass-orb,
+  body.is-print-studio #saved-moments-trigger,
+  body.is-print-studio #saved-moments-drawer,
+  body.is-print-studio #sky-context-strip,
+  body.is-print-studio #desktop-sky-context-strip,
+  body.is-tarot-intro #fs-tools-dock,
+  body.is-tarot-intro #desktop-veil-toolbar,
+  body.is-tarot-intro #view-orb-instrument,
+  body.is-tarot-intro #desktop-compass-orb,
+  body.is-tarot-intro #saved-moments-trigger,
+  body.is-tarot-intro #saved-moments-drawer,
+  body.is-tarot-intro #sky-context-strip,
+  body.is-tarot-intro #desktop-sky-context-strip,
+  body.is-fs-pure-sky #fs-tools-dock,
+  body.is-fs-pure-sky #desktop-veil-toolbar,
+  body.is-fs-pure-sky #view-orb-instrument,
+  body.is-fs-pure-sky #desktop-compass-orb,
+  body.is-fs-pure-sky #saved-moments-trigger,
+  body.is-fs-pure-sky #saved-moments-drawer,
+  body.is-fs-pure-sky #sky-context-strip,
+  body.is-fs-pure-sky #desktop-sky-context-strip {
+    display: none !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2B. Whisper-Thin Chalkboard Header (`#fs-control-bar`) — Zero Boxy Pills
+   * ----------------------------------------------------------------------- */
+  #fs-control-bar.fs-control-bar {
+    height: 46px;
+    padding: 0 22px;
+    background: linear-gradient(
+      180deg,
+      rgba(6, 10, 14, 0.72) 0%,
+      rgba(6, 10, 14, 0.28) 76%,
+      transparent 100%
+    );
+    border-bottom: 1px solid var(--line-hair);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    gap: 14px;
+    overflow: visible;
+  }
+
+  #fs-control-bar .fs-pill-group {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 6px;
+  }
+
+  #fs-control-bar .fs-ctrl-btn {
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-size: 11.5px;
+    letter-spacing: 0.13em;
+    padding: 6px 4px;
+    min-height: 30px;
+    color: var(--ink-muted);
+    transition: color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  }
+
+  #fs-control-bar .fs-ctrl-btn:hover {
+    color: var(--ink-cream);
+    border-bottom-color: var(--line-mid);
+  }
+
+  #fs-control-bar .fs-ctrl-btn.is-active {
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--ink-gold-bright);
+  }
+
+  #fs-control-bar .fs-sep {
+    opacity: 0.34;
+    margin: 0 3px;
+  }
+
+  #fs-control-bar .top-account-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-hair);
+    border-radius: 0;
+    padding: 4px 6px;
+  }
+
+  body.is-sun #fs-control-bar.fs-control-bar {
+    background: linear-gradient(
+      180deg,
+      rgba(236, 225, 178, 0.88) 0%,
+      rgba(236, 225, 178, 0.36) 78%,
+      transparent 100%
+    );
+    border-bottom-color: rgba(58, 44, 22, 0.20);
+  }
+
+  body.is-sun #fs-control-bar .fs-ctrl-btn.is-active {
+    color: #165d7a;
+    border-bottom-color: #165d7a;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2C. Persistent Foundational Sky Context Strip (`#sky-context-strip`)
+   * ----------------------------------------------------------------------- */
+  #sky-context-strip.sky-context-strip,
+  #desktop-sky-context-strip.sky-context-strip {
+    position: fixed;
+    top: 102px;
+    left: 22px;
+    transform: none;
+    z-index: 36;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    pointer-events: none;
+    font-family: "EB Garamond", Georgia, serif;
+    text-align: left;
+    max-width: clamp(352px, 25.5vw, 430px);
+  }
+  /* Hide top-left context strip (including child buttons) when left floating panel is expanded so they never collide or intercept clicks */
+  body.is-fullscreen:has(#fs-floating-panel:not([hidden])) #desktop-sky-context-strip.sky-context-strip,
+  body.is-fullscreen:has(#fs-floating-panel:not([hidden])) #sky-context-strip.sky-context-strip {
+    opacity: 0;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
+  }
+  body.is-fullscreen:has(#fs-floating-panel:not([hidden])) #desktop-sky-context-strip *,
+  body.is-fullscreen:has(#fs-floating-panel:not([hidden])) #sky-context-strip * {
+    pointer-events: none !important;
+  }
+
+  .sky-context-strip .scs-primary,
+  .sky-context-strip .scs-legend {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .sky-context-strip .scs-mode-badge {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 1px 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-gold-bright);
+    transition: opacity 150ms ease, color 150ms ease;
+  }
+
+  .sky-context-strip .scs-mode-badge.is-tonight .scs-mode-dot {
+    color: var(--ink-cyan);
+    filter: var(--glow-active);
+  }
+
+  .sky-context-strip .scs-mode-badge.is-birth .scs-mode-dot {
+    color: var(--ink-gold-bright);
+    filter: var(--glow-sun);
+  }
+
+  .sky-context-strip .scs-mode-detail {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    padding: 1px 2px;
+    cursor: pointer;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-cream);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 140ms ease, color 140ms ease;
+  }
+
+  .sky-context-strip .scs-mode-detail:hover {
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--line-mid);
+  }
+
+  .sky-context-strip .scs-sep {
+    color: var(--line-mid);
+    font-size: 11px;
+    opacity: 0.72;
+  }
+
+  .sky-context-strip .scs-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    opacity: 0.98;
+  }
+
+  .sky-context-strip .scs-key-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    background: rgba(14, 13, 12, 0.44);
+    padding: 3px 10px 3px 8px;
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    opacity: 0.56;
+    transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .sky-context-strip .scs-key-pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    border: 1.4px solid currentColor;
+    background: transparent;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  }
+
+  .sky-context-strip .scs-key-btn .scs-key-glyph {
+    font-size: 13.5px;
+    line-height: 1;
+  }
+
+  .sky-context-strip .scs-key-btn.is-active {
+    opacity: 1;
+    color: var(--ink-cream);
+  }
+
+  .sky-context-strip .scs-key-btn--cyan.is-active {
+    border-color: rgba(92, 225, 255, 0.62);
+    background: rgba(92, 225, 255, 0.15);
+    color: #d8f8ff;
+    box-shadow: 0 0 10px rgba(92, 225, 255, 0.14);
+  }
+
+  .sky-context-strip .scs-key-btn--cyan.is-active .scs-key-pip {
+    border-color: #5ce1ff;
+    background: #5ce1ff;
+    box-shadow: 0 0 6px rgba(92, 225, 255, 0.85);
+  }
+
+  .sky-context-strip .scs-key-btn--gold.is-active {
+    border-color: rgba(255, 191, 71, 0.68);
+    background: rgba(255, 191, 71, 0.16);
+    color: #ffe8b3;
+    box-shadow: 0 0 10px rgba(255, 191, 71, 0.16);
+  }
+
+  .sky-context-strip .scs-key-btn--gold.is-active .scs-key-pip {
+    border-color: #ffbf47;
+    background: #ffbf47;
+    box-shadow: 0 0 6px rgba(255, 191, 71, 0.88);
+  }
+
+  .sky-context-strip .scs-key-btn:hover {
+    opacity: 1;
+    border-color: rgba(255, 255, 255, 0.36);
+  }
+
+  .sky-context-strip .scs-key-btn--cyan .scs-key-glyph {
+    color: #5ce1ff;
+  }
+
+  .sky-context-strip .scs-key-btn--gold .scs-key-glyph {
+    color: #ffbf47;
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  .sky-context-strip .scs-key-static {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 2px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .sky-context-strip .scs-key-glyph--rx {
+    color: var(--ink-rx, #e86b58);
+  }
+
+  /* Minimal unboxed hairline A- / A+ text-size stepper inside #desktop-sky-context-strip */
+  .sky-context-strip .scs-text-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    pointer-events: auto;
+  }
+
+  .sky-context-strip .scs-text-scale-btn {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    padding: 1px 3px;
+    min-width: 22px;
+    min-height: 22px;
+    cursor: pointer;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--ink-muted);
+    transition: color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+  }
+
+  .sky-context-strip .scs-text-scale-btn:hover:not(:disabled),
+  .sky-context-strip .scs-text-scale-btn:focus-visible:not(:disabled) {
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--line-mid);
+    outline: none;
+  }
+
+  .sky-context-strip .scs-text-scale-btn:disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+
+  .sky-context-strip .scs-text-scale-slash {
+    font-size: 10px;
+    color: var(--line-mid);
+    opacity: 0.56;
+    user-select: none;
+  }
+
+  body.is-sun .sky-context-strip .scs-text-scale-btn {
+    color: #4e3e24;
+  }
+
+  body.is-sun .sky-context-strip .scs-text-scale-btn:hover:not(:disabled),
+  body.is-sun .sky-context-strip .scs-text-scale-btn:focus-visible:not(:disabled) {
+    color: #165d7a;
+    border-bottom-color: #165d7a;
+  }
+
+  body.is-sun .sky-context-strip .scs-text-scale-slash {
+    color: rgba(58, 44, 22, 0.45);
+  }
+
+  body.is-sun #sky-context-strip.sky-context-strip,
+  body.is-sun #desktop-sky-context-strip.sky-context-strip {
+    text-shadow: 0 1px 6px rgba(242, 232, 188, 0.92);
+  }
+
+  body.is-sun .sky-context-strip .scs-mode-badge {
+    color: #1f170c;
+  }
+
+  body.is-sun .sky-context-strip .scs-mode-badge.is-tonight .scs-mode-dot,
+  body.is-sun .sky-context-strip .scs-key-btn--cyan .scs-key-glyph {
+    color: #165d7a;
+    filter: none;
+  }
+
+  body.is-sun .sky-context-strip .scs-mode-badge.is-birth .scs-mode-dot,
+  body.is-sun .sky-context-strip .scs-key-btn--gold .scs-key-glyph {
+    color: #8c6419;
+    filter: none;
+  }
+
+  body.is-sun .sky-context-strip .scs-mode-detail,
+  body.is-sun .sky-context-strip .scs-key-btn.is-active {
+    color: #292012;
+  }
+
+  body.is-sun .sky-context-strip .scs-key-btn {
+    border-color: rgba(58, 44, 22, 0.22);
+    background: rgba(246, 238, 214, 0.72);
+    color: rgba(45, 34, 18, 0.72);
+  }
+
+  body.is-sun .sky-context-strip .scs-key-btn--cyan.is-active {
+    border-color: rgba(10, 86, 120, 0.65);
+    background: rgba(10, 86, 120, 0.13);
+    color: #094561;
+    box-shadow: none;
+  }
+
+  body.is-sun .sky-context-strip .scs-key-btn--cyan.is-active .scs-key-pip {
+    border-color: #0a5678;
+    background: #0a5678;
+    box-shadow: none;
+  }
+
+  body.is-sun .sky-context-strip .scs-key-btn--gold.is-active {
+    border-color: rgba(133, 70, 4, 0.65);
+    background: rgba(168, 96, 12, 0.14);
+    color: #5e3102;
+    box-shadow: none;
+  }
+
+  body.is-sun .sky-context-strip .scs-key-btn--gold.is-active .scs-key-pip {
+    border-color: #854604;
+    background: #854604;
+    box-shadow: none;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2D. Symmetrical Horizontal Top-Left Instrument Dock & Wide Reading Panel
+   * ----------------------------------------------------------------------- */
+  #fs-tools-dock.fs-tools-dock {
+    position: fixed;
+    top: 52px;
+    left: 22px;
+    transform: none;
+    width: auto;
+    height: 40px;
+    z-index: 44;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  #fs-tools-dock.fs-tools-dock[hidden] {
+    display: none !important;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn {
+    position: relative;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    height: 40px;
+    padding: 6px 2px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: color 160ms ease;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn .ui-glyph-host {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 5px;
+    width: auto;
+    height: 1.5px;
+    background: transparent;
+    transition: background-color 160ms ease, transform 160ms ease;
+    transform: scaleX(0.35);
+    transform-origin: center;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn:hover {
+    color: var(--ink-cream);
+    background: transparent;
+    transform: none;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn.is-active {
+    color: var(--ink-gold-bright);
+    background: transparent;
+  }
+
+  #fs-tools-dock .fs-tool-glyph-btn.is-active::before {
+    background: var(--ink-gold-bright);
+    transform: scaleX(1);
+  }
+
+  body.is-archival #fs-tools-dock.fs-tools-dock,
+  body.is-sun #fs-tools-dock.fs-tools-dock {
+    background: transparent;
+    border: none;
+  }
+
+  body.is-sun #fs-tools-dock .fs-tool-glyph-btn {
+    color: #4e3e24;
+  }
+
+  body.is-sun #fs-tools-dock .fs-tool-glyph-btn:hover,
+  body.is-sun #fs-tools-dock .fs-tool-glyph-btn.is-active {
+    color: #165d7a;
+    background: transparent;
+  }
+
+  body.is-sun #fs-tools-dock .fs-tool-glyph-btn.is-active::before {
+    background: #165d7a;
+  }
+
+  /* Symmetrical Left Editorial Reading Panel (`clamp(352px, 25.5vw, 430px)`) */
+  #fs-floating-panel.fs-floating-panel {
+    position: fixed;
+    left: 22px;
+    top: 102px;
+    bottom: auto;
+    transform: none;
+    width: clamp(352px, 25.5vw, 430px);
+    max-height: calc(100dvh - 186px);
+    padding: 14px 20px 18px 18px;
+    border: none;
+    border-left: 1px solid var(--line-mid);
+    border-top: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
+    border-radius: 0;
+    box-shadow: none;
+    animation: desktopPanelFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes desktopPanelFadeIn {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  #fs-floating-panel .fs-floating-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  #fs-floating-panel #fs-floating-title {
+    min-width: 0;
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #fs-floating-panel .fs-floating-clock {
+    margin-left: auto;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  #fs-floating-panel #btn-fs-panel-close {
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 0.11em;
+    padding: 2px 3px;
+  }
+
+  #fs-floating-panel .fs-floating-body {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 4px;
+    font-size: calc(16px * var(--heavens-text-scale, 1));
+    line-height: 1.56;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-faint) transparent;
+    overflow-wrap: break-word;
+  }
+
+  #fs-floating-panel .fs-floating-body p,
+  #fs-floating-panel .fs-floating-body li {
+    line-height: 1.56;
+    overflow-wrap: break-word;
+  }
+
+  /* Keep close × and back buttons pinned & unscaled at up to 1.50x Max text scale */
+  #fs-floating-panel .fs-floating-head button,
+  #compass-drawer .compass-drawer-controls,
+  #compass-drawer .compass-tray-btn--close,
+  #saved-moments-drawer .sm-close-btn,
+  #stearns-left .st-close-btn,
+  #stearns-right .st-close-btn {
+    flex-shrink: 0;
+  }
+
+  /* Larger, Comfortable Desktop Editorial Reading & Sky Weather Typography (Scaled via --heavens-text-scale) */
+  #fs-floating-panel .reading-title,
+  #fs-floating-panel .now-feed-headline,
+  #stearns-left .reading-title,
+  #stearns-left .now-feed-headline,
+  #stearns-right .reading-title,
+  #stearns-right .now-feed-headline {
+    font-size: calc(18px * var(--heavens-text-scale, 1));
+    line-height: 1.32;
+    overflow-wrap: break-word;
+  }
+
+  #fs-floating-panel .reading-prose,
+  #fs-floating-panel .now-feed-summary,
+  #stearns-left .reading-prose,
+  #stearns-left .now-feed-summary,
+  #stearns-right .reading-prose,
+  #stearns-right .now-feed-summary {
+    font-size: calc(16px * var(--heavens-text-scale, 1));
+    line-height: 1.56;
+    overflow-wrap: break-word;
+  }
+
+  #fs-floating-panel .reading-detail-line,
+  #stearns-left .reading-detail-line,
+  #stearns-right .reading-detail-line {
+    font-size: calc(15.5px * var(--heavens-text-scale, 1));
+    line-height: 1.52;
+    overflow-wrap: break-word;
+  }
+
+  #fs-floating-panel .st-transit-title,
+  #fs-floating-panel .sky-weather-lunar-title,
+  #fs-floating-panel .sky-weather-row-top,
+  #fs-floating-panel .sky-event-title,
+  #stearns-left .st-transit-title,
+  #stearns-left .sky-weather-lunar-title,
+  #stearns-left .sky-weather-row-top,
+  #stearns-left .sky-event-title,
+  #stearns-right .st-transit-title,
+  #stearns-right .sky-weather-lunar-title,
+  #stearns-right .sky-weather-row-top,
+  #stearns-right .sky-event-title {
+    font-size: calc(15px * var(--heavens-text-scale, 1));
+    line-height: 1.38;
+    overflow-wrap: break-word;
+  }
+
+  #fs-floating-panel .st-transit-detail,
+  #fs-floating-panel .sky-weather-row-sub,
+  #fs-floating-panel .sky-weather-lunar-meta,
+  #fs-floating-panel .reading-sky-note,
+  #fs-floating-panel .now-feed-whisper,
+  #fs-floating-panel .sky-weather-rx-explainer,
+  #fs-floating-panel .sky-event-meta,
+  #stearns-left .st-transit-detail,
+  #stearns-left .sky-weather-row-sub,
+  #stearns-left .sky-weather-lunar-meta,
+  #stearns-left .reading-sky-note,
+  #stearns-left .now-feed-whisper,
+  #stearns-left .sky-weather-rx-explainer,
+  #stearns-left .sky-event-meta,
+  #stearns-right .st-transit-detail,
+  #stearns-right .sky-weather-row-sub,
+  #stearns-right .sky-weather-lunar-meta,
+  #stearns-right .reading-sky-note,
+  #stearns-right .now-feed-whisper,
+  #stearns-right .sky-weather-rx-explainer,
+  #stearns-right .sky-event-meta {
+    font-size: calc(14px * var(--heavens-text-scale, 1));
+    line-height: 1.48;
+    overflow-wrap: break-word;
+  }
+
+  #fs-floating-panel .reading-mode-tab {
+    font-size: 12.5px;
+    padding: 6px 10px;
+  }
+
+  #fs-floating-panel .reading-owner-badge,
+  #fs-floating-panel .panel-live-clock:not(.fs-floating-clock) {
+    font-size: 12.5px;
+  }
+
+  #compass-drawer .cds-stage-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  #compass-drawer .cds-stage-kicker,
+  #compass-drawer .cds-domain-tag {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  #compass-drawer .compass-live-clock {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+  }
+
+  /* Keep below-horizon WATCH RISE status banner tucked cleanly in the bottom-left below #fs-floating-panel so it never overlaps 12:00 AM on the centered chronometer */
+  #sky-target-status,
+  body.is-fullscreen #sky-target-status {
+    left: 22px !important;
+    right: auto !important;
+    bottom: 20px !important;
+    transform: none !important;
+    max-width: clamp(352px, 25.5vw, 430px) !important;
+    white-space: normal !important;
+    line-height: 1.35 !important;
+  }
+
+  /* Panels remain visible at all zoom levels on desktop — hide redundant "SHOW PANELS" toggle inside #sky-zoom-pill */
+  body.is-fullscreen #btn-sky-zoom-panels,
+  body.is-fullscreen #sky-zoom-pill .sky-zoom-sep:has(+ #btn-sky-zoom-panels) {
+    display: none !important;
+  }
+
+  /* Unboxed archival typography styling for A-/A+ reading text scale inside #desktop-sky-context-strip */
+  .scs-text-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-left: 2px;
+  }
+
+  .scs-text-scale-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    padding: 1px 4px;
+    margin: 0;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-gold-dim, rgba(232, 214, 174, 0.72));
+    cursor: pointer;
+    border-radius: 2px;
+    transition: color 140ms ease, background 140ms ease;
+  }
+
+  .scs-text-scale-btn:hover,
+  .scs-text-scale-btn:focus-visible {
+    color: var(--ink-gold-bright, #f4e2b4);
+    background: rgba(232, 214, 174, 0.12);
+    outline: none;
+  }
+
+  .scs-text-scale-slash {
+    font-size: 10px;
+    opacity: 0.42;
+    color: var(--ink-gold-dim, rgba(232, 214, 174, 0.6));
+  }
+
+  body.is-sun .scs-text-scale-btn {
+    color: #4e3e24;
+  }
+
+  body.is-sun .scs-text-scale-btn:hover,
+  body.is-sun .scs-text-scale-btn:focus-visible {
+    color: #165d7a;
+    background: rgba(22, 93, 122, 0.1);
+  }
+
+  body.is-sun .scs-text-scale-slash {
+    color: rgba(58, 44, 22, 0.45);
+  }
+
+  #fs-floating-panel .sky-weather-row-stat,
+  #stearns-left .sky-weather-row-stat,
+  #stearns-right .sky-weather-row-stat {
+    font-size: calc(13px * var(--heavens-text-scale, 1));
+  }
+
+  #fs-floating-panel .sky-weather-kicker-row,
+  #stearns-left .sky-weather-kicker-row,
+  #stearns-right .sky-weather-kicker-row {
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+  }
+
+  #fs-floating-panel .sky-weather-empty,
+  #stearns-left .sky-weather-empty,
+  #stearns-right .sky-weather-empty {
+    font-size: calc(14px * var(--heavens-text-scale, 1));
+    line-height: 1.48;
+  }
+
+  /* Explicit Desktop text scaling for Deterministic Readings Engine classes up to 1.50x Max */
+  #fs-floating-panel .reading-arena-body,
+  #fs-floating-panel .reading-live-strip,
+  #fs-floating-panel .reading-item-card,
+  #fs-floating-panel .reading-keydate-row,
+  #fs-floating-panel .reading-why-details,
+  #fs-floating-panel .reading-why-body,
+  #fs-floating-panel .reading-why-meta,
+  #fs-floating-panel .reading-framing-note,
+  #fs-floating-panel .reading-provenance-foot,
+  #stearns-left .reading-arena-body,
+  #stearns-left .reading-item-card,
+  #stearns-right .reading-arena-body,
+  #stearns-right .reading-item-card {
+    font-size: calc(13.5px * var(--heavens-text-scale, 1));
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  #stearns-left .st-scroll,
+  #stearns-right .st-scroll {
+    overflow-x: hidden;
+  }
+
+  #stearns-left p,
+  #stearns-left li,
+  #stearns-right p,
+  #stearns-right li,
+  #fs-floating-panel .primer-lesson p,
+  #fs-floating-panel .primer-aspect-item p {
+    font-size: calc(14.5px * var(--heavens-text-scale, 1));
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  /* Engraved Brass / Parchment Horology Live Clocks (`.panel-live-clock`, `.compass-live-clock`) */
+  .panel-live-clock,
+  .compass-live-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 12.5px;
+    letter-spacing: 0.09em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-gold-bright, #f6d479);
+    padding: 1px 7px;
+    border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.24));
+    border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.24));
+    white-space: nowrap;
+    line-height: 1.3;
+    flex-shrink: 0;
+  }
+
+  .panel-live-clock:empty,
+  .compass-live-clock:empty {
+    display: none;
+  }
+
+  /* Razor-sharp Archival Paper (`body.is-sun`) contrast for Reading Typography & Live Clocks */
+  body.is-sun #fs-floating-panel .reading-title,
+  body.is-sun #fs-floating-panel .now-feed-headline,
+  body.is-sun #fs-floating-panel .st-transit-title,
+  body.is-sun #fs-floating-panel .sky-weather-lunar-title,
+  body.is-sun #fs-floating-panel .sky-weather-row-top,
+  body.is-sun #fs-floating-panel .sky-weather-row-title,
+  body.is-sun #fs-floating-panel .sky-event-title {
+    color: #1f170c;
+  }
+
+  body.is-sun #fs-floating-panel .reading-prose,
+  body.is-sun #fs-floating-panel .now-feed-summary,
+  body.is-sun #fs-floating-panel .reading-detail-line {
+    color: #241b0e;
+  }
+
+  body.is-sun #fs-floating-panel .st-transit-detail,
+  body.is-sun #fs-floating-panel .sky-weather-row-sub,
+  body.is-sun #fs-floating-panel .sky-weather-lunar-meta,
+  body.is-sun #fs-floating-panel .reading-sky-note,
+  body.is-sun #fs-floating-panel .now-feed-whisper,
+  body.is-sun #fs-floating-panel .sky-weather-rx-explainer,
+  body.is-sun #fs-floating-panel .sky-event-meta,
+  body.is-sun #fs-floating-panel .sky-weather-empty {
+    color: #45351d;
+  }
+
+  body.is-sun #fs-floating-panel .reading-mode-tab {
+    color: #4e3e24;
+  }
+
+  body.is-sun #fs-floating-panel .reading-mode-tab:hover {
+    color: #1f170c;
+  }
+
+  body.is-sun #fs-floating-panel .reading-mode-tab.is-active {
+    color: #1f170c;
+    border-bottom-color: #8c6419;
+  }
+
+  body.is-sun #fs-floating-panel .reading-mode-tab[data-reading-mode="global"].is-active,
+  body.is-sun #fs-floating-panel .sky-weather-kicker-row,
+  body.is-sun #fs-floating-panel .sky-weather-row-stat {
+    color: #165d7a;
+    border-bottom-color: #165d7a;
+  }
+
+  body.is-sun #fs-floating-panel .reading-owner-badge {
+    color: #5a4218;
+  }
+
+  body.is-sun #fs-floating-panel .reading-owner-badge-gem {
+    color: #8c6419;
+  }
+
+  body.is-sun .panel-live-clock,
+  body.is-sun #fs-floating-panel .fs-floating-clock,
+  body.is-sun .compass-live-clock {
+    color: #1f170c;
+    border-top-color: rgba(58, 44, 22, 0.34);
+    border-bottom-color: rgba(58, 44, 22, 0.34);
+    background: rgba(235, 223, 174, 0.42);
+  }
+
+  /* Allow Location Picker popover to render cleanly inside Desktop Fullscreen left floating panel */
+  body.is-fullscreen .fs-floating-body .place-finish-popover:not([hidden]) {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  /* Inside desktop floating panel: hide redundant boxed Compass button so EPHEMERIS title never truncates,
+     and hide duplicate Sky Key color legend when Ephemeris already renders it above */
+  #fs-floating-body #btn-ephem-compass,
+  #fs-floating-body #btn-compass-measure,
+  #fs-floating-body #st-ephemeris-plate .ephemeris-compass-btn {
+    display: none !important;
+  }
+
+  #fs-floating-body:has(#st-ephemeris-plate #st-ephemeris-color-legend) #st-key-color-legend {
+    display: none !important;
+  }
+
+  /* Replace heavy nested rounded card chrome inside left panel with clean editorial hairlines */
+  #fs-floating-panel .daily-climate-card,
+  #fs-floating-panel .reading-card,
+  #fs-floating-panel .reading-section-card,
+  #fs-floating-panel .primer-lesson,
+  #fs-floating-panel .primer-aspect-item {
+    border-radius: 0;
+    border: none;
+    border-top: 1px solid var(--line-hair);
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2E. Top-Right Synth "One-Knob" Circular Orbital View & Plate Instrument
+   * ----------------------------------------------------------------------- */
+  #view-orb-instrument.view-orb-instrument {
+    position: fixed;
+    top: 52px;
+    right: 22px;
+    width: 40px;
+    height: 40px;
+    z-index: 62;
+    pointer-events: auto;
+    font-family: "EB Garamond", Georgia, serif;
+  }
+
+  .view-orb-hub {
+    position: relative;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--bg-vellum);
+    color: var(--ink-gold);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      0 4px 18px rgba(0, 0, 0, 0.36),
+      inset 0 0 0 1px var(--line-mid);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, color 160ms ease;
+  }
+
+  .view-orb-hub:hover,
+  .view-orb-hub:focus-visible {
+    color: var(--ink-gold-bright);
+    transform: scale(1.06);
+    box-shadow:
+      0 6px 22px rgba(0, 0, 0, 0.44),
+      0 0 14px rgba(232, 196, 104, 0.24),
+      inset 0 0 0 1px var(--line-strong);
+    outline: none;
+  }
+
+  .view-orb-instrument.is-open .view-orb-hub {
+    transform: rotate(30deg) scale(1.04);
+    color: var(--ink-gold-bright);
+    box-shadow:
+      0 6px 24px rgba(0, 0, 0, 0.48),
+      0 0 18px rgba(232, 196, 104, 0.32),
+      inset 0 0 0 1px var(--ink-gold-bright);
+  }
+
+  .view-orb-astrolabe-svg {
+    position: absolute;
+    inset: 0;
+    width: 40px;
+    height: 40px;
+    pointer-events: none;
+  }
+
+  .view-orb-astrolabe-svg .vo-ring--outer {
+    stroke: var(--line-mid);
+    stroke-width: 0.9;
+  }
+
+  .view-orb-astrolabe-svg .vo-ring--dashed {
+    stroke: var(--line-faint);
+    stroke-width: 0.85;
+  }
+
+  .view-orb-astrolabe-svg .vo-ring--inner {
+    stroke: var(--line-strong);
+    stroke-width: 0.85;
+  }
+
+  .view-orb-astrolabe-svg .vo-tick {
+    stroke: var(--ink-gold-bright);
+    stroke-width: 1.05;
+  }
+
+  .view-orb-hub-swatch {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    position: relative;
+    z-index: 1;
+    transition: transform 180ms ease;
+  }
+
+  .view-orb-hub-caption {
+    position: absolute;
+    top: 42px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+
+  .view-orb-instrument.is-open .view-orb-hub-caption,
+  .view-orb-instrument.is-compass-compact .view-orb-hub-caption,
+  body.is-compass-open .view-orb-hub-caption,
+  body:has(#compass-drawer:not([hidden])) .view-orb-hub-caption {
+    opacity: 0;
+  }
+
+  /* Orbital Radial Ring Stage anchored on Hub Center */
+  .view-orb-stage {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 0;
+    height: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .view-orb-guides-svg {
+    position: absolute;
+    top: -30px;
+    left: -290px;
+    width: 320px;
+    height: 320px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.74);
+    transform-origin: 290px 30px;
+    transition: opacity 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .view-orb-instrument.is-open .view-orb-guides-svg {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .vo-guide-arc {
+    stroke: var(--line-hair);
+    stroke-width: 0.9;
+  }
+
+  .vo-guide-arc--extra {
+    opacity: 0;
+    transition: opacity 180ms ease;
+  }
+
+  .view-orb-instrument.is-open.is-expanded .vo-guide-arc--extra {
+    opacity: 0.85;
+  }
+
+  /* Primary & Secondary Orbital Theme Medallions */
+  .view-orb-node {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(0.35);
+    opacity: 0;
+    pointer-events: none;
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    cursor: pointer;
+    color: var(--ink-muted);
+    font-family: "EB Garamond", Georgia, serif;
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1) var(--orb-delay, 0ms),
+      opacity 180ms ease var(--orb-delay, 0ms),
+      color 140ms ease;
+  }
+
+  .view-orb-instrument.is-open .view-orb-node {
+    transform: translate(-50%, -50%) translate(var(--orb-x, 0px), var(--orb-y, 0px)) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .view-orb-instrument.is-open .view-orb-node[hidden] {
+    display: none !important;
+  }
+
+  .orb-theme-medallion {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+
+  .view-orb-instrument.is-expanded .orb-theme-medallion,
+  .view-orb-instrument.is-expanded .view-orb-node--expand .orb-expand-glyph {
+    width: 20px;
+    height: 20px;
+  }
+
+  .view-orb-node:hover .orb-theme-medallion {
+    transform: scale(1.12);
+  }
+
+  .view-orb-node.is-active .orb-theme-medallion {
+    transform: scale(1.12);
+    box-shadow:
+      0 0 0 2px var(--bg-gallery),
+      0 0 0 3.2px var(--ink-gold-bright),
+      0 0 12px rgba(232, 196, 104, 0.42);
+  }
+
+  .view-orb-node--expand .orb-expand-glyph {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--ink-gold-bright);
+    background: var(--bg-vellum);
+    border: 1px solid var(--line-mid);
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+
+  .view-orb-node--expand:hover .orb-expand-glyph,
+  .view-orb-node--expand.is-active .orb-expand-glyph {
+    border-color: var(--ink-gold-bright);
+    transform: scale(1.1);
+  }
+
+  .orb-node-label {
+    font-size: 8px;
+    letter-spacing: 0.09em;
+    margin-top: 4px;
+    line-height: 1.05;
+    text-transform: uppercase;
+    color: var(--ink-cream);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+  }
+
+  .view-orb-node.is-active .orb-node-label {
+    color: var(--ink-gold-bright);
+  }
+
+  /* Outer Orbital Arc — Veil, Layer, & View Chips */
+  .view-orb-chip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(0.45);
+    opacity: 0;
+    pointer-events: none;
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--line-hair);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--bg-vellum) 82%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--ink-muted);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1) var(--orb-delay, 0ms),
+      opacity 190ms ease var(--orb-delay, 0ms),
+      color 140ms ease,
+      border-color 140ms ease;
+  }
+
+  .view-orb-instrument.is-open .view-orb-chip {
+    transform: translate(-50%, -50%) translate(var(--orb-x, 0px), var(--orb-y, 0px)) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .view-orb-chip:hover {
+    color: var(--ink-cream);
+    border-color: var(--line-mid);
+  }
+
+  .view-orb-chip.is-active {
+    color: var(--ink-gold-bright);
+    border-color: var(--ink-gold-bright);
+  }
+
+  .view-orb-chip--tonight.is-active .orb-chip-glyph {
+    color: var(--ink-cyan);
+  }
+
+  .view-orb-chip--birth.is-active .orb-chip-glyph {
+    color: var(--ink-gold-bright);
+  }
+
+  body.is-sun .view-orb-hub {
+    background: rgba(244, 235, 194, 0.96);
+    color: #3d2e17;
+    box-shadow: 0 4px 16px rgba(64, 48, 20, 0.18), inset 0 0 0 1px rgba(58, 44, 22, 0.42);
+  }
+
+  body.is-sun .view-orb-hub:hover,
+  body.is-sun .view-orb-instrument.is-open .view-orb-hub {
+    color: #165d7a;
+    box-shadow: 0 6px 20px rgba(64, 48, 20, 0.24), inset 0 0 0 1.2px #165d7a;
+  }
+
+  body.is-sun .orb-node-label {
+    color: #24190c;
+    text-shadow: 0 1px 6px rgba(244, 235, 194, 0.96), 0 0 8px rgba(244, 235, 194, 0.94);
+  }
+
+  body.is-sun .view-orb-node.is-active .orb-node-label,
+  body.is-sun .view-orb-chip.is-active {
+    color: #165d7a;
+    border-color: #165d7a;
+  }
+
+  body.is-sun .view-orb-chip {
+    background: rgba(244, 235, 194, 0.96);
+    border-color: rgba(58, 44, 22, 0.30);
+    color: #4e3e24;
+    box-shadow: 0 3px 12px rgba(64, 48, 20, 0.14);
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2E-ii. Horizontal Unboxed View Bar When Compass Is Open (Zero Overlap!)
+   *        Strictly stays along `top: 52px` (`height: 40px`), above `#compass-drawer` (`top: 102px`).
+   * ----------------------------------------------------------------------- */
+  #view-orb-instrument.is-compass-compact,
+  body.is-compass-open #view-orb-instrument,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument {
+    z-index: 66;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-guides-svg,
+  body.is-compass-open #view-orb-instrument .view-orb-guides-svg,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-guides-svg {
+    display: none !important;
+    opacity: 0 !important;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-stage,
+  body.is-compass-open #view-orb-instrument .view-orb-stage,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-stage {
+    position: absolute;
+    top: 0;
+    right: 48px;
+    left: auto;
+    width: auto;
+    height: 40px;
+    max-width: calc(100vw - 440px);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 11px;
+    padding: 0 12px 0 14px;
+    border: none;
+    border-bottom: 1px solid var(--line-mid);
+    background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 90%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(12px);
+    transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-stage::-webkit-scrollbar,
+  body.is-compass-open #view-orb-instrument .view-orb-stage::-webkit-scrollbar,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-stage::-webkit-scrollbar {
+    display: none;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact .view-orb-stage,
+  body.is-compass-open #view-orb-instrument.is-open .view-orb-stage,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open .view-orb-stage {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .view-orb-compact-break {
+    display: none;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open .view-orb-stage,
+  #view-orb-instrument.is-open.is-compass-compact.is-themes-open .view-orb-stage,
+  body.is-compass-open #view-orb-instrument.is-open.is-compact-themes-open .view-orb-stage,
+  body.is-compass-open #view-orb-instrument.is-open.is-themes-open .view-orb-stage,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-compact-themes-open .view-orb-stage,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-themes-open .view-orb-stage {
+    width: min(560px, calc(100vw - 540px));
+    height: auto;
+    min-height: 40px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 4px;
+    column-gap: 10px;
+    padding: 4px 12px 7px 14px;
+    overflow-y: visible;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open .view-orb-chip,
+  #view-orb-instrument.is-open.is-compass-compact.is-themes-open .view-orb-chip,
+  body.is-compass-open #view-orb-instrument.is-open.is-compact-themes-open .view-orb-chip,
+  body.is-compass-open #view-orb-instrument.is-open.is-themes-open .view-orb-chip,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-compact-themes-open .view-orb-chip,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-themes-open .view-orb-chip {
+    order: 1;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open .view-orb-compact-break,
+  #view-orb-instrument.is-open.is-compass-compact.is-themes-open .view-orb-compact-break,
+  body.is-compass-open #view-orb-instrument.is-open.is-compact-themes-open .view-orb-compact-break,
+  body.is-compass-open #view-orb-instrument.is-open.is-themes-open .view-orb-compact-break,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-compact-themes-open .view-orb-compact-break,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-themes-open .view-orb-compact-break {
+    display: block;
+    order: 2;
+    flex-basis: 100%;
+    height: 1px;
+    background: var(--line-hair);
+    margin: 1px 0 2px;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-theme-node,
+  #view-orb-instrument.is-compass-compact .view-orb-node--theme,
+  body.is-compass-open #view-orb-instrument .view-orb-theme-node,
+  body.is-compass-open #view-orb-instrument .view-orb-node--theme,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-theme-node,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-node--theme {
+    display: none;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-expanded .view-orb-theme-node:not([hidden]),
+  #view-orb-instrument.is-open.is-compass-compact.is-expanded .view-orb-node--theme:not([hidden]),
+  #view-orb-instrument.is-open.is-compass-compact.is-themes-open .view-orb-theme-node:not([hidden]),
+  #view-orb-instrument.is-open.is-compass-compact.is-themes-open .view-orb-node--theme:not([hidden]),
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open .view-orb-theme-node:not([hidden]),
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open .view-orb-node--theme:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open.is-expanded .view-orb-theme-node:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open.is-expanded .view-orb-node--theme:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open.is-themes-open .view-orb-theme-node:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open.is-themes-open .view-orb-node--theme:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open.is-compact-themes-open .view-orb-theme-node:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open.is-compact-themes-open .view-orb-node--theme:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-expanded .view-orb-theme-node:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-expanded .view-orb-node--theme:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-themes-open .view-orb-theme-node:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-themes-open .view-orb-node--theme:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-compact-themes-open .view-orb-theme-node:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open.is-compact-themes-open .view-orb-node--theme:not([hidden]) {
+    order: 3;
+    position: static;
+    transform: none !important;
+    opacity: 1;
+    pointer-events: auto;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 3px 2px;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-node--expand:not([hidden]),
+  #view-orb-instrument.is-compass-compact .view-orb-themes-toggle:not([hidden]),
+  body.is-compass-open #view-orb-instrument .view-orb-node--expand:not([hidden]),
+  body.is-compass-open #view-orb-instrument .view-orb-themes-toggle:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-node--expand:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-themes-toggle:not([hidden]) {
+    order: 3;
+    position: static;
+    transform: none !important;
+    opacity: 1;
+    pointer-events: none;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 3px 2px;
+    border-bottom: 1.5px solid transparent;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact .view-orb-node--expand:not([hidden]),
+  #view-orb-instrument.is-open.is-compass-compact .view-orb-themes-toggle:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open .view-orb-node--expand:not([hidden]),
+  body.is-compass-open #view-orb-instrument.is-open .view-orb-themes-toggle:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open .view-orb-node--expand:not([hidden]),
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open .view-orb-themes-toggle:not([hidden]) {
+    pointer-events: auto;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open.is-expanded .view-orb-stage {
+    column-gap: 8px;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open.is-expanded .orb-theme-medallion {
+    width: 15px;
+    height: 15px;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact.is-compact-themes-open.is-expanded .orb-node-label {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-node--expand .orb-expand-glyph,
+  body.is-compass-open #view-orb-instrument .view-orb-node--expand .orb-expand-glyph,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-node--expand .orb-expand-glyph {
+    width: 18px;
+    height: 18px;
+    font-size: 9.5px;
+  }
+
+  #view-orb-instrument.is-compass-compact .orb-theme-medallion,
+  body.is-compass-open #view-orb-instrument .orb-theme-medallion,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .orb-theme-medallion {
+    width: 17px;
+    height: 17px;
+  }
+
+  #view-orb-instrument.is-compass-compact .orb-node-label,
+  body.is-compass-open #view-orb-instrument .orb-node-label,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .orb-node-label {
+    margin-top: 0;
+    font-size: 10px;
+    letter-spacing: 0.11em;
+    text-shadow: none;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-chip,
+  body.is-compass-open #view-orb-instrument .view-orb-chip,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-chip {
+    position: static;
+    transform: none !important;
+    opacity: 1;
+    pointer-events: none;
+    flex-shrink: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    border: none;
+    border-bottom: 1.5px solid transparent;
+    border-radius: 0;
+    padding: 5px 2px;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+
+  #view-orb-instrument.is-open.is-compass-compact .view-orb-chip,
+  body.is-compass-open #view-orb-instrument.is-open .view-orb-chip,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open .view-orb-chip {
+    pointer-events: auto;
+  }
+
+  #view-orb-instrument.is-compass-compact .view-orb-chip.is-active,
+  #view-orb-instrument.is-compass-compact .view-orb-node--expand.is-active,
+  body.is-compass-open #view-orb-instrument .view-orb-chip.is-active,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-chip.is-active {
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--ink-gold-bright);
+  }
+
+  body.is-sun #view-orb-instrument.is-compass-compact .view-orb-stage,
+  body.is-sun.is-compass-open #view-orb-instrument .view-orb-stage,
+  body.is-sun:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-stage {
+    background: rgba(244, 235, 194, 0.94);
+    border-bottom-color: rgba(58, 44, 22, 0.36);
+  }
+
+  body.is-sun #view-orb-instrument.is-compass-compact .view-orb-chip,
+  body.is-sun.is-compass-open #view-orb-instrument .view-orb-chip,
+  body.is-sun:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-chip {
+    background: transparent;
+    box-shadow: none;
+    color: #3d2e17;
+  }
+
+  body.is-sun #view-orb-instrument.is-compass-compact .view-orb-chip.is-active,
+  body.is-sun.is-compass-open #view-orb-instrument .view-orb-chip.is-active,
+  body.is-sun:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-chip.is-active {
+    color: #165d7a;
+    border-bottom-color: #165d7a;
+  }
+
+  /* Yield Compass, Saved, & Veil toolbar ONLY while the horizontal View bar is actively open over them */
+  body:has(#view-orb-instrument.is-open.is-compass-compact) #desktop-compass-orb.desktop-compass-orb,
+  body:has(#view-orb-instrument.is-open.is-compass-compact) #saved-moments-trigger.saved-moments-trigger,
+  body:has(#view-orb-instrument.is-open.is-compass-compact) #desktop-veil-toolbar.desktop-veil-toolbar,
+  body.is-compass-open:has(#view-orb-instrument.is-open) #desktop-compass-orb.desktop-compass-orb,
+  body.is-compass-open:has(#view-orb-instrument.is-open) #saved-moments-trigger.saved-moments-trigger,
+  body.is-compass-open:has(#view-orb-instrument.is-open) #desktop-veil-toolbar.desktop-veil-toolbar,
+  body:has(#compass-drawer:not([hidden])):has(#view-orb-instrument.is-open) #desktop-compass-orb.desktop-compass-orb,
+  body:has(#compass-drawer:not([hidden])):has(#view-orb-instrument.is-open) #saved-moments-trigger.saved-moments-trigger,
+  body:has(#compass-drawer:not([hidden])):has(#view-orb-instrument.is-open) #desktop-veil-toolbar.desktop-veil-toolbar {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2E-iii. Always-Accessible Desktop Top-Right Sky Veil Toolbar (`#desktop-veil-toolbar`)
+   *         Figures · Veiled · Stars with engraved copperplate SVG glyphs directly on canvas
+   * ----------------------------------------------------------------------- */
+  #desktop-veil-toolbar.desktop-veil-toolbar {
+    position: fixed;
+    top: 48px;
+    right: 292px;
+    z-index: 44;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px 14px 3px 0;
+    border: none;
+    border-right: 1px solid var(--line-hair);
+    background: transparent;
+    font-family: "EB Garamond", Georgia, serif;
+    white-space: nowrap;
+    transition: right 180ms ease, opacity 180ms ease;
+  }
+
+  #desktop-veil-toolbar .dvt-row {
+    display: inline-flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 11px;
+  }
+
+  body:has(#desktop-compass-angle-badge:not([hidden])) #desktop-veil-toolbar.desktop-veil-toolbar {
+    right: 346px;
+  }
+
+  #desktop-veil-toolbar .dvt-btn {
+    position: relative;
+    appearance: none;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    height: 24px;
+    padding: 0 2px;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    color: var(--ink-muted);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: color 150ms ease, opacity 150ms ease;
+  }
+
+  #desktop-veil-toolbar .dvt-btn::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5px;
+    height: 1.5px;
+    background: transparent;
+    transform: scaleX(0.35);
+    transform-origin: center;
+    transition: background-color 160ms ease, transform 160ms ease;
+  }
+
+  #desktop-veil-toolbar .dvt-btn:hover,
+  #desktop-veil-toolbar .dvt-btn:focus-visible {
+    color: var(--ink-cream);
+    outline: none;
+  }
+
+  #desktop-veil-toolbar .dvt-btn.is-active {
+    color: var(--ink-gold-bright);
+  }
+
+  #desktop-veil-toolbar .dvt-btn.is-active::before {
+    background: var(--ink-gold-bright);
+    transform: scaleX(1);
+  }
+
+  #desktop-veil-toolbar .dvt-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  #desktop-veil-toolbar .dvt-glyph-svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+  }
+
+  #desktop-veil-toolbar .dvt-sep {
+    flex-basis: 100%;
+    width: 100%;
+    height: 0;
+    margin: 0;
+    background: transparent;
+  }
+
+  #desktop-veil-toolbar .dvt-btn--tonight {
+    color: rgba(124, 238, 255, 0.72);
+  }
+
+  #desktop-veil-toolbar .dvt-btn--tonight.is-active {
+    color: #8eeeff;
+  }
+
+  #desktop-veil-toolbar .dvt-btn--tonight.is-active::before {
+    background: #7ceeff;
+  }
+
+  #desktop-veil-toolbar .dvt-btn--birth {
+    color: rgba(255, 191, 71, 0.72);
+  }
+
+  #desktop-veil-toolbar .dvt-btn--birth.is-active {
+    color: #ffd370;
+  }
+
+  #desktop-veil-toolbar .dvt-btn--birth.is-active::before {
+    background: #ffbf47;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-sep {
+    background: rgba(58, 44, 22, 0.28);
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--tonight,
+  body.is-sun #desktop-veil-toolbar .dvt-btn--tonight.is-active {
+    color: #0e5874;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--tonight.is-active::before {
+    background: #0e5874;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--birth,
+  body.is-sun #desktop-veil-toolbar .dvt-btn--birth.is-active {
+    color: #8c520a;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--birth.is-active::before {
+    background: #8c520a;
+  }
+
+  body.is-sun #desktop-veil-toolbar.desktop-veil-toolbar {
+    border-right-color: rgba(58, 44, 22, 0.28);
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn {
+    color: #4e3e24;
+    text-shadow: 0 1px 4px rgba(246, 238, 200, 0.82);
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn:hover,
+  body.is-sun #desktop-veil-toolbar .dvt-btn.is-active {
+    color: #165d7a;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn.is-active::before {
+    background: #165d7a;
+  }
+
+  body.is-rose #desktop-veil-toolbar .dvt-btn,
+  body.is-emerald #desktop-veil-toolbar .dvt-btn,
+  body.is-sky #desktop-veil-toolbar .dvt-btn {
+    text-shadow: 0 1px 4px rgba(10, 14, 20, 0.56);
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2F. Symmetrical Top-Right Brass Compass Toggle & Right Editorial Drawer
+   * ----------------------------------------------------------------------- */
+  #desktop-compass-orb.desktop-compass-orb {
+    position: fixed;
+    top: 52px;
+    right: 86px;
+    bottom: auto;
+    transform: none;
+    height: 40px;
+    z-index: 44;
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0 2px;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    color: var(--ink-gold);
+    font-family: "EB Garamond", Georgia, serif;
+    white-space: nowrap;
+    transition: opacity 180ms ease, color 160ms ease;
+  }
+
+  #desktop-compass-orb.desktop-compass-orb::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5px;
+    height: 1.5px;
+    background: transparent;
+    transform: scaleX(0.35);
+    transform-origin: center;
+    transition: background-color 160ms ease, transform 160ms ease;
+  }
+
+  #desktop-compass-orb.desktop-compass-orb.is-active::before,
+  body.is-compass-open #desktop-compass-orb.desktop-compass-orb::before,
+  body:has(#compass-drawer:not([hidden])) #desktop-compass-orb.desktop-compass-orb::before {
+    background: var(--ink-gold-bright);
+    transform: scaleX(1);
+  }
+
+  .desktop-compass-orb .dco-dial {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 38% 32%, rgba(232, 196, 104, 0.12) 0%, var(--bg-vellum) 78%);
+    box-shadow:
+      0 4px 14px rgba(0, 0, 0, 0.34),
+      inset 0 0 0 1px var(--line-mid);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+
+  .desktop-compass-orb .dco-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .desktop-compass-orb:hover .dco-dial,
+  .desktop-compass-orb:focus-visible .dco-dial,
+  .desktop-compass-orb.is-active .dco-dial,
+  body.is-compass-open #desktop-compass-orb .dco-dial,
+  body:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-dial {
+    transform: scale(1.06);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.42),
+      0 0 14px rgba(232, 196, 104, 0.28),
+      inset 0 0 0 1.2px var(--ink-gold-bright);
+  }
+
+  .desktop-compass-orb:hover,
+  .desktop-compass-orb.is-active,
+  body.is-compass-open #desktop-compass-orb,
+  body:has(#compass-drawer:not([hidden])) #desktop-compass-orb {
+    color: var(--ink-gold-bright);
+  }
+
+  .desktop-compass-orb .dco-ring-outer {
+    stroke: var(--line-mid);
+    stroke-width: 0.9;
+  }
+
+  .desktop-compass-orb .dco-ring-inner {
+    stroke: var(--line-faint);
+    stroke-width: 0.8;
+  }
+
+  .desktop-compass-orb .dco-hinge,
+  .desktop-compass-orb .dco-leg,
+  .desktop-compass-orb .dco-arc {
+    stroke: currentColor;
+    stroke-width: 1.35;
+  }
+
+  .desktop-compass-orb .dco-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    transition: color 150ms ease;
+  }
+
+  .desktop-compass-orb:hover .dco-label,
+  .desktop-compass-orb.is-active .dco-label,
+  body.is-compass-open #desktop-compass-orb .dco-label,
+  body:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-label {
+    color: var(--ink-gold-bright);
+  }
+
+  .desktop-compass-orb .dco-angle-badge {
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-cyan);
+    padding: 1px 5px;
+    border-top: 1px solid var(--line-cyan);
+    border-bottom: 1px solid var(--line-cyan);
+  }
+
+  body.is-sun #desktop-compass-orb .dco-dial {
+    background: radial-gradient(circle at 38% 32%, rgba(255, 250, 224, 0.96) 0%, rgba(235, 223, 174, 0.96) 80%);
+    box-shadow: 0 4px 14px rgba(64, 48, 20, 0.18), inset 0 0 0 1px rgba(58, 44, 22, 0.44);
+  }
+
+  body.is-sun #desktop-compass-orb.desktop-compass-orb {
+    color: #3d2e17;
+  }
+
+  body.is-sun #desktop-compass-orb:hover,
+  body.is-sun #desktop-compass-orb.is-active,
+  body.is-sun.is-compass-open #desktop-compass-orb,
+  body.is-sun:has(#compass-drawer:not([hidden])) #desktop-compass-orb {
+    color: #165d7a;
+  }
+
+  body.is-sun #desktop-compass-orb.is-active::before,
+  body.is-sun.is-compass-open #desktop-compass-orb::before,
+  body.is-sun:has(#compass-drawer:not([hidden])) #desktop-compass-orb::before {
+    background: #165d7a;
+  }
+
+  body.is-sun #desktop-compass-orb .dco-label {
+    color: #4e3e24;
+  }
+
+  body.is-sun #desktop-compass-orb:hover .dco-label,
+  body.is-sun #desktop-compass-orb.is-active .dco-label,
+  body.is-sun.is-compass-open #desktop-compass-orb .dco-label,
+  body.is-sun:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-label {
+    color: #165d7a;
+  }
+
+  body.is-sun #desktop-compass-orb .dco-angle-badge {
+    color: #165d7a;
+    border-color: rgba(22, 93, 122, 0.55);
+  }
+
+  /* =========================================================================
+   * 2F-2. BOXLESS HAND-DRAWN ENGRAVED COMPASS INSTRUMENT (ALL 10 THEMES)
+   *       Zero dark containers, zero SaaS pills/boxes — inked directly onto
+   *       the underlying cotton-rag canvas in EB Garamond matching the map.
+   * ========================================================================= */
+  #compass-drawer.compass-drawer,
+  body.is-fullscreen #compass-drawer.compass-drawer,
+  body.is-sun #compass-drawer.compass-drawer,
+  body.is-rose #compass-drawer.compass-drawer,
+  body.is-emerald #compass-drawer.compass-drawer,
+  body.is-sky #compass-drawer.compass-drawer,
+  body.is-dune #compass-drawer.compass-drawer,
+  body.is-gilded #compass-drawer.compass-drawer,
+  body.is-archival #compass-drawer.compass-drawer,
+  body.is-ahsoka #compass-drawer.compass-drawer {
+    /* Default / Ahsoka Indigo engraved ink tokens */
+    --cmp-ink: #f8ecd0;
+    --cmp-ink-soft: #d9cca8;
+    --cmp-line: rgba(246, 212, 121, 0.72);
+    --cmp-line-faint: rgba(232, 196, 104, 0.34);
+    --cmp-a: #f8d474;
+    --cmp-b: #7ceeff;
+    --cmp-arc: #7ceeff;
+    --cmp-aspect: #f8d474;
+    --cmp-traveler: #ffffff;
+    --cmp-halo: rgba(4, 11, 17, 0.74);
+
+    top: 102px;
+    right: 18px;
+    bottom: auto;
+    width: clamp(276px, calc(50vw - 41.5dvh - 30px), 398px);
+    max-height: calc(100dvh - 180px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 4px 6px 16px;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--cmp-ink) !important;
+    font-family: "EB Garamond", Georgia, serif !important;
+    text-shadow: 0 1px 4px var(--cmp-halo), 0 0 10px var(--cmp-halo);
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cmp-line-faint) transparent;
+    transition: top 160ms ease, max-height 160ms ease;
+  }
+
+  /* Theme-native high-contrast ink palettes so the Compass matches every paper plate */
+  body.is-archival #compass-drawer.compass-drawer {
+    --cmp-ink: #f4ebd4;
+    --cmp-ink-soft: #d8ceb8;
+    --cmp-line: rgba(239, 224, 188, 0.76);
+    --cmp-line-faint: rgba(223, 204, 162, 0.36);
+    --cmp-a: #f4d27e;
+    --cmp-b: #a8e2f0;
+    --cmp-arc: #f0dfb4;
+    --cmp-aspect: #f6d57a;
+    --cmp-traveler: #fffcf4;
+    --cmp-halo: rgba(14, 14, 13, 0.72);
+  }
+
+  body.is-gilded #compass-drawer.compass-drawer {
+    --cmp-ink: #fae4a8;
+    --cmp-ink-soft: #dfca96;
+    --cmp-line: rgba(248, 215, 127, 0.78);
+    --cmp-line-faint: rgba(229, 184, 86, 0.38);
+    --cmp-a: #ffda6e;
+    --cmp-b: #8ceaff;
+    --cmp-arc: #f8d268;
+    --cmp-aspect: #ffe284;
+    --cmp-traveler: #fff9e6;
+    --cmp-halo: rgba(10, 9, 7, 0.78);
+  }
+
+  body.is-rose #compass-drawer.compass-drawer {
+    --cmp-ink: #fff9fc;
+    --cmp-ink-soft: #f9e2ec;
+    --cmp-line: rgba(255, 245, 250, 0.84);
+    --cmp-line-faint: rgba(255, 232, 242, 0.44);
+    --cmp-a: #ffe49c;
+    --cmp-b: #a6f4ff;
+    --cmp-arc: #fff7fa;
+    --cmp-aspect: #ffe49c;
+    --cmp-traveler: #fff6c8;
+    --cmp-halo: rgba(46, 20, 32, 0.62);
+  }
+
+  body.is-dune #compass-drawer.compass-drawer {
+    --cmp-ink: #fdecc8;
+    --cmp-ink-soft: #e5c99c;
+    --cmp-line: rgba(250, 214, 137, 0.78);
+    --cmp-line-faint: rgba(232, 176, 84, 0.38);
+    --cmp-a: #ffd574;
+    --cmp-b: #68d4ff;
+    --cmp-arc: #fad27a;
+    --cmp-aspect: #ffe08a;
+    --cmp-traveler: #ffffff;
+    --cmp-halo: rgba(18, 10, 5, 0.76);
+  }
+
+  body.is-emerald #compass-drawer.compass-drawer {
+    --cmp-ink: #fffdf5;
+    --cmp-ink-soft: #e4f4ec;
+    --cmp-line: rgba(250, 244, 224, 0.80);
+    --cmp-line-faint: rgba(226, 242, 232, 0.40);
+    --cmp-a: #ffe294;
+    --cmp-b: #a8fce0;
+    --cmp-arc: #f8f2dc;
+    --cmp-aspect: #ffe294;
+    --cmp-traveler: #ffffff;
+    --cmp-halo: rgba(14, 36, 27, 0.64);
+  }
+
+  body.is-sky #compass-drawer.compass-drawer {
+    --cmp-ink: #ffffff;
+    --cmp-ink-soft: #e6f4ff;
+    --cmp-line: rgba(255, 255, 255, 0.84);
+    --cmp-line-faint: rgba(235, 246, 255, 0.44);
+    --cmp-a: #ffea9c;
+    --cmp-b: #c8f4ff;
+    --cmp-arc: #ffffff;
+    --cmp-aspect: #ffea9c;
+    --cmp-traveler: #fff8d6;
+    --cmp-halo: rgba(16, 40, 60, 0.60);
+  }
+
+  body.is-sun #compass-drawer.compass-drawer {
+    --cmp-ink: #22170a;
+    --cmp-ink-soft: #4a371b;
+    --cmp-line: rgba(42, 30, 13, 0.78);
+    --cmp-line-faint: rgba(58, 44, 22, 0.38);
+    --cmp-a: #8c520a;
+    --cmp-b: #0e5874;
+    --cmp-arc: #164f66;
+    --cmp-aspect: #8c520a;
+    --cmp-traveler: #a62c14;
+    --cmp-halo: rgba(246, 238, 200, 0.78);
+    text-shadow: 0 1px 4px var(--cmp-halo);
+  }
+
+  /* Guarantee uniform EB Garamond typography across every element inside Compass */
+  #compass-drawer *,
+  #compass-drawer button,
+  #compass-drawer svg text {
+    font-family: "EB Garamond", Georgia, serif !important;
+  }
+
+  body.is-compact-themes-open #compass-drawer.compass-drawer,
+  body.is-fullscreen.is-compact-themes-open #compass-drawer.compass-drawer,
+  body:has(#view-orb-instrument.is-open.is-compact-themes-open) #compass-drawer.compass-drawer,
+  body.is-fullscreen:has(#view-orb-instrument.is-open.is-compact-themes-open) #compass-drawer.compass-drawer {
+    top: 138px;
+    max-height: calc(100dvh - 216px);
+  }
+
+  /* Engraved Header Row 1 (`COMPASS` left, `⇄ Clear ×` right) + Row 2 (`A ↔ B` inline anchors) */
+  #compass-drawer .compass-drawer-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--cmp-line-faint);
+  }
+
+  #compass-drawer .compass-drawer-brand {
+    order: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--cmp-ink);
+  }
+
+  #compass-drawer .compass-drawer-icon {
+    width: 15px;
+    height: 15px;
+    stroke: var(--cmp-ink);
+    opacity: 0.94;
+  }
+
+  #compass-drawer .compass-drawer-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.20em;
+    text-transform: uppercase;
+    color: var(--cmp-ink);
+  }
+
+  #compass-drawer .compass-drawer-controls {
+    order: 2;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #compass-drawer .compass-tray-btn {
+    appearance: none;
+    border: none !important;
+    border-bottom: 1px solid transparent !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--cmp-ink-soft);
+    font-size: 11.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 2px 1px;
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease;
+  }
+
+  #compass-drawer .compass-tray-btn:hover,
+  #compass-drawer .compass-tray-btn:focus-visible {
+    color: var(--cmp-ink);
+    border-bottom-color: var(--cmp-line) !important;
+    outline: none;
+  }
+
+  #compass-drawer .compass-tray-btn--close {
+    font-size: 18px;
+    line-height: 0.9;
+    padding: 0 2px;
+  }
+
+  #compass-drawer .compass-drawer-slots {
+    order: 3;
+    flex: 1 0 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 10px;
+    padding-top: 2px;
+    min-width: 0;
+  }
+
+  #compass-drawer .compass-tray-slot {
+    appearance: none;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 2px 3px;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    color: var(--cmp-ink);
+    font-size: 14.5px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    min-width: 0;
+    max-width: 46%;
+    transition: border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  }
+
+  #compass-drawer #compass-tray-slot-a {
+    border-bottom-color: color-mix(in srgb, var(--cmp-a) 48%, transparent) !important;
+  }
+
+  #compass-drawer #compass-tray-slot-b {
+    border-bottom-color: color-mix(in srgb, var(--cmp-b) 48%, transparent) !important;
+  }
+
+  #compass-drawer #compass-tray-slot-a.is-armed,
+  #compass-drawer #compass-tray-slot-a:hover {
+    border-bottom-color: var(--cmp-a) !important;
+    color: var(--cmp-a);
+  }
+
+  #compass-drawer #compass-tray-slot-b.is-armed,
+  #compass-drawer #compass-tray-slot-b:hover {
+    border-bottom-color: var(--cmp-b) !important;
+    color: var(--cmp-b);
+  }
+
+  #compass-drawer .compass-tray-badge {
+    display: inline;
+    width: auto;
+    height: auto;
+    border: none !important;
+    background: transparent !important;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  #compass-drawer #compass-tray-slot-a .compass-tray-badge {
+    color: var(--cmp-a);
+  }
+
+  #compass-drawer #compass-tray-slot-a .compass-tray-badge::before {
+    content: "\25C6\00A0";
+    font-size: 9px;
+  }
+
+  #compass-drawer #compass-tray-slot-b .compass-tray-badge {
+    color: var(--cmp-b);
+  }
+
+  #compass-drawer #compass-tray-slot-b .compass-tray-badge::before {
+    content: "\25CE\00A0";
+    font-size: 10px;
+  }
+
+  #compass-drawer .compass-tray-val {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #compass-drawer .compass-tray-arrow {
+    color: var(--cmp-line);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  /* Unboxed engraved Quick-Pick planetary strip directly on the canvas */
+  #compass-drawer #compass-tray-quickpick {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 11px;
+    min-height: 26px;
+    overflow-x: auto;
+    padding: 2px 22px 4px 0;
+    align-items: center;
+    background: transparent !important;
+    border: none !important;
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  }
+
+  #compass-drawer .compass-qp-chip {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 1px 3px;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid transparent !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    color: var(--cmp-ink-soft);
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 140ms ease, border-color 140ms ease;
+  }
+
+  #compass-drawer .compass-qp-chip:hover {
+    color: var(--cmp-ink);
+    border-bottom-color: var(--cmp-line-faint) !important;
+  }
+
+  #compass-drawer .compass-qp-chip.is-natal {
+    font-style: italic;
+  }
+
+  #compass-drawer .compass-qp-chip.is-compass-a {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-a) !important;
+    background: transparent !important;
+  }
+
+  #compass-drawer .compass-qp-chip.is-compass-b {
+    color: var(--cmp-b) !important;
+    border-bottom-color: var(--cmp-b) !important;
+    background: transparent !important;
+  }
+
+  #compass-drawer .compass-qp-glyph {
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.94;
+  }
+
+  #compass-drawer .compass-qp-badge {
+    font-size: 9.5px;
+    font-weight: 600;
+    padding: 0;
+    margin-left: 1px;
+    border: none !important;
+    vertical-align: super;
+    line-height: 1;
+  }
+
+  /* Dynamic Compass Stage (`#compass-dynamic-stage` inside `#compass-drawer`) — Zero Container Box */
+  .compass-dynamic-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 2px 0 4px;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  .cds-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cds-mode-tag {
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cmp-ink-soft);
+  }
+
+  /* Hide redundant boxed IAU SKY / SKY ARC domain chip on desktop */
+  #compass-drawer .cds-domain-tag {
+    display: none !important;
+  }
+
+  #compass-drawer .compass-live-clock {
+    margin-left: auto;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--cmp-ink-soft);
+    background: transparent !important;
+    border: none !important;
+    padding: 0;
+  }
+
+  .cds-svg-wrap {
+    position: relative;
+    width: 100%;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  .cds-cross-section-host {
+    width: 100%;
+  }
+
+  /* Interactive Engraved Sky Orientation Dial (persisted top-left above East horizon) */
+  .cds-bearing-dial-wrap {
+    position: absolute;
+    top: -6px;
+    left: -2px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    background: transparent !important;
+    border: none !important;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .cds-bearing-dial {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 50%;
+    transition: transform 140ms ease;
+  }
+
+  .cds-bearing-dial:hover,
+  .cds-bearing-dial:focus-visible {
+    outline: none;
+    transform: scale(1.06);
+  }
+
+  .cds-bearing-dial.is-dragging {
+    cursor: grabbing;
+    transform: scale(1.08);
+  }
+
+  .cds-bearing-dial-svg {
+    display: block;
+    width: 52px;
+    height: 52px;
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px var(--cmp-halo));
+  }
+
+  .cds-bearing-dial-svg .cds-dial-lubber {
+    fill: var(--cmp-a);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-ring-outer {
+    stroke: var(--cmp-line);
+    stroke-width: 1.4;
+    transition: stroke 140ms ease;
+  }
+
+  .cds-bearing-dial:hover .cds-dial-ring-outer,
+  .cds-bearing-dial.is-dragging .cds-dial-ring-outer,
+  .cds-bearing-dial.is-rotated .cds-dial-ring-outer {
+    stroke: var(--cmp-a);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-ring-inner {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 0.75;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-ring-mid {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 0.7;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-tick {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 0.85;
+    stroke-linecap: round;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-tick.is-major {
+    stroke: var(--cmp-line);
+    stroke-width: 1.15;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-axis {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 0.65;
+    opacity: 0.55;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-needle {
+    fill: var(--cmp-a);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-knob {
+    fill: var(--cmp-ink);
+    stroke: var(--cmp-a);
+    stroke-width: 1.15;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-cardinal {
+    fill: var(--cmp-ink-soft);
+    font-size: 6.2px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-cardinal.is-north {
+    fill: var(--cmp-a);
+    font-size: 7.4px;
+    font-weight: 600;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-chord {
+    stroke: var(--cmp-arc);
+    stroke-width: 1.1;
+    opacity: 0.9;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-chord.is-aspect {
+    stroke: var(--cmp-aspect);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot--a {
+    fill: var(--cmp-a);
+    stroke: var(--cmp-halo);
+    stroke-width: 0.5;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot--b {
+    fill: var(--cmp-b);
+    stroke: var(--cmp-halo);
+    stroke-width: 0.5;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot.is-below {
+    fill: none;
+    stroke-width: 1.1;
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot--a.is-below {
+    stroke: var(--cmp-a);
+  }
+
+  .cds-bearing-dial-svg .cds-dial-dot--b.is-below {
+    stroke: var(--cmp-b);
+  }
+
+  .cds-dial-readout-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1;
+  }
+
+  .cds-dial-readout {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--cmp-ink-soft);
+    white-space: nowrap;
+  }
+
+  .cds-dial-reset {
+    appearance: none;
+    border: none !important;
+    background: transparent !important;
+    color: var(--cmp-a);
+    font-size: 11px;
+    line-height: 1;
+    padding: 0 2px;
+    cursor: pointer;
+    transition: transform 140ms ease, color 140ms ease;
+  }
+
+  .cds-dial-reset:hover,
+  .cds-dial-reset:focus-visible {
+    color: var(--cmp-ink);
+    transform: rotate(-32deg);
+    outline: none;
+  }
+
+  .cds-cross-section-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px var(--cmp-halo));
+  }
+
+  /* Confident hand-drawn engraved dome & instrument strokes */
+  .cds-cross-section-svg .cds-dome-arc {
+    stroke: var(--cmp-line);
+    stroke-width: 1.55;
+    stroke-linecap: round;
+  }
+
+  .cds-cross-section-svg .cds-dome-arc--inner {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 0.85;
+  }
+
+  .cds-cross-section-svg .cds-dome-arc--mid,
+  .cds-cross-section-svg .cds-dome-arc--nadir {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 1.05;
+  }
+
+  .cds-cross-section-svg .cds-dome-tick {
+    stroke: var(--cmp-line);
+    stroke-width: 1.05;
+    stroke-linecap: round;
+    opacity: 0.78;
+  }
+
+  .cds-cross-section-svg .cds-meridian-line {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 1.0;
+  }
+
+  .cds-cross-section-svg .cds-horizon-line {
+    stroke: var(--cmp-line);
+    stroke-width: 1.65;
+    stroke-linecap: round;
+  }
+
+  .cds-cross-section-svg .cds-axis-label {
+    fill: var(--cmp-ink-soft);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 9px;
+    letter-spacing: 0.13em;
+    opacity: 0.94;
+  }
+
+  .cds-cross-section-svg .cds-top-badge {
+    fill: var(--cmp-ink);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cds-cross-section-svg .cds-divider-legs line,
+  .cds-cross-section-svg .cds-divider-legs circle {
+    stroke: var(--cmp-line);
+    stroke-width: 1.05;
+  }
+
+  .cds-cross-section-svg .cds-sightline-arc {
+    stroke: var(--cmp-arc);
+    stroke-width: 2.35;
+    stroke-linecap: round;
+  }
+
+  .cds-cross-section-svg .cds-sightline-arc.is-aspect {
+    stroke: var(--cmp-aspect);
+  }
+
+  .cds-cross-section-svg .cds-sightline-glow {
+    stroke-width: 6.2;
+    stroke-opacity: 0.24;
+  }
+
+  .cds-cross-section-svg .cds-arc-tick {
+    stroke: var(--cmp-ink);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-opacity: 0.9;
+  }
+
+  .cds-cross-section-svg .cds-sightline-armed,
+  .cds-cross-section-svg .cds-target-ghost {
+    stroke: var(--cmp-line);
+    stroke-width: 1.45;
+  }
+
+  .cds-cross-section-svg .cds-drop-line {
+    stroke: var(--cmp-line-faint);
+    stroke-width: 1.05;
+    stroke-dasharray: 2.5 2.5;
+  }
+
+  .cds-cross-section-svg .cds-marker--a .cds-marker-halo {
+    fill: color-mix(in srgb, var(--cmp-a) 18%, transparent);
+    stroke: var(--cmp-a);
+    stroke-width: 1.35;
+  }
+
+  .cds-cross-section-svg .cds-marker--a .cds-marker-dot {
+    fill: var(--cmp-a);
+  }
+
+  .cds-cross-section-svg .cds-marker--a .cds-marker-label {
+    fill: var(--cmp-a);
+  }
+
+  .cds-cross-section-svg .cds-marker--b .cds-marker-halo {
+    fill: color-mix(in srgb, var(--cmp-b) 18%, transparent);
+    stroke: var(--cmp-b);
+    stroke-width: 1.35;
+  }
+
+  .cds-cross-section-svg .cds-marker--b .cds-marker-dot {
+    fill: var(--cmp-b);
+  }
+
+  .cds-cross-section-svg .cds-marker--b .cds-marker-label {
+    fill: var(--cmp-b);
+  }
+
+  .cds-cross-section-svg .cds-marker-label,
+  .cds-cross-section-svg .cds-marker-sub {
+    fill: var(--cmp-ink);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Animated Constellations Traversed Bead on the Compass Arc */
+  .cds-cross-section-svg .cds-traveler {
+    transition: opacity 160ms ease;
+  }
+
+  .cds-cross-section-svg .cds-traveler-ring {
+    fill: color-mix(in srgb, var(--cmp-traveler) 22%, transparent);
+    stroke: var(--cmp-traveler);
+    stroke-width: 1.45;
+  }
+
+  .cds-cross-section-svg .cds-traveler-core {
+    fill: var(--cmp-traveler);
+  }
+
+  .cds-cross-section-svg .cds-traveler-label {
+    fill: var(--cmp-traveler);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Side-by-side Point A & Point B engraved ledger row (no boxes!) */
+  .cds-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    padding-top: 2px;
+  }
+
+  .cds-metric-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 7px;
+    border-top: 1px solid var(--cmp-line-faint);
+    background: transparent !important;
+    min-width: 0;
+  }
+
+  .cds-metric-item--full {
+    grid-column: 1 / -1;
+  }
+
+  .cds-metric-kicker {
+    font-size: calc(10.5px * var(--heavens-text-scale, 1));
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--cmp-ink-soft);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .cds-metric-item--a .cds-metric-kicker {
+    color: var(--cmp-a);
+  }
+
+  .cds-metric-item--b .cds-metric-kicker {
+    color: var(--cmp-b);
+  }
+
+  .cds-metric-val {
+    font-size: calc(14px * var(--heavens-text-scale, 1));
+    font-weight: 500;
+    color: var(--cmp-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+  }
+
+  .cds-metric-item--aspect .cds-metric-val {
+    color: var(--cmp-aspect);
+  }
+
+  .cds-metric-item--sky .cds-metric-val {
+    color: var(--cmp-arc);
+  }
+
+  .cds-metric-sub {
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    color: var(--cmp-ink-soft);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+
+  .cds-metric-empty {
+    grid-column: 1 / -1;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1));
+    font-style: italic;
+    color: var(--cmp-ink-soft);
+    line-height: 1.48;
+    overflow-wrap: break-word;
+  }
+
+  /* Interactive "Constellations Traversed" Sweep Button + Illuminated Sequence */
+  .cds-traversed {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--cmp-line-faint);
+    background: transparent !important;
+  }
+
+  .cds-traversed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cds-traversed-play-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 2px 2px 3px 0;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    border-radius: 0;
+    box-shadow: none !important;
+    color: var(--cmp-ink);
+    font-size: calc(11px * var(--heavens-text-scale, 1));
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+
+  .cds-traversed-play-btn:hover,
+  .cds-traversed-play-btn:focus-visible {
+    color: var(--cmp-a);
+    border-bottom-color: var(--cmp-a) !important;
+    outline: none;
+  }
+
+  .cds-traversed-play-btn.is-playing {
+    color: var(--cmp-traveler);
+    border-bottom-color: var(--cmp-traveler) !important;
+  }
+
+  .cds-traversed-play-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .cds-traversed-status {
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    font-style: italic;
+    color: var(--cmp-a);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cds-traversed-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 2px;
+  }
+
+  .cds-con-sep {
+    color: var(--cmp-line-faint);
+    font-size: 11px;
+    margin: 0 4px;
+    user-select: none;
+  }
+
+  .cds-con-chip {
+    appearance: none;
+    border: none !important;
+    border-bottom: 1px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--cmp-ink);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1));
+    letter-spacing: 0.04em;
+    padding: 1px 2px;
+    cursor: pointer;
+    opacity: 0.88;
+    transition: color 180ms ease, border-color 180ms ease, opacity 220ms ease, text-shadow 180ms ease;
+  }
+
+  .cds-con-chip:hover,
+  .cds-con-chip:focus-visible {
+    opacity: 1;
+    color: var(--cmp-a);
+    border-bottom-color: var(--cmp-a) !important;
+    outline: none;
+  }
+
+  .cds-con-chip.is-traversed-active {
+    opacity: 1;
+    color: var(--cmp-traveler);
+    font-weight: 600;
+    border-bottom-color: var(--cmp-traveler) !important;
+    text-shadow: 0 0 10px color-mix(in srgb, var(--cmp-traveler) 62%, transparent), 0 1px 4px var(--cmp-halo);
+  }
+
+  .cds-con-chip.is-traversed-passed {
+    opacity: 0.42;
+    color: var(--cmp-ink-soft);
+    border-bottom-color: transparent !important;
+  }
+
+  .cds-con-chip.is-traversed-upcoming {
+    opacity: 0.68;
+    color: var(--cmp-ink-soft);
+  }
+
+  /* Boxless Engraved Insight Marginalia — hides redundant CELESTIAL SEPARATION badge & duplicate angle line on desktop */
+  #compass-drawer #compass-tray-insight {
+    padding-top: 6px;
+    border-top: 1px solid var(--cmp-line-faint);
+    background: transparent !important;
+    gap: 5px;
+  }
+
+  #compass-drawer #compass-tray-insight:has(.compass-insight-meaning:empty):has(#compass-insight-formula[hidden]):has(#compass-insight-existing[hidden]) {
+    display: none;
+  }
+
+  #compass-drawer .compass-insight-head,
+  #compass-drawer #compass-insight-badge,
+  #compass-drawer #compass-insight-angles {
+    display: none !important;
+  }
+
+  #compass-drawer .compass-insight-meaning {
+    margin: 0;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1));
+    font-style: italic;
+    line-height: 1.48;
+    color: var(--cmp-ink-soft);
+    overflow-wrap: break-word;
+  }
+
+  #compass-drawer .compass-insight-meaning:empty {
+    display: none;
+  }
+
+  /* Unboxed astrological formula & active aspect links (only shown for planetary/natal aspects, never constellations) */
+  #compass-drawer .compass-insight-formula {
+    padding-top: 5px;
+    border-top: 1px solid var(--cmp-line-faint);
+    background: transparent !important;
+    font-size: calc(12.5px * var(--heavens-text-scale, 1));
+    line-height: 1.44;
+    overflow-wrap: break-word;
+  }
+
+  #compass-drawer .compass-formula-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  #compass-drawer .formula-step-pill {
+    appearance: none;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    border-radius: 0;
+    padding: 2px 1px;
+    color: var(--cmp-ink);
+    cursor: pointer;
+  }
+
+  #compass-drawer .formula-step-pill:hover,
+  #compass-drawer .formula-step-pill.is-selected {
+    border-bottom-color: var(--cmp-a) !important;
+    color: var(--cmp-a);
+  }
+
+  #compass-drawer .formula-step-num {
+    color: var(--cmp-ink-soft);
+    letter-spacing: 0.1em;
+    font-size: 9.5px;
+    margin-right: 4px;
+  }
+
+  #compass-drawer .formula-synthesis-line,
+  #compass-drawer .formula-step-note {
+    color: var(--cmp-ink-soft);
+    margin: 4px 0 0;
+    background: transparent !important;
+    border: none !important;
+    padding: 0;
+  }
+
+  #compass-drawer .compass-insight-existing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding-top: 4px;
+    background: transparent !important;
+    font-size: calc(12.5px * var(--heavens-text-scale, 1));
+    line-height: 1.44;
+    overflow-wrap: break-word;
+  }
+
+  #compass-drawer .compass-existing-label {
+    color: var(--cmp-ink-soft);
+    letter-spacing: 0.1em;
+    font-size: 10px;
+    text-transform: uppercase;
+  }
+
+  #compass-drawer .compass-aspect-pill {
+    appearance: none;
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    background: transparent !important;
+    color: var(--cmp-ink);
+    padding: 1px 1px;
+    font-size: calc(12.5px * var(--heavens-text-scale, 1));
+    cursor: pointer;
+  }
+
+  #compass-drawer .compass-aspect-pill:hover,
+  #compass-drawer .compass-aspect-pill.is-active {
+    color: var(--cmp-aspect);
+    border-bottom-color: var(--cmp-aspect) !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2G. Symmetrical Top-Right Saved Moments / Keepsake Trigger & Drawer
+   * ----------------------------------------------------------------------- */
+  #saved-moments-trigger.saved-moments-trigger {
+    position: fixed;
+    top: 52px;
+    right: 204px;
+    bottom: auto;
+    height: 40px;
+    z-index: 44;
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0 2px;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    color: var(--ink-muted);
+    font-family: "EB Garamond", Georgia, serif;
+    white-space: nowrap;
+    transition: right 180ms ease, color 150ms ease, opacity 180ms ease;
+  }
+
+  body:has(#desktop-compass-angle-badge:not([hidden])) #saved-moments-trigger.saved-moments-trigger {
+    right: 258px;
+  }
+
+  #saved-moments-trigger.saved-moments-trigger::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5px;
+    height: 1.5px;
+    background: transparent;
+    transform: scaleX(0.35);
+    transform-origin: center;
+    transition: background-color 160ms ease, transform 160ms ease;
+  }
+
+  #saved-moments-trigger:hover,
+  #saved-moments-trigger.is-active {
+    color: var(--ink-gold-bright);
+    transform: none;
+  }
+
+  #saved-moments-trigger.is-active::before {
+    background: var(--ink-gold-bright);
+    transform: scaleX(1);
+  }
+
+  .saved-moments-trigger .sm-trigger-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .saved-moments-trigger .sm-trigger-count {
+    position: static;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--bg-vellum);
+    border: 1px solid var(--line-mid);
+    color: var(--ink-gold-bright);
+    font-size: 10px;
+    line-height: 15px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #saved-moments-drawer.saved-moments-drawer {
+    position: fixed;
+    top: 102px;
+    right: 22px;
+    bottom: auto;
+    width: clamp(352px, 25.5vw, 430px);
+    max-height: calc(100dvh - 186px);
+    z-index: 56;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 18px 16px;
+    background: var(--drawer-bg, rgba(12, 14, 18, 0.96));
+    border: none;
+    border-right: 1px solid var(--line-mid);
+    border-top: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
+    color: var(--ink-cream);
+    font-family: "EB Garamond", Georgia, serif;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    animation: desktopSavedSlideIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes desktopSavedSlideIn {
+    from {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  .saved-moments-drawer .sm-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .saved-moments-drawer .sm-header-title-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .saved-moments-drawer .sm-header-title {
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    color: var(--ink-gold-bright);
+  }
+
+  .saved-moments-drawer .sm-header-sub {
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--ink-muted);
+  }
+
+  .saved-moments-drawer .sm-close-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+
+  .saved-moments-drawer .sm-close-btn:hover {
+    color: var(--ink-cream);
+  }
+
+  .saved-moments-drawer .sm-capture-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .saved-moments-drawer .sm-title-input {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--line-faint);
+    background: transparent;
+    color: var(--ink-cream);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1));
+    padding: 5px 2px;
+    outline: none;
+  }
+
+  .saved-moments-drawer .sm-title-input:focus {
+    border-bottom-color: var(--ink-gold-bright);
+  }
+
+  .saved-moments-drawer .sm-title-input::placeholder {
+    color: var(--ink-muted);
+    opacity: 0.72;
+  }
+
+  .saved-moments-drawer .sm-save-btn {
+    appearance: none;
+    border: 1px solid var(--line-mid);
+    background: transparent;
+    color: var(--ink-gold-bright);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .saved-moments-drawer .sm-save-btn:hover {
+    border-color: var(--ink-gold-bright);
+    background: rgba(232, 196, 104, 0.10);
+  }
+
+  .saved-moments-drawer .sm-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-faint) transparent;
+  }
+
+  .saved-moments-drawer .sm-empty {
+    margin: 6px 0;
+    font-size: calc(13px * var(--heavens-text-scale, 1));
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--ink-muted);
+    overflow-wrap: break-word;
+  }
+
+  .saved-moments-drawer .sm-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .saved-moments-drawer .sm-row-restore {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    cursor: pointer;
+    color: var(--ink-cream);
+    font-family: "EB Garamond", Georgia, serif;
+  }
+
+  .saved-moments-drawer .sm-row-restore:hover .sm-row-title {
+    color: var(--ink-gold-bright);
+  }
+
+  .saved-moments-drawer .sm-swatch {
+    width: 11px;
+    height: 11px;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .saved-moments-drawer .sm-row-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .saved-moments-drawer .sm-row-title {
+    font-size: calc(14px * var(--heavens-text-scale, 1));
+    font-weight: 500;
+    line-height: 1.32;
+    overflow-wrap: break-word;
+    transition: color 140ms ease;
+  }
+
+  .saved-moments-drawer .sm-row-meta {
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+  }
+
+  .saved-moments-drawer .sm-row-summary {
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    font-style: italic;
+    color: var(--ink-whisper);
+    overflow-wrap: break-word;
+  }
+
+  .saved-moments-drawer .sm-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 20px;
+  }
+
+  .saved-moments-drawer .sm-print-btn {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--line-faint);
+    background: transparent;
+    color: var(--ink-gold);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 2px 0;
+    cursor: pointer;
+    transition: color 140ms ease, border-color 140ms ease;
+  }
+
+  .saved-moments-drawer .sm-print-btn:hover {
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--ink-gold-bright);
+  }
+
+  .saved-moments-drawer .sm-del-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 5px;
+    cursor: pointer;
+    opacity: 0.65;
+    transition: opacity 140ms ease, color 140ms ease;
+  }
+
+  .saved-moments-drawer .sm-del-btn:hover {
+    opacity: 1;
+    color: var(--ink-rx, #e86b58);
+  }
+
+  body.is-sun #saved-moments-trigger.saved-moments-trigger {
+    color: #4e3e24;
+  }
+
+  body.is-sun #saved-moments-trigger:hover,
+  body.is-sun #saved-moments-trigger.is-active {
+    color: #165d7a;
+  }
+
+  body.is-sun #saved-moments-trigger.is-active::before {
+    background: #165d7a;
+  }
+
+  body.is-sun .saved-moments-trigger .sm-trigger-count {
+    background: rgba(244, 235, 194, 0.96);
+    border-color: rgba(58, 44, 22, 0.42);
+    color: #165d7a;
+  }
+
+  body.is-sun #saved-moments-drawer.saved-moments-drawer {
+    background: rgba(244, 235, 194, 0.97);
+    border-color: rgba(58, 44, 22, 0.34);
+    color: #24190c;
+  }
+
+  body.is-sun .saved-moments-drawer .sm-save-btn {
+    color: #165d7a;
+    border-color: rgba(22, 93, 122, 0.56);
+  }
+
+  body.is-sun .saved-moments-drawer .sm-save-btn:hover {
+    background: rgba(22, 93, 122, 0.10);
+  }
+
+  body.is-sun .saved-moments-drawer .sm-print-btn {
+    color: #165d7a;
+    border-bottom-color: rgba(22, 93, 122, 0.45);
+  }
+
+  #compass-drawer #compass-dynamic-stage:not(:empty) + #compass-live-diagram {
+    display: none !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2H. Zoom-Safe Desktop Chalkboard & Instrument Preservation (`body.is-sky-zoomed`)
+   *     Guarantees ALL instruments, panels, and centered chronometer stay
+   *     100% visible, color-intact, and interactive while zoomed in.
+   * ----------------------------------------------------------------------- */
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #fs-control-bar:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #fs-tools-dock:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #fs-floating-panel:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #desktop-veil-toolbar:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #view-orb-instrument:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #desktop-compass-orb:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #compass-drawer:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #saved-moments-trigger:not([hidden]),
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #saved-moments-drawer:not([hidden]) {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #studio-rail.chronometer-bar,
+  body.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) .chronometer-bar {
+    left: 50%;
+    right: auto;
+    bottom: max(7px, env(safe-area-inset-bottom) + 3px);
+    width: min(448px, calc(100vw - 28px));
+    max-width: 448px;
+    transform: translateX(-50%);
+    padding: 0;
+    background: transparent;
+    opacity: 0.92;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  body.is-sun.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) #studio-rail.chronometer-bar,
+  body.is-sun.is-sky-zoomed:not(.is-guided-tour):not(.is-print-studio):not(.is-tarot-intro):not(.is-fs-pure-sky) .chronometer-bar {
+    background: transparent;
+    color: #292012;
+  }
+
+  /* Dock fullscreen target status cleanly in open lower-left chalkboard corner clear of BOTH NORTH & SOUTH HORIZON rims */
+  body.is-fullscreen .sky-target-status {
+    top: auto !important;
+    bottom: 18px !important;
+    left: 22px !important;
+    right: auto !important;
+    transform: none !important;
+    z-index: 42 !important;
+  }
+
+  /* Keep 12:00 AM / 11:59 PM chronometer end labels on a single crisp line */
+  .vernier-end-label {
+    white-space: nowrap !important;
+  }
+
+  /* Restore unmistakable Live-Cyan vs Birth-Gold semantic separation in Archival & Archival Sun themes */
+  body.is-archival #desktop-sky-context-strip .scs-mode-badge.is-tonight .scs-mode-dot,
+  body.is-archival #sky-context-strip .scs-mode-badge.is-tonight .scs-mode-dot,
+  body.is-archival .scs-key-btn--cyan .scs-key-glyph,
+  body.is-archival .view-orb-chip--tonight.is-active .orb-chip-glyph,
+  body.is-archival #st-key-color-legend .st-legend-cyan,
+  body.is-archival #st-key-color-legend .color-legend-cyan,
+  body.is-archival #st-ephemeris-color-legend .st-legend-cyan,
+  body.is-archival #st-ephemeris-color-legend .color-legend-cyan {
+    color: #79d4e3 !important;
+  }
+
+  body.is-archival .ephem-vis-pip--live-up,
+  body.is-archival .st-symbol-vis--live-up {
+    background: #79d4e3 !important;
+    box-shadow: 0 0 6px rgba(121, 212, 227, 0.72) !important;
+  }
+
+  body.is-sun #desktop-sky-context-strip .scs-mode-badge.is-tonight .scs-mode-dot,
+  body.is-sun #sky-context-strip .scs-mode-badge.is-tonight .scs-mode-dot,
+  body.is-sun .scs-key-btn--cyan .scs-key-glyph,
+  body.is-sun .view-orb-chip--tonight.is-active .orb-chip-glyph,
+  body.is-sun #st-key-color-legend .st-legend-cyan,
+  body.is-sun #st-key-color-legend .color-legend-cyan,
+  body.is-sun #st-ephemeris-color-legend .st-legend-cyan,
+  body.is-sun #st-ephemeris-color-legend .color-legend-cyan {
+    color: #165d7a !important;
+  }
+
+  body.is-sun .ephem-vis-pip--live-up,
+  body.is-sun .st-symbol-vis--live-up {
+    background: #165d7a !important;
+    box-shadow: none !important;
+  }
+
+  /* Compact, airy desktop birth modal so Name + Date + Time + City + Map + Privacy + CTA fit above the fold on 1440x900 */
+  .ob-modal-card--archival > .ob-modal-close {
+    position: absolute !important;
+    top: 12px !important;
+    right: 12px !important;
+    left: auto !important;
+    z-index: 6 !important;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-modal-card {
+    max-height: min(94vh, 860px);
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-modal-scroll {
+    padding: 14px 22px 14px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-modal-head {
+    margin-bottom: 6px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-kicker {
+    margin-bottom: 2px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-modal-title {
+    font-size: 21px;
+    margin-bottom: 2px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-modal-sub {
+    font-size: 12.5px;
+    line-height: 1.32;
+    margin-top: 4px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .archival-hairline--modal {
+    margin: 8px 0 9px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-birth-form {
+    gap: 7px !important;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-form-stack {
+    gap: 7px !important;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-field {
+    gap: 3px !important;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-input {
+    min-height: 36px;
+    padding: 6px 11px;
+    font-size: 14.5px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-checkbox-row {
+    min-height: 26px;
+    padding: 1px 2px;
+    font-size: 13.5px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .cdp-picker {
+    padding: 6px 10px 7px;
+    gap: 4px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .cdp-header {
+    padding-bottom: 3px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .cdp-rows {
+    gap: 3px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .wlp-map-cue {
+    margin: 4px 0 2px;
+    padding: 5px 8px 4px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .wlp-map-svg {
+    width: 100%;
+    max-width: 240px;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    display: block;
+    margin: 0 auto;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-field-meta {
+    min-height: 14px;
+    font-size: 11.5px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-privacy-shield {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-privacy-heading {
+    font-size: 10px;
+    margin-bottom: 1px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-privacy-body {
+    font-size: 11.5px;
+    line-height: 1.32;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-form-actions {
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) .ob-btn--primary {
+    min-height: 40px;
+    padding: 8px 16px;
+  }
+
+  /* =========================================================================
+   * 2I. BOXLESS HAND-DRAWN ENGRAVED READING, CHART, SKY KEY & SAVED MOMENTS
+   *     Matches Section 2F-2 (`#compass-drawer`): zero container boxes, zero
+   *     rounded pills/cards, tighter spacing, larger EB Garamond typography,
+   *     direct-on-canvas SVG diagrams, and 10-theme high-contrast ink tokens.
+   * ========================================================================= */
+  #fs-floating-panel.fs-floating-panel,
+  body.is-fullscreen #fs-floating-panel.fs-floating-panel,
+  body.is-sun #fs-floating-panel.fs-floating-panel,
+  body.is-rose #fs-floating-panel.fs-floating-panel,
+  body.is-emerald #fs-floating-panel.fs-floating-panel,
+  body.is-sky #fs-floating-panel.fs-floating-panel,
+  body.is-dune #fs-floating-panel.fs-floating-panel,
+  body.is-gilded #fs-floating-panel.fs-floating-panel,
+  body.is-archival #fs-floating-panel.fs-floating-panel,
+  body.is-ahsoka #fs-floating-panel.fs-floating-panel,
+  #saved-moments-drawer.saved-moments-drawer,
+  body.is-fullscreen #saved-moments-drawer.saved-moments-drawer,
+  body.is-sun #saved-moments-drawer.saved-moments-drawer,
+  body.is-rose #saved-moments-drawer.saved-moments-drawer,
+  body.is-emerald #saved-moments-drawer.saved-moments-drawer,
+  body.is-sky #saved-moments-drawer.saved-moments-drawer,
+  body.is-dune #saved-moments-drawer.saved-moments-drawer,
+  body.is-gilded #saved-moments-drawer.saved-moments-drawer,
+  body.is-archival #saved-moments-drawer.saved-moments-drawer,
+  body.is-ahsoka #saved-moments-drawer.saved-moments-drawer {
+    /* Default / Ahsoka Indigo engraved ink tokens */
+    --cmp-ink: #f8ecd0;
+    --cmp-ink-soft: #d9cca8;
+    --cmp-line: rgba(246, 212, 121, 0.72);
+    --cmp-line-faint: rgba(232, 196, 104, 0.30);
+    --cmp-a: #f8d474;
+    --cmp-b: #7ceeff;
+    --cmp-arc: #7ceeff;
+    --cmp-aspect: #f8d474;
+    --cmp-rx: #f0826e;
+    --cmp-halo: rgba(4, 11, 17, 0.76);
+
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--cmp-ink) !important;
+    font-family: "EB Garamond", Georgia, serif !important;
+    text-shadow: 0 1px 4px var(--cmp-halo), 0 0 10px var(--cmp-halo);
+  }
+
+  #fs-floating-panel.fs-floating-panel {
+    left: 18px;
+    top: 100px;
+    width: clamp(296px, calc(50vw - 41.5dvh - 30px), 416px);
+    max-height: calc(100dvh - 178px);
+    padding: 2px 6px 14px 0 !important;
+    gap: 0;
+  }
+
+  #saved-moments-drawer.saved-moments-drawer {
+    top: 100px;
+    right: 22px;
+    width: clamp(320px, 24vw, 412px);
+    max-height: calc(100dvh - 178px);
+    padding: 2px 0 14px 6px !important;
+  }
+
+  /* 10-Theme Engraved Ink Palettes for Reading, Chart, Sky Key & Saved Moments */
+  body.is-archival #fs-floating-panel.fs-floating-panel,
+  body.is-archival #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #f4ebd4;
+    --cmp-ink-soft: #d8ceb8;
+    --cmp-line: rgba(239, 224, 188, 0.76);
+    --cmp-line-faint: rgba(223, 204, 162, 0.34);
+    --cmp-a: #f4d27e;
+    --cmp-b: #8ce2f0;
+    --cmp-arc: #f0dfb4;
+    --cmp-aspect: #f6d57a;
+    --cmp-rx: #f0826e;
+    --cmp-halo: rgba(14, 14, 13, 0.74);
+  }
+
+  body.is-gilded #fs-floating-panel.fs-floating-panel,
+  body.is-gilded #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #fae4a8;
+    --cmp-ink-soft: #dfca96;
+    --cmp-line: rgba(248, 215, 127, 0.78);
+    --cmp-line-faint: rgba(229, 184, 86, 0.36);
+    --cmp-a: #ffda6e;
+    --cmp-b: #8ceaff;
+    --cmp-arc: #f8d268;
+    --cmp-aspect: #ffe284;
+    --cmp-rx: #f28470;
+    --cmp-halo: rgba(10, 9, 7, 0.78);
+  }
+
+  body.is-rose #fs-floating-panel.fs-floating-panel,
+  body.is-rose #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #fff9fc;
+    --cmp-ink-soft: #f9e2ec;
+    --cmp-line: rgba(255, 245, 250, 0.84);
+    --cmp-line-faint: rgba(255, 232, 242, 0.42);
+    --cmp-a: #ffe49c;
+    --cmp-b: #a6f4ff;
+    --cmp-arc: #fff7fa;
+    --cmp-aspect: #ffe49c;
+    --cmp-rx: #ffd0a6;
+    --cmp-halo: rgba(46, 20, 32, 0.66);
+  }
+
+  body.is-dune #fs-floating-panel.fs-floating-panel,
+  body.is-dune #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #fdecc8;
+    --cmp-ink-soft: #e5c99c;
+    --cmp-line: rgba(250, 214, 137, 0.78);
+    --cmp-line-faint: rgba(232, 176, 84, 0.36);
+    --cmp-a: #ffd574;
+    --cmp-b: #68d4ff;
+    --cmp-arc: #fad27a;
+    --cmp-aspect: #ffe08a;
+    --cmp-rx: #ff9e7a;
+    --cmp-halo: rgba(18, 10, 5, 0.78);
+  }
+
+  body.is-emerald #fs-floating-panel.fs-floating-panel,
+  body.is-emerald #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #fffdf5;
+    --cmp-ink-soft: #e4f4ec;
+    --cmp-line: rgba(250, 244, 224, 0.80);
+    --cmp-line-faint: rgba(226, 242, 232, 0.40);
+    --cmp-a: #ffe294;
+    --cmp-b: #a8fce0;
+    --cmp-arc: #f8f2dc;
+    --cmp-aspect: #ffe294;
+    --cmp-rx: #ffbe9e;
+    --cmp-halo: rgba(14, 36, 27, 0.66);
+  }
+
+  body.is-sky #fs-floating-panel.fs-floating-panel,
+  body.is-sky #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #ffffff;
+    --cmp-ink-soft: #e6f4ff;
+    --cmp-line: rgba(255, 255, 255, 0.84);
+    --cmp-line-faint: rgba(235, 246, 255, 0.42);
+    --cmp-a: #ffea9c;
+    --cmp-b: #c8f4ff;
+    --cmp-arc: #ffffff;
+    --cmp-aspect: #ffea9c;
+    --cmp-rx: #ffd0b0;
+    --cmp-halo: rgba(16, 40, 60, 0.64);
+  }
+
+  body.is-sun #fs-floating-panel.fs-floating-panel,
+  body.is-sun #saved-moments-drawer.saved-moments-drawer {
+    --cmp-ink: #22170a;
+    --cmp-ink-soft: #4a371b;
+    --cmp-line: rgba(42, 30, 13, 0.78);
+    --cmp-line-faint: rgba(58, 44, 22, 0.34);
+    --cmp-a: #7a4608;
+    --cmp-b: #0e5874;
+    --cmp-arc: #164f66;
+    --cmp-aspect: #7a4608;
+    --cmp-rx: #a62c14;
+    --cmp-halo: rgba(246, 238, 200, 0.84);
+    text-shadow: 0 1px 4px var(--cmp-halo);
+  }
+
+  /* Uniform EB Garamond lock inside boxless left & right instruments */
+  #fs-floating-panel *,
+  #fs-floating-panel button,
+  #fs-floating-panel svg text,
+  #saved-moments-drawer *,
+  #saved-moments-drawer button {
+    font-family: "EB Garamond", Georgia, serif !important;
+  }
+
+  /* Tight engraved header for Reading, Chart & Sky Key */
+  #fs-floating-panel .fs-floating-head {
+    padding: 0 0 6px !important;
+    margin: 0 0 7px !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    background: transparent !important;
+  }
+
+  #fs-floating-panel #fs-floating-title {
+    font-size: 11.5px !important;
+    font-weight: 500;
+    letter-spacing: 0.14em !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .fs-floating-clock,
+  #fs-floating-panel .panel-live-clock {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 3px !important;
+    font-size: 11px !important;
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .panel-live-clock--birth {
+    color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel #btn-fs-panel-close {
+    appearance: none;
+    border: none !important;
+    border-bottom: 1px solid transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--cmp-ink-soft) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.08em !important;
+    padding: 2px 3px !important;
+    gap: 0 !important;
+  }
+
+  #fs-floating-panel #btn-fs-panel-close span {
+    display: none !important;
+  }
+
+  #fs-floating-panel #btn-fs-panel-close:hover {
+    color: var(--cmp-ink) !important;
+    border-bottom-color: var(--cmp-line) !important;
+  }
+
+  #fs-floating-panel .fs-floating-body {
+    padding-right: 4px;
+    font-size: calc(16.5px * var(--heavens-text-scale, 1));
+    line-height: 1.52;
+    color: var(--cmp-ink);
+    scrollbar-color: var(--cmp-line-faint) transparent;
+  }
+
+  /* Strip ALL inner plate boxes, corner frames, card borders, and wasted margins */
+  #fs-floating-panel .tarot-plate,
+  #fs-floating-panel .sky-demo-stage,
+  #fs-floating-panel .daily-climate-card,
+  #fs-floating-panel .reading-card,
+  #fs-floating-panel .reading-section-card,
+  #fs-floating-panel .reading-item-card,
+  #fs-floating-panel .primer-lesson,
+  #fs-floating-panel .primer-aspect-item,
+  #fs-floating-panel .inline-birth-editor {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 0 8px 0 !important;
+  }
+
+  #fs-floating-panel .tarot-plate::before,
+  #fs-floating-panel .tarot-corners-host {
+    display: none !important;
+  }
+
+  #fs-floating-panel .tarot-divider-host {
+    opacity: 0.55;
+    margin: 4px 0 !important;
+  }
+
+  #fs-floating-panel .tarot-plate + .tarot-plate {
+    border-top: 1px solid var(--cmp-line-faint) !important;
+    padding-top: 8px !important;
+    margin-top: 6px !important;
+  }
+
+  #fs-floating-panel .tarot-plate-head {
+    padding: 0 0 4px !important;
+    margin: 0 0 4px !important;
+    border-bottom: none !important;
+    background: transparent !important;
+  }
+
+  #fs-floating-panel .tarot-plate-title,
+  #fs-floating-panel .st-subhead,
+  #fs-floating-panel .reading-section-label {
+    color: var(--cmp-a) !important;
+    border-color: var(--cmp-line-faint) !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.16em !important;
+  }
+
+  #fs-floating-panel .tarot-plate-kicker,
+  #fs-floating-panel .ephemeris-scope-note,
+  #fs-floating-panel .natal-planets-hint,
+  #fs-floating-panel .reading-framing-note,
+  #fs-floating-panel .reading-provenance-foot,
+  #fs-floating-panel .sky-weather-kicker-sub,
+  #fs-floating-panel .reading-why-meta {
+    color: var(--cmp-ink-soft) !important;
+  }
+
+  /* Strip ALL rounded pill boxes & container rectangles inside Reading, Chart & Sky Key */
+  #fs-floating-panel .reading-vis-pill,
+  #fs-floating-panel .reading-natal-pill,
+  #fs-floating-panel .reading-crumb,
+  #fs-floating-panel .natal-showcase-pill,
+  #fs-floating-panel .natal-birth-stamp-btn,
+  #fs-floating-panel .natal-planet-cell,
+  #fs-floating-panel .natal-planet-chip,
+  #fs-floating-panel .natal-element-pill,
+  #fs-floating-panel .ephem-compass-badge,
+  #fs-floating-panel .reading-nested-nav,
+  #fs-floating-panel .reading-back-btn,
+  #fs-floating-panel .reading-collapse-btn,
+  #fs-floating-panel .tarot-action-link,
+  #fs-floating-panel .sky-demo-ctrl-btn,
+  #fs-floating-panel .sky-demo-chip,
+  #fs-floating-panel .st-cmd-btn,
+  #fs-floating-panel .st-ledger-opt,
+  #fs-floating-panel .st-mini-clear,
+  #fs-floating-panel .st-link-full,
+  #fs-floating-panel .reading-mode-tab,
+  #fs-floating-panel .reading-horizon-tab,
+  #fs-floating-panel .st-symbol-key,
+  #fs-floating-panel .ephem-row,
+  #fs-floating-panel .natal-triad-row,
+  #fs-floating-panel .st-transit-row,
+  #fs-floating-panel .sky-weather-row,
+  #fs-floating-panel .sky-weather-lunar-btn {
+    background: transparent !important;
+    background-image: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Unboxed engraved pills -> pure typography + bottom hairline */
+  #fs-floating-panel .reading-vis-pill {
+    border: none !important;
+    padding: 0 !important;
+    margin: 2px 0 6px !important;
+    font-size: calc(13px * var(--heavens-text-scale, 1)) !important;
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .reading-natal-pill {
+    border: none !important;
+    padding: 0 !important;
+    font-size: calc(13px * var(--heavens-text-scale, 1)) !important;
+    color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .reading-nested-nav {
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    padding: 0 0 5px !important;
+    margin: 0 0 7px !important;
+  }
+
+  #fs-floating-panel .reading-back-btn,
+  #fs-floating-panel .reading-collapse-btn,
+  #fs-floating-panel .tarot-action-link,
+  #fs-floating-panel .tarot-demo-btn,
+  #fs-floating-panel .now-aspects-btn,
+  #fs-floating-panel .now-rx-btn,
+  #fs-floating-panel .now-feed-actions button,
+  #fs-floating-panel .sky-demo-ctrl-btn,
+  #fs-floating-panel .sky-demo-chip,
+  #fs-floating-panel .st-cmd-btn,
+  #fs-floating-panel .st-ledger-opt {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 2px 3px !important;
+    color: var(--cmp-ink-soft) !important;
+    font-size: calc(13px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .now-feed-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 14px !important;
+    margin: 4px 0 8px !important;
+  }
+
+  #fs-floating-panel .now-feed-actions .tarot-demo-btn.is-active,
+  #fs-floating-panel .now-aspects-btn.is-active {
+    color: var(--cmp-b) !important;
+    border-bottom-color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .now-feed-actions .now-rx-btn,
+  #fs-floating-panel .now-feed-actions .tarot-demo-btn--rx {
+    color: var(--cmp-rx) !important;
+    border-bottom-color: color-mix(in srgb, var(--cmp-rx) 55%, transparent) !important;
+  }
+
+  #fs-floating-panel .reading-back-btn:hover,
+  #fs-floating-panel .reading-collapse-btn:hover,
+  #fs-floating-panel .tarot-action-link:hover,
+  #fs-floating-panel .tarot-demo-btn:hover,
+  #fs-floating-panel .now-feed-actions button:hover,
+  #fs-floating-panel .sky-demo-ctrl-btn:hover,
+  #fs-floating-panel .sky-demo-chip:hover,
+  #fs-floating-panel .sky-demo-chip.is-active,
+  #fs-floating-panel .st-cmd-btn:hover,
+  #fs-floating-panel .st-ledger-opt.is-active {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-a) !important;
+  }
+
+  /* Reading Tabs & Horizons: crisp hairline tabs, larger legible text */
+  #fs-floating-panel .reading-mode-tabs,
+  #fs-floating-panel .reading-horizon-tabs {
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    margin: 0 0 8px !important;
+    padding: 0 0 2px !important;
+    gap: 14px;
+  }
+
+  #fs-floating-panel .reading-mode-tab {
+    border: none !important;
+    border-bottom: 1.5px solid transparent !important;
+    padding: 3px 1px 5px !important;
+    font-size: 13px !important;
+    letter-spacing: 0.13em !important;
+    color: var(--cmp-ink-soft) !important;
+  }
+
+  #fs-floating-panel .reading-horizon-tab {
+    border: none !important;
+    border-bottom: 1.5px solid transparent !important;
+    padding: 2px 1px 4px !important;
+    font-size: 12px !important;
+    letter-spacing: 0.1em !important;
+    color: var(--cmp-ink-soft) !important;
+  }
+
+  #fs-floating-panel .reading-mode-tab:hover,
+  #fs-floating-panel .reading-horizon-tab:hover {
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .reading-mode-tab.is-active,
+  #fs-floating-panel .reading-horizon-tab.is-active {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .reading-mode-tab[data-reading-mode="global"].is-active,
+  #fs-floating-panel .reading-mode-global .reading-horizon-tab.is-active {
+    color: var(--cmp-b) !important;
+    border-bottom-color: var(--cmp-b) !important;
+  }
+
+  /* Larger, high-contrast typography across Reading, Chart & Sky Key */
+  #fs-floating-panel .reading-title,
+  #fs-floating-panel .now-feed-headline {
+    font-size: calc(19px * var(--heavens-text-scale, 1)) !important;
+    line-height: 1.28 !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .reading-prose,
+  #fs-floating-panel .now-feed-summary,
+  #fs-floating-panel .reading-detail-line {
+    font-size: calc(16.5px * var(--heavens-text-scale, 1)) !important;
+    line-height: 1.52 !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .st-transit-title,
+  #fs-floating-panel .sky-weather-lunar-title,
+  #fs-floating-panel .sky-weather-row-top,
+  #fs-floating-panel .sky-weather-row-title,
+  #fs-floating-panel .sky-event-title,
+  #fs-floating-panel .reading-block-val {
+    font-size: calc(16px * var(--heavens-text-scale, 1)) !important;
+    line-height: 1.35 !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .st-transit-detail,
+  #fs-floating-panel .sky-weather-row-sub,
+  #fs-floating-panel .sky-weather-lunar-meta,
+  #fs-floating-panel .reading-sky-note,
+  #fs-floating-panel .now-feed-whisper,
+  #fs-floating-panel .sky-weather-rx-explainer,
+  #fs-floating-panel .sky-event-meta,
+  #fs-floating-panel .sky-weather-empty,
+  #fs-floating-panel .reading-arena-body,
+  #fs-floating-panel .reading-live-strip,
+  #fs-floating-panel .reading-keydate-row,
+  #fs-floating-panel .reading-why-body,
+  #fs-floating-panel .reading-block-meaning {
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+    line-height: 1.46 !important;
+    color: var(--cmp-ink-soft) !important;
+  }
+
+  #fs-floating-panel .reading-owner-badge,
+  #fs-floating-panel .reading-arena-head,
+  #fs-floating-panel .sky-weather-kicker-row,
+  #fs-floating-panel .reading-keydate-date,
+  #fs-floating-panel .reading-why-summary,
+  #fs-floating-panel .reading-block-label {
+    color: var(--cmp-a) !important;
+    border-color: var(--cmp-line-faint) !important;
+    font-size: calc(12.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .sky-weather-kicker-row,
+  #fs-floating-panel .sky-weather-row-stat,
+  #fs-floating-panel .st-key-clear-btn {
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .reading-live-strip,
+  #fs-floating-panel .reading-arena-grid,
+  #fs-floating-panel .reading-item-card,
+  #fs-floating-panel .st-transit-row,
+  #fs-floating-panel .sky-weather-row,
+  #fs-floating-panel .sky-weather-lunar-btn,
+  #fs-floating-panel .reading-block-item,
+  #fs-floating-panel .reading-keydate-row,
+  #fs-floating-panel .reading-provenance-foot {
+    border-color: var(--cmp-line-faint) !important;
+  }
+
+  #fs-floating-panel .reading-live-strip strong,
+  #fs-floating-panel .reading-detail-line strong,
+  #fs-floating-panel .reading-keydate-title {
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .reading-why-body {
+    border-left: 1px solid var(--cmp-line-faint) !important;
+  }
+
+  #fs-floating-panel .st-transit-row,
+  #fs-floating-panel .sky-weather-row,
+  #fs-floating-panel .sky-weather-lunar-btn {
+    padding: 5px 0 !important;
+  }
+
+  #fs-floating-panel .st-transit-row:hover,
+  #fs-floating-panel .st-transit-row.is-active,
+  #fs-floating-panel .sky-weather-row:hover,
+  #fs-floating-panel .sky-weather-lunar-btn:hover {
+    border-bottom-color: var(--cmp-b) !important;
+    transform: none !important;
+  }
+
+  /* Boxless Direct-on-Canvas Diagrams (Venus-in-Cancer Aspect Wheel, Retrograde Loop, Formula Strip & Badges) */
+  #fs-floating-panel .reading-wheel-wrap,
+  #fs-floating-panel .reading-rx-diagram-wrap,
+  #fs-floating-panel .reading-formula-strip,
+  #fs-floating-panel .reading-inline-canvas {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 0 !important;
+    margin: 4px 0 !important;
+  }
+
+  #fs-floating-panel .reading-formula-strip {
+    border-top: 1px solid var(--cmp-line-faint) !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    padding: 6px 0 !important;
+  }
+
+  #fs-floating-panel .formula-node-name {
+    color: var(--cmp-ink) !important;
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .formula-node-role,
+  #fs-floating-panel .formula-connector-label {
+    color: var(--cmp-a) !important;
+    font-size: calc(12px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .agi-svg {
+    max-width: 288px;
+    filter: drop-shadow(0 1px 2px var(--cmp-halo));
+  }
+
+  #fs-floating-panel .agi-svg .agi-dial-bg,
+  #fs-floating-panel .agi-svg .agi-anim-badge-outer,
+  #fs-floating-panel .agi-svg .agi-rx-frame-bg,
+  #fs-floating-panel .agi-svg .agi-rx-frame-inner,
+  #fs-floating-panel .agi-svg .agi-rx-sky-bg,
+  #fs-floating-panel .agi-svg .agi-badge-rim {
+    fill: transparent !important;
+  }
+
+  #fs-floating-panel .agi-svg text {
+    paint-order: stroke;
+    stroke: var(--agi-halo, var(--cmp-halo));
+    stroke-width: 2.4px;
+    stroke-linejoin: round;
+  }
+
+  #fs-floating-panel .agi-svg .agi-rx-frame-bg,
+  #fs-floating-panel .agi-svg .agi-rx-frame-inner {
+    stroke: none !important;
+  }
+
+  #fs-floating-panel .agi-svg .agi-callout-pill-bg,
+  #fs-floating-panel .agi-svg .agi-rx-pill-bg {
+    fill: transparent !important;
+    stroke: none !important;
+  }
+
+  #fs-floating-panel .agi-svg .agi-callout text,
+  #fs-floating-panel .agi-svg .agi-rx-pill-text {
+    paint-order: stroke;
+    stroke: var(--agi-halo, var(--cmp-halo));
+    stroke-width: 2.8px;
+    stroke-linejoin: round;
+  }
+
+  /* Boxless Chart Panel (`#st-natal-plate`) — Unboxed Persona Strip, Triad & Planet Grid */
+  #fs-floating-panel .natal-showcase-strip {
+    gap: 6px 12px !important;
+    margin: 2px 0 6px !important;
+    padding: 0 0 5px !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+  }
+
+  #fs-floating-panel .natal-showcase-pill {
+    border: none !important;
+    border-bottom: 1.5px solid transparent !important;
+    padding: 2px 1px 3px !important;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1)) !important;
+    letter-spacing: 0.06em !important;
+    color: var(--cmp-ink-soft) !important;
+  }
+
+  #fs-floating-panel .natal-showcase-pill:hover {
+    color: var(--cmp-ink) !important;
+    border-bottom-color: var(--cmp-line-faint) !important;
+  }
+
+  #fs-floating-panel .natal-showcase-pill.is-active {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .natal-showcase-pill--add {
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .natal-birth-stamp-btn {
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    padding: 2px 0 3px !important;
+    font-size: calc(14px * var(--heavens-text-scale, 1)) !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .natal-birth-stamp-btn:hover {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .natal-foundation-pill {
+    border-top: 1px solid var(--cmp-line-faint) !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    padding: 5px 0 !important;
+    margin: 4px 0 6px !important;
+  }
+
+  #fs-floating-panel .natal-foundation-main {
+    color: var(--cmp-a) !important;
+    font-size: calc(12px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .natal-foundation-note {
+    color: var(--cmp-ink-soft) !important;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .natal-foundation-cyan {
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .natal-triad-row {
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    padding: 5px 0 !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .natal-triad-row:hover,
+  #fs-floating-panel .natal-triad-row.is-active {
+    border-bottom-color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .natal-triad-role,
+  #fs-floating-panel .natal-triad-angle-sub {
+    color: var(--cmp-ink-soft) !important;
+    font-size: calc(12.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .natal-triad-angle-name,
+  #fs-floating-panel .natal-triad-sign {
+    color: var(--cmp-ink) !important;
+    font-size: calc(16px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .natal-triad-row.is-active .natal-triad-sign {
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .natal-triad-deg {
+    color: var(--cmp-ink-soft) !important;
+    font-size: calc(14px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .natal-planet-grid {
+    gap: 4px 10px !important;
+  }
+
+  #fs-floating-panel .natal-planet-cell,
+  #fs-floating-panel .natal-planet-chip {
+    border: none !important;
+    border-bottom: 1px solid transparent !important;
+    padding: 4px 1px !important;
+    color: var(--cmp-ink) !important;
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #fs-floating-panel .natal-planet-cell:hover,
+  #fs-floating-panel .natal-planet-cell.is-active,
+  #fs-floating-panel .natal-planet-chip:hover,
+  #fs-floating-panel .natal-planet-chip.is-active {
+    border-bottom-color: var(--cmp-a) !important;
+    color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .st-input {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    border-radius: 0 !important;
+    color: var(--cmp-ink) !important;
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+    padding: 4px 2px !important;
+  }
+
+  #fs-floating-panel .st-input:focus {
+    border-bottom-color: var(--cmp-a) !important;
+    outline: none !important;
+  }
+
+  /* Boxless Sky Key & Ephemeris Panel (`#st-ephemeris-plate`, `#st-key-plate`) */
+  #fs-floating-panel .ephem-row {
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line-faint) !important;
+    padding: 5px 0 !important;
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .ephem-row:hover,
+  #fs-floating-panel .ephem-row.is-active {
+    border-bottom-color: var(--cmp-b) !important;
+    color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .ephem-col-pos,
+  #fs-floating-panel .ephem-sign-txt,
+  #fs-floating-panel .ephemeris-balance-line,
+  #fs-floating-panel .ephemeris-legend-note,
+  #fs-floating-panel .st-symbol-color-legend {
+    color: var(--cmp-ink-soft) !important;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1)) !important;
+    border-color: var(--cmp-line-faint) !important;
+  }
+
+  #fs-floating-panel .ephem-compass-badge {
+    border: none !important;
+    padding: 0 2px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .st-symbol-key {
+    border: none !important;
+    border-bottom: 1px solid transparent !important;
+    padding: 4px 1px !important;
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #fs-floating-panel .st-symbol-key:hover {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .st-symbol-key.is-active {
+    color: var(--cmp-b) !important;
+    border-bottom-color: var(--cmp-b) !important;
+  }
+
+  #fs-floating-panel .st-symbol-key.is-rx,
+  #fs-floating-panel .ephem-rx-mark {
+    color: var(--cmp-rx) !important;
+  }
+
+  #fs-floating-panel .st-legend-gold,
+  #fs-floating-panel .color-legend-gold {
+    color: var(--cmp-a) !important;
+  }
+
+  #fs-floating-panel .st-legend-cyan,
+  #fs-floating-panel .color-legend-cyan {
+    color: var(--cmp-b) !important;
+  }
+
+  /* High-contrast burnished bronze Sun & Moon glyphs on light Archival Sun cotton paper */
+  body.is-sun #fs-floating-panel .eso-glyph--sun,
+  body.is-sun #fs-floating-panel .eso-glyph--moon,
+  body.is-sun #compass-drawer .eso-glyph--sun,
+  body.is-sun #compass-drawer .eso-glyph--moon {
+    filter: brightness(0.46) saturate(1.35) contrast(1.28);
+  }
+
+  /* Boxless Saved Moments Drawer ink binding */
+  #saved-moments-drawer .sm-header,
+  #saved-moments-drawer .sm-row,
+  #saved-moments-drawer .sm-title-input {
+    border-color: var(--cmp-line-faint) !important;
+  }
+
+  #saved-moments-drawer .sm-header-title {
+    font-size: 12.5px !important;
+    color: var(--cmp-ink) !important;
+  }
+
+  #saved-moments-drawer .sm-header-sub,
+  #saved-moments-drawer .sm-empty,
+  #saved-moments-drawer .sm-row-meta,
+  #saved-moments-drawer .sm-row-summary,
+  #saved-moments-drawer .sm-close-btn {
+    color: var(--cmp-ink-soft) !important;
+  }
+
+  #saved-moments-drawer .sm-row-restore,
+  #saved-moments-drawer .sm-title-input {
+    color: var(--cmp-ink) !important;
+  }
+
+  #saved-moments-drawer .sm-save-btn {
+    border: none !important;
+    border-bottom: 1px solid var(--cmp-line) !important;
+    background: transparent !important;
+    color: var(--cmp-a) !important;
+    padding: 4px 2px !important;
+    font-size: 11.5px !important;
+  }
+
+  #saved-moments-drawer .sm-print-btn {
+    color: var(--cmp-a) !important;
+    border-bottom-color: var(--cmp-line-faint) !important;
+  }
+
+  /* Slight default typography boost inside Boxless Compass (`#compass-drawer`) for effortless reading */
+  #compass-drawer .cds-metric-val {
+    font-size: calc(14.5px * var(--heavens-text-scale, 1));
+  }
+
+  #compass-drawer .cds-metric-sub {
+    font-size: calc(12.5px * var(--heavens-text-scale, 1));
+  }
+
+  #compass-drawer .compass-insight-meaning,
+  #compass-drawer .cds-metric-empty {
+    font-size: calc(14.5px * var(--heavens-text-scale, 1));
+  }
+
+  #compass-drawer .cds-con-chip,
+  #compass-drawer .compass-qp-chip {
+    font-size: calc(13.8px * var(--heavens-text-scale, 1));
+  }
+}

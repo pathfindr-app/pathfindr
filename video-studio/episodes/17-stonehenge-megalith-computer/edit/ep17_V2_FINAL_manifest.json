@@ -1,0 +1,18 @@
+{
+  "ep_num": 17,
+  "slug": "17-stonehenge-megalith-computer",
+  "batch_folder": "03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2/Ep17_17-stonehenge-megalith-computer_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/17-stonehenge-megalith-computer/qa/ep17_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 65.25,
+  "master_lufs": -14.16,
+  "master_tp_dbtp": -2.37,
+  "size_mb": 60.75,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 344.9
+}

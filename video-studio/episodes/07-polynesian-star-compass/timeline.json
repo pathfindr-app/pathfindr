@@ -1,0 +1,508 @@
+{
+  "episode_id": "07-polynesian-star-compass",
+  "version": "v1",
+  "title": "The Polynesian Star Compass \u2014 Crossing the Pacific With Zero Instruments",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 54.01,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Anti-Scroll Hook (Rapid Gleaming Brass Astrolabe Flash)",
+      "src": "episodes/01-astrolabe/video-clips/beat01_astrolabe_hero.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 2.0,
+      "src_start_sec": 1.0,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anti-Scroll Hook (Rapid Golden Armillary Sphere Spin)",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat02_armillary_rings.mp4",
+      "start_sec": 2.0,
+      "duration_sec": 2.0417,
+      "src_start_sec": 3.5,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "01c",
+      "beat": "Beat 01c \u2014 Smash Cut to Pastel Twilight Pacific & Double-Hulled Canoe H\u014dk\u016ble\u02bba",
+      "src": "episodes/07-polynesian-star-compass/video-clips/beat01c_hokulea_twilight.mp4",
+      "start_sec": 4.0417,
+      "duration_sec": 4.4167,
+      "src_start_sec": 0.0,
+      "speed": 1.08,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Real GIS Pacific Voyaging Map (Tahiti -> Marquesas -> Hawai\u02bbi / Maui)",
+      "src": "episodes/07-polynesian-star-compass/video-clips/beat02_pacific_voyage_map.mp4",
+      "start_sec": 8.4583,
+      "duration_sec": 11.2917,
+      "src_start_sec": 0.0,
+      "speed": 0.835,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Precision Blender EEVEE 32-House Hawaiian Star Compass (K\u016bkulu)",
+      "src": "episodes/07-polynesian-star-compass/video-clips/beat03_star_compass.mp4",
+      "start_sec": 19.75,
+      "duration_sec": 10.875,
+      "src_start_sec": 0.0,
+      "speed": 0.778,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 H\u014dk\u016ble\u02bba Voyage + Mau Piailug & Nainoa Thompson Archival Medallions",
+      "src": "episodes/07-polynesian-star-compass/video-clips/beat04_hokulea_voyage.mp4",
+      "start_sec": 30.625,
+      "duration_sec": 10.9583,
+      "src_start_sec": 0.0,
+      "speed": 0.73,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Maui 1942 3D Geology Relief + Shimmering Champagne-Gold Starlight",
+      "src": "episodes/07-polynesian-star-compass/video-clips/beat05_maui_relief_stars.mp4",
+      "start_sec": 41.5833,
+      "duration_sec": 7.125,
+      "src_start_sec": 0.0,
+      "speed": 0.905,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Tight Live Coded Web Engine Finale (Visible Heavens Over Maui)",
+    "src": "episodes/07-polynesian-star-compass/edit/_v2_fitted_clips/v2_fit_finale_phone_05_lunar_compass.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 48.4583,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 54.01
+  },
+  "overlays": {
+    "star_badges": [
+      {
+        "id": "star_hokupaa",
+        "title": "H\u014dk\u016bpa\u02bba",
+        "subtitle": "NORTH STAR",
+        "resting_overlay_png": "episodes/07-polynesian-star-compass/edit/overlays/badge_hokupaa.png",
+        "center_xy": [
+          288,
+          274
+        ],
+        "enter_sec": 27.3,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 30.25,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "H\u014dk\u016bpa\u02bba (27.30s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": -0.26
+      },
+      {
+        "id": "star_hokulea",
+        "title": "H\u014dk\u016ble\u02bba",
+        "subtitle": "ZENITH STAR",
+        "resting_overlay_png": "episodes/07-polynesian-star-compass/edit/overlays/badge_hokulea.png",
+        "center_xy": [
+          792,
+          274
+        ],
+        "enter_sec": 28.35,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 30.25,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "H\u014dk\u016ble\u02bba (28.35s)",
+        "sfx_pitch": 1.26,
+        "sfx_pan": 0.26
+      }
+    ],
+    "portrait_popins": [
+      {
+        "id": "mau_piailug",
+        "name": "Mau Piailug",
+        "era": "MASTER NAVIGATOR",
+        "portrait_src": "episodes/07-polynesian-star-compass/lookdev/portrait_mau_piailug.png",
+        "resting_overlay_png": "episodes/07-polynesian-star-compass/edit/overlays/pop_mau_piailug.png",
+        "bg_tint_outer": [
+          222,
+          236,
+          232
+        ],
+        "portrait_scale": 1.07,
+        "portrait_x_offset": 0.0,
+        "portrait_y_offset": -3.0,
+        "center_xy": [
+          278,
+          434
+        ],
+        "enter_sec": 33.75,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 41.22,
+        "exit_dur_sec": 0.26,
+        "vo_cue_word": "Mau Piailug (33.75s)",
+        "sfx_pitch": 0.98,
+        "sfx_pan": -0.28
+      },
+      {
+        "id": "nainoa_thompson",
+        "name": "Nainoa Thompson",
+        "era": "H\u014cK\u016aLE\u02bbA",
+        "portrait_src": "episodes/07-polynesian-star-compass/lookdev/portrait_nainoa_thompson.png",
+        "resting_overlay_png": "episodes/07-polynesian-star-compass/edit/overlays/pop_nainoa_thompson.png",
+        "bg_tint_outer": [
+          245,
+          232,
+          214
+        ],
+        "portrait_scale": 1.07,
+        "portrait_x_offset": -2.0,
+        "portrait_y_offset": -3.0,
+        "center_xy": [
+          802,
+          434
+        ],
+        "enter_sec": 34.95,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 41.22,
+        "exit_dur_sec": 0.26,
+        "vo_cue_word": "Nainoa Thompson (34.95s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.28
+      }
+    ],
+    "poster_neatline": {
+      "png": "episodes/07-polynesian-star-compass/edit/overlays/beat06_poster_frame.png",
+      "fade_in_start_sec": 48.72,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 53.4,
+      "fade_out_dur_sec": 0.56,
+      "enable_start_sec": 48.68,
+      "enable_end_sec": 53.98
+    },
+    "captions": [
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_01.png",
+        "start_sec": 0.04,
+        "end_sec": 3.92,
+        "lines": [
+          "We just spent six episodes",
+          "on brass sky computers\u2014"
+        ],
+        "highlight": [
+          "brass sky computers\u2014"
+        ],
+        "theme": "light",
+        "text": "We just spent six episodes on brass sky computers\u2014"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_02.png",
+        "start_sec": 4.08,
+        "end_sec": 6.22,
+        "lines": [
+          "but the greatest navigators",
+          "in history"
+        ],
+        "highlight": [
+          "greatest navigators"
+        ],
+        "theme": "light",
+        "text": "but the greatest navigators in history"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_03.png",
+        "start_sec": 6.28,
+        "end_sec": 8.15,
+        "lines": [
+          "used no instruments at all."
+        ],
+        "highlight": [
+          "no instruments at all."
+        ],
+        "theme": "light",
+        "text": "used no instruments at all."
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_04.png",
+        "start_sec": 8.9,
+        "end_sec": 12.35,
+        "lines": [
+          "For over a thousand years,",
+          "Polynesian wayfinders"
+        ],
+        "highlight": [
+          "Polynesian wayfinders"
+        ],
+        "theme": "light",
+        "text": "For over a thousand years, Polynesian wayfinders"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_05.png",
+        "start_sec": 12.42,
+        "end_sec": 14.68,
+        "lines": [
+          "crossed thousands of miles",
+          "of open Pacific"
+        ],
+        "highlight": [
+          "open Pacific"
+        ],
+        "theme": "light",
+        "text": "crossed thousands of miles of open Pacific"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_06.png",
+        "start_sec": 14.72,
+        "end_sec": 16.52,
+        "lines": [
+          "between Tahiti and Hawai\u02bbi"
+        ],
+        "highlight": [
+          "Tahiti",
+          "Hawai\u02bbi"
+        ],
+        "theme": "light",
+        "text": "between Tahiti and Hawai\u02bbi"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_07.png",
+        "start_sec": 16.6,
+        "end_sec": 19.25,
+        "lines": [
+          "purely by reading stars",
+          "and ocean swells."
+        ],
+        "highlight": [
+          "stars",
+          "ocean swells."
+        ],
+        "theme": "light",
+        "text": "purely by reading stars and ocean swells."
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_08.png",
+        "start_sec": 20.04,
+        "end_sec": 22.72,
+        "lines": [
+          "Their secret was a",
+          "mental star compass\u2014"
+        ],
+        "highlight": [
+          "mental star compass\u2014"
+        ],
+        "theme": "light",
+        "text": "Their secret was a mental star compass\u2014"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_09.png",
+        "start_sec": 22.8,
+        "end_sec": 26.02,
+        "lines": [
+          "dividing the horizon into",
+          "thirty-two star houses,"
+        ],
+        "highlight": [
+          "thirty-two star houses,"
+        ],
+        "theme": "light",
+        "text": "dividing the horizon into thirty-two star houses,"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_10.png",
+        "start_sec": 26.12,
+        "end_sec": 30.18,
+        "lines": [
+          "tracking where stars like H\u014dk\u016bpa\u02bba",
+          "and H\u014dk\u016ble\u02bba rise and set."
+        ],
+        "highlight": [
+          "H\u014dk\u016bpa\u02bba",
+          "H\u014dk\u016ble\u02bba"
+        ],
+        "theme": "light",
+        "text": "tracking where stars like H\u014dk\u016bpa\u02bba and H\u014dk\u016ble\u02bba rise and set."
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_11.png",
+        "start_sec": 31.16,
+        "end_sec": 34.74,
+        "lines": [
+          "In 1976, master navigator",
+          "Mau Piailug"
+        ],
+        "highlight": [
+          "Mau Piailug"
+        ],
+        "theme": "light",
+        "text": "In 1976, master navigator Mau Piailug"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_12.png",
+        "start_sec": 34.8,
+        "end_sec": 38.25,
+        "lines": [
+          "taught Nainoa Thompson to sail",
+          "the voyaging canoe H\u014dk\u016ble\u02bba"
+        ],
+        "highlight": [
+          "Nainoa Thompson",
+          "H\u014dk\u016ble\u02bba"
+        ],
+        "theme": "light",
+        "text": "taught Nainoa Thompson to sail the voyaging canoe H\u014dk\u016ble\u02bba"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_13.png",
+        "start_sec": 38.3,
+        "end_sec": 41.28,
+        "lines": [
+          "across the Pacific",
+          "using only the sky."
+        ],
+        "highlight": [
+          "using only the sky."
+        ],
+        "theme": "light",
+        "text": "across the Pacific using only the sky."
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_14.png",
+        "start_sec": 41.92,
+        "end_sec": 45.12,
+        "lines": [
+          "Every island on Earth\u2014",
+          "and every star above Maui\u2014"
+        ],
+        "highlight": [
+          "above Maui\u2014"
+        ],
+        "theme": "light",
+        "text": "Every island on Earth\u2014and every star above Maui\u2014"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_15.png",
+        "start_sec": 45.2,
+        "end_sec": 47.95,
+        "lines": [
+          "is part of one living",
+          "wayfinding tradition."
+        ],
+        "highlight": [
+          "wayfinding tradition."
+        ],
+        "theme": "light",
+        "text": "is part of one living wayfinding tradition."
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_16.png",
+        "start_sec": 48.82,
+        "end_sec": 50.98,
+        "lines": [
+          "Spin tonight's real sky",
+          "over Maui"
+        ],
+        "highlight": [
+          "over Maui"
+        ],
+        "theme": "dark",
+        "text": "Spin tonight's real sky over Maui"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_17.png",
+        "start_sec": 51.02,
+        "end_sec": 52.46,
+        "lines": [
+          "in our live",
+          "Map of the Heavens\u2014"
+        ],
+        "highlight": [
+          "Map of the Heavens\u2014"
+        ],
+        "theme": "dark",
+        "text": "in our live Map of the Heavens\u2014"
+      },
+      {
+        "png": "episodes/07-polynesian-star-compass/edit/overlays/caption_18.png",
+        "start_sec": 52.52,
+        "end_sec": 53.56,
+        "lines": [
+          "link in bio."
+        ],
+        "highlight": [
+          "link in bio."
+        ],
+        "theme": "dark",
+        "text": "link in bio."
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/07-polynesian-star-compass/audio/ep07_vo_master.wav",
+      "voice": "Leda (gemini-3.8-flash-tts)",
+      "duration_sec": 53.21,
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_ocean_cosmos.mp3",
+      "src_offset_sec": 14.5,
+      "base_volume": 0.216,
+      "outro_bloom_start_sec": 53.18,
+      "outro_bloom_dur_sec": 0.34,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 53.26,
+      "fade_out_dur_sec": 0.75
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/07-polynesian-star-compass/edit/ep07_v1_foley_sfx.wav",
+      "volume": 0.88,
+      "notable_cues": [
+        "0.02s \u2014 Frame-1 gleaming brass astrolabe chime + bright harmonic glint",
+        "2.00s \u2014 Rapid golden armillary sphere ring tick & brass shimmer",
+        "4.04s \u2014 SMASH CUT brass -> Pacific ocean breeze wash + warm crystal singing-bowl resonance",
+        "8.46s \u2014 Archival Pacific chart unfurl + delicate compass-node chimes on Tahiti (14.80s) & Hawai\u02bbi (15.65s)",
+        "19.75s \u2014 Precision 32-House Hawaiian Star Compass (K\u016bkulu) wooden/crystal harmonic bloom",
+        "27.30s \u2014 Tactile star badge pop + celestial chime for H\u014cK\u016aPA\u02bbA \u00b7 NORTH STAR",
+        "28.35s \u2014 Tactile star badge pop + celestial chime for H\u014cK\u016aLE\u02bbA \u00b7 ZENITH STAR",
+        "30.63s \u2014 Sunlit twilight H\u014dk\u016ble\u02bba ocean breeze swell",
+        "33.75s \u2014 Tactile cardstock pop-in + warm chime for MAU PIAILUG \u00b7 MASTER NAVIGATOR",
+        "34.95s \u2014 Tactile cardstock pop-in + warm chime for NAINOA THOMPSON \u00b7 H\u014cK\u016aLE\u02bbA",
+        "41.58s \u2014 Sunlit Maui 1942 3D Geology Relief gallery glide + Haleakal\u0101 starlight shimmer (44.60s)",
+        "48.46s \u2014 Soaring crystal singing-bowl chord on Visible Heavens Over Maui cross-dissolve",
+        "53.21s \u2014 Crisp 0.80s crystal singing-bowl exhale ending cleanly at 54.01s"
+      ]
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+    "manifest_json": "episodes/07-polynesian-star-compass/edit/ep07_v1_manifest.json",
+    "poster_png": "episodes/07-polynesian-star-compass/edit/ep07_poster.png",
+    "qa_contact_sheet_8f": "episodes/07-polynesian-star-compass/qa/ep07_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      1.0,
+      5.4,
+      15.6,
+      28.9,
+      34.4,
+      37.0,
+      44.8,
+      51.4
+    ]
+  }
+}

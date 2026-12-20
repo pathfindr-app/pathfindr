@@ -18,7 +18,7 @@ for(const [name,,source] of manifest.sourceFiles)copy(path.resolve(root,source),
 const publicFiles=new Set(manifest.sourceFiles.map(([name])=>name).filter(name=>/^public\/prints\/[^/]+\.(html|js|css)$/.test(name)).map(name=>name.slice('public/prints/'.length)));
 // This manifest is generated from current editor sources later in this stage.
 publicFiles.delete('editor-snapshot.js');
-for(const name of ['product-catalog.js','product-preview.js','canvas-finish.js','asset-catalog.js','canvas-demo.html','canvas-demo.js','canvas-demo.css','canvas-preview.css','editor-catalog.json','maui-highlights.js','maui-guide.html','maui-guide.js','maui-guide.css'])publicFiles.add(name);
+for(const name of ['telemetry.js','product-catalog.js','product-preview.js','canvas-finish.js','asset-catalog.js','canvas-demo.html','canvas-demo.js','canvas-demo.css','canvas-preview.css','editor-catalog.json','maui-highlights.js','maui-guide.html','maui-guide.js','maui-guide.css'])publicFiles.add(name);
 for(const name of publicFiles){
  const source=path.join(root,'prints',name);
  if(!fs.existsSync(source))throw Error('Missing current shop source: '+name);
@@ -30,7 +30,7 @@ for(const dir of ['assets','data']){
  fs.cpSync(path.join(root,'prints',dir),path.join(out,'public/prints',dir),options);
 }
 for(const name of fs.readdirSync(path.join(root,'prints/server')).filter(n=>n.endsWith('.cjs')))copy(path.join(root,'prints/server',name),path.join(out,'prints/server',name));
-for(const name of ['print-editor.js','prints.js','print-places.js','print-webhook.js','print-review.js','print-shipping.js','track-click.js','track-open.js','print-campaign-event.js'])copy(path.join(root,'api',name),path.join(out,'api',name));
+for(const name of ['print-editor.js','prints.js','print-places.js','print-webhook.js','print-review.js','print-shipping.js','track.js','print-campaign-event.js'])copy(path.join(root,'api',name),path.join(out,'api',name));
 // Publish only current campaign files, never historical generated mockups.
 const campaign='output/maui-memories-carousel-v1', campaignOut=path.join(out,'public/prints/campaigns/maui-memories');
 for(const name of ['index.html','cards.json','card-copy.csv','copy.txt'])copy(path.join(root,campaign,name),path.join(campaignOut,name));

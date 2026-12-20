@@ -1,0 +1,21 @@
+{
+  "episode_id": "26-birth-minute-sky-never-repeats",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/edit/ep26_birth_minute_sky_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/timeline.json",
+  "duration_sec": 50.67,
+  "target_duration_sec": 50.67,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -1.75,
+  "size_mb": 50.71,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/qa/ep26_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/edit/ep26_poster.png",
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans",
+  "safe_zones": {
+    "top_plaques_y": "115..249 (continuous, ZERO blank gaps)",
+    "captions_y": "1480..1610 (2 lines max)"
+  },
+  "audio_score_offset_sec": 96.0
+}

@@ -1,0 +1,20 @@
+{
+  "ep_num": 18,
+  "slug": "18-hawaii-star-temples",
+  "batch_folder": "03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2/Ep18_18-hawaii-star-temples_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/18-hawaii-star-temples/qa/ep18_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 65.96,
+  "master_lufs": -14.09,
+  "master_tp_dbtp": -2.81,
+  "size_mb": 75.58,
+  "is_merch_push": true,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_06_yoga_mindful_tarot.wav",
+  "cta_visual": "cycles_tarot_dual_reveal.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 425.0
+}

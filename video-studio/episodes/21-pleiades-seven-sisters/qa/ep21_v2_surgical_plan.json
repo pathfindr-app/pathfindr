@@ -1,0 +1,45 @@
+{
+  "ep_num": 21,
+  "slug": "21-pleiades-seven-sisters",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beats 04a and 04b (31.125s-38.958s) use banned Blender Grease Pencil floating-balls render episodes/21-pleiades-seven-sisters/blender/ep21_gp_pleiades_drift.mp4 (verified in qa/ep21_gp_pleiades_qa.png: seven oversized white glowing spheres on flat dark navy void) — violates Rule A.",
+    "Beats 05a and 05b (38.958s-43.917s, frame 38.9s in qa/ep21_contact8.png) use generic star-field clip web-engine-captures/cardstock-v2/cardstock_rose_stars_drift.mp4 instead of illustrating early humans seeing seven separated stars, AND cut back-to-back into Beat 06 cardstock_sage_taurus_pleiades.mp4 (frame 48.3s) — violates Rule B (consecutive sky-map/cardstock cuts).",
+    "Beat 03b (25.333s-28.000s) stays zoomed on ep21_route_map.mp4 while narrating 'In ancient Egypt, seven stars of Hathor', yet qa/route_map_qa.png labels East Africa, Greece, Japan, Australia, and Hawai'i with no Egypt label/pin — violates Rule C.",
+    "V1 CTA tail (frames 57.6s and 59.0s in qa/ep21_contact8.png, confirmed in edit/ep21_v1_manifest.json) pairs cta_03_tarot_card_invite.wav ('create a personal gold-foil tarot card at pathfindr.world') and top plaque '22k Gold-Foil Tarot Cards' with cycles_magic_square_rose_cardstock.mp4 (flat pink rose magic square cardstock) instead of the actual 22k gold-foil tarot card — violates Rule E audio-visual product integrity.",
+    "V1 contains zero interactive Pathfindr mobile/desktop app UI demos (Rule D)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/21-pleiades-seven-sisters/blender/ep21_gp_pleiades_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_emerald_taurus_pleiades.mp4",
+      "reason": "Purges banned Grease Pencil floating-balls clip in Beats 04a-04b and replaces it with the real interactive Pathfindr mobile app demo clicking and highlighting Taurus & Pleiades in CELESTIAL_EMERALD while VO says 'Rewind the stars one hundred thousand years in a sky simulator.'"
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03b",
+      "target_filename": "ep21_v2_nb_egypt_hathor_stars.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink illustration on warm cotton parchment #FAF3E6, terracotta coral and champagne brass accents, depicting an ancient Egyptian sandstone temple colonnade dedicated to Hathor at twilight overlooking the Nile, with carved Hathor-cow-horn solar disk capitals framing a deep indigo sky where seven delicate golden-white stars of the Pleiades shimmer clearly overhead, NO TEXT, no letters, no modern elements, vertical 9:16 composition with generous clean sky headroom.",
+      "reason": "Replaces Beat 03b (25.333s-28.000s, 'In ancient Egypt, seven stars of Hathor.') where ep21_route_map.mp4 lingers over a map that omits Egypt entirely, directly illustrating the ancient Egyptian Hathor sky tradition before Beat 03c."
+    },
+    {
+      "beat_id": "05a/05b",
+      "target_filename": "ep21_v2_nb_early_humans_seven_stars.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink illustration on warm cotton parchment #FAF3E6, terracotta coral, ochre, and champagne brass accents, depicting early Homo sapiens 100,000 years ago standing beside a gentle savanna acacia ridge at dusk gazing upward at a clear twilight sky where the Pleiades cluster shines as seven distinct, evenly separated bright star points (with Pleione clearly apart from Atlas), warm golden firelight rim on the figures below, NO TEXT, no labels, vertical 9:16 composition.",
+      "reason": "Replaces Beats 05a-05b (38.958s-43.917s, cardstock_rose_stars_drift.mp4) with a story-matched illustration of early humans seeing seven separate Pleiades stars, eliminating generic drifting stars and breaking the back-to-back sky-map cut between Beat 04b (mobile_emerald_taurus_pleiades.mp4) and Beat 06 (cardstock_sage_taurus_pleiades.mp4)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_03_tarot_card_invite.wav",
+    "cta_visual": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+    "ending_rationale": "Ep 21 is one of the 9 designated Merch-Push episodes and its pre-CTA body already ends cleanly at 49.9583s ('still shining over your head tonight.') with zero redundant 'Part X is next' phrasing. Keeping Beat 06 (cardstock_sage_taurus_pleiades.mp4 matching the TAURUS · PLEIADES finale plaque) and replacing the mismatched CTA visual (cycles_magic_square_rose_cardstock.mp4) with library/tarot-foil/cycles_tarot_dual_reveal.mp4 pairs cta_03_tarot_card_invite.wav directly with the real 22k gold-foil tarot card front+back reveal for a clean single ending with 100% audio-visual product match."
+  },
+  "special_fixes": [
+    "Verify assemble_ep21.py docstring/cache force_ids includes Beats 03b, 04a, 04b, 05a, 05b so no stale V1 _ep21_seg_*.mp4 segments from edit/ are reused during V2 assembly.",
+    "Export V2 master alongside V1 at edit/ep21_pleiades_seven_sisters_v2.mp4 and fresh 8-frame post-MP4 contact sheet at qa/ep21_v2_contact_sheet_8f.png without overwriting V1 backups."
+  ]
+}

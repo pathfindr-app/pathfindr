@@ -1,16 +1,48 @@
 /**
- * Pathfindr Payments Module
+ * Pathfindr & Map of the Heavens — Payments Module
  *
- * Handles payments across platforms:
- * - Web: Stripe Checkout
- * - iOS: Apple In-App Purchase via RevenueCat
- * - Android: Google Play Billing via RevenueCat
+ * Strictly enforces platform store commerce compliance:
+ * - Digital goods (Apple Guideline 3.1.1 & Google Play Billing):
+ *   - iOS / Android native: RevenueCat IAP ONLY (Apple IAP / Google Play Billing) + Restore Purchases.
+ *     Products:
+ *       - heavens_full_folio ($12.99 one-time)
+ *       - heavens_daily_oracle_monthly ($3.99/mo)
+ *       - heavens_daily_oracle_annual ($29.99/yr)
+ *       - pathfindr_premium (legacy web game)
+ *   - Web: Stripe Checkout
+ * - Physical goods (Apple Guideline 3.1.3(e) & Google Play Payments Policy):
+ *   - Fine-art prints, framed editions, and heavyweight cotton apparel:
+ *     Stripe Checkout / Apple Pay on ALL platforms (web, iOS, Android) — 0% Apple/Google fee.
+ *     In-App Purchase is strictly prohibited for physical goods.
  */
 
 const PathfindrPayments = {
   initialized: false,
   products: [],
   Purchases: null, // RevenueCat SDK reference
+  activeEntitlements: {
+    heavens_full_folio: false,
+    heavens_daily_oracle: false,
+    premium: false,
+  },
+
+  /**
+   * Returns true when running inside a native iOS or Android app shell.
+   */
+  isNativeStorePlatform() {
+    const platform = PathfindrConfig?.platform || 'web';
+    return platform === 'ios' || platform === 'android';
+  },
+
+  /**
+   * Resolve digital product metadata from PathfindrConfig.catalog.digital.
+   */
+  getDigitalProductMeta(productKey = 'heavens_full_folio') {
+    const catalog = PathfindrConfig?.catalog?.digital || {};
+    if (catalog[productKey]) return catalog[productKey];
+    if (productKey === 'premium') return catalog.pathfindr_premium || null;
+    return null;
+  },
 
   /**
    * Initialize payments based on platform
@@ -35,19 +67,31 @@ const PathfindrPayments = {
   },
 
   /**
-   * Initialize Stripe for web payments
+   * Initialize Stripe for web digital & all-platform physical checkout
    */
   async initStripe() {
     // Checkout uses the server-provided URL; no browser Stripe SDK is required.
-    console.log('[Payments] Stripe ready for web payments');
+    console.log('[Payments] Stripe ready for web digital & physical checkout');
   },
 
   /**
-   * Initialize RevenueCat for native IAP
+   * Resolve native RevenueCat Purchases plugin from Capacitor bridge (never bare npm import in dist/)
+   */
+  _resolveNativePurchasesPlugin() {
+    if (typeof window === 'undefined') return null;
+    return window.Capacitor?.Plugins?.Purchases || window.Purchases || null;
+  },
+
+  /**
+   * Initialize RevenueCat for native IAP (Apple IAP / Google Play Billing)
    */
   async initRevenueCat() {
     try {
-      const { Purchases } = await import('@revenuecat/purchases-capacitor');
+      const Purchases = this._resolveNativePurchasesPlugin();
+      if (!Purchases) {
+        console.warn('[Payments] Native RevenueCat Purchases plugin not found on Capacitor bridge');
+        return;
+      }
       this.Purchases = Purchases;
 
       const platform = PathfindrConfig.platform;
@@ -56,8 +100,8 @@ const PathfindrPayments = {
         : PathfindrConfig.revenuecat.apiKey.android;
 
       // Check if API key is configured
-      if (apiKey.startsWith('YOUR_')) {
-        console.warn('[Payments] RevenueCat API key not configured');
+      if (!apiKey || apiKey.startsWith('YOUR_')) {
+        console.warn('[Payments] RevenueCat API key not configured for platform:', platform);
         return;
       }
 
@@ -68,10 +112,11 @@ const PathfindrPayments = {
 
       // Set user ID if logged in (for cross-platform purchase sync)
       if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.currentUser?.id) {
-        await Purchases.logIn({ appUserID: PathfindrAuth.currentUser.id });
+        await this.syncUserWithRevenueCat(PathfindrAuth.currentUser.id);
       }
 
-      // Load products
+      // Refresh cached entitlements and load offerings
+      await this.refreshNativeEntitlements();
       await this.loadProducts();
 
       console.log('[Payments] RevenueCat initialized successfully');
@@ -81,53 +126,286 @@ const PathfindrPayments = {
   },
 
   /**
-   * Load available products from store
+   * Bind authenticated Supabase user ID to RevenueCat on native platforms
+   */
+  async syncUserWithRevenueCat(userId) {
+    if (!this.isNativeStorePlatform() || !this.Purchases || !userId) return;
+    try {
+      const { customerInfo } = await this.Purchases.logIn({ appUserID: String(userId) });
+      this._applyCustomerInfo(customerInfo);
+    } catch (error) {
+      console.warn('[Payments] RevenueCat logIn sync failed:', error);
+    }
+  },
+
+  /**
+   * Clear RevenueCat identity on sign-out or account deletion
+   */
+  async logOutRevenueCat() {
+    this.activeEntitlements = {
+      heavens_full_folio: false,
+      heavens_daily_oracle: false,
+      premium: false,
+    };
+    if (!this.isNativeStorePlatform() || !this.Purchases) return;
+    try {
+      await this.Purchases.logOut();
+    } catch (_) {
+      // Safe no-op if already anonymous in RevenueCat
+    }
+  },
+
+  /**
+   * Resolve canonical Heavens tier from an entitlements map.
+   * @param {Object} ents
+   * @returns {'daily_oracle' | 'full_folio' | 'free'}
+   */
+  resolveTier(ents = this.activeEntitlements) {
+    if (ents?.heavens_daily_oracle) return 'daily_oracle';
+    if (ents?.heavens_full_folio || ents?.premium) return 'full_folio';
+    return 'free';
+  },
+
+  /**
+   * Update local entitlement cache from a RevenueCat CustomerInfo payload
+   */
+  _applyCustomerInfo(customerInfo) {
+    const active = customerInfo?.entitlements?.active || {};
+    const ent = PathfindrConfig?.revenuecat?.entitlements || {};
+    this.activeEntitlements = {
+      heavens_full_folio: !!active[ent.heavens_full_folio || 'heavens_full_folio'],
+      heavens_daily_oracle: !!active[ent.heavens_daily_oracle || 'heavens_daily_oracle'],
+      premium: !!active[ent.premium || 'premium'],
+    };
+    return { ...this.activeEntitlements };
+  },
+
+  /**
+   * Fetch current CustomerInfo from RevenueCat and update cache
+   */
+  async refreshNativeEntitlements() {
+    if (!this.Purchases) return { ...this.activeEntitlements };
+    try {
+      const { customerInfo } = await this.Purchases.getCustomerInfo();
+      return this._applyCustomerInfo(customerInfo);
+    } catch (error) {
+      console.warn('[Payments] Failed to refresh native entitlements:', error);
+      return { ...this.activeEntitlements };
+    }
+  },
+
+  /**
+   * Load available digital products from store (RevenueCat on native, config catalog on web)
    */
   async loadProducts() {
     const platform = PathfindrConfig.platform;
 
     if (platform === 'web') {
-      // Web products are defined in config
-      this.products = [{
-        id: 'pathfindr_premium',
-        title: 'Pathfindr Premium',
-        description: 'Remove ads + unlock Explorer & Visualizer modes',
-        price: '$2',
-        priceId: PathfindrConfig.stripe.priceId,
-      }];
+      const catalog = PathfindrConfig?.catalog?.digital || {};
+      this.products = [
+        {
+          id: 'heavens_full_folio',
+          title: catalog.heavens_full_folio?.title || 'Map of the Heavens — Full Folio',
+          description: catalog.heavens_full_folio?.description || 'All 3 plate finishes, sky veils, complete birth chart & Leda lessons',
+          price: catalog.heavens_full_folio?.priceDisplay || '$12.99',
+          billingType: 'one_time',
+          priceId: PathfindrConfig.stripe?.heavensPriceIds?.heavens_full_folio || '',
+        },
+        {
+          id: 'heavens_daily_oracle_monthly',
+          title: catalog.heavens_daily_oracle_monthly?.title || 'Daily Oracle — Monthly',
+          description: catalog.heavens_daily_oracle_monthly?.description || 'Daily personalized AI + Leda walkthrough & 15% off physical goods',
+          price: catalog.heavens_daily_oracle_monthly?.priceDisplay || '$3.99/mo',
+          billingType: 'subscription',
+          priceId: PathfindrConfig.stripe?.heavensPriceIds?.heavens_daily_oracle_monthly || '',
+        },
+        {
+          id: 'heavens_daily_oracle_annual',
+          title: catalog.heavens_daily_oracle_annual?.title || 'Daily Oracle — Annual',
+          description: catalog.heavens_daily_oracle_annual?.description || 'Annual Daily Oracle subscription & 15% off physical goods',
+          price: catalog.heavens_daily_oracle_annual?.priceDisplay || '$29.99/yr',
+          billingType: 'subscription',
+          priceId: PathfindrConfig.stripe?.heavensPriceIds?.heavens_daily_oracle_annual || '',
+        },
+        {
+          id: 'pathfindr_premium',
+          title: 'Pathfindr Premium',
+          description: 'Remove ads + unlock Explorer & Visualizer modes',
+          price: '$2',
+          billingType: 'one_time',
+          priceId: PathfindrConfig.stripe.priceId,
+        },
+      ];
     } else if (this.Purchases) {
-      // Load products from RevenueCat
+      // Load products from RevenueCat offerings (current + named offerings)
       try {
         const offerings = await this.Purchases.getOfferings();
+        const seen = new Set();
+        const collected = [];
 
-        if (offerings.current && offerings.current.availablePackages.length > 0) {
-          this.products = offerings.current.availablePackages.map(pkg => ({
-            id: pkg.product.identifier,
-            title: pkg.product.title,
-            description: pkg.product.description,
-            price: pkg.product.priceString,
-            package: pkg, // Store package for purchase
-          }));
+        const addPackages = (pkgs) => {
+          if (!Array.isArray(pkgs)) return;
+          for (const pkg of pkgs) {
+            const productId = pkg?.product?.identifier;
+            if (!productId || seen.has(productId)) continue;
+            seen.add(productId);
+            collected.push({
+              id: productId,
+              packageId: pkg.identifier,
+              title: pkg.product.title,
+              description: pkg.product.description,
+              price: pkg.product.priceString,
+              package: pkg,
+            });
+          }
+        };
+
+        if (offerings.current) {
+          addPackages(offerings.current.availablePackages);
+        }
+        if (offerings.all) {
+          Object.values(offerings.all).forEach((offering) => {
+            addPackages(offering?.availablePackages);
+          });
         }
 
-        console.log('[Payments] Products loaded:', this.products);
+        this.products = collected;
+        console.log('[Payments] RevenueCat products loaded:', this.products.map((p) => p.id));
       } catch (error) {
-        console.error('[Payments] Failed to load products:', error);
+        console.error('[Payments] Failed to load RevenueCat products:', error);
       }
     }
   },
 
   /**
-   * Purchase premium (removes ads + unlocks modes)
+   * Purchase a DIGITAL product strictly obeying Apple Guideline 3.1.1 & Google Play Billing:
+   * - Native iOS/Android: ALWAYS routes through RevenueCat IAP (Stripe is blocked for digital goods).
+   * - Web: Routes through Stripe Checkout.
+   *
+   * @param {string} productKey - 'heavens_full_folio' | 'heavens_daily_oracle_monthly' | 'heavens_daily_oracle_annual' | 'pathfindr_premium'
+   * @param {Object} options - Optional { priceId, mode, successUrl, cancelUrl } for web Stripe
+   * @returns {Promise<{success: boolean, channel?: string, entitlement?: string, error?: string}>}
+   */
+  async purchaseDigitalProduct(productKey = 'heavens_full_folio', options = {}) {
+    if (!this.initialized) {
+      await this.init();
+    }
+
+    if (this.isNativeStorePlatform()) {
+      // Apple Guideline 3.1.1: Digital unlocks on iOS/Android MUST use native IAP via RevenueCat.
+      return await this.purchaseRevenueCatProduct(productKey);
+    }
+
+    const meta = this.getDigitalProductMeta(productKey);
+    const priceId = options.priceId ||
+      PathfindrConfig?.stripe?.heavensPriceIds?.[productKey] ||
+      (productKey === 'pathfindr_premium' ? PathfindrConfig?.stripe?.priceId : '');
+
+    if (!priceId) {
+      return {
+        success: false,
+        channel: 'stripe',
+        error: `Web Stripe priceId is not yet configured for ${productKey}.`,
+      };
+    }
+
+    return await this.purchaseStripe({
+      priceId,
+      productKey,
+      mode: options.mode || (meta?.billingType === 'subscription' ? 'subscription' : 'payment'),
+      successUrl: options.successUrl,
+      cancelUrl: options.cancelUrl,
+    });
+  },
+
+  /**
+   * Purchase a PHYSICAL product (fine-art print, framed map, or heavyweight cotton shirt).
+   * Explicitly compliant with Apple Guideline 3.1.3(e) & Google Play Payments Policy:
+   * Physical goods shipped to the customer MUST use Stripe Checkout / Apple Pay on ALL platforms
+   * (0% Apple/Google IAP fee; In-App Purchase is prohibited for physical goods).
+   *
+   * @param {Object} options - { checkoutUrl?: string, checkoutEndpoint?: string, payload?: Object }
+   * @returns {Promise<{success: boolean, channel: string, url?: string, error?: string}>}
+   */
+  async purchasePhysicalProduct(options = {}) {
+    try {
+      let checkoutUrl = options.checkoutUrl || '';
+
+      if (!checkoutUrl) {
+        const endpoint = options.checkoutEndpoint || PathfindrConfig?.stripe?.physicalCheckoutEndpoint;
+        if (!endpoint) {
+          return { success: false, channel: 'stripe_physical', error: 'Physical checkout endpoint not configured.' };
+        }
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(options.payload || {}),
+            product_class: 'physical',
+            apple_guideline: '3.1.3(e)',
+            platform: PathfindrConfig?.platform || 'web',
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok || !data?.url) {
+          return {
+            success: false,
+            channel: 'stripe_physical',
+            error: data?.error || 'Unable to create physical checkout session.',
+          };
+        }
+        checkoutUrl = data.url;
+      }
+
+      // Security: validate HTTPS checkout origin before opening browser/redirect
+      let parsed;
+      try {
+        parsed = new URL(checkoutUrl);
+      } catch (_) {
+        return { success: false, channel: 'stripe_physical', error: 'Invalid physical checkout URL.' };
+      }
+
+      const allowedOrigins = PathfindrConfig?.catalog?.physical?.allowedCheckoutOrigins || [
+        'https://checkout.stripe.com',
+        'https://www.pathfindr.world',
+        'https://pathfindr.world',
+      ];
+      if (parsed.protocol !== 'https:' || !allowedOrigins.includes(parsed.origin)) {
+        return { success: false, channel: 'stripe_physical', error: 'Untrusted physical checkout origin blocked.' };
+      }
+
+      if (this.isNativeStorePlatform()) {
+        // Open Stripe Checkout (with Apple Pay / Google Pay support) in system browser sheet
+        if (window.Capacitor?.Plugins?.Browser) {
+          await window.Capacitor.Plugins.Browser.open({
+            url: checkoutUrl,
+            presentationStyle: 'popover',
+          });
+        } else {
+          window.open(checkoutUrl, '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        window.location.href = checkoutUrl;
+      }
+
+      return { success: true, channel: 'stripe_physical', url: checkoutUrl };
+    } catch (error) {
+      console.error('[Payments] Physical checkout failed:', error);
+      return { success: false, channel: 'stripe_physical', error: error.message };
+    }
+  },
+
+  /**
+   * Purchase legacy Pathfindr premium (removes ads + unlocks web game modes)
    * @returns {Promise<{success: boolean, error?: string}>}
    */
   async purchasePremium() {
-    const platform = PathfindrConfig.platform;
-
-    if (platform === 'web') {
+    if (!this.isNativeStorePlatform()) {
       return await this.purchaseStripe();
     } else {
-      return await this.purchaseRevenueCat();
+      return await this.purchaseRevenueCatProduct('pathfindr_premium');
     }
   },
 
@@ -139,9 +417,18 @@ const PathfindrPayments = {
   },
 
   /**
-   * Web: Redirect to Stripe Checkout via Edge Function
+   * Web ONLY: Redirect to Stripe Checkout via Edge Function for digital goods.
+   * Refuses to run for digital goods inside native iOS/Android shells (Apple 3.1.1 guard).
    */
-  async purchaseStripe() {
+  async purchaseStripe(options = {}) {
+    if (this.isNativeStorePlatform()) {
+      console.error('[Payments] Blocked Stripe digital checkout on native platform (Apple 3.1.1 / Play Billing)');
+      return {
+        success: false,
+        error: 'Digital purchases on iOS and Android must use native In-App Purchase.',
+      };
+    }
+
     try {
       console.log('[Payments] Starting Stripe checkout...');
 
@@ -149,18 +436,28 @@ const PathfindrPayments = {
       const customerEmail = PathfindrAuth?.currentProfile?.email ||
                            PathfindrAuth?.currentUser?.email;
 
+      const priceId = options.priceId || PathfindrConfig.stripe.priceId;
+      const successUrl = options.successUrl || (window.location.origin + window.location.pathname + '?purchase=success');
+      const cancelUrl = options.cancelUrl || (window.location.origin + window.location.pathname + '?purchase=cancelled');
+
+      const sbCfg = (typeof PathfindrConfig.getSupabaseConfig === 'function'
+        ? PathfindrConfig.getSupabaseConfig()
+        : PathfindrConfig.supabase) || PathfindrConfig.supabase;
+
       // Create checkout session via Edge Function
-      const response = await fetch(`${PathfindrConfig.supabase.url}/functions/v1/create-checkout`, {
+      const response = await fetch(`${sbCfg.url}/functions/v1/create-checkout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${PathfindrConfig.supabase.anonKey}`,
+          'Authorization': `Bearer ${sbCfg.anonKey}`,
         },
         body: JSON.stringify({
-          priceId: PathfindrConfig.stripe.priceId,
+          priceId: priceId,
           customerEmail: customerEmail,
-          successUrl: window.location.origin + window.location.pathname + '?purchase=success',
-          cancelUrl: window.location.origin + window.location.pathname + '?purchase=cancelled',
+          successUrl: successUrl,
+          cancelUrl: cancelUrl,
+          ...(options.productKey ? { productKey: options.productKey } : {}),
+          ...(options.mode ? { mode: options.mode } : {}),
         }),
       });
 
@@ -168,145 +465,347 @@ const PathfindrPayments = {
 
       if (!response.ok) {
         console.error('[Payments] Checkout session error:', data.error);
-        alert('Unable to start checkout. Please try again.');
+        if (typeof alert === 'function') alert('Unable to start checkout. Please try again.');
         return { success: false, error: data.error };
       }
 
       if (data.url) {
         console.log('[Payments] Redirecting to Stripe checkout...');
         window.location.href = data.url;
-        return { success: true };
+        return {
+          success: true,
+          redirected: true,
+          pending: true,
+          message: 'Redirecting to Stripe Checkout...',
+        };
       } else {
         console.error('[Payments] No checkout URL returned');
-        alert('Unable to start checkout. Please try again.');
+        if (typeof alert === 'function') alert('Unable to start checkout. Please try again.');
         return { success: false, error: 'No checkout URL' };
       }
     } catch (error) {
       console.error('[Payments] Stripe purchase failed:', error);
-      alert('Payment error: ' + error.message);
+      if (typeof alert === 'function') alert('Payment error: ' + error.message);
       return { success: false, error: error.message };
     }
   },
 
   /**
-   * Native: Purchase via RevenueCat
+   * Native: Purchase a specific digital product via RevenueCat IAP
+   * @param {string} productKey - Product key in PathfindrConfig.revenuecat.products
    */
-  async purchaseRevenueCat() {
+  async purchaseRevenueCatProduct(productKey = 'heavens_full_folio') {
     if (!this.Purchases) {
       console.error('[Payments] RevenueCat not initialized');
-      return { success: false, error: 'Payment system not available' };
+      return { success: false, channel: 'revenuecat_iap', error: 'In-App Purchase system not available' };
     }
 
     try {
-      // Find the premium package
+      const targetProductId = PathfindrConfig?.revenuecat?.products?.[productKey] || productKey;
+      const meta = this.getDigitalProductMeta(productKey);
+      const targetEntitlement = meta?.entitlement ||
+        PathfindrConfig?.revenuecat?.entitlements?.[productKey] ||
+        PathfindrConfig?.revenuecat?.entitlements?.premium ||
+        'premium';
+
       const offerings = await this.Purchases.getOfferings();
-
-      if (!offerings.current || offerings.current.availablePackages.length === 0) {
-        return { success: false, error: 'No products available' };
+      const allPackages = [];
+      if (offerings.current?.availablePackages) {
+        allPackages.push(...offerings.current.availablePackages);
+      }
+      if (offerings.all) {
+        Object.values(offerings.all).forEach((offering) => {
+          if (offering?.availablePackages) allPackages.push(...offering.availablePackages);
+        });
       }
 
-      // Get the first available package (should be premium)
-      const pkg = offerings.current.availablePackages[0];
+      if (allPackages.length === 0) {
+        return { success: false, channel: 'revenuecat_iap', error: 'No store products available yet.' };
+      }
 
-      console.log('[Payments] Purchasing package:', pkg.product.identifier);
+      // Match by exact store product identifier or RevenueCat package identifier
+      const pkg = allPackages.find(
+        (p) => p?.product?.identifier === targetProductId || p?.identifier === targetProductId || p?.identifier === productKey
+      );
 
-      // Make the purchase
+      if (!pkg) {
+        return {
+          success: false,
+          channel: 'revenuecat_iap',
+          error: `Product "${targetProductId}" not found in active store offerings.`,
+        };
+      }
+
+      console.log('[Payments] Purchasing RevenueCat package:', pkg.product.identifier);
       const { customerInfo } = await this.Purchases.purchasePackage({ aPackage: pkg });
+      const entitlements = this._applyCustomerInfo(customerInfo);
+      const tier = this.resolveTier(entitlements);
 
-      // Check if premium entitlement is now active
-      const premiumEntitlement = PathfindrConfig.revenuecat.entitlements.premium;
-      if (customerInfo.entitlements.active[premiumEntitlement]) {
-        await this.handlePurchaseSuccess();
-        return { success: true };
+      if (entitlements[targetEntitlement] || customerInfo?.entitlements?.active?.[targetEntitlement]) {
+        await this.handlePurchaseSuccess({
+          customerInfo,
+          activeEntitlements: entitlements,
+          source: 'revenuecat',
+        });
+        return {
+          success: true,
+          channel: 'revenuecat_iap',
+          productId: pkg.product.identifier,
+          entitlement: targetEntitlement,
+          tier,
+          activeEntitlements: entitlements,
+        };
       }
 
-      return { success: false, error: 'Purchase completed but entitlement not found' };
+      return {
+        success: false,
+        channel: 'revenuecat_iap',
+        tier,
+        error: 'Purchase completed but entitlement not yet active. Try Restore Purchases.',
+      };
     } catch (error) {
-      // User cancelled
-      if (error.code === 'PURCHASE_CANCELLED') {
+      if (error?.code === 'PURCHASE_CANCELLED' || error?.userCancelled === true) {
         console.log('[Payments] Purchase cancelled by user');
-        return { success: false, error: 'cancelled' };
+        return { success: false, channel: 'revenuecat_iap', error: 'cancelled', cancelled: true };
       }
 
       console.error('[Payments] RevenueCat purchase failed:', error);
-      return { success: false, error: error.message };
+      return { success: false, channel: 'revenuecat_iap', error: error.message };
     }
   },
 
   /**
-   * Check if user has premium entitlement
+   * Backward-compatible alias for legacy callers
+   */
+  async purchaseRevenueCat() {
+    return await this.purchaseRevenueCatProduct('pathfindr_premium');
+  },
+
+  /**
+   * Check whether a specific entitlement is active across native RevenueCat or web Supabase profile.
+   * @param {'heavens_full_folio' | 'heavens_daily_oracle' | 'premium'} entitlementKey
+   * @returns {Promise<boolean>}
+   */
+  async checkEntitlement(entitlementKey = 'heavens_full_folio') {
+    if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.isAdmin?.()) {
+      return true;
+    }
+
+    if (!this.isNativeStorePlatform()) {
+      if (typeof PathfindrAuth === 'undefined') return false;
+      if (entitlementKey === 'heavens_full_folio') return !!PathfindrAuth.hasHeavensFullFolio?.();
+      if (entitlementKey === 'heavens_daily_oracle') return !!PathfindrAuth.hasHeavensDailyOracle?.();
+      return !!PathfindrAuth.hasPurchased?.();
+    }
+
+    const ents = await this.refreshNativeEntitlements();
+    return !!ents[entitlementKey];
+  },
+
+  /**
+   * Return all active digital entitlements for the current user.
+   */
+  async getActiveEntitlements() {
+    if (!this.isNativeStorePlatform()) {
+      return {
+        heavens_full_folio: !!(typeof PathfindrAuth !== 'undefined' && PathfindrAuth.hasHeavensFullFolio?.()),
+        heavens_daily_oracle: !!(typeof PathfindrAuth !== 'undefined' && PathfindrAuth.hasHeavensDailyOracle?.()),
+        premium: !!(typeof PathfindrAuth !== 'undefined' && PathfindrAuth.hasPurchased?.()),
+      };
+    }
+    return await this.refreshNativeEntitlements();
+  },
+
+  /**
+   * Check if user has any active premium entitlement
    * @returns {Promise<boolean>}
    */
   async checkPremiumStatus() {
-    const platform = PathfindrConfig.platform;
-
-    if (platform === 'web') {
-      // Check via PathfindrAuth (source of truth, prevents console tampering)
-      if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.hasPurchased) {
-        return PathfindrAuth.hasPurchased();
-      }
-      return false;
-    }
-
-    if (!this.Purchases) {
-      return false;
-    }
-
-    try {
-      const { customerInfo } = await this.Purchases.getCustomerInfo();
-      const premiumEntitlement = PathfindrConfig.revenuecat.entitlements.premium;
-      return !!customerInfo.entitlements.active[premiumEntitlement];
-    } catch (error) {
-      console.error('[Payments] Failed to check premium status:', error);
-      return false;
-    }
+    const ents = await this.getActiveEntitlements();
+    return !!(ents.premium || ents.heavens_full_folio || ents.heavens_daily_oracle);
   },
 
   /**
-   * Restore previous purchases (for iOS/Android)
-   * @returns {Promise<{success: boolean, isPremium: boolean}>}
+   * Restore previous In-App Purchases (Mandatory for Apple Guideline 3.1.1 & Google Play Billing)
+   * Restores all entitlements: heavens_full_folio, heavens_daily_oracle, and premium.
+   * @returns {Promise<{success: boolean, tier: 'daily_oracle'|'full_folio'|'free', isPremium: boolean, hasFullFolio: boolean, hasDailyOracle: boolean, activeEntitlements: Object, error?: string}>}
    */
   async restorePurchases() {
-    const platform = PathfindrConfig.platform;
-
-    if (platform === 'web') {
-      // Web purchases are tied to account - check via PathfindrAuth
-      const hasPurchased = typeof PathfindrAuth !== 'undefined' &&
-                           PathfindrAuth.hasPurchased &&
-                           PathfindrAuth.hasPurchased();
-      return { success: true, isPremium: hasPurchased };
+    if (!this.isNativeStorePlatform()) {
+      if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.refreshProfile) {
+        await PathfindrAuth.refreshProfile();
+      }
+      const ents = await this.getActiveEntitlements();
+      const anyActive = !!(ents.premium || ents.heavens_full_folio || ents.heavens_daily_oracle);
+      const tier = ents.heavens_daily_oracle
+        ? 'daily_oracle'
+        : (ents.heavens_full_folio || anyActive ? 'full_folio' : 'free');
+      return {
+        success: true,
+        tier,
+        isPremium: anyActive,
+        hasFullFolio: ents.heavens_full_folio,
+        hasDailyOracle: ents.heavens_daily_oracle,
+        activeEntitlements: ents,
+      };
     }
 
     if (!this.Purchases) {
-      return { success: false, isPremium: false };
+      await this.initRevenueCat();
+    }
+    if (!this.Purchases) {
+      const ents = { ...this.activeEntitlements };
+      return {
+        success: false,
+        tier: 'free',
+        isPremium: false,
+        hasFullFolio: false,
+        hasDailyOracle: false,
+        activeEntitlements: ents,
+        error: 'Store billing SDK not available.',
+      };
     }
 
     try {
-      console.log('[Payments] Restoring purchases...');
-
+      console.log('[Payments] Restoring purchases via RevenueCat...');
       const { customerInfo } = await this.Purchases.restorePurchases();
-      const premiumEntitlement = PathfindrConfig.revenuecat.entitlements.premium;
-      const isPremium = !!customerInfo.entitlements.active[premiumEntitlement];
+      const ents = this._applyCustomerInfo(customerInfo);
+      const anyActive = !!(ents.premium || ents.heavens_full_folio || ents.heavens_daily_oracle);
+      const tier = ents.heavens_daily_oracle
+        ? 'daily_oracle'
+        : (ents.heavens_full_folio || anyActive ? 'full_folio' : 'free');
 
-      if (isPremium) {
-        await this.handlePurchaseSuccess();
+      if (anyActive) {
+        await this.handlePurchaseSuccess({
+          customerInfo,
+          activeEntitlements: ents,
+          source: 'revenuecat',
+        });
       }
 
-      console.log('[Payments] Restore complete, isPremium:', isPremium);
-      return { success: true, isPremium };
+      console.log('[Payments] Restore complete, tier:', tier, ents);
+      return {
+        success: true,
+        tier,
+        isPremium: anyActive,
+        hasFullFolio: ents.heavens_full_folio,
+        hasDailyOracle: ents.heavens_daily_oracle,
+        activeEntitlements: ents,
+      };
     } catch (error) {
       console.error('[Payments] Restore failed:', error);
-      return { success: false, isPremium: false };
+      return {
+        success: false,
+        tier: 'free',
+        isPremium: false,
+        hasFullFolio: false,
+        hasDailyOracle: false,
+        activeEntitlements: { ...this.activeEntitlements },
+        error: error.message,
+      };
     }
   },
 
   /**
    * Handle successful purchase
-   * Updates user record and removes ads
+   * - On native RevenueCat IAP: immediately honors live verified RevenueCat CustomerInfo
+   *   entitlements (syncing Heavens entitlement state & emitting `pathfindr:entitlement-updated`)
+   *   without blocking on a Supabase webhook.
+   * - On web Stripe: refreshes server profile to read webhook-updated purchase status.
    */
-  async handlePurchaseSuccess() {
-    // Refresh profile from server to get webhook-updated purchase status
-    // NOTE: has_purchased is ONLY set by Stripe webhook for security
+  async handlePurchaseSuccess(options = {}) {
+    const isNativeRC =
+      options.source === 'revenuecat' ||
+      (this.isNativeStorePlatform() && (options.customerInfo || options.activeEntitlements));
+
+    if (options.customerInfo) {
+      this._applyCustomerInfo(options.customerInfo);
+    } else if (options.activeEntitlements) {
+      this.activeEntitlements = { ...this.activeEntitlements, ...options.activeEntitlements };
+    }
+
+    if (isNativeRC) {
+      const ents = { ...this.activeEntitlements };
+      const tier = this.resolveTier(ents);
+      const unlocked = tier !== 'free';
+
+      // Mirror verified native RevenueCat entitlements into local Heavens state & session cache
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(
+            'pathfindr_heavens_entitlement_v1',
+            JSON.stringify({
+              tier,
+              hasFullFolio: ents.heavens_full_folio,
+              hasDailyOracle: ents.heavens_daily_oracle,
+              isPremium: unlocked,
+              source: 'revenuecat',
+              updatedAt: new Date().toISOString(),
+            })
+          );
+        }
+      } catch (_) {
+        // Ignore private storage errors
+      }
+
+      if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.currentProfile && unlocked) {
+        if (ents.heavens_full_folio || ents.heavens_daily_oracle) {
+          PathfindrAuth.currentProfile.heavens_full_folio = true;
+        }
+        if (ents.heavens_daily_oracle && !PathfindrAuth.currentProfile.heavens_daily_oracle_expires_at) {
+          // Verified live by RevenueCat SDK for the current session
+          PathfindrAuth.currentProfile.heavens_daily_oracle_expires_at = new Date(
+            Date.now() + 24 * 60 * 60 * 1000
+          ).toISOString();
+        }
+        if (ents.premium || unlocked) {
+          PathfindrAuth.currentProfile.has_purchased = true;
+        }
+      }
+
+      // Broadcast entitlement update so Heavens UI unlocks immediately
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        const eventDetail = {
+          tier,
+          isPremium: unlocked,
+          hasFullFolio: ents.heavens_full_folio,
+          hasDailyOracle: ents.heavens_daily_oracle,
+          activeEntitlements: ents,
+          source: 'revenuecat',
+        };
+        try {
+          if (typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('pathfindr:entitlement-updated', { detail: eventDetail }));
+          } else {
+            window.dispatchEvent({ type: 'pathfindr:entitlement-updated', detail: eventDetail });
+          }
+        } catch (_) {
+          // Non-DOM test environment
+        }
+      }
+
+      // Best-effort profile refresh in background (never blocks RevenueCat unlock)
+      if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.refreshProfile && PathfindrAuth.isLoggedIn?.()) {
+        PathfindrAuth.refreshProfile().catch(() => {});
+      }
+
+      if (unlocked) {
+        if (typeof PathfindrAds !== 'undefined' && PathfindrAds.removeAllAds) {
+          await PathfindrAds.removeAllAds();
+        }
+        if (typeof updateProUserStatus === 'function') {
+          updateProUserStatus();
+        }
+        if (typeof window !== 'undefined' && typeof window.refreshPremiumUI === 'function') {
+          await window.refreshPremiumUI();
+        }
+        console.log('[Payments] Native RevenueCat entitlement active — unlocked tier:', tier);
+      }
+      return { unlocked, tier, activeEntitlements: ents };
+    }
+
+    // Web Stripe path: refresh profile from server to get webhook-updated purchase status
+    // NOTE: has_purchased is ONLY set by server webhooks for security
     if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.refreshProfile) {
       console.log('[Payments] Refreshing profile to get purchase status...');
       await PathfindrAuth.refreshProfile();
@@ -321,8 +820,29 @@ const PathfindrPayments = {
 
     // Remove ads if now premium
     if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.hasPurchased && PathfindrAuth.hasPurchased()) {
+      const ents = await this.getActiveEntitlements();
+      const tier = this.resolveTier(ents);
       if (typeof PathfindrAds !== 'undefined' && PathfindrAds.removeAllAds) {
         await PathfindrAds.removeAllAds();
+      }
+
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        try {
+          if (typeof CustomEvent === 'function') {
+            window.dispatchEvent(new CustomEvent('pathfindr:entitlement-updated', {
+              detail: {
+                tier,
+                isPremium: true,
+                hasFullFolio: ents.heavens_full_folio,
+                hasDailyOracle: ents.heavens_daily_oracle,
+                activeEntitlements: ents,
+                source: 'stripe',
+              },
+            }));
+          }
+        } catch (_) {
+          // Ignore non-DOM env
+        }
       }
 
       // Update Pro user status in UI
@@ -334,8 +854,10 @@ const PathfindrPayments = {
       }
 
       console.log('[Payments] Purchase verified - premium unlocked');
+      return { unlocked: true, tier, activeEntitlements: ents };
     } else {
       console.log('[Payments] Purchase pending verification - refresh page if not unlocked');
+      return { unlocked: false, tier: 'free', activeEntitlements: { ...this.activeEntitlements } };
     }
   },
 
@@ -905,6 +1427,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   // 'pending_signup' result is handled by showSignUpPromptAfterPurchase()
 });
+
+// Expose globally on window for scripts/modules accessing window.PathfindrPayments
+if (typeof window !== 'undefined') {
+  window.PathfindrPayments = PathfindrPayments;
+}
 
 // Export for use in other modules
 if (typeof module !== 'undefined' && module.exports) {

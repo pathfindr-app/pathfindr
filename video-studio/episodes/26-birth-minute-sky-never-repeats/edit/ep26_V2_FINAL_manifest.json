@@ -1,0 +1,20 @@
+{
+  "ep_num": 26,
+  "slug": "26-birth-minute-sky-never-repeats",
+  "batch_folder": "04_Batch4_Winter_Skies_Whales_Ep22-26_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/04_Batch4_Winter_Skies_Whales_Ep22-26_V2/Ep26_26-birth-minute-sky-never-repeats_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/qa/ep26_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 60.7,
+  "master_lufs": -14.36,
+  "master_tp_dbtp": -2.33,
+  "size_mb": 51.76,
+  "is_merch_push": true,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_03_tarot_card_invite.wav",
+  "cta_visual": "cycles_tarot_dual_reveal.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 349.0
+}

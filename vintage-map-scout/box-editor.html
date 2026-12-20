@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pathfindr 3D Box Cleanup Editor</title>
+<style>
+  :root {
+    --bg: #111317;
+    --panel: #1a1e25;
+    --border: #2c3340;
+    --text: #eef1f6;
+    --muted: #98a2b3;
+    --tile: #f59e0b;
+    --swatch: #fb7185;
+    --inset: #c084fc;
+    --accent: #38bdf8;
+    --danger: #ef4444;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; touch-action: none; user-select: none;
+  }
+  .app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  .topbar {
+    display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; z-index: 20;
+  }
+  .brand { font-weight: 700; font-size: 14px; letter-spacing: .02em; margin-right: 4px; white-space: nowrap; }
+  .btn {
+    appearance: none; border: 1px solid var(--border); background: #232934;
+    color: var(--text); border-radius: 8px; padding: 7px 11px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; min-height: 36px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.active { background: var(--accent); color: #08121c; border-color: var(--accent); }
+  .btn.primary { background: var(--ok); color: #052011; border-color: var(--ok); }
+  .btn.danger { background: #3b181b; color: #fca5a5; border-color: #7f1d1d; }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+  .sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; }
+  .pill {
+    font-size: 12px; color: var(--muted); padding: 4px 8px;
+    background: #14171d; border-radius: 999px; border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .stage {
+    position: relative; flex: 1; overflow: hidden; background: #0c0e11;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; padding: 24px;
+    text-align: center; pointer-events: none;
+  }
+  .empty.hidden { display: none; }
+  .empty h2 { margin: 0; font-size: 18px; }
+  .empty p { margin: 0; color: var(--muted); font-size: 14px; max-width: 440px; line-height: 1.5; }
+  .bottombar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 8px 10px; background: var(--panel);
+    border-top: 1px solid var(--border); flex-wrap: wrap; z-index: 20;
+  }
+  .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .swatch-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    background: rgba(17, 24, 39, 0.94); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  input[type="file"] { display: none; }
+  @media (max-width: 640px) {
+    .brand { display: none; }
+    .btn { padding: 7px 9px; font-size: 12px; min-height: 38px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <span class="brand">Pathfindr 3D Box Editor</span>
+    <label class="btn" title="Load map image (plate_editor_bg.jpg or draft preview)">
+      Map Image
+      <input id="fileImg" type="file" accept="image/*" />
+    </label>
+    <label class="btn" title="Load card_boxes_auto.json from Drive">
+      Load Boxes JSON
+      <input id="fileJson" type="file" accept=".json,application/json" />
+    </label>
+    <button id="btnExport" class="btn primary" disabled>Export Override JSON</button>
+    <div class="sep"></div>
+    <button id="btnUndo" class="btn" disabled>Undo</button>
+    <button id="btnRedo" class="btn" disabled>Redo</button>
+    <button id="btnFit" class="btn">Fit</button>
+    <span id="statusPill" class="pill">0 boxes</span>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="emptyState">
+      <h2>2-Minute 3D Box Cleanup</h2>
+      <p>
+        1. Tap <strong>Map Image</strong> to load <code>plate_editor_bg.jpg</code> (or any map preview).<br/>
+        2. Tap <strong>Load Boxes JSON</strong> to load <code>card_boxes_auto.json</code>.<br/>
+        3. Pinch to zoom, tap any box to resize or delete, draw missed boxes, then tap <strong>Export Override JSON</strong> and drop <code>card_boxes_override.json</code> into the island's Google Drive folder.
+      </p>
+    </div>
+  </div>
+
+  <div class="bottombar">
+    <div class="group">
+      <button id="modeSelect" class="btn active">Select / Resize</button>
+      <button id="modeDraw" class="btn">+ Draw Box</button>
+      <button id="modePan" class="btn">Pan</button>
+      <button id="btnDelete" class="btn danger" disabled>Delete</button>
+    </div>
+    <div class="group">
+      <button class="btn cat-btn active" data-cat="symbol_tiles"><span class="swatch-dot" style="background:var(--tile)"></span>Tile</button>
+      <button class="btn cat-btn" data-cat="rock_swatches"><span class="swatch-dot" style="background:var(--swatch)"></span>Swatch</button>
+      <button class="btn cat-btn" data-cat="insets_boxes"><span class="swatch-dot" style="background:var(--inset)"></span>Inset</button>
+      <button id="btnToggleBoxes" class="btn">Hide</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const stage = document.getElementById('stage');
+  const emptyState = document.getElementById('emptyState');
+  const statusPill = document.getElementById('statusPill');
+  const toastEl = document.getElementById('toast');
+
+  const COLORS = {
+    symbol_tiles: '#f59e0b',
+    rock_swatches: '#fb7185',
+    insets_boxes: '#c084fc',
+  };
+
+  let img = null;
+  let imgW = 3600, imgH = 2400;
+  let metaInfo = { edition_id: 'custom_map', image_size: [3600, 2400] };
+  let boxes = []; // { id, cat, x, y, w, h } in image px (metaInfo.image_size space)
+  let nextId = 1;
+  let selectedId = null;
+  let mode = 'select'; // 'select' | 'draw' | 'pan'
+  let activeCat = 'symbol_tiles';
+  let showBoxes = true;
+
+  // View transform: screen = world * scale + offset
+  let scale = 1, ox = 0, oy = 0;
+
+  // Undo / Redo stacks
+  const undoStack = [];
+  const redoStack = [];
+  function snapshot() {
+    undoStack.push(JSON.stringify(boxes));
+    if (undoStack.length > 80) undoStack.shift();
+    redoStack.length = 0;
+    updateButtons();
+  }
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(boxes));
+    boxes = JSON.parse(undoStack.pop());
+    if (!boxes.some(b => b.id === selectedId)) selectedId = null;
+    updateButtons(); draw();
+  }
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(boxes));
+    boxes = JSON.parse(redoStack.pop());
+    if (!boxes.some(b => b.id === selectedId)) selectedId = null;
+    updateButtons(); draw();
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function resizeCanvas() {
+    const r = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.floor(r.width * dpr));
+    cv.height = Math.max(1, Math.floor(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function fitView() {
+    const r = stage.getBoundingClientRect();
+    const pad = 20;
+    const sx = (r.width - pad * 2) / imgW;
+    const sy = (r.height - pad * 2) / imgH;
+    scale = Math.max(0.05, Math.min(sx, sy));
+    ox = (r.width - imgW * scale) / 2;
+    oy = (r.height - imgH * scale) / 2;
+    draw();
+  }
+
+  function s2w(sx, sy) { return [(sx - ox) / scale, (sy - oy) / scale]; }
+  function w2s(wx, wy) { return [wx * scale + ox, wy * scale + oy]; }
+
+  function updateButtons() {
+    document.getElementById('btnUndo').disabled = undoStack.length === 0;
+    document.getElementById('btnRedo').disabled = redoStack.length === 0;
+    document.getElementById('btnDelete').disabled = selectedId === null;
+    document.getElementById('btnExport').disabled = boxes.length === 0 && !img;
+    const counts = { symbol_tiles: 0, rock_swatches: 0, insets_boxes: 0 };
+    for (const b of boxes) counts[b.cat] = (counts[b.cat] || 0) + 1;
+    statusPill.textContent = `${boxes.length} boxes (${counts.symbol_tiles}T · ${counts.rock_swatches}S · ${counts.insets_boxes}I)`;
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('modeSelect').classList.toggle('active', m === 'select');
+    document.getElementById('modeDraw').classList.toggle('active', m === 'draw');
+    document.getElementById('modePan').classList.toggle('active', m === 'pan');
+    cv.style.cursor = m === 'draw' ? 'crosshair' : (m === 'pan' ? 'grab' : 'default');
+  }
+
+  function handlePositions(b) {
+    const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h;
+    const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+    return [
+      { k: 'nw', x: x0, y: y0 }, { k: 'n', x: xm, y: y0 }, { k: 'ne', x: x1, y: y0 },
+      { k: 'e',  x: x1, y: ym }, { k: 'se', x: x1, y: y1 }, { k: 's', x: xm, y: y1 },
+      { k: 'sw', x: x0, y: y1 }, { k: 'w', x: x0, y: ym },
+    ];
+  }
+
+  function hitTestHandle(sx, sy, b) {
+    const r = 18; // generous mobile touch radius in CSS px
+    for (const h of handlePositions(b)) {
+      const [hx, hy] = w2s(h.x, h.y);
+      if (Math.hypot(sx - hx, sy - hy) <= r) return h.k;
+    }
+    return null;
+  }
+
+  function hitTestBox(wx, wy) {
+    // Prefer smallest box containing point so nested/adjacent tiles are easy to pick
+    let best = null, bestArea = Infinity;
+    const tol = 6 / scale;
+    for (const b of boxes) {
+      if (wx >= b.x - tol && wx <= b.x + b.w + tol && wy >= b.y - tol && wy <= b.y + b.h + tol) {
+        const a = b.w * b.h;
+        if (a < bestArea) { best = b; bestArea = a; }
+      }
+    }
+    return best;
+  }
+
+  let draftBox = null;
+
+  function draw() {
+    const r = stage.getBoundingClientRect();
+    ctx.clearRect(0, 0, r.width, r.height);
+    if (img) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = scale < 2.5;
+      ctx.drawImage(img, ox, oy, imgW * scale, imgH * scale);
+      ctx.restore();
+    }
+    if (!showBoxes) return;
+
+    for (const b of boxes) {
+      const isSel = b.id === selectedId;
+      const col = COLORS[b.cat] || '#38bdf8';
+      const [x, y] = w2s(b.x, b.y);
+      const w = b.w * scale, h = b.h * scale;
+      ctx.save();
+      ctx.fillStyle = isSel ? col + '44' : col + '22';
+      ctx.strokeStyle = isSel ? '#ffffff' : col;
+      ctx.lineWidth = isSel ? 2.5 : 1.75;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+      if (isSel) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
+        for (const hd of handlePositions(b)) {
+          const [hx, hy] = w2s(hd.x, hd.y);
+          ctx.beginPath();
+          ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = col;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (draftBox) {
+      const col = COLORS[draftBox.cat] || '#38bdf8';
+      const [x, y] = w2s(draftBox.x, draftBox.y);
+      ctx.save();
+      ctx.fillStyle = col + '33';
+      ctx.strokeStyle = '#ffffff';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.fillRect(x, y, draftBox.w * scale, draftBox.h * scale);
+      ctx.strokeRect(x, y, draftBox.w * scale, draftBox.h * scale);
+      ctx.restore();
+    }
+  }
+
+  // Unified Pointer + Multi-touch pinch-zoom / 2-finger pan
+  const pointers = new Map();
+  let pinchState = null;
+  let dragAction = null; // { type: 'pan'|'move'|'resize'|'draw', ... }
+
+  function getLocalXY(e) {
+    const r = cv.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    cv.setPointerCapture(e.pointerId);
+    const [sx, sy] = getLocalXY(e);
+    pointers.set(e.pointerId, { x: sx, y: sy });
+
+    if (pointers.size === 2) {
+      // Switch immediately to smooth pinch-zoom + 2-finger pan
+      dragAction = null;
+      draftBox = null;
+      const pts = [...pointers.values()];
+      const cx = (pts[0].x + pts[1].x) / 2;
+      const cy = (pts[0].y + pts[1].y) / 2;
+      const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      pinchState = { cx, cy, dist, scale0: scale, ox0: ox, oy0: oy };
+      draw();
+      return;
+    }
+    if (pointers.size > 2) return;
+
+    const [wx, wy] = s2w(sx, sy);
+
+    if (mode === 'pan' || e.button === 1 || e.shiftKey) {
+      dragAction = { type: 'pan', sx0: sx, sy0: sy, ox0: ox, oy0: oy };
+      return;
+    }
+
+    if (mode === 'draw') {
+      draftBox = { cat: activeCat, x: wx, y: wy, w: 0, h: 0 };
+      dragAction = { type: 'draw', wx0: wx, wy0: wy };
+      draw();
+      return;
+    }
+
+    // Select / Resize mode
+    const sel = boxes.find(b => b.id === selectedId);
+    if (sel) {
+      const hk = hitTestHandle(sx, sy, sel);
+      if (hk) {
+        snapshot();
+        dragAction = { type: 'resize', box: sel, hk, x0: sel.x, y0: sel.y, w0: sel.w, h0: sel.h, wx0: wx, wy0: wy };
+        return;
+      }
+    }
+
+    const hit = hitTestBox(wx, wy);
+    if (hit) {
+      selectedId = hit.id;
+      activeCat = hit.cat;
+      syncCatButtons();
+      updateButtons();
+      dragAction = { type: 'move', box: hit, x0: hit.x, y0: hit.y, wx0: wx, wy0: wy, moved: false };
+      draw();
+    } else {
+      selectedId = null;
+      updateButtons();
+      dragAction = { type: 'pan', sx0: sx, sy0: sy, ox0: ox, oy0: oy };
+      draw();
+    }
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const [sx, sy] = getLocalXY(e);
+    pointers.set(e.pointerId, { x: sx, y: sy });
+
+    if (pointers.size === 2 && pinchState) {
+      const pts = [...pointers.values()];
+      const cx = (pts[0].x + pts[1].x) / 2;
+      const cy = (pts[0].y + pts[1].y) / 2;
+      const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      const factor = dist / pinchState.dist;
+      const newScale = Math.max(0.05, Math.min(24, pinchState.scale0 * factor));
+      const worldX = (pinchState.cx - pinchState.ox0) / pinchState.scale0;
+      const worldY = (pinchState.cy - pinchState.oy0) / pinchState.scale0;
+      scale = newScale;
+      ox = cx - worldX * newScale;
+      oy = cy - worldY * newScale;
+      draw();
+      return;
+    }
+
+    if (!dragAction) return;
+    const [wx, wy] = s2w(sx, sy);
+
+    if (dragAction.type === 'pan') {
+      ox = dragAction.ox0 + (sx - dragAction.sx0);
+      oy = dragAction.oy0 + (sy - dragAction.sy0);
+      draw();
+    } else if (dragAction.type === 'move') {
+      const dx = wx - dragAction.wx0, dy = wy - dragAction.wy0;
+      if (!dragAction.moved && Math.hypot(dx * scale, dy * scale) > 3) {
+        snapshot();
+        dragAction.moved = true;
+      }
+      if (dragAction.moved) {
+        dragAction.box.x = Math.max(0, Math.min(imgW - dragAction.box.w, dragAction.x0 + dx));
+        dragAction.box.y = Math.max(0, Math.min(imgH - dragAction.box.h, dragAction.y0 + dy));
+        draw();
+      }
+    } else if (dragAction.type === 'resize') {
+      const b = dragAction.box;
+      let x0 = dragAction.x0, y0 = dragAction.y0;
+      let x1 = dragAction.x0 + dragAction.w0, y1 = dragAction.y0 + dragAction.h0;
+      const hk = dragAction.hk;
+      if (hk.includes('w')) x0 = Math.min(x1 - 4, wx);
+      if (hk.includes('e')) x1 = Math.max(x0 + 4, wx);
+      if (hk.includes('n')) y0 = Math.min(y1 - 4, wy);
+      if (hk.includes('s')) y1 = Math.max(y0 + 4, wy);
+      b.x = Math.max(0, x0); b.y = Math.max(0, y0);
+      b.w = Math.min(imgW - b.x, x1 - b.x);
+      b.h = Math.min(imgH - b.y, y1 - b.y);
+      draw();
+    } else if (dragAction.type === 'draw' && draftBox) {
+      const x0 = Math.min(dragAction.wx0, wx);
+      const y0 = Math.min(dragAction.wy0, wy);
+      const x1 = Math.max(dragAction.wx0, wx);
+      const y1 = Math.max(dragAction.wy0, wy);
+      draftBox.x = Math.max(0, x0); draftBox.y = Math.max(0, y0);
+      draftBox.w = Math.min(imgW - draftBox.x, x1 - draftBox.x);
+      draftBox.h = Math.min(imgH - draftBox.y, y1 - draftBox.y);
+      draw();
+    }
+  });
+
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchState = null;
+    if (dragAction && dragAction.type === 'draw' && draftBox) {
+      if (draftBox.w >= 4 && draftBox.h >= 4) {
+        snapshot();
+        const nb = { id: nextId++, cat: draftBox.cat, x: Math.round(draftBox.x), y: Math.round(draftBox.y), w: Math.round(draftBox.w), h: Math.round(draftBox.h) };
+        boxes.push(nb);
+        selectedId = nb.id;
+        updateButtons();
+        toast('Box added');
+      }
+      draftBox = null;
+    }
+    dragAction = null;
+    draw();
+  }
+  cv.addEventListener('pointerup', endPointer);
+  cv.addEventListener('pointercancel', endPointer);
+
+  // Desktop mouse wheel zoom centered on cursor
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const [sx, sy] = getLocalXY(e);
+    const [wx, wy] = s2w(sx, sy);
+    const factor = e.deltaY < 0 ? 1.16 : 1 / 1.16;
+    scale = Math.max(0.05, Math.min(24, scale * factor));
+    ox = sx - wx * scale;
+    oy = sy - wy * scale;
+    draw();
+  }, { passive: false });
+
+  // Keyboard shortcuts (Delete, Undo/Redo, Arrow nudge)
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo(); else undo();
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId !== null) {
+      e.preventDefault();
+      deleteSelected();
+      return;
+    }
+    const sel = boxes.find(b => b.id === selectedId);
+    if (sel && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      const step = e.shiftKey ? 5 : 1;
+      snapshot();
+      if (e.key === 'ArrowUp') sel.y = Math.max(0, sel.y - step);
+      if (e.key === 'ArrowDown') sel.y = Math.min(imgH - sel.h, sel.y + step);
+      if (e.key === 'ArrowLeft') sel.x = Math.max(0, sel.x - step);
+      if (e.key === 'ArrowRight') sel.x = Math.min(imgW - sel.w, sel.x + step);
+      draw();
+    }
+  });
+
+  function deleteSelected() {
+    if (selectedId === null) return;
+    snapshot();
+    boxes = boxes.filter(b => b.id !== selectedId);
+    selectedId = null;
+    updateButtons();
+    draw();
+    toast('Box deleted');
+  }
+
+  function syncCatButtons() {
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === activeCat);
+    });
+  }
+
+  document.getElementById('modeSelect').onclick = () => setMode('select');
+  document.getElementById('modeDraw').onclick = () => setMode('draw');
+  document.getElementById('modePan').onclick = () => setMode('pan');
+  document.getElementById('btnDelete').onclick = deleteSelected;
+  document.getElementById('btnUndo').onclick = undo;
+  document.getElementById('btnRedo').onclick = redo;
+  document.getElementById('btnFit').onclick = fitView;
+  document.getElementById('btnToggleBoxes').onclick = (e) => {
+    showBoxes = !showBoxes;
+    e.target.textContent = showBoxes ? 'Hide' : 'Show';
+    draw();
+  };
+
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.onclick = () => {
+      activeCat = btn.dataset.cat;
+      const sel = boxes.find(b => b.id === selectedId);
+      if (sel && sel.cat !== activeCat) {
+        snapshot();
+        sel.cat = activeCat;
+        updateButtons();
+        draw();
+      }
+      syncCatButtons();
+    };
+  });
+
+  function loadImageFile(file) {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const prevW = imgW, prevH = imgH;
+      img = im;
+      imgW = im.naturalWidth;
+      imgH = im.naturalHeight;
+      // If boxes were loaded in a different coordinate space (e.g. 3600x2400 vs 2400x1600 preview), rescale seamlessly!
+      if (boxes.length && metaInfo.image_size && (metaInfo.image_size[0] !== imgW || metaInfo.image_size[1] !== imgH)) {
+        const sx = imgW / metaInfo.image_size[0];
+        const sy = imgH / metaInfo.image_size[1];
+        for (const b of boxes) { b.x *= sx; b.y *= sy; b.w *= sx; b.h *= sy; }
+      }
+      metaInfo.image_size = [imgW, imgH];
+      emptyState.classList.add('hidden');
+      fitView();
+      updateButtons();
+      toast(`Loaded ${file.name} (${imgW}×${imgH})`);
+    };
+    im.src = url;
+  }
+
+  function loadJsonText(text, filename) {
+    const data = JSON.parse(text);
+    const srcSize = data.image_size || [imgW, imgH];
+    const sx = img ? (imgW / srcSize[0]) : 1;
+    const sy = img ? (imgH / srcSize[1]) : 1;
+    if (!img && data.image_size) { imgW = data.image_size[0]; imgH = data.image_size[1]; }
+    metaInfo = { edition_id: data.edition_id || metaInfo.edition_id, image_size: [imgW, imgH] };
+    snapshot();
+    boxes = [];
+    for (const cat of ['symbol_tiles', 'rock_swatches', 'insets_boxes']) {
+      for (const b of (data[cat] || [])) {
+        boxes.push({ id: nextId++, cat, x: b[0] * sx, y: b[1] * sy, w: b[2] * sx, h: b[3] * sy });
+      }
+    }
+    selectedId = null;
+    if (boxes.length) emptyState.classList.add('hidden');
+    updateButtons();
+    fitView();
+    toast(`Loaded ${boxes.length} boxes from ${filename}`);
+  }
+
+  document.getElementById('fileImg').onchange = (e) => { if (e.target.files[0]) loadImageFile(e.target.files[0]); };
+  document.getElementById('fileJson').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => loadJsonText(fr.result, f.name);
+    fr.readAsText(f);
+  };
+
+  // Drag & drop support on desktop
+  stage.addEventListener('dragover', (e) => e.preventDefault());
+  stage.addEventListener('drop', (e) => {
+    e.preventDefault();
+    for (const f of e.dataTransfer.files) {
+      if (f.type.startsWith('image/')) loadImageFile(f);
+      else if (f.name.endsWith('.json')) {
+        const fr = new FileReader();
+        fr.onload = () => loadJsonText(fr.result, f.name);
+        fr.readAsText(f);
+      }
+    }
+  });
+
+  document.getElementById('btnExport').onclick = () => {
+    const out = {
+      edition_id: metaInfo.edition_id,
+      image_size: [imgW, imgH],
+      symbol_tiles: [],
+      rock_swatches: [],
+      insets_boxes: [],
+    };
+    for (const b of boxes) {
+      out[b.cat].push([Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)]);
+    }
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'card_boxes_override.json';
+    a.click();
+    toast(`Exported ${boxes.length} boxes -> card_boxes_override.json`);
+  };
+
+  resizeCanvas();
+  updateButtons();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "episode_id": "11-caroline-herschel-comets",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/11-caroline-herschel-comets/edit/ep11_caroline_herschel_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/11-caroline-herschel-comets/timeline.json",
+  "duration_sec": 49.38,
+  "target_duration_sec": 49.38,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.03,
+  "master_true_peak_dbtp": -2.61,
+  "size_mb": 56.04,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/11-caroline-herschel-comets/qa/ep11_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/11-caroline-herschel-comets/edit/ep11_poster.png",
+  "canonical_spellings_verified": [
+    "Caroline Herschel",
+    "4'3\"",
+    "Hanover, Germany",
+    "William Herschel",
+    "Bath",
+    "Slough",
+    "England",
+    "brass comet sweeper",
+    "8 New Comets",
+    "1786 \u2013 1797",
+    "deep-sky nebulae",
+    "Andromeda",
+    "1787",
+    "King George III",
+    "Royal Pension",
+    "Pathfindr \u00b7 Map of the Heavens"
+  ]
+}

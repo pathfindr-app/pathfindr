@@ -1,0 +1,20 @@
+{
+  "ep_num": 14,
+  "slug": "14-cecilia-payne-starlight",
+  "batch_folder": "02_Batch2_Women_and_Origins_Ep08-14_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/02_Batch2_Women_and_Origins_Ep08-14_V2/Ep14_14-cecilia-payne-starlight_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/14-cecilia-payne-starlight/qa/ep14_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 61.25,
+  "master_lufs": -14.12,
+  "master_tp_dbtp": -2.79,
+  "size_mb": 48.13,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 2732.2
+}

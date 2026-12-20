@@ -1,0 +1,495 @@
+{
+  "episode_id": "04-hypatia-armillary-sphere",
+  "version": "v1",
+  "title": "Hypatia of Alexandria & The Spinning Armillary Sphere",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 45.55,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Anti-Scroll Hook (Fast Golden Armillary Sphere Spin Flash)",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat02_armillary_rings.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 1.5,
+      "src_start_sec": 4.5,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anti-Scroll Hook (Close-Up Glowing Zodiac Ecliptic Band)",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat04_armillary_orbit.mp4",
+      "start_sec": 1.5,
+      "duration_sec": 3.7917,
+      "src_start_sec": 1.0,
+      "speed": 1.05,
+      "keep_foley": false
+    },
+    {
+      "id": "01c",
+      "beat": "Beat 01c \u2014 Anti-Scroll Hook (Brief 1.25s 3D Vintage Relief Print Tease)",
+      "src": "episodes/02-mariam-al-astrulabi/video-clips/beat01_v2_relief_fan.mp4",
+      "start_sec": 5.2917,
+      "duration_sec": 1.25,
+      "src_start_sec": 1.2,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Precision Armillary Ring Anatomy (HORIZON, MERIDIAN, EQUATOR, ZODIAC ECLIPTIC)",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat02_armillary_rings.mp4",
+      "start_sec": 6.5417,
+      "duration_sec": 8.875,
+      "src_start_sec": 0.0,
+      "speed": 0.955,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Natural Earth 50m Alexandria Converging GIS Map (Rome / Athens / Antioch -> Alexandria)",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat03a_alexandria_med_map.mp4",
+      "start_sec": 15.4167,
+      "duration_sec": 2.6667,
+      "src_start_sec": 0.0,
+      "speed": 2.04,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Hypatia of Alexandria Character Teaching Beside Marble Columns",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat03b_hypatia_alexandria.mp4",
+      "start_sec": 18.0833,
+      "duration_sec": 5.9583,
+      "src_start_sec": 0.0,
+      "speed": 1.005,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Spinning Sky & Zodiac Houses Macro Orbit",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat04_armillary_orbit.mp4",
+      "start_sec": 24.0417,
+      "duration_sec": 7.4167,
+      "src_start_sec": 0.0,
+      "speed": 0.94,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Alexandria Great Halls & Sunlit Scrolls Legacy",
+      "src": "episodes/04-hypatia-armillary-sphere/video-clips/beat05_alexandria_scrolls.mp4",
+      "start_sec": 31.4583,
+      "duration_sec": 7.1667,
+      "src_start_sec": 0.0,
+      "speed": 0.835,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Tight Live Coded Map of the Heavens Web Engine Payoff (ASTRONOMY / ASTROLOGY Switch)",
+    "src": "episodes/04-hypatia-armillary-sphere/edit/_v2_fitted_clips/v2_fit_finale_desktop_obsidian_birth_toggle.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 38.375,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 45.55
+  },
+  "overlays": {
+    "ring_callouts": [
+      {
+        "id": "horizon",
+        "label": "Horizon",
+        "icon_kind": "horizon",
+        "accent_rgb": [
+          143,
+          184,
+          166
+        ],
+        "resting_overlay_png": "episodes/04-hypatia-armillary-sphere/edit/overlays/callout_horizon.png",
+        "center_xy": [
+          282,
+          186
+        ],
+        "enter_sec": 8.72,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 15.16,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "horizon (8.72s)",
+        "sfx_pitch": 1.0,
+        "sfx_pan": -0.28
+      },
+      {
+        "id": "meridian",
+        "label": "Meridian",
+        "icon_kind": "meridian",
+        "accent_rgb": [
+          150,
+          166,
+          220
+        ],
+        "resting_overlay_png": "episodes/04-hypatia-armillary-sphere/edit/overlays/callout_meridian.png",
+        "center_xy": [
+          798,
+          186
+        ],
+        "enter_sec": 9.5,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 15.16,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "meridian (9.50s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.28
+      },
+      {
+        "id": "equator",
+        "label": "Equator",
+        "icon_kind": "equator",
+        "accent_rgb": [
+          220,
+          186,
+          108
+        ],
+        "resting_overlay_png": "episodes/04-hypatia-armillary-sphere/edit/overlays/callout_equator.png",
+        "center_xy": [
+          254,
+          276
+        ],
+        "enter_sec": 10.21,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 15.16,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "celestial equator (10.21s)",
+        "sfx_pitch": 1.25,
+        "sfx_pan": -0.32
+      },
+      {
+        "id": "zodiac_ecliptic",
+        "label": "Zodiac Ecliptic",
+        "icon_kind": "zodiac",
+        "accent_rgb": [
+          230,
+          132,
+          115
+        ],
+        "resting_overlay_png": "episodes/04-hypatia-armillary-sphere/edit/overlays/callout_zodiac_ecliptic.png",
+        "center_xy": [
+          806,
+          276
+        ],
+        "enter_sec": 13.45,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 15.16,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "twelve signs of the zodiac (13.45s)",
+        "sfx_pitch": 1.42,
+        "sfx_pan": 0.32
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "hypatia_tag",
+        "title": "Hypatia of Alexandria",
+        "era": "c. 400 CE",
+        "resting_overlay_png": "episodes/04-hypatia-armillary-sphere/edit/overlays/tag_hypatia_alexandria.png",
+        "center_xy": [
+          790,
+          320
+        ],
+        "enter_sec": 19.0,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 23.62,
+        "exit_dur_sec": 0.26,
+        "vo_cue_word": "Hypatia (19.05s)",
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.26
+      }
+    ],
+    "poster_neatline": {
+      "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/beat06_poster_frame.png",
+      "fade_in_start_sec": 38.68,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 44.95,
+      "fade_out_dur_sec": 0.55,
+      "enable_start_sec": 38.64,
+      "enable_end_sec": 45.52
+    },
+    "captions": [
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_01.png",
+        "start_sec": 0.04,
+        "end_sec": 1.85,
+        "lines": [
+          "Before flat sky charts,"
+        ],
+        "highlight": "flat sky charts,",
+        "theme": "light",
+        "text": "Before flat sky charts,"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_02.png",
+        "start_sec": 1.89,
+        "end_sec": 4.86,
+        "lines": [
+          "astronomers built the entire sky",
+          "as a cage of"
+        ],
+        "highlight": "entire sky",
+        "theme": "light",
+        "text": "astronomers built the entire sky as a cage of"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_03.png",
+        "start_sec": 4.9,
+        "end_sec": 6.46,
+        "lines": [
+          "spinning golden rings."
+        ],
+        "highlight": "spinning golden rings.",
+        "theme": "light",
+        "text": "spinning golden rings."
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_04.png",
+        "start_sec": 6.6,
+        "end_sec": 8.58,
+        "lines": [
+          "It's called an",
+          "armillary sphere\u2014"
+        ],
+        "highlight": "armillary sphere\u2014",
+        "theme": "light",
+        "text": "It's called an armillary sphere\u2014"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_05.png",
+        "start_sec": 8.68,
+        "end_sec": 11.55,
+        "lines": [
+          "horizon, meridian,",
+          "celestial equator,"
+        ],
+        "highlight": "celestial equator,",
+        "theme": "light",
+        "text": "horizon, meridian, celestial equator,"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_06.png",
+        "start_sec": 11.6,
+        "end_sec": 15.16,
+        "lines": [
+          "and one tilted golden band for",
+          "the twelve signs of the zodiac."
+        ],
+        "highlight": "twelve signs of the zodiac.",
+        "theme": "light",
+        "text": "and one tilted golden band for the twelve signs of the zodiac."
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_07.png",
+        "start_sec": 15.62,
+        "end_sec": 17.5,
+        "lines": [
+          "In fourth-century",
+          "Alexandria,"
+        ],
+        "highlight": "Alexandria,",
+        "theme": "light",
+        "text": "In fourth-century Alexandria,"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_08.png",
+        "start_sec": 17.54,
+        "end_sec": 19.74,
+        "lines": [
+          "the mathematician and",
+          "astronomer Hypatia"
+        ],
+        "highlight": "Hypatia",
+        "theme": "light",
+        "text": "the mathematician and astronomer Hypatia"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_09.png",
+        "start_sec": 19.78,
+        "end_sec": 21.48,
+        "lines": [
+          "refined these instruments"
+        ],
+        "highlight": "instruments",
+        "theme": "light",
+        "text": "refined these instruments"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_10.png",
+        "start_sec": 21.52,
+        "end_sec": 23.7,
+        "lines": [
+          "and taught scholars from",
+          "across the Mediterranean."
+        ],
+        "highlight": "Mediterranean.",
+        "theme": "light",
+        "text": "and taught scholars from across the Mediterranean."
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_11.png",
+        "start_sec": 24.36,
+        "end_sec": 27.08,
+        "lines": [
+          "By aligning the rings",
+          "to your latitude,"
+        ],
+        "highlight": "your latitude,",
+        "theme": "light",
+        "text": "By aligning the rings to your latitude,"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_12.png",
+        "start_sec": 27.12,
+        "end_sec": 29.15,
+        "lines": [
+          "you could watch stars rise,",
+          "planets wander,"
+        ],
+        "highlight": "stars rise,",
+        "theme": "light",
+        "text": "you could watch stars rise, planets wander,"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_13.png",
+        "start_sec": 29.2,
+        "end_sec": 31.22,
+        "lines": [
+          "and zodiac houses shift",
+          "across the sky."
+        ],
+        "highlight": "zodiac houses",
+        "theme": "light",
+        "text": "and zodiac houses shift across the sky."
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_14.png",
+        "start_sec": 31.72,
+        "end_sec": 34.48,
+        "lines": [
+          "Even after Alexandria's",
+          "great halls faded,"
+        ],
+        "highlight": "Alexandria's",
+        "theme": "light",
+        "text": "Even after Alexandria's great halls faded,"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_15.png",
+        "start_sec": 34.52,
+        "end_sec": 38.1,
+        "lines": [
+          "her geometry shaped sky-reading",
+          "for the next fifteen centuries."
+        ],
+        "highlight": "fifteen centuries.",
+        "theme": "light",
+        "text": "her geometry shaped sky-reading for the next fifteen centuries."
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_16.png",
+        "start_sec": 38.68,
+        "end_sec": 40.76,
+        "lines": [
+          "That's why our live",
+          "Map of the Heavens"
+        ],
+        "highlight": "Map of the Heavens",
+        "theme": "dark",
+        "text": "That's why our live Map of the Heavens"
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_17.png",
+        "start_sec": 40.8,
+        "end_sec": 43.46,
+        "lines": [
+          "flips cleanly between",
+          "astronomy and astrology."
+        ],
+        "highlight": "astronomy and astrology.",
+        "theme": "dark",
+        "text": "flips cleanly between astronomy and astrology."
+      },
+      {
+        "png": "episodes/04-hypatia-armillary-sphere/edit/overlays/caption_18.png",
+        "start_sec": 43.9,
+        "end_sec": 45.05,
+        "lines": [
+          "Part five is next."
+        ],
+        "highlight": "Part five",
+        "theme": "dark",
+        "text": "Part five is next."
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/04-hypatia-armillary-sphere/audio/ep04_vo_master.wav",
+      "voice": "Leda (gemini-3.8-flash-tts)",
+      "duration_sec": 44.75,
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_ocean_cosmos.mp3",
+      "src_offset_sec": 18.0,
+      "base_volume": 0.216,
+      "outro_bloom_start_sec": 44.68,
+      "outro_bloom_dur_sec": 0.35,
+      "outro_bloom_volume": 0.33,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 44.82,
+      "fade_out_dur_sec": 0.73
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/04-hypatia-armillary-sphere/edit/ep04_v1_foley_sfx.wav",
+      "volume": 0.88,
+      "notable_cues": [
+        "0.02s \u2014 Frame-1 resonant golden armillary brass ring chime + crystal shimmer",
+        "1.49s \u2014 Brushed-brass glide into glowing zodiac ecliptic macro",
+        "5.28s \u2014 Tactile paper fan snap into 1.25s 3D vintage relief print tease",
+        "6.54s \u2014 Resonant brass armillary engage on Beat 02 reveal",
+        "8.72s / 9.50s / 10.21s / 13.45s \u2014 Ascending resonant brass ring chimes + cardstock pop-ins for HORIZON, MERIDIAN, EQUATOR, ZODIAC ECLIPTIC",
+        "15.42s \u2014 Eastern Mediterranean archival map unfurl + converging pings (Rome, Athens, Antioch -> Alexandria golden beacon)",
+        "19.00s \u2014 Archival cardstock pop-in + celestial chime for HYPATIA OF ALEXANDRIA \u00b7 c. 400 CE",
+        "27.20s / 28.15s / 29.30s \u2014 Delicate star-glint chimes for stars rise, planets wander, zodiac houses",
+        "31.46s \u2014 Soft sunlit parchment scroll unfurl into Alexandria's great halls",
+        "38.375s \u2014 Luminous crystal singing-bowl bloom on Map of the Heavens cross-dissolve",
+        "41.48s \u2014 Subtle celestial chime synced to live ASTRONOMY / ASTROLOGY web toggle",
+        "44.65s \u2014 Crisp 0.80s crystal singing-bowl exhale ending cleanly at 45.55s"
+      ]
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+    "manifest_json": "episodes/04-hypatia-armillary-sphere/edit/ep04_v1_manifest.json",
+    "poster_png": "episodes/04-hypatia-armillary-sphere/edit/ep04_poster.png",
+    "qa_contact_sheet_8f": "episodes/04-hypatia-armillary-sphere/qa/ep04_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      0.7,
+      5.8,
+      10.8,
+      14.3,
+      17.2,
+      20.6,
+      33.8,
+      42.2
+    ]
+  }
+}

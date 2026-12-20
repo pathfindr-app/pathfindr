@@ -1,0 +1,25 @@
+{
+  "episode_id": "06-celestial-globes-zodiac-atlases",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/timeline.json",
+  "duration_sec": 49.72,
+  "target_duration_sec": 49.72,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -1.56,
+  "size_mb": 53.04,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/qa/ep06_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_poster.png",
+  "canonical_spellings_verified": [
+    "star-makers",
+    "Claudius Ptolemy",
+    "Alexandria",
+    "Andreas Cellarius",
+    "gilded Harmonia Macrocosmica",
+    "Amsterdam",
+    "Map of the Heavens",
+    "part seven."
+  ]
+}

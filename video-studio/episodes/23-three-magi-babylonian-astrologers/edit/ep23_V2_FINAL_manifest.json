@@ -1,0 +1,20 @@
+{
+  "ep_num": 23,
+  "slug": "23-three-magi-babylonian-astrologers",
+  "batch_folder": "04_Batch4_Winter_Skies_Whales_Ep22-26_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/04_Batch4_Winter_Skies_Whales_Ep22-26_V2/Ep23_23-three-magi-babylonian-astrologers_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/qa/ep23_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 62.71,
+  "master_lufs": -14.08,
+  "master_tp_dbtp": -1.41,
+  "size_mb": 62.03,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_08_birth_sky_curious.wav",
+  "cta_visual": "phone_04_birth_sky.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 395.5
+}

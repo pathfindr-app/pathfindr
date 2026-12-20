@@ -1,6 +1,6 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'..'),places=require('../api/print-places.js'),trackClick=require('../api/track-click.js'),trackOpen=require('../api/track-open.js'),campaignEvent=require('../api/print-campaign-event.js');
+const root=path.resolve(__dirname,'..'),places=require('../api/print-places.js'),track=require('../api/track.js'),campaignEvent=require('../api/print-campaign-event.js');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.md':'text/plain; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2','.wav':'audio/wav','.mp3':'audio/mpeg','.mp4':'video/mp4','.pdf':'application/pdf'};
 const port=Number(process.env.PRINT_STUDIO_PORT||4175);
 http.createServer(async(req,res)=>{
@@ -61,10 +61,9 @@ http.createServer(async(req,res)=>{
       }
       return places(req,res);
     }
-    if(url.pathname==='/api/track-click')return trackClick(req,res);
-    if(url.pathname==='/api/track-open')return trackOpen(req,res);
+    if(url.pathname==='/api/track'||url.pathname==='/api/track-click'||url.pathname==='/api/track-open')return track(req,res);
     if(url.pathname==='/api/print-campaign-event'){
-      let body='';for await(const chunk of req){body+=chunk;if(body.length>20000){res.writeHead(413,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Campaign event is too large.'}));return;}}
+      let body='';for await(const chunk of req){body+=chunk;if(body.length>65536){res.writeHead(413,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Campaign event is too large.'}));return;}}
       try{req.body=JSON.parse(body||'{}');}catch{res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Invalid request.'}));return;}
       return campaignEvent(req,res);
     }

@@ -1,0 +1,1123 @@
+/**
+ * Map of the Heavens — Universal Reactive Single-Source-of-Truth State Bus
+ * =========================================================================
+ * Zero-dependency reactive state bus (identical in Node and Browser) that
+ * routes every Explorer click, Showcase Persona / Birth Profile switch,
+ * Observation Date/Offset scrub, Brass Compass measurement, Guided Tour beat,
+ * and Daily Leda script update through ONE canonical state & ONE verified
+ * truth snapshot, fanning out synchronously to all 6 UI surfaces:
+ *
+ *   1. sidePanel    — Side Reading Panel / Inspector (`stearnsMargins`)
+ *   2. outerCollar  — Outer Instrument Border / Margin / Collar
+ *   3. mapLegend    — Map Legend & Celestial Keys
+ *   4. focusPin     — Projected On-Map Focus Pin & Active 30° Tropical Wedges
+ *   5. brassCompass — Brass Compass Readout (strictly Law 3 via compass-engine.js)
+ *   6. dailyLeda    — Daily Leda Reading Script / Active Guided Beat
+ *
+ * Strictly enforces:
+ *   - Law 2: `toFiniteNumberOrNull` on all numeric fields (zero null-to-0 coercion).
+ *   - Law 3: Astronomy (IAU constellations / stars / sky arcs) never bleeds into
+ *            Astrology (tropical 30° signs / planetary aspects).
+ *   - Noon-Chart Honesty: `activeProfile?.timeUnknown === true` => `activeHouse === null`
+ *            on every surface and snapshot, never fabricated.
+ */
+
+import {
+  classifyCompassTarget,
+  isAstrologicalTarget,
+  isConstellationTarget,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
+
+export const STATE_BUS_VERSION = "heavens.state-bus.v1";
+
+export const SURFACE_NAMES = Object.freeze([
+  "sidePanel",
+  "outerCollar",
+  "mapLegend",
+  "focusPin",
+  "brassCompass",
+  "dailyLeda",
+]);
+
+export const ACTION_TYPES = Object.freeze({
+  SET_PROFILE: "SET_PROFILE",
+  SELECT_PERSONA: "SELECT_PERSONA",
+  SET_OBSERVATION: "SET_OBSERVATION",
+  SET_TRUTH_SNAPSHOT: "SET_TRUTH_SNAPSHOT",
+  SELECT_TARGET: "SELECT_TARGET",
+  CLEAR_SELECTION: "CLEAR_SELECTION",
+  SET_ACTIVE_ASPECT: "SET_ACTIVE_ASPECT",
+  SET_MODE: "SET_MODE",
+  SET_VIEW: "SET_VIEW",
+  SET_ACTIVE_WEDGES: "SET_ACTIVE_WEDGES",
+  UPDATE_COMPASS: "UPDATE_COMPASS",
+  SET_GUIDED_BEAT: "SET_GUIDED_BEAT",
+  SET_LEDA_STATE: "SET_LEDA_STATE",
+  SET_CHRONOMETER: "SET_CHRONOMETER",
+  SET_VIEW_TRANSFORM: "SET_VIEW_TRANSFORM",
+  RESET_VIEW: "RESET_VIEW",
+  SYNC_ALL: "SYNC_ALL",
+});
+
+const VALID_MODES = new Set(["local", "birth", "outlook", "guided", "compass"]);
+const VALID_VIEWS = new Set(["tarot", "sky", "relief3d", "skysight"]);
+const VALID_TARGET_KINDS = new Set(["planet", "star", "constellation", "natal", "aspect"]);
+
+const MONTHS_SHORT = Object.freeze([
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+]);
+
+const ZODIAC_SIGN_NAMES = Object.freeze([
+  "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+  "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+]);
+
+function resolveZodiacSignIndex(signName, eclLonDeg = null) {
+  if (typeof signName === "string" && signName.trim()) {
+    const low = signName.trim().toLowerCase();
+    const idx = ZODIAC_SIGN_NAMES.findIndex((s) => s.toLowerCase() === low);
+    if (idx >= 0) return idx;
+  }
+  const lon = toFiniteNumberOrNull(eclLonDeg);
+  if (lon !== null) {
+    return Math.floor((((lon % 360) + 360) % 360) / 30) % 12;
+  }
+  return null;
+}
+
+function cleanString(val, fallback = "") {
+  if (val === null || val === undefined) return fallback;
+  return String(val).trim();
+}
+
+function cleanNullableString(val) {
+  if (val === null || val === undefined) return null;
+  const s = String(val).trim();
+  return s.length > 0 ? s : null;
+}
+
+function formatCleanBirthStamp(profile) {
+  if (!profile || typeof profile !== "object") return "Birth Sky";
+  const city = cleanString(profile.label || profile.locationName || "").split(",")[0].trim();
+  const rawDate = cleanString(profile.dateStr || "");
+  const m = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  const namePrefix = cleanString(profile.firstName || "");
+  const noonSuffix = profile.timeUnknown ? " \u00b7 Noon Chart" : "";
+
+  if (m) {
+    const y = toFiniteNumberOrNull(m[1]);
+    const mo = toFiniteNumberOrNull(m[2]);
+    const d = toFiniteNumberOrNull(m[3]);
+    if (y !== null && mo !== null && d !== null && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      const mon = MONTHS_SHORT[mo - 1];
+      const baseDate = `${mon} ${d}, ${y}`;
+      const parts = [namePrefix, baseDate, city].filter(Boolean);
+      return `${parts.join(" \u00b7 ")}${noonSuffix}`;
+    }
+  }
+  const fallbackParts = [namePrefix, "Birth Sky", city].filter(Boolean);
+  return `${fallbackParts.join(" \u00b7 ")}${noonSuffix}`;
+}
+
+function sanitizeProfile(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  return {
+    id: cleanNullableString(raw.id),
+    firstName: cleanString(raw.firstName || ""),
+    label: cleanString(raw.label || raw.locationName || ""),
+    locationName: cleanString(raw.locationName || raw.label || ""),
+    titleLocation: cleanString(raw.titleLocation || ""),
+    dateStr: cleanString(raw.dateStr || ""),
+    timeStr: cleanString(raw.timeStr || ""),
+    tzOffsetStr: cleanString(raw.tzOffsetStr || ""),
+    tzLabel: cleanString(raw.tzLabel || ""),
+    ianaTz: cleanNullableString(raw.ianaTz),
+    latDeg: toFiniteNumberOrNull(raw.latDeg),
+    lonDeg: toFiniteNumberOrNull(raw.lonDeg),
+    timeUnknown: Boolean(raw.timeUnknown),
+    isSample: Boolean(raw.isSample),
+  };
+}
+
+function sanitizeObservationDate(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (raw instanceof Date) {
+    return Number.isFinite(raw.getTime()) ? raw.toISOString() : null;
+  }
+  if (typeof raw === "number") {
+    const num = toFiniteNumberOrNull(raw);
+    if (num === null) return null;
+    const d = new Date(num);
+    return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  return null;
+}
+
+function sanitizeSelectedTarget(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const rawKind = cleanNullableString(raw.kind);
+  const kind = rawKind && VALID_TARGET_KINDS.has(rawKind) ? rawKind : null;
+  const isConst = kind === "constellation" || isConstellationTarget(raw);
+  const isStar = kind === "star";
+  const isAstro = isConst || isStar
+    ? false
+    : (typeof raw.isAstrological === "boolean"
+        ? raw.isAstrological
+        : (kind === "planet" || kind === "natal" || kind === "aspect" || isAstrologicalTarget(raw)));
+
+  const entityNum = toFiniteNumberOrNull(raw.entityIndex);
+  const entityIndex = entityNum !== null && Number.isInteger(entityNum) ? entityNum : null;
+
+  return {
+    kind,
+    id: cleanNullableString(raw.id ?? raw.sourceKey ?? raw.name ?? (entityIndex !== null ? String(entityIndex) : null)),
+    name: cleanString(raw.name || raw.label || ""),
+    entityIndex,
+    // Law 3: Constellations & stars NEVER inherit tropical zodiac sign/longitude as astrology metadata
+    signName: isAstro ? cleanNullableString(raw.signName) : null,
+    degInSign: isAstro ? toFiniteNumberOrNull(raw.degInSign) : null,
+    eclLonDeg: isConst ? null : toFiniteNumberOrNull(raw.eclLonDeg),
+    iauCode: cleanNullableString(raw.iauCode ?? raw.hostConIauCode),
+    altDeg: toFiniteNumberOrNull(raw.altDeg),
+    isRetrograde: Boolean(raw.isRetrograde),
+    isAstrological: isAstro,
+    houseNum: isAstro ? toFiniteNumberOrNull(raw.houseNum ?? raw.house) : null,
+  };
+}
+
+function sanitizeActiveAspect(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  return {
+    transitBody: cleanNullableString(raw.transitBody ?? raw.liveBody ?? raw.transitBodyName ?? raw.transitPlanet),
+    natalBody: cleanNullableString(raw.natalBody ?? raw.natalBodyName ?? raw.natalLabel),
+    aspectName: cleanNullableString(raw.aspectName),
+    exactAngleDeg: toFiniteNumberOrNull(raw.exactAngleDeg ?? raw.angleDeg),
+    orbDeg: toFiniteNumberOrNull(raw.orbDeg),
+    summary: cleanString(raw.summary ?? raw.headline ?? ""),
+  };
+}
+
+function sanitizeWedges(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  for (const w of rawList) {
+    if (!w || typeof w !== "object") continue;
+    const startLonDeg = toFiniteNumberOrNull(w.startLonDeg);
+    const endLonDeg = toFiniteNumberOrNull(w.endLonDeg);
+    const signIndex = toFiniteNumberOrNull(w.signIndex);
+    const markerLonDeg = toFiniteNumberOrNull(w.markerLonDeg);
+    if (startLonDeg === null && endLonDeg === null && signIndex === null) continue;
+    const resolvedIdx = signIndex !== null && Number.isInteger(signIndex) && signIndex >= 0 && signIndex <= 11
+      ? signIndex
+      : (startLonDeg !== null ? (Math.floor((((startLonDeg % 360) + 360) % 360) / 30) % 12) : null);
+    out.push({
+      signIndex: resolvedIdx,
+      signName: cleanNullableString(w.signName),
+      startLonDeg: startLonDeg !== null ? startLonDeg : (resolvedIdx !== null ? resolvedIdx * 30 : null),
+      endLonDeg: endLonDeg !== null ? endLonDeg : (resolvedIdx !== null ? resolvedIdx * 30 + 30 : null),
+      markerLonDeg,
+      tone: cleanString(w.tone || "gold"),
+      label: cleanString(w.label || ""),
+    });
+  }
+  return out;
+}
+
+function sanitizeCompassPoint(pt) {
+  if (!pt || typeof pt !== "object") return null;
+  const taxonomy = classifyCompassTarget(pt);
+  const isConst = taxonomy === "constellation";
+  const entityNum = toFiniteNumberOrNull(pt.entityIndex);
+  return {
+    kind: cleanNullableString(pt.kind) || taxonomy,
+    taxonomy,
+    sourceKey: cleanNullableString(pt.sourceKey ?? pt.id),
+    label: cleanString(pt.label || pt.bodyName || pt.name || ""),
+    bodyName: cleanNullableString(pt.bodyName ?? pt.name),
+    entityIndex: entityNum !== null && Number.isInteger(entityNum) ? entityNum : null,
+    eclLonDeg: isConst ? null : toFiniteNumberOrNull(pt.eclLonDeg),
+    hostConIauCode: cleanNullableString(pt.hostConIauCode ?? pt.iauCode),
+    hostConName: cleanNullableString(pt.hostConName),
+    isNatal: Boolean(pt.isNatal || pt.kind === "natal"),
+    isAstrological: isAstrologicalTarget(pt),
+  };
+}
+
+function sanitizeCompassMeasurement(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const mode = cleanNullableString(raw.mode);
+  const isAstroMode = mode === "astrological_aspect";
+  const sepDeg = toFiniteNumberOrNull(raw.sepDeg ?? raw.greatCircleDeg);
+  const eclDelta = isAstroMode ? toFiniteNumberOrNull(raw.eclDelta ?? raw.eclipticDeltaDeg) : null;
+  const aspectMatch = isAstroMode && raw.aspectMatch && typeof raw.aspectMatch === "object"
+    ? {
+        name: cleanNullableString(raw.aspectMatch.name),
+        angleDeg: toFiniteNumberOrNull(raw.aspectMatch.angleDeg ?? raw.aspectMatch.angle ?? raw.aspectMatch.deg),
+        orbDeg: toFiniteNumberOrNull(raw.aspectMatch.orbDeg ?? raw.aspectMatch.orb),
+      }
+    : null;
+  const nearestAspect = isAstroMode && raw.nearestAspect && typeof raw.nearestAspect === "object"
+    ? {
+        name: cleanNullableString(raw.nearestAspect.name),
+        angleDeg: toFiniteNumberOrNull(raw.nearestAspect.angleDeg ?? raw.nearestAspect.angle ?? raw.nearestAspect.deg),
+      }
+    : null;
+
+  return {
+    mode,
+    domain: isAstroMode ? "astrology" : (mode ? "astronomy" : null),
+    sepDeg,
+    eclDelta,
+    aspectMatch,
+    nearestAspect,
+    nearestGap: isAstroMode ? toFiniteNumberOrNull(raw.nearestGap) : null,
+    readout: cleanString(raw.readout || ""),
+  };
+}
+
+function sanitizeCompassState(raw, prev = null) {
+  const base = prev || { active: false, anchorA: null, anchorB: null, measurement: null };
+  if (!raw || typeof raw !== "object") return { ...base };
+  const active = raw.active !== undefined ? Boolean(raw.active) : Boolean(base.active);
+  if (!active) {
+    return { active: false, anchorA: null, anchorB: null, measurement: null };
+  }
+  return {
+    active: true,
+    anchorA: raw.anchorA !== undefined ? sanitizeCompassPoint(raw.anchorA) : base.anchorA,
+    anchorB: raw.anchorB !== undefined ? sanitizeCompassPoint(raw.anchorB) : base.anchorB,
+    measurement: raw.measurement !== undefined ? sanitizeCompassMeasurement(raw.measurement) : base.measurement,
+  };
+}
+
+function sanitizeLedaState(raw, prev = null) {
+  const base = prev || { mode: null, beatId: null, caption: "", vetoVerdict: null };
+  if (!raw || typeof raw !== "object") return { ...base };
+  return {
+    mode: raw.mode !== undefined ? cleanNullableString(raw.mode) : base.mode,
+    beatId: raw.beatId !== undefined ? cleanNullableString(raw.beatId) : base.beatId,
+    caption: raw.caption !== undefined ? cleanString(raw.caption) : base.caption,
+    vetoVerdict: raw.vetoVerdict !== undefined ? cleanNullableString(raw.vetoVerdict) : base.vetoVerdict,
+  };
+}
+
+function extractTruthMetadata(truthSnapshot) {
+  if (!truthSnapshot || typeof truthSnapshot !== "object") return null;
+  const nc = truthSnapshot.natalChart || {};
+  const obs = truthSnapshot.observation || {};
+  const timeUnknown = Boolean(truthSnapshot.timeUnknown || nc.timeUnknown || truthSnapshot.profile?.timeUnknown);
+  const topTransit = Array.isArray(truthSnapshot.activeTransits) && truthSnapshot.activeTransits.length > 0
+    ? truthSnapshot.activeTransits[0]
+    : null;
+
+  const pickSignSummary = (s) => {
+    if (!s || typeof s !== "object") return null;
+    return {
+      name: cleanNullableString(s.name),
+      degInSign: toFiniteNumberOrNull(s.degInSign),
+      eclLonDeg: toFiniteNumberOrNull(s.eclLonDeg),
+      degFormatted: cleanString(s.degFormatted || ""),
+    };
+  };
+
+  return {
+    schemaVersion: cleanNullableString(truthSnapshot.schemaVersion),
+    engineVersion: cleanNullableString(truthSnapshot.engineVersion),
+    timeUnknown,
+    hemisphere: cleanNullableString(obs.hemisphere),
+    jdUtc: toFiniteNumberOrNull(obs.jdUtc),
+    lstDeg: toFiniteNumberOrNull(obs.lstDeg),
+    latDeg: toFiniteNumberOrNull(obs.latDeg),
+    lonDeg: toFiniteNumberOrNull(obs.lonDeg),
+    sunSign: pickSignSummary(nc.sunSign),
+    moonSign: pickSignSummary(nc.moonSign),
+    risingSign: timeUnknown ? null : pickSignSummary(nc.risingSign),
+    mcSign: timeUnknown ? null : pickSignSummary(nc.mcSign),
+    dominantElement: cleanNullableString(truthSnapshot.elementProfile?.dominantElement),
+    activeTransitCount: Array.isArray(truthSnapshot.activeTransits) ? truthSnapshot.activeTransits.length : 0,
+    topTransit: topTransit
+      ? {
+          transitBody: cleanNullableString(topTransit.liveBody ?? topTransit.transitBody ?? topTransit.transitBodyName),
+          natalBody: cleanNullableString(topTransit.natalBody ?? topTransit.natalBodyName),
+          aspectName: cleanNullableString(topTransit.aspectName),
+          orbDeg: toFiniteNumberOrNull(topTransit.orbDeg),
+        }
+      : null,
+  };
+}
+
+function deepCloneJsonSafe(val) {
+  if (val === null || val === undefined) return val === undefined ? null : val;
+  if (typeof val === "boolean" || typeof val === "string") return val;
+  if (typeof val === "number") return Number.isFinite(val) ? (Object.is(val, -0) ? 0 : val) : null;
+  if (Array.isArray(val)) return val.map((item) => deepCloneJsonSafe(item));
+  if (typeof val === "object") {
+    const out = {};
+    for (const k of Object.keys(val)) {
+      const v = val[k];
+      if (typeof v === "function" || typeof v === "symbol" || v === undefined) continue;
+      out[k] = deepCloneJsonSafe(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function isTimeUnknownState(state) {
+  return Boolean(
+    state.activeProfile?.timeUnknown === true ||
+    state.truthSnapshot?.timeUnknown === true ||
+    state.truthSnapshot?.natalChart?.timeUnknown === true
+  );
+}
+
+function formatCompassSummaryReadout(cs) {
+  if (!cs || !cs.active) return "";
+  const m = cs.measurement;
+  if (m) {
+    if (m.readout) return m.readout;
+    if (m.mode === "astrological_aspect") {
+      const deltaStr = m.eclDelta !== null ? `${m.eclDelta.toFixed(1)}\u00b0` : "";
+      if (m.aspectMatch?.name) {
+        const orbStr = m.aspectMatch.orbDeg !== null ? ` (${m.aspectMatch.orbDeg.toFixed(1)}\u00b0 orb)` : "";
+        return `${m.aspectMatch.name}${orbStr}${deltaStr ? ` \u00b7 \u0394\u03bb ${deltaStr}` : ""}`.trim();
+      }
+      return deltaStr ? `Ecliptic \u0394\u03bb ${deltaStr}` : "Astrological Measure";
+    }
+    // Law 3: Astronomy modes report Fixed Sky Arc ONLY, never aspect names
+    if (m.sepDeg !== null) {
+      return `${m.sepDeg.toFixed(1)}\u00b0 Fixed Sky Arc`;
+    }
+  }
+  if (cs.anchorA && cs.anchorB) {
+    return `${cs.anchorA.label} \u2194 ${cs.anchorB.label}`;
+  }
+  if (cs.anchorA) {
+    return `Anchor A: ${cs.anchorA.label}`;
+  }
+  return "Compass Active";
+}
+
+function resolveCompassDomain(cs) {
+  if (!cs || !cs.active) return null;
+  if (cs.measurement?.mode) {
+    return cs.measurement.mode === "astrological_aspect" ? "astrology" : "astronomy";
+  }
+  if (cs.anchorA && cs.anchorB) {
+    return cs.anchorA.isAstrological && cs.anchorB.isAstrological ? "astrology" : "astronomy";
+  }
+  if (cs.anchorA) {
+    return cs.anchorA.isAstrological ? "astrology" : "astronomy";
+  }
+  return null;
+}
+
+function deriveSurfaceSnapshots(state, overrides = {}) {
+  const rev = state.revision;
+  const timeUnknown = isTimeUnknownState(state);
+  const tgt = state.selectedTarget;
+  const asp = state.activeAspect;
+  const cs = state.compassState;
+  const leda = state.ledaState;
+  const wedges = state.activeWedges;
+
+  // 1. Side Reading Panel / Inspector
+  const birthStamp = formatCleanBirthStamp(state.activeProfile);
+  let targetKey = null;
+  let headline = "";
+  if (tgt) {
+    targetKey = `${tgt.kind || "target"}:${tgt.id || tgt.name || tgt.entityIndex || ""}`;
+    if (tgt.isAstrological && tgt.signName) {
+      const degPart = tgt.degInSign !== null ? `${Math.floor(tgt.degInSign)}\u00b0 ` : "";
+      headline = `${tgt.name} \u00b7 ${degPart}${tgt.signName}`.trim();
+    } else {
+      headline = tgt.name || (tgt.iauCode ? `Constellation ${tgt.iauCode}` : "");
+    }
+  } else if (asp) {
+    targetKey = `aspect:${asp.transitBody || ""}:${asp.natalBody || ""}:${asp.aspectName || ""}`;
+    headline = asp.summary || `${asp.transitBody || ""} ${asp.aspectName || ""} ${asp.natalBody || ""}`.trim();
+  } else if (state.truthSnapshot?.natalChart?.sunSign?.name) {
+    const sun = state.truthSnapshot.natalChart.sunSign;
+    const degPart = toFiniteNumberOrNull(sun.degInSign);
+    const prefix = state.activeProfile?.firstName ? `${state.activeProfile.firstName} \u00b7 ` : "";
+    headline = `${prefix}Sun ${degPart !== null ? `${Math.floor(degPart)}\u00b0 ` : ""}${sun.name}`.trim();
+  }
+
+  // 2. Outer Instrument Border / Margin / Collar
+  const rawCollarOverride = overrides.outerCollar || {};
+  const collarActiveSign = rawCollarOverride.activeSign !== undefined
+    ? cleanNullableString(rawCollarOverride.activeSign)
+    : (tgt
+        ? (tgt.isAstrological && tgt.signName ? tgt.signName : null)
+        : (wedges[0]?.signName || state.truthSnapshot?.natalChart?.sunSign?.name || null));
+  const collarActiveBody = rawCollarOverride.activeBody !== undefined
+    ? cleanNullableString(rawCollarOverride.activeBody)
+    : (tgt?.name || asp?.transitBody || null);
+  const rawHouse = rawCollarOverride.activeHouse !== undefined
+    ? toFiniteNumberOrNull(rawCollarOverride.activeHouse)
+    : (tgt?.isAstrological ? toFiniteNumberOrNull(tgt.houseNum) : null);
+  // Strict Noon-Chart Honesty: timeUnknown === true => activeHouse MUST ALWAYS be null
+  const collarActiveHouse = timeUnknown ? null : rawHouse;
+
+  // 3. Map Legend & Keys
+  const activeLayer = state.activeMode === "birth"
+    ? "birth"
+    : (state.activeMode === "local" ? "both" : state.activeMode);
+  const activeEntityKey = tgt
+    ? (tgt.id || tgt.name || (tgt.entityIndex !== null ? String(tgt.entityIndex) : null))
+    : null;
+  const highlightedBody = (tgt && (tgt.kind === "planet" || tgt.kind === "natal"))
+    ? (tgt.name || null)
+    : (asp?.transitBody || null);
+
+  // 4. Projected On-Map Focus Pin & Active 30° Tropical Wedges
+  // Only astrological planet/natal targets project a degree focus pin; constellations/cleared selections
+  // clear the pin cleanly so stale planet text can never persist across target switches.
+  const wedgeSigns = wedges.map((w) => w.signName).filter(Boolean);
+  const isPinTarget = Boolean(tgt && (tgt.kind === "planet" || tgt.kind === "natal"));
+  const pinLabel = isPinTarget
+    ? (tgt.isAstrological && tgt.signName
+        ? `${tgt.name} \u00b7 ${tgt.degInSign !== null ? `${Math.floor(tgt.degInSign)}\u00b0 ` : ""}${tgt.signName}`
+        : tgt.name)
+    : "";
+  const pinVisible = Boolean(isPinTarget && pinLabel);
+
+  // 5. Brass Compass Readout (Law 3 strict domain separation)
+  const compassDomain = resolveCompassDomain(cs);
+  const compassReadout = formatCompassSummaryReadout(cs);
+
+  // 6. Daily Leda Reading Script / Active Beat
+  const dailyLedaBeatId = state.activeBeatId ?? leda?.beatId ?? null;
+
+  return {
+    sidePanel: {
+      syncedRevision: rev,
+      headline: overrides.sidePanel?.headline !== undefined ? cleanString(overrides.sidePanel.headline) : headline,
+      birthStamp: overrides.sidePanel?.birthStamp !== undefined ? cleanString(overrides.sidePanel.birthStamp) : birthStamp,
+      targetKey: overrides.sidePanel?.targetKey !== undefined ? cleanNullableString(overrides.sidePanel.targetKey) : targetKey,
+      timeUnknown,
+    },
+    outerCollar: {
+      syncedRevision: rev,
+      mode: rawCollarOverride.mode !== undefined ? cleanNullableString(rawCollarOverride.mode) : state.activeMode,
+      activeSign: collarActiveSign,
+      activeBody: collarActiveBody,
+      activeHouse: collarActiveHouse,
+    },
+    mapLegend: {
+      syncedRevision: rev,
+      activeLayer: overrides.mapLegend?.activeLayer !== undefined ? cleanString(overrides.mapLegend.activeLayer) : activeLayer,
+      activeEntityKey: overrides.mapLegend?.activeEntityKey !== undefined ? cleanNullableString(overrides.mapLegend.activeEntityKey) : activeEntityKey,
+      highlightedBody: overrides.mapLegend?.highlightedBody !== undefined ? cleanNullableString(overrides.mapLegend.highlightedBody) : highlightedBody,
+    },
+    focusPin: {
+      syncedRevision: rev,
+      visible: overrides.focusPin?.visible !== undefined ? Boolean(overrides.focusPin.visible) : pinVisible,
+      label: overrides.focusPin?.label !== undefined ? cleanString(overrides.focusPin.label) : pinLabel,
+      wedgeCount: wedges.length,
+      wedgeSigns,
+    },
+    brassCompass: {
+      syncedRevision: rev,
+      active: Boolean(cs?.active),
+      domain: compassDomain,
+      readout: compassReadout,
+    },
+    dailyLeda: {
+      syncedRevision: rev,
+      beatId: dailyLedaBeatId,
+      caption: cleanString(leda?.caption || ""),
+      personaId: state.activePersonaId || "custom",
+    },
+  };
+}
+
+/**
+ * Create a reactive single-source-of-truth Heavens State Bus.
+ * Works identically in Node tests and Browser runtime with zero external dependencies.
+ */
+function sanitizeChronometer(raw, prev = null) {
+  const base = prev && typeof prev === "object" ? prev : {
+    syncedRevision: 0,
+    mode: "live",
+    isoUtc: null,
+    jdUtc: null,
+    lstDeg: null,
+    lstMode: "real_time",
+    dateIso: "",
+    dateSpoken: "",
+    dateLabel: "",
+    timeLabel: "",
+    tzLabel: "",
+    exactStamp: "",
+    isLiveWallClock: false,
+    locationLabel: "",
+    kicker: "LIVE SKY",
+    subLabel: "",
+    precessionYear: null,
+    progressFrac: 0,
+  };
+  if (!raw || typeof raw !== "object") return { ...base };
+  const progress = toFiniteNumberOrNull(raw.progressFrac);
+  const precYr = toFiniteNumberOrNull(raw.precessionYear);
+  return {
+    syncedRevision: toFiniteNumberOrNull(raw.syncedRevision) ?? base.syncedRevision,
+    mode: cleanString(raw.mode ?? base.mode) || "live",
+    isoUtc: raw.isoUtc !== undefined ? sanitizeObservationDate(raw.isoUtc) : base.isoUtc,
+    jdUtc: raw.jdUtc !== undefined ? toFiniteNumberOrNull(raw.jdUtc) : base.jdUtc,
+    lstDeg: raw.lstDeg !== undefined ? toFiniteNumberOrNull(raw.lstDeg) : base.lstDeg,
+    lstMode: cleanString(raw.lstMode ?? base.lstMode) || "real_time",
+    dateIso: raw.dateIso !== undefined ? cleanString(raw.dateIso) : base.dateIso,
+    dateSpoken: raw.dateSpoken !== undefined ? cleanString(raw.dateSpoken) : base.dateSpoken,
+    dateLabel: raw.dateLabel !== undefined ? cleanString(raw.dateLabel) : base.dateLabel,
+    timeLabel: raw.timeLabel !== undefined ? cleanString(raw.timeLabel) : base.timeLabel,
+    tzLabel: raw.tzLabel !== undefined ? cleanString(raw.tzLabel) : base.tzLabel,
+    exactStamp: raw.exactStamp !== undefined ? cleanString(raw.exactStamp) : base.exactStamp,
+    isLiveWallClock: raw.isLiveWallClock !== undefined ? Boolean(raw.isLiveWallClock) : base.isLiveWallClock,
+    locationLabel: raw.locationLabel !== undefined ? cleanString(raw.locationLabel) : base.locationLabel,
+    kicker: raw.kicker !== undefined ? cleanString(raw.kicker) : base.kicker,
+    subLabel: raw.subLabel !== undefined ? cleanString(raw.subLabel) : base.subLabel,
+    precessionYear: raw.precessionYear !== undefined ? precYr : base.precessionYear,
+    progressFrac: progress !== null ? Math.max(0, Math.min(1, progress)) : base.progressFrac,
+  };
+}
+
+function sanitizeViewTransform(raw, prev = null) {
+  const base = prev && typeof prev === "object" ? prev : {
+    syncedRevision: 0,
+    zoom: 1.0,
+    apertureZoom: 1.0,
+    panX: 0,
+    panY: 0,
+    bearingDeg: 0,
+    isDirty: false,
+  };
+  if (!raw || typeof raw !== "object") return { ...base };
+  const zoom = Math.max(0.5, toFiniteNumberOrNull(raw.zoom) ?? base.zoom);
+  const apertureZoom = Math.max(1.0, toFiniteNumberOrNull(raw.apertureZoom) ?? base.apertureZoom);
+  const panX = toFiniteNumberOrNull(raw.panX) ?? base.panX;
+  const panY = toFiniteNumberOrNull(raw.panY) ?? base.panY;
+  const bearingDeg = toFiniteNumberOrNull(raw.bearingDeg) ?? base.bearingDeg;
+  const normBearing = Math.abs((((bearingDeg % 360) + 540) % 360) - 180);
+  const isDirty = Boolean(
+    Math.abs(zoom - 1.0) > 0.01 ||
+    Math.abs(apertureZoom - 1.0) > 0.01 ||
+    Math.hypot(panX, panY) > 2.0 ||
+    normBearing > 0.5
+  );
+  return {
+    syncedRevision: toFiniteNumberOrNull(raw.syncedRevision) ?? base.syncedRevision,
+    zoom: Number(zoom.toFixed(4)),
+    apertureZoom: Number(apertureZoom.toFixed(4)),
+    panX: Number(panX.toFixed(3)),
+    panY: Number(panY.toFixed(3)),
+    bearingDeg: Number(bearingDeg.toFixed(2)),
+    isDirty,
+  };
+}
+
+export function createHeavensStateBus(initialState = {}) {
+  const init = initialState && typeof initialState === "object" ? initialState : {};
+
+  const state = {
+    revision: toFiniteNumberOrNull(init.revision) ?? 0,
+    activeProfile: sanitizeProfile(init.activeProfile),
+    activePersonaId: cleanString(init.activePersonaId || init.activeProfile?.id || "rowan") || "rowan",
+    observationDate: sanitizeObservationDate(init.observationDate),
+    truthSnapshot: init.truthSnapshot && typeof init.truthSnapshot === "object" ? init.truthSnapshot : null,
+    selectedTarget: sanitizeSelectedTarget(init.selectedTarget),
+    activeAspect: sanitizeActiveAspect(init.activeAspect),
+    activeMode: VALID_MODES.has(init.activeMode) ? init.activeMode : "local",
+    activeView: VALID_VIEWS.has(init.activeView) ? init.activeView : "tarot",
+    activeBeatId: cleanNullableString(init.activeBeatId),
+    activeWedges: sanitizeWedges(init.activeWedges),
+    compassState: sanitizeCompassState(init.compassState),
+    ledaState: sanitizeLedaState(init.ledaState),
+    chronometer: sanitizeChronometer(init.chronometer),
+    viewTransform: sanitizeViewTransform(init.viewTransform),
+    surfaces: {
+      sidePanel: { syncedRevision: 0, headline: "", birthStamp: "", targetKey: null, timeUnknown: false },
+      outerCollar: { syncedRevision: 0, mode: null, activeSign: null, activeBody: null, activeHouse: null },
+      mapLegend: { syncedRevision: 0, activeLayer: "both", activeEntityKey: null, highlightedBody: null },
+      focusPin: { syncedRevision: 0, visible: false, label: "", wedgeCount: 0, wedgeSigns: [] },
+      brassCompass: { syncedRevision: 0, active: false, domain: null, readout: "" },
+      dailyLeda: { syncedRevision: 0, beatId: null, caption: "", personaId: null },
+    },
+  };
+
+  state.surfaces = deriveSurfaceSnapshots(state);
+
+  const globalListeners = new Set();
+  const chronometerListeners = new Set();
+  const viewTransformListeners = new Set();
+  const surfaceListeners = Object.create(null);
+  for (const name of SURFACE_NAMES) {
+    surfaceListeners[name] = new Set();
+  }
+
+  function recomputeSelectedTargetHouse() {
+    const tgt = state.selectedTarget;
+    if (!tgt) return;
+    if (isTimeUnknownState(state) || !tgt.isAstrological) {
+      tgt.houseNum = null;
+      return;
+    }
+    const rising = state.truthSnapshot?.natalChart?.risingSign || null;
+    if (!rising) {
+      if (state.truthSnapshot) {
+        tgt.houseNum = null;
+      }
+      return;
+    }
+    const risingIdx = Number.isInteger(rising.index)
+      ? rising.index
+      : resolveZodiacSignIndex(rising.name, rising.eclLonDeg);
+    const targetSignIdx = resolveZodiacSignIndex(tgt.signName, tgt.eclLonDeg);
+    if (risingIdx !== null && targetSignIdx !== null) {
+      tgt.houseNum = ((targetSignIdx - risingIdx + 12) % 12) + 1;
+    } else {
+      tgt.houseNum = null;
+    }
+  }
+
+  function enforceNoonChartHonesty() {
+    if (isTimeUnknownState(state)) {
+      if (state.selectedTarget) {
+        state.selectedTarget.houseNum = null;
+      }
+      state.surfaces.outerCollar.activeHouse = null;
+      state.surfaces.sidePanel.timeUnknown = true;
+    }
+  }
+
+  function getState() {
+    return state;
+  }
+
+  function subscribe(listener) {
+    if (typeof listener !== "function") {
+      throw new TypeError("stateBus.subscribe(listener) requires a function");
+    }
+    globalListeners.add(listener);
+    return () => {
+      globalListeners.delete(listener);
+    };
+  }
+
+  function subscribeChronometer(listener) {
+    if (typeof listener !== "function") {
+      throw new TypeError("stateBus.subscribeChronometer(listener) requires a function");
+    }
+    chronometerListeners.add(listener);
+    return () => {
+      chronometerListeners.delete(listener);
+    };
+  }
+
+  function subscribeViewTransform(listener) {
+    if (typeof listener !== "function") {
+      throw new TypeError("stateBus.subscribeViewTransform(listener) requires a function");
+    }
+    viewTransformListeners.add(listener);
+    return () => {
+      viewTransformListeners.delete(listener);
+    };
+  }
+
+  function subscribeSurface(surfaceName, listener) {
+    if (!Object.prototype.hasOwnProperty.call(surfaceListeners, surfaceName)) {
+      throw new RangeError(`Unknown Heavens state surface "${surfaceName}". Expected one of: ${SURFACE_NAMES.join(", ")}`);
+    }
+    if (typeof listener !== "function") {
+      throw new TypeError(`stateBus.subscribeSurface("${surfaceName}", listener) requires a function`);
+    }
+    surfaceListeners[surfaceName].add(listener);
+    return () => {
+      surfaceListeners[surfaceName].delete(listener);
+    };
+  }
+
+  function markSurfaceSynced(surfaceName, summary = {}) {
+    if (!Object.prototype.hasOwnProperty.call(state.surfaces, surfaceName)) {
+      throw new RangeError(`Unknown Heavens state surface "${surfaceName}"`);
+    }
+    const cur = state.surfaces[surfaceName];
+    const patch = summary && typeof summary === "object" ? summary : {};
+    const timeUnknown = isTimeUnknownState(state);
+
+    if (surfaceName === "sidePanel") {
+      state.surfaces.sidePanel = {
+        syncedRevision: state.revision,
+        headline: patch.headline !== undefined ? cleanString(patch.headline) : cur.headline,
+        birthStamp: patch.birthStamp !== undefined ? cleanString(patch.birthStamp) : cur.birthStamp,
+        targetKey: patch.targetKey !== undefined ? cleanNullableString(patch.targetKey) : cur.targetKey,
+        timeUnknown: timeUnknown || Boolean(patch.timeUnknown),
+      };
+    } else if (surfaceName === "outerCollar") {
+      const nextHouse = patch.activeHouse !== undefined
+        ? toFiniteNumberOrNull(patch.activeHouse)
+        : cur.activeHouse;
+      state.surfaces.outerCollar = {
+        syncedRevision: state.revision,
+        mode: patch.mode !== undefined ? cleanNullableString(patch.mode) : cur.mode,
+        activeSign: patch.activeSign !== undefined ? cleanNullableString(patch.activeSign) : cur.activeSign,
+        activeBody: patch.activeBody !== undefined ? cleanNullableString(patch.activeBody) : cur.activeBody,
+        activeHouse: timeUnknown ? null : nextHouse,
+      };
+    } else if (surfaceName === "mapLegend") {
+      state.surfaces.mapLegend = {
+        syncedRevision: state.revision,
+        activeLayer: patch.activeLayer !== undefined ? cleanString(patch.activeLayer) : cur.activeLayer,
+        activeEntityKey: patch.activeEntityKey !== undefined ? cleanNullableString(patch.activeEntityKey) : cur.activeEntityKey,
+        highlightedBody: patch.highlightedBody !== undefined ? cleanNullableString(patch.highlightedBody) : cur.highlightedBody,
+      };
+    } else if (surfaceName === "focusPin") {
+      const wc = patch.wedgeCount !== undefined ? (toFiniteNumberOrNull(patch.wedgeCount) ?? cur.wedgeCount) : cur.wedgeCount;
+      state.surfaces.focusPin = {
+        syncedRevision: state.revision,
+        visible: patch.visible !== undefined ? Boolean(patch.visible) : cur.visible,
+        label: patch.label !== undefined ? cleanString(patch.label) : cur.label,
+        wedgeCount: Math.max(0, Math.round(wc)),
+        wedgeSigns: Array.isArray(patch.wedgeSigns) ? patch.wedgeSigns.map((s) => cleanString(s)).filter(Boolean) : cur.wedgeSigns,
+      };
+    } else if (surfaceName === "brassCompass") {
+      const nextActive = patch.active !== undefined ? Boolean(patch.active) : cur.active;
+      state.surfaces.brassCompass = nextActive
+        ? {
+            syncedRevision: state.revision,
+            active: true,
+            domain: patch.domain !== undefined ? cleanNullableString(patch.domain) : cur.domain,
+            readout: patch.readout !== undefined ? cleanString(patch.readout) : cur.readout,
+          }
+        : {
+            syncedRevision: state.revision,
+            active: false,
+            domain: null,
+            readout: "",
+          };
+    } else if (surfaceName === "dailyLeda") {
+      state.surfaces.dailyLeda = {
+        syncedRevision: state.revision,
+        beatId: patch.beatId !== undefined ? cleanNullableString(patch.beatId) : cur.beatId,
+        caption: patch.caption !== undefined ? cleanString(patch.caption) : cur.caption,
+        personaId: patch.personaId !== undefined ? cleanNullableString(patch.personaId) : cur.personaId,
+      };
+    }
+
+    enforceNoonChartHonesty();
+    return deepCloneJsonSafe(state.surfaces[surfaceName]);
+  }
+
+  function dispatch(actionType, payload = {}) {
+    const p = payload && typeof payload === "object" ? payload : {};
+    const surfaceOverrides = {};
+
+    switch (actionType) {
+      case ACTION_TYPES.SET_PROFILE: {
+        state.activeProfile = sanitizeProfile(p.activeProfile ?? p.profile ?? p);
+        if (p.activePersonaId !== undefined) {
+          state.activePersonaId = cleanString(p.activePersonaId || "custom") || "custom";
+        } else if (state.activeProfile?.id) {
+          state.activePersonaId = state.activeProfile.id;
+        } else {
+          state.activePersonaId = "custom";
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+        }
+        if (p.observationDate !== undefined) {
+          state.observationDate = sanitizeObservationDate(p.observationDate);
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SELECT_PERSONA: {
+        const personaProfile = p.profile ?? p.activeProfile ?? null;
+        state.activeProfile = sanitizeProfile(personaProfile);
+        state.activePersonaId = cleanString(p.personaId ?? p.activePersonaId ?? state.activeProfile?.id ?? "rowan") || "rowan";
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+        }
+        if (p.observationDate !== undefined) {
+          state.observationDate = sanitizeObservationDate(p.observationDate);
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_OBSERVATION: {
+        state.observationDate = sanitizeObservationDate(p.observationDate ?? p.iso ?? p.timestamp);
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_TRUTH_SNAPSHOT: {
+        state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : (p.schemaVersion ? p : null);
+        if (p.observationDate !== undefined) {
+          state.observationDate = sanitizeObservationDate(p.observationDate);
+        }
+        if (p.activeProfile !== undefined) {
+          state.activeProfile = sanitizeProfile(p.activeProfile);
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SELECT_TARGET: {
+        state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget ?? p.target ?? p);
+        if (p.activeWedges !== undefined) {
+          state.activeWedges = sanitizeWedges(p.activeWedges);
+        }
+        if (p.activeAspect !== undefined) {
+          state.activeAspect = sanitizeActiveAspect(p.activeAspect);
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.CLEAR_SELECTION: {
+        state.selectedTarget = null;
+        state.activeAspect = null;
+        if (p.clearWedges !== false) {
+          state.activeWedges = [];
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_ACTIVE_ASPECT: {
+        state.activeAspect = sanitizeActiveAspect(p.activeAspect ?? p.aspect ?? p);
+        if (p.activeWedges !== undefined) {
+          state.activeWedges = sanitizeWedges(p.activeWedges);
+        }
+        if (p.selectedTarget !== undefined) {
+          state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget);
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_MODE: {
+        const nextMode = cleanString(p.activeMode ?? p.mode ?? "");
+        if (VALID_MODES.has(nextMode)) {
+          state.activeMode = nextMode;
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_VIEW: {
+        const nextView = cleanString(p.activeView ?? p.view ?? "");
+        if (VALID_VIEWS.has(nextView)) {
+          state.activeView = nextView;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_ACTIVE_WEDGES: {
+        state.activeWedges = sanitizeWedges(p.activeWedges ?? p.wedges ?? p);
+        break;
+      }
+
+      case ACTION_TYPES.UPDATE_COMPASS: {
+        state.compassState = sanitizeCompassState(p.compassState ?? p, state.compassState);
+        if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode)) {
+          state.activeMode = p.activeMode;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_GUIDED_BEAT: {
+        state.activeBeatId = cleanNullableString(p.activeBeatId ?? p.beatId);
+        if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode)) {
+          state.activeMode = p.activeMode;
+        }
+        if (p.activeWedges !== undefined) {
+          state.activeWedges = sanitizeWedges(p.activeWedges);
+        }
+        if (p.selectedTarget !== undefined) {
+          state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget);
+        }
+        if (p.activeAspect !== undefined) {
+          state.activeAspect = sanitizeActiveAspect(p.activeAspect);
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
+        }
+        state.ledaState = sanitizeLedaState(
+          {
+            mode: p.ledaMode !== undefined ? p.ledaMode : state.ledaState.mode,
+            beatId: state.activeBeatId,
+            caption: p.caption !== undefined ? p.caption : state.ledaState.caption,
+            vetoVerdict: p.vetoVerdict !== undefined ? p.vetoVerdict : state.ledaState.vetoVerdict,
+          },
+          state.ledaState
+        );
+        if (p.collar && typeof p.collar === "object") {
+          surfaceOverrides.outerCollar = p.collar;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_LEDA_STATE: {
+        state.ledaState = sanitizeLedaState(p.ledaState ?? p, state.ledaState);
+        if (state.ledaState.beatId !== null) {
+          state.activeBeatId = state.ledaState.beatId;
+        }
+        if (p.activePersonaId !== undefined) {
+          state.activePersonaId = cleanString(p.activePersonaId || state.activePersonaId) || state.activePersonaId;
+        }
+        if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode)) {
+          state.activeMode = p.activeMode;
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_CHRONOMETER: {
+        state.chronometer = sanitizeChronometer(p.chronometer ?? p, state.chronometer);
+        if (state.chronometer.isoUtc) {
+          state.observationDate = state.chronometer.isoUtc;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_VIEW_TRANSFORM: {
+        state.viewTransform = sanitizeViewTransform(p.viewTransform ?? p, state.viewTransform);
+        break;
+      }
+
+      case ACTION_TYPES.RESET_VIEW: {
+        state.viewTransform = sanitizeViewTransform({
+          zoom: 1.0,
+          apertureZoom: 1.0,
+          panX: 0,
+          panY: 0,
+          bearingDeg: 0,
+        });
+        break;
+      }
+
+      case ACTION_TYPES.SYNC_ALL: {
+        if (p.activeProfile !== undefined) state.activeProfile = sanitizeProfile(p.activeProfile);
+        if (p.activePersonaId !== undefined) state.activePersonaId = cleanString(p.activePersonaId || "custom") || "custom";
+        if (p.observationDate !== undefined) state.observationDate = sanitizeObservationDate(p.observationDate);
+        if (p.truthSnapshot !== undefined) state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+        if (p.selectedTarget !== undefined) state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget);
+        if (p.activeAspect !== undefined) state.activeAspect = sanitizeActiveAspect(p.activeAspect);
+        if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode)) state.activeMode = p.activeMode;
+        if (p.activeView !== undefined && VALID_VIEWS.has(p.activeView)) state.activeView = p.activeView;
+        if (p.activeBeatId !== undefined) state.activeBeatId = cleanNullableString(p.activeBeatId);
+        if (p.activeWedges !== undefined) state.activeWedges = sanitizeWedges(p.activeWedges);
+        if (p.compassState !== undefined) state.compassState = sanitizeCompassState(p.compassState, state.compassState);
+        if (p.ledaState !== undefined) state.ledaState = sanitizeLedaState(p.ledaState, state.ledaState);
+        if (p.chronometer !== undefined) state.chronometer = sanitizeChronometer(p.chronometer, state.chronometer);
+        if (p.viewTransform !== undefined) state.viewTransform = sanitizeViewTransform(p.viewTransform, state.viewTransform);
+        if (p.collar && typeof p.collar === "object") surfaceOverrides.outerCollar = p.collar;
+        break;
+      }
+
+      default:
+        throw new Error(`Unknown HeavensStateBus actionType: "${String(actionType)}"`);
+    }
+
+    state.revision += 1;
+    state.chronometer.syncedRevision = state.revision;
+    state.viewTransform.syncedRevision = state.revision;
+    recomputeSelectedTargetHouse();
+    state.surfaces = deriveSurfaceSnapshots(state, surfaceOverrides);
+    enforceNoonChartHonesty();
+
+    const actionMeta = Object.freeze({ type: actionType, revision: state.revision });
+
+    // Fan out synchronously to all 6 surface subscribers in deterministic order
+    for (const surfaceName of SURFACE_NAMES) {
+      const listeners = surfaceListeners[surfaceName];
+      if (!listeners || listeners.size === 0) continue;
+      for (const fn of listeners) {
+        fn(state.surfaces[surfaceName], state, actionMeta);
+      }
+    }
+
+    if (
+      actionType === ACTION_TYPES.SET_CHRONOMETER ||
+      actionType === ACTION_TYPES.SET_OBSERVATION ||
+      actionType === ACTION_TYPES.SET_GUIDED_BEAT ||
+      actionType === ACTION_TYPES.SYNC_ALL
+    ) {
+      for (const fn of chronometerListeners) {
+        fn(state.chronometer, state, actionMeta);
+      }
+    }
+
+    if (
+      actionType === ACTION_TYPES.SET_VIEW_TRANSFORM ||
+      actionType === ACTION_TYPES.RESET_VIEW ||
+      actionType === ACTION_TYPES.SYNC_ALL
+    ) {
+      for (const fn of viewTransformListeners) {
+        fn(state.viewTransform, state, actionMeta);
+      }
+    }
+
+    // Re-enforce Noon-Chart Honesty after surface subscribers run
+    enforceNoonChartHonesty();
+
+    // Notify global listeners synchronously
+    for (const fn of globalListeners) {
+      fn(state, actionMeta);
+    }
+
+    return state;
+  }
+
+  function getSyncedStateSnapshot() {
+    enforceNoonChartHonesty();
+    const allSurfacesSynced = SURFACE_NAMES.every(
+      (name) => state.surfaces[name].syncedRevision === state.revision
+    );
+
+    return deepCloneJsonSafe({
+      busVersion: STATE_BUS_VERSION,
+      revision: state.revision,
+      allSurfacesSynced,
+      activePersonaId: state.activePersonaId,
+      activeProfile: state.activeProfile,
+      observationDate: state.observationDate,
+      truthMeta: extractTruthMetadata(state.truthSnapshot),
+      selectedTarget: state.selectedTarget,
+      activeAspect: state.activeAspect,
+      activeMode: state.activeMode,
+      activeView: state.activeView,
+      activeBeatId: state.activeBeatId,
+      activeWedges: state.activeWedges,
+      compassState: state.compassState,
+      ledaState: state.ledaState,
+      chronometer: state.chronometer,
+      viewTransform: state.viewTransform,
+      surfaces: state.surfaces,
+    });
+  }
+
+  return Object.freeze({
+    version: STATE_BUS_VERSION,
+    getState,
+    dispatch,
+    subscribe,
+    subscribeSurface,
+    subscribeChronometer,
+    subscribeViewTransform,
+    markSurfaceSynced,
+    getSyncedStateSnapshot,
+  });
+}

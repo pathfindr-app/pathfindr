@@ -1,0 +1,125 @@
+[
+  {
+    "id": "oahu_1938_stearns_usgs_plate2",
+    "split": "train",
+    "source": "USGS Publications Warehouse (Stearns 1938 Bull. 2 Pl. 2 — Gold 27/27 tiles + 18/18 swatches + 1 inset + 2 XS)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/scans/raw_oahu_1938_usgs_plate2.jpg",
+    "gold_report": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/oahu_solver_report.json",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["oahu"]
+  },
+  {
+    "id": "big_island_1945_stearns_uwm31033",
+    "split": "train",
+    "source": "UWM AGSL agdm:31033 (Stearns & Macdonald 1945 Bull. 9 Pl. 1 — Gold 24/24 tiles + 18/18 swatches + 3 XS)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/scratch/big_island_1945_stearns_uwm31033_4000w.jpg",
+    "gold_report": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii/hawaii_1945_metrics.json",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii/hawaii_coast_epsg26905.geojson",
+    "island_filter": ["hawaii"]
+  },
+  {
+    "id": "kauai_1910s_usgs62500_uwm115",
+    "split": "train",
+    "source": "UWM AGSL agdm:115 (1910s USGS 1:62,500 Topographic Plate — Gold 25/25 tiles + 99.70% TPS .npy masks)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/scratch/kauai_usgs62500_uwm115_4000w.jpg",
+    "npy_masks": {
+      "legend_symbol_tile": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/kauai/kauai_symbol_tiles_mask.npy",
+      "legend_rock_swatch": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/kauai/kauai_colored_swatches_mask.npy",
+      "cross_section_profile": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/kauai/kauai_cross_sections_mask.npy",
+      "main_landmass": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/kauai/kauai_hero_land_mask.npy",
+      "flat_text_cartouche": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/kauai/kauai_detail_insets_mask.npy"
+    },
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["kauai"]
+  },
+  {
+    "id": "molokai_1897_uwm109",
+    "split": "train",
+    "source": "UWM AGSL agdm:109 (1897 Hawaiian Government Survey 1:60,000 — Gold 97.36% TPS .npy masks)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/scratch/molokai_1897_uwm109_4000w.jpg",
+    "npy_masks": {
+      "legend_symbol_tile": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_1897_uwm_mask_bordered_tiles.npy",
+      "legend_rock_swatch": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_1897_uwm_mask_colored_swatches.npy",
+      "detail_inset_map": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_1897_uwm_mask_insets.npy",
+      "cross_section_profile": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_1897_uwm_mask_cross_sections.npy",
+      "main_landmass": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_1897_uwm_mask_island.npy"
+    },
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["molokai"]
+  },
+  {
+    "id": "niihau_1926_loc_usgs62500",
+    "split": "train",
+    "source": "Library of Congress 2005625309 (1926 USGS 1:62,500 Niihau — Gold 14/14 tiles + 98.41% TPS, 0 LOC stamps)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/niihau_lanai/plate_niihau_1926.jpg",
+    "gold_report": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/niihau_lanai/niihau_1926_metrics.json",
+    "insets_are_flat_locator": true,
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["niihau", "lehua"]
+  },
+  {
+    "id": "lanai_1925_tnm_usgs62500",
+    "split": "val",
+    "source": "USGS TNM HTMC (1925 1:62,500 Lanai — Gold 21/21 tiles + 0 USGS FILE COPY stamps)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/niihau_lanai/plate_lanai_1925.jpg",
+    "gold_report": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/niihau_lanai/lanai_1925_metrics.json",
+    "insets_are_flat_locator": true,
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["lanai"]
+  },
+  {
+    "id": "molokai_1897_loc_colored",
+    "split": "val",
+    "source": "Library of Congress hi-015-03-01 (1897 Hand-Colored Lithograph)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/loc_molokai_1897_colored.jpg",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["molokai"]
+  },
+  {
+    "id": "kauai_2021_sim3143_sheet1",
+    "split": "train",
+    "source": "USGS SIM 3143 Sheet 1 (Sherrod et al. 2021)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/kauai/raw_kauai_plate.jpg",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["kauai"]
+  },
+  {
+    "id": "molokai_2007_of1089",
+    "split": "train",
+    "source": "USGS OF 2007-1089 (Molokai Geologic Compilation — Gold 37/37 .npy masks)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/raw_molokai_plate.jpg",
+    "npy_masks": {
+      "legend_symbol_tile": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_mask_bordered_tiles.npy",
+      "legend_rock_swatch": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_mask_colored_swatches.npy",
+      "detail_inset_map": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_mask_insets.npy",
+      "cross_section_profile": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_mask_cross_sections.npy",
+      "main_landmass": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/molokai/molokai_mask_island.npy"
+    },
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["molokai"]
+  },
+  {
+    "id": "niihau_2007_of1089",
+    "split": "train",
+    "source": "USGS OF 2007-1089 (Niihau Geologic Compilation)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/niihau_lanai/plate_niihau_2007.jpg",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["niihau", "lehua"]
+  },
+  {
+    "id": "maui_1954_usgs_250k_geo",
+    "split": "train",
+    "source": "USGS TNM HTMC (1954 1:250,000 Maui GeoTIFF)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/scratch/maui_1954_usgs_250k_geo.tif",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["maui", "molokini"]
+  },
+  {
+    "id": "lanai_2007_of1089",
+    "split": "val",
+    "source": "USGS OF 2007-1089 (Lanai Geologic Compilation)",
+    "image": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/niihau_lanai/plate_lanai_2007.jpg",
+    "geojson": "/Users/bradleyarakaki/.gemini/antigravity/brain/e2172938-e902-4d96-a8b1-d320ffbc8249/solver_qa/hawaii_coast_epsg26904.geojson",
+    "island_filter": ["lanai"]
+  }
+]

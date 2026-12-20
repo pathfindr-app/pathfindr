@@ -1,0 +1,57 @@
+{
+  "ep_num": 29,
+  "slug": "29-inca-dark-cloud-constellations",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 05 (27.15s-36.05s, visible at 28.6s in ep29_contact_sheet_8.png) uses banned Blender Grease Pencil floating-balls clip episodes/29-inca-dark-cloud-constellations/blender/ep29_gp_inca_dark_cloud_milkyway.mp4 on a stark black background with grey stepped blocks and pixel-locked gp_callouts.",
+    "Beat 04a (19.75s-22.10s) shows library/tarot-foil/cycles_tarot_front_macro_glide.mp4 (22k gold-foil tarot card) while narration says 'Where Greek sky-watchers saw empty gaps' — severe audio-visual product mismatch on a non-merch episode.",
+    "Beat 02b (11.75s-15.20s, cardstock_sky_stars_drift.mp4) cuts directly into Beat 03 (15.20s-19.75s, cardstock_sky_southern_milkyway.mp4, visible at 19.5s in contact sheet) — back-to-back generic blue sky maps.",
+    "Duplicate sky clips across the timeline: cardstock_sky_stars_drift.mp4 is reused in both Beat 02b and Beat 04b, and cardstock_sky_southern_milkyway.mp4 is used 3 times across Beat 03, Beat 08 (46.6s), and the entire V1 CTA tail (55.6s, 57.0s).",
+    "V1 CTA ending (48.99s-57.80s, cta_05_open_reflection.wav) repeats the exact same flat cardstock_sky_southern_milkyway.mp4 background from Beat 08 without showcasing the real Pathfindr web/mobile app UI or 3D phone mockup."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/29-inca-dark-cloud-constellations/blender/ep29_gp_inca_dark_cloud_milkyway.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_scorpius_cusco.mp4",
+      "reason": "Purge banned Blender GP floating-balls render (Rule A) and showcase the real Pathfindr mobile app highlighting Scorpius & the Southern Milky Way over Cusco (Rule D) as Yacana and Alpha/Beta Centauri are narrated."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_front_macro_glide.mp4",
+      "new_rel_path": "web-engine-captures/cardstock-v2/cardstock_archival_3d_orion.mp4",
+      "reason": "Fix severe audio-visual mismatch in Beat 04a (gold-foil tarot card shown during 'Where Greek sky-watchers saw empty gaps') by swapping to archival ASA_SMITH_1850 3D dot-to-dot Greek Orion constellation lines."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_stars_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Replace generic blue starfield in Beat 02b ('Mayu—the Celestial River') with real Pathfindr Desktop Web App UI demo (Rule D). Note: Beat 04b also references cardstock_sky_stars_drift.mp4 and must be replaced specifically via nano_banana_inserts (beat_id '04b') so Beat 02b and Beat 04b do not duplicate."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03",
+      "target_filename": "ep29_v2_nb_mayu_dust_lanes.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO LABELS: looking high above rugged Andean Cordillera peaks in Cusco toward a luminous river of stars arcing diagonally across the night sky, dramatically split down the center by vast pitch-black interstellar dust lanes carved like dark cosmic silhouettes inside the glowing Milky Way.",
+      "reason": "Replaces duplicate cardstock_sky_southern_milkyway.mp4 in Beat 03 (15.20s-19.75s) to break the back-to-back sky-map cut between Beat 02b and Beat 04a while directly illustrating 'Running straight through that river of light are vast dark interstellar dust lanes.'"
+    },
+    {
+      "beat_id": "04b",
+      "target_filename": "ep29_v2_nb_yana_phuyu_animals.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink illustration on cotton parchment #FAF3E6, terracotta coral, deep indigo twilight wash, and champagne brass accents, NO TEXT, NO LETTERS, NO LABELS: stylized Andean dark-cloud silhouettes of cosmic animals emerging gracefully inside dark interstellar rifts of the southern Milky Way above distant Inca mountain ridges, framing an open centered composition that accommodates a circular medallion overlay.",
+      "reason": "Replaces duplicate cardstock_sky_stars_drift.mp4 in Beat 04b (22.10s-27.15s) to avoid back-to-back sky maps after Beat 04a (Orion dot-to-dot) and before Beat 05 (Cusco Milky Way app demo), while anchoring the elastic popin_yacana_seal medallion during 'living animals—called Yana Phuyu, the Dark Cloud Constellations.'"
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Preserves Beat 08 ('Sometimes the story isn't in the light—it's in the shadow.' over clean borderless cardstock_sky_southern_milkyway.mp4) and replaces the V1 static-repeat CTA tail with a single clean community/curiosity ending (cta_07_next_sky_story.wav) paired with the Blender 5.3 EEVEE 3D sunlit smartphone mockup on warm parchment showcasing live Pathfindr app skins (zero merch pitch, zero double ending)."
+  },
+  "special_fixes": [
+    "Remove or disable the 3 Beat 05 gp_callouts (callout_mayu_milkyway, callout_yacana_llama, callout_alpha_beta_centauri) in timeline.json when replacing ep29_gp_inca_dark_cloud_milkyway.mp4 with mobile_sky_scorpius_cusco.mp4, because those hairline pointers are pixel-locked to the purged Blender GP frame.",
+    "Apply Beat 03 (ep29_v2_nb_mayu_dust_lanes.png) and Beat 04b (ep29_v2_nb_yana_phuyu_animals.png) as ken_burns_plate clips scoped strictly to their beat IDs so Beat 02b and Beat 04b do not resolve to the same asset and Beat 08 retains cardstock_sky_southern_milkyway.mp4 cleanly.",
+    "Keep preserved hero beats intact: 01a (ep29_omni_cusco_milkyway.mp4), 01b (ep29_plate_cusco_milkyway.png), 02a (ep29_plate_andes_dark_animals.png), 06 (ep29_omni_andes_dark_animals.mp4), 07 (ep29_plate_cusco_milkyway.png), and score_esoteric_andes_desert.mp3.",
+    "Output V2 master to edit/ep29_inca_dark_clouds_v2.mp4 and export fresh 8-frame post-MP4 contact sheet qa/ep29_v2_contact_sheet_8f.png verified at -14.0 +/- 0.5 LUFS and <= -1.2 dBTP."
+  ]
+}

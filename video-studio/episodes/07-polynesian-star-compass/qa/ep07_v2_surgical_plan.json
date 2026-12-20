@@ -1,0 +1,31 @@
+{
+  "ep_num": 7,
+  "slug": "07-polynesian-star-compass",
+  "is_merch_push": false,
+  "preserve_approved_body": true,
+  "visual_issues_found": [
+    "Double ending in V1 master (ep07_polynesian_wayfinding_v1.mp4, 62.20s): pre-CTA body (54.01s) already ends cleanly with 'Spin tonight's real sky over Maui in our live Map of the Heavens—link in bio.', and an extra 8.19s tail (cta_02_ask_comment.wav at 54.01s-62.20s, seen at 60.0s and 61.4s in ep07_v1_contact_sheet_8f.png) was bolted on afterward over a static flat card (ms_04_pisces_archival_sky_tarot_back.png), violating Rule D and Rule E.",
+    "Beat 06 (48.46s-54.01s, seen at 50.2s in ep07_v1_contact_sheet_8f.png) uses banned legacy dark capture web-engine-captures/heavens_web_maui_live.mp4 (black/dark-navy void) instead of a live sunlit V2 Pathfindr app demo, violating Rule A and Rule D.",
+    "Approved body beats 01a-05 (0.00s-48.71s) are verified clean in ep07_v1_contact_sheet_8f.png and beat05_maui_relief_stars_contact_sheet.png with zero GP/stardome/macro_stars assets and zero sky-to-sky or product-to-product back-to-back cuts."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/heavens_web_maui_live.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+      "reason": "Replaces legacy dark heavens_web_maui_live.mp4 (Rule A ban, 50.2s frame) with the sunlit Blender 5.3 EEVEE 3D smartphone mockup running the live Pathfindr star compass & lunar arc over cotton parchment, matching the VO ('Spin tonight's real sky over Maui in our live Map of the Heavens—link in bio.') and Rule D."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "keep_body_only",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Preserves the owner-approved 54.01s body intact and removes the bolted-on 54.01s-62.20s cta_02_ask_comment.wav + static ms_04_pisces_archival_sky_tarot_back.png double-ending tail. Swapping Beat 06 (48.46s-54.01s) to phone_05_lunar_compass.mp4 yields a single authoritative community/app ending synced to 'Spin tonight's real sky over Maui in our live Map of the Heavens—link in bio.' (non-merch Ep 07)."
+  },
+  "special_fixes": [
+    "Owner-approved Ep 07 body preservation: keep Beats 01a-05, score_esoteric_ocean_cosmos.mp3, ep07_vo_master.wav, star badges (Hōkūpaʻa / Hōkūleʻa), and portrait medallions (Mau Piailug / Nainoa Thompson) completely untouched.",
+    "Re-assemble V2 directly from timeline.json with Beat 06 swapped to web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4 (outputting edit/ep07_polynesian_wayfinding_v2.mp4 at ~54.01s) and do NOT append cta_02_ask_comment.wav or ms_04_pisces_archival_sky_tarot_back.png.",
+    "Verify beat06_poster_frame.png and caption_16..18 legibility over the sunlit parchment phone mockup (phone_05_lunar_compass.mp4); if the top neatline header plaque overlaps the 3D phone frame, disable poster_neatline on Beat 06 so the live phone UI stays unobstructed."
+  ]
+}

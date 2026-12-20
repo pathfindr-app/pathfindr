@@ -1,0 +1,110 @@
+[
+  {
+    "id": "mobile_rose_andromeda_cassiopeia",
+    "kind": "mobile",
+    "preset": "ROSE_AMETHYST",
+    "savePhone": true
+  },
+  {
+    "id": "mobile_archival_orion_click",
+    "kind": "mobile",
+    "preset": "ASA_SMITH_1850",
+    "savePhone": true
+  },
+  {
+    "id": "mobile_emerald_taurus_pleiades",
+    "kind": "mobile",
+    "preset": "CELESTIAL_EMERALD",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_rose_virgo_spica",
+    "kind": "mobile",
+    "preset": "ROSE_AMETHYST",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_rose_delphinus_delphi",
+    "kind": "mobile",
+    "preset": "ROSE_AMETHYST",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_emerald_pisces_babylon",
+    "kind": "mobile",
+    "preset": "CELESTIAL_EMERALD",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_archival_leo_varanasi",
+    "kind": "mobile",
+    "preset": "ASA_SMITH_1850",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_sky_scorpius_cusco",
+    "kind": "mobile",
+    "preset": "CELESTIAL_SKY",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_sky_draco_thuban",
+    "kind": "mobile",
+    "preset": "CELESTIAL_SKY",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_sun_solstice_ecliptic",
+    "kind": "mobile",
+    "preset": "ARCHIVAL_SUN",
+    "savePhone": false
+  },
+  {
+    "id": "mobile_dune_birth_sky_switch",
+    "kind": "mobile",
+    "preset": "GILDED_OBSIDIAN",
+    "savePhone": true
+  },
+  {
+    "id": "mobile_skin_switcher_tour",
+    "kind": "mobile",
+    "preset": "ASA_SMITH_1850",
+    "savePhone": true
+  },
+  {
+    "id": "mobile_sky_lunar_compass",
+    "kind": "mobile",
+    "preset": "CELESTIAL_SKY",
+    "savePhone": true
+  },
+  {
+    "id": "mobile_tarot_to_3d_explorer",
+    "kind": "mobile",
+    "preset": "DUNE_TAROT",
+    "savePhone": true
+  },
+  {
+    "id": "desktop_archival_orion_studio",
+    "kind": "desktop",
+    "preset": "ASA_SMITH_1850",
+    "savePhone": false
+  },
+  {
+    "id": "desktop_rose_andromeda_skins",
+    "kind": "desktop",
+    "preset": "ROSE_AMETHYST",
+    "savePhone": false
+  },
+  {
+    "id": "desktop_obsidian_birth_toggle",
+    "kind": "desktop",
+    "preset": "GILDED_OBSIDIAN",
+    "savePhone": false
+  },
+  {
+    "id": "desktop_sky_compass_explorer",
+    "kind": "desktop",
+    "preset": "CELESTIAL_SKY",
+    "savePhone": false
+  }
+]

@@ -1,0 +1,1152 @@
+{
+  "schema_version": "1.0.0",
+  "generator": "video-studio/scripts/build_magic_square_variants.py",
+  "design_template": "output/merch-mockups/tarot-5x7-v1/magic_square_esoteric_v5.html",
+  "ephemeris_source": "heavens/src/ephemeris/astrology.js",
+  "constellation_source": "output/celestial-heavens/data/constellation_sphere_vectors.json",
+  "star_catalog_source": "heavens/data/stars.bin",
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/qa_magic_squares_6.png",
+  "count": 6,
+  "variants": [
+    {
+      "id": "ms_01_virgo_archival_rose",
+      "title": "Virgo · Archival Rose",
+      "theme_role": "Astraea / Female-Facing",
+      "preset_ref": "ROSE_AMETHYST (Archival Rose Cardstock)",
+      "colorway_name": "Archival Rose Pink",
+      "sign": "Virgo",
+      "iau_code": "Vir",
+      "is_dark": false,
+      "foil_finish": "matte_letterpress_copperplate",
+      "palette": {
+        "bg": "#E5C1C6",
+        "hi": "#2F1D22",
+        "main": "#3F262D",
+        "art": "#331E24",
+        "artSec": "#794D46",
+        "rule": "#8C5C4A",
+        "ruleDim": "#9D6F5D",
+        "rx": "#7A343A",
+        "grain_std": 2.6
+      },
+      "birth_profile": {
+        "label": "Paris, France",
+        "locationName": "PARIS, FRANCE",
+        "titleLocation": "PARIS",
+        "latDeg": 48.8566,
+        "lonDeg": 2.3522,
+        "dateStr": "1994-09-12",
+        "timeStr": "07:20:00",
+        "tzOffsetStr": "+02:00",
+        "tzLabel": "CEST",
+        "timeKnown": true
+      },
+      "ephemeris": {
+        "sun_sign": "Virgo",
+        "moon_sign": "Sagittarius",
+        "rising_sign": "Virgo",
+        "mc_sign": "Gemini",
+        "roman_epoch": "MCMXCIV · IX · XII",
+        "lst_header": "LST 04H 53M",
+        "lst_deg": 73.3401,
+        "element_tally": {
+          "Fire": 1,
+          "Air": 2,
+          "Earth": 4,
+          "Water": 5
+        },
+        "placements": [
+          {
+            "row": 0,
+            "col": 0,
+            "body": "Sun",
+            "sign": "Virgo",
+            "deg": "19°13′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "body": "Moon",
+            "sign": "Sagittarius",
+            "deg": "15°50′",
+            "house": "IV",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "body": "Ascendant",
+            "sign": "Virgo",
+            "deg": "17°52′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 3,
+            "body": "Midheaven",
+            "sign": "Gemini",
+            "deg": "14°38′",
+            "house": "X",
+            "rx": false,
+            "isLuminary": false
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "body": "Mercury",
+            "sign": "Libra",
+            "deg": "11°52′",
+            "house": "II",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "body": "Venus",
+            "sign": "Scorpio",
+            "deg": "03°39′",
+            "house": "III",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "body": "Mars",
+            "sign": "Cancer",
+            "deg": "16°45′",
+            "house": "XI",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "body": "Jupiter",
+            "sign": "Scorpio",
+            "deg": "11°34′",
+            "house": "III",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "body": "Saturn",
+            "sign": "Pisces",
+            "deg": "08°06′",
+            "house": "VII",
+            "rx": true
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "body": "Uranus",
+            "sign": "Capricorn",
+            "deg": "22°33′",
+            "house": "V",
+            "rx": true
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "body": "Neptune",
+            "sign": "Capricorn",
+            "deg": "20°41′",
+            "house": "V",
+            "rx": true
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "body": "Pluto",
+            "sign": "Scorpio",
+            "deg": "25°39′",
+            "house": "III",
+            "rx": false
+          }
+        ]
+      },
+      "constellation": {
+        "iau_code": "Vir",
+        "name": "Virgo",
+        "entity_index": 86,
+        "upright_phi_deg": 34.47,
+        "stroke_count": 124,
+        "star_count": 12
+      },
+      "files": {
+        "square_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_01_virgo_archival_rose_square.png",
+        "tarot_back_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_01_virgo_archival_rose_tarot_back.png",
+        "foil_mask_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_01_virgo_archival_rose_FOIL_MASK.png"
+      },
+      "dimensions": {
+        "square": [
+          1460,
+          1460
+        ],
+        "tarot_back": [
+          1000,
+          1400
+        ],
+        "foil_mask": [
+          1000,
+          1400
+        ]
+      }
+    },
+    {
+      "id": "ms_02_leo_obsidian_gold",
+      "title": "Leo · Gilded Obsidian 22k Gold",
+      "theme_role": "Vedic / Solar",
+      "preset_ref": "GILDED_OBSIDIAN",
+      "colorway_name": "Gilded Obsidian 22k Gold Foil",
+      "sign": "Leo",
+      "iau_code": "Leo",
+      "is_dark": true,
+      "foil_finish": "22k_gold_foil",
+      "palette": {
+        "bg": "#0E0E10",
+        "hi": "#FADD86",
+        "main": "#EEC668",
+        "art": "#DFB55B",
+        "artSec": "#C29848",
+        "rule": "#C7A24F",
+        "ruleDim": "#9F7F3C",
+        "rx": "#F2C166",
+        "grain_std": 2.3
+      },
+      "birth_profile": {
+        "label": "Jaipur, India",
+        "locationName": "JAIPUR, INDIA",
+        "titleLocation": "JAIPUR",
+        "latDeg": 26.9124,
+        "lonDeg": 75.7873,
+        "dateStr": "1992-08-04",
+        "timeStr": "06:15:00",
+        "tzOffsetStr": "+05:30",
+        "tzLabel": "IST",
+        "timeKnown": true
+      },
+      "ephemeris": {
+        "sun_sign": "Leo",
+        "moon_sign": "Libra",
+        "rising_sign": "Leo",
+        "mc_sign": "Taurus",
+        "roman_epoch": "MCMXCII · VIII · IV",
+        "lst_header": "LST 02H 39M",
+        "lst_deg": 39.8741,
+        "element_tally": {
+          "Fire": 4,
+          "Air": 3,
+          "Earth": 4,
+          "Water": 1
+        },
+        "placements": [
+          {
+            "row": 0,
+            "col": 0,
+            "body": "Sun",
+            "sign": "Leo",
+            "deg": "11°54′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "body": "Moon",
+            "sign": "Libra",
+            "deg": "23°58′",
+            "house": "III",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "body": "Ascendant",
+            "sign": "Leo",
+            "deg": "15°50′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 3,
+            "body": "Midheaven",
+            "sign": "Taurus",
+            "deg": "12°19′",
+            "house": "X",
+            "rx": false,
+            "isLuminary": false
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "body": "Mercury",
+            "sign": "Leo",
+            "deg": "09°54′",
+            "house": "I",
+            "rx": true
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "body": "Venus",
+            "sign": "Leo",
+            "deg": "26°01′",
+            "house": "I",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "body": "Mars",
+            "sign": "Gemini",
+            "deg": "05°32′",
+            "house": "XI",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "body": "Jupiter",
+            "sign": "Virgo",
+            "deg": "15°41′",
+            "house": "II",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "body": "Saturn",
+            "sign": "Aquarius",
+            "deg": "15°17′",
+            "house": "VII",
+            "rx": true
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "body": "Uranus",
+            "sign": "Capricorn",
+            "deg": "14°59′",
+            "house": "VI",
+            "rx": true
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "body": "Neptune",
+            "sign": "Capricorn",
+            "deg": "16°54′",
+            "house": "VI",
+            "rx": true
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "body": "Pluto",
+            "sign": "Scorpio",
+            "deg": "20°08′",
+            "house": "IV",
+            "rx": false
+          }
+        ]
+      },
+      "constellation": {
+        "iau_code": "Leo",
+        "name": "Leo",
+        "entity_index": 46,
+        "upright_phi_deg": 41.97,
+        "stroke_count": 49,
+        "star_count": 13
+      },
+      "files": {
+        "square_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_02_leo_obsidian_gold_square.png",
+        "tarot_back_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_02_leo_obsidian_gold_tarot_back.png",
+        "foil_mask_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_02_leo_obsidian_gold_FOIL_MASK.png"
+      },
+      "dimensions": {
+        "square": [
+          1460,
+          1460
+        ],
+        "tarot_back": [
+          1000,
+          1400
+        ],
+        "foil_mask": [
+          1000,
+          1400
+        ]
+      }
+    },
+    {
+      "id": "ms_03_taurus_sage_emerald",
+      "title": "Taurus · Archival Sage",
+      "theme_role": "Pleiades / Yoga / Nature",
+      "preset_ref": "CELESTIAL_EMERALD (Archival Sage Cardstock)",
+      "colorway_name": "Archival Sage Green",
+      "sign": "Taurus",
+      "iau_code": "Tau",
+      "is_dark": false,
+      "foil_finish": "matte_letterpress_copperplate",
+      "palette": {
+        "bg": "#CBD8CD",
+        "hi": "#1E3028",
+        "main": "#294036",
+        "art": "#1E3129",
+        "artSec": "#645331",
+        "rule": "#7D6538",
+        "ruleDim": "#8B764B",
+        "rx": "#6C3E2A",
+        "grain_std": 2.6
+      },
+      "birth_profile": {
+        "label": "Kyoto, Japan",
+        "locationName": "KYOTO, JAPAN",
+        "titleLocation": "KYOTO",
+        "latDeg": 35.0116,
+        "lonDeg": 135.7681,
+        "dateStr": "1996-05-06",
+        "timeStr": "05:40:00",
+        "tzOffsetStr": "+09:00",
+        "tzLabel": "JST",
+        "timeKnown": true
+      },
+      "ephemeris": {
+        "sun_sign": "Taurus",
+        "moon_sign": "Sagittarius",
+        "rising_sign": "Taurus",
+        "mc_sign": "Aquarius",
+        "roman_epoch": "MCMXCVI · V · VI",
+        "lst_header": "LST 20H 39M",
+        "lst_deg": 309.7598,
+        "element_tally": {
+          "Fire": 3,
+          "Air": 3,
+          "Earth": 6,
+          "Water": 0
+        },
+        "placements": [
+          {
+            "row": 0,
+            "col": 0,
+            "body": "Sun",
+            "sign": "Taurus",
+            "deg": "15°37′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "body": "Moon",
+            "sign": "Sagittarius",
+            "deg": "17°09′",
+            "house": "VIII",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "body": "Ascendant",
+            "sign": "Taurus",
+            "deg": "26°17′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 3,
+            "body": "Midheaven",
+            "sign": "Aquarius",
+            "deg": "07°21′",
+            "house": "X",
+            "rx": false,
+            "isLuminary": false
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "body": "Mercury",
+            "sign": "Taurus",
+            "deg": "28°29′",
+            "house": "I",
+            "rx": true
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "body": "Venus",
+            "sign": "Gemini",
+            "deg": "24°39′",
+            "house": "II",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "body": "Mars",
+            "sign": "Taurus",
+            "deg": "02°20′",
+            "house": "I",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "body": "Jupiter",
+            "sign": "Capricorn",
+            "deg": "17°40′",
+            "house": "IX",
+            "rx": true
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "body": "Saturn",
+            "sign": "Aries",
+            "deg": "03°06′",
+            "house": "XII",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "body": "Uranus",
+            "sign": "Aquarius",
+            "deg": "04°34′",
+            "house": "X",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "body": "Neptune",
+            "sign": "Capricorn",
+            "deg": "27°44′",
+            "house": "IX",
+            "rx": true
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "body": "Pluto",
+            "sign": "Sagittarius",
+            "deg": "02°10′",
+            "house": "VIII",
+            "rx": true
+          }
+        ]
+      },
+      "constellation": {
+        "iau_code": "Tau",
+        "name": "Taurus",
+        "entity_index": 78,
+        "upright_phi_deg": -19.55,
+        "stroke_count": 35,
+        "star_count": 18
+      },
+      "files": {
+        "square_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_03_taurus_sage_emerald_square.png",
+        "tarot_back_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_03_taurus_sage_emerald_tarot_back.png",
+        "foil_mask_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_03_taurus_sage_emerald_FOIL_MASK.png"
+      },
+      "dimensions": {
+        "square": [
+          1460,
+          1460
+        ],
+        "tarot_back": [
+          1000,
+          1400
+        ],
+        "foil_mask": [
+          1000,
+          1400
+        ]
+      }
+    },
+    {
+      "id": "ms_04_pisces_archival_sky",
+      "title": "Pisces · Archival Sky",
+      "theme_role": "Magi / Ocean / Lunar",
+      "preset_ref": "CELESTIAL_SKY (Archival Sky Cardstock)",
+      "colorway_name": "Archival Sky Slate Blue",
+      "sign": "Pisces",
+      "iau_code": "Psc",
+      "is_dark": false,
+      "foil_finish": "matte_letterpress_copperplate",
+      "palette": {
+        "bg": "#C6D5E0",
+        "hi": "#192738",
+        "main": "#24374E",
+        "art": "#1B2A3D",
+        "artSec": "#665432",
+        "rule": "#7C6536",
+        "ruleDim": "#8B774B",
+        "rx": "#683634",
+        "grain_std": 2.6
+      },
+      "birth_profile": {
+        "label": "Honolulu, Hawaii",
+        "locationName": "HONOLULU, HAWAII",
+        "titleLocation": "HONOLULU",
+        "latDeg": 21.3069,
+        "lonDeg": -157.8583,
+        "dateStr": "1995-03-03",
+        "timeStr": "21:15:00",
+        "tzOffsetStr": "-10:00",
+        "tzLabel": "HST",
+        "timeKnown": true
+      },
+      "ephemeris": {
+        "sun_sign": "Pisces",
+        "moon_sign": "Aries",
+        "rising_sign": "Libra",
+        "mc_sign": "Cancer",
+        "roman_epoch": "MCMXCV · III · III",
+        "lst_header": "LST 07H 30M",
+        "lst_deg": 112.4753,
+        "element_tally": {
+          "Fire": 4,
+          "Air": 3,
+          "Earth": 2,
+          "Water": 3
+        },
+        "placements": [
+          {
+            "row": 0,
+            "col": 0,
+            "body": "Sun",
+            "sign": "Pisces",
+            "deg": "13°14′",
+            "house": "VI",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "body": "Moon",
+            "sign": "Aries",
+            "deg": "16°49′",
+            "house": "VII",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "body": "Ascendant",
+            "sign": "Libra",
+            "deg": "20°51′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 3,
+            "body": "Midheaven",
+            "sign": "Cancer",
+            "deg": "20°47′",
+            "house": "X",
+            "rx": false,
+            "isLuminary": false
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "body": "Mercury",
+            "sign": "Aquarius",
+            "deg": "16°24′",
+            "house": "V",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "body": "Venus",
+            "sign": "Aquarius",
+            "deg": "01°36′",
+            "house": "V",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "body": "Mars",
+            "sign": "Leo",
+            "deg": "15°48′",
+            "house": "XI",
+            "rx": true
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "body": "Jupiter",
+            "sign": "Sagittarius",
+            "deg": "14°08′",
+            "house": "III",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "body": "Saturn",
+            "sign": "Pisces",
+            "deg": "14°42′",
+            "house": "VI",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "body": "Uranus",
+            "sign": "Capricorn",
+            "deg": "28°57′",
+            "house": "IV",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "body": "Neptune",
+            "sign": "Capricorn",
+            "deg": "24°45′",
+            "house": "IV",
+            "rx": false
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "body": "Pluto",
+            "sign": "Sagittarius",
+            "deg": "00°35′",
+            "house": "III",
+            "rx": true
+          }
+        ]
+      },
+      "constellation": {
+        "iau_code": "Psc",
+        "name": "Pisces",
+        "entity_index": 67,
+        "upright_phi_deg": 41.08,
+        "stroke_count": 78,
+        "star_count": 16
+      },
+      "files": {
+        "square_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_04_pisces_archival_sky_square.png",
+        "tarot_back_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_04_pisces_archival_sky_tarot_back.png",
+        "foil_mask_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_04_pisces_archival_sky_FOIL_MASK.png"
+      },
+      "dimensions": {
+        "square": [
+          1460,
+          1460
+        ],
+        "tarot_back": [
+          1000,
+          1400
+        ],
+        "foil_mask": [
+          1000,
+          1400
+        ]
+      }
+    },
+    {
+      "id": "ms_05_scorpio_dune_tarot",
+      "title": "Scorpio · Dune Tarot Parchment",
+      "theme_role": "Esoteric / Tarot / Göbekli",
+      "preset_ref": "DUNE_TAROT (Warm Parchment Cardstock)",
+      "colorway_name": "Dune Tarot Warm Parchment",
+      "sign": "Scorpio",
+      "iau_code": "Sco",
+      "is_dark": false,
+      "foil_finish": "matte_letterpress_copperplate",
+      "palette": {
+        "bg": "#E8DBC5",
+        "hi": "#2C2119",
+        "main": "#3E2F23",
+        "art": "#31241B",
+        "artSec": "#83632C",
+        "rule": "#9E7835",
+        "ruleDim": "#AD8A4A",
+        "rx": "#7D3624",
+        "grain_std": 2.8
+      },
+      "birth_profile": {
+        "label": "Alexandria, Egypt",
+        "locationName": "ALEXANDRIA, EGYPT",
+        "titleLocation": "ALEXANDRIA",
+        "latDeg": 31.2001,
+        "lonDeg": 29.9187,
+        "dateStr": "1993-11-08",
+        "timeStr": "22:30:00",
+        "tzOffsetStr": "+02:00",
+        "tzLabel": "EET",
+        "timeKnown": true
+      },
+      "ephemeris": {
+        "sun_sign": "Scorpio",
+        "moon_sign": "Virgo",
+        "rising_sign": "Leo",
+        "mc_sign": "Aries",
+        "roman_epoch": "MCMXCIII · XI · VIII",
+        "lst_header": "LST 01H 42M",
+        "lst_deg": 25.4501,
+        "element_tally": {
+          "Fire": 2,
+          "Air": 3,
+          "Earth": 3,
+          "Water": 4
+        },
+        "placements": [
+          {
+            "row": 0,
+            "col": 0,
+            "body": "Sun",
+            "sign": "Scorpio",
+            "deg": "16°27′",
+            "house": "IV",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "body": "Moon",
+            "sign": "Virgo",
+            "deg": "06°54′",
+            "house": "II",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "body": "Ascendant",
+            "sign": "Leo",
+            "deg": "05°07′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 3,
+            "body": "Midheaven",
+            "sign": "Aries",
+            "deg": "27°24′",
+            "house": "IX",
+            "rx": false,
+            "isLuminary": false
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "body": "Mercury",
+            "sign": "Scorpio",
+            "deg": "10°21′",
+            "house": "IV",
+            "rx": true
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "body": "Venus",
+            "sign": "Libra",
+            "deg": "29°42′",
+            "house": "III",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "body": "Mars",
+            "sign": "Scorpio",
+            "deg": "29°43′",
+            "house": "IV",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "body": "Jupiter",
+            "sign": "Libra",
+            "deg": "29°38′",
+            "house": "III",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "body": "Saturn",
+            "sign": "Aquarius",
+            "deg": "23°39′",
+            "house": "VII",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "body": "Uranus",
+            "sign": "Capricorn",
+            "deg": "18°59′",
+            "house": "VI",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "body": "Neptune",
+            "sign": "Capricorn",
+            "deg": "18°48′",
+            "house": "VI",
+            "rx": false
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "body": "Pluto",
+            "sign": "Scorpio",
+            "deg": "25°04′",
+            "house": "IV",
+            "rx": false
+          }
+        ]
+      },
+      "constellation": {
+        "iau_code": "Sco",
+        "name": "Scorpius",
+        "entity_index": 72,
+        "upright_phi_deg": -1.09,
+        "stroke_count": 60,
+        "star_count": 18
+      },
+      "files": {
+        "square_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_05_scorpio_dune_tarot_square.png",
+        "tarot_back_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_05_scorpio_dune_tarot_tarot_back.png",
+        "foil_mask_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_05_scorpio_dune_tarot_FOIL_MASK.png"
+      },
+      "dimensions": {
+        "square": [
+          1460,
+          1460
+        ],
+        "tarot_back": [
+          1000,
+          1400
+        ],
+        "foil_mask": [
+          1000,
+          1400
+        ]
+      }
+    },
+    {
+      "id": "ms_06_aquarius_archival_sun",
+      "title": "Aquarius · Archival Sun",
+      "theme_role": "Precession / Cosmic Rhythm",
+      "preset_ref": "ARCHIVAL_SUN (Warm Sepia Cardstock)",
+      "colorway_name": "Archival Sun Warm Sepia",
+      "sign": "Aquarius",
+      "iau_code": "Aqr",
+      "is_dark": false,
+      "foil_finish": "matte_letterpress_copperplate",
+      "palette": {
+        "bg": "#F0E4BE",
+        "hi": "#2C2014",
+        "main": "#3E2D1C",
+        "art": "#302215",
+        "artSec": "#785823",
+        "rule": "#8D6828",
+        "ruleDim": "#9F7C3D",
+        "rx": "#783520",
+        "grain_std": 2.8
+      },
+      "birth_profile": {
+        "label": "Florence, Italy",
+        "locationName": "FLORENCE, ITALY",
+        "titleLocation": "FLORENCE",
+        "latDeg": 43.7696,
+        "lonDeg": 11.2558,
+        "dateStr": "1998-02-04",
+        "timeStr": "10:45:00",
+        "tzOffsetStr": "+01:00",
+        "tzLabel": "CET",
+        "timeKnown": true
+      },
+      "ephemeris": {
+        "sun_sign": "Aquarius",
+        "moon_sign": "Taurus",
+        "rising_sign": "Taurus",
+        "mc_sign": "Capricorn",
+        "roman_epoch": "MCMXCVIII · II · IV",
+        "lst_header": "LST 19H 27M",
+        "lst_deg": 291.8634,
+        "element_tally": {
+          "Fire": 2,
+          "Air": 4,
+          "Earth": 4,
+          "Water": 2
+        },
+        "placements": [
+          {
+            "row": 0,
+            "col": 0,
+            "body": "Sun",
+            "sign": "Aquarius",
+            "deg": "15°22′",
+            "house": "X",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "body": "Moon",
+            "sign": "Taurus",
+            "deg": "21°11′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "body": "Ascendant",
+            "sign": "Taurus",
+            "deg": "08°21′",
+            "house": "I",
+            "rx": false,
+            "isLuminary": true
+          },
+          {
+            "row": 0,
+            "col": 3,
+            "body": "Midheaven",
+            "sign": "Capricorn",
+            "deg": "20°12′",
+            "house": "IX",
+            "rx": false,
+            "isLuminary": false
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "body": "Mercury",
+            "sign": "Aquarius",
+            "deg": "02°48′",
+            "house": "X",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "body": "Venus",
+            "sign": "Capricorn",
+            "deg": "18°31′",
+            "house": "IX",
+            "rx": true
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "body": "Mars",
+            "sign": "Pisces",
+            "deg": "07°53′",
+            "house": "XI",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "body": "Jupiter",
+            "sign": "Pisces",
+            "deg": "00°04′",
+            "house": "XI",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "body": "Saturn",
+            "sign": "Aries",
+            "deg": "15°35′",
+            "house": "XII",
+            "rx": false
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "body": "Uranus",
+            "sign": "Aquarius",
+            "deg": "09°05′",
+            "house": "X",
+            "rx": false
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "body": "Neptune",
+            "sign": "Aquarius",
+            "deg": "00°13′",
+            "house": "X",
+            "rx": false
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "body": "Pluto",
+            "sign": "Sagittarius",
+            "deg": "07°42′",
+            "house": "VIII",
+            "rx": false
+          }
+        ]
+      },
+      "constellation": {
+        "iau_code": "Aqr",
+        "name": "Aquarius",
+        "entity_index": 5,
+        "upright_phi_deg": 37.37,
+        "stroke_count": 92,
+        "star_count": 11
+      },
+      "files": {
+        "square_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_06_aquarius_archival_sun_square.png",
+        "tarot_back_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_06_aquarius_archival_sun_tarot_back.png",
+        "foil_mask_png": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/magic-squares/ms_06_aquarius_archival_sun_FOIL_MASK.png"
+      },
+      "dimensions": {
+        "square": [
+          1460,
+          1460
+        ],
+        "tarot_back": [
+          1000,
+          1400
+        ],
+        "foil_mask": [
+          1000,
+          1400
+        ]
+      }
+    }
+  ]
+}

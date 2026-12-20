@@ -1,0 +1,551 @@
+/* ==========================================================================
+   Map of the Heavens — First Sky Interactive Guide Styles (/heavens1/)
+   Archival copperplate styling for Sky Date picker, live interactive action
+   bar, horizon preview feedback, and "Why This?" proof/source drawer.
+   Supports Dark Celestial (ASA_SMITH_1850 / GILDED_OBSIDIAN / ROSE_AMETHYST)
+   and Light Archival Paper (ARCHIVAL_SUN / body[data-plate-light="true"]).
+   ========================================================================== */
+
+/* Step the non-blocking privacy banner aside while the full-screen guided tour is open on /heavens1/ */
+body[data-heavens-entry="first_sky"].is-guided-tour-open #pathfindr-consent-modal,
+body[data-heavens-entry="first_sky"]:has(#guided-tour-overlay:not([hidden])) #pathfindr-consent-modal {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Sky Date Picker & Primary Gold Action in #guided-personalize-bar */
+.guided-personalize-field--date {
+  gap: 7px;
+}
+
+.guided-personalize-date {
+  min-width: 136px;
+  max-width: 162px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.guided-personalize-primary--gold {
+  border-color: rgba(242, 206, 114, 0.88);
+  background: linear-gradient(180deg, rgba(242, 206, 114, 0.24) 0%, rgba(212, 168, 72, 0.16) 100%);
+  color: #fff6d9;
+  font-weight: 500;
+  box-shadow: 0 0 12px rgba(232, 196, 104, 0.16);
+}
+
+.guided-personalize-primary--gold:hover,
+.guided-personalize-primary--gold:focus-visible {
+  background: linear-gradient(180deg, rgba(242, 206, 114, 0.36) 0%, rgba(212, 168, 72, 0.24) 100%);
+  border-color: #ffe7a3;
+  color: #ffffff;
+  outline: none;
+}
+
+.guided-compare-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.88;
+}
+
+.guided-compare-link:hover,
+.guided-compare-link:focus-visible {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Live Interactive Sky Actions Bar (Directly above #guided-scrubber-row)
+   Hidden whenever beat has no interactiveAction (zero impact on other tours)
+   ========================================================================== */
+.guided-interactive-bar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 0 5px;
+  margin: 2px 0 1px;
+  border-top: 1px solid rgba(229, 197, 120, 0.22);
+  border-bottom: 1px solid rgba(229, 197, 120, 0.16);
+  position: relative;
+  z-index: 3;
+}
+
+.guided-interactive-bar[hidden] {
+  display: none !important;
+}
+
+.guided-interactive-prompt {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  line-height: 1.28;
+  color: rgba(244, 217, 152, 0.90);
+}
+
+.guided-interactive-prompt[hidden] {
+  display: none !important;
+}
+
+.guided-interactive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+}
+
+.guided-interactive-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 27px;
+  padding: 3px 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(232, 196, 104, 0.44);
+  background: rgba(12, 16, 24, 0.78);
+  color: #f6e7c4;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.07em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.guided-interactive-btn:hover:not([disabled]) {
+  border-color: rgba(244, 212, 128, 0.88);
+  background: rgba(232, 196, 104, 0.16);
+  color: #fff8e2;
+}
+
+.guided-interactive-btn:focus-visible {
+  outline: 2px solid #7ceeff;
+  outline-offset: 1px;
+}
+
+.guided-interactive-btn.is-active {
+  border-color: rgba(124, 238, 255, 0.88);
+  background: rgba(124, 238, 255, 0.15);
+  color: #e8fbff;
+  box-shadow: 0 0 10px rgba(124, 238, 255, 0.18);
+}
+
+.guided-interactive-btn[disabled],
+.guided-interactive-btn[aria-disabled="true"] {
+  opacity: 0.42;
+  cursor: not-allowed;
+  border-style: dashed;
+  background: rgba(12, 16, 24, 0.42);
+}
+
+/* Live Feedback & Horizon Preview Strip */
+.guided-interactive-feedback {
+  padding: 5px 8px;
+  border-left: 2px solid rgba(232, 196, 104, 0.78);
+  background: rgba(10, 15, 24, 0.74);
+  color: rgba(244, 236, 214, 0.94);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  line-height: 1.36;
+  max-height: 92px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.guided-interactive-feedback[hidden] {
+  display: none !important;
+}
+
+.guided-interactive-feedback-head {
+  display: block;
+  font-weight: 600;
+  color: #f8de9a;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
+}
+
+.guided-interactive-feedback-body {
+  display: block;
+  color: rgba(238, 232, 216, 0.90);
+}
+
+/* "Why This?" Classical Proof & Citations Drawer */
+.guided-why-drawer {
+  padding: 7px 9px;
+  border: 1px solid rgba(232, 196, 104, 0.34);
+  border-radius: 2px;
+  background: rgba(8, 12, 20, 0.88);
+  color: rgba(244, 236, 214, 0.92);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.8px;
+  line-height: 1.36;
+  max-height: 150px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.guided-why-drawer[hidden] {
+  display: none !important;
+}
+
+.guided-why-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.guided-why-label {
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e9c46a;
+}
+
+.guided-why-val {
+  color: rgba(246, 239, 222, 0.94);
+}
+
+.guided-why-passages {
+  margin: 2px 0 0;
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.guided-why-passage {
+  color: rgba(235, 227, 208, 0.90);
+}
+
+.guided-why-sources {
+  padding-top: 4px;
+  border-top: 1px solid rgba(232, 196, 104, 0.20);
+  font-size: 10.8px;
+  font-style: italic;
+  color: rgba(164, 224, 240, 0.88);
+}
+
+/* ==========================================================================
+   Light Paper Theme Parity (ARCHIVAL_SUN & body[data-plate-light="true"])
+   ========================================================================== */
+body.is-sun .guided-personalize-bar,
+body[data-plate-light="true"] .guided-personalize-bar {
+  background: linear-gradient(180deg, rgba(247, 239, 217, 0.97) 0%, rgba(243, 233, 206, 0.92) 86%, transparent 100%);
+  border-bottom-color: rgba(58, 44, 22, 0.28);
+  color: #1f170c;
+}
+
+body.is-sun .guided-personalize-label,
+body[data-plate-light="true"] .guided-personalize-label {
+  color: #6b4e16;
+}
+
+body.is-sun .guided-personalize-input,
+body[data-plate-light="true"] .guided-personalize-input {
+  background: rgba(255, 251, 238, 0.74);
+  border-bottom-color: rgba(90, 63, 18, 0.56);
+  color: #1f170c;
+  color-scheme: light;
+}
+
+body.is-sun .guided-personalize-summary,
+body[data-plate-light="true"] .guided-personalize-summary {
+  color: rgba(46, 35, 18, 0.82);
+}
+
+body.is-sun .guided-personalize-primary--gold,
+body[data-plate-light="true"] .guided-personalize-primary--gold {
+  border-color: rgba(112, 74, 14, 0.78);
+  background: linear-gradient(180deg, rgba(163, 107, 13, 0.22) 0%, rgba(163, 107, 13, 0.14) 100%);
+  color: #231808;
+  box-shadow: none;
+}
+
+body.is-sun .guided-personalize-primary--gold:hover,
+body[data-plate-light="true"] .guided-personalize-primary--gold:hover {
+  background: rgba(163, 107, 13, 0.30);
+  border-color: #5e3b06;
+  color: #120b03;
+}
+
+body.is-sun .guided-interactive-bar,
+body[data-plate-light="true"] .guided-interactive-bar {
+  border-top-color: rgba(58, 44, 22, 0.24);
+  border-bottom-color: rgba(58, 44, 22, 0.18);
+}
+
+body.is-sun .guided-interactive-prompt,
+body[data-plate-light="true"] .guided-interactive-prompt {
+  color: #654712;
+}
+
+body.is-sun .guided-interactive-btn,
+body[data-plate-light="true"] .guided-interactive-btn {
+  border-color: rgba(90, 63, 18, 0.48);
+  background: rgba(255, 251, 236, 0.78);
+  color: #24190a;
+}
+
+body.is-sun .guided-interactive-btn:hover:not([disabled]),
+body[data-plate-light="true"] .guided-interactive-btn:hover:not([disabled]) {
+  border-color: #6b450a;
+  background: rgba(163, 107, 13, 0.16);
+  color: #140d04;
+}
+
+body.is-sun .guided-interactive-btn:focus-visible,
+body[data-plate-light="true"] .guided-interactive-btn:focus-visible {
+  outline-color: #165d7a;
+}
+
+body.is-sun .guided-interactive-btn.is-active,
+body[data-plate-light="true"] .guided-interactive-btn.is-active {
+  border-color: #165d7a;
+  background: rgba(22, 93, 122, 0.15);
+  color: #0d3d52;
+  box-shadow: none;
+}
+
+body.is-sun .guided-interactive-btn[disabled],
+body[data-plate-light="true"] .guided-interactive-btn[disabled] {
+  background: rgba(244, 234, 206, 0.46);
+  color: rgba(46, 35, 18, 0.56);
+}
+
+body.is-sun .guided-interactive-feedback,
+body[data-plate-light="true"] .guided-interactive-feedback {
+  border-left-color: #8a5a0d;
+  background: rgba(255, 251, 238, 0.84);
+  color: #211709;
+}
+
+body.is-sun .guided-interactive-feedback-head,
+body[data-plate-light="true"] .guided-interactive-feedback-head {
+  color: #6a4509;
+}
+
+body.is-sun .guided-interactive-feedback-body,
+body[data-plate-light="true"] .guided-interactive-feedback-body {
+  color: #2c200e;
+}
+
+body.is-sun .guided-why-drawer,
+body[data-plate-light="true"] .guided-why-drawer {
+  border-color: rgba(90, 63, 18, 0.34);
+  background: rgba(255, 251, 238, 0.92);
+  color: #211709;
+}
+
+body.is-sun .guided-why-label,
+body[data-plate-light="true"] .guided-why-label {
+  color: #6d480a;
+}
+
+body.is-sun .guided-why-val,
+body[data-plate-light="true"] .guided-why-val,
+body.is-sun .guided-why-passage,
+body[data-plate-light="true"] .guided-why-passage {
+  color: #261b0c;
+}
+
+body.is-sun .guided-why-sources,
+body[data-plate-light="true"] .guided-why-sources {
+  border-top-color: rgba(90, 63, 18, 0.22);
+  color: #165d7a;
+}
+
+/* ==========================================================================
+   Full-Screen Guided Mode & Mobile Responsive Stacking (Zero Circle Clip!)
+   ========================================================================== */
+body.is-guided-tour.is-guided-fullscreen .guided-interactive-bar {
+  padding: 4px 0 3px;
+  gap: 3px;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-interactive-prompt {
+  display: none;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-interactive-btn {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-why-drawer {
+  max-height: 112px;
+}
+
+@media (max-width: 1023px) {
+  body.is-guided-tour .guided-interactive-bar {
+    padding: 5px 0 4px;
+    gap: 4px;
+  }
+
+  body.is-guided-tour .guided-interactive-prompt {
+    font-size: 11px;
+    text-align: center;
+  }
+
+  body.is-guided-tour .guided-interactive-actions {
+    justify-content: center;
+    gap: 5px;
+  }
+
+  body.is-guided-tour .guided-interactive-btn {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  body.is-guided-tour .guided-interactive-feedback {
+    max-height: 76px;
+    font-size: 11.5px;
+    text-align: left;
+  }
+
+  body.is-guided-tour .guided-why-drawer {
+    max-height: 120px;
+    font-size: 11.2px;
+    text-align: left;
+  }
+}
+
+@media (max-width: 768px) {
+  .guided-personalize-date {
+    min-width: 124px;
+    max-width: 146px;
+    font-size: 13.5px;
+  }
+
+  /* Keep the full mobile bottom dock strictly below the astrolabe South rim at 390x844
+     with zero text collision and full visibility of < PREV PLAY NEXT > transport */
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-tour-caption-stage {
+    max-height: 46dvh;
+    overflow-y: auto;
+    padding-top: 4px;
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    gap: 3px;
+  }
+
+  /* Hide desktop-only outside-circle whisper cue on mobile so it never collides with step kicker */
+  body[data-heavens-entry="first_sky"].is-guided-tour #guided-whisper-cue,
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-whisper-cue {
+    display: none !important;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-tour-caption-stage:has(#guided-why-drawer:not([hidden])) .guided-board {
+    display: none;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-tour-caption-stage:has(#guided-why-drawer:not([hidden])) .guided-why-drawer {
+    max-height: 148px;
+    padding: 8px 10px 14px;
+    line-height: 1.44;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-tour-lessons {
+    gap: 10px;
+    padding-right: 26px;
+    -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-tour-lessons button {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .guided-why-link {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-whisper-row {
+    margin-bottom: 2px;
+    min-height: 22px;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-board {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px;
+    padding-bottom: 2px;
+  }
+
+  /* Complete & cleanly scrollable narration on mobile: show full 6-line narration on standard phones
+     without cutting off mid-sentence, keeping compact 4-line fallback on short 667px screens */
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-caption-text {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    font-size: 12.2px !important;
+    line-height: 16.5px !important;
+    max-height: 102px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-right: 4px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  @media (max-height: 730px) {
+    body[data-heavens-entry="first_sky"].is-guided-tour .guided-caption-text {
+      max-height: 68px !important;
+    }
+  }
+
+  /* Compact the secondary diagram on small phones so caption + interactive bar + transport all fit without clipping */
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-mini-diagram,
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-mobile-chalkboard-plate {
+    display: none !important;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-interactive-bar {
+    padding: 3px 0 2px;
+    gap: 3px;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-interactive-prompt {
+    display: none;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-interactive-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    gap: 5px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-interactive-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-interactive-btn {
+    flex: 0 0 auto;
+    min-height: 27px;
+    padding: 3px 8px;
+    font-size: 9.8px;
+    white-space: nowrap;
+  }
+
+  body[data-heavens-entry="first_sky"].is-guided-tour .guided-why-drawer {
+    max-height: 92px;
+    font-size: 10.6px;
+    padding: 6px 8px;
+  }
+}

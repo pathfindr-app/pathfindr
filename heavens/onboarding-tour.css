@@ -1,0 +1,2605 @@
+/* =========================================================================
+ * Map of the Heavens — Birth Sky Inscription & Interactive App Tour Styles
+ * =========================================================================
+ * 19th-century copperplate / vellum & burnished brass celestial instrument
+ * aesthetic. 100% CSS custom property driven across all 6 themes:
+ *   is-archival · is-ahsoka · is-gilded · is-rose · is-dune · is-emerald
+ *
+ * Full iOS Safari / WKWebView parity:
+ *   - 100dvh + env(safe-area-inset-*) clearances
+ *   - >= 44px touch targets on mobile
+ *   - 16px+ input font-size on mobile to prevent iOS focus auto-zoom
+ *   - Zero OS emojis; zero generic SaaS cards
+ */
+
+/* -------------------------------------------------------------------------
+ * 1. SUBTLE SAMPLE CHART REMINDER PILL
+ * ------------------------------------------------------------------------- */
+.ob-sample-pill {
+  position: fixed;
+  top: calc(50px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 36;
+  display: inline-flex;
+  align-items: center;
+  max-width: calc(100vw - 24px);
+  background: var(--drawer-bg);
+  border: 1px solid var(--line-mid);
+  box-shadow:
+    inset 0 0 0 2px var(--bg-gallery),
+    0 8px 24px rgba(0, 0, 0, 0.48);
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.ob-sample-pill[hidden] {
+  display: none !important;
+}
+
+body.is-fullscreen .ob-sample-pill,
+body.is-guided-tour .ob-sample-pill,
+body.is-print-studio .ob-sample-pill,
+body.is-tarot-intro .ob-sample-pill,
+body.is-clean .ob-sample-pill,
+body.is-onboarding-modal-open .ob-sample-pill,
+body.is-onboarding-tour-open .ob-sample-pill {
+  display: none !important;
+}
+
+.ob-sample-pill-trigger {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-gold-bright);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  padding: 6px 10px 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.ob-sample-pill-trigger:hover,
+.ob-sample-pill-trigger:focus-visible {
+  color: var(--ink-cyan);
+  background: var(--bg-plate-inset);
+  outline: none;
+}
+
+.ob-sample-pill-star {
+  color: var(--ink-gold);
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.ob-sample-pill-dismiss {
+  appearance: none;
+  border: none;
+  border-left: 1px solid var(--line-hair);
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 6px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.ob-sample-pill-dismiss:hover,
+.ob-sample-pill-dismiss:focus-visible {
+  color: var(--ink-gold-bright);
+  background: var(--bg-plate-inset);
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------
+ * 2. PHASE A — CONVERSATIONAL WELCOME & CALM EDITORIAL BIRTH MODAL
+ * ------------------------------------------------------------------------- */
+.ob-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 230;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(16px, env(safe-area-inset-top) + 12px)
+    max(14px, env(safe-area-inset-right) + 12px)
+    max(16px, env(safe-area-inset-bottom) + 12px)
+    max(14px, env(safe-area-inset-left) + 12px);
+  background: rgba(8, 10, 15, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  animation: obFadeIn 220ms ease-out;
+}
+
+.ob-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.ob-modal-card,
+.ob-modal-card.tarot-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(496px, 100%);
+  max-height: calc(100dvh - max(28px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 20px));
+  overflow: hidden;
+  margin: auto;
+  padding: 0;
+  border-radius: 16px;
+  background: var(--drawer-bg);
+  background: color-mix(in srgb, var(--drawer-bg) 90%, transparent);
+  backdrop-filter: blur(20px) saturate(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(1.06);
+  border: 1px solid var(--line-mid);
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.38),
+    0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  transition: width 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.ob-modal-card--welcome,
+.ob-modal-card.tarot-plate.ob-modal-card--welcome {
+  width: min(404px, 100%);
+}
+
+.ob-archival-frame-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  color: var(--ink-gold);
+  opacity: 0.24;
+  border-radius: inherit;
+}
+
+.ob-modal-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 26px 28px 24px;
+  touch-action: pan-y;
+}
+
+.ob-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.ob-modal-card--archival > .ob-modal-close {
+  position: absolute !important;
+  top: 12px !important;
+  right: 12px !important;
+  left: auto !important;
+  z-index: 6 !important;
+}
+
+.ob-modal-close:hover,
+.ob-modal-close:focus-visible {
+  color: var(--ink-gold-bright);
+  border-color: var(--line-faint);
+  background: var(--bg-plate-inset);
+  outline: none;
+}
+
+.ob-modal-view {
+  position: relative;
+  z-index: 2;
+}
+
+.ob-modal-head {
+  text-align: center;
+  padding: 0 18px;
+}
+
+.ob-modal-head--welcome {
+  text-align: left;
+  padding: 2px 26px 0 0;
+}
+
+.ob-welcome-constellation-cue {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 10px;
+  color: var(--ink-gold);
+}
+
+.ob-modal-head--welcome .ob-welcome-constellation-cue {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+
+.ob-welcome-constellation-svg {
+  display: block;
+  overflow: visible;
+}
+
+.ob-constellation-star {
+  animation: obStarBreath 4.2s ease-in-out infinite;
+}
+
+.ob-constellation-star--2 { animation-delay: 0.55s; }
+.ob-constellation-star--3 { animation-delay: 1.1s; }
+.ob-constellation-star--4 { animation-delay: 1.65s; }
+.ob-constellation-star--5 { animation-delay: 2.2s; }
+.ob-constellation-star--6 { animation-delay: 2.75s; }
+.ob-constellation-star--7 { animation-delay: 3.3s; }
+
+.ob-modal-medallion {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+  color: var(--ink-gold);
+}
+
+.ob-kicker {
+  display: block;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  margin-bottom: 6px;
+  opacity: 0.9;
+}
+
+.ob-modal-title {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  line-height: 1.18;
+  color: var(--ink-gold-bright);
+}
+
+.ob-modal-title--welcome {
+  font-size: 28px;
+  letter-spacing: 0.01em;
+}
+
+.ob-modal-sub {
+  margin: 9px auto 0;
+  max-width: 40ch;
+  font-size: 15.5px;
+  line-height: 1.48;
+  color: var(--ink-cream);
+  opacity: 0.92;
+}
+
+.ob-modal-sub--welcome {
+  margin: 10px 0 0;
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.ob-welcome-location {
+  color: var(--ink-gold-bright);
+  font-style: italic;
+}
+
+.ob-welcome-question {
+  margin: 12px 0 18px;
+  font-size: 16.5px;
+  line-height: 1.44;
+  color: var(--ink-gold-bright);
+  letter-spacing: 0.01em;
+}
+
+.archival-hairline--modal {
+  border: 0;
+  height: 1px;
+  margin: 16px 0 18px;
+  background: linear-gradient(90deg, transparent, var(--line-faint), transparent);
+}
+
+.ob-divider-host {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 14px;
+  color: var(--ink-gold);
+  opacity: 0.78;
+}
+
+/* Form Layout & Calm Editorial Inputs */
+.ob-birth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ob-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.ob-form-row--split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 12px;
+}
+
+.ob-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ob-label {
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  opacity: 0.92;
+}
+
+.ob-label-opt {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+.ob-input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--line-faint);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 82%, transparent);
+  color: var(--ink-cream);
+  color-scheme: dark;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.25;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease, opacity 150ms ease;
+}
+
+.ob-input::placeholder {
+  color: var(--ink-muted);
+  font-style: italic;
+  opacity: 0.86;
+}
+
+.ob-input:hover:not(:disabled) {
+  border-color: var(--line-mid);
+}
+
+.ob-input:focus {
+  outline: none;
+  border-color: var(--ink-gold-bright);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-gold) 18%, transparent);
+}
+
+.ob-input:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+/* Serene Editorial Polish for Embedded Celestial Date/Time Pickers */
+.ob-birth-form .cdp-picker {
+  border-radius: 10px;
+  border: 1px solid var(--line-faint);
+  background: color-mix(in srgb, var(--bg-plate-inset) 76%, transparent);
+  box-shadow: none;
+}
+
+/* Custom Serene Checkbox Row */
+.ob-checkbox-row {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 2px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--ink-cream);
+  font-size: 15px;
+  line-height: 1.3;
+  align-self: flex-start;
+}
+
+.ob-checkbox-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.ob-checkbox-box {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-mid);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 82%, transparent);
+  transition: border-color 150ms ease, background-color 150ms ease;
+  pointer-events: none;
+}
+
+.ob-checkbox-input:focus-visible + .ob-checkbox-box {
+  border-color: var(--ink-gold-bright);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-gold) 20%, transparent);
+}
+
+.ob-checkbox-input:checked + .ob-checkbox-box {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+}
+
+.ob-checkbox-input:checked + .ob-checkbox-box::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--ink-gold-bright);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(42deg);
+}
+
+.ob-time-note {
+  margin: -4px 0 0;
+  padding: 9px 12px;
+  border-left: 2px solid var(--line-mid);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--bg-plate-inset) 76%, transparent);
+  color: var(--ink-cream);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.42;
+}
+
+/* Worldwide Location Picker Autocomplete (strictly above modal content & world map) */
+.ob-loc-field {
+  position: relative;
+  z-index: 30;
+}
+
+.ob-loc-input-wrap {
+  position: relative;
+  z-index: 40;
+}
+
+.ob-loc-map-slot {
+  position: relative;
+  z-index: 1;
+}
+
+.ob-loc-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 260;
+  max-height: 214px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--dropdown-bg);
+  border: 1px solid var(--line-mid);
+  border-radius: 10px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.48);
+}
+
+.ob-loc-results .loc-result-row {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: none;
+  border-bottom: 1px solid var(--line-hair);
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ob-loc-results .loc-result-row:last-child {
+  border-bottom: none;
+}
+
+.ob-loc-results .loc-result-row:hover,
+.ob-loc-results .loc-result-row:focus-visible {
+  background: var(--bg-plate-inset);
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+.ob-loc-results .loc-result-coords {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ob-loc-results .loc-result-empty {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+.ob-field-meta {
+  min-height: 16px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.ob-field-meta.is-resolved {
+  color: var(--ink-gold);
+}
+
+/* Inline Validation Error (Zero browser alert dialogs) */
+.ob-form-error {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--ink-rx);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 86%, transparent);
+  color: var(--ink-cream);
+  font-size: 14px;
+  line-height: 1.38;
+}
+
+/* Serene On-Device Privacy Shield */
+.ob-privacy-shield {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 11px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 70%, transparent);
+  border: 1px solid var(--line-hair);
+}
+
+.ob-privacy-icon {
+  color: var(--ink-gold);
+  padding-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ob-privacy-heading {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+  line-height: 1.32;
+  margin-bottom: 3px;
+}
+
+.ob-privacy-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--ink-cream);
+  opacity: 0.9;
+}
+
+/* Buttons & Quiet Editorial Links */
+.ob-form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.ob-sample-choice-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Welcome Actions */
+.ob-welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ob-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.ob-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ob-btn--primary {
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--ink-gold) 16%, var(--bg-plate-inset));
+  color: var(--ink-gold-bright);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.ob-btn--primary:hover,
+.ob-btn--primary:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 24%, var(--bg-vellum));
+  color: var(--ink-gold-bright);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  outline: none;
+}
+
+.ob-btn--secondary {
+  border: 1px solid var(--line-faint);
+  background: color-mix(in srgb, var(--bg-plate-inset) 48%, transparent);
+  color: var(--ink-cream);
+}
+
+.ob-btn--secondary:hover,
+.ob-btn--secondary:focus-visible {
+  border-color: var(--line-mid);
+  background: var(--bg-plate-inset);
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+.ob-secondary-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.ob-modal-view--welcome .ob-secondary-links {
+  justify-content: flex-start;
+  margin-top: 2px;
+}
+
+.ob-link-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid var(--line-hair);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14.5px;
+  font-style: italic;
+  padding: 6px 2px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.ob-link-btn:hover,
+.ob-link-btn:focus-visible {
+  color: var(--ink-gold-bright);
+  border-bottom-color: var(--line-mid);
+  outline: none;
+}
+
+.ob-link-btn--danger {
+  color: var(--ink-rx);
+  border-bottom-color: transparent;
+}
+
+.ob-link-btn--danger.is-confirm,
+.ob-link-btn--danger:hover {
+  color: var(--ink-rx);
+  border-bottom-color: var(--ink-rx);
+}
+
+/* Desktop Non-Blocking Floating Conversational Welcome (Sky stays 100% visible & interactive!) */
+@media (min-width: 1040px) {
+  .ob-mobile-perm-note {
+    display: none !important;
+  }
+
+  .ob-modal-backdrop.ob-modal-backdrop--welcome {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 28px 32px 44px;
+    overflow: visible;
+  }
+
+  .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
+    pointer-events: auto;
+    margin: 0;
+    width: min(374px, calc(100vw - 64px));
+    box-shadow:
+      0 18px 46px rgba(0, 0, 0, 0.34),
+      0 0 0 1px color-mix(in srgb, var(--ink-gold) 14%, transparent);
+    animation: obWelcomeFloatIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * 3. PHASE B — DYNAMIC LIVE-DEMOING LEDA SPOTLIGHT TOUR
+ * ------------------------------------------------------------------------- */
+.ob-tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  pointer-events: none;
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+.ob-tour-root[hidden] {
+  display: none !important;
+}
+
+.ob-tour-scrim-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  pointer-events: none;
+}
+
+.ob-tour-scrim-fill {
+  fill: var(--overlay-scrim);
+  opacity: 0.22;
+}
+
+.ob-tour-mask-cutout {
+  transition: x 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    y 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    rx 240ms ease,
+    ry 240ms ease;
+}
+
+/* Luminous Brass Spotlight Beacon Ring */
+.ob-spotlight-ring {
+  position: fixed;
+  z-index: 212;
+  pointer-events: none;
+  border-radius: 12px;
+  border: 1.5px solid var(--ink-gold-bright);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ink-gold-bright) 24%, transparent),
+    0 0 24px color-mix(in srgb, var(--ink-gold) 44%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--ink-gold) 18%, transparent);
+  transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 220ms ease;
+  animation: obSpotPulse 2.4s ease-in-out infinite;
+}
+
+.ob-spotlight-ring.is-orb-spotlight {
+  border-radius: 999px;
+}
+
+.ob-spotlight-ring.is-orb-spotlight .ob-spot-tick {
+  display: none;
+}
+
+.ob-spot-tick {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--ink-gold-bright);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0.85;
+}
+
+.ob-spot-tick--tl { top: -2px; left: -2px; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 4px; }
+.ob-spot-tick--tr { top: -2px; right: -2px; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 4px; }
+.ob-spot-tick--bl { bottom: -2px; left: -2px; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 4px; }
+.ob-spot-tick--br { bottom: -2px; right: -2px; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 4px; }
+
+/* Secondary Subtle Spotlight Halo */
+.ob-spotlight-secondary {
+  position: fixed;
+  z-index: 211;
+  pointer-events: none;
+  border-radius: 10px;
+  border: 1px dashed var(--line-mid);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--ink-gold) 18%, transparent);
+  transition: left 220ms ease, top 220ms ease, width 220ms ease, height 220ms ease;
+}
+
+/* Live Demo Element Pulse Highlight */
+.ob-tour-demo-pulse {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ink-gold-bright) 58%, transparent),
+    0 0 18px color-mix(in srgb, var(--ink-gold) 44%, transparent) !important;
+  animation: obDemoPulse 1.4s ease-in-out infinite;
+}
+
+/* Floating Serene Editorial Tour Card */
+.ob-tour-card {
+  position: fixed;
+  z-index: 215;
+  pointer-events: auto;
+  width: min(364px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  padding: 18px 20px 16px;
+  border-radius: 14px;
+  background: var(--drawer-bg);
+  background: color-mix(in srgb, var(--drawer-bg) 90%, transparent);
+  backdrop-filter: blur(20px) saturate(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(1.06);
+  border: 1px solid var(--line-mid);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.38),
+    0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  color: var(--ink-cream);
+  touch-action: manipulation;
+  transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ob-tour-corners {
+  position: absolute !important;
+  inset: -1px;
+  pointer-events: none;
+  z-index: 2 !important;
+  color: var(--ink-gold);
+}
+
+.ob-tour-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.ob-tour-step-counter {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  white-space: nowrap;
+}
+
+.ob-tour-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ob-tour-dot {
+  appearance: none;
+  position: relative;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid var(--line-mid);
+  background: transparent;
+  transform: rotate(45deg);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+/* Invisible generous hit area around tiny engraved diamond pips */
+.ob-tour-dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.ob-tour-dot.is-done {
+  background: var(--ink-gold-burnished);
+  border-color: var(--ink-gold);
+}
+
+.ob-tour-dot.is-active {
+  background: var(--ink-gold-bright);
+  border-color: var(--ink-gold-bright);
+  transform: rotate(45deg) scale(1.22);
+  box-shadow: 0 0 8px var(--line-strong);
+}
+
+.ob-tour-skip {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  font-style: italic;
+  padding: 4px 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.ob-tour-skip:hover,
+.ob-tour-skip:focus-visible {
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+/* Leda Voice Bar inside Onboarding Tour Card */
+.ob-tour-voice-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 74%, transparent);
+  border: 1px solid var(--line-hair);
+}
+
+.ob-tour-voice-bar.is-speaking {
+  border-color: var(--line-mid);
+}
+
+.ob-tour-voice-bar.is-blocked {
+  border-color: var(--ink-gold);
+}
+
+.ob-tour-voice-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ob-leda-waves {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--ink-gold-bright);
+}
+
+.ob-leda-waves i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.45;
+  transition: opacity 150ms ease, height 150ms ease;
+}
+
+.ob-leda-waves i:nth-child(2) {
+  height: 7px;
+}
+
+.ob-tour-voice-bar.is-speaking .ob-leda-waves i {
+  opacity: 0.95;
+  animation: obVoiceBar 0.9s ease-in-out infinite;
+}
+
+.ob-tour-voice-bar.is-speaking .ob-leda-waves i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.ob-tour-voice-bar.is-speaking .ob-leda-waves i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.ob-tour-voice-bar.is-muted .ob-leda-waves i {
+  opacity: 0.22;
+}
+
+.ob-tour-voice-status {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ob-tour-voice-bar.is-speaking .ob-tour-voice-status,
+.ob-tour-voice-bar.is-blocked .ob-tour-voice-status {
+  color: var(--ink-gold-bright);
+}
+
+.ob-tour-voice-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ob-tour-voice-btn {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  padding: 2px 9px;
+  min-height: 25px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.ob-tour-voice-btn:hover,
+.ob-tour-voice-btn:focus-visible {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+.ob-tour-voice-bar.is-blocked .ob-tour-voice-toggle {
+  border-color: var(--ink-gold-bright);
+  color: var(--ink-gold-bright);
+}
+
+.ob-tour-kicker {
+  position: relative;
+  z-index: 2;
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  margin-bottom: 2px;
+}
+
+.ob-tour-title {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 8px;
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.18;
+  color: var(--ink-gold-bright);
+}
+
+/* Stop 1 Big Three Celebration Band */
+.ob-tour-triad {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 10px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 76%, transparent);
+  border: 1px solid var(--line-hair);
+}
+
+.ob-triad-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.ob-triad-badge-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-triad-edit-link {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  background: transparent;
+  color: var(--ink-gold-bright);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.ob-triad-edit-link:hover,
+.ob-triad-edit-link:focus-visible {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  outline: none;
+}
+
+.ob-triad-badge.is-sample {
+  color: var(--ink-cyan);
+}
+
+.ob-triad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ob-triad-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 4px 3px;
+  border-right: 1px solid var(--line-hair);
+}
+
+.ob-triad-cell:last-child {
+  border-right: none;
+}
+
+.ob-triad-icon {
+  color: var(--ink-gold-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+}
+
+.ob-triad-key {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.ob-triad-val {
+  font-size: 13.5px;
+  color: var(--ink-gold-bright);
+  line-height: 1.2;
+}
+
+.ob-triad-cell.is-muted .ob-triad-val {
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+.ob-tour-body {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.44;
+  color: var(--ink-cream);
+}
+
+/* Live Interactive Try-It Micro-Controls inside Tour Cards */
+.ob-tour-try-wrap {
+  position: relative;
+  z-index: 2;
+  margin-top: 11px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-plate-inset) 72%, transparent);
+  border: 1px solid var(--line-hair);
+}
+
+.ob-tour-try-wrap[hidden] {
+  display: none !important;
+}
+
+.ob-tour-try-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  margin-bottom: 7px;
+}
+
+.ob-tour-try-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ob-tour-try-row--spaced {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-hair);
+}
+
+.ob-try-chip {
+  appearance: none;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--line-faint);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.ob-try-chip:hover,
+.ob-try-chip:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  outline: none;
+}
+
+.ob-try-chip--accent {
+  border-color: var(--line-mid);
+  color: var(--ink-gold-bright);
+}
+
+.ob-try-chip.is-active {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  color: var(--ink-gold-bright);
+  box-shadow: inset 0 0 0 1px var(--line-hair);
+}
+
+.ob-try-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ob-try-theme-btn {
+  appearance: none;
+  min-height: 31px;
+  padding: 4px 6px;
+  border: 1px solid var(--line-faint);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.ob-try-theme-btn:hover,
+.ob-try-theme-btn:focus-visible,
+.ob-try-theme-btn.is-active {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+.ob-tour-tip {
+  position: relative;
+  z-index: 2;
+  margin: 8px 0 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--line-hair);
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.36;
+  color: var(--ink-muted);
+}
+
+.ob-tour-leda-preview-link {
+  position: relative;
+  z-index: 2;
+  appearance: none;
+  margin-top: 9px;
+  padding: 6px 0;
+  border: none;
+  border-bottom: 1px solid var(--line-hair);
+  background: transparent;
+  color: var(--ink-cyan);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ob-tour-leda-preview-link:hover,
+.ob-tour-leda-preview-link:focus-visible {
+  color: var(--ink-gold-bright);
+  border-bottom-color: var(--line-mid);
+  outline: none;
+}
+
+/* Tour Footer Actions */
+.ob-tour-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line-hair);
+}
+
+.ob-tour-actions-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ob-tour-btn {
+  appearance: none;
+  min-height: 38px;
+  padding: 7px 15px;
+  border-radius: 9px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.ob-tour-btn--back {
+  border: 1px solid var(--line-faint);
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.ob-tour-btn--back:hover,
+.ob-tour-btn--back:focus-visible {
+  border-color: var(--line-mid);
+  color: var(--ink-cream);
+  outline: none;
+}
+
+.ob-tour-btn--secondary {
+  border: 1px solid var(--line-mid);
+  background: var(--bg-plate-inset);
+  color: var(--ink-cream);
+}
+
+.ob-tour-btn--secondary:hover,
+.ob-tour-btn--secondary:focus-visible {
+  border-color: var(--line-strong);
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+.ob-tour-btn--primary {
+  border: 1px solid var(--line-strong);
+  background: var(--bg-plate-inset);
+  color: var(--ink-gold-bright);
+}
+
+.ob-tour-btn--primary:hover,
+.ob-tour-btn--primary:focus-visible {
+  border-color: var(--ink-gold-bright);
+  background: var(--bg-vellum);
+  box-shadow: 0 0 14px var(--line-hair);
+  outline: none;
+}
+
+/* -------------------------------------------------------------------------
+ * 4. THEME HARMONY POLISH ACROSS ALL 10 ENGRAVED PLATES
+ *    (High contrast across dark, cosmic, medium sky & light archival sun)
+ * ------------------------------------------------------------------------- */
+body.is-archival .ob-btn--primary,
+body.is-archival .ob-tour-btn--primary {
+  border-color: var(--line-strong);
+  background: linear-gradient(180deg, rgba(44, 41, 35, 0.94), rgba(24, 23, 19, 0.98));
+  color: var(--ink-gold-bright);
+}
+
+body.is-gilded .ob-btn--primary,
+body.is-gilded .ob-tour-btn--primary {
+  background: linear-gradient(180deg, rgba(48, 39, 23, 0.92), rgba(22, 19, 13, 0.98));
+  color: var(--ink-gold-bright);
+}
+
+body.is-ahsoka .ob-btn--primary,
+body.is-ahsoka .ob-tour-btn--primary {
+  background: linear-gradient(180deg, rgba(16, 36, 52, 0.92), rgba(7, 17, 26, 0.98));
+  color: var(--ink-gold-bright);
+}
+
+body.is-rose .ob-btn--primary,
+body.is-rose .ob-tour-btn--primary,
+body.is-cosmic-rose .ob-btn--primary,
+body.is-cosmic-rose .ob-tour-btn--primary {
+  background: linear-gradient(180deg, rgba(84, 46, 79, 0.90), rgba(40, 21, 39, 0.97));
+  color: var(--ink-gold-bright);
+}
+
+body.is-dune .ob-btn--primary,
+body.is-dune .ob-tour-btn--primary {
+  background: linear-gradient(180deg, rgba(66, 40, 18, 0.92), rgba(28, 17, 8, 0.98));
+  color: var(--ink-gold-bright);
+}
+
+body.is-emerald .ob-btn--primary,
+body.is-emerald .ob-tour-btn--primary,
+body.is-cosmic-emerald .ob-btn--primary,
+body.is-cosmic-emerald .ob-tour-btn--primary {
+  background: linear-gradient(180deg, rgba(20, 54, 42, 0.92), rgba(9, 24, 19, 0.98));
+  color: var(--ink-gold-bright);
+}
+
+body.is-sky .ob-btn--primary,
+body.is-sky .ob-tour-btn--primary {
+  background: linear-gradient(180deg, rgba(46, 92, 126, 0.94), rgba(24, 50, 72, 0.98));
+  color: #ffffff;
+}
+
+body.is-sky .ob-try-chip.is-active,
+body.is-sky .ob-try-theme-btn.is-active {
+  background: rgba(34, 72, 102, 0.92);
+  color: #ffffff;
+  border-color: #dceeff;
+}
+
+body.is-sun .ob-modal-backdrop:not(.ob-modal-backdrop--welcome) {
+  background: rgba(244, 238, 224, 0.48);
+}
+
+body.is-sun .ob-modal-card,
+body.is-sun .ob-tour-card {
+  background: rgba(252, 248, 239, 0.94);
+  border-color: rgba(68, 52, 28, 0.2);
+  box-shadow:
+    0 18px 46px rgba(48, 36, 18, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.72) inset;
+  color: #241c11;
+}
+
+body.is-sun .ob-modal-title,
+body.is-sun .ob-welcome-location,
+body.is-sun .ob-welcome-question,
+body.is-sun .ob-tour-title,
+body.is-sun .ob-privacy-heading {
+  color: #241c11;
+}
+
+body.is-sun .ob-modal-sub,
+body.is-sun .ob-tour-body,
+body.is-sun .ob-privacy-body,
+body.is-sun .ob-checkbox-row {
+  color: #3a2e1e;
+}
+
+body.is-sun .ob-input {
+  background: rgba(255, 253, 248, 0.94);
+  border-color: rgba(68, 52, 28, 0.24);
+  color: #241c11;
+  color-scheme: light;
+}
+
+body.is-sun .ob-birth-form .cdp-picker,
+body.is-sun .ob-privacy-shield,
+body.is-sun .ob-tour-voice-bar,
+body.is-sun .ob-tour-triad,
+body.is-sun .ob-tour-try-wrap {
+  background: rgba(242, 235, 218, 0.72);
+  border-color: rgba(68, 52, 28, 0.16);
+}
+
+body.is-sun .ob-btn--primary,
+body.is-sun .ob-tour-btn--primary {
+  background: linear-gradient(180deg, #332717, #22190e);
+  border-color: rgba(34, 25, 14, 0.88);
+  color: #fbf7ed;
+  box-shadow: 0 8px 20px rgba(44, 32, 16, 0.16);
+}
+
+body.is-sun .ob-btn--primary:hover,
+body.is-sun .ob-btn--primary:focus-visible,
+body.is-sun .ob-tour-btn--primary:hover,
+body.is-sun .ob-tour-btn--primary:focus-visible {
+  background: linear-gradient(180deg, #40301c, #2a1f12);
+  color: #ffffff;
+}
+
+body.is-sun .ob-btn--secondary,
+body.is-sun .ob-tour-btn--secondary {
+  background: rgba(255, 252, 244, 0.82);
+  border-color: rgba(68, 52, 28, 0.24);
+  color: #241c11;
+}
+
+body.is-sun .ob-try-chip,
+body.is-sun .ob-try-theme-btn,
+body.is-sun .ob-tour-voice-btn {
+  border-color: rgba(68, 52, 28, 0.22);
+  color: #2e2416;
+}
+
+body.is-sun .ob-try-chip.is-active,
+body.is-sun .ob-try-theme-btn.is-active {
+  background: rgba(235, 220, 168, 0.95);
+  border-color: rgba(58, 44, 22, 0.85);
+  color: #1f170c;
+}
+
+body.is-sun .ob-tour-scrim-fill {
+  opacity: 0.18;
+}
+
+/* -------------------------------------------------------------------------
+ * 5. MOBILE & iOS SAFARI / WKWEBVIEW RESPONSIVE PARITY (<= 1039px)
+ * ------------------------------------------------------------------------- */
+@media (max-width: 1039px) {
+  .ob-sample-pill {
+    top: calc(78px + env(safe-area-inset-top));
+    max-width: calc(100vw - 20px);
+  }
+
+  /* Non-blocking Mobile Welcome docked cleanly in bottom chalkboard — live circular sky stays 100% open & undimmed */
+  .ob-modal-backdrop.ob-modal-backdrop--welcome {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      10px
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      10px;
+    overflow: visible;
+  }
+
+  .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
+    pointer-events: auto;
+    margin: 0;
+    width: min(420px, 100%);
+    max-height: 46dvh;
+    border-radius: 12px;
+    border: 1px solid var(--line-hair);
+    background: color-mix(in srgb, var(--drawer-bg) 88%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28);
+    animation: obWelcomeFloatIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.is-sun .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
+    background: rgba(252, 248, 239, 0.92);
+    border-color: rgba(68, 52, 28, 0.2);
+    box-shadow: 0 -8px 26px rgba(48, 36, 18, 0.14);
+  }
+
+  .ob-modal-card--welcome .ob-archival-frame-svg,
+  .ob-modal-card--welcome .ob-welcome-constellation-cue {
+    display: none;
+  }
+
+  .ob-modal-card--welcome .ob-modal-scroll {
+    padding: 14px 16px 12px;
+  }
+
+  .ob-modal-card--welcome .ob-modal-head--welcome {
+    padding: 0 30px 0 0;
+  }
+
+  .ob-modal-card--welcome .ob-kicker--leda {
+    font-size: 9.5px;
+    letter-spacing: 0.22em;
+    margin-bottom: 3px;
+  }
+
+  .ob-modal-card--welcome .ob-modal-title--welcome {
+    display: none;
+  }
+
+  .ob-modal-card--welcome .ob-modal-sub--welcome {
+    margin: 0 0 10px;
+    max-width: none;
+    font-size: 16px;
+    line-height: 1.38;
+    color: var(--ink-cream);
+  }
+
+  body.is-sun .ob-modal-card--welcome .ob-modal-sub--welcome {
+    color: #241c11;
+  }
+
+  /* Unboxed tarot-style hairline welcome actions (zero RPG buttons) */
+  .ob-modal-card--welcome .ob-welcome-actions {
+    gap: 0;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .ob-modal-card--welcome .ob-btn--primary,
+  .ob-modal-card--welcome .ob-btn--secondary {
+    border: none;
+    border-bottom: 1px solid var(--line-hair);
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    min-height: 44px;
+    padding: 9px 2px;
+    justify-content: space-between;
+    font-size: 15.5px;
+    letter-spacing: 0.03em;
+    transform: none;
+  }
+
+  .ob-modal-card--welcome .ob-btn--primary {
+    color: var(--ink-gold-bright);
+  }
+
+  .ob-modal-card--welcome .ob-btn--secondary {
+    color: var(--ink-cream);
+  }
+
+  body.is-sun .ob-modal-card--welcome .ob-btn--primary {
+    color: #241c11;
+    font-weight: 600;
+  }
+
+  body.is-sun .ob-modal-card--welcome .ob-btn--secondary {
+    color: #3a2e1e;
+  }
+
+  .ob-modal-card--welcome .ob-secondary-links {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .ob-modal-card--welcome .ob-link-btn {
+    min-height: 36px;
+    padding: 4px 0;
+    border-bottom: none;
+    font-size: 14px;
+  }
+
+  .ob-mobile-perm-note {
+    margin: 0;
+    text-align: right;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    line-height: 1.32;
+  }
+
+  .ob-mobile-perm-summary {
+    list-style: none;
+    cursor: pointer;
+    color: var(--ink-muted);
+    font-style: italic;
+    padding: 4px 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px dotted var(--line-hair);
+    user-select: none;
+  }
+
+  .ob-mobile-perm-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .ob-mobile-perm-body {
+    margin: 4px 0 2px;
+    text-align: left;
+    font-size: 12px;
+    font-style: italic;
+    color: var(--ink-muted);
+    line-height: 1.35;
+  }
+
+  /* Calm, esoteric, tarot-inspired Birth-Sky form on mobile (hairline rules, zero boxy RPG containers) */
+  #ob-birth-modal.ob-modal-backdrop:not(.ob-modal-backdrop--welcome) {
+    background: rgba(8, 10, 15, 0.34);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    padding:
+      max(10px, env(safe-area-inset-top) + 6px)
+      0
+      max(10px, env(safe-area-inset-bottom) + 6px)
+      0;
+  }
+
+  body.is-sun #ob-birth-modal.ob-modal-backdrop:not(.ob-modal-backdrop--welcome) {
+    background: rgba(244, 238, 224, 0.38);
+  }
+
+  #ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome),
+  .ob-modal-card:not(.ob-modal-card--welcome) {
+    border-radius: 2px;
+    border: none;
+    border-top: 1px solid var(--line-mid);
+    border-bottom: 1px solid var(--line-mid);
+    border-left: none;
+    border-right: none;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28);
+  }
+
+  .ob-modal-card:not(.ob-modal-card--welcome) .ob-archival-frame-svg {
+    opacity: 0.14;
+  }
+
+  .ob-birth-form .cdp-picker {
+    border-radius: 4px;
+    border: 1px solid var(--line-hair);
+    background: color-mix(in srgb, var(--bg-plate-inset) 40%, transparent);
+  }
+
+  .ob-birth-form .ob-privacy-shield {
+    border-radius: 0;
+    border: none;
+    border-top: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
+    background: transparent;
+    padding: 10px 2px;
+  }
+
+  .ob-birth-form .ob-btn--primary {
+    border-radius: 4px;
+    box-shadow: none;
+    letter-spacing: 0.06em;
+  }
+
+  .ob-loc-results {
+    max-height: 196px;
+    border-radius: 6px;
+  }
+
+  /* Soften tour scrim on mobile so the live circular sky stays bright & unobscured */
+  .ob-tour-scrim-fill {
+    opacity: 0.22;
+  }
+
+  .ob-sample-pill-trigger {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 8px 10px 8px 12px;
+  }
+
+  .ob-sample-pill-dismiss {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .ob-modal-scroll {
+    padding: 18px 16px 16px;
+  }
+
+  .ob-modal-close {
+    width: 44px;
+    height: 44px;
+    top: 6px;
+    right: 6px;
+  }
+
+  .ob-modal-head {
+    padding: 0 28px;
+  }
+
+  .ob-modal-title {
+    font-size: 24px;
+  }
+
+  /* Strict >= 16px font-size prevents iOS Safari auto-zoom on focus */
+  .ob-input {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 8px 4px;
+  }
+
+  /* Hairline editorial birth inputs win cleanly over generic .ob-input & body.is-sun .ob-input */
+  #ob-birth-modal .ob-birth-form .ob-input,
+  .ob-birth-form .ob-input {
+    border: none;
+    border-bottom: 1px solid var(--line-mid);
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 4px;
+    box-shadow: none;
+  }
+
+  #ob-birth-modal .ob-birth-form .ob-input:focus,
+  .ob-birth-form .ob-input:focus {
+    border-bottom-color: var(--ink-gold-bright);
+    box-shadow: none;
+  }
+
+  body.is-sun #ob-birth-modal .ob-birth-form .ob-input,
+  body.is-sun .ob-birth-form .ob-input {
+    border: none;
+    border-bottom: 1px solid rgba(68, 52, 28, 0.34);
+    border-radius: 0;
+    background: transparent;
+    color: #241c11;
+    box-shadow: none;
+  }
+
+  .ob-checkbox-row {
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: 15px;
+  }
+
+  .ob-checkbox-box {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ob-loc-results .loc-result-row {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+
+  .ob-btn {
+    min-height: 46px;
+    font-size: 15px;
+  }
+
+  .ob-link-btn {
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 14.5px;
+  }
+
+  .ob-tour-card {
+    width: min(370px, calc(100vw - 20px));
+    padding: 11px 13px 10px;
+  }
+
+  .ob-tour-top {
+    padding-bottom: 6px;
+    margin-bottom: 7px;
+  }
+
+  .ob-tour-title {
+    font-size: 18.5px;
+    margin-bottom: 5px;
+  }
+
+  .ob-tour-body {
+    font-size: 14px;
+    line-height: 1.36;
+  }
+
+  .ob-tour-try-wrap {
+    margin-top: 7px;
+    padding: 7px 8px;
+  }
+
+  .ob-tour-try-label {
+    margin-bottom: 5px;
+  }
+
+  .ob-tour-actions {
+    margin-top: 9px;
+    padding-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ob-tour-skip {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 6px;
+  }
+
+  .ob-tour-btn {
+    min-height: 44px;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  .ob-tour-actions-right {
+    width: auto;
+    flex: 1 1 auto;
+  }
+
+  .ob-try-chip,
+  .ob-try-theme-btn {
+    min-height: 38px;
+    font-size: 13px;
+  }
+
+  .ob-triad-edit-link {
+    min-height: 30px;
+    padding: 4px 8px;
+  }
+
+  .ob-tour-voice-bar {
+    padding: 4px 7px;
+    margin-bottom: 6px;
+  }
+
+  .ob-tour-voice-btn {
+    min-height: 28px;
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+
+  /* Compact Unboxed Mobile Tour Card Overrides (always win over generic mobile rules above) */
+  .ob-tour-card.is-mobile-card {
+    border-radius: 2px;
+    border: none;
+    border-top: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
+    background: color-mix(in srgb, var(--drawer-bg) 92%, transparent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    padding: 7px 12px 8px;
+    transition: left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      top 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      bottom 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-top {
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-skip {
+    min-height: 24px;
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-voice-bar {
+    padding: 1px 0;
+    margin: 0 0 3px;
+    border: none;
+    background: transparent;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-voice-btn {
+    min-height: 24px;
+    padding: 1px 7px;
+    font-size: 10.5px;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid var(--line-faint);
+    background: transparent;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-kicker {
+    font-size: 9.5px;
+    margin-bottom: 1px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-title {
+    font-size: 15.5px;
+    line-height: 1.15;
+    margin: 1px 0 4px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-body {
+    font-size: 12.5px;
+    line-height: 1.34;
+    margin: 0 0 4px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-try-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 4px 0 2px;
+    border: none;
+    border-top: 1px solid var(--line-hair);
+    background: transparent;
+    border-radius: 0;
+    margin: 4px 0 2px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-try-label {
+    margin-bottom: 0;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-try-row {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-try-chip {
+    border: none;
+    border-bottom: 1px solid var(--line-mid, rgba(228, 212, 168, 0.36));
+    border-radius: 0;
+    background: transparent;
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: 12px;
+    box-shadow: none;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-try-chip.is-active {
+    border: none;
+    border-bottom: 1.5px solid var(--ink-gold-bright);
+    background: transparent;
+    color: var(--ink-gold-bright);
+    box-shadow: none;
+  }
+
+  body.is-sun .ob-tour-card.is-mobile-card .ob-try-chip {
+    border: none;
+    border-bottom: 1px solid rgba(68, 52, 28, 0.32);
+    background: transparent;
+    color: #2e2416;
+    box-shadow: none;
+  }
+
+  body.is-sun .ob-tour-card.is-mobile-card .ob-try-chip.is-active {
+    border: none;
+    border-bottom: 1.5px solid #241c11;
+    background: transparent;
+    color: #1f170c;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-leda-preview-link {
+    margin-top: 4px;
+    padding: 3px 0;
+    font-size: 12px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-actions {
+    margin-top: 4px;
+    padding-top: 5px;
+    border-top: 1px solid var(--line-hair);
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-btn {
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 0;
+    font-size: 12px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-archival-frame-svg {
+    display: none;
+  }
+
+  /* Stop 1 Big Three triad: ultra-compact single-line cells on mobile (zero vertical clipping of MOON) */
+  .ob-tour-card.is-mobile-card .ob-tour-triad {
+    margin: 0 0 5px;
+    padding: 4px 4px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-badge {
+    font-size: 9.5px;
+    margin-bottom: 3px;
+    padding-bottom: 2px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-edit-link {
+    min-height: 22px;
+    padding: 1px 6px;
+    font-size: 9.5px;
+    border: none;
+    border-bottom: 1px solid var(--line-faint);
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-grid {
+    gap: 3px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-cell {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 1px 2px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-icon {
+    height: 12px;
+    flex-shrink: 0;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-icon svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-key {
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-triad-val {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-tip {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .ob-input {
+    font-size: 16px;
+    min-height: 46px;
+  }
+
+  .ob-btn,
+  .ob-tour-btn,
+  .ob-link-btn,
+  .ob-tour-skip,
+  .ob-checkbox-row,
+  .ob-modal-close {
+    min-height: 44px;
+  }
+
+  .ob-try-chip,
+  .ob-try-theme-btn {
+    min-height: 40px;
+  }
+
+  /* Keep compact mobile tour card chrome lean on touch phones (zero bloat / header clipping) */
+  .ob-tour-card.is-mobile-card .ob-tour-btn {
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 0;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-try-chip {
+    min-height: 28px;
+    padding: 3px 6px;
+    border-radius: 0;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-skip {
+    min-height: 24px;
+  }
+
+  #ob-birth-modal .ob-birth-form .ob-input {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ob-modal-scroll {
+    padding: 15px 13px 13px;
+  }
+
+  .ob-modal-medallion {
+    margin-bottom: 4px;
+  }
+
+  .ob-modal-title {
+    font-size: 22px;
+  }
+
+  .ob-modal-sub {
+    font-size: 13.5px;
+    line-height: 1.32;
+    margin-top: 5px;
+  }
+
+  .ob-divider-host {
+    margin: 9px 0 10px;
+  }
+
+  .ob-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+
+  .ob-feature-tile {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 8px 9px;
+  }
+
+  .ob-feature-icon {
+    justify-content: flex-start;
+  }
+
+  .ob-feature-name {
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+  }
+
+  .ob-feature-desc {
+    font-size: 12px;
+    line-height: 1.26;
+  }
+
+  .ob-welcome-actions {
+    gap: 7px;
+  }
+
+  .ob-welcome-actions .ob-btn {
+    font-size: 13.5px;
+    letter-spacing: 0.08em;
+    padding: 8px 12px;
+  }
+
+  .ob-try-theme-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .ob-form-row--split {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .ob-try-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ob-tour-actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .ob-tour-actions-right {
+    width: auto;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+
+  .ob-tour-actions-right .ob-tour-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Compact short mobile viewports (e.g. iPhone SE 375x667) — keep CTA & Privacy Shield cleanly above fold */
+@media (max-height: 700px) {
+  .ob-modal-backdrop {
+    padding: max(8px, env(safe-area-inset-top) + 4px) 10px max(8px, env(safe-area-inset-bottom) + 4px);
+  }
+
+  .ob-modal-scroll {
+    padding: 12px 14px 12px;
+  }
+
+  .ob-modal-medallion {
+    display: none;
+  }
+
+  .ob-modal-title {
+    font-size: 20px;
+    margin-bottom: 3px;
+  }
+
+  .ob-modal-sub {
+    font-size: 13px;
+    line-height: 1.28;
+  }
+
+  .ob-divider-host {
+    margin: 7px 0;
+  }
+
+  .ob-birth-form {
+    gap: 7px;
+  }
+
+  .ob-form-row--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ob-input {
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+
+  .ob-checkbox-row {
+    min-height: 36px;
+    padding: 2px 0;
+    font-size: 14px;
+  }
+
+  .ob-field-meta {
+    font-size: 11.5px;
+    margin-top: 2px;
+  }
+
+  .ob-privacy-shield {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .ob-privacy-heading {
+    font-size: 10px;
+    margin-bottom: 2px;
+  }
+
+  .ob-privacy-copy {
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  .ob-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .ob-link-btn {
+    min-height: 36px;
+    padding: 4px;
+    font-size: 13.5px;
+  }
+
+  .ob-tour-card {
+    padding: 8px 12px 8px;
+  }
+
+  .ob-tour-top {
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+
+  .ob-tour-title {
+    font-size: 16.5px;
+    margin-bottom: 3px;
+  }
+
+  .ob-tour-body {
+    font-size: 13px;
+    line-height: 1.28;
+    margin-bottom: 6px;
+  }
+
+  .ob-tour-actions {
+    padding-top: 6px;
+  }
+
+  .ob-tour-btn {
+    min-height: 38px;
+    padding: 6px 12px;
+  }
+
+  .ob-feature-grid {
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .ob-feature-tile {
+    padding: 6px 8px;
+  }
+
+  .ob-feature-name {
+    font-size: 12px;
+  }
+
+  .ob-feature-desc {
+    font-size: 11.5px;
+    line-height: 1.24;
+  }
+
+  .ob-tour-try-wrap {
+    margin-top: 6px;
+    padding: 6px 8px;
+  }
+}
+
+.ob-form-error.is-notice {
+  border-color: var(--line-mid);
+  background: var(--bg-plate-inset);
+  color: var(--ink-gold-bright);
+}
+
+/* Hide Dune Showing ribbon while onboarding modal or app tour is open (zero text-slice collision) */
+body.is-onboarding-modal-open .dune-showing-bar,
+body.is-onboarding-tour-open .dune-showing-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* Quiet 1-line on-device privacy assurance inside inline Birth Details editor */
+.ob-inline-privacy-note {
+  margin: 4px 0 8px;
+  padding: 5px 8px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+  background: var(--bg-plate-inset);
+  border: 1px solid var(--line-hair);
+}
+
+.ob-inline-erase-btn {
+  margin-top: 6px;
+  color: var(--ink-rx) !important;
+}
+
+/* -------------------------------------------------------------------------
+ * 6. ANIMATIONS & REDUCED MOTION
+ * ------------------------------------------------------------------------- */
+@keyframes obFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes obWelcomeFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes obStarBreath {
+  0%, 100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes obSpotPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--ink-gold-bright) 24%, transparent),
+      0 0 20px color-mix(in srgb, var(--ink-gold) 38%, transparent),
+      inset 0 0 10px color-mix(in srgb, var(--ink-gold) 16%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--ink-gold-bright) 34%, transparent),
+      0 0 32px color-mix(in srgb, var(--ink-gold-bright) 56%, transparent),
+      inset 0 0 14px color-mix(in srgb, var(--ink-gold) 24%, transparent);
+  }
+}
+
+@keyframes obDemoPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink-gold-bright) 48%, transparent),
+      0 0 12px color-mix(in srgb, var(--ink-gold) 32%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--ink-gold-bright) 72%, transparent),
+      0 0 24px color-mix(in srgb, var(--ink-gold-bright) 52%, transparent);
+  }
+}
+
+@keyframes obVoiceBar {
+  0%, 100% { height: 3px; }
+  50% { height: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-modal-backdrop,
+  .ob-modal-card--welcome,
+  .ob-constellation-star,
+  .ob-spotlight-ring,
+  .ob-tour-demo-pulse,
+  .ob-tour-voice-bar.is-speaking .ob-leda-waves i {
+    animation: none;
+  }
+  .ob-tour-mask-cutout,
+  .ob-spotlight-ring,
+  .ob-spotlight-secondary,
+  .ob-tour-card {
+    transition: none;
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "ep_num": 30,
+  "slug": "30-arab-manazil-star-names",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 07 (43.0s-48.625s) uses banned Blender Grease Pencil floating-balls render (blender/ep30_gp_arabic_star_anatomy.mp4) on a flat dark navy background (seen at 47.5s in qa/ep30_contact_sheet_8.png) — violates Rule A.",
+    "Beat 02b (12.25s-15.625s) reuses ep30_plate_baghdad_house_wisdom.png Ken Burns zoomed onto the Baghdad library ceiling while VO narrates 'nomadic Bedouin desert tribes across the Arabian Peninsula', and the same Baghdad plate is reused 4 times across Beats 01a, 02a, 02b, 04a, and 06 — violates Rule C.",
+    "Beats 03a and 03b (15.625s-22.5s) play the exact same generic cardstock_sky_stars_drift.mp4 clip back-to-back (at 1.0x then 1.22x crop_zoom, seen at 17.2s in contact sheet) instead of showing an interactive Pathfindr lunar/star-compass app demo — violates Rules B & D.",
+    "Beats 07 -> 08 -> 09 form three consecutive sky/constellation chart cuts (GP anatomy -> cardstock_sage_taurus_pleiades.mp4 -> cardstock_archival_3d_orion.mp4) — violates Rule B (no back-to-back sky maps).",
+    "Beat 10 finale (54.5s-59.54s, seen at 56.2s in contact sheet) shows the 22k gold-foil tarot card (library/tarot-foil/cycles_tarot_front_macro_glide.mp4) with tarot_shimmer_sfx and finale plaque text '22k Gold-Foil Star Charts' on a NON-MERCH community episode whose VO never mentions tarot cards, instead of showcasing the real Pathfindr app — violates Rules D & E."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/30-arab-manazil-star-names/blender/ep30_gp_arabic_star_anatomy.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_archival_orion_studio.mp4",
+      "reason": "Rule A & D: Purge banned *_gp_*.mp4 floating-balls render in Beat 07 and replace with the live Pathfindr Desktop Web App Studio (ASA_SMITH_1850) showcasing Orion (Rigel & Betelgeuse) in crisp editorial browser framing."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_stars_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_lunar_compass.mp4",
+      "reason": "Rule B & D (Beats 03a & 03b ONLY — merge 03a+03b into one 6.875s beat): Eliminates back-to-back generic star-drift repeat and showcases the real Pathfindr mobile app CELESTIAL_SKY interactive star compass & lunar arc for '28 Lunar Mansions called Manazil'. Keep Beat 04b on cardstock_sky_stars_drift.mp4 so the pixel-locked IAU 7-star Big Dipper diagram (callout_big_dipper_litter) stays clean over borderless slate cardstock."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_front_macro_glide.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+      "reason": "Rule D & E: Ep 30 is a non-merch community episode and VO never mentions tarot cards; replace gold-foil tarot macro in Beat 10 with the Blender 5.3 EEVEE 3D sunlit smartphone mockup touring live Pathfindr app skins over warm cotton parchment."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "02b",
+      "target_filename": "ep30_v2_nb_bedouin_desert_sky.png",
+      "prompt": "Warm sunlit-to-twilight After Skool editorial history-book gouache and fine ink illustration on warm cotton parchment #FAF3E6 palette, deep indigo desert twilight sky with crisp crescent moon and bright rising golden stars above sweeping warm ochre Arabian desert dunes, small silhouette caravan of nomadic Bedouin desert astronomers beside a warm lantern glow looking upward at the stars, terracotta coral and champagne brass accents, clean archival storybook border, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Rule C: Beat 02b currently zooms onto the Baghdad House of Wisdom library ceiling while VO narrates 'nomadic Bedouin desert tribes across the Arabian Peninsula'. Replacing 02b with this bespoke illustration matches the spoken history and breaks up 4x reuse of ep30_plate_baghdad_house_wisdom.png."
+    },
+    {
+      "beat_id": "08",
+      "target_filename": "ep30_v2_nb_aldebaran_pleiades_chase.png",
+      "prompt": "Warm editorial After Skool history-book gouache and fine gold ink illustration on cotton parchment #FAF3E6 and deep slate-indigo celestial wash, depicting glowing amber-coral star Aldebaran as the fiery eye of a stylized classical bull silhouette trailing behind the tight sparkling seven-star cluster of the Pleiades across the night sky, subtle champagne brass astrolabe arcs and celestial grid lines, terracotta coral and gold accents, NO TEXT, NO LETTERS, NO LABELS.",
+      "reason": "Rule B: Replaces Beat 08 (1.625s cardstock_sage_taurus_pleiades.mp4) with a vivid editorial illustration of Aldebaran 'chasing the Pleiades', breaking the consecutive sky-map chain between Beat 07 (desktop_archival_orion_studio.mp4) and Beat 09 (cardstock_archival_3d_orion.mp4)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 30's pre-CTA body finishes cleanly at 54.52s on 'That is why every modern star chart blends Greek shapes with Arabic star names.' Replacing the V1 tarot-card ending with cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?...') paired with phone_01_skins_tour.mp4 enforces the 25/75 non-merch community ratio, eliminates the unmentioned 22k gold-foil tarot visual, and ends once with authority on a real 3D Pathfindr mobile app showcase."
+  },
+  "special_fixes": [
+    "Remove/disable the 3 legacy Beat 07 gp_callouts (callout_rigel_foot, callout_betelgeuse_hand, callout_aldebaran_follower) in timeline.json because their leader-line coordinates were pixel-locked to the banned ep30_gp_arabic_star_anatomy.mp4 render and would misalign over desktop_archival_orion_studio.mp4; keep callout_big_dipper_litter in Beat 04b (verified clean at 28.2s on cardstock_sky_stars_drift.mp4).",
+    "Keep Beat 04b on web-engine-captures/cardstock-v2/cardstock_sky_stars_drift.mp4 while merging Beats 03a+03b (15.625s-22.5s) into a single 6.875s mobile_sky_lunar_compass.mp4 clip (separated from Beat 04b by Beat 04a's Ken Burns plate so zero sky-to-sky cuts occur).",
+    "Convert Beat 08 (48.625s-50.25s) in timeline.json from kind='video' (cardstock_sage_taurus_pleiades.mp4) to kind='ken_burns_plate' using episodes/30-arab-manazil-star-names/assets/ep30_v2_nb_aldebaran_pleiades_chase.png, and convert Beat 02b (12.25s-15.625s) plate_src to episodes/30-arab-manazil-star-names/assets/ep30_v2_nb_bedouin_desert_sky.png.",
+    "Update finale_watermark line2 from '22k Gold-Foil Star Charts · Follow for Daily Sky History' to 'Explore the Living Sky · pathfindr.world', remove audio.tarot_shimmer_sfx (no tarot card in V2), and replace captions 25-26 with synced captions for cta_07_next_sky_story.wav.",
+    "Write V2 outputs alongside V1 without overwriting V1 backups: edit/ep30_arabic_star_names_v2.mp4 and qa/ep30_v2_contact_sheet_8f.png (and update format.total_duration_sec + audio fade/bloom timings to match the exact duration of ep30_vo_v2 pre-CTA body + cta_07_next_sky_story.wav)."
+  ]
+}

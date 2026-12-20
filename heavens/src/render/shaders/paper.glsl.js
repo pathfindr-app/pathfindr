@@ -1,0 +1,770 @@
+/**
+ * Map of the Heavens — Archival Cotton-Rag Paper & Seamless Knockout Shader
+ * =========================================================================
+ * Ported 1:1 from `_build_paper_material` & `build_paper_substrate` in
+ * `scripts/build_celestial_heavens_blend.py`:
+ *   - World-space 3-octave procedural gradient fBM anchored to physical sheet meters (x, y)
+ *     so `Paper_Plate_Substrate` and EVERY paper knockout (`Star_Knockouts`,
+ *     `Planet_Knockouts`, Great Circle knockouts, Label micro-knockouts) share the
+ *     exact same cotton-rag tooth with ZERO visible halo seams!
+ *   - Octave 1: broad ~18 mm ink-roller mottle (`scale = 24.0`)
+ *   - Octave 2: cold-press felt weave (`scale = 145.0`)
+ *   - Octave 3: micro cotton-fiber speckle (`scale = 520.0`)
+ *   - Calibrated contrast ramp `smoothstep(0.415, 0.585, combined)` -> authentic
+ *     archival Muir-Way cotton-rag `bg_std ~ 2.6-2.9`, paper luminance strictly `< 0.18`
+ *     (ZERO bloom leak!).
+ *   - Physical + analytic plate-mark deboss groove (`neatlineOuter + 4.5 mm`) and
+ *     micro-bump cotton normal perturbation catching raking light in 3/4 macro relief view.
+ *
+ * Strictly isolated under `heavens/src/render/`.
+ */
+
+import * as THREE from "../../../../vendor/three.module.js";
+import { SHEET } from "../../contracts.js";
+
+// Plate-mark geometry constants (exact match to build_paper_substrate)
+const OUTER_XMAX = SHEET.widthM * 0.5 - SHEET.neatlineOuterInsetM;
+const OUTER_YMAX = SHEET.heightM * 0.5 - SHEET.neatlineOuterInsetM;
+export const PLATE_MARK_HALF_W = OUTER_XMAX + 0.0045;
+export const PLATE_MARK_HALF_H = OUTER_YMAX + 0.0045;
+export const PLATE_MARK_GROOVE_W = 0.0017;
+
+/**
+ * Reusable GLSL 2D gradient noise & 3-octave archival cotton-rag evaluator.
+ * Calibrated to match Blender's ShaderNodeTexNoise [0..1] distribution centered at 0.5.
+ */
+export const PAPER_NOISE_GLSL = /* glsl */ `
+vec2 _heavensHash2(vec2 p) {
+  // Fast ALU-only 2D hash (zero trig sin() per octave — ~2x faster on Apple Silicon Metal)
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return -1.0 + 2.0 * fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float _heavensGradNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+  float a = dot(_heavensHash2(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0));
+  float b = dot(_heavensHash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+  float c = dot(_heavensHash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+  float d = dot(_heavensHash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+
+  float v = mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  // Map gradient noise [-0.7, +0.7] -> [0..1] centered cleanly at 0.5
+  return clamp(0.5 + 0.62 * v, 0.0, 1.0);
+}
+
+float _heavensFbm4(vec2 p, float roughness) {
+  float sum = 0.0;
+  float amp = 1.0;
+  float norm = 0.0;
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    sum += amp * _heavensGradNoise(p);
+    norm += amp;
+    p = rot * p * 2.03 + vec2(13.7, 29.1);
+    amp *= roughness;
+  }
+  return sum / norm;
+}
+
+float _heavensFbm3(vec2 p, float roughness) {
+  float sum = 0.0;
+  float amp = 1.0;
+  float norm = 0.0;
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 3; i++) {
+    sum += amp * _heavensGradNoise(p);
+    norm += amp;
+    p = rot * p * 2.07 + vec2(7.3, 19.9);
+    amp *= roughness;
+  }
+  return sum / norm;
+}
+
+float evalPlateDebossMask(vec2 xy, vec2 halfExtents, float grooveW) {
+  vec2 d = abs(xy) - halfExtents;
+  float sdf = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+  float u = sdf / grooveW;
+  return exp(-0.5 * u * u);
+}
+
+struct CottonRagSample {
+  vec3 albedo;
+  float bumpHeight;
+};
+
+CottonRagSample sampleCottonRag(vec2 worldXY, vec3 baseCol, vec3 mottleCol, float grain) {
+  // Exact 3-octave scales from _build_paper_material: 24.0, 145.0, 520.0
+  float oct1 = _heavensFbm4(worldXY * 24.0 + vec2(3.1, 7.4), 0.60);
+  float oct2 = _heavensFbm4(worldXY * 145.0 + vec2(19.2, 5.8), 0.72);
+  float oct3 = _heavensFbm3(worldXY * 520.0 + vec2(41.7, 13.3), 0.82);
+
+  float m1 = mix(oct1, oct2, 0.52);
+  float combined = mix(m1, oct3, 0.42);
+
+  // Calibrated contrast ramp matching Blender MapRange(0.415..0.585 -> 0..1)
+  float ramp = smoothstep(0.415, 0.585, combined);
+  float colMix = mix(0.45, ramp, clamp(grain, 0.0, 1.2));
+
+  CottonRagSample outS;
+  outS.albedo = mix(baseCol, mottleCol, colMix);
+  outS.bumpHeight = mix(oct2, oct3, 0.48);
+  return outS;
+}
+
+float paperGGX(float NdotH, float roughness) {
+  float a = max(0.08, roughness * roughness);
+  float a2 = a * a;
+  float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
+  return a2 / max(3.14159265 * d * d, 1e-5);
+}
+
+vec3 shadeCottonRagPaper(
+  vec3 worldPos,
+  vec3 baseNormal,
+  vec3 viewDir,
+  vec3 baseCol,
+  vec3 mottleCol,
+  float grain,
+  float roughness,
+  float specularLevel,
+  float bumpStrength,
+  float plateDebossDepth,
+  vec2 plateHalfExtents,
+  float plateGrooveW,
+  float applyPlateDeboss,
+  vec3 keyDir, vec3 keyCol, float keyInt,
+  vec3 fillDir, vec3 fillCol, float fillInt,
+  vec3 rimDir, vec3 rimCol, float rimInt,
+  vec3 ambCol, float ambInt,
+  float paperMaxLum
+) {
+  CottonRagSample rag = sampleCottonRag(worldPos.xy, baseCol, mottleCol, grain);
+
+  // Analytic world-space micro-fiber bump gradient (stable in both Zenith & 3/4 macro!)
+  float eps = 0.00055;
+  float hX = mix(
+    _heavensFbm4((worldPos.xy + vec2(eps, 0.0)) * 145.0 + vec2(19.2, 5.8), 0.72),
+    _heavensFbm3((worldPos.xy + vec2(eps, 0.0)) * 520.0 + vec2(41.7, 13.3), 0.82),
+    0.48
+  );
+  float hY = mix(
+    _heavensFbm4((worldPos.xy + vec2(0.0, eps)) * 145.0 + vec2(19.2, 5.8), 0.72),
+    _heavensFbm3((worldPos.xy + vec2(0.0, eps)) * 520.0 + vec2(41.7, 13.3), 0.82),
+    0.48
+  );
+  vec2 fiberGrad = vec2(hX - rag.bumpHeight, hY - rag.bumpHeight) / eps;
+  vec3 N = normalize(baseNormal + vec3(-fiberGrad.x, -fiberGrad.y, 0.0) * (bumpStrength * 0.0014));
+
+  // Subtle recessed printmaker's plate-mark deboss groove normal & cavity occlusion
+  float grooveAO = 1.0;
+  if (applyPlateDeboss > 0.5 && baseNormal.z > 0.5) {
+    float gEps = 0.00045;
+    float m0 = evalPlateDebossMask(worldPos.xy, plateHalfExtents, plateGrooveW);
+    float mX = evalPlateDebossMask(worldPos.xy + vec2(gEps, 0.0), plateHalfExtents, plateGrooveW);
+    float mY = evalPlateDebossMask(worldPos.xy + vec2(0.0, gEps), plateHalfExtents, plateGrooveW);
+    vec2 gGrad = vec2(mX - m0, mY - m0) / gEps;
+    // Recessed groove (-Z), so slope points into the trough
+    N = normalize(N + vec3(gGrad.x, gGrad.y, 0.0) * (plateDebossDepth * 1.85));
+    grooveAO = 1.0 - 0.14 * m0;
+  }
+
+  vec3 V = normalize(viewDir);
+  float NdotV = max(dot(N, V), 0.001);
+  vec3 F0 = vec3(0.04 * clamp(specularLevel * 2.0, 0.0, 1.0));
+
+  // Diffuse + very soft matte sheen across all 3 gallery lights
+  vec3 Lo = vec3(0.0);
+
+  // Key raking light
+  {
+    vec3 L = normalize(keyDir);
+    vec3 H = normalize(L + V);
+    float NdotL = max(dot(N, L), 0.0);
+    float NdotH = max(dot(N, H), 0.0);
+    float D = paperGGX(NdotH, roughness);
+    vec3 spec = F0 * D * 0.22;
+    Lo += (rag.albedo * 0.54 + spec) * keyCol * (keyInt * 0.52) * NdotL;
+  }
+
+  // Broad overhead museum fill light
+  {
+    vec3 L = normalize(fillDir);
+    vec3 H = normalize(L + V);
+    float NdotL = max(dot(N, L), 0.0);
+    float NdotH = max(dot(N, H), 0.0);
+    float D = paperGGX(NdotH, min(0.98, roughness + 0.04));
+    vec3 spec = F0 * D * 0.12;
+    Lo += (rag.albedo * 0.62 + spec) * fillCol * (fillInt * 0.58) * NdotL;
+  }
+
+  // Grazing warm foil rim light (subtly kisses cotton rag tooth in 3/4 view!)
+  {
+    vec3 L = normalize(rimDir);
+    vec3 H = normalize(L + V);
+    float NdotL = max(dot(N, L), 0.0);
+    float NdotH = max(dot(N, H), 0.0);
+    float D = paperGGX(NdotH, roughness);
+    vec3 spec = F0 * D * 0.28;
+    Lo += (rag.albedo * 0.28 + spec) * rimCol * (rimInt * 0.34) * NdotL;
+  }
+
+  // Gallery ambient hemisphere (preserves archival paper tone cleanly)
+  vec3 ambient = rag.albedo * ambCol * (0.28 + ambInt * 0.85);
+  vec3 color = (ambient + Lo) * grooveAO;
+
+  // Calibrated gallery paper luminance clamp (keeps substrate well below bloom threshold)
+  color = min(color, vec3(max(0.12, paperMaxLum)));
+  return color;
+}
+
+vec3 evalAhsokaNebulaVoid(
+  vec2 worldXY,
+  vec2 discCenter,
+  float discRadius,
+  float timeSec,
+  vec3 deepCol,
+  vec3 midCol,
+  vec3 brightCol,
+  float nebulaMaxLum
+) {
+  vec2 rel = (worldXY - discCenter) / max(discRadius, 1e-4);
+  float r = length(rel);
+  float t = timeSec * 0.010;
+
+  // Multi-octave slow-breathing deep petrol-teal nebula wisps (matching Ref 1 Ahsoka void)
+  vec2 warp = vec2(
+    _heavensFbm3(rel * 1.45 + vec2(t * 0.65, -t * 0.40) + vec2(4.2, 1.9), 0.58) - 0.5,
+    _heavensFbm3(rel * 1.45 + vec2(-t * 0.50, t * 0.55) + vec2(9.7, 6.3), 0.58) - 0.5
+  );
+  float wisp1 = _heavensFbm4(rel * 1.85 + warp * 1.10 + vec2(t * 0.35, t * 0.20), 0.62);
+  float wisp2 = _heavensFbm3(rel * 3.90 - warp * 0.65 + vec2(17.1 - t * 0.25, 8.4 + t * 0.30), 0.66);
+  float nebula = clamp(wisp1 * 0.68 + wisp2 * 0.32, 0.0, 1.0);
+  float cloud = smoothstep(0.32, 0.78, nebula);
+
+  // Richer petrol-teal depth inside & around the sky aperture; velvety abyssal outer falloff
+  // Strict ascending edges (0.22 < 1.38) to avoid GLSL ES 3.0 / Metal smoothstep UB!
+  float discGlow = exp(-r * r * 0.62);
+  float innerBoost = 0.52 + 0.48 * (1.0 - smoothstep(0.22, 1.38, r));
+  float energy = clamp(cloud * innerBoost * (0.65 + 0.55 * discGlow), 0.0, 1.0);
+
+  vec3 col = mix(deepCol, midCol, smoothstep(0.06, 0.56, energy));
+  col = mix(col, brightCol, smoothstep(0.50, 0.96, energy) * 0.78);
+
+  // Subtle dark cosmic micro-grain so the void never looks flat or banded
+  float grain = _heavensGradNoise(worldXY * 340.0 + vec2(2.7, 5.1));
+  col *= 0.94 + 0.12 * grain;
+
+  // Keep nebula void strictly below bloom threshold (zero milky bloom wash!)
+  return min(col, vec3(max(0.12, nebulaMaxLum)));
+}
+`;
+
+const PAPER_SUBSTRATE_VERT = /* glsl */ `
+attribute float aDebossMask;
+
+uniform float uPlateDebossDepth;
+
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+
+void main() {
+  vec3 displaced = position;
+  displaced.z -= aDebossMask * uPlateDebossDepth;
+  vec4 wp = modelMatrix * vec4(displaced, 1.0);
+  vWorldPos = wp.xyz;
+  vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const PAPER_SUBSTRATE_FRAG = /* glsl */ `
+precision highp float;
+
+uniform vec3 uPaperBaseColor;
+uniform vec3 uPaperMottleColor;
+uniform float uPaperGrain;
+uniform float uPaperRoughness;
+uniform float uPaperSpecular;
+uniform float uPaperBumpStrength;
+uniform float uPlateDebossDepth;
+uniform float uPaperMaxLum;
+uniform vec2 uPlateHalfExtents;
+uniform float uPlateGrooveW;
+
+uniform vec3 uKeyDir;
+uniform vec3 uKeyColor;
+uniform float uKeyIntensity;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillIntensity;
+uniform vec3 uRimDir;
+uniform vec3 uRimColor;
+uniform float uRimIntensity;
+uniform vec3 uAmbientColor;
+uniform float uAmbientIntensity;
+
+uniform float uTime;
+uniform float uHoloMode;
+uniform vec3 uHoloNebulaDeep;
+uniform vec3 uHoloNebulaMid;
+uniform vec3 uHoloNebulaBright;
+uniform float uHoloNebulaMaxLum;
+uniform vec2 uDiscCenter;
+uniform float uDiscRadius;
+uniform float uApplyPlateDeboss;
+
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+
+${PAPER_NOISE_GLSL}
+
+void main() {
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  vec3 col = vec3(0.0);
+  if (uHoloMode < 0.999) {
+    col = shadeCottonRagPaper(
+      vWorldPos,
+      normalize(vWorldNormal),
+      viewDir,
+      uPaperBaseColor,
+      uPaperMottleColor,
+      uPaperGrain,
+      uPaperRoughness,
+      uPaperSpecular,
+      uPaperBumpStrength,
+      uPlateDebossDepth,
+      uPlateHalfExtents,
+      uPlateGrooveW,
+      uApplyPlateDeboss,
+      uKeyDir, uKeyColor, uKeyIntensity,
+      uFillDir, uFillColor, uFillIntensity,
+      uRimDir, uRimColor, uRimIntensity,
+      uAmbientColor, uAmbientIntensity,
+      uPaperMaxLum
+    );
+  }
+  if (uHoloMode > 0.001) {
+    vec3 holoCol = evalAhsokaNebulaVoid(
+      vWorldPos.xy,
+      uDiscCenter,
+      uDiscRadius,
+      uTime,
+      uHoloNebulaDeep,
+      uHoloNebulaMid,
+      uHoloNebulaBright,
+      uHoloNebulaMaxLum
+    );
+    col = mix(col, holoCol, clamp(uHoloMode, 0.0, 1.0));
+  }
+
+  // Subtle darkening on the 2.2mm bevel card side edges in 3/4 view
+  if (vWorldNormal.z < 0.5) {
+    col *= 0.62;
+  }
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+/**
+ * Create the cotton-rag archival paper / Ahsoka nebula substrate `ShaderMaterial`.
+ */
+export function createPaperSubstrateMaterial(sharedUniforms, options = {}) {
+  return new THREE.ShaderMaterial({
+    name: options.name || "Mat_Archival_Paper",
+    uniforms: {
+      uPaperBaseColor: sharedUniforms.uPaperBaseColor,
+      uPaperMottleColor: sharedUniforms.uPaperMottleColor,
+      uPaperGrain: sharedUniforms.uPaperGrain,
+      uPaperRoughness: sharedUniforms.uPaperRoughness,
+      uPaperSpecular: sharedUniforms.uPaperSpecular,
+      uPaperBumpStrength: sharedUniforms.uPaperBumpStrength,
+      uPlateDebossDepth: sharedUniforms.uPlateDebossDepth,
+      uPaperMaxLum: sharedUniforms.uPaperMaxLum,
+      uPlateHalfExtents: {
+        value: new THREE.Vector2(PLATE_MARK_HALF_W, PLATE_MARK_HALF_H),
+      },
+      uPlateGrooveW: { value: PLATE_MARK_GROOVE_W },
+      uApplyPlateDeboss: { value: options.applyPlateDeboss === false ? 0.0 : 1.0 },
+      uTime: sharedUniforms.uTime,
+      uHoloMode: sharedUniforms.uHoloMode,
+      uHoloNebulaDeep: sharedUniforms.uHoloNebulaDeep,
+      uHoloNebulaMid: sharedUniforms.uHoloNebulaMid,
+      uHoloNebulaBright: sharedUniforms.uHoloNebulaBright,
+      uHoloNebulaMaxLum: sharedUniforms.uHoloNebulaMaxLum,
+      uDiscCenter: sharedUniforms.uDiscCenter,
+      uDiscRadius: sharedUniforms.uDiscRadius,
+      uKeyDir: sharedUniforms.uKeyDir,
+      uKeyColor: sharedUniforms.uKeyColor,
+      uKeyIntensity: sharedUniforms.uKeyIntensity,
+      uFillDir: sharedUniforms.uFillDir,
+      uFillColor: sharedUniforms.uFillColor,
+      uFillIntensity: sharedUniforms.uFillIntensity,
+      uRimDir: sharedUniforms.uRimDir,
+      uRimColor: sharedUniforms.uRimColor,
+      uRimIntensity: sharedUniforms.uRimIntensity,
+      uAmbientColor: sharedUniforms.uAmbientColor,
+      uAmbientIntensity: sharedUniforms.uAmbientIntensity,
+    },
+    vertexShader: PAPER_SUBSTRATE_VERT,
+    fragmentShader: PAPER_SUBSTRATE_FRAG,
+    transparent: false,
+    depthWrite: true,
+    depthTest: true,
+  });
+}
+
+/**
+ * Create a seamless world-space cotton-rag paper knockout material (`Mat_Knockout_Paper`)
+ * for star halos, Moon dark-limb disc, Saturn halo, Great Circle railroad knockouts,
+ * and label micro-knockout pills.
+ *
+ * Supports:
+ *   - `projectionMode: 'sheet'` (already in sheet meters)
+ *   - `projectionMode: 'sphere-instance'` (GPU-projected InstancedMesh for `Star_Knockouts`)
+ *   - `useFocus`: smoothly modulates knockout alpha by `uFocusTex` so dimmed stars don't
+ *     punch harsh opaque discs over an isolated constellation behind them!
+ */
+export function createPaperKnockoutMaterial(sharedUniforms, options = {}) {
+  const projectionMode = options.projectionMode || "sheet";
+  const isSphereInstance = projectionMode === "sphere-instance";
+  const clipR = options.clipR ?? (isSphereInstance ? SHEET.starClipR : 10.0);
+  const useFocus = options.useFocus !== false;
+  const entityAttrName = options.entityAttrName || "aEntityIdx";
+  const useMeshTransformZ = Boolean(options.useMeshTransformZ);
+  const useSoftKnockout = !isSphereInstance && Boolean(options.useSoftKnockout);
+
+  const vertShader = isSphereInstance
+    ? /* glsl */ `
+attribute vec3 aSpherePos;
+attribute float aScaleM;
+attribute float aEntityIdx;
+
+uniform mat3 uSkyMatrix;
+uniform vec2 uDiscCenter;
+uniform float uDiscRadius;
+uniform float uLayerZ;
+
+varying vec3 vWorldPos;
+varying vec2 vDiscUV;
+varying float vEntityIdx;
+varying float vSoftAlpha;
+
+void main() {
+  vec3 enu = uSkyMatrix * aSpherePos;
+  if (enu.z < -0.06) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    vWorldPos = vec3(0.0);
+    vDiscUV = vec2(2.0);
+    vEntityIdx = aEntityIdx;
+    vSoftAlpha = 0.0;
+    return;
+  }
+  vec2 discUV = vec2(-enu.x, enu.y) / (1.0 + max(enu.z, -0.5));
+  vec2 centerXY = uDiscCenter + discUV * uDiscRadius;
+  vec3 localPos = vec3(centerXY + position.xy * aScaleM, uLayerZ + position.z);
+  vec4 wp = modelMatrix * vec4(localPos, 1.0);
+
+  vWorldPos = wp.xyz;
+  vDiscUV = (wp.xy - uDiscCenter) / uDiscRadius;
+  vEntityIdx = aEntityIdx;
+  vSoftAlpha = 1.0;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`
+    : /* glsl */ `
+#ifdef USE_ENTITY_ATTR
+attribute float ${entityAttrName};
+#endif
+#ifdef USE_SOFT_KNOCKOUT
+attribute float aOpacity;
+attribute float aEdgeSoft;
+#endif
+
+uniform vec2 uDiscCenter;
+uniform float uDiscRadius;
+uniform float uLayerZ;
+uniform float uEntityDefault;
+
+varying vec3 vWorldPos;
+varying vec2 vDiscUV;
+varying float vEntityIdx;
+varying float vSoftAlpha;
+
+void main() {
+  vec3 localPos = vec3(position.xy, ${useMeshTransformZ ? "position.z" : "uLayerZ + position.z"});
+  vec4 wp = modelMatrix * vec4(localPos, 1.0);
+
+  vWorldPos = wp.xyz;
+  vDiscUV = (wp.xy - uDiscCenter) / uDiscRadius;
+  #ifdef USE_ENTITY_ATTR
+    vEntityIdx = ${entityAttrName};
+  #else
+    vEntityIdx = uEntityDefault;
+  #endif
+  #ifdef USE_SOFT_KNOCKOUT
+    vSoftAlpha = clamp(aOpacity, 0.0, 1.0) * smoothstep(0.0, 1.0, aEdgeSoft);
+  #else
+    vSoftAlpha = 1.0;
+  #endif
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+  const fragShader = /* glsl */ `
+precision highp float;
+
+uniform vec3 uPaperBaseColor;
+uniform vec3 uPaperMottleColor;
+uniform float uPaperGrain;
+uniform float uPaperRoughness;
+uniform float uPaperSpecular;
+uniform float uPaperBumpStrength;
+uniform float uPlateDebossDepth;
+uniform float uPaperMaxLum;
+uniform vec2 uPlateHalfExtents;
+uniform float uPlateGrooveW;
+
+uniform vec3 uKeyDir;
+uniform vec3 uKeyColor;
+uniform float uKeyIntensity;
+uniform vec3 uFillDir;
+uniform vec3 uFillColor;
+uniform float uFillIntensity;
+uniform vec3 uRimDir;
+uniform vec3 uRimColor;
+uniform float uRimIntensity;
+uniform vec3 uAmbientColor;
+uniform float uAmbientIntensity;
+
+uniform float uClipR;
+uniform float uOpacity;
+uniform sampler2D uFocusTex;
+uniform float uFocusActive;
+uniform float uUseFocus;
+uniform float uTime;
+uniform float uHoloMode;
+uniform vec3 uHoloNebulaDeep;
+uniform vec3 uHoloNebulaMid;
+uniform vec3 uHoloNebulaBright;
+uniform float uHoloNebulaMaxLum;
+uniform vec2 uDiscCenter;
+uniform float uDiscRadius;
+
+varying vec3 vWorldPos;
+varying vec2 vDiscUV;
+varying float vEntityIdx;
+varying float vSoftAlpha;
+
+${PAPER_NOISE_GLSL}
+
+void main() {
+  float r = length(vDiscUV);
+  if (r > uClipR) discard;
+
+  float alpha = uOpacity * vSoftAlpha;
+  if (uUseFocus > 0.5 && uFocusActive > 0.001) {
+    float u = (clamp(floor(vEntityIdx + 0.5), 0.0, 255.0) + 0.5) / 256.0;
+    float fw = texture2D(uFocusTex, vec2(u, 0.5)).r;
+    float focusAlpha = mix(1.0, smoothstep(0.20, 0.85, fw), uFocusActive);
+    alpha *= focusAlpha;
+  }
+  if (alpha < 0.01) discard;
+
+  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  vec3 col = vec3(0.0);
+  if (uHoloMode < 0.999) {
+    col = shadeCottonRagPaper(
+      vWorldPos,
+      vec3(0.0, 0.0, 1.0),
+      viewDir,
+      uPaperBaseColor,
+      uPaperMottleColor,
+      uPaperGrain,
+      uPaperRoughness,
+      uPaperSpecular,
+      uPaperBumpStrength,
+      uPlateDebossDepth,
+      uPlateHalfExtents,
+      uPlateGrooveW,
+      0.0,
+      uKeyDir, uKeyColor, uKeyIntensity,
+      uFillDir, uFillColor, uFillIntensity,
+      uRimDir, uRimColor, uRimIntensity,
+      uAmbientColor, uAmbientIntensity,
+      uPaperMaxLum
+    );
+  }
+  if (uHoloMode > 0.001) {
+    vec3 holoCol = evalAhsokaNebulaVoid(
+      vWorldPos.xy,
+      uDiscCenter,
+      uDiscRadius,
+      uTime,
+      uHoloNebulaDeep,
+      uHoloNebulaMid,
+      uHoloNebulaBright,
+      uHoloNebulaMaxLum
+    );
+    col = mix(col, holoCol, clamp(uHoloMode, 0.0, 1.0));
+  }
+
+  gl_FragColor = vec4(col, alpha);
+}
+`;
+
+  const defines = {};
+  if (!isSphereInstance && options.useEntityAttribute) {
+    defines.USE_ENTITY_ATTR = "";
+  }
+  if (useSoftKnockout) {
+    defines.USE_SOFT_KNOCKOUT = "";
+  }
+
+  return new THREE.ShaderMaterial({
+    name: options.name || "Mat_Knockout_Paper",
+    defines,
+    uniforms: {
+      uSkyMatrix: sharedUniforms.uSkyMatrix,
+      uDiscCenter: sharedUniforms.uDiscCenter,
+      uDiscRadius: sharedUniforms.uDiscRadius,
+      uFocusTex: sharedUniforms.uFocusTex,
+      uFocusActive: sharedUniforms.uFocusActive,
+      uPaperBaseColor: sharedUniforms.uPaperBaseColor,
+      uPaperMottleColor: sharedUniforms.uPaperMottleColor,
+      uPaperGrain: sharedUniforms.uPaperGrain,
+      uPaperRoughness: sharedUniforms.uPaperRoughness,
+      uPaperSpecular: sharedUniforms.uPaperSpecular,
+      uPaperBumpStrength: sharedUniforms.uPaperBumpStrength,
+      uPlateDebossDepth: sharedUniforms.uPlateDebossDepth,
+      uPaperMaxLum: sharedUniforms.uPaperMaxLum,
+      uPlateHalfExtents: {
+        value: new THREE.Vector2(PLATE_MARK_HALF_W, PLATE_MARK_HALF_H),
+      },
+      uPlateGrooveW: { value: PLATE_MARK_GROOVE_W },
+      uKeyDir: sharedUniforms.uKeyDir,
+      uKeyColor: sharedUniforms.uKeyColor,
+      uKeyIntensity: sharedUniforms.uKeyIntensity,
+      uFillDir: sharedUniforms.uFillDir,
+      uFillColor: sharedUniforms.uFillColor,
+      uFillIntensity: sharedUniforms.uFillIntensity,
+      uRimDir: sharedUniforms.uRimDir,
+      uRimColor: sharedUniforms.uRimColor,
+      uRimIntensity: sharedUniforms.uRimIntensity,
+      uAmbientColor: sharedUniforms.uAmbientColor,
+      uAmbientIntensity: sharedUniforms.uAmbientIntensity,
+      uTime: sharedUniforms.uTime,
+      uHoloMode: sharedUniforms.uHoloMode,
+      uHoloNebulaDeep: sharedUniforms.uHoloNebulaDeep,
+      uHoloNebulaMid: sharedUniforms.uHoloNebulaMid,
+      uHoloNebulaBright: sharedUniforms.uHoloNebulaBright,
+      uHoloNebulaMaxLum: sharedUniforms.uHoloNebulaMaxLum,
+      uLayerZ: { value: options.layerZ ?? 0.0001 },
+      uClipR: { value: clipR },
+      uOpacity: { value: options.opacity ?? 1.0 },
+      uEntityDefault: { value: options.entityDefault ?? 0 },
+      uUseFocus: { value: useFocus ? 1.0 : 0.0 },
+    },
+    vertexShader: vertShader,
+    fragmentShader: fragShader,
+    transparent: true,
+    depthWrite: options.depthWrite ?? !useSoftKnockout,
+    depthTest: true,
+    side: options.side ?? (useSoftKnockout ? THREE.DoubleSide : THREE.FrontSide),
+    forceSinglePass: true,
+  });
+}
+
+/**
+ * Build the physical 16 x 20 in archival cotton-rag substrate mesh with
+ * subdivided plate-mark deboss groove (`aDebossMask`) and 2.2 mm board edges.
+ */
+export function buildPaperSubstrateMesh(material) {
+  const w = SHEET.widthM;
+  const h = SHEET.heightM;
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const thick = -0.0022;
+
+  const segX = 128;
+  const segY = 160;
+  const topGeo = new THREE.PlaneGeometry(w, h, segX, segY);
+
+  // Compute exact plate-mark deboss mask attribute matching build_paper_substrate
+  const pos = topGeo.attributes.position;
+  const deboss = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const dx = Math.abs(vx) - PLATE_MARK_HALF_W;
+    const dy = Math.abs(vy) - PLATE_MARK_HALF_H;
+    const sdf =
+      Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) +
+      Math.min(Math.max(dx, dy), 0);
+    const u = sdf / PLATE_MARK_GROOVE_W;
+    deboss[i] = Math.exp(-0.5 * u * u);
+  }
+  topGeo.setAttribute("aDebossMask", new THREE.BufferAttribute(deboss, 1));
+
+  // Build 4 thin bevel card side skirts (-2.2 mm thick) for 3/4 oblique views
+  const sidePositions = [];
+  const sideNormals = [];
+  const sideDeboss = [];
+
+  function pushQuad(p0, p1, p2, p3, n) {
+    const triVerts = [p0, p1, p2, p0, p2, p3];
+    for (const v of triVerts) {
+      sidePositions.push(v[0], v[1], v[2]);
+      sideNormals.push(n[0], n[1], n[2]);
+      sideDeboss.push(0);
+    }
+  }
+
+  // Bottom edge (-Y)
+  pushQuad([-hw, -hh, thick], [hw, -hh, thick], [hw, -hh, 0], [-hw, -hh, 0], [0, -1, 0]);
+  // Top edge (+Y)
+  pushQuad([hw, hh, thick], [-hw, hh, thick], [-hw, hh, 0], [hw, hh, 0], [0, 1, 0]);
+  // Left edge (-X)
+  pushQuad([-hw, hh, thick], [-hw, -hh, thick], [-hw, -hh, 0], [-hw, hh, 0], [-1, 0, 0]);
+  // Right edge (+X)
+  pushQuad([hw, -hh, thick], [hw, hh, thick], [hw, hh, 0], [hw, -hh, 0], [1, 0, 0]);
+
+  const sideGeo = new THREE.BufferGeometry();
+  sideGeo.setAttribute("position", new THREE.Float32BufferAttribute(sidePositions, 3));
+  sideGeo.setAttribute("normal", new THREE.Float32BufferAttribute(sideNormals, 3));
+  sideGeo.setAttribute("aDebossMask", new THREE.Float32BufferAttribute(sideDeboss, 1));
+
+  const group = new THREE.Group();
+  group.name = "Paper_Plate_Substrate";
+
+  const topMesh = new THREE.Mesh(topGeo, material);
+  topMesh.name = "Paper_Plate_Top";
+  topMesh.renderOrder = 0;
+
+  const sideMesh = new THREE.Mesh(sideGeo, material);
+  sideMesh.name = "Paper_Plate_Edges";
+  sideMesh.renderOrder = 0;
+
+  group.add(topMesh, sideMesh);
+  return group;
+}
+
+/**
+ * Build a wide edge-to-edge full-screen substrate plane (2.4 m x 2.4 m at Z = -0.00004)
+ * for Full-Screen Sky Circle Stage mode so cotton-rag paper / Ahsoka petrol-teal nebula void
+ * fills 100% of any desktop or mobile viewport with zero sidebars!
+ */
+export function buildStageBackdropMesh(material) {
+  const geo = new THREE.PlaneGeometry(2.4, 2.4, 2, 2);
+  const count = geo.attributes.position.count;
+  geo.setAttribute("aDebossMask", new THREE.BufferAttribute(new Float32Array(count), 1));
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.name = "Stage_FullViewport_Backdrop";
+  mesh.position.set(SHEET.discCxM, SHEET.discCyM, -0.00004);
+  mesh.renderOrder = -1;
+  return mesh;
+}

@@ -1,0 +1,32 @@
+{
+  "ep_num": 4,
+  "slug": "04-hypatia-armillary-sphere",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 06 (38.375s-45.55s) uses banned legacy dark capture web-engine-captures/heavens_web_astro_switch.mp4 (visible at 44.7s on ep04_v1_contact_sheet_8f.png) instead of a V2 Pathfindr interactive app showcase.",
+    "V1 CTA tail (53.3s and 54.7s on ep04_v1_contact_sheet_8f.png) pairs cta_03_tarot_card_invite.wav ('create a personal gold-foil tarot card at pathfindr.world') with library/tarot-foil/cycles_magic_square_rose_cardstock.mp4 (pink rose cardstock magic-square sheet) instead of an actual 22k gold-foil tarot card.",
+    "Awkward double ending: pre-CTA body ends at 43.90s-45.05s with 'Part five is next.' (visible at 44.7s) immediately before appending cta_03_tarot_card_invite.wav.",
+    "Beats 01a-05 (Blender EEVEE armillary sphere hook/anatomy/orbit, Natural Earth Alexandria converging route map, Hypatia character plate, and Alexandria sunlit scrolls hall) are clean, on-script, and free of GP/stardome/macro_stars defects."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/heavens_web_astro_switch.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_obsidian_birth_toggle.mp4",
+      "reason": "Purge banned legacy dark heavens_web_* capture in Beat 06 and replace with crisp sunlit-parchment Pathfindr Desktop Web App toggle demo matching 'our live Map of the Heavens flips cleanly between astronomy and astrology', while avoiding a sky-map-to-sky-map or flat-card cut before the gold-foil tarot finale."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 1.9,
+    "cta_wav": "cta_03_tarot_card_invite.wav",
+    "cta_visual": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+    "ending_rationale": "Trim the final 1.90s of the 45.55s pre-CTA body (cutting cleanly at 43.65s right after 'flips cleanly between astronomy and astrology.' ends at 43.46s) to eliminate 'Part five is next.' (43.90s-45.05s) and prevent a double ending. Beat 06 transitions from the Desktop Pathfindr app toggle demo directly into the 22k Gold-Foil Tarot Card dual reveal (cycles_tarot_dual_reveal.mp4, replacing the mismatched cycles_magic_square_rose_cardstock.mp4) paired with cta_03_tarot_card_invite.wav for a 100% audio-visual match."
+  },
+  "special_fixes": [
+    "Ep 04 gold-foil tarot card fix: replace library/tarot-foil/cycles_magic_square_rose_cardstock.mp4 in the CTA tail with library/tarot-foil/cycles_tarot_dual_reveal.mp4 so the spoken 'gold-foil tarot card' matches actual 22k gold-foil tarot cardstock.",
+    "Ep 04 Beat 06 app showcase: swap web-engine-captures/heavens_web_astro_switch.mp4 to web-engine-captures/v2-app-demos/desktop_obsidian_birth_toggle.mp4 (and verify Beat 06 caption theme/poster_neatline contrast against the sunlit desktop frame).",
+    "Clean single ending: trim 'Part five is next.' (43.90s-45.05s; 1.90s from body end) before attaching cta_03_tarot_card_invite.wav, and export master to edit/ep04_hypatia_armillary_v2.mp4 + qa/ep04_v2_contact_sheet_8f.png."
+  ]
+}

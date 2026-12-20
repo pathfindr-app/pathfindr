@@ -61,4 +61,46 @@ The Vercel project `pathfindralpha` serves BOTH the game and the live print shop
 - **Execute operational tasks directly; do not ask the user to manually click through web UIs, upload files, or enter billing details** when you have the user's explicit authorization and tools to do it yourself.
 - **Prefer direct APIs first** (Prodigi v4 API, Supabase Storage, Privacy API) instead of browser file-upload flows whenever an API exists.
 - **Use Chrome DevTools MCP (`chrome-devtools`) with the installed Google Chrome app** rather than the sandboxed built-in browser whenever browser UI actions (such as Prodigi dashboard/billing edits) are required.
+- **Google Colab G4 GPU & Blender 4.5 LTS Standard:** All Colab 3D relief/Cycles renders on `pathfindr.game@gmail.com` MUST target the **G4 GPU** (`NVIDIA RTX PRO 6000 Blackwell`, 96 GB VRAM, `"gpuType": "G4"`) with **Blender 4.5.17 LTS** (`https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz`) for native Blackwell `sm_120` OptiX RT-core rendering (~5x faster than L4, ~12x faster than T4). Fall back to **L4** only if G4 capacity is unavailable; never run Cycles on T4, A100, or H100.
+- **Unified Single-GPU Colab Render Queue & Exclusive Lease (Mandatory — Zero Session-Limit Collisions):**
+  - Strictly **`MAX_CONCURRENT_COLAB_GPUS = 1`** across ALL conversations (Hawaii, Ski Lodges, National Parks, DRAFT & MASTER).
+  - **NEVER** connect to a Colab GPU runtime, click `Run all`, or launch a new Colab GPU tab without first running `python3 scripts/colab_queue.py acquire --edition <edition_id> --cid "$ANTIGRAVITY_CONVERSATION_ID" --notebook-url <url> --gpu G4` and receiving exit code `0` (`GRANTED`).
+  - If `acquire` returns exit code `2` (`DENIED`), DO NOT touch Chrome/Colab or terminate another agent's live runtime. Register your job with `python3 scripts/colab_queue.py enqueue --edition <edition_id> --cid "$ANTIGRAVITY_CONVERSATION_ID" --notebook-url <url> --title "<title>"` and wait for the Render Queue Coordinator to wake you when the GPU slot is free.
+  - **Mandatory Disconnect-Before-Release:** Immediately after your render completes (or if you pause/fail), execute **`Runtime -> Disconnect and delete runtime`** in Colab so zero zombie GPU sessions linger, then run `python3 scripts/colab_queue.py release --edition <edition_id> --outcome <draft_qa_passed|master_done|paused_oauth|failed> --runtime-disconnected true` so the next queued job launches cleanly.
+- **New Owner Handoff Workflow — Self-Contained `.blend` Files to Google Drive (`Blender_Studio/`):**
+  - Going forward, the owner finishes maps directly in **Blender** on their dedicated laptop (setting final relief height/exaggeration, lighting, color correction, and optional clouds using the `Pathfindr Relief Studio` add-on).
+  - **Agent Role (Prep → Verify Geometry/Registration → Export `.blend` → Upload to Drive):** Focus agent work on acquiring/cleaning the vintage scan, verifying geospatial DEM registration (`detJ > 0`, `folded = 0`, clean coastline/neatline fit), locking 1px 3D legend swatches/insets, and exporting a self-contained **`.blend` file** via `output/vintage-relief-blends/_venv/bin/python scripts/build_vintage_relief_blend.py --editions <edition_id>` (packed texture + live Geometry Nodes relief rig + `Carto_3D_Cards` + lighting rig).
+  - **Do NOT loop endlessly on Colab Cycles passes** tweaking subjective relief exaggeration, sun warmth/exposure, clouds, or color grading — hand off the verified `.blend` file to `MyDrive/Pathfindr_Relief_Studio/Blender_Studio/` (Drive folder ID `167DFhubVrzoN6_EmT2XCH9fVeBvtG9Dr`, `https://drive.google.com/drive/folders/167DFhubVrzoN6_EmT2XCH9fVeBvtG9Dr`) and send the owner the clickable Google Drive link for final manual cleanup, fine-tuning, and color correction in Blender.
+- **Always send clickable browser-viewable links for renders (NEVER raw/unclickable local file paths alone):** Whenever presenting, summarizing, or linking rendered maps/previews to the owner, ALWAYS include direct clickable web URLs — specifically **Google Drive preview links (`https://drive.google.com/file/d/<file_id>/view`)** and/or the live local review gallery (**`http://127.0.0.1:8788/`**, served via `scripts/serve_render_gallery.py`). Never give the owner unclickable raw paths or filenames without clickable `https://` or `http://` links.
+- **Google Drive / OAuth "Allow" Escalation via Hermes:** Whenever a Colab or Chrome flow hits a Google Drive permission / OAuth "Allow" or sign-in consent dialog that an agent cannot click due to restrictions, immediately alert the user via Hermes (`/Users/bradleyarakaki/.local/bin/hermes send --to telegram "Action needed: please click Allow for Google Drive / OAuth in Chrome (<notebook/page>)"`), keep the Chrome tab focused, and wait with `wait_for` so the run resumes automatically once approved.
 - Always confirm exact order details (items, destination, shipping tier, total) before submitting a real-money order unless the user has already explicitly confirmed them.
+
+## Adversarial 3-Tier QA & Anti-Bullshit Oversight Protocol (Mandatory on Complex / Visual / Multi-Agent Tasks)
+
+Assume the owner is watching every line of code, every tool call, and every rendered pixel like a hawk. Never claim something works without inspecting the actual output files/pixels/exit codes. Never show a failed or half-baked render as a deliverable.
+
+On any complex multi-step, cartographic, or multi-agent build, enforce a **3-tier adversarial QA oversight chain** where agents actively message each other, challenge each other's work, and hold veto power before any deliverable is handed to the owner:
+
+1. **QA Tier 1 — Prompt & Delivery Auditor (`qa-tier1-prompt-auditor`):**
+   - Audits every single requirement in the owner's prompt(s) line by line against the actual code, files, logs, and rendered pixels (never trusts the coordinator's summary).
+   - Flags every single ignored instruction, silent shortcut, unverified claim, hardcoded hack, missing feature, or broken visual artifact in blunt, concrete terms.
+   - Reports findings directly to **QA Tier 2** and the **Coordinator**.
+
+2. **QA Tier 2 — Adversarial Meta-Auditor (`qa-tier2-meta-auditor`):**
+   - Independently audits **QA Tier 1's report** AND re-inspects the raw source files, outputs, and rendered QA overlays directly.
+   - Specifically hunts for everything QA Tier 1 missed, softened, excused, or failed to verify (e.g., *"Tier 1 claimed only one defect; Tier 1 is wrong — here are the additional failures it overlooked"*).
+   - Sends its adversarial critique directly to **QA Tier 3** and the **Coordinator**.
+
+3. **QA Tier 3 — Oversight Enforcer (`qa-tier3-enforcer`):**
+   - Oversees BOTH Tier 1 and Tier 2 to verify they actually performed real file/code/pixel inspection (not boilerplate rubber-stamping or LARP).
+   - Rejects lazy audits from Tier 1 or Tier 2 and forces re-inspection.
+   - Holds final **PASS / VETO** authority before the Coordinator presents any result, render, or "done" claim to the owner. Any unresolved Tier 1/2/3 defect blocks presentation until fixed and re-verified.
+
+4. **Cross-Agent Failure Sharing (No Siloed Workers):**
+   - Worker agents working on sibling targets (e.g., per-island cartography/CV solvers) must share discovered root causes, working algorithms, and edge-case failures with the shared Unifier/Integrator and peer agents so fixes compound into one deterministic, general workflow (zero per-item hardcoding).
+
+## Map of the Heavens (`heavens/`) — Mandatory Astronomical & Astrological Accuracy Rules
+
+- Every agent or developer editing anything under `heavens/` **MUST** read and obey `heavens/AGENTS.md` and `heavens/ASTRONOMY_ASTROLOGY_CONTRACT.md` before modifying code or copy.
+- Enforce real astronomical catalog/ephemeris provenance (Law 1), zero null-to-zero coercion via `toFiniteNumberOrNull` (Law 2), strict separation between astronomy (constellations/stars/sky arcs) and astrology (tropical planetary/natal aspects) (Law 3), and single-engine routing in `heavens/src/ephemeris/compass-engine.js` (Law 4).
+- Every change touching `heavens/src/ephemeris/*`, `heavens/src/render/sky-demo-layer.js`, or compass/chart flows **MUST** run and pass `node --test heavens/tests/*.test.mjs`.

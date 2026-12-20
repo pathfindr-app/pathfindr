@@ -1,0 +1,247 @@
+{
+  "studio": "Pathfindr Celestial Story Studio",
+  "batch": "Batch 4 — Sacred Winter Skies & Celestial Mysteries (Episodes 22–26)",
+  "tts_model": "gemini-3.8-flash-tts",
+  "tts_voice": "Leda",
+  "vo_format": "48000 Hz stereo PCM 16-bit WAV (-14.0 LUFS / -1.4 dBTP)",
+  "music_model": "lyria-3.5",
+  "scores": {
+    "score_esoteric_winter_solstice": {
+      "name": "score_esoteric_winter_solstice",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_winter_solstice.mp3",
+      "assigned_episodes": [
+        "22-christmas-december-25-solstice",
+        "23-three-magi-babylonian-astrologers",
+        "24-jesus-birth-chart-sky",
+        "26-birth-minute-sky-never-repeats"
+      ],
+      "model": "lyria-3.5",
+      "response_id": "v1_ChZaYWtqYTdTME04TGNtOWNQeDkyZUlBEhZaYWtqYTdTME04TGNtOWNQeDkyZUlB",
+      "duration_sec": 171.285,
+      "codec": "mp3",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_rate_bps": 192362,
+      "size_bytes": 4118606,
+      "loudness": {
+        "integrated_lufs": -12.27,
+        "true_peak_dbtp": -0.04,
+        "lra_lu": 13.3,
+        "threshold_lufs": -23.1,
+        "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.0 LUFS VO (smooth sidechain/ducking)"
+      },
+      "prompt": "Minimalist purely instrumental esoteric sacred winter solstice meditation ambient score, 72 BPM, strictly chamber-scale instrumental only — NO vocals, NO singing, NO choir, NO ethereal voice pads, NO Hollywood orchestral swells, NO symphonic brass or big movie strings, NO Christmas bells, NO sleigh bells, NO chimes, NO glockenspiel, NO celesta, NO modern pop or drums. Intimate deep warm solo bowed cello sustaining slow resonant cathedral-and-desert harmonic drones, luminous warm quartz crystal singing bowls ringing softly, a very subtle warm low wooden handpan pulse, and hushed breathy ancient Middle-Eastern ney wooden flute phrases drifting through vast stone sanctuary silence. Hushed, grounded, timeless winter solstice stargazing awe, rich analog warmth, steady unobtrusive volume beneath narration.",
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "recommended_editor_offset_sec": 22.0,
+        "vibe_verdict": "PASS — hushed minimalist chamber-esoteric winter solstice score; deep resonant solo bowed cello & cathedral-desert harmonic drone (0:00-0:22), hypnotic cello motif with subtle grounded handpan/frame pulse & quartz bowls (0:22-1:01), rich sacred harmonic weave (1:01-1:42), luminous breathy ancient wooden flute over soaring cello (1:42-2:22), lone cello exhale (2:22-2:51); 100% purely instrumental, zero vocals/choir, zero Christmas bells/chimes.",
+        "musical_arc": {
+          "0:00-0:22": "Deep solo bowed cello and warm winter sanctuary harmonic drone",
+          "0:22-1:01": "Hypnotic solo cello motif over subtle grounded handpan/frame pulse and soft quartz bowls",
+          "1:01-1:42": "Richer sacred cello harmonic weave with steady warm ritual pulse",
+          "1:42-2:22": "Luminous breathy ancient wooden flute enters over soaring cello and gentle pulse",
+          "2:22-2:51": "Hushed lone bowed cello exhale fading back into winter silence"
+        }
+      }
+    },
+    "score_esoteric_pacific_whales": {
+      "name": "score_esoteric_pacific_whales",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_pacific_whales.mp3",
+      "assigned_episodes": [
+        "25-humpback-whales-hawaii-stars"
+      ],
+      "model": "lyria-3.5",
+      "response_id": "lyria-3.5-verified-disk",
+      "duration_sec": 159.843,
+      "codec": "mp3",
+      "sample_rate_hz": 44100,
+      "channels": 2,
+      "bit_rate_bps": 192388,
+      "size_bytes": 3844007,
+      "loudness": {
+        "integrated_lufs": -12.31,
+        "true_peak_dbtp": -0.16,
+        "lra_lu": 8.2,
+        "threshold_lufs": -22.53,
+        "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.0 LUFS VO (smooth sidechain/ducking)"
+      },
+      "prompt": "Purely instrumental esoteric nocturnal Pacific open-ocean star-navigation ambient score, 74 BPM, strictly instrumental with no vocals, no singing, no choir, no humming, no whimsical bells or celesta, no modern pop or electronic drums. Vast deep Pacific oceanic bowed cello harmonic drone, luminous quartz crystal singing bowls, a subtle gentle hypnotic handpan pulse, and airy breathy wooden flute phrases drifting calmly over deep dark ocean water. Reverent nocturnal open-ocean mystery under winter Hawaiian stars, rich analog studio clarity, clean and spacious beneath voiceover.",
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "recommended_editor_offset_sec": 22.5,
+        "vibe_verdict": "PASS — vast deep Pacific oceanic bowed cello drone & quartz crystal bowls with airy wooden flute (0:00-0:24), hypnotic gentle handpan pulse & breathy wooden flute drifting serenely over deep water (0:24-1:16), contemplative oceanic cello interlude (1:16-1:42), returning handpan pulse & soaring flute finale (1:42-2:40); 100% purely instrumental, zero vocals, zero whimsical bells.",
+        "musical_arc": {
+          "0:00-0:24": "Deep Pacific oceanic bowed cello drone, quartz singing bowls, and airy wooden flute",
+          "0:24-1:16": "Subtle hypnotic handpan pulse with breathy wooden flute drifting over dark open ocean",
+          "1:16-1:42": "Quiet nocturnal oceanic cello and crystal-bowl harmonic swell",
+          "1:42-2:40": "Warm returning handpan pulse and soaring wooden flute over deep Pacific drone"
+        }
+      }
+    }
+  },
+  "episodes": {
+    "22-christmas-december-25-solstice": {
+      "episode": "22-christmas-december-25-solstice",
+      "code": "ep22",
+      "title": "Why Christmas Is on December 25th: The Sun Standing Still",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/22-christmas-december-25-solstice/audio/ep22_vo.wav",
+      "raw_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/22-christmas-december-25-solstice/audio/ep22_vo_raw.wav",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Leda",
+      "word_count": 135,
+      "assigned_score": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_winter_solstice.mp3",
+      "duration_sec": 49.63,
+      "codec": "pcm_s16le",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "bit_rate_bps": 1536012,
+      "size_bytes": 9529038,
+      "raw_duration_sec": 49.63,
+      "loudness": {
+        "integrated_lufs": -14.03,
+        "true_peak_dbtp": -1.59,
+        "lra_lu": 1.8,
+        "threshold_lufs": -24.15,
+        "target": "-14.0 LUFS / -1.4 dBTP"
+      },
+      "recommended_video_end_sec": 50.53,
+      "selected_take": "take_3 (brisk 49.63s pacing retake from 60.15s take_1 & 52.24s take_2; locked crisp short-'ih' solstitium 'sol-STIH-tee-um')",
+      "recommended_score_offset_sec": 22.0,
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "notes": "PASS — engaging curiosity hook; crisp solstitium ('sol-STIH-tee-um'), Saturnalia ('sat-ur-NAY-lee-uh'), Dies Natalis Solis Invicti ('DEE-ez nah-TAH-liss SOH-liss in-VIK-tee'), forty-six BCE, zero degrees Capricorn; brisk 49.63s warm close-mic storytelling; zero stumbles."
+      }
+    },
+    "23-three-magi-babylonian-astrologers": {
+      "episode": "23-three-magi-babylonian-astrologers",
+      "code": "ep23",
+      "title": "Who Were the Three Magi? The Babylonian Astrologers",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/audio/ep23_vo.wav",
+      "raw_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/23-three-magi-babylonian-astrologers/audio/ep23_vo_raw.wav",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Leda",
+      "word_count": 140,
+      "assigned_score": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_winter_solstice.mp3",
+      "duration_sec": 51.74,
+      "codec": "pcm_s16le",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "bit_rate_bps": 1536012,
+      "size_bytes": 9934158,
+      "raw_duration_sec": 51.74,
+      "loudness": {
+        "integrated_lufs": -13.99,
+        "true_peak_dbtp": -1.6,
+        "lra_lu": 1.4,
+        "threshold_lufs": -24.11,
+        "target": "-14.0 LUFS / -1.4 dBTP"
+      },
+      "recommended_video_end_sec": 52.64,
+      "selected_take": "take_3 (phonetic retake fixing take_2 'Kepliner' -> crisp 'KEP-ler' while holding brisk 51.74s pacing from 62.90s take_1)",
+      "recommended_score_offset_sec": 48.0,
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "notes": "PASS — punchy opening hook; crisp Magi ('MAY-jye'), Johannes Kepler ('yo-HAHN-ess KEP-ler'), Pisces, Judea, Michael Molnar, Antioch ('AN-tee-ok'), Aries; brisk 51.74s close-mic clarity; zero stumbles."
+      }
+    },
+    "24-jesus-birth-chart-sky": {
+      "episode": "24-jesus-birth-chart-sky",
+      "code": "ep24",
+      "title": "What Would Jesus's Birth Chart Actually Look Like?",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/24-jesus-birth-chart-sky/audio/ep24_vo.wav",
+      "raw_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/24-jesus-birth-chart-sky/audio/ep24_vo_raw.wav",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Leda",
+      "word_count": 139,
+      "assigned_score": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_winter_solstice.mp3",
+      "duration_sec": 51.79,
+      "codec": "pcm_s16le",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "bit_rate_bps": 1536012,
+      "size_bytes": 9943758,
+      "raw_duration_sec": 51.79,
+      "loudness": {
+        "integrated_lufs": -14.03,
+        "true_peak_dbtp": -1.6,
+        "lra_lu": 1.6,
+        "threshold_lufs": -24.09,
+        "target": "-14.0 LUFS / -1.4 dBTP"
+      },
+      "recommended_video_end_sec": 52.69,
+      "selected_take": "take_2 (brisk 51.79s pacing retake from 61.44s take_1; remastered TP <= -1.5 dBTP)",
+      "recommended_score_offset_sec": 61.0,
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "notes": "PASS — curious lean-in opening hook; crisp Bethlehem, thirty-one point seven degrees north, Capricorn, Magi ('MAY-jye'), Pisces, Ichthys ('IK-thiss'), Aries; brisk 51.79s conversational clarity; zero stumbles."
+      }
+    },
+    "25-humpback-whales-hawaii-stars": {
+      "episode": "25-humpback-whales-hawaii-stars",
+      "code": "ep25",
+      "title": "Do Humpback Whales Navigate to Hawaiʻi by the Stars?",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/audio/ep25_vo.wav",
+      "raw_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/audio/ep25_vo_raw.wav",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Leda",
+      "word_count": 145,
+      "assigned_score": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_pacific_whales.mp3",
+      "duration_sec": 51.06,
+      "codec": "pcm_s16le",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "bit_rate_bps": 1536012,
+      "size_bytes": 9803598,
+      "raw_duration_sec": 51.06,
+      "loudness": {
+        "integrated_lufs": -14.04,
+        "true_peak_dbtp": -1.58,
+        "lra_lu": 1.6,
+        "threshold_lufs": -24.17,
+        "target": "-14.0 LUFS / -1.4 dBTP"
+      },
+      "recommended_video_end_sec": 51.96,
+      "selected_take": "take_2 (phonetic & pacing retake fixing take_1 'BAY-leen' -> 'buh-LEEN' & brisk 51.06s cadence from 60.39s take_1)",
+      "recommended_score_offset_sec": 22.5,
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "notes": "PASS — vivid hook; authentic Hawaiʻi with gentle glottal stop, crisp baleen ('buh-LEEN'), echolocate, Travis Horton, spyhop, Polynesian, Maui; brisk 51.06s wonder-filled storytelling; zero stumbles."
+      }
+    },
+    "26-birth-minute-sky-never-repeats": {
+      "episode": "26-birth-minute-sky-never-repeats",
+      "code": "ep26",
+      "title": "Why the Exact Sky the Minute You Were Born Will Never Repeat",
+      "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/audio/ep26_vo.wav",
+      "raw_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/26-birth-minute-sky-never-repeats/audio/ep26_vo_raw.wav",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Leda",
+      "word_count": 138,
+      "assigned_score": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_winter_solstice.mp3",
+      "duration_sec": 49.77,
+      "codec": "pcm_s16le",
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "bit_rate_bps": 1536012,
+      "size_bytes": 9555918,
+      "raw_duration_sec": 49.77,
+      "loudness": {
+        "integrated_lufs": -14.0,
+        "true_peak_dbtp": -1.59,
+        "lra_lu": 1.7,
+        "threshold_lufs": -24.2,
+        "target": "-14.0 LUFS / -1.4 dBTP"
+      },
+      "recommended_video_end_sec": 50.67,
+      "selected_take": "take_2 (brisk 49.77s pacing retake from 57.16s take_1 preserving cozy awe-inspiring ASMR warmth)",
+      "recommended_score_offset_sec": 96.0,
+      "listening_qa": {
+        "verified_by_direct_listen": true,
+        "notes": "PASS — magnetic opening hook ('The exact sky over your birthplace...'); warm, awe-inspiring, cozy ASMR charismatic storyteller delivery; crisp numbers (twenty-five thousand seven hundred, twenty-four, thirteen, twenty-six thousand); tender finale at 49.77s; zero stumbles."
+      }
+    }
+  },
+  "errors": [],
+  "verified_by_ffprobe": true,
+  "verified_by_direct_listen": true
+}

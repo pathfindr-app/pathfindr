@@ -28,8 +28,8 @@ const PathfindrAnalytics = {
       this.platform = window.Capacitor.getPlatform(); // 'ios' or 'android'
     }
 
-    // Generate or restore session ID
-    this.sessionId = this.generateSessionId();
+    // Generate or restore session ID (align with cross-site telemetry session when present)
+    this.sessionId = window.PathfindrTelemetry?.identity?.()?.pf_sid || this.generateSessionId();
     this.sessionStartTime = Date.now();
 
     // Start session in database
@@ -154,6 +154,9 @@ const PathfindrAnalytics = {
     };
 
     this.eventQueue.push(event);
+    if (window.PathfindrTelemetry?.track) {
+      window.PathfindrTelemetry.track('game_' + String(eventName || 'event').replace(/^game_/, ''), data);
+    }
     console.log('[Analytics] Track:', eventName, data);
 
     // Flush if queue gets large

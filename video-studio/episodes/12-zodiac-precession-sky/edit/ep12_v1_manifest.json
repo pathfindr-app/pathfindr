@@ -1,0 +1,30 @@
+{
+  "episode_id": "12-zodiac-precession-sky",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/12-zodiac-precession-sky/edit/ep12_zodiac_precession_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/12-zodiac-precession-sky/timeline.json",
+  "duration_sec": 54.75,
+  "target_duration_sec": 54.75,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -2.83,
+  "size_mb": 56.79,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/12-zodiac-precession-sky/qa/ep12_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/12-zodiac-precession-sky/edit/ep12_poster.png",
+  "canonical_spellings_verified": [
+    "Hipparchus",
+    "130 BCE",
+    "25,772-Year Precession Cycle",
+    "23.4\u00b0 Axial Wobble",
+    "Babylon",
+    "Alexandria",
+    "Rhodes",
+    "Aries",
+    "Pisces",
+    "Aquarius",
+    "Tropical Zodiac",
+    "Sidereal Sky",
+    "Pathfindr \u00b7 Map of the Heavens"
+  ]
+}

@@ -1,0 +1,593 @@
+{
+  "episode_id": "29-inca-dark-cloud-constellations",
+  "version": "v1",
+  "title": "The Inca Didn't Connect Stars\u2014They Mapped the Dark Shadows Between Them",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 48.99,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Omni 1.2 Flash: Cusco Inca Stone Terraces Tilting Up to Southern Milky Way & Yacana Dark Llama)",
+      "kind": "video",
+      "src": "episodes/29-inca-dark-cloud-constellations/assets/ep29_omni_cusco_milkyway.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.0,
+      "speed": 1.28,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Pitch-Black Shadows Reveal (Cusco Milky Way Plate Ken Burns Pushing Into Yacana Dark Silhouette)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/29-inca-dark-cloud-constellations/assets/ep29_plate_cusco_milkyway.png",
+      "start_sec": 3.75,
+      "duration_sec": 3.9,
+      "zoom_start": 1.22,
+      "zoom_end": 1.38,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": -0.15,
+      "pan_y_end": -0.19,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 High in the Andes Above Cusco (Andean Sanctuary Portal Plate Ken Burns Rising From Mountain Peak Into Blazing Milky Way)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/29-inca-dark-cloud-constellations/assets/ep29_plate_andes_dark_animals.png",
+      "start_sec": 7.65,
+      "duration_sec": 4.1,
+      "zoom_start": 1.14,
+      "zoom_end": 1.24,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.16,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Mayu: The Celestial River (3D Macro Twilight Stars + MAYU Archival Badge)",
+      "kind": "video",
+      "src": "episodes/29-inca-dark-cloud-constellations/edit/_v2_fitted_clips/v2_fit_02b_desktop_sky_compass_explorer.mp4",
+      "start_sec": 11.75,
+      "duration_sec": 3.45,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Vast Dark Interstellar Dust Lanes (3D Macro Southern Milky Way Scorpius-Sirius Star Field)",
+      "kind": "video",
+      "src": "episodes/29-inca-dark-cloud-constellations/lookdev/ep29_v2_nb_mayu_dust_lanes.mp4",
+      "start_sec": 15.2,
+      "duration_sec": 4.55,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Where Greek Sky-Watchers Saw Empty Gaps (3D Macro Western Dot-to-Dot Star Lines)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_archival_3d_orion.mp4",
+      "start_sec": 19.75,
+      "duration_sec": 2.35,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Yana Phuyu: The Dark Cloud Constellations (Macro Twilight Zoom + Elastic Yacana Celestial Llama Medallion Pop-In)",
+      "kind": "video_zoom",
+      "src": "episodes/29-inca-dark-cloud-constellations/lookdev/ep29_v2_nb_yana_phuyu_animals.mp4",
+      "start_sec": 22.1,
+      "duration_sec": 5.05,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "crop_zoom": 1.22,
+      "crop_center_x_frac": 0.5,
+      "crop_center_y_frac": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Yacana & Alpha/Beta Centauri Eyes (Blender 5.3 GP 1.0x Uncropped Andean Plinth & Milky Way + 3 Pixel-Locked PIL Hairline Callouts)",
+      "kind": "video",
+      "src": "episodes/29-inca-dark-cloud-constellations/edit/_v2_fitted_clips/v2_fit_05_mobile_sky_scorpius_cusco.mp4",
+      "start_sec": 27.15,
+      "duration_sec": 8.9,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.55,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Fox, Toad, Serpent & Condor (Hero Omni 1.2 Flash: Clean Letter-Free Inca Sanctuary Arch Framing Celestial Animals)",
+      "kind": "video",
+      "src": "episodes/29-inca-dark-cloud-constellations/assets/ep29_omni_andes_dark_animals.mp4",
+      "start_sec": 36.05,
+      "duration_sec": 3.55,
+      "src_start_sec": 0.0,
+      "speed": 1.35,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Planting, Rain & Empire (Cusco Plate Ken Burns Sweeping From Dark Silhouettes Down to Inca Agricultural Stone Terraces)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/29-inca-dark-cloud-constellations/assets/ep29_plate_cusco_milkyway.png",
+      "start_sec": 39.6,
+      "duration_sec": 4.75,
+      "zoom_start": 1.16,
+      "zoom_end": 1.03,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": -0.07,
+      "pan_y_end": 0.1,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "08",
+    "beat": "Beat 08 \u2014 Natural Pathfindr Web Engine Payoff (Ahsoka 3/4 Relief Cusco Southern Milky Way & Dark Dust Rift + Opaque Top Header Plaque + 0.90s Exhale)",
+    "src": "web-engine-captures/cardstock-v2/cardstock_sky_southern_milkyway.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 44.1,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.1,
+    "end_sec": 48.99
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "INCA DARK CONSTELLATIONS",
+        "line2": "Mapping Pitch-Black Shadows in the Milky Way",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 7.65,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "mayu_river_plaque",
+        "line1": "MAYU \u00b7 THE CELESTIAL RIVER",
+        "line2": "Southern Milky Way \u00b7 High Above Cusco",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/plaque_02_mayu.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 7.65,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 19.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "yana_phuyu_plaque",
+        "line1": "YANA PHUYU \u00b7 DARK CLOUDS",
+        "line2": "Living Animals Carved in Interstellar Dust",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/plaque_03_yana_phuyu.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 19.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 27.15,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "yacana_llama_plaque",
+        "line1": "YACANA \u00b7 CELESTIAL LLAMA",
+        "line2": "Blazing Eyes of Alpha & Beta Centauri",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/plaque_04_yacana.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 27.15,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 36.05,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "andean_pantheon_plaque",
+        "line1": "ANIMALS OF THE ANDEAN SKY",
+        "line2": "Fox, Toad, Serpent & Condor \u00b7 Guiding Empire",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/plaque_05_pantheon.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 36.05,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 44.1,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [
+      {
+        "id": "mayu_celestial_river_badge",
+        "title": "MAYU \u00b7 CELESTIAL RIVER",
+        "subtitle": "Quechua Name for the Southern Milky Way",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/badge_mayu_river.png",
+        "center_xy": [
+          540,
+          1270
+        ],
+        "enter_sec": 12.6,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 14.9,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_yacana_seal",
+        "icon_src": "episodes/29-inca-dark-cloud-constellations/assets/popin_yacana_llama_seal.png",
+        "max_w_px": 540,
+        "max_h_px": 540,
+        "pill_w_px": 660,
+        "pill_title": "YANA PHUYU \u00b7 DARK CLOUD CONSTELLATIONS",
+        "pill_sub": "Yacana the Celestial Llama in the Milky Way",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/pop_yacana_seal.png",
+        "center_xy": [
+          540,
+          845
+        ],
+        "enter_sec": 22.45,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 26.82,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "the Inca saw living animals\u2014called Yana Phuyu (22.45s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "CUSCO \u00b7 SOUTHERN MILKY WAY",
+      "enable_start_sec": 44.1,
+      "enable_end_sec": 48.99,
+      "fade_in_start_sec": 44.1,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 48.98,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.15,
+        "end_sec": 2.15,
+        "lines": [
+          "Western astronomers connected",
+          "bright stars"
+        ],
+        "highlight": "bright stars",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.15,
+        "end_sec": 3.68,
+        "lines": [
+          "like dot-to-dot puzzles\u2014"
+        ],
+        "highlight": "dot-to-dot",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.85,
+        "end_sec": 5.85,
+        "lines": [
+          "the Inca mapped the",
+          "pitch-black shadows"
+        ],
+        "highlight": "pitch-black shadows",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.85,
+        "end_sec": 7.48,
+        "lines": [
+          "between them instead."
+        ],
+        "highlight": "instead.",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.85,
+        "end_sec": 9.44,
+        "lines": [
+          "High in the Andes",
+          "above Cusco,"
+        ],
+        "highlight": "Cusco,",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 9.52,
+        "end_sec": 11.78,
+        "lines": [
+          "the southern Milky Way",
+          "burns so vividly across the sky"
+        ],
+        "highlight": "southern Milky Way",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 11.78,
+        "end_sec": 13.72,
+        "lines": [
+          "that the Inca called it Mayu\u2014"
+        ],
+        "highlight": "Mayu",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 13.86,
+        "end_sec": 15.02,
+        "lines": [
+          "the Celestial River."
+        ],
+        "highlight": "Celestial River.",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 15.42,
+        "end_sec": 17.55,
+        "lines": [
+          "Running straight through",
+          "that river of light"
+        ],
+        "highlight": "river of light",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 17.55,
+        "end_sec": 19.68,
+        "lines": [
+          "are vast dark interstellar",
+          "dust lanes."
+        ],
+        "highlight": "dust lanes.",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 19.82,
+        "end_sec": 21.96,
+        "lines": [
+          "Where Greek sky-watchers",
+          "saw empty gaps,"
+        ],
+        "highlight": "empty gaps,",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 22.06,
+        "end_sec": 23.75,
+        "lines": [
+          "the Inca saw living animals\u2014"
+        ],
+        "highlight": "living animals",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 23.75,
+        "end_sec": 25.08,
+        "lines": [
+          "called Yana Phuyu,"
+        ],
+        "highlight": "Yana Phuyu,",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 25.2,
+        "end_sec": 27.04,
+        "lines": [
+          "the Dark Cloud Constellations."
+        ],
+        "highlight": "Dark Cloud",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 27.22,
+        "end_sec": 29.05,
+        "lines": [
+          "A giant celestial Llama",
+          "named Yacana"
+        ],
+        "highlight": "Yacana",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 29.05,
+        "end_sec": 32.34,
+        "lines": [
+          "strides across heaven with her",
+          "baby nursing beneath her\u2014"
+        ],
+        "highlight": "baby nursing",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 32.42,
+        "end_sec": 34.15,
+        "lines": [
+          "her two glowing eyes",
+          "marked by blazing"
+        ],
+        "highlight": "two glowing eyes",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 34.15,
+        "end_sec": 35.84,
+        "lines": [
+          "Alpha and Beta Centauri\u2014"
+        ],
+        "highlight": "Alpha and Beta Centauri",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.26,
+        "end_sec": 39.42,
+        "lines": [
+          "followed by a Fox, a Toad,",
+          "a Serpent, and a Condor."
+        ],
+        "highlight": "Fox, a Toad,",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 39.68,
+        "end_sec": 42.35,
+        "lines": [
+          "Watching when those dark",
+          "silhouettes rose over the Andes"
+        ],
+        "highlight": "silhouettes",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 42.35,
+        "end_sec": 44.92,
+        "lines": [
+          "guided planting, rain,",
+          "and empire."
+        ],
+        "highlight": "planting, rain,",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 45.04,
+        "end_sec": 47.14,
+        "lines": [
+          "Sometimes the story",
+          "isn't in the light\u2014"
+        ],
+        "highlight": "light",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 47.34,
+        "end_sec": 48.12,
+        "lines": [
+          "it's in the shadow."
+        ],
+        "highlight": "shadow.",
+        "theme": "dark",
+        "png": "episodes/29-inca-dark-cloud-constellations/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/29-inca-dark-cloud-constellations/audio/ep29_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_andes_desert.mp3",
+      "src_offset_sec": 25.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 47.85,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 48.48,
+      "fade_out_dur_sec": 0.5
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/29-inca-dark-cloud-constellations/edit/ep29_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/29-inca-dark-cloud-constellations/edit/ep29_inca_dark_clouds_v1.mp4",
+    "poster_png": "episodes/29-inca-dark-cloud-constellations/edit/ep29_poster.png",
+    "manifest_json": "episodes/29-inca-dark-cloud-constellations/edit/ep29_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/29-inca-dark-cloud-constellations/qa/ep29_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      1.5,
+      9.8,
+      14.1,
+      20.8,
+      24.6,
+      34.6,
+      37.8,
+      46.6
+    ]
+  }
+}

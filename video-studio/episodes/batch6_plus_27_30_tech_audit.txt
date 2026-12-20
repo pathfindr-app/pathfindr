@@ -1,0 +1,10 @@
+=== BATCH 6 + EP 27/30 v2 TECHNICAL AUDIT ===
+Ep 27 (27-vedic-jyotish-vs-western-astrology/ep27_vedic_vs_western_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=58.54s | 52.5MB | LUFS=-14.03 TP=-1.38 | c8=ep27_contact_sheet_8.png(fresh=True) | poster=ep27_poster.png | bad_refs=[]
+Ep 30 (30-arab-manazil-star-names/ep30_arabic_star_names_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=59.54s | 70.4MB | LUFS=-14.02 TP=-1.23 | c8=ep30_contact_sheet_8.png(fresh=True) | poster=ep30_poster.png | bad_refs=[]
+Ep 32 (32-temple-of-delphi-oracle-stars/ep32_temple_of_delphi_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=55.27s | 67.5MB | LUFS=-14.05 TP=-1.58 | c8=ep32_contact_sheet_8.png(fresh=True) | poster=ep32_poster.png | bad_refs=[]
+Ep 33 (33-history-of-tarot-astrology-stars/ep33_tarot_astrology_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=49.75s | 55.6MB | LUFS=-14.04 TP=-1.51 | c8=ep33_contact_sheet_8.png(fresh=True) | poster=ep33_poster.png | bad_refs=[]
+Ep 34 (34-astraea-virgo-goddess-journey/ep34_astraea_virgo_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=56.08s | 49.1MB | LUFS=-14.03 TP=-1.34 | c8=ep34_contact_sheet_8.png(fresh=True) | poster=ep34_poster.png | bad_refs=[]
+Ep 35 (35-lunar-effect-oceans-science-cant-explain/ep35_lunar_bio_clock_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=55.38s | 62.4MB | LUFS=-14.02 TP=-1.32 | c8=ep35_contact_sheet_8.png(fresh=True) | poster=ep35_poster.png | bad_refs=[]
+Ep 36 (36-cassiopeia-andromeda-women-sky-journey/ep36_cassiopeia_andromeda_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=55.71s | 63.3MB | LUFS=-14.02 TP=-1.58 | c8=ep36_contact_sheet_8.png(fresh=True) | poster=ep36_poster.png | bad_refs=[]
+Ep 37 (37-yoga-zen-chi-cosmic-rhythm/ep37_yoga_zen_qi_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=56.50s | 45.9MB | LUFS=-14.01 TP=-1.5 | c8=ep37_contact_sheet_8.png(fresh=True) | poster=ep37_poster.png | bad_refs=[]
+Ep 38 (38-planetary-alignment-solar-storms-mystery/ep38_solar_dynamo_11yr_v1.mp4): 1080x1920 @24/1 | 48000Hz 2ch | dur=58.17s | 49.0MB | LUFS=-14.03 TP=-1.38 | c8=ep38_contact_sheet_8.png(fresh=True) | poster=ep38_poster.png | bad_refs=[]

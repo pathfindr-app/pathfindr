@@ -1,0 +1,576 @@
+{
+  "episode_id": "26-birth-minute-sky-never-repeats",
+  "version": "v1",
+  "title": "Why the Exact Sky the Minute You Were Born Will Never Repeat",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 50.6667,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Viral Hook (Hero Archival Diorama Omni 1.2 Flash: Sunlit Arched Window Birth Sky + Brass Armillary Sphere)",
+      "kind": "video",
+      "src": "episodes/26-birth-minute-sky-never-repeats/assets/ep26_omni_birth_sky_window.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 6.25,
+      "src_start_sec": 0.0,
+      "speed": 0.8,
+      "keep_foley": true,
+      "foley_volume": 0.32
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Three Interlocking Cosmic Clocks (Gentle Ken Burns upward into arched starry sky + elastic popin_three_cosmic_clocks.png)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/26-birth-minute-sky-never-repeats/assets/ep26_plate_birth_sky_window.png",
+      "start_sec": 6.25,
+      "duration_sec": 6.0,
+      "zoom_start": 1.04,
+      "zoom_end": 1.18,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.03,
+      "pan_y_end": -0.07,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 24-Hour Spin & Horizon Tilt (Blender 5.3 GP Nested 3-Ring Cosmic Clock 1.0x uncropped + 24-HOUR HORIZON SPIN hairline callout)",
+      "kind": "video",
+      "src": "episodes/26-birth-minute-sky-never-repeats/edit/_v2_fitted_clips/v2_fit_02_desktop_sky_compass_explorer.mp4",
+      "start_sec": 12.25,
+      "duration_sec": 7.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Moon 13\u00b0/Day & 5 Wandering Planets Intro (Immersive 3D Macro Star-Field DoF: Orion & Sirius)",
+      "kind": "video",
+      "src": "episodes/26-birth-minute-sky-never-repeats/lookdev/ep26_v2_nb_moon_13deg_ecliptic.mp4",
+      "start_sec": 20.0,
+      "duration_sec": 4.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Planetary Orbits Never Align Twice (Blender 5.3 GP Nested 3-Ring Cosmic Clock Part 2 1.0x uncropped + MOON (13\u00b0/DAY) \u00b7 5 PLANETS callout)",
+      "kind": "video",
+      "src": "episodes/26-birth-minute-sky-never-repeats/edit/_v2_fitted_clips/v2_fit_03b_desktop_sky_compass_explorer.mp4",
+      "start_sec": 24.0,
+      "duration_sec": 5.95,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 25,772-Year Axial Precession Ring Reveal (Blender 5.3 GP Cosmic Clock Part 3 1.0x uncropped + 25,772-YR PRECESSION CYCLE callout)",
+      "kind": "video",
+      "src": "episodes/26-birth-minute-sky-never-repeats/lookdev/ep26_v2_nb_axial_precession_wobble.mp4",
+      "start_sec": 29.95,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Full Circle of the Stars (Immersive 3D Macro Star-Field DoF: Solstice Arc)",
+      "kind": "video",
+      "src": "episodes/26-birth-minute-sky-never-repeats/edit/_v2_fitted_clips/v2_fit_04b_mobile_sky_draco_thuban.mp4",
+      "start_sec": 33.45,
+      "duration_sec": 4.95,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Warm Archival Breath Before Finale (Slow pull-back on sunlit arched window birth sky)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/26-birth-minute-sky-never-repeats/assets/ep26_plate_birth_sky_window.png",
+      "start_sec": 38.4,
+      "duration_sec": 5.05,
+      "zoom_start": 1.15,
+      "zoom_end": 1.01,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": -0.05,
+      "pan_y_end": 0.02,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "05b",
+    "beat": "Beat 05b \u2014 Natural Pathfindr 3-Colorway Grand Finale (Pure-stars 3/4 Relief Real-Time Morph: Archival 1850 -> Gilded Obsidian -> Ahsoka Hologram + 0.90s Exhale)",
+    "src": "episodes/26-birth-minute-sky-never-repeats/edit/_v2_fitted_clips/v2_fit_finale_phone_04_birth_sky.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 43.15,
+    "xfade_duration_sec": 0.3,
+    "speed": 1.0,
+    "end_sec": 50.6667
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "ONCE IN 25,772 YEARS",
+        "line2": "Your Exact Birth-Minute Sky",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 7.75,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "clocks_plaque",
+        "line1": "THREE COSMIC CLOCKS",
+        "line2": "Locked at One Single Second",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/plaque_02_clocks.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 7.75,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 12.25,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "spin_plaque",
+        "line1": "24-HOUR HORIZON SPIN",
+        "line2": "Rising Constellations \u00b7 Eastern Rim",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/plaque_03_spin.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 12.25,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 20.0,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "planets_plaque",
+        "line1": "MOON 13\u00b0/DAY \u00b7 5 PLANETS",
+        "line2": "Independent Orbits \u00b7 Never Twice Alike",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/plaque_04_planets.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 20.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 29.95,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "wobble_plaque",
+        "line1": "25,772-YEAR AXIAL WOBBLE",
+        "line2": "One Full Circle of the Stars",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/plaque_05_wobble.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 29.95,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 38.4,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "birth_sky_plaque",
+        "line1": "YOUR EXACT BIRTH SKY",
+        "line2": "Once in Human History",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/plaque_06_birth_sky.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 38.4,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 43.15,
+        "exit_dur_sec": 0.24
+      }
+    ],
+    "diagram_callouts": [
+      {
+        "id": "callout_horizon_spin",
+        "label": "24-HOUR HORIZON SPIN",
+        "pill_center_xy": [
+          540,
+          412
+        ],
+        "target_xy": [
+          535,
+          785
+        ],
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/callout_01_horizon_spin.png",
+        "enter_sec": 12.65,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 19.72,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "callout_moon_planets",
+        "label": "MOON (13\u00b0/DAY) \u00b7 5 PLANETS",
+        "pill_center_xy": [
+          540,
+          412
+        ],
+        "target_xy": [
+          632,
+          725
+        ],
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/callout_02_moon_planets.png",
+        "enter_sec": 24.3,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 29.7,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "callout_precession_cycle",
+        "label": "25,772-YR PRECESSION CYCLE",
+        "pill_center_xy": [
+          540,
+          412
+        ],
+        "target_xy": [
+          786,
+          682
+        ],
+        "accent": "gold",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/callout_03_precession.png",
+        "enter_sec": 30.15,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 33.2,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_cosmic_clocks",
+        "icon_src": "episodes/26-birth-minute-sky-never-repeats/assets/popin_three_cosmic_clocks.png",
+        "target_w_px": 530,
+        "badge_title": "THREE INTERLOCKING COSMIC CLOCKS",
+        "badge_sub": "24h Spin \u00b7 Planets \u00b7 25,772-Yr Precession",
+        "resting_overlay_png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/pop_three_cosmic_clocks.png",
+        "center_xy": [
+          540,
+          865
+        ],
+        "enter_sec": 8.05,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 11.98,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Think about how many cosmic clocks had to lock together (8.05s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "YOUR EXACT SKY \u00b7 ONCE IN HISTORY",
+      "enable_start_sec": 43.12,
+      "enable_end_sec": 50.67,
+      "fade_in_start_sec": 43.15,
+      "fade_in_dur_sec": 0.3,
+      "fade_out_start_sec": 50.4,
+      "fade_out_dur_sec": 0.26
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 2.15,
+        "lines": [
+          "The exact sky over",
+          "your birthplace"
+        ],
+        "highlight": "exact sky",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.15,
+        "end_sec": 3.92,
+        "lines": [
+          "the minute you were born"
+        ],
+        "highlight": "minute you were born",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.02,
+        "end_sec": 5.65,
+        "lines": [
+          "won't happen again"
+        ],
+        "highlight": "won't happen again",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.65,
+        "end_sec": 7.65,
+        "lines": [
+          "for 25,700 years."
+        ],
+        "highlight": "25,700 years.",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.9,
+        "end_sec": 10.12,
+        "lines": [
+          "Think about how many",
+          "cosmic clocks"
+        ],
+        "highlight": "cosmic clocks",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 10.12,
+        "end_sec": 12.18,
+        "lines": [
+          "had to lock together",
+          "at that single second."
+        ],
+        "highlight": "single second.",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 12.42,
+        "end_sec": 14.62,
+        "lines": [
+          "Earth spins once",
+          "every 24 hours,"
+        ],
+        "highlight": "24 hours,",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 14.7,
+        "end_sec": 17.15,
+        "lines": [
+          "tilting your exact horizon",
+          "and rising constellation"
+        ],
+        "highlight": "exact horizon",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.15,
+        "end_sec": 19.92,
+        "lines": [
+          "past the eastern rim",
+          "every few minutes."
+        ],
+        "highlight": "eastern rim",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 20.15,
+        "end_sec": 21.18,
+        "lines": [
+          "At the same time,"
+        ],
+        "highlight": "same time,",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 21.24,
+        "end_sec": 23.62,
+        "lines": [
+          "the Moon shifts",
+          "13 degrees every day"
+        ],
+        "highlight": "13 degrees",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 23.8,
+        "end_sec": 26.6,
+        "lines": [
+          "while Mercury, Venus, Mars,",
+          "Jupiter, and Saturn"
+        ],
+        "highlight": "Jupiter, and Saturn",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 26.66,
+        "end_sec": 28.22,
+        "lines": [
+          "trace independent orbits"
+        ],
+        "highlight": "independent orbits",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 28.22,
+        "end_sec": 29.88,
+        "lines": [
+          "that never line up",
+          "the same way twice."
+        ],
+        "highlight": "same way twice.",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 30.12,
+        "end_sec": 31.42,
+        "lines": [
+          "And underneath it all,"
+        ],
+        "highlight": "underneath it all,",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 31.7,
+        "end_sec": 33.75,
+        "lines": [
+          "Earth's slow axial wobble"
+        ],
+        "highlight": "axial wobble",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 33.75,
+        "end_sec": 35.95,
+        "lines": [
+          "takes nearly 26,000 years"
+        ],
+        "highlight": "26,000 years",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 35.95,
+        "end_sec": 38.3,
+        "lines": [
+          "to drift through one full",
+          "circle of the stars."
+        ],
+        "highlight": "circle of the stars.",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 38.55,
+        "end_sec": 41.45,
+        "lines": [
+          "Whether it's a winter solstice,",
+          "a holiday night,"
+        ],
+        "highlight": "winter solstice,",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 41.65,
+        "end_sec": 44.36,
+        "lines": [
+          "or the exact minute someone",
+          "you love entered the world\u2014"
+        ],
+        "highlight": "exact minute",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 44.58,
+        "end_sec": 47.12,
+        "lines": [
+          "that sky happened once",
+          "in human history."
+        ],
+        "highlight": "once",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 47.48,
+        "end_sec": 49.85,
+        "lines": [
+          "And you can still hold it",
+          "in your hands."
+        ],
+        "highlight": "hold it",
+        "png": "episodes/26-birth-minute-sky-never-repeats/edit/overlays/cap_22.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/26-birth-minute-sky-never-repeats/audio/ep26_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_winter_solstice.mp3",
+      "src_offset_sec": 96.0,
+      "base_volume": 0.18,
+      "outro_bloom_start_sec": 49.55,
+      "outro_bloom_dur_sec": 0.45,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 50.18,
+      "fade_out_dur_sec": 0.48
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/26-birth-minute-sky-never-repeats/edit/ep26_v1_foley_sfx.wav",
+      "volume": 0.85
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/26-birth-minute-sky-never-repeats/edit/ep26_birth_minute_sky_v1.mp4",
+    "poster_png": "episodes/26-birth-minute-sky-never-repeats/edit/ep26_poster.png",
+    "manifest_json": "episodes/26-birth-minute-sky-never-repeats/edit/ep26_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/26-birth-minute-sky-never-repeats/qa/ep26_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      9.6,
+      15.8,
+      26.8,
+      31.8,
+      43.7,
+      45.8,
+      48.8
+    ]
+  }
+}

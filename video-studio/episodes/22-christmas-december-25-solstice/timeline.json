@@ -1,0 +1,686 @@
+{
+  "episode_id": "22-christmas-december-25-solstice",
+  "version": "v1",
+  "title": "Why Christmas Is on December 25th \u2014 The Sun Standing Still",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 50.5417,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01",
+      "beat": "Beat 01 \u2014 Viral Hook (Classical Roman Solstice Colonnade Omni 1.2 Flash + Frame-1 'DECEMBER 25TH \u00b7 THE SOLSTICE' Plaque)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/assets/ep22_omni_solstice_temple.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.583333,
+      "src_start_sec": 0.0,
+      "speed": 0.895,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Latin Root Solstitium (Roman Solstice Arch Push-In on Frozen Horizon Sun + 'SOLSTITIUM \u00b7 SUN STANDS STILL')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/22-christmas-december-25-solstice/assets/ep22_plate_solstice_temple.png",
+      "start_sec": 5.583333,
+      "duration_sec": 4.75,
+      "zoom_start": 1.04,
+      "zoom_end": 1.19,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.0,
+      "pan_y_end": 0.035,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Blender 5.3 GP Solstice Part 1 (1.0x Uncropped Sun Descending Along Southern Horizon to Dec 21)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/edit/_v2_fitted_clips/v2_fit_03a_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 10.333333,
+      "duration_sec": 4.833333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Blender 5.3 GP Solstice Part 2 (1.0x Uncropped Dec 21-24 3-Day Standstill Ring + Callout #1)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/lookdev/ep22_v2_nb_solstice_horizon_standstill.mp4",
+      "start_sec": 15.166667,
+      "duration_sec": 3.833333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03c",
+      "beat": "Beat 03c \u2014 Blender 5.3 GP Solstice Part 3 (1.0x Uncropped Dec 25 Northward Golden Rebirth Arc + Callout #2)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/edit/_v2_fitted_clips/v2_fit_03c_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 19.0,
+      "duration_sec": 3.833333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03d",
+      "beat": "Beat 03d \u2014 Born Anew From Darkness (Sunlit Roman Solstice Temple Horizon Shimmer Bookend)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/assets/ep22_omni_solstice_temple.mp4",
+      "start_sec": 22.833333,
+      "duration_sec": 2.5,
+      "src_start_sec": 2.45,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 46 BCE Julius Caesar Reform (Roman Winter Twilight Saturnalia Candles Omni 1.2 Flash)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/assets/ep22_omni_saturnalia_candles.mp4",
+      "start_sec": 25.333333,
+      "duration_sec": 5.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Rome Dec 25 & Saturnalia Twilight Push-In (Saturnalia Courtyard Plate Ken Burns)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/22-christmas-december-25-solstice/assets/ep22_plate_saturnalia_candles.png",
+      "start_sec": 30.333333,
+      "duration_sec": 3.666667,
+      "zoom_start": 1.05,
+      "zoom_end": 1.17,
+      "pan_x_start": -0.015,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.01,
+      "pan_y_end": -0.025,
+      "keep_foley": false
+    },
+    {
+      "id": "04c",
+      "beat": "Beat 04c \u2014 Dies Natalis Solis Invicti (Saturnalia Twilight Motion + Elastic Sol Invictus Sun Medallion Pop-In)",
+      "kind": "video_zoom",
+      "src": "episodes/22-christmas-december-25-solstice/assets/ep22_omni_saturnalia_candles.mp4",
+      "start_sec": 34.0,
+      "duration_sec": 4.0,
+      "src_start_sec": 1.0,
+      "speed": 0.98,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.45,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 0\u00b0 Capricorn Astrological Turning Point (Golden Solstice Ecliptic Macro Star-Field DoF)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sun_zenith_solar.mp4",
+      "start_sec": 38.0,
+      "duration_sec": 4.125,
+      "src_start_sec": 0.0,
+      "speed": 0.96,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Spark of Light Returning (Macro Star-Field Golden Ecliptic Alternate Angle Push-In)",
+      "kind": "video",
+      "src": "episodes/22-christmas-december-25-solstice/lookdev/ep22_v2_nb_winter_spark_horizon.mp4",
+      "start_sec": 42.125,
+      "duration_sec": 3.041667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.16,
+      "crop_center_y_frac": 0.5,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Natural Pathfindr Payoff (1.0x Intact 360\u00b0 Gilded Obsidian Zenith + Live 3D Brass Drafting Compass on 0\u00b0 Capricorn Meridian + 0.91s Exhale)",
+    "src": "episodes/22-christmas-december-25-solstice/edit/_v2_fitted_clips/v2_fit_finale_desktop_obsidian_birth_toggle.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 44.916667,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 50.5417
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "DECEMBER 25TH \u00b7 THE SOLSTICE",
+        "line2": "WHY NOT DECEMBER 21ST?",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.14,
+        "exit_sec": 5.58,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_solstitium",
+        "title": "SOLSTITIUM \u00b7 SUN STANDS STILL",
+        "era": "Latin Root of \"Solstice\"",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_solstitium.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 5.58,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 10.33,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Look at the Latin root of solstice: solstitium (5.58s)"
+      },
+      {
+        "id": "tag_dec21_arc",
+        "title": "DEC 21 \u00b7 SOUTHERN HORIZON",
+        "era": "The Sun's Lowest Winter Arc",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_dec21_arc.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 10.33,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 15.17,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Every December, the sun sinks lower (10.33s)"
+      },
+      {
+        "id": "tag_3day_pause",
+        "title": "DEC 21\u201324 \u00b7 3-DAY PAUSE",
+        "era": "Sunrise Appears Frozen in Place",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_3day_pause.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 15.17,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 19.0,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "freeze in place for three full days (15.17s)"
+      },
+      {
+        "id": "tag_dec25_north",
+        "title": "DEC 25 \u00b7 NORTHWARD RETURN",
+        "era": "The Sun Visibly Shifts North",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_dec25_north.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 19.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 22.83,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Then, on December 25th, the sun visibly shifts north (19.00s)"
+      },
+      {
+        "id": "tag_born_anew",
+        "title": "BORN ANEW FROM DARKNESS",
+        "era": "Rebirth Out of Winter's Deepest Dark",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_born_anew.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 22.83,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 25.33,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "born anew out of the deepest dark (22.83s)"
+      },
+      {
+        "id": "tag_caesar_46bce",
+        "title": "46 BCE \u00b7 JULIAN CALENDAR",
+        "era": "Julius Caesar's Roman Reform",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_caesar_46bce.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 25.33,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 28.75,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "When Julius Caesar reformed the calendar in 46 BCE (25.33s)"
+      },
+      {
+        "id": "tag_rome_dec25",
+        "title": "ROME \u00b7 DECEMBER 25TH",
+        "era": "Official Roman Winter Solstice",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_rome_dec25.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 28.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 32.5,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Rome placed the winter solstice directly on December 25th (28.75s)"
+      },
+      {
+        "id": "tag_sol_invictus",
+        "title": "SATURNALIA \u00b7 SOL INVICTUS",
+        "era": "Birthday of the Unconquered Sun",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_sol_invictus.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 32.5,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 38.0,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "culmination of Saturnalia and Dies Natalis Solis Invicti (32.50s)"
+      },
+      {
+        "id": "tag_capricorn_zero",
+        "title": "0\u00b0 CAPRICORN \u00b7 TURNING POINT",
+        "era": "Astrological Winter Solstice",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_capricorn_zero.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 38.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 42.13,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "In astrology, that exact turning point marks zero degrees Capricorn (38.00s)"
+      },
+      {
+        "id": "tag_capricorn_light",
+        "title": "0\u00b0 CAPRICORN \u00b7 LIGHT RETURNS",
+        "era": "Spark of Light at Winter's Lowest Point",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/tag_capricorn_light.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 42.13,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 44.92,
+        "exit_dur_sec": 0.28,
+        "vo_cue_word": "the spark of light returning at winter's lowest point (42.13s)"
+      }
+    ],
+    "diagram_callouts": [
+      {
+        "id": "callout_solstitium_ring",
+        "label": "DEC 21\u201324 \u00b7 SOLSTITIUM (3-DAY PAUSE)",
+        "pill_center_xy": [
+          410,
+          535
+        ],
+        "target_xy": [
+          318,
+          840
+        ],
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/callout_solstitium_ring.png",
+        "enter_sec": 15.25,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 22.65,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "callout_dec25_north",
+        "label": "DEC 25 \u00b7 SUN CLIMBS NORTH",
+        "pill_center_xy": [
+          735,
+          675
+        ],
+        "target_xy": [
+          535,
+          812
+        ],
+        "accent": "gold",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/callout_dec25_north.png",
+        "enter_sec": 19.15,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 22.65,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_sol_invictus",
+        "icon_src": "episodes/22-christmas-december-25-solstice/assets/popin_sol_invictus_sun.png",
+        "width_px": 465,
+        "badge_title": "DIES NATALIS SOLIS INVICTI",
+        "badge_sub": "46 BCE Roman Winter Solstice",
+        "compact_pill": false,
+        "theme": "dark",
+        "resting_overlay_png": "episodes/22-christmas-december-25-solstice/edit/overlays/pop_sol_invictus.png",
+        "center_xy": [
+          540,
+          865
+        ],
+        "enter_sec": 33.9,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 37.8,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Dies Natalis Solis Invicti, the birthday of the Unconquered Sun (33.90s)"
+      }
+    ],
+    "medallions": [],
+    "finale_watermark": {
+      "png": "episodes/22-christmas-december-25-solstice/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "WINTER SOLSTICE \u00b7 0\u00b0 CAPRICORN",
+      "enable_start_sec": 44.92,
+      "enable_end_sec": 50.54,
+      "fade_in_start_sec": 44.92,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 50.14,
+      "fade_out_dur_sec": 0.4
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.18,
+        "end_sec": 2.24,
+        "lines": [
+          "Why is Christmas on",
+          "December 25th"
+        ],
+        "highlight": "December 25th",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.24,
+        "end_sec": 5.18,
+        "lines": [
+          "when the winter solstice actually",
+          "falls on December 21st?"
+        ],
+        "highlight": "December 21st?",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 5.58,
+        "end_sec": 7.28,
+        "lines": [
+          "Look at the Latin root",
+          "of solstice:"
+        ],
+        "highlight": "Latin root",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.34,
+        "end_sec": 8.28,
+        "lines": [
+          "solstitium\u2014"
+        ],
+        "highlight": "solstitium\u2014",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.32,
+        "end_sec": 10.06,
+        "lines": [
+          "literally, the sun",
+          "stands still."
+        ],
+        "highlight": "stands still.",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 10.52,
+        "end_sec": 13.05,
+        "lines": [
+          "Every December, the sun sinks",
+          "lower along the southern horizon"
+        ],
+        "highlight": "southern horizon",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.05,
+        "end_sec": 15.18,
+        "lines": [
+          "until December 21st,"
+        ],
+        "highlight": "December 21st,",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.24,
+        "end_sec": 17.2,
+        "lines": [
+          "when its sunrise point",
+          "appears to freeze in place"
+        ],
+        "highlight": "freeze in place",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.2,
+        "end_sec": 18.92,
+        "lines": [
+          "for three full days."
+        ],
+        "highlight": "three full days.",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 19.12,
+        "end_sec": 20.88,
+        "lines": [
+          "Then, on December 25th,"
+        ],
+        "highlight": "December 25th,",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 20.94,
+        "end_sec": 22.74,
+        "lines": [
+          "the sun visibly shifts",
+          "north again\u2014"
+        ],
+        "highlight": "north again\u2014",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 22.88,
+        "end_sec": 25.04,
+        "lines": [
+          "born anew out of the",
+          "deepest dark of the year."
+        ],
+        "highlight": "deepest dark",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 25.48,
+        "end_sec": 28.68,
+        "lines": [
+          "When Julius Caesar reformed",
+          "the calendar in 46 BCE,"
+        ],
+        "highlight": "46 BCE,",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 28.74,
+        "end_sec": 32.22,
+        "lines": [
+          "Rome placed the winter solstice",
+          "directly on December 25th\u2014"
+        ],
+        "highlight": "December 25th",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 32.22,
+        "end_sec": 34.08,
+        "lines": [
+          "the culmination of Saturnalia"
+        ],
+        "highlight": "Saturnalia",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 34.08,
+        "end_sec": 35.76,
+        "lines": [
+          "and Dies Natalis",
+          "Solis Invicti,"
+        ],
+        "highlight": "Solis Invicti,",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 35.8,
+        "end_sec": 37.84,
+        "lines": [
+          "the birthday of the",
+          "Unconquered Sun."
+        ],
+        "highlight": "Unconquered Sun.",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 38.22,
+        "end_sec": 40.38,
+        "lines": [
+          "In astrology, that exact",
+          "turning point marks"
+        ],
+        "highlight": "turning point",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 40.38,
+        "end_sec": 42.1,
+        "lines": [
+          "zero degrees Capricorn:"
+        ],
+        "highlight": "Capricorn:",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 42.18,
+        "end_sec": 44.98,
+        "lines": [
+          "the spark of light returning",
+          "at winter's lowest point."
+        ],
+        "highlight": "spark of light",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 45.32,
+        "end_sec": 47.18,
+        "lines": [
+          "Long before",
+          "modern calendars,"
+        ],
+        "highlight": "modern calendars,",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 47.18,
+        "end_sec": 49.68,
+        "lines": [
+          "December 25th was written",
+          "directly into the horizon."
+        ],
+        "highlight": "into the horizon.",
+        "png": "episodes/22-christmas-december-25-solstice/edit/overlays/cap_22.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/22-christmas-december-25-solstice/audio/ep22_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_winter_solstice.mp3",
+      "src_offset_sec": 22.0,
+      "base_volume": 0.21,
+      "outro_bloom_start_sec": 49.45,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.98,
+      "fade_out_dur_sec": 0.56
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/22-christmas-december-25-solstice/edit/ep22_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/22-christmas-december-25-solstice/edit/ep22_christmas_solstice_v1.mp4",
+    "poster_png": "episodes/22-christmas-december-25-solstice/edit/ep22_poster.png",
+    "manifest_json": "episodes/22-christmas-december-25-solstice/edit/ep22_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/22-christmas-december-25-solstice/qa/ep22_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.5,
+      8.8,
+      13.0,
+      17.5,
+      21.2,
+      35.8,
+      41.5,
+      47.8
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+Ep 27 (27-vedic-jyotish-vs-western-astrology): PASS | 1080x1920 24/1 yuv420p 50.00s | 48000Hz 2ch | I=-14.03 LUFS TP=-1.22 dBTP | mp4_mtime=1797546516 c8_mtime=1797546677 c8_fresh=True poster=True route_ok=True zenith_uncropped=True
+Ep 28 (28-chinese-28-lunar-mansions-animals): PASS | 1080x1920 24/1 yuv420p 50.82s | 48000Hz 2ch | I=-14.03 LUFS TP=-1.42 dBTP | mp4_mtime=1797549013 c8_mtime=1797549034 c8_fresh=True poster=True route_ok=True zenith_uncropped=True
+Ep 29 (29-inca-dark-cloud-constellations): PASS | 1080x1920 24/1 yuv420p 49.00s | 48000Hz 2ch | I=-14.02 LUFS TP=-1.02 dBTP | mp4_mtime=1797549587 c8_mtime=1797549599 c8_fresh=True poster=True route_ok=True zenith_uncropped=True
+Ep 30 (30-arab-manazil-star-names): PASS | 1080x1920 24/1 yuv420p 52.96s | 48000Hz 2ch | I=-14.02 LUFS TP=-1.74 dBTP | mp4_mtime=1797547500 c8_mtime=1797547517 c8_fresh=True poster=True route_ok=True zenith_uncropped=True
+Ep 31 (31-same-stars-different-myths-orion): PASS | 1080x1920 24/1 yuv420p 50.55s | 48000Hz 2ch | I=-14.02 LUFS TP=-1.71 dBTP | mp4_mtime=1797548980 c8_mtime=1797549022 c8_fresh=True poster=True route_ok=True zenith_uncropped=True
+OVERALL_TECH_AUDIT: ALL_5_PASS

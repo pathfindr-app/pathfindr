@@ -1,0 +1,23 @@
+{
+  "episode_id": "34-astraea-virgo-goddess-journey",
+  "version": "v1",
+  "theme": "ROSE_AMETHYST",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/34-astraea-virgo-goddess-journey/edit/ep34_astraea_virgo_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/34-astraea-virgo-goddess-journey/edit/timeline.json",
+  "duration_sec": 56.08,
+  "target_duration_sec": 56.08,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.03,
+  "master_true_peak_dbtp": -1.34,
+  "size_mb": 58.25,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/34-astraea-virgo-goddess-journey/qa/ep34_contact_sheet_8.png",
+  "qa_gp_callout_frame": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/34-astraea-virgo-goddess-journey/qa/ep34_gp_callouts_fullres_qa.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/34-astraea-virgo-goddess-journey/edit/ep34_poster.png",
+  "typography": "100% Unified EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans, ZERO tofu",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (strictly inside 115..249, 0.00s solid-underneath seamless handovers)",
+    "captions_y": "1482..1608 (strictly inside 1480..1610, 2x supersampled)"
+  },
+  "c8_mtime_gt_mp4_mtime": true
+}

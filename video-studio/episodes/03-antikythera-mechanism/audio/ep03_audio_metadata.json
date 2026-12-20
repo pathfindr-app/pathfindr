@@ -1,0 +1,238 @@
+{
+  "episode": "03-antikythera-mechanism",
+  "title": "The Antikythera Mechanism — The 2,000-Year-Old Sunken Bronze Computer",
+  "voiceover": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/audio/ep03_vo_master.wav",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Leda",
+    "selected_take": "take_1 (clean conversational storytelling, zero stumbles, crisp Antikythera / Rhodes / Alexandria / Aegean pronunciation)",
+    "word_count": 98,
+    "duration_sec": 42.98,
+    "recommended_video_end_sec": 43.8,
+    "codec": "pcm_s16le",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "size_bytes": 2063118,
+    "loudness": {
+      "integrated_lufs": -14.5,
+      "true_peak_dbtp": -1.25,
+      "lra_lu": 3.5,
+      "threshold_lufs": -24.88,
+      "target": "-14.2 LUFS / -1.4 dBTP"
+    },
+    "transcript_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/audio/ep03_vo_transcript.json",
+    "subtitles_srt": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/audio/ep03_vo_subtitles.srt",
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "stumbles": 0,
+      "pronunciations": {
+        "1901": "PASS",
+        "Rhodes": "PASS ('rohdz')",
+        "Alexandria": "PASS",
+        "Antikythera": "PASS ('an-tee-kih-THAY-ruh' / 'an-tih-kih-THEE-ruh', crisp and natural)",
+        "Aegean Sea": "PASS ('ih-JEE-un see')",
+        "Olympic Games": "PASS",
+        "Map of the Heavens": "PASS"
+      },
+      "caption_spelling_note": "Raw ASR spells '30', '2,000', 'hand cut' (in JSON), 'map of the heavens' lowercase, and prefixes 'Speaker 1:'. Burn captions using canonical spelling from SCRIPT_AND_SHOTLIST.md."
+    },
+    "beats": [
+      {
+        "beat": "Beat 01",
+        "title": "Anti-Scroll Hook",
+        "speech_start_sec": 0.0,
+        "speech_end_sec": 7.456,
+        "recommended_cut_start_sec": 0.0,
+        "recommended_cut_end_sec": 7.632,
+        "text": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck."
+      },
+      {
+        "beat": "Beat 02",
+        "title": "Precision Gear Reveal",
+        "speech_start_sec": 7.808,
+        "speech_end_sec": 15.45,
+        "recommended_cut_start_sec": 7.632,
+        "recommended_cut_end_sec": 15.669,
+        "text": "Inside were thirty interlocking hand-cut bronze gears—a two-thousand-year-old analog computer.",
+        "internal_pause_sec": 12.316
+      },
+      {
+        "beat": "Beat 03",
+        "title": "Real GIS Aegean Route Map",
+        "speech_start_sec": 15.888,
+        "speech_end_sec": 21.398,
+        "recommended_cut_start_sec": 15.669,
+        "recommended_cut_end_sec": 21.583,
+        "text": "Likely built in Rhodes or Alexandria, it sank near Antikythera on its way across the Aegean Sea.",
+        "internal_pause_sec": 17.836
+      },
+      {
+        "beat": "Beat 04",
+        "title": "Crank & Cycles — Dynamic Pop-In Beats",
+        "speech_start_sec": 21.768,
+        "speech_end_sec": 29.983,
+        "recommended_cut_start_sec": 21.583,
+        "recommended_cut_end_sec": 30.131,
+        "text": "Turn one crank, and its gears tracked the sun, moon phases, five planets, eclipses—even the countdown to the Olympic Games."
+      },
+      {
+        "beat": "Beat 05",
+        "title": "Historical Gap",
+        "speech_start_sec": 30.279,
+        "speech_end_sec": 35.113,
+        "recommended_cut_start_sec": 30.131,
+        "recommended_cut_end_sec": 35.334,
+        "text": "Nothing this mechanically complex appeared again for over a thousand years."
+      },
+      {
+        "beat": "Beat 06",
+        "title": "Tight Live Coded Web Engine Payoff",
+        "speech_start_sec": 35.556,
+        "speech_end_sec": 42.98,
+        "recommended_cut_start_sec": 35.334,
+        "recommended_cut_end_sec": 43.8,
+        "text": "Today, our live Map of the Heavens runs those exact lunar and planetary cycles in real time. Part four is next.",
+        "cta_start_sec": 41.878,
+        "cta_end_sec": 42.98
+      }
+    ],
+    "popin_cues": [
+      {
+        "cue": "1901",
+        "type": "year",
+        "start_sec": 0.25,
+        "end_sec": 1.25
+      },
+      {
+        "cue": "sponge divers",
+        "type": "visual_cut",
+        "start_sec": 1.4,
+        "end_sec": 2.35
+      },
+      {
+        "cue": "crusty lump of bronze",
+        "type": "visual_cut",
+        "start_sec": 4.37,
+        "end_sec": 5.85
+      },
+      {
+        "cue": "thirty interlocking hand-cut bronze gears",
+        "type": "gear_reveal",
+        "start_sec": 8.87,
+        "end_sec": 12.18
+      },
+      {
+        "cue": "two-thousand-year-old analog computer",
+        "type": "callout",
+        "start_sec": 12.45,
+        "end_sec": 15.45
+      },
+      {
+        "cue": "Rhodes",
+        "type": "place",
+        "start_sec": 16.45,
+        "end_sec": 16.9
+      },
+      {
+        "cue": "Alexandria",
+        "type": "place",
+        "start_sec": 17.05,
+        "end_sec": 17.76
+      },
+      {
+        "cue": "Antikythera",
+        "type": "place_shipwreck",
+        "start_sec": 18.55,
+        "end_sec": 19.45
+      },
+      {
+        "cue": "Aegean Sea",
+        "type": "place",
+        "start_sec": 20.45,
+        "end_sec": 21.4
+      },
+      {
+        "cue": "sun",
+        "type": "medallion_SUN",
+        "start_sec": 24.3,
+        "end_sec": 24.76
+      },
+      {
+        "cue": "moon phases",
+        "type": "medallion_MOON_PHASES",
+        "start_sec": 25.01,
+        "end_sec": 25.8
+      },
+      {
+        "cue": "five planets",
+        "type": "medallion_FIVE_PLANETS",
+        "start_sec": 25.85,
+        "end_sec": 26.8
+      },
+      {
+        "cue": "eclipses",
+        "type": "medallion_ECLIPSE",
+        "start_sec": 26.85,
+        "end_sec": 27.75
+      },
+      {
+        "cue": "Olympic Games",
+        "type": "medallion_OLYMPIAD",
+        "start_sec": 29.05,
+        "end_sec": 29.98
+      },
+      {
+        "cue": "over a thousand years",
+        "type": "callout",
+        "start_sec": 33.7,
+        "end_sec": 35.11
+      },
+      {
+        "cue": "Map of the Heavens",
+        "type": "product_reveal",
+        "start_sec": 36.85,
+        "end_sec": 37.9
+      },
+      {
+        "cue": "Part four is next.",
+        "type": "cta",
+        "start_sec": 41.88,
+        "end_sec": 42.98
+      }
+    ]
+  },
+  "score": {
+    "name": "score_esoteric_mechanical_pulse",
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_mechanical_pulse.mp3",
+    "assigned_episodes": [
+      "03-antikythera-mechanism",
+      "05-tycho-brahe-uraniborg"
+    ],
+    "model": "lyria-3.5",
+    "response_id": "v1_Chc4eGtpYS1qX0M2ek0yT01QOTh2YThBRRIXOHhraWEtal9DNnpNMk9NUDk4dmE4QUU",
+    "duration_sec": 171.572,
+    "codec": "mp3",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "bit_rate_bps": 192362,
+    "size_bytes": 4125502,
+    "loudness": {
+      "integrated_lufs": -11.57,
+      "true_peak_dbtp": -0.15,
+      "lra_lu": 9.0,
+      "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.2 to -14.5 LUFS VO (smooth sidechain/ducking)"
+    },
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "segments_audited": "0:00-1:00 and 1:00-2:00",
+      "vibe_verdict": "PASS — hypnotic esoteric yoga & sacred-geometry atmosphere; grounded resonant handpan arpeggio with crystalline singing bowls, warm low harmonic drone, and delicate breathy bansuri flute accents; zero pop/trap drums, zero whimsical cartoon bells, zero vocals.",
+      "musical_arc": {
+        "0:00-0:24": "Luminous crystal singing bowls, warm low harmonic drone pad, and airy breathy bansuri flute shimmer",
+        "0:24-1:12": "Grounded resonant handpan (hang drum) arpeggio enters crisply at 24.0s with hypnotic precision rhythmic pulse and delicate bansuri phrases",
+        "1:12-2:00": "Handpan pulse deepens into shimmering crystalline harmonic counterpoint and soaring bansuri flute swells"
+      },
+      "recommended_editor_offset_sec": 24.0,
+      "offset_rationale": "Starting at -ss 24.0 (with 0.3s fade-in) drops the crisp resonant handpan arpeggio right onto Beat 01 for mechanical wonder and lands the shimmering crystalline/bansuri bloom right at ~45-48s for the Beat 06 Map of the Heavens payoff."
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "segments": [
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:00",
+      "end_time": "00:05.4",
+      "content": "A thousand years before smartphones, this brass disk modeled the entire sky."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:05.9",
+      "end_time": "00:06.8",
+      "content": "It's an astrolabe."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:07.3",
+      "end_time": "00:10.1",
+      "content": "And you didn't just hold it, you stacked it."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:10.6",
+      "end_time": "00:17.3",
+      "content": "A plate engraved for your city's horizon, a spinning star map where every pointer marks a real star."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:18",
+      "end_time": "00:22.2",
+      "content": "Flip it over, sight a star through two back pinholes and turn the dial."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:22.7",
+      "end_time": "00:27.5",
+      "content": "You could read the hour, sunrise, even the zodiac rising overhead."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:28.2",
+      "end_time": "00:32.7",
+      "content": "Makers like Mariam al-Astrulabi turned sky math into pure art."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:33.4",
+      "end_time": "00:37.8",
+      "content": "That same geometry powers our live Map of the Heavens. Come see how it works."
+    }
+  ]
+}

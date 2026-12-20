@@ -1,0 +1,606 @@
+{
+  "episode_id": "32-temple-of-delphi-oracle-stars",
+  "version": "v1",
+  "title": "The Temple of Delphi: Earth Vapors, Dreams, and Apollo's Sky Calendar",
+  "theme": "ROSE_AMETHYST",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 55.27,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Omni 1.2 Flash: Temple of Apollo on Mount Parnassus cliffs, sacred vapors & Pythia + Frame-1 THE ORACLE OF DELPHI plaque)",
+      "kind": "video",
+      "src": "episodes/32-temple-of-delphi-oracle-stars/assets/ep32_omni_delphi_oracle.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 0.9154,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Sacred Fumes & Starry Oculus (Hero Omni 1.2 Flash: candlelit oracle chamber with curling vapors rising from earth crack to starry crescent-moon oculus)",
+      "kind": "video",
+      "src": "episodes/32-temple-of-delphi-oracle-stars/assets/ep32_omni_delphi_dreams_chamber.mp4",
+      "start_sec": 5.5,
+      "duration_sec": 6.04,
+      "src_start_sec": 0.0,
+      "speed": 0.8335,
+      "blend_slowmo": true,
+      "keep_foley": true,
+      "foley_volume": 0.2
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Intentional GIS Sanctuary Map (MOUNT PARNASSUS -> DELPHI -> DELOS sacred axis of Apollo, zero pop-in collisions)",
+      "kind": "video",
+      "src": "episodes/32-temple-of-delphi-oracle-stars/assets/ep32_route_map.mp4",
+      "start_sec": 11.54,
+      "duration_sec": 3.71,
+      "src_start_sec": 0.0,
+      "speed": 1.482,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Home of the Pythia (Temple of Apollo Ken Burns + Elastic 2K Bronze Delphic Tripod Medallion Pop-In right on cue)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/32-temple-of-delphi-oracle-stars/assets/ep32_plate_delphi_oracle.png",
+      "start_sec": 15.25,
+      "duration_sec": 4.08,
+      "zoom_start": 1.04,
+      "zoom_end": 1.16,
+      "pan_x_start": -0.01,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.03,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Trance Vapors Dismissed as Myth (Atmospheric Ken Burns push-in toward the oracle chamber fissure & swirling mists)",
+      "kind": "video",
+      "start_sec": 19.33,
+      "duration_sec": 4.77,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.01,
+      "pan_y_end": 0.06,
+      "keep_foley": false,
+      "src": "episodes/32-temple-of-delphi-oracle-stars/lookdev/ep32_v2_nb_delphi_faults_ethylene.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Tectonic Faults, Ethylene Vapor & 7th-Day Moon (Colab G4 Cycles GP 1.0x uncropped + 3 pixel-locked 2x PIL hairline callouts with haloed circular elbows)",
+      "kind": "video",
+      "src": "episodes/32-temple-of-delphi-oracle-stars/edit/_v2_fitted_clips/v2_fit_03b_ep32_v2_nb_delphi_seventh_moon.mp4",
+      "start_sec": 24.1,
+      "duration_sec": 14.2,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 1.5,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Delphinus Over Delphi (Real /heavens/ ROSE_AMETHYST pink cardstock isolating ONLY Delphinus over Delphi)",
+      "kind": "video",
+      "src": "episodes/32-temple-of-delphi-oracle-stars/edit/_v2_fitted_clips/v2_fit_04_mobile_rose_delphinus_delphi.mp4",
+      "start_sec": 38.3,
+      "duration_sec": 5.9,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Geology, Intuition, or Both? (Tactile Archival Rose Magic Square cardstock glide on reflective community question)",
+      "kind": "video",
+      "src": "library/tarot-foil/cycles_magic_square_rose_cardstock.mp4",
+      "start_sec": 44.2,
+      "duration_sec": 5.16,
+      "src_start_sec": 0.0,
+      "speed": 0.969,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Natural Pathfindr ROSE_AMETHYST Payoff (Intact 360-deg pink Zenith with live brass compass \u2014 STRICT 1.0x uncropped + warm community CTA + 0.90s clean exhale)",
+    "src": "episodes/32-temple-of-delphi-oracle-stars/edit/_v2_fitted_clips/v2_fit_finale_phone_05_lunar_compass.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 49.11,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 55.27
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "THE ORACLE OF DELPHI",
+        "line2": "Earth Vapors, Dreams & Apollo's Sky Calendar",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 11.54,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "parnassus_plaque",
+        "line1": "MOUNT PARNASSUS \u00b7 DELPHI",
+        "line2": "Sacred Axis to Delos \u00b7 Home of the Pythia",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_02_parnassus.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 11.54,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 19.33,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "vapors_myth_plaque",
+        "line1": "SACRED VAPORS OR MYTH?",
+        "line2": "Dismissed for Centuries \u00b7 Until Modern Geology",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_03_myth.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 19.33,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 24.1,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "faults_ethylene_plaque",
+        "line1": "FAULTS & ETHYLENE GAS",
+        "line2": "Two Earthquake Faults Beneath Her Chamber",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_04_faults.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 24.1,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 32.56,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "apollo_calendar_plaque",
+        "line1": "APOLLO'S SKY CALENDAR",
+        "line2": "7th Day After New Moon \u00b7 Delphinus Rising",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_05_calendar.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 32.56,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 38.3,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "delphinus_sky_plaque",
+        "line1": "DELPHINUS OVER DELPHI",
+        "line2": "Lunar Cycles, Dreams & Apollo's Starlight",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_06_delphinus.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 38.3,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 44.2,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "geology_intuition_plaque",
+        "line1": "GEOLOGY OR INTUITION?",
+        "line2": "Where Earth's Faults Meet the Ancient Sky",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/plaque_07_question.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 44.2,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 49.11,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [],
+    "icon_popins": [
+      {
+        "id": "popin_delphi_tripod",
+        "icon_src": "episodes/32-temple-of-delphi-oracle-stars/assets/popin_delphi_tripod_oracle.png",
+        "max_w_px": 500,
+        "max_h_px": 500,
+        "pill_w_px": 640,
+        "pill_title": "THE PYTHIA \u00b7 BRONZE TRIPOD",
+        "pill_sub": "High Priestess of Apollo at Delphi",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/pop_delphi_tripod.png",
+        "center_xy": [
+          540,
+          845
+        ],
+        "enter_sec": 15.32,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 19.05,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "home of the Pythia (15.32s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "DELPHI \u00b7 ARCHIVAL ROSE SKY",
+      "enable_start_sec": 49.11,
+      "enable_end_sec": 55.27,
+      "fade_in_start_sec": 49.11,
+      "fade_in_dur_sec": 0.22
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 1.38,
+        "lines": [
+          "For a thousand years,"
+        ],
+        "highlight": "thousand years,",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.42,
+        "end_sec": 3.28,
+        "lines": [
+          "kings refused to start wars",
+          "or sail ships"
+        ],
+        "highlight": "start wars",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.34,
+        "end_sec": 5.25,
+        "lines": [
+          "until one woman in Greece"
+        ],
+        "highlight": "woman in Greece",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.27,
+        "end_sec": 7.02,
+        "lines": [
+          "breathed sacred fumes"
+        ],
+        "highlight": "sacred fumes",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.06,
+        "end_sec": 8.78,
+        "lines": [
+          "from a crack in the earth\u2014"
+        ],
+        "highlight": "crack in the earth\u2014",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 9.14,
+        "end_sec": 11.24,
+        "lines": [
+          "and timed her visions",
+          "to the stars."
+        ],
+        "highlight": "to the stars.",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 11.96,
+        "end_sec": 13.45,
+        "lines": [
+          "High on Mount Parnassus"
+        ],
+        "highlight": "Mount Parnassus",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 13.47,
+        "end_sec": 14.92,
+        "lines": [
+          "sat the Temple of Delphi,"
+        ],
+        "highlight": "Temple of Delphi,",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 15.04,
+        "end_sec": 16.46,
+        "lines": [
+          "home of the Pythia\u2014"
+        ],
+        "highlight": "Pythia\u2014",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 16.52,
+        "end_sec": 19.08,
+        "lines": [
+          "the most powerful oracle",
+          "of the ancient world."
+        ],
+        "highlight": "powerful oracle",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 19.66,
+        "end_sec": 21.75,
+        "lines": [
+          "For centuries, historians",
+          "dismissed tales"
+        ],
+        "highlight": "historians",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 21.77,
+        "end_sec": 23.86,
+        "lines": [
+          "of trance-inducing vapors",
+          "as myth\u2014"
+        ],
+        "highlight": "trance-inducing vapors",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 24.22,
+        "end_sec": 26.55,
+        "lines": [
+          "until modern geologists found",
+          "two intersecting"
+        ],
+        "highlight": "geologists",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 26.57,
+        "end_sec": 29.76,
+        "lines": [
+          "earthquake faults right",
+          "beneath her chamber,"
+        ],
+        "highlight": "earthquake faults",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 29.88,
+        "end_sec": 32.42,
+        "lines": [
+          "releasing sweet-smelling",
+          "ethylene gas."
+        ],
+        "highlight": "ethylene gas.",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 32.8,
+        "end_sec": 34.08,
+        "lines": [
+          "Even more mysterious:"
+        ],
+        "highlight": "mysterious:",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 34.16,
+        "end_sec": 36.25,
+        "lines": [
+          "the Pythia only prophesied",
+          "on the seventh day"
+        ],
+        "highlight": "seventh day",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 36.27,
+        "end_sec": 38.28,
+        "lines": [
+          "after each new moon,"
+        ],
+        "highlight": "new moon,",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 38.48,
+        "end_sec": 40.72,
+        "lines": [
+          "when the star Delphinus",
+          "rose over the mountain,"
+        ],
+        "highlight": "Delphinus",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 40.82,
+        "end_sec": 43.88,
+        "lines": [
+          "syncing human dreams to",
+          "lunar cycles and the sky."
+        ],
+        "highlight": "lunar cycles",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 44.62,
+        "end_sec": 45.46,
+        "lines": [
+          "What do you think\u2014"
+        ],
+        "highlight": "think\u2014",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 45.78,
+        "end_sec": 49.14,
+        "lines": [
+          "was Delphi geology,",
+          "intuition, or both?"
+        ],
+        "highlight": "intuition, or both?",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 49.68,
+        "end_sec": 52.32,
+        "lines": [
+          "Follow our page for daily",
+          "ancient sky stories,"
+        ],
+        "highlight": "ancient sky stories,",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 52.34,
+        "end_sec": 54.37,
+        "lines": [
+          "share with a friend, and",
+          "come join our community."
+        ],
+        "highlight": "join our community.",
+        "theme": "rose",
+        "png": "episodes/32-temple-of-delphi-oracle-stars/edit/overlays/cap_24.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/32-temple-of-delphi-oracle-stars/audio/ep32_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_delphi_oracle.mp3",
+      "src_offset_sec": 12.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 54.25,
+      "outro_bloom_dur_sec": 0.45,
+      "outro_bloom_volume": 0.35,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 54.78,
+      "fade_out_dur_sec": 0.49
+    },
+    "whisper_bell_sfx": {
+      "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+      "hits": [
+        {
+          "time_sec": 0.03,
+          "volume": 0.42
+        },
+        {
+          "time_sec": 24.12,
+          "volume": 0.32
+        },
+        {
+          "time_sec": 49.14,
+          "volume": 0.36
+        }
+      ]
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/32-temple-of-delphi-oracle-stars/edit/ep32_v1_foley_sfx.wav",
+      "volume": 0.84
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/32-temple-of-delphi-oracle-stars/edit/ep32_temple_of_delphi_v1.mp4",
+    "poster_png": "episodes/32-temple-of-delphi-oracle-stars/edit/ep32_poster.png",
+    "manifest_json": "episodes/32-temple-of-delphi-oracle-stars/edit/ep32_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/32-temple-of-delphi-oracle-stars/qa/ep32_contact_sheet_8.png",
+    "qa_gp_callout_full_png": "episodes/32-temple-of-delphi-oracle-stars/qa/ep32_gp_callouts_full_qa.png",
+    "qa_sample_timestamps_sec": [
+      2.2,
+      8.2,
+      13.6,
+      17.4,
+      36.0,
+      41.2,
+      46.8,
+      52.8
+    ]
+  }
+}

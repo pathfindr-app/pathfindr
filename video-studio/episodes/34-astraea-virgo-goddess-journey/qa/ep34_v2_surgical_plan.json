@@ -1,0 +1,51 @@
+{
+  "ep_num": 34,
+  "slug": "34-astraea-virgo-goddess-journey",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 05 (29.375s-42.750s, contact sheet frames 36.2s & 41.2s) uses banned Blender Grease Pencil floating-balls render episodes/34-astraea-virgo-goddess-journey/blender/ep34_gp_astraea_virgo_scales.mp4 (Rule A violation) with dark void stick-figure Libra scales and GP-coordinate-locked callouts.",
+    "Beat 04 (23.375s-29.375s, frame 26.2s) uses generic circular zenith chart web-engine-captures/cardstock-v2/cardstock_rose_zenith_moon.mp4 while VO narrates humanity drifting into greed and iron and the immortals fleeing back to heaven (Rule C mismatch), which would also create a back-to-back sky-map cut into Beat 05 once Beat 05 becomes a live sky app demo (Rule B violation).",
+    "Beat 06 (42.750s-48.750s, frame 45.8s) uses out-of-focus macro library/tarot-foil/cycles_magic_square_rose_cardstock.mp4 while VO narrates ancient sky-watchers watching Virgo rise; Ep 34 is NOT a merch-push episode, no magic square is mentioned in VO, the frame is heavily blurred, and it sits immediately before the Beat 07 sky finale.",
+    "Beat 07 (48.500s-56.083s, frame 53.5s) ends on flat pure-canvas web-engine-captures/cardstock-v2/cardstock_rose_virgo_spotlight.mp4 instead of showcasing the real Pathfindr web/mobile app in a 3D Blender smartphone or desktop studio frame (Rule D violation)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/34-astraea-virgo-goddess-journey/blender/ep34_gp_astraea_virgo_scales.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_rose_virgo_spica.mp4",
+      "reason": "Purges 100% of banned Grease Pencil floating-balls render (Rule A) and replaces it with the real Pathfindr ROSE_AMETHYST mobile app interactively clicking and highlighting Virgo and blazing blue Spica to match the exact VO ascent beat."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_rose_virgo_spotlight.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+      "reason": "Upgrades Beat 07 finale from a flat cardstock spotlight to a Blender 5.3 EEVEE 3D sunlit smartphone mockup showcasing the live Pathfindr mobile app across multiple skins over cotton parchment (Rule D), alternating cleanly with Beat 05's full-bleed mobile tap demo."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "04",
+      "target_filename": "ep34_v2_nb_iron_age_gods_depart.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and ink illustration on cotton parchment #FAF3E6, terracotta coral, dusty rose-amethyst twilight wash, and champagne brass accents, 9:16 vertical composition. Below on stony Bronze-to-Iron Age hills, mortals forge iron weapons and hoard coins beside dry olive groves, while luminous classical Greek gods ascend upward into golden-rose clouds toward heaven; in the foreground on a quiet marble ridge, goddess Astraea remains alone looking back with compassion holding small brass scales. Hand-inked linework, tactile paper grain, NO TEXT, NO LETTERS, NO LABELS.",
+      "reason": "Replaces generic cardstock_rose_zenith_moon.mp4 in Beat 04 so the visual directly illustrates 'As humanity drifted into greed and iron, every other immortal fled back to heaven' (Rule C) and prevents a back-to-back sky-map cut into Beat 05's mobile_rose_virgo_spica.mp4 (Rule B)."
+    },
+    {
+      "beat_id": "06",
+      "target_filename": "ep34_v2_nb_ancient_skywatchers_virgo.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and ink illustration on cotton parchment #FAF3E6, terracotta coral, plum-rose dusk sky, and champagne brass accents, 9:16 vertical composition. Ancient Greek sky-watchers in draped chitons stand beside a carved stone balustrade and brass armillary ring on a twilight hill, gazing upward at the autumn eastern horizon where the faint celestial outline of Virgo holding a golden wheat sheaf and brass scales glows softly in starlight with blazing blue-white Spica at the center. Hand-inked linework, tactile archival paper texture, NO TEXT, NO LETTERS, NO LABELS.",
+      "reason": "Replaces blurry off-topic cycles_magic_square_rose_cardstock.mp4 in Beat 06 so the visual matches 'Whenever Virgo rises, ancient sky-watchers remembered what justice looks like in starlight' (Rule C) and separates Beat 05's mobile app sky map from Beat 07's 3D smartphone finale (Rule B)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "batch6_clean_finale",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 34 is non-merch (is_merch_push: false) and ep34_vo.wav already ends cleanly with a single community/curiosity CTA ('Which constellation story should we tell next? Comment below, follow for daily sky myths, and come join our community.' at 49.10s-55.18s). Keeping the existing VO intact with batch6_clean_finale prevents a double ending while swapping Beat 07's visual to phone_01_skins_tour.mp4 showcases the real Pathfindr mobile app in a sunlit 3D EEVEE phone over parchment."
+  },
+  "special_fixes": [
+    "Remove/disable all 3 GP-coordinate-locked entries in overlays.gp_callouts (callout_astraea_balance, callout_spica_virgo, callout_libra_scales) in timeline.json / assemble_ep34.py once Beat 05 swaps ep34_gp_astraea_virgo_scales.mp4 to mobile_rose_virgo_spica.mp4; preserve Beat 02 popin_astraea_scales_spica.png.",
+    "Convert Beat 04 and Beat 06 in timeline.json from kind='video' to kind='ken_burns_plate' using plate_src='episodes/34-astraea-virgo-goddess-journey/assets/ep34_v2_nb_iron_age_gods_depart.png' and 'episodes/34-astraea-virgo-goddess-journey/assets/ep34_v2_nb_ancient_skywatchers_virgo.png' via render_ken_burns_segment.",
+    "Update Beat 06 top plaque subtitle in build_ep34_overlays.py / timeline.json from 'Archival Rose Virgo · Natal Sky & Magic Square' to 'Ancient Sky-Watchers · Virgo in Autumn Starlight' so no stale Magic Square label remains after removing cycles_magic_square_rose_cardstock.mp4.",
+    "Export V2 master alongside V1 at edit/ep34_astraea_virgo_v2.mp4 and generate fresh 8-frame post-MP4 contact sheet at qa/ep34_v2_contact_sheet_8f.png without overwriting ep34_astraea_virgo_v1.mp4."
+  ]
+}

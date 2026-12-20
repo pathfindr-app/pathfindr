@@ -1,0 +1,606 @@
+{
+  "episode_id": "31-same-stars-different-myths-orion",
+  "version": "v1",
+  "title": "One Constellation, Five Civilizations: How the World Saw Orion Differently",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 50.55,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Omni 1.2 Flash: Five Civilizations Panorama Beneath Blazing Orion + ONE SKY \u00b7 FIVE CIVILIZATIONS Plaque)",
+      "kind": "video",
+      "src": "episodes/31-same-stars-different-myths-orion/assets/ep31_omni_orion_five_worlds.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.875,
+      "src_start_sec": 0.0,
+      "speed": 1.02,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Seven Stars Reveal (Macro 3D DoF Orion Hourglass & Sirius right on 'written in the exact same seven stars')",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_archival_3d_orion.mp4",
+      "start_sec": 4.875,
+      "duration_sec": 2.875,
+      "src_start_sec": 0.2,
+      "speed": 1.15,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Ancient Greece Horizon (Ken Burns Push-In on Greek Parthenon beneath Blazing Orion)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/31-same-stars-different-myths-orion/assets/ep31_plate_orion_five_worlds.png",
+      "start_sec": 7.75,
+      "duration_sec": 3.0,
+      "zoom_start": 1.4,
+      "zoom_end": 1.54,
+      "pan_x_start": -0.22,
+      "pan_x_end": -0.19,
+      "pan_y_start": 0.0,
+      "pan_y_end": 0.04,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Ancient Greece Orion Hunter (Blender GP 1.0x Uncropped Orion Hourglass + BETELGEUSE / BELLATRIX Hairline Callout)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_archival_orion_click.mp4",
+      "start_sec": 10.75,
+      "duration_sec": 3.125,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Ancient Egypt Horizon (Ken Burns Push-In on Giza Pyramids beneath Orion)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/31-same-stars-different-myths-orion/assets/ep31_plate_orion_five_worlds.png",
+      "start_sec": 13.875,
+      "duration_sec": 3.125,
+      "zoom_start": 1.44,
+      "zoom_end": 1.58,
+      "pan_x_start": -0.09,
+      "pan_x_end": -0.06,
+      "pan_y_start": -0.01,
+      "pan_y_end": 0.03,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Ancient Egypt Celestial Nile (Macro 3D Giza Zenith Golden Star Rays for Osiris, Lord of Rebirth)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sky_orion_spotlight.mp4",
+      "start_sec": 17.0,
+      "duration_sec": 3.125,
+      "src_start_sec": 0.0,
+      "speed": 1.05,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Vedic India Mrigashira (Macro Twilight Bokeh Starfield + Elastic Cosmic Deer Medallion Pop-In right on 'Mrigashira')",
+      "kind": "video",
+      "src": "episodes/31-same-stars-different-myths-orion/lookdev/ep31_v2_nb_vedic_mrigashira_deer.mp4",
+      "start_sec": 20.125,
+      "duration_sec": 5.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.45,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Pierced by Blazing Sirius (Blender GP 1.0x Uncropped Coral Sightline + SIRIUS Hairline Callout)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_archival_orion_click.mp4",
+      "start_sec": 25.5,
+      "duration_sec": 2.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Ancient China Shen Belt Stars (Continuous Blender GP 1.0x Orion Turntable + SH\u0112N \u00b7 3 ROYAL GENERALS Triple Belt Callout)",
+      "kind": "video",
+      "src": "episodes/31-same-stars-different-myths-orion/lookdev/ep31_v2_nb_china_shen_generals.mp4",
+      "start_sec": 27.875,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.55,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Ancient China Western Palace (Ken Burns Push-In on Chinese Pagoda & Western Palace beneath Orion)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/31-same-stars-different-myths-orion/assets/ep31_plate_orion_five_worlds.png",
+      "start_sec": 31.375,
+      "duration_sec": 3.5,
+      "zoom_start": 1.42,
+      "zoom_end": 1.56,
+      "pan_x_start": 0.22,
+      "pan_x_end": 0.19,
+      "pan_y_start": 0.0,
+      "pan_y_end": 0.04,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Hawai\u02bbi & Polynesia Twilight Pacific (Hero Omni 1.2 Flash: Ocean Swells & Glowing Curved Ke K\u0101 o Makali\u02bbi Stars)",
+      "kind": "video",
+      "src": "episodes/31-same-stars-different-myths-orion/assets/ep31_omni_hawaii_bailer_stars.mp4",
+      "start_sec": 34.875,
+      "duration_sec": 4.625,
+      "src_start_sec": 0.0,
+      "speed": 1.06,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Great Canoe Bailer Medallion (Ken Burns Pacific Horizon + Elastic Carved Koa Canoe Bailer Pop-In right on 'the great canoe bailer')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/31-same-stars-different-myths-orion/assets/ep31_plate_hawaii_bailer_stars.png",
+      "start_sec": 39.5,
+      "duration_sec": 3.875,
+      "zoom_start": 1.04,
+      "zoom_end": 1.13,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.0,
+      "pan_y_end": 0.04,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "07",
+    "beat": "Beat 07 \u2014 Grand Pathfindr 3-Colorway Web Engine Payoff (Archival 1850 -> Gilded Obsidian -> Ahsoka Hologram isolating ONLY Orion + Opaque Top Header Plaque + 1.13s Exhale)",
+    "src": "episodes/31-same-stars-different-myths-orion/edit/_v2_fitted_clips/v2_fit_finale_desktop_archival_orion_studio.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 43.125,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "blend_slowmo": true,
+    "end_sec": 50.55
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "ONE SKY \u00b7 FIVE CIVILIZATIONS",
+        "line2": "How the Ancient World Saw Orion",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 7.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "greece_plaque",
+        "line1": "ANCIENT GREECE \u00b7 ORION",
+        "line2": "The Giant Hunter Striding Across Winter",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/plaque_02_greece.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 7.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 13.875,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "egypt_plaque",
+        "line1": "ANCIENT EGYPT \u00b7 OSIRIS",
+        "line2": "Lord of Rebirth Beside the Celestial Nile",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/plaque_03_egypt.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 13.875,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 20.125,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "india_plaque",
+        "line1": "VEDIC INDIA \u00b7 MRIGASHIRA",
+        "line2": "The Cosmic Deer Pierced by Blazing Sirius",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/plaque_04_india.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 20.125,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 27.875,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "china_plaque",
+        "line1": "ANCIENT CHINA \u00b7 SH\u0112N",
+        "line2": "Three Royal Generals of the Western Palace",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/plaque_05_china.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 27.875,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 34.875,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "hawaii_plaque",
+        "line1": "HAWAI\u02bbI \u00b7 KE K\u0100 O MAKALI\u02bbI",
+        "line2": "The Great Canoe Bailer Scooping the Sky",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/plaque_06_hawaii.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.875,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 43.125,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [],
+    "icon_popins": [
+      {
+        "id": "popin_mrigashira_deer",
+        "icon_src": "episodes/31-same-stars-different-myths-orion/assets/popin_mrigashira_deer_seal.png",
+        "max_w_px": 510,
+        "max_h_px": 510,
+        "pill_w_px": 610,
+        "pill_title": "MRIGASHIRA \u00b7 VEDIC SKY",
+        "pill_sub": "Sacred Cosmic Deer in Orion's Stars",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/pop_mrigashira_deer.png",
+        "center_xy": [
+          540,
+          865
+        ],
+        "enter_sec": 22.05,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 25.18,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "Orion's stars formed Mrigashira\u2014the head of a sacred cosmic deer"
+      },
+      {
+        "id": "popin_hawaii_bailer",
+        "icon_src": "episodes/31-same-stars-different-myths-orion/assets/popin_hawaii_bailer_seal.png",
+        "max_w_px": 510,
+        "max_h_px": 510,
+        "pill_w_px": 620,
+        "pill_title": "KE K\u0100 O MAKALI\u02bbI",
+        "pill_sub": "Great Canoe Bailer \u00b7 Pacific Wayfinding",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/31-same-stars-different-myths-orion/edit/overlays/pop_hawaii_bailer.png",
+        "center_xy": [
+          540,
+          880
+        ],
+        "enter_sec": 39.62,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 42.84,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "the great canoe bailer scooping the night sky across the Pacific"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "ORION \u00b7 FIVE ANCIENT SKIES",
+      "enable_start_sec": 43.125,
+      "enable_end_sec": 50.56,
+      "fade_in_start_sec": 43.125,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 50.55,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.04,
+        "end_sec": 1.46,
+        "lines": [
+          "Look up at Orion tonight\u2014"
+        ],
+        "highlight": "Orion",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.66,
+        "end_sec": 3.45,
+        "lines": [
+          "and five ancient civilizations"
+        ],
+        "highlight": "five ancient civilizations",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.45,
+        "end_sec": 5.3,
+        "lines": [
+          "saw five completely",
+          "different stories"
+        ],
+        "highlight": "different stories",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.3,
+        "end_sec": 7.55,
+        "lines": [
+          "written in the exact same",
+          "seven stars."
+        ],
+        "highlight": "seven stars.",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.95,
+        "end_sec": 10.7,
+        "lines": [
+          "To ancient Greece, those bright",
+          "shoulders and tilted belt"
+        ],
+        "highlight": "ancient Greece,",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 10.7,
+        "end_sec": 13.58,
+        "lines": [
+          "were Orion, the giant hunter",
+          "striding across winter."
+        ],
+        "highlight": "Orion,",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 14.14,
+        "end_sec": 16.95,
+        "lines": [
+          "To ancient Egypt, the exact",
+          "same stars were Osiris,"
+        ],
+        "highlight": "Osiris,",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 16.98,
+        "end_sec": 19.86,
+        "lines": [
+          "lord of rebirth, walking",
+          "beside the celestial Nile."
+        ],
+        "highlight": "celestial Nile.",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 20.26,
+        "end_sec": 23.72,
+        "lines": [
+          "In India's Vedic sky, Orion's",
+          "stars formed Mrigashira\u2014"
+        ],
+        "highlight": "Mrigashira",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 23.86,
+        "end_sec": 25.84,
+        "lines": [
+          "the head of a sacred",
+          "cosmic deer"
+        ],
+        "highlight": "cosmic deer",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 25.92,
+        "end_sec": 27.6,
+        "lines": [
+          "pierced by blazing Sirius."
+        ],
+        "highlight": "blazing Sirius.",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 28.08,
+        "end_sec": 30.68,
+        "lines": [
+          "In ancient China, those three",
+          "belt stars were Sh\u0113n\u2014"
+        ],
+        "highlight": "Sh\u0113n",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 30.98,
+        "end_sec": 32.6,
+        "lines": [
+          "three royal generals"
+        ],
+        "highlight": "three royal generals",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 32.6,
+        "end_sec": 34.68,
+        "lines": [
+          "commanding the White Tiger's",
+          "western palace."
+        ],
+        "highlight": "White Tiger's",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 34.98,
+        "end_sec": 37.3,
+        "lines": [
+          "And across Hawai\u02bbi and",
+          "Polynesia, those stars"
+        ],
+        "highlight": "Hawai\u02bbi",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 37.3,
+        "end_sec": 39.42,
+        "lines": [
+          "curved into",
+          "Ke K\u0101 o Makali\u02bbi\u2014"
+        ],
+        "highlight": "Ke K\u0101 o Makali\u02bbi",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 39.5,
+        "end_sec": 41.2,
+        "lines": [
+          "the great canoe bailer"
+        ],
+        "highlight": "great canoe bailer",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 41.2,
+        "end_sec": 42.82,
+        "lines": [
+          "scooping the night sky",
+          "across the Pacific."
+        ],
+        "highlight": "across the Pacific.",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 43.44,
+        "end_sec": 46.42,
+        "lines": [
+          "Different names, different myths,",
+          "different astrology systems\u2014"
+        ],
+        "highlight": "different myths,",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 46.66,
+        "end_sec": 49.45,
+        "lines": [
+          "all looking up at the exact",
+          "same seven points of light."
+        ],
+        "highlight": "seven points of light.",
+        "theme": "dark",
+        "png": "episodes/31-same-stars-different-myths-orion/edit/overlays/cap_20.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/31-same-stars-different-myths-orion/audio/ep31_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_vedic_silkroad.mp3",
+      "src_offset_sec": 103.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 49.35,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.355,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 50.04,
+      "fade_out_dur_sec": 0.51
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/31-same-stars-different-myths-orion/edit/ep31_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/31-same-stars-different-myths-orion/edit/ep31_orion_five_cultures_v1.mp4",
+    "poster_png": "episodes/31-same-stars-different-myths-orion/edit/ep31_poster.png",
+    "manifest_json": "episodes/31-same-stars-different-myths-orion/edit/ep31_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/31-same-stars-different-myths-orion/qa/ep31_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      2.2,
+      12.2,
+      15.6,
+      23.6,
+      26.8,
+      29.8,
+      41.2,
+      48.2
+    ]
+  }
+}

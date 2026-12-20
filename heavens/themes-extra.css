@@ -1,0 +1,3607 @@
+/* =========================================================================
+ * Map of the Heavens — Expanded Celestial Themes & Dune Tarot Showing UI
+ * =========================================================================
+ * Self-contained theme tokens, 6-theme responsive swatch layout, and
+ * "The Stars Over Your Dune Showing" theater & showtime modal styles.
+ * Loaded after `styles.css` in `heavens/index.html`.
+ */
+
+/* -------------------------------------------------------------------------
+ * 1. ARCHIVAL ROSE (`ROSE_AMETHYST`) + COSMIC ROSE (`COSMIC_ROSE`)
+ *    Flat matte dusty-pastel rose cotton rag + crisp warm pearl-ivory ink
+ * ------------------------------------------------------------------------- */
+body.is-rose {
+  --bg-gallery: #23151b;
+  --bg-vellum: rgba(48, 30, 38, 0.93);
+  --bg-plate-inset: rgba(60, 38, 48, 0.88);
+  --dropdown-bg: rgba(44, 27, 35, 0.98);
+  --drawer-bg: rgba(38, 23, 30, 0.98);
+  --overlay-scrim: rgba(24, 13, 18, 0.66);
+
+  /* Crisp Warm Pearl-Ivory & Soft Blush Inks */
+  --ink-gold-bright: #fff9fb;
+  --ink-gold: #f5e2ea;
+  --ink-gold-burnished: #d8b8c6;
+  --ink-cream: #fff6f9;
+  --ink-muted: #e3c8d4;
+  --ink-whisper: rgba(246, 226, 235, 0.84);
+
+  /* Soft Dusty-Rose Pearl Accent */
+  --ink-cyan: #f4bed6;
+  --ink-rx: #ff8ca4;
+
+  /* Clean Archival Rose-Ivory Hairlines */
+  --line-hair: rgba(245, 216, 228, 0.24);
+  --line-faint: rgba(245, 216, 228, 0.34);
+  --line-mid: rgba(248, 226, 236, 0.56);
+  --line-strong: rgba(255, 245, 249, 0.84);
+  --line-cyan: rgba(244, 190, 214, 0.72);
+
+  --swatch-bg: rgba(62, 39, 49, 0.88);
+  --swatch-ink: rgba(245, 216, 228, 0.40);
+
+  --glow-sun: drop-shadow(0 0 5px rgba(255, 238, 245, 0.55));
+  --glow-moon: drop-shadow(0 0 4px rgba(255, 244, 249, 0.48));
+  --glow-active: drop-shadow(0 0 6px rgba(244, 190, 214, 0.56));
+}
+
+body.is-rose .theme-swatch-btn.is-active,
+body.is-rose .sky-veil-btn.is-active,
+body.is-rose .mobile-tab-btn.is-active,
+body.is-rose .index-theme-card.is-active {
+  border-color: rgba(255, 234, 247, 0.86);
+  background: rgba(247, 186, 226, 0.16);
+  color: #ffffff;
+}
+
+body.is-rose .fs-ctrl-btn.is-active,
+body.is-rose .timeline-span-btn.is-active {
+  background: transparent;
+  color: #ffffff;
+  border-bottom-color: rgba(255, 234, 247, 0.90);
+}
+
+body.is-rose .ephem-row.is-active,
+body.is-rose .st-symbol-key.is-active {
+  border-color: rgba(247, 186, 226, 0.72);
+  background: rgba(247, 186, 226, 0.14);
+}
+
+body.is-rose .sky-demo-stage,
+body.is-rose .guided-tour-caption-stage,
+body.is-rose .guided-tour-top,
+body.is-rose .print-studio-top,
+body.is-rose .print-studio-bottom,
+body.is-rose .fs-floating-panel {
+  background: rgba(31, 17, 30, 0.94);
+  border-color: rgba(248, 214, 236, 0.34);
+}
+
+body.is-rose .tarot-enter-cta {
+  border-color: rgba(255, 240, 249, 0.74);
+  background: linear-gradient(180deg, rgba(84, 46, 79, 0.88), rgba(45, 24, 43, 0.94));
+  color: #ffffff;
+  box-shadow: 0 8px 28px rgba(15, 6, 15, 0.48), 0 0 22px rgba(226, 150, 200, 0.20);
+}
+
+body.is-rose .tarot-enter-cta:hover {
+  border-color: #ffffff;
+  background: linear-gradient(180deg, rgba(108, 60, 100, 0.92), rgba(58, 32, 55, 0.96));
+}
+
+body.is-rose .poster-fs-corner-btn,
+body.is-rose .folio-jump-pill--pin,
+body.is-rose .folio-jump-pill.is-active,
+body.is-rose .index-action-btn--accent {
+  border-color: rgba(250, 224, 240, 0.64);
+  color: #ffffff;
+}
+
+/* -------------------------------------------------------------------------
+ * 2. DUNE TAROT (`DUNE_TAROT`)
+ *    Sun-baked Arrakis umber, hammered desert-spice gold, & Eyes-of-Ibad sapphire
+ * ------------------------------------------------------------------------- */
+body.is-dune {
+  --bg-gallery: #120b06;
+  --bg-vellum: rgba(24, 15, 8, 0.93);
+  --bg-plate-inset: rgba(31, 20, 11, 0.88);
+  --dropdown-bg: rgba(23, 14, 8, 0.98);
+  --drawer-bg: rgba(19, 12, 7, 0.98);
+  --overlay-scrim: rgba(12, 7, 3, 0.70);
+
+  /* Burnished Arrakis Spice-Gold & Desert Sandstone Inks */
+  --ink-gold-bright: #fad689;
+  --ink-gold: #e8b054;
+  --ink-gold-burnished: #c28536;
+  --ink-cream: #f7e6c8;
+  --ink-muted: #d9bc92;
+  --ink-whisper: rgba(238, 206, 158, 0.82);
+
+  /* Fremen Eyes-of-Ibad Spice Sapphire Accent */
+  --ink-cyan: #49c6ff;
+  --ink-rx: #f06d44;
+
+  /* Engraved Desert-Brass Hairlines */
+  --line-hair: rgba(232, 176, 84, 0.24);
+  --line-faint: rgba(232, 176, 84, 0.34);
+  --line-mid: rgba(240, 192, 104, 0.56);
+  --line-strong: rgba(250, 214, 137, 0.82);
+  --line-cyan: rgba(73, 198, 255, 0.70);
+
+  --swatch-bg: rgba(33, 21, 11, 0.88);
+  --swatch-ink: rgba(232, 176, 84, 0.40);
+
+  --glow-sun: drop-shadow(0 0 6px rgba(245, 192, 92, 0.62)) drop-shadow(0 0 15px rgba(218, 126, 36, 0.34));
+  --glow-moon: drop-shadow(0 0 5px rgba(247, 230, 200, 0.48)) drop-shadow(0 0 12px rgba(73, 198, 255, 0.24));
+  --glow-active: drop-shadow(0 0 7px rgba(73, 198, 255, 0.62));
+}
+
+body.is-dune .theme-swatch-btn.is-active,
+body.is-dune .sky-veil-btn.is-active,
+body.is-dune .mobile-tab-btn.is-active,
+body.is-dune .index-theme-card.is-active {
+  border-color: rgba(250, 214, 137, 0.86);
+  background: rgba(232, 176, 84, 0.16);
+  color: #fad689;
+}
+
+body.is-dune .fs-ctrl-btn.is-active,
+body.is-dune .timeline-span-btn.is-active {
+  background: transparent;
+  color: #fad689;
+  border-bottom-color: rgba(250, 214, 137, 0.90);
+}
+
+body.is-dune .ephem-row.is-active,
+body.is-dune .st-symbol-key.is-active {
+  border-color: rgba(73, 198, 255, 0.72);
+  background: rgba(73, 198, 255, 0.11);
+}
+
+body.is-dune .sky-demo-stage,
+body.is-dune .guided-tour-caption-stage,
+body.is-dune .guided-tour-top,
+body.is-dune .print-studio-top,
+body.is-dune .print-studio-bottom,
+body.is-dune .fs-floating-panel {
+  background: rgba(24, 15, 8, 0.95);
+  border-color: rgba(232, 176, 84, 0.36);
+}
+
+body.is-dune .tarot-enter-cta {
+  border-color: rgba(250, 214, 137, 0.76);
+  background: linear-gradient(180deg, rgba(66, 40, 18, 0.90), rgba(31, 18, 8, 0.95));
+  color: #fad689;
+  box-shadow: 0 8px 28px rgba(10, 5, 2, 0.56), 0 0 20px rgba(232, 156, 62, 0.20);
+}
+
+/* -------------------------------------------------------------------------
+ * 3. ARCHIVAL SAGE / EMERALD (`CELESTIAL_EMERALD`)
+ *    Flat matte archival botanical sage-pine rag & warm cream burin ink
+ * ------------------------------------------------------------------------- */
+body.is-emerald {
+  --bg-gallery: #1d352c;
+  --bg-vellum: rgba(34, 62, 51, 0.94);
+  --bg-plate-inset: rgba(44, 78, 64, 0.88);
+  --dropdown-bg: rgba(29, 54, 44, 0.98);
+  --drawer-bg: rgba(26, 49, 40, 0.98);
+  --overlay-scrim: rgba(15, 30, 24, 0.66);
+
+  --ink-gold-bright: #fffef9;
+  --ink-gold: #f8f2e2;
+  --ink-gold-burnished: #e4dcc4;
+  --ink-cream: #fffcf4;
+  --ink-muted: #e6f4ed;
+  --ink-whisper: rgba(242, 252, 247, 0.92);
+
+  --ink-cyan: #b8f7de;
+  --ink-rx: #ffe08a;
+
+  --line-hair: rgba(242, 234, 212, 0.26);
+  --line-faint: rgba(242, 234, 212, 0.38);
+  --line-mid: rgba(242, 234, 212, 0.58);
+  --line-strong: rgba(252, 248, 236, 0.84);
+  --line-cyan: rgba(168, 240, 212, 0.72);
+
+  --swatch-bg: rgba(54, 90, 75, 0.88);
+  --swatch-ink: rgba(242, 234, 212, 0.44);
+
+  --glow-sun: drop-shadow(0 0 5px rgba(252, 242, 212, 0.52));
+  --glow-moon: drop-shadow(0 0 4px rgba(248, 242, 224, 0.44));
+  --glow-active: drop-shadow(0 0 5px rgba(168, 240, 212, 0.56));
+}
+
+body.is-emerald .theme-swatch-btn.is-active,
+body.is-emerald .sky-veil-btn.is-active,
+body.is-emerald .mobile-tab-btn.is-active,
+body.is-emerald .index-theme-card.is-active {
+  border-color: rgba(168, 240, 212, 0.82);
+  background: rgba(168, 240, 212, 0.16);
+  color: #fffbf0;
+}
+
+body.is-emerald .fs-ctrl-btn.is-active,
+body.is-emerald .timeline-span-btn.is-active {
+  background: transparent;
+  color: #fffbf0;
+  border-bottom-color: rgba(168, 240, 212, 0.88);
+}
+
+body.is-emerald .stearns-margin,
+body.is-emerald .top-bar,
+body.is-emerald .birth-quick-ribbon {
+  text-shadow: 0 1px 4px rgba(14, 38, 29, 0.56), 0 0 10px rgba(18, 46, 35, 0.26);
+}
+
+body.is-emerald .sky-demo-stage,
+body.is-emerald .guided-tour-caption-stage,
+body.is-emerald .guided-tour-top,
+body.is-emerald .print-studio-top,
+body.is-emerald .print-studio-bottom,
+body.is-emerald .fs-floating-panel,
+body.is-emerald .ob-sample-pill {
+  background: rgba(28, 54, 43, 0.94);
+  border-color: rgba(238, 228, 200, 0.42);
+  color: #fcf9f0;
+}
+
+body.is-emerald .sky-veil-btn,
+body.is-emerald .st-finish-opt,
+body.is-emerald .primer-lesson,
+body.is-emerald .primer-aspect-item,
+body.is-emerald .reading-formula-strip,
+body.is-emerald .reading-wheel-wrap,
+body.is-emerald .daily-climate-card,
+body.is-emerald .top-print-seal,
+body.is-emerald .st-tab-btn {
+  background: rgba(26, 52, 41, 0.68);
+}
+
+/* -------------------------------------------------------------------------
+ * 3B. ARCHIVAL SKY (`CELESTIAL_SKY`)
+ *     Flat matte airy sky-blue cotton rag + crisp cloud-white & sunlit-gold ink
+ * ------------------------------------------------------------------------- */
+body.is-sky {
+  --bg-gallery: #152836;
+  --bg-vellum: rgba(27, 50, 68, 0.94);
+  --bg-plate-inset: rgba(35, 64, 86, 0.88);
+  --dropdown-bg: rgba(23, 44, 60, 0.98);
+  --drawer-bg: rgba(20, 39, 54, 0.98);
+  --overlay-scrim: rgba(16, 32, 46, 0.64);
+
+  /* Crisp Cloud-White & Soft Sky-Ivory Inks */
+  --ink-gold-bright: #ffffff;
+  --ink-gold: #eef7ff;
+  --ink-gold-burnished: #c7e0f2;
+  --ink-cream: #ffffff;
+  --ink-muted: #eaf5ff;
+  --ink-whisper: rgba(242, 249, 255, 0.90);
+
+  /* Warm Sunlit-Gold Active Focus Accent */
+  --ink-cyan: #fff2b8;
+  --ink-rx: #ff9c8a;
+
+  /* Clean Archival Sky-Ivory Hairlines */
+  --line-hair: rgba(235, 246, 255, 0.26);
+  --line-faint: rgba(235, 246, 255, 0.38);
+  --line-mid: rgba(242, 250, 255, 0.58);
+  --line-strong: rgba(255, 255, 255, 0.86);
+  --line-cyan: rgba(255, 242, 184, 0.78);
+
+  --swatch-bg: rgba(40, 72, 98, 0.86);
+  --swatch-ink: rgba(235, 246, 255, 0.42);
+
+  --glow-sun: drop-shadow(0 0 5px rgba(255, 244, 198, 0.60));
+  --glow-moon: drop-shadow(0 0 4px rgba(245, 251, 255, 0.52));
+  --glow-active: drop-shadow(0 0 6px rgba(255, 242, 184, 0.60));
+}
+
+body.is-sky .stearns-margin,
+body.is-sky .top-bar,
+body.is-sky .birth-quick-ribbon {
+  text-shadow: 0 1px 4px rgba(14, 38, 58, 0.56), 0 0 10px rgba(18, 46, 70, 0.24);
+}
+
+body.is-sky .theme-swatch-btn.is-active,
+body.is-sky .sky-veil-btn.is-active,
+body.is-sky .mobile-tab-btn.is-active,
+body.is-sky .index-theme-card.is-active {
+  border-color: rgba(255, 242, 184, 0.88);
+  background: rgba(255, 242, 184, 0.16);
+  color: #ffffff;
+}
+
+body.is-sky .fs-ctrl-btn.is-active,
+body.is-sky .timeline-span-btn.is-active {
+  background: transparent;
+  color: #ffffff;
+  border-bottom-color: rgba(255, 242, 184, 0.90);
+}
+
+body.is-sky .ephem-row.is-active,
+body.is-sky .st-symbol-key.is-active {
+  border-color: rgba(255, 242, 184, 0.78);
+  background: rgba(255, 242, 184, 0.14);
+  box-shadow: inset 2px 0 0 #fff2b8;
+}
+
+body.is-sky .sky-demo-stage,
+body.is-sky .guided-tour-caption-stage,
+body.is-sky .guided-tour-top,
+body.is-sky .print-studio-top,
+body.is-sky .print-studio-bottom,
+body.is-sky .fs-floating-panel,
+body.is-sky .ob-sample-pill {
+  background: rgba(28, 54, 76, 0.94);
+  border-color: rgba(235, 246, 255, 0.42);
+  color: #f8fcff;
+}
+
+body.is-sky .sky-veil-btn,
+body.is-sky .st-finish-opt,
+body.is-sky .st-ledger-tabs--2x2 .st-ledger-opt,
+body.is-sky .st-ledger-tabs--framed .st-ledger-opt,
+body.is-sky .primer-lesson,
+body.is-sky .primer-aspect-item,
+body.is-sky .reading-formula-strip,
+body.is-sky .reading-wheel-wrap,
+body.is-sky .reading-rx-diagram-wrap,
+body.is-sky .daily-climate-card,
+body.is-sky .daily-climate-chip,
+body.is-sky .top-print-seal,
+body.is-sky .st-tab-btn {
+  background: rgba(26, 52, 74, 0.68);
+}
+
+body.is-sky .tarot-enter-cta {
+  border-color: rgba(244, 251, 255, 0.78);
+  background: linear-gradient(180deg, rgba(52, 98, 134, 0.90), rgba(28, 56, 80, 0.95));
+  color: #ffffff;
+  box-shadow: 0 8px 28px rgba(12, 26, 38, 0.44), 0 0 20px rgba(154, 212, 248, 0.22);
+}
+
+body.is-sky .tarot-enter-cta:hover {
+  border-color: #ffffff;
+  background: linear-gradient(180deg, rgba(66, 118, 158, 0.94), rgba(36, 70, 98, 0.96));
+}
+
+body.is-sky .poster-fs-corner-btn,
+body.is-sky .folio-jump-pill--pin,
+body.is-sky .folio-jump-pill.is-active,
+body.is-sky .index-action-btn--accent {
+  border-color: rgba(238, 248, 255, 0.68);
+  color: #ffffff;
+}
+
+/* -------------------------------------------------------------------------
+ * 3C. ARCHIVAL SUN (`ARCHIVAL_SUN`)
+ *     Flat matte light sunlit yellow cotton rag + deep antique espresso ink
+ * ------------------------------------------------------------------------- */
+body.is-sun {
+  --bg-gallery: #d7c789;
+  --bg-vellum: rgba(242, 232, 188, 0.95);
+  --bg-plate-inset: rgba(232, 219, 168, 0.90);
+  --dropdown-bg: rgba(245, 236, 198, 0.98);
+  --drawer-bg: rgba(240, 229, 184, 0.98);
+  --overlay-scrim: rgba(46, 36, 18, 0.48);
+
+  /* Crisp Deep Antique Espresso & Warm Walnut Inks */
+  --ink-gold-bright: #1f170c;
+  --ink-gold: #3d2e17;
+  --ink-gold-burnished: #6e5832;
+  --ink-cream: #292012;
+  --ink-muted: #4e3e24;
+  --ink-whisper: rgba(66, 52, 29, 0.84);
+
+  /* Deep Antique Cerulean Focus Accent & Vermilion Retrograde Ink */
+  --ink-cyan: #165d7a;
+  --ink-rx: #a6321e;
+
+  /* Fine Engraved Sepia Hairlines */
+  --line-hair: rgba(58, 44, 22, 0.22);
+  --line-faint: rgba(58, 44, 22, 0.34);
+  --line-mid: rgba(58, 44, 22, 0.54);
+  --line-strong: rgba(34, 25, 12, 0.82);
+  --line-cyan: rgba(22, 93, 122, 0.72);
+
+  --swatch-bg: rgba(232, 219, 168, 0.88);
+  --swatch-ink: rgba(58, 44, 22, 0.36);
+
+  --glow-sun: drop-shadow(0 0 3px rgba(138, 102, 28, 0.30));
+  --glow-moon: drop-shadow(0 0 3px rgba(58, 44, 22, 0.22));
+  --glow-active: drop-shadow(0 0 4px rgba(22, 93, 122, 0.35));
+}
+
+body.is-sun .stearns-margin,
+body.is-sun .top-bar,
+body.is-sun .birth-quick-ribbon,
+body.is-sun .chronometer-bar,
+body.is-sun .exit-fullscreen-trigger {
+  text-shadow: none;
+}
+
+body.is-sun .top-bar {
+  background: linear-gradient(180deg, rgba(236, 224, 172, 0.90) 0%, rgba(236, 224, 172, 0.55) 75%, transparent 100%);
+}
+
+body.is-sun .chronometer-bar {
+  background: linear-gradient(0deg, rgba(236, 224, 172, 0.90) 0%, rgba(236, 224, 172, 0.55) 75%, transparent 100%);
+}
+
+body.is-sun .tarot-plate {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 224, 0.55),
+    0 8px 22px rgba(64, 48, 20, 0.14);
+}
+
+body.is-sun .theme-swatch-btn.is-active,
+body.is-sun .sky-veil-btn.is-active,
+body.is-sun .mobile-tab-btn.is-active,
+body.is-sun .index-theme-card.is-active {
+  border-color: rgba(22, 93, 122, 0.82);
+  background: rgba(22, 93, 122, 0.12);
+  color: #165d7a;
+}
+
+body.is-sun .fs-ctrl-btn.is-active,
+body.is-sun .timeline-span-btn.is-active {
+  background: transparent;
+  color: #165d7a;
+  border-bottom-color: rgba(22, 93, 122, 0.88);
+}
+
+body.is-sun .top-account-btn {
+  background: rgba(58, 44, 22, 0.08);
+  border-color: rgba(58, 44, 22, 0.36);
+  color: #24190c;
+}
+
+body.is-sun .top-account-btn:hover {
+  background: rgba(58, 44, 22, 0.14);
+  border-color: rgba(22, 93, 122, 0.68);
+  color: #165d7a;
+}
+
+body.is-sun .ephem-row {
+  border-bottom-color: rgba(58, 44, 22, 0.14);
+}
+
+body.is-sun .ephem-row:hover,
+body.is-sun .natal-triad-row:hover,
+body.is-sun .natal-detail-row:hover,
+body.is-sun .natal-planet-cell:hover,
+body.is-sun .st-symbol-key:hover {
+  background: rgba(58, 44, 22, 0.07);
+}
+
+body.is-sun .ephem-row.is-active,
+body.is-sun .st-symbol-key.is-active,
+body.is-sun .natal-triad-row.is-active,
+body.is-sun .natal-detail-row.is-active,
+body.is-sun .natal-planet-cell.is-active {
+  border-color: rgba(22, 93, 122, 0.72);
+  background: rgba(22, 93, 122, 0.12);
+  color: #165d7a;
+  box-shadow: inset 2px 0 0 #165d7a;
+}
+
+body.is-sun .sky-demo-stage,
+body.is-sun .guided-tour-caption-stage,
+body.is-sun .guided-tour-top,
+body.is-sun .print-studio-top,
+body.is-sun .print-studio-bottom,
+body.is-sun .fs-floating-panel,
+body.is-sun .ob-sample-pill,
+body.is-sun .mobile-crown,
+body.is-sun .mobile-folio-nav,
+body.is-sun .mobile-index-sheet {
+  background: rgba(242, 232, 188, 0.95);
+  border-color: rgba(58, 44, 22, 0.36);
+  color: #292012;
+}
+
+body.is-sun .sky-veil-btn,
+body.is-sun .st-finish-opt,
+body.is-sun .st-ledger-tabs--2x2 .st-ledger-opt,
+body.is-sun .st-ledger-tabs--framed .st-ledger-opt,
+body.is-sun .primer-lesson,
+body.is-sun .primer-lesson[open],
+body.is-sun .primer-aspect-item,
+body.is-sun .reading-formula-strip,
+body.is-sun .reading-wheel-wrap,
+body.is-sun .reading-rx-diagram-wrap,
+body.is-sun .reading-inline-canvas,
+body.is-sun .daily-climate-card,
+body.is-sun .daily-climate-chip,
+body.is-sun .top-print-seal,
+body.is-sun .st-tab-btn,
+body.is-sun .tarot-demo-btn {
+  background: rgba(232, 220, 168, 0.76);
+  border-color: rgba(58, 44, 22, 0.32);
+}
+
+body.is-sun .tarot-demo-btn:hover {
+  background: rgba(22, 93, 122, 0.14);
+  color: #165d7a;
+}
+
+body.is-sun .tarot-demo-btn--rx {
+  border-color: rgba(166, 50, 30, 0.48);
+  background: rgba(166, 50, 30, 0.08);
+  color: #a6321e;
+}
+
+body.is-sun .tarot-demo-btn--rx.is-active {
+  background: rgba(166, 50, 30, 0.14) !important;
+  border-color: rgba(166, 50, 30, 0.70) !important;
+  color: #842313 !important;
+}
+
+body.is-sun .reading-vis-pill--below {
+  color: #7c4a12;
+  border-color: rgba(124, 74, 18, 0.42);
+  background: rgba(168, 120, 34, 0.12);
+}
+
+body.is-sun .st-input[type="date"],
+body.is-sun .st-input[type="time"] {
+  color-scheme: light;
+}
+
+body.is-sun .tarot-enter-cta {
+  border-color: rgba(42, 31, 14, 0.78);
+  background: linear-gradient(180deg, rgba(248, 240, 204, 0.96), rgba(226, 212, 152, 0.96));
+  color: #1f170c;
+  box-shadow: 0 8px 26px rgba(64, 48, 20, 0.24), inset 0 0 0 1px rgba(255, 252, 232, 0.6);
+}
+
+body.is-sun .tarot-enter-cta:hover {
+  border-color: #1f170c;
+  background: linear-gradient(180deg, rgba(252, 246, 218, 0.98), rgba(235, 222, 166, 0.98));
+}
+
+body.is-sun .poster-fs-corner-btn,
+body.is-sun .folio-jump-pill--pin,
+body.is-sun .folio-jump-pill.is-active,
+body.is-sun .index-action-btn--accent {
+  border-color: rgba(42, 31, 14, 0.64);
+  color: #1f170c;
+}
+
+body.is-sun .ephem-vis-pip--up,
+body.is-sun .st-symbol-vis--up {
+  background: #261d10;
+  box-shadow: 0 0 4px rgba(58, 44, 22, 0.40);
+}
+
+body.is-sun .elem-bar-track {
+  background: rgba(58, 44, 22, 0.16);
+}
+
+body.is-sun .elem-bar-fill--fire  { background: #b84a1e; }
+body.is-sun .elem-bar-fill--earth { background: #7a5b1e; }
+body.is-sun .elem-bar-fill--air   { background: #466f8c; }
+body.is-sun .elem-bar-fill--water { background: #165d7a; }
+
+/* -------------------------------------------------------------------------
+ * 4. NEW THEME JEWEL SEALS
+ * ------------------------------------------------------------------------- */
+.theme-seal--rose {
+  background: radial-gradient(circle at 32% 28%, #f8dce7 0%, #a97389 55%, #5b3746 100%);
+  box-shadow: 0 0 0 1px rgba(255, 236, 244, 0.88);
+}
+
+.theme-seal--dune {
+  background: radial-gradient(circle at 32% 28%, #ffe3a3 0%, #c97c2c 52%, #241308 100%);
+  box-shadow: 0 0 0 1px rgba(248, 204, 118, 0.92), 0 0 4px rgba(73, 198, 255, 0.32);
+}
+
+.theme-seal--emerald {
+  background: radial-gradient(circle at 32% 28%, #dff2e8 0%, #6ba88e 55%, #3f6e5b 100%);
+  box-shadow: 0 0 0 1px rgba(248, 242, 224, 0.88);
+}
+
+.theme-seal--cosmic-rose {
+  background: radial-gradient(circle at 32% 28%, #fff8fc 0%, #c46bb2 48%, #311531 100%);
+  box-shadow: 0 0 0 1px rgba(248, 196, 236, 0.88);
+}
+
+.theme-seal--cosmic-emerald {
+  background: radial-gradient(circle at 32% 28%, #8ff5d4 0%, #166a50 52%, #051610 100%);
+  box-shadow: 0 0 0 1px rgba(154, 240, 208, 0.84);
+}
+
+.theme-seal--sky {
+  background: radial-gradient(circle at 32% 28%, #eef8ff 0%, #74b4dc 54%, #315f82 100%);
+  box-shadow: 0 0 0 1px rgba(236, 248, 255, 0.90);
+}
+
+.theme-seal--sun {
+  background: radial-gradient(circle at 32% 28%, #fffbe0 0%, #edd97e 54%, #b89c42 100%);
+  box-shadow: 0 0 0 1px rgba(92, 72, 32, 0.72);
+}
+
+/* -------------------------------------------------------------------------
+ * 5. CLEAN 8-THEME RESPONSIVE STRIP & GRID FIT (Desktop + Mobile)
+ * ------------------------------------------------------------------------- */
+.theme-swatch-strip--topbar,
+.theme-swatch-strip--intro {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.theme-swatch-strip--topbar .theme-swatch-btn,
+.theme-swatch-strip--intro .theme-swatch-btn {
+  padding: 3px 5px;
+  gap: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+/* At medium desktop widths, show compact orb seals with active label visible so topbar never clips */
+@media (max-width: 1520px) and (min-width: 1040px) {
+  .theme-swatch-strip--topbar .top-theme-label {
+    display: none;
+  }
+  .theme-swatch-strip--topbar .theme-swatch-btn {
+    padding: 3px 4px;
+    gap: 3px;
+    font-size: 9.5px;
+  }
+  .theme-swatch-strip--topbar .theme-swatch-btn:not(.is-active) span:not(.theme-seal) {
+    display: none;
+  }
+}
+
+/* Mobile Crown & Intro: sleek 8-orb jewel strip so all 8 themes are 1-tap reachable at 390px! */
+@media (max-width: 1039px) {
+  .theme-swatch-strip--crown {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 2px;
+  }
+  .theme-swatch-strip--crown .theme-swatch-btn {
+    padding: 3px !important;
+    min-width: 20px;
+    min-height: 20px;
+    border-radius: 999px;
+    justify-content: center;
+  }
+  .theme-swatch-strip--crown .theme-swatch-btn .mobile-theme-word {
+    display: none !important;
+  }
+  .theme-swatch-strip--crown .theme-swatch-btn .theme-seal {
+    width: 10px;
+    height: 10px;
+  }
+  .theme-swatch-strip--intro {
+    gap: 5px;
+  }
+  .theme-swatch-strip--intro .top-theme-label {
+    display: none;
+  }
+  .theme-swatch-strip--intro .theme-swatch-btn {
+    padding: 4px 5px;
+  }
+  .theme-swatch-strip--intro .theme-swatch-btn span:not(.theme-seal) {
+    display: none;
+  }
+  .theme-swatch-strip--intro .theme-swatch-btn.is-active span:not(.theme-seal) {
+    display: inline;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Keep mobile Tarot Intro top bar strictly single-line next to Tonight · Birth Sky */
+  .theme-swatch-strip--intro .theme-swatch-btn.is-active span:not(.theme-seal) {
+    display: none;
+  }
+  .tarot-intro-mode {
+    white-space: nowrap;
+  }
+}
+
+/* Mobile Celestial Index: balanced 3x2 card grid for 6 themes */
+.index-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 375px) {
+  .index-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Settings Panel Finish Stack: crisp 2-column grid for 6 themes */
+.st-finish-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.st-finish-opt {
+  min-width: 0;
+}
+
+/* Print Studio pill groups wrap cleanly if narrow (never wrap single-row #fs-control-bar!) */
+.print-studio-overlay .fs-pill-group {
+  flex-wrap: wrap;
+}
+
+/* -------------------------------------------------------------------------
+ * 6. DUNE "STARS OVER YOUR SHOWING" TRIGGER RIBBON & TAROT MODAL
+ * ------------------------------------------------------------------------- */
+.dune-showing-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 54px;
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 10px;
+  background: rgba(24, 15, 8, 0.90);
+  border: 1px solid rgba(232, 176, 84, 0.54);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(24, 15, 8, 0.9), inset 0 0 0 3px rgba(232, 176, 84, 0.22);
+  color: #f7e6c8;
+  font-family: "EB Garamond", Georgia, serif;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  max-width: min(92vw, 560px);
+  pointer-events: auto;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+body:not(.is-dune) .dune-showing-bar {
+  display: none !important;
+}
+
+body.is-tarot-intro .dune-showing-bar {
+  top: 56px;
+}
+
+@media (min-width: 1040px) {
+  /* Keep 100% of the 16x20 Tarot Plate border & arched header unobstructed in Tarot Intro! */
+  body.is-tarot-intro .dune-showing-bar {
+    top: 66px;
+    left: auto;
+    right: 22px;
+    transform: none;
+    max-width: 310px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 13px;
+  }
+  body.is-tarot-intro .dune-showing-summary {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
+body.is-fullscreen .dune-showing-bar {
+  top: 54px;
+}
+
+body.is-guided-tour .dune-showing-bar,
+body.is-print-studio .dune-showing-bar,
+body.is-fs-ui-hidden .dune-showing-bar {
+  display: none !important;
+}
+
+.dune-showing-diamond {
+  color: #fad689;
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.dune-showing-summary {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #f7e6c8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dune-showing-summary strong {
+  color: #fad689;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.dune-showing-cta {
+  appearance: none;
+  border: 1px solid rgba(250, 214, 137, 0.56);
+  background: rgba(232, 176, 84, 0.14);
+  color: #fad689;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.dune-showing-cta:hover {
+  background: rgba(73, 198, 255, 0.18);
+  border-color: #49c6ff;
+  color: #ffffff;
+}
+
+@media (max-width: 1039px) {
+  .dune-showing-bar {
+    top: 88px;
+    padding: 4px 8px;
+    gap: 6px;
+    max-width: calc(100vw - 20px);
+  }
+  body.is-tarot-intro .dune-showing-bar {
+    top: 48px;
+  }
+  .dune-showing-summary {
+    font-size: 11px;
+  }
+  .dune-showing-cta {
+    font-size: 9.5px;
+    padding: 2px 7px;
+  }
+}
+
+/* Dune Theater & Showtime Modal */
+.dune-showing-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 6, 3, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.dune-showing-card {
+  position: relative;
+  width: min(500px, 100%);
+  max-height: min(90dvh, 690px);
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(31, 19, 10, 0.98) 0%, rgba(18, 11, 6, 0.99) 100%);
+  border: 1px solid rgba(250, 214, 137, 0.62);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), inset 0 0 0 4px rgba(18, 11, 6, 0.95), inset 0 0 0 5px rgba(232, 176, 84, 0.24);
+  padding: 20px 22px 18px;
+  color: #f7e6c8;
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+.dune-showing-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(232, 176, 84, 0.26);
+}
+
+.dune-showing-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: #49c6ff;
+  margin-bottom: 2px;
+}
+
+.dune-showing-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fad689;
+  line-height: 1.15;
+}
+
+.dune-showing-lead {
+  margin: 10px 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #dfcaa7;
+}
+
+.dune-showing-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@media (max-width: 520px) {
+  .dune-showing-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dune-slot-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dune-slot-chip {
+  appearance: none;
+  border: 1px solid rgba(232, 176, 84, 0.30);
+  background: rgba(38, 24, 13, 0.85);
+  color: #ebd5b0;
+  font-family: "EB Garamond", Georgia, serif;
+  padding: 5px 8px;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.dune-slot-chip:hover {
+  border-color: rgba(250, 214, 137, 0.70);
+}
+
+.dune-slot-chip.is-active {
+  border-color: #49c6ff;
+  background: rgba(73, 198, 255, 0.14);
+  color: #ffffff;
+}
+
+.dune-slot-main {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+
+.dune-slot-sub {
+  font-size: 9.5px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: #cfa974;
+}
+
+.dune-slot-chip.is-active .dune-slot-sub {
+  color: #82d9ff;
+}
+
+.dune-preview-box {
+  margin-top: 14px;
+  padding: 11px 14px;
+  text-align: center;
+  border: 1px solid rgba(232, 176, 84, 0.34);
+  background: radial-gradient(ellipse at 50% 0%, rgba(125, 74, 30, 0.26), rgba(18, 11, 6, 0.90) 76%);
+}
+
+.dune-preview-arc {
+  font-size: 13.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fad689;
+}
+
+.dune-preview-sub {
+  margin-top: 4px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #cbb088;
+}
+
+.dune-showing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.dune-btn-primary {
+  appearance: none;
+  flex: 1 1 170px;
+  border: 1px solid #fad689;
+  background: linear-gradient(180deg, rgba(164, 102, 34, 0.55), rgba(102, 60, 18, 0.72));
+  color: #fff6e0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  cursor: pointer;
+  transition: filter 140ms ease, border-color 140ms ease;
+}
+
+.dune-btn-primary:hover {
+  filter: brightness(1.14);
+  border-color: #ffe9b3;
+}
+
+.dune-btn-secondary {
+  appearance: none;
+  border: 1px solid rgba(73, 198, 255, 0.52);
+  background: rgba(73, 198, 255, 0.10);
+  color: #8ee0ff;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.dune-btn-secondary:hover {
+  background: rgba(73, 198, 255, 0.20);
+  color: #ffffff;
+}
+
+.dune-btn-ghost {
+  appearance: none;
+  border: 1px solid rgba(232, 176, 84, 0.28);
+  background: transparent;
+  color: #be9b6c;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.dune-showing-status {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 12px;
+  color: #7ee0ff;
+  text-align: center;
+}
+
+/* -------------------------------------------------------------------------
+ * 7. BRANDED CELESTIAL DATE & TIME VERNIER SLIDERS + INDIVIDUAL CONTROLS
+ *    Replaces OS calendar/clock views with Pathfindr's gilded copperplate UI.
+ * ------------------------------------------------------------------------- */
+.ob-form-stack,
+.st-birth-grid,
+.dune-showing-grid {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-input,
+.ob-input {
+  background: var(--bg-plate-inset, rgba(16, 17, 22, 0.88)) !important;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.48)) !important;
+  box-shadow: inset 0 0 0 2px var(--bg-vellum, rgba(14, 15, 19, 0.92)), inset 0 0 0 2.5px var(--line-hair, rgba(232, 196, 104, 0.16));
+  color: var(--ink-cream, #f5eedb) !important;
+  font-family: "EB Garamond", Georgia, serif;
+  border-radius: 2px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.st-input:focus,
+.ob-input:focus {
+  outline: none;
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.85)) !important;
+  box-shadow: 0 0 0 1px var(--line-cyan, rgba(124, 238, 255, 0.45)), inset 0 0 0 2px var(--bg-vellum, rgba(14, 15, 19, 0.92));
+}
+
+.cdp-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px 10px;
+  background: var(--bg-plate-inset, rgba(18, 19, 23, 0.88));
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.50));
+  box-shadow: inset 0 0 0 2px var(--bg-vellum, rgba(14, 15, 19, 0.92)), inset 0 0 0 3px var(--line-hair, rgba(232, 196, 104, 0.20));
+  border-radius: 2px;
+  color: var(--ink-cream, #f5eedb);
+  font-family: "EB Garamond", Georgia, serif;
+  transition: opacity 160ms ease, border-color 160ms ease;
+}
+
+.cdp-picker:focus-within {
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.86));
+}
+
+.cdp-picker.is-disabled {
+  opacity: 0.46;
+  pointer-events: none;
+}
+
+.cdp-picker--compact {
+  padding: 7px 9px 8px;
+  gap: 5px;
+}
+
+.cdp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+}
+
+.cdp-readout {
+  font-size: 13.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright, #f6e6be);
+  font-variant-numeric: tabular-nums;
+}
+
+.cdp-readout.is-placeholder {
+  color: var(--ink-muted, #b8ad96);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-size: 12.5px;
+}
+
+.cdp-mode-hint {
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-whisper, rgba(215, 200, 170, 0.68));
+}
+
+.cdp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cdp-row {
+  display: grid;
+  grid-template-columns: 40px minmax(64px, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.cdp-picker--compact .cdp-row {
+  grid-template-columns: 36px minmax(52px, 1fr) auto;
+  gap: 5px;
+}
+
+.cdp-axis-label {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-muted, #b8ad96);
+}
+
+.cdp-slider-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cdp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cdp-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(
+    to right,
+    var(--ink-gold, #e5c67a) 0%,
+    var(--ink-gold, #e5c67a) var(--cdp-pct, 50%),
+    var(--line-faint, rgba(232, 196, 104, 0.30)) var(--cdp-pct, 50%),
+    var(--line-faint, rgba(232, 196, 104, 0.30)) 100%
+  );
+}
+
+.cdp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -4.5px;
+  background: var(--ink-gold-bright, #f8e9c0);
+  border: 1px solid var(--bg-gallery, #101114);
+  box-shadow: 0 0 0 1px var(--ink-gold, #e5c67a);
+  transform: rotate(45deg);
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.cdp-slider:hover::-webkit-slider-thumb,
+.cdp-slider:focus-visible::-webkit-slider-thumb {
+  transform: rotate(45deg) scale(1.16);
+  background: var(--ink-cyan, #7ceeff);
+}
+
+.cdp-slider::-moz-range-track {
+  height: 2px;
+  background: var(--line-faint, rgba(232, 196, 104, 0.30));
+  border-radius: 1px;
+}
+
+.cdp-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--ink-gold-bright, #f8e9c0);
+  border: 1px solid var(--bg-gallery, #101114);
+  box-shadow: 0 0 0 1px var(--ink-gold, #e5c67a);
+  transform: rotate(45deg);
+}
+
+.cdp-direct {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-vellum, rgba(16, 17, 20, 0.85));
+  border: 1px solid var(--line-hair, rgba(232, 196, 104, 0.28));
+  padding: 1px 2px;
+}
+
+.cdp-step-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-gold, #e5c67a);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  line-height: 1;
+  width: 18px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: color 120ms ease, background 120ms ease;
+}
+
+.cdp-step-btn:hover {
+  color: var(--ink-gold-bright, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cdp-select,
+.cdp-num {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-cream, #f5eedb);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-align: center;
+  padding: 1px 2px;
+  height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cdp-select:focus,
+.cdp-num:focus {
+  outline: none;
+  color: var(--ink-gold-bright, #ffffff);
+}
+
+.cdp-select--month {
+  width: 72px;
+  cursor: pointer;
+}
+
+.cdp-select--month option {
+  background: #171614;
+  color: #f4ebd2;
+}
+
+.cdp-num--day,
+.cdp-num--time {
+  width: 34px;
+}
+
+.cdp-num--year {
+  width: 46px;
+}
+
+.cdp-num::-webkit-inner-spin-button,
+.cdp-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cdp-ampm-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line-faint, rgba(232, 196, 104, 0.34));
+  overflow: hidden;
+}
+
+.cdp-ampm-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted, #b8ad96);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.10em;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.cdp-ampm-btn.is-active {
+  background: rgba(232, 196, 104, 0.22);
+  color: var(--ink-gold-bright, #ffffff);
+}
+
+/* -------------------------------------------------------------------------
+ * 8. ALWAYS-VISIBLE COMPASS BUTTONS & LOWER SKY-KEY SIGNIFICANCE DRAWER
+ * ------------------------------------------------------------------------- */
+.top-compass-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px !important;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.46)) !important;
+  background: rgba(232, 196, 104, 0.08);
+  color: var(--ink-gold-bright, #f6e6be) !important;
+  border-radius: 2px;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.top-compass-trigger:hover {
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.85)) !important;
+  background: rgba(232, 196, 104, 0.16);
+}
+
+.top-compass-trigger.is-active,
+.mobile-compass-btn.is-active {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.82)) !important;
+  background: rgba(124, 238, 255, 0.16) !important;
+  color: var(--ink-cyan, #7ceeff) !important;
+  box-shadow: 0 0 12px rgba(124, 238, 255, 0.22);
+}
+
+.ephemeris-compass-btn--featured {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px !important;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.56)) !important;
+  background: rgba(232, 196, 104, 0.11);
+  color: var(--ink-gold-bright, #f6e6be) !important;
+  border-radius: 2px;
+  font-size: 10.5px !important;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+}
+
+.ephemeris-compass-btn--featured:hover {
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.90)) !important;
+  background: rgba(232, 196, 104, 0.20);
+}
+
+.ephemeris-compass-btn--featured.is-active {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.84)) !important;
+  background: rgba(124, 238, 255, 0.16) !important;
+  color: var(--ink-cyan, #7ceeff) !important;
+}
+
+/* Right-Side Instrument Dock on Desktop & Full-Screen (NEVER covers the center sky map!) */
+.compass-drawer {
+  position: fixed;
+  right: 16px;
+  top: 62px;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  z-index: 54;
+  width: min(332px, calc(100vw - 32px));
+  max-height: calc(100dvh - 154px);
+  overflow-y: auto;
+  padding: 10px 12px 11px;
+  background: var(--bg-vellum, rgba(14, 16, 22, 0.90));
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.46));
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.46),
+    inset 0 0 0 2px var(--bg-gallery, rgba(10, 11, 14, 0.78)),
+    inset 0 0 0 3px var(--line-hair, rgba(232, 196, 104, 0.20));
+  color: var(--ink-cream, #f5eedb);
+  font-family: "EB Garamond", Georgia, serif;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+body.is-fullscreen .compass-drawer {
+  top: 62px;
+  right: 16px;
+  bottom: auto;
+  max-height: calc(100dvh - 158px);
+}
+
+@media (max-width: 1039px) {
+  .compass-drawer {
+    top: auto;
+    left: 50%;
+    right: auto;
+    bottom: 66px;
+    transform: translateX(-50%);
+    width: calc(100vw - 16px);
+    padding: 8px 10px 9px;
+    max-height: 40dvh;
+    overflow-y: auto;
+  }
+}
+
+.compass-live-diagram {
+  border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  padding: 6px 2px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.compass-live-diagram[hidden] {
+  display: none !important;
+}
+
+.compass-live-diagram-svg {
+  width: 100%;
+  max-width: 296px;
+  height: auto;
+  display: block;
+}
+
+.compass-eq-line {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-gold-bright, #f4dfa8);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.compass-eq-sub {
+  font-size: 11px;
+  color: var(--ink-muted, #bfb6a2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Boxless engraved degree numeral hovering cleanly at measured arc midpoint on the map */
+.sky-compass-arc-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  pointer-events: none;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-gold-bright, #f8e3a8);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.82), 0 0 3px rgba(0, 0, 0, 0.92);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+body.is-sun .sky-compass-arc-label {
+  color: #2c1e0a;
+  text-shadow: 0 0 10px rgba(242, 224, 152, 0.96), 0 0 3px rgba(242, 224, 152, 0.98);
+}
+
+.sky-compass-arc-label[hidden] {
+  display: none !important;
+}
+
+.compass-drawer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.compass-drawer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-gold-bright, #f6e6be);
+}
+
+.compass-drawer-title {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.compass-drawer-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+}
+
+.compass-tray-slot {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: var(--bg-plate-inset, rgba(24, 25, 31, 0.88));
+  border: 1px solid var(--line-faint, rgba(232, 196, 104, 0.34));
+  color: var(--ink-cream, #f5eedb);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 175px;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.compass-tray-slot.is-armed {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.85));
+  background: rgba(124, 238, 255, 0.12);
+}
+
+.compass-tray-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  font-size: 9.5px;
+  font-weight: 600;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.6));
+  color: var(--ink-gold-bright, #f6e6be);
+  flex-shrink: 0;
+}
+
+.compass-tray-val {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compass-tray-arrow {
+  color: var(--ink-muted, #b8ad96);
+  font-size: 12px;
+}
+
+.compass-drawer-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.compass-tray-btn {
+  appearance: none;
+  border: 1px solid var(--line-hair, rgba(232, 196, 104, 0.28));
+  background: transparent;
+  color: var(--ink-muted, #c8bea6);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+
+.compass-tray-btn:hover {
+  border-color: var(--line-mid, rgba(232, 196, 104, 0.60));
+  color: var(--ink-gold-bright, #ffffff);
+}
+
+.compass-tray-btn--close {
+  font-size: 15px;
+  line-height: 1;
+  padding: 1px 6px;
+}
+
+.compass-tray-quickpick {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.compass-tray-quickpick::-webkit-scrollbar {
+  display: none;
+}
+
+.compass-qp-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  background: var(--bg-plate-inset, rgba(22, 23, 28, 0.85));
+  border: 1px solid var(--line-hair, rgba(232, 196, 104, 0.26));
+  color: var(--ink-cream, #f2ebd8);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 130ms ease, background 130ms ease;
+}
+
+.compass-qp-chip:hover {
+  border-color: var(--line-mid, rgba(232, 196, 104, 0.62));
+}
+
+.compass-qp-chip.is-natal {
+  border-style: dashed;
+}
+
+.compass-qp-chip.is-compass-a {
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.90));
+  background: rgba(232, 196, 104, 0.18);
+  color: var(--ink-gold-bright, #ffffff);
+}
+
+.compass-qp-chip.is-compass-b {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.86));
+  background: rgba(124, 238, 255, 0.15);
+  color: var(--ink-cyan, #7ceeff);
+}
+
+.compass-qp-glyph {
+  display: inline-flex;
+  align-items: center;
+}
+
+.compass-qp-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  line-height: 1.25;
+}
+
+.compass-tray-insight {
+  padding-top: 6px;
+  border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compass-insight-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.compass-insight-badge {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border: 1px solid var(--line-faint, rgba(232, 196, 104, 0.36));
+  color: var(--ink-gold, #e5c67a);
+  white-space: nowrap;
+}
+
+.compass-insight-badge.is-aspect.is-major {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.82));
+  background: rgba(124, 238, 255, 0.14);
+  color: var(--ink-cyan, #7ceeff);
+}
+
+.compass-insight-badge.is-armed {
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.78));
+  background: rgba(232, 196, 104, 0.14);
+  color: var(--ink-gold-bright, #ffffff);
+}
+
+.compass-insight-badge.is-astronomical {
+  border-color: var(--line-mid, rgba(182, 206, 232, 0.56));
+  background: rgba(154, 188, 224, 0.12);
+  color: var(--ink-cream, #dce9f7);
+}
+
+body.is-sun .compass-insight-badge.is-astronomical {
+  border-color: rgba(22, 93, 122, 0.52);
+  background: rgba(22, 93, 122, 0.10);
+  color: #165d7a;
+}
+
+.compass-insight-badge.is-armed.is-astronomical {
+  border-color: rgba(232, 196, 104, 0.76);
+  background: rgba(154, 188, 224, 0.16);
+  color: var(--ink-gold-bright, #f6e6be);
+}
+
+.compass-insight-angles {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--ink-gold-bright, #f6e6be);
+}
+
+.compass-insight-meaning {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: var(--ink-cream, #e8dfc8);
+}
+
+.compass-insight-existing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.compass-existing-label {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted, #b8ad96);
+}
+
+.compass-aspect-pill {
+  appearance: none;
+  border: 1px solid var(--line-faint, rgba(232, 196, 104, 0.36));
+  background: rgba(232, 196, 104, 0.08);
+  color: var(--ink-gold-bright, #f6e6be);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  padding: 1px 7px;
+  cursor: pointer;
+  transition: border-color 130ms ease, background 130ms ease;
+}
+
+.compass-aspect-pill:hover,
+.compass-aspect-pill.is-active {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.82));
+  background: rgba(124, 238, 255, 0.14);
+  color: var(--ink-cyan, #7ceeff);
+}
+
+/* -------------------------------------------------------------------------
+ * 12. COMPACT TOP-BAR THEME DROPDOWN, ACCOUNT STATUS BADGE & ON-MAP LEGEND
+ * ------------------------------------------------------------------------- */
+.top-theme-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.top-theme-trigger {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  background: rgba(12, 16, 22, 0.34);
+  color: var(--ink-gold-bright);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.top-theme-trigger:hover,
+.top-theme-trigger[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  background: rgba(232, 196, 104, 0.14);
+}
+
+.top-theme-caret {
+  font-size: 9px;
+  opacity: 0.78;
+}
+
+.top-theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  min-width: 244px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-mid);
+  background: var(--dropdown-bg, rgba(16, 18, 24, 0.97));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56);
+  backdrop-filter: blur(12px);
+}
+
+.top-theme-menu[hidden] {
+  display: none !important;
+}
+
+.top-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.top-theme-option {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  padding: 6px 8px !important;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  font-size: 11.5px !important;
+  letter-spacing: 0.08em;
+  width: 100%;
+  text-align: left;
+}
+
+.top-theme-option > span:not(.theme-seal) {
+  display: inline !important;
+}
+
+.top-theme-option:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--line-faint);
+}
+
+.top-theme-option.is-active {
+  background: rgba(232, 196, 104, 0.14);
+  border-color: var(--line-strong);
+}
+
+/* Account live login-status pill & dot */
+.top-account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px !important;
+  border-radius: 999px;
+  border: 1px solid var(--line-faint);
+  background: rgba(12, 16, 22, 0.30);
+}
+
+.top-account-btn:hover {
+  border-color: var(--line-strong);
+}
+
+.top-account-btn.is-signed-in {
+  border-color: rgba(120, 232, 184, 0.65);
+  background: rgba(84, 214, 158, 0.14);
+  color: var(--ink-gold-bright);
+}
+
+.account-status-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: rgba(232, 196, 104, 0.48);
+  border: 1px solid rgba(255, 245, 215, 0.55);
+  flex-shrink: 0;
+}
+
+.is-signed-in .account-status-dot {
+  background: #6ee7b7;
+  border-color: #d1fae5;
+  box-shadow: 0 0 6px rgba(110, 231, 183, 0.85);
+}
+
+.mobile-account-btn {
+  position: relative;
+}
+
+.mobile-account-btn .account-status-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 5px;
+  height: 5px;
+}
+
+/* Birth Markers Inline Toggle in Veil Strip */
+.veil-markers-btn {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.veil-markers-btn.is-active {
+  border-color: rgba(232, 196, 104, 0.72);
+  background: rgba(232, 196, 104, 0.14);
+  color: var(--ink-gold-bright);
+}
+
+.veil-markers-diamond {
+  color: #f3c866;
+  font-size: 9px;
+}
+
+/* Consolidated layer toggles now live inside the unified top instrument bar (zero bottom legend pillbox!) */
+.sky-map-legend {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+body.is-tarot-intro .sky-map-legend,
+body.is-guided-tour .sky-map-legend,
+body.is-print-studio .sky-map-legend,
+body.is-clean .sky-map-legend,
+body.is-fs-pure-sky .sky-map-legend,
+body.is-sky-sight .sky-map-legend,
+body.is-compass-active .sky-map-legend {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sky-legend-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sky-legend-swatch {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.sky-legend-swatch--gold {
+  color: #f5cc64;
+  text-shadow: 0 0 6px rgba(245, 204, 100, 0.65);
+}
+
+.sky-legend-swatch--cyan {
+  color: #6ce8ff;
+  text-shadow: 0 0 6px rgba(108, 232, 255, 0.65);
+}
+
+.sky-legend-swatch--beam {
+  color: #8cc9ff;
+  font-weight: 700;
+}
+
+.sky-legend-copy strong {
+  color: var(--ink-gold-bright);
+  font-weight: 600;
+}
+
+.sky-legend-toggle {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  background: rgba(232, 196, 104, 0.08);
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sky-legend-toggle.is-active {
+  border-color: rgba(232, 196, 104, 0.72);
+  color: var(--ink-gold-bright);
+  background: rgba(232, 196, 104, 0.16);
+}
+
+@media (max-width: 1039px) {
+  .sky-map-legend {
+    bottom: calc(max(66px, env(safe-area-inset-bottom) + 60px));
+    gap: 8px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+    max-width: calc(100vw - 20px);
+    overflow-x: auto;
+  }
+  .sky-legend-row:nth-child(3) {
+    display: none;
+  }
+  /* Keep mobile Account / Compass / Sound buttons 100% visible inside 390px viewport */
+  .mobile-crown-row--single .theme-swatch-strip--crown {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-crown-row--single .theme-swatch-strip--crown::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-crown-row--single .mobile-crown-icons {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .tarot-intro-top {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .tarot-intro-top-right {
+    justify-content: center;
+  }
+}
+
+/* Prevent horizontal overflow in desktop #top-bar at 1280px–1520px */
+@media (min-width: 1040px) and (max-width: 1540px) {
+  #top-bar {
+    gap: 5px;
+  }
+  #top-bar .top-search-wrap {
+    width: 112px;
+    min-width: 96px;
+  }
+  #top-bar .veil-inline-strip--topbar {
+    gap: 4px;
+  }
+}
+
+/* Prevent #ob-sample-pill from overlapping #sky-target-status when a target is focused */
+body.has-sky-target-status #ob-sample-pill {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Guided Whisper Row + Inline Sign-In CTA for Leda Voice — safe top clearance below sky rim */
+.guided-whisper-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+  margin-bottom: 2px;
+  min-height: 18px;
+  position: relative;
+  z-index: 2;
+}
+
+.guided-signin-voice-btn {
+  appearance: none;
+  border: 1px solid rgba(244, 206, 114, 0.78);
+  background: rgba(244, 206, 114, 0.16);
+  color: #fff3cf;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.guided-signin-voice-btn:hover {
+  background: rgba(244, 206, 114, 0.28);
+  border-color: #ffe49c;
+}
+
+/* Pure Boxless Engraved On-Canvas Callout & Horizon Rim Degree Marker (ZERO RPG Pillbox!) */
+.sky-focus-pin {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-gold-bright, #f8e5b2);
+  font-family: "EB Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: none;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.84), 0 0 3px rgba(0, 0, 0, 0.92);
+  transform: translate(-50%, -135%);
+  will-change: transform;
+}
+
+body.is-sun .sky-focus-pin {
+  color: #6f4306;
+  text-shadow: 0 0 10px rgba(242, 224, 152, 0.96), 0 0 3px rgba(242, 224, 152, 0.98);
+}
+
+.sky-focus-pin[hidden] {
+  display: none !important;
+}
+
+.sky-focus-pin.is-cyan {
+  color: var(--ink-cyan, #74e4ff);
+}
+
+body.is-sun .sky-focus-pin.is-cyan {
+  color: #0d5472;
+}
+
+.sky-focus-pin.is-rx {
+  color: var(--ink-rx, #ff9d82);
+}
+
+.sky-focus-pin-glyph {
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1;
+  color: inherit;
+}
+
+.sky-focus-pin.is-cyan .sky-focus-pin-glyph {
+  color: inherit;
+}
+
+.sky-focus-pin.is-rx .sky-focus-pin-glyph {
+  color: var(--ink-rx, #ff9478);
+}
+
+.sky-focus-pin.is-below-rim {
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+  background: transparent;
+  font-size: 13.5px;
+  letter-spacing: 0.08em;
+}
+
+/* Unified Tarot Intro Primary Row (Enter the Sky + Sign In CTA) */
+.tarot-intro-primary-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tarot-signin-cta {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.56));
+  background: var(--bg-vellum, rgba(18, 21, 27, 0.84));
+  color: var(--ink-gold-bright, #f9ecc8);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.tarot-signin-cta:hover {
+  border-color: rgba(246, 212, 121, 0.92);
+  background: rgba(232, 196, 104, 0.14);
+}
+
+.tarot-signin-cta.is-signed-in {
+  border-color: rgba(110, 231, 183, 0.68);
+  background: rgba(84, 214, 158, 0.14);
+}
+
+/* Mobile Crown: Compact Theme Dropdown + Highlighted Compass & Sign-In Pills */
+.mobile-theme-dropdown {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.mobile-theme-picker-btn {
+  padding: 2px 8px !important;
+  font-size: 10.5px !important;
+  min-height: 26px;
+  border-radius: 999px !important;
+  border: 1px solid var(--line-faint) !important;
+  background: var(--bg-vellum, rgba(18, 21, 27, 0.80)) !important;
+  color: var(--ink-cream) !important;
+}
+
+.mobile-theme-menu {
+  left: 0;
+  right: auto;
+  transform: none !important;
+  min-width: 210px;
+}
+
+.mobile-pill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-faint);
+  background: rgba(232, 196, 104, 0.08);
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mobile-compass-pill {
+  border-color: rgba(238, 200, 104, 0.72);
+  background: rgba(232, 196, 104, 0.14);
+  color: var(--ink-gold-bright);
+  box-shadow: 0 0 10px rgba(232, 196, 104, 0.16);
+}
+
+.mobile-compass-pill.is-active {
+  border-color: var(--line-cyan, rgba(124, 238, 255, 0.90));
+  background: rgba(124, 238, 255, 0.16);
+  color: var(--ink-cyan, #e6fbff);
+}
+
+.mobile-account-pill {
+  border-color: var(--line-mid, rgba(238, 200, 104, 0.52));
+  background: var(--bg-vellum, rgba(18, 21, 27, 0.76));
+  color: var(--ink-gold-bright);
+}
+
+.mobile-account-pill .account-btn-label {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-account-pill.is-signed-in {
+  border-color: rgba(110, 231, 183, 0.72);
+  background: rgba(84, 214, 158, 0.16);
+}
+
+/* Always-Visible Esoteric Live Sky Clock */
+.sky-live-clock {
+  position: fixed;
+  top: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-hair);
+  background: var(--bg-vellum, rgba(16, 18, 22, 0.80));
+  backdrop-filter: blur(8px);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-cream);
+  white-space: nowrap;
+  pointer-events: auto;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: opacity 160ms ease;
+}
+
+.sky-live-clock-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 6px rgba(110, 231, 183, 0.85);
+  flex-shrink: 0;
+}
+
+.sky-live-clock.is-shifted .sky-live-clock-pip {
+  background: #f5cc64;
+  box-shadow: 0 0 6px rgba(245, 204, 100, 0.85);
+}
+
+.sky-live-clock.is-birth .sky-live-clock-pip {
+  background: #7ceeff;
+  box-shadow: 0 0 6px rgba(124, 238, 255, 0.85);
+}
+
+.sky-live-clock-mode {
+  color: var(--ink-gold-bright);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.sky-live-clock-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-cream);
+}
+
+.sky-live-clock-loc {
+  color: var(--ink-muted);
+}
+
+.sky-live-clock-now {
+  appearance: none;
+  border: 1px solid rgba(238, 200, 104, 0.68);
+  background: rgba(238, 200, 104, 0.16);
+  color: var(--ink-gold-bright);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 1px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+body.is-tarot-intro .sky-live-clock,
+body.is-guided-tour .sky-live-clock,
+body.is-print-studio .sky-live-clock,
+body.is-clean .sky-live-clock,
+body.is-fs-pure-sky .sky-live-clock,
+body.is-sky-sight .sky-live-clock,
+body.has-sky-target-status .sky-live-clock,
+body.is-compass-measuring .sky-live-clock,
+body.is-birth-mode .sky-live-clock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Interactive Clickable Gold / Cyan / Arcs Focus Legend Buttons */
+.sky-legend-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  opacity: 0.56;
+  transition: opacity 140ms ease, border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.sky-legend-btn:hover {
+  opacity: 0.92;
+  border-color: var(--line-faint);
+}
+
+.sky-legend-btn.is-active {
+  opacity: 1;
+  color: var(--ink-cream);
+  border-color: rgba(232, 196, 104, 0.44);
+  background: rgba(232, 196, 104, 0.11);
+}
+
+#btn-legend-cyan.is-active {
+  border-color: rgba(108, 232, 255, 0.54);
+  background: rgba(108, 232, 255, 0.12);
+}
+
+.sky-legend-btn.is-solo {
+  box-shadow: 0 0 10px rgba(245, 204, 100, 0.28);
+}
+
+#btn-legend-cyan.is-solo {
+  box-shadow: 0 0 10px rgba(108, 232, 255, 0.34);
+}
+
+/* Always-On Esoteric Bottom Time Scrubber on Mobile + Clean Stacking above Bottom Nav */
+@media (max-width: 1039px) {
+  .sky-live-clock {
+    top: calc(70px + env(safe-area-inset-top, 0px));
+    font-size: 10.5px;
+    padding: 2px 9px;
+    gap: 5px;
+  }
+  .sky-live-clock-loc,
+  .sky-live-clock-loc-sep {
+    display: none;
+  }
+  .mobile-crown-row--single .mobile-icon-btn {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    min-height: 26px;
+  }
+  .mobile-crown-row--single #btn-mobile-sound,
+  .mobile-crown-row--single #btn-mobile-tarot,
+  .mobile-crown-row--single #btn-mobile-search-toggle,
+  .mobile-crown-row--single #btn-mobile-fullscreen {
+    display: none;
+  }
+  /* Keep the esoteric Vernier Time Scrubber ALWAYS ON directly under the mobile sky map — sleek compact height! */
+  body:not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring):not(.is-fullscreen):not(.is-fs-pure-sky):not(.is-clean) > .stage > #studio-rail.chronometer-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(max(56px, env(safe-area-inset-bottom) + 52px)) !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 5px 10px 4px !important;
+    border-radius: 12px !important;
+    z-index: 21 !important;
+    background: var(--bg-vellum, rgba(16, 18, 22, 0.90)) !important;
+    border: 1px solid var(--line-hair) !important;
+    backdrop-filter: blur(8px) !important;
+  }
+  body:not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring) > .stage > #studio-rail .timeline-span-strip {
+    gap: 4px !important;
+    font-size: 9.5px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body:not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring) > .stage > #studio-rail .chronometer-controls-row {
+    gap: 8px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+  }
+  body:not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring) > .stage > #studio-rail .vernier-meta-row {
+    font-size: 10px !important;
+    margin-bottom: 1px !important;
+  }
+  body:not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring) > .stage > #studio-rail .astro-dial-svg {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  body:not(.is-fullscreen):not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring) > .stage > #studio-rail .speed-dial-wrap {
+    display: none !important;
+  }
+  .sky-map-legend {
+    bottom: calc(max(182px, env(safe-area-inset-bottom) + 178px)) !important;
+    padding: 3px 8px;
+    gap: 5px;
+  }
+  .sky-legend-btn {
+    padding: 2px 6px;
+    font-size: 10.5px;
+  }
+  #btn-legend-beams {
+    display: none;
+  }
+}
+
+/* Unified Archival Gold/Cyan Compass Aesthetics + 5-Step "Decode the Sky" Formula Card */
+.compass-drawer {
+  border-color: rgba(232, 196, 104, 0.44) !important;
+}
+
+.compass-drawer .compass-qp-chip {
+  border-color: rgba(232, 196, 104, 0.28);
+  color: var(--ink-cream);
+}
+
+.compass-drawer .compass-qp-chip.is-compass-a {
+  border-color: rgba(245, 204, 100, 0.88) !important;
+  background: rgba(245, 204, 100, 0.16) !important;
+  color: var(--ink-gold-bright, #fff6d9) !important;
+}
+
+.compass-drawer .compass-qp-chip.is-compass-b {
+  border-color: rgba(114, 232, 255, 0.88) !important;
+  background: rgba(114, 232, 255, 0.14) !important;
+  color: var(--ink-cream, #e4fbff) !important;
+}
+
+body.is-sun .compass-drawer .compass-qp-chip.is-compass-a,
+body.is-sun .compass-drawer .compass-qp-chip.is-compass-b {
+  color: #1f170c !important;
+  background: rgba(176, 128, 36, 0.22) !important;
+  border-color: rgba(140, 96, 20, 0.78) !important;
+}
+
+.compass-insight-formula {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.compass-formula-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.formula-step-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(232, 196, 104, 0.28);
+  background: rgba(232, 196, 104, 0.07);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink-cream);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.formula-step-pill:hover,
+.formula-step-pill.is-selected {
+  border-color: var(--line-strong, rgba(246, 212, 121, 0.86));
+  background: rgba(232, 196, 104, 0.16);
+}
+
+.formula-step-note {
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: var(--ink-gold-bright);
+  padding: 4px 8px;
+  border-left: 2px solid var(--ink-gold, #e5c67a);
+  background: rgba(232, 196, 104, 0.08);
+  border-radius: 0 4px 4px 0;
+}
+
+.formula-step-pill.is-direction {
+  border-color: rgba(114, 232, 255, 0.48);
+  background: rgba(114, 232, 255, 0.10);
+}
+
+.formula-step-num {
+  font-size: 9px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  opacity: 0.85;
+}
+
+.formula-step-val {
+  color: var(--ink-gold-bright);
+  font-weight: 600;
+}
+
+.formula-step-detail {
+  color: var(--ink-muted);
+  font-size: 10.5px;
+}
+
+.formula-synthesis-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--ink-cream);
+  font-style: italic;
+}
+
+/* Decoupled Showcase & Client Profile Switcher (Rowan · Elena · Soren + Saved Clients) */
+.natal-showcase-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0 4px;
+}
+
+.natal-showcase-pill {
+  appearance: none;
+  border: 1px solid var(--line-faint);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.natal-showcase-pill:hover {
+  border-color: var(--line-mid);
+  color: var(--ink-cream);
+}
+
+.natal-showcase-pill.is-active {
+  border-color: rgba(232, 196, 104, 0.82);
+  background: rgba(232, 196, 104, 0.16);
+  color: var(--ink-gold-bright);
+}
+
+.natal-showcase-pill--add {
+  border-style: dashed;
+  color: var(--ink-gold);
+}
+
+.guided-showcase-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Mobile Account Status Banner inside Views Sheet */
+.mobile-account-banner {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-mid);
+  background: var(--bg-plate-inset, rgba(24, 28, 36, 0.86));
+  color: var(--ink-cream);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-account-banner.is-signed-in {
+  border-color: rgba(110, 231, 183, 0.68);
+  background: rgba(84, 214, 158, 0.12);
+}
+
+.mobile-account-banner-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1px;
+}
+
+.mobile-account-banner-copy strong {
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+}
+
+.mobile-account-banner-copy small {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* Astrologer / Reader White-Label Studio Bar in Print Overlay */
+.print-whitelabel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.print-wl-input {
+  min-width: 190px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-mid);
+  background: var(--bg-vellum, rgba(16, 18, 22, 0.90));
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+}
+
+.print-wl-input:focus {
+  outline: none;
+  border-color: var(--line-strong);
+}
+
+/* ============================================================================
+ * MODULE 4B: ARCHIVAL SUN (`body.is-sun`) & THEME HARMONY FOR TAROT OVERLAY
+ * AND MINIMAL ARCHIVAL ACCOUNT SHEET (High-contrast antique espresso on warm
+ * sunlit cotton rag; crisp 1px hairlines; zero dark slabs on light paper).
+ * ============================================================================ */
+
+body.is-sun .tarot-intro-overlay {
+  color: #1f170c;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-intro-top {
+  text-shadow: none;
+  color: #1f170c;
+}
+
+body.is-sun .tarot-intro-overlay .top-theme-label {
+  color: #4a3920;
+}
+
+body.is-sun .tarot-intro-overlay .theme-swatch-strip--intro .theme-swatch-btn {
+  color: #3d2e17;
+}
+
+body.is-sun .tarot-intro-overlay .theme-swatch-strip--intro .theme-swatch-btn.is-active {
+  color: #165d7a;
+  border-color: rgba(22, 93, 122, 0.72);
+  background: rgba(22, 93, 122, 0.10);
+}
+
+body.is-sun .tarot-intro-overlay .tarot-mode-pill {
+  color: #4e3e24;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-mode-pill:hover,
+body.is-sun .tarot-intro-overlay .tarot-mode-pill.is-active {
+  color: #165d7a;
+  border-bottom-color: #165d7a;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-enter-cta {
+  border: 1px solid rgba(42, 31, 14, 0.72);
+  background: rgba(248, 240, 204, 0.96);
+  color: #1f170c;
+  box-shadow: 0 6px 20px rgba(58, 44, 22, 0.16);
+}
+
+body.is-sun .tarot-intro-overlay .tarot-enter-cta:hover {
+  border-color: #165d7a;
+  background: rgba(252, 246, 218, 0.98);
+  color: #165d7a;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-signin-cta {
+  border: 1px solid rgba(58, 44, 22, 0.42);
+  background: rgba(246, 238, 200, 0.94);
+  color: #1f170c;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-signin-cta:hover {
+  border-color: #165d7a;
+  background: rgba(22, 93, 122, 0.10);
+  color: #165d7a;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-signin-cta.is-signed-in {
+  border-color: rgba(22, 93, 122, 0.74);
+  background: rgba(22, 93, 122, 0.12);
+  color: #165d7a;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-sub-link {
+  color: #292012;
+  opacity: 0.90;
+}
+
+body.is-sun .tarot-intro-overlay .tarot-sub-link:hover {
+  color: #165d7a;
+  opacity: 1;
+}
+
+body.is-sun .tarot-intro-overlay .esoteric-icon-btn {
+  color: #292012;
+  border-color: rgba(58, 44, 22, 0.28);
+  background: rgba(246, 238, 200, 0.88);
+}
+
+body.is-sun .tarot-intro-overlay .esoteric-icon-btn:hover {
+  color: #165d7a;
+  border-color: rgba(22, 93, 122, 0.64);
+}
+
+body.is-sun .archival-account-sheet {
+  background: rgba(246, 238, 202, 0.98);
+  border: 1px solid rgba(58, 44, 22, 0.24);
+  color: #1f170c;
+}
+
+body.is-sun .archival-account-sheet .archival-hairline {
+  background: rgba(58, 44, 22, 0.20);
+}
+
+body.is-sun .archival-account-sheet .account-oauth-btn,
+body.is-sun .archival-account-sheet .archival-hairline-btn {
+  border: 1px solid rgba(58, 44, 22, 0.26);
+  background: rgba(255, 251, 234, 0.58);
+  color: #1f170c;
+}
+
+body.is-sun .archival-account-sheet .account-oauth-btn:hover:not(:disabled),
+body.is-sun .archival-account-sheet .archival-hairline-btn:hover:not(:disabled) {
+  border-color: rgba(22, 93, 122, 0.68);
+  background: rgba(22, 93, 122, 0.09);
+  color: #165d7a;
+}
+
+body.is-sun .archival-account-sheet .archival-quiet-link:hover {
+  color: #165d7a;
+  border-bottom-color: rgba(22, 93, 122, 0.52);
+}
+
+body.is-sun .archival-account-sheet .archival-quiet-link--danger:hover {
+  color: #7d1f0f;
+  border-bottom-color: rgba(156, 44, 25, 0.58);
+}
+
+/* ============================================================================
+ * GUIDED INSTRUMENT SIDE-WING LAYOUT, FULL-SCREEN MODE, CHRONOMETER CLOCK &
+ * ARCHIVAL NATAL MAGIC SQUARE (Desktop >= 1024px leaves full center circle
+ * unclipped & enlarged; Mobile stays compact with zero overlap)
+ * ============================================================================ */
+
+.guided-reading-for-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guided-wing-reading-for {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(229, 197, 120, 0.24);
+  border-radius: 999px;
+  padding: 2px;
+  background: rgba(8, 12, 18, 0.38);
+}
+
+.guided-wing-rf-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(242, 234, 214, 0.68);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.guided-wing-rf-btn.is-active {
+  background: rgba(229, 197, 120, 0.20);
+  color: #f4d88e;
+}
+
+/* Right Archival Wing (Clock + Geometry Readout + Natal Magic Square) */
+.guided-right-wing {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #efe6d0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.guided-instrument-clock {
+  border-bottom: 1px solid rgba(229, 197, 120, 0.22);
+  padding-bottom: 9px;
+}
+
+.inst-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inst-clock-dial {
+  flex: 0 0 auto;
+  color: rgba(229, 197, 120, 0.88);
+  --inst-clock-accent: #7ceeff;
+}
+
+.inst-clock[data-clock-mode="precession"] .inst-clock-dial {
+  --inst-clock-accent: #f0c975;
+}
+
+.inst-clock[data-clock-mode="retrograde"] .inst-clock-dial {
+  --inst-clock-accent: #f26c4f;
+}
+
+.inst-clock-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.inst-clock-kicker {
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(229, 197, 120, 0.78);
+}
+
+.inst-clock-date {
+  font-size: 16.5px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  color: #f9f2df;
+}
+
+.inst-clock-sub {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: rgba(124, 238, 255, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.guided-geometry-readout {
+  border-bottom: 1px solid rgba(229, 197, 120, 0.22);
+  padding-bottom: 8px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: rgba(244, 236, 218, 0.92);
+}
+
+.guided-geometry-readout .geom-kicker {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(124, 238, 255, 0.86);
+  margin-bottom: 2px;
+}
+
+.guided-geometry-readout .geom-eq {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: #f7dfb0;
+}
+
+/* Archival Natal Magic Square (Shirt-Style 4×3 Esoteric Tablet) */
+.msq-tablet {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.msq-header {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.msq-title {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: rgba(229, 197, 120, 0.85);
+}
+
+.msq-elem-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.msq-elem-pill {
+  flex: 1 1 0;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  padding: 2px 3px;
+  border: 1px solid rgba(229, 197, 120, 0.18);
+  color: rgba(235, 226, 204, 0.65);
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.msq-elem-pill.is-lit {
+  border-color: rgba(244, 216, 142, 0.88);
+  background: rgba(229, 197, 120, 0.18);
+  color: #fff6dc;
+}
+
+.msq-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgba(229, 197, 120, 0.24);
+  border-left: 1px solid rgba(229, 197, 120, 0.24);
+}
+
+.msq-cell {
+  appearance: none;
+  background: rgba(8, 12, 18, 0.28);
+  border: none;
+  border-right: 1px solid rgba(229, 197, 120, 0.24);
+  border-bottom: 1px solid rgba(229, 197, 120, 0.24);
+  padding: 6px 4px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: rgba(240, 232, 214, 0.72);
+  font-family: "EB Garamond", Georgia, serif;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.msq-cell:hover {
+  background: rgba(229, 197, 120, 0.10);
+  color: #fbf4e4;
+}
+
+.msq-cell.is-lit {
+  background: rgba(229, 197, 120, 0.22);
+  color: #fff8e6;
+  box-shadow: inset 0 0 0 1.25px var(--msq-accent, #e5c578), 0 0 10px rgba(229, 197, 120, 0.16);
+}
+
+.msq-cell.is-primary {
+  background: rgba(124, 238, 255, 0.17);
+  box-shadow: inset 0 0 0 1.5px var(--msq-accent, #7ceeff), 0 0 16px rgba(229, 197, 120, 0.28);
+}
+
+/* Dynamic Right-Wing Esoteric Tarot Plate */
+.guided-tarot-plate {
+  margin-top: 2px;
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.esoteric-tarot-plate {
+  width: 100%;
+  display: block;
+}
+
+.esoteric-tarot-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 248px;
+}
+
+.msq-cell.is-muted {
+  opacity: 0.42;
+}
+
+.msq-body-glyph {
+  font-size: 14px;
+  line-height: 1.05;
+  color: var(--msq-accent, #e5c578);
+}
+
+.msq-sign-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.msq-sign-glyph {
+  font-size: 11px;
+  opacity: 0.92;
+  font-variant-emoji: text;
+  font-family: "EB Garamond", "Apple Symbols", "Segoe UI Symbol", serif;
+}
+
+.msq-deg {
+  font-size: 9.5px;
+  opacity: 0.78;
+}
+
+/* Desktop Side-Wing Layout (>= 1024px): Frees entire center for BIG unclipped Pathfindr Circle! */
+@media (min-width: 1024px) {
+  body.is-guided-tour .guided-tour-overlay {
+    display: block;
+  }
+
+  body.is-guided-tour .guided-tour-top {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 86;
+    padding: 8px 14px 10px;
+    gap: 10px;
+  }
+
+  body.is-guided-tour .guided-tour-lessons {
+    gap: 10px;
+    padding-right: 4px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  body.is-guided-tour .guided-lesson-tab {
+    font-size: 11px;
+    letter-spacing: 0.095em;
+  }
+
+  body.is-guided-tour .guided-tour-top-actions {
+    gap: 9px;
+  }
+
+  body.is-guided-tour .guided-tour-top-actions .guided-ghost-btn {
+    font-size: 11px;
+    letter-spacing: 0.10em;
+  }
+
+  body.is-guided-tour .guided-tour-caption-stage {
+    position: fixed;
+    left: 16px;
+    top: 58px;
+    bottom: 16px;
+    width: clamp(256px, 21.5vw, 316px);
+    max-height: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 14px 12px;
+    background: linear-gradient(180deg, rgba(6, 10, 16, 0.80) 0%, rgba(6, 10, 16, 0.68) 100%);
+    border-right: 1px solid rgba(229, 197, 120, 0.20);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 84;
+  }
+
+  body.is-guided-tour .guided-whisper-row {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  body.is-guided-tour .guided-board {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    max-width: none;
+    width: 100%;
+  }
+
+  body.is-guided-tour .guided-board-copy {
+    text-align: left;
+  }
+
+  body.is-guided-tour .guided-caption-meta {
+    justify-content: flex-start;
+  }
+
+  body.is-guided-tour .guided-caption-text {
+    text-align: left;
+    font-size: 15px;
+    line-height: 1.48;
+    max-height: none;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    display: block;
+  }
+
+  body.is-guided-tour .guided-mini-diagram {
+    display: none;
+  }
+
+  body.is-guided-tour .guided-chalk-notes {
+    align-items: flex-start;
+    text-align: left;
+    gap: 4px;
+  }
+
+  body.is-guided-tour .guided-legend-strip {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  body.is-guided-tour .guided-legend-item {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  /* Guarantee curved outer collar text ("EARTH TRIAD · 120° EQUILATERAL") is NEVER clipped by portal bounds! */
+  body.is-guided-tour .guided-collar-portal,
+  body.is-guided-tour .guided-collar-host,
+  body.is-guided-tour .guided-collar-svg {
+    overflow: visible !important;
+  }
+
+  body.is-guided-tour .guided-scrubber-row,
+  body.is-guided-tour .guided-caption-controls,
+  body.is-guided-tour .guided-outro-actions {
+    width: 100%;
+    max-width: none;
+  }
+
+  body.is-guided-tour .guided-right-wing {
+    position: fixed;
+    right: 16px;
+    top: 58px;
+    bottom: 16px;
+    width: clamp(232px, 19.5vw, 286px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 14px 12px;
+    background: linear-gradient(180deg, rgba(6, 10, 16, 0.80) 0%, rgba(6, 10, 16, 0.68) 100%);
+    border-left: 1px solid rgba(229, 197, 120, 0.20);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 84;
+  }
+}
+
+/* Mobile / Narrow Viewports (<= 1023px): Integrated top vernier chronometer strip (ZERO sky circle cut-over!),
+   enlarged sky circle, compact 2-line tap-to-pause whisper caption, and simultaneous fine-line chalkboard diagram below! */
+.guided-mobile-chalkboard-plate {
+  display: none;
+}
+
+body.is-guided-tour .guided-caption-text {
+  cursor: pointer;
+  transition: max-height 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+@media (max-width: 1023px) {
+  body.is-guided-tour .guided-right-wing {
+    position: fixed;
+    top: max(84px, calc(env(safe-area-inset-top, 0px) + 80px));
+    left: 10px;
+    right: 10px;
+    max-width: none;
+    z-index: 84;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Prevent whisper cue / For Me / Sign-in pills from overlapping chapter kicker on mobile */
+  body.is-guided-tour .guided-whisper-row {
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 8px;
+    margin: 0 0 4px !important;
+    padding: 0 4px !important;
+    overflow: visible !important;
+  }
+
+  body.is-guided-tour #guided-whisper-cue {
+    position: static !important;
+    margin: 0 !important;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  body.is-guided-tour #guided-wing-reading-for,
+  body.is-guided-tour #btn-guided-signin-voice {
+    position: static !important;
+    transform: none !important;
+    margin: 0 !important;
+  }
+
+  body.is-guided-tour #btn-guided-signin-voice {
+    font-size: 9.2px;
+    padding: 2px 8px;
+  }
+
+  body.is-guided-tour .guided-right-wing .guided-magic-square-host,
+  body.is-guided-tour .guided-right-wing .guided-geometry-readout,
+  body.is-guided-tour .guided-right-wing .guided-tarot-plate {
+    display: none;
+  }
+
+  /* On mobile portrait, hide desktop Full Screen button so EXIT x never clips past 390px! */
+  body.is-guided-tour #btn-guided-fullscreen {
+    display: none;
+  }
+
+  body.is-guided-tour .guided-tour-top-actions {
+    gap: 4px;
+    padding-right: 2px;
+  }
+
+  body.is-guided-tour .guided-tour-top-actions .guided-ghost-btn {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    padding: 4px 2px;
+    flex-shrink: 0;
+  }
+
+  body.is-guided-tour .guided-tour-caption-stage {
+    max-height: min(296px, 37dvh);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Default whisper mode: ultra-clean 2-line caption so Sky Circle + Chalkboard Diagram own the viewport */
+  body.is-guided-tour .guided-caption-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 12.6px;
+    line-height: 1.32;
+    position: relative;
+  }
+
+  /* Simultaneous fine-line Stearns/Tarot chalkboard diagram below caption on mobile */
+  body.is-guided-tour .guided-mobile-chalkboard-plate {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-height: 128px;
+    margin: 4px 0 2px;
+    overflow: hidden;
+    opacity: 1;
+    transition: max-height 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, margin 220ms ease;
+  }
+
+  body.is-guided-tour .guided-mobile-chalkboard-plate .esoteric-tarot-plate {
+    width: min(196px, 56vw);
+    max-height: 124px;
+  }
+
+  body.is-guided-tour .guided-mobile-chalkboard-plate .esoteric-tarot-svg {
+    width: 100%;
+    height: auto;
+    max-height: 124px;
+  }
+
+  /* Tap-to-Pause & Expand Focused Reading Viewer: collapses chalkboard softly while expanding crisp serif transcript */
+  body.is-guided-tour.is-guided-reading-expanded .guided-tour-caption-stage {
+    max-height: min(46dvh, 380px);
+  }
+
+  body.is-guided-tour.is-guided-reading-expanded .guided-caption-text {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow-y: auto;
+    max-height: 28dvh;
+    overscroll-behavior-y: contain;
+    font-size: 14.5px;
+    line-height: 1.48;
+    padding: 6px 8px;
+    border: 1px solid rgba(229, 197, 120, 0.28);
+    background: rgba(8, 12, 18, 0.86);
+    border-radius: 2px;
+  }
+
+  body.is-guided-tour.is-guided-reading-expanded .guided-mobile-chalkboard-plate,
+  body.is-guided-tour.is-guided-reading-expanded .guided-mini-diagram {
+    max-height: 0;
+    opacity: 0;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  /* Flush horizontal archival vernier chronometer strip (0px circle cut-over!) */
+  body.is-guided-tour .guided-instrument-clock {
+    width: 100%;
+    max-width: 356px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-bottom: 1px solid rgba(229, 197, 120, 0.24);
+    border-top: 1px solid rgba(229, 197, 120, 0.14);
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+    padding: 2px 8px;
+    background: linear-gradient(90deg, transparent 0%, rgba(6, 10, 16, 0.78) 14%, rgba(6, 10, 16, 0.78) 86%, transparent 100%);
+  }
+
+  body.is-guided-tour .inst-clock-dial {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  body.is-guided-tour .inst-clock-date {
+    font-size: 11.4px;
+    letter-spacing: 0.08em;
+  }
+
+  body.is-guided-tour .inst-clock-kicker,
+  body.is-guided-tour .inst-clock-sub {
+    font-size: 8.2px;
+  }
+}
+
+/* Full-Screen Guided Mode: compact whisper bar pinned flush-bottom with ZERO overlap over South Horizon (S),
+   while keeping a compact Clock + Natal Magic Square drawer cleanly visible in the right margin! */
+body.is-guided-tour.is-guided-fullscreen .guided-tour-caption-stage {
+  top: auto !important;
+  bottom: 6px !important;
+  left: 16px !important;
+  right: auto !important;
+  transform: none !important;
+  width: clamp(290px, 28vw, 390px) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 7px 12px 7px !important;
+  background: rgba(6, 10, 16, 0.84) !important;
+  border: 1px solid rgba(229, 197, 120, 0.24) !important;
+  border-radius: 5px;
+  gap: 4px !important;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-whisper-row,
+body.is-guided-tour.is-guided-fullscreen .guided-chalk-notes,
+body.is-guided-tour.is-guided-fullscreen .guided-legend-strip,
+body.is-guided-tour.is-guided-fullscreen .guided-dock-divider-host {
+  display: none !important;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-caption-text {
+  font-size: 12.5px !important;
+  line-height: 1.32 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-right-wing {
+  top: 56px !important;
+  bottom: auto !important;
+  right: 16px !important;
+  width: clamp(206px, 16.5vw, 240px) !important;
+  max-width: 240px !important;
+  padding: 8px 10px !important;
+  border: 1px solid rgba(229, 197, 120, 0.22) !important;
+  border-radius: 5px;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-right-wing .guided-tarot-plate {
+  display: none !important;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-right-wing .msq-cell {
+  padding: 3px 2px !important;
+}
+
+body.is-guided-tour.is-guided-fullscreen .guided-right-wing .msq-body-glyph {
+  font-size: 12px !important;
+}
+
+/* ARCHIVAL_SUN Light-Paper Theme Parity for Guided Wings, Clock & Natal Magic Square */
+body.is-sun.is-guided-tour .guided-tour-top {
+  background: linear-gradient(180deg, rgba(247, 239, 217, 0.96) 0%, rgba(247, 239, 217, 0.74) 72%, transparent 100%);
+  color: #1f170c;
+}
+
+body.is-sun.is-guided-tour .guided-tour-caption-stage,
+body.is-sun.is-guided-tour .guided-right-wing {
+  background: linear-gradient(180deg, rgba(247, 239, 217, 0.90) 0%, rgba(243, 233, 206, 0.84) 100%) !important;
+  border-color: rgba(58, 44, 22, 0.26) !important;
+  color: #1f170c !important;
+}
+
+body.is-sun.is-guided-tour .guided-caption-text,
+body.is-sun.is-guided-tour .guided-caption-title,
+body.is-sun.is-guided-tour .inst-clock-date,
+body.is-sun.is-guided-tour .guided-geometry-readout,
+body.is-sun.is-guided-tour .guided-geometry-readout .geom-eq {
+  color: #1f170c !important;
+}
+
+body.is-sun.is-guided-tour .guided-signin-voice-btn {
+  color: #5a3f12 !important;
+  border-color: rgba(90, 63, 18, 0.56) !important;
+  background: rgba(255, 250, 232, 0.74) !important;
+}
+
+body.is-sun.is-guided-tour .inst-clock-kicker,
+body.is-sun.is-guided-tour .msq-title,
+body.is-sun.is-guided-tour .guided-caption-kicker {
+  color: #6b4e16 !important;
+}
+
+body.is-sun.is-guided-tour .inst-clock-sub,
+body.is-sun.is-guided-tour .guided-geometry-readout .geom-kicker {
+  color: #165d7a !important;
+}
+
+body.is-sun.is-guided-tour .inst-clock-dial {
+  color: #5a4218;
+  --inst-clock-accent: #165d7a;
+}
+
+body.is-sun.is-guided-tour .msq-grid,
+body.is-sun.is-guided-tour .msq-cell,
+body.is-sun.is-guided-tour .msq-elem-pill,
+body.is-sun.is-guided-tour .guided-wing-reading-for {
+  border-color: rgba(58, 44, 22, 0.26);
+}
+
+body.is-sun.is-guided-tour .msq-cell {
+  background: rgba(255, 251, 236, 0.62);
+  color: #2f2312;
+}
+
+body.is-sun.is-guided-tour .msq-cell.is-lit {
+  background: rgba(163, 107, 13, 0.14);
+  color: #181006;
+}
+
+body.is-sun.is-guided-tour .msq-cell.is-primary {
+  background: rgba(22, 93, 122, 0.14);
+}
+
+body.is-sun.is-guided-tour .msq-elem-pill {
+  color: #4f3b1b;
+}
+
+body.is-sun.is-guided-tour .msq-elem-pill.is-lit {
+  background: rgba(163, 107, 13, 0.18);
+  border-color: #8a5a0d;
+  color: #181006;
+}
+
+body.is-sun.is-guided-tour .guided-wing-reading-for {
+  background: rgba(255, 250, 234, 0.72);
+}
+
+body.is-sun.is-guided-tour .guided-wing-rf-btn {
+  color: rgba(31, 23, 12, 0.68);
+}
+
+body.is-sun.is-guided-tour .guided-wing-rf-btn.is-active {
+  background: rgba(163, 107, 13, 0.20);
+  color: #1f170c;
+}

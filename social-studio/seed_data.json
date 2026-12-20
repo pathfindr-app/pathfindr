@@ -1,0 +1,1918 @@
+{
+  "meta": {
+    "studio": "Pathfindr Social Studio",
+    "baseline_date_hst": "2026-12-15",
+    "calendar_window": {
+      "start": "2026-12-16",
+      "end": "2027-01-12",
+      "timezone": "Pacific/Honolulu"
+    },
+    "verified_destinations": {
+      "home": "https://www.pathfindr.world/",
+      "prints": "https://www.pathfindr.world/prints/",
+      "heavens": "https://www.pathfindr.world/heavens/",
+      "game": "https://www.pathfindr.world/game"
+    },
+    "live_commerce_catalog": {
+      "map_of_the_heavens": {
+        "url": "https://www.pathfindr.world/heavens/",
+        "source_file": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/server/commerce.cjs",
+        "sky_plates_usd": {
+          "min": 29,
+          "max": 179,
+          "sizes": [
+            "8x10",
+            "12x16",
+            "16x20",
+            "18x24"
+          ],
+          "finishes": [
+            "fine-art",
+            "cotton",
+            "gold-foil",
+            "framed",
+            "framed-gold-foil"
+          ]
+        },
+        "heavyweight_tees_usd": {
+          "comfort_colors_1717": {
+            "track_a": 49,
+            "track_b_custom_birth_sky": 58
+          },
+          "shaka_wear_shmhss": {
+            "track_a": 56,
+            "track_b_custom_birth_sky": 64
+          }
+        },
+        "memberships_and_coupons": {
+          "full_folio_unlock_usd": 12.99,
+          "full_folio_coupon": {
+            "code": "FOLIO10",
+            "benefit": "$10 print credit"
+          },
+          "free_full_folio_threshold_usd": 49,
+          "daily_oracle_usd": {
+            "monthly": 3.99,
+            "yearly": 29.99
+          },
+          "daily_oracle_coupon": {
+            "code": "ORACLE15",
+            "benefit": "15% off all prints and heavyweight apparel"
+          },
+          "free_us_shipping_threshold_usd": 49
+        }
+      },
+      "vintage_relief_prints": {
+        "url": "https://www.pathfindr.world/prints/",
+        "live_hawaii_studio_editions_count": 10,
+        "live_maui_editions_count": 7,
+        "live_hawaii_edition_slugs": [
+          "maui-1942-geology",
+          "hawaii-1945-geology",
+          "oahu-1938-geology",
+          "kauai-1912-topo",
+          "maui-relief-archival",
+          "maui-relief-orange-sunshine",
+          "maui-relief-rosewood",
+          "west-maui-geology",
+          "south-maui-geology",
+          "haleakala-geology"
+        ],
+        "digital_300dpi_usd": 29,
+        "unframed_us_shipped_usd_from": 65,
+        "stearns_flagship_unframed_usd_from": 69,
+        "framed_usd_range": [
+          125,
+          295
+        ],
+        "mainland_batch2_masters_on_disk": [
+          "grand-canyon-1903",
+          "yellowstone-1896",
+          "mt-rainier-1924",
+          "glacier-1959"
+        ]
+      },
+      "pathfindr_game": {
+        "url": "https://www.pathfindr.world/game",
+        "cities_count_label": "40,000+ real cities"
+      }
+    },
+    "guardrails": {
+      "no_em_dashes": true,
+      "direct_declarative_copy": true,
+      "no_fabricated_metrics": true,
+      "transparent_commerce": true,
+      "zero_trademark_leaks": true,
+      "reddit_policy": "secondary_community_only_zero_sales_links"
+    }
+  },
+  "channels": [
+    {
+      "id": "facebook",
+      "platform": "Facebook",
+      "role": "primary",
+      "account_name": "Pathfindr Maps",
+      "handle": null,
+      "page_id": "1356765257511815",
+      "profile_id": "61594419441786",
+      "api_connection": "VERIFIED_LIVE",
+      "auth_source": "META_ACCESS_TOKEN",
+      "verification_status": "VERIFIED",
+      "metrics": {
+        "followers_count": 2,
+        "fan_count": 2,
+        "last_verified_hst": "2026-12-15"
+      },
+      "platform_constraints": [
+        "Meta Business Suite enforces a 2 clickable external-link posts per month cap on non-Meta-One Pages (December slots 1 and 2 exhausted on Dec 12).",
+        "All remaining December 2026 Facebook slots use empty cta_url and Page bio CTA wording; January 2027 direct-link slots are budgeted for 2027-01-01 and 2027-01-08."
+      ],
+      "action_required": [
+        "Link Instagram Business Account to Facebook Page 1356765257511815 in Meta Business Suite.",
+        "Confirm Page bio link routes cleanly to https://www.pathfindr.world/heavens/ and https://www.pathfindr.world/prints/."
+      ]
+    },
+    {
+      "id": "instagram",
+      "platform": "Instagram",
+      "role": "primary",
+      "account_name": "Pathfindr Maps",
+      "handle": "@pathfindrmaps",
+      "handle_verification": "NOTED_ON_DISK_UNVERIFIED_LIVE",
+      "instagram_business_account_id": null,
+      "api_connection": "NOT_LINKED",
+      "auth_source": "META_ACCESS_TOKEN",
+      "verification_status": "UNVERIFIED_ACTION_REQUIRED",
+      "metrics": {
+        "followers_count": null,
+        "last_verified_hst": null
+      },
+      "platform_constraints": [
+        "Meta Graph API returned no instagram_business_account on Facebook Page 1356765257511815."
+      ],
+      "action_required": [
+        "Switch account to Professional (Business) mode.",
+        "Link Instagram Business Account to Facebook Page 1356765257511815 in Meta Business Suite.",
+        "Set bio links to https://www.pathfindr.world/heavens/ and https://www.pathfindr.world/prints/.",
+        "Re-run merlin ops social-audit to pull verified baseline metrics."
+      ]
+    },
+    {
+      "id": "youtube",
+      "platform": "YouTube",
+      "role": "primary",
+      "account_name": null,
+      "handle": null,
+      "channel_id": null,
+      "api_connection": "MISSING_OAUTH_SCOPE",
+      "auth_source": "~/.hermes/google_tokens/pathfindr.game_at_gmail.com.json",
+      "verification_status": "UNVERIFIED_ACTION_REQUIRED",
+      "metrics": {
+        "subscribers_count": null,
+        "last_verified_hst": null
+      },
+      "platform_constraints": [
+        "Local Google OAuth token contains Gmail, Calendar, and Drive scopes only (no youtube.readonly or youtube.upload scope)."
+      ],
+      "action_required": [
+        "Confirm exact YouTube Channel ID and handle.",
+        "Authorize Google OAuth with youtube.readonly, youtube.upload, and yt-analytics.readonly scopes.",
+        "Add https://www.pathfindr.world/heavens/ and https://www.pathfindr.world/prints/ to channel links."
+      ]
+    },
+    {
+      "id": "tiktok",
+      "platform": "TikTok",
+      "role": "primary",
+      "account_name": null,
+      "handle": null,
+      "api_connection": "NOT_CONFIGURED",
+      "auth_source": null,
+      "verification_status": "UNVERIFIED_ACTION_REQUIRED",
+      "metrics": {
+        "followers_count": null,
+        "last_verified_hst": null
+      },
+      "platform_constraints": [
+        "Account exists per owner; handle and API credentials not registered in Merlin yet."
+      ],
+      "action_required": [
+        "Register exact TikTok handle in Merlin Studio Social tab.",
+        "Confirm Business vs Creator bio link eligibility and set pathfindr.world/heavens and pathfindr.world/prints in bio."
+      ]
+    },
+    {
+      "id": "x",
+      "platform": "X",
+      "role": "primary",
+      "account_name": "Pathfindr Maps",
+      "handle": "@pathfindr_app",
+      "handle_verification": "VERIFIED_ON_DISK_DEC_12_PUBLISH_LOG",
+      "api_connection": "NOT_CONFIGURED",
+      "auth_source": null,
+      "verification_status": "PARTIAL_ACTION_REQUIRED",
+      "metrics": {
+        "followers_count": null,
+        "last_verified_hst": null
+      },
+      "platform_constraints": [
+        "Handle @pathfindr_app verified via Dec 12 publish log (10-post thread live), while API token and live follower count remain unverified in Merlin."
+      ],
+      "action_required": [
+        "Register X API token or weekly manual analytics workflow in Merlin Studio Social tab.",
+        "Verify bio links point to https://www.pathfindr.world/heavens/ and https://www.pathfindr.world/prints/."
+      ]
+    },
+    {
+      "id": "reddit",
+      "platform": "Reddit",
+      "role": "secondary_community_only",
+      "account_name": null,
+      "handle": null,
+      "api_connection": "EXCLUDED_BY_POLICY",
+      "auth_source": null,
+      "verification_status": "POLICY_ARCHIVED",
+      "metrics": {
+        "followers_count": null,
+        "last_verified_hst": null
+      },
+      "platform_constraints": [
+        "Historical views and reception were strong, yet self-promotion bans and moderator filters made Reddit unsustainable for direct sales.",
+        "Zero sales links, zero store URLs, and zero commercial calendar slots."
+      ],
+      "action_required": []
+    }
+  ],
+  "catalog_assets": {
+    "episodes": [
+      {
+        "id": "ep01",
+        "folder": "01-astrolabe",
+        "title": "The Astrolabe: The Pocket Smartphone of the Ancient Sky",
+        "spoken_hook": "A thousand years before smartphones, this brass disk modeled the entire sky.",
+        "status": "ready",
+        "duration_sec": 40.0,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "ep02",
+        "folder": "02-mariam-al-astrulabi",
+        "title": "The History of the Astrolabe and Mariam al-Astrulabi",
+        "spoken_hook": "Before GPS, before compasses, ancient astronomers mapped the entire universe onto a single brass disk.",
+        "status": "ready",
+        "duration_sec": 53.7,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "ep03",
+        "folder": "03-antikythera-mechanism",
+        "title": "The Antikythera Mechanism: The 2,000-Year-Old Sunken Bronze Computer",
+        "spoken_hook": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck.",
+        "status": "ready",
+        "duration_sec": 43.8,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "ep04",
+        "folder": "04-hypatia-armillary-sphere",
+        "title": "Hypatia of Alexandria and the Spinning Armillary Sphere",
+        "spoken_hook": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings.",
+        "status": "ready",
+        "duration_sec": 45.55,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "ep05",
+        "folder": "05-tycho-brahe-uraniborg",
+        "title": "Tycho Brahe and the Island Observatory of Hven",
+        "spoken_hook": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island.",
+        "status": "ready",
+        "duration_sec": 45.62,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "ep06",
+        "folder": "06-celestial-globes-zodiac-atlases",
+        "title": "Celestial Globes and Ancient Star Atlases: How We Painted the Zodiac",
+        "spoken_hook": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art.",
+        "status": "ready",
+        "duration_sec": 49.72,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "ep07",
+        "folder": "07-polynesian-star-compass",
+        "title": "The Polynesian Star Compass: Crossing the Pacific With Zero Instruments",
+        "spoken_hook": "We just spent six episodes on brass sky computers, yet the greatest navigators in history used no instruments at all.",
+        "status": "ready",
+        "duration_sec": 54.01,
+        "master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      }
+    ],
+    "relief_prints": [
+      {
+        "id": "maui-1942-geology-v2",
+        "store_slug": "maui-1942-geology",
+        "title": "Maui 1942 Geologic Survey 3D Relief (Stearns & Macdonald Bulletin 7)",
+        "video_status": "scripted",
+        "storefront_status": "live",
+        "store_url": "https://www.pathfindr.world/prints/studio?edition=maui-1942-geology",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/maui-1942-geology-v2/",
+        "carousel_pack_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/01-maui-1942-geology"
+      },
+      {
+        "id": "hawaii-1945-geology",
+        "store_slug": "hawaii-1945-geology",
+        "title": "Big Island 1945 Geologic Survey 3D Relief (Stearns & Macdonald Bulletin 9)",
+        "video_status": "scripted",
+        "storefront_status": "live",
+        "store_url": "https://www.pathfindr.world/prints/studio?edition=hawaii-1945-geology",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/hawaii-1945-geology/",
+        "carousel_pack_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/02-hawaii-1945-geology"
+      },
+      {
+        "id": "oahu-1938-geology",
+        "store_slug": "oahu-1938-geology",
+        "title": "Oahu 1938 Geologic Survey 3D Relief (Harold T. Stearns Bulletin 2)",
+        "video_status": "scripted",
+        "storefront_status": "live",
+        "store_url": "https://www.pathfindr.world/prints/studio?edition=oahu-1938-geology",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/oahu-1938-geology/",
+        "carousel_pack_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/03-oahu-1938-geology"
+      },
+      {
+        "id": "kauai-1912-topo",
+        "store_slug": "kauai-1912-topo",
+        "title": "Kauai 1912 USGS Topographic Survey 3D Relief",
+        "video_status": "scripted",
+        "storefront_status": "live",
+        "store_url": "https://www.pathfindr.world/prints/studio?edition=kauai-1912-topo",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/kauai-1912-topo/",
+        "carousel_pack_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/04-kauai-1912-topo"
+      },
+      {
+        "id": "grand-canyon-1903",
+        "store_slug": null,
+        "title": "Grand Canyon 1903 Bright Angel USGS Survey 3D Relief",
+        "video_status": "scripted",
+        "storefront_status": "master_on_disk_pending_sku",
+        "store_url": "https://www.pathfindr.world/prints/",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/grand_canyon_1903_bright_angel_300dpi_lightroom_16bit.tif",
+        "carousel_pack_path": null
+      },
+      {
+        "id": "yellowstone-1896",
+        "store_slug": null,
+        "title": "Yellowstone 1896 Canyon USGS Survey 3D Relief",
+        "video_status": "scripted",
+        "storefront_status": "master_on_disk_pending_sku",
+        "store_url": "https://www.pathfindr.world/prints/",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/yellowstone_1896_canyon_300dpi_lightroom_16bit.tif",
+        "carousel_pack_path": null
+      },
+      {
+        "id": "mt-rainier-1924",
+        "store_slug": null,
+        "title": "Mount Rainier 1924 USGS Topographic Survey 3D Relief",
+        "video_status": "scripted",
+        "storefront_status": "master_on_disk_pending_sku",
+        "store_url": "https://www.pathfindr.world/prints/",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/mt_rainier_1924_topo_300dpi_lightroom_16bit.tif",
+        "carousel_pack_path": null
+      },
+      {
+        "id": "glacier-1959",
+        "store_slug": null,
+        "title": "Glacier National Park 1959 USGS Geologic Survey 3D Relief",
+        "video_status": "scripted",
+        "storefront_status": "master_on_disk_pending_sku",
+        "store_url": "https://www.pathfindr.world/prints/",
+        "disk_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/glacier_1959_geology_300dpi_lightroom_16bit.tif",
+        "carousel_pack_path": null
+      }
+    ],
+    "product_demos": [
+      {
+        "id": "maui-night-timelapse",
+        "title": "Maui Sunset to Sunrise Celestial Timelapse",
+        "status": "ready",
+        "duration_sec": 18.0,
+        "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "geodesic-stardome-demo",
+        "title": "Geodesic Star-Dome Celestial Vault Loop",
+        "status": "ready",
+        "duration_sec": 7.0,
+        "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4",
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "hawaii-carousel-pack",
+        "title": "10 Live Hawaii Studio Editions Anti-Scrape Carousel Pack (34 Slides)",
+        "status": "ready",
+        "duration_sec": null,
+        "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs",
+        "destination_url": "https://www.pathfindr.world/prints/"
+      },
+      {
+        "id": "heavens-web-composite-20s",
+        "title": "Map of the Heavens 20-Second 4-Clip Interactive Demo Composite",
+        "status": "draft",
+        "duration_sec": 20.0,
+        "asset_path": null,
+        "source_clips": [
+          "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_maui_live.mp4",
+          "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_astro_switch.mp4",
+          "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_lunar_cycles.mp4",
+          "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_planets_ecliptic.mp4"
+        ],
+        "destination_url": "https://www.pathfindr.world/heavens/"
+      },
+      {
+        "id": "game-demo-city-route",
+        "title": "Pathfindr Game Real-City Route vs A* Algorithm Clip (40,000+ Cities)",
+        "status": "draft",
+        "duration_sec": 20.0,
+        "asset_path": null,
+        "destination_url": "https://www.pathfindr.world/game"
+      }
+    ]
+  },
+  "schedule_template": [
+    {
+      "slot_id": "slot-ep01-tt",
+      "content_id": "ep01",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+      "caption": "A thousand years before smartphones, this brass disk modeled the entire sky. (Part 1 of 7: Instruments of the Sky.) Stack a horizon plate, a spinning star map, and a brass sighting rule, and you could read the hour, sunrise, and rising zodiac from any star. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#astronomy",
+        "#history",
+        "#astrolabe",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep01"
+    },
+    {
+      "slot_id": "slot-ep01-ig",
+      "content_id": "ep01",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+      "caption": "A thousand years before smartphones, this brass disk modeled the entire sky. Stack a horizon plate, a spinning star map, and a brass sighting rule, and you could read the hour, sunrise, and rising zodiac from any star. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#astronomy",
+        "#history",
+        "#astrolabe",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep01"
+    },
+    {
+      "slot_id": "slot-ep01-yt",
+      "content_id": "ep01",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+      "caption": "A thousand years before smartphones, this brass disk modeled the entire sky. Stack a horizon plate, a spinning star map, and a brass sighting rule, and you could read the hour, sunrise, and rising zodiac from any star. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep01 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#astronomy",
+        "#history",
+        "#astrolabe",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "The 1,000-Year-Old Brass Disk That Modeled the Sky",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep01"
+    },
+    {
+      "slot_id": "slot-ep01-fb",
+      "content_id": "ep01",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+      "caption": "A thousand years before smartphones, this brass disk modeled the entire sky. (Part 1 of 7.) Stack a horizon plate, a spinning star map, and a brass sighting rule, and you could read the hour, sunrise, and rising zodiac from any star. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep01-x",
+      "content_id": "ep01",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+      "caption": "A thousand years before smartphones, this brass disk modeled the entire sky. Stack a horizon plate, a spinning star map, and a brass sighting rule, and you could read the hour, sunrise, and rising zodiac from any star. (Part 1 of 7. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep01"
+    },
+    {
+      "slot_id": "slot-ep02-tt",
+      "content_id": "ep02",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-18",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+      "caption": "Before GPS, before compasses, ancient astronomers mapped the entire universe onto a single brass disk. (Part 2 of 7: Instruments of the Sky.) From Alexandria to 10th-century Aleppo, master instrument maker Mariam al-Astrulabi crafted brass astrolabes accurate enough to guide empires. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#astronomy",
+        "#history",
+        "#mariamalastrulabi",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep02"
+    },
+    {
+      "slot_id": "slot-ep02-ig",
+      "content_id": "ep02",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-18",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+      "caption": "Before GPS, before compasses, ancient astronomers mapped the entire universe onto a single brass disk. From Alexandria to 10th-century Aleppo, master instrument maker Mariam al-Astrulabi crafted brass astrolabes accurate enough to guide empires. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#astronomy",
+        "#history",
+        "#mariamalastrulabi",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep02"
+    },
+    {
+      "slot_id": "slot-ep02-yt",
+      "content_id": "ep02",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-18",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+      "caption": "Before GPS, before compasses, ancient astronomers mapped the entire universe onto a single brass disk. From Alexandria to 10th-century Aleppo, master instrument maker Mariam al-Astrulabi crafted brass astrolabes accurate enough to guide empires. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep02 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#astronomy",
+        "#history",
+        "#mariamalastrulabi",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "Mariam al-Astrulabi: Master of the Ancient Sky Disk",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep02"
+    },
+    {
+      "slot_id": "slot-ep02-fb",
+      "content_id": "ep02",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-18",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+      "caption": "Before GPS, before compasses, ancient astronomers mapped the entire universe onto a single brass disk. (Part 2 of 7.) From Alexandria to 10th-century Aleppo, master instrument maker Mariam al-Astrulabi crafted brass astrolabes accurate enough to guide empires. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep02-x",
+      "content_id": "ep02",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-18",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+      "caption": "Before GPS, before compasses, ancient astronomers mapped the entire universe onto a single brass disk. From Alexandria to 10th-century Aleppo, master instrument maker Mariam al-Astrulabi crafted brass astrolabes accurate enough to guide empires. (Part 2 of 7. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep02"
+    },
+    {
+      "slot_id": "slot-ep03-tt",
+      "content_id": "ep03",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-20",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+      "caption": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck. (Part 3 of 7: Instruments of the Sky.) Inside were thirty interlocking bronze gears predicting eclipses, lunar phases, five planets, and even the countdown to the Olympic Games. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#antikythera",
+        "#ancienthistory",
+        "#astronomy",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep03"
+    },
+    {
+      "slot_id": "slot-ep03-ig",
+      "content_id": "ep03",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-20",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+      "caption": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck. Inside were thirty interlocking bronze gears predicting eclipses, lunar phases, five planets, and even the countdown to the Olympic Games. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#antikythera",
+        "#ancienthistory",
+        "#astronomy",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep03"
+    },
+    {
+      "slot_id": "slot-ep03-yt",
+      "content_id": "ep03",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-20",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+      "caption": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck. Inside were thirty interlocking bronze gears predicting eclipses, lunar phases, five planets, and even the countdown to the Olympic Games. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep03 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#antikythera",
+        "#ancienthistory",
+        "#astronomy",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "The 2,000-Year-Old Sunken Bronze Sky Computer",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep03"
+    },
+    {
+      "slot_id": "slot-ep03-fb",
+      "content_id": "ep03",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-20",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+      "caption": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck. (Part 3 of 7.) Inside were thirty interlocking bronze gears predicting eclipses, lunar phases, five planets, and even the countdown to the Olympic Games. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep03-x",
+      "content_id": "ep03",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-20",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+      "caption": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck. Inside were thirty interlocking bronze gears predicting eclipses, lunar phases, five planets, and even the countdown to the Olympic Games. (Part 3 of 7. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep03"
+    },
+    {
+      "slot_id": "slot-ep04-tt",
+      "content_id": "ep04",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-22",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+      "caption": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings. (Part 4 of 7: Instruments of the Sky.) In fourth-century Alexandria, Hypatia refined the armillary sphere so scholars could track stars, wandering planets, and rising zodiac houses by latitude. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#hypatia",
+        "#astronomy",
+        "#astrology",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep04"
+    },
+    {
+      "slot_id": "slot-ep04-ig",
+      "content_id": "ep04",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-22",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+      "caption": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings. In fourth-century Alexandria, Hypatia refined the armillary sphere so scholars could track stars, wandering planets, and rising zodiac houses by latitude. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#hypatia",
+        "#astronomy",
+        "#astrology",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep04"
+    },
+    {
+      "slot_id": "slot-ep04-yt",
+      "content_id": "ep04",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-22",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+      "caption": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings. In fourth-century Alexandria, Hypatia refined the armillary sphere so scholars could track stars, wandering planets, and rising zodiac houses by latitude. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep04 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#hypatia",
+        "#astronomy",
+        "#astrology",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "Hypatia of Alexandria and the Spinning Sky Cage",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep04"
+    },
+    {
+      "slot_id": "slot-ep04-fb",
+      "content_id": "ep04",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-22",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+      "caption": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings. (Part 4 of 7.) In fourth-century Alexandria, Hypatia refined the armillary sphere so scholars could track stars, wandering planets, and rising zodiac houses by latitude. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep04-x",
+      "content_id": "ep04",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-22",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+      "caption": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings. In fourth-century Alexandria, Hypatia refined the armillary sphere so scholars could track stars, wandering planets, and rising zodiac houses by latitude. (Part 4 of 7. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep04"
+    },
+    {
+      "slot_id": "slot-ep05-tt",
+      "content_id": "ep05",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-24",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+      "caption": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island. (Part 5 of 7: Instruments of the Sky.) With room-sized brass quadrants and zero telescopes, Tycho measured the 1572 supernova and handed Johannes Kepler the data that proved elliptical orbits. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#tychobrahe",
+        "#astronomy",
+        "#history",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep05"
+    },
+    {
+      "slot_id": "slot-ep05-ig",
+      "content_id": "ep05",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-24",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+      "caption": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island. With room-sized brass quadrants and zero telescopes, Tycho measured the 1572 supernova and handed Johannes Kepler the data that proved elliptical orbits. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#tychobrahe",
+        "#astronomy",
+        "#history",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep05"
+    },
+    {
+      "slot_id": "slot-ep05-yt",
+      "content_id": "ep05",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-24",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+      "caption": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island. With room-sized brass quadrants and zero telescopes, Tycho measured the 1572 supernova and handed Johannes Kepler the data that proved elliptical orbits. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep05 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#tychobrahe",
+        "#astronomy",
+        "#history",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "Tycho Brahe: Brass Nose, Pet Elk, Island Observatory",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep05"
+    },
+    {
+      "slot_id": "slot-ep05-fb",
+      "content_id": "ep05",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-24",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+      "caption": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island. (Part 5 of 7.) With room-sized brass quadrants and zero telescopes, Tycho measured the 1572 supernova and handed Johannes Kepler the data that proved elliptical orbits. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep05-x",
+      "content_id": "ep05",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-24",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+      "caption": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island. With room-sized brass quadrants and zero telescopes, Tycho measured the 1572 supernova and handed Johannes Kepler the data that proved elliptical orbits. (Part 5 of 7. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep05"
+    },
+    {
+      "slot_id": "slot-ep06-tt",
+      "content_id": "ep06",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-26",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+      "caption": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art. (Part 6 of 7: Instruments of the Sky.) From Claudius Ptolemy in Alexandria to Andreas Cellarius in Amsterdam, gilded star atlases turned invisible celestial coordinates into living visual memory maps. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#staratlas",
+        "#zodiac",
+        "#cartography",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep06"
+    },
+    {
+      "slot_id": "slot-ep06-ig",
+      "content_id": "ep06",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-26",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+      "caption": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art. From Claudius Ptolemy in Alexandria to Andreas Cellarius in Amsterdam, gilded star atlases turned invisible celestial coordinates into living visual memory maps. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#staratlas",
+        "#zodiac",
+        "#cartography",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep06"
+    },
+    {
+      "slot_id": "slot-ep06-yt",
+      "content_id": "ep06",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-26",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+      "caption": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art. From Claudius Ptolemy in Alexandria to Andreas Cellarius in Amsterdam, gilded star atlases turned invisible celestial coordinates into living visual memory maps. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep06 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#staratlas",
+        "#zodiac",
+        "#cartography",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "How Ancient Star Atlases Painted the Zodiac Sky",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep06"
+    },
+    {
+      "slot_id": "slot-ep06-fb",
+      "content_id": "ep06",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-26",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+      "caption": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art. (Part 6 of 7.) From Claudius Ptolemy in Alexandria to Andreas Cellarius in Amsterdam, gilded star atlases turned invisible celestial coordinates into living visual memory maps. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep06-x",
+      "content_id": "ep06",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-26",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+      "caption": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art. From Claudius Ptolemy in Alexandria to Andreas Cellarius in Amsterdam, gilded star atlases turned invisible celestial coordinates into living visual memory maps. (Part 6 of 7. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep06"
+    },
+    {
+      "slot_id": "slot-ep07-tt",
+      "content_id": "ep07",
+      "pillar": "heavens_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-28",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "We just spent six episodes on brass sky computers, yet the greatest navigators in history used no instruments at all. (Part 7 Finale: Instruments of the Sky.) Using a mental compass of thirty-two star houses and ocean swells, wayfinders like Mau Piailug and Nainoa Thompson guided Hokulea across the open Pacific. Spin tonight's live sky free or shop archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#wayfinding",
+        "#hawaii",
+        "#maui",
+        "#mapoftheheavens",
+        "#pathfindr"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep07"
+    },
+    {
+      "slot_id": "slot-ep07-ig",
+      "content_id": "ep07",
+      "pillar": "heavens_informational",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-28",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "We just spent six episodes on brass sky computers, yet the greatest navigators in history used no instruments at all. Using a mental compass of thirty-two star houses and ocean swells, wayfinders like Mau Piailug and Nainoa Thompson guided Hokulea across the open Pacific. Explore our live Map of the Heavens folio, metallic gold foil sky plates ($29 to $179), and heavyweight tees via the link in bio. Orders $49+ unlock Free US Shipping and Full Folio access.",
+      "hashtags": [
+        "#wayfinding",
+        "#hawaii",
+        "#maui",
+        "#mapoftheheavens",
+        "#celestialart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep07"
+    },
+    {
+      "slot_id": "slot-ep07-yt",
+      "content_id": "ep07",
+      "pillar": "heavens_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-28",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "We just spent six episodes on brass sky computers, yet the greatest navigators in history used no instruments at all. Using a mental compass of thirty-two star houses and ocean swells, wayfinders like Mau Piailug and Nainoa Thompson guided Hokulea across the open Pacific. Try the interactive Map of the Heavens (Tonight's Sky & Birth Sky) or browse archival sky plates ($29 to $179) and heavyweight tees: https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep07 | Use code FOLIO10 with Full Folio Unlock or ORACLE15 with Daily Oracle.",
+      "hashtags": [
+        "#wayfinding",
+        "#hawaii",
+        "#maui",
+        "#mapoftheheavens",
+        "#shorts"
+      ],
+      "youtube_title": "The Polynesian Star Compass: Zero-Instrument Voyaging",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep07"
+    },
+    {
+      "slot_id": "slot-ep07-fb",
+      "content_id": "ep07",
+      "pillar": "heavens_informational",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-28",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "We just spent six episodes on brass sky computers, yet the greatest navigators in history used no instruments at all. (Part 7 Finale.) Using a mental compass of thirty-two star houses and ocean swells, wayfinders like Mau Piailug and Nainoa Thompson guided Hokulea across the open Pacific. Spin tonight's sky free and browse our archival sky plates ($29 to $179) and Hawaii 3D relief prints via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-ep07-x",
+      "content_id": "ep07",
+      "pillar": "heavens_informational",
+      "platform": "x",
+      "scheduled_date": "2026-12-28",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "We just spent six episodes on brass sky computers, yet the greatest navigators in history used no instruments at all. Using a mental compass of thirty-two star houses and ocean swells, wayfinders like Mau Piailug and Nainoa Thompson guided Hokulea across the open Pacific. (Part 7 Finale. Direct link to live Map of the Heavens + archival plates in reply.)",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=instruments_of_the_sky&utm_content=ep07"
+    },
+    {
+      "slot_id": "slot-w1-cutoff-ig",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "13:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/01-maui-1942-geology",
+      "caption": "Mainland unframed Christmas cutoff is today at 6:00 PM HST. Shop all 10 live Hawaii Studio 3D relief editions (7 Maui plus Big Island, Oahu, and Kauai) starting at $65 to $69 with US delivery included, or grab an instant $29 300 DPI digital download via link in bio.",
+      "hashtags": [
+        "#hawaii",
+        "#maui",
+        "#reliefmap",
+        "#cartography",
+        "#wallart"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=instagram&utm_medium=organic&utm_campaign=holiday_cutoff_2026&utm_content=hawaii-carousel-pack"
+    },
+    {
+      "slot_id": "slot-w1-cutoff-fb",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "13:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/01-maui-1942-geology",
+      "caption": "Mainland unframed Christmas order cutoff is today at 6:00 PM HST. All 10 live Hawaii Studio 3D relief editions (including 7 Maui surveys, Big Island 1945, Oahu 1938, and Kauai 1912) ship unframed from $65 to $69 with US delivery included, plus instant $29 300 DPI digital files. Shop all editions via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#Hawaii",
+        "#Maui",
+        "#Cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-w1-cutoff-x",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "x",
+      "scheduled_date": "2026-12-16",
+      "scheduled_time": "13:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/01-maui-1942-geology",
+      "caption": "Final Mainland unframed Christmas cutoff is today at 6:00 PM HST for our 10 live Hawaii 3D relief editions (from $65 US-shipped, $29 instant 300 DPI digital). Direct storefront link in reply.",
+      "hashtags": [
+        "#Cartography",
+        "#Hawaii"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=x&utm_medium=organic&utm_campaign=holiday_cutoff_2026&utm_content=hawaii-carousel-pack"
+    },
+    {
+      "slot_id": "slot-w1-timelapse-tt",
+      "content_id": "maui-night-timelapse",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-17",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+      "caption": "Sunset to sunrise above Maui in 18 seconds: real star positions rendered for Map of the Heavens. Order your custom Birth Sky plate ($29 to $179) or heavyweight zodiac tee ($49 to $64) with Free US Shipping at $49+ on pathfindr.world/heavens.",
+      "hashtags": [
+        "#maui",
+        "#nightsky",
+        "#astronomy",
+        "#mapoftheheavens"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=heavens_showcase&utm_content=maui-night-timelapse"
+    },
+    {
+      "slot_id": "slot-w1-timelapse-ig",
+      "content_id": "maui-night-timelapse",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-17",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+      "caption": "Eighteen seconds of real Maui stars from sunset to sunrise. Map of the Heavens lets you spin tonight's sky or your exact birth sky, then order archival sky plates ($29 to $179) or heavyweight tees ($49 to $64) via link in bio.",
+      "hashtags": [
+        "#maui",
+        "#stargazing",
+        "#celestialart",
+        "#mapoftheheavens"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=heavens_showcase&utm_content=maui-night-timelapse"
+    },
+    {
+      "slot_id": "slot-w1-timelapse-yt",
+      "content_id": "maui-night-timelapse",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-17",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+      "caption": "Real star motion from sunset to sunrise over Maui in 18 seconds. Explore tonight's sky and archival sky plates ($29 to $179) at https://www.pathfindr.world/heavens/ (Free US shipping at $49+).",
+      "hashtags": [
+        "#maui",
+        "#astronomy",
+        "#shorts"
+      ],
+      "youtube_title": "Maui Night Sky Sunset to Sunrise in 18 Seconds",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=heavens_showcase&utm_content=maui-night-timelapse"
+    },
+    {
+      "slot_id": "slot-w1-timelapse-fb",
+      "content_id": "maui-night-timelapse",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-17",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+      "caption": "Sunset to sunrise over Maui in 18 seconds of real celestial motion. Explore tonight's sky free and browse our archival sky plates ($29 to $179) and heavyweight zodiac tees ($49 to $64) via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#Maui",
+        "#NightSky",
+        "#MapOfTheHeavens"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-w1-stardome-tt",
+      "content_id": "geodesic-stardome-demo",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-19",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4",
+      "caption": "Inside our Geodesic Star-Dome: 7 seconds of gilded constellations and deep midnight geometry. Explore Map of the Heavens free and browse metallic gold foil plates ($54 to $179) at pathfindr.world/heavens.",
+      "hashtags": [
+        "#stardome",
+        "#celestialart",
+        "#astronomy",
+        "#mapoftheheavens"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=geodesic_stardome&utm_content=geodesic-stardome-demo"
+    },
+    {
+      "slot_id": "slot-w1-stardome-ig",
+      "content_id": "geodesic-stardome-demo",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-19",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4",
+      "caption": "Seven seconds inside the Geodesic Star-Dome. Built from real star coordinates for our live Map of the Heavens folio. Archival plates ($29 to $179) and Comfort Colors or Shaka Wear heavyweight tees ($49 to $64) are live via link in bio.",
+      "hashtags": [
+        "#geodesic",
+        "#celestialart",
+        "#mapoftheheavens",
+        "#astronomy"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=geodesic_stardome&utm_content=geodesic-stardome-demo"
+    },
+    {
+      "slot_id": "slot-w1-stardome-yt",
+      "content_id": "geodesic-stardome-demo",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-19",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4",
+      "caption": "Seven seconds inside our Geodesic Star-Dome celestial vault. Explore the interactive Map of the Heavens folio, archival gold foil plates ($54 to $179), and heavyweight tees at https://www.pathfindr.world/heavens/.",
+      "hashtags": [
+        "#astronomy",
+        "#celestialart",
+        "#shorts"
+      ],
+      "youtube_title": "Inside the Geodesic Star-Dome: 7s Celestial Vault",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=geodesic_stardome&utm_content=geodesic-stardome-demo"
+    },
+    {
+      "slot_id": "slot-w1-stardome-x",
+      "content_id": "geodesic-stardome-demo",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "x",
+      "scheduled_date": "2026-12-19",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4",
+      "caption": "Seven seconds inside the Geodesic Star-Dome. Real star coordinates powering Map of the Heavens archival plates ($29 to $179) and live sky folio. Direct link in reply.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Astronomy"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=geodesic_stardome&utm_content=geodesic-stardome-demo"
+    },
+    {
+      "slot_id": "slot-w1-oahu-ig",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-21",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/03-oahu-1938-geology",
+      "caption": "Oahu 1938 (Harold T. Stearns Bulletin 2) and Kauai 1912 USGS surveys in sculpted 3D relief at 300 DPI. Grab an instant $29 digital download for local Christmas printing or order unframed prints from $69 with US delivery included via link in bio.",
+      "hashtags": [
+        "#oahu",
+        "#kauai",
+        "#hawaii",
+        "#reliefmap",
+        "#cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/studio?edition=oahu-1938-geology&utm_source=instagram&utm_medium=organic&utm_campaign=hawaii_static_showcase&utm_content=oahu-1938-geology"
+    },
+    {
+      "slot_id": "slot-w1-oahu-fb",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-21",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/03-oahu-1938-geology",
+      "caption": "Oahu 1938 and Kauai 1912 historic USGS surveys lifted into 300 DPI 3D relief. Instant $29 digital downloads are available right up to Christmas morning, with unframed archival prints starting at $69 (US delivery included). Explore all 10 Hawaii Studio editions via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#Oahu",
+        "#Kauai",
+        "#Hawaii"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-w2-digital-ig",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-23",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/02-hawaii-1945-geology",
+      "caption": "Last-minute gifts with zero shipping wait: instant $29 300 DPI digital downloads across all 10 Hawaii Studio 3D relief maps, plus the $12.99 Map of the Heavens Full Folio Unlock (includes $10 print credit with code FOLIO10). Link in bio.",
+      "hashtags": [
+        "#hawaii",
+        "#cartography",
+        "#giftideas",
+        "#mapoftheheavens"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=instagram&utm_medium=organic&utm_campaign=last_minute_digital_2026&utm_content=hawaii-carousel-pack"
+    },
+    {
+      "slot_id": "slot-w2-digital-fb",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-23",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/02-hawaii-1945-geology",
+      "caption": "Need a thoughtful last-minute gift with zero shipping delay? Every one of our 10 Hawaii Studio 3D relief maps is available as an instant $29 300 DPI digital file, alongside the $12.99 Map of the Heavens Full Folio Unlock (with FOLIO10 $10 print credit). Browse both via the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#Hawaii",
+        "#Cartography",
+        "#MapOfTheHeavens"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-w2-digital-x",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "x",
+      "scheduled_date": "2026-12-23",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/02-hawaii-1945-geology",
+      "caption": "Zero-shipping-wait gifts: instant $29 300 DPI digital downloads across all 10 Hawaii 3D relief surveys, plus the $12.99 Map of the Heavens Full Folio Unlock (includes FOLIO10 $10 credit). Direct link in reply.",
+      "hashtags": [
+        "#Cartography",
+        "#Hawaii"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=x&utm_medium=organic&utm_campaign=last_minute_digital_2026&utm_content=hawaii-carousel-pack"
+    },
+    {
+      "slot_id": "slot-w2-comp-tt",
+      "content_id": "heavens-web-composite-20s",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-25",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Spin the real sky over your exact birthplace in 20 seconds: Tonight's Sky, Birth Sky, lunar cycles, and planetary ecliptic inside Map of the Heavens. Archival sky plates $29 to $179 and heavyweight tees $49 to $64 at pathfindr.world/heavens.",
+      "hashtags": [
+        "#birthchart",
+        "#astronomy",
+        "#astrology",
+        "#mapoftheheavens"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=tiktok&utm_medium=organic&utm_campaign=heavens_web_composite&utm_content=heavens-web-composite-20s"
+    },
+    {
+      "slot_id": "slot-w2-comp-yt",
+      "content_id": "heavens-web-composite-20s",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-25",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "A 20-second interactive tour of Map of the Heavens: Tonight's Sky, Birth Sky, lunar phases, and planets along the ecliptic. Try it live or order archival sky plates ($29 to $179) and heavyweight tees ($49 to $64) at https://www.pathfindr.world/heavens/.",
+      "hashtags": [
+        "#astronomy",
+        "#astrology",
+        "#shorts"
+      ],
+      "youtube_title": "Spin Your Exact Birth Sky in 20 Seconds (Live Demo)",
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=heavens_web_composite&utm_content=heavens-web-composite-20s"
+    },
+    {
+      "slot_id": "slot-w2-maui-tt",
+      "content_id": "maui-1942-geology-v2",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-27",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "What happens when you lift Harold T. Stearns's 1942 volcanic survey of Maui into real 3D elevation? Every Haleakala flow and raised rock swatch prints at 300 DPI. Unframed prints from $69 (US delivery included) and $29 digital files at pathfindr.world/prints.",
+      "hashtags": [
+        "#maui",
+        "#geology",
+        "#reliefmap",
+        "#cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/studio?edition=maui-1942-geology&utm_source=tiktok&utm_medium=organic&utm_campaign=relief_explainers&utm_content=maui-1942-geology-v2"
+    },
+    {
+      "slot_id": "slot-w2-maui-yt",
+      "content_id": "maui-1942-geology-v2",
+      "pillar": "relief_informational",
+      "platform": "youtube",
+      "scheduled_date": "2026-12-27",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Combining Harold T. Stearns and Gordon A. Macdonald's 1942 Bulletin 7 geologic survey of Maui with modern USGS 3DEP terrain elevation into a 300 DPI archival print. Prints from $69 (US delivery included) or $29 digital at https://www.pathfindr.world/prints/studio?edition=maui-1942-geology.",
+      "hashtags": [
+        "#maui",
+        "#cartography",
+        "#geology",
+        "#shorts"
+      ],
+      "youtube_title": "Maui 1942 Geologic Survey Lifted Into 3D Relief",
+      "cta_url": "https://www.pathfindr.world/prints/studio?edition=maui-1942-geology&utm_source=youtube&utm_medium=organic&utm_campaign=relief_explainers&utm_content=maui-1942-geology-v2"
+    },
+    {
+      "slot_id": "slot-w2-game-tt",
+      "content_id": "game-demo-city-route",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-29",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Can you draw a shorter route through real city streets than the A* pathfinding algorithm? Pick from 40,000+ real cities and play free right in your browser at pathfindr.world/game.",
+      "hashtags": [
+        "#pathfindr",
+        "#geoguessr",
+        "#maps",
+        "#puzzlegame"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/game?utm_source=tiktok&utm_medium=organic&utm_campaign=pathfindr_game&utm_content=game-demo-city-route"
+    },
+    {
+      "slot_id": "slot-w2-game-x",
+      "content_id": "game-demo-city-route",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "x",
+      "scheduled_date": "2026-12-29",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Draw what you think is the shortest route across real city streets, then watch A* solve it in real time. 40,000+ real cities live now. Play link in reply.",
+      "hashtags": [
+        "#Pathfindr",
+        "#Maps"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/game?utm_source=x&utm_medium=organic&utm_campaign=pathfindr_game&utm_content=game-demo-city-route"
+    },
+    {
+      "slot_id": "slot-w3-hawaii-tt",
+      "content_id": "hawaii-1945-geology",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2026-12-30",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "In 1945, geologists mapped every historic lava flow on the Big Island by hand. Paired with real elevation data, Kilauea and Mauna Loa rise straight off the page at 300 DPI. Prints from $69 (US delivery included) at pathfindr.world/prints.",
+      "hashtags": [
+        "#bigisland",
+        "#hawaii",
+        "#volcano",
+        "#reliefmap"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/studio?edition=hawaii-1945-geology&utm_source=tiktok&utm_medium=organic&utm_campaign=relief_explainers&utm_content=hawaii-1945-geology"
+    },
+    {
+      "slot_id": "slot-w3-nye-ig",
+      "content_id": "maui-night-timelapse",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "instagram",
+      "scheduled_date": "2026-12-31",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+      "caption": "Ring in 2027 with your exact Birth Sky. Archival sky plates and metallic gold foil run $29 to $179, Comfort Colors 1717 heavyweight tees $49 to $58, and Shaka Wear heavyweight tees $56 to $64. Orders $49+ unlock Free US Shipping and Full Folio access via link in bio.",
+      "hashtags": [
+        "#newyear2027",
+        "#birthsky",
+        "#celestialart",
+        "#mapoftheheavens"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=instagram&utm_medium=organic&utm_campaign=nye_2027_heavens&utm_content=maui-night-timelapse"
+    },
+    {
+      "slot_id": "slot-w3-nye-fb",
+      "content_id": "maui-night-timelapse",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2026-12-31",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+      "caption": "Celebrate New Year's Eve under real Maui stars. Explore tonight's sky free on Map of the Heavens, or order custom Birth Sky archival plates ($29 to $179) and heavyweight tees ($49 to $64) with Free US Shipping at $49+. Visit the link in our Pathfindr Maps page bio.",
+      "hashtags": [
+        "#Maui",
+        "#NewYear2027",
+        "#MapOfTheHeavens"
+      ],
+      "youtube_title": null,
+      "cta_url": ""
+    },
+    {
+      "slot_id": "slot-w3-jan1-fb",
+      "content_id": "ep07",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2027-01-01",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "All seven episodes of Instruments of the Sky are live, finishing with the Polynesian Star Compass over Maui. Spin tonight's sky or your Birth Sky free in Map of the Heavens, unlock Full Folio ($12.99 with FOLIO10 $10 credit), join Daily Oracle ($3.99/mo or $29.99/yr with ORACLE15 15% off), or order archival plates ($29 to $179) and heavyweight tees ($49 to $64) with Free US Shipping at $49+.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Maui",
+        "#Astronomy"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=facebook&utm_medium=organic&utm_campaign=jan2027_heavens_launch&utm_content=ep07"
+    },
+    {
+      "slot_id": "slot-w3-jan1-x",
+      "content_id": "ep07",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "x",
+      "scheduled_date": "2027-01-01",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+      "caption": "All 7 parts of Instruments of the Sky are live. Explore tonight's sky free on Map of the Heavens or browse archival sky plates ($29 to $179) and heavyweight tees ($49 to $64). Direct link in reply.",
+      "hashtags": [
+        "#MapOfTheHeavens",
+        "#Wayfinding"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=jan2027_heavens_launch&utm_content=ep07"
+    },
+    {
+      "slot_id": "slot-w3-oahu-tt",
+      "content_id": "oahu-1938-geology",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2027-01-02",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Two ancient shield volcanoes built Oahu, and Harold T. Stearns mapped every dike and valley in 1938. Paired with real elevation data, the Koolau range pops off archival paper at 300 DPI. Prints from $69 at pathfindr.world/prints.",
+      "hashtags": [
+        "#oahu",
+        "#hawaii",
+        "#geology",
+        "#reliefmap"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/studio?edition=oahu-1938-geology&utm_source=tiktok&utm_medium=organic&utm_campaign=relief_explainers&utm_content=oahu-1938-geology"
+    },
+    {
+      "slot_id": "slot-w3-kauai-tt",
+      "content_id": "kauai-1912-topo",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2027-01-03",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "A 1912 USGS topographic survey of Kauai reveals why Waimea Canyon and the Na Pali Coast cut deeper than any other Hawaiian island. Archival 300 DPI prints from $69 (US delivery included) at pathfindr.world/prints.",
+      "hashtags": [
+        "#kauai",
+        "#napalicoast",
+        "#reliefmap",
+        "#cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/studio?edition=kauai-1912-topo&utm_source=tiktok&utm_medium=organic&utm_campaign=relief_explainers&utm_content=kauai-1912-topo"
+    },
+    {
+      "slot_id": "slot-w3-gc-tt",
+      "content_id": "grand-canyon-1903",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2027-01-04",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "The 1903 USGS Bright Angel survey of the Grand Canyon lifted into sculpted 3D terrain relief. First look at our upcoming Mainland National Park archival print release at pathfindr.world/prints.",
+      "hashtags": [
+        "#grandcanyon",
+        "#nationalparks",
+        "#reliefmap",
+        "#cartography"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=tiktok&utm_medium=organic&utm_campaign=mainland_parks_preview&utm_content=grand-canyon-1903"
+    },
+    {
+      "slot_id": "slot-w3-ys-yt",
+      "content_id": "yellowstone-1896",
+      "pillar": "relief_informational",
+      "platform": "youtube",
+      "scheduled_date": "2027-01-05",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Previewing our 1896 USGS Yellowstone Canyon survey restored in 300 DPI sculpted 3D terrain relief. Browse live archival editions and upcoming National Park releases at https://www.pathfindr.world/prints/.",
+      "hashtags": [
+        "#yellowstone",
+        "#nationalparks",
+        "#cartography",
+        "#shorts"
+      ],
+      "youtube_title": "Yellowstone Canyon 1896 USGS Map in 3D Relief",
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=youtube&utm_medium=organic&utm_campaign=mainland_parks_preview&utm_content=yellowstone-1896"
+    },
+    {
+      "slot_id": "slot-w4-rainier-tt",
+      "content_id": "mt-rainier-1924",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2027-01-07",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "A 1924 USGS topographic survey of Mount Rainier showing every glacier ridge in true 3D elevation. Upcoming Mainland National Park print edition from Pathfindr Prints at pathfindr.world/prints.",
+      "hashtags": [
+        "#mtrainier",
+        "#pnw",
+        "#nationalparks",
+        "#reliefmap"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=tiktok&utm_medium=organic&utm_campaign=mainland_parks_preview&utm_content=mt-rainier-1924"
+    },
+    {
+      "slot_id": "slot-w4-jan8-fb",
+      "content_id": "hawaii-carousel-pack",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "facebook",
+      "scheduled_date": "2027-01-08",
+      "scheduled_time": "08:00",
+      "status": "ready",
+      "asset_path": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/campaigns/christmas-relief-2026/social-packs/01-maui-1942-geology",
+      "caption": "Explore all 10 live Hawaii Studio 3D relief maps (including 7 Maui editions, Big Island 1945, Oahu 1938, and Kauai 1912) printed at 300 DPI on heavyweight archival matte paper from $65 to $69 with US delivery included, framed in solid wood from $125, or $29 instant digital download.",
+      "hashtags": [
+        "#Hawaii",
+        "#Maui",
+        "#ReliefMaps"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=facebook&utm_medium=organic&utm_campaign=jan2027_prints_showcase&utm_content=hawaii-carousel-pack"
+    },
+    {
+      "slot_id": "slot-w4-game-yt",
+      "content_id": "game-demo-city-route",
+      "pillar": "auxiliary_ad_demo",
+      "platform": "youtube",
+      "scheduled_date": "2027-01-09",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "Honolulu street grid vs Tokyo labyrinth: draw your best route and watch the A* pathfinding algorithm solve it live across 40,000+ real cities at https://www.pathfindr.world/game.",
+      "hashtags": [
+        "#pathfindr",
+        "#maps",
+        "#algorithms",
+        "#shorts"
+      ],
+      "youtube_title": "Can You Beat the A* Algorithm Across 40,000+ Cities?",
+      "cta_url": "https://www.pathfindr.world/game?utm_source=youtube&utm_medium=organic&utm_campaign=pathfindr_game&utm_content=game-demo-city-route"
+    },
+    {
+      "slot_id": "slot-w4-glacier-tt",
+      "content_id": "glacier-1959",
+      "pillar": "relief_informational",
+      "platform": "tiktok",
+      "scheduled_date": "2027-01-10",
+      "scheduled_time": "08:00",
+      "status": "draft",
+      "asset_path": null,
+      "caption": "The 1959 Glacier National Park USGS geologic survey shows ancient rock thrust over younger strata, lifted into 300 DPI sculpted terrain relief. Explore archival maps at pathfindr.world/prints.",
+      "hashtags": [
+        "#glaciernationalpark",
+        "#montana",
+        "#geology",
+        "#reliefmap"
+      ],
+      "youtube_title": null,
+      "cta_url": "https://www.pathfindr.world/prints/?utm_source=tiktok&utm_medium=organic&utm_campaign=mainland_parks_preview&utm_content=glacier-1959"
+    }
+  ],
+  "research_ideas": [
+    {
+      "idea_id": "res-01-stearns-1942-volcanoes",
+      "pillar": "relief_informational",
+      "title": "How Harold Stearns Mapped Every Lava Flow on Maui in 1942",
+      "hook_angle": "Macro zoom across Haleakala crater rock units paired with real USGS elevation ridges.",
+      "real_asset_ref": "maui-1942-geology-v2",
+      "commerce_bridge": "https://www.pathfindr.world/prints/studio?edition=maui-1942-geology",
+      "status": "queued"
+    },
+    {
+      "idea_id": "res-02-birth-sky-minute",
+      "pillar": "heavens_informational",
+      "title": "Why Your Exact Birth Minute Changes the Rising Constellation",
+      "hook_angle": "Side-by-side comparison of two birth times six hours apart inside Map of the Heavens Birth Sky mode.",
+      "real_asset_ref": "heavens-web-composite-20s",
+      "commerce_bridge": "https://www.pathfindr.world/heavens/",
+      "status": "queued"
+    },
+    {
+      "idea_id": "res-03-marine-sextant",
+      "pillar": "heavens_informational",
+      "title": "Episode 08 Candidate: The Marine Sextant and the Race to Solve Longitude",
+      "hook_angle": "How measuring one moon angle and one marine chronometer solved the deadliest problem in ocean navigation.",
+      "real_asset_ref": "ep07",
+      "commerce_bridge": "https://www.pathfindr.world/heavens/",
+      "status": "backlog"
+    },
+    {
+      "idea_id": "res-04-bright-angel-1903",
+      "pillar": "relief_informational",
+      "title": "Inside the 1903 USGS Survey of the Grand Canyon Bright Angel Trail",
+      "hook_angle": "Compare original archival canyon quadrangle linework against sculpted 3D walls and raised rock legend swatches.",
+      "real_asset_ref": "grand-canyon-1903",
+      "commerce_bridge": "https://www.pathfindr.world/prints/",
+      "status": "queued_pending_sku"
+    },
+    {
+      "idea_id": "res-05-yellowstone-1896-caldera",
+      "pillar": "relief_informational",
+      "title": "Why 1896 Geologists Painted Yellowstone Canyon in These Exact Colors",
+      "hook_angle": "Macro glide across the 1896 volcanic color key and steep canyon walls.",
+      "real_asset_ref": "yellowstone-1896",
+      "commerce_bridge": "https://www.pathfindr.world/prints/",
+      "status": "queued_pending_sku"
+    },
+    {
+      "idea_id": "res-06-rainier-1924-glaciers",
+      "pillar": "relief_informational",
+      "title": "Mount Rainier Glaciers in 1924: Seeing a Century-Old Topographic Survey in 3D",
+      "hook_angle": "Overhead glacier ridge reveal transitioning to room-scale framed wall presentation.",
+      "real_asset_ref": "mt-rainier-1924",
+      "commerce_bridge": "https://www.pathfindr.world/prints/",
+      "status": "queued_pending_sku"
+    },
+    {
+      "idea_id": "res-07-glacier-1959-overthrust",
+      "pillar": "relief_informational",
+      "title": "The Lewis Overthrust Fault Shown on the 1959 Glacier National Park Survey",
+      "hook_angle": "Show how ancient rock slid over younger strata on the 1959 geologic plate in sculpted 3D terrain.",
+      "real_asset_ref": "glacier-1959",
+      "commerce_bridge": "https://www.pathfindr.world/prints/",
+      "status": "queued_pending_sku"
+    },
+    {
+      "idea_id": "res-08-pathfindr-game-40k-cities",
+      "pillar": "auxiliary_ad_demo",
+      "title": "Human Intuition vs A* Algorithm Across 40,000+ Real Cities",
+      "hook_angle": "Fast 20-second split duel showing human click-route against glowing A* optimal path.",
+      "real_asset_ref": "game-demo-city-route",
+      "commerce_bridge": "https://www.pathfindr.world/game",
+      "status": "backlog"
+    }
+  ],
+  "experiments": [
+    {
+      "exp_id": "exp-01-hook-frame",
+      "title": "Close-Up Brass Instrument Hook vs Wide Diorama Hook",
+      "hypothesis": "Opening on a tight spinning 3D brass instrument macro holds more viewers past second 3 than opening on a wide illustrated scene.",
+      "metric": "hook_hold_3s_pct",
+      "secondary_metric": "avg_watch_pct",
+      "variant_a": "Wide watercolor history opening (ep01)",
+      "variant_b": "Rapid 4-cut tactile brass and map macro opening (ep02)",
+      "channels": [
+        "tiktok",
+        "instagram",
+        "youtube"
+      ],
+      "status": "planned"
+    },
+    {
+      "exp_id": "exp-02-cta-transparency",
+      "title": "Explicit Pricing Line vs Soft Bio Mention",
+      "hypothesis": "Explicitly stating print and sky plate pricing on caption line 2 increases Profile/Link Clicks per 1,000 views without hurting completion rate.",
+      "metric": "link_clicks_per_1k_views",
+      "secondary_metric": "completion_pct",
+      "variant_a": "Editorial-only caption with soft bio mention (ep01 control)",
+      "variant_b": "Editorial hook plus explicit pricing line ($29 to $179 plates, $69 prints, $49+ free US shipping) (ep03 test)",
+      "channels": [
+        "tiktok",
+        "instagram",
+        "facebook",
+        "x"
+      ],
+      "status": "planned"
+    },
+    {
+      "exp_id": "exp-03-heavens-bridge",
+      "title": "Episode Launch Plus 24h Celestial Showcase vs Episode Alone",
+      "hypothesis": "Following an Instruments of the Sky short within 24 hours with a live celestial visual (maui-night-timelapse or geodesic-stardome-demo) lifts /heavens/ UTM sessions over posting episodes alone.",
+      "metric": "utm_heavens_sessions",
+      "secondary_metric": "shares_per_1k_views",
+      "variant_a": "Episode post alone (ep04)",
+      "variant_b": "Episode post (ep01 / ep02) followed within 24h by maui-night-timelapse or geodesic-stardome-demo",
+      "channels": [
+        "tiktok",
+        "instagram",
+        "youtube",
+        "x"
+      ],
+      "status": "planned"
+    },
+    {
+      "exp_id": "exp-04-hawaii-vs-mainland",
+      "title": "Hawaii Geologic Surveys vs Mainland National Parks",
+      "hypothesis": "Iconic Mainland National Park surveys (grand-canyon-1903, yellowstone-1896) earn higher raw saves across US feeds, while live Hawaii Studio Editions (maui-1942-geology-v2, hawaii-1945-geology) convert higher on click-to-order.",
+      "metric": "saves_per_1k_views",
+      "secondary_metric": "attributed_orders",
+      "variant_a": "Live Hawaii Studio Editions (maui-1942-geology-v2, hawaii-1945-geology)",
+      "variant_b": "Mainland National Park editions (grand-canyon-1903, yellowstone-1896) post-SKU launch",
+      "channels": [
+        "tiktok",
+        "instagram",
+        "youtube",
+        "facebook",
+        "x"
+      ],
+      "status": "planned"
+    },
+    {
+      "exp_id": "exp-05-fb-x-format",
+      "title": "Short Motion Loop vs 4-Slide Static Carousel on Facebook and X",
+      "hypothesis": "Short motion loops (maui-night-timelapse 18.00s or geodesic-stardome-demo 7.00s) outperform static 4-slide 1080x1350 carousels (hawaii-carousel-pack) on saves and link clicks.",
+      "metric": "link_clicks_per_1k_views",
+      "secondary_metric": "saves_per_1k_views",
+      "variant_a": "Static 4-slide 1080x1350 carousel (hawaii-carousel-pack)",
+      "variant_b": "Motion showcase MP4 (maui-night-timelapse)",
+      "channels": [
+        "facebook",
+        "x"
+      ],
+      "status": "planned"
+    }
+  ]
+}

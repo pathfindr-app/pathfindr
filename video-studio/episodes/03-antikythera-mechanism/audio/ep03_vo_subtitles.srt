@@ -1,0 +1,44 @@
+1
+00:00:00,000 --> 00:00:05,400
+Speaker 1: In 1901, sponge divers off a tiny Greek island pulled a crusty lump of
+
+2
+00:00:05,400 --> 00:00:07,300
+Speaker 1: bronze from an ancient shipwreck.
+
+3
+00:00:07,800 --> 00:00:14,100
+Speaker 1: Inside were 30 interlocking hand-cut bronze gears, a 2,000-year-old
+
+4
+00:00:14,100 --> 00:00:17,800
+Speaker 1: analog computer, likely built in Rhodes or Alexandria.
+
+5
+00:00:17,900 --> 00:00:21,100
+Speaker 1: It sank near Antikythera on its way across the Aegean Sea.
+
+6
+00:00:21,800 --> 00:00:26,800
+Speaker 1: Turn one crank, and its gears tracked the sun, moon phases, five planets,
+
+7
+00:00:26,800 --> 00:00:29,800
+Speaker 1: eclipses, even the countdown to the Olympic Games.
+
+8
+00:00:30,300 --> 00:00:34,900
+Speaker 1: Nothing this mechanically complex appeared again for over a thousand years.
+
+9
+00:00:35,500 --> 00:00:40,000
+Speaker 1: Today, our live map of the heavens runs those exact lunar and planetary
+
+10
+00:00:40,000 --> 00:00:41,200
+Speaker 1: cycles in real time.
+
+11
+00:00:41,900 --> 00:00:42,900
+Speaker 1: Part four is next.
+

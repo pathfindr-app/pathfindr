@@ -1,0 +1,18 @@
+{
+  "ep_num": 12,
+  "slug": "12-zodiac-precession-sky",
+  "batch_folder": "02_Batch2_Women_and_Origins_Ep08-14_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/02_Batch2_Women_and_Origins_Ep08-14_V2/Ep12_12-zodiac-precession-sky_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/12-zodiac-precession-sky/qa/ep12_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 64.5,
+  "master_lufs": -14.3,
+  "master_tp_dbtp": -2.89,
+  "size_mb": 60.67,
+  "is_merch_push": true,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_04_generator_magic_square.wav",
+  "cta_visual": "tee_01_black_gold_terrace.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 2070.8
+}

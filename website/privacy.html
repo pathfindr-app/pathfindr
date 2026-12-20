@@ -1,113 +1,847 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - Pathfindr</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500&display=swap" rel="stylesheet">
-    <style>
-        .legal-content {
-            max-width: 700px;
-            text-align: left;
-            line-height: 1.8;
-        }
-        .legal-content h1 {
-            font-family: 'Orbitron', monospace;
-            color: var(--cyan);
-            margin-bottom: 0.5rem;
-            text-shadow: 0 0 10px var(--cyan);
-        }
-        .legal-content .updated {
-            color: #666;
-            font-size: 0.9rem;
-            margin-bottom: 2rem;
-        }
-        .legal-content h2 {
-            color: var(--pink);
-            margin-top: 2rem;
-            margin-bottom: 0.5rem;
-            font-size: 1.2rem;
-        }
-        .legal-content p {
-            color: #aaa;
-            margin-bottom: 1rem;
-        }
-        .legal-content ul {
-            color: #aaa;
-            margin-left: 1.5rem;
-            margin-bottom: 1rem;
-        }
-        .back-link {
-            display: inline-block;
-            margin-bottom: 2rem;
-            color: var(--cyan);
-            text-decoration: none;
-        }
-        .back-link:hover {
-            text-decoration: underline;
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0a" />
+  <title>Global Privacy Policy · Pathfindr &amp; Map of the Heavens</title>
+  <meta name="description" content="Plain-English privacy disclosures, complete third-party subprocessor matrix, birth-date and custom print data handling, and global privacy rights for Pathfindr, Map of the Heavens, and Pathfindr Prints." />
+  <link rel="canonical" href="https://www.pathfindr.world/privacy" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0a'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d88c'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
+  <style>
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond-Italic.ttf") format("truetype");
+      font-weight: 400;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #0b0b0a;
+      --ink: #f1e7d2;
+      --ink-soft: #cabda4;
+      --ink-muted: #9b8f79;
+      --gold: #dfcca2;
+      --gold-bright: #f4d88c;
+      --line: rgba(217, 197, 152, 0.22);
+      --line-strong: rgba(244, 216, 140, 0.44);
+      --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --max: 860px;
+      --nav-max: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 19px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--gold-bright);
+      text-decoration: underline;
+      text-decoration-color: rgba(244, 216, 140, 0.36);
+      text-underline-offset: 0.2em;
+      transition: color 160ms ease, text-decoration-color 160ms ease;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: var(--ink);
+      text-decoration-color: var(--gold-bright);
+    }
+
+    a:focus-visible {
+      outline: 1px solid var(--gold-bright);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 10px;
+      padding: 6px 12px;
+      background: var(--bg);
+      color: var(--gold-bright);
+      border: 1px solid var(--line-strong);
+      font-size: 14px;
+      text-decoration: none;
+      z-index: 100;
+    }
+    .skip-link:focus {
+      left: 14px;
+    }
+
+    /* Top Archival Navigation — boxless hairline */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 11, 10, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: var(--nav-max);
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 16px;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .brand span {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--ink-muted);
+    }
+
+    .topnav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px 20px;
+    }
+
+    .topnav a {
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 12px;
+      color: var(--ink-soft);
+      padding-bottom: 2px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .topnav a:hover,
+    .topnav a[aria-current="page"] {
+      color: var(--gold-bright);
+      border-bottom-color: var(--gold-bright);
+    }
+
+    /* Main Editorial Column */
+    .folio {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-weight: 400;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .meta {
+      margin: 0 0 36px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      font-size: 16px;
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+
+    .lead {
+      font-size: 20px;
+      line-height: 1.65;
+      color: var(--ink);
+      margin: 0 0 22px;
+    }
+
+    h2 {
+      margin: 52px 0 16px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+      font-weight: 400;
+      font-size: clamp(24px, 3.2vw, 30px);
+      line-height: 1.24;
+      color: var(--gold-bright);
+      letter-spacing: 0.01em;
+    }
+
+    .first-section-heading {
+      margin-top: 8px;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-weight: 400;
+      font-size: 21px;
+      line-height: 1.3;
+      color: var(--gold);
+      letter-spacing: 0.01em;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink-soft);
+    }
+
+    strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    ul, ol {
+      margin: 0 0 20px;
+      padding-left: 1.35rem;
+      color: var(--ink-soft);
+    }
+
+    li {
+      margin-bottom: 10px;
+    }
+
+    li::marker {
+      color: var(--gold);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.8em;
+      color: var(--gold);
+      background: transparent;
+      padding: 0;
+    }
+
+    /* Hairline-ruled summary list (zero shaded containers) */
+    .summary-pillars {
+      margin: 22px 0 28px;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid var(--line);
+    }
+
+    .summary-pillars li {
+      margin: 0;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .pillar-label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+
+    .quick-facts {
+      margin: 20px 0 32px;
+      padding-left: 1.25rem;
+      border-left: 1px solid var(--line-strong);
+    }
+
+    .quick-facts p {
+      margin-bottom: 10px;
+      font-size: 17px;
+    }
+
+    .quick-facts p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Table of Contents */
+    .toc {
+      margin: 28px 0 36px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .toc-title {
+      margin: 0 0 10px;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .toc-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      font-size: 16px;
+    }
+
+    .toc-links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    .toc-links a:hover {
+      color: var(--gold-bright);
+      border-bottom-color: var(--gold-bright);
+    }
+
+    /* Boxless Hairline Tables with Mobile Horizontal Scroll */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 20px 0 28px;
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .legal-table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      background: transparent;
+    }
+
+    .legal-table th,
+    .legal-table td {
+      padding: 14px 14px 14px 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+      background: transparent;
+    }
+
+    .legal-table th + th,
+    .legal-table td + td {
+      padding-left: 16px;
+    }
+
+    .legal-table thead th {
+      font-weight: 400;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      border-bottom: 1px solid var(--line-strong);
+      padding-top: 14px;
+      padding-bottom: 12px;
+    }
+
+    .legal-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .legal-table td:first-child {
+      color: var(--ink);
+    }
+
+    /* Footer */
+    .footer {
+      max-width: var(--nav-max);
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 24px;
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+    }
+
+    .footer-links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--gold-bright);
+      text-decoration: underline;
+    }
+
+    .copyright {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      body {
+        font-size: 17px;
+      }
+
+      .topbar-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 18px;
+      }
+
+      .brand span {
+        display: none;
+      }
+
+      .topnav {
+        justify-content: flex-start;
+        gap: 8px 14px;
+      }
+
+      .folio {
+        padding: 36px 18px 56px;
+      }
+
+      .legal-table {
+        font-size: 15px;
+      }
+
+      .footer {
+        padding: 24px 18px 40px;
+      }
+    }
+  </style>
 </head>
 <body>
-    <div class="scanlines"></div>
-    <div class="glow-overlay"></div>
+  <a class="skip-link" href="#main">Skip to policy content</a>
 
-    <main class="container">
-        <div class="legal-content">
-            <a href="index.html" class="back-link">&larr; Back to Home</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Pathfindr <span>Legal &amp; Privacy</span></a>
+      <nav class="topnav" aria-label="Site navigation">
+        <a href="/">Home</a>
+        <a href="/heavens/">Map of the Heavens</a>
+        <a href="/prints/">Prints</a>
+        <a href="/privacy" aria-current="page">Privacy</a>
+        <a href="/data-retention">Data Retention</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </div>
+  </header>
 
-            <h1>Privacy Policy</h1>
-            <p class="updated">Last updated: January 2025</p>
+  <main id="main" class="folio">
+    <p class="kicker">Pathfindr &middot; Map of the Heavens &middot; Pathfindr Prints</p>
+    <h1>Global Privacy Policy</h1>
+    <p class="meta">Effective &amp; Last Updated: December 19, 2026 &middot; Policy Version 2026-12-19</p>
 
-            <h2>Introduction</h2>
-            <p>Pathfindr ("we," "our," or "us") respects your privacy and is committed to protecting your personal data. This privacy policy explains how we collect, use, and safeguard your information when you use our game.</p>
+    <section id="plain-english" aria-labelledby="plain-english-heading">
+      <h2 id="plain-english-heading" class="first-section-heading">Your Birth Details &amp; Custom Print Data &mdash; Plain-English Summary</h2>
+      <p class="lead">Entering a birth date, time, and city is personal. Here is exactly what happens to those details at every step on Pathfindr &mdash; no fine-print traps, no data brokers, and no silent background uploads.</p>
 
-            <h2>Information We Collect</h2>
-            <p>We may collect the following types of information:</p>
-            <ul>
-                <li><strong>Location Data:</strong> With your permission, we access your approximate location to load local map data for gameplay. This data is not stored on our servers.</li>
-                <li><strong>Gameplay Data:</strong> We collect anonymous gameplay statistics such as scores and routes to improve the game experience.</li>
-                <li><strong>Account Information:</strong> If you create an account, we collect your email address and display name.</li>
-                <li><strong>Payment Information:</strong> Payment processing is handled by Stripe. We do not store your credit card details.</li>
-            </ul>
+      <ul class="summary-pillars">
+        <li>
+          <span class="pillar-label">1. Browsing &amp; Previewing (/heavens/ &amp; /prints/)</span>
+          <strong>Calculated 100% locally in your browser.</strong> Star positions, constellations, planetary charts, and live artwork previews run directly on your device from bundled star catalogs and ephemeris math. Nothing is sent to our servers while you experiment with dates, times, and cities (unless you search for a town outside our bundled 435-city catalog, in which case only the city search text is sent to look up coordinates).
+        </li>
+        <li>
+          <span class="pillar-label">2. Saving Your Skies (Free Account &mdash; Up to 10 Entries)</span>
+          <strong>Completely optional and private to you.</strong> If you create a free account to save up to 10 birth skies or anniversaries for yourself or family members, those saved entries are stored privately in encrypted <strong>Supabase PostgreSQL</strong> protected by Row Level Security (<code>auth.uid() = user_id</code>). Only your signed-in account can read them, and you can delete any entry or your entire account in 1 click at any time.
+        </li>
+        <li>
+          <span class="pillar-label">3. Placing a Custom Print, Gold-Foil Tarot Card, or Magic Square Tee Order</span>
+          <strong>Used strictly to craft, inspect, and deliver your order.</strong> When you submit a birth date, optional time, location, and shipping address for a physical product, that information is used internally for studio quality inspection and shared <strong>only</strong> with the specific specialist payment, manufacturing, email, and delivery partners needed to produce and ship your item. We never sell customer birth dates, personal memories, or order details to data brokers.
+        </li>
+      </ul>
 
-            <h2>How We Use Your Information</h2>
-            <p>We use collected information to:</p>
-            <ul>
-                <li>Provide and improve the game experience</li>
-                <li>Process payments for premium features</li>
-                <li>Maintain leaderboards and game statistics</li>
-                <li>Communicate important updates about the service</li>
-            </ul>
+      <div class="quick-facts">
+        <p><strong>Data Controller / Data Fiduciary:</strong> Pathfindr (operating <em>Map of the Heavens</em>, <em>Pathfindr Prints &amp; Apparel</em>, and the <em>Pathfindr</em> web experience at <code>pathfindr.world</code>, based in Maui, Hawai&#699;i).</p>
+        <p><strong>Privacy, DPO &amp; India Grievance Officer:</strong> <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a> &middot; <strong>Order &amp; Print Support:</strong> <a href="mailto:help@pathfindr.world">help@pathfindr.world</a> &middot; <strong>General Inquiries:</strong> <a href="mailto:hello@pathfindr.world">hello@pathfindr.world</a>.</p>
+        <p><strong>On-Device Sky Sight Sensors:</strong> Optional user-activated Sky Sight mode reads on-device GPS, compass/motion sensors, or rear camera video frames strictly in memory on your device &mdash; never uploaded, recorded, or shared for advertising.</p>
+        <p><strong>Privacy-by-Default Consent:</strong> Optional advertising pixels and personalized ads are off by default, require affirmative opt-in consent, honor Global Privacy Control (GPC) and Do Not Track automatically, and are permanently disabled for minors.</p>
+        <p><strong>Instant Self-Service Controls:</strong> Manage consent, export a machine-readable JSON archive of your data, erase local browser/device data, or permanently delete your account at any time.</p>
+      </div>
+    </section>
 
-            <h2>Data Sharing</h2>
-            <p>We do not sell your personal information. We may share data with:</p>
-            <ul>
-                <li><strong>Service Providers:</strong> Such as Stripe for payment processing</li>
-                <li><strong>Legal Requirements:</strong> When required by law or to protect our rights</li>
-            </ul>
+    <nav class="toc" aria-label="Policy sections">
+      <p class="toc-title">Sections in this Policy</p>
+      <div class="toc-links">
+        <a href="#plain-english">Plain-English Summary</a>
+        <a href="#collection">1. Data We Collect</a>
+        <a href="#lawful-bases">2. Legal Bases</a>
+        <a href="#retention">3. Data Retention</a>
+        <a href="#consent-ads">4. Consent, Cookies &amp; Ads</a>
+        <a href="#subprocessors">5. Complete Subprocessor Matrix</a>
+        <a href="#account-deletion">6. Deletion &amp; Portability</a>
+        <a href="#regional-rights">7. Regional Privacy Rights</a>
+        <a href="#children">8. Children &amp; Minors</a>
+        <a href="#contact">9. Security &amp; Contact</a>
+      </div>
+    </nav>
 
-            <h2>Data Security</h2>
-            <p>We implement appropriate technical and organizational measures to protect your personal data against unauthorized access, alteration, or destruction.</p>
+    <h2 id="collection">1. Information We Collect (Itemized Notice)</h2>
+    <p>Pathfindr ("we," "our," or "us") operates the <strong>Map of the Heavens</strong> mobile app (iOS &amp; Android) and web app (<code>pathfindr.world/heavens</code>), the <strong>Pathfindr Prints &amp; Apparel Store</strong> (<code>pathfindr.world/prints</code>), and the <strong>Pathfindr</strong> web game (<code>pathfindr.world/game</code>). We collect only the personal data reasonably necessary for the specific features you choose to use:</p>
+    <ul>
+      <li><strong>Astrology &amp; Birth-Chart Inputs (Map of the Heavens &amp; Sky Art Generator):</strong> Birth date, optional birth time, birth city/coordinates, and optional chart label. All ephemeris and star-chart calculations run locally on your device from bundled catalogs. Inputs stay on your device unless you choose to save them to an account or submit a custom physical order. Optional Sky Sight mode reads live GPS coordinates, orientation sensors, or rear camera frames ephemerally in device memory only when you explicitly turn it on &mdash; never uploaded or stored on our servers.</li>
+      <li><strong>Optional Account &amp; Saved Sky Entries (Up to 10 Entries on Free Accounts):</strong> If you sign in with Email, Sign in with Apple, Google Sign-In, Facebook, or X, we store your Supabase user ID, email address, optional callsign, and any saved birth skies, anniversaries, or custom map designs you explicitly save. All account tables enforce PostgreSQL Row Level Security (<code>auth.uid() = user_id</code>).</li>
+      <li><strong>Optional Voiced Leda Guides (Paid / Entitlement-Gated):</strong> When you explicitly request a personalized voiced Leda walkthrough, your chart narration script is sent to Google's Gemini API (requested with <code>store: false</code>) to synthesize voice audio and word timings. Delivered guides are stored privately in <code>personalized_guides</code> (auto-purged after 30 days) and synthesized audio files are stored under zero-PII hashed keys in our private <code>heavens-leda-audio</code> bucket (auto-purged within 7 days).</li>
+      <li><strong>Digital In-App Purchases &amp; Subscriptions:</strong> On iOS and Android, digital unlocks (<em>Full Folio</em> and <em>Daily Oracle</em>) are processed by Apple App Store or Google Play and synced via <strong>RevenueCat</strong>. We receive purchase receipts, product identifiers, entitlement status, and app user IDs &mdash; never your payment card number.</li>
+      <li><strong>Physical Prints, Gold-Foil Tarot Cards, 3D Relief Maps &amp; Heavyweight Tees:</strong> Checkout on our website is processed by <strong>Stripe</strong> (including Apple Pay / Google Pay). We collect your recipient name, shipping address, email address (and optional phone number where required by a carrier or tee fulfiller), and custom artwork configuration strictly to inspect, manufacture, ship, and support your order. If you buy directly on <strong>TikTok Shop US</strong>, TikTok processes checkout and transmits your shipping address and personalization note to our Printify MTO fulfillment pipeline strictly to produce and ship your tee.</li>
+      <li><strong>Optional Island-Map Builder AI Assistance:</strong> In the Hawai&#699;i / island map builder, optional place-fact research and spellcheck use <strong>OpenAI</strong> (requested with <code>store: false</code>). It sends only the selected map place name or edited entry text; OpenAI never receives Map of the Heavens birth dates.</li>
+      <li><strong>City Lookup &amp; Initial Sky Approximation:</strong> When you first open Map of the Heavens on the web, a lightweight edge endpoint reads Vercel's coarse IP region headers to point the initial sky near your general region without requesting GPS; IP addresses are never stored. When you search for a city not in our bundled 435-city offline catalog, only the city search string is sent to geocoding providers to return coordinates and timezone.</li>
+      <li><strong>Privacy Consent &amp; Age Confirmation Receipts:</strong> When you configure consent settings, we store your consent choices, policy version, timestamp, and broad region code locally (and in Supabase if signed in) to honor your preferences and maintain statutory compliance proof.</li>
+      <li><strong>Advertising &amp; Campaign Measurement (Strictly Opt-In / Consent-Gated):</strong> Free-tier mobile apps may display ads via <strong>Google AdMob</strong> governed by Google UMP consent, Apple ATT, and minor blocks. Web pages may load optional <strong>Meta Pixel / Conversions API</strong> or <strong>TikTok Pixel</strong> measurement strictly after affirmative opt-in consent, never when Global Privacy Control (GPC) or Do Not Track is active, never for minors, and never inside native iOS/Android app builds.</li>
+      <li><strong>First-Party Diagnostics &amp; Site Telemetry:</strong> Privacy-respecting page telemetry, Core Web Vitals, error logs, and storefront funnel events (scrubbed of emails, tokens, private map text, and birth details) to keep the site fast and catch broken previews or checkout issues.</li>
+      <li><strong>Optional Waitlist Emails &amp; Support Messages:</strong> Emails you voluntarily send to <code>help@</code>, <code>hello@</code>, <code>privacy@</code>, or <code>printshop@pathfindr.world</code>, or submit to a product drop waitlist, are used solely to answer your request or send the notification you asked for.</li>
+    </ul>
 
-            <h2>Your Rights</h2>
-            <p>You have the right to access, correct, or delete your personal data. Contact us at hello@pathfindr.world to exercise these rights.</p>
+    <h2 id="lawful-bases">2. Purposes &amp; Lawful Bases (GDPR / UK GDPR / LGPD)</h2>
+    <div class="table-scroll">
+      <table class="legal-table">
+        <thead>
+          <tr>
+            <th>Data Category</th>
+            <th>Purpose of Processing</th>
+            <th>GDPR / UK GDPR / LGPD Lawful Basis</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Birth-chart inputs &amp; saved sky entries</td>
+            <td>Compute celestial charts locally on-device and sync up to 10 saved entries (or unlocked unlimited profiles) when you sign in.</td>
+            <td><strong>Performance of Contract</strong> (GDPR Art. 6(1)(b); LGPD Art. 7(V)).</td>
+          </tr>
+          <tr>
+            <td>Account credentials, OAuth &amp; IAP entitlements</td>
+            <td>Authenticate sessions, sync optional saved skies/guides, restore purchases across devices, and enforce security.</td>
+            <td><strong>Performance of Contract</strong> (Art. 6(1)(b)) &amp; <strong>Legitimate Interest</strong> in security and fraud prevention (Art. 6(1)(f)).</td>
+          </tr>
+          <tr>
+            <td>Physical order artwork, shipping &amp; payment records</td>
+            <td>Inspect print quality, manufacture custom prints/tarot cards/tees, ship orders, replace damaged items, and satisfy tax/accounting laws.</td>
+            <td><strong>Performance of Contract</strong> (Art. 6(1)(b)) &amp; <strong>Legal Obligation</strong> (Art. 6(1)(c); LGPD Art. 7(II)).</td>
+          </tr>
+          <tr>
+            <td>Optional voiced Leda guides &amp; builder AI review</td>
+            <td>Generate requested voice narration or island-builder fact/spelling checks only when explicitly triggered by you.</td>
+            <td><strong>Performance of Contract</strong> / User-Requested Service (Art. 6(1)(b)).</td>
+          </tr>
+          <tr>
+            <td>Personalized ads, IDFA/AD_ID, web ad pixels</td>
+            <td>Display relevant free-tier ads and measure ad campaign conversions.</td>
+            <td><strong>Affirmative Consent</strong> (GDPR Art. 6(1)(a); ePrivacy; India DPDP Sec. 6; LGPD Art. 7(I)). Off by default; withdraw anytime.</td>
+          </tr>
+          <tr>
+            <td>Non-personalized contextual ads (free tier)</td>
+            <td>Support free mobile app access without behavioral profiling when personalized ads are declined.</td>
+            <td><strong>Consent / Legitimate Interest</strong> (zero cross-app tracking, UMP compliant).</td>
+          </tr>
+          <tr>
+            <td>First-party analytics &amp; diagnostics</td>
+            <td>Measure page load reliability, WebGL stability, and storefront checkout errors without capturing personal birth details.</td>
+            <td><strong>Consent</strong> (where required by law) or <strong>Legitimate Interest</strong> in service reliability (Art. 6(1)(f)), honoring opt-out.</td>
+          </tr>
+          <tr>
+            <td>Consent audit receipts</td>
+            <td>Demonstrate affirmative consent, GPC enforcement, or withdrawal under global privacy statutes.</td>
+            <td><strong>Legal Obligation</strong> (GDPR Art. 7(1); India DPDP Sec. 6; LGPD Art. 8 &sect;2).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-            <h2>Contact Us</h2>
-            <p>For questions about this privacy policy, contact us at: <a href="mailto:hello@pathfindr.world" style="color: var(--cyan);">hello@pathfindr.world</a></p>
-        </div>
+    <h2 id="retention">3. Data Retention &amp; Automated Deletion Schedule</h2>
+    <p>We keep personal data only for as long as needed for its stated purpose and enforce automated deletion windows in our database. See our complete <a href="/data-retention">Data Retention &amp; Deletion Schedule</a> for exact storage tables and purge jobs:</p>
+    <div class="table-scroll">
+      <table class="legal-table">
+        <thead>
+          <tr>
+            <th>Record Type</th>
+            <th>Retention Window</th>
+            <th>Deletion / Anonymization Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>On-device birth charts &amp; local preferences</td>
+            <td>Until cleared by you or app uninstall</td>
+            <td>Instant 1-tap removal via <em>Account &rarr; Erase Local Data</em> or clearing browser storage.</td>
+          </tr>
+          <tr>
+            <td>Saved Sky Entries (free account, up to 10 entries) &amp; account profile</td>
+            <td>Active account lifetime (max 36 months of zero inactivity, with prior notice under India DPDP Rule 8 / GDPR)</td>
+            <td>1-click individual entry delete anytime, or instant permanent deletion via <em>Delete Account</em> (<code>delete_own_account()</code>).</td>
+          </tr>
+          <tr>
+            <td>Personalized Leda Guides (<code>personalized_guides</code>)</td>
+            <td><strong>30 days</strong></td>
+            <td>Automatically purged after 30 days, or deleted immediately by you or on account deletion.</td>
+          </tr>
+          <tr>
+            <td>Synthesized Leda audio cache (<code>leda_audio_cache</code> / <code>heavens-leda-audio</code>)</td>
+            <td><strong>7 days</strong> (24 hours for daily scripts)</td>
+            <td>Automatically purged from database and Supabase Storage under zero-PII hashed keys.</td>
+          </tr>
+          <tr>
+            <td>Raw analytics, sessions &amp; campaign telemetry</td>
+            <td><strong>Maximum 12 months (365 days)</strong></td>
+            <td>Automatically purged by scheduled job (<code>enforce_data_retention()</code>).</td>
+          </tr>
+          <tr>
+            <td>Abandoned unpaid checkout drafts</td>
+            <td><strong>30 days</strong></td>
+            <td>Automatically deleted by scheduled retention job.</td>
+          </tr>
+          <tr>
+            <td>Rate-limiting &amp; abuse protection keys</td>
+            <td><strong>24 hours</strong></td>
+            <td>Automatically pruned.</td>
+          </tr>
+          <tr>
+            <td>Waitlist email signups</td>
+            <td><strong>Up to 24 months</strong> or until unsubscribe</td>
+            <td>Purged automatically after 24 months or immediately on unsubscribe/account deletion.</td>
+          </tr>
+          <tr>
+            <td>Physical print, tarot card &amp; tee fulfillment records</td>
+            <td>Fulfillment window + 14-day replacement window (Prodigi artwork links expire in <strong>7 days</strong>)</td>
+            <td>Personal email and user IDs detached on account deletion; partner fulfillment/email logs follow partner commercial retention.</td>
+          </tr>
+          <tr>
+            <td>Anonymized financial &amp; tax ledger</td>
+            <td><strong>7 years</strong> (statutory tax/accounting requirement)</td>
+            <td><code>user_id</code> and <code>email</code> stripped to <code>NULL</code> immediately on account deletion; non-PII amounts and dates remain.</td>
+          </tr>
+          <tr>
+            <td>Encrypted database backups</td>
+            <td><strong>Up to 30 days</strong> rolling window</td>
+            <td>Automatically overwritten on rolling backup cycle.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-        <footer class="footer">
-            <div class="footer-links">
-                <a href="index.html">Home</a>
-                <a href="privacy.html">Privacy Policy</a>
-                <a href="terms.html">Terms of Service</a>
-            </div>
-            <p class="copyright">&copy; 2025 Pathfindr. All rights reserved.</p>
-        </footer>
-    </main>
+    <h2 id="consent-ads">4. Consent, Cookies, Mobile Tracking (ATT &amp; UMP) &amp; Global Privacy Control</h2>
+    <ul>
+      <li><strong>Affirmative Opt-In &amp; Easy Withdrawal:</strong> You can accept all, select <em>Essential Only</em>, or toggle Analytics and Advertising independently in our Privacy &amp; Consent settings. Withdrawing consent is just as simple as giving it via <em>Account &rarr; Privacy &amp; Consent Settings</em> (or <em>Your Privacy Choices</em> on the web).</li>
+      <li><strong>Google UMP (EEA, UK, Switzerland &amp; US States):</strong> Native mobile apps run Google's certified User Messaging Platform (UMP) before initializing AdMob. You can revisit regional ad consent anytime in settings.</li>
+      <li><strong>Apple App Tracking Transparency (ATT):</strong> On iOS, we ask permission through Apple's ATT prompt before accessing the IDFA for personalized ads. If you decline ATT, decline consent, or are under the minimum age, we strictly request <strong>non-personalized ads (<code>npa: true</code>)</strong>.</li>
+      <li><strong>Global Privacy Control (GPC) &amp; Do Not Track:</strong> Our web and app consent controls automatically detect <code>Sec-GPC</code> / <code>navigator.globalPrivacyControl</code> and <code>Do Not Track</code> signals and keep cross-context behavioral advertising and third-party ad pixels disabled automatically.</li>
+      <li><strong>No "Sale" of Personal Information / CPRA "Sharing" Opt-Out:</strong> We never sell your personal information for money. Enabling optional third-party ad measurement (Google AdMob personalized ads, Meta Pixel / Conversions API, or TikTok Pixel) may constitute "sharing" or "targeted advertising" under US state privacy laws. Those tools are <strong>disabled by default</strong> until you opt in and can be turned off anytime.</li>
+    </ul>
+
+    <h2 id="subprocessors">5. Complete Third-Party Subprocessor &amp; Storage Matrix</h2>
+    <p>Every external service used in our production codebase is disclosed below. Where personal data is transferred outside the EEA, UK, Switzerland, Brazil, India, or other jurisdictions with cross-border transfer rules, we rely on approved safeguards including the <strong>European Commission Standard Contractual Clauses (SCCs)</strong>, the <strong>UK International Data Transfer Addendum (IDTA)</strong>, the <strong>Swiss FADP Addendum</strong>, <strong>Brazil ANPD standard clauses</strong>, and/or the <strong>EU-U.S. Data Privacy Framework (DPF)</strong> where applicable.</p>
+
+    <div class="table-scroll">
+      <table class="legal-table">
+        <thead>
+          <tr>
+            <th>Provider &amp; Role</th>
+            <th>What Data It Receives</th>
+            <th>What It Stores &amp; Retention</th>
+            <th>Region &amp; Safeguards</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Supabase, Inc.</strong><br>Auth, Database &amp; Private Storage</td>
+            <td>Account credentials/OAuth IDs, optional saved sky entries (up to 10 on free accounts), order metadata, consent audit logs, delivered Leda guides, and private print/audio assets.</td>
+            <td>Encrypted PostgreSQL with Row Level Security (<code>auth.uid() = user_id</code>) plus private <code>print-artwork</code> and <code>heavens-leda-audio</code> buckets. Unpaid checkout drafts auto-purge in <strong>30 days</strong>; <code>personalized_guides</code> auto-purge in <strong>30 days</strong>; audio cache auto-purges in <strong>7 days</strong>; rolling backups max 30 days.</td>
+            <td>United States (SCCs, TLS in transit, AES-256 encryption at rest, RLS).</td>
+          </tr>
+          <tr>
+            <td><strong>2. Stripe, Inc.</strong><br>Web Checkout &amp; Payments</td>
+            <td>Billing and shipping address, customer email, order summary, and payment details entered directly into Stripe Checkout (including Apple Pay / Google Pay). Card numbers never touch Pathfindr servers.</td>
+            <td>PCI-DSS Level 1 payment, fraud-prevention, and statutory billing/tax records governed by Stripe's retention obligations (typically 7 years for financial compliance).</td>
+            <td>United States / Global (PCI-DSS Level 1, SCCs, DPF).</td>
+          </tr>
+          <tr>
+            <td><strong>3. Prodigi Group</strong><br>Archival Prints, Gold-Foil Plates, Frames &amp; 3D Relief Maps</td>
+            <td>Recipient name, shipping address, email address (for dispatch/tracking), SKU/size specification, and a time-limited <strong>7-day signed artwork URL</strong> for your print.</td>
+            <td>Order fulfillment and shipping records held for production, carrier delivery, replacement support, and commercial compliance; signed print artwork URLs expire automatically after 7 days.</td>
+            <td>UK / EU / US / Global fulfillment network (SCCs, DPA).</td>
+          </tr>
+          <tr>
+            <td><strong>4. Printify, Inc. &amp; Monster Digital (US)</strong><br>Heavyweight Birth-Sky &amp; Magic Square Tees</td>
+            <td>Recipient name, shipping address, email/phone (for carrier updates), 300 DPI custom front/back PNG artwork files, garment size/color, and order label (for direct web and TikTok Shop US MTO orders).</td>
+            <td>Production artwork and shipping/fulfillment records retained as required for US DTG printing, delivery tracking, quality claims, and commercial accounting.</td>
+            <td>United States / EU (SCCs, DPA; US domestic printing via Monster Digital).</td>
+          </tr>
+          <tr>
+            <td><strong>5. QPMN / MakePlayingCards</strong><br>5&times;7 Heavyweight Matte &amp; 22k Gold-Foil Tarot Cards</td>
+            <td>Recipient name, shipping address, card finish/edition specification, and custom 5&times;7 front/back tarot card artwork.</td>
+            <td>Print production files and shipment fulfillment records retained for manufacturing, delivery, and defective-card replacement support.</td>
+            <td>Hong Kong / Global shipping network (contractual data protection safeguards).</td>
+          </tr>
+          <tr>
+            <td><strong>6. TikTok Shop US</strong><br>Separate Sales Channel (MTO Tees)</td>
+            <td>When you purchase directly on TikTok Shop US, you provide checkout, payment, and buyer messaging directly to TikTok under TikTok's Privacy Policy. TikTok transmits only your personalization note and shipping address via Printify MTO to us strictly to produce and ship your order.</td>
+            <td>Checkout, payment, and buyer-message records are governed by TikTok Shop US's Privacy Policy. Pathfindr uses the transmitted shipping/personalization data solely to fulfill and support your order.</td>
+            <td>United States (TikTok Shop US merchant &amp; buyer data protections).</td>
+          </tr>
+          <tr>
+            <td><strong>7. Resend, Inc.</strong><br>Transactional &amp; Support Email</td>
+            <td>Customer email address, recipient first name/order number, transactional order receipts, studio quality-review notices, carrier tracking links, and forwarded support messages for <code>help@</code>, <code>hello@</code>, <code>privacy@</code>, and <code>printshop@pathfindr.world</code>.</td>
+            <td>Short-term SMTP delivery status and bounce/diagnostic logs per Resend's transactional email retention policy; Pathfindr does not use Resend to sell or rent email lists.</td>
+            <td>United States (SCCs, TLS encryption).</td>
+          </tr>
+          <tr>
+            <td><strong>8. Google LLC</strong><br>Gemini API, Google Sign-In, Google Play &amp; AdMob / AdSense</td>
+            <td><em>Gemini API:</em> Optional voiced Leda guide narration scripts only when you request a guide (requested with <code>store: false</code>). <em>Sign-In / Play:</em> OAuth identity token or Android purchase receipts. <em>AdMob / AdSense:</em> Device/ad identifiers strictly when UMP/ATT/consent-approved (non-personalized fallback or disabled for minors).</td>
+            <td>Gemini API calls request <code>store: false</code> (no persistent prompt/response storage for model training); Play billing and Sign-In records follow Google platform retention; ad data governed by Google EU User Consent Policy and UMP/ATT choices.</td>
+            <td>United States / Global (SCCs, DPF, Google EU User Consent Policy).</td>
+          </tr>
+          <tr>
+            <td><strong>9. OpenAI, L.L.C.</strong><br>Island-Map Builder Research &amp; Spellcheck Only</td>
+            <td>Only when you click optional research or spelling review inside the island-map builder: the selected public place name, map area, or edited entry text. <strong>Never receives Map of the Heavens birth dates, birth times, or sky profiles.</strong></td>
+            <td>Requested with <code>store: false</code> (zero application-side conversation storage). Subject to OpenAI's standard short-term API abuse-monitoring retention window only.</td>
+            <td>United States (SCCs, DPA, <code>store: false</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>10. Geocoding &amp; Map Data Providers</strong><br>Open-Meteo, Geoapify, Photon / Komoot, OpenStreetMap Nominatim / Overpass</td>
+            <td>Invoked only when a searched city is not in our bundled offline 435-city catalog (or when searching map landmarks in the island builder). Receives <strong>only the city or place search string</strong> &mdash; never your name, email, account ID, or birth date.</td>
+            <td>Pathfindr keeps only transient in-memory LRU cache entries on serverless lookups (no personal storage); public geographic responses follow each geocoder's standard transient access logs.</td>
+            <td>EU / Global (data-minimized search string only; zero user PII sent).</td>
+          </tr>
+          <tr>
+            <td><strong>11. Vercel, Inc.</strong><br>Web Hosting, Serverless APIs &amp; Edge Geo</td>
+            <td>Standard HTTP request metadata, privacy-respecting aggregate page telemetry, and coarse IP region headers (<code>x-vercel-ip-*</code>) read transiently by <code>/api/heavens-geo</code> to orient the initial sky without requesting GPS.</td>
+            <td>IP addresses are <strong>never persisted</strong> by our sky-orientation endpoint. Operational server logs and edge telemetry follow Vercel's short-term infrastructure retention; managed rolling backups up to 30 days.</td>
+            <td>Global Edge / United States (SCCs, DPF, HTTPS/TLS).</td>
+          </tr>
+          <tr>
+            <td><strong>12. RevenueCat, Inc. &amp; Apple Inc.</strong><br>Mobile IAPs &amp; Sign in with Apple</td>
+            <td>Mobile app user IDs, Apple App Store / Google Play purchase receipts, entitlement status (<em>Full Folio</em> / <em>Daily Oracle</em>), and Sign in with Apple authentication tokens (including Apple Private Relay emails if chosen).</td>
+            <td>Subscription and purchase-restoration entitlement history retained to verify active access and support Restore Purchases; deleted or disassociated upon account deletion.</td>
+            <td>United States / Global (SCCs, DPF, Apple/RevenueCat agreements).</td>
+          </tr>
+          <tr>
+            <td><strong>13. Facebook &amp; X (Optional OAuth Sign-In)</strong><br>Optional Social Login</td>
+            <td>Used <strong>only</strong> if you explicitly click Sign in with Facebook or Sign in with X. Receives standard OAuth sign-in handshake and returns your authorized profile identifier/email to Supabase Auth.</td>
+            <td>Managed under your Facebook or X account permissions; you may revoke Pathfindr's OAuth access at any time in your social account settings or delete your Pathfindr account.</td>
+            <td>United States / Global (OAuth 2.0 / standard platform terms).</td>
+          </tr>
+          <tr>
+            <td><strong>14. Meta Platforms &amp; TikTok Pixels / Conversions API</strong><br>Web Only &mdash; Strictly Opt-In &amp; GPC-Blocked</td>
+            <td>Disabled by default. Fires <strong>only</strong> on the web after affirmative advertising opt-in consent, never when Global Privacy Control or Do Not Track is enabled, never for minors, and never inside native mobile apps. Shares technical browser signals, viewed product/edition, and purchase value/currency &mdash; never birth dates, personal memories, or receipt tokens.</td>
+            <td>Conversion attribution governed by Meta and TikTok ad-measurement policies only for opted-in web visitors; opting out stops all future events immediately.</td>
+            <td>United States / Global (SCCs; strictly opt-in &amp; GPC-blocked).</td>
+          </tr>
+          <tr>
+            <td><strong>15. Privacy.com</strong><br>Internal Merchant Settlement</td>
+            <td><strong>Zero customer personal information.</strong> Used strictly by Pathfindr internally as a merchant virtual-card settlement tool to pay Prodigi wholesale print invoices.</td>
+            <td>Internal Pathfindr business billing records only; no customer names, emails, addresses, or artwork are ever transmitted to Privacy.com.</td>
+            <td>United States (zero customer PII processed).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="account-deletion">6. Account Deletion, Local Erasure &amp; Data Portability</h2>
+    <p>Every user worldwide has direct self-service control over their saved skies, local data, and account records:</p>
+    <ol>
+      <li><strong>Delete Any Saved Sky Entry (1 Click):</strong> Signed-in users can remove any individual saved birth sky or anniversary entry immediately from their saved entries list.</li>
+      <li><strong>Delete Account Inside the App (Instant):</strong> Open <em>Account &amp; Membership &rarr; Delete Account</em> and confirm. Your Supabase Auth account, profile, saved sky entries, personalized Leda guides, consent logs, and matching waitlist records are permanently deleted immediately via our server-side <code>delete_own_account()</code> procedure.</li>
+      <li><strong>Erase Local Device Data (Guest or Signed-In):</strong> Open <em>Account &amp; Membership &rarr; Erase Local Data</em> (or clear site data in your browser) to wipe locally stored birth charts, preferences, and consent settings immediately.</li>
+      <li><strong>Export Your Data (Machine-Readable JSON):</strong> Open <em>Account &amp; Membership &rarr; Download My Data (JSON)</em> to download a portable JSON archive of your local and synced account records.</li>
+      <li><strong>Email Deletion or Privacy Request:</strong> Email <a href="mailto:privacy@pathfindr.world?subject=Privacy%20%2F%20Account%20Deletion%20Request">privacy@pathfindr.world</a> (or <a href="mailto:hello@pathfindr.world">hello@pathfindr.world</a>) from your account or order email. We acknowledge requests promptly and complete verified deletions within <strong>7 days</strong> (and always within applicable statutory deadlines).</li>
+    </ol>
+    <p><em>Note on Mobile Subscriptions:</em> Deleting your Pathfindr account does not automatically cancel recurring Apple App Store or Google Play subscriptions. Cancel active subscriptions directly in your Apple ID or Google Play Subscription Settings.</p>
+
+    <h2 id="regional-rights">7. Regional Privacy Rights &amp; Statutory Disclosures</h2>
+
+    <h3>7.1 United States (California CCPA/CPRA &amp; State Privacy Laws)</h3>
+    <p>Residents of California, Virginia, Colorado, Connecticut, Utah, Texas, Oregon, Montana, Florida, Delaware, New Jersey, Iowa, Tennessee, Minnesota, and other US states with comprehensive privacy laws have the right to: (a) <strong>know and access</strong> the categories and specific pieces of personal information we collect; (b) <strong>correct</strong> inaccurate personal information; (c) <strong>delete</strong> personal information; (d) <strong>obtain a portable copy</strong>; (e) <strong>opt out of targeted advertising or "sharing"</strong> for cross-context behavioral advertising (via <em>Privacy &amp; Consent Settings</em> or Global Privacy Control); and (f) <strong>be free from discrimination</strong> for exercising privacy rights. We do not use or disclose Sensitive Personal Information for purposes other than delivering requested services.</p>
+    <p><strong>Right to Appeal:</strong> If we decline to take action on your privacy request, you may appeal our decision within 60 days by emailing <a href="mailto:privacy@pathfindr.world?subject=Privacy%20Appeal">privacy@pathfindr.world</a> with the subject <em>"Privacy Appeal"</em>. We will respond in writing within 45 days. If your appeal is denied, you may contact your state Attorney General.</p>
+
+    <h3>7.2 European Union (EEA), United Kingdom &amp; Switzerland (GDPR / UK GDPR / FADP)</h3>
+    <p>If you are in the EEA, UK, or Switzerland, you have the right to access, rectify, erase ("right to be forgotten"), restrict processing, receive your data in a portable machine-readable format (GDPR Art. 20), object to processing based on legitimate interests, and withdraw consent at any time without affecting prior lawful processing. You also have the right to lodge a complaint with your local Data Protection Authority (EU supervisory authority, UK Information Commissioner's Office [ICO], or Swiss FDPIC). For EU Digital Services Act (DSA) inquiries, contact <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a>.</p>
+
+    <h3>7.3 India (Digital Personal Data Protection Act, 2023 &amp; DPDP Rules)</h3>
+    <p>If you are located in India, Pathfindr acts as a <strong>Data Fiduciary</strong> under the Digital Personal Data Protection Act, 2023 ("DPDP Act"). Your rights as a <strong>Data Principal</strong> include:</p>
+    <ul>
+      <li><strong>Itemized Notice &amp; Free, Specific, Informed Consent (Sec. 5 &amp; 6):</strong> You receive clear notice of data categories and purposes before non-essential processing and may withdraw consent anytime as easily as you gave it via <em>Privacy &amp; Consent Settings</em>.</li>
+      <li><strong>Right to Access, Correction, Completion, Updating &amp; Erasure (Sec. 11 &amp; 12):</strong> Request a summary of personal data processed, identities of processors with whom data is shared, correction/updating of inaccurate data, or complete erasure.</li>
+      <li><strong>Right to Nominate (Sec. 14):</strong> You have the statutory right to nominate another individual to exercise your DPDP Act rights in the event of your death or incapacity. Submit or update a nomination request by emailing <a href="mailto:privacy@pathfindr.world?subject=India%20DPDP%20Nomination">privacy@pathfindr.world</a> from your verified account email.</li>
+      <li><strong>Protection of Children Under 18 (Sec. 2(f) &amp; Sec. 9):</strong> In India, individuals under 18 years of age are classified as children. We do <strong>not</strong> knowingly process personal data of users under 18 in India without verifiable parental/guardian consent, and we strictly prohibit tracking, behavioral monitoring, and targeted advertising directed at users under 18.</li>
+      <li><strong>Grievance Redressal Officer &amp; Data Protection Board of India (Sec. 13):</strong> Contact our designated Grievance Officer at <a href="mailto:privacy@pathfindr.world?subject=India%20DPDP%20Grievance">privacy@pathfindr.world</a>. We acknowledge grievances promptly and strive to resolve them within 15 days (and never later than the statutory period). After exhausting grievance redressal with us, you have the right to lodge a complaint with the <strong>Data Protection Board of India</strong>.</li>
+    </ul>
+
+    <h3>7.4 South America &amp; Latin America (Brazil LGPD, Argentina, Chile, Colombia, Peru, Mexico)</h3>
+    <ul>
+      <li><strong>Brazil (LGPD &mdash; Law No. 13.709/2018):</strong> Under LGPD Art. 18, you have the right to confirm the existence of processing; access your data; correct incomplete, inaccurate, or outdated data; request anonymization, blocking, or elimination of unnecessary or excessive data; request data portability; delete data processed with consent; obtain information about public and private entities with which we share data; be informed about the possibility of denying consent and the consequences (core sky charts remain fully usable without optional analytics or ad consent); and revoke consent anytime. Our designated <em>Encarregado</em> (DPO) can be reached at <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a>. You also have the right to petition Brazil's National Data Protection Authority (<strong>ANPD</strong>).</li>
+      <li><strong>Argentina (Law No. 25.326):</strong> You may exercise your right of access free of charge at intervals of not less than six months (unless a legitimate interest is shown), as well as rectification, updating, and deletion. <em>Notice:</em> The <strong>Agencia de Acceso a la Informaci&oacute;n P&uacute;blica (AAIP)</strong>, in its capacity as enforcement body of Law No. 25.326, has the authority to address complaints and claims regarding non-compliance with personal data protection rules.</li>
+      <li><strong>Chile (Law No. 21.719), Colombia (Law 1581/2012 &mdash; Habeas Data), Peru (Law 29733), and Mexico (LFPDPPP):</strong> You may exercise all applicable ARCO / Habeas Data rights (Access, Rectification, Cancellation/Erasure, Opposition, Portability, and Consent Revocation) free of charge via our in-app tools or by emailing <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a>.</li>
+    </ul>
+
+    <h3>7.5 Other Global Regions (Canada, Japan, South Korea, Australia, New Zealand, Singapore)</h3>
+    <p>Residents of Canada (PIPEDA &amp; Quebec Law 25), Japan (APPI), South Korea (PIPA), Australia (Privacy Act 1988 &amp; Australian Privacy Principles), New Zealand (Privacy Act 2020), and Singapore (PDPA) may exercise all statutory rights of access, correction, deletion, consent withdrawal, and cross-border disclosure inquiries via <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a>.</p>
+
+    <h2 id="children">8. Children's &amp; Minors' Privacy</h2>
+    <p>Our Services are designed for a general adult/teen audience and are <strong>not</strong> directed to children. Minimum age requirements for independent consent follow local law: <strong>13+</strong> in the United States and general territories, <strong>16+</strong> in the EEA and UK (or applicable member-state age), and <strong>18+</strong> in India (or with verifiable parent/guardian consent where permitted by law). If a user indicates they are below the minimum age in our Privacy &amp; Consent Notice, all personalized advertising, cross-context tracking, and optional analytics are automatically locked off. If you believe a child has submitted personal data without required parental consent, email <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a> immediately for prompt deletion.</p>
+
+    <h2 id="contact">9. Security, Changes &amp; Contact Information</h2>
+    <p>All network traffic uses HTTPS/TLS encryption in transit, database tables enforce PostgreSQL Row Level Security (RLS), private print artwork and Leda audio assets require short-lived signed URLs, and payment card handling is delegated exclusively to PCI-DSS Level 1 certified processors (Stripe, Apple, Google). When we make material changes to this policy, we update the Effective Date and Policy Version above and notify users in-app or by email where required by law.</p>
+    <p>
+      <strong>Privacy Officer / DPO / India Grievance Officer:</strong> <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a><br>
+      <strong>Print &amp; Order Support:</strong> <a href="mailto:help@pathfindr.world">help@pathfindr.world</a> (or text 808-250-7337)<br>
+      <strong>General Inquiries:</strong> <a href="mailto:hello@pathfindr.world">hello@pathfindr.world</a>
+    </p>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/heavens/">Map of the Heavens</a>
+      <a href="/prints/">Prints</a>
+      <a href="/prints/policies">Store &amp; Shipping Policies</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/data-retention">Data Retention</a>
+      <a href="/terms">Terms of Service</a>
+    </div>
+    <p class="copyright">&copy; 2026 Pathfindr &middot; Maui, Hawai&#699;i</p>
+  </footer>
 </body>
 </html>

@@ -1,0 +1,3809 @@
+{
+  "capturedAt": "2026-12-19T01:22:12.024Z",
+  "shotCount": 16,
+  "consoleErrorCount": 0,
+  "pageErrorCount": 0,
+  "failedRequestCount": 0,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "telemetry": [
+    {
+      "shotName": "01_elena_ch1_basics.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 0,
+      "stepIdx": 0,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "dual_layer",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 19:05:32 HST",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Sun",
+        "Moon",
+        "Rising"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": true,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": true,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": true,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA I · TWIN SPHERES ◆ BIRTH SKY ◎ LIVE SKY ☉ ☽ ASC ELENA’S BIRTH SKY · TWO SIMPLE LAYERS ELENA’S CHART · ARIES SUN",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "ELENA’S BIRTH SKY",
+        "Aries Sun · Aquarius Moon · Libra Rising"
+      ],
+      "captionKicker": "CHAPTER I · STEP 1 OF 4",
+      "captionTitle": "ELENA’S BIRTH SKY · TWO SIMPLE LAYERS",
+      "captionText": "Hey Elena, welcome to Pathfindr! Ever wonder why a daily Aries horoscope hits spot-on one day and totally misses the next? Because Elena’s Aries Sun is only one player in Elena’s real sky. Pathfindr maps Elena’s chart in",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 193,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 465,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 477,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 684,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 202,
+          "w": 281,
+          "h": 546,
+          "right": 311,
+          "bottom": 748,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Sun",
+          "Moon",
+          "Rising"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    },
+    {
+      "shotName": "02_elena_ch2_yoursky.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 1,
+      "stepIdx": 1,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "pace_compare",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": true,
+      "clockText": "LIVE TRANSIT DATE JAN 9, 2027 0° Conjunction (0.09°) · House 5",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Moon"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": true,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA III · THE COMPASS ☽ ☽ ORB 0.09° · EXACT 0° CONJUNCTION Live Moon → Birth Moon",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "MOON · +13.2° / 24H · 6–24 HR MOOD",
+        "MOON · +13.2° / 24H · 6–24 HR MOOD",
+        "JAN 9, 2027 · MOON ☌ MOON",
+        "0° Conjunction (0.09°) · House 5",
+        "◆ ELENA’S MOON · AQUARIUS",
+        "Birth Sky · House 5",
+        "◎ LIVE MOON · AQUARIUS",
+        "JAN 9, 2027"
+      ],
+      "captionKicker": "CHAPTER II · STEP 2 OF 2",
+      "captionTitle": "FAST MOON VS. SLOW GIANTS · JAN 9, 2027",
+      "captionText": "Not every transit lasts the same length! Step above the solar system to see why: the fast Moon races around Earth every month, while slow giants like Jupiter and Saturn cruise across whole years. Jump to Elena’s real sky",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 223,
+          "w": 281,
+          "h": 504,
+          "right": 311,
+          "bottom": 727,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Moon"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "real_date",
+        "clockDate": "JAN 9, 2027"
+      }
+    },
+    {
+      "shotName": "03_elena_ch3_square_compass.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 2,
+      "stepIdx": 2,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "aspect_vernier",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": true,
+      "clockText": "LIVE TRANSIT DATE JUL 10, 2027 Venus □ Sun (90°)",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Sun"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": true,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA III · THE COMPASS ☉ ♀ ORB 0.02° · EXACT 90° SQUARE Live Venus → Birth Sun",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "360° ÷ 4 = 90° SQUARE",
+        "360° ÷ 4 = 90° SQUARE",
+        "JUL 10, 2027 · VENUS □ SUN",
+        "90° Square (0.02°) · House 7",
+        "◆ ELENA’S SUN · ARIES",
+        "Birth Sky · House 7",
+        "◎ LIVE VENUS · CANCER",
+        "JUL 10, 2027"
+      ],
+      "captionKicker": "CHAPTER III · STEP 3 OF 5",
+      "captionTitle": "90° SQUARE · JUL 10, 2027 (VENUS □ SUN)",
+      "captionText": "Third, look at a productive tension corner — a 90-degree Square — one-quarter of the sky circle: it forms a crisp 90-degree corner creating productive tension until you clear clutter and act. Now jump straight onto Elena",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 245,
+          "w": 281,
+          "h": 459,
+          "right": 311,
+          "bottom": 705,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Sun"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "real_date",
+        "clockDate": "JUL 10, 2027"
+      }
+    },
+    {
+      "shotName": "04_elena_ch3_opp_rimbeacons.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 2,
+      "stepIdx": 4,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "aspect_vernier",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": true,
+      "clockText": "LIVE TRANSIT DATE OCT 22, 2027 Jupiter ☍ Venus (180°)",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [
+        {
+          "bodyName": "Jupiter",
+          "sign": "Virgo",
+          "lonDeg": 168.5375977675363,
+          "clockDeg": 274.84997882892145,
+          "enuZ": 0,
+          "colorHex": "#f5b35c",
+          "glyph": "♃",
+          "labelClockDeg": 302.85
+        },
+        {
+          "bodyName": "Venus",
+          "sign": "Pisces",
+          "lonDeg": 348.537,
+          "clockDeg": 94.85000126132188,
+          "enuZ": 0,
+          "colorHex": "#fad6b8",
+          "glyph": "♀",
+          "labelClockDeg": 66.85
+        }
+      ],
+      "magicSquareLitBodies": [
+        "Venus"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": true,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA III · THE COMPASS ♀ ♃ ORB 0.00° · EXACT 180° OPPOSITION Live Jupiter → Birth Venus",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "♃",
+        "♀",
+        "360° ÷ 2 = 180° OPPOSITION",
+        "360° ÷ 2 = 180° OPPOSITION",
+        "♃ JUPITER · VIRGO · BELOW HORIZON",
+        "♃ JUPITER · VIRGO · BELOW HORIZON",
+        "♀ VENUS · PISCES · BELOW HORIZON",
+        "♀ VENUS · PISCES · BELOW HORIZON",
+        "OCT 22, 2027 · JUPITER ☍ VENUS",
+        "180° Opposition (0.00°) · House 6",
+        "◆ ELENA’S VENUS · PISCES",
+        "Birth Sky · House 6",
+        "◎ LIVE JUPITER · VIRGO",
+        "OCT 22, 2027"
+      ],
+      "captionKicker": "CHAPTER III · STEP 5 OF 5",
+      "captionTitle": "180° OPPOSITION · OCT 22, 2027 (JUPITER ☍ VENUS)",
+      "captionText": "Fifth, look directly across the zodiac — a 180-degree Opposition — halfway across the sky circle: it stands 180 degrees opposite like a full mirror asking you to weigh contrast and find balance. Now jump straight onto El",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 204,
+          "w": 281,
+          "h": 541,
+          "right": 311,
+          "bottom": 745,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Venus"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "real_date",
+        "clockDate": "OCT 22, 2027"
+      }
+    },
+    {
+      "shotName": "05_elena_ch4_retrograde_loop.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 3,
+      "stepIdx": 0,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "degree_tracker",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "retrograde",
+      "drawLiveCompass": false,
+      "clockText": "RETROGRADE S-LOOP DEC 20, 2026 ← RETROGRADE LOOP (℞)",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA IV · THE LOOP STATION ℞ STATION DIRECT ♃ ← RETROGRADE LOOP (℞) JUPITER RETROGRADE ℞ Leo · DEC 20, 2026",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "JUPITER · 147° · 27° LEO ◂",
+        "JUPITER · 147° · 27° LEO ◂",
+        "JUPITER (GROWTH) × LEO (FIRE · RADIANT)",
+        "JUPITER (GROWTH) × LEO (FIRE · RADIANT)",
+        "DEC 20, 2026 · JUPITER ℞ IN LEO",
+        "House 11 · Friends & Future Plans",
+        "◎ LIVE JUPITER · LEO",
+        "DEC 20, 2026"
+      ],
+      "captionKicker": "CHAPTER IV · STEP 1 OF 2",
+      "captionTitle": "RETROGRADE DECODED · JUPITER (DEC 20, 2026)",
+      "captionText": "You've probably heard people panic about Retrograde — but planets never actually fly backward in space! Picture Earth and Jupiter as two cars on a circular track. As Earth zips past in the faster inner lane, our line of ",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 249,
+          "w": 281,
+          "h": 451,
+          "right": 311,
+          "bottom": 700,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "retrograde",
+        "clockDate": "DEC 20, 2026"
+      }
+    },
+    {
+      "shotName": "06_elena_ch4_station_direct.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 3,
+      "stepIdx": 1,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "degree_tracker",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "retrograde",
+      "drawLiveCompass": false,
+      "clockText": "STATION DIRECT APR 14, 2027 STATION DIRECT · FORWARD →",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA IV · RESUMPTION STATION ℞ STATION DIRECT ♃ PROGRADE RESUMED → JUPITER STATION DIRECT Leo · APR 14, 2027",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "JUPITER · 137° · 17° LEO ▸",
+        "JUPITER · 137° · 17° LEO ▸",
+        "JUPITER (GROWTH) × LEO (FIRE · RADIANT)",
+        "JUPITER (GROWTH) × LEO (FIRE · RADIANT)"
+      ],
+      "captionKicker": "CHAPTER IV · STEP 2 OF 2",
+      "captionTitle": "STATION DIRECT · BACK IN MOTION",
+      "captionText": "Once the faster planet rounds the bend and pulls ahead, our line of sight straightens right back out. The planet pauses one final time — called Station Direct — and glides forward again along the golden track. For Elena,",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 271,
+          "w": 281,
+          "h": 407,
+          "right": 311,
+          "bottom": 678,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "retrograde",
+        "clockDate": "APR 14, 2027"
+      }
+    },
+    {
+      "shotName": "07_elena_ch5_precession_drift.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 4,
+      "stepIdx": 1,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "precession_dial",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "precession",
+      "drawLiveCompass": false,
+      "clockText": "EPOCH DRIFT CLOCK 674 CE Drift 11.5° · 150 BCE → 2026 CE",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA V · THE GREAT YEAR 0° ♈︎ EQUINOX ♓︎ STARS 674 CE · DRIFT −11.5° 26,000-YEAR PRECESSION Seasonal 0° Aries vs Drifting Stars",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "EQUINOX IN PISCES · −11.5°",
+        "EQUINOX IN PISCES · −11.5°",
+        "150 BCE → 674 CE → 2026 CE",
+        "150 BCE → 674 CE → 2026 CE"
+      ],
+      "captionKicker": "CHAPTER V · STEP 2 OF 2",
+      "captionTitle": "EARTH’S 26,000-YEAR WOBBLE · HONEST REAL STARS",
+      "captionText": "Two thousand years ago, those seasonal slices matched the star constellations behind them almost perfectly. Watch time roll forward from ancient Greece to today: because Earth wobbles slowly like a spinning top over twen",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 238,
+          "w": 281,
+          "h": 473,
+          "right": 311,
+          "bottom": 712,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "precession",
+        "clockDate": "674 CE"
+      }
+    },
+    {
+      "shotName": "08_elena_ch6_elements_water.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 5,
+      "stepIdx": 0,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "element_triad",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "elements",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 17:02:23 HST",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [
+        {
+          "bodyName": "Pluto",
+          "sign": "Scorpio",
+          "lonDeg": 232.64232784526604,
+          "clockDeg": 102.31925172065871,
+          "enuZ": -0.368,
+          "colorHex": "#d1a8c2",
+          "glyph": "♇",
+          "labelClockDeg": 74.32
+        },
+        {
+          "bodyName": "MC",
+          "sign": "Cancer",
+          "lonDeg": 115.73144495608534,
+          "clockDeg": 315.01597013643584,
+          "enuZ": -0.548,
+          "colorHex": "#d9b970",
+          "glyph": "MC",
+          "labelClockDeg": 343.02
+        }
+      ],
+      "magicSquareLitBodies": [
+        "Venus",
+        "Mars",
+        "Pluto",
+        "MC"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": true,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": true,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": true,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": true,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA VI · THE TRIPLICITY 🜄 ♋︎ CANCER ♏︎ SCORPIO ♓︎ PISCES ♀ ♂ ♇ MC WATER ELEMENT (4) Cancer · Scorpio · Pisces",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "♇",
+        "MC",
+        "CANCER · 90°",
+        "CANCER · 90°",
+        "SCORPIO · 210°",
+        "SCORPIO · 210°",
+        "PISCES · 330°",
+        "PISCES · 330°",
+        "WATER TRIAD · 120° EQUILATERAL",
+        "WATER TRIAD · 120° EQUILATERAL",
+        "♇ PLUTO · SCORPIO · BELOW HORIZON",
+        "♇ PLUTO · SCORPIO · BELOW HORIZON",
+        "MC · CANCER · BELOW HORIZON",
+        "MC · CANCER · BELOW HORIZON"
+      ],
+      "captionKicker": "CHAPTER VI · STEP 1 OF 2",
+      "captionTitle": "ELENA’S TOP ELEMENTS · WATER & EARTH",
+      "captionText": "Now zoom out across Elena’s whole chart to read all four Elements — Fire, Earth, Air, and Water. Elena’s chart leads with Water — holding 4 placements including Venus in Pisces, Mars in Pisces, Pluto in Scorpio, and MC i",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 260,
+          "w": 281,
+          "h": 429,
+          "right": 311,
+          "bottom": 689,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Venus",
+          "Mars",
+          "Pluto",
+          "MC"
+        ],
+        "activeSigns": [],
+        "activeElement": "Water",
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    },
+    {
+      "shotName": "09_elena_ch6_elements_earth.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 5,
+      "stepIdx": 0,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "element_triad",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "elements",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 09:59:33 HST",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Jupiter",
+        "Uranus",
+        "Neptune"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": true,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": true,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": true,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA VI · THE TRIPLICITY 🜃 ♉︎ TAURUS ♍︎ VIRGO ♑︎ CAPRICORN ♃ ♅ ♆ EARTH ELEMENT (3) Taurus · Virgo · Capricorn",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "TAURUS · 30°",
+        "TAURUS · 30°",
+        "VIRGO · 150°",
+        "VIRGO · 150°",
+        "CAPRICORN · 270°",
+        "CAPRICORN · 270°",
+        "EARTH TRIAD · 120° EQUILATERAL",
+        "EARTH TRIAD · 120° EQUILATERAL"
+      ],
+      "captionKicker": "CHAPTER VI · STEP 1 OF 2",
+      "captionTitle": "ELENA’S TOP ELEMENTS · WATER & EARTH",
+      "captionText": "Now zoom out across Elena’s whole chart to read all four Elements — Fire, Earth, Air, and Water. Elena’s chart leads with Water — holding 4 placements including Venus in Pisces, Mars in Pisces, Pluto in Scorpio, and MC i",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 260,
+          "w": 281,
+          "h": 429,
+          "right": 311,
+          "bottom": 689,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Jupiter",
+          "Uranus",
+          "Neptune"
+        ],
+        "activeSigns": [],
+        "activeElement": "Earth",
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    },
+    {
+      "shotName": "10_elena_ch7_apptour.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 6,
+      "stepIdx": 1,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "dual_layer",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 14:59:59 HST",
+      "activeRimBeacon": {
+        "active": true,
+        "bodyName": "Mars",
+        "tone": "cyan",
+        "altDeg": -43.491408955598786,
+        "azimuthDeg": 310.52522195150584,
+        "j2000Vec": [
+          -0.922021225428111,
+          0.33224561651078666,
+          0.19872018057915522
+        ]
+      },
+      "autoOffHorizonBeacons": [
+        {
+          "bodyName": "Mars",
+          "sign": "",
+          "clockDeg": 49.47477804849416,
+          "enuZ": -0.25,
+          "colorHex": "#f25c3d",
+          "glyph": "♂",
+          "labelClockDeg": 21.47
+        }
+      ],
+      "magicSquareLitBodies": [
+        "Mars"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": true,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA VII · RIM BEACON VISIBLE SKY ABOVE BENEATH HORIZON ♂ MARS · -11° ALT MARS BELOW HORIZON Emissive Bearing Track on Outer Rim",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "♂",
+        "◆ ABOVE HORIZON · VISIBLE SKY",
+        "◆ ABOVE HORIZON · VISIBLE SKY",
+        "◎ RIM BEACON · MARS BELOW",
+        "◎ RIM BEACON · MARS BELOW",
+        "♂ MARS · BELOW HORIZON",
+        "♂ MARS · BELOW HORIZON"
+      ],
+      "captionKicker": "CHAPTER VII · STEP 2 OF 2",
+      "captionTitle": "COMPASS, RIM BEACON, VEILS & YOUR PRIVACY SHIELD",
+      "captionText": "Four quick pro tips before we hand you the helm, Elena: first, tap any gold birth diamond or blue planet ring right on the map to spotlight it, or tap the Brass Compass to measure exact angles between any two planets you",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 178,
+          "w": 281,
+          "h": 593,
+          "right": 311,
+          "bottom": 771,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Mars"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    },
+    {
+      "shotName": "11_elena_cusp_explainer.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 0,
+      "stepIdx": 0,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "dual_layer",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": false,
+      "clockText": "BIRTH CUSP GATE 1992-03-28 Brooklyn, New York",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Mars"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": true,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA VIII · THE THRESHOLD 0°00' BOUNDARY GATE ♒︎ AQUARIUS ♓︎ PISCES ♂ Mars · 0°44' Pisces AQUARIUS–PISCES CUSP Exact Degree Proves One True Sign",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "◆ MARS · 0°44' PISCES",
+        "◆ MARS · 0°44' PISCES",
+        "ARI",
+        "ARI",
+        "TAU",
+        "TAU",
+        "GEM",
+        "GEM",
+        "CAN",
+        "CAN",
+        "LEO",
+        "LEO",
+        "SCO",
+        "SCO",
+        "SAG",
+        "SAG",
+        "CAP",
+        "CAP",
+        "AQU",
+        "AQU"
+      ],
+      "captionKicker": "MICRO-LESSON · CUSPS · STEP 1 OF 2",
+      "captionTitle": "CUSPS DECODED · AQUARIUS–PISCES CUSP",
+      "captionText": "People born near a sign change often wonder if they are \"on the cusp\" — half one sign, half the next. Look at Elena’s real birth chart: Elena’s Mars sits at 0°44' Pisces, 44 arcminutes from the Aquarius–Pisces Cusp bound",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 193,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 465,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 477,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 684,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 376,
+          "w": 281,
+          "h": 197,
+          "right": 311,
+          "bottom": 573,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 45,
+          "h": 25,
+          "right": 59,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Mars"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "birth",
+        "clockDate": "1992-03-28"
+      }
+    },
+    {
+      "shotName": "12_elena_fullscreen_forme.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 2,
+      "stepIdx": 2,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "aspect_vernier",
+      "readingFor": "self",
+      "isGuidedFullscreen": true,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": true,
+      "clockText": "LIVE TRANSIT DATE JUL 10, 2027 Venus □ Sun (90°)",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Sun"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": true,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA III · THE COMPASS ☉ ♀ ORB 0.02° · EXACT 90° SQUARE Live Venus → Birth Sun",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "360° ÷ 4 = 90° SQUARE",
+        "360° ÷ 4 = 90° SQUARE",
+        "JUL 10, 2027 · VENUS □ SUN",
+        "90° Square (0.02°) · House 7",
+        "◆ YOUR SUN · ARIES",
+        "Birth Sky · House 7",
+        "◎ LIVE VENUS · CANCER",
+        "JUL 10, 2027"
+      ],
+      "captionKicker": "CHAPTER III · STEP 3 OF 5",
+      "captionTitle": "90° SQUARE · JUL 10, 2027 (VENUS □ SUN)",
+      "captionText": "Third, look at a productive tension corner — a 90-degree Square — one-quarter of the sky circle: it forms a crisp 90-degree corner creating productive tension until you clear clutter and act. Now jump straight onto your ",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 8,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 33,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1197,
+          "y": 65,
+          "w": 216,
+          "h": 58,
+          "right": 1413,
+          "bottom": 123,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1197,
+          "y": 205,
+          "w": 216,
+          "h": 243,
+          "right": 1413,
+          "bottom": 448,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": true,
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 29,
+          "y": 754,
+          "w": 364,
+          "h": 71,
+          "right": 393,
+          "bottom": 825,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 8,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 33,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Sun"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "real_date",
+        "clockDate": "JUL 10, 2027"
+      }
+    },
+    {
+      "shotName": "13_elena_archival_sun.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ARCHIVAL_SUN",
+      "lessonIdx": 2,
+      "stepIdx": 2,
+      "beatIdx": 1,
+      "apertureZoom": 1,
+      "collarMode": "aspect_vernier",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": true,
+      "clockText": "LIVE TRANSIT DATE JUL 10, 2027 Venus □ Sun (90°)",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Sun"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": true,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": false,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA III · THE COMPASS ☉ ♀ ORB 0.02° · EXACT 90° SQUARE Live Venus → Birth Sun",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "360° ÷ 4 = 90° SQUARE",
+        "360° ÷ 4 = 90° SQUARE",
+        "JUL 10, 2027 · VENUS □ SUN",
+        "90° Square (0.02°) · House 7",
+        "◆ ELENA’S SUN · ARIES",
+        "Birth Sky · House 7",
+        "◎ LIVE VENUS · CANCER",
+        "JUL 10, 2027"
+      ],
+      "captionKicker": "CHAPTER III · STEP 3 OF 5",
+      "captionTitle": "90° SQUARE · JUL 10, 2027 (VENUS □ SUN)",
+      "captionText": "Third, look at a productive tension corner — a 90-degree Square — one-quarter of the sky circle: it forms a crisp 90-degree corner creating productive tension until you clear clutter and act. Now jump straight onto Elena",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 245,
+          "w": 281,
+          "h": 459,
+          "right": 311,
+          "bottom": 705,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Sun"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "real_date",
+        "clockDate": "JUL 10, 2027"
+      }
+    },
+    {
+      "shotName": "15_kenji_noon_chart.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 0,
+      "stepIdx": 0,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "dual_layer",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 15:44:50 HST",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Sun",
+        "Moon"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aquarius",
+          "lit": true,
+          "text": "☉ ♒︎AQU 15°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Taurus",
+          "lit": true,
+          "text": "☽ ♉︎TAU 17°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Noon",
+          "lit": false,
+          "text": "ASC NOON"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☿ ♒︎AQU 2°"
+        },
+        {
+          "body": "Venus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♀ ♑︎CAP 18°℞"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 7°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♃ ♓︎PIS 0°"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aries",
+          "lit": false,
+          "text": "♄ ♈︎ARI 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♅ ♒︎AQU 9°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♆ ♒︎AQU 0°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Sagittarius",
+          "lit": false,
+          "text": "♇ ♐︎SAG 7°"
+        },
+        {
+          "body": "MC",
+          "sign": "Noon",
+          "lit": false,
+          "text": "MC NOON"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA I · TWIN SPHERES ◆ BIRTH SKY ◎ LIVE SKY ☉ ☽ KENJI’S BIRTH SKY · TWO SIMPLE LAYERS KENJI’S CHART · AQUARIUS SUN",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "KENJI’S BIRTH SKY",
+        "Aquarius Sun · Taurus Moon · Noon"
+      ],
+      "captionKicker": "CHAPTER I · STEP 1 OF 4",
+      "captionTitle": "KENJI’S BIRTH SKY · TWO SIMPLE LAYERS",
+      "captionText": "Hey Kenji, welcome to Pathfindr! Ever wonder why a daily Aquarius horoscope hits spot-on one day and totally misses the next? Because Kenji’s Aquarius Sun is only one player in Kenji’s real sky. Pathfindr maps Kenji’s ch",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 193,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 465,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 477,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 684,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 202,
+          "w": 281,
+          "h": 546,
+          "right": 311,
+          "bottom": 748,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Sun",
+          "Moon"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    },
+    {
+      "shotName": "16_rowan_elements.png",
+      "viewport": {
+        "vw": 1440,
+        "vh": 900
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 5,
+      "stepIdx": 0,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "element_triad",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "elements",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 09:19:39 HST",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [
+        {
+          "bodyName": "Saturn",
+          "sign": "Pisces",
+          "lonDeg": 336.1293857313568,
+          "clockDeg": 270.52778489269974,
+          "enuZ": -0.475,
+          "colorHex": "#e6c780",
+          "glyph": "♄",
+          "labelClockDeg": 298.53
+        }
+      ],
+      "magicSquareLitBodies": [
+        "Rising",
+        "Mercury",
+        "Venus",
+        "Jupiter",
+        "Saturn",
+        "Pluto"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Libra",
+          "lit": false,
+          "text": "☉ ♎︎LIB 21°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "☽ ♒︎AQU 26°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Scorpio",
+          "lit": true,
+          "text": "ASC ♏︎SCO 15°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Scorpio",
+          "lit": true,
+          "text": "☿ ♏︎SCO 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Scorpio",
+          "lit": true,
+          "text": "♀ ♏︎SCO 17°℞"
+        },
+        {
+          "body": "Mars",
+          "sign": "Leo",
+          "lit": false,
+          "text": "♂ ♌︎LEO 5°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Scorpio",
+          "lit": true,
+          "text": "♃ ♏︎SCO 17°"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Pisces",
+          "lit": true,
+          "text": "♄ ♓︎PIS 6°℞"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 22°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 20°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": true,
+          "text": "♇ ♏︎SCO 26°"
+        },
+        {
+          "body": "MC",
+          "sign": "Leo",
+          "lit": false,
+          "text": "MC ♌︎LEO 29°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA VI · THE TRIPLICITY 🜄 ♋︎ CANCER ♏︎ SCORPIO ♓︎ PISCES ☿ ♀ ♃ ♄ ♇ ASC WATER ELEMENT (6) Cancer · Scorpio · Pisces",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "♄",
+        "CANCER · 90°",
+        "CANCER · 90°",
+        "SCORPIO · 210°",
+        "SCORPIO · 210°",
+        "PISCES · 330°",
+        "PISCES · 330°",
+        "WATER TRIAD · 120° EQUILATERAL",
+        "WATER TRIAD · 120° EQUILATERAL",
+        "♄ SATURN · PISCES · BELOW HORIZON",
+        "♄ SATURN · PISCES · BELOW HORIZON"
+      ],
+      "captionKicker": "CHAPTER VI · STEP 1 OF 2",
+      "captionTitle": "ROWAN’S TOP ELEMENTS · WATER & FIRE",
+      "captionText": "Now zoom out across Rowan’s whole chart to read all four Elements — Fire, Earth, Air, and Water. Rowan’s chart leads with Water — holding 6 placements including Mercury in Scorpio, Venus in Scorpio, Jupiter in Scorpio, a",
+      "posterBounds": {
+        "discCenterX": 720,
+        "discCenterY": 471,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 1378,
+          "y": 9,
+          "w": 49,
+          "h": 25,
+          "right": 1426,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 1158,
+          "y": 72,
+          "w": 252,
+          "h": 58,
+          "right": 1410,
+          "bottom": 130,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": false,
+          "x": 1158,
+          "y": 212,
+          "w": 252,
+          "h": 272,
+          "right": 1410,
+          "bottom": 484,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": false,
+          "x": 1158,
+          "y": 496,
+          "w": 252,
+          "h": 207,
+          "right": 1410,
+          "bottom": 703,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 338,
+          "y": 89,
+          "w": 764,
+          "h": 764,
+          "right": 1102,
+          "bottom": 853,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 30,
+          "y": 271,
+          "w": 281,
+          "h": 407,
+          "right": 311,
+          "bottom": 678,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 14,
+          "y": 9,
+          "w": 703,
+          "h": 25,
+          "right": 717,
+          "bottom": 34,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Mercury",
+          "Venus",
+          "Jupiter",
+          "Saturn",
+          "Pluto",
+          "Rising"
+        ],
+        "activeSigns": [],
+        "activeElement": "Water",
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    },
+    {
+      "shotName": "14_elena_mobile_390.png",
+      "viewport": {
+        "vw": 390,
+        "vh": 844
+      },
+      "activePresetId": "ASA_SMITH_1850",
+      "lessonIdx": 0,
+      "stepIdx": 0,
+      "beatIdx": 0,
+      "apertureZoom": 1,
+      "collarMode": "dual_layer",
+      "readingFor": "other",
+      "isGuidedFullscreen": false,
+      "demoMode": "natal_transits",
+      "drawLiveCompass": false,
+      "clockText": "LIVE SKY CLOCK 2026-12-18 19:05:32 HST",
+      "activeRimBeacon": null,
+      "autoOffHorizonBeacons": [],
+      "magicSquareLitBodies": [
+        "Sun",
+        "Moon",
+        "Rising"
+      ],
+      "msqCells": [
+        {
+          "body": "Sun",
+          "sign": "Aries",
+          "lit": true,
+          "text": "☉ ♈︎ARI 8°"
+        },
+        {
+          "body": "Moon",
+          "sign": "Aquarius",
+          "lit": true,
+          "text": "☽ ♒︎AQU 10°"
+        },
+        {
+          "body": "Rising",
+          "sign": "Libra",
+          "lit": true,
+          "text": "ASC ♎︎LIB 21°"
+        },
+        {
+          "body": "Mercury",
+          "sign": "Aries",
+          "lit": false,
+          "text": "☿ ♈︎ARI 4°℞"
+        },
+        {
+          "body": "Venus",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♀ ♓︎PIS 18°"
+        },
+        {
+          "body": "Mars",
+          "sign": "Pisces",
+          "lit": false,
+          "text": "♂ ♓︎PIS 0°"
+        },
+        {
+          "body": "Jupiter",
+          "sign": "Virgo",
+          "lit": false,
+          "text": "♃ ♍︎VIR 6°℞"
+        },
+        {
+          "body": "Saturn",
+          "sign": "Aquarius",
+          "lit": false,
+          "text": "♄ ♒︎AQU 15°"
+        },
+        {
+          "body": "Uranus",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♅ ♑︎CAP 17°"
+        },
+        {
+          "body": "Neptune",
+          "sign": "Capricorn",
+          "lit": false,
+          "text": "♆ ♑︎CAP 18°"
+        },
+        {
+          "body": "Pluto",
+          "sign": "Scorpio",
+          "lit": false,
+          "text": "♇ ♏︎SCO 22°℞"
+        },
+        {
+          "body": "MC",
+          "sign": "Cancer",
+          "lit": false,
+          "text": "MC ♋︎CAN 25°"
+        }
+      ],
+      "tarotHasSvg": true,
+      "tarotText": "ARCANA I · TWIN SPHERES ◆ BIRTH SKY ◎ LIVE SKY ☉ ☽ ASC ELENA’S BIRTH SKY · TWO SIMPLE LAYERS ELENA’S CHART · ARIES SUN",
+      "collarTexts": [
+        "N",
+        "W",
+        "S",
+        "E",
+        "ELENA’S BIRTH SKY",
+        "Aries Sun · Aquarius Moon · Libra Rising"
+      ],
+      "captionKicker": "CHAPTER I · STEP 1 OF 4",
+      "captionTitle": "ELENA’S BIRTH SKY · TWO SIMPLE LAYERS",
+      "captionText": "Hey Elena, welcome to Pathfindr! Ever wonder why a daily Aries horoscope hits spot-on one day and totally misses the next? Because Elena’s Aries Sun is only one player in Elena’s real sky. Pathfindr maps Elena’s chart in",
+      "posterBounds": {
+        "discCenterX": 195,
+        "discCenterY": 327,
+        "discRadius": null,
+        "top": null,
+        "bottom": null,
+        "left": null,
+        "right": null
+      },
+      "rects": {
+        "exitBtn": {
+          "hidden": false,
+          "x": 340,
+          "y": 9,
+          "w": 36,
+          "h": 22,
+          "right": 376,
+          "bottom": 31,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "clock": {
+          "hidden": false,
+          "x": 241,
+          "y": 84,
+          "w": 139,
+          "h": 49,
+          "right": 380,
+          "bottom": 133,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "magicSquare": {
+          "hidden": true,
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "tarotPlate": {
+          "hidden": true,
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "right": 0,
+          "bottom": 0,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "collarPortal": {
+          "hidden": false,
+          "x": 16,
+          "y": 148,
+          "w": 358,
+          "h": 358,
+          "right": 374,
+          "bottom": 506,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        },
+        "board": {
+          "hidden": false,
+          "x": 14,
+          "y": 569,
+          "w": 362,
+          "h": 321,
+          "right": 376,
+          "bottom": 890,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": true,
+          "clippedTop": false
+        },
+        "lessonsNav": {
+          "hidden": false,
+          "x": 12,
+          "y": 35,
+          "w": 366,
+          "h": 27,
+          "right": 378,
+          "bottom": 62,
+          "clippedRight": false,
+          "clippedLeft": false,
+          "clippedBottom": false,
+          "clippedTop": false
+        }
+      },
+      "clippedTopBarBtns": [
+        {
+          "id": null,
+          "text": "IV · RETROGRADE",
+          "left": 318,
+          "right": 448,
+          "top": 35,
+          "bottom": 62,
+          "clippedRight": true,
+          "clippedLeft": false
+        },
+        {
+          "id": null,
+          "text": "V · SIGNS VS STARS",
+          "left": 459,
+          "right": 593,
+          "top": 35,
+          "bottom": 62,
+          "clippedRight": true,
+          "clippedLeft": false
+        },
+        {
+          "id": null,
+          "text": "VI · ELEMENTS",
+          "left": 604,
+          "right": 709,
+          "top": 35,
+          "bottom": 62,
+          "clippedRight": true,
+          "clippedLeft": false
+        },
+        {
+          "id": null,
+          "text": "VII · APP TOUR",
+          "left": 720,
+          "right": 827,
+          "top": 35,
+          "bottom": 62,
+          "clippedRight": true,
+          "clippedLeft": false
+        }
+      ],
+      "engineFrameSummary": {
+        "activeBodies": [
+          "Sun",
+          "Moon",
+          "Rising"
+        ],
+        "activeSigns": [],
+        "activeElement": null,
+        "tarotCardId": null,
+        "clockMode": "live",
+        "clockDate": "2026-12-18"
+      }
+    }
+  ]
+}

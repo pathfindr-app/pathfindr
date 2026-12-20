@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base href="/">
+    <script>{const ids=['neon','lagoon','orchid','cosmic','candy','arcade'];const p=new URLSearchParams(location.search).get('palette');let saved;try{saved=localStorage.getItem('pathfindr_palette');}catch{}document.documentElement.dataset.palette=ids.includes(p)?p:ids.includes(saved)?saved:'cosmic';document.documentElement.dataset.mapRenderer=new URLSearchParams(location.search).get("renderer")==="legacy"?"legacy":"pending";}</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0d0a14">
+    <title>pathfindr</title>
+    <!-- MapLibre GL JS for map rendering with rotation/pitch support -->
+    <link href="vendor/maplibre-gl.css?v=4.1.0" rel="stylesheet" media="print" onload="this.media='all'" />
+    <!-- Neither map chrome nor web fonts may delay the lobby's first paint. -->
+    <link href="https://fonts.googleapis.com/css2?family=Doto:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=Outfit:wght@400;500;600;700;800&amp;family=Righteous&amp;family=Space+Grotesk:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="engine/palette.css?v=mobile-20261105" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="engine/city-ui.css?v=24" />
+    <link rel="stylesheet" href="engine/mobile-ui.css?v=30" />
+    <link rel="stylesheet" href="engine/route-wheel.css?v=25" />
+    <link rel="stylesheet" href="engine/map-frame.css?v=44" />
+    <link rel="stylesheet" href="engine/game-chrome.css?v=mobile-20261105" />
+    <link rel="stylesheet" href="engine/instrument-menu.css?v=54" />
+    <link rel="stylesheet" href="engine/lobby.css?v=40" />
+
+    <!-- The ads module loads AdSense only when an ad placement is actually requested. -->
+
+    <!-- Vercel Analytics -->
+    <script>
+        window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="engine/cinema-game.css?v=52">
+<link rel="stylesheet" href="engine/prepared-catalog.css?v=20261105"><link rel="stylesheet" href="engine/discovery-tokens.css?v=globe-trails-20261105" /><link rel="stylesheet" href="engine/route-guidance.css?v=play-20261105" /><link rel="stylesheet" href="engine/destination-globe.css?v=rollout-20261106-67" /><link rel="stylesheet" href="engine/road-key.css?v=highways-20261105" /><link rel="stylesheet" href="engine/play-feedback.css?v=input-timing-20261105" /><link rel="stylesheet" href="engine/place-access.css?v=catalog-20261106"><link rel="stylesheet" href="engine/mode-dock.css?v=20261201" /><link rel="stylesheet" href="engine/pinned-challenge.css?v=20261202" /><link rel="stylesheet" href="engine/visualizer-studio.css?v=20261202" /><link rel="stylesheet" href="engine/leaderboard-ui.css?v=20261202" /></head>
+<body>
+    <div id="app">
+        <!-- Floating Gameplay HUD -->
+        <div id="gameplay-hud">
+            <!-- Mode Badge (Visualizer/Explorer) - hidden by default -->
+            <div class="hud-section hud-mode hidden" id="hud-mode-section">
+                <span class="mode-badge" id="hud-mode-badge">VISUALIZER</span>
+            </div>
+            <div class="hud-section hud-location" id="hud-location">
+                <button type="button" class="location-display" id="location-display" aria-label="Search for a city" title="Search for a city">
+                    <svg class="location-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                        <circle cx="12" cy="9" r="2.5"/>
+                    </svg>
+                    <span id="current-location">Seattle, WA</span>
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="M21 21l-4.35-4.35"/>
+                    </svg>
+                </button>
+                <div class="location-search-inline hidden" id="location-search-inline">
+                    <input type="text" id="inline-location-search" class="inline-search-input" placeholder="Search city..." autocomplete="off">
+                    <button id="close-search-btn" class="close-search-btn" title="Close">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 6L6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <!-- Unified Stats - content updated by JS based on mode -->
+            <div class="hud-section hud-stats" id="hud-unified-stats">
+                <div class="hud-stat" id="stat-primary">
+                    <span class="hud-label" id="stat-primary-label">Round</span>
+                    <span class="hud-value"><span id="stat-primary-value">1</span><span class="hud-dim">/<span id="stat-primary-total">5</span></span></span>
+                </div>
+                <div class="hud-divider stat-extra"></div>
+                <div class="hud-stat stat-extra" id="stat-distance">
+                    <span class="hud-label">Distance</span>
+                    <span class="hud-value" id="drawn-distance">0.00<span class="hud-unit">km</span></span>
+                </div>
+                <div class="hud-divider stat-extra"></div>
+                <div class="hud-stat stat-extra" id="stat-score">
+                    <span class="hud-label">Score</span>
+                    <span class="hud-value hud-score" id="current-score">0</span>
+                </div>
+            </div>
+            <!-- Round Legend - shows completed rounds with colors -->
+            <div class="hud-section hud-legend hidden" id="hud-round-legend">
+                <div class="legend-title">Rounds</div>
+                <div class="legend-items" id="legend-items">
+                    <!-- Populated by JS: colored dots with scores -->
+                </div>
+            </div>
+            <!-- Mobile: Overflow menu button -->
+            <button id="hud-menu-btn" class="hud-menu-btn" title="Menu">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="5" r="2"/>
+                    <circle cx="12" cy="12" r="2"/>
+                    <circle cx="12" cy="19" r="2"/>
+                </svg>
+            </button>
+            <div class="hud-section hud-controls">
+                <!-- Competitive Mode Controls -->
+                <button id="undo-btn" class="hud-btn competitive-control" title="Undo (Ctrl+Z)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button id="clear-btn" class="hud-btn competitive-control" title="Clear Route">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+                <!-- Mode Exit Button (Visualizer/Explorer) -->
+                <button id="mode-exit-btn" class="hud-btn mode-exit-btn hidden" title="Exit Mode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                    <span class="exit-text">Exit</span>
+                </button>
+                <button id="mute-btn" class="hud-btn" title="Toggle Sound (M)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="hud-section hud-user">
+                <button id="mobile-compass-btn" class="hud-mobile-compass" title="Reset north">
+                    <span class="hud-mobile-compass-ring">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <circle cx="12" cy="12" r="8.5"></circle>
+                            <path d="M12 5.2v2.8"></path>
+                            <path d="M12 16v2.8"></path>
+                            <path d="M5.2 12H8"></path>
+                            <path d="M16 12h2.8"></path>
+                        </svg>
+                        <span class="hud-mobile-compass-needle"></span>
+                    </span>
+                    <span id="mobile-compass-label" class="hud-mobile-compass-label">N</span>
+                </button>
+                <button id="user-btn" class="hud-btn" title="Account">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </button>
+                <span id="username-display" class="username-label"></span>
+            </div>
+        </div>
+
+        <!-- Mobile Overflow Menu -->
+        <div id="mobile-menu" class="mobile-menu hidden">
+            <div class="mobile-menu-backdrop"></div>
+            <div class="mobile-menu-panel">
+                <div class="mobile-menu-item" id="menu-undo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                    <span>Undo</span>
+                </div>
+                <div class="mobile-menu-item" id="menu-clear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14"/>
+                    </svg>
+                    <span>Clear Route</span>
+                </div>
+                <div class="mobile-menu-item" id="menu-sound">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <span>Sound</span>
+                </div>
+                <div class="mobile-menu-divider"></div>
+                <div class="mobile-menu-item mobile-menu-exit" id="menu-exit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                    <span>Exit Mode</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Bottom Bar (visible only on mobile) -->
+        <div id="mobile-bottom-bar" style="display: none;">
+            <!-- City Badge -->
+            <div class="mobile-city-badge">
+                <span class="badge-label">City</span>
+                <span class="badge-number" id="mobile-city-number">1</span>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="mobile-stats-row">
+                <div class="mobile-stat">
+                    <span class="mobile-stat-label">Round</span>
+                    <span class="mobile-stat-value"><span id="mobile-round">1</span><span class="dim">/5</span></span>
+                </div>
+                <div class="mobile-stat-divider"></div>
+                <div class="mobile-stat">
+                    <span class="mobile-stat-label">Distance</span>
+                    <span class="mobile-stat-value"><span id="mobile-distance">0.00</span><span class="unit">km</span></span>
+                </div>
+                <div class="mobile-stat-divider"></div>
+                <div class="mobile-stat">
+                    <span class="mobile-stat-label">Score</span>
+                    <span class="mobile-stat-value score" id="mobile-score">0</span>
+                </div>
+            </div>
+
+            <!-- Round Progress Dots -->
+            <div class="mobile-round-legend" id="mobile-round-legend">
+                <div class="mobile-round-dot current" style="background: var(--neon-cyan);"></div>
+                <div class="mobile-round-dot" style="background: var(--neon-pink);"></div>
+                <div class="mobile-round-dot" style="background: var(--accent-purple);"></div>
+                <div class="mobile-round-dot" style="background: #4a9eff;"></div>
+                <div class="mobile-round-dot" style="background: #ffd700;"></div>
+            </div>
+
+            <!-- Controls Row -->
+            <div class="mobile-controls-row">
+                <button id="mobile-undo-btn" class="mobile-control-btn" title="Undo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                        <path d="M3 3v5h5"/>
+                    </svg>
+                </button>
+                <button id="mobile-clear-btn" class="mobile-control-btn" title="Clear">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+                <button id="mobile-mute-btn" class="mobile-control-btn" title="Sound">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile OSM Attribution (fixed bottom) -->
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" id="mobile-osm-attribution">© OpenStreetMap</a>
+
+        <!-- Game Container (now full-screen map) -->
+        <main id="game-container">
+            <div id="map-container">
+                <div id="map"></div>
+                <canvas id="webgl-canvas"></canvas>
+                <canvas id="draw-canvas"></canvas>
+                <canvas id="viz-canvas"></canvas>
+                <canvas id="preview-canvas"></canvas>
+                <div id="marker-container"></div>
+                <div id="collectibles-layer" aria-label="Map collectibles"></div>
+                <section id="discovery-panel" aria-label="City discoveries" hidden></section>
+                <span id="discovery-status" class="sr-only" role="status" aria-live="polite"></span>
+                <details id="graphics-panel"><summary>Graphics</summary>
+                    <label>Detail <select id="graphics-quality"><option value="high">High</option><option value="balanced">Smooth / recording</option></select></label>
+                    <button id="export-trace-diagnostics" type="button">Export trace diagnostics</button>
+                    <small>Last 30 strokes stored on this device, including map positions for troubleshooting.</small>
+                    <output id="graphics-readout"></output>
+                </details>
+                <button type="button" id="route-recenter-btn" aria-label="Recenter route">Recenter</button>
+                <div id="route-tools" aria-label="Route controls">
+                    <div class="route-tool-row">
+                        <button type="button" data-input-mode="tap" aria-pressed="true">Tap</button>
+                        <button type="button" data-input-mode="trace" aria-pressed="false">Trace</button>
+                        <button type="button" id="route-undo-btn" aria-label="Undo route edit">Undo</button>
+                        <span class="tool-divider"></span>
+                        <button type="button" id="city-depth-btn" aria-pressed="false">3D view</button>
+                        <button type="button" id="audio-motion-btn" aria-pressed="true">Audio motion</button>
+                    </div>
+                    <span id="trace-hint">Tap streets to build your route.</span>
+                    <button type="button" id="discoveries-btn">Discoveries · 0</button>
+                </div>
+
+                <!-- Splash Screen (Alpha Welcome) -->
+                <div id="splash-screen" class="overlay splash-show-welcome" data-lobby-panel="overview">
+                    <div class="splash-video-stage">
+                        <video
+                            id="splash-intro-video"
+                            class="splash-intro-video"
+                            playsinline
+                            preload="none"
+                            poster="Visual Assets/logo.png"
+                        >
+                            <source src="Visual Assets/Simple_Looping_Animation_Request.mp4" type="video/mp4">
+                        </video>
+                        <div class="splash-video-scrim"></div>
+                        <div class="splash-video-brand">
+                            <span class="splash-video-label">Pathfindr Lobby</span>
+                            <p class="splash-video-copy">Soundtrack live. Dashboard syncing.</p>
+                        </div>
+                        <button id="splash-skip-btn" class="splash-skip-btn" type="button">Skip intro</button>
+                    </div>
+
+                    <div class="overlay-content splash-content">
+                        <header class="lobby-masthead"><a class="lobby-wordmark" href="#" aria-label="Pathfindr home">pathfindr<span aria-hidden="true">↗</span></a><a href="prints/" class="lobby-edition" aria-label="Open Pathfindr Print Studio">PRINT STUDIO ↗</a></header>
+                        <div class="mobile-lobby-tabs" role="tablist" aria-label="Lobby sections">
+                            <button id="lobby-tab-play" class="mobile-lobby-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="lobby-play-panel" data-mobile-panel="overview">Play</button>
+                            <button id="lobby-tab-atlas" class="mobile-lobby-tab" type="button" role="tab" aria-selected="false" aria-controls="lobby-atlas-panel" data-mobile-panel="atlas">Atlas</button>
+                            <button id="lobby-tab-profile" class="mobile-lobby-tab" type="button" role="tab" aria-selected="false" aria-controls="splash-player-panel" data-mobile-panel="license">Profile</button>
+                        </div>
+                        <div class="splash-welcome-shell">
+                            <div id="lobby-play-panel" role="tabpanel" aria-labelledby="lobby-tab-play" class="splash-copy-panel mobile-lobby-panel is-active" data-mobile-panel="overview">
+                                <div class="splash-hero-band">
+                                    <div class="splash-hero-copy">
+                                        <p class="lobby-eyebrow">THE CITY IS YOUR PUZZLE.</p>
+                                        <h1 class="splash-title">You know<br> a <em>shortcut.</em></h1>
+                                        <p id="lobby-boot-status" class="splash-support-copy" role="status">Getting ready…</p>
+                                        <p class="splash-lead">
+                                            Prove it. Draw your way through real streets.<br>See how it stacks up against A*.
+                                        </p>
+                                        <p class="splash-support-copy">
+                                            Find the shortest route. Build your personal atlas.
+                                        </p>
+                                    </div>
+                                    <figure class="lobby-city-art">
+                                        <div class="lobby-map-window"><canvas id="lobby-route-motion" tabindex="0" role="img" aria-label="Interactive street network"></canvas></div>
+                                        <figcaption><span class="lobby-network-place"><span id="lobby-network-city"></span><button type="button" id="lobby-network-next" aria-label="Show another city" title="Show another city">↗</button></span><span><i class="lobby-key-you"></i>Searching</span><span><i class="lobby-key-algo"></i>Shortest route</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></figcaption>
+                                    </figure>
+                                        <section id="mapping-progress" aria-labelledby="mapping-goal">
+                                            <p class="lobby-eyebrow">YOUR MISSION</p>
+                                            <h2 id="mapping-goal">Map the world,<br>one smart route at a time.</h2>
+                                            <div class="mapping-stats"><div><strong id="mapped-miles">—</strong><span>unique route miles</span></div><div><strong id="mapped-cities">—</strong><span>cities explored</span></div><div><strong id="mapped-rounds">—</strong><span>rounds completed</span></div></div>
+                                            <label for="mapping-meter">Next mileage milestone <span id="mapping-milestone">Loading…</span></label>
+                                            <progress id="mapping-meter" max="10" value="0">Mapping progress</progress>
+                                            <p id="mapping-note">Reading your saved routes…</p>
+                                        </section>
+                                </div>
+
+                                <div class="splash-pill-row">
+                                    <span class="splash-pill">Daily Challenges</span>
+                                    <span class="splash-pill">Global Scoreboard</span>
+                                    <span class="splash-pill">Community Driven</span>
+                                </div>
+
+                                <div class="splash-play-shell">
+                                    <div class="splash-play-header">
+                                        <span class="splash-play-kicker">Play</span>
+                                        <p class="splash-play-copy">Choose a mode, set your draw precision, and launch straight from the dashboard.</p>
+                                    </div>
+
+                                    <div class="splash-mode-panel splash-command-deck">
+                                        <div class="mode-options">
+                                            <button id="daily-challenge-btn" class="mode-btn mode-challenge" data-mode="challenge">
+                                                <span id="challenge-badge" class="challenge-badge">CHECKING</span>
+                                                <div class="mode-bg"></div>
+                                                <div class="mode-content">
+                                                    <div class="mode-icon">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                                                            <path d="M2 17l10 5 10-5"/>
+                                                            <path d="M2 12l10 5 10-5"/>
+                                                        </svg>
+                                                    </div>
+                                                    <span class="mode-title">Daily Challenge</span>
+                                                    <span id="challenge-desc" class="mode-desc">Checking today's challenge…</span>
+                                                </div>
+                                            </button>
+                                            <button class="mode-btn mode-classic" data-mode="competitive">
+                                                <div class="mode-bg"></div>
+                                                <div class="mode-content">
+                                                    <div class="mode-icon">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5C7 4 7 7 7 7"/>
+                                                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5C17 4 17 7 17 7"/>
+                                                            <path d="M4 22h16"/>
+                                                            <path d="M10 22V8a2 2 0 1 1 4 0v14"/>
+                                                            <path d="M8 22v-5.5a2.5 2.5 0 0 1 5 0V22"/>
+                                                        </svg>
+                                                    </div>
+                                                    <span class="mode-title">Play a round <span aria-hidden="true">↗</span></span>
+                                                    <span class="mode-desc">Classic · Pick a city and find your way</span>
+                                                </div>
+                                            </button>
+                                            <button class="mode-btn mode-explorer premium-mode" data-mode="explorer">
+                                                <span class="premium-tag">PRO</span>
+                                                <div class="mode-bg"></div>
+                                                <div class="mode-content">
+                                                    <div class="mode-icon">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <circle cx="12" cy="12" r="10"/>
+                                                            <path d="M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>
+                                                        </svg>
+                                                    </div>
+                                                    <span class="mode-title">Explorer</span>
+                                                    <span class="mode-desc">Drop pins anywhere on Earth &amp; test shortcuts</span>
+                                                </div>
+                                            </button>
+                                            <button class="mode-btn mode-visualizer premium-mode" data-mode="visualizer">
+                                                <span class="premium-tag">PRO</span>
+                                                <div class="mode-bg"></div>
+                                                <div class="mode-content">
+                                                    <div class="mode-icon">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/>
+                                                            <circle cx="12" cy="12" r="3"/>
+                                                        </svg>
+                                                    </div>
+                                                    <span class="mode-title">Visualizer</span>
+                                                    <span class="mode-desc">Ambient A* lightshow on any city on Earth</span>
+                                                </div>
+                                            </button>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="lobby-route-sharing">
+                                        <div><strong>Got a better way?</strong><p>Send a route. Settle it with a friend.</p></div>
+                                        <button id="create-route-btn" type="button">Create a challenge</button>
+                                        <button id="saved-routes-btn" type="button">Saved / shared routes</button>
+                                        <button id="leaderboard-btn" type="button">Leaderboards</button>
+                                    </div>
+                                    <div class="splash-ops-footer">
+                                        <div class="difficulty-selector splash-difficulty-card">
+                                            <span class="difficulty-label">Draw Precision</span>
+                                            <div class="difficulty-options">
+                                                <button class="difficulty-btn" data-difficulty="hard" title="250m max click distance">
+                                                    <span class="diff-name">Hard</span>
+                                                    <span class="diff-desc">Precise</span>
+                                                </button>
+                                                <button class="difficulty-btn active" data-difficulty="medium" title="500m max click distance">
+                                                    <span class="diff-name">Medium</span>
+                                                    <span class="diff-desc">Balanced</span>
+                                                </button>
+                                                <button class="difficulty-btn" data-difficulty="easy" title="1km max click distance">
+                                                    <span class="diff-name">Easy</span>
+                                                    <span class="diff-desc">Relaxed</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <p class="splash-disclaimer">Use the lobby as your route dashboard, challenge board, and session checkpoint.</p>
+                                    </div>
+                                </div>
+
+                            </div>
+                                <div id="lobby-atlas-panel" role="tabpanel" aria-labelledby="lobby-tab-atlas" class="splash-dashboard-panel mobile-lobby-panel" data-mobile-panel="atlas">
+                                    <div class="dashboard-viewport-card">
+                                        <div class="dashboard-viewport-header">
+                                            <div class="dashboard-viewport-heading">
+                                                <span class="dashboard-viewport-eyebrow">Pathfindr Atlas</span>
+                                                <h2>Community Globe</h2>
+                                            </div>
+                                            <div class="dashboard-toggle-group" role="tablist" aria-label="Dashboard viewport">
+                                                <button id="dashboard-show-globe-btn" class="dashboard-toggle-btn is-active" type="button">Globe</button>
+                                                <button id="dashboard-show-map-btn" class="dashboard-toggle-btn" type="button">Current Map</button>
+                                            </div>
+                                        </div>
+                                        <div class="dashboard-viewport-shell">
+                                            <canvas id="dashboard-globe-canvas" class="dashboard-viewport-layer"></canvas>
+                                            <div id="dashboard-map-preview" class="dashboard-map-preview dashboard-viewport-layer hidden"></div>
+                                            <div id="dashboard-map-empty" class="dashboard-map-empty hidden">
+                                                Open any run, hit menu, and your current map will dock here with a wider tactical view.
+                                            </div>
+                                            <div class="dashboard-viewport-overlay">
+                                                <span class="dashboard-status-pill">
+                                                    <span class="dashboard-status-dot"></span>
+                                                    Featured city coordinates
+                                                </span>
+                                                <span id="dashboard-active-city" class="dashboard-active-city">Lobby overview</span>
+                                            </div>
+                                        </div>
+                                        <div class="dashboard-viewport-footer">
+                                            <p id="dashboard-viewport-copy">A world of streets to figure out. Switch to Current Map to revisit your last city.</p>
+                                            <button id="dashboard-resume-btn" class="dashboard-resume-btn hidden" type="button">
+                                                <span class="resume-btn-core">
+                                                    <span class="resume-btn-rings" aria-hidden="true"></span>
+                                                    <span>Resume Run</span>
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="splash-visual-caption">
+                                        <span class="splash-caption-label">Current brief</span>
+                                        <p>A route-guessing game where city awareness, spatial awareness, and competitive precision all meet to compete for the highest score.</p>
+                                    </div>
+                                </div>
+                            <aside class="splash-side-stack">
+                                <section role="tabpanel" aria-labelledby="lobby-tab-profile" class="splash-player-panel mobile-lobby-panel" id="splash-player-panel" data-mobile-panel="license">
+                                    <div id="splash-player-guest" class="splash-guest-card">
+                                        <div class="player-card-header">
+                                            <div>
+                                                    <span class="player-card-eyebrow">YOUR NAVIGATOR PROFILE</span>
+                                                <h2 id="splash-player-heading" class="player-card-title">Put a name<br>to your routes.</h2>
+                                            </div>
+                                            <span id="splash-player-tier" class="player-card-tier">Guest</span>
+                                        </div>
+                                        <p class="player-card-copy">Keep your callsign, route history, and scores together. Or stay a guest and keep exploring.</p>
+                                        <div class="player-card-actions">
+                                            <button id="splash-auth-login-btn" class="splash-auth-btn splash-auth-btn-primary" type="button">Sign In</button>
+                                            <button id="splash-auth-signup-btn" class="splash-auth-btn" type="button">Create Account</button>
+                                        </div>
+                                        <p class="player-card-footnote">Classic mode is open instantly. Sign in when you want your score history, profile card, and leaderboard identity to carry over.</p>
+                                    </div>
+
+                                    <div id="splash-player-member" class="splash-member-stack hidden">
+                                        <div class="splash-member-card">
+                                            <div class="splash-member-card-glow"></div>
+                                            <div class="splash-member-header">
+                                                <div class="splash-member-heading">
+                                                    <span class="player-card-eyebrow">Pathfindr Account</span>
+                                                    <h2 class="splash-member-title">Navigator Console</h2>
+                                                </div>
+                                                <span class="splash-member-chip">Synced</span>
+                                            </div>
+
+                                            <div class="splash-member-identity">
+                                                <div class="splash-member-avatar">
+                                                    <div class="splash-member-avatar-ring"></div>
+                                                    <div class="splash-member-avatar-core">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                                            <circle cx="12" cy="7" r="4"></circle>
+                                                        </svg>
+                                                    </div>
+                                                </div>
+
+                                                <div class="splash-member-main">
+                                                    <div class="splash-member-label-row">
+                                                        <span class="splash-member-label">Callsign</span>
+                                                        <button class="callsign-edit-btn" id="splash-edit-callsign-btn" title="Edit callsign" type="button">
+                                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                    <div class="splash-member-name-row">
+                                                        <span class="splash-member-name" id="splash-profile-username">Player</span>
+                                                        <div class="status-badge" id="splash-profile-status-badge">
+                                                            <span class="status-dot"></span>
+                                                            <span class="status-text" id="splash-profile-status">Free</span>
+                                                        </div>
+                                                    </div>
+                                                    <p class="splash-member-copy">Your live route profile, challenge footprint, and latest city trail in one refined dashboard panel.</p>
+                                                </div>
+                                            </div>
+
+                                            <div class="splash-member-metrics">
+                                                <article class="splash-member-stat" data-stat="cities">
+                                                    <span class="splash-member-stat-label">Cities</span>
+                                                    <span class="splash-member-stat-value" id="splash-profile-cities">0</span>
+                                                    <div class="splash-member-stat-track">
+                                                        <div class="splash-member-stat-fill" id="splash-profile-cities-fill" style="--fill-percent: 0%"></div>
+                                                    </div>
+                                                </article>
+                                                <article class="splash-member-stat" data-stat="regions">
+                                                    <span class="splash-member-stat-label">Regions</span>
+                                                    <span class="splash-member-stat-value" id="splash-profile-countries">0</span>
+                                                    <div class="splash-member-stat-track">
+                                                        <div class="splash-member-stat-fill" id="splash-profile-countries-fill" style="--fill-percent: 0%"></div>
+                                                    </div>
+                                                </article>
+                                                <article class="splash-member-stat" data-stat="distance">
+                                                    <span class="splash-member-stat-label">Drawn</span>
+                                                    <span class="splash-member-stat-value" id="splash-profile-distance">0<span class="stat-unit">km</span></span>
+                                                    <div class="splash-member-stat-track">
+                                                        <div class="splash-member-stat-fill" id="splash-profile-distance-fill" style="--fill-percent: 0%"></div>
+                                                    </div>
+                                                </article>
+                                                <article class="splash-member-stat" data-stat="efficiency">
+                                                    <span class="splash-member-stat-label">Efficiency</span>
+                                                    <span class="splash-member-stat-value" id="splash-profile-avg-efficiency">0<span class="stat-unit">%</span></span>
+                                                    <div class="splash-member-stat-track">
+                                                        <div class="splash-member-stat-fill" id="splash-profile-efficiency-fill" style="--fill-percent: 0%"></div>
+                                                    </div>
+                                                </article>
+                                            </div>
+
+                                            <div class="splash-member-log">
+                                                <div class="splash-member-log-header">
+                                                    <span class="splash-member-log-title">Route Archive</span>
+                                                    <span class="splash-member-log-count" id="splash-journey-rounds">0 rounds</span>
+                                                </div>
+                                                <div class="nav-log-list splash-member-log-list" id="splash-nav-log-list">
+                                                    <div class="nav-log-empty">
+                                                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1">
+                                                            <circle cx="12" cy="12" r="10" stroke-dasharray="2 2"></circle>
+                                                            <circle cx="12" cy="12" r="2"></circle>
+                                                            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
+                                                        </svg>
+                                                        <span>No route history yet</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="profile-actions splash-profile-actions" id="splash-profile-actions">
+                                                <button id="splash-remove-ads-btn" class="btn-holo-upgrade">
+                                                    <span class="btn-holo-bg"></span>
+                                                    <span class="btn-holo-text">
+                                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                                        </svg>
+                                                        Unlock Pro · Anywhere on Earth · $2
+                                                    </span>
+                                                </button>
+                                                <button id="splash-auth-signout-btn" class="btn-holo-secondary">Sign Out</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <section id="splash-community-panel" class="splash-community-panel" aria-label="Community channels">
+                                    <h3 class="splash-community-title">Join the Social Hub</h3>
+                                    <p class="splash-community-copy">Want to shape what drops next? Share feature ideas and fixes directly from here.</p>
+                                    <div class="splash-community-actions">
+                                        <a id="social-channel-x" class="btn-holo-secondary social-channel-link" target="_blank" rel="noopener" href="#">Follow on X</a>
+                                        <a id="social-channel-instagram" class="btn-holo-secondary social-channel-link" target="_blank" rel="noopener" href="#">Follow on Instagram</a>
+                                        <button id="lobby-feedback-btn" class="btn-holo-upgrade" type="button">
+                                            <span class="btn-holo-bg"></span>
+                                            <span class="btn-holo-text">Send Feature Feedback</span>
+                                        </button>
+                                    </div>
+                                </section>
+                            </aside>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading Overlay with Map Transition -->
+                <div id="loading-overlay" class="overlay hidden">
+                    <div id="transition-map"></div>
+                    <canvas id="globe-canvas"></canvas>
+                    <div class="overlay-content globe-overlay-content">
+                        <p id="loading-text">Loading road network...</p>
+                        <p id="loading-city" class="loading-city-name"></p>
+                    </div>
+                </div>
+
+                <div id="feedback-modal" class="overlay hidden">
+                    <div class="overlay-content feedback-modal">
+                        <button id="feedback-close-btn" class="modal-close">&times;</button>
+                        <h2>Pathfindr Feedback</h2>
+                        <p class="feedback-subtitle">Help us ship features faster. Clear, focused feedback gets priority.</p>
+
+                        <form id="feedback-form" class="feedback-form">
+                            <div class="form-group">
+                                <label for="feedback-type">Type</label>
+                                <select id="feedback-type" class="feedback-select" required>
+                                    <option value="feature">Feature request</option>
+                                    <option value="bug">Bug report</option>
+                                    <option value="balance">Game balance / tuning</option>
+                                    <option value="social">Community + social</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="feedback-message">What should we improve?</label>
+                                <textarea id="feedback-message" rows="4" maxlength="2500" required placeholder="What should Pathfindr ship next?"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="feedback-contact">Email (optional)</label>
+                                <input id="feedback-contact" type="email" placeholder="you@domain.com" autocomplete="email">
+                            </div>
+
+                            <p id="feedback-status" class="feedback-status" role="status"></p>
+
+                            <button id="feedback-submit-btn" type="submit" class="btn-holo-upgrade">
+                                <span class="btn-holo-bg"></span>
+                                <span class="btn-holo-text">Submit Feedback</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Mode Selector Overlay -->
+                <div id="mode-selector" class="overlay hidden" aria-hidden="true"></div>
+
+                <!-- Streaming Facts Ticker (Explorer/Visualizer) -->
+                <div id="facts-ticker" class="facts-ticker hidden">
+                    <div class="ticker-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 16v-4M12 8h.01"/>
+                        </svg>
+                    </div>
+                    <div class="ticker-content">
+                        <span class="ticker-text" id="ticker-text"></span>
+                    </div>
+                </div>
+
+                <div id="city-change-modal" class="overlay hidden">
+                    <div class="overlay-content city-change-modal">
+                        <div class="city-change-frame">
+                            <span class="city-change-kicker">Route Shift Check</span>
+                            <h2>Change the map?</h2>
+                            <p id="city-change-copy" class="city-change-copy">
+                                You have an active route in progress. Loading a new city will reset the current run.
+                            </p>
+                            <div class="city-change-cities">
+                                <div class="city-change-city">
+                                    <span class="city-change-label">Current</span>
+                                    <strong id="city-change-current">Current Route</strong>
+                                </div>
+                                <div class="city-change-separator" aria-hidden="true">
+                                    <span></span>
+                                </div>
+                                <div class="city-change-city">
+                                    <span class="city-change-label">Next</span>
+                                    <strong id="city-change-next">New City</strong>
+                                </div>
+                            </div>
+                            <div class="city-change-actions">
+                                <button id="city-change-cancel" class="btn-holo-secondary" type="button">Keep Current Route</button>
+                                <button id="city-change-confirm" class="btn-holo-upgrade" type="button">
+                                    <span class="btn-holo-bg"></span>
+                                    <span class="btn-holo-text">Change Map</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fullscreen Button (Visualizer/Explorer) -->
+                <button id="fullscreen-btn" class="fullscreen-btn hidden" title="Toggle fullscreen" aria-label="Toggle fullscreen" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                    </svg>
+                </button>
+
+                <!-- Explorer Context Menu (unified - all controls) -->
+                <div id="explorer-context-menu" class="explorer-context-menu hidden">
+                    <div class="context-menu-inner">
+                        <!-- Marker placement -->
+                        <div class="context-section">
+                            <button class="context-option" data-action="start">
+                                <span class="option-pip start-pip"></span>
+                                <span class="option-label">START</span>
+                            </button>
+                            <button class="context-option" data-action="end">
+                                <span class="option-pip end-pip"></span>
+                                <span class="option-label">END</span>
+                            </button>
+                        </div>
+                        <!-- Actions (shown when markers placed) -->
+                        <div class="context-section context-actions" id="context-actions">
+                            <div class="context-divider"></div>
+                            <button class="context-option action-option" data-action="challenge">
+                                <span class="option-pip challenge-pip"></span>
+                                <span class="option-label">CHALLENGE</span>
+                            </button>
+                            <button class="context-option action-option" data-action="showroute">
+                                <span class="option-pip route-pip"></span>
+                                <span class="option-label">SHOW ROUTE</span>
+                            </button>
+                        </div>
+                        <!-- Utilities -->
+                        <div class="context-section">
+                            <div class="context-divider"></div>
+                            <button class="context-option util-option" data-action="clearpaths">
+                                <span class="option-label dim">CLEAR PATHS</span>
+                            </button>
+                            <button class="context-option util-option" data-action="reset">
+                                <span class="option-label dim">RESET</span>
+                            </button>
+                            <button class="context-option util-option" data-action="exit">
+                                <span class="option-label dim">EXIT</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- City Transition Overlay -->
+                <div id="city-transition" class="city-transition hidden">
+                    <div class="city-transition-content">
+                        <span class="transition-label">NEXT DESTINATION</span>
+                        <span class="transition-city" id="transition-city-name">Loading...</span>
+                        <div class="transition-fact" id="transition-fact"></div>
+                        <div class="transition-stats">
+                            <span class="transition-stat">
+                                <span class="stat-label">Cities</span>
+                                <span class="stat-value" id="transition-cities-count">1</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Location Selector Overlay -->
+                <div id="location-selector" class="overlay hidden">
+                    <div class="overlay-content location-select">
+                        <h2>Choose Your Destination</h2>
+                        <p class="location-subtitle">Where do you want to pathfind?</p>
+                        <div class="location-options">
+                            <button class="location-option" data-mode="miami">
+                                <span class="location-option-title">Miami</span>
+                                <span class="location-option-desc">Downtown &amp; Brickell · bundled city with labels</span>
+                            </button>
+                            <button class="location-option" data-mode="local">
+                                <div class="option-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="3"/>
+                                        <path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/>
+                                        <circle cx="12" cy="12" r="8" stroke-dasharray="2 2"/>
+                                    </svg>
+                                </div>
+                                <span class="option-label">My Location</span>
+                                <span class="option-desc">Use GPS to play nearby</span>
+                            </button>
+                            <button class="location-option" data-mode="us">
+                                <div class="option-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+                                        <circle cx="12" cy="9" r="2.5"/>
+                                    </svg>
+                                </div>
+                                <span class="option-label">US Cities</span>
+                                <span class="option-desc">Random American cities</span>
+                            </button>
+                            <button class="location-option" data-mode="global">
+                                <div class="option-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                    </svg>
+                                </div>
+                                <span class="option-label">Global</span>
+                                <span class="option-desc">Cities around the world</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instructions Overlay -->
+                <div id="instructions-overlay" class="overlay hidden">
+                    <div class="overlay-content instructions">
+                        <h2>How to Play</h2>
+                        <p class="mode-subtitle" style="margin-bottom: 1rem; color: var(--neon-cyan);">Pathfindr Classic</p>
+                        <ol>
+                            <li>You'll see a <span class="start-marker">START</span> and <span class="end-marker">END</span> point on the map</li>
+                            <li>Draw what you think is the shortest path between them</li>
+                            <li>Tap streets, or choose Trace and drag from the route tip. Lift to pause.</li>
+                            <li>Reach the <span class="end-marker">END</span> point to submit your route</li>
+                            <li>Watch the A* algorithm find the optimal path</li>
+                            <li>Your score is based on how close your route is to optimal!</li>
+                        </ol>
+                        <button id="start-game-btn" class="btn btn-primary">Start Game</button>
+                    </div>
+                </div>
+
+                <!-- Auth Modal -->
+                <div id="auth-modal" class="overlay hidden">
+                    <div class="overlay-content auth-modal">
+                        <button id="auth-close-btn" class="modal-close">&times;</button>
+                        <h2 id="auth-title">Sign In</h2>
+                        <p class="auth-subtitle">Track your scores and compete globally</p>
+
+                        <form id="auth-form" class="auth-form">
+                            <div class="form-group" id="username-group" style="display: none;">
+                                <label for="auth-username">Username</label>
+                                <input type="text" id="auth-username" placeholder="Choose a display name" minlength="3" maxlength="20">
+                            </div>
+                            <div class="form-group">
+                                <label for="auth-email">Email</label>
+                                <input type="email" id="auth-email" placeholder="your@email.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="auth-password">Password</label>
+                                <input type="password" id="auth-password" placeholder="Your password" required minlength="6">
+                            </div>
+                            <p id="auth-error" class="auth-error"></p>
+                            <button type="submit" id="auth-submit-btn" class="btn btn-primary">Sign In</button>
+                        </form>
+
+                        <div class="social-login">
+                            <div class="social-divider"><span>or continue with</span></div>
+                            <div class="social-buttons">
+                                <button type="button" class="social-btn google" data-provider="google">
+                                    <svg viewBox="0 0 24 24" width="20" height="20">
+                                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                                    </svg>
+                                    Google
+                                </button>
+                                <button type="button" class="social-btn apple" data-provider="apple">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                        <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+                                    </svg>
+                                    Apple
+                                </button>
+                                <button type="button" class="social-btn facebook" data-provider="facebook">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                                    </svg>
+                                    Facebook
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="auth-switch">
+                            <span id="auth-switch-text">Don't have an account?</span>
+                            <button id="auth-switch-btn" class="btn-link">Sign Up</button>
+                        </div>
+
+                        <div id="auth-logged-in" class="auth-logged-in" style="display: none;">
+                            <!-- Holographic ID Card -->
+                            <div class="pilot-id-card">
+                                <div class="id-card-scanline"></div>
+                                <div class="id-card-noise"></div>
+
+                                <!-- Header Band -->
+                                <div class="id-card-header">
+                                    <span class="id-card-type">NAVIGATOR LICENSE</span>
+                                    <span class="id-card-serial">PATHFINDR-2026</span>
+                                </div>
+
+                                <!-- Main Identity Section -->
+                                <div class="id-card-identity">
+                                    <div class="pilot-avatar-frame">
+                                        <div class="avatar-hex-border"></div>
+                                        <div class="avatar-glow"></div>
+                                        <div class="avatar-inner">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                                <circle cx="12" cy="7" r="4"/>
+                                            </svg>
+                                        </div>
+                                        <div class="avatar-ring avatar-ring-1"></div>
+                                        <div class="avatar-ring avatar-ring-2"></div>
+                                    </div>
+                                    <div class="pilot-details">
+                                        <div class="callsign-row">
+                                            <span class="callsign-label">CALLSIGN</span>
+                                            <div class="callsign-value-row">
+                                                <span class="callsign-value" id="profile-username">Player</span>
+                                                <button class="callsign-edit-btn" id="edit-callsign-btn" title="Edit callsign">
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="status-badge" id="profile-status-badge">
+                                            <span class="status-dot"></span>
+                                            <span class="status-text" id="profile-status">Free Account</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Stats Grid -->
+                                <div class="pilot-stats-grid">
+                                    <div class="pilot-stat" data-stat="cities">
+                                        <div class="stat-bar-bg">
+                                            <div class="stat-bar-fill" style="--fill-percent: 0%"></div>
+                                        </div>
+                                        <div class="stat-content">
+                                            <span class="stat-number" id="profile-cities">0</span>
+                                            <span class="stat-name">Cities</span>
+                                        </div>
+                                        <div class="stat-icon-glow"></div>
+                                    </div>
+                                    <div class="pilot-stat" data-stat="regions">
+                                        <div class="stat-bar-bg">
+                                            <div class="stat-bar-fill" style="--fill-percent: 0%"></div>
+                                        </div>
+                                        <div class="stat-content">
+                                            <span class="stat-number" id="profile-countries">0</span>
+                                            <span class="stat-name">Regions</span>
+                                        </div>
+                                        <div class="stat-icon-glow"></div>
+                                    </div>
+                                    <div class="pilot-stat" data-stat="distance">
+                                        <div class="stat-bar-bg">
+                                            <div class="stat-bar-fill" style="--fill-percent: 0%"></div>
+                                        </div>
+                                        <div class="stat-content">
+                                            <span class="stat-number" id="profile-distance">0<span class="stat-unit">km</span></span>
+                                            <span class="stat-name">Drawn</span>
+                                        </div>
+                                        <div class="stat-icon-glow"></div>
+                                    </div>
+                                    <div class="pilot-stat" data-stat="efficiency">
+                                        <div class="stat-bar-bg">
+                                            <div class="stat-bar-fill" style="--fill-percent: 0%"></div>
+                                        </div>
+                                        <div class="stat-content">
+                                            <span class="stat-number" id="profile-avg-efficiency">0<span class="stat-unit">%</span></span>
+                                            <span class="stat-name">Efficiency</span>
+                                        </div>
+                                        <div class="stat-icon-glow"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Navigation Log - Visited Locations -->
+                                <div class="navigation-log" id="navigation-log">
+                                    <div class="nav-log-frame">
+                                        <div class="nav-corner nav-corner-tl"></div>
+                                        <div class="nav-corner nav-corner-tr"></div>
+                                        <div class="nav-corner nav-corner-bl"></div>
+                                        <div class="nav-corner nav-corner-br"></div>
+                                    </div>
+                                    <div class="nav-log-header">
+                                        <span class="nav-log-label">
+                                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="12" r="10"/>
+                                                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                            </svg>
+                                            NAVIGATION LOG
+                                        </span>
+                                        <span class="nav-log-count" id="journey-rounds">0 rounds</span>
+                                    </div>
+                                    <div class="nav-log-list" id="nav-log-list">
+                                        <div class="nav-log-empty">
+                                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1">
+                                                <circle cx="12" cy="12" r="10" stroke-dasharray="2 2"/>
+                                                <circle cx="12" cy="12" r="2"/>
+                                                <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                                            </svg>
+                                            <span>No navigation data yet</span>
+                                        </div>
+                                    </div>
+                                    <div class="nav-log-fade"></div>
+                                    <div class="nav-log-scanline"></div>
+                                </div>
+                            </div>
+
+                            <!-- Game Mode Actions -->
+                            <div class="profile-mode-actions">
+                                <span class="mode-actions-label">Switch Mode</span>
+                                <div class="mode-action-buttons">
+                                    <button id="profile-mode-menu" class="mode-action-btn" title="Back to Menu">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                            <polyline points="9 22 9 12 15 12 15 22"/>
+                                        </svg>
+                                        Menu
+                                    </button>
+                                    <button id="profile-mode-explorer" class="mode-action-btn premium-mode-btn" title="Explorer Mode (Premium)">
+                                        <span class="mode-premium-badge">PRO</span>
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="12" r="10"/>
+                                            <path d="M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>
+                                        </svg>
+                                        Explorer
+                                    </button>
+                                    <button id="profile-mode-visualizer" class="mode-action-btn premium-mode-btn" title="Visualizer Mode (Premium)">
+                                        <span class="mode-premium-badge">PRO</span>
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/>
+                                            <circle cx="12" cy="12" r="3"/>
+                                        </svg>
+                                        Visualizer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="profile-actions">
+                                <button id="remove-ads-btn" class="btn-holo-upgrade">
+                                    <span class="btn-holo-bg"></span>
+                                    <span class="btn-holo-text">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                                        </svg>
+                                        Unlock Pro · Anywhere on Earth · $2
+                                    </span>
+                                </button>
+                                <button id="logout-btn" class="btn-holo-secondary">Sign Out</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Callsign Prompt Modal (for new users) -->
+                <div id="callsign-modal" class="overlay hidden">
+                    <div class="overlay-content callsign-modal">
+                        <button class="callsign-close-btn" style="display: none;" title="Close">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                        <div class="callsign-header">
+                            <div class="callsign-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="12" cy="7" r="4"/>
+                                    <path d="M12 14l-2 2 2 2 2-2-2-2z" stroke-width="1"/>
+                                </svg>
+                            </div>
+                            <h2>Welcome to Pathfindr</h2>
+                            <p class="callsign-subtitle">Choose your callsign</p>
+                        </div>
+                        <form id="callsign-form" class="callsign-form">
+                            <div class="callsign-input-wrapper">
+                                <input
+                                    type="text"
+                                    id="callsign-input"
+                                    placeholder="Enter callsign..."
+                                    minlength="2"
+                                    maxlength="20"
+                                    pattern="[a-zA-Z0-9_-]+"
+                                    required
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                >
+                                <div class="callsign-input-glow"></div>
+                            </div>
+                            <p class="callsign-hint">2-20 characters. Letters, numbers, underscore, dash only.</p>
+                            <p id="callsign-error" class="callsign-error"></p>
+                            <button type="submit" id="callsign-submit" class="btn btn-primary btn-glow">
+                                <span>Confirm Callsign</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Leaderboard Modal -->
+                <div id="leaderboard-modal" class="overlay hidden">
+                    <div class="overlay-content leaderboard-modal">
+                        <button id="leaderboard-close-btn" class="modal-close">&times;</button>
+                        <h2>Leaderboard</h2>
+                        <div id="leaderboard-list" class="leaderboard-list">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Game Over Overlay - Celebration Mode -->
+                <div id="gameover-overlay" class="overlay hidden">
+                    <div class="gameover-content">
+                        <div class="gameover-header">
+                            <span class="gameover-label">Final Score</span>
+                            <div class="gameover-score-container">
+                                <span class="gameover-score" id="final-score">0</span>
+                                <div class="score-glow"></div>
+                            </div>
+                        </div>
+                        <div class="gameover-rounds">
+                            <div class="rounds-header">Round Summary</div>
+                            <div class="rounds-list" id="rounds-summary">
+                                <!-- Filled dynamically -->
+                            </div>
+                        </div>
+                        <p id="rank-message" class="gameover-rank">Great pathfinding!</p>
+                        <button id="play-again-btn" class="btn btn-glow">Play Again</button>
+                        <button id="share-run-btn" class="btn" type="button">Share this run</button>
+                    </div>
+                </div>
+
+                <!-- Results Panel - Bottom Slide-Up -->
+                <div id="results-panel">
+                    <div class="results-content">
+                        <!-- Hero Score Section -->
+                        <div class="results-hero">
+                            <div class="hero-score-container">
+                                <span class="hero-label">Round Score</span>
+                                <span class="hero-score" id="round-score">0</span>
+                            </div>
+                            <div class="hero-efficiency">
+                                <svg class="efficiency-dial" viewBox="0 0 44 44" aria-hidden="true"><circle class="dial-track" cx="22" cy="22" r="19"/><circle class="dial-value" cx="22" cy="22" r="19" pathLength="100"/></svg>
+                                <span class="efficiency-value" id="efficiency">0%</span>
+                                <span class="efficiency-label">efficiency</span>
+                            </div>
+                        </div>
+
+                        <!-- Route Comparison -->
+                        <div class="results-comparison">
+                            <div class="comparison-item yours">
+                                <div class="comparison-bar">
+                                    <div class="bar-fill" id="user-bar"></div>
+                                </div>
+                                <div class="comparison-data">
+                                    <span class="comparison-label">Your Route</span>
+                                    <span class="comparison-value" id="user-distance">0.00 km</span>
+                                </div>
+                            </div>
+                            <div class="comparison-item optimal">
+                                <div class="comparison-bar">
+                                    <div class="bar-fill" id="optimal-bar"></div>
+                                </div>
+                                <div class="comparison-data">
+                                    <span class="comparison-label">Optimal</span>
+                                    <span class="comparison-value" id="optimal-distance">0.00 km</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress & Total -->
+                        <div class="results-meta">
+                            <div class="meta-item">
+                                <span class="meta-label">Round</span>
+                                <span class="meta-value"><span id="result-round">1</span>/5</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Total Score</span>
+                                <span class="meta-value meta-total" id="result-total">0</span>
+                            </div>
+                        </div>
+
+                        <!-- Next Round Button with attention glow -->
+                        <div class="round-summary-footer"><details class="round-context"><summary aria-label="Round details" title="Round details"><svg class="fact-disclosure-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg><span>Details</span><span class="round-collection-count" hidden></span></summary>                        <!-- Location Fact -->
+                        <div id="location-fact" class="location-fact hidden">
+                            <span class="fact-icon">&#9733;</span>
+                            <span class="fact-text" id="fact-text"></span>
+                        </div>
+
+ <section id="round-discoveries" aria-label="Collected this round"></section></details><div class="round-share-actions"><button id="save-round-btn" type="button">Save</button><button id="share-round-btn" type="button">Share</button></div></div>
+                        <div class="next-round-wrapper">
+                            <div class="glow-border"></div>
+                            <button id="next-round-btn" class="btn btn-next">
+                                <span>Next Round</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Hidden elements for compatibility -->
+        <button id="submit-btn" class="hidden" disabled></button>
+        <button id="search-btn" class="hidden"></button>
+        <input type="text" id="location-search" class="hidden" />
+        <button id="center-btn" class="hidden"></button>
+        <button id="toggle-view-btn" class="hidden"></button>
+        <span id="drawn-points" class="hidden">0</span>
+        <span id="distance-label" class="hidden">Distance</span>
+        <span id="view-mode-text" class="hidden">Map View</span>
+
+        <!-- Ad Banner (Web - AdSense) -->
+        <div id="adsense-banner" class="ad-banner" style="display: none;">
+            <!-- AdSense ad unit will be inserted here -->
+            <div class="ad-placeholder">Advertisement</div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <!-- Parse and paint the lobby before downloading runtime dependencies.
+         Keep dependency execution order for native platform/auth/payment setup. -->
+    <script>
+        // A tap during a slow download should be acknowledged, not lost.
+        (() => {
+            let ready = false, pending = null;
+            document.addEventListener('click', event => {
+                const button = event.target.closest?.('#splash-screen button');
+                if (ready || !button) return;
+                event.preventDefault(); event.stopImmediatePropagation();
+                pending = button;
+                document.getElementById('lobby-boot-status').textContent = 'Getting ready — your selection will open shortly.';
+            }, true);
+            document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+                ready = true;
+                document.getElementById('lobby-boot-status').hidden = true;
+                if (pending?.isConnected) pending.click();
+            }, 0), { once: true });
+        })();
+    </script>
+    <script src="engine/palette.js?v=52"></script>
+    <script src="engine/renderer-policy.js?v=52"></script>
+    <script src="engine/lobby-networks.js?v=1"></script>
+    <script src="engine/lobby-network-core.js?v=1"></script>
+    <script src="engine/lobby.js?v=40"></script>
+    <script src="vendor/capacitor.js?v=8.0.0"></script>
+    <script src="vendor/supabase.js?v=2.118.0"></script>
+    <script src="vendor/maplibre-gl.js?v=4.1.0"></script>
+    <script src="config.js?v=57"></script>
+    <script src="ads.js?v=56"></script>
+    <script src="auth.js"></script>
+    <script src="/prints/telemetry.js" defer></script>
+    <script src="analytics.js"></script>
+    <script src="vendor/d3-array.min.js"></script>
+    <script src="vendor/d3-geo.min.js"></script>
+    <script src="vendor/topojson-client.min.js"></script>
+    <script src="payments.js?v=55"></script>
+    <script src="data/soundtrack-analysis.js?v=14"></script>
+    <script src="engine/audio-reactivity.js?v=14"></script>
+    <script src="engine/musical-routes.js?v=14"></script>
+    <script src="vendor/earcut.min.js"></script>
+    <script src="engine/motion.js?v=20261201"></script>
+    <script src="engine/work-queue.js?v=56"></script>
+    <script src="engine/scene-preparation.js?v=57"></script>
+    <script src="engine/road-graph-core.js?v=56"></script>
+    <script src="engine/road-graph.js?v=56"></script>
+    <script src="engine/road-motion.js?v=56"></script>
+    <script src="data/cities/miami.js?v=24"></script>
+    <script src="engine/prepared-maps.js?v=20261105"></script>
+    <script src="engine/map-labels.js?v=rollout-20261106-67"></script>
+    <script src="engine/place-data.js"></script>
+    <script src="engine/route-cinema.js?v=22"></script>
+    <script src="engine/world-data.js?v=24"></script>
+    <script src="engine/landmarks.js"></script>
+    <script src="engine/world-renderer.js?v=57"></script>
+    <script src="engine/emission.js"></script>
+    <script src="engine/city-scene.js?v=52"></script>
+    <script src="engine/route-input.js?v=play-20261105"></script>
+    <script src="engine/edge-pan.js?v=40"></script>
+    <script src="engine/trace-guide.js?v=29"></script>
+    <script src="engine/trace-input.js?v=catalog-20261106"></script>
+    <script src="engine/collections.js?v=globe-trails-20261105"></script>
+    <script src="engine/share-data.js?v=input-timing-20261105"></script>
+    <script src="engine/route-archive.js?v=21"></script>
+    <script src="engine/lobby-preload.js?v=56"></script>
+    <script src="engine/search-afterglow.js"></script>
+    <script src="engine/map-frame.js?v=45"></script>
+    <script src="engine/prepared-camera.js?v=globe-trails-20261105"></script><script src="engine/connectivity-guide.js?v=connectivity-20261105"></script><script src="engine/route-guidance.js?v=connectivity-20261105"></script>
+<script src="data/highway-classes.js?v=rollout-20261106-67"></script><script src="engine/route-camera.js?v=globe-trails-20261105"></script><script src="engine/framing-policy.js?v=catalog-20261106"></script><script src="engine/endpoint-rules.js?v=connectivity-20261105"></script>
+<script src="engine/play-feedback.js?v=catalog-20261106"></script><script src="engine/round-timer.js?v=input-timing-20261105"></script>
+<script src="game.js?v=20261201"></script>
+    <script src="data/prepared-release.js?v=rollout-20261106-67"></script>
+    <script src="engine/place-access.js?v=catalog-20261106"></script><script src="engine/ranked-play.js?v=catalog-20261106"></script><script src="engine/prepared-catalog.js?v=catalog-20261106"></script>
+<script src="engine/destination-globe.js?v=rollout-20261106-67"></script>
+    <script src="engine/reveal-camera.js?v=globe-trails-20261105"></script>
+    <script src="engine/visualizer-camera.js?v=35"></script>
+    <script src="engine/game-adapter.js?v=catalog-20261106"></script>
+    <script src="engine/share-game.js?v=catalog-20261106"></script>
+    <script src="engine/share-cloud.js"></script>
+    <script src="engine/share-ui.js"></script>
+    <script src="engine/mobile-ui.js?v=connectivity-20261105"></script>
+    <script src="engine/palette-picker.js?v=51"></script>
+    <script src="engine/route-reports.js?v=22"></script>
+    <script src="engine/route-wheel.js?v=40"></script>
+    <script src="engine/mapping-progress.js?v=21"></script>
+    <script src="engine/favorites.js?v=20261202"></script>
+    <script src="engine/mode-dock.js?v=20261202"></script>
+    <script src="engine/visualizer-studio.js?v=20261202"></script>
+    <script src="engine/leaderboard-ui.js?v=20261202"></script>
+    <script src="engine/pinned-challenge.js?v=20261202"></script>
+
+    <!-- Initialize monetization modules after DOM ready -->
+    <script>
+        // Update Pro user status on body class
+        function updateProUserStatus() {
+            if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.hasPurchased()) {
+                document.body.classList.add('pro-user');
+            } else {
+                document.body.classList.remove('pro-user');
+            }
+        }
+
+        window.refreshPremiumUI = async function refreshPremiumUI() {
+            updateProUserStatus();
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Wire up auth UI immediately. Auth init can stall on network/session restore,
+            // but the modal still needs to be interactive if it opens before init completes.
+            const userBtn = document.getElementById('user-btn');
+            const authCloseBtn = document.getElementById('auth-close-btn');
+            const authForm = document.getElementById('auth-form');
+            const authSwitchBtn = document.getElementById('auth-switch-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const usernameDisplay = document.getElementById('username-display');
+            const splashLoginBtn = document.getElementById('splash-auth-login-btn');
+            const splashSignupBtn = document.getElementById('splash-auth-signup-btn');
+            const splashSignoutBtn = document.getElementById('splash-auth-signout-btn');
+            const splashEditCallsignBtn = document.getElementById('splash-edit-callsign-btn');
+            const splashRemoveAdsBtn = document.getElementById('splash-remove-ads-btn');
+            const socialXLink = document.getElementById('social-channel-x');
+            const socialInstagramLink = document.getElementById('social-channel-instagram');
+            const feedbackOpenBtn = document.getElementById('lobby-feedback-btn');
+            const feedbackModal = document.getElementById('feedback-modal');
+            const feedbackCloseBtn = document.getElementById('feedback-close-btn');
+            const feedbackForm = document.getElementById('feedback-form');
+            const feedbackType = document.getElementById('feedback-type');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const feedbackContact = document.getElementById('feedback-contact');
+            const feedbackStatus = document.getElementById('feedback-status');
+            const feedbackSubmitBtn = document.getElementById('feedback-submit-btn');
+            const splashScreen = document.getElementById('splash-screen');
+            const dashboardGlobeCanvas = document.getElementById('dashboard-globe-canvas');
+            const dashboardMapPreview = document.getElementById('dashboard-map-preview');
+            const dashboardMapEmpty = document.getElementById('dashboard-map-empty');
+            const dashboardShowGlobeBtn = document.getElementById('dashboard-show-globe-btn');
+            const dashboardShowMapBtn = document.getElementById('dashboard-show-map-btn');
+            const dashboardResumeBtn = document.getElementById('dashboard-resume-btn');
+            const mobileCompassBtn = document.getElementById('mobile-compass-btn');
+            const mobileCompassLabel = document.getElementById('mobile-compass-label');
+            const dashboardViewportCopy = document.getElementById('dashboard-viewport-copy');
+            const dashboardActiveCity = document.getElementById('dashboard-active-city');
+            const mobileLobbyTabs = Array.from(document.querySelectorAll('.mobile-lobby-tab'));
+            const mobileLobbyPanels = Array.from(document.querySelectorAll('.mobile-lobby-panel'));
+
+            const DASHBOARD_FALLBACK_PINS = [
+                { lat: 42.296, lng: -71.294, name: 'Wellesley, MA, United States' },
+                { lat: 33.516, lng: -82.076, name: 'Martinez, GA, United States' },
+                { lat: 37.585, lng: -122.365, name: 'Burlingame, CA, United States' },
+                { lat: 38.907, lng: -77.037, name: 'Washington, DC, United States' },
+                { lat: 51.507, lng: -0.128, name: 'London, United Kingdom' },
+                { lat: 35.676, lng: 139.650, name: 'Tokyo, Japan' },
+                { lat: -33.869, lng: 151.209, name: 'Sydney, Australia' },
+                { lat: -23.550, lng: -46.633, name: 'Sao Paulo, Brazil' }
+            ];
+
+            const socialChannels = PathfindrConfig?.social?.channels || {};
+            const feedbackWebhook = (PathfindrConfig?.social?.feedbackWebhook || '').trim();
+            const supportEmail = PathfindrConfig?.social?.supportEmail || 'hello@pathfindr.world';
+            const feedbackTag = PathfindrConfig?.social?.feedbackTag || 'soft-launch-feedback';
+
+            const dashboardState = {
+                view: 'globe',
+                miniMap: null,
+                pins: DASHBOARD_FALLBACK_PINS,
+                animationFrame: null,
+                overlayMode: 'lobby',
+                countriesFeature: null,
+                countryBorders: null,
+                worldDataPromise: null,
+                worldDataLoaded: false
+            };
+
+            // Use getter/setter to sync with PathfindrAuth.showAuthModal
+            let _isSignUp = false;
+            Object.defineProperty(window, '_pathfindrAuthIsSignUp', {
+                get: () => _isSignUp,
+                set: (val) => { _isSignUp = val; }
+            });
+
+            const bindPress = (element, handler) => {
+                if (!element) return;
+
+                let lastTouchEnd = 0;
+                const wrappedHandler = async (event) => {
+                    if (event.type === 'click' && (Date.now() - lastTouchEnd) < 500) {
+                        return;
+                    }
+
+                    if (event.type === 'touchend') {
+                        lastTouchEnd = Date.now();
+                    }
+
+                    event.preventDefault();
+                    event.stopPropagation();
+                    await handler(event);
+                };
+
+                element.addEventListener('click', wrappedHandler);
+                element.addEventListener('touchend', wrappedHandler, { passive: false });
+            };
+
+            const setMobileLobbyPanel = (panel = 'overview') => {
+                splashScreen.dataset.lobbyPanel = panel;
+                mobileLobbyTabs.forEach((tab) => {
+                    const active = tab.dataset.mobilePanel === panel;
+                    tab.classList.toggle('is-active', active);
+                    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                    tab.tabIndex = active ? 0 : -1;
+                });
+
+                mobileLobbyPanels.forEach((section) => {
+                    section.classList.toggle('is-active', section.dataset.mobilePanel === panel);
+                });
+
+                if (panel === 'atlas') {
+                    ensureDashboardGlobe();
+                    requestAnimationFrame(() => {
+                        resizeDashboardGlobe();
+                        if (dashboardState.view === 'map' && dashboardState.miniMap) {
+                            dashboardState.miniMap.resize();
+                        }
+                        requestAnimationFrame(() => {
+                            resizeDashboardGlobe();
+                            if (dashboardState.view === 'map' && dashboardState.miniMap) {
+                                dashboardState.miniMap.resize();
+                            }
+                        });
+                    });
+                }
+            };
+
+            const updateMobileCompass = () => {
+                if (!mobileCompassBtn || typeof GameState === 'undefined' || !GameState.map || typeof GameState.map.getBearing !== 'function') {
+                    return;
+                }
+
+                const bearing = GameState.map.getBearing() || 0;
+                mobileCompassBtn.style.setProperty('--mobile-bearing', `${bearing}deg`);
+
+                const normalized = ((bearing % 360) + 360) % 360;
+                const headings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+                const headingIndex = Math.round(normalized / 45) % headings.length;
+                if (mobileCompassLabel) mobileCompassLabel.textContent = headings[headingIndex];
+            };
+
+            const getDashboardMapStyle = () => ({
+                version: 8,
+                sources: {
+                    osm: {
+                        type: 'raster',
+                        tiles: [CONFIG.tileUrl.replace('{s}', 'a')],
+                        tileSize: 256,
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }
+                },
+                layers: [{
+                    id: 'osm-tiles',
+                    type: 'raster',
+                    source: 'osm'
+                }]
+            });
+
+            const hasLiveSession = () => {
+                if (typeof GameState === 'undefined') return false;
+                return Boolean(
+                    GameState.gameStarted ||
+                    GameState.gameMode === 'challenge' ||
+                    GameState.gameMode === 'explorer' ||
+                    GameState.gameMode === 'visualizer'
+                );
+            };
+
+            const setDashboardPins = (locations = []) => {
+                if (!Array.isArray(locations) || locations.length === 0) {
+                    dashboardState.pins = DASHBOARD_FALLBACK_PINS;
+                    return;
+                }
+
+                const seen = new Set();
+                dashboardState.pins = locations
+                    .filter((loc) => Number.isFinite(loc?.lat) && Number.isFinite(loc?.lng))
+                    .filter((loc) => {
+                        const key = `${loc.name || 'unknown'}:${Number(loc.lat).toFixed(3)}:${Number(loc.lng).toFixed(3)}`;
+                        if (seen.has(key)) return false;
+                        seen.add(key);
+                        return true;
+                    })
+                    .slice(-80);
+            };
+
+            const loadDashboardWorld = async () => {
+                if (dashboardState.worldDataLoaded) return true;
+                if (dashboardState.worldDataPromise) return dashboardState.worldDataPromise;
+
+                dashboardState.worldDataPromise = fetch('data/countries-110m.json')
+                    .then((response) => {
+                        if (!response.ok) {
+                            throw new Error(`Failed to load world data: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then((topology) => {
+                        if (typeof topojson === 'undefined') {
+                            throw new Error('TopoJSON client not available');
+                        }
+
+                        if (typeof d3 === 'undefined' || typeof d3.geoOrthographic !== 'function') {
+                            throw new Error('d3 geo runtime not available');
+                        }
+
+                        dashboardState.countriesFeature = topojson.feature(topology, topology.objects.countries);
+                        dashboardState.countryBorders = topojson.mesh(
+                            topology,
+                            topology.objects.countries,
+                            (a, b) => a !== b
+                        );
+                        dashboardState.worldDataLoaded = true;
+                        return true;
+                    })
+                    .catch((error) => {
+                        console.error('[Dashboard] Failed to load globe country data:', error);
+                        dashboardState.worldDataPromise = null;
+                        return false;
+                    });
+
+                return dashboardState.worldDataPromise;
+            };
+
+            const resizeDashboardGlobe = () => {
+                if (!dashboardGlobeCanvas) return;
+                const rect = dashboardGlobeCanvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                const width = Math.max(1, Math.round(rect.width * dpr));
+                const height = Math.max(1, Math.round(rect.height * dpr));
+                if (dashboardGlobeCanvas.width !== width || dashboardGlobeCanvas.height !== height) {
+                    dashboardGlobeCanvas.width = width;
+                    dashboardGlobeCanvas.height = height;
+                }
+            };
+
+            const drawDashboardGlobe = (now = 0) => {
+                if (!dashboardGlobeCanvas) return;
+                if (splashScreen.dataset.lobbyPanel !== 'atlas' || splashScreen.classList.contains('hidden') || document.hidden) {
+                    dashboardState.animationFrame = null;
+                    return;
+                }
+                resizeDashboardGlobe();
+
+                const ctx = dashboardGlobeCanvas.getContext('2d');
+                const width = dashboardGlobeCanvas.width;
+                const height = dashboardGlobeCanvas.height;
+                const cx = width / 2;
+                const cy = height / 2;
+                const radius = Math.min(width, height) * 0.318;
+                const rotation = now * 0.0125;
+
+                ctx.clearRect(0, 0, width, height);
+
+                const background = ctx.createRadialGradient(cx * 0.92, cy * 0.76, radius * 0.2, cx, cy, radius * 2.4);
+                background.addColorStop(0, 'rgba(84, 232, 225, 0.16)');
+                background.addColorStop(0.45, 'rgba(255, 95, 166, 0.08)');
+                background.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = background;
+                ctx.fillRect(0, 0, width, height);
+
+                const sphere = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.45, radius * 0.08, cx, cy, radius * 1.2);
+                sphere.addColorStop(0, 'rgba(237, 244, 248, 0.95)');
+                sphere.addColorStop(0.12, 'rgba(118, 224, 229, 0.9)');
+                sphere.addColorStop(0.55, 'rgba(28, 41, 62, 0.94)');
+                sphere.addColorStop(1, 'rgba(7, 11, 18, 0.98)');
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fillStyle = sphere;
+                ctx.fill();
+
+                ctx.save();
+                let projection = null;
+                if (
+                    dashboardState.worldDataLoaded &&
+                    dashboardState.countriesFeature &&
+                    typeof d3 !== 'undefined'
+                ) {
+                    projection = d3.geoOrthographic()
+                        .translate([cx, cy])
+                        .scale(radius * 0.99)
+                        .rotate([-rotation, -18, 0])
+                        .clipAngle(90)
+                        .precision(0.3);
+                    const path = d3.geoPath(projection, ctx);
+                    const graticule = d3.geoGraticule10();
+
+                    ctx.save();
+                    path({ type: 'Sphere' });
+                    ctx.clip();
+
+                    ctx.strokeStyle = 'rgba(111, 240, 226, 0.18)';
+                    ctx.lineWidth = Math.max(1.1, radius * 0.0045);
+                    ctx.beginPath();
+                    path(graticule);
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(78, 128, 151, 0.58)';
+                    ctx.beginPath();
+                    path(dashboardState.countriesFeature);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(221, 246, 244, 0.72)';
+                    ctx.lineWidth = Math.max(1.2, radius * 0.0048);
+                    ctx.beginPath();
+                    path(dashboardState.countryBorders);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                    ctx.lineWidth = Math.max(1, radius * 0.003);
+                    ctx.beginPath();
+                    path({ type: 'Sphere' });
+                    ctx.stroke();
+
+                    ctx.restore();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                    ctx.lineWidth = Math.max(1.2, radius * 0.008);
+
+                    for (let i = -2; i <= 2; i++) {
+                        const latY = cy + (i / 2.7) * radius * 0.58;
+                        const latRx = Math.sqrt(Math.max(radius * radius - (latY - cy) * (latY - cy), 0));
+                        ctx.beginPath();
+                        ctx.ellipse(cx, latY, latRx, latRx * 0.2, 0, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (rotation * Math.PI / 180) + (i / 8) * Math.PI * 2;
+                        const axisScale = Math.cos(angle) * 0.92;
+                        ctx.beginPath();
+                        ctx.ellipse(cx, cy, Math.abs(axisScale) * radius, radius, 0, 0, Math.PI * 2);
+                        ctx.strokeStyle = `rgba(115, 233, 224, ${0.06 + Math.abs(axisScale) * 0.08})`;
+                        ctx.stroke();
+                    }
+                }
+
+                const pins = dashboardState.pins || [];
+                pins.forEach((pin, index) => {
+                    const latValue = pin.lat || 0;
+                    const lngValue = pin.lng || 0;
+                    let px;
+                    let py;
+                    let visibility = 0.5;
+
+                    if (projection) {
+                        const projected = projection([lngValue, latValue]);
+                        if (!projected) return;
+                        [px, py] = projected;
+
+                        const rotateLambda = (-rotation * Math.PI) / 180;
+                        const rotatePhi = (-18 * Math.PI) / 180;
+                        const lambda = (lngValue * Math.PI) / 180;
+                        const phi = (latValue * Math.PI) / 180;
+                        const x = Math.cos(phi) * Math.cos(lambda);
+                        const y = Math.cos(phi) * Math.sin(lambda);
+                        const z = Math.sin(phi);
+                        const x1 = x * Math.cos(rotateLambda) - y * Math.sin(rotateLambda);
+                        const y1 = x * Math.sin(rotateLambda) + y * Math.cos(rotateLambda);
+                        const z1 = z;
+                        const x2 = x1 * Math.cos(rotatePhi) + z1 * Math.sin(rotatePhi);
+                        const z2 = -x1 * Math.sin(rotatePhi) + z1 * Math.cos(rotatePhi);
+                        visibility = x2;
+                        if (visibility < 0.03) return;
+                        visibility = Math.min(1, Math.max(0.18, visibility));
+                    } else {
+                        const lat = (latValue * Math.PI) / 180;
+                        const lng = ((lngValue + rotation) * Math.PI) / 180;
+                        const x3d = Math.cos(lat) * Math.sin(lng);
+                        const y3d = Math.sin(lat);
+                        const z3d = Math.cos(lat) * Math.cos(lng);
+
+                        if (z3d < -0.24) return;
+                        px = cx + x3d * radius;
+                        py = cy - y3d * radius;
+                        visibility = (z3d + 1) / 2;
+                    }
+                    const scale = 0.6 + visibility * 0.74;
+                    const pulse = 0.92 + 0.08 * Math.sin(now * 0.0012 + index * 0.9);
+                    const pinRadius = Math.max(1.15, radius * 0.0072 * scale);
+
+                    ctx.beginPath();
+                    ctx.arc(px, py, pinRadius * 1.85 * pulse, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 96, 166, ${0.02 + scale * 0.045})`;
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(px, py, pinRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = visibility > 0.54 ? 'rgba(151, 244, 236, 0.94)' : 'rgba(255, 178, 214, 0.9)';
+                    ctx.shadowColor = visibility > 0.54 ? 'rgba(111, 240, 226, 0.26)' : 'rgba(255, 96, 166, 0.2)';
+                    ctx.shadowBlur = pinRadius * 1.8;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                });
+
+                ctx.restore();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.lineWidth = Math.max(2, radius * 0.012);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius * 1.08, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(115, 233, 224, 0.12)';
+                ctx.lineWidth = Math.max(1, radius * 0.006);
+                ctx.stroke();
+
+                dashboardState.animationFrame = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : requestAnimationFrame(drawDashboardGlobe);
+            };
+
+            const ensureDashboardGlobe = () => {
+                if (!dashboardGlobeCanvas || dashboardState.animationFrame) return;
+                loadDashboardWorld();
+                dashboardState.animationFrame = requestAnimationFrame(drawDashboardGlobe);
+            };
+
+            const stopDashboardGlobe = () => {
+                if (dashboardState.animationFrame === null) return;
+                cancelAnimationFrame(dashboardState.animationFrame);
+                dashboardState.animationFrame = null;
+            };
+
+            const ensureDashboardMiniMap = () => {
+                if (dashboardState.miniMap || !dashboardMapPreview || typeof maplibregl === 'undefined') return dashboardState.miniMap;
+
+                dashboardState.miniMap = new maplibregl.Map({
+                    container: 'dashboard-map-preview',
+                    style: getDashboardMapStyle(),
+                    center: [CONFIG.defaultLocation.lng, CONFIG.defaultLocation.lat],
+                    zoom: Math.max(1.5, CONFIG.defaultLocation.zoom - 2.2),
+                    pitch: 0,
+                    bearing: 0,
+                    interactive: false,
+                    attributionControl: false
+                });
+
+                return dashboardState.miniMap;
+            };
+
+            const syncDashboardMiniMap = () => {
+                const mapExists = typeof GameState !== 'undefined' && GameState.map && typeof GameState.map.getCenter === 'function';
+
+                if (!dashboardMapEmpty || !dashboardMapPreview) return;
+
+                if (!mapExists) {
+                    dashboardMapEmpty.classList.remove('hidden');
+                    dashboardMapPreview.classList.add('hidden');
+                    if (dashboardActiveCity) dashboardActiveCity.textContent = 'Lobby overview';
+                    if (dashboardViewportCopy && dashboardState.view === 'map') {
+                        dashboardViewportCopy.textContent = 'Open any run, hit menu, and your active city will zoom out into this panel.';
+                    }
+                    return;
+                }
+
+                const previewMap = ensureDashboardMiniMap();
+                const center = GameState.map.getCenter();
+                const zoom = typeof GameState.map.getZoom === 'function' ? GameState.map.getZoom() : CONFIG.defaultLocation.zoom;
+                const cityName = GameState.currentCity?.name || GameState.challengeState?.activeChallenge?.city_name || 'Active route';
+
+                dashboardMapEmpty.classList.add('hidden');
+                dashboardMapPreview.classList.remove('hidden');
+                if (dashboardActiveCity) dashboardActiveCity.textContent = cityName;
+
+                if (previewMap) {
+                    previewMap.resize();
+                    previewMap.jumpTo({
+                        center: [center.lng, center.lat],
+                        zoom: Math.max(1.5, zoom - 1.4),
+                        bearing: 0,
+                        pitch: 0
+                    });
+                }
+
+                if (dashboardViewportCopy && dashboardState.view === 'map') {
+                    dashboardViewportCopy.textContent = 'Your current route zooms out here so the lobby doubles as a tactical pause surface.';
+                }
+            };
+
+            const setDashboardView = (view = 'globe') => {
+                dashboardState.view = view;
+                const showingMap = view === 'map';
+
+                if (dashboardShowGlobeBtn) dashboardShowGlobeBtn.classList.toggle('is-active', !showingMap);
+                if (dashboardShowMapBtn) dashboardShowMapBtn.classList.toggle('is-active', showingMap);
+                if (dashboardGlobeCanvas) dashboardGlobeCanvas.classList.toggle('hidden', showingMap);
+
+                if (showingMap) {
+                    stopDashboardGlobe();
+                    syncDashboardMiniMap();
+                } else {
+                    ensureDashboardGlobe();
+                    if (dashboardMapPreview) dashboardMapPreview.classList.add('hidden');
+                    if (dashboardMapEmpty) dashboardMapEmpty.classList.add('hidden');
+                    if (dashboardViewportCopy) dashboardViewportCopy.textContent = 'Cities pulse across the globe so the lobby feels alive before you even launch a run.';
+                    if (dashboardActiveCity) dashboardActiveCity.textContent = 'Lobby overview';
+                }
+            };
+
+            const setDashboardOverlayState = ({ activeGame = false, preferredView = 'globe' } = {}) => {
+                dashboardState.overlayMode = activeGame ? 'paused' : 'lobby';
+                if (splashScreen) {
+                    splashScreen.classList.toggle('dashboard-overlay-active', activeGame);
+                    splashScreen.classList.add('splash-show-welcome');
+                    splashScreen.classList.remove('hidden');
+                }
+                if (dashboardResumeBtn) {
+                    dashboardResumeBtn.classList.toggle('hidden', !activeGame);
+                    dashboardResumeBtn.classList.toggle('is-armed', activeGame);
+                }
+                setMobileLobbyPanel(activeGame ? 'atlas' : 'overview');
+                setDashboardView(activeGame ? preferredView : 'globe');
+            };
+
+            const hideDashboardOverlay = () => {
+                stopDashboardGlobe();
+                if (splashScreen) {
+                    splashScreen.classList.remove('dashboard-overlay-active');
+                    splashScreen.classList.add('hidden');
+                }
+            };
+
+            window.PathfindrDashboard = {
+                show({ view = 'globe', activeGame = false } = {}) {
+                    setDashboardOverlayState({ activeGame, preferredView: view });
+                },
+                hide() {
+                    hideDashboardOverlay();
+                },
+                refreshMapPreview() {
+                    syncDashboardMiniMap();
+                },
+                showLobby() {
+                    const activeGame = hasLiveSession();
+                    setDashboardOverlayState({ activeGame, preferredView: activeGame ? 'map' : 'globe' });
+                },
+                updateMobileCompass() {
+                    updateMobileCompass();
+                },
+                isGlobeRunning() {
+                    return dashboardState.animationFrame !== null;
+                }
+            };
+
+            function renderSplashNavigationLog(locations) {
+                const listContainer = document.getElementById('splash-nav-log-list');
+                if (!listContainer) return;
+
+                listContainer.innerHTML = '';
+
+                if (!locations || locations.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="nav-log-empty">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1">
+                                <circle cx="12" cy="12" r="10" stroke-dasharray="2 2"/>
+                                <circle cx="12" cy="12" r="2"/>
+                                <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                            </svg>
+                            <span>No navigation data yet</span>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const uniqueLocations = [];
+                const seenNames = new Set();
+
+                for (let i = locations.length - 1; i >= 0; i--) {
+                    const loc = locations[i];
+                    const key = loc.name || `${loc.lat.toFixed(2)},${loc.lng.toFixed(2)}`;
+                    if (!seenNames.has(key)) {
+                        seenNames.add(key);
+                        uniqueLocations.unshift(loc);
+                    }
+                }
+
+                uniqueLocations.slice(-25).reverse().forEach((loc) => {
+                    const entry = document.createElement('div');
+                    entry.className = 'nav-log-entry';
+
+                    const latDir = loc.lat >= 0 ? 'N' : 'S';
+                    const lngDir = loc.lng >= 0 ? 'E' : 'W';
+                    const latFormatted = Math.abs(loc.lat).toFixed(3);
+                    const lngFormatted = Math.abs(loc.lng).toFixed(3);
+                    const displayName = loc.name && loc.name !== 'Unknown' ? loc.name : 'Unknown Location';
+
+                    entry.innerHTML = `
+                        <div class="entry-marker"></div>
+                        <div class="entry-info">
+                            <div class="entry-name">${displayName}</div>
+                            <div class="entry-coords">${latFormatted}°${latDir} ${lngFormatted}°${lngDir}</div>
+                        </div>
+                    `;
+
+                    listContainer.appendChild(entry);
+                });
+            }
+
+            async function updateSplashPlayerCard() {
+                const guestState = document.getElementById('splash-player-guest');
+                const memberState = document.getElementById('splash-player-member');
+                const headingEl = document.getElementById('splash-player-heading');
+                const tierEl = document.getElementById('splash-player-tier');
+
+                if (!guestState || !memberState || !headingEl || !tierEl) return;
+
+                if (!PathfindrAuth.isLoggedIn()) {
+                    guestState.classList.remove('hidden');
+                    memberState.classList.add('hidden');
+                    headingEl.textContent = 'Put a name to your routes.';
+                    tierEl.textContent = 'Guest';
+                    setDashboardPins(DASHBOARD_FALLBACK_PINS);
+                    return;
+                }
+
+                guestState.classList.add('hidden');
+                memberState.classList.remove('hidden');
+
+                const username = PathfindrAuth.getUsername() || 'Path Pilot';
+                const isPremium = PathfindrAuth.hasPurchased();
+
+                headingEl.textContent = 'Put a name to your routes.';
+                tierEl.textContent = isPremium ? 'Pro' : 'Member';
+
+                const nameEl = document.getElementById('splash-profile-username');
+                const statusBadge = document.getElementById('splash-profile-status-badge');
+                const statusText = document.getElementById('splash-profile-status');
+                const splashActions = document.getElementById('splash-profile-actions');
+                const premiumButton = document.getElementById('splash-remove-ads-btn');
+
+                if (nameEl) nameEl.textContent = username;
+                if (statusBadge) statusBadge.classList.toggle('premium', isPremium);
+                if (statusText) statusText.textContent = isPremium ? 'Pro' : 'Free';
+                if (splashActions) splashActions.classList.toggle('has-premium', isPremium);
+                if (premiumButton) premiumButton.style.display = isPremium ? 'none' : 'flex';
+
+                try {
+                    const stats = await PathfindrAuth.getProfileStats();
+                    const citiesEl = document.getElementById('splash-profile-cities');
+                    const countriesEl = document.getElementById('splash-profile-countries');
+                    const distanceEl = document.getElementById('splash-profile-distance');
+                    const efficiencyEl = document.getElementById('splash-profile-avg-efficiency');
+                    const roundsEl = document.getElementById('splash-journey-rounds');
+                    const cityBar = document.getElementById('splash-profile-cities-fill');
+                    const countryBar = document.getElementById('splash-profile-countries-fill');
+                    const distanceBar = document.getElementById('splash-profile-distance-fill');
+                    const efficiencyBar = document.getElementById('splash-profile-efficiency-fill');
+
+                    if (citiesEl) citiesEl.textContent = String(stats.cities || 0);
+                    if (countriesEl) countriesEl.textContent = String(stats.countries || 0);
+                    if (distanceEl) distanceEl.innerHTML = `${stats.distance || 0}<span class="stat-unit">km</span>`;
+                    if (efficiencyEl) efficiencyEl.innerHTML = `${stats.avgEfficiency || 0}<span class="stat-unit">%</span>`;
+                    if (roundsEl) roundsEl.textContent = `${stats.totalRounds || 0} round${stats.totalRounds === 1 ? '' : 's'}`;
+                    if (cityBar) cityBar.style.setProperty('--fill-percent', `${Math.min(100, (stats.cities || 0) * 10)}%`);
+                    if (countryBar) countryBar.style.setProperty('--fill-percent', `${Math.min(100, (stats.countries || 0) * 20)}%`);
+                    if (distanceBar) distanceBar.style.setProperty('--fill-percent', `${Math.min(100, (stats.distance || 0) / 10)}%`);
+                    if (efficiencyBar) efficiencyBar.style.setProperty('--fill-percent', `${stats.avgEfficiency || 0}%`);
+
+                    renderSplashNavigationLog(stats.locations);
+                    setDashboardPins(stats.locations);
+                    if (dashboardState.view === 'map') {
+                        syncDashboardMiniMap();
+                    }
+                } catch (error) {
+                    console.error('[Splash] Failed to refresh player card stats:', error);
+                }
+            }
+
+            // Open auth modal
+            bindPress(userBtn, () => {
+                if (hasLiveSession()) {
+                    setDashboardOverlayState({ activeGame: true, preferredView: 'map' });
+                    return;
+                }
+                PathfindrAuth.showAuthModal(_isSignUp ? 'signup' : 'login');
+                updateAuthUI();
+            });
+
+            bindPress(splashLoginBtn, () => {
+                _isSignUp = false;
+                PathfindrAuth.showAuthModal('login');
+                updateAuthUI();
+            });
+
+            bindPress(splashSignupBtn, () => {
+                _isSignUp = true;
+                PathfindrAuth.showAuthModal('signup');
+                updateAuthUI();
+            });
+
+            // Close auth modal
+            bindPress(authCloseBtn, () => {
+                PathfindrAuth.hideAuthModal();
+            });
+
+            // Switch between login/signup
+            bindPress(authSwitchBtn, () => {
+                _isSignUp = !_isSignUp;
+                document.getElementById('auth-title').textContent = _isSignUp ? 'Sign Up' : 'Sign In';
+                document.getElementById('auth-submit-btn').textContent = _isSignUp ? 'Sign Up' : 'Sign In';
+                document.getElementById('auth-switch-text').textContent = _isSignUp ? 'Already have an account?' : "Don't have an account?";
+                authSwitchBtn.textContent = _isSignUp ? 'Sign In' : 'Sign Up';
+                document.getElementById('username-group').style.display = _isSignUp ? 'block' : 'none';
+                document.getElementById('auth-error').textContent = '';
+            });
+
+            // Handle form submit
+            authForm?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('auth-email').value;
+                const password = document.getElementById('auth-password').value;
+                const username = document.getElementById('auth-username').value;
+                const errorEl = document.getElementById('auth-error');
+
+                if (_isSignUp) {
+                    if (!username || username.length < 3) {
+                        errorEl.textContent = 'Username must be at least 3 characters';
+                        return;
+                    }
+                    const result = await PathfindrAuth.signUp(email, password, username);
+                    if (result.success) {
+                        errorEl.textContent = '';
+                        updateAuthUI();
+                    } else {
+                        errorEl.textContent = result.error;
+                    }
+                } else {
+                    const result = await PathfindrAuth.login(email, password);
+                    if (result.success) {
+                        errorEl.textContent = '';
+                        updateAuthUI();
+                    } else {
+                        errorEl.textContent = result.error;
+                    }
+                }
+            });
+
+            // Logout
+            logoutBtn?.addEventListener('click', async () => {
+                await PathfindrAuth.logout();
+                updateAuthUI();
+            });
+
+            bindPress(splashSignoutBtn, async () => {
+                await PathfindrAuth.logout();
+                updateAuthUI();
+            });
+
+            bindPress(splashEditCallsignBtn, () => {
+                if (PathfindrAuth.isLoggedIn()) {
+                    PathfindrAuth.showCallsignModal(true);
+                }
+            });
+
+            bindPress(splashRemoveAdsBtn, async () => {
+                splashRemoveAdsBtn.disabled = true;
+
+                await PathfindrPayments.init();
+                const result = await PathfindrPayments.purchaseRemoveAds();
+
+                if (result.success && result.alreadyPremium) {
+                    await updateSplashPlayerCard();
+                    updateProUserStatus();
+                    splashRemoveAdsBtn.disabled = false;
+                    return;
+                }
+
+                if (!result.success || result.requiresAuth) {
+                    splashRemoveAdsBtn.disabled = false;
+                    if (result.error) {
+                        alert('Purchase failed: ' + result.error);
+                    }
+                }
+            });
+
+            bindPress(dashboardShowGlobeBtn, () => {
+                setDashboardView('globe');
+            });
+
+            bindPress(dashboardShowMapBtn, () => {
+                setDashboardView('map');
+            });
+
+            bindPress(dashboardResumeBtn, () => {
+                hideDashboardOverlay();
+            });
+
+            bindPress(mobileCompassBtn, () => {
+                if (!GameState?.map || typeof GameState.map.easeTo !== 'function') return;
+                GameState.map.easeTo({
+                    bearing: 0,
+                    duration: 600,
+                    easing: (t) => 1 - Math.pow(1 - t, 3)
+                });
+                updateMobileCompass();
+            });
+
+            mobileLobbyTabs.forEach((tab) => {
+                bindPress(tab, () => {
+                    setMobileLobbyPanel(tab.dataset.mobilePanel || 'overview');
+                });
+            });
+
+            const hudMenuBtn = document.getElementById('hud-menu-btn');
+            if (hudMenuBtn) {
+                hudMenuBtn.addEventListener('click', (event) => {
+                    if (!hasLiveSession()) return;
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    setDashboardOverlayState({ activeGame: true, preferredView: 'map' });
+                }, true);
+            }
+
+            window.addEventListener('resize', () => {
+                resizeDashboardGlobe();
+                if (dashboardState.miniMap) {
+                    dashboardState.miniMap.resize();
+                }
+                updateMobileCompass();
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    stopDashboardGlobe();
+                } else if (dashboardState.view === 'globe' && !splashScreen?.classList.contains('hidden')) {
+                    ensureDashboardGlobe();
+                }
+            });
+
+            ensureDashboardGlobe();
+            setMobileLobbyPanel('overview');
+            updateMobileCompass();
+
+            // Social login buttons
+            document.querySelectorAll('.social-btn').forEach(btn => {
+                bindPress(btn, async () => {
+                    const provider = btn.dataset.provider;
+                    const result = await PathfindrAuth.signInWithProvider(provider);
+                    if (!result.success && result.error) {
+                        document.getElementById('auth-error').textContent = result.error;
+                    }
+                });
+            });
+
+            // Journey map click - show full animation
+            const journeyMapPreview = document.getElementById('journey-map-preview');
+            journeyMapPreview?.addEventListener('click', () => {
+                PathfindrAuth.showJourneyAnimation();
+            });
+
+            // Remove Ads purchase
+            const removeAdsBtn = document.getElementById('remove-ads-btn');
+            removeAdsBtn?.addEventListener('click', async () => {
+                removeAdsBtn.disabled = true;
+                removeAdsBtn.textContent = 'Processing...';
+
+                await PathfindrPayments.init();
+                const result = await PathfindrPayments.purchaseRemoveAds();
+
+                if (result.success && result.alreadyPremium) {
+                    await updateAuthUI();
+                    updateProUserStatus();
+                    removeAdsBtn.disabled = false;
+                    return;
+                }
+
+                if (!result.success || result.requiresAuth) {
+                    removeAdsBtn.disabled = false;
+                    removeAdsBtn.textContent = 'Unlock Pro · $2';
+                    if (result.error) {
+                        alert('Purchase failed: ' + result.error);
+                    }
+                }
+            });
+
+            // Mode switching buttons in profile
+            document.getElementById('profile-mode-menu')?.addEventListener('click', () => {
+                PathfindrAuth.hideAuthModal();
+                if (typeof exitToMenu === 'function') exitToMenu();
+            });
+
+            document.getElementById('profile-mode-explorer')?.addEventListener('click', () => {
+                PathfindrAuth.hideAuthModal();
+                if (typeof switchToExplorerMode === 'function') switchToExplorerMode();
+            });
+
+            document.getElementById('profile-mode-visualizer')?.addEventListener('click', () => {
+                PathfindrAuth.hideAuthModal();
+                if (typeof switchToVisualizerMode === 'function') switchToVisualizerMode();
+            });
+
+            // Update UI based on auth state
+            function updateAuthUI() {
+                const isLoggedIn = PathfindrAuth.isLoggedIn();
+                const formSection = document.getElementById('auth-form').parentElement;
+                const switchSection = document.querySelector('.auth-switch');
+                const socialSection = document.querySelector('.social-login');
+                const loggedInSection = document.getElementById('auth-logged-in');
+
+                if (isLoggedIn) {
+                    formSection.querySelector('form').style.display = 'none';
+                    formSection.querySelector('.auth-subtitle').style.display = 'none';
+                    formSection.querySelector('h2').style.display = 'none';
+                    switchSection.style.display = 'none';
+                    if (socialSection) socialSection.style.display = 'none';
+                    loggedInSection.style.display = 'block';
+
+                    // Update profile display
+                    document.getElementById('profile-username').textContent = PathfindrAuth.getUsername();
+                    document.getElementById('profile-status').textContent =
+                        PathfindrAuth.hasPurchased() ? 'Premium (Ad-Free)' : 'Free Account';
+                    usernameDisplay.textContent = PathfindrAuth.getUsername();
+
+                    // Hide remove ads button if already purchased
+                    document.getElementById('remove-ads-btn').style.display =
+                        PathfindrAuth.hasPurchased() ? 'none' : 'block';
+
+                    // Load and display profile stats
+                    PathfindrAuth.updateProfileUI();
+                } else {
+                    formSection.querySelector('form').style.display = 'block';
+                    formSection.querySelector('.auth-subtitle').style.display = 'block';
+                    formSection.querySelector('h2').style.display = 'block';
+                    switchSection.style.display = 'flex';
+                    if (socialSection) socialSection.style.display = 'block';
+                    loggedInSection.style.display = 'none';
+                    usernameDisplay.textContent = '';
+                }
+
+                updateSplashPlayerCard();
+            }
+
+            window.refreshPremiumUI = async function refreshPremiumUI() {
+                updateProUserStatus();
+                await updateAuthUI();
+            };
+
+            // Listen for auth changes
+            PathfindrAuth.onAuthStateChange(() => {
+                updateAuthUI();
+                updateProUserStatus();
+            });
+
+            // Edit callsign button handler
+            document.getElementById('edit-callsign-btn')?.addEventListener('click', () => {
+                if (PathfindrAuth.isLoggedIn()) {
+                    PathfindrAuth.showCallsignModal(true); // true = editing mode
+                }
+            });
+
+            // Initial UI update
+            updateAuthUI();
+            updateProUserStatus();
+
+            // Initialize auth after UI handlers are live.
+            await PathfindrAuth.init();
+
+            // Update Pro status after auth init
+            updateProUserStatus();
+
+            // Initialize analytics (after auth so we have user info)
+            if (typeof PathfindrAnalytics !== 'undefined') {
+                PathfindrAnalytics.init();
+            }
+
+            // Initialize ads (after user interaction for audio policy)
+            document.body.addEventListener('click', async function initAdsOnInteraction() {
+                await PathfindrAds.init();
+                document.body.removeEventListener('click', initAdsOnInteraction);
+            }, { once: true });
+        });
+    </script>
+<script>
+window.PathfindrCinemaHost={state:()=>GameState,session:()=>lobbySelectionVersion,phase:()=>GameController.phase,world:()=>PathfindrWorldRenderer.sceneData(),frontiers:()=>AStarFrontiers.get(GameState.exploredNodes),tree:()=>AStarMusicalTrees.get(GameState.exploredNodes),history:()=>GameState.gameMode==='explorer'?ExplorerHistory.getPaths():GameState.gameMode==='visualizer'?VisualizerHistory.paths:RoundHistory.getRounds(),distances:path=>PathfindrMotion.distances(path,GameState.nodes,haversineDistance)};
+if(new URLSearchParams(location.search).get('renderer')!=='legacy')window.PathfindrCinemaModuleReady=import('/engine/cinema-game.js?v=astar-optics-20261130e').catch(error=>{console.error('[Cinema load]',error);PathfindrRendererPolicy.fallback(error);});
+</script>
+</body>
+</html>

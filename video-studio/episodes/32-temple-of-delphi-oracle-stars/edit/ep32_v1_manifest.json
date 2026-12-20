@@ -1,0 +1,26 @@
+{
+  "episode_id": "32-temple-of-delphi-oracle-stars",
+  "version": "v1",
+  "theme": "ROSE_AMETHYST",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/32-temple-of-delphi-oracle-stars/edit/ep32_temple_of_delphi_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/32-temple-of-delphi-oracle-stars/edit/timeline.json",
+  "duration_sec": 55.27,
+  "target_duration_sec": 55.27,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.05,
+  "master_true_peak_dbtp": -1.58,
+  "size_mb": 73.21,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/32-temple-of-delphi-oracle-stars/qa/ep32_contact_sheet_8.png",
+  "qa_gp_callout_full": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/32-temple-of-delphi-oracle-stars/qa/ep32_gp_callouts_full_qa.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/32-temple-of-delphi-oracle-stars/edit/ep32_poster.png",
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (0.00s solid-underneath handovers, ROSE_AMETHYST plum-velvet)",
+    "captions_y": "1482..1608 (2x-supersampled, 2 lines max)"
+  },
+  "zero_legacy_assets": {
+    "ahsoka_holo": 0,
+    "macro_stars": 0
+  }
+}

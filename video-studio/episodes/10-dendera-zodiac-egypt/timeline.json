@@ -1,0 +1,798 @@
+{
+  "episode_id": "10-dendera-zodiac-egypt",
+  "version": "v1",
+  "title": "The 2,000-Year-Old Star Map Carved Into an Egyptian Temple Ceiling",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 53.99,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "generated_motion_plates": [
+    {
+      "id": "temple_hook",
+      "kind": "kenburns_plate",
+      "src_image": "episodes/10-dendera-zodiac-egypt/assets/ep10_plate_dendera_temple.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_temple_hook.mp4",
+      "duration_sec": 2.375,
+      "zoom_start": 1.0,
+      "zoom_end": 1.05,
+      "center_x_start": 0.5,
+      "center_x_end": 0.5,
+      "center_y_start": 0.5,
+      "center_y_end": 0.5,
+      "force_render": true
+    },
+    {
+      "id": "louvre_flash",
+      "kind": "louvre_medallion_reveal",
+      "src_image": "episodes/10-dendera-zodiac-egypt/assets/dendera_zodiac_louvre_clean_square.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_louvre_flash.mp4",
+      "duration_sec": 3.375,
+      "scale_start": 0.96,
+      "scale_end": 1.09,
+      "rot_deg_start": -2.5,
+      "rot_deg_end": 3.5
+    },
+    {
+      "id": "sculpting_nile_push",
+      "kind": "kenburns_plate",
+      "src_image": "episodes/10-dendera-zodiac-egypt/assets/ep10_plate_sculpting_nile.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_sculpting_nile.mp4",
+      "duration_sec": 4.75,
+      "zoom_start": 1.0,
+      "zoom_end": 1.09,
+      "center_x_start": 0.5,
+      "center_x_end": 0.5,
+      "center_y_start": 0.49,
+      "center_y_end": 0.53,
+      "force_render": true
+    },
+    {
+      "id": "astronomer_temple_diorama",
+      "kind": "cutout_diorama",
+      "bg_image": "episodes/10-dendera-zodiac-egypt/assets/ep10_plate_dendera_temple.png",
+      "cutout_image": "episodes/10-dendera-zodiac-egypt/assets/cutout_egyptian_astronomer.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_diorama_astronomer_temple.mp4",
+      "duration_sec": 4.125,
+      "force_render": true
+    },
+    {
+      "id": "louvre_macro",
+      "kind": "kenburns_plate",
+      "src_image": "episodes/10-dendera-zodiac-egypt/assets/dendera_zodiac_louvre_clean_square.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_louvre_macro.mp4",
+      "duration_sec": 3.5,
+      "zoom_start": 1.08,
+      "zoom_end": 1.24,
+      "center_x_start": 0.46,
+      "center_x_end": 0.54,
+      "center_y_start": 0.55,
+      "center_y_end": 0.47
+    },
+    {
+      "id": "louvre_spirits",
+      "kind": "louvre_spirits_pullback",
+      "src_image": "episodes/10-dendera-zodiac-egypt/assets/dendera_zodiac_louvre_clean_square.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_louvre_spirits.mp4",
+      "duration_sec": 4.75,
+      "scale_start": 1.26,
+      "scale_end": 0.94,
+      "center_y_start": 0.3,
+      "center_y_end": 0.48,
+      "force_render": true
+    },
+    {
+      "id": "eclipse_date_push",
+      "kind": "kenburns_plate",
+      "src_image": "episodes/10-dendera-zodiac-egypt/assets/ep10_plate_eclipse_scroll.png",
+      "out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_eclipse_date.mp4",
+      "duration_sec": 4.625,
+      "zoom_start": 1.03,
+      "zoom_end": 1.18,
+      "center_y_start": 0.47,
+      "center_y_end": 0.6
+    }
+  ],
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Frame-1 Curiosity Hook (Steady Centered Push-In 1.00->1.05 on Temple of Hathor + CARVED IN STONE \u00b7 50 BCE)",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_temple_hook.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 2.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anti-Scroll Authentic Louvre Carved Stone Relief Reveal (Twilight Indigo Medallion Glide)",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_louvre_flash.mp4",
+      "start_sec": 2.375,
+      "duration_sec": 3.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Animated Sunlit Temple of Hathor Colonnade Along the Nile (Omni)",
+      "src": "episodes/10-dendera-zodiac-egypt/assets/ep10_omni_dendera_temple.mp4",
+      "start_sec": 5.75,
+      "duration_sec": 3.875,
+      "src_start_sec": 0.0,
+      "speed": 1.28,
+      "keep_foley": true,
+      "foley_volume": 0.13
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Nile Sandstone Sculpting Beat (Artisans Chiseling Temple of Hathor Columns + Stone-Chisel Tap SFX)",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_sculpting_nile.mp4",
+      "start_sec": 9.625,
+      "duration_sec": 4.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Tactile Temple of Hathor Cut-Paper Diorama (Egyptian Temple Astronomer Blending Two Ancient Worlds)",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_diorama_astronomer_temple.mp4",
+      "start_sec": 14.375,
+      "duration_sec": 4.125,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Macro Inspection Glide Across Carved Sandstone Relief ('Look closely at the stone')",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_louvre_macro.mp4",
+      "start_sec": 18.5,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 CROWN JEWEL: Authentic Carved Louvre Dendera Zodiac Relief + Ahsoka Laser Halos + 4x Zoomed Stone Carving Loupes (Leo, Taurus, Libra, Pisces)",
+      "src": "episodes/10-dendera-zodiac-egypt/blender/ep10_blender_dendera_relief.mp4",
+      "start_sec": 22.0,
+      "duration_sec": 6.5,
+      "src_start_sec": 0.0,
+      "speed": 0.9231,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Authentic Louvre Outer Perimeter Pullback + Spring-Pop Egyptian Sky Goddess (Left) & Falcon-Headed Spirit (Right) Cutouts",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_louvre_spirits.mp4",
+      "start_sec": 28.5,
+      "duration_sec": 4.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Animated Solar & Lunar Eclipses Frozen in Stone (Omni)",
+      "src": "episodes/10-dendera-zodiac-egypt/assets/ep10_omni_eclipse_date.mp4",
+      "start_sec": 33.25,
+      "duration_sec": 4.25,
+      "src_start_sec": 0.0,
+      "speed": 1.18,
+      "keep_foley": true,
+      "foley_volume": 0.13
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Nile Astronomical Dividers & Eclipse Dating Plaque (51-50 BCE)",
+      "src": "episodes/10-dendera-zodiac-egypt/edit/_ep10_kenburns_eclipse_date.mp4",
+      "start_sec": 37.5,
+      "duration_sec": 4.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Natural Earth 50m GIS Route Map (Dendera -> Alexandria -> Paris / Louvre, 1821)",
+      "src": "episodes/10-dendera-zodiac-egypt/assets/ep10_route_map.mp4",
+      "start_sec": 42.125,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "08",
+    "beat": "Beat 08 \u2014 Coded Map of the Heavens (Archival 1850 -> Ahsoka + Live Astronomy/Astrology Switch, Zero-Flicker Cleaned Tail)",
+    "src": "episodes/10-dendera-zodiac-egypt/edit/_v2_fitted_clips/v2_fit_finale_ep10_v2_nb_dendera_night_wheel.mp4",
+    "clean_out_mp4": "episodes/10-dendera-zodiac-egypt/edit/_ep10_heavens_clean.mp4",
+    "clean_trim_end_sec": 5.083,
+    "xfade_type": "fade",
+    "xfade_offset_sec": 47.375,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 53.99
+  },
+  "overlays": {
+    "hook_plaque": {
+      "id": "hook_dendera_stone",
+      "top_line": "CARVED IN STONE  \u00b7  50 BCE",
+      "bottom_line": "THE DENDERA ZODIAC",
+      "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/hook_dendera_stone.png",
+      "center_xy": [
+        540,
+        224
+      ],
+      "enter_sec": 0.0,
+      "enter_dur_sec": 0.18,
+      "exit_sec": 4.18,
+      "exit_dur_sec": 0.24
+    },
+    "zodiac_callouts": [
+      {
+        "id": "leo",
+        "label": "Leo",
+        "icon_kind": "leo",
+        "accent_rgb": [
+          242,
+          168,
+          54
+        ],
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/callout_leo.png",
+        "center_xy": [
+          168,
+          108
+        ],
+        "enter_sec": 23.48,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 28.28,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Leo the lion (23.51s)",
+        "sfx_pitch": 1.0,
+        "sfx_pan": -0.32
+      },
+      {
+        "id": "taurus",
+        "label": "Taurus",
+        "icon_kind": "taurus",
+        "accent_rgb": [
+          238,
+          144,
+          58
+        ],
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/callout_taurus.png",
+        "center_xy": [
+          416,
+          108
+        ],
+        "enter_sec": 24.62,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 28.28,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Taurus the bull (24.60s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": -0.11
+      },
+      {
+        "id": "libra",
+        "label": "Libra",
+        "icon_kind": "libra",
+        "accent_rgb": [
+          54,
+          212,
+          202
+        ],
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/callout_libra.png",
+        "center_xy": [
+          664,
+          108
+        ],
+        "enter_sec": 25.86,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 28.28,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Libra's scales (25.88s)",
+        "sfx_pitch": 1.25,
+        "sfx_pan": 0.11
+      },
+      {
+        "id": "pisces",
+        "label": "Pisces",
+        "icon_kind": "pisces",
+        "accent_rgb": [
+          72,
+          194,
+          246
+        ],
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/callout_pisces.png",
+        "center_xy": [
+          912,
+          108
+        ],
+        "enter_sec": 27.08,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 28.28,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Pisces' twin fish (27.12s)",
+        "sfx_pitch": 1.4,
+        "sfx_pan": 0.32
+      }
+    ],
+    "loupe_popins": [
+      {
+        "id": "loupe_leo",
+        "src_png": "episodes/10-dendera-zodiac-egypt/assets/ep10_closeup_leo.png",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/loupe_leo.png",
+        "target_size_px": 444,
+        "center_xy": [
+          800,
+          448
+        ],
+        "enter_sec": 23.48,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 24.54,
+        "exit_dur_sec": 0.14
+      },
+      {
+        "id": "loupe_taurus",
+        "src_png": "episodes/10-dendera-zodiac-egypt/assets/ep10_closeup_taurus.png",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/loupe_taurus.png",
+        "target_size_px": 444,
+        "center_xy": [
+          280,
+          448
+        ],
+        "enter_sec": 24.62,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 25.78,
+        "exit_dur_sec": 0.14
+      },
+      {
+        "id": "loupe_libra",
+        "src_png": "episodes/10-dendera-zodiac-egypt/assets/ep10_closeup_libra.png",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/loupe_libra.png",
+        "target_size_px": 444,
+        "center_xy": [
+          800,
+          448
+        ],
+        "enter_sec": 25.86,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 27.0,
+        "exit_dur_sec": 0.14
+      },
+      {
+        "id": "loupe_pisces",
+        "src_png": "episodes/10-dendera-zodiac-egypt/assets/ep10_closeup_pisces.png",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/loupe_pisces.png",
+        "target_size_px": 444,
+        "center_xy": [
+          266,
+          464
+        ],
+        "enter_sec": 27.08,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 28.28,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "cutout_popins": [
+      {
+        "id": "cutout_sky_goddess",
+        "src_png": "episodes/10-dendera-zodiac-egypt/assets/cutout_egyptian_sky_goddess.png",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/pop_sky_goddess.png",
+        "target_h_px": 680,
+        "center_xy": [
+          248,
+          1082
+        ],
+        "enter_sec": 29.4,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 32.96,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Egyptian sky goddesses (29.60s)",
+        "sfx_pitch": 0.98,
+        "sfx_pan": -0.28
+      },
+      {
+        "id": "cutout_falcon_spirit",
+        "src_png": "episodes/10-dendera-zodiac-egypt/assets/cutout_falcon_spirit.png",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/pop_falcon_spirit.png",
+        "target_h_px": 520,
+        "center_xy": [
+          776,
+          1128
+        ],
+        "enter_sec": 31.22,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 32.96,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "falcon-headed spirits (31.30s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.28
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "hathor_temple_tag",
+        "title": "Temple of Hathor",
+        "era": "Dendera \u00b7 Nile Valley \u00b7 c. 50 BCE",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/tag_temple_hathor.png",
+        "center_xy": [
+          540,
+          224
+        ],
+        "enter_sec": 10.12,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 14.08,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "Temple of Hathor (11.75s)",
+        "sfx_pitch": 1.04,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "spirits_tag",
+        "title": "Egyptian Sky Goddesses",
+        "era": "Louvre Sandstone Relief \u00b7 Dendera",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/tag_sky_goddesses.png",
+        "center_xy": [
+          540,
+          206
+        ],
+        "enter_sec": 29.15,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 32.94,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "Egyptian sky goddesses (29.60s)",
+        "sfx_pitch": 1.1,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "eclipse_date_tag",
+        "title": "Dated by Eclipses",
+        "era": "Solar & Lunar \u00b7 51\u201350 BCE",
+        "resting_overlay_png": "episodes/10-dendera-zodiac-egypt/edit/overlays/tag_eclipse_date.png",
+        "center_xy": [
+          540,
+          224
+        ],
+        "enter_sec": 38.45,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 41.82,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "date this exact sky to the year 50 BCE (39.3s)",
+        "sfx_pitch": 1.18,
+        "sfx_pan": 0.0
+      }
+    ],
+    "poster_neatline": {
+      "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/beat08_poster_frame.png",
+      "fade_in_start_sec": 47.66,
+      "fade_in_dur_sec": 0.42,
+      "fade_out_start_sec": 53.36,
+      "fade_out_dur_sec": 0.58,
+      "enable_start_sec": 47.62,
+      "enable_end_sec": 53.96
+    },
+    "captions": [
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_01.png",
+        "start_sec": 0.04,
+        "end_sec": 2.32,
+        "lines": [
+          "Carved into the stone ceiling"
+        ],
+        "highlight": "stone ceiling",
+        "theme": "light",
+        "text": "Carved into the stone ceiling"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_02.png",
+        "start_sec": 2.4,
+        "end_sec": 4.14,
+        "lines": [
+          "of a hidden Egyptian sanctuary"
+        ],
+        "highlight": "Egyptian sanctuary",
+        "theme": "dark",
+        "text": "of a hidden Egyptian sanctuary"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_03.png",
+        "start_sec": 4.28,
+        "end_sec": 5.72,
+        "lines": [
+          "is the oldest complete"
+        ],
+        "highlight": "oldest complete",
+        "theme": "dark",
+        "text": "is the oldest complete"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_04.png",
+        "start_sec": 5.78,
+        "end_sec": 7.72,
+        "lines": [
+          "circular star map on Earth:"
+        ],
+        "highlight": "circular star map",
+        "theme": "light",
+        "text": "circular star map on Earth:"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_05.png",
+        "start_sec": 8.04,
+        "end_sec": 9.32,
+        "lines": [
+          "the Dendera Zodiac."
+        ],
+        "highlight": "Dendera Zodiac.",
+        "theme": "light",
+        "text": "the Dendera Zodiac."
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_06.png",
+        "start_sec": 9.84,
+        "end_sec": 11.86,
+        "lines": [
+          "Sculpted around 50 BCE"
+        ],
+        "highlight": "50 BCE",
+        "theme": "light",
+        "text": "Sculpted around 50 BCE"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_07.png",
+        "start_sec": 11.9,
+        "end_sec": 14.34,
+        "lines": [
+          "inside the Temple of Hathor",
+          "along the Nile,"
+        ],
+        "highlight": "Temple of Hathor",
+        "theme": "light",
+        "text": "inside the Temple of Hathor along the Nile,"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_08.png",
+        "start_sec": 14.52,
+        "end_sec": 16.38,
+        "lines": [
+          "it blends two ancient worlds"
+        ],
+        "highlight": "two ancient worlds",
+        "theme": "light",
+        "text": "it blends two ancient worlds"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_09.png",
+        "start_sec": 16.42,
+        "end_sec": 18.12,
+        "lines": [
+          "in one sandstone sky."
+        ],
+        "highlight": "sandstone sky.",
+        "theme": "light",
+        "text": "in one sandstone sky."
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_10.png",
+        "start_sec": 18.7,
+        "end_sec": 20.18,
+        "lines": [
+          "Look closely at the stone\u2014"
+        ],
+        "highlight": "Look closely",
+        "theme": "dark",
+        "text": "Look closely at the stone\u2014"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_11.png",
+        "start_sec": 20.54,
+        "end_sec": 23.16,
+        "lines": [
+          "you can still see the familiar",
+          "Babylonian zodiac:"
+        ],
+        "highlight": "Babylonian zodiac:",
+        "theme": "dark",
+        "text": "you can still see the familiar Babylonian zodiac:"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_12.png",
+        "start_sec": 23.44,
+        "end_sec": 25.74,
+        "lines": [
+          "Leo the lion,",
+          "Taurus the bull,"
+        ],
+        "highlight": "Leo the lion,",
+        "theme": "dark",
+        "text": "Leo the lion, Taurus the bull,"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_13.png",
+        "start_sec": 25.84,
+        "end_sec": 28.36,
+        "lines": [
+          "Libra's scales,",
+          "and Pisces' twin fish\u2014"
+        ],
+        "highlight": "Pisces' twin fish\u2014",
+        "theme": "dark",
+        "text": "Libra's scales, and Pisces' twin fish\u2014"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_14.png",
+        "start_sec": 28.76,
+        "end_sec": 31.48,
+        "lines": [
+          "held aloft by Egyptian",
+          "sky goddesses"
+        ],
+        "highlight": "sky goddesses",
+        "theme": "dark",
+        "text": "held aloft by Egyptian sky goddesses"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_15.png",
+        "start_sec": 31.52,
+        "end_sec": 32.92,
+        "lines": [
+          "and falcon-headed spirits."
+        ],
+        "highlight": "falcon-headed spirits.",
+        "theme": "dark",
+        "text": "and falcon-headed spirits."
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_16.png",
+        "start_sec": 33.36,
+        "end_sec": 37.24,
+        "lines": [
+          "Even better, the carvings freeze",
+          "two real eclipses in stone,"
+        ],
+        "highlight": "two real eclipses",
+        "theme": "light",
+        "text": "Even better, the carvings freeze two real eclipses in stone,"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_17.png",
+        "start_sec": 37.56,
+        "end_sec": 39.88,
+        "lines": [
+          "letting modern astronomers",
+          "date this exact sky"
+        ],
+        "highlight": "date this exact sky",
+        "theme": "light",
+        "text": "letting modern astronomers date this exact sky"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_18.png",
+        "start_sec": 39.92,
+        "end_sec": 41.88,
+        "lines": [
+          "to the year 50 BCE."
+        ],
+        "highlight": "year 50 BCE.",
+        "theme": "light",
+        "text": "to the year 50 BCE."
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_19.png",
+        "start_sec": 42.32,
+        "end_sec": 44.82,
+        "lines": [
+          "In 1821, it was sawed",
+          "from the ceiling"
+        ],
+        "highlight": "1821,",
+        "theme": "light",
+        "text": "In 1821, it was sawed from the ceiling"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_20.png",
+        "start_sec": 44.86,
+        "end_sec": 47.02,
+        "lines": [
+          "and shipped to the Louvre",
+          "in Paris\u2014"
+        ],
+        "highlight": "Louvre",
+        "theme": "light",
+        "text": "and shipped to the Louvre in Paris\u2014"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_21.png",
+        "start_sec": 47.34,
+        "end_sec": 50.02,
+        "lines": [
+          "yet the ancient constellations",
+          "carved in Dendera"
+        ],
+        "highlight": "carved in Dendera",
+        "theme": "dark",
+        "text": "yet the ancient constellations carved in Dendera"
+      },
+      {
+        "png": "episodes/10-dendera-zodiac-egypt/edit/overlays/caption_22.png",
+        "start_sec": 50.24,
+        "end_sec": 53.06,
+        "lines": [
+          "still wheel overhead",
+          "every single night."
+        ],
+        "highlight": "every single night.",
+        "theme": "dark",
+        "text": "still wheel overhead every single night."
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/10-dendera-zodiac-egypt/audio/ep10_vo.wav",
+      "voice": "Leda (gemini-3.8-flash-tts)",
+      "duration_sec": 53.09,
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_egyptian_sanctuary.mp3",
+      "src_offset_sec": 25.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 53.02,
+      "outro_bloom_dur_sec": 0.3,
+      "outro_bloom_volume": 0.32,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 53.14,
+      "fade_out_dur_sec": 0.85
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/10-dendera-zodiac-egypt/edit/ep10_v1_foley_sfx.wav",
+      "volume": 0.88,
+      "notable_cues": [
+        "0.02s \u2014 Frame-1 resonant sandstone temple hit + champagne-brass temple chime + crystal bowl shimmer",
+        "2.37s \u2014 Parchment-to-stone shimmer whoosh on authentic Louvre Dendera relief flash",
+        "5.75s \u2014 Sunlit Temple of Hathor colonnade reveal whoosh + soft sanctuary chime",
+        "9.95s / 10.75s / 11.60s / 12.55s / 13.40s \u2014 Crisp stone-chisel tap SFX over Nile sandstone sculpting beat + TEMPLE OF HATHOR plaque pop (10.12s)",
+        "14.38s \u2014 Warm archival diorama entrance whoosh + sanctuary harmonic shimmer for Temple of Hathor Astronomer",
+        "18.50s \u2014 Warm sandstone macro glide + deep sanctuary tone on 'Look closely at the stone'",
+        "22.00s \u2014 Resonant brass celestial lock-in on Authentic Carved Louvre Dendera Zodiac Relief",
+        "23.48s / 24.62s / 25.86s / 27.08s \u2014 4 ascending delicate metallic chimes + cardstock pops synced to LEO, TAURUS, LIBRA, PISCES badges AND 3x zoomed stone carving loupes",
+        "29.40s / 31.22s \u2014 Resonant Egyptian temple percussion pops for Sky Goddess (left) & Falcon-Headed Spirit (right) cutout reveals",
+        "35.25s \u2014 Deep solar/lunar eclipse resonance bloom on 'two real eclipses'",
+        "38.45s \u2014 Brass divider click + cardstock pop for DATED BY ECLIPSES \u00b7 51-50 BCE",
+        "42.15s \u2014 Archival route map unfurl + 3 ascending pings (Dendera 42.35s, Alexandria 43.25s, Paris / Louvre 44.30s)",
+        "47.38s \u2014 Luminous crystal singing-bowl bloom on Map of the Heavens (Archival 1850 -> Ahsoka, zero-flicker tail)",
+        "53.02s \u2014 Crisp 0.90s natural singing-bowl exhale ending cleanly at 53.99s"
+      ]
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/10-dendera-zodiac-egypt/edit/ep10_dendera_zodiac_v1.mp4",
+    "manifest_json": "episodes/10-dendera-zodiac-egypt/edit/ep10_v1_manifest.json",
+    "poster_png": "episodes/10-dendera-zodiac-egypt/edit/ep10_poster.png",
+    "qa_contact_sheet_8f": "episodes/10-dendera-zodiac-egypt/qa/ep10_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      0.8,
+      12.2,
+      16.4,
+      27.4,
+      31.8,
+      35.6,
+      45.8,
+      53.4
+    ]
+  }
+}

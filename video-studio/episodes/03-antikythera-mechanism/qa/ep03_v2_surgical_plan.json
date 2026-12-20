@@ -1,0 +1,32 @@
+{
+  "ep_num": 3,
+  "slug": "03-antikythera-mechanism",
+  "is_merch_push": false,
+  "preserve_approved_body": true,
+  "visual_issues_found": [
+    "Frame 6 (41.8s) of qa/ep03_v1_contact_sheet_8f.png uses banned legacy dark capture web-engine-captures/heavens_web_lunar_cycles.mp4 (black/navy canvas with glowing neon gold lines), clashing sharply with the sunlit #FAF3E6 parchment editorial world of Beats 01-05.",
+    "Frames 7-8 (49.8s, 51.2s) of qa/ep03_v1_contact_sheet_8f.png (and ep03_v1_manifest.json) show an added 8.2s post-body CTA tail (cta_02_ask_comment.wav + cardstock_sage_zenith_compass.mp4) bolted after 'Part four is next.' (41.80s-43.25s), creating an awkward double ending (52.0s total vs 43.8s body).",
+    "Frame 6 -> Frames 7-8 cuts directly from one sky map (heavens_web_lunar_cycles.mp4) to another sky map (cardstock_sage_zenith_compass.mp4), violating Rule B (no back-to-back sky maps)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/heavens_web_lunar_cycles.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+      "reason": "Purges banned dark legacy heavens_web_lunar_cycles.mp4 (Rule A) and fulfills the Ep 03 owner directive by replacing Beat 06 with a sunlit Blender 5.3 EEVEE 3D smartphone mockup running the real Pathfindr lunar compass & planetary cycles demo, matching Beats 01-05's warm #FAF3E6 parchment aesthetic."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "keep_body_only",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Ep 03's owner-approved pre-CTA body (timeline.json, 43.80s) already concludes cleanly on 'Today, our live Map of the Heavens runs those exact lunar and planetary cycles in real time. Part four is next.' Re-assembling from timeline.json with Beat 06 swapped to phone_05_lunar_compass.mp4 and keeping body only (dropping the tacked-on 43.80s-52.00s cta_02_ask_comment.wav + cardstock_sage_zenith_compass.mp4 tail) delivers a clean single ending, eliminates the double ending and back-to-back sky map cut, and showcases the real Pathfindr mobile app."
+  },
+  "special_fixes": [
+    "Preserve Beats 01a-05 (0.00s-35.33s) and all tactile medallions/foley intact per owner approval (sponge diver, 30-tooth bronze gears, Aegean 50m route map, SUN/MOON PHASES/ECLIPSE/OLYMPIAD cycle pop-ins, and Greek gearmaker + Archimedes portrait).",
+    "Re-assemble V2 to edit/ep03_antikythera_v2.mp4 from timeline.json (43.80s target duration) rather than patching the 52.0s V1 file so V1 backups remain untouched and the unwanted Dec 18 CTA tail is excluded.",
+    "Check Beat 06 poster_neatline overlay (edit/overlays/beat06_poster_frame.png) against phone_05_lunar_compass.mp4 during V2 QA; disable or raise the top 'MAP OF THE HEAVENS' pill if it overlaps the top edge of the tilted 3D phone mockup.",
+    "Verify qa/ep03_v2_contact_sheet_8f.png samples timeline.json's 8 timestamps ([0.6, 3.8, 10.5, 19.2, 26.2, 29.4, 33.2, 39.6]) so frame 8 inspects Beat 06's phone_05_lunar_compass.mp4 render."
+  ]
+}

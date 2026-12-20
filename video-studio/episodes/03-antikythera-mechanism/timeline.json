@@ -1,0 +1,428 @@
+{
+  "episode_id": "03-antikythera-mechanism",
+  "version": "v1",
+  "title": "The Antikythera Mechanism \u2014 The 2,000-Year-Old Sunken Bronze Computer",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 43.8,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Anti-Scroll Hook (Snappy Bronze Gear Macro Flash)",
+      "src": "episodes/03-antikythera-mechanism/video-clips/beat02_antikythera_gears.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 1.3333,
+      "src_start_sec": 4.2,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anti-Scroll Hook (Greek Sponge Diver Surfacing with Bronze Lump)",
+      "src": "episodes/03-antikythera-mechanism/video-clips/beat01_sponge_diver.mp4",
+      "start_sec": 1.3333,
+      "duration_sec": 5.0417,
+      "src_start_sec": 0.0,
+      "speed": 0.988,
+      "keep_foley": true,
+      "foley_volume": 0.15
+    },
+    {
+      "id": "01c",
+      "beat": "Beat 01c \u2014 Anti-Scroll Hook (3D Vintage Relief Print Tease)",
+      "src": "episodes/02-mariam-al-astrulabi/video-clips/beat01_v2_relief_fan.mp4",
+      "start_sec": 6.375,
+      "duration_sec": 1.25,
+      "src_start_sec": 0.6,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Precision 30-Tooth Exploding & Meshing Bronze Gear Train",
+      "src": "episodes/03-antikythera-mechanism/video-clips/beat02_antikythera_gears.mp4",
+      "start_sec": 7.625,
+      "duration_sec": 8.0417,
+      "src_start_sec": 0.0,
+      "speed": 0.865,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Natural Earth 50m Aegean Route Map (Alexandria -> Rhodes -> Antikythera -> Athens)",
+      "src": "episodes/03-antikythera-mechanism/video-clips/beat03_aegean_route_map.mp4",
+      "start_sec": 15.6667,
+      "duration_sec": 5.9167,
+      "src_start_sec": 0.0,
+      "speed": 1.43,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Turning Crank & 4 Sequential Cycle Medallion Pop-Ins",
+      "src": "episodes/03-antikythera-mechanism/video-clips/beat04_antikythera_crank.mp4",
+      "start_sec": 21.5833,
+      "duration_sec": 8.5417,
+      "src_start_sec": 0.0,
+      "speed": 0.87,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Ancient Greek Master Gearmaker + Archimedes Medallion Pop-In",
+      "src": "episodes/03-antikythera-mechanism/video-clips/beat05_gearmaker.mp4",
+      "start_sec": 30.125,
+      "duration_sec": 5.4583,
+      "src_start_sec": 0.0,
+      "speed": 1.095,
+      "keep_foley": true,
+      "foley_volume": 0.15
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Tight Live Coded Map of the Heavens Web Engine Payoff",
+    "src": "episodes/03-antikythera-mechanism/edit/_v2_fitted_clips/v2_fit_finale_phone_05_lunar_compass.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 35.3333,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 43.8
+  },
+  "overlays": {
+    "cycle_medallions": [
+      {
+        "id": "sun",
+        "label": "Sun",
+        "src": "episodes/03-antikythera-mechanism/lookdev/icon_sun.png",
+        "resting_overlay_png": "episodes/03-antikythera-mechanism/edit/overlays/pop_icon_sun.png",
+        "center_xy": [
+          156,
+          326
+        ],
+        "enter_sec": 24.22,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 29.92,
+        "exit_dur_sec": 0.19,
+        "vo_cue_word": "sun (24.30s)",
+        "sfx_pitch": 1.0,
+        "sfx_pan": -0.36
+      },
+      {
+        "id": "moon",
+        "label": "Moon Phases",
+        "src": "episodes/03-antikythera-mechanism/lookdev/icon_moon.png",
+        "resting_overlay_png": "episodes/03-antikythera-mechanism/edit/overlays/pop_icon_moon.png",
+        "center_xy": [
+          412,
+          294
+        ],
+        "enter_sec": 24.98,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 29.92,
+        "exit_dur_sec": 0.19,
+        "vo_cue_word": "moon phases (25.01s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": -0.12
+      },
+      {
+        "id": "eclipse",
+        "label": "Eclipse",
+        "src": "episodes/03-antikythera-mechanism/lookdev/icon_eclipse.png",
+        "resting_overlay_png": "episodes/03-antikythera-mechanism/edit/overlays/pop_icon_eclipse.png",
+        "center_xy": [
+          668,
+          294
+        ],
+        "enter_sec": 26.8,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 29.92,
+        "exit_dur_sec": 0.19,
+        "vo_cue_word": "eclipses (26.85s)",
+        "sfx_pitch": 1.25,
+        "sfx_pan": 0.12
+      },
+      {
+        "id": "olympiad",
+        "label": "Olympiad",
+        "src": "episodes/03-antikythera-mechanism/lookdev/icon_olympiad.png",
+        "resting_overlay_png": "episodes/03-antikythera-mechanism/edit/overlays/pop_icon_olympiad.png",
+        "center_xy": [
+          924,
+          326
+        ],
+        "enter_sec": 28.88,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 29.92,
+        "exit_dur_sec": 0.19,
+        "vo_cue_word": "Olympic Games (29.05s)",
+        "sfx_pitch": 1.4,
+        "sfx_pan": 0.36
+      }
+    ],
+    "portrait_popins": [
+      {
+        "id": "archimedes",
+        "name": "Archimedes",
+        "era": "c. 250 BCE",
+        "portrait_src": "episodes/03-antikythera-mechanism/lookdev/portrait_archimedes.png",
+        "resting_overlay_png": "episodes/03-antikythera-mechanism/edit/overlays/pop_archimedes.png",
+        "center_xy": [
+          768,
+          412
+        ],
+        "enter_sec": 30.85,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 34.96,
+        "exit_dur_sec": 0.26,
+        "vo_cue_word": "mechanically complex (30.85s)",
+        "sfx_pitch": 1.06,
+        "sfx_pan": 0.25
+      }
+    ],
+    "poster_neatline": {
+      "png": "episodes/03-antikythera-mechanism/edit/overlays/beat06_poster_frame.png",
+      "fade_in_start_sec": 35.65,
+      "fade_in_dur_sec": 0.48,
+      "fade_out_start_sec": 43.2,
+      "fade_out_dur_sec": 0.55,
+      "enable_start_sec": 35.6,
+      "enable_end_sec": 43.78
+    },
+    "captions": [
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_01.png",
+        "start_sec": 0.04,
+        "end_sec": 1.32,
+        "lines": [
+          "In 1901,"
+        ],
+        "highlight": "1901,",
+        "theme": "light",
+        "text": "In 1901,"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_02.png",
+        "start_sec": 1.35,
+        "end_sec": 4.26,
+        "lines": [
+          "sponge divers off a tiny",
+          "Greek island"
+        ],
+        "highlight": "sponge divers",
+        "theme": "light",
+        "text": "sponge divers off a tiny Greek island"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_03.png",
+        "start_sec": 4.29,
+        "end_sec": 7.52,
+        "lines": [
+          "pulled a crusty lump of bronze",
+          "from an ancient shipwreck."
+        ],
+        "highlight": "ancient shipwreck.",
+        "theme": "light",
+        "text": "pulled a crusty lump of bronze from an ancient shipwreck."
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_04.png",
+        "start_sec": 7.78,
+        "end_sec": 12.24,
+        "lines": [
+          "Inside were thirty interlocking",
+          "hand-cut bronze gears\u2014"
+        ],
+        "highlight": "thirty interlocking",
+        "theme": "light",
+        "text": "Inside were thirty interlocking hand-cut bronze gears\u2014"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_05.png",
+        "start_sec": 12.3,
+        "end_sec": 15.52,
+        "lines": [
+          "a two-thousand-year-old",
+          "analog computer."
+        ],
+        "highlight": "analog computer.",
+        "theme": "light",
+        "text": "a two-thousand-year-old analog computer."
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_06.png",
+        "start_sec": 15.84,
+        "end_sec": 17.82,
+        "lines": [
+          "Likely built in",
+          "Rhodes or Alexandria,"
+        ],
+        "highlight": "Rhodes or Alexandria,",
+        "theme": "light",
+        "text": "Likely built in Rhodes or Alexandria,"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_07.png",
+        "start_sec": 17.86,
+        "end_sec": 21.48,
+        "lines": [
+          "it sank near Antikythera",
+          "on its way across the Aegean Sea."
+        ],
+        "highlight": "Antikythera",
+        "theme": "light",
+        "text": "it sank near Antikythera on its way across the Aegean Sea."
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_08.png",
+        "start_sec": 21.72,
+        "end_sec": 24.86,
+        "lines": [
+          "Turn one crank, and its gears",
+          "tracked the sun,"
+        ],
+        "highlight": "tracked the sun,",
+        "theme": "light",
+        "text": "Turn one crank, and its gears tracked the sun,"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_09.png",
+        "start_sec": 24.9,
+        "end_sec": 27.76,
+        "lines": [
+          "moon phases, five planets,",
+          "eclipses\u2014"
+        ],
+        "highlight": "moon phases,",
+        "theme": "light",
+        "text": "moon phases, five planets, eclipses\u2014"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_10.png",
+        "start_sec": 27.8,
+        "end_sec": 30.04,
+        "lines": [
+          "even the countdown to",
+          "the Olympic Games."
+        ],
+        "highlight": "Olympic Games.",
+        "theme": "light",
+        "text": "even the countdown to the Olympic Games."
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_11.png",
+        "start_sec": 30.24,
+        "end_sec": 33.58,
+        "lines": [
+          "Nothing this mechanically complex",
+          "appeared again"
+        ],
+        "highlight": "mechanically complex",
+        "theme": "light",
+        "text": "Nothing this mechanically complex appeared again"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_12.png",
+        "start_sec": 33.62,
+        "end_sec": 35.18,
+        "lines": [
+          "for over a thousand years."
+        ],
+        "highlight": "a thousand years.",
+        "theme": "light",
+        "text": "for over a thousand years."
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_13.png",
+        "start_sec": 35.52,
+        "end_sec": 38.25,
+        "lines": [
+          "Today, our live",
+          "Map of the Heavens"
+        ],
+        "highlight": "Map of the Heavens",
+        "theme": "dark",
+        "text": "Today, our live Map of the Heavens"
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_14.png",
+        "start_sec": 38.28,
+        "end_sec": 41.45,
+        "lines": [
+          "runs those exact lunar and",
+          "planetary cycles in real time."
+        ],
+        "highlight": "in real time.",
+        "theme": "dark",
+        "text": "runs those exact lunar and planetary cycles in real time."
+      },
+      {
+        "png": "episodes/03-antikythera-mechanism/edit/overlays/caption_15.png",
+        "start_sec": 41.8,
+        "end_sec": 43.25,
+        "lines": [
+          "Part four is next."
+        ],
+        "highlight": "Part four",
+        "theme": "dark",
+        "text": "Part four is next."
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/03-antikythera-mechanism/audio/ep03_vo_master.wav",
+      "voice": "Leda (gemini-3.8-flash-tts)",
+      "duration_sec": 42.98,
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_mechanical_pulse.mp3",
+      "src_offset_sec": 24.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 42.95,
+      "outro_bloom_dur_sec": 0.4,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 43.02,
+      "fade_out_dur_sec": 0.78
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/03-antikythera-mechanism/edit/ep03_v1_foley_sfx.wav",
+      "volume": 0.88,
+      "notable_cues": [
+        "0.02s \u2014 Frame-1 bronze gear-snap macro impact + crystal singing bowl glint",
+        "1.34s \u2014 Archival paper snap into sponge diver surfacing",
+        "6.36s \u2014 Tactile paper fan snap into 3D vintage relief tease",
+        "7.64s \u2014 30-tooth bronze gear train engage + rhythmic mechanical detent clicks",
+        "15.66s \u2014 Aegean route map paper unfurl + compass node chimes (Rhodes, Alexandria, Antikythera, Aegean Sea)",
+        "24.22s / 24.98s / 26.80s / 28.88s \u2014 Ascending mechanical click-pop SFX for SUN, MOON PHASES, ECLIPSE, OLYMPIAD medallions",
+        "30.85s \u2014 Archimedes archival cardstock medallion pop-in (pan +0.25)",
+        "35.33s \u2014 Luminous crystal singing-bowl bloom on Map of the Heavens dissolve",
+        "42.85s \u2014 Crisp 0.82s crystal singing-bowl exhale ending cleanly at 43.80s"
+      ]
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+    "manifest_json": "episodes/03-antikythera-mechanism/edit/ep03_v1_manifest.json",
+    "poster_png": "episodes/03-antikythera-mechanism/edit/ep03_poster.png",
+    "qa_contact_sheet_8f": "episodes/03-antikythera-mechanism/qa/ep03_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      0.6,
+      3.8,
+      10.5,
+      19.2,
+      26.2,
+      29.4,
+      33.2,
+      39.6
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+1
+00:00:00,100 --> 00:00:05,700
+A thousand years before smartphones, this brass disk modeled the entire sky.
+
+2
+00:00:06,100 --> 00:00:09,800
+It's an astrolabe, and you didn't just hold it, you stacked it.
+
+3
+00:00:10,400 --> 00:00:15,500
+A plate engraved for your city's horizon, a spinning star map where every pointer
+
+4
+00:00:15,500 --> 00:00:16,700
+marks a real star.
+
+5
+00:00:17,300 --> 00:00:21,850
+Flip it over, sight a star through two back pinholes, and turn the dial—
+
+6
+00:00:22,050 --> 00:00:26,750
+you could read the hour, sunrise, even the zodiac rising overhead.
+
+7
+00:00:27,400 --> 00:00:32,500
+One clever trick, flattening the entire curved sky onto a single flat map.
+
+8
+00:00:33,300 --> 00:00:36,700
+That same geometry powers our live Map of the Heavens.
+
+9
+00:00:37,100 --> 00:00:38,000
+Come see how it works.
+

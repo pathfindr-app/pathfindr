@@ -1,0 +1,20 @@
+{
+  "ep_num": 13,
+  "slug": "13-henrietta-swan-leavitt",
+  "batch_folder": "02_Batch2_Women_and_Origins_Ep08-14_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/02_Batch2_Women_and_Origins_Ep08-14_V2/Ep13_13-henrietta-swan-leavitt_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/13-henrietta-swan-leavitt/qa/ep13_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 58.7,
+  "master_lufs": -14.19,
+  "master_tp_dbtp": -2.89,
+  "size_mb": 64.13,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_02_andromeda_click.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 753.1
+}

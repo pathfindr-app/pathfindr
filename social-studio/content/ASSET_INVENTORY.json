@@ -1,0 +1,801 @@
+{
+  "schema_version": "1.1.0",
+  "generated_at": "2026-12-16T07:35:00Z",
+  "workspace_root": "/Users/bradleyarakaki/Desktop/Pathfindr",
+  "brand_scope": {
+    "featured_product_lines": [
+      "3D Raytraced Vintage Relief Prints (Hawaii Historic Surveys + Upcoming Mainland National Parks)",
+      "Map of the Heavens (Live Interactive Web Engine, Custom Archival Celestial Plates, Metallic Gold Foil, Heavyweight Birth-Sky Tees, Geodesic Star-Dome Visuals)",
+      "Pathfindr Browser Street-Routing Game"
+    ],
+    "excluded_legacy_lines": [
+      "Flat 2D Personal Atlas prints (maui-atlas-rosewood, kauai-map-lilac, ibiza-map-moss, standalone flat 2D maps)"
+    ]
+  },
+  "storefront": {
+    "urls": {
+      "heavens_live": "https://www.pathfindr.world/heavens/",
+      "prints_home": "https://www.pathfindr.world/prints/",
+      "prints_studio": "https://www.pathfindr.world/prints/studio",
+      "maui_1942_geology": "https://www.pathfindr.world/prints/studio?edition=maui-1942-geology",
+      "hawaii_1945_geology": "https://www.pathfindr.world/prints/studio?edition=hawaii-1945-geology",
+      "oahu_1938_geology": "https://www.pathfindr.world/prints/studio?edition=oahu-1938-geology",
+      "kauai_1912_topo": "https://www.pathfindr.world/prints/studio?edition=kauai-1912-topo",
+      "game": "https://www.pathfindr.world/game"
+    },
+    "verified_pricing_usd": {
+      "source_file": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/studio-editions.js",
+      "applies_to_live_editions": [
+        "maui-1942-geology",
+        "hawaii-1945-geology",
+        "oahu-1938-geology",
+        "kauai-1912-topo"
+      ],
+      "small_18x12_or_12x18": {
+        "unframed_fine_art_matte": 69,
+        "unframed_cotton_rag": 89,
+        "classic_wood_framed": 129
+      },
+      "standard_36x24_or_24x36": {
+        "unframed_fine_art_matte": 139,
+        "unframed_cotton_rag": 169,
+        "classic_wood_framed": 265
+      },
+      "large_45x30_or_30x45": {
+        "unframed_fine_art_matte": 199
+      },
+      "digital_300dpi_download": 29,
+      "frame_colors": [
+        "natural",
+        "black",
+        "white",
+        "brown"
+      ],
+      "materials": {
+        "fine_art_paper": "200 gsm archival Enhanced Matte Art Paper",
+        "cotton_rag_paper": "308 gsm Hahnemuhle Photo Rag",
+        "frame_spec": "Classic 20 mm solid wood frame with crystal-clear acrylic glazing and hanging hardware",
+        "us_shipping_policy": "US expedited delivery included in listed prices on unframed fine art prints only; framed print shipping is quoted live at checkout",
+        "fulfiller": "Prodigi US fine-art lab after manual Maui studio file check"
+      }
+    },
+    "heavens_live_commerce": {
+      "status": "live",
+      "live_url": "https://www.pathfindr.world/heavens/",
+      "source_file": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/server/commerce.cjs",
+      "archival_sky_plates_usd": {
+        "8x10_natal_altar_plate": {
+          "fine_art": 29,
+          "cotton_rag": 39,
+          "metallic_gold_foil": 54,
+          "framed": 89
+        },
+        "12x16_archival_sky_plate": {
+          "fine_art": 59,
+          "cotton_rag": 74,
+          "metallic_gold_foil": 89,
+          "framed": 119
+        },
+        "16x20_signature_folio_plate": {
+          "fine_art": 79,
+          "cotton_rag": 94,
+          "metallic_gold_foil": 119,
+          "framed": 149,
+          "framed_gold_foil": 179
+        },
+        "18x24_grand_celestial_plate": {
+          "fine_art": 99,
+          "cotton_rag": 114,
+          "metallic_gold_foil": 139,
+          "framed": 169
+        }
+      },
+      "heavyweight_birth_sky_tees_usd": {
+        "CC-1717": {
+          "name": "Comfort Colors 1717 Heavyweight (6.1 oz / 207 gsm)",
+          "track_a_sign_tee": 49,
+          "track_b_custom_birth_sky_tee": 58,
+          "xxl_surcharge": 3,
+          "colorways": [
+            "Pepper",
+            "Black",
+            "Midnight",
+            "Ivory"
+          ],
+          "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ]
+        },
+        "SHAKA-SHMHSS": {
+          "name": "Shaka Wear SHMHSS Max Heavyweight (7.5 oz / 255 gsm)",
+          "track_a_sign_tee": 56,
+          "track_b_custom_birth_sky_tee": 64,
+          "xxl_surcharge": 3,
+          "colorways": [
+            "Black",
+            "Charcoal",
+            "Navy",
+            "Off-White"
+          ],
+          "sizes": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL"
+          ]
+        }
+      },
+      "coupons": {
+        "FOLIO10": "$10 off Map of the Heavens physical orders",
+        "ORACLE15": "15% off Map of the Heavens physical orders"
+      },
+      "us_free_shipping_threshold_usd": 49,
+      "sub_49_us_shipping_usd": 6.95,
+      "intl_tee_shipping_usd": 14,
+      "full_folio_physical_unlock_usd": 49
+    },
+    "studio_contact": {
+      "email": "help@pathfindr.world",
+      "phone": "808-250-7337"
+    }
+  },
+  "video_studio_episodes": [
+    {
+      "episode_id": "01-astrolabe",
+      "title": "The Astrolabe: The Pocket Smartphone of the Ancient Sky",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": false,
+      "edited_masters": [
+        {
+          "version": "v2",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v2.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 40.0,
+          "size_mb": 37.66,
+          "recommended": true
+        },
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_mvp_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 32.46,
+          "size_mb": 34.7,
+          "recommended": false
+        }
+      ],
+      "clip_count": 8,
+      "clips": [
+        "video-clips/beat01_astrolabe_hero.mp4",
+        "video-clips/beat02_exploded_stack.mp4",
+        "video-clips/beat03_tympan_rete_precision.mp4",
+        "video-clips/beat04_mariam_sighting.mp4",
+        "video-clips/beat05_three_reads_diorama.mp4",
+        "video-clips/beat06_astrolabe_poster_tease.mp4",
+        "video-clips/beat06_mariam_workshop.mp4",
+        "video-clips/beat07_heavens_portal.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep01_v2_vo_master.wav",
+          "audio/ep01_vo_master.wav"
+        ],
+        "score_files": [
+          "audio/ep01_score_lyria.mp3"
+        ],
+        "foley_files": [
+          "edit/ep01_v2_foley_sfx.wav",
+          "edit/ep01_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 5
+    },
+    {
+      "episode_id": "02-mariam-al-astrulabi",
+      "title": "The History of the Astrolabe and Mariam al-Astrulabi",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": true,
+      "edited_masters": [
+        {
+          "version": "v3",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v3.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 53.7,
+          "size_mb": 75.32,
+          "recommended": true
+        },
+        {
+          "version": "v2",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v2.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 55.2,
+          "size_mb": 76.2,
+          "recommended": false
+        },
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/edit/ep02_mariam_history_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 55.2,
+          "size_mb": 68.62,
+          "recommended": false
+        }
+      ],
+      "clip_count": 8,
+      "clips": [
+        "video-clips/beat01_hook_map_fan.mp4",
+        "video-clips/beat01_v2_relief_fan.mp4",
+        "video-clips/beat02_alexandria_projection.mp4",
+        "video-clips/beat03_golden_age_maps_glide.mp4",
+        "video-clips/beat03_v2_golden_age_route_map.mp4",
+        "video-clips/beat04a_mariam_aleppo_court.mp4",
+        "video-clips/beat05_gallery_wall_sweep.mp4",
+        "video-clips/beat05_v2_relief_gallery.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep02_vo_master.wav"
+        ],
+        "score_files": [
+          "audio/ep02_score_esoteric_yoga.mp3"
+        ],
+        "foley_files": [
+          "edit/ep02_v3_foley_sfx.wav",
+          "edit/ep02_v2_foley_sfx.wav",
+          "edit/ep02_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 12
+    },
+    {
+      "episode_id": "03-antikythera-mechanism",
+      "title": "The Antikythera Mechanism: The 2,000-Year-Old Sunken Bronze Computer",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": true,
+      "edited_masters": [
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 43.8,
+          "size_mb": 56.56,
+          "recommended": true
+        }
+      ],
+      "clip_count": 5,
+      "clips": [
+        "video-clips/beat01_sponge_diver.mp4",
+        "video-clips/beat02_antikythera_gears.mp4",
+        "video-clips/beat03_aegean_route_map.mp4",
+        "video-clips/beat04_antikythera_crank.mp4",
+        "video-clips/beat05_gearmaker.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep03_vo_master.wav"
+        ],
+        "score_files": [],
+        "foley_files": [
+          "edit/ep03_v1_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 4
+    },
+    {
+      "episode_id": "04-hypatia-armillary-sphere",
+      "title": "Hypatia of Alexandria and The Spinning Armillary Sphere",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": true,
+      "edited_masters": [
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 45.55,
+          "size_mb": 63.99,
+          "recommended": true
+        }
+      ],
+      "clip_count": 5,
+      "clips": [
+        "video-clips/beat02_armillary_rings.mp4",
+        "video-clips/beat03a_alexandria_med_map.mp4",
+        "video-clips/beat03b_hypatia_alexandria.mp4",
+        "video-clips/beat04_armillary_orbit.mp4",
+        "video-clips/beat05_alexandria_scrolls.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep04_vo_master.wav"
+        ],
+        "score_files": [],
+        "foley_files": [
+          "edit/ep04_v1_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 4
+    },
+    {
+      "episode_id": "05-tycho-brahe-uraniborg",
+      "title": "Tycho Brahe and The Island Observatory of Hven",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": true,
+      "edited_masters": [
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 45.62,
+          "size_mb": 52.01,
+          "recommended": true
+        }
+      ],
+      "clip_count": 5,
+      "clips": [
+        "video-clips/beat01b_tycho_portrait.mp4",
+        "video-clips/beat02_hven_route_map.mp4",
+        "video-clips/beat03_tycho_quadrant.mp4",
+        "video-clips/beat04_supernova_planets.mp4",
+        "video-clips/beat05_prague_route_map.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep05_vo_master.wav"
+        ],
+        "score_files": [],
+        "foley_files": [
+          "edit/ep05_v1_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 6
+    },
+    {
+      "episode_id": "06-celestial-globes-zodiac-atlases",
+      "title": "Celestial Globes and Ancient Star Atlases: How We Painted the Zodiac",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": true,
+      "edited_masters": [
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 49.72,
+          "size_mb": 66.04,
+          "recommended": true
+        }
+      ],
+      "clip_count": 3,
+      "clips": [
+        "video-clips/beat02_celestial_globe.mp4",
+        "video-clips/beat03_ptolemy_cellarius_map.mp4",
+        "video-clips/beat04_illuminated_atlas.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep06_vo_master.wav"
+        ],
+        "score_files": [],
+        "foley_files": [
+          "edit/ep06_v1_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 4
+    },
+    {
+      "episode_id": "07-polynesian-star-compass",
+      "title": "The Polynesian Star Compass: Crossing the Pacific With Zero Instruments",
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass",
+      "disk_status": "assembled_ready",
+      "has_script": true,
+      "has_timeline_json": true,
+      "edited_masters": [
+        {
+          "version": "v1",
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/edit/ep07_polynesian_wayfinding_v1.mp4",
+          "resolution": "1080x1920",
+          "fps": 24,
+          "duration_sec": 54.01,
+          "size_mb": 62.02,
+          "recommended": true
+        }
+      ],
+      "clip_count": 5,
+      "clips": [
+        "video-clips/beat01c_hokulea_twilight.mp4",
+        "video-clips/beat02_pacific_voyage_map.mp4",
+        "video-clips/beat03_star_compass.mp4",
+        "video-clips/beat04_hokulea_voyage.mp4",
+        "video-clips/beat05_maui_relief_stars.mp4"
+      ],
+      "audio": {
+        "vo_status": "mastered",
+        "vo_files": [
+          "audio/ep07_vo_master.wav"
+        ],
+        "score_files": [],
+        "foley_files": [
+          "edit/ep07_v1_foley_sfx.wav"
+        ]
+      },
+      "qa_file_count": 6
+    }
+  ],
+  "vintage_relief_prints": {
+    "hawaii_live_batch": [
+      {
+        "edition_id": "maui-1942-geology",
+        "prodigi_slug": "maui-1942-geology-v2",
+        "title": "Maui 1942 Geologic Survey: 3D Relief",
+        "storefront_status": "live",
+        "storefront_url": "https://www.pathfindr.world/prints/studio?edition=maui-1942-geology",
+        "orientation": "landscape",
+        "year": 1942,
+        "archival_source": "Harold T. Stearns and Gordon A. Macdonald, Territory of Hawaii Division of Hydrography Bulletin 7, Plate 1 (1942, in cooperation with the USGS); Terrain: USGS 3DEP 10 m",
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/maui_1942_s62_geol_3f4cdde0.jpg",
+        "raw_scan_px": "16159x12837",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/maui_1942/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/maui_1942.blend",
+        "prodigi_directory": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/maui-1942-geology-v2",
+        "prodigi_hero_master": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/maui-1942-geology-v2/maui-1942-geology-v2-36x24-unframed.jpg",
+        "prodigi_export_count": 7,
+        "supabase_upload_file": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/supabase-upload/maui-1942-geology-v2-36x24.jpg",
+        "studio_gallery": {
+          "room": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/maui-1942-geology/01-room.jpg",
+          "detail_1": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/maui-1942-geology/02-detail-1.jpg",
+          "detail_2": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/maui-1942-geology/03-detail-2.jpg",
+          "overview": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/maui-1942-geology/04-overview.jpg",
+          "room_36x24_framed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/maui-1942-geology/room-36x24.jpg",
+          "room_36x24_unframed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/maui-1942-geology/room-36x24-unframed.jpg"
+        },
+        "verified_prices_usd": {
+          "small_18x12_unframed": 69,
+          "small_18x12_framed": 129,
+          "standard_36x24_unframed": 139,
+          "standard_36x24_framed": 265,
+          "large_45x30_unframed": 199,
+          "digital_300dpi": 29
+        }
+      },
+      {
+        "edition_id": "oahu-1938-geology",
+        "prodigi_slug": "oahu-1938-geology",
+        "title": "Oahu 1938 Geologic Survey: 3D Relief",
+        "storefront_status": "live",
+        "storefront_url": "https://www.pathfindr.world/prints/studio?edition=oahu-1938-geology",
+        "orientation": "landscape",
+        "year": 1938,
+        "archival_source": "Harold T. Stearns, Territory of Hawaii Division of Hydrography Bulletin 2, Plate 2 (1938, in cooperation with the USGS); Terrain: USGS 3DEP 10 m",
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/Bulletin_2_Plate_2.pdf",
+        "raw_scan_px": "14400x11522",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/oahu_1938/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/oahu_1938.blend",
+        "prodigi_directory": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/oahu-1938-geology",
+        "prodigi_hero_master": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/oahu-1938-geology/oahu-1938-geology-36x24-unframed.jpg",
+        "prodigi_export_count": 7,
+        "supabase_upload_file": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/supabase-upload/oahu-1938-geology-36x24.jpg",
+        "studio_gallery": {
+          "room": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/oahu-1938-geology/01-room.jpg",
+          "detail_1": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/oahu-1938-geology/02-detail-1.jpg",
+          "detail_2": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/oahu-1938-geology/03-detail-2.jpg",
+          "overview": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/oahu-1938-geology/04-overview.jpg",
+          "room_36x24_framed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/oahu-1938-geology/room-36x24.jpg",
+          "room_36x24_unframed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/oahu-1938-geology/room-36x24-unframed.jpg"
+        },
+        "verified_prices_usd": {
+          "small_18x12_unframed": 69,
+          "small_18x12_framed": 129,
+          "standard_36x24_unframed": 139,
+          "standard_36x24_framed": 265,
+          "large_45x30_unframed": 199,
+          "digital_300dpi": 29
+        }
+      },
+      {
+        "edition_id": "kauai-1912-topo",
+        "prodigi_slug": "kauai-1912-topo",
+        "title": "Kauai 1912 Topographic Survey: 3D Relief",
+        "storefront_status": "live",
+        "storefront_url": "https://www.pathfindr.world/prints/studio?edition=kauai-1912-topo",
+        "orientation": "landscape",
+        "year": 1912,
+        "archival_source": "U.S. Geological Survey and Territory of Hawaii 1:62,500 Topographic Map of the Island of Kauai (1910 / Ed. 1912); Terrain: USGS 3DEP 10 m",
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/kauai_usgs62500_uwm115_8000w.jpg",
+        "raw_scan_px": "8000x6209",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/kauai_1910s/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/kauai_1910s.blend",
+        "prodigi_directory": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/kauai-1912-topo",
+        "prodigi_hero_master": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/kauai-1912-topo/kauai-1912-topo-36x24-unframed.jpg",
+        "prodigi_export_count": 7,
+        "supabase_upload_file": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/supabase-upload/kauai-1912-topo-36x24.jpg",
+        "studio_gallery": {
+          "room": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/kauai-1912-topo/01-room.jpg",
+          "detail_1": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/kauai-1912-topo/02-detail-1.jpg",
+          "detail_2": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/kauai-1912-topo/03-detail-2.jpg",
+          "overview": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/kauai-1912-topo/04-overview.jpg",
+          "room_36x24_framed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/kauai-1912-topo/room-36x24.jpg",
+          "room_36x24_unframed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/kauai-1912-topo/room-36x24-unframed.jpg"
+        },
+        "verified_prices_usd": {
+          "small_18x12_unframed": 69,
+          "small_18x12_framed": 129,
+          "standard_36x24_unframed": 139,
+          "standard_36x24_framed": 265,
+          "large_45x30_unframed": 199,
+          "digital_300dpi": 29
+        }
+      },
+      {
+        "edition_id": "hawaii-1945-geology",
+        "prodigi_slug": "hawaii-1945-geology",
+        "title": "Big Island 1945 Geologic Survey: 3D Relief",
+        "storefront_status": "live",
+        "storefront_url": "https://www.pathfindr.world/prints/studio?edition=hawaii-1945-geology",
+        "orientation": "portrait",
+        "year": 1945,
+        "archival_source": "Harold T. Stearns and Gordon A. Macdonald, Territory of Hawaii Division of Hydrography Bulletin 9, Plate 1 (1945/1946, in cooperation with the USGS); Terrain: USGS 3DEP 10 m",
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/big_island_1945_stearns_uwm31033_8000w.jpg",
+        "raw_scan_px": "8000x10890",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/hawaii_1945/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/hawaii_1945.blend",
+        "prodigi_directory": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/hawaii-1945-geology",
+        "prodigi_hero_master": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/hawaii-1945-geology/hawaii-1945-geology-24x36-unframed.jpg",
+        "prodigi_export_count": 7,
+        "supabase_upload_file": "/Users/bradleyarakaki/Desktop/Pathfindr/output/prodigi-ready-2026-12-11/supabase-upload/hawaii-1945-geology-24x36.jpg",
+        "studio_gallery": {
+          "room": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/hawaii-1945-geology/01-room.jpg",
+          "detail_1": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/hawaii-1945-geology/02-detail-1.jpg",
+          "detail_2": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/hawaii-1945-geology/03-detail-2.jpg",
+          "overview": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/hawaii-1945-geology/04-overview.jpg",
+          "room_24x36_framed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/hawaii-1945-geology/room-24x36.jpg",
+          "room_24x36_unframed": "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/studio/gallery/hawaii-1945-geology/room-24x36-unframed.jpg"
+        },
+        "verified_prices_usd": {
+          "small_12x18_unframed": 69,
+          "small_12x18_framed": 129,
+          "standard_24x36_unframed": 139,
+          "standard_24x36_framed": 265,
+          "large_30x45_unframed": 199,
+          "digital_300dpi": 29
+        }
+      }
+    ],
+    "mainland_national_parks_batch2": [
+      {
+        "edition_id": "grand_canyon_1903_bright_angel",
+        "title": "Bright Angel Quadrangle, Grand Canyon, Arizona (1903)",
+        "storefront_status": "mastered_pre_release",
+        "orientation": "portrait",
+        "year": 1903,
+        "archival_source": "USGS Bright Angel Quadrangle 1:48,000 Topographic Sheet (1903, surveyed by Francois Matthes and R.T. Evans)",
+        "master_16bit_tif": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/grand_canyon_1903_bright_angel_300dpi_lightroom_16bit.tif",
+        "master_px": "7200x9600",
+        "master_size_mb": 303.87,
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/bright_angel_1903_48k_geo.tif",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/grand_canyon_1903_bright_angel/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/grand_canyon_1903_bright_angel.blend",
+        "elevation_span_m": {
+          "min": 724.15,
+          "max": 2648.69,
+          "relief_m": 1924.54
+        }
+      },
+      {
+        "edition_id": "yellowstone_1896_canyon",
+        "title": "Yellowstone National Park Folio: Canyon Sheet, Areal Geology (1896)",
+        "storefront_status": "mastered_pre_release",
+        "orientation": "portrait",
+        "year": 1896,
+        "archival_source": "USGS Geologic Folio 30: Yellowstone National Park Canyon Sheet Areal Geology (1896, Arnold Hague survey)",
+        "master_16bit_tif": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/yellowstone_1896_canyon_300dpi_lightroom_16bit.tif",
+        "master_px": "7200x9600",
+        "master_size_mb": 341.14,
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/yellowstone_1896_gf30_canyon.pdf",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/yellowstone_1896_canyon/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/yellowstone_1896_canyon.blend",
+        "elevation_span_m": {
+          "min": 1807.0,
+          "max": 3327.2,
+          "relief_m": 1520.2
+        }
+      },
+      {
+        "edition_id": "mt_rainier_1924_topo",
+        "title": "Mount Rainier Quadrangle, Washington (1924)",
+        "storefront_status": "mastered_pre_release",
+        "orientation": "portrait",
+        "year": 1924,
+        "archival_source": "USGS Mount Rainier Quadrangle 1:125,000 Topographic Sheet (1924)",
+        "master_16bit_tif": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/mt_rainier_1924_topo_300dpi_lightroom_16bit.tif",
+        "master_px": "7200x9600",
+        "master_size_mb": 333.73,
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/mt_rainier_1924_125k_geo.tif",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/mt_rainier_1924_topo/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/mt_rainier_1924_topo.blend",
+        "elevation_span_m": {
+          "min": 267.57,
+          "max": 4389.69,
+          "relief_m": 4122.12
+        }
+      },
+      {
+        "edition_id": "glacier_1959_geology",
+        "title": "Glacier National Park Reconnaissance Geologic Map (1959)",
+        "storefront_status": "mastered_pre_release",
+        "orientation": "portrait",
+        "year": 1959,
+        "archival_source": "C.P. Ross, USGS Professional Paper 296 Plate 1: Reconnaissance Geologic Map and Sections of Glacier National Park (1959)",
+        "master_16bit_tif": "/Users/bradleyarakaki/Desktop/Pathfindr/output/batch2-lightroom-16bit-masters/glacier_1959_geology_300dpi_lightroom_16bit.tif",
+        "master_px": "7200x9600",
+        "master_size_mb": 327.47,
+        "raw_scan_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_cache/vintage-scans-cache/glacier_1959_pp296_plate1.pdf",
+        "flat_albedo_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/_work/glacier_1959_geology/blend_plate_albedo.jpg",
+        "blend_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/glacier_1959_geology.blend",
+        "elevation_span_m": {
+          "min": 960.93,
+          "max": 3174.69,
+          "relief_m": 2213.76
+        }
+      }
+    ],
+    "map_vault_archive": {
+      "catalog_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/map-vault/catalog.json",
+      "total_curated_maps": 118,
+      "counts": {
+        "parks": 59,
+        "ski": 37,
+        "resort": 22,
+        "geologic": 59,
+        "topo": 59,
+        "built_in_catalog": 16
+      },
+      "blend_manifest_path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/vintage-relief-blends/blend_manifest.json",
+      "built_blend_count": 22
+    }
+  },
+  "celestial_and_heavens": {
+    "live_app_url": "https://www.pathfindr.world/heavens/",
+    "live_app_source": "/Users/bradleyarakaki/Desktop/Pathfindr/heavens/index.html",
+    "web_engine_capture_source": "/Users/bradleyarakaki/Desktop/Pathfindr/output/heavens-variants/design-a/index.html",
+    "web_engine_captures": [
+      {
+        "id": "heavens_web_maui_live",
+        "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_maui_live.mp4",
+        "resolution": "1080x1920",
+        "fps": 24,
+        "duration_sec": 5.0,
+        "size_mb": 14.97,
+        "depicts": "Live coded Map of the Heavens zenith local sky dome over Maui in Holo Indigo palette"
+      },
+      {
+        "id": "heavens_web_astro_switch",
+        "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_astro_switch.mp4",
+        "resolution": "1080x1920",
+        "fps": 24,
+        "duration_sec": 5.0,
+        "size_mb": 13.92,
+        "depicts": "Live switch between Astronomy mode and Astrology birth-chart mode with top pill UI"
+      },
+      {
+        "id": "heavens_web_lunar_cycles",
+        "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_lunar_cycles.mp4",
+        "resolution": "1080x1920",
+        "fps": 24,
+        "duration_sec": 5.0,
+        "size_mb": 13.06,
+        "depicts": "14-day lunar sweep across Orion, Gemini, Cancer, and Taurus in macro 3/4 view"
+      },
+      {
+        "id": "heavens_web_planets_ecliptic",
+        "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_web_planets_ecliptic.mp4",
+        "resolution": "1080x1920",
+        "fps": 24,
+        "duration_sec": 5.0,
+        "size_mb": 14.56,
+        "depicts": "90-day planetary motion sweep along the golden zodiac ecliptic"
+      }
+    ],
+    "celestial_heavens_renders": {
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders",
+      "timelapse_mp4": {
+        "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_sunset_to_sunrise_2026_12_13.mp4",
+        "resolution": "1080x1350",
+        "fps": 30,
+        "duration_sec": 18.0,
+        "size_mb": 56.56
+      },
+      "stills": [
+        {
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/render_archival_full.png",
+          "resolution": "2400x3000",
+          "size_mb": 8.68
+        },
+        {
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/render_detail_crop_1.png",
+          "resolution": "1200x1200",
+          "size_mb": 1.99
+        },
+        {
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/render_detail_crop_2.png",
+          "resolution": "1200x1200",
+          "size_mb": 1.87
+        },
+        {
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/render_drip_gold_macro.png",
+          "resolution": "1600x1200",
+          "size_mb": 2.33
+        },
+        {
+          "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/maui_night_540f_contact_sheet.png",
+          "resolution": "1620x2025",
+          "size_mb": 5.11
+        }
+      ],
+      "animation_keyframes_dir": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-heavens/renders/anim_keyframes",
+      "animation_frame_sequence_count": 540
+    },
+    "geodesic_star_dome": {
+      "directory": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome",
+      "demo_mp4": {
+        "path": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_demo.mp4",
+        "resolution": "1280x720",
+        "fps": 24,
+        "duration_sec": 7.0,
+        "size_mb": 18.49
+      },
+      "blend_file": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/ahsoka_geodesic_stardome_music_visual.blend",
+      "audit_json": "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/dome_build_audit.json",
+      "verified_qa_stills": [
+        "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/renders/qa/eevee_v2_hero_f270.png",
+        "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/renders/qa/eevee_v2_hero_f275_surge.png",
+        "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/renders/qa/eevee_v2_ext_f275.png",
+        "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/renders/qa/eevee_v2_preset_ice_astral.png",
+        "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/renders/qa/qa_01_hero_inside_f270_midnight.png",
+        "/Users/bradleyarakaki/Desktop/Pathfindr/output/celestial-ahsoka-dome/renders/qa/qa_03_hero_inside_f275_flicker_surge.png"
+      ]
+    }
+  },
+  "pathfindr_game": {
+    "live_url": "https://www.pathfindr.world/game",
+    "verified_city_count_note": "40,000+ real cities via Supabase city database (game.js:1239) plus OpenStreetMap Nominatim search for any city on Earth",
+    "summary": "Free browser street-routing game spanning 40,000+ real cities. Trace the shortest route by eye, watch the A* algorithm race your line, and compete on daily challenges and leaderboards with no download required.",
+    "verified_visual_assets": [
+      "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/game-screenshot.jpg",
+      "/Users/bradleyarakaki/Desktop/Pathfindr/prints/assets/game-n64-cartridge.jpg"
+    ],
+    "source_files": [
+      "/Users/bradleyarakaki/Desktop/Pathfindr/index.html",
+      "/Users/bradleyarakaki/Desktop/Pathfindr/game.js"
+    ]
+  }
+}

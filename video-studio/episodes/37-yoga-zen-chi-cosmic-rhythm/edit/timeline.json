@@ -1,0 +1,581 @@
+{
+  "episode_id": "37-yoga-zen-chi-cosmic-rhythm",
+  "version": "ep37_v1",
+  "title": "Why Ancient Yoga, Zen, and Qi All Timed Human Breath to the Movements of the Sky",
+  "theme": "CELESTIAL_EMERALD_ARCHIVAL_SUN",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "total_duration_sec": 56.48,
+    "target_lufs": -14.0
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook: Hilltop Dawn Pavilion Sun Salutation (Hero Omni)",
+      "kind": "video",
+      "src": "episodes/37-yoga-zen-chi-cosmic-rhythm/assets/ep37_omni_yoga_zen_sunrise.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "speed": 0.9,
+      "blend_slowmo": false,
+      "stop_pad_sec": 0.35,
+      "keep_foley": true,
+      "foley_volume": 0.13
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Zen & Daoist Breathwork: Golden-Sage Sunrise Plate Ken Burns",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/37-yoga-zen-chi-cosmic-rhythm/assets/ep37_plate_yoga_zen_sunrise.png",
+      "start_sec": 5.5,
+      "duration_sec": 4.5,
+      "zoom_start": 1.02,
+      "zoom_end": 1.12,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.05
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Body as Mirror of the Sky: CELESTIAL_EMERALD Cardstock Stars + Elastic Surya Lotus Pop-In",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 10.0,
+      "duration_sec": 7.25,
+      "speed": 0.73,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.4
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 12 Surya Namaskar Solar Stations: Strict 1.0x Uncropped ARCHIVAL_SUN 360\u00b0 Solar Zenith",
+      "kind": "video",
+      "src": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/_v2_fitted_clips/v2_fit_03_mobile_sun_solstice_ecliptic.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 17.25,
+      "duration_sec": 6.75,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.4,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Prana, Qi & 24 Daoist Solar Terms: Colab G4 Cycles GP Diorama + 3 Pixel-Locked Hairline Callouts",
+      "kind": "video",
+      "src": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/_v2_fitted_clips/v2_fit_04_ep37_v2_nb_daoist_solar_terms.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 24.0,
+      "duration_sec": 10.75,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.45,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Seasonal Tea, Stillness & Zen Dawn Bells: Framed Archival Sage Taurus Magic Square Push-In",
+      "kind": "video",
+      "velvet_style": "sage_emerald",
+      "start_sec": 34.75,
+      "duration_sec": 7.05,
+      "card_max_w": 740,
+      "card_max_h": 1060,
+      "card_center_y": 866,
+      "src": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/_v2_fitted_clips/v2_fit_05_ep37_v2_nb_zen_dawn_bell_tea.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Breathing in Sync With Heaven: Framed Archival Sun Aquarius Magic Square Push-In",
+      "kind": "framed_archival_pushin",
+      "plate_src": "library/magic-squares/ms_06_aquarius_archival_sun_tarot_back.png",
+      "velvet_style": "archival_sun",
+      "start_sec": 41.8,
+      "duration_sec": 6.8,
+      "card_max_w": 740,
+      "card_max_h": 1060,
+      "card_center_y": 866,
+      "zoom_start": 1.0,
+      "zoom_end": 1.065
+    }
+  ],
+  "finale_transition": {
+    "beat": "Beat 07 \u2014 Mindful Sky Community CTA & Exhale: Strict 1.0x Uncropped CELESTIAL_EMERALD 360\u00b0 Zenith Compass",
+    "src": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/_v2_fitted_clips/v2_fit_finale_phone_05_lunar_compass.mp4",
+    "speed": 1.0,
+    "blend_slowmo": true,
+    "strict_uncropped": true,
+    "xfade_type": "fade",
+    "xfade_offset_sec": 47.85,
+    "xfade_duration_sec": 0.75
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "BREATH TIMED TO THE SKY",
+        "line2": "Why Ancient Yoga, Zen & Qi Followed the Sun",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 10.0,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/plaque_01_hook.png"
+      },
+      {
+        "id": "plaque_02_mirror",
+        "line1": "BODY AS A MIRROR OF THE SKY",
+        "line2": "Across Asia, Wellness & Astronomy Were One",
+        "accent": "sage_jade",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 10.0,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 17.25,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/plaque_02_mirror.png"
+      },
+      {
+        "id": "plaque_03_surya",
+        "line1": "12 SURYA SOLAR STATIONS",
+        "line2": "Sun Salutations Echoing the Twelve Zodiac Months",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 17.25,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 24.0,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/plaque_03_surya.png"
+      },
+      {
+        "id": "plaque_04_terms",
+        "line1": "PRANA, QI & 24 SOLAR TERMS",
+        "line2": "12 Surya Stations & 15\u00b0 Slices of Earth's Orbit",
+        "accent": "sage_jade",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 24.0,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 34.75,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/plaque_04_terms.png"
+      },
+      {
+        "id": "plaque_05_zen",
+        "line1": "DAOIST RHYTHM & ZEN BELLS",
+        "line2": "Seasonal Tea, Stillness & Dawn Bells by the Stars",
+        "accent": "solar_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.75,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 41.8,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/plaque_05_zen.png"
+      },
+      {
+        "id": "plaque_06_whole",
+        "line1": "BREATHING IN SYNC WITH HEAVEN",
+        "line2": "Before Alarm Clocks \u00b7 Ancient Cosmic Harmony",
+        "accent": "sage_jade",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 41.8,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 48.35,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/plaque_06_whole.png"
+      }
+    ],
+    "gp_callouts": [],
+    "icon_popins": [
+      {
+        "id": "popin_surya_qi_breath",
+        "icon_src": "episodes/37-yoga-zen-chi-cosmic-rhythm/assets/popin_surya_qi_breath.png",
+        "max_w_px": 620,
+        "max_h_px": 620,
+        "pill_title": "SURYA \u00b7 PRANA & QI",
+        "pill_sub": "Twelve Solar Petals \u00b7 Mirror of the Living Sky",
+        "pill_w_px": 660,
+        "dark_bg": true,
+        "center_xy": [
+          540,
+          880
+        ],
+        "enter_sec": 11.2,
+        "enter_dur_sec": 0.48,
+        "exit_sec": 16.82,
+        "exit_dur_sec": 0.34,
+        "resting_overlay_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/popin_surya_qi_breath_card.png"
+      }
+    ],
+    "badges": [],
+    "finale_watermark": {
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "Mindful Sky Rhythms \u00b7 Follow & Join Our Community",
+      "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/finale_header_plaque.png",
+      "enable_start_sec": 48.35,
+      "enable_end_sec": 56.48,
+      "fade_in_start_sec": 48.35,
+      "fade_in_dur_sec": 0.3
+    },
+    "captions": [
+      {
+        "id": "c01",
+        "start_sec": 0.04,
+        "end_sec": 2.2,
+        "lines": [
+          "Ever wonder why Sun Salutations",
+          "in yoga"
+        ],
+        "highlight": "Sun Salutations",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_01.png"
+      },
+      {
+        "id": "c02",
+        "start_sec": 2.24,
+        "end_sec": 3.96,
+        "lines": [
+          "have twelve postures\u2014"
+        ],
+        "highlight": "twelve postures\u2014",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_02.png"
+      },
+      {
+        "id": "c03",
+        "start_sec": 4.4,
+        "end_sec": 7.06,
+        "lines": [
+          "or why ancient Zen and Daoist",
+          "masters timed breathwork"
+        ],
+        "highlight": "Zen and Daoist",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_03.png"
+      },
+      {
+        "id": "c04",
+        "start_sec": 7.1,
+        "end_sec": 9.62,
+        "lines": [
+          "to the exact angle",
+          "of the sun?"
+        ],
+        "highlight": "of the sun?",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_04.png"
+      },
+      {
+        "id": "c05",
+        "start_sec": 10.3,
+        "end_sec": 13.62,
+        "lines": [
+          "Across Asia, wellness wasn't",
+          "separated from astronomy\u2014"
+        ],
+        "highlight": "astronomy\u2014",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_05.png"
+      },
+      {
+        "id": "c06",
+        "start_sec": 14.0,
+        "end_sec": 16.88,
+        "lines": [
+          "your body was treated as",
+          "a mirror of the sky."
+        ],
+        "highlight": "mirror of the sky.",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_06.png"
+      },
+      {
+        "id": "c07",
+        "start_sec": 17.64,
+        "end_sec": 20.24,
+        "lines": [
+          "Traditional Surya Namaskar",
+          "flows through"
+        ],
+        "highlight": "Surya Namaskar",
+        "theme": "sun_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_07.png"
+      },
+      {
+        "id": "c08",
+        "start_sec": 20.28,
+        "end_sec": 21.88,
+        "lines": [
+          "twelve sacred",
+          "solar stations,"
+        ],
+        "highlight": "solar stations,",
+        "theme": "sun_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_08.png"
+      },
+      {
+        "id": "c09",
+        "start_sec": 22.02,
+        "end_sec": 23.82,
+        "lines": [
+          "echoing the twelve months",
+          "of the zodiac,"
+        ],
+        "highlight": "the zodiac,",
+        "theme": "sun_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_09.png"
+      },
+      {
+        "id": "c10",
+        "start_sec": 24.22,
+        "end_sec": 26.76,
+        "lines": [
+          "aligning prana with",
+          "the rising light."
+        ],
+        "highlight": "prana",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_10.png"
+      },
+      {
+        "id": "c11",
+        "start_sec": 27.46,
+        "end_sec": 29.94,
+        "lines": [
+          "In ancient China,",
+          "Daoist physicians mapped qi"
+        ],
+        "highlight": "mapped qi",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_11.png"
+      },
+      {
+        "id": "c12",
+        "start_sec": 29.98,
+        "end_sec": 32.28,
+        "lines": [
+          "through twenty-four",
+          "Solar Terms\u2014"
+        ],
+        "highlight": "Solar Terms\u2014",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_12.png"
+      },
+      {
+        "id": "c13",
+        "start_sec": 32.52,
+        "end_sec": 34.68,
+        "lines": [
+          "fifteen-degree slices",
+          "of Earth's orbit"
+        ],
+        "highlight": "fifteen-degree slices",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_13.png"
+      },
+      {
+        "id": "c14",
+        "start_sec": 34.76,
+        "end_sec": 37.76,
+        "lines": [
+          "guiding seasonal tea,",
+          "stillness, and movement\u2014"
+        ],
+        "highlight": "stillness, and movement\u2014",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_14.png"
+      },
+      {
+        "id": "c15",
+        "start_sec": 38.18,
+        "end_sec": 39.92,
+        "lines": [
+          "while Zen monasteries",
+          "struck their dawn bells"
+        ],
+        "highlight": "dawn bells",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_15.png"
+      },
+      {
+        "id": "c16",
+        "start_sec": 39.96,
+        "end_sec": 41.52,
+        "lines": [
+          "by the turning stars."
+        ],
+        "highlight": "turning stars.",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_16.png"
+      },
+      {
+        "id": "c17",
+        "start_sec": 42.28,
+        "end_sec": 43.82,
+        "lines": [
+          "Before alarm clocks existed,"
+        ],
+        "highlight": "alarm clocks",
+        "theme": "sun_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_17.png"
+      },
+      {
+        "id": "c18",
+        "start_sec": 43.96,
+        "end_sec": 45.64,
+        "lines": [
+          "breathing in sync",
+          "with heaven"
+        ],
+        "highlight": "with heaven",
+        "theme": "sun_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_18.png"
+      },
+      {
+        "id": "c19",
+        "start_sec": 45.68,
+        "end_sec": 47.36,
+        "lines": [
+          "was simply how",
+          "humans stayed whole."
+        ],
+        "highlight": "stayed whole.",
+        "theme": "sun_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_19.png"
+      },
+      {
+        "id": "c20",
+        "start_sec": 48.0,
+        "end_sec": 50.68,
+        "lines": [
+          "Follow our page for daily stories",
+          "blending astrology,"
+        ],
+        "highlight": "blending astrology,",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_20.png"
+      },
+      {
+        "id": "c21",
+        "start_sec": 50.72,
+        "end_sec": 53.8,
+        "lines": [
+          "ancient astronomy,",
+          "and mindful sky rhythms\u2014"
+        ],
+        "highlight": "mindful sky rhythms\u2014",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_21.png"
+      },
+      {
+        "id": "c22",
+        "start_sec": 54.18,
+        "end_sec": 55.58,
+        "lines": [
+          "and come join",
+          "our community."
+        ],
+        "highlight": "our community.",
+        "theme": "sage_dark",
+        "png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/overlays/cap_22.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/37-yoga-zen-chi-cosmic-rhythm/audio/ep37_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_tarot_velvet.mp3",
+      "src_offset_sec": 78.0,
+      "base_volume": 0.145,
+      "outro_bloom_start_sec": 48.35,
+      "outro_bloom_dur_sec": 4.5,
+      "outro_bloom_volume": 0.25,
+      "fade_in_dur_sec": 0.9,
+      "fade_out_start_sec": 54.95,
+      "fade_out_dur_sec": 1.53
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/ep37_v1_foley_sfx.wav",
+      "volume": 0.9
+    },
+    "studio_sfx_stems": [
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 0.04,
+        "volume": 0.28
+      },
+      {
+        "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+        "delay_sec": 11.2,
+        "volume": 0.25
+      },
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 24.05,
+        "volume": 0.24
+      },
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 38.2,
+        "volume": 0.3
+      },
+      {
+        "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+        "delay_sec": 48.0,
+        "volume": 0.25
+      }
+    ]
+  },
+  "outputs": {
+    "master_mp4": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/ep37_yoga_zen_qi_v1.mp4",
+    "poster_png": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/ep37_poster.png",
+    "poster_timestamp_sec": 4.18,
+    "qa_contact_sheet_8f": "episodes/37-yoga-zen-chi-cosmic-rhythm/qa/ep37_contact_sheet_8.png",
+    "qa_gp_callout_frame": "episodes/37-yoga-zen-chi-cosmic-rhythm/qa/ep37_gp_callouts_fullres.png",
+    "qa_gp_callout_ts": 31.4,
+    "qa_sample_timestamps_sec": [
+      1.8,
+      7.6,
+      13.4,
+      20.8,
+      31.4,
+      38.6,
+      44.8,
+      52.8
+    ],
+    "manifest_json": "episodes/37-yoga-zen-chi-cosmic-rhythm/edit/ep37_v1_manifest.json"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "ep_num": 24,
+  "slug": "24-jesus-birth-chart-sky",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beats 02a, 02b, 03a, and 03b all use the banned Blender Grease Pencil floating-balls clip episodes/24-jesus-birth-chart-sky/blender/ep24_gp_bethlehem_dual_chart.mp4 (verified in qa/ep24_contact8.png frames at 11.3s and 30.9s and qa/ep24_gp_bethlehem_qa.png).",
+    "Beat 04 (39.54s-45.00s) narrates 'And on April 17th, 6 BCE, Jupiter rose in Aries in a rare royal horoscope' under an 'APRIL 17, 6 BCE · JUPITER IN ARIES' plaque, but displays web-engine-captures/cardstock-v2/cardstock_sage_pisces_spotlight.mp4 — clearly showing PISCES and the twin fish on screen at 40.6s in qa/ep24_contact8.png.",
+    "Beat 05 (45.00s-52.71s) uses the banned legacy dark heavens capture web-engine-captures/heavens_b4_ep24_gilded_bethlehem_chart.mp4 (visible at 50.4s in qa/ep24_contact8.png).",
+    "Beats 03b -> 03c -> 04 -> 05 form a four-beat consecutive sky-map chain (GP wheel -> cardstock_dune_tarot_zenith.mp4 -> cardstock_sage_pisces_spotlight.mp4 -> heavens_b4_ep24_gilded_bethlehem_chart.mp4), violating Rule B.",
+    "Beat 02c reuses ep24_plate_bethlehem_sky.png (same illustration already seen in Beats 01a and 01b) and Beat 03a lacks a visual of the Magi astronomers named in VO.",
+    "V1 CTA audio-visual mismatch in ep24_v1_manifest.json: cta_04_generator_magic_square.wav ('wearable magic-square designs') is paired with library/tarot-foil/cycles_tarot_dual_reveal.mp4 (22k gold-foil tarot card, visible at 60.2s and 61.6s in qa/ep24_contact8.png).",
+    "Hardcoded overlays.gp_callouts (gp_callout_capricorn and gp_callout_pisces) target fixed pixel coordinates on the deleted GP brass wheel and will float over nothing once GP is replaced."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/24-jesus-birth-chart-sky/blender/ep24_gp_bethlehem_dual_chart.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Purges all banned *_gp_* floating-balls shots; maps Beats 02a/02b (coordinates 31.7 deg N & Sun in early Capricorn just past winter solstice) to the live ARCHIVAL_SUN Solstice Ecliptic & 12 Houses Pathfindr mobile app capture. (Beats 03a and 03b must be overridden individually per special_fixes so 03a becomes the Magi Nano Banana plate and 03b becomes mobile_emerald_pisces_babylon.mp4.)"
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_dune_tarot_zenith.mp4",
+      "new_rel_path": "episodes/24-jesus-birth-chart-sky/assets/ep24_plate_bethlehem_sky.png",
+      "reason": "Breaks the consecutive sky-map run between Beat 03b (mobile_emerald_pisces_babylon.mp4) and Beat 04 while providing a calm illustrated dawn backdrop beneath the elastic popin_pisces_ichthys_seal.png medallion (35.15s-39.26s); update Beat 03c kind to ken_burns_plate."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sage_pisces_spotlight.mp4",
+      "new_rel_path": "episodes/24-jesus-birth-chart-sky/assets/ep24_v2_nb_aries_royal_dawn.png",
+      "reason": "Fixes the blatant Pisces-on-screen mismatch during the April 17, 6 BCE Jupiter-in-Aries beat (40.6s) and breaks any sky-map-to-sky-map cut into Beat 05; update Beat 04 kind to ken_burns_plate."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b4_ep24_gilded_bethlehem_chart.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4",
+      "reason": "Purges banned legacy heavens_b* dark capture on Beat 05 and upgrades the pre-CTA payoff ('Whether you chart December 25th or the historical sky of 7 BCE...') to the sunlit Blender 5.3 EEVEE 3D smartphone mockup showcasing the real Pathfindr Birth Sky app."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03a",
+      "target_filename": "ep24_v2_nb_magi_astronomers.png",
+      "prompt": "Vertical 9:16 After Skool editorial history-book gouache and warm espresso ink (#2E2421) illustration on sunlit cotton parchment (#FAF3E6) with visible archival paper grain: three ancient Babylonian and Persian Magi scholar-astronomers on a carved Judean limestone rooftop terrace at dusk consulting brushed champagne brass (#DCBA6C) armillary rings and rolled star-chart scrolls beneath a soft twilight periwinkle (#96A6DC) and shell blush (#F7E4DC) sky, terracotta coral (#E68473) and sage celadon (#8FB8A6) robes, layered diorama depth, calm dark-free upper border and uncluttered lower margin for captions, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces the reversed GP floating-balls wheel on Beat 03a (21.96s-27.54s), directly illustrates 'the historical dates astronomers link to the Magi' per Rule C, and prevents a back-to-back sky-map cut into Beat 03b (mobile_emerald_pisces_babylon.mp4)."
+    },
+    {
+      "beat_id": "04",
+      "target_filename": "ep24_v2_nb_aries_royal_dawn.png",
+      "prompt": "Vertical 9:16 After Skool editorial history-book gouache and warm espresso ink (#2E2421) illustration on sunlit cotton parchment (#FAF3E6) with visible archival paper grain: a brilliant golden-amber morning star (Jupiter) rising in majesty just above warm terracotta (#E68473) and limestone Judean palace arches framed by sage celadon (#8FB8A6) olive branches at dawn, delicate champagne brass (#DCBA6C) celestial ecliptic arcs and subtle constellation star-lines evoking the Aries ram-horn crown high in the upper twilight periwinkle (#96A6DC) sky, serene open middle-lower stone courtyard space for an overlay badge, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces the wrong Pisces cardstock capture on Beat 04 (39.54s-45.00s) where VO describes Jupiter rising in Aries in a rare royal horoscope, and prevents a back-to-back sky-map cut before Beat 05 (phone_04_birth_sky.mp4)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_03_tarot_card_invite.wav",
+    "cta_visual": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+    "ending_rationale": "Ep 24 is one of the 9 assigned merch-push episodes. Its pre-CTA body ends cleanly at 52.71s ('both charts tell the exact same cosmic story.') with no 'Part X is next' overlap. Rebuilding the V2 body first with Beat 05 upgraded to the sunlit 3D smartphone mockup (web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4) and appending cta_03_tarot_card_invite.wav ('Explore your own sky or create a personal gold-foil tarot card at pathfindr.world...') paired with library/tarot-foil/cycles_tarot_dual_reveal.mp4 eliminates the V1 cta_04 wearable-tee audio mismatch and delivers a clean single ending showcasing both the real Pathfindr app and the matching 22k gold-foil tarot card."
+  },
+  "special_fixes": [
+    "Per-beat overrides for the 4 occurrences of ep24_gp_bethlehem_dual_chart.mp4 in timeline.json: keep Beats 02a and 02b continuous on web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4 (ARCHIVAL_SUN Solstice Ecliptic & 12 Houses); convert Beat 03a from kind='video_reverse' to kind='ken_burns_plate' using episodes/24-jesus-birth-chart-sky/assets/ep24_v2_nb_magi_astronomers.png (zoom_start 1.12 -> zoom_end 1.02); and set Beat 03b to kind='video' using web-engine-captures/v2-app-demos/mobile_emerald_pisces_babylon.mp4 (CELESTIAL_EMERALD Pisces highlighted!).",
+    "Convert Beat 03c in timeline.json from kind='video' (cardstock_dune_tarot_zenith.mp4) to kind='ken_burns_plate' with plate_src='episodes/24-jesus-birth-chart-sky/assets/ep24_plate_bethlehem_sky.png' (zoom_start 1.04 -> zoom_end 1.14) so popin_pisces_ichthys_seal.png pops cleanly over an illustrated backdrop instead of creating a back-to-back sky map cut.",
+    "Convert Beat 04 in timeline.json from kind='video' (cardstock_sage_pisces_spotlight.mp4) to kind='ken_burns_plate' with plate_src='episodes/24-jesus-birth-chart-sky/assets/ep24_v2_nb_aries_royal_dawn.png' (zoom_start 1.02 -> zoom_end 1.12) while keeping aries_royal_badge and aries_plaque intact.",
+    "Remove or empty overlays.gp_callouts (gp_callout_capricorn at 7.05s-11.78s and gp_callout_pisces at 27.68s-32.98s) in timeline.json because those hairline leader PNGs point to fixed coordinates on the purged GP wheel.",
+    "Preserve audio-beds/score_esoteric_winter_solstice.mp3 (src_offset_sec 61.0) and ep24_vo.wav; re-render V2 pre-CTA body via assemble_ep24.py before appending the cta_03_tarot_card_invite.wav + cycles_tarot_dual_reveal.mp4 tail (never reuse the stale V1 ep24_jesus_birth_chart_v1_pre_cta_body.mp4 backup).",
+    "Export V2 master to edit/ep24_jesus_birth_chart_v2.mp4 (1080x1920, 24fps, H.264 CRF 17, AAC 192k 48kHz, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) and a fresh 8-frame QA contact sheet to qa/ep24_v2_contact_sheet_8f.png without overwriting V1 files."
+  ]
+}

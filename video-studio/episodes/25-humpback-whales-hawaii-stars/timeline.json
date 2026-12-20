@@ -1,0 +1,644 @@
+{
+  "episode_id": "25-humpback-whales-hawaii-stars",
+  "version": "v1",
+  "title": "Do Humpback Whales Navigate to Hawai\u02bbi by the Stars?",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 51.9583,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Hook (Sunlit Archival Watercolor Spyhopping Humpback off Maui Omni 1.2 Flash + 'NO SONAR \u00b7 3,000 MILES')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_omni_whale_spyhop_maui.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Spyhopping Whale & Maui Horizon Push-In ('yet every single winter, they swim three thousand miles')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_plate_whale_spyhop_maui.png",
+      "start_sec": 5.0,
+      "duration_sec": 1.875,
+      "zoom_start": 1.03,
+      "zoom_end": 1.11,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.01,
+      "pan_y_end": -0.025,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Alaska -> Hawai\u02bbi Great-Circle GIS Migration Map Uncropped 1.0x ('from Alaska to Hawai\u02bbi in a line straighter than a ship's compass.')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_route_map.mp4",
+      "start_sec": 6.875,
+      "duration_sec": 4.083333,
+      "src_start_sec": 0.0,
+      "speed": 0.72,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Underwater Baleen Whale Gliding Beneath Starlight Omni 1.2 Flash ('Unlike dolphins, humpbacks are baleen whales\u2014they don't echolocate.')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_omni_whale_underwater_stars.mp4",
+      "start_sec": 10.958333,
+      "duration_sec": 3.791667,
+      "src_start_sec": 0.0,
+      "speed": 0.95,
+      "keep_foley": false
+    },
+    {
+      "id": "02c",
+      "beat": "Beat 02c \u2014 Travis Horton <1\u00b0 Heading GIS Pacific Migration Map Uncropped 1.0x ('satellite-tracking studies by scientist Travis Horton...')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_route_map.mp4",
+      "start_sec": 14.75,
+      "duration_sec": 5.75,
+      "src_start_sec": 0.8,
+      "speed": 0.8,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Underwater Starlight Refraction Across Shifting Currents Omni 1.2 Flash ('holding a heading within a single degree, even across shifting currents\u2014')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_omni_whale_underwater_stars.mp4",
+      "start_sec": 20.5,
+      "duration_sec": 4.0,
+      "src_start_sec": 1.0,
+      "speed": 1.0,
+      "hflip": false,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Underwater Starlight Plate Push-In ('precision that magnetic theories alone still can't explain.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_plate_whale_underwater_stars.png",
+      "start_sec": 24.5,
+      "duration_sec": 3.875,
+      "zoom_start": 1.04,
+      "zoom_end": 1.15,
+      "pan_x_start": -0.015,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Dual-Focus Cetacean Eye Optics Showcase Backdrop + Elastic Brass Cross-Section Pop-In ('Now look at their eyes. Whale eyes evolved flattened corneas and spherical lenses...')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_plate_whale_underwater_stars.png",
+      "start_sec": 28.375,
+      "duration_sec": 7.875,
+      "zoom_start": 1.15,
+      "zoom_end": 1.04,
+      "pan_x_start": 0.01,
+      "pan_x_end": -0.01,
+      "pan_y_start": -0.02,
+      "pan_y_end": 0.015,
+      "darken_factor": 0.64,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Spyhopping Celestial Sightline (2x-Supersampled PIL Golden Optical Ray + Brass Elevation Arc + Pleiades Reticle Locked to Whale Eye)",
+      "kind": "spyhop_sightline_plate",
+      "plate_src": "episodes/25-humpback-whales-hawaii-stars/assets/ep25_plate_whale_spyhop_maui.png",
+      "start_sec": 36.25,
+      "duration_sec": 3.375,
+      "zoom_start": 1.0,
+      "zoom_end": 1.06,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.0,
+      "pan_y_end": -0.012,
+      "eye_xy_1080": [
+        563,
+        1202
+      ],
+      "pleiades_xy_1080": [
+        586,
+        504
+      ],
+      "horizon_y_1080": 1068,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Polynesian Star Corridors 3D Macro Pleiades Unzoomed 1.0x ('Could humpback whales be reading the sun and winter stars')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/edit/_v2_fitted_clips/v2_fit_05a_mobile_emerald_taurus_pleiades.mp4",
+      "start_sec": 39.625,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Polynesian Star Corridors Reverse Breath Unzoomed 1.0x ('across the exact same Pacific corridors Polynesian navigators sailed for centuries?')",
+      "kind": "video",
+      "src": "episodes/25-humpback-whales-hawaii-stars/lookdev/ep25_v2_nb_polynesian_voyagers.mp4",
+      "start_sec": 43.375,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "reverse": true,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Natural Pathfindr Payoff (Ahsoka 3/4 Relief Pure Stars-Only Mode over Maui 20.8\u00b0 N + Opaque Dark-Twilight Header Plaque + 0.90s Exhale)",
+    "src": "episodes/25-humpback-whales-hawaii-stars/edit/_v2_fitted_clips/v2_fit_finale_desktop_sky_compass_explorer.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 46.625,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 51.9583
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "NO SONAR \u00b7 3,000 MILES",
+        "line2": "ALASKA \u2192 HAWAI\u02bbI WINTER MIGRATION",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 6.875,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_alaska_hawaii",
+        "title": "ALASKA \u2192 HAWAI\u02bbI",
+        "era": "3,000-Mile Great-Circle Corridor",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_alaska_hawaii.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 6.875,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 10.65,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "from Alaska to Hawai\u02bbi in a line straighter than a ship's compass (6.875s)"
+      },
+      {
+        "id": "tag_no_echolocation",
+        "title": "NO ECHOLOCATION \u00b7 BALEEN WHALE",
+        "era": "No Biological Sonar System",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_no_echolocation.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 10.958,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 14.75,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Unlike dolphins, humpbacks are baleen whales\u2014they don't echolocate (10.958s)"
+      },
+      {
+        "id": "tag_horton_heading",
+        "title": "TRAVIS HORTON STUDY \u00b7 <1\u00b0 HEADING",
+        "era": "Satellite-Tracked Open-Ocean Precision",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_horton_heading.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 14.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 23.75,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "satellite-tracking studies by scientist Travis Horton ... holding a heading within a single degree (14.75s)"
+      },
+      {
+        "id": "tag_magnetic_unproven",
+        "title": "MAGNETIC THEORIES UNPROVEN",
+        "era": "Precision Shifting Currents Cannot Explain",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_magnetic_unproven.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 23.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 28.375,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "even across shifting currents\u2014precision that magnetic theories alone still can't explain (23.75s)"
+      },
+      {
+        "id": "tag_eye_optics",
+        "title": "FLATTENED CORNEA \u00b7 SPHERICAL LENS",
+        "era": "Clear Focus in Water & Air",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_eye_optics.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 28.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 36.25,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Now look at their eyes. Whale eyes evolved flattened corneas and spherical lenses (28.375s)"
+      },
+      {
+        "id": "tag_spyhop_sightline",
+        "title": "SPYHOPPING \u00b7 SKY SIGHTLINE",
+        "era": "Above-Surface Celestial Fix \u00b7 Maui",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_spyhop_sightline.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 36.25,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 39.625,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "which is why they lift their heads straight out of the ocean to spyhop (36.25s)"
+      },
+      {
+        "id": "tag_polynesian_corridors",
+        "title": "POLYNESIAN STAR CORRIDORS",
+        "era": "Sun & Winter Stars Across the Pacific",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/tag_polynesian_corridors.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 39.625,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 46.625,
+        "exit_dur_sec": 0.4,
+        "vo_cue_word": "Could humpback whales be reading the sun and winter stars across the exact same Pacific corridors (39.625s)"
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_whale_eye",
+        "icon_src": "episodes/25-humpback-whales-hawaii-stars/assets/popin_whale_eye_optics.png",
+        "width_px": 640,
+        "max_height_px": 640,
+        "badge_title": "DUAL-FOCUS CETACEAN EYE",
+        "badge_sub": "Refracts Starlight Underwater & Above Surface",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/pop_whale_eye_optics.png",
+        "center_xy": [
+          540,
+          865
+        ],
+        "enter_sec": 28.58,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 35.98,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Now look at their eyes -> cleanly exits at 36.18s BEFORE 36.25s spyhop sightline cut"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "MAUI WINTER SKY \u00b7 20.8\u00b0 N",
+      "enable_start_sec": 46.625,
+      "enable_end_sec": 51.96,
+      "fade_in_start_sec": 46.625,
+      "fade_in_dur_sec": 0.36
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.02,
+        "end_sec": 2.52,
+        "lines": [
+          "Humpback whales have",
+          "no biological sonar\u2014"
+        ],
+        "highlight": "no biological sonar",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.68,
+        "end_sec": 4.34,
+        "lines": [
+          "and no proven",
+          "magnetic organ\u2014"
+        ],
+        "highlight": "magnetic organ",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.62,
+        "end_sec": 6.95,
+        "lines": [
+          "yet every single winter,",
+          "they swim 3,000 miles"
+        ],
+        "highlight": "3,000 miles",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.96,
+        "end_sec": 8.65,
+        "lines": [
+          "from Alaska to Hawai\u02bbi"
+        ],
+        "highlight": "Hawai\u02bbi",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.66,
+        "end_sec": 10.82,
+        "lines": [
+          "in a line straighter",
+          "than a ship's compass."
+        ],
+        "highlight": "ship's compass.",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.06,
+        "end_sec": 13.34,
+        "lines": [
+          "Unlike dolphins, humpbacks",
+          "are baleen whales\u2014"
+        ],
+        "highlight": "baleen whales",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.36,
+        "end_sec": 14.62,
+        "lines": [
+          "they don't echolocate."
+        ],
+        "highlight": "echolocate.",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 14.86,
+        "end_sec": 15.88,
+        "lines": [
+          "Even more shocking:"
+        ],
+        "highlight": "shocking:",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 15.9,
+        "end_sec": 18.66,
+        "lines": [
+          "satellite-tracking studies",
+          "by scientist Travis Horton"
+        ],
+        "highlight": "Travis Horton",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 18.68,
+        "end_sec": 20.48,
+        "lines": [
+          "caught humpbacks crossing",
+          "thousands of miles"
+        ],
+        "highlight": "thousands of miles",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 20.5,
+        "end_sec": 23.66,
+        "lines": [
+          "of open ocean holding a",
+          "heading within a single degree,"
+        ],
+        "highlight": "single degree,",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 23.76,
+        "end_sec": 25.14,
+        "lines": [
+          "even across",
+          "shifting currents\u2014"
+        ],
+        "highlight": "shifting currents",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 25.26,
+        "end_sec": 26.8,
+        "lines": [
+          "precision that magnetic",
+          "theories alone"
+        ],
+        "highlight": "magnetic",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 26.82,
+        "end_sec": 28.2,
+        "lines": [
+          "still can't explain."
+        ],
+        "highlight": "can't explain.",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 28.48,
+        "end_sec": 29.62,
+        "lines": [
+          "Now look at their eyes."
+        ],
+        "highlight": "their eyes.",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 30.08,
+        "end_sec": 32.96,
+        "lines": [
+          "Whale eyes evolved flattened",
+          "corneas and spherical lenses"
+        ],
+        "highlight": "spherical lenses",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 32.98,
+        "end_sec": 34.6,
+        "lines": [
+          "that can focus clearly",
+          "both underwater"
+        ],
+        "highlight": "focus clearly",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 34.62,
+        "end_sec": 36.22,
+        "lines": [
+          "and above the surface\u2014"
+        ],
+        "highlight": "above the surface",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.32,
+        "end_sec": 37.85,
+        "lines": [
+          "which is why they lift",
+          "their heads straight out"
+        ],
+        "highlight": "straight out",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 37.87,
+        "end_sec": 39.36,
+        "lines": [
+          "of the ocean to spyhop."
+        ],
+        "highlight": "spyhop.",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 39.66,
+        "end_sec": 42.34,
+        "lines": [
+          "Could humpback whales be",
+          "reading the sun and winter stars"
+        ],
+        "highlight": "winter stars",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 42.36,
+        "end_sec": 44.54,
+        "lines": [
+          "across the exact same",
+          "Pacific corridors"
+        ],
+        "highlight": "Pacific corridors",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 44.56,
+        "end_sec": 46.96,
+        "lines": [
+          "Polynesian navigators",
+          "sailed for centuries?"
+        ],
+        "highlight": "Polynesian navigators",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 47.34,
+        "end_sec": 48.5,
+        "lines": [
+          "Every winter off Maui,"
+        ],
+        "highlight": "Maui,",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_24.png"
+      },
+      {
+        "id": 25,
+        "start_sec": 48.62,
+        "end_sec": 50.92,
+        "lines": [
+          "the sky and the ocean",
+          "still keep the same secret."
+        ],
+        "highlight": "same secret.",
+        "png": "episodes/25-humpback-whales-hawaii-stars/edit/overlays/cap_25.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/25-humpback-whales-hawaii-stars/audio/ep25_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_pacific_whales.mp3",
+      "src_offset_sec": 22.5,
+      "base_volume": 0.205,
+      "outro_bloom_start_sec": 50.85,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.35,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 51.45,
+      "fade_out_dur_sec": 0.51
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/25-humpback-whales-hawaii-stars/edit/ep25_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/25-humpback-whales-hawaii-stars/edit/ep25_humpback_whales_stars_v1.mp4",
+    "poster_png": "episodes/25-humpback-whales-hawaii-stars/edit/ep25_poster.png",
+    "manifest_json": "episodes/25-humpback-whales-hawaii-stars/edit/ep25_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/25-humpback-whales-hawaii-stars/qa/ep25_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.65,
+      9.2,
+      12.6,
+      17.8,
+      32.0,
+      38.4,
+      42.2,
+      49.4
+    ]
+  }
+}

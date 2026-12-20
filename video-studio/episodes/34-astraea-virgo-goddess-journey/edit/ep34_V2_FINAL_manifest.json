@@ -1,0 +1,20 @@
+{
+  "ep_num": 34,
+  "slug": "34-astraea-virgo-goddess-journey",
+  "batch_folder": "06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2/Ep34_34-astraea-virgo-goddess-journey_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/34-astraea-virgo-goddess-journey/qa/ep34_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 56.08,
+  "master_lufs": -14.03,
+  "master_tp_dbtp": -1.34,
+  "size_mb": 58.25,
+  "is_merch_push": false,
+  "cta_mode": "batch6_clean_finale",
+  "cta_wav": "",
+  "cta_visual": "v2_fit_finale_phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "_gp_"
+  ],
+  "build_sec": 1070.3
+}

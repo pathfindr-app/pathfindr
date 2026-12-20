@@ -1,0 +1,46 @@
+{
+  "segments": [
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:00",
+      "end_time": "00:07.2",
+      "content": "In 1901, sponge divers off a tiny Greek island pulled a crusty lump of bronze from an ancient shipwreck."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:07.8",
+      "end_time": "00:15.2",
+      "content": "Inside were 30 interlocking hand cut bronze gears, a 2,000 year old analog computer."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:15.9",
+      "end_time": "00:21.1",
+      "content": "Likely built in Rhodes or Alexandria, it sank near Antikythera on its way across the Aegean Sea."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:21.8",
+      "end_time": "00:29.8",
+      "content": "Turn one crank and its gears tracked the sun, moon phases, five planets, eclipses, even the countdown to the Olympic Games."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:30.3",
+      "end_time": "00:34.8",
+      "content": "Nothing this mechanically complex appeared again for over a thousand years."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:35.6",
+      "end_time": "00:41.2",
+      "content": "Today, our live map of the heavens runs those exact lunar and planetary cycles in real time."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:41.9",
+      "end_time": "00:42.9",
+      "content": "Part four is next."
+    }
+  ]
+}

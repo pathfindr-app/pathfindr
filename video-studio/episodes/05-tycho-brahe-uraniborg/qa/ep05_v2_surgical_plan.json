@@ -1,0 +1,53 @@
+{
+  "ep_num": 5,
+  "slug": "05-tycho-brahe-uraniborg",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 03 (beat03_tycho_quadrant.mp4) sits on a flat-walled stylized brass quadrant for 8.79s (15.625s-24.417s) while VO opens with 'There he built Uraniborg-a palace observatory' (15.66s-18.85s), showing zero palace observatory architecture (visible in V1 contact sheet Frame 3 at 18.4s) and repeating the same clip already flashed in Beat 01a.",
+    "Beat 04 (beat04_supernova_planets.mp4, V1 Frame 4 at 26.9s and beat04_supernova_planets_contact_sheet.png) uses a cartoonish dark-teal paper-cloud background with stylized toy-like 3D planets (Ahsoka dataset) and a crude stick-figure Cassiopeia starburst instead of an astronomically accurate Pathfindr app Cassiopeia (SN 1572) spotlight.",
+    "Beat 05 (beat05_prague_route_map.mp4, V1 Frame 5 at 35.3s) stays on the wide Hven->Prague European route map for the full 6.92s (32.04s-38.96s) even after VO moves on to 'used those exact measurements to prove planets move in ellipses' (35.42s-38.62s).",
+    "Beat 06 (web-engine-captures/heavens_web_planets_ecliptic.mp4, V1 Frame 6 at 43.8s) uses a banned legacy dark heavens_web_* capture instead of a V2 Pathfindr app demo.",
+    "V1 Ending (ep05_v1_manifest.json & V1 Frames 6-8 at 43.8s, 52.2s, 53.6s) has an awkward double ending ('Part six is next.' at 43.74s-45.10s immediately followed by cta_05_open_reflection.wav) AND cuts back-to-back from one sky map (heavens_web_planets_ecliptic.mp4) directly to another static sky map (cardstock_sky_zenith_lunar.mp4) without showcasing the real Pathfindr mobile/desktop app."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/05-tycho-brahe-uraniborg/video-clips/beat04_supernova_planets.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_rose_andromeda_cassiopeia.mp4",
+      "reason": "Replaces the cartoonish dark-teal/Ahsoka supernova beat (beat04_supernova_planets.mp4) with the real interactive Pathfindr mobile app in ROSE_AMETHYST highlighting Cassiopeia (SN 1572 host constellation) and neighboring stars, directly matching Tycho's arcminute star/planet measurements and 1572 exploding star."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_web_planets_ecliptic.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Purges banned legacy dark heavens_web_planets_ecliptic.mp4 capture (Rule A) and replaces it with the sunlit ARCHIVAL_SUN real Pathfindr mobile app showing the live ecliptic & 12 houses for 'Every planet orbiting inside our live Map of the Heavens still follows that math.' Uses a distinct colorway/view from Beat 04 and is separated from Beat 04 by Beat 05."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03",
+      "target_filename": "ep05_v2_nb_uraniborg_palace.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and warm espresso ink (#2E2421) illustration on textured cotton parchment (#FAF3E6), 9:16 vertical composition, gentle atmospheric depth. Depicting Uraniborg Renaissance palace observatory on the green island of Hven: symmetrical brick-and-limestone Renaissance manor with copper-green sage celadon (#8FB8A6) domed observation turrets, terracotta coral (#E68473) roofs, geometric walled observatory gardens, and a gleaming champagne brass (#DCBA6C) armillary sphere in the sunlit courtyard under soft periwinkle-and-blush (#96A6DC, #F7E4DC) cut-paper clouds. Strictly NO TEXT, NO LABELS, NO LETTERS, NO NUMBERS.",
+      "reason": "Splits Beat 03 (15.63s-24.42s) so 15.63s-19.00s ('There he built Uraniborg-a palace observatory') shows the actual Renaissance palace observatory on Hven with gentle Ken Burns pan/zoom before cutting to the Blender EEVEE brass mural quadrant at 19.00s-24.42s ('packed with giant room-sized brass quadrants, all before telescopes even existed.')."
+    },
+    {
+      "beat_id": "05",
+      "target_filename": "ep05_v2_nb_kepler_prague_ellipses.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and warm espresso ink (#2E2421) illustration on textured cotton parchment (#FAF3E6), 9:16 vertical composition. Depicting Johannes Kepler inside a sunlit Prague observatory study at an oak drafting table with terracotta coral (#E68473) drapery and sage celadon (#8FB8A6) arched window overlooking Prague rooftops: open leather-bound star measurement ledgers, champagne brass (#DCBA6C) drafting dividers, and a luminous brass-and-gold elliptical planetary orbit diagram floating delicately above the parchment sheet around a warm sun. Strictly NO TEXT, NO LABELS, NO LETTERS, NO NUMBERS.",
+      "reason": "Splits Beat 05 (32.04s-38.71s) so 32.04s-35.40s keeps beat05_prague_route_map.mp4 + Johannes Kepler portrait medallion pop-in ('Later in Prague, his assistant Johannes Kepler'), then cuts at 35.40s-38.71s ('used those exact measurements to prove planets move in ellipses.') to this dedicated Kepler Prague Observatory & elliptical orbits editorial plate with gentle Ken Burns motion."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 1.88,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Trims the final 1.88s (43.74s-45.62s) from the pre-CTA body to remove caption_18 ('Part six is next.') right after 'still follows that math.' (43.68s), eliminating the V1 double ending. Seamlessly appends non-merch curiosity tail cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?...') paired with Blender 5.3 EEVEE 3D sunlit smartphone mockup phone_01_skins_tour.mp4 over warm cotton parchment, transitioning cleanly from Beat 06's ARCHIVAL_SUN ecliptic mobile view without a sky-map-to-sky-map cut."
+  },
+  "special_fixes": [
+    "Owner Directive Ep 05: Split Beat 03 (15.63s-24.42s) at 19.00s to insert ep05_v2_nb_uraniborg_palace.png (Ken Burns pan/zoom) for Uraniborg Palace Observatory, followed by beat03_tycho_quadrant.mp4 for the giant room-sized brass quadrants.",
+    "Owner Directive Ep 05: Replace cartoon/Ahsoka supernova Beat 04 (beat04_supernova_planets.mp4) with real Pathfindr app Cassiopeia (SN 1572 host) interactive spotlight (web-engine-captures/v2-app-demos/mobile_rose_andromeda_cassiopeia.mp4).",
+    "Owner Directive Ep 05: Split Beat 05 (32.04s-38.71s) at 35.40s to preserve beat05_prague_route_map.mp4 + Kepler medallion pop-in (32.04s-35.40s) and insert ep05_v2_nb_kepler_prague_ellipses.png for Kepler's Prague Observatory & elliptical orbits (35.40s-38.71s).",
+    "Owner Directive Ep 05 + Rule A/B/D/E: Swap banned legacy Beat 06 heavens_web_planets_ecliptic.mp4 to mobile_sun_solstice_ecliptic.mp4 (ARCHIVAL_SUN live ecliptic/12 houses), trim 1.88s redundant 'Part six is next.' tail (43.74s-45.62s) + caption_18, and append non-merch curiosity ending cta_07_next_sky_story.wav over 3D Blender phone mockup phone_01_skins_tour.mp4.",
+    "Output V2 master alongside V1 without overwriting V1 backups, and export fresh 8-frame post-MP4 QA contact sheet at qa/ep05_v2_contact_sheet_8f.png at 1080x1920 24fps H.264 CRF 17, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP."
+  ]
+}

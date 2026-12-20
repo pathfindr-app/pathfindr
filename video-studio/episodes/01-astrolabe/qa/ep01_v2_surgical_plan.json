@@ -1,0 +1,43 @@
+{
+  "ep_num": 1,
+  "slug": "01-astrolabe",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Unwanted merch CTA tail in ep01_astrolabe_mvp_v2.mp4 (39.9s-49.79s, verified in qa/ep01_v2_contact_sheet.png and edit/ep01_v2_manifest.json): appends cta_04_generator_magic_square.wav over library/tarot-foil/cycles_tarot_dual_reveal.mp4, creating a double ending after Beat 07 ('come see how it works.'), violating Ep 01's non-merch assignment (is_merch_push: false), and showing off-topic gold-foil tarot/magic-square cards never mentioned in the astrolabe script.",
+    "Beat 03 (10.19s-17.11s in assemble_ep01_mvp_v2.py) uses only beat03_tympan_rete_precision.mp4, where the Rete and Horse-Pin sit on top of the Tympan from frame 1 (verified in beat03_contact_sheet.png and 14.5s/16.9s QA frames), obscuring the engraved city-horizon plate while the VO says 'A plate engraved for your city's horizon.' (10.19s-12.90s).",
+    "Audio score mismatch: assemble_ep01_mvp_v2.py uses twinkly episodes/01-astrolabe/audio/ep01_score_lyria.mp3 and upgrade_catalog_ep01_31.py tails with audio-beds/score_esoteric_mechanical_pulse.mp3 instead of episodes/02-mariam-al-astrulabi/audio/ep02_score_esoteric_yoga.mp3 throughout.",
+    "Ending lacks a real interactive Pathfindr web/mobile app showcase: ep01_mvp_v2_contact_sheet_8f.png (37.8s) ends on beat07_heavens_portal.mp4 (abstract rotating astrolabe over static vault) and ep01_v2_contact_sheet.png (39.9s-49.0s) cuts to tarot/magic-square cards rather than a Blender 3D phone mockup or live interactive Pathfindr sky map."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/01-astrolabe/audio/ep01_score_lyria.mp3",
+      "new_rel_path": "episodes/02-mariam-al-astrulabi/audio/ep02_score_esoteric_yoga.mp3",
+      "reason": "Owner directive #2: replace twinkly ep01_score_lyria.mp3 across the entire Ep 01 body with rich esoteric yoga ambient (ep02_score_esoteric_yoga.mp3)."
+    },
+    {
+      "old_substr": "audio-beds/score_esoteric_mechanical_pulse.mp3",
+      "new_rel_path": "episodes/02-mariam-al-astrulabi/audio/ep02_score_esoteric_yoga.mp3",
+      "reason": "Ensure CTA ending bed matches the full-episode esoteric yoga ambient score seamlessly with zero music style jump."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+      "reason": "Owner directive #3 & Rule E: purge off-topic gold-foil tarot/magic-square card reveal from Ep 01 ending and replace with Blender 5.3 EEVEE 3D sunlit smartphone mockup running the live Pathfindr sky map & star compass."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_09_ep01_clean_live_map.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Rebuilds from the clean body (preserving Beat 07 beat07_heavens_portal.mp4 + beat07_poster_frame.png at 32.67s-38.55s as the geometric bridge from Beat 06's poster tease), completely removes cta_04_generator_magic_square.wav and cycles_tarot_dual_reveal.mp4, and transitions cleanly into cta_09_ep01_clean_live_map.wav ('Check out pathfindr.world to explore your own live sky map, and follow along for part two.') over the sunlit Blender 3D phone mockup web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4. Guarantees a single cohesive non-merch ending with real Pathfindr app UI and zero tarot/magic-square mismatch."
+  },
+  "special_fixes": [
+    "Beat 03 surgical split (10.19s-17.11s): split Beat 03 into Beat 03a (10.19s-12.90s, dur 2.71s) using episodes/01-astrolabe/video-clips/beat03a_tympan_city_horizon.mp4 (from blender/render_ep01_tympan_horizon_v2.py, showing ONLY the Mater recess and engraved Tympan city-horizon plate lowering cleanly into place) synced to 'A plate engraved for your city's horizon.', followed by Beat 03b (12.90s-17.11s, dur 4.21s) keeping episodes/01-astrolabe/video-clips/beat03_tympan_rete_precision.mp4 for 'A spinning star map where every pointer marks a real star.'",
+    "Full music swap across 100% of Ep 01: replace ep01_score_lyria.mp3 in assemble_ep01_mvp_v2.py (and score_esoteric_mechanical_pulse.mp3 in catalog tail) with episodes/02-mariam-al-astrulabi/audio/ep02_score_esoteric_yoga.mp3 while preserving ep01_v2_vo_master.wav, ep01_v2_foley_sfx.wav, and Beat 04 Omni foley.",
+    "Preserve approved visual assets across Beats 01, 02 (+ beat02_callouts.png), 03b, 04 (beat04_mariam_sighting.mp4), 05 (beat05_three_reads_diorama.mp4), 06 (beat06_astrolabe_poster_tease.mp4), and 07 (beat07_heavens_portal.mp4 + beat07_poster_frame.png); zero GP/stardome/macro_stars/Ahsoka assets exist in Ep 01.",
+    "Cut tarot/magic-square tail completely (cta_04_generator_magic_square.wav + cycles_tarot_dual_reveal.mp4 + magic-square plaque/captions) and master V2 alongside V1 with -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP, and a fresh 8-frame post-MP4 contact sheet (qa/ep01_v2_contact_sheet_8f.png) showing Beat 03a Tympan and the new Blender 3D phone live sky map ending."
+  ]
+}

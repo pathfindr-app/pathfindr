@@ -1,0 +1,28 @@
+{
+  "episode_id": "05-tycho-brahe-uraniborg",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/timeline.json",
+  "duration_sec": 45.62,
+  "target_duration_sec": 45.62,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.03,
+  "master_true_peak_dbtp": -2.49,
+  "size_mb": 45.7,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/qa/ep05_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/edit/ep05_poster.png",
+  "canonical_spellings_verified": [
+    "1576",
+    "Tycho Brahe",
+    "Hven",
+    "Copenhagen",
+    "Uraniborg",
+    "arcminute",
+    "Prague",
+    "Johannes Kepler",
+    "ellipses",
+    "Map of the Heavens",
+    "Part six is next."
+  ]
+}

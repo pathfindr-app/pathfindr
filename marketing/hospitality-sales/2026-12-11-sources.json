@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 2,
+      "url": "https://stories.hilton.com/releases/new-hilton-openings-in-2027",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 3,
+      "url": "https://hta.hawaii.gov/wp-content/uploads/2026/09/Hawaii_HTA2026_AccommodationsPanel_v2.pdf",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 4,
+      "url": "https://www.marriott.com/en-us/hotels/hnmri-residence-inn-maui-wailea/overview",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 6,
+      "url": "https://www.jd-arch.com/copy-of-the-astra-hotel-1",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 7,
+      "url": "https://www.patina.design/hospitality",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 8,
+      "url": "https://www.patina.design/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 9,
+      "url": "https://idsmaui.com/vacation-rental-furniture-roi-balancing-durability-guest",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 10,
+      "url": "https://www.pathfindr.world/prints",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 11,
+      "url": "https://news.marriott.com/news/2026/03/13/marriott-international-signs-agreement-to-bring-st-regis-hotels-and-resorts-to-kapalua-bay-hawaii",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 12,
+      "url": "https://news.marriott.com/news/2026/12/02/beyond-the-stay-marriott-internationals-luxury-group-envisions-a-new-era-of-luxury-defined-by-belonging-",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 13,
+      "url": "https://www.whitelabelam.com/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 14,
+      "url": "https://kwhp.squarespace.com/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 15,
+      "url": "https://www.lipoamaui.com/construction-updates-at-lipoa",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 16,
+      "url": "https://www.mauicounty.gov/DocumentCenter/View/158079/022426-Agenda-Item-D2-SMA-Exemptions-013026-to-021326",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 17,
+      "url": "https://www.marriottvacationclubs.com/experiences/resorts/marriotts-maui-ocean-club.html",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 18,
+      "url": "https://www.luxemauiproperties.com/vacation-rentals/results/wailea-elua-steps-to-ulua-beach-ocean-views-wailea-makena",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 19,
+      "url": "https://www.luxemauiproperties.com/vacation-rentals/results/wailea-elua-906-ocean-view-steps-to-beach-wailea-makena",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 20,
+      "url": "https://www.jd-arch.com/kurt-jensen-bio",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 21,
+      "url": "https://www.lipoamaui.com/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 22,
+      "url": "https://rdodevelopment.com/project/residence-inn-by-marriott-wailea-maui-hi",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 23,
+      "url": "https://www.luxemauiproperties.com/about-us",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 24,
+      "url": "https://www.luxemauiproperties.com/property-management",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 25,
+      "url": "https://www.luxemauiproperties.com/contact-us",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 27,
+      "url": "https://www.mauicoasthotel.com/dining/ma-alahi-market",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 29,
+      "url": "https://www.lipoamaui.com/faqs",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 30,
+      "url": "https://www.whitelabelam.com/our-difference",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 31,
+      "url": "https://www.patina.design/about",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 32,
+      "url": "https://idsmaui.com",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 33,
+      "url": "https://www.luxemauiproperties.com/vacation-rentals/results/wailea-2br-walk-to-beach-ac-family-friendly-kihei",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 34,
+      "url": "https://www.hilton.com/en/hotels/oggmtup-maui-seaside-hotel",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 35,
+      "url": "https://www.springboardhospitality.com/hotels/maui-seaside-hotel",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 36,
+      "url": "https://www.springboardhospitality.com/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 37,
+      "url": "https://hhhi.sassato.com/p/june2026issue2",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 38,
+      "url": "https://www.patina.design/projects",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 39,
+      "url": "https://stories.hilton.com/releases/where-hilton-is-opening-and-renovating-this-season-2025-q3",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 42,
+      "url": "https://www.patina.design/projects/wailea-elua-remodel-and-refurnish",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 43,
+      "url": "https://www.mauiseasidehotel.com/contact-us",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 44,
+      "url": "https://www.asapholdings.com/maui-seaside-hotel",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 45,
+      "url": "https://www.mauicoasthotel.com/rooms-suites",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 46,
+      "url": "https://www.mauicounty.gov/DocumentCenter/View/150480/List-of-Licensees-Alpha-PDF",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 47,
+      "url": "https://www.paramounthotels.com/properties-portfolio",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 50,
+      "url": "https://www.paramounthotels.com/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 54,
+      "url": "https://www.atwaterinc.com/contact",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 55,
+      "url": "https://www.paramounthotels.com/acquisitions-development/procurement",
+      "title": "",
+      "accessed": "2026-12-11"
+    },
+    {
+      "id": 57,
+      "url": "https://www.atwaterinc.com/hospitality/maui-seaside",
+      "title": "",
+      "accessed": "2026-12-11"
+    }
+  ]
+}

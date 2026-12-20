@@ -1,0 +1,18 @@
+{
+  "ep_num": 5,
+  "slug": "05-tycho-brahe-uraniborg",
+  "batch_folder": "01_Batch1_Instruments_Ep01-07_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/01_Batch1_Instruments_Ep01-07_V2/Ep05_05-tycho-brahe-uraniborg_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/qa/ep05_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 52.33,
+  "master_lufs": -14.04,
+  "master_tp_dbtp": -2.11,
+  "size_mb": 45.83,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 1.88,
+  "remaining_banned_tokens": [],
+  "build_sec": 203.6
+}

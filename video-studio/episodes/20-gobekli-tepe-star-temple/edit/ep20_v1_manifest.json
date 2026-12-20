@@ -1,0 +1,17 @@
+{
+  "episode_id": "20-gobekli-tepe-star-temple",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/20-gobekli-tepe-star-temple/edit/ep20_gobekli_tepe_star_temple_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/20-gobekli-tepe-star-temple/timeline.json",
+  "duration_sec": 53.21,
+  "target_duration_sec": 53.21,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.03,
+  "master_true_peak_dbtp": -2.26,
+  "size_mb": 78.89,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/20-gobekli-tepe-star-temple/qa/ep20_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/20-gobekli-tepe-star-temple/edit/ep20_poster.png",
+  "top_plaque_safe_y": "115..249",
+  "caption_safe_y": "1480..1610"
+}

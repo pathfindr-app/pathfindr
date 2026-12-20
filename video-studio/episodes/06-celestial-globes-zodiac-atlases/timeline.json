@@ -1,0 +1,426 @@
+{
+  "episode_id": "06-celestial-globes-zodiac-atlases",
+  "version": "v1",
+  "title": "Celestial Globes & Ancient Star Atlases \u2014 How We Painted the Zodiac",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 49.72,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Anti-Scroll Hook (Fast Gleaming Celestial Globe Spin Flash)",
+      "src": "episodes/06-celestial-globes-zodiac-atlases/video-clips/beat02_celestial_globe.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 1.5,
+      "src_start_sec": 4.0,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anti-Scroll Hook (Luminous Open Illuminated Zodiac Atlas Preview)",
+      "src": "episodes/06-celestial-globes-zodiac-atlases/video-clips/beat04_illuminated_atlas.mp4",
+      "start_sec": 1.5,
+      "duration_sec": 5.5833,
+      "src_start_sec": 1.0,
+      "speed": 1.1,
+      "keep_foley": false
+    },
+    {
+      "id": "01c",
+      "beat": "Beat 01c \u2014 Anti-Scroll Hook (Crisp Framed Map of the Heavens Glint)",
+      "src": "episodes/02-mariam-al-astrulabi/video-clips/beat05_v2_relief_gallery.mp4",
+      "start_sec": 7.0833,
+      "duration_sec": 1.75,
+      "src_start_sec": 4.4,
+      "speed": 0.9,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Precision Blender EEVEE 3D Celestial Globe (HYG Stars & 72 Constellations)",
+      "src": "episodes/06-celestial-globes-zodiac-atlases/video-clips/beat02_celestial_globe.mp4",
+      "start_sec": 8.8333,
+      "duration_sec": 8.5833,
+      "src_start_sec": 0.0,
+      "speed": 0.988,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Natural Earth 50m Alexandria -> Amsterdam GIS Route Map + Ptolemy & Cellarius Pop-Ins",
+      "src": "episodes/06-celestial-globes-zodiac-atlases/video-clips/beat03_ptolemy_cellarius_map.mp4",
+      "start_sec": 17.4167,
+      "duration_sec": 10.4167,
+      "src_start_sec": 0.0,
+      "speed": 1.005,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Illuminated Celestial Atlas (Golden Orion/Taurus/Leo Shimmering Above Folio)",
+      "src": "episodes/06-celestial-globes-zodiac-atlases/video-clips/beat04_illuminated_atlas.mp4",
+      "start_sec": 27.8333,
+      "duration_sec": 9.9583,
+      "src_start_sec": 0.0,
+      "speed": 0.802,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Tactile 3D Vintage Relief + Star Print Craft (Hawaii 1945 Geology -> Map of the Heavens)",
+      "src": "episodes/02-mariam-al-astrulabi/video-clips/beat05_v2_relief_gallery.mp4",
+      "start_sec": 37.7917,
+      "duration_sec": 5.3333,
+      "src_start_sec": 1.6,
+      "speed": 0.82,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Tight Live Coded Map of the Heavens Web Engine Payoff (ASTRONOMY / ASTROLOGY Switch)",
+    "src": "episodes/06-celestial-globes-zodiac-atlases/edit/_v2_fitted_clips/v2_fit_finale_desktop_rose_andromeda_skins.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 42.875,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 49.72
+  },
+  "overlays": {
+    "portrait_popins": [
+      {
+        "id": "ptolemy",
+        "name": "Claudius Ptolemy",
+        "era": "c. 150 CE",
+        "portrait_src": "episodes/06-celestial-globes-zodiac-atlases/lookdev/portrait_ptolemy.png",
+        "resting_overlay_png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/pop_ptolemy.png",
+        "bg_tint_outer": [
+          224,
+          236,
+          224
+        ],
+        "portrait_scale": 1.08,
+        "portrait_x_offset": -4.0,
+        "portrait_y_offset": -4.0,
+        "center_xy": [
+          810,
+          344
+        ],
+        "enter_sec": 18.1,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 27.46,
+        "exit_dur_sec": 0.26,
+        "vo_cue_word": "Claudius Ptolemy (18.10s)",
+        "sfx_pitch": 0.98,
+        "sfx_pan": 0.28
+      },
+      {
+        "id": "cellarius",
+        "name": "Andreas Cellarius",
+        "era": "1660",
+        "portrait_src": "episodes/06-celestial-globes-zodiac-atlases/lookdev/portrait_cellarius.png",
+        "resting_overlay_png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/pop_cellarius.png",
+        "bg_tint_outer": [
+          244,
+          229,
+          214
+        ],
+        "portrait_scale": 1.07,
+        "portrait_x_offset": 0.0,
+        "portrait_y_offset": -3.0,
+        "center_xy": [
+          258,
+          272
+        ],
+        "enter_sec": 22.75,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 27.46,
+        "exit_dur_sec": 0.26,
+        "vo_cue_word": "Andreas Cellarius (22.75s)",
+        "sfx_pitch": 1.14,
+        "sfx_pan": -0.28
+      }
+    ],
+    "poster_neatline": {
+      "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/beat06_poster_frame.png",
+      "fade_in_start_sec": 43.16,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.12,
+      "fade_out_dur_sec": 0.55,
+      "enable_start_sec": 43.12,
+      "enable_end_sec": 49.68
+    },
+    "captions": [
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_01.png",
+        "start_sec": 0.04,
+        "end_sec": 2.95,
+        "lines": [
+          "For centuries, astronomers",
+          "and astrologers"
+        ],
+        "highlight": "astronomers",
+        "theme": "light",
+        "text": "For centuries, astronomers and astrologers"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_02.png",
+        "start_sec": 3.0,
+        "end_sec": 5.55,
+        "lines": [
+          "were the exact same people\u2014"
+        ],
+        "highlight": "exact same people\u2014",
+        "theme": "light",
+        "text": "were the exact same people\u2014"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_03.png",
+        "start_sec": 5.75,
+        "end_sec": 8.6,
+        "lines": [
+          "and they painted the sky",
+          "like fine art."
+        ],
+        "highlight": "fine art.",
+        "theme": "light",
+        "text": "and they painted the sky like fine art."
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_04.png",
+        "start_sec": 9.04,
+        "end_sec": 12.65,
+        "lines": [
+          "Before screens, star-makers",
+          "engraved entire constellations"
+        ],
+        "highlight": "star-makers",
+        "theme": "light",
+        "text": "Before screens, star-makers engraved entire constellations"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_05.png",
+        "start_sec": 12.7,
+        "end_sec": 15.35,
+        "lines": [
+          "onto spinning brass",
+          "and gilded globes"
+        ],
+        "highlight": "gilded globes",
+        "theme": "light",
+        "text": "onto spinning brass and gilded globes"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_06.png",
+        "start_sec": 15.4,
+        "end_sec": 17.28,
+        "lines": [
+          "you could hold in your hands."
+        ],
+        "highlight": "in your hands.",
+        "theme": "light",
+        "text": "you could hold in your hands."
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_07.png",
+        "start_sec": 17.6,
+        "end_sec": 20.18,
+        "lines": [
+          "Starting with Claudius Ptolemy",
+          "in Alexandria,"
+        ],
+        "highlight": "Claudius Ptolemy",
+        "theme": "light",
+        "text": "Starting with Claudius Ptolemy in Alexandria,"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_08.png",
+        "start_sec": 20.22,
+        "end_sec": 22.45,
+        "lines": [
+          "those catalogs traveled north\u2014"
+        ],
+        "highlight": "traveled north\u2014",
+        "theme": "light",
+        "text": "those catalogs traveled north\u2014"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_09.png",
+        "start_sec": 22.5,
+        "end_sec": 24.85,
+        "lines": [
+          "until Andreas Cellarius",
+          "published the gilded"
+        ],
+        "highlight": "Andreas Cellarius",
+        "theme": "light",
+        "text": "until Andreas Cellarius published the gilded"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_10.png",
+        "start_sec": 24.9,
+        "end_sec": 27.55,
+        "lines": [
+          "Harmonia Macrocosmica",
+          "in Amsterdam."
+        ],
+        "highlight": "Harmonia Macrocosmica",
+        "theme": "light",
+        "text": "Harmonia Macrocosmica in Amsterdam."
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_11.png",
+        "start_sec": 28.22,
+        "end_sec": 31.8,
+        "lines": [
+          "Every zodiac sign, mythic",
+          "hunter, and sea monster"
+        ],
+        "highlight": "zodiac sign,",
+        "theme": "light",
+        "text": "Every zodiac sign, mythic hunter, and sea monster"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_12.png",
+        "start_sec": 31.85,
+        "end_sec": 33.48,
+        "lines": [
+          "wasn't just decoration\u2014"
+        ],
+        "highlight": "decoration\u2014",
+        "theme": "light",
+        "text": "wasn't just decoration\u2014"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_13.png",
+        "start_sec": 33.55,
+        "end_sec": 35.65,
+        "lines": [
+          "it was a visual memory map"
+        ],
+        "highlight": "visual memory map",
+        "theme": "light",
+        "text": "it was a visual memory map"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_14.png",
+        "start_sec": 35.7,
+        "end_sec": 37.55,
+        "lines": [
+          "for thousands of real stars."
+        ],
+        "highlight": "thousands of real stars.",
+        "theme": "light",
+        "text": "for thousands of real stars."
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_15.png",
+        "start_sec": 38.05,
+        "end_sec": 40.3,
+        "lines": [
+          "Turning invisible coordinates"
+        ],
+        "highlight": "invisible coordinates",
+        "theme": "light",
+        "text": "Turning invisible coordinates"
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_16.png",
+        "start_sec": 40.35,
+        "end_sec": 42.6,
+        "lines": [
+          "into something tactile",
+          "you actually want to live with."
+        ],
+        "highlight": "tactile",
+        "theme": "light",
+        "text": "into something tactile you actually want to live with."
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_17.png",
+        "start_sec": 43.18,
+        "end_sec": 46.68,
+        "lines": [
+          "That's the exact spirit behind",
+          "our live Map of the Heavens."
+        ],
+        "highlight": "Map of the Heavens.",
+        "theme": "dark",
+        "text": "That's the exact spirit behind our live Map of the Heavens."
+      },
+      {
+        "png": "episodes/06-celestial-globes-zodiac-atlases/edit/overlays/caption_18.png",
+        "start_sec": 46.85,
+        "end_sec": 49.05,
+        "lines": [
+          "Follow along for our finale",
+          "in part seven."
+        ],
+        "highlight": "part seven.",
+        "theme": "dark",
+        "text": "Follow along for our finale in part seven."
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/06-celestial-globes-zodiac-atlases/audio/ep06_vo_master.wav",
+      "voice": "Leda (gemini-3.8-flash-tts)",
+      "duration_sec": 48.92,
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_ocean_cosmos.mp3",
+      "src_offset_sec": 18.0,
+      "base_volume": 0.216,
+      "outro_bloom_start_sec": 48.88,
+      "outro_bloom_dur_sec": 0.34,
+      "outro_bloom_volume": 0.33,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 49.02,
+      "fade_out_dur_sec": 0.7
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/06-celestial-globes-zodiac-atlases/edit/ep06_v1_foley_sfx.wav",
+      "volume": 0.88,
+      "notable_cues": [
+        "0.02s \u2014 Frame-1 resonant brass celestial globe chime + crystal shimmer",
+        "1.50s \u2014 Soft folio page turn into luminous open illuminated zodiac atlas",
+        "7.08s \u2014 Crisp tactile gallery snap into framed Map of the Heavens glint",
+        "8.83s \u2014 Deep champagne-brass meridian cradle chime on Beat 02 3D Celestial Globe",
+        "17.42s \u2014 Archival parchment map unfurl into Alexandria -> Amsterdam GIS route",
+        "18.10s \u2014 Tactile cardstock pop-in + brass chime for CLAUDIUS PTOLEMY \u00b7 c. 150 CE",
+        "22.75s \u2014 Tactile cardstock pop-in + brass chime for ANDREAS CELLARIUS \u00b7 1660",
+        "27.83s \u2014 Illuminated atlas page open + delicate constellation star chimes (zodiac sign, mythic hunter, sea monster, real stars)",
+        "37.79s \u2014 Soft sunlit gallery glide across framed Hawaii 1945 3D Geology Relief -> Map of the Heavens",
+        "42.875s \u2014 Luminous crystal singing-bowl bloom on Map of the Heavens cross-dissolve",
+        "45.53s \u2014 Subtle celestial chime synced to live ASTRONOMY / ASTROLOGY switch",
+        "48.92s \u2014 Crisp 0.80s crystal singing-bowl exhale ending cleanly at 49.72s"
+      ]
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/06-celestial-globes-zodiac-atlases/edit/ep06_celestial_globes_v1.mp4",
+    "manifest_json": "episodes/06-celestial-globes-zodiac-atlases/edit/ep06_v1_manifest.json",
+    "poster_png": "episodes/06-celestial-globes-zodiac-atlases/edit/ep06_poster.png",
+    "qa_contact_sheet_8f": "episodes/06-celestial-globes-zodiac-atlases/qa/ep06_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      0.7,
+      7.8,
+      13.5,
+      19.6,
+      25.4,
+      32.6,
+      40.5,
+      46.2
+    ]
+  }
+}

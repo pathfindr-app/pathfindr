@@ -1,0 +1,41 @@
+{
+  "ep_num": 8,
+  "slug": "08-enheduanna-ur",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 04 (21.375s-28.000s) uses banned legacy dark star-dome clip episodes/08-enheduanna-ur/blender/ep08_stardome_enheduanna.mp4 ('Look B Indigo + Mirror + Gold-to-Cyan Ahsoka Lasers', verified in ep08_stardome_qa.png) while VO says 'Enheduanna tracked every lunar cycle' (Rule A violation).",
+    "Beat 09 (46.500s-51.917s) uses banned legacy dark capture web-engine-captures/heavens_b2_ep08_archival_lunar.mp4 (visible at 49.9s in ep08_v1_contact_sheet_8f.png as dark charcoal sky chart zoomed into Orion/Gemini/Auriga rather than a crisp sunlit Pathfindr app Tarot-to-3D lunar/sky showcase) (Rule A & Rule D).",
+    "CTA tail (51.92s-61.83s, visible at 59.6s and 61.0s in ep08_v1_contact_sheet_8f.png and recorded in ep08_v1_manifest.json) pairs cta_03_tarot_card_invite.wav and on-screen copy ('22k Gold-Foil Tarot Cards · pathfindr.world' / 'Personal Gold-Foil Tarot Cards at pathfindr.world') with cycles_magic_square_rose_cardstock.mp4 (a rose cardstock Magic Square, NOT a 22k gold-foil tarot card) — direct audio-visual product mismatch (Rule E)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/08-enheduanna-ur/blender/ep08_stardome_enheduanna.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_lunar_compass.mp4",
+      "reason": "Purge banned dark *_stardome_*.mp4 ('Gold-to-Cyan Ahsoka Lasers') in Beat 04 and replace with live CELESTIAL_SKY Pathfindr mobile app interactive star compass & lunar arc synced to 'Enheduanna tracked every lunar cycle'."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b2_ep08_archival_lunar.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_06_tarot_to_3d.mp4",
+      "reason": "Purge legacy dark heavens_b2_* capture in Beat 09 and upgrade to sunlit Blender 5.3 EEVEE 3D smartphone mockup performing the signature Tarot-to-3D Relief sky transition over warm cotton parchment, preserving the owner-approved tarot-to-3D finale concept while showcasing the real mobile app and varying skin/view from Beat 04."
+    },
+    {
+      "old_substr": "cycles_magic_square_rose_cardstock.mp4",
+      "new_rel_path": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+      "reason": "Fix Rule E product mismatch in CTA tail: cta_03_tarot_card_invite.wav and on-screen plaque/captions advertise 22k Gold-Foil Tarot Cards, which must show the actual 22k gold-foil front+back tarot reveal instead of the rose cardstock magic square."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_03_tarot_card_invite.wav",
+    "cta_visual": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+    "ending_rationale": "Pre-CTA body ends cleanly at 51.03s ('Every moon phase she watched still arcs across our sky tonight.') with zero 'Part X' overlap. Upgrading Beat 09 to the sunlit 3D phone mockup Tarot-to-3D transition (phone_06_tarot_to_3d.mp4) followed by cta_03_tarot_card_invite.wav over the physical 22k gold-foil tarot dual reveal (cycles_tarot_dual_reveal.mp4) preserves Ep 08's Tarot-to-3D finale flow, enforces Rule B alternation (3D app phone mockup -> physical 22k gold-foil macro), delivers 100% audio-visual product match for this Merch-Push episode, and produces one clean authoritative ending."
+  },
+  "special_fixes": [
+    "Preserve approved Beats 01a-03 and 05-08 verbatim (Enheduanna plates/cutout, Omni Ziggurat Moon, Mesopotamia Ur->Uruk->Nippur GIS route map, Omni clay writing, Homer medallion, VO ep08_vo.wav, and score_esoteric_mesopotamia_temple.mp3).",
+    "Update captions 9-11 (Beat 04, 21.62s-27.95s) and 18-19 (Beat 09, 46.90s-51.03s) in timeline.json from 'theme': 'dark' to 'theme': 'light' so captions match the sunlit CELESTIAL_SKY mobile app and warm parchment 3D phone backgrounds.",
+    "Export V2 master alongside V1 (without overwriting V1 backups) at -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP, with fresh 8-frame post-MP4 QA contact sheet qa/ep08_v2_contact_sheet_8f.png."
+  ]
+}

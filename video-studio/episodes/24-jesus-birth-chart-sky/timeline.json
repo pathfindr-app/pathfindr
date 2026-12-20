@@ -1,0 +1,602 @@
+{
+  "episode_id": "24-jesus-birth-chart-sky",
+  "version": "v1",
+  "title": "What Would Jesus's Birth Chart Actually Look Like?",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 52.7083,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Archival Diorama Omni 1.2 Flash: Bethlehem Hillside & Star + Frame-1 BETHLEHEM \u00b7 THE BIRTH CHART Plaque)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/assets/ep24_omni_bethlehem_sky.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 0.9524,
+      "keep_foley": true,
+      "foley_volume": 0.24
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Celestial Birth Chart Rise (Ken Burns upward from Bethlehem village into the golden star & zodiac arc)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/24-jesus-birth-chart-sky/assets/ep24_plate_bethlehem_sky.png",
+      "start_sec": 5.25,
+      "duration_sec": 1.375,
+      "zoom_start": 1.03,
+      "zoom_end": 1.15,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": -0.02,
+      "pan_y_end": -0.1,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Coordinates 31.7\u00b0 N & Dec 25, 1 BCE (Blender GP Judea Plinth & 12-House Brass Birth Wheel 1.0x uncropped + Capricorn Hairline Callout)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/edit/_v2_fitted_clips/v2_fit_02a_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 6.625,
+      "duration_sec": 5.3333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Sun in Early Capricorn (Blender GP Dual Birth Wheel 1.0x uncropped + Elastic Capricorn Solstice Seal Pop-In on cue)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/edit/_v2_fitted_clips/v2_fit_02b_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 11.9583,
+      "duration_sec": 4.2917,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02c",
+      "beat": "Beat 02c \u2014 Quiet Endurance, Sacred Structure & Light Returning Out of Darkness (Serene Ken Burns rise from Bethlehem limestone arches to dawn star)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/24-jesus-birth-chart-sky/assets/ep24_plate_bethlehem_sky.png",
+      "start_sec": 16.25,
+      "duration_sec": 5.7083,
+      "zoom_start": 1.24,
+      "zoom_end": 1.04,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.14,
+      "pan_y_end": -0.09,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Rewind That Same Bethlehem Sky Six Years Earlier (Blender GP Brass Birth Wheel smoothly rewinding in reverse at 1.0x uncropped)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/lookdev/ep24_v2_nb_magi_astronomers.mp4",
+      "start_sec": 21.9583,
+      "duration_sec": 5.5833,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 7 BCE Jupiter & Saturn Triple Conjunction in Pisces (Blender GP Birth Wheel 1.0x uncropped + Dual Cyan/Amber Pisces Hairline Callout)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/edit/_v2_fitted_clips/v2_fit_03b_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 27.5416,
+      "duration_sec": 5.7084,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03c",
+      "beat": "Beat 03c \u2014 Compassion, Sacrifice, the Twin Fish & Ichthys (3D Macro Twilight Star-Field + Elastic Pisces Ichthys Seal Pop-In right on cue)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/edit/_v2_fitted_clips/v2_fit_03c_ep24_plate_bethlehem_sky.mp4",
+      "start_sec": 33.25,
+      "duration_sec": 6.2917,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 April 17, 6 BCE Jupiter Rose in Aries (3D Macro Twilight Beacon Star-Field + APRIL 17, 6 BCE \u00b7 JUPITER IN ARIES Plaque & Royal Horoscope Badge)",
+      "kind": "video",
+      "src": "episodes/24-jesus-birth-chart-sky/lookdev/ep24_v2_nb_aries_royal_dawn.mp4",
+      "start_sec": 39.5417,
+      "duration_sec": 5.7083,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "05",
+    "beat": "Beat 05 \u2014 Natural Pathfindr Web Engine Payoff (Intact 1.0x Unzoomed 360\u00b0 Gilded Obsidian Bethlehem 12-House Zenith + Opaque Top Header Plaque + 0.90s Exhale)",
+    "src": "episodes/24-jesus-birth-chart-sky/edit/_v2_fitted_clips/v2_fit_finale_phone_04_birth_sky.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 45.0,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 52.7083
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "BETHLEHEM \u00b7 THE BIRTH CHART",
+        "line2": "December 25th vs. 7 BCE Sky",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 6.625,
+        "exit_dur_sec": 0.28
+      },
+      {
+        "id": "capricorn_plaque",
+        "line1": "31.7\u00b0 N \u00b7 DEC 25, 1 BCE",
+        "line2": "Sun in Early Capricorn \u00b7 Winter Solstice",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/plaque_02_capricorn.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 6.625,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 21.958,
+        "exit_dur_sec": 0.28
+      },
+      {
+        "id": "pisces_plaque",
+        "line1": "7 BCE \u00b7 JUPITER + SATURN",
+        "line2": "Triple Conjunction in Pisces \u00b7 The Ichthys",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/plaque_03_pisces.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 21.958,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 39.542,
+        "exit_dur_sec": 0.28
+      },
+      {
+        "id": "aries_plaque",
+        "line1": "APRIL 17, 6 BCE \u00b7 JUPITER IN ARIES",
+        "line2": "Rare Royal Horoscope \u00b7 Morning Rising",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/plaque_04_aries.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 39.542,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 45.0,
+        "exit_dur_sec": 0.4
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [
+      {
+        "id": "aries_royal_badge",
+        "title": "ROYAL HOROSCOPE \u00b7 ARIES",
+        "subtitle": "Jupiter Heliacal Rising \u00b7 April 17, 6 BCE",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/badge_aries_royal.png",
+        "center_xy": [
+          540,
+          1295
+        ],
+        "enter_sec": 42.0,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 44.76,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_capricorn_seal",
+        "icon_src": "episodes/24-jesus-birth-chart-sky/assets/popin_capricorn_solstice_seal.png",
+        "max_w_px": 540,
+        "max_h_px": 540,
+        "pill_w_px": 680,
+        "pill_title": "SUN IN EARLY CAPRICORN \u00b7 DEC 25, 1 BCE",
+        "pill_sub": "Winter Solstice \u00b7 Quiet Endurance & Light Returning",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/pop_capricorn_seal.png",
+        "center_xy": [
+          540,
+          910
+        ],
+        "enter_sec": 12.1,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 15.96,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "The Sun sits in early Capricorn (12.10s)"
+      },
+      {
+        "id": "popin_pisces_ichthys",
+        "icon_src": "episodes/24-jesus-birth-chart-sky/assets/popin_pisces_ichthys_seal.png",
+        "max_w_px": 540,
+        "max_h_px": 540,
+        "pill_w_px": 640,
+        "pill_title": "PISCES \u00b7 THE ICHTHYS TWIN FISH",
+        "pill_sub": "Early Christianity's Secret Symbol",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/24-jesus-birth-chart-sky/edit/overlays/pop_pisces_ichthys.png",
+        "center_xy": [
+          540,
+          910
+        ],
+        "enter_sec": 35.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 39.26,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "and the twin fish, which literally became early Christianity's secret symbol, the Ichthys (35.15s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "BETHLEHEM \u00b7 31.70\u00b0 N",
+      "enable_start_sec": 45.0,
+      "enable_end_sec": 52.71,
+      "fade_in_start_sec": 45.0,
+      "fade_in_dur_sec": 0.36
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 2.2,
+        "lines": [
+          "If you plug Bethlehem,",
+          "December 25th"
+        ],
+        "highlight": "Bethlehem,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.34,
+        "end_sec": 4.48,
+        "lines": [
+          "into a real astronomical",
+          "sky engine\u2014"
+        ],
+        "highlight": "astronomical",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.62,
+        "end_sec": 6.5,
+        "lines": [
+          "what birth chart",
+          "actually appears?"
+        ],
+        "highlight": "birth chart",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.75,
+        "end_sec": 9.42,
+        "lines": [
+          "Set the coordinates to",
+          "31.7\u00b0 north"
+        ],
+        "highlight": "31.7\u00b0 north",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.48,
+        "end_sec": 11.78,
+        "lines": [
+          "on December 25th,",
+          "1 BCE."
+        ],
+        "highlight": "December 25th,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 12.1,
+        "end_sec": 14.18,
+        "lines": [
+          "The Sun sits in",
+          "early Capricorn\u2014"
+        ],
+        "highlight": "early Capricorn",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 14.22,
+        "end_sec": 15.85,
+        "lines": [
+          "just days past the",
+          "winter solstice,"
+        ],
+        "highlight": "winter solstice,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.9,
+        "end_sec": 17.9,
+        "lines": [
+          "the classic astrological",
+          "archetype"
+        ],
+        "highlight": "astrological",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.92,
+        "end_sec": 20.46,
+        "lines": [
+          "of quiet endurance,",
+          "sacred structure,"
+        ],
+        "highlight": "sacred structure,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 20.48,
+        "end_sec": 21.82,
+        "lines": [
+          "and light returning",
+          "out of darkness."
+        ],
+        "highlight": "light returning",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 22.05,
+        "end_sec": 24.08,
+        "lines": [
+          "Now rewind that same",
+          "Bethlehem sky"
+        ],
+        "highlight": "Bethlehem sky",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 24.1,
+        "end_sec": 25.55,
+        "lines": [
+          "six years earlier",
+          "to the historical dates"
+        ],
+        "highlight": "six years earlier",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 25.58,
+        "end_sec": 27.45,
+        "lines": [
+          "astronomers link",
+          "to the Magi."
+        ],
+        "highlight": "the Magi.",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 27.65,
+        "end_sec": 28.92,
+        "lines": [
+          "In 7 BCE,"
+        ],
+        "highlight": "7 BCE,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 29.0,
+        "end_sec": 31.65,
+        "lines": [
+          "Jupiter and Saturn",
+          "locked together three times"
+        ],
+        "highlight": "Jupiter and Saturn",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 31.68,
+        "end_sec": 33.22,
+        "lines": [
+          "right inside Pisces\u2014"
+        ],
+        "highlight": "Pisces",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 33.25,
+        "end_sec": 35.12,
+        "lines": [
+          "the sign of compassion,",
+          "sacrifice,"
+        ],
+        "highlight": "compassion,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 35.15,
+        "end_sec": 36.22,
+        "lines": [
+          "and the twin fish,"
+        ],
+        "highlight": "twin fish,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.3,
+        "end_sec": 38.54,
+        "lines": [
+          "which literally became early",
+          "Christianity's secret symbol,"
+        ],
+        "highlight": "secret symbol,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 38.58,
+        "end_sec": 39.45,
+        "lines": [
+          "the Ichthys."
+        ],
+        "highlight": "the Ichthys.",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 39.68,
+        "end_sec": 41.92,
+        "lines": [
+          "And on April 17th,",
+          "6 BCE,"
+        ],
+        "highlight": "April 17th,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 41.96,
+        "end_sec": 44.85,
+        "lines": [
+          "Jupiter rose in Aries",
+          "in a rare royal horoscope."
+        ],
+        "highlight": "Jupiter rose in Aries",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 45.22,
+        "end_sec": 47.0,
+        "lines": [
+          "Whether you chart",
+          "December 25th"
+        ],
+        "highlight": "December 25th",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 47.02,
+        "end_sec": 49.28,
+        "lines": [
+          "or the historical sky",
+          "of 7 BCE,"
+        ],
+        "highlight": "7 BCE,",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_24.png"
+      },
+      {
+        "id": 25,
+        "start_sec": 49.55,
+        "end_sec": 51.78,
+        "lines": [
+          "both charts tell the",
+          "exact same cosmic story."
+        ],
+        "highlight": "same cosmic story.",
+        "theme": "dark",
+        "png": "episodes/24-jesus-birth-chart-sky/edit/overlays/cap_25.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/24-jesus-birth-chart-sky/audio/ep24_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_winter_solstice.mp3",
+      "src_offset_sec": 61.0,
+      "base_volume": 0.195,
+      "outro_bloom_start_sec": 51.65,
+      "outro_bloom_dur_sec": 0.45,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 52.22,
+      "fade_out_dur_sec": 0.48
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/24-jesus-birth-chart-sky/edit/ep24_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/24-jesus-birth-chart-sky/edit/ep24_jesus_birth_chart_v1.mp4",
+    "poster_png": "episodes/24-jesus-birth-chart-sky/edit/ep24_poster.png",
+    "manifest_json": "episodes/24-jesus-birth-chart-sky/edit/ep24_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/24-jesus-birth-chart-sky/qa/ep24_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.5,
+      9.8,
+      13.5,
+      24.5,
+      30.2,
+      37.2,
+      43.0,
+      50.8
+    ]
+  }
+}

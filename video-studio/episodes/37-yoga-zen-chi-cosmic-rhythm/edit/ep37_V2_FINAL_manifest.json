@@ -1,0 +1,20 @@
+{
+  "ep_num": 37,
+  "slug": "37-yoga-zen-chi-cosmic-rhythm",
+  "batch_folder": "06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2/Ep37_37-yoga-zen-chi-cosmic-rhythm_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/37-yoga-zen-chi-cosmic-rhythm/qa/ep37_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 56.48,
+  "master_lufs": -14.01,
+  "master_tp_dbtp": -1.5,
+  "size_mb": 51.64,
+  "is_merch_push": false,
+  "cta_mode": "batch6_clean_finale",
+  "cta_wav": "",
+  "cta_visual": "v2_fit_finale_phone_05_lunar_compass.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "_gp_"
+  ],
+  "build_sec": 879.7
+}

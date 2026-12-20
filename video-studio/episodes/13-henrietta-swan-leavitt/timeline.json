@@ -1,0 +1,603 @@
+{
+  "episode_id": "13-henrietta-swan-leavitt",
+  "version": "v1",
+  "title": "The Deaf Astronomer Who Measured the Universe",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 50.125,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 0-2s Psychological Hook (Harvard Glass Plates Push-In + Waist-Up Henrietta Editorial Reveal + 30c Hook Plaque)",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/13-henrietta-swan-leavitt/assets/ep13_plate_harvard_plates.png",
+      "cutout_src": "episodes/13-henrietta-swan-leavitt/assets/cutout_henrietta_leavitt.png",
+      "start_sec": 0.0,
+      "duration_sec": 3.5,
+      "zoom_start": 1.0,
+      "zoom_end": 1.1,
+      "pan_x_start": -0.02,
+      "pan_x_end": -0.04,
+      "pan_y_start": 0.04,
+      "pan_y_end": 0.01,
+      "cutout_enter_sec": 0.88,
+      "cutout_enter_dur_sec": 0.34,
+      "cutout_crop_bottom_frac": 0.58,
+      "cutout_height_px": 1220,
+      "cutout_anchor_bottom": true,
+      "cutout_anchor_xy": [
+        775,
+        1995
+      ],
+      "cutout_drift_x": -18,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Henrietta Swan Leavitt Waist-Up Hero Diorama Reveal + Archival Specimen Plaque",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/13-henrietta-swan-leavitt/assets/ep13_plate_harvard_plates.png",
+      "cutout_src": "episodes/13-henrietta-swan-leavitt/assets/cutout_henrietta_leavitt.png",
+      "start_sec": 3.5,
+      "duration_sec": 3.875,
+      "zoom_start": 1.12,
+      "zoom_end": 1.04,
+      "pan_x_start": 0.04,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.0,
+      "pan_y_end": 0.03,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_crop_bottom_frac": 0.6,
+      "cutout_height_px": 1270,
+      "cutout_anchor_bottom": true,
+      "cutout_anchor_xy": [
+        325,
+        2000
+      ],
+      "cutout_drift_x": 24,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Harvard Glass Star Plates Lightbox Alive ('heard a rhythm... Using glass star plates')",
+      "kind": "video",
+      "src": "episodes/13-henrietta-swan-leavitt/assets/ep13_omni_harvard_plates.mp4",
+      "start_sec": 7.375,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 0.955,
+      "keep_foley": true,
+      "foley_volume": 0.12
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Natural Earth 50m Americas GIS Route Map (Arequipa, Peru -> Cambridge, MA)",
+      "kind": "video",
+      "src": "episodes/13-henrietta-swan-leavitt/assets/ep13_route_map.mp4",
+      "start_sec": 12.625,
+      "duration_sec": 3.875,
+      "src_start_sec": 0.05,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Twin Glass Photographic Plates Macro Glide ('cataloged nearly 2,000 pulsing stars')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/13-henrietta-swan-leavitt/assets/ep13_plate_harvard_plates.png",
+      "start_sec": 16.5,
+      "duration_sec": 2.875,
+      "zoom_start": 1.46,
+      "zoom_end": 1.66,
+      "pan_x_start": -0.05,
+      "pan_x_end": 0.05,
+      "pan_y_start": 0.12,
+      "pan_y_end": 0.07,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Small Magellanic Cloud Watercolor Starfield Zoom",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/13-henrietta-swan-leavitt/assets/ep13_plate_galaxies_beyond.png",
+      "start_sec": 19.375,
+      "duration_sec": 2.625,
+      "zoom_start": 1.62,
+      "zoom_end": 1.84,
+      "pan_x_start": 0.06,
+      "pan_x_end": 0.12,
+      "pan_y_start": -0.2,
+      "pan_y_end": -0.24,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Geodesic Star-Dome Unfolding Hero (Mirrored Obsidian Floor + Cyan-to-Cepheid-Gold Ahsoka Lasers + Heartbeat SFX)",
+      "kind": "video",
+      "src": "episodes/13-henrietta-swan-leavitt/edit/_v2_fitted_clips/v2_fit_05_mobile_sky_scorpius_cusco.mp4",
+      "start_sec": 22.0,
+      "duration_sec": 6.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Brass Dividers & Period-Luminosity Curve Notebook ('astronomy's cosmic tape measure')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/13-henrietta-swan-leavitt/assets/ep13_plate_harvard_plates.png",
+      "start_sec": 28.5,
+      "duration_sec": 4.625,
+      "zoom_start": 1.68,
+      "zoom_end": 1.42,
+      "pan_x_start": 0.16,
+      "pan_x_end": 0.04,
+      "pan_y_start": 0.28,
+      "pan_y_end": 0.18,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Swirling Spiral Galaxies + Edwin Hubble 1924 Brushed-Brass Portrait Medallion Pop-In",
+      "kind": "video",
+      "src": "episodes/13-henrietta-swan-leavitt/assets/ep13_omni_galaxies_beyond.mp4",
+      "start_sec": 33.125,
+      "duration_sec": 7.5,
+      "src_start_sec": 0.0,
+      "speed": 0.671,
+      "keep_foley": true,
+      "foley_volume": 0.11
+    },
+    {
+      "id": "08a",
+      "beat": "Beat 08a \u2014 Expanding Known Universe a Million Times Overnight (Dramatic Cosmic Pullback)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/13-henrietta-swan-leavitt/assets/ep13_plate_galaxies_beyond.png",
+      "start_sec": 40.625,
+      "duration_sec": 3.5,
+      "zoom_start": 1.78,
+      "zoom_end": 1.0,
+      "pan_x_start": 0.01,
+      "pan_x_end": 0.0,
+      "pan_y_start": -0.01,
+      "pan_y_end": 0.0,
+      "keep_foley": false
+    },
+    {
+      "id": "08b",
+      "beat": "Beat 08b \u2014 One Quiet Desk, a Magnifying Loupe (Sunlit Brass Loupe Macro Glide)",
+      "kind": "video",
+      "start_sec": 44.125,
+      "duration_sec": 2.625,
+      "pan_x_start": -0.2,
+      "pan_x_end": -0.09,
+      "pan_y_start": 0.3,
+      "pan_y_end": 0.2,
+      "keep_foley": false,
+      "src": "episodes/13-henrietta-swan-leavitt/lookdev/ep13_v2_nb_andromeda_cosmic_ruler.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    }
+  ],
+  "finale_transition": {
+    "id": "09",
+    "beat": "Beat 09 \u2014 Coded Map of the Heavens Web Engine Payoff (Archival 1850 3/4 Relief Pure Stars, Constellations OFF + 0.90s Exhale)",
+    "src": "episodes/13-henrietta-swan-leavitt/edit/_v2_fitted_clips/v2_fit_finale_desktop_rose_andromeda_skins.mp4",
+    "src_start_sec": 0.6,
+    "xfade_type": "fade",
+    "xfade_offset_sec": 46.5,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 50.125
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "30\u00a2 AN HOUR",
+        "line2": "MEASURED THE UNIVERSE",
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          290
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 3.22,
+        "exit_dur_sec": 0.22,
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.0
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "henrietta_tag",
+        "title": "Henrietta Leavitt",
+        "era": "1868\u20131921 \u00b7 Harvard",
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/tag_henrietta.png",
+        "center_xy": [
+          760,
+          415
+        ],
+        "enter_sec": 3.65,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 7.05,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Henrietta Swan Leavitt (3.63s)",
+        "sfx_pitch": 1.04,
+        "sfx_pan": 0.22
+      },
+      {
+        "id": "smc_tag",
+        "title": "Small Magellanic Cloud",
+        "era": "~2,000 Pulsing Stars",
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/tag_smc.png",
+        "center_xy": [
+          540,
+          290
+        ],
+        "enter_sec": 19.55,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 21.75,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "in the Small Magellanic Cloud (19.65s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "pl_law_tag",
+        "title": "Period-Luminosity Law",
+        "era": "Cosmic Tape Measure \u00b7 1908",
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/tag_pl_law.png",
+        "center_xy": [
+          540,
+          290
+        ],
+        "enter_sec": 28.85,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 32.65,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "That single pattern became astronomy's cosmic tape measure (28.52s)",
+        "sfx_pitch": 1.0,
+        "sfx_pan": 0.0
+      }
+    ],
+    "medallions": [
+      {
+        "id": "hubble_medallion",
+        "portrait_src": "episodes/13-henrietta-swan-leavitt/assets/portrait_edwin_hubble.png",
+        "name": "Edwin Hubble",
+        "era": "1924",
+        "bg_tint_outer": [
+          214,
+          224,
+          232
+        ],
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/pop_edwin_hubble.png",
+        "center_xy": [
+          540,
+          475
+        ],
+        "enter_sec": 33.95,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 37.15,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "Edwin Hubble used Leavitt's exact ruler (34.00s)",
+        "sfx_pitch": 1.15,
+        "sfx_pan": 0.06
+      }
+    ],
+    "macro_popins": [
+      {
+        "id": "glass_plate_macro",
+        "src": "episodes/13-henrietta-swan-leavitt/assets/popin_glass_plate_macro.png",
+        "target_size_px": 560,
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/pop_glass_plate_macro.png",
+        "center_xy": [
+          540,
+          500
+        ],
+        "enter_sec": 11.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 12.52,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Using glass star plates (11.20s)"
+      }
+    ],
+    "animated_explainers": [
+      {
+        "id": "cepheid_explainer",
+        "kind": "cepheid_pulse_card",
+        "resting_overlay_png": "episodes/13-henrietta-swan-leavitt/edit/overlays/card_cepheid_explainer.png",
+        "center_xy": [
+          540,
+          1485
+        ],
+        "enter_sec": 23.8,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 28.2,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "the brighter a Cepheid star truly is, the slower it beats (23.97s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/finale_whisper_watermark.png",
+      "text": "Pathfindr \u00b7 Map of the Heavens",
+      "enable_start_sec": 46.55,
+      "enable_end_sec": 50.125,
+      "fade_in_start_sec": 46.65,
+      "fade_in_dur_sec": 0.42,
+      "fade_out_start_sec": 49.75,
+      "fade_out_dur_sec": 0.37
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 1.68,
+        "lines": [
+          "Paid 30\u00a2 an hour"
+        ],
+        "highlight": "30\u00a2 an hour",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.68,
+        "end_sec": 3.35,
+        "lines": [
+          "at Harvard College Observatory,"
+        ],
+        "highlight": "Harvard",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.6,
+        "end_sec": 4.88,
+        "lines": [
+          "Henrietta Swan Leavitt"
+        ],
+        "highlight": "Henrietta Swan Leavitt",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 4.92,
+        "end_sec": 7.25,
+        "lines": [
+          "lost most of her hearing",
+          "in her twenties\u2014"
+        ],
+        "highlight": "most of her hearing",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.45,
+        "end_sec": 10.88,
+        "lines": [
+          "and still heard a rhythm",
+          "nobody else in astronomy noticed."
+        ],
+        "highlight": "heard a rhythm",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.2,
+        "end_sec": 12.92,
+        "lines": [
+          "Using glass star plates"
+        ],
+        "highlight": "glass star plates",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 12.92,
+        "end_sec": 16.32,
+        "lines": [
+          "shipped from Arequipa, Peru",
+          "to Cambridge, Massachusetts,"
+        ],
+        "highlight": "Arequipa, Peru",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 16.45,
+        "end_sec": 19.55,
+        "lines": [
+          "she cataloged nearly 2,000",
+          "pulsing stars"
+        ],
+        "highlight": "2,000",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 19.55,
+        "end_sec": 21.38,
+        "lines": [
+          "in the Small Magellanic Cloud."
+        ],
+        "highlight": "Small Magellanic Cloud.",
+        "theme": "dark",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 21.7,
+        "end_sec": 23.48,
+        "lines": [
+          "Then, she spotted the secret:"
+        ],
+        "highlight": "spotted the secret:",
+        "theme": "dark",
+        "y_center": 1682,
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 23.92,
+        "end_sec": 26.62,
+        "lines": [
+          "the brighter a Cepheid star",
+          "truly is,"
+        ],
+        "highlight": "Cepheid star",
+        "theme": "dark",
+        "y_center": 1682,
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 26.85,
+        "end_sec": 28.15,
+        "lines": [
+          "the slower it beats."
+        ],
+        "highlight": "slower it beats.",
+        "theme": "dark",
+        "y_center": 1682,
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 28.48,
+        "end_sec": 31.18,
+        "lines": [
+          "That single pattern",
+          "became astronomy's"
+        ],
+        "highlight": "single pattern",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 31.22,
+        "end_sec": 32.78,
+        "lines": [
+          "cosmic tape measure."
+        ],
+        "highlight": "cosmic tape measure.",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 33.05,
+        "end_sec": 36.6,
+        "lines": [
+          "Years later, Edwin Hubble",
+          "used Leavitt's exact ruler"
+        ],
+        "highlight": "Edwin Hubble",
+        "theme": "dark",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 36.6,
+        "end_sec": 40.48,
+        "lines": [
+          "to prove the smudges in the sky",
+          "were whole other galaxies\u2014"
+        ],
+        "highlight": "whole other galaxies\u2014",
+        "theme": "dark",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 40.62,
+        "end_sec": 43.88,
+        "lines": [
+          "expanding our known universe",
+          "a million times overnight."
+        ],
+        "highlight": "a million times",
+        "theme": "dark",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 44.32,
+        "end_sec": 46.72,
+        "lines": [
+          "One quiet desk,",
+          "a magnifying loupe,"
+        ],
+        "highlight": "magnifying loupe,",
+        "theme": "light",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 47.05,
+        "end_sec": 49.22,
+        "lines": [
+          "and the heartbeat",
+          "that measured deep space."
+        ],
+        "highlight": "measured deep space.",
+        "theme": "dark",
+        "png": "episodes/13-henrietta-swan-leavitt/edit/overlays/cap_19.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/13-henrietta-swan-leavitt/audio/ep13_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_cosmic_prism.mp3",
+      "src_offset_sec": 25.0,
+      "base_volume": 0.115,
+      "outro_bloom_start_sec": 49.05,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.24,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.65,
+      "fade_out_dur_sec": 0.47
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/13-henrietta-swan-leavitt/edit/ep13_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/13-henrietta-swan-leavitt/edit/ep13_henrietta_leavitt_v1.mp4",
+    "poster_png": "episodes/13-henrietta-swan-leavitt/edit/ep13_poster.png",
+    "manifest_json": "episodes/13-henrietta-swan-leavitt/edit/ep13_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/13-henrietta-swan-leavitt/qa/ep13_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      1.6,
+      5.2,
+      11.8,
+      15.1,
+      25.6,
+      30.8,
+      35.6,
+      48.4
+    ]
+  }
+}

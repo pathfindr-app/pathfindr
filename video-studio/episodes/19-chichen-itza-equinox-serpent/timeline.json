@@ -1,0 +1,715 @@
+{
+  "episode_id": "19-chichen-itza-equinox-serpent",
+  "version": "v1",
+  "title": "Chich\u00e9n Itz\u00e1: The Pyramid That Summons a Serpent of Light",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 50.083333,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Hook (Sunlit El Castillo Equinox Serpent Omni 1.2 Flash + 'CHICH\u00c9N ITZ\u00c1 \u00b7 SERPENT OF LIGHT' / 'SPRING & AUTUMN EQUINOX')",
+      "kind": "video",
+      "src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_omni_chichen_itza.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Maya World GIS Route Map (Tikal -> Palenque -> Uxmal -> Chich\u00e9n Itz\u00e1; halo lands right on 'at Chich\u00e9n Itz\u00e1' at 6.5s)",
+      "kind": "video",
+      "src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_route_map.mp4",
+      "start_sec": 4.5,
+      "duration_sec": 4.5,
+      "src_start_sec": 0.0,
+      "speed": 1.12,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Blender 5.3 Grease Pencil Hero Part 1 (7 Cascading Golden Equinox Triangles & Undulating Serpent Wave down Northern Balustrade)",
+      "kind": "video",
+      "src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_omni_chichen_itza.mp4",
+      "start_sec": 9.0,
+      "duration_sec": 4.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Blender GP El Castillo Serpent Base Slow Zoom (7 Glowing Triangles Meeting Golden Serpent Head Block + Early Kukulkan Carved Serpent Head Pop-In)",
+      "kind": "video_slow_zoom",
+      "src": "episodes/19-chichen-itza-equinox-serpent/lookdev/ep19_v2_nb_serpent_head_balustrade.mp4",
+      "start_sec": 13.25,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "fx_start": 0.46,
+      "fx_end": 0.45,
+      "fy_start": 0.54,
+      "fy_end": 0.59,
+      "keep_foley": false
+    },
+    {
+      "id": "02c",
+      "beat": "Beat 02c \u2014 Blender GP Serpent Wave Push-In + Upper-Left Elastic Pop-In #1 (popin_kukulkan_serpent.png: 'KUKULKAN \u00b7 FEATHERED SKY GOD', Zero Wave Occlusion)",
+      "kind": "video_zoom",
+      "src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_omni_chichen_itza.mp4",
+      "start_sec": 17.0,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.06,
+      "crop_center_x_frac": 0.47,
+      "crop_center_y_frac": 0.52,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Sacred Stone Math Intro (El Castillo Archival Plate Gentle Ken Burns Push-In)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_plate_chichen_itza.png",
+      "start_sec": 20.5,
+      "duration_sec": 3.0,
+      "zoom_start": 1.04,
+      "zoom_end": 1.15,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.01,
+      "pan_y_end": -0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Blender GP 4-Way Flush Stairways Overview ('four steep stairways of ninety-one steps each')",
+      "kind": "video_zoom",
+      "src": "episodes/19-chichen-itza-equinox-serpent/lookdev/ep19_v2_nb_four_stairways_math.mp4",
+      "start_sec": 23.5,
+      "duration_sec": 2.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.46,
+      "keep_foley": false
+    },
+    {
+      "id": "03c",
+      "beat": "Beat 03c \u2014 Summit Temple Crown Push-In (El Castillo Archival Plate Focused on Single Summit Temple Platform)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_plate_chichen_itza.png",
+      "start_sec": 26.25,
+      "duration_sec": 2.416667,
+      "zoom_start": 1.24,
+      "zoom_end": 1.38,
+      "pan_x_start": -0.01,
+      "pan_x_end": 0.01,
+      "pan_y_start": -0.09,
+      "pan_y_end": -0.13,
+      "keep_foley": false
+    },
+    {
+      "id": "03d",
+      "beat": "Beat 03d \u2014 365-Day Solar Calendar Equation Reveal (Golden El Castillo Omni + '4 \u00d7 91 + 1 = 365 DAYS')",
+      "kind": "video_zoom",
+      "src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_omni_chichen_itza.mp4",
+      "start_sec": 28.666667,
+      "duration_sec": 4.5,
+      "src_start_sec": 0.35,
+      "speed": 0.98,
+      "crop_zoom": 1.06,
+      "crop_center_y_frac": 0.48,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Caracol Observatory Omni 1.2 Flash Hero (Circular Stone Dome & Golden Twilight Venus Beam)",
+      "kind": "video",
+      "src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_omni_caracol_venus.mp4",
+      "start_sec": 33.166667,
+      "duration_sec": 4.5,
+      "src_start_sec": 0.0,
+      "speed": 1.05,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 3D Macro Star-Field DoF: Blazing Twilight Venus + Elastic Pop-In #2 (popin_venus_glyph_star.png: 'VENUS \u00b7 \u00b12 HRS IN 500 YRS')",
+      "kind": "video",
+      "src": "episodes/19-chichen-itza-equinox-serpent/edit/_v2_fitted_clips/v2_fit_04b_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 37.666667,
+      "duration_sec": 3.583333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04c",
+      "beat": "Beat 04c \u2014 Caracol Observatory Plate Push-In (Holding Venus Precision Pop-In on 'tracked to within two hours over five hundred years')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_plate_caracol_venus.png",
+      "start_sec": 41.25,
+      "duration_sec": 3.0,
+      "zoom_start": 1.1,
+      "zoom_end": 1.22,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.015,
+      "pan_y_start": -0.04,
+      "pan_y_end": -0.08,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "05",
+    "beat": "Beat 05 \u2014 Natural Pathfindr Payoff (Gilded Obsidian Zenith Equinox Crossing & Venus Cyan Trajectory Sweep + Opaque Header Plaque + 0.92s Exhale)",
+    "src": "episodes/19-chichen-itza-equinox-serpent/edit/_v2_fitted_clips/v2_fit_finale_desktop_sky_compass_explorer.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 44.0,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 50.083333
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "CHICH\u00c9N ITZ\u00c1 \u00b7 SERPENT OF LIGHT",
+        "line2": "SPRING & AUTUMN EQUINOX",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 4.3,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_maya_route",
+        "title": "YUCAT\u00c1N \u00b7 MAYA WORLD",
+        "era": "Tikal \u2192 Palenque \u2192 Uxmal \u2192 Chich\u00e9n Itz\u00e1",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_maya_route.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 4.62,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 8.8,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "El Castillo at Chich\u00e9n Itz\u00e1 (4.62s)"
+      },
+      {
+        "id": "tag_seven_triangles",
+        "title": "7 EQUINOX TRIANGLES",
+        "era": "Northern Balustrade Light Cascade",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_seven_triangles.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 9.18,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 13.06,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Seven glowing triangles of sunlight (9.18s)"
+      },
+      {
+        "id": "tag_serpent_head",
+        "title": "SERPENT OF LIGHT",
+        "era": "Carved Stone Head \u00b7 Base of El Castillo",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_serpent_head.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 13.38,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 16.82,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "massive carved serpent head (13.38s)"
+      },
+      {
+        "id": "tag_kukulkan_top",
+        "title": "FEATHERED SKY GOD",
+        "era": "Kukulkan \u00b7 Equinox Descent to Earth",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_kukulkan_top.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 17.08,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 20.3,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "summoning the feathered sky god Kukulkan (17.08s)"
+      },
+      {
+        "id": "tag_sacred_math",
+        "title": "SACRED STONE MATH",
+        "era": "Solar Calendar Encoded in Architecture",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_sacred_math.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 20.68,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 23.34,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Look at the math carved right into its stone (20.68s)"
+      },
+      {
+        "id": "tag_four_stairways",
+        "title": "4 STAIRWAYS \u00d7 91 STEPS",
+        "era": "364 Stepped Limestone Risers",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_four_stairways.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 23.62,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 26.1,
+        "exit_dur_sec": 0.15,
+        "vo_cue_word": "four steep stairways of ninety-one steps each (23.62s)"
+      },
+      {
+        "id": "tag_summit_platform",
+        "title": "+ 1 SUMMIT TEMPLE",
+        "era": "Crown Platform of El Castillo",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_summit_platform.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 26.36,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 28.5,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "plus the single summit temple platform (26.36s)"
+      },
+      {
+        "id": "tag_365_equation",
+        "title": "4 \u00d7 91 + 1 = 365 DAYS",
+        "era": "One Step for Every Day of the Solar Year",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_365_equation.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 28.76,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 32.98,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "equals exactly three hundred sixty-five (28.76s)"
+      },
+      {
+        "id": "tag_caracol",
+        "title": "EL CARACOL OBSERVATORY",
+        "era": "Circular Maya Venus Sighting Tower",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_caracol.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 33.68,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 37.48,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Nearby, the circular Caracol observatory (33.68s)"
+      },
+      {
+        "id": "tag_venus_risings",
+        "title": "EXTREME RISINGS OF VENUS",
+        "era": "584-Day Synodic Sky Cycle",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_venus_risings.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 37.78,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 41.08,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "extreme risings of Venus (37.78s)"
+      },
+      {
+        "id": "tag_venus_precision",
+        "title": "\u00b12 HOURS IN 500 YEARS",
+        "era": "Dresden Codex Venus Ephemeris",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/tag_venus_precision.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 41.32,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 43.92,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "tracked to within two hours over five hundred years (41.32s)"
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_kukulkan",
+        "icon_src": "episodes/19-chichen-itza-equinox-serpent/assets/popin_kukulkan_serpent.png",
+        "width_px": 340,
+        "pill_width_px": 490,
+        "badge_title": "KUKULKAN \u00b7 FEATHERED SKY GOD",
+        "badge_sub": "Carved Serpent Head \u00b7 Chich\u00e9n Itz\u00e1",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/pop_kukulkan.png",
+        "center_xy": [
+          295,
+          515
+        ],
+        "enter_sec": 14.35,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 20.3,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "massive carved serpent head at the base -> Kukulkan (14.35s-20.30s)"
+      },
+      {
+        "id": "popin_venus",
+        "icon_src": "episodes/19-chichen-itza-equinox-serpent/assets/popin_venus_glyph_star.png",
+        "width_px": 450,
+        "badge_title": "VENUS \u00b7 \u00b12 HRS IN 500 YRS",
+        "badge_sub": "Maya Priest-Astronomer Precision",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/pop_venus_glyph.png",
+        "center_xy": [
+          540,
+          900
+        ],
+        "enter_sec": 39.0,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 43.88,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "the planet Maya priest-astronomers tracked to within two hours (39.00s)"
+      }
+    ],
+    "medallions": [],
+    "finale_watermark": {
+      "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "CHICH\u00c9N ITZ\u00c1 \u00b7 20.68\u00b0 N",
+      "enable_start_sec": 44.04,
+      "enable_end_sec": 50.08,
+      "fade_in_start_sec": 44.12,
+      "fade_in_dur_sec": 0.42,
+      "fade_out_start_sec": 49.72,
+      "fade_out_dur_sec": 0.36
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.08,
+        "end_sec": 0.88,
+        "lines": [
+          "Twice a year,"
+        ],
+        "highlight": "Twice a year,",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 0.94,
+        "end_sec": 3.6,
+        "lines": [
+          "on the exact spring",
+          "and autumn equinoxes,"
+        ],
+        "highlight": "equinoxes,",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.76,
+        "end_sec": 6.5,
+        "lines": [
+          "the Maya pyramid",
+          "of El Castillo"
+        ],
+        "highlight": "El Castillo",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.52,
+        "end_sec": 7.62,
+        "lines": [
+          "at Chich\u00e9n Itz\u00e1"
+        ],
+        "highlight": "Chich\u00e9n Itz\u00e1",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.62,
+        "end_sec": 9.05,
+        "lines": [
+          "casts a shadow",
+          "that looks alive."
+        ],
+        "highlight": "looks alive.",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 9.14,
+        "end_sec": 11.14,
+        "lines": [
+          "Seven glowing triangles",
+          "of sunlight"
+        ],
+        "highlight": "Seven glowing",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 11.14,
+        "end_sec": 13.26,
+        "lines": [
+          "ripple down its",
+          "northern balustrade\u2014"
+        ],
+        "highlight": "northern balustrade",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 13.34,
+        "end_sec": 15.65,
+        "lines": [
+          "connecting directly to a",
+          "massive carved serpent head"
+        ],
+        "highlight": "serpent head",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 15.65,
+        "end_sec": 16.92,
+        "lines": [
+          "at the base,"
+        ],
+        "highlight": "at the base,",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 17.0,
+        "end_sec": 18.7,
+        "lines": [
+          "summoning the feathered",
+          "sky god"
+        ],
+        "highlight": "feathered",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 18.7,
+        "end_sec": 20.28,
+        "lines": [
+          "Kukulkan back to Earth."
+        ],
+        "highlight": "Kukulkan",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 20.68,
+        "end_sec": 21.5,
+        "lines": [
+          "Look at the math"
+        ],
+        "highlight": "the math",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 21.58,
+        "end_sec": 23.42,
+        "lines": [
+          "carved right",
+          "into its stone:"
+        ],
+        "highlight": "into its stone:",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 23.58,
+        "end_sec": 26.22,
+        "lines": [
+          "four steep stairways",
+          "of 91 steps each\u2014"
+        ],
+        "highlight": "91 steps",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 26.28,
+        "end_sec": 28.64,
+        "lines": [
+          "plus the single",
+          "summit temple platform\u2014"
+        ],
+        "highlight": "summit temple",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 28.72,
+        "end_sec": 31.12,
+        "lines": [
+          "equals exactly 365,"
+        ],
+        "highlight": "365,",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 31.28,
+        "end_sec": 33.34,
+        "lines": [
+          "one step for every day",
+          "of the solar year."
+        ],
+        "highlight": "solar year.",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 33.68,
+        "end_sec": 36.28,
+        "lines": [
+          "Nearby, the circular",
+          "Caracol observatory"
+        ],
+        "highlight": "Caracol observatory",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.3,
+        "end_sec": 38.84,
+        "lines": [
+          "locks onto the extreme",
+          "risings of Venus\u2014"
+        ],
+        "highlight": "Venus",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 39.02,
+        "end_sec": 41.1,
+        "lines": [
+          "the planet Maya",
+          "priest-astronomers"
+        ],
+        "highlight": "priest-astronomers",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 41.12,
+        "end_sec": 44.08,
+        "lines": [
+          "tracked to within two hours",
+          "over 500 years."
+        ],
+        "highlight": "two hours",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 44.36,
+        "end_sec": 46.62,
+        "lines": [
+          "Sacred architecture",
+          "wasn't decoration."
+        ],
+        "highlight": "Sacred architecture",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 46.7,
+        "end_sec": 49.05,
+        "lines": [
+          "It was sunlight turned",
+          "into living myth."
+        ],
+        "highlight": "living myth.",
+        "png": "episodes/19-chichen-itza-equinox-serpent/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/19-chichen-itza-equinox-serpent/audio/ep19_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_maya_anatolia.mp3",
+      "src_offset_sec": 24.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 48.88,
+      "outro_bloom_dur_sec": 0.56,
+      "outro_bloom_volume": 0.38,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.54,
+      "fade_out_dur_sec": 0.54
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/19-chichen-itza-equinox-serpent/edit/ep19_v1_foley_sfx.wav",
+      "volume": 0.9
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/19-chichen-itza-equinox-serpent/edit/ep19_chichen_itza_equinox_serpent_v1.mp4",
+    "poster_png": "episodes/19-chichen-itza-equinox-serpent/edit/ep19_poster.png",
+    "manifest_json": "episodes/19-chichen-itza-equinox-serpent/edit/ep19_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/19-chichen-itza-equinox-serpent/qa/ep19_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      7.0,
+      15.2,
+      18.9,
+      30.0,
+      35.5,
+      40.4,
+      47.5
+    ]
+  }
+}

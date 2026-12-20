@@ -1,0 +1,752 @@
+{
+  "episode_id": "18-hawaii-star-temples",
+  "version": "v1",
+  "title": "Hawai\u02bbi's Ancient Star Temples & Sacred Sky Paths",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 56.2083,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Hook (Sunlit Archival Watercolor Lava-Rock Heiau Omni 1.2 Flash + 'HAWAI\u02bbI \u00b7 STAR TEMPLES')",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/assets/ep18_omni_hawaii_heiau.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.958333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Heiau Coastal Horizon Push-In ('called heiau\u2014to the exact rhythms of the Pacific sky.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/18-hawaii-star-temples/assets/ep18_plate_hawaii_heiau.png",
+      "start_sec": 4.958333,
+      "duration_sec": 4.291667,
+      "zoom_start": 1.04,
+      "zoom_end": 1.18,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.015,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Makali\u02bbi / Pleiades Rising 3D Macro Star-Field Unzoomed 1.0x ('Every autumn, priests watched the eastern horizon for Makali\u02bbi\u2014')",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/edit/_v2_fitted_clips/v2_fit_02a_mobile_emerald_taurus_pleiades.mp4",
+      "start_sec": 9.25,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Pleiades Smooth Reverse Glide Unzoomed 1.0x ('the Pleiades star cluster\u2014rising just after sunset.')",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/edit/_v2_fitted_clips/v2_fit_02b_mobile_emerald_taurus_pleiades.mp4",
+      "start_sec": 13.0,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "reverse": true,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Makahiki Celestial Cue Unzoomed 1.0x + Elastic Lono Standard Pop-In ('That single celestial cue opened Makahiki,')",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/edit/_v2_fitted_clips/v2_fit_03a_mobile_emerald_taurus_pleiades.mp4",
+      "start_sec": 16.5,
+      "duration_sec": 3.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Four Sacred Months of Peace & Renewal Across the Islands (Sunlit Heiau Pull-Back + Lono Standard Hero)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/18-hawaii-star-temples/assets/ep18_plate_hawaii_heiau.png",
+      "start_sec": 20.0,
+      "duration_sec": 4.125,
+      "zoom_start": 1.16,
+      "zoom_end": 1.04,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.01,
+      "pan_y_start": -0.03,
+      "pan_y_end": 0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Hawaiian Islands GIS Route Map Wide (Kaua\u02bbi -> O\u02bbahu K\u016bkaniloko -> Maui Haleakal\u0101)",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/assets/ep18_route_map.mp4",
+      "start_sec": 24.125,
+      "duration_sec": 3.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Hawaiian Islands GIS Route Map Push-In (O\u02bbahu K\u016bkaniloko -> Maui Haleakal\u0101 -> Hawai\u02bbi Pu\u02bbukohol\u0101)",
+      "kind": "video_zoom",
+      "src": "episodes/18-hawaii-star-temples/assets/ep18_route_map.mp4",
+      "start_sec": 27.375,
+      "duration_sec": 2.75,
+      "src_start_sec": 3.25,
+      "speed": 0.8,
+      "crop_zoom": 1.14,
+      "crop_center_y_frac": 0.45,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Blender 5.3 Grease Pencil Hero Unzoomed 1.0x (Authentic Battered Basalt Heiau + Anu\u02bbu Oracle Tower + All 7 Makali\u02bbi Stars + K\u0101ne & Kanaloa Tropic Arcs + 32-House K\u016bkulu Ring)",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/edit/_v2_fitted_clips/v2_fit_05_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 30.125,
+      "duration_sec": 6.875,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Open Ocean Wayfinding Wa\u02bba Omni 1.2 Flash ('And out on the open ocean, master navigators memorized that entire dome')",
+      "kind": "video",
+      "src": "episodes/18-hawaii-star-temples/assets/ep18_omni_waa_stars.mp4",
+      "start_sec": 37.0,
+      "duration_sec": 4.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Wa\u02bba Wayfinding Plate + Custom PIL Vector 32-House K\u016bkulu Star Compass Pop-In",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/18-hawaii-star-temples/assets/ep18_plate_waa_wayfinding.png",
+      "start_sec": 41.375,
+      "duration_sec": 4.375,
+      "zoom_start": 1.05,
+      "zoom_end": 1.16,
+      "pan_x_start": 0.015,
+      "pan_x_end": -0.015,
+      "pan_y_start": -0.03,
+      "pan_y_end": 0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "06c",
+      "beat": "Beat 06c \u2014 Wa\u02bba Navigator Close Push-In ('by rising stars, ocean swells,')",
+      "kind": "video_zoom",
+      "src": "episodes/18-hawaii-star-temples/assets/ep18_omni_waa_stars.mp4",
+      "start_sec": 45.75,
+      "duration_sec": 2.125,
+      "src_start_sec": 2.8,
+      "speed": 1.0,
+      "crop_zoom": 1.12,
+      "crop_center_y_frac": 0.52,
+      "keep_foley": false
+    },
+    {
+      "id": "06d",
+      "beat": "Beat 06d \u2014 Heiau Under the Stars Bookend ('and pure sky memory.')",
+      "kind": "video_zoom",
+      "src": "episodes/18-hawaii-star-temples/assets/ep18_omni_hawaii_heiau.mp4",
+      "start_sec": 47.875,
+      "duration_sec": 2.25,
+      "src_start_sec": 2.65,
+      "speed": 1.0,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.45,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "07",
+    "beat": "Beat 07 \u2014 Natural Pathfindr Payoff (Ahsoka 3/4 Relief Pure Stars-Only Mode over Maui 20.8\u00b0 N + Opaque Dark-Twilight Header Plaque + 0.90s Exhale)",
+    "src": "episodes/18-hawaii-star-temples/edit/_v2_fitted_clips/v2_fit_finale_desktop_sky_compass_explorer.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 49.875,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 56.2083
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "HAWAI\u02bbI \u00b7 STAR TEMPLES",
+        "line2": "SACRED HEIAU \u00b7 PACIFIC SKY",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 4.78,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_heiau_sky",
+        "title": "HEIAU \u00b7 PACIFIC SKY",
+        "era": "Lava-Rock Celestial Observatories",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_heiau_sky.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 5.05,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 9.02,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "called heiau\u2014to the exact rhythms of the Pacific sky (5.05s)"
+      },
+      {
+        "id": "tag_makalii",
+        "title": "MAKALI\u02bbI \u00b7 PLEIADES",
+        "era": "Eastern Horizon \u00b7 Rising After Sunset",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_makalii.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 9.4,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 16.3,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Every autumn, priests watched for Makali\u02bbi (9.40s)"
+      },
+      {
+        "id": "tag_makahiki",
+        "title": "MAKAHIKI SEASON",
+        "era": "Four Sacred Months of Peace & Harvest",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_makahiki.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 16.68,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 23.9,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "That single celestial cue opened Makahiki (16.68s)"
+      },
+      {
+        "id": "tag_sacred_sites",
+        "title": "SACRED SITES \u00b7 HAWAI\u02bbI",
+        "era": "Kaua\u02bbi \u2192 O\u02bbahu \u2192 Maui \u2192 Hawai\u02bbi",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_sacred_sites.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 24.32,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 29.92,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Across Hawai\u02bbi, sacred sites like Haleakal\u0101 (24.32s)"
+      },
+      {
+        "id": "tag_solar_swing",
+        "title": "SOLAR SKY PATHS",
+        "era": "Solstice Arcs Across the Pacific",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_solar_swing.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 30.22,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 31.88,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "track the Sun's yearly swing (30.22s)"
+      },
+      {
+        "id": "tag_kane_tropic",
+        "title": "KE ALA POLOHIWA A K\u0100NE (+23.4\u00b0)",
+        "era": "Northern Solstice Sky Path",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_kane_tropic.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 32.1,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 34.52,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "between Ke Ala Polohiwa a K\u0101ne in the north (32.10s)"
+      },
+      {
+        "id": "tag_kanaloa_tropic",
+        "title": "KANALOA (\u221223.4\u00b0)",
+        "era": "Southern Solstice Sky Path \u00b7 32-House Ring",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_kanaloa_tropic.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.74,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 36.78,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "and Kanaloa in the south (34.74s)"
+      },
+      {
+        "id": "tag_wayfinding",
+        "title": "POLYNESIAN WAYFINDING",
+        "era": "Open-Ocean Celestial Navigation",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_wayfinding.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 37.2,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 41.15,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "And out on the open ocean, master navigators (37.20s)"
+      },
+      {
+        "id": "tag_kukulu_32",
+        "title": "32-HOUSE K\u016aKULU",
+        "era": "Hawaiian Star Compass \u00b7 11.25\u00b0 Houses",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_kukulu_32.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 41.4,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 45.55,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "inside the thirty-two-house K\u016bkulu Star Compass (41.40s)"
+      },
+      {
+        "id": "tag_sky_memory",
+        "title": "STARS \u00b7 SWELLS \u00b7 SKY MEMORY",
+        "era": "Thousands of Miles Across the Pacific",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/tag_sky_memory.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 45.8,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 49.62,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "by rising stars, ocean swells, and pure sky memory (45.80s)"
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_makahiki",
+        "icon_src": "episodes/18-hawaii-star-temples/assets/popin_makahiki_lono.png",
+        "width_px": 500,
+        "max_height_px": 680,
+        "badge_title": "MAKAHIKI \u00b7 AKUA LOA",
+        "badge_sub": "4 Sacred Months \u00b7 Peace, Harvest & Renewal",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/pop_makahiki_lono.png",
+        "center_xy": [
+          540,
+          865
+        ],
+        "enter_sec": 17.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 19.65,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "opened Makahiki (17.15s -> cleanly exits at 19.85s BEFORE 20.00s coastal cut)"
+      }
+    ],
+    "diagram_callouts": [
+      {
+        "id": "callout_makalii",
+        "label": "MAKALI\u02bbI \u00b7 PLEIADES",
+        "accent": "gold",
+        "pill_xy": [
+          785,
+          515
+        ],
+        "target_xy": [
+          792,
+          682
+        ],
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/callout_makalii.png",
+        "enter_sec": 30.65,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 36.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "callout_kane_arc",
+        "label": "+23.4\u00b0 KE ALA POLOHIWA A K\u0100NE",
+        "accent": "gold",
+        "pill_xy": [
+          322,
+          610
+        ],
+        "target_xy": [
+          355,
+          748
+        ],
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/callout_kane_arc.png",
+        "enter_sec": 32.15,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 36.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "callout_kanaloa_arc",
+        "label": "\u221223.4\u00b0 KANALOA",
+        "accent": "teal",
+        "pill_xy": [
+          835,
+          1315
+        ],
+        "target_xy": [
+          948,
+          1082
+        ],
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/callout_kanaloa_arc.png",
+        "enter_sec": 34.74,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 36.75,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "medallions": [
+      {
+        "id": "medallion_kukulu_compass",
+        "kind": "kukulu_compass",
+        "diameter_px": 610,
+        "badge_title": "32-HOUSE K\u016aKULU STAR COMPASS",
+        "badge_sub": "\u02bb\u0100kau \u00b7 Hikina \u00b7 Hema \u00b7 Komohana",
+        "resting_overlay_png": "episodes/18-hawaii-star-temples/edit/overlays/medallion_kukulu_compass.png",
+        "center_xy": [
+          540,
+          860
+        ],
+        "enter_sec": 41.45,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 45.55,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "thirty-two-house K\u016bkulu Star Compass (41.45s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/18-hawaii-star-temples/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "HAWAI\u02bbI \u00b7 20.8\u00b0 N",
+      "enable_start_sec": 49.88,
+      "enable_end_sec": 56.21,
+      "fade_in_start_sec": 49.95,
+      "fade_in_dur_sec": 0.42,
+      "fade_out_start_sec": 55.85,
+      "fade_out_dur_sec": 0.35
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.05,
+        "end_sec": 2.58,
+        "lines": [
+          "Before Europeans ever",
+          "crossed the Atlantic,"
+        ],
+        "highlight": "Atlantic,",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.62,
+        "end_sec": 5.28,
+        "lines": [
+          "Native Hawaiians aligned",
+          "sacred lava-rock temples\u2014"
+        ],
+        "highlight": "lava-rock temples",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 5.32,
+        "end_sec": 6.2,
+        "lines": [
+          "called heiau\u2014"
+        ],
+        "highlight": "heiau",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.24,
+        "end_sec": 8.98,
+        "lines": [
+          "to the exact rhythms",
+          "of the Pacific sky."
+        ],
+        "highlight": "Pacific sky.",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.38,
+        "end_sec": 12.15,
+        "lines": [
+          "Every autumn, priests",
+          "watched the eastern horizon"
+        ],
+        "highlight": "eastern horizon",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 12.15,
+        "end_sec": 14.95,
+        "lines": [
+          "for Makali\u02bbi\u2014the Pleiades",
+          "star cluster\u2014"
+        ],
+        "highlight": "Makali\u02bbi",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 14.98,
+        "end_sec": 16.3,
+        "lines": [
+          "rising just after sunset."
+        ],
+        "highlight": "after sunset.",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 16.68,
+        "end_sec": 19.62,
+        "lines": [
+          "That single celestial cue",
+          "opened Makahiki,"
+        ],
+        "highlight": "Makahiki,",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 19.82,
+        "end_sec": 22.65,
+        "lines": [
+          "four sacred months of peace,",
+          "harvest, and renewal"
+        ],
+        "highlight": "four sacred months",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 22.65,
+        "end_sec": 23.8,
+        "lines": [
+          "across the islands."
+        ],
+        "highlight": "islands.",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 24.32,
+        "end_sec": 27.2,
+        "lines": [
+          "Across Hawai\u02bbi, sacred sites",
+          "like Haleakal\u0101,"
+        ],
+        "highlight": "Haleakal\u0101,",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 27.45,
+        "end_sec": 30.22,
+        "lines": [
+          "K\u016bkaniloko on O\u02bbahu,",
+          "and Pu\u02bbukohol\u0101"
+        ],
+        "highlight": "K\u016bkaniloko",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 30.24,
+        "end_sec": 32.02,
+        "lines": [
+          "track the Sun's",
+          "yearly swing"
+        ],
+        "highlight": "yearly swing",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 32.1,
+        "end_sec": 34.72,
+        "lines": [
+          "between Ke Ala Polohiwa",
+          "a K\u0101ne in the north"
+        ],
+        "highlight": "Ke Ala Polohiwa",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 34.76,
+        "end_sec": 36.76,
+        "lines": [
+          "and Kanaloa in the south."
+        ],
+        "highlight": "Kanaloa",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 37.22,
+        "end_sec": 38.85,
+        "lines": [
+          "And out on the",
+          "open ocean,"
+        ],
+        "highlight": "open ocean,",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 38.88,
+        "end_sec": 41.38,
+        "lines": [
+          "master navigators memorized",
+          "that entire dome"
+        ],
+        "highlight": "entire dome",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 41.4,
+        "end_sec": 44.45,
+        "lines": [
+          "inside the 32-house",
+          "K\u016bkulu Star Compass\u2014"
+        ],
+        "highlight": "K\u016bkulu Star Compass",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 44.58,
+        "end_sec": 47.12,
+        "lines": [
+          "sailing thousands of miles",
+          "by rising stars,"
+        ],
+        "highlight": "rising stars,",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 47.18,
+        "end_sec": 49.85,
+        "lines": [
+          "ocean swells, and",
+          "pure sky memory."
+        ],
+        "highlight": "pure sky memory.",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 50.32,
+        "end_sec": 53.52,
+        "lines": [
+          "In Hawai\u02bbi, temple,",
+          "ocean, and cosmos"
+        ],
+        "highlight": "In Hawai\u02bbi,",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 53.58,
+        "end_sec": 55.2,
+        "lines": [
+          "were one unbroken map."
+        ],
+        "highlight": "unbroken map.",
+        "png": "episodes/18-hawaii-star-temples/edit/overlays/cap_22.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/18-hawaii-star-temples/audio/ep18_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_stone_solstice.mp3",
+      "src_offset_sec": 42.0,
+      "base_volume": 0.21,
+      "outro_bloom_start_sec": 55.05,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 55.65,
+      "fade_out_dur_sec": 0.56
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/18-hawaii-star-temples/edit/ep18_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/18-hawaii-star-temples/edit/ep18_hawaii_star_temples_v1.mp4",
+    "poster_png": "episodes/18-hawaii-star-temples/edit/ep18_poster.png",
+    "manifest_json": "episodes/18-hawaii-star-temples/edit/ep18_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/18-hawaii-star-temples/qa/ep18_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      12.2,
+      18.8,
+      21.8,
+      26.8,
+      35.4,
+      43.2,
+      52.8
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "episode_id": "25-humpback-whales-hawaii-stars",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/edit/ep25_humpback_whales_stars_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/timeline.json",
+  "duration_sec": 51.96,
+  "target_duration_sec": 51.96,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.03,
+  "master_true_peak_dbtp": -1.45,
+  "size_mb": 63.23,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/qa/ep25_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/25-humpback-whales-hawaii-stars/edit/ep25_poster.png",
+  "typography": "2x-Supersampled Variable EB Garamond (400..800, Regular + Italic) \u2014 ZERO Avenir Next / DejaVu Sans",
+  "top_plaque_safe_y": "116..248 (strictly inside 115..249, 0.00s flush solid-underneath crossfades)",
+  "caption_safe_y": "1482..1608 (strictly inside 1480..1610)"
+}

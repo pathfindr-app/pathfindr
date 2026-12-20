@@ -1,0 +1,72 @@
+[
+  {
+    "id": "heavens_b2r_ep09_12houses_split",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_b2r_ep09_12houses_split.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": "24/1",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "duration": 4.5,
+    "sizeMB": 4.13,
+    "startPng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep09_12houses_split_start.png",
+    "latePng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep09_12houses_split_late.png",
+    "sheetPath": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep09_12houses_split_contact_sheet.png"
+  },
+  {
+    "id": "heavens_b2r_ep11_archival_stars_clean",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_b2r_ep11_archival_stars_clean.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": "24/1",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "duration": 5.5,
+    "sizeMB": 3.83,
+    "startPng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep11_archival_stars_clean_start.png",
+    "latePng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep11_archival_stars_clean_late.png",
+    "sheetPath": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep11_archival_stars_clean_contact_sheet.png"
+  },
+  {
+    "id": "heavens_b2r_ep12_trajectories_compass",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_b2r_ep12_trajectories_compass.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": "24/1",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "duration": 6,
+    "sizeMB": 5.71,
+    "startPng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep12_trajectories_compass_start.png",
+    "latePng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep12_trajectories_compass_late.png",
+    "sheetPath": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep12_trajectories_compass_contact_sheet.png"
+  },
+  {
+    "id": "heavens_b2r_ep13_archival_34relief_stars",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_b2r_ep13_archival_34relief_stars.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": "24/1",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "duration": 5.5,
+    "sizeMB": 5.76,
+    "startPng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep13_archival_34relief_stars_start.png",
+    "latePng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep13_archival_34relief_stars_late.png",
+    "sheetPath": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep13_archival_34relief_stars_contact_sheet.png"
+  },
+  {
+    "id": "heavens_b2r_ep14_34relief_orion_focus",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/heavens_b2r_ep14_34relief_orion_focus.mp4",
+    "width": 1080,
+    "height": 1920,
+    "fps": "24/1",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "duration": 6,
+    "sizeMB": 6.15,
+    "startPng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep14_34relief_orion_focus_start.png",
+    "latePng": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep14_34relief_orion_focus_late.png",
+    "sheetPath": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/web-engine-captures/qa_b2_revisions/heavens_b2r_ep14_34relief_orion_focus_contact_sheet.png"
+  }
+]

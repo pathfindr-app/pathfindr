@@ -1,0 +1,5921 @@
+/**
+ * Map of the Heavens — Illuminated Esoteric Tarot Margin Folios Controller
+ * ========================================================================
+ * Powers the Desktop Left & Right Tarot Folio Inserts strictly OUTSIDE the
+ * centered 16x20 engraved poster plate — with inline gutter expansion so
+ * readings, field studies, and natal charts NEVER shroud or blur the poster!
+ *
+ * Left Margin (`#stearns-left`):
+ *   1. Sky Veil bar (`Figures` / `Veiled` / `Pure Stars`)
+ *   2. Live Esoteric Reading Insert (`READING`) with inline Deeper Reading
+ *   3. Quiet Celestial Key (`CELESTIAL KEY`) with glowing bespoke SVG sigils
+ *
+ * Right Margin (`#stearns-right`):
+ *   1. Field Study (`INSET A`) synced live to Andromeda (M31), all 88 constellations & planets
+ *   2. Complete Plain-English Natal Folio (`NATAL CHART`) with inline Birth Inscription
+ *      editor, Elemental Balance, all Angles/Planets/Nodes, Twelve Houses & plain Transits
+ */
+
+import { ENTITY_SLOTS } from "../contracts.js";
+import {
+  ASPECT_EXPLAINERS,
+  CHART_PRIMER_LESSONS,
+  buildDailySkySynthesis,
+  buildTransparentPlacementReading,
+  buildTransparentTransitReading,
+} from "../data/astrology-primer.js";
+import {
+  BODY_MEANINGS,
+  HOUSE_MEANINGS,
+  RETROGRADE_GUIDE,
+  SIGN_MEANINGS,
+  UI_LEXICON,
+  describeElementBalance,
+  describeNatalAspect,
+  describeNatalPlacement,
+  getBodyMeaning,
+  getHouseMeaning,
+  getSignMeaning,
+  normalizeBodyKey,
+} from "../data/esoteric-lexicon.js";
+import { getActiveAndUpcomingAstronomicalEvents } from "../data/astronomical-events.js";
+import { ZODIAC_SIGNS, computeAscendantAndMc, scanOutlookAlerts } from "../ephemeris/astrology.js";
+import {
+  COMPASS_ASPECTS,
+  computeEclipticDeltaDeg,
+  findCompassAspectForDelta,
+  mod360,
+  projectJ2000ToLiveAltAz,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
+import {
+  READING_HORIZONS,
+  computeMultiHorizonReading,
+  explainReadingItem,
+  normalizeReadingHorizon,
+} from "../ephemeris/readings-engine.js";
+import { computePluto } from "../ephemeris/ephemeris.js";
+import {
+  svgAspectAngleBadge,
+  svgAspectGeometryWheel,
+  svgRetrogradeLoopDiagram,
+  syncReadingSvgInstruments,
+} from "./aspect-geometry-inset.js";
+import {
+  CLUSTER_CODES_ORDERED,
+  CLUSTER_PLATES,
+  pickBestVisibleClusterCode,
+  renderClusterInsetCanvas,
+} from "./cluster-inset.js";
+import { ROMAN_NUMERALS } from "./constellation-inspector.js";
+import {
+  svgBodyGlyph,
+  svgLuminousMoon,
+  svgRadiantSun,
+  svgTarotDivider,
+  svgTarotFrameCorners,
+  svgUiGlyph,
+  svgZodiacGlyph,
+} from "./esoteric-glyphs.js";
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const CELESTIAL_KEY_ITEMS = Object.freeze([
+  { key: "Sun",        label: "Sun",        entityIndex: ENTITY_SLOTS.PLANET_IDS.Sun },
+  { key: "Moon",       label: "Moon",       entityIndex: ENTITY_SLOTS.PLANET_IDS.Moon },
+  { key: "Mercury",    label: "Mercury",    entityIndex: ENTITY_SLOTS.PLANET_IDS.Mercury },
+  { key: "Venus",      label: "Venus",      entityIndex: ENTITY_SLOTS.PLANET_IDS.Venus },
+  { key: "Mars",       label: "Mars",       entityIndex: ENTITY_SLOTS.PLANET_IDS.Mars },
+  { key: "Jupiter",    label: "Jupiter",    entityIndex: ENTITY_SLOTS.PLANET_IDS.Jupiter },
+  { key: "Saturn",     label: "Saturn",     entityIndex: ENTITY_SLOTS.PLANET_IDS.Saturn },
+  { key: "Uranus",     label: "Uranus",     entityIndex: ENTITY_SLOTS.PLANET_IDS.Uranus },
+  { key: "Neptune",    label: "Neptune",    entityIndex: ENTITY_SLOTS.PLANET_IDS.Neptune },
+  { key: "Pluto",      label: "Pluto",      entityIndex: ENTITY_SLOTS.PLANET_IDS.Pluto },
+  { key: "Retrograde", label: "Retrograde", special: "retrograde" },
+]);
+
+const PREFERRED_INSET_TABS = ["And", "Tau", "Ori", "Gem", "Leo", "Sco", "Sgr", "Per"];
+
+const READING_MODE_STORAGE_KEY = "pathfindr.heavens.readingMode.v1";
+
+const COMPASS_DIRS_16 = Object.freeze([
+  "N", "NNE", "NE", "ENE",
+  "E", "ESE", "SE", "SSE",
+  "S", "SSW", "SW", "WSW",
+  "W", "WNW", "NW", "NNW",
+]);
+
+const SKY_WEATHER_PLANET_ORDER = Object.freeze([
+  "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+]);
+
+const NAKED_EYE_PLANET_SET = new Set(["Mercury", "Venus", "Mars", "Jupiter", "Saturn"]);
+const TELESCOPIC_PLANET_SET = new Set(["Uranus", "Neptune", "Pluto"]);
+
+const PLANET_ENTITY_ID_SET = new Set(
+  CELESTIAL_KEY_ITEMS.filter((it) => it.entityIndex != null).map((it) => it.entityIndex)
+);
+
+const ELEMENT_SIGNS_TOOLTIPS = Object.freeze({
+  Fire: "Fire signs: Aries, Leo, Sagittarius — energetic, initiating, expressive",
+  Earth: "Earth signs: Taurus, Virgo, Capricorn — grounded, practical, steady",
+  Air: "Air signs: Gemini, Libra, Aquarius — analytical, social, communicative",
+  Water: "Water signs: Cancer, Scorpio, Pisces — intuitive, emotional, reflective",
+});
+
+const NATAL_ANGLE_DISPLAY_NAMES = Object.freeze({
+  Sun: "Sun",
+  Moon: "Moon",
+  Ascendant: "Ascendant",
+  Midheaven: "Midheaven",
+  Descendant: "Descendant",
+  ImumCoeli: "Imum Coeli",
+});
+
+const RETROGRADE_PLAIN_EXPLAINER =
+  "Apparent backward drift against the stars \u2014 a planet pauses at a Station before reversing or resuming direct motion.";
+
+const RETROGRADE_KEY_TOOLTIP =
+  "Planets appearing to drift backward from Earth\u2019s perspective \u2014 select to trace their orbital loop";
+
+function readStoredReadingMode() {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const saved = localStorage.getItem(READING_MODE_STORAGE_KEY);
+      if (saved === "global" || saved === "personal") return saved;
+    }
+  } catch {
+    // Ignore storage access errors in restricted/SSR contexts
+  }
+  return "personal";
+}
+
+function writeStoredReadingMode(mode) {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(READING_MODE_STORAGE_KEY, mode);
+    }
+  } catch {
+    // Ignore storage write errors in private/SSR contexts
+  }
+}
+
+function classifyLunarPhaseFromElongation(elongDeg) {
+  const e = mod360(elongDeg);
+  if (e === null) return null;
+  if (e < 11.25 || e >= 348.75) return "New Moon";
+  if (e < 78.75) return "Waxing Crescent";
+  if (e < 101.25) return "First Quarter";
+  if (e < 168.75) return "Waxing Gibbous";
+  if (e < 191.25) return "Full Moon";
+  if (e < 258.75) return "Waning Gibbous";
+  if (e < 281.25) return "Last Quarter";
+  return "Waning Crescent";
+}
+
+function formatAzBearing(azDeg) {
+  const az = mod360(azDeg);
+  if (az === null) return null;
+  const dir = COMPASS_DIRS_16[Math.round(az / 22.5) % 16];
+  return `${Math.round(az)}\u00b0 ${dir}`;
+}
+
+function resolveZodiacFromLonPure(lonDeg) {
+  const lonNum = toFiniteNumberOrNull(lonDeg);
+  if (lonNum === null) return null;
+  const norm = mod360(lonNum);
+  if (norm === null) return null;
+  const idx = Math.floor(norm / 30) % 12;
+  const sign = ZODIAC_SIGNS[idx];
+  if (!sign) return null;
+  const degInSign = norm - idx * 30;
+  return {
+    name: sign.name,
+    element: sign.element,
+    glyph: sign.glyph,
+    degInSign,
+    degFormatted: `${Math.floor(degInSign)}\u00b0`,
+  };
+}
+
+function ensureStearnsMarginsWs3Styles() {
+  if (typeof document === "undefined" || !document.head) return;
+  if (document.getElementById("stearns-margins-ws3-styles")) return;
+  const style = document.createElement("style");
+  style.id = "stearns-margins-ws3-styles";
+  style.textContent = `
+    /* Reading Mode 2-Tab Underline Switcher (Unboxed Editorial) */
+    .reading-mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin: 0 0 10px;
+      padding: 0 0 1px;
+      border-bottom: 1px solid var(--line-faint, rgba(232, 196, 104, 0.16));
+    }
+    .reading-mode-tab {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      padding: 4px 1px 6px;
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.68));
+      cursor: pointer;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+    .reading-mode-tab:hover {
+      color: var(--ink-cream, #f4ead2);
+    }
+    .reading-mode-tab.is-active {
+      color: var(--ink-gold-bright, #f6d479);
+      border-bottom-color: var(--ink-gold-bright, #f6d479);
+    }
+    .reading-mode-tab[data-reading-mode="global"].is-active {
+      color: var(--ink-cyan, #7ceeff);
+      border-bottom-color: var(--ink-cyan, #7ceeff);
+    }
+    .reading-owner-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 8px;
+      font-size: 11.2px;
+      letter-spacing: 0.04em;
+      color: var(--ink-gold, #e8c468);
+      line-height: 1.35;
+    }
+    .reading-owner-badge-gem {
+      color: var(--ink-gold-bright, #f6d479);
+      font-size: 10px;
+    }
+
+    /* Global Sky Weather Panel (Astronomy-First, Unboxed Editorial) */
+    .sky-weather-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .sky-weather-kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.2px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--ink-cyan, #7ceeff);
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.12));
+      padding-bottom: 4px;
+      margin-bottom: 5px;
+    }
+    .sky-weather-kicker-sub {
+      color: var(--ink-muted, rgba(235, 224, 196, 0.68));
+      letter-spacing: 0.06em;
+      text-transform: none;
+      font-style: italic;
+      font-size: 11.2px;
+    }
+    .sky-weather-lunar-btn {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.12));
+      background: transparent;
+      color: var(--ink-cream, #f4ead2);
+      font-family: "EB Garamond", Georgia, serif;
+      padding: 4px 2px 8px;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .sky-weather-lunar-btn:hover {
+      background: rgba(124, 238, 255, 0.06);
+    }
+    .sky-weather-lunar-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .sky-weather-lunar-title {
+      font-size: 14px;
+      color: var(--ink-cream, #f4ead2);
+      font-variant-numeric: tabular-nums;
+    }
+    .sky-weather-lunar-meta {
+      font-size: 12px;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+    .sky-weather-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sky-weather-row {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.1));
+      background: transparent;
+      color: var(--ink-cream, #f4ead2);
+      font-family: "EB Garamond", Georgia, serif;
+      padding: 5px 3px;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 140ms ease, transform 140ms ease;
+    }
+    .sky-weather-row:last-child {
+      border-bottom: none;
+    }
+    .sky-weather-row:hover {
+      background: rgba(124, 238, 255, 0.07);
+      transform: translateX(2px);
+    }
+    .sky-weather-row-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+    .sky-weather-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .sky-weather-row-title {
+      color: var(--ink-cream, #f4ead2);
+    }
+    .sky-weather-row-stat {
+      font-size: 11.4px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-cyan, #7ceeff);
+      white-space: nowrap;
+    }
+    .sky-weather-row-sub {
+      font-size: 11.8px;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      line-height: 1.35;
+    }
+    .sky-weather-rx-explainer {
+      margin: 0 0 5px;
+      font-size: 11.8px;
+      font-style: italic;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.74));
+      line-height: 1.4;
+    }
+    .sky-weather-empty {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-style: italic;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      line-height: 1.4;
+    }
+
+    /* Natal Chart Foundational Subtitle Pill & Unmistakable Angle Labels */
+    .natal-foundation-pill {
+      margin: 4px 0 7px;
+      padding: 5px 0 6px;
+      border-top: 1px solid rgba(232, 196, 104, 0.16);
+      border-bottom: 1px solid rgba(232, 196, 104, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .natal-foundation-main {
+      font-size: 10.4px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-gold-bright, #f6d479);
+      line-height: 1.35;
+    }
+    .natal-foundation-note {
+      font-size: 11.5px;
+      font-style: italic;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.76));
+      line-height: 1.35;
+    }
+    .natal-foundation-cyan {
+      color: var(--ink-legend-cyan, #6cd8eb);
+      font-style: normal;
+      letter-spacing: 0.04em;
+    }
+    .natal-triad-row.natal-triad-row--labeled {
+      grid-template-columns: 22px minmax(112px, 1.3fr) minmax(0, 1fr) auto;
+    }
+    .natal-triad-row--labeled .natal-triad-role {
+      font-size: 10.4px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .natal-triad-angle-name {
+      color: var(--ink-cream, #f4ead2);
+      letter-spacing: 0.07em;
+    }
+    .natal-triad-angle-sep {
+      color: var(--ink-gold, #e8c468);
+      opacity: 0.72;
+    }
+    .natal-triad-angle-sub {
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+    }
+
+    /* Color Semantic Consistency & Sky Key Multi-Select */
+    .ephem-vis-pip.ephem-vis-pip--live-up,
+    .st-symbol-vis.st-symbol-vis--live-up {
+      background: var(--ink-cyan, #7ceeff);
+      box-shadow: 0 0 6px rgba(124, 238, 255, 0.78);
+    }
+    .st-symbol-color-legend {
+      margin: 2px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+      font-size: 11.5px;
+      line-height: 1.3;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.78));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .st-legend-toggle {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.20);
+      padding: 2px 9px 2px 7px;
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 11.5px;
+      letter-spacing: 0.03em;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      opacity: 0.56;
+      transition: opacity 140ms ease, border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+    .st-legend-toggle.is-active {
+      opacity: 1;
+    }
+    .st-legend-toggle--cyan.is-active {
+      border-color: rgba(92, 225, 255, 0.58);
+      background: rgba(92, 225, 255, 0.14);
+      color: #d8f8ff;
+    }
+    .st-legend-toggle--gold.is-active {
+      border-color: rgba(255, 191, 71, 0.62);
+      background: rgba(255, 191, 71, 0.16);
+      color: #ffe8b3;
+    }
+    .st-legend-pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      border: 1.3px solid currentColor;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .st-legend-toggle--cyan.is-active .st-legend-pip {
+      border-color: #5ce1ff;
+      background: #5ce1ff;
+    }
+    .st-legend-toggle--gold.is-active .st-legend-pip {
+      border-color: #ffbf47;
+      background: #ffbf47;
+    }
+    body.is-sun .st-legend-toggle {
+      border-color: rgba(58, 44, 22, 0.22);
+      background: rgba(246, 238, 214, 0.72);
+      color: rgba(45, 34, 18, 0.72);
+    }
+    body.is-sun .st-legend-toggle--cyan.is-active {
+      border-color: rgba(10, 86, 120, 0.62);
+      background: rgba(10, 86, 120, 0.13);
+      color: #094561;
+    }
+    body.is-sun .st-legend-toggle--cyan.is-active .st-legend-pip {
+      border-color: #0a5678;
+      background: #0a5678;
+    }
+    body.is-sun .st-legend-toggle--gold.is-active {
+      border-color: rgba(133, 70, 4, 0.62);
+      background: rgba(168, 96, 12, 0.14);
+      color: #5e3102;
+    }
+    body.is-sun .st-legend-toggle--gold.is-active .st-legend-pip {
+      border-color: #854604;
+      background: #854604;
+    }
+    .st-skykey-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 2px 0 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+      width: 100%;
+    }
+    .st-skykey-tab {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.74));
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 12px;
+      min-height: 27px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+    .st-skykey-tab.is-active {
+      border-color: rgba(255, 191, 71, 0.58);
+      background: rgba(255, 191, 71, 0.15);
+      color: var(--ink-cream, #f4ead2);
+    }
+    body.is-sun .st-skykey-tab {
+      border-color: rgba(58, 44, 22, 0.22);
+      color: rgba(45, 34, 18, 0.72);
+    }
+    body.is-sun .st-skykey-tab.is-active {
+      border-color: rgba(133, 70, 4, 0.62);
+      background: rgba(168, 96, 12, 0.14);
+      color: #4a2602;
+    }
+    :where(.st-legend-cyan, .color-legend-cyan) {
+      color: #5ce1ff;
+    }
+    :where(.st-legend-gold, .color-legend-gold) {
+      color: #ffbf47;
+    }
+    .reading-backdrop-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: -2px 0 10px;
+      font-size: 12px;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.78));
+    }
+    .reading-backdrop-btn {
+      appearance: none;
+      border: 1px solid rgba(232, 196, 104, 0.30);
+      border-radius: 999px;
+      background: rgba(232, 196, 104, 0.08);
+      color: var(--ink-cream, #f4ead2);
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      padding: 2px 9px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+    .reading-backdrop-btn:hover {
+      border-color: rgba(255, 191, 71, 0.65);
+      background: rgba(255, 191, 71, 0.16);
+      color: #ffe8b3;
+    }
+    body.is-sun .reading-backdrop-btn {
+      border-color: rgba(58, 44, 22, 0.28);
+      background: rgba(58, 44, 22, 0.06);
+      color: #2c2010;
+    }
+    body.is-sun .reading-backdrop-btn:hover {
+      border-color: rgba(133, 70, 4, 0.62);
+      background: rgba(168, 96, 12, 0.14);
+      color: #5e3102;
+    }
+
+    /* Sky Key Constellation Picker (Desktop & Mobile) */
+    .st-con-picker {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.16));
+    }
+    .st-con-picker-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .st-con-picker-title {
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-gold-bright, #e8c468);
+    }
+    .st-con-picker-meta {
+      font-size: 11px;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+    }
+    .st-con-picker-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .st-con-filter-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .st-con-filter-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.74));
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 11.5px;
+      letter-spacing: 0.03em;
+      padding: 2px 9px;
+      min-height: 24px;
+      cursor: pointer;
+      transition: border-color 130ms ease, background-color 130ms ease, color 130ms ease;
+    }
+    .st-con-filter-btn.is-active {
+      border-color: rgba(255, 191, 71, 0.56);
+      background: rgba(255, 191, 71, 0.14);
+      color: var(--ink-cream, #f4ead2);
+    }
+    .st-con-search {
+      flex: 1 1 110px;
+      min-width: 100px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--ink-cream, #f4ead2);
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 12.5px;
+      padding: 3px 8px;
+      min-height: 26px;
+      outline: none;
+    }
+    .st-con-search:focus {
+      border-color: rgba(255, 191, 71, 0.58);
+    }
+    .st-con-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .st-con-chip {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.025);
+      color: var(--ink-cream, #f4ead2);
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 12.2px;
+      padding: 5px 7px;
+      min-height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 130ms ease, background-color 130ms ease, color 130ms ease;
+    }
+    .st-con-chip:hover {
+      border-color: rgba(255, 191, 71, 0.45);
+      background: rgba(255, 191, 71, 0.09);
+    }
+    .st-con-chip.is-active {
+      border-color: rgba(92, 225, 255, 0.65);
+      background: rgba(92, 225, 255, 0.16);
+      color: #dff8ff;
+    }
+    .st-con-chip.is-below {
+      opacity: 0.62;
+    }
+    .st-con-chip-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .st-con-chip-pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: rgba(235, 224, 196, 0.28);
+    }
+    .st-con-chip-pip.is-up {
+      background: #ffbf47;
+      box-shadow: 0 0 5px rgba(255, 191, 71, 0.65);
+    }
+    .st-con-empty {
+      grid-column: 1 / -1;
+      font-size: 12px;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.68));
+      padding: 6px 2px;
+      font-style: italic;
+    }
+    body.is-sun .st-con-filter-btn {
+      border-color: rgba(58, 44, 22, 0.22);
+      color: rgba(45, 34, 18, 0.72);
+    }
+    body.is-sun .st-con-filter-btn.is-active {
+      border-color: rgba(133, 70, 4, 0.62);
+      background: rgba(168, 96, 12, 0.14);
+      color: #4a2602;
+    }
+    body.is-sun .st-con-search {
+      border-color: rgba(58, 44, 22, 0.24);
+      background: rgba(255, 252, 244, 0.85);
+      color: #24190a;
+    }
+    body.is-sun .st-con-chip {
+      border-color: rgba(58, 44, 22, 0.16);
+      background: rgba(58, 44, 22, 0.04);
+      color: #291e0e;
+    }
+    body.is-sun .st-con-chip.is-active {
+      border-color: rgba(10, 86, 120, 0.62);
+      background: rgba(10, 86, 120, 0.14);
+      color: #094561;
+    }
+    body.is-sun .st-con-chip-pip.is-up {
+      background: #854604;
+      box-shadow: none;
+    }
+    .st-key-clear-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(124, 238, 255, 0.45);
+      padding: 0 2px 1px;
+      margin-left: auto;
+      margin-right: 6px;
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-cyan, #7ceeff);
+      cursor: pointer;
+    }
+    .st-key-clear-btn:hover {
+      color: var(--ink-cream, #f4ead2);
+      border-bottom-color: var(--ink-cream, #f4ead2);
+    }
+    .ephemeris-balance-line.ephemeris-balance-line--explained {
+      display: block;
+      white-space: normal;
+      line-height: 1.44;
+      font-size: 11.6px;
+      margin: 0 0 7px;
+    }
+    .ephemeris-elem-chip {
+      border-bottom: 1px dotted rgba(232, 196, 104, 0.36);
+      cursor: help;
+      color: var(--ink-cream, #f4ead2);
+    }
+    .ephemeris-elem-chip:hover,
+    .ephemeris-elem-chip:focus-visible {
+      color: var(--ink-gold-bright, #f6d479);
+      border-bottom-color: var(--ink-gold-bright, #f6d479);
+      outline: none;
+    }
+
+    /* Multi-Horizon Reading Controls, Arenas & Provenance Disclosure */
+    .reading-horizon-tabs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin: -4px 0 9px;
+      padding: 0 0 4px;
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.12));
+    }
+    .reading-horizon-tab {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid transparent;
+      margin-bottom: -5px;
+      padding: 2px 1px 4px;
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 10.6px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.66));
+      cursor: pointer;
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+    .reading-horizon-tab:hover {
+      color: var(--ink-cream, #f4ead2);
+    }
+    .reading-horizon-tab.is-active {
+      color: var(--ink-gold-bright, #f6d479);
+      border-bottom-color: var(--ink-gold-bright, #f6d479);
+    }
+    .reading-mode-global .reading-horizon-tab.is-active {
+      color: var(--ink-cyan, #7ceeff);
+      border-bottom-color: var(--ink-cyan, #7ceeff);
+    }
+    .reading-framing-note {
+      margin: 0 0 7px;
+      font-size: 11px;
+      font-style: italic;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      line-height: 1.38;
+    }
+    .reading-live-strip {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 3px;
+      margin: 0 0 8px;
+      padding: 6px 0;
+      border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+      font-size: 11.4px;
+      color: var(--ink-cream, #f4ead2);
+      line-height: 1.38;
+    }
+    .reading-live-strip strong {
+      color: var(--ink-gold, #e8c468);
+      font-weight: 500;
+    }
+    .reading-arena-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 0 9px;
+      padding: 7px 0;
+      border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.14));
+    }
+    .reading-arena-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .reading-arena-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10.2px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-gold, #e8c468);
+    }
+    .reading-arena-lead {
+      font-size: 10.6px;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.7));
+    }
+    .reading-arena-body {
+      margin: 0;
+      font-size: 11.6px;
+      line-height: 1.38;
+      color: var(--ink-cream, #f4ead2);
+    }
+    .reading-item-card {
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.11));
+      padding-bottom: 5px;
+    }
+    .reading-item-card:last-child {
+      border-bottom: none;
+    }
+    .reading-item-card .st-transit-row,
+    .reading-item-card .sky-weather-row {
+      border-bottom: none;
+    }
+    .reading-why-details {
+      margin: 1px 0 2px 4px;
+      font-size: 10.8px;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.74));
+    }
+    .reading-why-summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-block;
+      color: var(--ink-gold, #e8c468);
+      opacity: 0.85;
+      letter-spacing: 0.06em;
+      font-size: 10.2px;
+      text-transform: uppercase;
+      border-bottom: 1px dotted rgba(232, 196, 104, 0.35);
+      padding-bottom: 1px;
+    }
+    .reading-why-summary::-webkit-details-marker {
+      display: none;
+    }
+    .reading-why-summary:hover {
+      opacity: 1;
+      color: var(--ink-gold-bright, #f6d479);
+    }
+    .reading-why-body {
+      margin: 4px 0 3px;
+      padding: 4px 0 4px 8px;
+      border-left: 1px solid rgba(232, 196, 104, 0.28);
+      font-size: 10.9px;
+      line-height: 1.4;
+      color: var(--ink-cream, #f4ead2);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .reading-why-meta {
+      color: var(--ink-muted, rgba(235, 224, 196, 0.74));
+      font-style: italic;
+    }
+    .reading-keydates-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin: 4px 0 0;
+    }
+    .reading-keydate-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.4px;
+      padding: 2px 0;
+      border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.08));
+    }
+    .reading-keydate-row:last-child {
+      border-bottom: none;
+    }
+    .reading-keydate-date {
+      color: var(--ink-gold, #e8c468);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-size: 10.8px;
+    }
+    .reading-keydate-title {
+      color: var(--ink-cream, #f4ead2);
+      flex: 1;
+      min-width: 0;
+      text-align: right;
+    }
+    .reading-provenance-foot {
+      margin: 8px 0 0;
+      padding-top: 6px;
+      border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.12));
+      font-size: 10.2px;
+      line-height: 1.38;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.64));
+    }
+
+    /* Exact Minute (HH:MM) Panel Live Clock Badge Across Reading, Chart & Sky Key */
+    .panel-live-clock {
+      display: inline-flex;
+      align-items: center;
+      font-family: "EB Garamond", Georgia, serif;
+      font-size: 10.4px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--ink-cyan, #7ceeff);
+      opacity: 0.88;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .panel-live-clock--birth {
+      color: var(--ink-gold-bright, #f6d479);
+    }
+    .tarot-plate-head--stacked .panel-live-clock {
+      margin-top: 1px;
+    }
+    .astro-nested-summary .panel-live-clock {
+      margin-left: auto;
+      margin-right: 6px;
+    }
+
+    /* Timeline-Linked 7-Day / 30-Day Transit Outlook & Notable Sky Events */
+    .reading-outlook-section {
+      margin: 10px 0 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sky-weather-event-badge {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-gold-bright, #f6d479);
+      margin-left: 5px;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function escHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function svgStarEmblem(size = 22) {
+  return `<svg class="eso-glyph eso-glyph--constellation" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="9.4" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
+    <path d="M12 2.8 Q12.5 11.4 21.2 12 Q12.5 12.6 12 21.2 Q11.5 12.6 2.8 12 Q11.5 11.4 12 2.8 Z" fill="currentColor" opacity="0.92"/>
+    <circle cx="12" cy="12" r="1.4" fill="var(--bg-gallery, #040b11)"/>
+  </svg>`;
+}
+
+export function formatBirthStamp(dateStr, locationLabel) {
+  const city = String(locationLabel || "").split(",")[0].trim();
+  const rawDate = String(dateStr || "").trim();
+  const match = rawDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (match) {
+    const y = toFiniteNumberOrNull(match[1]);
+    const m = toFiniteNumberOrNull(match[2]);
+    const d = toFiniteNumberOrNull(match[3]);
+    if (y !== null && m !== null && d !== null && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      const mon = MONTHS_SHORT[m - 1];
+      return city ? `${mon} ${d}, ${y} \u00b7 ${city}` : `${mon} ${d}, ${y}`;
+    }
+  }
+  return city ? `Birth Sky \u00b7 ${city}` : "Birth Sky";
+}
+
+function computeWholeSignHouseNum(signName, risingSign) {
+  if (!risingSign || !signName) return null;
+  const risingIdx = Number.isInteger(risingSign.index)
+    ? risingSign.index
+    : ZODIAC_SIGNS.findIndex((z) => z.name.toLowerCase() === String(risingSign.name || "").toLowerCase());
+  const signIdx = ZODIAC_SIGNS.findIndex(
+    (z) => z.name.toLowerCase() === String(signName).toLowerCase() || z.iauCode.toLowerCase() === String(signName).toLowerCase()
+  );
+  if (risingIdx < 0 || signIdx < 0) return null;
+  return ((signIdx - risingIdx + 12) % 12) + 1;
+}
+
+export function deriveOppositeSign(signObj, catalogs) {
+  if (!signObj) return null;
+  const idx = Number.isInteger(signObj.index)
+    ? signObj.index
+    : ZODIAC_SIGNS.findIndex((z) => z.name === signObj.name);
+  if (idx < 0) return null;
+  const opp = ZODIAC_SIGNS[(idx + 6) % 12];
+  const conMeta = catalogs?.constellationByCode?.get(opp.iauCode.toLowerCase()) || null;
+  const degInSign = toFiniteNumberOrNull(signObj.degInSign);
+  const explicitLon = toFiniteNumberOrNull(signObj.eclLonDeg);
+  const oppLon = explicitLon !== null
+    ? (((explicitLon + 180) % 360) + 360) % 360
+    : (degInSign !== null ? ((idx + 6) % 12) * 30 + degInSign : null);
+  return {
+    ...opp,
+    degInSign,
+    eclLonDeg: oppLon,
+    degFormatted: signObj.degFormatted || (degInSign !== null ? `${Math.floor(degInSign)}\u00b000'` : ""),
+    entityIndex: conMeta?.entityIndex ?? null,
+    constellationName: conMeta?.name ?? opp.name,
+  };
+}
+
+function resolvePlacementLonDeg(signName, degFormatted, explicitLon) {
+  const validExplicit = toFiniteNumberOrNull(explicitLon);
+  if (validExplicit !== null) return ((validExplicit % 360) + 360) % 360;
+  const idx = ZODIAC_SIGNS.findIndex(
+    (z) => z.name.toLowerCase() === String(signName || "").toLowerCase()
+      || z.iauCode.toLowerCase() === String(signName || "").toLowerCase()
+  );
+  if (idx < 0) return null;
+  const m = String(degFormatted || "").match(/(\d+(?:\.\d+)?)\D*(\d+)?/);
+  if (!m) return null;
+  const degVal = toFiniteNumberOrNull(m[1]);
+  if (degVal === null) return null;
+  const minVal = toFiniteNumberOrNull(m[2]) ?? 0;
+  const deg = degVal + (minVal / 60);
+  return ((idx * 30 + deg) % 360 + 360) % 360;
+}
+
+function resolveAllNatalAngles(natalChart, catalogs) {
+  if (!natalChart) return [];
+  const timeUnknown = Boolean(natalChart.timeUnknown);
+  const rising = timeUnknown ? null : (natalChart.risingSign || null);
+  const mc = timeUnknown ? null : (natalChart.mcSign || null);
+  const dsc = timeUnknown ? null : (natalChart.descendantSign || deriveOppositeSign(rising, catalogs));
+  const ic = timeUnknown ? null : (natalChart.icSign || deriveOppositeSign(mc, catalogs));
+
+  const items = [];
+  if (natalChart.sunSign) {
+    items.push({
+      key: "Sun",
+      bodyName: "Sun",
+      role: BODY_MEANINGS.Sun.posterKey,
+      shortRole: BODY_MEANINGS.Sun.shortRole,
+      sign: natalChart.sunSign,
+      planetEntityId: ENTITY_SLOTS.PLANET_IDS.Sun,
+      houseNum: timeUnknown
+        ? null
+        : (natalChart.placements?.find((p) => normalizeBodyKey(p.name) === "Sun")?.house
+            ?? computeWholeSignHouseNum(natalChart.sunSign.name, rising)),
+      isRetrograde: false,
+      primary: true,
+    });
+  }
+  if (natalChart.moonSign) {
+    items.push({
+      key: "Moon",
+      bodyName: "Moon",
+      role: BODY_MEANINGS.Moon.posterKey,
+      shortRole: BODY_MEANINGS.Moon.shortRole,
+      sign: natalChart.moonSign,
+      planetEntityId: ENTITY_SLOTS.PLANET_IDS.Moon,
+      houseNum: timeUnknown
+        ? null
+        : (natalChart.placements?.find((p) => normalizeBodyKey(p.name) === "Moon")?.house
+            ?? computeWholeSignHouseNum(natalChart.moonSign.name, rising)),
+      isRetrograde: false,
+      primary: true,
+    });
+  }
+  if (rising) {
+    items.push({
+      key: "Ascendant",
+      bodyName: "Ascendant",
+      role: BODY_MEANINGS.Ascendant.posterKey,
+      shortRole: BODY_MEANINGS.Ascendant.shortRole,
+      sign: rising,
+      planetEntityId: null,
+      houseNum: 1,
+      isRetrograde: false,
+      primary: true,
+    });
+  }
+  if (mc) {
+    items.push({
+      key: "Midheaven",
+      bodyName: "Midheaven",
+      role: BODY_MEANINGS.Midheaven.posterKey,
+      shortRole: BODY_MEANINGS.Midheaven.shortRole,
+      sign: mc,
+      planetEntityId: null,
+      houseNum: computeWholeSignHouseNum(mc.name, rising) ?? 10,
+      isRetrograde: false,
+      primary: true,
+    });
+  }
+  if (dsc) {
+    items.push({
+      key: "Descendant",
+      bodyName: "Descendant",
+      role: BODY_MEANINGS.Descendant.posterKey,
+      shortRole: BODY_MEANINGS.Descendant.shortRole,
+      sign: dsc,
+      planetEntityId: null,
+      houseNum: 7,
+      isRetrograde: false,
+      primary: false,
+    });
+  }
+  if (ic) {
+    items.push({
+      key: "ImumCoeli",
+      bodyName: "ImumCoeli",
+      role: BODY_MEANINGS.ImumCoeli.posterKey,
+      shortRole: BODY_MEANINGS.ImumCoeli.shortRole,
+      sign: ic,
+      planetEntityId: null,
+      houseNum: computeWholeSignHouseNum(ic.name, rising) ?? 4,
+      isRetrograde: false,
+      primary: false,
+    });
+  }
+  return items;
+}
+
+function formatShortDeg(degInSign, degFormatted) {
+  const num = toFiniteNumberOrNull(degInSign);
+  if (num !== null) return `${Math.floor(num)}\u00b0`;
+  const m = String(degFormatted || "").match(/^(\d+(?:\.\d+)?)/);
+  const parsed = m ? toFiniteNumberOrNull(m[1]) : null;
+  return parsed !== null ? `${Math.floor(parsed)}\u00b0` : "";
+}
+
+function resolveNatalPlanetsAndNodes(natalChart, catalogs) {
+  if (!natalChart) return [];
+  const timeUnknown = Boolean(natalChart.timeUnknown);
+  const rising = timeUnknown ? null : (natalChart.risingSign || null);
+  const order = [
+    "Mercury", "Venus", "Mars",
+    "Jupiter", "Saturn",
+    "Uranus", "Neptune", "Pluto",
+    "NorthNode", "SouthNode",
+  ];
+  const rawPlacements = Array.isArray(natalChart.placements) ? natalChart.placements : [];
+  const result = [];
+
+  for (const canonical of order) {
+    const found = rawPlacements.find((p) => normalizeBodyKey(p?.name) === canonical);
+    if (found) {
+      const signMeta = getSignMeaning(found.sign);
+      const conMeta = signMeta ? catalogs?.constellationByCode?.get(signMeta.iauCode.toLowerCase()) : null;
+      result.push({
+        key: canonical,
+        bodyName: canonical,
+        title: BODY_MEANINGS[canonical]?.title || found.name,
+        shortRole: BODY_MEANINGS[canonical]?.shortRole || "",
+        posterKey: BODY_MEANINGS[canonical]?.posterKey || canonical,
+        group: BODY_MEANINGS[canonical]?.group || "outer",
+        signName: found.sign,
+        iauCode: found.iauCode || signMeta?.iauCode || String(found.sign || "").slice(0, 3),
+        degFormatted: found.degFormatted || "",
+        degShort: formatShortDeg(found.degInSign, found.degFormatted),
+        eclLonDeg: resolvePlacementLonDeg(found.sign, found.degFormatted, found.eclLonDeg),
+        houseNum: timeUnknown ? null : (found.house ?? computeWholeSignHouseNum(found.sign, rising)),
+        isRetrograde: Boolean(found.isRetrograde),
+        entityIndex: found.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[canonical] ?? null,
+        constellationEntityIndex: found.constellationEntityIndex ?? conMeta?.entityIndex ?? null,
+      });
+      continue;
+    }
+
+    // Defensive support for top-level northNodeSign / southNodeSign on natalChart
+    if (canonical === "NorthNode" && natalChart.northNodeSign) {
+      const nn = natalChart.northNodeSign;
+      result.push({
+        key: "NorthNode",
+        bodyName: "NorthNode",
+        title: BODY_MEANINGS.NorthNode.title,
+        shortRole: BODY_MEANINGS.NorthNode.shortRole,
+        posterKey: BODY_MEANINGS.NorthNode.posterKey,
+        group: "nodes",
+        signName: nn.name,
+        iauCode: nn.iauCode,
+        degFormatted: nn.degFormatted || "",
+        degShort: formatShortDeg(nn.degInSign, nn.degFormatted),
+        eclLonDeg: resolvePlacementLonDeg(nn.name, nn.degFormatted, nn.eclLonDeg),
+        houseNum: timeUnknown ? null : (nn.house ?? computeWholeSignHouseNum(nn.name, rising)),
+        isRetrograde: Boolean(nn.isRetrograde),
+        entityIndex: null,
+        constellationEntityIndex: nn.entityIndex ?? null,
+      });
+    } else if (canonical === "SouthNode" && natalChart.southNodeSign) {
+      const sn = natalChart.southNodeSign;
+      result.push({
+        key: "SouthNode",
+        bodyName: "SouthNode",
+        title: BODY_MEANINGS.SouthNode.title,
+        shortRole: BODY_MEANINGS.SouthNode.shortRole,
+        posterKey: BODY_MEANINGS.SouthNode.posterKey,
+        group: "nodes",
+        signName: sn.name,
+        iauCode: sn.iauCode,
+        degFormatted: sn.degFormatted || "",
+        degShort: formatShortDeg(sn.degInSign, sn.degFormatted),
+        eclLonDeg: resolvePlacementLonDeg(sn.name, sn.degFormatted, sn.eclLonDeg),
+        houseNum: timeUnknown ? null : (sn.house ?? computeWholeSignHouseNum(sn.name, rising)),
+        isRetrograde: Boolean(sn.isRetrograde),
+        entityIndex: null,
+        constellationEntityIndex: sn.entityIndex ?? null,
+      });
+    }
+  }
+
+  return result;
+}
+
+export function createStearnsMargins({
+  stageEl,
+  leftMarginEl,
+  rightMarginEl,
+  // Left Reading Insert, Celestial Key & Chart Primer
+  readingBreadcrumbsEl,
+  readingBodyEl,
+  readingFooterEl,
+  deeperReadingBtn,
+  symbolsGridEl,
+  primerPlateEl,
+  primerHeadEl,
+  primerToggleBtn,
+  primerBodyEl,
+  primerLessonsEl,
+  // Right Ephemeris Grid
+  ephemerisPlateEl = null,
+  ephemerisMetaEl = null,
+  ephemerisBalanceEl = null,
+  ephemerisGridEl = null,
+  // Right Field Study (`INSET A`) & Inline Transits Ledger
+  transitsPlateEl,
+  clusterHeaderTitleEl,
+  insetExpandBtn,
+  insetTabsEl,
+  clusterCanvasEl,
+  clusterMetaEl,
+  insetExpandedActionsEl,
+  inlineInsetFocusBtn,
+  inlineInsetReadingBtn,
+  // Right Natal Folio
+  miniNatalStampEl,
+  inlineBirthEditorEl,
+  miniNatalTriadEl,
+  natalPlanetsDividerEl,
+  natalPlanetsHintEl,
+  miniNatalPlanetsEl,
+  natalExpandedBodyEl,
+  natalExpandBtn,
+  natalElementsEl,
+  natalFullPlacementsEl,
+  dailyClimateEl,
+  natalTransitsHeadEl,
+  natalTransitsEl,
+  natalRxFootnoteEl,
+  natalHousesEl,
+  // Fallback Compact-Viewport Zoom Overlay elements
+  zoomClusterTabsEl,
+  zoomInsetTitleEl,
+  zoomInsetSubEl,
+  zoomClusterCanvasEl,
+  zoomInsetNoteEl,
+  zoomInsetFocusBtn,
+  zoomInsetDossierBtn,
+  zoomNatalMirrorEl,
+  // Callbacks
+  renderInlineConstellationCanvas = null,
+  onSelectStackEntry = null,
+  onAtlasEntryRemove = null,
+  onSymbolClick = null,
+  onClearMultiSelect = null,
+  onConstellationClick = null,
+  onClearAstroSelection = null,
+  onToggleSkyLayer = null,
+  getSkyLayerState = null,
+  onTransitClick = null,
+  onGlobalAspectClick = null,
+  onReadingModeChange = null,
+  onReadingHorizonChange = null,
+  onClusterIsolate = null,
+  onClusterDetail = null,
+  onOpenZoom = null,
+  onOpenDossierOverlay = null,
+  onAstroEntityClick = null,
+  onStartSkyDemo = null,
+  onClearSkyDemo = null,
+  onToggleMyAspects = null,
+  isMyAspectsVisible = null,
+  onOpenGuidedTour = null,
+  onReadingContextActivated = null,
+  onCollapseFocusedReading = null,
+  isCompassMeasureActive = null,
+  onCompassPickBody = null,
+  onCompassPickNatal = null,
+  onCompassPickConstellation = null,
+  getCompassSelection = null,
+}) {
+  ensureStearnsMarginsWs3Styles();
+
+  let currentPresetId = "ASA_SMITH_1850";
+  let currentMode = "local";
+  let currentReadingMode = readStoredReadingMode(); // "personal" | "global"
+  let currentReadingHorizon = "24h"; // "now" | "24h" | "7d" | "30d"
+  let currentTimelineSpan = "24h"; // "6h" | "24h" | "7d" | "30d"
+  let currentOutlookAlerts = [];
+  let currentClockText = "";
+  let cachedHorizonKey = "";
+  let cachedHorizonReading = null;
+  let currentCatalogs = null;
+  let currentSkyState = null;
+  let currentNatalChart = null;
+  let currentDailyBrief = null;
+  let currentBirthDateStr = "";
+  let currentBirthLocationLabel = "";
+  let currentBirthFirstName = "";
+  let currentIsSampleBirth = false;
+  let currentStackDetails = [];
+  let currentSelectedSet = new Set();
+  let activeSymbolSet = new Set();
+  let currentActiveEntity = null;
+  let lastActiveEntity = null;
+  let activeReadingContext = null; // { kind: "natal_placement" | "natal_aspect" | "retrograde_guide", ... }
+  let customBackLabel = null;
+
+  const readingNestedNavEl = document.getElementById("reading-nested-nav");
+  const readingBackBtnEl = document.getElementById("btn-reading-back");
+  const readingBackLabelEl = document.getElementById("reading-back-label");
+  const readingCollapseBtnEl = document.getElementById("btn-reading-collapse");
+
+  function getDefaultReadingBackLabel() {
+    return currentReadingMode === "global" ? "Back to Sky Weather" : "Back to Daily Reading";
+  }
+
+  function resolveReadingBackLabel() {
+    if (!customBackLabel || customBackLabel === "Back to Overview" || customBackLabel === "Back to List") {
+      return getDefaultReadingBackLabel();
+    }
+    return customBackLabel;
+  }
+
+  function getReadingMode() {
+    return currentReadingMode;
+  }
+
+  function getReadingHorizon() {
+    return currentReadingHorizon;
+  }
+
+  function getTimelineSpan() {
+    return currentTimelineSpan;
+  }
+
+  function normalizeTimelineSpanId(spanId) {
+    return ["6h", "24h", "7d", "30d"].includes(spanId) ? spanId : "24h";
+  }
+
+  function formatIsoLocalDateTimeToClock(isoStr, tzSuffix = "") {
+    const raw = String(isoStr || "").trim();
+    const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T\s](\d{1,2}):(\d{2})/);
+    if (!m) return "";
+    const y = toFiniteNumberOrNull(m[1]);
+    const mo = toFiniteNumberOrNull(m[2]);
+    const d = toFiniteNumberOrNull(m[3]);
+    const hh = toFiniteNumberOrNull(m[4]);
+    const mm = toFiniteNumberOrNull(m[5]);
+    if (y === null || mo === null || d === null || hh === null || mm === null) return "";
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+    const mon = MONTHS_SHORT[mo - 1];
+    const hhStr = String(Math.floor(hh)).padStart(2, "0");
+    const mmStr = String(Math.floor(mm)).padStart(2, "0");
+    const suffix = tzSuffix ? ` ${tzSuffix}` : "";
+    return `${mon} ${Math.floor(d)}, ${Math.floor(y)} \u00b7 ${hhStr}:${mmStr}${suffix}`;
+  }
+
+  function formatPanelClockText() {
+    const trimmedClock = String(currentClockText || "").trim();
+    if (trimmedClock && /\d{1,2}:\d{2}/.test(trimmedClock)) {
+      return trimmedClock;
+    }
+
+    if (currentMode === "birth") {
+      const birthIso = currentSkyState?.timeState?.datetimeLocal
+        || currentNatalChart?.timeState?.datetimeLocal
+        || "";
+      const tzLabel = currentNatalChart?.timeUnknown
+        ? "Noon"
+        : (currentNatalChart?.profile?.tzLabel || "");
+      const formattedBirth = formatIsoLocalDateTimeToClock(birthIso, tzLabel);
+      if (formattedBirth) return formattedBirth;
+      if (currentBirthDateStr) {
+        const base = formatBirthStamp(currentBirthDateStr, "");
+        return currentNatalChart?.timeUnknown ? `${base} \u00b7 12:00 Noon` : base;
+      }
+      return trimmedClock || "";
+    }
+
+    const liveLocalIso = currentSkyState?.timeState?.datetimeLocal || "";
+    const formattedLocal = formatIsoLocalDateTimeToClock(liveLocalIso);
+    if (formattedLocal) return formattedLocal;
+
+    const liveUtcIso = currentSkyState?.timeState?.datetimeUtc || "";
+    const formattedUtc = formatIsoLocalDateTimeToClock(liveUtcIso, "UTC");
+    if (formattedUtc) return formattedUtc;
+
+    const jdUtc = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc);
+    if (jdUtc !== null) {
+      const d = new Date((jdUtc - 2440587.5) * 86400000);
+      if (Number.isFinite(d.getTime())) {
+        return formatIsoLocalDateTimeToClock(d.toISOString(), "UTC");
+      }
+    }
+    return trimmedClock || "";
+  }
+
+  function ensurePanelClockBadge(headEl, slotKey, insertBeforeSelector = null) {
+    if (!headEl || typeof document === "undefined") return null;
+    let badge = headEl.querySelector(`.panel-live-clock[data-panel-clock="${slotKey}"]`);
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "panel-live-clock";
+      badge.dataset.panelClock = slotKey;
+      const anchor = insertBeforeSelector ? headEl.querySelector(insertBeforeSelector) : null;
+      if (anchor && anchor.parentElement === headEl) {
+        headEl.insertBefore(badge, anchor);
+      } else {
+        headEl.appendChild(badge);
+      }
+    }
+    return badge;
+  }
+
+  function syncPanelLiveClocks() {
+    if (typeof document === "undefined") return;
+    const text = formatPanelClockText();
+    const isBirth = currentMode === "birth";
+
+    // 1. Reading header clock
+    const readingPlate = readingBodyEl?.closest("#st-reading-plate")
+      || document.getElementById("st-reading-plate");
+    const readingHead = readingPlate?.querySelector(".tarot-plate-head") || null;
+    const readingBadge = ensurePanelClockBadge(readingHead, "reading", ".tarot-plate-head-right");
+
+    // 2. Chart header clock
+    const natalPlate = miniNatalTriadEl?.closest("#st-natal-plate")
+      || document.getElementById("st-natal-plate");
+    const natalHead = natalPlate?.querySelector(".tarot-plate-head") || null;
+    const chartBadge = ensurePanelClockBadge(natalHead, "chart");
+
+    // 3. Sky Key header clock
+    const keyPlate = symbolsGridEl?.closest("#st-key-plate")
+      || document.getElementById("st-key-plate");
+    const keyHead = keyPlate?.querySelector("summary.tarot-plate-head")
+      || keyPlate?.querySelector(".tarot-plate-head")
+      || null;
+    const keyBadge = ensurePanelClockBadge(keyHead, "sky-key", ".tarot-plate-kicker");
+
+    for (const badge of [readingBadge, chartBadge, keyBadge]) {
+      if (!badge) continue;
+      badge.hidden = !text;
+      if (badge.textContent !== text) badge.textContent = text;
+      badge.classList.toggle("panel-live-clock--birth", isBirth);
+      badge.title = isBirth ? "Birth Sky exact time" : "Live Sky exact time";
+    }
+  }
+
+  function formatTzOffsetFromMinutes(tzMin) {
+    const m = toFiniteNumberOrNull(tzMin);
+    if (m === null) return null;
+    const rounded = Math.round(m);
+    const sign = rounded < 0 ? "-" : "+";
+    const abs = Math.abs(rounded);
+    const hh = String(Math.floor(abs / 60)).padStart(2, "0");
+    const mm = String(abs % 60).padStart(2, "0");
+    return `${sign}${hh}:${mm}`;
+  }
+
+  function resolveObserverTzOffsetStr(skyState = currentSkyState) {
+    const explicit = skyState?.tzOffsetStr || skyState?.timeState?.tzOffsetStr;
+    if (typeof explicit === "string" && explicit.trim()) return explicit.trim();
+    const fromMin = formatTzOffsetFromMinutes(skyState?.timeState?.tzOffsetMin);
+    return fromMin || "+00:00";
+  }
+
+  function setReadingHorizon(horizon, { silent = false } = {}) {
+    const normalized = normalizeReadingHorizon(horizon);
+    const changed = currentReadingHorizon !== normalized;
+    if (!changed) {
+      return currentReadingHorizon;
+    }
+    currentReadingHorizon = normalized;
+    currentTimelineSpan = normalized === "now" ? "6h" : normalized;
+    cachedHorizonKey = "";
+    cachedHorizonReading = null;
+    syncReadingNestedNav();
+    renderReadingInsert();
+    if (!silent && typeof onReadingHorizonChange === "function") {
+      onReadingHorizonChange(normalized);
+    }
+    return currentReadingHorizon;
+  }
+
+  function setTimelineSpan(spanId, outlookAlerts = null) {
+    const normalizedSpan = normalizeTimelineSpanId(spanId);
+    const mappedHorizon = normalizedSpan === "6h" ? "now" : normalizedSpan;
+    currentTimelineSpan = normalizedSpan;
+    currentReadingHorizon = normalizeReadingHorizon(mappedHorizon);
+    if (Array.isArray(outlookAlerts)) {
+      currentOutlookAlerts = outlookAlerts;
+    }
+    cachedHorizonKey = "";
+    cachedHorizonReading = null;
+    syncReadingNestedNav();
+    renderReadingInsert();
+    syncPanelLiveClocks();
+    return currentTimelineSpan;
+  }
+
+  function resolveActiveOutlookAlertsForSpan() {
+    if (currentMode === "birth") return [];
+    if (currentTimelineSpan !== "7d" && currentTimelineSpan !== "30d") return [];
+    let rawAlerts = Array.isArray(currentOutlookAlerts) ? currentOutlookAlerts : [];
+    if (rawAlerts.length === 0) {
+      const jdUtc = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc);
+      if (jdUtc !== null) {
+        try {
+          const days = currentTimelineSpan === "30d" ? 30 : 7;
+          rawAlerts = scanOutlookAlerts(jdUtc, days, currentCatalogs, currentNatalChart) || [];
+        } catch {
+          rawAlerts = [];
+        }
+      }
+    }
+    if (rawAlerts.length === 0) return [];
+    if (currentReadingMode === "personal") {
+      const personal = rawAlerts.filter((al) =>
+        al?.type === "natal_transit"
+        || al?.severity === "natal"
+        || Boolean(al?.isNatal)
+        || Boolean(al?.natalBodyName)
+        || Boolean(al?.natalLabel)
+      );
+      return personal.length > 0 ? personal : rawAlerts;
+    }
+    const collective = rawAlerts.filter((al) =>
+      al?.type !== "natal_transit" && !al?.natalBodyName
+    );
+    return collective.length > 0 ? collective : rawAlerts;
+  }
+
+  function renderTimelineOutlookSection(parentEl) {
+    if (!parentEl || currentMode === "birth") return;
+    if (currentTimelineSpan !== "7d" && currentTimelineSpan !== "30d") return;
+    const alerts = resolveActiveOutlookAlertsForSpan();
+    if (!alerts.length) return;
+
+    const spanLabel = currentTimelineSpan === "30d" ? "30-DAY TRANSIT OUTLOOK" : "7-DAY TRANSIT OUTLOOK";
+    const sec = document.createElement("section");
+    sec.className = "sky-weather-section reading-outlook-section";
+    const head = document.createElement("div");
+    head.className = "sky-weather-kicker-row";
+    head.innerHTML = `<span>${spanLabel}</span><span class="sky-weather-kicker-sub">${alerts.length} passage${alerts.length === 1 ? "" : "s"}</span>`;
+    sec.appendChild(head);
+
+    const list = document.createElement("div");
+    list.className = "sky-weather-list";
+    for (const al of alerts.slice(0, 6)) {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "sky-weather-row";
+      const isRx = al.type === "retrograde_active" || al.type === "station_retrograde" || Boolean(al.isRetrograde);
+      const bodyKey = al.planet || al.transitBodyName || al.transitPlanet || "Sun";
+      const offsetNum = toFiniteNumberOrNull(al.offsetDays);
+      const timingStat = al.dateLabel
+        || (offsetNum !== null && offsetNum > 0.5 ? `+${Math.round(offsetNum)}d` : "Active");
+      const titleText = String(al.title || al.headline || `${bodyKey} Transit`).replace(/\bRx\b/g, "Retrograde");
+      const detailText = String(al.detail || al.summary || "").replace(/\bRx\b/g, "Retrograde");
+
+      row.innerHTML = `
+        <span aria-hidden="true">${svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx })}</span>
+        <span class="sky-weather-row-copy">
+          <span class="sky-weather-row-top">
+            <span class="sky-weather-row-title">${escHtml(titleText)}</span>
+            <span class="sky-weather-row-stat">${escHtml(timingStat)}</span>
+          </span>
+          ${detailText ? `<span class="sky-weather-row-sub">${escHtml(detailText)}</span>` : ""}
+        </span>
+      `;
+      row.addEventListener("click", () => {
+        onTransitClick?.(al);
+        const isStationOrRx = al.type === "retrograde_active" || al.type === "station_retrograde" || al.type === "station_direct";
+        if (isStationOrRx && al.planet) {
+          if (showRetrogradeReading(al.planet) && typeof onStartSkyDemo === "function") {
+            onStartSkyDemo({ kind: "retrograde", planetName: al.planet });
+          }
+          return;
+        }
+        if (al.aspectName && (al.natalBodyName || al.natalLabel)) {
+          const ids = [al.transitEntityId, al.natalConEntityId, al.entityIndex].filter((x) => x != null);
+          focusNatalAspect(al, ids, al.transitEntityId ?? al.natalConEntityId ?? ids[0]);
+          return;
+        }
+        const pId = ENTITY_SLOTS.PLANET_IDS[bodyKey] ?? al.transitEntityId ?? null;
+        if (pId != null && typeof onSymbolClick === "function") {
+          onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: pId }, { toggleMulti: false });
+        } else if (al.entityIndex != null && typeof onClusterDetail === "function") {
+          onClusterDetail(al.entityIndex);
+        }
+      });
+      list.appendChild(row);
+    }
+    sec.appendChild(list);
+    parentEl.appendChild(sec);
+  }
+
+  function buildHorizonCacheKey(mode = currentReadingMode, horizon = currentReadingHorizon) {
+    const jd = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc);
+    const bucketFactor = horizon === "now" ? 288 : (horizon === "24h" ? 144 : 24);
+    const jdBucket = jd !== null ? Math.floor(jd * bucketFactor) : "na";
+    const lat = toFiniteNumberOrNull(currentSkyState?.latDeg);
+    const lon = toFiniteNumberOrNull(currentSkyState?.lonDeg);
+    const tz = resolveObserverTzOffsetStr(currentSkyState);
+    const p = currentNatalChart?.profile || {};
+    const profileKey = mode === "global"
+      ? "global"
+      : `${p.dateStr || ""}|${p.timeStr || ""}|${p.timeUnknown ? 1 : 0}|${toFiniteNumberOrNull(p.latDeg) ?? ""}|${toFiniteNumberOrNull(p.lonDeg) ?? ""}`;
+    return `${mode}|${horizon}|${jdBucket}|${lat !== null ? lat.toFixed(2) : "na"}|${lon !== null ? lon.toFixed(2) : "na"}|${tz}|${profileKey}`;
+  }
+
+  function getMultiHorizonReading({ mode = currentReadingMode, horizon = currentReadingHorizon } = {}) {
+    if (!currentSkyState) return null;
+    const key = buildHorizonCacheKey(mode, horizon);
+    if (key === cachedHorizonKey && cachedHorizonReading) {
+      return cachedHorizonReading;
+    }
+    try {
+      const payload = computeMultiHorizonReading({
+        natalChart: mode === "personal" ? currentNatalChart : null,
+        skyState: currentSkyState,
+        horizon,
+        mode,
+        catalogs: currentCatalogs,
+        latDeg: toFiniteNumberOrNull(currentSkyState?.latDeg),
+        lonDeg: toFiniteNumberOrNull(currentSkyState?.lonDeg),
+        tzOffsetStr: resolveObserverTzOffsetStr(currentSkyState),
+      });
+      cachedHorizonKey = key;
+      cachedHorizonReading = payload;
+      return payload;
+    } catch {
+      return null;
+    }
+  }
+
+  function buildWhyDetailsEl(item) {
+    const why = explainReadingItem(item);
+    if (!why || !why.whyText) return null;
+    const det = document.createElement("details");
+    det.className = "reading-why-details";
+    det.addEventListener("click", (ev) => ev.stopPropagation());
+    const sum = document.createElement("summary");
+    sum.className = "reading-why-summary";
+    sum.textContent = "Why this?";
+    det.appendChild(sum);
+
+    const body = document.createElement("div");
+    body.className = "reading-why-body";
+    const mainP = document.createElement("div");
+    mainP.textContent = why.whyText;
+    body.appendChild(mainP);
+    if (why.geometrySummary) {
+      const geoP = document.createElement("div");
+      geoP.className = "reading-why-meta";
+      geoP.textContent = why.geometrySummary;
+      body.appendChild(geoP);
+    }
+    if (why.traditionSummary) {
+      const trP = document.createElement("div");
+      trP.className = "reading-why-meta";
+      trP.textContent = why.traditionSummary;
+      body.appendChild(trP);
+    }
+    if (Array.isArray(why.primaryPassages) && why.primaryPassages.length > 0) {
+      const passP = document.createElement("div");
+      passP.className = "reading-why-meta";
+      passP.textContent = `Primary rules: ${why.primaryPassages.slice(0, 3).map((p) => `${p.source} (${p.passage})`).join("; ")}`;
+      body.appendChild(passP);
+    }
+    if (Array.isArray(why.citations) && why.citations.length > 0) {
+      const citeP = document.createElement("div");
+      citeP.className = "reading-why-meta";
+      citeP.textContent = `Sources: ${why.citations.map((c) => `${c.author} — ${c.title}`).join("; ")}`;
+      body.appendChild(citeP);
+    }
+    det.appendChild(body);
+    return det;
+  }
+
+  function renderReadingProvenanceFoot(parentEl, reading) {
+    const cites = reading?.provenance?.citations;
+    if (!Array.isArray(cites) || cites.length === 0) return;
+    const foot = document.createElement("p");
+    foot.className = "reading-provenance-foot";
+    const names = cites.slice(0, 4).map((c) => `${c.author} (${c.title})`);
+    foot.textContent = `Grounded in: ${names.join(" · ")}${cites.length > 4 ? ` +${cites.length - 4} more` : ""}.`;
+    parentEl.appendChild(foot);
+  }
+
+  function renderReadingKeyDates(parentEl, reading, titleText = "KEY DATES") {
+    const timeline = Array.isArray(reading?.keyDatesTimeline) ? reading.keyDatesTimeline : [];
+    if (timeline.length === 0) return;
+    const sec = document.createElement("section");
+    sec.className = "sky-weather-section";
+    const head = document.createElement("div");
+    head.className = "sky-weather-kicker-row";
+    head.innerHTML = `<span>${escHtml(titleText)}</span><span class="sky-weather-kicker-sub">${timeline.length} milestones</span>`;
+    sec.appendChild(head);
+    const list = document.createElement("div");
+    list.className = "reading-keydates-list";
+    for (const ev of timeline.slice(0, 8)) {
+      const row = document.createElement("div");
+      row.className = "reading-keydate-row";
+      row.innerHTML = `<span class="reading-keydate-date">${escHtml(ev.dateTimeLabel || ev.dateLabel || "")}</span><span class="reading-keydate-title">${escHtml(ev.title || ev.label || "")}</span>`;
+      list.appendChild(row);
+    }
+    sec.appendChild(list);
+    parentEl.appendChild(sec);
+  }
+
+  function renderReadingHorizonTabs(parentEl) {
+    if (currentMode === "birth") return;
+    const tabsEl = document.createElement("div");
+    tabsEl.className = `reading-horizon-tabs${currentReadingMode === "global" ? " reading-mode-global" : ""}`;
+    tabsEl.setAttribute("role", "tablist");
+    tabsEl.setAttribute("aria-label", "Reading time horizon");
+    for (const id of ["now", "24h", "7d", "30d"]) {
+      const meta = READING_HORIZONS[id];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `reading-horizon-tab${currentReadingHorizon === id ? " is-active" : ""}`;
+      btn.dataset.readingHorizon = id;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(currentReadingHorizon === id));
+      btn.textContent = meta.shortLabel;
+      btn.addEventListener("click", () => setReadingHorizon(id));
+      tabsEl.appendChild(btn);
+    }
+    parentEl.appendChild(tabsEl);
+  }
+
+  function setReadingMode(mode, { persist = true, silent = false } = {}) {
+    const normalized = mode === "global" ? "global" : "personal";
+    const changed = currentReadingMode !== normalized;
+    currentReadingMode = normalized;
+    if (persist) writeStoredReadingMode(normalized);
+    syncReadingNestedNav();
+    renderReadingInsert();
+    if (changed && !silent && typeof onReadingModeChange === "function") {
+      onReadingModeChange(normalized);
+    }
+    return currentReadingMode;
+  }
+
+  function getSelectedSymbols() {
+    const merged = new Set();
+    for (const id of activeSymbolSet) {
+      if (PLANET_ENTITY_ID_SET.has(id)) merged.add(id);
+    }
+    for (const id of currentSelectedSet) {
+      if (PLANET_ENTITY_ID_SET.has(id)) merged.add(id);
+    }
+    return Array.from(merged);
+  }
+
+  function syncEphemerisRowActiveStates() {
+    if (!ephemerisGridEl) return;
+    const rows = ephemerisGridEl.querySelectorAll(".ephem-row[data-entity-index]");
+    for (const row of rows) {
+      const entIdx = toFiniteNumberOrNull(row.dataset.entityIndex);
+      const isLit = entIdx !== null && (activeSymbolSet.has(entIdx) || currentSelectedSet.has(entIdx));
+      row.classList.toggle("is-active", isLit);
+      row.setAttribute("aria-pressed", String(isLit));
+    }
+  }
+
+  function setSelectedSymbols(entityIndices) {
+    activeSymbolSet = new Set();
+    if (entityIndices && typeof entityIndices[Symbol.iterator] === "function") {
+      for (const id of entityIndices) {
+        if (PLANET_ENTITY_ID_SET.has(id)) activeSymbolSet.add(id);
+      }
+    }
+    for (const id of Array.from(currentSelectedSet)) {
+      if (PLANET_ENTITY_ID_SET.has(id) && !activeSymbolSet.has(id)) {
+        currentSelectedSet.delete(id);
+      }
+    }
+    renderSymbolsLegend();
+    renderEphemerisGrid();
+    syncEphemerisRowActiveStates();
+  }
+
+  function makeReadingContextKey(ctx) {
+    if (!ctx) return null;
+    if (ctx.kind === "natal_placement") return `placement:${ctx.bodyName || ""}`;
+    if (ctx.kind === "natal_aspect") {
+      const h = ctx.hit || {};
+      return `aspect:${h.kind || "asp"}:${h.transitBodyName || h.transitPlanet || h.bodyA || ""}:${h.natalBodyName || h.bodyB || ""}:${h.aspectName || h.headline || ""}`;
+    }
+    if (ctx.kind === "retrograde_guide") return `rx:${ctx.planetName || "all"}`;
+    return null;
+  }
+
+  function hasActiveReadingContext() {
+    return Boolean(activeReadingContext || currentStackDetails.length > 0);
+  }
+
+  function getActiveReadingKey() {
+    if (activeReadingContext) return makeReadingContextKey(activeReadingContext);
+    if (currentActiveEntity != null) return `entity:${currentActiveEntity}`;
+    return null;
+  }
+
+  function setReadingBackLabel(label) {
+    customBackLabel = label || null;
+    if (readingBackLabelEl) readingBackLabelEl.textContent = resolveReadingBackLabel();
+  }
+
+  function syncReadingNestedNav() {
+    if (!readingNestedNavEl) return;
+    const active = hasActiveReadingContext();
+    readingNestedNavEl.hidden = !active;
+    if (readingBackLabelEl) {
+      readingBackLabelEl.textContent = resolveReadingBackLabel();
+    }
+  }
+
+  readingBackBtnEl?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onCollapseFocusedReading?.();
+  });
+  readingCollapseBtnEl?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onCollapseFocusedReading?.();
+  });
+
+  let manualClusterCode = null;
+  let activeClusterCode = "Tau";
+  let lastMarginBounds = null;
+  let lastAvailLeft = 0;
+  let lastAvailRight = 0;
+  let lastEphemSig = "";
+
+  let leftExpanded = false;
+  let primerExpanded = false;
+  let placePanelExpanded = false;
+  let demoExpanded = false;
+  let currentDemoState = null; // { kind, planetName, aspectName, hit } | null
+  let insetExpanded = false;
+  let natalExpanded = false;
+  let birthEditorOpen = false;
+  let transitsExpanded = false;
+  let wasMobileBroadsheet = false;
+  let autoExpandedForMobile = false;
+
+  function syncInsetUiChrome() {
+    if (insetExpandBtn) {
+      insetExpandBtn.setAttribute("aria-expanded", String(insetExpanded));
+      insetExpandBtn.textContent = insetExpanded ? "Fold \u25B4" : "Unfold \u25BE";
+    }
+    if (insetTabsEl) insetTabsEl.hidden = !insetExpanded;
+    if (insetExpandedActionsEl) insetExpandedActionsEl.hidden = !insetExpanded;
+  }
+
+  function syncNatalUiChrome() {
+    if (natalExpandedBodyEl) natalExpandedBodyEl.hidden = !natalExpanded;
+    if (natalPlanetsDividerEl) natalPlanetsDividerEl.hidden = natalExpanded;
+    if (natalPlanetsHintEl) natalPlanetsHintEl.hidden = natalExpanded;
+    if (natalExpandBtn) {
+      natalExpandBtn.setAttribute("aria-expanded", String(natalExpanded));
+      natalExpandBtn.textContent = natalExpanded ? "Compact Chart" : "Full Chart";
+    }
+  }
+
+  function syncPrimerUiChrome() {
+    if (primerBodyEl) primerBodyEl.hidden = !primerExpanded;
+    if (primerHeadEl) primerHeadEl.setAttribute("aria-expanded", String(primerExpanded));
+    if (primerToggleBtn) {
+      primerToggleBtn.setAttribute("aria-expanded", String(primerExpanded));
+      primerToggleBtn.textContent = primerExpanded ? "\u25B4" : "\u25BE";
+      primerToggleBtn.title = primerExpanded ? "Fold Chart Guide" : "Unfold Chart Guide";
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 1. Dynamic Margin Sizing & Outer-Edge Framing (Generous Breathing Room Around Sky Disc)
+  // -------------------------------------------------------------------------
+  function applyColumnWidths() {
+    if (!stageEl) return;
+    const vw = window.innerWidth || lastMarginBounds?.viewportW || 1440;
+    const canExpandLeftInline = lastAvailLeft >= 240;
+    const canExpandRightInline = lastAvailRight >= 240;
+
+    // Crisp resting width while preserving generous quiet breathing room beside the sky circle
+    const quietLeftW = lastAvailLeft >= 420
+      ? 332
+      : (lastAvailLeft >= 330
+        ? Math.min(312, Math.max(272, lastAvailLeft - 42))
+        : Math.max(216, Math.min(268, lastAvailLeft - 24)));
+    const quietRightW = lastAvailRight >= 420
+      ? 332
+      : (lastAvailRight >= 330
+        ? Math.min(312, Math.max(272, lastAvailRight - 42))
+        : Math.max(216, Math.min(268, lastAvailRight - 24)));
+
+    // Gentle desktop hover-breathing (+20px) strictly outside sky horizon rim
+    const hoverLeftW = Math.min(quietLeftW + 20, Math.max(quietLeftW, lastAvailLeft - 28));
+    const hoverRightW = Math.min(quietRightW + 20, Math.max(quietRightW, lastAvailRight - 28));
+
+    // Expanded details (Jupiter Rx Leo, About, Full Chart, Transits) open BIGGER and WIDER
+    const leftWantsExpand = leftExpanded || primerExpanded || placePanelExpanded || demoExpanded;
+    const finalLeftW = leftWantsExpand && canExpandLeftInline
+      ? Math.max(336, Math.min(424, lastAvailLeft - 24))
+      : quietLeftW;
+
+    const rightWantsExpand = insetExpanded || natalExpanded || birthEditorOpen || transitsExpanded;
+    const finalRightW = rightWantsExpand && canExpandRightInline
+      ? Math.max(336, Math.min(424, lastAvailRight - 24))
+      : quietRightW;
+
+    // Push both columns toward the outer left/right viewport edges so the celestial circle
+    // breathes with generous museum margin on both flanks at every desktop width.
+    const mapLeftPx = lastMarginBounds ? Number(lastMarginBounds.left) : 390;
+    const mapRightPx = lastMarginBounds ? Number(lastMarginBounds.right) : (vw - 390);
+    const outerEdgePad = Math.max(16, Math.min(64, Math.round(vw * 0.018)));
+    const minLeftCircleGap = leftWantsExpand ? 28 : 44;
+    const minRightCircleGap = rightWantsExpand ? 28 : 44;
+    const leftOffsetX = Math.max(14, Math.min(outerEdgePad, Math.round(mapLeftPx - minLeftCircleGap - finalLeftW)));
+    const rightOffsetX = Math.max(14, Math.min(outerEdgePad, Math.round((vw - mapRightPx) - minRightCircleGap - finalRightW)));
+
+    stageEl.style.setProperty("--stearns-left-w", `${finalLeftW}px`);
+    stageEl.style.setProperty("--stearns-right-w", `${finalRightW}px`);
+    stageEl.style.setProperty("--stearns-left-hover-w", `${hoverLeftW}px`);
+    stageEl.style.setProperty("--stearns-right-hover-w", `${hoverRightW}px`);
+    stageEl.style.setProperty("--stearns-left-x", `${leftOffsetX}px`);
+    stageEl.style.setProperty("--stearns-right-x", `${rightOffsetX}px`);
+
+    leftMarginEl?.classList.toggle("is-expanded", leftWantsExpand && canExpandLeftInline);
+    rightMarginEl?.classList.toggle("is-expanded", rightWantsExpand && canExpandRightInline);
+  }
+
+  function updateMarginBounds(bounds, { isFullScreen = false, isTarotIntro = false, cameraMode = "zenith" } = {}) {
+    if (!stageEl || !bounds) return;
+    lastMarginBounds = bounds;
+    const vw = window.innerWidth || bounds.viewportW || 1280;
+    const isMobile = !isFullScreen && vw <= 1039;
+
+    if (isMobile && !wasMobileBroadsheet) {
+      insetExpanded = false;
+      natalExpanded = false;
+      autoExpandedForMobile = false;
+      syncInsetUiChrome();
+      syncNatalUiChrome();
+    } else if (!isMobile && wasMobileBroadsheet) {
+      if (autoExpandedForMobile) {
+        insetExpanded = false;
+        natalExpanded = false;
+        autoExpandedForMobile = false;
+        syncInsetUiChrome();
+        syncNatalUiChrome();
+      }
+    }
+    wasMobileBroadsheet = isMobile;
+
+    // Maintain >= 18px clean dark museum gutter between side columns and the sky circle/plate
+    lastAvailLeft = Math.floor(bounds.left - 18);
+    lastAvailRight = Math.floor(vw - bounds.right - 18);
+
+    const showMargins = !isFullScreen
+      && !isTarotIntro
+      && vw >= 1040
+      && cameraMode === "zenith"
+      && lastAvailLeft >= 184
+      && lastAvailRight >= 184;
+
+    document.body.classList.toggle("has-stearns-margins", showMargins);
+    if (!showMargins) {
+      leftMarginEl?.classList.remove("is-expanded");
+      rightMarginEl?.classList.remove("is-expanded");
+      if (currentCatalogs) {
+        renderClusterInset();
+        renderNatalFolio();
+        renderEphemerisGrid();
+      }
+      return;
+    }
+
+    applyColumnWidths();
+    if (currentCatalogs) {
+      renderClusterInset();
+      renderNatalFolio();
+      renderEphemerisGrid();
+    }
+  }
+
+  function canUseInlineLeft() {
+    return (document.body.classList.contains("has-stearns-margins") && lastAvailLeft >= 250)
+      || document.body.classList.contains("is-mobile-broadsheet");
+  }
+
+  function canUseInlineRight() {
+    return (document.body.classList.contains("has-stearns-margins") && lastAvailRight >= 250)
+      || document.body.classList.contains("is-mobile-broadsheet");
+  }
+
+  function setLeftExpanded(next) {
+    const target = Boolean(next);
+    if (target && !canUseInlineLeft() && currentStackDetails.length > 0 && typeof onOpenDossierOverlay === "function") {
+      onOpenDossierOverlay();
+      return;
+    }
+    leftExpanded = target;
+    applyColumnWidths();
+    renderReadingInsert();
+  }
+
+  function setInsetExpanded(next) {
+    const target = Boolean(next);
+    if (target && !canUseInlineRight() && typeof onOpenZoom === "function") {
+      onOpenZoom("inset");
+      return;
+    }
+    insetExpanded = target;
+    autoExpandedForMobile = false;
+    syncInsetUiChrome();
+    applyColumnWidths();
+    // Re-render canvas after width settles so tangent plate is razor sharp!
+    renderClusterInset();
+    requestAnimationFrame(() => renderClusterInset());
+  }
+
+  function setNatalExpanded(next) {
+    const target = Boolean(next);
+    if (target && !canUseInlineRight() && typeof onOpenZoom === "function") {
+      renderZoomNatalMirror();
+      onOpenZoom("natal");
+      return;
+    }
+    natalExpanded = target;
+    autoExpandedForMobile = false;
+    syncNatalUiChrome();
+    applyColumnWidths();
+    renderNatalFolio();
+  }
+
+  function setBirthEditorOpen(next) {
+    birthEditorOpen = Boolean(next);
+    if (inlineBirthEditorEl) inlineBirthEditorEl.hidden = !birthEditorOpen;
+    if (miniNatalStampEl) {
+      miniNatalStampEl.setAttribute("aria-expanded", String(birthEditorOpen));
+      miniNatalStampEl.classList.toggle("is-active", birthEditorOpen);
+    }
+    applyColumnWidths();
+  }
+
+  function setTransitsExpanded(next) {
+    transitsExpanded = Boolean(next);
+    if (transitsPlateEl) transitsPlateEl.hidden = !transitsExpanded;
+    applyColumnWidths();
+  }
+
+  function setPrimerExpanded(next) {
+    primerExpanded = Boolean(next);
+    syncPrimerUiChrome();
+    applyColumnWidths();
+  }
+
+  function setPlacePanelExpanded(next) {
+    placePanelExpanded = Boolean(next);
+    applyColumnWidths();
+  }
+
+  function setDemoExpanded(next) {
+    demoExpanded = Boolean(next);
+    applyColumnWidths();
+  }
+
+  function setActiveDemoState(nextState) {
+    currentDemoState = nextState || null;
+    renderReadingInsert();
+  }
+
+  // Wire inline toggle buttons
+  deeperReadingBtn?.addEventListener("click", () => setLeftExpanded(!leftExpanded));
+  const togglePrimer = () => setPrimerExpanded(!primerExpanded);
+  primerHeadEl?.addEventListener("click", (e) => {
+    if (e.target.closest("button")) return;
+    togglePrimer();
+  });
+  primerHeadEl?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); togglePrimer(); }
+  });
+  primerToggleBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePrimer();
+  });
+
+  function getAscLonDeg() {
+    if (currentNatalChart?.timeUnknown || !currentNatalChart?.risingSign) return null;
+    const explicit = toFiniteNumberOrNull(currentNatalChart.risingSign.eclLonDeg);
+    if (explicit !== null) return explicit;
+    return resolvePlacementLonDeg(
+      currentNatalChart.risingSign.name,
+      currentNatalChart.risingSign.degFormatted,
+      null
+    );
+  }
+
+  function getNatalWheelPoints() {
+    if (!currentNatalChart) return [];
+    const pts = [];
+    for (const p of currentNatalChart.placements || []) {
+      const lon = resolvePlacementLonDeg(p.sign, p.degFormatted, p.eclLonDeg);
+      if (lon != null) pts.push({ bodyKey: normalizeBodyKey(p.name), lonDeg: lon });
+    }
+    if (currentNatalChart.risingSign) {
+      const lon = resolvePlacementLonDeg(
+        currentNatalChart.risingSign.name,
+        currentNatalChart.risingSign.degFormatted,
+        currentNatalChart.risingSign.eclLonDeg
+      );
+      if (lon != null) pts.push({ bodyKey: "Ascendant", lonDeg: lon });
+    }
+    if (currentNatalChart.mcSign) {
+      const lon = resolvePlacementLonDeg(
+        currentNatalChart.mcSign.name,
+        currentNatalChart.mcSign.degFormatted,
+        currentNatalChart.mcSign.eclLonDeg
+      );
+      if (lon != null) pts.push({ bodyKey: "Midheaven", lonDeg: lon });
+    }
+    return pts;
+  }
+
+  function renderChartPrimer() {
+    if (!primerLessonsEl || primerLessonsEl.dataset.rendered === "1") return;
+    primerLessonsEl.dataset.rendered = "1";
+    primerLessonsEl.textContent = "";
+
+    for (const lesson of CHART_PRIMER_LESSONS) {
+      const details = document.createElement("details");
+      details.className = "primer-lesson";
+      details.dataset.lessonId = lesson.id;
+
+      let visualHtml = "";
+      if (lesson.id === "retrograde-mechanics") {
+        visualHtml = `
+          <div class="reading-rx-diagram-wrap">
+            ${svgRetrogradeLoopDiagram({
+              planetName: "Mercury",
+              signName: "Apparent Loop",
+              width: 244,
+              height: 110,
+            })}
+          </div>
+        `;
+      } else if (lesson.id === "aspects-and-degrees") {
+        const aspectKeys = ["Conjunction", "Sextile", "Square", "Trine", "Opposition"];
+        visualHtml = `
+          <div class="primer-aspects-grid">
+            ${aspectKeys.map((k) => {
+              const ex = ASPECT_EXPLAINERS[k];
+              return `
+                <button type="button" class="primer-aspect-item primer-aspect-btn" data-demo-aspect="${escHtml(k)}" title="Draw ${escHtml(ex.name)} (${ex.angleDeg}\u00b0) live on the sky map">
+                  ${svgAspectAngleBadge(k, { size: 28 })}
+                  <div class="primer-aspect-copy">
+                    <span class="primer-aspect-name">${escHtml(ex.name)} &middot; ${ex.angleDeg}&deg;</span>
+                    <span class="primer-aspect-tag">${escHtml(ex.plainTag)}</span>
+                  </div>
+                  <span class="primer-aspect-play" aria-hidden="true">&#x25B8; Sky</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      const playLabelMap = {
+        "four-part-formula": "Play 4-Step Tour on Sky",
+        "retrograde-mechanics": "Watch Retrograde Loop on Sky",
+        "aspects-and-degrees": "Tour All 5 Aspects on Sky",
+        "signs-vs-constellations": "See Precession Shift on Sky",
+        "daily-transits": "Show Live Transit Web on Sky",
+        "elements-and-modalities": "Tour Element Triangles on Sky",
+      };
+      const playLabel = playLabelMap[lesson.id] || "Play on Sky";
+
+      details.innerHTML = `
+        <summary class="primer-lesson-summary">
+          <span class="primer-lesson-num">${escHtml(lesson.numeral)}</span>
+          <span class="primer-lesson-head-copy">
+            <span class="primer-lesson-title">${escHtml(lesson.title)}</span>
+            <span class="primer-lesson-sub">${escHtml(lesson.subtitle)}</span>
+          </span>
+          <span class="primer-lesson-caret" aria-hidden="true">&#x25BE;</span>
+        </summary>
+        <div class="primer-lesson-body">
+          <p class="primer-lesson-prose">${escHtml(lesson.body)}</p>
+          ${visualHtml}
+          <button type="button" class="tarot-demo-btn" data-demo-lesson="${escHtml(lesson.id)}">
+            <span class="demo-play-tri" aria-hidden="true">&#x25B8;</span>
+            <span>${escHtml(playLabel)}</span>
+          </button>
+          ${lesson.formulaHint ? `<p class="primer-formula-hint">${escHtml(lesson.formulaHint)}</p>` : ""}
+        </div>
+      `;
+
+      details.querySelector("[data-demo-lesson]")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (typeof onStartSkyDemo === "function") {
+          onStartSkyDemo({ kind: "lesson", lessonId: lesson.id });
+        }
+      });
+      details.querySelectorAll("[data-demo-aspect]").forEach((aspBtn) => {
+        aspBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const aspectName = aspBtn.dataset.demoAspect;
+          if (typeof onStartSkyDemo === "function") {
+            onStartSkyDemo({ kind: "aspect", aspectName });
+          }
+        });
+      });
+
+      primerLessonsEl.appendChild(details);
+    }
+  }
+  renderChartPrimer();
+  syncPrimerUiChrome();
+
+  // -------------------------------------------------------------------------
+  // 2. Left Live Esoteric Reading Insert (`READING`) — Zero Redundant Stack!
+  // -------------------------------------------------------------------------
+  function renderReadingInsert() {
+    if (!readingBodyEl) return;
+    syncReadingNestedNav();
+
+    // A) Subtle Roman numeral breadcrumbs only when multiple targets are focused
+    if (readingBreadcrumbsEl) {
+      readingBreadcrumbsEl.textContent = "";
+      if (currentStackDetails.length > 1) {
+        currentStackDetails.forEach((d, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `reading-crumb${d.entityIndex === currentActiveEntity ? " is-active" : ""}`;
+          btn.textContent = ROMAN_NUMERALS[idx] || String(idx + 1);
+          btn.title = `${d.shortTitle || d.title}`;
+          btn.addEventListener("click", () => {
+            activeReadingContext = null;
+            if (typeof onSelectStackEntry === "function") onSelectStackEntry(d.entityIndex);
+          });
+          readingBreadcrumbsEl.appendChild(btn);
+        });
+      }
+    }
+
+    readingBodyEl.textContent = "";
+    const readingPlateEl = readingBodyEl.closest(".tarot-plate");
+    const readingTitleEl = document.getElementById("st-reading-title");
+    const hasActiveReading = Boolean(activeReadingContext || currentStackDetails.length > 0);
+    readingPlateEl?.classList.toggle("is-focused", hasActiveReading);
+    if (readingTitleEl) {
+      if (hasActiveReading) {
+        readingTitleEl.textContent = "READING";
+      } else if (currentMode === "birth") {
+        readingTitleEl.textContent = "BIRTH SKY";
+      } else if (currentReadingMode === "global") {
+        if (currentTimelineSpan === "7d") readingTitleEl.textContent = "7-DAY SKY WEATHER";
+        else if (currentTimelineSpan === "30d") readingTitleEl.textContent = "30-DAY SKY WEATHER";
+        else if (currentTimelineSpan === "6h") readingTitleEl.textContent = "SKY WEATHER \u00b7 6H";
+        else readingTitleEl.textContent = "SKY WEATHER \u00b7 24H";
+      } else {
+        if (currentTimelineSpan === "7d") readingTitleEl.textContent = "7-DAY OUTLOOK";
+        else if (currentTimelineSpan === "30d") readingTitleEl.textContent = "30-DAY OUTLOOK";
+        else readingTitleEl.textContent = "DAILY READING";
+      }
+    }
+    syncPanelLiveClocks();
+
+    // Priority 1: Explicit Natal Placement Reading Context (Transparent 4-Part Building Blocks + Zodiac Wheel!)
+    if (activeReadingContext?.kind === "natal_placement") {
+      const ctx = activeReadingContext;
+      const desc = describeNatalPlacement({
+        bodyName: ctx.bodyName,
+        signName: ctx.signName,
+        degFormatted: ctx.degFormatted,
+        houseNum: ctx.houseNum,
+        isRetrograde: ctx.isRetrograde,
+      });
+      const primer = buildTransparentPlacementReading(
+        {
+          bodyName: ctx.bodyName,
+          signName: ctx.signName,
+          degFormatted: ctx.degFormatted,
+          houseNum: ctx.houseNum,
+          isRetrograde: ctx.isRetrograde,
+        },
+        currentNatalChart
+      );
+      const bodyMeaning = getBodyMeaning(ctx.bodyName);
+      const signMeaning = getSignMeaning(ctx.signName);
+      const houseMeaning = getHouseMeaning(ctx.houseNum);
+      const lonDeg = resolvePlacementLonDeg(ctx.signName, ctx.degFormatted, ctx.eclLonDeg);
+      const ascLonDeg = getAscLonDeg();
+      const natalWheelPts = getNatalWheelPoints();
+
+      const bodySvg = svgBodyGlyph(ctx.bodyName, {
+        size: 26,
+        glowing: ctx.bodyName === "Sun" || ctx.bodyName === "Moon",
+        isRetrograde: ctx.isRetrograde,
+      });
+      const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 17 }) : "";
+      const wheelSvg = lonDeg != null
+        ? svgAspectGeometryWheel({
+            transitBody: ctx.bodyName,
+            transitLonDeg: lonDeg,
+            transitSign: ctx.signName,
+            natalLonDeg: null,
+            isRetrograde: ctx.isRetrograde,
+            allNatalPoints: natalWheelPts,
+            ascLonDeg,
+            size: 232,
+          })
+        : "";
+      const rxDiagramSvg = ctx.isRetrograde
+        ? svgRetrogradeLoopDiagram({
+            planetName: bodyMeaning?.title || ctx.bodyName,
+            signName: ctx.signName,
+            degFormatted: ctx.degFormatted,
+            width: 244,
+            height: 110,
+          })
+        : "";
+
+      readingBodyEl.innerHTML = `
+        <div class="reading-hero">
+          <span class="reading-sigil">${bodySvg}</span>
+          <div class="reading-head-copy">
+            <div class="reading-title">${escHtml(desc.headline)}</div>
+            <div class="reading-role">${signSvg}<span>${escHtml(desc.roleCaption)}</span></div>
+            ${desc.houseCaption ? `<div class="reading-house">${escHtml(desc.houseCaption)}</div>` : ""}
+          </div>
+        </div>
+        <p class="reading-prose">${escHtml(primer.plainSummary || desc.reading)}</p>
+        ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+        <div class="reading-section-label">BUILDING BLOCKS</div>
+        <div class="reading-blocks-list">
+          ${(primer.formulaSteps || []).map((st) => `
+            <div class="reading-block-item">
+              <div class="reading-block-head">
+                <span class="reading-block-label">${escHtml(st.label)}</span>
+                <span class="reading-block-val">${escHtml(st.value)}</span>
+              </div>
+              <p class="reading-block-meaning">${escHtml(st.meaning)}</p>
+            </div>
+          `).join("")}
+        </div>
+        ${rxDiagramSvg ? `<div class="reading-rx-diagram-wrap">${rxDiagramSvg}</div>` : ""}
+        ${leftExpanded ? `
+          <div class="reading-expanded">
+            ${svgTarotDivider({ motif: "diamond", width: 220 })}
+            <div class="reading-section-label">HOW TO READ IT YOURSELF</div>
+            <p class="reading-detail-line">${escHtml(primer.howToReadIt)}</p>
+            ${bodyMeaning ? `<p class="reading-detail-line"><strong>${escHtml(bodyMeaning.title)}:</strong> ${escHtml(bodyMeaning.plainIntro)}</p>` : ""}
+            ${signMeaning ? `<p class="reading-detail-line"><strong>${escHtml(signMeaning.name)} (${escHtml(signMeaning.archetype)}):</strong> ${escHtml(signMeaning.plainSummary)}</p>` : ""}
+            ${houseMeaning ? `<p class="reading-detail-line"><strong>${escHtml(houseMeaning.name)}:</strong> ${escHtml(houseMeaning.plainMeaning)}</p>` : ""}
+            ${primer.skyFact ? `<p class="reading-sky-note">${escHtml(primer.skyFact)}</p>` : ""}
+          </div>
+        ` : (primer.skyFact ? `<p class="reading-sky-note">${escHtml(primer.skyFact)}</p>` : "")}
+      `;
+
+      if (readingFooterEl) readingFooterEl.hidden = false;
+      if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+      return;
+    }
+
+    // Priority 2: Explicit Natal Aspect / Transit / Live Global Alignment Reading Context
+    // Renders: 4-Part Glyph Formula + Live 360° Aspect Geometry Wheel + Retrograde S-Loop + How Astrologers Derive This!
+    if (activeReadingContext?.kind === "natal_aspect") {
+      const hit = activeReadingContext.hit;
+
+      // Global Sky Weather overhead planet-to-planet alignment (honestly non-natal!)
+      if (hit?.kind === "global_aspect") {
+        const bodyAName = hit.bodyA || hit.transitBodyName || "Sun";
+        const bodyBName = hit.bodyB || hit.natalBodyName || "Moon";
+        const lonA = toFiniteNumberOrNull(hit.transitLonDeg);
+        const lonB = toFiniteNumberOrNull(hit.natalLonDeg);
+        const orbNum = toFiniteNumberOrNull(hit.orbDeg);
+        const angleNum = toFiniteNumberOrNull(hit.angleDeg);
+        const deltaNum = toFiniteNumberOrNull(hit.eclDeltaDeg);
+        const aspectSpec = COMPASS_ASPECTS.find((a) => a.name === hit.aspectName) || null;
+        const bodyAMeta = getBodyMeaning(bodyAName);
+        const bodyBMeta = getBodyMeaning(bodyBName);
+        const isRx = Boolean(hit.isRetrograde);
+
+        const actorSvg = svgBodyGlyph(bodyAName, { size: 22, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: Boolean(hit.bodyARx) });
+        const targetSvg = svgBodyGlyph(bodyBName, { size: 20, glowing: bodyBName === "Sun" || bodyBName === "Moon", isRetrograde: Boolean(hit.bodyBRx) });
+        const angleBadgeSvg = svgAspectAngleBadge(hit.aspectName || "Conjunction", { size: 30 });
+        const connectorSub = angleNum !== null
+          ? `${angleNum}\u00b0${orbNum !== null ? ` \u00b7 ${orbNum.toFixed(1)}\u00b0 orb` : ""}`
+          : "Live Sky Alignment";
+
+        const liveLst = toFiniteNumberOrNull(currentSkyState?.timeState?.lstDeg);
+        const liveLat = toFiniteNumberOrNull(currentSkyState?.latDeg ?? currentSkyState?.timeState?.latDeg);
+        const liveObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.4393;
+        const liveAsc = (liveLst !== null && liveLat !== null)
+          ? toFiniteNumberOrNull(computeAscendantAndMc(liveLst, liveLat, liveObl)?.ascendantLonDeg)
+          : null;
+
+        const wheelSvg = lonA !== null
+          ? svgAspectGeometryWheel({
+              transitBody: bodyAName,
+              transitLonDeg: lonA,
+              transitSign: hit.transitSign || "",
+              natalLabel: `Live ${bodyBName}`,
+              natalBodyKey: bodyBName,
+              natalLonDeg: lonB,
+              natalSign: hit.natalSign || "",
+              natalIsLive: true,
+              aspectName: hit.aspectName || "",
+              angleDeg: angleNum,
+              orbDeg: orbNum,
+              isRetrograde: isRx,
+              allNatalPoints: [],
+              ascLonDeg: liveAsc,
+              size: 238,
+            })
+          : "";
+
+        const isAspectDemoActive = Boolean(
+          currentDemoState?.kind === "transit_aspect"
+          && (currentDemoState.hit === hit
+              || (currentDemoState.hit?.headline && currentDemoState.hit.headline === hit?.headline))
+        );
+
+        readingBodyEl.innerHTML = `
+          <div class="reading-hero">
+            <span class="reading-sigil">${svgBodyGlyph(bodyAName, { size: 25, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: Boolean(hit.bodyARx) })}</span>
+            <div class="reading-head-copy">
+              <div class="reading-title">${escHtml(hit.headline || `${bodyAName} ${hit.aspectName || ""} ${bodyBName}`)}</div>
+              <div class="reading-role">Live Overhead Sky Alignment &middot; ${escHtml(connectorSub)}</div>
+            </div>
+          </div>
+
+          <div class="reading-formula-strip" aria-label="Live planetary alignment geometry">
+            <div class="formula-node">
+              <span class="formula-node-glyph">${actorSvg}</span>
+              <span class="formula-node-name">${escHtml(bodyAName)}</span>
+              <span class="formula-node-role">${escHtml([hit.transitSign, hit.transitDegFormatted].filter(Boolean).join(" "))}</span>
+            </div>
+            <div class="formula-connector">
+              ${angleBadgeSvg}
+              <span class="formula-connector-label">${escHtml(hit.aspectName || "Aspect")}</span>
+            </div>
+            <div class="formula-node">
+              <span class="formula-node-glyph">${targetSvg}</span>
+              <span class="formula-node-name">${escHtml(bodyBName)}</span>
+              <span class="formula-node-role">${escHtml([hit.natalSign, hit.natalDegFormatted].filter(Boolean).join(" "))}</span>
+            </div>
+          </div>
+
+          ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+
+          <div class="reading-demo-actions">
+            <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
+              ${isAspectDemoActive
+                ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
+                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Show ${escHtml(angleNum !== null ? `${angleNum}\u00b0 ${hit.aspectName || "Aspect"}` : "Alignment")} on Sky</span>`}
+            </button>
+          </div>
+
+          <p class="reading-prose">${escHtml(aspectSpec?.expect || `Live ecliptic ${hit.aspectName || "alignment"} between ${bodyAName} and ${bodyBName}.`)}</p>
+
+          <div class="reading-section-label">LIVE ECLIPTIC GEOMETRY</div>
+          <p class="reading-detail-line">Measured live along the tropical ecliptic: ${escHtml(bodyAName)} (${escHtml([hit.transitSign, hit.transitDegFormatted].filter(Boolean).join(" "))}) and ${escHtml(bodyBName)} (${escHtml([hit.natalSign, hit.natalDegFormatted].filter(Boolean).join(" "))}) are separated by ${deltaNum !== null ? `${deltaNum.toFixed(1)}\u00b0` : "\u2014"}${orbNum !== null && angleNum !== null ? ` (${orbNum.toFixed(1)}\u00b0 from an exact ${angleNum}\u00b0 ${hit.aspectName})` : ""}.</p>
+          ${bodyAMeta?.astronomicalNote ? `<p class="reading-sky-note"><strong>${escHtml(bodyAName)}:</strong> ${escHtml(bodyAMeta.astronomicalNote)}</p>` : ""}
+          ${bodyBMeta?.astronomicalNote ? `<p class="reading-sky-note"><strong>${escHtml(bodyBName)}:</strong> ${escHtml(bodyBMeta.astronomicalNote)}</p>` : ""}
+        `;
+
+        readingBodyEl.querySelector('[data-reading-demo="aspect"]')?.addEventListener("click", () => {
+          if (isAspectDemoActive) {
+            onClearSkyDemo?.();
+          } else if (typeof onStartSkyDemo === "function") {
+            onStartSkyDemo({ kind: "transit_aspect", hit });
+          }
+        });
+
+        // Deterministic Readings Engine "Why this?" provenance on focused global alignment
+        const focusedGlobalWhy = buildWhyDetailsEl(hit);
+        if (focusedGlobalWhy) {
+          readingBodyEl.appendChild(focusedGlobalWhy);
+        } else {
+          const mhGlobal = getMultiHorizonReading({ mode: "global", horizon: currentReadingHorizon });
+          const gPool = [
+            ...(Array.isArray(mhGlobal?.items) ? mhGlobal.items : []),
+            ...(Array.isArray(mhGlobal?.sections?.globalAspectPeaks) ? mhGlobal.sections.globalAspectPeaks : []),
+          ];
+          const matched = gPool.find((gi) => {
+            if (!gi) return false;
+            const sameAsp = String(gi.aspectName || "").toLowerCase() === String(hit.aspectName || "").toLowerCase();
+            if (!sameAsp) return false;
+            const pA = [gi.bodyA || gi.transitBody, gi.bodyB || gi.natalBody].filter(Boolean).sort().join("|");
+            const pB = [bodyAName, bodyBName].filter(Boolean).sort().join("|");
+            return pA && pA === pB;
+          });
+          const fallbackWhy = buildWhyDetailsEl(matched);
+          if (fallbackWhy) readingBodyEl.appendChild(fallbackWhy);
+        }
+
+        if (readingFooterEl) readingFooterEl.hidden = false;
+        if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+        return;
+      }
+
+      const reading = buildTransparentTransitReading(hit, currentNatalChart, currentSkyState);
+      const actorKey = reading.formula.actor.bodyKey || hit.transitBodyName || hit.transitPlanet || "Sun";
+      const targetKey = reading.formula.target.bodyKey || hit.natalBodyName || "Ascendant";
+      const isRx = Boolean(hit.isRetrograde || hit.kind === "natal_retrograde");
+      const badgeKey = hit.kind === "natal_retrograde" ? "Retrograde" : (hit.aspectName || "Conjunction");
+      const actorSvg = svgBodyGlyph(actorKey, {
+        size: 22,
+        glowing: actorKey === "Sun" || actorKey === "Moon",
+        isRetrograde: isRx,
+      });
+      const targetSvg = hit.kind === "natal_retrograde" && reading.formula.target.sign
+        ? svgZodiacGlyph(reading.formula.target.sign, { size: 20 })
+        : svgBodyGlyph(targetKey, {
+            size: 20,
+            glowing: targetKey === "Sun" || targetKey === "Moon",
+          });
+      const angleBadgeSvg = svgAspectAngleBadge(badgeKey, { size: 30 });
+      const connectorAngle = toFiniteNumberOrNull(reading.formula.connector.angleDeg);
+      const connectorOrb = toFiniteNumberOrNull(reading.formula.connector.orbDeg);
+      const connectorSub = connectorAngle !== null
+        ? `${connectorAngle}\u00b0${connectorOrb !== null ? ` \u00b7 ${connectorOrb.toFixed(1)}\u00b0 orb` : ""}`
+        : "Inward Arc";
+
+      const ascLonDeg = getAscLonDeg();
+      const rawTransitLon = toFiniteNumberOrNull(hit.transitLonDeg);
+      const transitLon = rawTransitLon !== null
+        ? rawTransitLon
+        : resolvePlacementLonDeg(hit.transitSign, hit.transitDegFormatted, null);
+      const rawNatalLon = toFiniteNumberOrNull(hit.natalLonDeg);
+      const natalLon = hit.kind === "natal_retrograde"
+        ? null
+        : (rawNatalLon !== null
+            ? rawNatalLon
+            : resolvePlacementLonDeg(hit.natalSign, hit.natalDegFormatted, null));
+
+      const wheelSvg = transitLon != null
+        ? svgAspectGeometryWheel({
+            transitBody: actorKey,
+            transitLonDeg: transitLon,
+            transitSign: hit.transitSign || "",
+            natalLabel: reading.formula.target.name,
+            natalBodyKey: targetKey,
+            natalLonDeg: natalLon,
+            natalSign: hit.natalSign || "",
+            aspectName: hit.aspectName || "",
+            angleDeg: toFiniteNumberOrNull(hit.angleDeg),
+            orbDeg: toFiniteNumberOrNull(hit.orbDeg),
+            isRetrograde: isRx,
+            allNatalPoints: getNatalWheelPoints(),
+            ascLonDeg,
+            size: 238,
+          })
+        : "";
+
+      const rxDiagramSvg = isRx
+        ? svgRetrogradeLoopDiagram({
+            planetName: reading.formula.actor.name,
+            signName: hit.transitSign || "",
+            degFormatted: hit.transitDegFormatted || "",
+            width: 244,
+            height: 110,
+          })
+        : "";
+
+      const isAspectDemoActive = Boolean(
+        currentDemoState?.kind === "transit_aspect"
+        && (currentDemoState.hit === hit
+            || (currentDemoState.hit?.headline && currentDemoState.hit.headline === hit?.headline))
+      );
+      const isRxDemoActive = Boolean(
+        currentDemoState?.kind === "retrograde"
+        && String(currentDemoState.planetName || "").toLowerCase() === String(reading.formula.actor.name || "").toLowerCase()
+      );
+
+      readingBodyEl.innerHTML = `
+        <div class="reading-hero">
+          <span class="reading-sigil">${svgBodyGlyph(actorKey, { size: 25, glowing: actorKey === "Sun" || actorKey === "Moon", isRetrograde: isRx })}</span>
+          <div class="reading-head-copy">
+            <div class="reading-title">${escHtml(reading.headline)}</div>
+            <div class="reading-role">${escHtml(reading.formula.connector.label)} &middot; ${escHtml(connectorSub)}</div>
+          </div>
+        </div>
+
+        <div class="reading-formula-strip" aria-label="Four-part reading formula">
+          <div class="formula-node">
+            <span class="formula-node-glyph">${actorSvg}</span>
+            <span class="formula-node-name">${escHtml(reading.formula.actor.name)}</span>
+            <span class="formula-node-role">${escHtml(reading.formula.actor.governs)}</span>
+          </div>
+          <div class="formula-connector">
+            ${angleBadgeSvg}
+            <span class="formula-connector-label">${escHtml(reading.formula.connector.label)}</span>
+          </div>
+          <div class="formula-node">
+            <span class="formula-node-glyph">${targetSvg}</span>
+            <span class="formula-node-name">${escHtml(reading.formula.target.name)}</span>
+            <span class="formula-node-role">${escHtml(reading.formula.target.governs)}</span>
+          </div>
+        </div>
+
+        ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+        ${rxDiagramSvg ? `<div class="reading-rx-diagram-wrap">${rxDiagramSvg}</div>` : ""}
+
+        <div class="reading-demo-actions">
+          ${hit.kind !== "natal_retrograde" ? `
+            <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
+              ${isAspectDemoActive
+                ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
+                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Show ${escHtml(hit.angleDeg != null ? `${hit.angleDeg}\u00b0 ${hit.aspectName || "Aspect"}` : "Aspect")} on Sky</span>`}
+            </button>
+          ` : ""}
+          ${isRx ? `
+            <button type="button" class="tarot-demo-btn tarot-demo-btn--rx${isRxDemoActive ? " is-active" : ""}" data-reading-demo="retrograde" aria-pressed="${isRxDemoActive ? "true" : "false"}">
+              ${isRxDemoActive
+                ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
+                : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Watch ${escHtml(reading.formula.actor.name)} Retrograde Loop on Sky</span>`}
+            </button>
+          ` : ""}
+        </div>
+
+        <p class="reading-prose">${escHtml(reading.plainTheme)}</p>
+
+        <div class="reading-section-label">HOW ASTROLOGERS DERIVE THIS</div>
+        <p class="reading-detail-line">${escHtml(reading.howDerived)}</p>
+
+        ${reading.retrogradeNote ? `<p class="reading-detail-line reading-detail-line--rx"><strong>Retrograde Motion:</strong> ${escHtml(reading.retrogradeNote)}</p>` : ""}
+        ${reading.skyNote ? `<p class="reading-sky-note">${escHtml(reading.skyNote)}</p>` : ""}
+      `;
+
+      const aspectWhyEl = buildWhyDetailsEl(hit);
+      if (aspectWhyEl) {
+        readingBodyEl.appendChild(aspectWhyEl);
+      }
+
+      readingBodyEl.querySelector('[data-reading-demo="aspect"]')?.addEventListener("click", () => {
+        if (isAspectDemoActive) {
+          onClearSkyDemo?.();
+        } else if (typeof onStartSkyDemo === "function") {
+          onStartSkyDemo({ kind: "transit_aspect", hit });
+        }
+      });
+      readingBodyEl.querySelector('[data-reading-demo="retrograde"]')?.addEventListener("click", () => {
+        if (isRxDemoActive) {
+          onClearSkyDemo?.();
+        } else if (typeof onStartSkyDemo === "function") {
+          onStartSkyDemo({ kind: "retrograde", planetName: reading.formula.actor.name });
+        }
+      });
+
+      if (readingFooterEl) readingFooterEl.hidden = false;
+      if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+      return;
+    }
+
+    // Priority 3: Retrograde Guide Context (Always renders Live Retrograde S-Loop Diagram + Toggle on Sky button!)
+    if (activeReadingContext?.kind === "retrograde_guide") {
+      const allSkyPlanets = getAllSkyPlanetsWithPluto(currentSkyState);
+      const rxList = allSkyPlanets.filter((p) => p.isRetrograde);
+      const requestedName = activeReadingContext.planetName || null;
+      const leadRx = (requestedName && rxList.find((p) => p.name === requestedName))
+        || (requestedName && allSkyPlanets.find((p) => p.name === requestedName))
+        || rxList[0]
+        || null;
+      const demoPlanetName = requestedName || leadRx?.name || "Jupiter";
+      const rxSummary = rxList.length > 0
+        ? `Currently retrograde in the sky (${rxList.length}): ${rxList.map((p) => {
+            const z = p.zodiac || resolveZodiacFromLonPure(p.eclLonDeg);
+            return z?.name ? `${p.name} (${z.name})` : p.name;
+          }).join(", ")}.`
+        : "All planets are currently moving direct across this hour.";
+
+      const isRxDemoActive = currentDemoState?.kind === "retrograde";
+
+      const rxDiagramSvg = svgRetrogradeLoopDiagram({
+        planetName: demoPlanetName,
+        signName: leadRx?.zodiac?.name || resolveZodiacFromLonPure(leadRx?.eclLonDeg)?.name || "Apparent S-Loop",
+        degFormatted: leadRx?.zodiac?.degFormatted || "",
+        width: 244,
+        height: 112,
+      });
+
+      readingBodyEl.innerHTML = `
+        <div class="reading-hero">
+          <span class="reading-sigil">${svgBodyGlyph("Retrograde", { size: 24 })}</span>
+          <div class="reading-head-copy">
+            <div class="reading-title">${escHtml(requestedName ? `${requestedName} Retrograde` : RETROGRADE_GUIDE.title)}</div>
+            <div class="reading-role">Apparent Backward Drift &amp; Orbital Station</div>
+          </div>
+        </div>
+        <div class="reading-rx-diagram-wrap">${rxDiagramSvg}</div>
+        <div class="reading-demo-actions">
+          <button type="button" class="tarot-demo-btn tarot-demo-btn--rx${isRxDemoActive ? " is-active" : ""}" data-reading-demo="retrograde" aria-pressed="${isRxDemoActive ? "true" : "false"}">
+            ${isRxDemoActive
+              ? `<span>&#x2713; Showing on Sky &middot; Clear</span>`
+              : `<span class="demo-play-tri" aria-hidden="true">&#x25B8;</span><span>Watch ${escHtml(demoPlanetName)} Retrograde Loop on Sky</span>`}
+          </button>
+        </div>
+        <p class="reading-prose">${escHtml(RETROGRADE_PLAIN_EXPLAINER)}</p>
+        <p class="reading-sky-note">${escHtml(rxSummary)}</p>
+        <div class="reading-section-label">WHY IT HAPPENS IN THE SKY</div>
+        <p class="reading-detail-line">${escHtml(RETROGRADE_GUIDE.astronomy)}</p>
+        <p class="reading-detail-line">${escHtml(RETROGRADE_GUIDE.esoteric)}</p>
+      `;
+
+      readingBodyEl.querySelector('[data-reading-demo="retrograde"]')?.addEventListener("click", () => {
+        if (isRxDemoActive) {
+          onClearSkyDemo?.();
+        } else if (typeof onStartSkyDemo === "function") {
+          onStartSkyDemo({ kind: "retrograde", planetName: demoPlanetName });
+        }
+      });
+
+      if (readingFooterEl) readingFooterEl.hidden = false;
+      if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+      return;
+    }
+
+    // Priority 4: Active Selected Target on the Poster (Constellation, Planet, Sun, Moon, Feature)
+    const activeDetail = currentStackDetails.find((d) => d.entityIndex === currentActiveEntity)
+      || currentStackDetails[currentStackDetails.length - 1]
+      || null;
+
+    if (!activeDetail) {
+      // Unboxed editorial 2-tab underline switcher: Personal (Natal Transits) <-> Sky Weather (General Astronomy)
+      const modeTabsEl = document.createElement("div");
+      modeTabsEl.className = "reading-mode-tabs";
+      modeTabsEl.setAttribute("role", "tablist");
+      modeTabsEl.setAttribute("aria-label", "Reading mode");
+
+      const personalTab = document.createElement("button");
+      personalTab.type = "button";
+      personalTab.className = `reading-mode-tab${currentReadingMode === "personal" ? " is-active" : ""}`;
+      personalTab.dataset.readingMode = "personal";
+      personalTab.setAttribute("role", "tab");
+      personalTab.setAttribute("aria-selected", String(currentReadingMode === "personal"));
+      personalTab.textContent = "Personal";
+      personalTab.addEventListener("click", () => setReadingMode("personal"));
+
+      const globalTab = document.createElement("button");
+      globalTab.type = "button";
+      globalTab.className = `reading-mode-tab${currentReadingMode === "global" ? " is-active" : ""}`;
+      globalTab.dataset.readingMode = "global";
+      globalTab.setAttribute("role", "tab");
+      globalTab.setAttribute("aria-selected", String(currentReadingMode === "global"));
+      globalTab.textContent = "Sky Weather";
+      globalTab.addEventListener("click", () => setReadingMode("global"));
+
+      modeTabsEl.appendChild(personalTab);
+      modeTabsEl.appendChild(globalTab);
+      readingBodyEl.appendChild(modeTabsEl);
+      renderReadingHorizonTabs(readingBodyEl);
+
+      // Branch A: Global Sky Weather Mode (Non-Natal, Astronomy-First, Multi-Horizon Single Source of Truth)
+      if (currentReadingMode === "global") {
+        const globalReading = getMultiHorizonReading({ mode: "global", horizon: currentReadingHorizon });
+        const weather = computeGlobalSkyWeather(currentSkyState);
+        const panel = document.createElement("div");
+        panel.className = "sky-weather-panel";
+
+        if (globalReading?.framingNote) {
+          const frameP = document.createElement("p");
+          frameP.className = "reading-framing-note";
+          frameP.textContent = globalReading.framingNote;
+          panel.appendChild(frameP);
+        }
+        if (globalReading?.overview && currentReadingHorizon !== "now") {
+          const ovP = document.createElement("p");
+          ovP.className = "now-feed-summary";
+          ovP.textContent = globalReading.overview;
+          panel.appendChild(ovP);
+        }
+
+        // 1. Lunar Phase & Illumination (live on now/24h) or Lunar Quarters (7d/30d)
+        const lunarSec = document.createElement("section");
+        lunarSec.className = "sky-weather-section";
+        const lunarHead = document.createElement("div");
+        lunarHead.className = "sky-weather-kicker-row";
+        lunarHead.innerHTML = (currentReadingHorizon === "7d" || currentReadingHorizon === "30d")
+          ? `<span>LUNAR QUARTERS</span><span class="sky-weather-kicker-sub">${escHtml(READING_HORIZONS[currentReadingHorizon].cadenceLabel)}</span>`
+          : `<span>LUNAR PHASE &amp; ILLUMINATION</span><span class="sky-weather-kicker-sub">Live Ephemeris</span>`;
+        lunarSec.appendChild(lunarHead);
+
+        const horizonLunations = Array.isArray(globalReading?.sections?.lunations)
+          ? globalReading.sections.lunations
+          : [];
+        if ((currentReadingHorizon === "7d" || currentReadingHorizon === "30d") && horizonLunations.length > 0) {
+          const list = document.createElement("div");
+          list.className = "sky-weather-list";
+          for (const lun of horizonLunations) {
+            const card = document.createElement("div");
+            card.className = "reading-item-card";
+            const row = document.createElement("div");
+            row.className = "sky-weather-row";
+            row.innerHTML = `
+              <span aria-hidden="true">${svgLuminousMoon({ size: 19, glowing: lun.phaseName === "Full Moon" })}</span>
+              <span class="sky-weather-row-copy">
+                <span class="sky-weather-row-top">
+                  <span class="sky-weather-row-title">${escHtml(lun.headline || `${lun.phaseName} in ${lun.sign}`)}</span>
+                  <span class="sky-weather-row-stat">${escHtml(lun.timestamp?.dateTimeLabel || lun.dateLabel || "")}</span>
+                </span>
+                <span class="sky-weather-row-sub">${escHtml([lun.sign, lun.degFormatted].filter(Boolean).join(" "))}</span>
+              </span>
+            `;
+            card.appendChild(row);
+            const whyEl = buildWhyDetailsEl(lun);
+            if (whyEl) card.appendChild(whyEl);
+            list.appendChild(card);
+          }
+          lunarSec.appendChild(list);
+        } else if (weather.lunar) {
+          const lun = weather.lunar;
+          const lunarBtn = document.createElement("button");
+          lunarBtn.type = "button";
+          lunarBtn.className = "sky-weather-lunar-btn";
+          const signSvg = lun.signName ? svgZodiacGlyph(lun.signName, { size: 13 }) : "";
+          const illumLabel = lun.illumPct !== null ? `${Math.round(lun.illumPct)}% illuminated` : "";
+          const elongLabel = lun.elongDeg !== null ? `${Math.round(lun.elongDeg)}\u00b0 from Sun` : "";
+          const horizonLabel = lun.aboveHorizon
+            ? `Above horizon${lun.altDeg !== null ? ` \u00b7 Alt ${Math.round(lun.altDeg)}\u00b0` : ""}${lun.azBearing ? ` ${lun.azBearing}` : ""}`
+            : `Below horizon${lun.altDeg !== null ? ` (${Math.round(lun.altDeg)}\u00b0)` : ""}`;
+
+          lunarBtn.innerHTML = `
+            <span aria-hidden="true">${svgLuminousMoon({ size: 22, glowing: true })}</span>
+            <span class="sky-weather-lunar-copy">
+              <span class="sky-weather-lunar-title">${escHtml(lun.phaseName || "Moon")}${illumLabel ? ` \u00b7 ${escHtml(illumLabel)}` : ""}</span>
+              <span class="sky-weather-lunar-meta">
+                ${signSvg}<span>${escHtml([lun.signName, lun.degFormatted].filter(Boolean).join(" "))}</span>
+                ${elongLabel ? `<span>&middot; ${escHtml(elongLabel)}</span>` : ""}
+              </span>
+              <span class="sky-weather-lunar-meta">
+                <span class="ephem-vis-pip ${lun.aboveHorizon ? "ephem-vis-pip--up ephem-vis-pip--live-up" : ""}" aria-hidden="true"></span>
+                <span>${escHtml(horizonLabel)}</span>
+              </span>
+            </span>
+          `;
+          lunarBtn.addEventListener("click", () => {
+            if (typeof onSymbolClick === "function") {
+              onSymbolClick({ key: "Moon", label: "Moon", entityIndex: ENTITY_SLOTS.PLANET_IDS.Moon }, { toggleMulti: false });
+            }
+          });
+          lunarSec.appendChild(lunarBtn);
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "sky-weather-empty";
+          empty.textContent = "Awaiting live ephemeris coordinates.";
+          lunarSec.appendChild(empty);
+        }
+        panel.appendChild(lunarSec);
+
+        // 2. Live Overhead Planetary Alignments (Major Aspects via compass-engine.js)
+        const alignSec = document.createElement("section");
+        alignSec.className = "sky-weather-section";
+        const alignHead = document.createElement("div");
+        alignHead.className = "sky-weather-kicker-row";
+        alignHead.innerHTML = `<span>OVERHEAD PLANETARY ALIGNMENTS</span><span class="sky-weather-kicker-sub">Tightest Orbs</span>`;
+        alignSec.appendChild(alignHead);
+
+        if (weather.alignments.length > 0) {
+          const list = document.createElement("div");
+          list.className = "sky-weather-list";
+          const globalItemsPool = [
+            ...(Array.isArray(globalReading?.items) ? globalReading.items : []),
+            ...(Array.isArray(globalReading?.sections?.globalAspectPeaks) ? globalReading.sections.globalAspectPeaks : []),
+          ];
+          for (const al of weather.alignments.slice(0, 5)) {
+            const card = document.createElement("div");
+            card.className = "reading-item-card";
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "sky-weather-row";
+            const bSvg = svgBodyGlyph(al.bodyA, { size: 16, isRetrograde: Boolean(al.bodyARx) });
+            const aSvg = svgAspectAngleBadge(al.aspectName, { size: 20 });
+            row.innerHTML = `
+              <span class="st-transit-badges" aria-hidden="true">${bSvg}${aSvg}</span>
+              <span class="sky-weather-row-copy">
+                <span class="sky-weather-row-top">
+                  <span class="sky-weather-row-title">${escHtml(al.headline)}</span>
+                  <span class="sky-weather-row-stat">${al.orbDeg.toFixed(1)}\u00b0 orb</span>
+                </span>
+                <span class="sky-weather-row-sub">${escHtml(`${al.angleDeg}\u00b0 ${al.aspectName} \u00b7 ${al.transitSign} ${al.transitDegFormatted} \u2194 ${al.natalSign} ${al.natalDegFormatted}`)}</span>
+              </span>
+            `;
+            row.addEventListener("click", () => {
+              if (typeof onGlobalAspectClick === "function") {
+                onGlobalAspectClick(al);
+              } else if (typeof onTransitClick === "function") {
+                onTransitClick(al);
+              }
+              const ids = [al.transitEntityId, al.natalEntityId].filter((x) => x != null);
+              focusNatalAspect(al, ids, al.transitEntityId ?? al.natalEntityId ?? ids[0]);
+            });
+            card.appendChild(row);
+            const matchedGlobal = globalItemsPool.find((gi) => {
+              if (!gi) return false;
+              const sameAspect = String(gi.aspectName || "").toLowerCase() === String(al.aspectName || "").toLowerCase();
+              if (!sameAspect) return false;
+              const pairA = [gi.bodyA || gi.transitBody, gi.bodyB || gi.natalBody].filter(Boolean).sort().join("|");
+              const pairB = [al.bodyA, al.bodyB].filter(Boolean).sort().join("|");
+              return pairA && pairA === pairB;
+            });
+            const whyEl = buildWhyDetailsEl(matchedGlobal);
+            if (whyEl) card.appendChild(whyEl);
+            list.appendChild(card);
+          }
+          alignSec.appendChild(list);
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "sky-weather-empty";
+          empty.textContent = "No major planet-to-planet alignments are within tight orb at this hour.";
+          alignSec.appendChild(empty);
+        }
+        panel.appendChild(alignSec);
+
+        // 3. Active Retrograde & Motion Weather
+        const rxSec = document.createElement("section");
+        rxSec.className = "sky-weather-section";
+        const rxHead = document.createElement("div");
+        rxHead.className = "sky-weather-kicker-row";
+        rxHead.innerHTML = `<span>RETROGRADE &amp; MOTION WEATHER</span><span class="sky-weather-kicker-sub">${weather.retrogrades.length} active</span>`;
+        rxSec.appendChild(rxHead);
+
+        const rxExplainer = document.createElement("p");
+        rxExplainer.className = "sky-weather-rx-explainer";
+        rxExplainer.textContent = RETROGRADE_PLAIN_EXPLAINER;
+        rxSec.appendChild(rxExplainer);
+
+        if (weather.retrogrades.length > 0) {
+          const list = document.createElement("div");
+          list.className = "sky-weather-list";
+          for (const rx of weather.retrogrades) {
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "sky-weather-row";
+            const visText = rx.aboveHorizon
+              ? `Above horizon${rx.altDeg !== null ? ` \u00b7 Alt ${Math.round(rx.altDeg)}\u00b0` : ""}${rx.azBearing ? ` ${rx.azBearing}` : ""}`
+              : `Below horizon${rx.altDeg !== null ? ` (${Math.round(rx.altDeg)}\u00b0)` : ""}`;
+            row.innerHTML = `
+              <span aria-hidden="true">${svgBodyGlyph(rx.name, { size: 17, isRetrograde: true })}</span>
+              <span class="sky-weather-row-copy">
+                <span class="sky-weather-row-top">
+                  <span class="sky-weather-row-title">${escHtml(rx.name)} Retrograde</span>
+                  <span class="sky-weather-row-stat">${escHtml([rx.signName, rx.degFormatted].filter(Boolean).join(" "))}</span>
+                </span>
+                <span class="sky-weather-row-sub">${escHtml(visText)} &middot; Select to trace orbital loop</span>
+              </span>
+            `;
+            row.addEventListener("click", () => {
+              if (showRetrogradeReading(rx.name) && typeof onStartSkyDemo === "function") {
+                onStartSkyDemo({ kind: "retrograde", planetName: rx.name });
+              }
+            });
+            list.appendChild(row);
+          }
+          rxSec.appendChild(list);
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "sky-weather-empty";
+          empty.textContent = "All planets are moving direct (eastward against the fixed stars) at this hour.";
+          rxSec.appendChild(empty);
+        }
+        panel.appendChild(rxSec);
+
+        // 4. Visible Naked-Eye Planets Overhead Right Now
+        const visSec = document.createElement("section");
+        visSec.className = "sky-weather-section";
+        const visHead = document.createElement("div");
+        visHead.className = "sky-weather-kicker-row";
+        visHead.innerHTML = `<span>NAKED-EYE PLANETS OVERHEAD</span><span class="sky-weather-kicker-sub">${weather.visibleNakedEye.length} above horizon</span>`;
+        visSec.appendChild(visHead);
+
+        if (weather.visibleNakedEye.length > 0) {
+          const list = document.createElement("div");
+          list.className = "sky-weather-list";
+          for (const vp of weather.visibleNakedEye) {
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "sky-weather-row";
+            const altStr = vp.altDeg !== null ? `Alt ${Math.round(vp.altDeg)}\u00b0` : "";
+            const azStr = vp.azBearing ? `Az ${vp.azBearing}` : "";
+            const magStr = vp.mag !== null ? `mag ${vp.mag >= 0 ? "+" : ""}${vp.mag.toFixed(1)}` : "";
+            row.innerHTML = `
+              <span aria-hidden="true">${svgBodyGlyph(vp.name, { size: 17, isRetrograde: vp.isRetrograde })}</span>
+              <span class="sky-weather-row-copy">
+                <span class="sky-weather-row-top">
+                  <span class="sky-weather-row-title">${escHtml(vp.name)}${vp.isRetrograde ? " \u211E" : ""}</span>
+                  <span class="sky-weather-row-stat">${escHtml([altStr, azStr].filter(Boolean).join(" \u00b7 "))}</span>
+                </span>
+                <span class="sky-weather-row-sub">${escHtml([vp.signName ? `${vp.signName} ${vp.degFormatted}`.trim() : "", magStr, vp.daytimeGlare ? "Daytime glare" : ""].filter(Boolean).join(" \u00b7 "))}</span>
+              </span>
+            `;
+            row.addEventListener("click", () => {
+              if (typeof onSymbolClick === "function") {
+                onSymbolClick({ key: vp.name, label: vp.name, entityIndex: vp.entityIndex }, { toggleMulti: false });
+              }
+            });
+            list.appendChild(row);
+          }
+          visSec.appendChild(list);
+        } else {
+          const empty = document.createElement("p");
+          empty.className = "sky-weather-empty";
+          empty.textContent = weather.isDaytimeSky
+            ? "Any classical naked-eye planets above your horizon right now are obscured by daytime glare \u2014 scrub time forward toward dusk or dawn to observe them."
+            : "No classical naked-eye planets are above your local horizon right now \u2014 scrub time forward toward dusk or dawn to see them rise.";
+          visSec.appendChild(empty);
+        }
+
+        if (weather.visibleTelescopic.length > 0) {
+          const teleP = document.createElement("p");
+          teleP.className = "sky-weather-empty";
+          teleP.textContent = `Telescopic above horizon: ${weather.visibleTelescopic.map((t) => `${t.name} (Alt ${Math.round(t.altDeg)}\u00b0${t.azBearing ? ` ${t.azBearing}` : ""})`).join(", ")}.`;
+          visSec.appendChild(teleP);
+        }
+        panel.appendChild(visSec);
+
+        // 5. Notable Sky Events: Verified IAU/IMO Meteor Showers & Ephemeris Solstices/Equinoxes (Law 1 & Law 3)
+        // Deduplicate against SKY WEATHER TIMELINE in 7d / 30d horizons so showers & solstices never repeat back-to-back.
+        const rawNotableEvents = Array.isArray(weather.notableEvents) ? weather.notableEvents : [];
+        const normSkyEventKey = (raw) =>
+          String(raw || "")
+            .toLowerCase()
+            .replace(/\(\s*near\s+peak\s*\)/g, "")
+            .replace(/\b(peak|meteor\s+shower)\b/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+        const showSkyWeatherTimeline = currentReadingHorizon === "7d" || currentReadingHorizon === "30d";
+        const timelineCoveredKeys = new Set();
+        if (showSkyWeatherTimeline && Array.isArray(globalReading?.keyDatesTimeline)) {
+          const renderedTimeline = globalReading.keyDatesTimeline.slice(0, 8);
+          const renderedIds = new Set();
+          const addKey = (val) => {
+            const k = normSkyEventKey(val);
+            if (k) timelineCoveredKeys.add(k);
+          };
+          for (const tl of renderedTimeline) {
+            if (!tl) continue;
+            if (tl.id) {
+              renderedIds.add(tl.id);
+              addKey(String(tl.id).replace(/^(?:meteor|season)_/, "").replace(/_\d+$/, ""));
+            }
+            addKey(tl.title || tl.label);
+          }
+          const sectionEvents = [
+            ...(Array.isArray(globalReading?.sections?.meteorShowers) ? globalReading.sections.meteorShowers : []),
+            ...(Array.isArray(globalReading?.sections?.seasonalMarkers) ? globalReading.sections.seasonalMarkers : []),
+          ];
+          for (const secEv of sectionEvents) {
+            if (!secEv || (secEv.id && renderedIds.size > 0 && !renderedIds.has(secEv.id))) continue;
+            addKey(secEv.name);
+            addKey(secEv.displayName);
+            addKey(secEv.northernName);
+            addKey(secEv.southernName);
+            addKey(secEv.title);
+            addKey(secEv.showerId || secEv.markerId);
+          }
+        }
+        const seenNotableKeys = new Set();
+        const notableEvents = rawNotableEvents.filter((ev) => {
+          if (!ev) return false;
+          const candidateKeys = [
+            normSkyEventKey(ev.name),
+            normSkyEventKey(ev.alternateName),
+            normSkyEventKey(ev.id),
+          ].filter(Boolean);
+          if (candidateKeys.some((k) => timelineCoveredKeys.has(k))) return false;
+          const primaryKey = candidateKeys[0] || "";
+          if (primaryKey && seenNotableKeys.has(primaryKey)) return false;
+          if (primaryKey) seenNotableKeys.add(primaryKey);
+          return true;
+        });
+
+        if (notableEvents.length > 0 || rawNotableEvents.length === 0) {
+          const eventSec = document.createElement("section");
+          eventSec.className = "sky-weather-section";
+          const eventHead = document.createElement("div");
+          eventHead.className = "sky-weather-kicker-row";
+          eventHead.innerHTML = `<span>NOTABLE SKY EVENTS</span><span class="sky-weather-kicker-sub">${notableEvents.length > 0 ? `${notableEvents.length} active &amp; upcoming` : "IAU / IMO"}</span>`;
+          eventSec.appendChild(eventHead);
+
+          if (notableEvents.length > 0) {
+            const list = document.createElement("div");
+            list.className = "sky-weather-list";
+            for (const ev of notableEvents) {
+              const isShower = ev.category === "meteor_shower";
+              const row = document.createElement("button");
+              row.type = "button";
+              row.className = "sky-weather-row";
+              const iconHtml = isShower
+                ? svgStarEmblem(17)
+                : svgRadiantSun({ size: 17, glowing: true });
+              const subLine = isShower
+                ? `Peak ${ev.peakLabel} \u00b7 ZHR ${ev.zhrLabel} \u00b7 Radiant: ${ev.radiantName}${ev.parentBody ? ` \u00b7 ${ev.parentBody}` : ""}`
+                : (ev.summary || `Sun at ${ev.targetSunLonDeg}\u00b0 (${ev.tropicalSign})`);
+              row.innerHTML = `
+                <span aria-hidden="true">${iconHtml}</span>
+                <span class="sky-weather-row-copy">
+                  <span class="sky-weather-row-top">
+                    <span class="sky-weather-row-title">${escHtml(ev.name)}</span>
+                    <span class="sky-weather-row-stat">${escHtml(ev.statusLabel || ev.peakLabel || "")}</span>
+                  </span>
+                  <span class="sky-weather-row-sub">${escHtml(subLine)}</span>
+                </span>
+              `;
+              row.title = isShower
+                ? `${ev.name} Meteor Shower (${ev.activeLabel}) \u2014 select to inspect radiant constellation ${ev.radiantName}`
+                : `${ev.name} (${ev.dateLabel || ""}) \u2014 select to inspect the Sun`;
+              row.addEventListener("click", () => {
+                if (isShower && ev.iauCode) {
+                  const conMeta = currentCatalogs?.constellationByCode?.get(String(ev.iauCode).toLowerCase()) || null;
+                  if (conMeta?.entityIndex != null) {
+                    if (typeof onClusterDetail === "function") {
+                      onClusterDetail(conMeta.entityIndex);
+                    } else if (typeof onClusterIsolate === "function") {
+                      onClusterIsolate(conMeta.entityIndex);
+                    } else if (typeof onAstroEntityClick === "function") {
+                      onAstroEntityClick({ entityIds: [conMeta.entityIndex], primaryEntityId: conMeta.entityIndex, expand: false });
+                    }
+                  }
+                } else if (!isShower && typeof onSymbolClick === "function") {
+                  onSymbolClick({ key: "Sun", label: "Sun", entityIndex: ENTITY_SLOTS.PLANET_IDS.Sun }, { toggleMulti: false });
+                }
+              });
+              list.appendChild(row);
+            }
+            eventSec.appendChild(list);
+          } else {
+            const empty = document.createElement("p");
+            empty.className = "sky-weather-empty";
+            empty.textContent = "No major annual meteor showers or seasonal markers fall within this window \u2014 switch to 30d to look further ahead.";
+            eventSec.appendChild(empty);
+          }
+          panel.appendChild(eventSec);
+        }
+
+        // 6. Timeline-Linked 7-Day / 30-Day Collective Sky Outlook
+        renderTimelineOutlookSection(panel);
+
+        if (currentReadingHorizon === "7d" || currentReadingHorizon === "30d") {
+          renderReadingKeyDates(panel, globalReading, "SKY WEATHER TIMELINE");
+        }
+        renderReadingProvenanceFoot(panel, globalReading);
+
+        readingBodyEl.appendChild(panel);
+        if (readingFooterEl) readingFooterEl.hidden = true;
+        return;
+      }
+
+      // Branch B: Personal Reading Mode (Multi-Horizon Single Source of Truth + Birth Mode)
+      if (currentNatalChart && currentDailyBrief) {
+        const isBirth = currentMode === "birth";
+        const mhReading = isBirth
+          ? null
+          : getMultiHorizonReading({ mode: "personal", horizon: currentReadingHorizon });
+        const synth = isBirth
+          ? null
+          : buildDailySkySynthesis(currentDailyBrief, currentSkyState, currentNatalChart);
+        const highlights = isBirth
+          ? (currentNatalChart.natalAspects || []).slice(0, 4)
+          : (currentDailyBrief.highlights || []).slice(0, 4);
+        const aspectsOn = typeof isMyAspectsVisible === "function" ? Boolean(isMyAspectsVisible()) : false;
+
+        const leadWrap = document.createElement("div");
+        leadWrap.className = "now-personal-feed";
+
+        const ownerBadge = document.createElement("p");
+        ownerBadge.className = "reading-owner-badge";
+        const classicalTags = [];
+        if (!currentNatalChart.timeUnknown && mhReading?.sect?.label) {
+          classicalTags.push(mhReading.sect.label);
+        }
+        if (!currentNatalChart.timeUnknown && mhReading?.profection?.available && mhReading.profection.yearLord) {
+          classicalTags.push(`Year Lord: ${mhReading.profection.yearLord}`);
+        }
+        const classicalSuffix = classicalTags.length > 0 ? ` &middot; ${escHtml(classicalTags.join(" · "))}` : "";
+        ownerBadge.innerHTML = `<span class="reading-owner-badge-gem" aria-hidden="true">&#x25C6;</span><span>Birth Chart &middot; ${escHtml(computeBirthStampDisplay())}${classicalSuffix}</span>`;
+        leadWrap.appendChild(ownerBadge);
+
+        const headP = document.createElement("p");
+        headP.className = "now-feed-headline";
+        headP.textContent = isBirth
+          ? `${currentNatalChart.sunSign?.name || ""} Sun \u00b7 ${currentNatalChart.moonSign?.name || ""} Moon${currentNatalChart.risingSign?.name && !currentNatalChart.timeUnknown ? ` \u00b7 ${currentNatalChart.risingSign.name} Rising` : ""}`
+          : (mhReading?.headline || synth?.headline || "Your Sky Right Now");
+        leadWrap.appendChild(headP);
+
+        if (!isBirth && mhReading?.framingNote) {
+          const frameP = document.createElement("p");
+          frameP.className = "reading-framing-note";
+          frameP.textContent = mhReading.framingNote;
+          leadWrap.appendChild(frameP);
+        }
+
+        const sumP = document.createElement("p");
+        sumP.className = "now-feed-summary";
+        sumP.textContent = isBirth
+          ? "This is the sky frozen at your exact birth minute. Select any placement in My Chart or any star above to explore its meaning."
+          : (mhReading?.overview || synth?.summary || "Live planetary angles measured against your exact birth chart.");
+        leadWrap.appendChild(sumP);
+
+        // Live Moment Strip (`now` horizon): fast Moon + rotating observer Ascendant/MC
+        if (!isBirth && currentReadingHorizon === "now" && mhReading?.liveMoment) {
+          const lm = mhReading.liveMoment;
+          const liveStrip = document.createElement("div");
+          liveStrip.className = "reading-live-strip";
+          const parts = [];
+          if (lm.moon?.sign) {
+            const moonSpeed = toFiniteNumberOrNull(lm.moon.motionPerHourDeg);
+            parts.push(`<div><strong>Live Moon:</strong> ${escHtml([lm.moon.phaseName, lm.moon.sign, lm.moon.degFormatted].filter(Boolean).join(" "))}${moonSpeed !== null ? ` (~${moonSpeed.toFixed(2)}\u00b0/hr)` : ""}</div>`);
+          }
+          if (lm.observerAsc?.sign && lm.observerMc?.sign) {
+            parts.push(`<div><strong>Local Horizon:</strong> ASC ${escHtml(lm.observerAsc.sign)} ${escHtml(lm.observerAsc.degFormatted || "")} &middot; MC ${escHtml(lm.observerMc.sign)} ${escHtml(lm.observerMc.degFormatted || "")}</div>`);
+          }
+          if (parts.length > 0) {
+            liveStrip.innerHTML = parts.join("");
+            leadWrap.appendChild(liveStrip);
+          }
+        }
+
+        // Always-discoverable quick actions (Your Aspects + Retrogrades in BOTH Tonight & Birth Sky!)
+        const rxSkyPlanets = getAllSkyPlanetsWithPluto(currentSkyState).filter((p) => p.isRetrograde);
+        const actionRow = document.createElement("div");
+        actionRow.className = "now-feed-actions";
+
+        if (!isBirth) {
+          const aspBtn = document.createElement("button");
+          aspBtn.type = "button";
+          aspBtn.className = `tarot-demo-btn now-aspects-btn${aspectsOn ? " is-active" : ""}`;
+          aspBtn.setAttribute("aria-pressed", String(aspectsOn));
+          aspBtn.innerHTML = aspectsOn
+            ? `<span>&#x2726; Aspects On</span>`
+            : `<span>&#x2726; Show Aspects</span>`;
+          aspBtn.addEventListener("click", () => {
+            onToggleMyAspects?.();
+          });
+          actionRow.appendChild(aspBtn);
+        }
+
+        const rxBtn = document.createElement("button");
+        rxBtn.type = "button";
+        const rxActive = currentDemoState?.kind === "retrograde";
+        rxBtn.className = `tarot-demo-btn tarot-demo-btn--rx now-rx-btn${rxActive ? " is-active" : ""}`;
+        rxBtn.setAttribute("aria-pressed", String(rxActive));
+        rxBtn.innerHTML = rxSkyPlanets.length > 0
+          ? `<span class="now-rx-glyph" aria-hidden="true">${svgUiGlyph("retrograde", { size: 13 })}</span><span>Retrogrades (${rxSkyPlanets.length})</span>`
+          : `<span class="now-rx-glyph" aria-hidden="true">${svgUiGlyph("retrograde", { size: 13 })}</span><span>Retrogrades</span>`;
+        rxBtn.addEventListener("click", () => {
+          const leadName = rxSkyPlanets[0]?.name || "Jupiter";
+          if (showRetrogradeReading(leadName) && typeof onStartSkyDemo === "function") {
+            onStartSkyDemo({ kind: "retrograde", planetName: leadName });
+          }
+        });
+        actionRow.appendChild(rxBtn);
+        leadWrap.appendChild(actionRow);
+
+        // Grounded 3-Arena Daily Synthesis (`24h` personal)
+        if (!isBirth && currentReadingHorizon === "24h" && mhReading?.arenas) {
+          const arenaGrid = document.createElement("div");
+          arenaGrid.className = "reading-arena-grid";
+          for (const key of ["career", "relationships", "inner"]) {
+            const ar = mhReading.arenas[key];
+            if (!ar || !ar.summary) continue;
+            const arEl = document.createElement("div");
+            arEl.className = "reading-arena-item";
+            arEl.innerHTML = `
+              <div class="reading-arena-head">
+                <span>${escHtml(ar.label || key)}</span>
+                ${ar.leadTitle ? `<span class="reading-arena-lead">${escHtml(ar.leadTitle)}</span>` : ""}
+              </div>
+              <p class="reading-arena-body">${escHtml(ar.summary)}</p>
+            `;
+            arenaGrid.appendChild(arEl);
+          }
+          if (arenaGrid.childElementCount > 0) {
+            leadWrap.appendChild(arenaGrid);
+          }
+        }
+
+        const mhItems = (!isBirth && Array.isArray(mhReading?.items) && mhReading.items.length > 0)
+          ? mhReading.items.slice(0, currentReadingHorizon === "30d" ? 8 : (currentReadingHorizon === "7d" ? 7 : 6))
+          : null;
+
+        if (mhItems) {
+          const listEl = document.createElement("div");
+          listEl.className = "st-transits-list now-transits-list";
+          for (const it of mhItems) {
+            const card = document.createElement("div");
+            card.className = "reading-item-card";
+            const bodyKey = it.transitPlanet || (it.kind === "lunation" ? "Moon" : "Sun");
+            const isRx = it.kind === "station" || /℞|Retrograde/i.test(String(it.title || ""));
+            const badgeKey = it.kind === "station"
+              ? "Retrograde"
+              : (it.aspectName || (it.kind === "lunation" ? "Conjunction" : "Trine"));
+            const ids = Array.isArray(it.entityIds) && it.entityIds.length
+              ? it.entityIds.filter((x) => x != null)
+              : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
+            const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+            const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+            const titleText = it.title || it.headline || "Celestial Event";
+            const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
+              ? "tension"
+              : (it.kind === "station" ? "warning" : "flow");
+            btn.className = `st-transit-row st-transit-row--${toneClass}`;
+            btn.innerHTML = `
+              <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+              <span class="st-transit-copy">
+                <span class="st-transit-title">${escHtml(titleText)}</span>
+                <span class="st-transit-detail">${escHtml(it.subtitle || "")}</span>
+                ${it.summary ? `<span class="st-transit-detail">${escHtml(it.summary)}</span>` : ""}
+              </span>
+            `;
+            btn.title = detailText;
+            btn.addEventListener("click", () => {
+              if (it.kind === "station" && it.transitPlanet) {
+                onTransitClick?.(it);
+                if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
+                  onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+                }
+              } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
+                onTransitClick?.(it);
+                focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+              } else if (ids.length && typeof onSymbolClick === "function") {
+                onTransitClick?.(it);
+                onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
+              }
+            });
+            card.appendChild(btn);
+            const whyEl = buildWhyDetailsEl(it);
+            if (whyEl) card.appendChild(whyEl);
+            listEl.appendChild(card);
+          }
+          leadWrap.appendChild(listEl);
+        } else if (highlights.length > 0) {
+          const listEl = document.createElement("div");
+          listEl.className = "st-transits-list now-transits-list";
+          for (const h of highlights) {
+            const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+            const explained = describeNatalAspect(h);
+            const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
+            const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
+            const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
+            const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
+            const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+            const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+            const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
+            const detailText = transparent.plainTheme || explained.plainExplanation || h.detail || "";
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}`;
+            btn.innerHTML = `
+              <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+              <span class="st-transit-copy">
+                <span class="st-transit-title">${escHtml(titleText)}</span>
+                <span class="st-transit-detail">${escHtml(detailText)}</span>
+              </span>
+            `;
+            btn.addEventListener("click", () => {
+              onTransitClick?.(h);
+              focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
+            });
+            listEl.appendChild(btn);
+          }
+          leadWrap.appendChild(listEl);
+        }
+
+        if (!isBirth && (currentTimelineSpan === "7d" || currentTimelineSpan === "30d")) {
+          renderTimelineOutlookSection(leadWrap);
+        }
+        if (!isBirth && (currentReadingHorizon === "7d" || currentReadingHorizon === "30d")) {
+          renderReadingKeyDates(leadWrap, mhReading, "KEY DATES");
+        }
+
+        const hintP = document.createElement("p");
+        hintP.className = "now-feed-whisper";
+        hintP.textContent = "Select any item above to trace its angle on the sky, or open Why this? for exact geometry and cited sources.";
+        leadWrap.appendChild(hintP);
+
+        if (!isBirth && mhReading) {
+          renderReadingProvenanceFoot(leadWrap, mhReading);
+        }
+
+        readingBodyEl.appendChild(leadWrap);
+      } else {
+        const emptyP = document.createElement("p");
+        emptyP.className = "reading-empty";
+        emptyP.textContent = UI_LEXICON.margins.fieldStudyEmpty;
+        readingBodyEl.appendChild(emptyP);
+      }
+      if (readingFooterEl) readingFooterEl.hidden = true;
+      return;
+    }
+
+    if (activeDetail.kind === "constellation") {
+      const code = activeDetail.meta?.iauCode || "";
+      const sigilSvg = svgStarEmblem(24);
+      const topStars = (activeDetail.stars || []).filter((s) => s.hasProperName).slice(0, 4);
+      const loreNote = activeDetail.lore?.note || "";
+      const briefLore = !leftExpanded && loreNote.length > 210
+        ? `${loreNote.slice(0, 206).replace(/\s+\S*$/, "")}\u2026`
+        : loreNote;
+      const conVec = activeDetail.meta?.centroidJ2000 || null;
+      const liveHoriz = (conVec && currentSkyState?.skyMatrix)
+        ? projectJ2000ToLiveAltAz(conVec, currentSkyState.skyMatrix)
+        : null;
+      const conAltNum = toFiniteNumberOrNull(liveHoriz?.altDeg);
+      const conAzNum = toFiniteNumberOrNull(liveHoriz?.azDeg);
+      const conSpanNum = toFiniteNumberOrNull(activeDetail.meta?.angularRadiusDeg);
+      const conVisHtml = liveHoriz && conAltNum !== null
+        ? (liveHoriz.aboveHorizon
+            ? `<div class="reading-vis-pill reading-vis-pill--up"><span class="ephem-vis-pip ephem-vis-pip--up ephem-vis-pip--live-up" aria-hidden="true"></span><span>Above Horizon &middot; Alt ${Math.round(conAltNum)}\u00b0${conAzNum !== null ? ` &middot; Az ${Math.round(conAzNum)}\u00b0 ${escHtml(liveHoriz.compassDir || "")}` : ""}${conSpanNum !== null ? ` &middot; Span ${conSpanNum.toFixed(0)}\u00b0` : ""}</span></div>`
+            : `<div class="reading-vis-pill reading-vis-pill--below">${svgUiGlyph("belowHorizon", { size: 13 })}<span>Below Horizon (${Math.round(conAltNum)}\u00b0)${conAzNum !== null ? ` &middot; Az ${Math.round(conAzNum)}\u00b0 ${escHtml(liveHoriz.compassDir || "")}` : ""}</span></div>`)
+        : "";
+
+      readingBodyEl.innerHTML = `
+        <div class="reading-hero">
+          <span class="reading-sigil">${sigilSvg}</span>
+          <div class="reading-head-copy">
+            <div class="reading-title">${escHtml(activeDetail.shortTitle || activeDetail.title)}${code ? ` <span class="reading-iau-tag">IAU ${escHtml(code)}</span>` : ""}</div>
+            <div class="reading-role">${escHtml(activeDetail.meaning || "Fixed IAU Constellation")} &middot; Astronomy</div>
+          </div>
+        </div>
+        ${conVisHtml}
+        <p class="reading-prose">${escHtml(briefLore)}</p>
+        ${!leftExpanded && topStars.length ? `<p class="reading-sky-note">Brightest stars: ${escHtml(topStars.map((s) => s.properName).join(", "))}</p>` : ""}
+      `;
+
+      if (leftExpanded) {
+        const expWrap = document.createElement("div");
+        expWrap.className = "reading-expanded";
+
+        if (activeDetail.lore?.names?.length) {
+          const namesP = document.createElement("p");
+          namesP.className = "reading-cross-names";
+          namesP.innerHTML = activeDetail.lore.names
+            .map((n) => `<em>${escHtml(n.culture)}</em> ${escHtml(n.name)}`)
+            .join(" \u00b7 ");
+          expWrap.appendChild(namesP);
+        }
+
+        // Inline Tangent Star Figure Canvas
+        if (typeof renderInlineConstellationCanvas === "function") {
+          const figCanvas = document.createElement("canvas");
+          figCanvas.className = "reading-inline-canvas";
+          figCanvas.width = 280;
+          figCanvas.height = 156;
+          expWrap.appendChild(figCanvas);
+          requestAnimationFrame(() => renderInlineConstellationCanvas(figCanvas, activeDetail));
+        }
+
+        // Bright Stars Table
+        const starList = (activeDetail.stars || [])
+          .filter((s) => s.hasProperName || s.hasDesignation)
+          .slice(0, 8);
+        if (starList.length > 0) {
+          const heading = document.createElement("div");
+          heading.className = "st-subhead st-subhead--mt";
+          heading.innerHTML = `<span>PRINCIPAL STARS</span><span>${activeDetail.visibleStarCount} visible</span>`;
+          expWrap.appendChild(heading);
+
+          const listEl = document.createElement("div");
+          listEl.className = "reading-stars-list";
+          for (const st of starList) {
+            const row = document.createElement("div");
+            row.className = "reading-star-row";
+            row.innerHTML = `
+              <span class="reading-star-name">${escHtml(st.displayName)}</span>
+              ${st.properName && st.bayer ? `<span class="reading-star-bayer">${escHtml(st.bayer)}</span>` : ""}
+              <span class="reading-star-mag">m ${st.mag.toFixed(1)}</span>
+            `;
+            listEl.appendChild(row);
+          }
+          expWrap.appendChild(listEl);
+        }
+
+        readingBodyEl.appendChild(expWrap);
+      }
+
+      if (readingFooterEl) readingFooterEl.hidden = false;
+      if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+      return;
+    }
+
+    if (activeDetail.kind === "body") {
+      const pName = activeDetail.body?.name || activeDetail.shortTitle || "Sun";
+      const isRx = Boolean(activeDetail.body?.isRetrograde);
+      const isVis = pName === "Sun"
+        ? Boolean(activeDetail.body?.visible && currentSkyState?.showSun)
+        : Boolean(activeDetail.body?.visible);
+      const bodyMeaning = activeDetail.bodyMeaning || getBodyMeaning(pName);
+      const zod = activeDetail.body?.zodiac || resolveZodiacFromLon(activeDetail.body?.eclLonDeg);
+      const sigilSvg = svgBodyGlyph(pName, {
+        size: 26,
+        glowing: pName === "Sun" || pName === "Moon",
+        isRetrograde: isRx,
+      });
+      const signSvg = zod ? svgZodiacGlyph(zod.name, { size: 16 }) : "";
+      const noteText = activeDetail.lore?.note || bodyMeaning?.plainIntro || "";
+      const altNum = toFiniteNumberOrNull(activeDetail.body?.altDeg);
+      const altVal = altNum !== null ? Math.round(altNum) : null;
+      const visPillHtml = isVis
+        ? `<div class="reading-vis-pill reading-vis-pill--up"><span class="ephem-vis-pip ephem-vis-pip--up ephem-vis-pip--live-up" aria-hidden="true"></span><span>Visible on Map${altVal != null ? ` \u00b7 ${altVal}\u00b0 alt` : ""}</span></div>`
+        : `<div class="reading-vis-pill reading-vis-pill--below">${svgUiGlyph("belowHorizon", { size: 13 })}<span>Below Horizon \u00b7 Not in view right now${altVal != null ? ` (${altVal}\u00b0)` : ""}</span></div>`;
+      const hostCon = activeDetail.hostConstellation || null;
+      const backdropHtml = hostCon?.name
+        ? `<div class="reading-backdrop-row"><span>Sky Backdrop:</span><button type="button" class="reading-backdrop-btn" data-host-con-id="${hostCon.entityIndex}" title="Inspect the ${escHtml(hostCon.name)} constellation on the sky">${escHtml(hostCon.name)} stars &#x2197;</button></div>`
+        : "";
+
+      readingBodyEl.innerHTML = `
+        <div class="reading-hero">
+          <span class="reading-sigil">${sigilSvg}</span>
+          <div class="reading-head-copy">
+            <div class="reading-title">${escHtml(pName)}${isRx ? " \u00b7 Retrograde" : ""}</div>
+            <div class="reading-role">${signSvg}<span>${escHtml(activeDetail.meaning)}</span></div>
+          </div>
+        </div>
+        ${visPillHtml}
+        ${backdropHtml}
+        <p class="reading-prose">${escHtml(noteText)}</p>
+        ${!leftExpanded && activeDetail.summaryLine ? `<p class="reading-sky-note">${escHtml(activeDetail.summaryLine)}</p>` : ""}
+        ${leftExpanded ? `
+          <div class="reading-expanded">
+            ${svgTarotDivider({ motif: "diamond", width: 220 })}
+            ${(activeDetail.facts || []).length ? `
+              <div class="reading-facts">
+                ${activeDetail.facts.map((f) => `<div class="reading-fact-row"><span>${escHtml(f.key)}</span><span>${escHtml(f.val)}</span></div>`).join("")}
+              </div>
+            ` : ""}
+            ${bodyMeaning?.astronomicalNote ? `<p class="reading-sky-note">${escHtml(bodyMeaning.astronomicalNote)}</p>` : ""}
+            ${isRx ? `<p class="reading-detail-line reading-detail-line--rx"><strong>${escHtml(RETROGRADE_GUIDE.title)}:</strong> ${escHtml(RETROGRADE_PLAIN_EXPLAINER)} ${escHtml(RETROGRADE_GUIDE.esoteric)}</p>` : ""}
+          </div>
+        ` : ""}
+      `;
+
+      const backdropBtn = readingBodyEl.querySelector(".reading-backdrop-btn");
+      if (backdropBtn && hostCon?.entityIndex != null) {
+        backdropBtn.addEventListener("click", () => {
+          if (typeof onConstellationClick === "function") {
+            onConstellationClick(hostCon);
+          } else if (typeof onClusterIsolate === "function") {
+            onClusterIsolate(hostCon.entityIndex);
+          }
+        });
+      }
+
+      if (readingFooterEl) readingFooterEl.hidden = false;
+      if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+      return;
+    }
+
+    // Great Circle / Milky Way / Feature
+    readingBodyEl.innerHTML = `
+      <div class="reading-hero">
+        <span class="reading-sigil">${svgStarEmblem(22)}</span>
+        <div class="reading-head-copy">
+          <div class="reading-title">${escHtml(activeDetail.shortTitle || activeDetail.title)}</div>
+          <div class="reading-role">${escHtml(activeDetail.meaning)}</div>
+        </div>
+      </div>
+      <p class="reading-prose">${escHtml(activeDetail.lore?.note || "")}</p>
+    `;
+    if (readingFooterEl) readingFooterEl.hidden = true;
+  }
+
+  // Helper: ensure Pluto (entityIndex 109) is present alongside Sun..Neptune for Ephemeris & Celestial Key
+  let cachedMarginsPlanetsSkyRef = null;
+  let cachedMarginsPlanets = [];
+  function getAllSkyPlanetsWithPluto(skyState) {
+    if (!skyState || !Array.isArray(skyState.planets)) return [];
+    if (cachedMarginsPlanetsSkyRef === skyState) return cachedMarginsPlanets;
+    const hasPluto = skyState.planets.some(
+      (p) => p?.name === "Pluto" || p?.entityIndex === ENTITY_SLOTS.PLANET_IDS.Pluto
+    );
+    const safeLat = toFiniteNumberOrNull(skyState.latDeg);
+    cachedMarginsPlanets = (!hasPluto && skyState.timeState && safeLat !== null)
+      ? [...skyState.planets, computePluto(skyState.timeState, safeLat)]
+      : skyState.planets;
+    cachedMarginsPlanetsSkyRef = skyState;
+    return cachedMarginsPlanets;
+  }
+
+  // Pure Ephemeris Global Sky Weather computation (Astronomy-First, Laws 1-4 compliant)
+  function computeGlobalSkyWeather(skyState = currentSkyState) {
+    const skyPlanets = getAllSkyPlanetsWithPluto(skyState);
+    const byName = new Map(skyPlanets.map((p) => [p?.name, p]));
+
+    // 1. Lunar Phase & Illumination (exact Sun-Moon elongation via toFiniteNumberOrNull)
+    const sunBody = byName.get("Sun") || null;
+    const moonBody = byName.get("Moon") || null;
+    let lunar = null;
+    if (moonBody) {
+      const sunLon = toFiniteNumberOrNull(sunBody?.eclLonDeg);
+      const moonLon = toFiniteNumberOrNull(moonBody?.eclLonDeg);
+      const elongDeg = (sunLon !== null && moonLon !== null) ? mod360(moonLon - sunLon) : null;
+      const illumPct = elongDeg !== null
+        ? ((1 - Math.cos((elongDeg * Math.PI) / 180)) / 2) * 100
+        : toFiniteNumberOrNull(moonBody?.phasePct);
+      const phaseName = classifyLunarPhaseFromElongation(elongDeg) || moonBody?.phaseName || null;
+      const moonZod = moonBody?.zodiac || resolveZodiacFromLonPure(moonLon);
+      const altDeg = toFiniteNumberOrNull(moonBody?.altDeg);
+      const azBearing = formatAzBearing(moonBody?.azDeg);
+      const aboveHorizon = altDeg !== null ? altDeg >= 0 : Boolean(moonBody?.visible);
+      lunar = {
+        elongDeg,
+        illumPct,
+        phaseName,
+        signName: moonZod?.name || "",
+        degFormatted: moonZod?.degFormatted || "",
+        altDeg,
+        azBearing,
+        aboveHorizon,
+      };
+    }
+
+    // 2. Live Overhead Planetary Alignments (major aspects via single compass-engine.js)
+    const orderedBodies = [];
+    for (const name of SKY_WEATHER_PLANET_ORDER) {
+      const body = byName.get(name);
+      if (!body) continue;
+      const lon = toFiniteNumberOrNull(body.eclLonDeg);
+      if (lon === null) continue;
+      orderedBodies.push({ body, lon, zodiac: body.zodiac || resolveZodiacFromLonPure(lon) });
+    }
+
+    const alignments = [];
+    for (let i = 0; i < orderedBodies.length; i++) {
+      const a = orderedBodies[i];
+      for (let j = i + 1; j < orderedBodies.length; j++) {
+        const b = orderedBodies[j];
+        const deltaDeg = computeEclipticDeltaDeg(a.lon, b.lon);
+        if (deltaDeg === null) continue;
+        const { match } = findCompassAspectForDelta(deltaDeg);
+        if (!match || !match.major) continue;
+        const orbNum = toFiniteNumberOrNull(match.orb);
+        if (orbNum === null) continue;
+        const tone = (match.name === "Square" || match.name === "Opposition")
+          ? "tension"
+          : (match.name === "Conjunction" ? "spark" : "flow");
+        alignments.push({
+          kind: "global_aspect",
+          bodyA: a.body.name,
+          bodyB: b.body.name,
+          bodyARx: Boolean(a.body.isRetrograde),
+          bodyBRx: Boolean(b.body.isRetrograde),
+          transitBodyName: a.body.name,
+          transitPlanet: a.body.name,
+          transitLonDeg: a.lon,
+          transitSign: a.zodiac?.name || "",
+          transitDegFormatted: a.zodiac?.degFormatted || "",
+          transitEntityId: a.body.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[a.body.name] ?? null,
+          natalBodyName: b.body.name,
+          natalLabel: b.body.name,
+          natalLonDeg: b.lon,
+          natalSign: b.zodiac?.name || "",
+          natalDegFormatted: b.zodiac?.degFormatted || "",
+          natalEntityId: b.body.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[b.body.name] ?? null,
+          aspectName: match.name,
+          aspectSymbol: match.symbol,
+          angleDeg: match.angle,
+          orbDeg: orbNum,
+          eclDeltaDeg: deltaDeg,
+          isRetrograde: Boolean(a.body.isRetrograde || b.body.isRetrograde),
+          tone,
+          headline: `${a.body.name} ${match.name} ${b.body.name}`,
+        });
+      }
+    }
+    alignments.sort((x, y) => x.orbDeg - y.orbDeg);
+
+    // 3. Active Retrograde & Motion Weather
+    const retrogrades = [];
+    for (const name of SKY_WEATHER_PLANET_ORDER) {
+      const p = byName.get(name);
+      if (!p || p.isRetrograde !== true) continue;
+      const zod = p.zodiac || resolveZodiacFromLonPure(p.eclLonDeg);
+      const altDeg = toFiniteNumberOrNull(p.altDeg);
+      retrogrades.push({
+        name: p.name,
+        entityIndex: p.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[p.name] ?? null,
+        signName: zod?.name || "",
+        degFormatted: zod?.degFormatted || "",
+        altDeg,
+        azBearing: formatAzBearing(p.azDeg),
+        aboveHorizon: altDeg !== null ? altDeg >= 0 : Boolean(p.visible),
+      });
+    }
+
+    // 4. Visible Naked-Eye & Telescopic Planets Overhead Right Now (altDeg >= 0, respecting daytime Sun glare)
+    const sunAltDegForVis = toFiniteNumberOrNull(sunBody?.altDeg);
+    const isDaytimeSky = sunAltDegForVis !== null && sunAltDegForVis > -2.0;
+    const visibleNakedEye = [];
+    const visibleTelescopic = [];
+    for (const name of SKY_WEATHER_PLANET_ORDER) {
+      const p = byName.get(name);
+      if (!p) continue;
+      const altDeg = toFiniteNumberOrNull(p.altDeg);
+      if (altDeg === null || altDeg < 0) continue;
+      const zod = p.zodiac || resolveZodiacFromLonPure(p.eclLonDeg);
+      const entry = {
+        name: p.name,
+        entityIndex: p.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[p.name] ?? null,
+        signName: zod?.name || "",
+        degFormatted: zod?.degFormatted || "",
+        altDeg,
+        azBearing: formatAzBearing(p.azDeg),
+        mag: toFiniteNumberOrNull(p.mag),
+        isRetrograde: Boolean(p.isRetrograde),
+        daytimeGlare: Boolean(isDaytimeSky && NAKED_EYE_PLANET_SET.has(name)),
+      };
+      if (NAKED_EYE_PLANET_SET.has(name)) {
+        if (!isDaytimeSky || (name === "Venus" && altDeg >= 10)) visibleNakedEye.push(entry);
+      } else if (TELESCOPIC_PLANET_SET.has(name)) {
+        visibleTelescopic.push(entry);
+      }
+    }
+    visibleNakedEye.sort((a, b) => b.altDeg - a.altDeg);
+    visibleTelescopic.sort((a, b) => b.altDeg - a.altDeg);
+
+    // 5. Verified IAU/IMO Meteor Showers & Ephemeris Solstices/Equinoxes
+    const jdUtcForEvents = toFiniteNumberOrNull(skyState?.timeState?.jdUtc ?? skyState?.jdUtc);
+    const obsDateForEvents = skyState?.timeState?.datetimeUtc
+      ? new Date(skyState.timeState.datetimeUtc)
+      : (jdUtcForEvents !== null ? new Date((jdUtcForEvents - 2440587.5) * 86400000) : new Date());
+    const sunLonForEvents = toFiniteNumberOrNull(sunBody?.eclLonDeg);
+    const eventWindowDays = currentTimelineSpan === "30d" ? 30 : 14;
+    const notableEvents = getActiveAndUpcomingAstronomicalEvents(obsDateForEvents, {
+      sunLonDeg: sunLonForEvents,
+      windowDays: eventWindowDays,
+    });
+
+    return { lunar, alignments, retrogrades, visibleNakedEye, visibleTelescopic, notableEvents, isDaytimeSky };
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. Quiet Celestial Key (`CELESTIAL KEY` — Bespoke Glowing SVGs + Multi-Select!)
+  // -------------------------------------------------------------------------
+  function renderInteractiveLayerLegend(containerEl) {
+    if (!containerEl) return;
+    const layerState = typeof getSkyLayerState === "function"
+      ? getSkyLayerState()
+      : { showLivePlanets: true, showNatalGold: true };
+    const liveOn = layerState?.showLivePlanets !== false;
+    const natalOn = layerState?.showNatalGold !== false;
+    containerEl.innerHTML = `
+      <button type="button" class="st-legend-toggle st-legend-toggle--cyan${liveOn ? " is-active" : ""}" data-st-layer="tonight" aria-pressed="${liveOn}" title="Show or hide Cyan live planets on the sky">
+        <span class="st-legend-pip" aria-hidden="true"></span>
+        <span>&#x25CE; Live Planets</span>
+      </button>
+      <button type="button" class="st-legend-toggle st-legend-toggle--gold${natalOn ? " is-active" : ""}" data-st-layer="birth" aria-pressed="${natalOn}" title="Show or hide Gold natal birth icons on the sky">
+        <span class="st-legend-pip" aria-hidden="true"></span>
+        <span>&#x2609; Birth Natal</span>
+      </button>
+    `;
+    containerEl.querySelectorAll("[data-st-layer]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const k = btn.dataset.stLayer;
+        if (typeof onToggleSkyLayer === "function") {
+          onToggleSkyLayer(k);
+        }
+        renderInteractiveLayerLegend(containerEl);
+        const other = containerEl.id === "st-ephemeris-color-legend"
+          ? document.getElementById("st-key-color-legend")
+          : document.getElementById("st-ephemeris-color-legend");
+        if (other && other !== containerEl) renderInteractiveLayerLegend(other);
+      });
+    });
+  }
+
+  let skyKeySubTab = "planets"; // "planets" | "constellations"
+
+  function syncSkyKeySubTabDom() {
+    const activeEphemPlateEl = ephemerisPlateEl
+      || ephemerisGridEl?.closest("#st-ephemeris-plate")
+      || null;
+    if (!activeEphemPlateEl) return;
+    const isCon = skyKeySubTab === "constellations";
+    activeEphemPlateEl.querySelectorAll("[data-skykey-tab]").forEach((b) => {
+      const on = b.dataset.skykeyTab === skyKeySubTab;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    if (ephemerisBalanceEl) ephemerisBalanceEl.hidden = isCon;
+    if (ephemerisGridEl) ephemerisGridEl.hidden = isCon;
+    const ephemLegendNote = activeEphemPlateEl.querySelector(".ephemeris-legend-note");
+    if (ephemLegendNote) ephemLegendNote.hidden = isCon;
+    const keyPlateEl = symbolsGridEl?.closest("#st-key-plate") || null;
+    if (keyPlateEl) keyPlateEl.hidden = isCon;
+    if (conPickerRootEl) conPickerRootEl.hidden = !isCon;
+  }
+
+  function ensureSkyKeySubTabs() {
+    const activeEphemPlateEl = ephemerisPlateEl
+      || ephemerisGridEl?.closest("#st-ephemeris-plate")
+      || null;
+    if (!activeEphemPlateEl) return null;
+    let tabBar = activeEphemPlateEl.querySelector("#st-skykey-subtabs");
+    if (!tabBar) {
+      tabBar = document.createElement("div");
+      tabBar.id = "st-skykey-subtabs";
+      tabBar.className = "st-skykey-tabs";
+      tabBar.setAttribute("role", "tablist");
+      tabBar.setAttribute("aria-label", "Sky Key sections");
+      tabBar.innerHTML = `
+        <button type="button" class="st-skykey-tab is-active" data-skykey-tab="planets" role="tab" aria-selected="true">Planets</button>
+        <button type="button" class="st-skykey-tab" data-skykey-tab="constellations" role="tab" aria-selected="false">Constellations</button>
+      `;
+      const legendEl = activeEphemPlateEl.querySelector("#st-ephemeris-color-legend");
+      if (legendEl && legendEl.parentElement === activeEphemPlateEl) {
+        legendEl.insertAdjacentElement("afterend", tabBar);
+      } else if (ephemerisBalanceEl && ephemerisBalanceEl.parentElement === activeEphemPlateEl) {
+        activeEphemPlateEl.insertBefore(tabBar, ephemerisBalanceEl);
+      } else {
+        activeEphemPlateEl.appendChild(tabBar);
+      }
+      tabBar.querySelectorAll("[data-skykey-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          skyKeySubTab = btn.dataset.skykeyTab || "planets";
+          if (skyKeySubTab === "constellations") renderConstellationsPicker();
+          syncSkyKeySubTabDom();
+        });
+      });
+    }
+    return tabBar;
+  }
+
+  function renderSymbolsLegend() {
+    if (!symbolsGridEl) return;
+    symbolsGridEl.textContent = "";
+
+    const skyPlanets = getAllSkyPlanetsWithPluto(currentSkyState);
+    const rxBodies = skyPlanets.filter((p) => p.isRetrograde);
+
+    // Ensure semantic color legend inside #st-key-plate (Gold = Birth Chart vs Cyan = Tonight's Live Planets)
+    const keyPlateEl = symbolsGridEl.closest("#st-key-plate") || symbolsGridEl.parentElement;
+    if (keyPlateEl) {
+      let colorLegendEl = keyPlateEl.querySelector("#st-key-color-legend");
+      if (!colorLegendEl) {
+        colorLegendEl = document.createElement("p");
+        colorLegendEl.id = "st-key-color-legend";
+        colorLegendEl.className = "st-symbol-color-legend";
+        symbolsGridEl.parentElement?.insertBefore(colorLegendEl, symbolsGridEl);
+      }
+      renderInteractiveLayerLegend(colorLegendEl);
+
+      // Show subtle unboxed "Clear (N)" beside Sky Key heading when 2+ planets are selected
+      const selectedPlanetIds = getSelectedSymbols();
+      const summaryEl = keyPlateEl.querySelector("summary.tarot-plate-head") || keyPlateEl.querySelector(".tarot-plate-head");
+      if (summaryEl) {
+        let clearBtn = summaryEl.querySelector("#btn-st-key-clear-multi");
+        if (!clearBtn) {
+          clearBtn = document.createElement("button");
+          clearBtn.id = "btn-st-key-clear-multi";
+          clearBtn.type = "button";
+          clearBtn.className = "st-key-clear-btn";
+          clearBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const prevIds = getSelectedSymbols();
+            activeSymbolSet.clear();
+            for (const id of Array.from(currentSelectedSet)) {
+              if (PLANET_ENTITY_ID_SET.has(id)) currentSelectedSet.delete(id);
+            }
+            if (typeof onClearMultiSelect === "function") {
+              onClearMultiSelect();
+            } else if (typeof onAtlasEntryRemove === "function") {
+              for (const id of prevIds) onAtlasEntryRemove(id);
+            }
+            renderSymbolsLegend();
+            renderEphemerisGrid();
+            syncEphemerisRowActiveStates();
+          });
+          const kickerEl = summaryEl.querySelector(".tarot-plate-kicker");
+          if (kickerEl) summaryEl.insertBefore(clearBtn, kickerEl);
+          else summaryEl.appendChild(clearBtn);
+        }
+        if (selectedPlanetIds.length >= 2) {
+          clearBtn.hidden = false;
+          clearBtn.textContent = `Clear (${selectedPlanetIds.length})`;
+          clearBtn.title = `Clear ${selectedPlanetIds.length} selected planets`;
+        } else {
+          clearBtn.hidden = true;
+        }
+      }
+    }
+
+    for (const item of CELESTIAL_KEY_ITEMS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "st-symbol-key";
+      if (item.entityIndex != null) btn.dataset.entityIndex = String(item.entityIndex);
+
+      let isLit = false;
+      let isVisibleNow = false;
+      let bodyIsRx = false;
+
+      if (item.entityIndex != null) {
+        isLit = activeSymbolSet.has(item.entityIndex) || currentSelectedSet.has(item.entityIndex);
+        const body = skyPlanets.find((p) => p.entityIndex === item.entityIndex);
+        if (item.key === "Sun" && !currentSkyState?.showSun) isVisibleNow = false;
+        else if (body) {
+          isVisibleNow = Boolean(body.visible);
+          bodyIsRx = Boolean(body.isRetrograde);
+        }
+      } else if (item.special === "retrograde") {
+        isLit = activeReadingContext?.kind === "retrograde_guide"
+          || (rxBodies.length > 0 && rxBodies.some((p) => activeSymbolSet.has(p.entityIndex) || currentSelectedSet.has(p.entityIndex)));
+        isVisibleNow = rxBodies.length > 0;
+      } else {
+        isVisibleNow = true;
+      }
+
+      if (isLit) btn.classList.add("is-active");
+      if (!isVisibleNow) btn.classList.add("is-below");
+      if (item.special === "retrograde" && rxBodies.length > 0) btn.classList.add("is-rx");
+      btn.setAttribute("aria-pressed", String(isLit));
+
+      const glyphHtml = item.key === "Sun"
+        ? svgRadiantSun({ size: 20, glowing: true })
+        : (item.key === "Moon"
+            ? svgLuminousMoon({ size: 20, glowing: true })
+            : svgBodyGlyph(item.key, { size: 18, glowing: false, isRetrograde: bodyIsRx }));
+
+      const bodyMeta = getBodyMeaning(item.key);
+      const roleTip = item.special === "retrograde"
+        ? RETROGRADE_KEY_TOOLTIP
+        : (bodyMeta?.shortRole || item.label);
+
+      const visBadgeHtml = item.special === "retrograde"
+        ? (rxBodies.length > 0 ? `<span class="st-symbol-vis st-symbol-vis--rx" aria-hidden="true">${rxBodies.length}</span>` : "")
+        : (isVisibleNow
+            ? `<span class="st-symbol-vis st-symbol-vis--up st-symbol-vis--live-up" title="Visible on map right now" aria-hidden="true"></span>`
+            : `<span class="st-symbol-vis st-symbol-vis--below" title="Below horizon — not in view right now">${svgUiGlyph("belowHorizon", { size: 13 })}</span>`);
+
+      const compassSel = typeof getCompassSelection === "function" ? getCompassSelection() : null;
+      const skySrcKey = `sky:${item.label}`;
+      const isCompA = item.special !== "retrograde" && Boolean(compassSel?.pointA && (compassSel.pointA.sourceKey === skySrcKey || (!compassSel.pointA.sourceKey && compassSel.pointA.entityIndex === item.entityIndex)));
+      const isCompB = item.special !== "retrograde" && Boolean(compassSel?.pointB && (compassSel.pointB.sourceKey === skySrcKey || (!compassSel.pointB.sourceKey && compassSel.pointB.entityIndex === item.entityIndex)));
+      if (isCompA) btn.classList.add("is-compass-a");
+      if (isCompB) btn.classList.add("is-compass-b");
+      const symCompassBadge = isCompA
+        ? `<span class="ephem-compass-badge">A</span>`
+        : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
+
+      if (item.special === "retrograde") {
+        const rxLabel = `${rxBodies.length} Rx \u00b7 Retrograde`;
+        btn.title = RETROGRADE_KEY_TOOLTIP;
+        btn.setAttribute("aria-label", `${rxLabel} \u2014 ${RETROGRADE_KEY_TOOLTIP}`);
+        btn.innerHTML = `
+          <span class="st-symbol-glyph">${glyphHtml}</span>
+          <span class="st-symbol-name">${escHtml(rxLabel)}</span>
+          ${visBadgeHtml}
+        `;
+      } else {
+        btn.title = `${item.label}: ${roleTip}${!isVisibleNow ? " (Below horizon — not currently in view)" : ""}`;
+        btn.innerHTML = `
+          <span class="st-symbol-glyph">${glyphHtml}</span>
+          <span class="st-symbol-name">${escHtml(item.label)}${symCompassBadge}</span>
+          ${visBadgeHtml}
+        `;
+      }
+
+      btn.addEventListener("click", () => {
+        if (item.special !== "retrograde" && typeof isCompassMeasureActive === "function" && isCompassMeasureActive()) {
+          const liveBody = skyPlanets.find((b) => b.name === item.label || b.entityIndex === item.entityIndex);
+          onCompassPickBody?.({
+            label: item.label,
+            sourceKey: skySrcKey,
+            entityIndex: item.entityIndex,
+            body: liveBody || null,
+          });
+          return;
+        }
+        if (item.special === "retrograde") {
+          const leadRx = rxBodies[0]?.name || "Jupiter";
+          if (showRetrogradeReading(leadRx) && typeof onStartSkyDemo === "function") {
+            onStartSkyDemo({ kind: "retrograde", planetName: leadRx });
+          }
+          return;
+        }
+        activeReadingContext = null;
+        if (typeof onSymbolClick === "function") onSymbolClick(item, { toggleMulti: true });
+      });
+      symbolsGridEl.appendChild(btn);
+    }
+
+    renderConstellationsPicker();
+  }
+
+  // -------------------------------------------------------------------------
+  // 3B. Sky Key Interactive Constellations Picker (Desktop & Mobile!)
+  //     Allows direct selection of any of the 88 IAU constellations by visibility,
+  //     Zodiac 12, or search — strictly Astronomy Domain (Law 3).
+  // -------------------------------------------------------------------------
+  const ZODIAC_IAU_TO_SIGN = Object.freeze({
+    Ari: "Aries", Tau: "Taurus", Gem: "Gemini", Cnc: "Cancer",
+    Leo: "Leo", Vir: "Virgo", Lib: "Libra", Sco: "Scorpio",
+    Sgr: "Sagittarius", Cap: "Capricorn", Aqr: "Aquarius", Psc: "Pisces",
+  });
+  let conPickerFilter = "visible"; // "visible" | "zodiac" | "all"
+  let conPickerQuery = "";
+  let conPickerRootEl = null;
+  let conPickerMetaEl = null;
+  let conPickerListEl = null;
+
+  function renderConstellationsPicker() {
+    const activeEphemPlateEl = ephemerisPlateEl
+      || ephemerisGridEl?.closest("#st-ephemeris-plate")
+      || null;
+    const hostBody = activeEphemPlateEl || symbolsGridEl?.parentElement;
+    if (!hostBody) return;
+
+    if (!conPickerRootEl || !hostBody.contains(conPickerRootEl)) {
+      conPickerRootEl = hostBody.querySelector("#st-constellations-picker");
+      if (!conPickerRootEl) {
+        conPickerRootEl = document.createElement("div");
+        conPickerRootEl.id = "st-constellations-picker";
+        conPickerRootEl.className = "st-con-picker";
+        conPickerRootEl.innerHTML = `
+          <div class="st-con-picker-head">
+            <span class="st-con-picker-title">CONSTELLATIONS</span>
+            <span class="st-con-picker-meta" id="st-con-picker-meta"></span>
+          </div>
+          <div class="st-con-picker-controls">
+            <div class="st-con-filter-tabs" role="tablist" aria-label="Filter constellations">
+              <button type="button" class="st-con-filter-btn is-active" data-con-filter="visible" role="tab" aria-selected="true">Visible</button>
+              <button type="button" class="st-con-filter-btn" data-con-filter="zodiac" role="tab" aria-selected="false">Zodiac</button>
+              <button type="button" class="st-con-filter-btn" data-con-filter="all" role="tab" aria-selected="false">All 88</button>
+            </div>
+            <input type="search" class="st-con-search" id="st-con-search-input" placeholder="Find constellation…" aria-label="Search constellations" autocomplete="off" />
+          </div>
+          <div class="st-con-list" id="st-con-list" role="list"></div>
+        `;
+        const tabBar = hostBody.querySelector("#st-skykey-subtabs");
+        if (tabBar && tabBar.parentElement === hostBody) {
+          tabBar.insertAdjacentElement("afterend", conPickerRootEl);
+        } else {
+          const footerEl = hostBody.querySelector(".st-mini-footer");
+          if (footerEl) hostBody.insertBefore(conPickerRootEl, footerEl);
+          else hostBody.appendChild(conPickerRootEl);
+        }
+
+        conPickerRootEl.querySelectorAll("[data-con-filter]").forEach((fBtn) => {
+          fBtn.addEventListener("click", () => {
+            conPickerFilter = fBtn.dataset.conFilter || "visible";
+            conPickerRootEl.querySelectorAll("[data-con-filter]").forEach((b) => {
+              const on = b.dataset.conFilter === conPickerFilter;
+              b.classList.toggle("is-active", on);
+              b.setAttribute("aria-selected", String(on));
+            });
+            renderConstellationsPickerList();
+          });
+        });
+
+        const searchEl = conPickerRootEl.querySelector("#st-con-search-input");
+        if (searchEl) {
+          searchEl.addEventListener("input", () => {
+            conPickerQuery = String(searchEl.value || "").trim().toLowerCase();
+            renderConstellationsPickerList();
+          });
+        }
+      }
+      conPickerMetaEl = conPickerRootEl.querySelector("#st-con-picker-meta");
+      conPickerListEl = conPickerRootEl.querySelector("#st-con-list");
+    }
+
+    renderConstellationsPickerList();
+    syncSkyKeySubTabDom();
+  }
+
+  function renderConstellationsPickerList() {
+    if (!conPickerListEl) return;
+    const allCons = Array.isArray(currentCatalogs?.meta?.constellations)
+      ? currentCatalogs.meta.constellations
+      : [];
+    if (!allCons.length) {
+      conPickerListEl.innerHTML = `<div class="st-con-empty">Loading constellations…</div>`;
+      return;
+    }
+
+    const M = currentSkyState?.skyMatrix || null;
+    const enriched = [];
+    let visibleCount = 0;
+    for (const c of allCons) {
+      if (!c || !Number.isInteger(c.entityIndex)) continue;
+      let isAbove = false;
+      if (M && Array.isArray(c.centroidJ2000) && c.centroidJ2000.length >= 3) {
+        const ez = M[2] * c.centroidJ2000[0] + M[5] * c.centroidJ2000[1] + M[8] * c.centroidJ2000[2];
+        isAbove = ez > 0.0;
+      }
+      if (isAbove) visibleCount += 1;
+      enriched.push({
+        entityIndex: c.entityIndex,
+        name: String(c.name || c.iauCode || ""),
+        iauCode: String(c.iauCode || ""),
+        centroidJ2000: c.centroidJ2000 || null,
+        isAbove,
+        isZodiac: Object.prototype.hasOwnProperty.call(ZODIAC_IAU_TO_SIGN, c.iauCode),
+        zodiacSignName: ZODIAC_IAU_TO_SIGN[c.iauCode] || null,
+      });
+    }
+
+    if (conPickerMetaEl) {
+      conPickerMetaEl.textContent = `${visibleCount} visible now`;
+    }
+
+    let list = enriched;
+    if (conPickerQuery) {
+      list = list.filter((c) => (
+        c.name.toLowerCase().includes(conPickerQuery) ||
+        c.iauCode.toLowerCase().includes(conPickerQuery) ||
+        (c.zodiacSignName && c.zodiacSignName.toLowerCase().includes(conPickerQuery))
+      ));
+    } else if (conPickerFilter === "visible") {
+      list = list.filter((c) => c.isAbove);
+    } else if (conPickerFilter === "zodiac") {
+      list = list.filter((c) => c.isZodiac);
+    }
+
+    list.sort((a, b) => {
+      if (a.isAbove !== b.isAbove) return a.isAbove ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    conPickerListEl.textContent = "";
+    if (!list.length) {
+      conPickerListEl.innerHTML = `<div class="st-con-empty">No matching constellations</div>`;
+      return;
+    }
+
+    const compassActive = typeof isCompassMeasureActive === "function" && Boolean(isCompassMeasureActive());
+    const compassSel = typeof getCompassSelection === "function" ? getCompassSelection() : null;
+
+    for (const c of list) {
+      const isLit = currentSelectedSet.has(c.entityIndex);
+      const isCompA = Boolean(compassSel?.pointA?.kind === "constellation" && compassSel.pointA.entityIndex === c.entityIndex);
+      const isCompB = Boolean(compassSel?.pointB?.kind === "constellation" && compassSel.pointB.entityIndex === c.entityIndex);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("role", "listitem");
+      btn.className = `st-con-chip${isLit ? " is-active" : ""}${!c.isAbove ? " is-below" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+      btn.dataset.constellationEntity = String(c.entityIndex);
+      btn.setAttribute("aria-pressed", String(isLit));
+      btn.title = compassActive
+        ? `Measure ${c.name} (${c.iauCode}) with Brass Compass`
+        : `${c.name} (${c.iauCode}) — ${c.isAbove ? "Above horizon right now" : "Below horizon right now"}`;
+
+      const badge = isCompA
+        ? `<span class="ephem-compass-badge">A</span>`
+        : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
+      const pipHtml = `<span class="st-con-chip-pip${c.isAbove ? " is-up" : ""}" aria-hidden="true"></span>`;
+
+      btn.innerHTML = `
+        <span class="st-con-chip-name">${escHtml(c.name)}${badge}</span>
+        ${pipHtml}
+      `;
+
+      btn.addEventListener("click", () => {
+        if (typeof isCompassMeasureActive === "function" && isCompassMeasureActive()) {
+          onCompassPickConstellation?.({
+            entityIndex: c.entityIndex,
+            name: c.name,
+            iauCode: c.iauCode,
+            vec: c.centroidJ2000,
+          });
+          return;
+        }
+        activeReadingContext = null;
+        if (typeof onConstellationClick === "function") {
+          onConstellationClick(c);
+        } else if (typeof onClusterIsolate === "function") {
+          onClusterIsolate(c.entityIndex);
+        }
+      });
+      conPickerListEl.appendChild(btn);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. Right `FIELD STUDY` (`INSET A`) — Fixed Andromeda & All 88 Constellations + Planets!
+  // -------------------------------------------------------------------------
+  function resolveClusterInsetSelection() {
+    const activeDetail = currentStackDetails.find((d) => d.entityIndex === currentActiveEntity)
+      || currentStackDetails[currentStackDetails.length - 1]
+      || null;
+
+    // Prioritize the live active target FIRST whenever the user has NOT manually clicked an inset tab since focusing it!
+    if (!manualClusterCode && activeDetail) {
+      if (activeDetail.kind === "constellation") {
+        const code = activeDetail.meta?.iauCode;
+        if (code && CLUSTER_PLATES[code]) {
+          activeClusterCode = code;
+          return {
+            mode: "active_cluster",
+            plate: CLUSTER_PLATES[code],
+            fallbackConMeta: activeDetail.meta,
+            bodyTarget: null,
+          };
+        }
+        return {
+          mode: "con_plate",
+          plate: null,
+          fallbackConMeta: activeDetail.meta,
+          bodyTarget: null,
+        };
+      }
+
+      if (activeDetail.kind === "body") {
+        const pName = activeDetail.body?.name || activeDetail.shortTitle;
+        const liveBody = (currentSkyState?.planets || []).find((b) => b.name === pName) || activeDetail.body;
+        if (liveBody && Number.isFinite(liveBody.raDeg) && Number.isFinite(liveBody.decDeg)) {
+          return {
+            mode: "body_plate",
+            plate: null,
+            fallbackConMeta: null,
+            bodyTarget: liveBody,
+          };
+        }
+        // Fallback if body lacks ra/dec: render its current zodiac constellation!
+        const zodCode = liveBody?.zodiac?.iauCode;
+        const conMeta = zodCode ? currentCatalogs?.constellationByCode?.get(zodCode.toLowerCase()) : null;
+        if (conMeta) {
+          const plate = CLUSTER_PLATES[conMeta.iauCode] || null;
+          return { mode: plate ? "active_cluster" : "con_plate", plate, fallbackConMeta: conMeta, bodyTarget: null };
+        }
+      }
+    }
+
+    if (manualClusterCode && CLUSTER_PLATES[manualClusterCode]) {
+      activeClusterCode = manualClusterCode;
+      return {
+        mode: "manual_cluster",
+        plate: CLUSTER_PLATES[manualClusterCode],
+        fallbackConMeta: null,
+        bodyTarget: null,
+      };
+    }
+
+    const best = pickBestVisibleClusterCode(currentCatalogs, currentSkyState);
+    activeClusterCode = best;
+    return {
+      mode: "featured_cluster",
+      plate: CLUSTER_PLATES[best],
+      fallbackConMeta: null,
+      bodyTarget: null,
+    };
+  }
+
+  function getNotableInsetCodes() {
+    const out = [];
+    for (const c of PREFERRED_INSET_TABS) {
+      if (CLUSTER_PLATES[c] && !out.includes(c)) out.push(c);
+    }
+    for (const c of CLUSTER_CODES_ORDERED) {
+      if (out.length >= 8) break;
+      if (CLUSTER_PLATES[c] && !out.includes(c)) out.push(c);
+    }
+    return out;
+  }
+
+  function renderClusterInset() {
+    if (!currentCatalogs) return;
+    const sel = resolveClusterInsetSelection();
+
+    if (clusterHeaderTitleEl) {
+      if (sel.plate) {
+        const tag = sel.plate.shortLabel.split("\u00b7")[0].trim();
+        const conShort = sel.plate.conName.length <= 10 ? sel.plate.conName : tag;
+        clusterHeaderTitleEl.textContent = `${conShort} \u25BE`;
+      } else if (sel.bodyTarget) {
+        clusterHeaderTitleEl.textContent = `${String(sel.bodyTarget.name || "Planet")} \u25BE`;
+      } else if (sel.fallbackConMeta) {
+        clusterHeaderTitleEl.textContent = `${sel.fallbackConMeta.name || sel.fallbackConMeta.iauCode} \u25BE`;
+      } else {
+        clusterHeaderTitleEl.textContent = "Star Field \u25BE";
+      }
+    }
+
+    // Inline notable plate tabs when unfolded
+    if (insetTabsEl && insetExpanded) {
+      insetTabsEl.textContent = "";
+      for (const code of getNotableInsetCodes()) {
+        const p = CLUSTER_PLATES[code];
+        if (!p) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `st-tab-btn${sel.plate?.iauCode === code ? " is-active" : ""}`;
+        btn.textContent = p.shortLabel;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          manualClusterCode = code;
+          activeClusterCode = code;
+          renderClusterInset();
+        });
+        insetTabsEl.appendChild(btn);
+      }
+    }
+
+    if (clusterCanvasEl) {
+      renderClusterInsetCanvas(clusterCanvasEl, {
+        plate: sel.plate,
+        fallbackConMeta: sel.fallbackConMeta,
+        bodyTarget: sel.bodyTarget,
+        catalogs: currentCatalogs,
+        presetId: currentPresetId,
+        zoomed: insetExpanded,
+      });
+    }
+
+    if (clusterMetaEl) {
+      clusterMetaEl.textContent = "";
+      const titleLine = document.createElement("div");
+      titleLine.className = "st-mini-inset-title";
+      const cap = document.createElement("div");
+      cap.className = "st-mini-inset-cap";
+
+      if (sel.plate) {
+        titleLine.textContent = sel.plate.title;
+        cap.textContent = `${sel.plate.conName} \u00b7 ${sel.plate.catalog} \u00b7 ${sel.plate.distance}`;
+      } else if (sel.bodyTarget) {
+        titleLine.textContent = `${sel.bodyTarget.name} Starfield`;
+        cap.textContent = sel.bodyTarget.isRetrograde ? "Sky neighborhood \u00b7 Retrograde" : "Live sky neighborhood";
+      } else if (sel.fallbackConMeta) {
+        titleLine.textContent = sel.fallbackConMeta.name;
+        cap.textContent = `Star Field \u00b7 ${sel.fallbackConMeta.name}`;
+      } else {
+        titleLine.textContent = "Deep Sky Field Study";
+        cap.textContent = "Sky Field";
+      }
+
+      clusterMetaEl.appendChild(titleLine);
+      clusterMetaEl.appendChild(cap);
+
+      if (insetExpanded && sel.plate?.note) {
+        const noteP = document.createElement("p");
+        noteP.className = "st-inset-expanded-note";
+        noteP.textContent = sel.plate.note;
+        clusterMetaEl.appendChild(noteP);
+      }
+    }
+
+    // Wire inline expanded inset action buttons
+    const targetCode = sel.plate?.iauCode || sel.fallbackConMeta?.iauCode;
+    const conMeta = targetCode ? currentCatalogs.constellationByCode?.get(targetCode.toLowerCase()) : null;
+    if (inlineInsetFocusBtn) {
+      inlineInsetFocusBtn.hidden = !conMeta;
+      inlineInsetFocusBtn.onclick = () => {
+        if (conMeta && typeof onClusterIsolate === "function") onClusterIsolate(conMeta.entityIndex);
+      };
+    }
+    if (inlineInsetReadingBtn) {
+      inlineInsetReadingBtn.hidden = !conMeta;
+      inlineInsetReadingBtn.onclick = () => {
+        if (conMeta && typeof onClusterDetail === "function") {
+          onClusterDetail(conMeta.entityIndex);
+          if (canUseInlineLeft()) setLeftExpanded(true);
+        }
+      };
+    }
+
+    renderZoomClusterInset(sel);
+  }
+
+  function renderZoomClusterInset(selInput = null) {
+    if (!currentCatalogs) return;
+    const sel = selInput || resolveClusterInsetSelection();
+
+    if (zoomInsetTitleEl) {
+      zoomInsetTitleEl.textContent = sel.plate
+        ? sel.plate.title.toUpperCase()
+        : (sel.bodyTarget
+            ? `${String(sel.bodyTarget.name || "PLANET").toUpperCase()} FIELD`
+            : (sel.fallbackConMeta ? sel.fallbackConMeta.name.toUpperCase() : "FIELD STUDY"));
+    }
+    if (zoomInsetSubEl) {
+      zoomInsetSubEl.textContent = sel.plate
+        ? `${sel.plate.conName} \u00b7 ${sel.plate.catalog} \u00b7 ${sel.plate.distance} \u00b7 ${sel.plate.fovDeg}\u00b0 span`
+        : (sel.fallbackConMeta ? `Star Field \u00b7 ${sel.fallbackConMeta.name}` : "Live Sky Neighborhood");
+    }
+    if (zoomInsetNoteEl) {
+      zoomInsetNoteEl.textContent = sel.plate?.note || "Charted starfield centered on this region of the heavens.";
+    }
+
+    if (zoomClusterTabsEl) {
+      zoomClusterTabsEl.textContent = "";
+      for (const code of getNotableInsetCodes()) {
+        const p = CLUSTER_PLATES[code];
+        if (!p) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `st-tab-btn${sel.plate?.iauCode === code ? " is-active" : ""}`;
+        btn.textContent = p.shortLabel;
+        btn.addEventListener("click", () => {
+          manualClusterCode = code;
+          activeClusterCode = code;
+          renderClusterInset();
+        });
+        zoomClusterTabsEl.appendChild(btn);
+      }
+    }
+
+    if (zoomClusterCanvasEl && !zoomClusterCanvasEl.closest("[hidden]")) {
+      renderClusterInsetCanvas(zoomClusterCanvasEl, {
+        plate: sel.plate,
+        fallbackConMeta: sel.fallbackConMeta,
+        bodyTarget: sel.bodyTarget,
+        catalogs: currentCatalogs,
+        presetId: currentPresetId,
+        zoomed: true,
+      });
+    }
+
+    const targetCode = sel.plate?.iauCode || sel.fallbackConMeta?.iauCode;
+    const conMeta = targetCode ? currentCatalogs.constellationByCode?.get(targetCode.toLowerCase()) : null;
+
+    if (zoomInsetFocusBtn) {
+      zoomInsetFocusBtn.hidden = !conMeta;
+      zoomInsetFocusBtn.onclick = () => {
+        if (conMeta && typeof onClusterIsolate === "function") onClusterIsolate(conMeta.entityIndex);
+      };
+    }
+    if (zoomInsetDossierBtn) {
+      zoomInsetDossierBtn.hidden = !conMeta;
+      zoomInsetDossierBtn.onclick = () => {
+        if (conMeta && typeof onClusterDetail === "function") onClusterDetail(conMeta.entityIndex);
+      };
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 5. Right Complete Plain-English Natal Folio (`NATAL CHART`)
+  // -------------------------------------------------------------------------
+  function focusNatalPlacement({ bodyName, signName, degFormatted, eclLonDeg, houseNum, isRetrograde, entityIds, primaryEntityId }) {
+    const resolvedLon = resolvePlacementLonDeg(signName, degFormatted, eclLonDeg);
+    const nextCtx = {
+      kind: "natal_placement",
+      bodyName,
+      signName,
+      degFormatted,
+      eclLonDeg: resolvedLon,
+      houseNum,
+      isRetrograde: Boolean(isRetrograde),
+    };
+    const nextKey = makeReadingContextKey(nextCtx);
+    // Re-tapping the currently focused placement collapses it cleanly back to the list!
+    if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+      onCollapseFocusedReading?.();
+      return;
+    }
+
+    activeReadingContext = nextCtx;
+    if (canUseInlineLeft() && !document.body.classList.contains("is-mobile-broadsheet")) {
+      leftExpanded = true;
+      applyColumnWidths();
+    }
+    renderReadingInsert();
+    onReadingContextActivated?.({ kind: "natal_placement", itemKey: nextKey, label: `${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
+    if (!document.body.classList.contains("is-mobile-broadsheet")) {
+      leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    const validIds = (entityIds || []).filter((x) => x != null);
+    if (validIds.length && typeof onAstroEntityClick === "function") {
+      onAstroEntityClick({
+        entityIds: validIds,
+        primaryEntityId: primaryEntityId ?? validIds[0],
+        expand: false,
+      });
+    } else if (typeof onClearAstroSelection === "function") {
+      onClearAstroSelection();
+    }
+
+    // Trigger calibrated 0° -> degInSign animated degree sweep (and Horizon Pull Shader if below horizon!)
+    if (Number.isFinite(resolvedLon) && typeof onStartSkyDemo === "function") {
+      const signIdx = Math.floor((((resolvedLon % 360) + 360) % 360) / 30);
+      const degInSign = (((resolvedLon % 360) + 360) % 360) - signIdx * 30;
+      onStartSkyDemo({
+        kind: "natal_placement",
+        bodyName,
+        signName,
+        targetLonDeg: resolvedLon,
+        signIndex: signIdx,
+        degreeInSign: degInSign,
+        label: `${bodyName} · ${signName} ${degFormatted || `${Math.floor(degInSign)}°`}`,
+        isRetrograde: Boolean(isRetrograde),
+      });
+    }
+  }
+
+  function focusNatalAspect(hit, entityIds, primaryEntityId) {
+    const nextCtx = {
+      kind: "natal_aspect",
+      hit,
+    };
+    const nextKey = makeReadingContextKey(nextCtx);
+    // Re-tapping the same focused aspect/retrograde collapses it smoothly back down to the list!
+    if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+      onCollapseFocusedReading?.();
+      return;
+    }
+
+    activeReadingContext = nextCtx;
+    if (canUseInlineLeft() && !document.body.classList.contains("is-mobile-broadsheet")) {
+      leftExpanded = true;
+      applyColumnWidths();
+    }
+    renderReadingInsert();
+    onReadingContextActivated?.({ kind: "natal_aspect", itemKey: nextKey, label: hit?.headline || hit?.title || "Aspect" });
+    if (!document.body.classList.contains("is-mobile-broadsheet")) {
+      leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    const validIds = (entityIds || []).filter((x) => x != null);
+    if (validIds.length && typeof onAstroEntityClick === "function") {
+      onAstroEntityClick({
+        entityIds: validIds,
+        primaryEntityId: primaryEntityId ?? validIds[0],
+        expand: false,
+      });
+    } else if (typeof onClearAstroSelection === "function") {
+      onClearAstroSelection();
+    }
+
+    // Automatically project the live 3D Aspect Beam or Retrograde S-Loop onto the sky map!
+    if (typeof onStartSkyDemo === "function") {
+      if (hit?.kind === "natal_retrograde") {
+        onStartSkyDemo({
+          kind: "retrograde",
+          planetName: hit.transitBodyName || hit.transitPlanet || "Jupiter",
+        });
+      } else {
+        onStartSkyDemo({ kind: "transit_aspect", hit });
+      }
+    }
+  }
+
+  function showRetrogradeReading(planetName = null) {
+    const nextCtx = { kind: "retrograde_guide", planetName };
+    const nextKey = makeReadingContextKey(nextCtx);
+    if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+      onCollapseFocusedReading?.();
+      return false;
+    }
+    activeReadingContext = nextCtx;
+    if (canUseInlineLeft() && !document.body.classList.contains("is-mobile-broadsheet")) {
+      leftExpanded = true;
+      applyColumnWidths();
+    }
+    renderReadingInsert();
+    onReadingContextActivated?.({ kind: "retrograde_guide", itemKey: nextKey, label: planetName ? `${planetName} Retrograde` : "Retrogrades" });
+    if (!document.body.classList.contains("is-mobile-broadsheet")) {
+      leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    return true;
+  }
+
+  function computeBirthStampDisplay() {
+    const base = formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel);
+    const noonSuffix = currentNatalChart?.timeUnknown ? " \u00b7 Noon Chart" : "";
+    if (currentIsSampleBirth) {
+      if (currentBirthFirstName) {
+        return `${currentBirthFirstName} \u00b7 ${base}${noonSuffix}`;
+      }
+      return "Sample Chart \u00b7 Enter Birthdate";
+    }
+    return currentBirthFirstName
+      ? `${currentBirthFirstName} \u00b7 ${base}${noonSuffix}`
+      : `${base}${noonSuffix}`;
+  }
+
+  function renderNatalFolio() {
+    if (!currentNatalChart) return;
+
+    if (miniNatalStampEl) {
+      miniNatalStampEl.textContent = computeBirthStampDisplay();
+    }
+
+    // Foundational subtitle pill at top of #st-natal-plate: unmistakably separates
+    // Fixed Birth Chart (Gold) from Tonight's Live Sky (Cyan).
+    const natalPlateEl = miniNatalTriadEl?.closest("#st-natal-plate")
+      || miniNatalStampEl?.closest("#st-natal-plate")
+      || (typeof document !== "undefined" ? document.getElementById("st-natal-plate") : null);
+    if (natalPlateEl) {
+      let foundPill = natalPlateEl.querySelector("#st-natal-foundation-pill");
+      if (!foundPill) {
+        foundPill = document.createElement("div");
+        foundPill.id = "st-natal-foundation-pill";
+        foundPill.className = "natal-foundation-pill";
+        const headEl = natalPlateEl.querySelector(".tarot-plate-head");
+        if (headEl && headEl.parentElement === natalPlateEl) {
+          headEl.insertAdjacentElement("afterend", foundPill);
+        } else {
+          natalPlateEl.prepend(foundPill);
+        }
+      }
+      const birthBaseStamp = formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel);
+      const noonTag = currentNatalChart?.timeUnknown ? " \u00b7 Noon Chart" : "";
+      foundPill.innerHTML = `
+        <div class="natal-foundation-main">&#x25C6; YOUR FIXED BIRTH CHART &middot; ${escHtml(birthBaseStamp)}${escHtml(noonTag)}</div>
+        <div class="natal-foundation-note">Gold markers on the sky disc mark where the planets stood when you were born &middot; <span class="natal-foundation-cyan">&#x25CE; Cyan = Tonight&#x2019;s Live Sky</span></div>
+      `;
+    }
+
+    const allAngles = resolveAllNatalAngles(currentNatalChart, currentCatalogs);
+    const primaryAngles = allAngles.filter((a) => a.primary); // Sun, Moon, Ascendant, Midheaven
+    const allPlanets = resolveNatalPlanetsAndNodes(currentNatalChart, currentCatalogs);
+    const anyRx = allPlanets.some((p) => p.isRetrograde)
+      || (currentDailyBrief?.highlights || []).some((h) => h.kind === "natal_retrograde");
+
+    // Determine exact natal highlight scope so clicking Rising/Ascendant or Midheaven
+    // NEVER falsely highlights unrelated Leo/Taurus planet cells!
+    const hasSpecificNatalCtx = activeReadingContext?.kind === "natal_placement"
+      || activeReadingContext?.kind === "natal_aspect"
+      || activeReadingContext?.kind === "retrograde_guide";
+    const aspectTargetKey = activeReadingContext?.kind === "natal_aspect"
+      ? normalizeBodyKey(activeReadingContext.hit?.natalBodyName || activeReadingContext.hit?.natalLabel || "")
+      : null;
+    const aspectActorKey = activeReadingContext?.kind === "natal_aspect"
+      ? normalizeBodyKey(activeReadingContext.hit?.transitBodyName || activeReadingContext.hit?.transitPlanet || "")
+      : null;
+    const rxFocusKey = activeReadingContext?.kind === "retrograde_guide" && activeReadingContext.planetName
+      ? normalizeBodyKey(activeReadingContext.planetName)
+      : null;
+
+    // A) Radiant Primary Triad & Midheaven (`Sun`, `Moon`, `Ascendant`, `Midheaven`)
+    const compassActive = typeof isCompassMeasureActive === "function" && Boolean(isCompassMeasureActive());
+    const compassSel = typeof getCompassSelection === "function" ? getCompassSelection() : null;
+    if (natalPlanetsHintEl) {
+      natalPlanetsHintEl.textContent = compassActive
+        ? (currentMode === "birth"
+            ? "Compass active \u00b7 select any Natal placement to measure aspects across your Birth Sky"
+            : "Compass active \u00b7 select any Natal placement to measure against Tonight\u2019s Sky or another natal point")
+        : "Where each planet stood at birth \u00b7 select any to explore";
+    }
+    if (miniNatalTriadEl) {
+      miniNatalTriadEl.textContent = "";
+      for (const item of primaryAngles) {
+        const conId = item.sign?.entityIndex ?? null;
+        const includePlanet = item.planetEntityId != null
+          && (currentMode === "birth" || item.planetEntityId !== ENTITY_SLOTS.PLANET_IDS.Sun);
+        const ids = [conId, includePlanet ? item.planetEntityId : null].filter((x) => x != null);
+        const natalSrcKey = `natal:${item.bodyName}`;
+        const isCompA = Boolean(compassSel?.pointA?.sourceKey === natalSrcKey);
+        const isCompB = Boolean(compassSel?.pointB?.sourceKey === natalSrcKey);
+        let isLit = false;
+        if (activeReadingContext?.kind === "natal_placement") {
+          isLit = activeReadingContext.bodyName === item.bodyName;
+        } else if (activeReadingContext?.kind === "natal_aspect") {
+          isLit = aspectTargetKey === item.bodyName || aspectActorKey === item.bodyName;
+        } else if (!hasSpecificNatalCtx) {
+          isLit = ids.some((id) => currentSelectedSet.has(id));
+        }
+        const degShort = formatShortDeg(item.sign?.degInSign, item.sign?.degFormatted);
+        const angleDisplayName = NATAL_ANGLE_DISPLAY_NAMES[item.bodyName] || item.bodyName;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `natal-triad-row natal-triad-row--labeled${isLit ? " is-active" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+        btn.title = compassActive
+          ? `Measure Natal ${angleDisplayName} (${item.sign.name} ${item.sign.degFormatted}) with Brass Compass`
+          : `Natal ${angleDisplayName} \u00b7 ${item.role} (${item.shortRole}): ${item.sign.name} ${item.sign.degFormatted}`;
+
+        const bodySvg = item.bodyName === "Sun"
+          ? svgRadiantSun({ size: 22, glowing: true })
+          : (item.bodyName === "Moon"
+              ? svgLuminousMoon({ size: 22, glowing: true })
+              : svgBodyGlyph(item.bodyName, { size: 19 }));
+        const zodSvg = svgZodiacGlyph(item.sign.name, { size: 15 });
+        const compassBadge = isCompA
+          ? `<span class="ephem-compass-badge">A</span>`
+          : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
+
+        btn.innerHTML = `
+          <span class="natal-triad-icon">${bodySvg}</span>
+          <span class="natal-triad-role"><span class="natal-triad-angle-name">${escHtml(angleDisplayName)}</span><span class="natal-triad-angle-sep" aria-hidden="true"> &middot; </span><span class="natal-triad-angle-sub">${escHtml(item.role)}</span>${compassBadge}</span>
+          <span class="natal-triad-sign">${zodSvg}<span>${escHtml(item.sign.name)}</span></span>
+          <span class="natal-triad-deg">${escHtml(degShort)}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          if (typeof isCompassMeasureActive === "function" && isCompassMeasureActive()) {
+            const resolvedLon = resolvePlacementLonDeg(item.sign.name, item.sign.degFormatted, item.sign.eclLonDeg);
+            onCompassPickNatal?.({
+              sourceKey: natalSrcKey,
+              bodyName: item.bodyName,
+              title: item.bodyName === "Ascendant" ? "Rising" : item.bodyName,
+              signName: item.sign.name,
+              degFormatted: item.sign.degFormatted || degShort,
+              eclLonDeg: resolvedLon,
+              constellationEntityIndex: conId,
+            });
+            return;
+          }
+          // In Tonight's Sky mode, focus the warm amber-gold natal medallion + tropical degree sweep
+          // without highlighting a precessed constellation with a different name!
+          const focusIds = currentMode === "birth" && item.planetEntityId != null ? [item.planetEntityId] : [];
+          focusNatalPlacement({
+            bodyName: item.bodyName,
+            signName: item.sign.name,
+            degFormatted: item.sign.degFormatted,
+            eclLonDeg: item.sign.eclLonDeg,
+            houseNum: item.houseNum,
+            isRetrograde: false,
+            entityIds: focusIds,
+            primaryEntityId: focusIds[0] ?? null,
+          });
+        });
+        miniNatalTriadEl.appendChild(btn);
+      }
+    }
+
+    // B) Compact Bespoke SVG Planetary & Node Medallion Grid (resting state)
+    if (natalPlanetsDividerEl) {
+      natalPlanetsDividerEl.hidden = natalExpanded;
+    }
+    if (natalPlanetsHintEl) {
+      natalPlanetsHintEl.hidden = natalExpanded;
+    }
+    if (miniNatalPlanetsEl) {
+      miniNatalPlanetsEl.textContent = "";
+      miniNatalPlanetsEl.hidden = natalExpanded;
+      if (!natalExpanded) {
+        for (const p of allPlanets) {
+          const isNode = p.bodyName === "NorthNode" || p.bodyName === "SouthNode";
+          const showRxBadge = isNode ? p.isRetrograde === true : Boolean(p.isRetrograde);
+          const ids = currentMode === "birth"
+            ? [p.constellationEntityIndex, p.entityIndex].filter((x) => x != null)
+            : [p.constellationEntityIndex].filter((x) => x != null);
+          let isLit = false;
+          if (activeReadingContext?.kind === "natal_placement") {
+            isLit = activeReadingContext.bodyName === p.bodyName;
+          } else if (activeReadingContext?.kind === "natal_aspect") {
+            isLit = aspectTargetKey === p.bodyName || aspectActorKey === p.bodyName;
+          } else if (activeReadingContext?.kind === "retrograde_guide") {
+            isLit = rxFocusKey === p.bodyName;
+          } else {
+            // Only highlight by direct planet entity match or constellation click (never cross-contaminate!)
+            isLit = (p.entityIndex != null && currentSelectedSet.has(p.entityIndex))
+              || (p.constellationEntityIndex != null && currentSelectedSet.has(p.constellationEntityIndex));
+          }
+
+          const natalSrcKey = `natal:${p.bodyName}`;
+          const isCompA = Boolean(compassSel?.pointA?.sourceKey === natalSrcKey);
+          const isCompB = Boolean(compassSel?.pointB?.sourceKey === natalSrcKey);
+          const compassBadge = isCompA
+            ? `<span class="ephem-compass-badge">A</span>`
+            : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `natal-planet-cell${isLit ? " is-active" : ""}${showRxBadge ? " is-rx" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+          btn.title = compassActive
+            ? `Measure Natal ${p.title} (${p.signName} ${p.degFormatted}) with Brass Compass`
+            : `${p.title} in ${p.signName} \u00b7 ${p.shortRole}${showRxBadge ? " \u00b7 Retrograde" : ""}`;
+
+          const pSvg = svgBodyGlyph(p.bodyName, { size: 17, isRetrograde: showRxBadge });
+          const zSvg = svgZodiacGlyph(p.signName, { size: 14 });
+
+          btn.innerHTML = `
+            <span class="natal-planet-body">${pSvg}${compassBadge}</span>
+            <span class="natal-planet-sign">${zSvg}<span class="natal-planet-code">${escHtml(p.iauCode.toUpperCase())}</span></span>
+          `;
+
+          btn.addEventListener("click", () => {
+            if (typeof isCompassMeasureActive === "function" && isCompassMeasureActive()) {
+              onCompassPickNatal?.({
+                sourceKey: natalSrcKey,
+                bodyName: p.bodyName,
+                title: p.title,
+                signName: p.signName,
+                degFormatted: p.degFormatted || p.degShort,
+                eclLonDeg: p.eclLonDeg,
+                constellationEntityIndex: p.constellationEntityIndex,
+              });
+              return;
+            }
+            const focusIds = currentMode === "birth" && p.entityIndex != null ? [p.entityIndex] : [];
+            focusNatalPlacement({
+              bodyName: p.bodyName,
+              signName: p.signName,
+              degFormatted: p.degFormatted,
+              eclLonDeg: p.eclLonDeg,
+              houseNum: p.houseNum,
+              isRetrograde: showRxBadge,
+              entityIds: focusIds,
+              primaryEntityId: focusIds[0] ?? null,
+            });
+          });
+          miniNatalPlanetsEl.appendChild(btn);
+        }
+      }
+    }
+
+    // C) Inline Full Natal Reading Sections (shown when Full Reading is unfolded!)
+    renderExpandedNatalSections(allAngles, allPlanets, anyRx);
+  }
+
+  function renderExpandedNatalSections(allAngles, allPlanets, anyRx) {
+    if (!currentNatalChart) return;
+
+    // 1. Elemental Balance
+    if (natalElementsEl) {
+      const elem = describeElementBalance(currentNatalChart);
+      const total = Math.max(1, Object.values(elem.counts).reduce((a, b) => a + b, 0));
+      natalElementsEl.innerHTML = `
+        <div class="st-subhead">
+          <span>${escHtml(UI_LEXICON.reading.sectionElements)}</span>
+          <span class="tarot-plate-kicker">${escHtml(elem.dominant)}</span>
+        </div>
+        <div class="elem-tally-grid">
+          ${["Fire", "Earth", "Air", "Water"].map((k) => {
+            const cnt = elem.counts[k] || 0;
+            const pct = Math.round((cnt / total) * 100);
+            return `
+              <div class="elem-tally-item">
+                <div class="elem-tally-row"><span>${k}</span><span>${cnt}</span></div>
+                <div class="elem-bar-track"><span class="elem-bar-fill elem-bar-fill--${k.toLowerCase()}" style="width:${pct}%"></span></div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <p class="natal-elem-summary">${escHtml(elem.summary)}</p>
+      `;
+    }
+
+    // 2. Categorized Full Placements (Remaining Angles, Personal Planets, Outer Spheres & Nodes)
+    if (natalFullPlacementsEl) {
+      natalFullPlacementsEl.textContent = "";
+
+      const extraAngles = allAngles.filter((a) => !a.primary); // Descendant, Imum Coeli
+      const personal = allPlanets.filter((p) => p.group === "personal");
+      const socialOuter = allPlanets.filter((p) => p.group === "social" || p.group === "outer" || p.group === "nodes");
+
+      const buildGroup = (headingText, rows) => {
+        if (!rows.length) return;
+        const head = document.createElement("div");
+        head.className = "st-subhead st-subhead--mt";
+        head.innerHTML = `<span>${escHtml(headingText)}</span>`;
+        natalFullPlacementsEl.appendChild(head);
+
+        const list = document.createElement("div");
+        list.className = "natal-detail-list";
+
+        for (const r of rows) {
+          const isLit = activeReadingContext?.kind === "natal_placement" && activeReadingContext.bodyName === r.bodyName;
+          const natalSrcKey = `natal:${r.bodyName}`;
+          const compSelExp = typeof getCompassSelection === "function" ? getCompassSelection() : null;
+          const isCompA = Boolean(compSelExp?.pointA?.sourceKey === natalSrcKey);
+          const isCompB = Boolean(compSelExp?.pointB?.sourceKey === natalSrcKey);
+          const compassBadge = isCompA
+            ? `<span class="ephem-compass-badge">A</span>`
+            : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
+          const houseMeta = getHouseMeaning(r.houseNum);
+          const houseBadge = houseMeta ? `House ${houseMeta.numeral}` : "";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `natal-detail-row${isLit ? " is-active" : ""}${r.isRetrograde ? " is-rx" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+
+          const bSvg = svgBodyGlyph(r.bodyName, { size: 18, isRetrograde: r.isRetrograde });
+          const zSvg = svgZodiacGlyph(r.signName, { size: 15 });
+
+          btn.innerHTML = `
+            <span class="natal-detail-glyph">${bSvg}</span>
+            <span class="natal-detail-main">
+              <span class="natal-detail-top">
+                <span class="natal-detail-name">${escHtml(r.title)}${compassBadge}</span>
+                <span class="natal-detail-pos">${zSvg} ${escHtml(r.signName)} ${escHtml(r.degFormatted)}</span>
+              </span>
+              <span class="natal-detail-sub">
+                <span>${escHtml(r.shortRole)}</span>
+                <span>${escHtml([houseBadge, r.isRetrograde ? "Retrograde" : ""].filter(Boolean).join(" \u00b7 "))}</span>
+              </span>
+            </span>
+          `;
+
+          btn.addEventListener("click", () => {
+            if (typeof isCompassMeasureActive === "function" && isCompassMeasureActive()) {
+              onCompassPickNatal?.({
+                sourceKey: natalSrcKey,
+                bodyName: r.bodyName,
+                title: r.title,
+                signName: r.signName,
+                degFormatted: r.degFormatted,
+                eclLonDeg: r.eclLonDeg,
+                constellationEntityIndex: r.constellationEntityIndex ?? r.primaryId ?? null,
+              });
+              return;
+            }
+            const birthBodyId = r.bodyName ? (ENTITY_SLOTS.PLANET_IDS[r.bodyName] ?? null) : null;
+            const focusIds = currentMode === "birth" && birthBodyId != null ? [birthBodyId] : [];
+            focusNatalPlacement({
+              bodyName: r.bodyName,
+              signName: r.signName,
+              degFormatted: r.degFormatted,
+              eclLonDeg: r.eclLonDeg,
+              houseNum: r.houseNum,
+              isRetrograde: r.isRetrograde,
+              entityIds: focusIds,
+              primaryEntityId: focusIds[0] ?? null,
+            });
+          });
+          list.appendChild(btn);
+        }
+
+        natalFullPlacementsEl.appendChild(list);
+      };
+
+      if (extraAngles.length) {
+        buildGroup("WESTERN HORIZON & ROOTS", extraAngles.map((a) => ({
+          bodyName: a.bodyName,
+          title: BODY_MEANINGS[a.bodyName]?.title || a.bodyName,
+          shortRole: a.shortRole,
+          signName: a.sign.name,
+          degFormatted: a.sign.degFormatted,
+          eclLonDeg: a.sign.eclLonDeg,
+          houseNum: a.houseNum,
+          isRetrograde: false,
+          ids: [a.sign.entityIndex].filter((x) => x != null),
+          primaryId: a.sign.entityIndex,
+        })));
+      }
+
+      buildGroup(UI_LEXICON.reading.sectionPersonal, personal.map((p) => ({
+        ...p,
+        ids: currentMode === "birth"
+          ? [p.constellationEntityIndex, p.entityIndex].filter((x) => x != null)
+          : [p.constellationEntityIndex].filter((x) => x != null),
+        primaryId: p.constellationEntityIndex ?? p.entityIndex,
+      })));
+
+      buildGroup(UI_LEXICON.reading.sectionSocialOuter, socialOuter.map((p) => ({
+        ...p,
+        ids: currentMode === "birth"
+          ? [p.constellationEntityIndex, p.entityIndex].filter((x) => x != null)
+          : [p.constellationEntityIndex].filter((x) => x != null),
+        primaryId: p.constellationEntityIndex ?? p.entityIndex,
+      })));
+    }
+
+    // 2.5. Today's Celestial Climate Synthesis Card (powered by Deterministic Readings Engine!)
+    if (dailyClimateEl) {
+      if (currentMode !== "birth" && currentDailyBrief) {
+        const mhClimate = getMultiHorizonReading({ mode: "personal", horizon: currentReadingHorizon });
+        const synth = buildDailySkySynthesis(currentDailyBrief, currentSkyState, currentNatalChart);
+        const climateHeadline = mhClimate?.headline || synth.headline;
+        const climateSummary = mhClimate?.overview || synth.summary;
+        const climateTags = [];
+        if (!currentNatalChart.timeUnknown && mhClimate?.sect?.label) {
+          climateTags.push(mhClimate.sect.label);
+        }
+        if (!currentNatalChart.timeUnknown && mhClimate?.profection?.available && mhClimate.profection.yearLord) {
+          climateTags.push(`Year Lord: ${mhClimate.profection.yearLord}`);
+        }
+        const horizonLabel = READING_HORIZONS[currentReadingHorizon]?.shortLabel || "24h";
+        dailyClimateEl.hidden = false;
+        dailyClimateEl.innerHTML = `
+          <div class="st-subhead">
+            <span>TODAY&#x2019;S CELESTIAL CLIMATE</span>
+            <span>${escHtml(horizonLabel)}</span>
+          </div>
+          <p class="daily-climate-headline">${escHtml(climateHeadline)}</p>
+          <p class="daily-climate-summary">${escHtml(climateSummary)}</p>
+          ${climateTags.length ? `<p class="daily-climate-formula">${escHtml(climateTags.join(" · "))}</p>` : ""}
+          ${(synth.activeThemes || []).length ? `
+            <div class="daily-climate-themes">
+              ${synth.activeThemes.map((t) => `
+                <span class="daily-climate-chip daily-climate-chip--${escHtml(t.tone || "flow")}">
+                  ${svgBodyGlyph(t.bodyKey || "Sun", { size: 13 })}
+                  <span>${escHtml(t.tag)}</span>
+                </span>
+              `).join("")}
+            </div>
+          ` : ""}
+          ${!climateTags.length && synth.formulaCaption ? `<p class="daily-climate-formula">${escHtml(synth.formulaCaption)}</p>` : ""}
+        `;
+      } else {
+        dailyClimateEl.hidden = true;
+        dailyClimateEl.textContent = "";
+      }
+    }
+
+    // 3. Plain-English Active Transits / Natal Aspects (zero raw ASCII `R` + bespoke body & aspect angle badges!)
+    if (natalTransitsHeadEl) {
+      natalTransitsHeadEl.textContent = currentMode === "birth"
+        ? UI_LEXICON.reading.sectionAspectsBirth
+        : UI_LEXICON.reading.sectionAspectsTonight;
+    }
+
+    if (natalTransitsEl) {
+      natalTransitsEl.textContent = "";
+      const mhChartReading = currentMode === "birth"
+        ? null
+        : getMultiHorizonReading({ mode: "personal", horizon: currentReadingHorizon });
+      const mhChartItems = Array.isArray(mhChartReading?.items) && mhChartReading.items.length > 0
+        ? mhChartReading.items.slice(0, 6)
+        : null;
+      const highlights = currentDailyBrief?.highlights || [];
+      const fallbackAspects = currentMode === "birth" && highlights.length === 0 && Array.isArray(currentNatalChart.natalAspects)
+        ? currentNatalChart.natalAspects
+        : highlights;
+
+      if (mhChartItems && mhChartItems.length > 0) {
+        for (const it of mhChartItems) {
+          const card = document.createElement("div");
+          card.className = "reading-item-card";
+          const bodyKey = it.transitPlanet || (it.kind === "lunation" ? "Moon" : "Sun");
+          const isRx = it.kind === "station" || /℞|Retrograde/i.test(String(it.title || ""));
+          const badgeKey = it.kind === "station"
+            ? "Retrograde"
+            : (it.aspectName || (it.kind === "lunation" ? "Conjunction" : "Trine"));
+          const ids = Array.isArray(it.entityIds) && it.entityIds.length
+            ? it.entityIds.filter((x) => x != null)
+            : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
+          const isLit = (activeReadingContext?.kind === "natal_aspect" && activeReadingContext.hit === it)
+            || ids.some((id) => currentSelectedSet.has(id));
+          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const titleText = it.title || it.headline || "Active Transit";
+          const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
+          const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
+            ? "tension"
+            : (it.kind === "station" ? "warning" : "flow");
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `st-transit-row st-transit-row--${toneClass}${isLit ? " is-active" : ""}`;
+          btn.innerHTML = `
+            <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+            <span class="st-transit-copy">
+              <span class="st-transit-title">${escHtml(titleText)}</span>
+              <span class="st-transit-detail">${escHtml(detailText)}</span>
+            </span>
+          `;
+          btn.addEventListener("click", () => {
+            if (it.kind === "station" && it.transitPlanet) {
+              onTransitClick?.(it);
+              if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
+                onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+              }
+            } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
+              onTransitClick?.(it);
+              focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+            } else if (ids.length && typeof onSymbolClick === "function") {
+              onTransitClick?.(it);
+              onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
+            }
+          });
+          card.appendChild(btn);
+          const whyEl = buildWhyDetailsEl(it);
+          if (whyEl) card.appendChild(whyEl);
+          natalTransitsEl.appendChild(card);
+        }
+      } else if (fallbackAspects.length === 0) {
+        const p = document.createElement("p");
+        p.className = "st-empty-note";
+        p.textContent = currentMode === "birth"
+          ? UI_LEXICON.reading.quietBirthAspects
+          : UI_LEXICON.reading.quietTonightTransits;
+        natalTransitsEl.appendChild(p);
+      } else {
+        for (let i = 0; i < Math.min(5, fallbackAspects.length); i++) {
+          const h = fallbackAspects[i];
+          const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+          const explained = describeNatalAspect(h);
+          const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
+          const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
+          const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
+          const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
+          const isLit = (activeReadingContext?.kind === "natal_aspect" && activeReadingContext.hit === h)
+            || ids.some((id) => currentSelectedSet.has(id));
+          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const titleText = h.headline || transparent.headline || explained.headline || h.title;
+          const detailText = transparent.plainTheme || explained.plainExplanation || h.detail;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}${isLit ? " is-active" : ""}`;
+          btn.innerHTML = `
+            <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+            <span class="st-transit-copy">
+              <span class="st-transit-title">${escHtml(titleText)}</span>
+              <span class="st-transit-detail">${escHtml(detailText)}</span>
+            </span>
+          `;
+          btn.addEventListener("click", () => {
+            onTransitClick?.(h);
+            focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
+          });
+          natalTransitsEl.appendChild(btn);
+        }
+      }
+    }
+
+    // 4. Plain Retrograde Footnote
+    if (natalRxFootnoteEl) {
+      natalRxFootnoteEl.hidden = !anyRx;
+      if (anyRx) {
+        natalRxFootnoteEl.innerHTML = `
+          <span class="natal-rx-icon">${svgBodyGlyph("Retrograde", { size: 16 })}</span>
+          <span>${escHtml(RETROGRADE_GUIDE.shortNote)}</span>
+        `;
+      }
+    }
+
+    // 5. The Twelve Whole-Sign Houses (Strict Noon-Chart Honesty: never fabricate houses when timeUnknown)
+    if (natalHousesEl) {
+      natalHousesEl.textContent = "";
+      if (currentNatalChart.timeUnknown || !currentNatalChart.risingSign) {
+        const note = document.createElement("p");
+        note.className = "natal-elem-summary";
+        note.textContent = "Birth time unknown (Noon Chart) \u2014 Ascendant and Whole-Sign Houses require a known birth time.";
+        natalHousesEl.appendChild(note);
+      } else {
+        const risingIdx = Number.isInteger(currentNatalChart.risingSign?.index)
+          ? currentNatalChart.risingSign.index
+          : ZODIAC_SIGNS.findIndex((z) => z.name === currentNatalChart.risingSign?.name);
+        if (risingIdx >= 0) {
+          const housesData = Array.isArray(currentNatalChart.houses) && currentNatalChart.houses.length === 12
+            ? currentNatalChart.houses
+            : Array.from({ length: 12 }, (_, idx) => ({
+                number: idx + 1,
+                sign: ZODIAC_SIGNS[(risingIdx + idx) % 12].name,
+              }));
+
+          for (const h of housesData) {
+            const num = h.number ?? h.house ?? 1;
+            const meta = HOUSE_MEANINGS[num];
+            if (!meta) continue;
+            const signName = h.sign || h.signName || ZODIAC_SIGNS[(risingIdx + num - 1) % 12].name;
+            const row = document.createElement("div");
+            row.className = "natal-house-row";
+            row.innerHTML = `
+              <div class="natal-house-top">
+                <span class="natal-house-num">${escHtml(meta.numeral)}</span>
+                <span class="natal-house-sphere">${escHtml(meta.sphere)}</span>
+                <span class="natal-house-sign">${svgZodiacGlyph(signName, { size: 14 })} ${escHtml(signName)}</span>
+              </div>
+              <p class="natal-house-meaning">${escHtml(meta.plainMeaning)}</p>
+            `;
+            natalHousesEl.appendChild(row);
+          }
+        }
+      }
+    }
+  }
+
+  function renderZoomNatalMirror() {
+    if (!zoomNatalMirrorEl || !currentNatalChart) return;
+    const allAngles = resolveAllNatalAngles(currentNatalChart, currentCatalogs);
+    const allPlanets = resolveNatalPlanetsAndNodes(currentNatalChart, currentCatalogs);
+    const elem = describeElementBalance(currentNatalChart);
+
+    zoomNatalMirrorEl.innerHTML = `
+      <p class="zoom-subtitle">${escHtml(formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel))}</p>
+      <p class="natal-elem-summary">${escHtml(elem.summary)}</p>
+      <div class="zoom-natal-grid">
+        ${allAngles.map((a) => `
+          <div class="zoom-natal-card">
+            ${svgBodyGlyph(a.bodyName, { size: 22, glowing: a.bodyName === "Sun" || a.bodyName === "Moon" })}
+            <div>
+              <div class="natal-detail-name">${escHtml(BODY_MEANINGS[a.bodyName]?.title || a.bodyName)} \u00b7 ${escHtml(a.sign.name)} ${escHtml(a.sign.degFormatted)}</div>
+              <div class="natal-detail-sub">${escHtml(a.shortRole)}</div>
+            </div>
+          </div>
+        `).join("")}
+        ${allPlanets.map((p) => `
+          <div class="zoom-natal-card">
+            ${svgBodyGlyph(p.bodyName, { size: 20, isRetrograde: p.isRetrograde })}
+            <div>
+              <div class="natal-detail-name">${escHtml(p.title)} \u00b7 ${escHtml(p.signName)} ${escHtml(p.degFormatted)}</div>
+              <div class="natal-detail-sub">${escHtml(p.shortRole)}${p.isRetrograde ? " \u00b7 Retrograde" : ""}</div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function resolveZodiacFromLon(lonDeg) {
+    const lonNum = toFiniteNumberOrNull(lonDeg);
+    if (lonNum === null) return null;
+    const norm = ((lonNum % 360) + 360) % 360;
+    const idx = Math.floor(norm / 30) % 12;
+    const sign = ZODIAC_SIGNS[idx];
+    if (!sign) return null;
+    const degInSign = norm - idx * 30;
+    return {
+      name: sign.name,
+      element: sign.element,
+      glyph: sign.glyph,
+      degInSign,
+      degFormatted: `${Math.floor(degInSign)}\u00b0`,
+    };
+  }
+
+  function formatConsistentMoonPhase(moonBody) {
+    if (!moonBody) return currentMode === "birth" ? "Natal Sky" : "Live Sky";
+    const pct = toFiniteNumberOrNull(moonBody.phasePct);
+    const waxing = moonBody.phaseWaxing !== false;
+    if (pct === null) return moonBody.phaseName || "Live Sky";
+    if (pct < 4) return `New Moon ${Math.round(pct)}%`;
+    if (pct > 96) return `Full Moon ${Math.round(pct)}%`;
+    if (pct >= 42 && pct <= 58) return `${waxing ? "First Quarter" : "Last Quarter"} ${Math.round(pct)}%`;
+    if (pct < 42) return `${waxing ? "Waxing Crescent" : "Waning Crescent"} ${Math.round(pct)}%`;
+    return `${waxing ? "Waxing Gibbous" : "Waning Gibbous"} ${Math.round(pct)}%`;
+  }
+
+  // -------------------------------------------------------------------------
+  // 3B. Tasteful Right-Column Live Ephemeris Grid (`TONIGHT'S SKY · EPHEMERIS`)
+  // -------------------------------------------------------------------------
+  function renderEphemerisGrid() {
+    if (!ephemerisGridEl || !currentSkyState) return;
+    const planets = getAllSkyPlanetsWithPluto(currentSkyState);
+    const moon = planets.find((p) => p.name === "Moon");
+    const compassActive = typeof isCompassMeasureActive === "function" && Boolean(isCompassMeasureActive());
+
+    const ephemTitleEl = document.getElementById("st-ephemeris-title");
+    if (ephemTitleEl) {
+      ephemTitleEl.textContent = currentMode === "birth"
+        ? "BIRTH SKY \u00b7 EPHEMERIS"
+        : "TONIGHT\u2019S SKY \u00b7 EPHEMERIS";
+    }
+    const ephemScopeEl = document.getElementById("st-ephemeris-scope");
+    if (ephemScopeEl) {
+      ephemScopeEl.textContent = compassActive
+        ? (currentMode === "birth"
+            ? "Compass active \u00b7 select any Birth planet, constellation, or sky point"
+            : "Compass active \u00b7 select any Live planet, constellation, or Natal placement")
+        : (currentMode === "birth"
+            ? "Frozen sky at your exact birth minute"
+            : "Live sky right now \u00b7 separate from Your Natal Chart");
+    }
+
+    if (ephemerisMetaEl) {
+      ephemerisMetaEl.textContent = formatConsistentMoonPhase(moon);
+    }
+
+    // Ensure semantic color legend inside #st-ephemeris-plate (Cyan = Tonight's Live Planets vs Gold = Birth Chart)
+    const activeEphemPlateEl = ephemerisPlateEl
+      || ephemerisGridEl.closest("#st-ephemeris-plate")
+      || ephemerisGridEl.parentElement;
+    if (activeEphemPlateEl) {
+      let ephemColorLegend = activeEphemPlateEl.querySelector("#st-ephemeris-color-legend");
+      if (!ephemColorLegend) {
+        ephemColorLegend = document.createElement("p");
+        ephemColorLegend.id = "st-ephemeris-color-legend";
+        ephemColorLegend.className = "st-symbol-color-legend";
+        if (ephemerisBalanceEl && ephemerisBalanceEl.parentElement === activeEphemPlateEl) {
+          activeEphemPlateEl.insertBefore(ephemColorLegend, ephemerisBalanceEl);
+        } else {
+          ephemerisGridEl.parentElement?.insertBefore(ephemColorLegend, ephemerisGridEl);
+        }
+      }
+      renderInteractiveLayerLegend(ephemColorLegend);
+      ensureSkyKeySubTabs();
+      renderConstellationsPicker();
+      syncSkyKeySubTabDom();
+
+      const legendUpPip = activeEphemPlateEl.querySelector(".ephemeris-legend-note .ephem-vis-pip--up");
+      if (legendUpPip) legendUpPip.classList.add("ephem-vis-pip--live-up");
+    }
+
+    // Tally sky elemental balance from live ecliptic longitudes across all planets with clear tooltips
+    if (ephemerisBalanceEl) {
+      const counts = { Fire: 0, Earth: 0, Air: 0, Water: 0 };
+      for (const p of planets) {
+        const z = p.zodiac || resolveZodiacFromLon(p.eclLonDeg);
+        if (z?.element && Object.prototype.hasOwnProperty.call(counts, z.element)) {
+          counts[z.element] += 1;
+        }
+      }
+      const rxCount = planets.filter((p) => p.isRetrograde).length;
+      const visCount = planets.filter((p) => p.visible && (p.name !== "Sun" || currentSkyState.showSun)).length;
+      const skyPrefix = currentMode === "birth" ? "Birth sky\u2019s" : "Tonight\u2019s";
+      const elemChipsHtml = ["Fire", "Earth", "Air", "Water"].map((el) =>
+        `<span class="ephemeris-elem-chip" tabindex="0" title="${escHtml(ELEMENT_SIGNS_TOOLTIPS[el])}">${el} ${counts[el]}</span>`
+      ).join(" &middot; ");
+      ephemerisBalanceEl.classList.add("ephemeris-balance-line--explained");
+      ephemerisBalanceEl.innerHTML = `${escHtml(skyPrefix)} ${planets.length} planets by element &mdash; ${elemChipsHtml} &middot; ${visCount}/${planets.length} above horizon &middot; ${rxCount} retrograde`;
+    }
+
+    ephemerisGridEl.textContent = "";
+    const orderedNames = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+    const byName = new Map(planets.map((p) => [p.name, p]));
+
+    for (const name of orderedNames) {
+      const p = byName.get(name);
+      if (!p) continue;
+      const entIdx = p.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[name];
+      const isLit = entIdx != null && (activeSymbolSet.has(entIdx) || currentSelectedSet.has(entIdx));
+      const isVis = name === "Sun" ? Boolean(p.visible && currentSkyState.showSun) : Boolean(p.visible);
+      const zod = p.zodiac || resolveZodiacFromLon(p.eclLonDeg);
+      const signName = zod?.name || "";
+      const degInSignNum = toFiniteNumberOrNull(zod?.degInSign);
+      const degText = zod?.degFormatted || (degInSignNum !== null ? `${Math.floor(degInSignNum)}\u00b0` : "");
+      const altNum = toFiniteNumberOrNull(p.altDeg);
+      const altStr = altNum !== null ? `${Math.round(altNum)}\u00b0` : "";
+
+      const row = document.createElement("button");
+      row.type = "button";
+      row.setAttribute("role", "listitem");
+      row.className = "ephem-row";
+      if (entIdx != null) row.dataset.entityIndex = String(entIdx);
+      if (isLit) row.classList.add("is-active");
+      if (!isVis) row.classList.add("is-below");
+      if (p.isRetrograde) row.classList.add("is-rx");
+      row.setAttribute("aria-pressed", String(isLit));
+      row.title = `${name} in ${signName} ${degText}${p.isRetrograde ? " (Retrograde — apparent backward drift)" : ""} — ${isVis ? `Visible on map (alt ${altStr})` : `Below horizon (${altStr}) — not currently in view`}`;
+
+      const bodyGlyph = name === "Sun"
+        ? svgRadiantSun({ size: 17, glowing: true })
+        : (name === "Moon"
+            ? svgLuminousMoon({ size: 17, glowing: true })
+            : svgBodyGlyph(name, { size: 16, glowing: false, isRetrograde: Boolean(p.isRetrograde) }));
+      const signGlyph = signName ? svgZodiacGlyph(signName, { size: 12 }) : "";
+      const rxHtml = p.isRetrograde
+        ? `<span class="ephem-rx-mark" title="${escHtml(RETROGRADE_PLAIN_EXPLAINER)}" aria-label="Retrograde">${svgUiGlyph("retrograde", { size: 11 })}</span>`
+        : "";
+      const visHtml = isVis
+        ? `<span class="ephem-vis-pip ephem-vis-pip--up ephem-vis-pip--live-up" title="Visible on map (${altStr})"></span>`
+        : `<span class="ephem-vis-below" title="Below horizon — not in view right now">${svgUiGlyph("belowHorizon", { size: 14 })}</span>`;
+
+      const compassSel = typeof getCompassSelection === "function" ? getCompassSelection() : null;
+      const skySrcKey = `sky:${name}`;
+      const isCompA = Boolean(compassSel?.pointA && (compassSel.pointA.sourceKey === skySrcKey || (!compassSel.pointA.sourceKey && compassSel.pointA.entityIndex === entIdx)));
+      const isCompB = Boolean(compassSel?.pointB && (compassSel.pointB.sourceKey === skySrcKey || (!compassSel.pointB.sourceKey && compassSel.pointB.entityIndex === entIdx)));
+      if (isCompA) row.classList.add("is-compass-a");
+      if (isCompB) row.classList.add("is-compass-b");
+      const compassBadgeHtml = isCompA
+        ? `<span class="ephem-compass-badge">A</span>`
+        : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
+
+      row.innerHTML = `
+        <span class="ephem-col-glyph" aria-hidden="true">${bodyGlyph}</span>
+        <span class="ephem-col-name"><span>${escHtml(name)}</span>${rxHtml}${compassBadgeHtml}</span>
+        <span class="ephem-col-pos"><span class="ephem-sign-glyph" aria-hidden="true">${signGlyph}</span><span class="ephem-sign-txt">${escHtml(signName.slice(0, 3))} ${escHtml(degText)}</span></span>
+        <span class="ephem-col-vis">${visHtml}</span>
+      `;
+
+      row.addEventListener("click", () => {
+        if (typeof isCompassMeasureActive === "function" && isCompassMeasureActive()) {
+          onCompassPickBody?.({
+            label: name,
+            sourceKey: skySrcKey,
+            entityIndex: entIdx,
+            body: p,
+          });
+          return;
+        }
+        activeReadingContext = null;
+        if (typeof onSymbolClick === "function") {
+          onSymbolClick({ key: name, label: name, entityIndex: entIdx }, { toggleMulti: true });
+        }
+      });
+
+      ephemerisGridEl.appendChild(row);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 3C. Dedicated Mobile Floating Sheet Aspects Pane (Focus Aspects Live on Sky!)
+  // -------------------------------------------------------------------------
+  function renderMobileAspectsPane(containerEl) {
+    if (!containerEl) return;
+    containerEl.textContent = "";
+    if (!currentNatalChart) return;
+
+    const aspectsOn = typeof isMyAspectsVisible === "function" ? Boolean(isMyAspectsVisible()) : false;
+    const rxList = (currentSkyState?.planets || []).filter((p) => p.isRetrograde);
+    const mhAspects = currentMode === "birth"
+      ? null
+      : getMultiHorizonReading({ mode: "personal", horizon: currentReadingHorizon });
+    const mhItems = Array.isArray(mhAspects?.items) && mhAspects.items.length > 0
+      ? mhAspects.items.slice(0, 8)
+      : null;
+    const highlights = currentMode === "birth"
+      ? (currentNatalChart.natalAspects || []).slice(0, 8)
+      : (currentDailyBrief?.highlights || []).slice(0, 8);
+
+    const headRow = document.createElement("div");
+    headRow.className = "mobile-aspects-controls";
+
+    if (currentMode !== "birth") {
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = `tarot-demo-btn now-aspects-btn${aspectsOn ? " is-active" : ""}`;
+      toggleBtn.setAttribute("aria-pressed", String(aspectsOn));
+      toggleBtn.innerHTML = aspectsOn ? "<span>&#x2726; Beams On Sky</span>" : "<span>&#x2726; Show Beams</span>";
+      toggleBtn.addEventListener("click", () => {
+        onToggleMyAspects?.();
+        renderMobileAspectsPane(containerEl);
+      });
+      headRow.appendChild(toggleBtn);
+    }
+
+    const rxBtn = document.createElement("button");
+    rxBtn.type = "button";
+    const rxActive = currentDemoState?.kind === "retrograde";
+    rxBtn.className = `tarot-demo-btn tarot-demo-btn--rx now-rx-btn${rxActive ? " is-active" : ""}`;
+    rxBtn.innerHTML = `<span aria-hidden="true">${svgUiGlyph("retrograde", { size: 12 })}</span><span>Retrogrades${rxList.length ? ` (${rxList.length})` : ""}</span>`;
+    rxBtn.addEventListener("click", () => {
+      const lead = rxList[0]?.name || "Jupiter";
+      if (showRetrogradeReading(lead)) {
+        onStartSkyDemo?.({ kind: "retrograde", planetName: lead });
+      }
+    });
+    headRow.appendChild(rxBtn);
+    containerEl.appendChild(headRow);
+
+    if (mhItems && mhItems.length > 0) {
+      const listEl = document.createElement("div");
+      listEl.className = "st-transits-list mobile-aspects-list";
+      for (const it of mhItems) {
+        const card = document.createElement("div");
+        card.className = "reading-item-card";
+        const bodyKey = it.transitPlanet || (it.kind === "lunation" ? "Moon" : "Sun");
+        const isRx = it.kind === "station" || /℞|Retrograde/i.test(String(it.title || ""));
+        const badgeKey = it.kind === "station"
+          ? "Retrograde"
+          : (it.aspectName || (it.kind === "lunation" ? "Conjunction" : "Trine"));
+        const ids = Array.isArray(it.entityIds) && it.entityIds.length
+          ? it.entityIds.filter((x) => x != null)
+          : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
+        const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+        const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+        const titleText = it.title || it.headline || "Active Aspect";
+        const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
+        const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
+          ? "tension"
+          : (it.kind === "station" ? "warning" : "flow");
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `st-transit-row st-transit-row--${toneClass}`;
+        btn.innerHTML = `
+          <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+          <span class="st-transit-copy">
+            <span class="st-transit-title">${escHtml(titleText)}</span>
+            <span class="st-transit-detail">${escHtml(detailText)}</span>
+          </span>
+        `;
+        btn.addEventListener("click", () => {
+          if (it.kind === "station" && it.transitPlanet) {
+            onTransitClick?.(it);
+            if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
+              onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+            }
+          } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
+            onTransitClick?.(it);
+            focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+          } else if (ids.length && typeof onSymbolClick === "function") {
+            onTransitClick?.(it);
+            onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
+          }
+        });
+        card.appendChild(btn);
+        const whyEl = buildWhyDetailsEl(it);
+        if (whyEl) card.appendChild(whyEl);
+        listEl.appendChild(card);
+      }
+      containerEl.appendChild(listEl);
+      renderReadingProvenanceFoot(containerEl, mhAspects);
+      return;
+    }
+
+    if (highlights.length === 0) {
+      const emptyP = document.createElement("p");
+      emptyP.className = "now-feed-hint";
+      emptyP.textContent = "No major aspects active at this hour. Scrub Time or select any planet on the sky.";
+      containerEl.appendChild(emptyP);
+      return;
+    }
+
+    const listEl = document.createElement("div");
+    listEl.className = "st-transits-list mobile-aspects-list";
+    for (const h of highlights) {
+      const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+      const explained = describeNatalAspect(h);
+      const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
+      const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
+      const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
+      const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
+      const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
+      const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+      const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
+      const detailText = transparent.plainTheme || explained.plainExplanation || h.detail || "";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}`;
+      btn.innerHTML = `
+        <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
+        <span class="st-transit-copy">
+          <span class="st-transit-title">${escHtml(titleText)}</span>
+          <span class="st-transit-detail">${escHtml(detailText)}</span>
+        </span>
+      `;
+      btn.addEventListener("click", () => {
+        onTransitClick?.(h);
+        focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
+      });
+      listEl.appendChild(btn);
+    }
+    containerEl.appendChild(listEl);
+  }
+
+  function renderAll() {
+    renderReadingInsert();
+    renderSymbolsLegend();
+    renderEphemerisGrid();
+    renderClusterInset();
+    renderNatalFolio();
+    syncPanelLiveClocks();
+  }
+
+  function clearReadingContext() {
+    activeReadingContext = null;
+    leftExpanded = false;
+    applyColumnWidths();
+    syncReadingNestedNav();
+    renderReadingInsert();
+    renderNatalFolio();
+  }
+
+  function getCollapsibleDetails() {
+    return [
+      document.getElementById("st-key-details"),
+      document.getElementById("st-astronomy-details"),
+      document.getElementById("st-place-details"),
+      ...Array.from(document.querySelectorAll(".natal-houses-details")),
+    ].filter(Boolean);
+  }
+
+  function isAnyPanelExpanded() {
+    const anyDetailsOpen = getCollapsibleDetails().some((d) => d.open);
+    return Boolean(
+      leftExpanded || primerExpanded || placePanelExpanded || demoExpanded
+      || insetExpanded || natalExpanded || birthEditorOpen || transitsExpanded
+      || activeReadingContext || anyDetailsOpen
+    );
+  }
+
+  function collapseAllExpanded() {
+    const hadAny = isAnyPanelExpanded();
+    leftExpanded = false;
+    primerExpanded = false;
+    placePanelExpanded = false;
+    demoExpanded = false;
+    insetExpanded = false;
+    natalExpanded = false;
+    birthEditorOpen = false;
+    transitsExpanded = false;
+    activeReadingContext = null;
+
+    for (const d of getCollapsibleDetails()) {
+      d.open = false;
+    }
+
+    if (inlineBirthEditorEl) inlineBirthEditorEl.hidden = true;
+    if (miniNatalStampEl) {
+      miniNatalStampEl.setAttribute("aria-expanded", "false");
+      miniNatalStampEl.classList.remove("is-active");
+    }
+    if (transitsPlateEl) transitsPlateEl.hidden = true;
+    syncInsetUiChrome();
+    syncNatalUiChrome();
+    syncPrimerUiChrome();
+    applyColumnWidths();
+    renderReadingInsert();
+    renderNatalFolio();
+    return hadAny;
+  }
+
+  function syncLiveDiagrams({ demoState = null, skyState = null, mode = null, nowSec = 0 } = {}) {
+    const effMode = mode || currentMode;
+    const effSky = skyState || currentSkyState;
+    const isFixedBirthReading =
+      effMode === "birth"
+      || activeReadingContext?.kind === "natal_placement"
+      || (activeReadingContext?.kind === "natal_aspect" && activeReadingContext?.hit?.kind === "natal_aspect");
+    const syncCtx = {
+      demoState,
+      skyState: effSky,
+      mode: effMode,
+      nowSec,
+      liveTransitSync: !isFixedBirthReading,
+    };
+    if (readingBodyEl) syncReadingSvgInstruments(readingBodyEl, syncCtx);
+    if (primerLessonsEl) syncReadingSvgInstruments(primerLessonsEl, syncCtx);
+  }
+
+  return {
+    updateMarginBounds,
+    renderReadingInsert,
+    renderSymbolsLegend,
+    renderEphemerisGrid,
+    renderNatalFolio,
+    renderMobileAspectsPane,
+    syncLiveDiagrams,
+    clearReadingContext,
+    collapseAllExpanded,
+    isAnyPanelExpanded,
+    renderClusterInset,
+    renderZoomClusterInset,
+    setLeftExpanded,
+    setInsetExpanded,
+    setNatalExpanded,
+    setBirthEditorOpen,
+    setTransitsExpanded,
+    setPrimerExpanded,
+    setPlacePanelExpanded,
+    setDemoExpanded,
+    setActiveDemoState,
+    showRetrogradeReading,
+    isLeftExpanded: () => leftExpanded,
+    isPrimerExpanded: () => primerExpanded,
+    isPlacePanelExpanded: () => placePanelExpanded,
+    isInsetExpanded: () => insetExpanded,
+    isNatalExpanded: () => natalExpanded,
+    isBirthEditorOpen: () => birthEditorOpen,
+    isTransitsExpanded: () => transitsExpanded,
+    setPreset(presetId) {
+      currentPresetId = presetId || "ASA_SMITH_1850";
+      if (currentCatalogs) renderClusterInset();
+    },
+    setMode(mode) {
+      currentMode = mode || "local";
+      renderAll();
+    },
+    updateSky({ catalogs, skyState, natalChart, dailyBrief, mode, birthDateStr, birthLocationLabel, birthFirstName, isSampleBirthProfile, selectedEntityIndices = null, timelineSpan = null, outlookAlerts = null, clockText = null, isPlaybackTick = false }) {
+      const prevMode = currentMode;
+      const prevBrief = currentDailyBrief;
+      const prevNatal = currentNatalChart;
+      const prevBirthDate = currentBirthDateStr;
+      const prevBirthLoc = currentBirthLocationLabel;
+      const prevBirthFirst = currentBirthFirstName;
+      const prevCat = currentCatalogs;
+      const prevSample = currentIsSampleBirth;
+      const prevSpan = currentTimelineSpan;
+      const prevAlerts = currentOutlookAlerts;
+
+      currentCatalogs = catalogs;
+      currentSkyState = skyState;
+      currentNatalChart = natalChart;
+      currentDailyBrief = dailyBrief;
+      if (mode) currentMode = mode;
+      if (typeof birthDateStr === "string") currentBirthDateStr = birthDateStr;
+      if (typeof birthLocationLabel === "string") currentBirthLocationLabel = birthLocationLabel;
+      if (typeof birthFirstName === "string") currentBirthFirstName = birthFirstName.trim();
+      if (typeof isSampleBirthProfile === "boolean") currentIsSampleBirth = isSampleBirthProfile;
+      if (typeof clockText === "string") currentClockText = clockText;
+      if (typeof timelineSpan === "string" && ["6h", "24h", "7d", "30d"].includes(timelineSpan)) {
+        currentTimelineSpan = timelineSpan;
+        currentReadingHorizon = normalizeReadingHorizon(timelineSpan === "6h" ? "now" : timelineSpan);
+      }
+      if (Array.isArray(outlookAlerts)) {
+        currentOutlookAlerts = outlookAlerts;
+      }
+      if (selectedEntityIndices && typeof selectedEntityIndices[Symbol.iterator] === "function") {
+        activeSymbolSet = new Set(Array.from(selectedEntityIndices).filter((id) => PLANET_ENTITY_ID_SET.has(id)));
+      }
+
+      const structuralChanged =
+        !isPlaybackTick ||
+        prevCat !== currentCatalogs ||
+        prevMode !== currentMode ||
+        prevBrief !== currentDailyBrief ||
+        prevNatal !== currentNatalChart ||
+        prevBirthDate !== currentBirthDateStr ||
+        prevBirthLoc !== currentBirthLocationLabel ||
+        prevBirthFirst !== currentBirthFirstName ||
+        prevSample !== currentIsSampleBirth ||
+        prevSpan !== currentTimelineSpan ||
+        prevAlerts !== currentOutlookAlerts;
+
+      if (structuralChanged) {
+        lastEphemSig = "";
+        cachedHorizonKey = "";
+        cachedHorizonReading = null;
+        renderAll();
+      } else {
+        // Lightweight live exact-minute clock sync across Reading, Chart & Sky Key headers
+        syncPanelLiveClocks();
+        // During 360ms live playback ticks, NEVER tear down Reading / Natal / Ephemeris buttons
+        // unless a planet's visible status or integer zodiac degree actually changed!
+        const jdNow = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc);
+        const nowBucket = currentReadingHorizon === "now" && jdNow !== null ? Math.floor(jdNow * 288) : "";
+        const ephemSig = `${nowBucket}|` + (currentSkyState?.planets || [])
+          .map((p) => {
+            const lonNum = toFiniteNumberOrNull(p.eclLonDeg);
+            const degKey = lonNum !== null
+              ? (currentReadingHorizon === "now" ? Math.round(lonNum * 4) : Math.floor(lonNum))
+              : "na";
+            return `${p.name}:${p.visible ? 1 : 0}:${degKey}:${p.isRetrograde ? 1 : 0}`;
+          })
+          .join("|");
+        if (ephemSig !== lastEphemSig) {
+          lastEphemSig = ephemSig;
+          renderEphemerisGrid();
+          renderSymbolsLegend();
+          if (!hasActiveReadingContext() && (currentReadingMode === "global" || currentReadingHorizon === "now")) {
+            renderReadingInsert();
+          }
+        } else {
+          syncEphemerisRowActiveStates();
+        }
+      }
+    },
+    getSurfaceSummary() {
+      const headlineEl = readingBodyEl?.querySelector(".reading-title");
+      const headline = headlineEl ? String(headlineEl.textContent || "").trim() : "";
+      return {
+        headline,
+        birthStamp: computeBirthStampDisplay(),
+        targetKey: getActiveReadingKey(),
+        timeUnknown: Boolean(currentNatalChart?.timeUnknown),
+        activeEntityKey: currentActiveEntity != null ? String(currentActiveEntity) : null,
+        readingMode: currentReadingMode,
+      };
+    },
+    updateStack({ stackDetails, selectedSet, selectedEntityIndices = null, activeEntityIndex, preserveReadingContext = false }) {
+      currentStackDetails = stackDetails || [];
+      currentSelectedSet = new Set(selectedSet || []);
+      if (selectedEntityIndices && typeof selectedEntityIndices[Symbol.iterator] === "function") {
+        activeSymbolSet = new Set(Array.from(selectedEntityIndices).filter((id) => PLANET_ENTITY_ID_SET.has(id)));
+      } else {
+        activeSymbolSet = new Set(Array.from(currentSelectedSet).filter((id) => PLANET_ENTITY_ID_SET.has(id)));
+      }
+      const nextActive = activeEntityIndex ?? null;
+
+      // CRITICAL FIX (Andromeda & All-88-Constellation Inset Sync):
+      // Whenever the active focused entity changes, IMMEDIATELY clear any stale manualClusterCode!
+      if (nextActive !== lastActiveEntity) {
+        manualClusterCode = null;
+        if (!preserveReadingContext) {
+          activeReadingContext = null;
+        }
+        lastActiveEntity = nextActive;
+      }
+
+      if (currentStackDetails.length === 0 && !preserveReadingContext) {
+        activeReadingContext = null;
+      }
+
+      currentActiveEntity = nextActive;
+      renderAll();
+    },
+    selectClusterInset(code) {
+      if (code && CLUSTER_PLATES[code]) {
+        manualClusterCode = code;
+        activeClusterCode = code;
+        renderClusterInset();
+      }
+    },
+    getReadingMode,
+    setReadingMode,
+    getReadingHorizon,
+    setReadingHorizon,
+    getTimelineSpan,
+    setTimelineSpan,
+    syncPanelLiveClocks,
+    getMultiHorizonReading,
+    getSelectedSymbols,
+    setSelectedSymbols,
+    computeGlobalSkyWeather,
+    hasActiveReadingContext,
+    getActiveReadingKey,
+    setReadingBackLabel,
+    focusNatalPlacement,
+    renderEphemerisGrid,
+    renderSymbolsLegend,
+    getActiveClusterInset: () => activeClusterCode,
+    hydrateTarotChrome() {
+      document.querySelectorAll("[data-tarot-corners]").forEach((host) => {
+        if (host.dataset.hydrated) return;
+        const size = Number(host.dataset.tarotCorners) || 18;
+        host.innerHTML = svgTarotFrameCorners({ size });
+        host.dataset.hydrated = "1";
+      });
+      document.querySelectorAll("[data-tarot-divider]").forEach((host) => {
+        if (host.dataset.hydrated) return;
+        const motif = host.dataset.tarotDivider || "star";
+        host.innerHTML = svgTarotDivider({ motif, width: 220 });
+        host.dataset.hydrated = "1";
+      });
+      document.querySelectorAll("[data-ui-glyph]").forEach((host) => {
+        const name = host.dataset.uiGlyph;
+        if (!name || host.dataset.hydrated === name) return;
+        const size = Number(host.dataset.uiGlyphSize) || 16;
+        host.innerHTML = svgUiGlyph(name, { size });
+        host.dataset.hydrated = name;
+      });
+    },
+  };
+}

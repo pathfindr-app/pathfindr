@@ -1,0 +1,723 @@
+{
+  "enterInfo": {
+    "isGuided": true,
+    "tabs": [
+      {
+        "i": 0,
+        "text": "I · BASICS"
+      },
+      {
+        "i": 1,
+        "text": "II · YOUR SKY"
+      },
+      {
+        "i": 2,
+        "text": "III · ASPECTS"
+      },
+      {
+        "i": 3,
+        "text": "IV · RETROGRADE"
+      },
+      {
+        "i": 4,
+        "text": "V · SIGNS VS STARS"
+      },
+      {
+        "i": 5,
+        "text": "VI · ELEMENTS"
+      },
+      {
+        "i": 6,
+        "text": "VII · APP TOUR"
+      }
+    ]
+  },
+  "captures": {
+    "ch3_square_dec7": {
+      "title": "90° SQUARE · JUL 10, 2027 (VENUS □ SUN)",
+      "caption": "Third, look at a productive tension corner — a 90-degree Square — one-quarter of the sky circle: it forms a crisp 90-degree corner creating productive tension until you clear clutt",
+      "geom": "LIVE COMPASS · 90° SQUAREREAL SKY · JUL 10, 2027 (0.02° EXACT)",
+      "cp": {
+        "checkpointCount": 4,
+        "lastCheckpointReason": "midpoint",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m3_3_b1",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "natal_transits",
+        "drawLiveCompass": true,
+        "clockText": "LIVE TRANSIT DATE JUL 10, 2027 Venus □ Sun (90°)",
+        "magicSquareLitBodies": [
+          "Sun",
+          "Mercury",
+          "Venus"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": true,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (aspect_vernier)"
+    },
+    "ch3_opp_oct22": {
+      "title": "180° OPPOSITION · OCT 22, 2027 (JUPITER ☍ VENUS)",
+      "caption": "Fifth, look directly across the zodiac — a 180-degree Opposition — halfway across the sky circle: it stands 180 degrees opposite like a full mirror asking you to weigh contrast and",
+      "geom": "LIVE COMPASS · 180° OPPOSITIONREAL SKY · OCT 22, 2027 (0.00° EXACT)",
+      "cp": {
+        "checkpointCount": 7,
+        "lastCheckpointReason": "midpoint",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m3_5_b1",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [
+          {
+            "bodyName": "Jupiter",
+            "sign": "Virgo",
+            "lonDeg": 168.5375977675363,
+            "clockDeg": 274.8499788287196,
+            "enuZ": 0,
+            "colorHex": "#f5b35c",
+            "glyph": "♃"
+          },
+          {
+            "bodyName": "Venus",
+            "sign": "Pisces",
+            "lonDeg": 348.537,
+            "clockDeg": 94.85000126112004,
+            "enuZ": 0,
+            "colorHex": "#fad6b8",
+            "glyph": "♀"
+          }
+        ],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "natal_transits",
+        "drawLiveCompass": true,
+        "clockText": "LIVE TRANSIT DATE OCT 22, 2027 Jupiter ☍ Venus (180°)",
+        "magicSquareLitBodies": [
+          "Venus",
+          "Mars",
+          "Jupiter"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": true,
+      "hasAspectVernier": true,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (aspect_vernier)"
+    },
+    "ch4_retrograde_dec19": {
+      "title": "RETROGRADE DECODED · JUPITER (DEC 20, 2026)",
+      "caption": "You've probably heard people panic about Retrograde — but planets never actually fly backward in space! Picture Earth and Jupiter as two cars on a circular track. As Earth zips pas",
+      "geom": "LIVE COMPASS · 0° RETROGRADEREAL SKY · DEC 20, 2026 · JUPITER IN LEO",
+      "cp": {
+        "checkpointCount": 10,
+        "lastCheckpointReason": "midpoint",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m4_1_b1",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "retrograde",
+        "drawLiveCompass": false,
+        "clockText": "RETROGRADE S-LOOP DEC 20, 2026 RETROGRADE LOOP (℞)",
+        "magicSquareLitBodies": [
+          "Jupiter"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": false,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (degree_tracker)",
+      "rxMotion": {
+        "demoModeAfterPlay": "retrograde",
+        "clockAfterPlay": "RETROGRADE S-LOOP DEC 20, 2026 Jupiter ℞ · Leo"
+      }
+    },
+    "ch4_station_dir": {
+      "title": "STATION DIRECT · BACK IN MOTION",
+      "caption": "Once the faster planet rounds the bend and pulls ahead, our line of sight straightens right back out. The planet pauses one final time — called Station Direct — and glides forward ",
+      "geom": "RETROGRADE GEOMETRYSTATION DIRECT · FORWARD MOTION RESUMES",
+      "cp": {
+        "checkpointCount": 12,
+        "lastCheckpointReason": "step",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m4_2_b0",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "retrograde",
+        "drawLiveCompass": false,
+        "clockText": "STATION DIRECT DEC 20, 2026 Jupiter pauses & glides forward",
+        "magicSquareLitBodies": [
+          "Jupiter"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": false,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (degree_tracker)"
+    },
+    "ch5_precession_drift": {
+      "earlyClock": "EPOCH DRIFT CLOCK 99 BCE Drift 0.7° · 150 BCE → 2026 CE",
+      "lateClock": "EPOCH DRIFT CLOCK 1086 CE Drift 17.3° · 150 BCE → 2026 CE",
+      "title": "EARTH’S 26,000-YEAR WOBBLE · HONEST REAL STARS",
+      "caption": "Two thousand years ago, those seasonal slices matched the star constellations behind them almost perfectly. Watch time roll forward from ancient Greece to today: because Earth wobb",
+      "geom": "PRECESSION GEOMETRY150 BCE → 2026 CE · ~30° PRECESSION DRIFT",
+      "cp": {
+        "checkpointCount": 16,
+        "lastCheckpointReason": "step",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m5_2_b0",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "precession",
+        "drawLiveCompass": false,
+        "clockText": "EPOCH DRIFT CLOCK 1086 CE Drift 17.3° · 150 BCE → 2026 CE",
+        "magicSquareLitBodies": [
+          "Sun",
+          "Mercury"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": false,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (precession_dial)"
+    },
+    "ch6_elements_water": {
+      "title": "ELENA’S TOP ELEMENTS · WATER & EARTH",
+      "caption": "Now zoom out across Elena’s whole chart to read all four Elements — Fire, Earth, Air, and Water. Elena’s chart leads with Water — holding 4 placements including Venus in Pisces, Ma",
+      "geom": "ACTIVE MEASUREWATER LEAD (4) · CANCER · SCORPIO · PISCES",
+      "cp": {
+        "checkpointCount": 18,
+        "lastCheckpointReason": "step",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m6_1_b0",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [
+          {
+            "bodyName": "Pluto",
+            "sign": "Scorpio",
+            "lonDeg": 232.64232784526604,
+            "clockDeg": 102.04800184946775,
+            "enuZ": -0.383,
+            "colorHex": "#d1a8c2",
+            "glyph": "♇"
+          }
+        ],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "elements",
+        "drawLiveCompass": false,
+        "clockText": "LIVE SKY CLOCK 2026-12-18 17:06:19 HST",
+        "magicSquareLitBodies": [
+          "Venus",
+          "Mars",
+          "Pluto"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": true,
+      "hasAspectVernier": false,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (element_triad)"
+    },
+    "ch6_elements_earth": {
+      "title": "ELENA’S TOP ELEMENTS · WATER & EARTH",
+      "caption": "Now zoom out across Elena’s whole chart to read all four Elements — Fire, Earth, Air, and Water. Elena’s chart leads with Water — holding 4 placements including Venus in Pisces, Ma",
+      "geom": "ACTIVE MEASUREEARTH SUPPORT (3) · TAURUS · VIRGO · CAPRICORN",
+      "cp": {
+        "checkpointCount": 20,
+        "lastCheckpointReason": "step",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m6_1_b1",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "other",
+        "isGuidedFullscreen": false,
+        "demoMode": "elements",
+        "drawLiveCompass": false,
+        "clockText": "LIVE SKY CLOCK 2026-12-18 09:59:33 HST",
+        "magicSquareLitBodies": [
+          "Jupiter",
+          "Uranus",
+          "Neptune"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": false,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (element_triad)"
+    },
+    "fullscreen_and_forme": {
+      "isGuidedFullscreen": true,
+      "readingFor": "self",
+      "hasElenasPossessive": false,
+      "capAfterSelf": "Now zoom out across your whole chart to read all four Elements — Fire, Earth, Air, and Water. Your chart leads with Water — holding 4 placements including Venus in Pisces, Mars in "
+    },
+    "archival_sun": {
+      "title": "90° SQUARE · JUL 10, 2027 (VENUS □ SUN)",
+      "caption": "Third, look at a productive tension corner — a 90-degree Square — one-quarter of the sky circle: it forms a crisp 90-degree corner creating productive tension until you clear clutt",
+      "geom": "LIVE COMPASS · 90° SQUAREREAL SKY · JUL 10, 2027 (0.02° EXACT)",
+      "cp": {
+        "checkpointCount": 24,
+        "lastCheckpointReason": "midpoint",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 720,
+          "discCenterY": 470.9745762711865,
+          "discRadiusPx": 326.0593220338983,
+          "discOuterRadiusPx": 331.5924499229584,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m3_3_b1",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "self",
+        "isGuidedFullscreen": false,
+        "demoMode": "natal_transits",
+        "drawLiveCompass": true,
+        "clockText": "LIVE TRANSIT DATE JUL 10, 2027 Venus □ Sun (90°)",
+        "magicSquareLitBodies": [
+          "Sun",
+          "Mercury",
+          "Venus"
+        ]
+      },
+      "collarRect": {
+        "left": 338,
+        "top": 89,
+        "right": 1102,
+        "bottom": 853,
+        "w": 764,
+        "h": 764
+      },
+      "leftWingRight": 326,
+      "rightWingLeft": 1143,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": true,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (aspect_vernier)"
+    },
+    "mobile_390": {
+      "title": "90° SQUARE · JUL 10, 2027 (VENUS □ SUN)",
+      "caption": "Third, look at a productive tension corner — a 90-degree Square — one-quarter of the sky circle: it forms a crisp 90-degree corner creating productive tension until you clear clutt",
+      "geom": "LIVE COMPASS · 90° SQUAREREAL SKY · JUL 10, 2027 (0.02° EXACT)",
+      "cp": {
+        "checkpointCount": 27,
+        "lastCheckpointReason": "midpoint",
+        "userManualTapOverride": false,
+        "apertureState": {
+          "zoom": 1,
+          "panX": 0,
+          "panY": 0,
+          "compassBearingDeg": null,
+          "apertureLocked": false,
+          "collarVisible": false,
+          "collarScale": 1,
+          "collarWorldX": 0,
+          "collarWorldY": 0.026999999999999996,
+          "worldHorizonRimHidden": false,
+          "tracking": {
+            "zoom": 1,
+            "collarScale": 1,
+            "isZoomed": false,
+            "hideWorldHorizonRim": false,
+            "compassBearingDeg": null,
+            "trackingAzimuthDeg": 0,
+            "trackingAzimuthRad": 0,
+            "dialRotationRad": 0,
+            "panDistanceM": 0,
+            "panFrac": 0,
+            "hasPanBearing": false,
+            "panBearingRad": 1.5707963267948966,
+            "panBearingAzDeg": null,
+            "indexStrokeWorldAngleRad": 1.5707963267948966,
+            "apertureMaskInnerRM": 0.165,
+            "apertureMaskOuterRM": 1.15
+          },
+          "discCenterX": 195,
+          "discCenterY": 327.1834862385321,
+          "discRadiusPx": 152.95871559633025,
+          "discOuterRadiusPx": 155.5543786488741,
+          "layoutMode": "stage"
+        },
+        "activeBeatId": "personal_m3_3_b1",
+        "activeRimBeacon": null,
+        "autoOffHorizonBeacons": [],
+        "readingFor": "self",
+        "isGuidedFullscreen": false,
+        "demoMode": "natal_transits",
+        "drawLiveCompass": true,
+        "clockText": "LIVE TRANSIT DATE JUL 10, 2027 Venus □ Sun (90°)",
+        "magicSquareLitBodies": [
+          "Sun",
+          "Mercury",
+          "Venus"
+        ]
+      },
+      "collarRect": {
+        "left": 16,
+        "top": 148,
+        "right": 374,
+        "bottom": 506,
+        "w": 358,
+        "h": 358
+      },
+      "leftWingRight": 390,
+      "rightWingLeft": 222,
+      "hasOpaqueCalloutRect": false,
+      "hasOffHorizonSvgGroup": false,
+      "hasAspectVernier": true,
+      "collarModeLabel": "Subtle exterior celestial instrument markings (aspect_vernier)"
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

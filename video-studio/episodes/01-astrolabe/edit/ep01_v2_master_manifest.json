@@ -1,0 +1,15 @@
+{
+  "ep_num": 1,
+  "slug": "01-astrolabe",
+  "v2_mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/ep01_astrolabe_v2_master.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/qa/ep01_v2_contact_sheet_8f.png",
+  "duration_sec": 45.0,
+  "master_lufs": -14.04,
+  "master_tp_dbtp": -1.66,
+  "size_mb": 32.78,
+  "music_swapped_to_esoteric_yoga": true,
+  "tympan_city_horizon_plate_inserted": true,
+  "tarot_tail_cut": true,
+  "cta_wav": "cta_09_ep01_clean_live_map.wav",
+  "cta_visual": "phone_05_lunar_compass.mp4"
+}

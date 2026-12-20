@@ -1,0 +1,430 @@
+{
+  "episode_id": "05-tycho-brahe-uraniborg",
+  "version": "v1",
+  "title": "Tycho Brahe & The Island Observatory of Hven",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 45.62,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Anti-Scroll Hook (Sweeping Brass Mural Quadrant Arc Macro)",
+      "src": "episodes/05-tycho-brahe-uraniborg/video-clips/beat03_tycho_quadrant.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 1.4167,
+      "src_start_sec": 2.5,
+      "speed": 1.35,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anti-Scroll Hook (Tycho Brahe with Gold Nose, Uraniborg & Tame Elk)",
+      "src": "episodes/05-tycho-brahe-uraniborg/video-clips/beat01b_tycho_portrait.mp4",
+      "start_sec": 1.4167,
+      "duration_sec": 4.9167,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "01c",
+      "beat": "Beat 01c \u2014 Anti-Scroll Hook (3D Vintage Relief Island Tease)",
+      "src": "episodes/02-mariam-al-astrulabi/video-clips/beat01_v2_relief_fan.mp4",
+      "start_sec": 6.3333,
+      "duration_sec": 1.75,
+      "src_start_sec": 0.8,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Real GIS Denmark & Hven Route Map (Copenhagen -> Hven \u00b7 Uraniborg)",
+      "src": "episodes/05-tycho-brahe-uraniborg/video-clips/beat02_hven_route_map.mp4",
+      "start_sec": 8.0833,
+      "duration_sec": 7.5417,
+      "src_start_sec": 0.0,
+      "speed": 0.985,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Uraniborg Renaissance Palace Observatory on Hven (Nano Banana V2)",
+      "src": "episodes/05-tycho-brahe-uraniborg/lookdev/ep05_v2_nb_uraniborg_palace.mp4",
+      "start_sec": 15.625,
+      "duration_sec": 3.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03 \u2014 Precision Blender EEVEE Room-Sized Brass Mural Quadrant",
+      "src": "episodes/05-tycho-brahe-uraniborg/video-clips/beat03_tycho_quadrant.mp4",
+      "start_sec": 19.0,
+      "duration_sec": 5.4167,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 1572 Cassiopeia Supernova Flare & Sculpted 3D Planets",
+      "src": "episodes/05-tycho-brahe-uraniborg/edit/_v2_fitted_clips/v2_fit_04_mobile_rose_andromeda_cassiopeia.mp4",
+      "start_sec": 24.4167,
+      "duration_sec": 7.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05 \u2014 Natural Earth Hven -> Prague Route Map + Johannes Kepler Medallion & Ellipse",
+      "src": "episodes/05-tycho-brahe-uraniborg/video-clips/beat05_prague_route_map.mp4",
+      "start_sec": 32.0417,
+      "duration_sec": 3.3583,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Kepler's Elliptical Orbits Ledger Over Prague (Nano Banana V2)",
+      "src": "episodes/05-tycho-brahe-uraniborg/lookdev/ep05_v2_nb_kepler_prague_ellipses.mp4",
+      "start_sec": 35.4,
+      "duration_sec": 3.5584,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Tight Live Coded Map of the Heavens Ecliptic Web Engine Payoff",
+    "src": "episodes/05-tycho-brahe-uraniborg/edit/_v2_fitted_clips/v2_fit_finale_mobile_sun_solstice_ecliptic.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 38.7083,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 45.62
+  },
+  "overlays": {
+    "title_tags": [
+      {
+        "id": "tycho_brahe_plaque",
+        "title": "Tycho Brahe",
+        "era": "1546\u20131601",
+        "resting_overlay_png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/pop_tycho_plaque.png",
+        "center_xy": [
+          540,
+          238
+        ],
+        "enter_sec": 1.72,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 5.98,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "Beat 01b Tycho portrait (1.42\u20136.33s)",
+        "sfx_pitch": 1.02,
+        "sfx_pan": 0.0
+      }
+    ],
+    "portrait_popins": [
+      {
+        "id": "johannes_kepler",
+        "name": "Johannes Kepler",
+        "era": "1571\u20131630",
+        "portrait_src": "episodes/05-tycho-brahe-uraniborg/lookdev/portrait_kepler.png",
+        "resting_overlay_png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/pop_kepler.png",
+        "center_xy": [
+          814,
+          270
+        ],
+        "enter_sec": 34.08,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 38.38,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "Johannes Kepler (34.15s)",
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.26
+      }
+    ],
+    "poster_neatline": {
+      "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/beat06_poster_frame.png",
+      "fade_in_start_sec": 38.98,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 45.02,
+      "fade_out_dur_sec": 0.56,
+      "enable_start_sec": 38.92,
+      "enable_end_sec": 45.6
+    },
+    "captions": [
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_01.png",
+        "start_sec": 0.08,
+        "end_sec": 2.58,
+        "lines": [
+          "One of history's",
+          "greatest astronomers"
+        ],
+        "highlight": "greatest astronomers",
+        "theme": "light",
+        "text": "One of history's greatest astronomers"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_02.png",
+        "start_sec": 2.62,
+        "end_sec": 4.52,
+        "lines": [
+          "had a brass",
+          "prosthetic nose,"
+        ],
+        "highlight": "prosthetic nose,",
+        "theme": "light",
+        "text": "had a brass prosthetic nose,"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_03.png",
+        "start_sec": 4.56,
+        "end_sec": 6.18,
+        "lines": [
+          "a pet elk,"
+        ],
+        "highlight": "pet elk,",
+        "theme": "light",
+        "text": "a pet elk,"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_04.png",
+        "start_sec": 6.22,
+        "end_sec": 7.98,
+        "lines": [
+          "and his own",
+          "private island."
+        ],
+        "highlight": "private island.",
+        "theme": "light",
+        "text": "and his own private island."
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_05.png",
+        "start_sec": 8.22,
+        "end_sec": 11.82,
+        "lines": [
+          "In 1576, Denmark's king",
+          "gifted Tycho Brahe"
+        ],
+        "highlight": "Tycho Brahe",
+        "theme": "light",
+        "text": "In 1576, Denmark's king gifted Tycho Brahe"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_06.png",
+        "start_sec": 11.86,
+        "end_sec": 13.68,
+        "lines": [
+          "the tiny island of Hven,"
+        ],
+        "highlight": "Hven,",
+        "theme": "light",
+        "text": "the tiny island of Hven,"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_07.png",
+        "start_sec": 13.72,
+        "end_sec": 15.58,
+        "lines": [
+          "right between Copenhagen",
+          "and Sweden."
+        ],
+        "highlight": "Copenhagen",
+        "theme": "light",
+        "text": "right between Copenhagen and Sweden."
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_08.png",
+        "start_sec": 15.66,
+        "end_sec": 18.85,
+        "lines": [
+          "There he built Uraniborg\u2014",
+          "a palace observatory"
+        ],
+        "highlight": "Uraniborg\u2014",
+        "theme": "light",
+        "text": "There he built Uraniborg\u2014a palace observatory"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_09.png",
+        "start_sec": 18.89,
+        "end_sec": 22.25,
+        "lines": [
+          "packed with giant",
+          "room-sized brass quadrants,"
+        ],
+        "highlight": "brass quadrants,",
+        "theme": "light",
+        "text": "packed with giant room-sized brass quadrants,"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_10.png",
+        "start_sec": 22.29,
+        "end_sec": 24.34,
+        "lines": [
+          "all before telescopes",
+          "even existed."
+        ],
+        "highlight": "before telescopes",
+        "theme": "light",
+        "text": "all before telescopes even existed."
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_11.png",
+        "start_sec": 24.48,
+        "end_sec": 27.45,
+        "lines": [
+          "Night after night, Tycho",
+          "measured stars and planets"
+        ],
+        "highlight": "stars and planets",
+        "theme": "dark",
+        "text": "Night after night, Tycho measured stars and planets"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_12.png",
+        "start_sec": 27.49,
+        "end_sec": 29.65,
+        "lines": [
+          "down to a single arcminute\u2014"
+        ],
+        "highlight": "single arcminute\u2014",
+        "theme": "dark",
+        "text": "down to a single arcminute\u2014"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_13.png",
+        "start_sec": 29.69,
+        "end_sec": 31.92,
+        "lines": [
+          "even spotting a brand-new",
+          "exploding star."
+        ],
+        "highlight": "exploding star.",
+        "theme": "dark",
+        "text": "even spotting a brand-new exploding star."
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_14.png",
+        "start_sec": 32.16,
+        "end_sec": 35.38,
+        "lines": [
+          "Later in Prague, his assistant",
+          "Johannes Kepler"
+        ],
+        "highlight": "Johannes Kepler",
+        "theme": "light",
+        "text": "Later in Prague, his assistant Johannes Kepler"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_15.png",
+        "start_sec": 35.42,
+        "end_sec": 38.62,
+        "lines": [
+          "used those exact measurements",
+          "to prove planets move in ellipses."
+        ],
+        "highlight": "ellipses.",
+        "theme": "light",
+        "text": "used those exact measurements to prove planets move in ellipses."
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_16.png",
+        "start_sec": 38.8,
+        "end_sec": 41.88,
+        "lines": [
+          "Every planet orbiting inside",
+          "our live Map of the Heavens"
+        ],
+        "highlight": "Map of the Heavens",
+        "theme": "dark",
+        "text": "Every planet orbiting inside our live Map of the Heavens"
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_17.png",
+        "start_sec": 41.92,
+        "end_sec": 43.68,
+        "lines": [
+          "still follows that math."
+        ],
+        "highlight": "follows that math.",
+        "theme": "dark",
+        "text": "still follows that math."
+      },
+      {
+        "png": "episodes/05-tycho-brahe-uraniborg/edit/overlays/caption_18.png",
+        "start_sec": 43.74,
+        "end_sec": 45.1,
+        "lines": [
+          "Part six is next."
+        ],
+        "highlight": "Part six",
+        "theme": "dark",
+        "text": "Part six is next."
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/05-tycho-brahe-uraniborg/audio/ep05_vo_master.wav",
+      "voice": "Leda (gemini-3.8-flash-tts)",
+      "duration_sec": 44.82,
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_mechanical_pulse.mp3",
+      "src_offset_sec": 24.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 44.78,
+      "outro_bloom_dur_sec": 0.34,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.28,
+      "fade_out_start_sec": 44.84,
+      "fade_out_dur_sec": 0.78
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/05-tycho-brahe-uraniborg/edit/ep05_v1_foley_sfx.wav",
+      "volume": 0.88,
+      "notable_cues": [
+        "0.02s \u2014 Frame-1 sweeping brass Mural Quadrant chime + mechanical degree tick",
+        "1.42s / 1.72s \u2014 Archival paper cut into Tycho Brahe portrait + TYCHO BRAHE \u00b7 1546\u20131601 plaque cardstock pop",
+        "6.33s \u2014 Tactile relief-print fan snap into 3D private-island topography tease",
+        "8.08s \u2014 Denmark & Hven GIS map paper unfurl + compass node chimes (1576, Hven, Copenhagen, Sweden)",
+        "15.63s \u2014 Precision brass Mural Quadrant sweep + crisp mechanical degree ticks on pinnules",
+        "24.42s / 30.25s \u2014 Cosmic transition + warm golden crystal-bowl supernova shimmer peaking on 'exploding star'",
+        "32.04s / 34.08s \u2014 Hven -> Prague map unfurl + JOHANNES KEPLER \u00b7 1571\u20131630 portrait medallion cardstock pop + ellipse chime (37.75s)",
+        "38.71s \u2014 Luminous crystal singing-bowl dissolve into live Map of the Heavens ecliptic engine",
+        "44.82s\u201345.62s \u2014 Crisp 0.80s crystal singing-bowl exhale ending cleanly right after 'Part six is next.'"
+      ]
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/05-tycho-brahe-uraniborg/edit/ep05_tycho_brahe_v1.mp4",
+    "manifest_json": "episodes/05-tycho-brahe-uraniborg/edit/ep05_v1_manifest.json",
+    "poster_png": "episodes/05-tycho-brahe-uraniborg/edit/ep05_poster.png",
+    "qa_contact_sheet_8f": "episodes/05-tycho-brahe-uraniborg/qa/ep05_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      0.7,
+      3.4,
+      7.1,
+      13.4,
+      21.2,
+      30.5,
+      37.9,
+      44.2
+    ]
+  }
+}

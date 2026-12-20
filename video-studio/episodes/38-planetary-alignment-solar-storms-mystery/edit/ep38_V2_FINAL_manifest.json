@@ -1,0 +1,20 @@
+{
+  "ep_num": 38,
+  "slug": "38-planetary-alignment-solar-storms-mystery",
+  "batch_folder": "06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/06_Batch6_Mysteries_Goddesses_Tarot_Ep32-38_V2/Ep38_38-planetary-alignment-solar-storms-mystery_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/38-planetary-alignment-solar-storms-mystery/qa/ep38_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 58.17,
+  "master_lufs": -14.01,
+  "master_tp_dbtp": -1.46,
+  "size_mb": 53.4,
+  "is_merch_push": true,
+  "cta_mode": "batch6_clean_finale",
+  "cta_wav": "",
+  "cta_visual": "v2_fit_finale_cycles_tarot_dual_reveal.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "_gp_"
+  ],
+  "build_sec": 842.9
+}

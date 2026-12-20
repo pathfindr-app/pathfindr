@@ -1,0 +1,61 @@
+{
+  "ep_num": 16,
+  "slug": "16-giza-orion-star-shafts",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 03b (20.625s-29.625s) uses banned Blender Grease Pencil floating-balls render episodes/16-giza-orion-star-shafts/blender/ep16_gp_giza_shafts.mp4 (verified in qa/ep16_gp_shafts_qa.png: glowing lollipop spheres on sticks over a floating beige disk in a flat dark navy void), violating Rule A.",
+    "Beats 04a -> 04b -> 05 -> 06 -> V1 CTA form a 5-beat consecutive sky-map run (29.625s-60.40s, verified in qa/ep16_contact8.png frames at 29.9s, 39.3s, 48.8s, 58.2s, 59.6s), violating Rule B (zero back-to-back sky maps).",
+    "Beats 04a and 04b both reuse the exact same cardstock_archival_3d_orion.mp4 clip back-to-back while Beat 04b narrates 'blazing Sirius, star of the goddess Isis'.",
+    "Beat 05 (38.875s-44.50s, seen at 39.3s in ep16_contact8.png) uses generic drifting stars cardstock_sky_stars_drift.mp4 instead of highlighting Draco (Thuban, 2500 BCE North Star) and Ursa Minor (Kochab) in the real Pathfindr app, violating Rule A.",
+    "Beat 06 and the V1 CTA tail (cta_02_ask_comment.wav + cardstock_archival_3d_orion.mp4) show flat cardstock sky cards rather than showcasing the real interactive Pathfindr desktop studio and Blender 3D sunlit smartphone mockup, violating Rule D and repeating 04a's charcoal sky clip."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/16-giza-orion-star-shafts/blender/ep16_gp_giza_shafts.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_archival_orion_studio.mp4",
+      "reason": "Purge banned Grease Pencil ep16_gp_giza_shafts.mp4 from timeline/assemble; Beat 03b itself is converted via nano_banana_inserts to ep16_v2_nb_pyramid_star_shafts.png (archival pyramid stone core cutaway)."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_archival_3d_orion.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_archival_orion_click.mp4",
+      "reason": "Upgrade Beat 04a from flat cardstock capture to real Pathfindr mobile app interactive demo clicking and highlighting Orion & Alnitak over Giza in ASA_SMITH_1850 colorway (Beat 04b is split out via nano_banana_inserts)."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_stars_drift.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_draco_thuban.mp4",
+      "reason": "Replace generic unhighlighted stars drift in Beat 05 with astronomically accurate Pathfindr mobile app demo clicking Draco & Ursa Minor / Thuban pole star (CELESTIAL_SKY) to match VO on Thuban & Kochab."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_orion_spotlight.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_archival_orion_studio.mp4",
+      "reason": "Upgrade Beat 06 finale payoff from plain blue cardstock spotlight (which collided back-to-back with Beat 05's CELESTIAL_SKY blue) to the sunlit parchment Pathfindr desktop web studio showcasing Orion over Giza."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03b",
+      "target_filename": "ep16_v2_nb_pyramid_star_shafts.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink architectural cutaway illustration of the Great Pyramid of Giza on warm cotton parchment #FAF3E6, stepped golden limestone blocks sliced open to reveal the King's Chamber and Queen's Chamber inside the stone core with four narrow diagonal stone star shafts ascending cleanly from both chambers toward a muted twilight-blue desert sky strip at the top, subtle champagne brass drafting lines, clean archival negative space at top and left/right margins for angle callout badges, NO TEXT, NO LABELS, NO NUMBERS.",
+      "reason": "Replaces banned Grease Pencil floating-balls render ep16_gp_giza_shafts.mp4 while Beat 03b narrates slicing into the Great Pyramid's stone core and four sealed star shafts from the King's and Queen's Chambers, preserving the four overlaid angle callouts and sealed-shut badge."
+    },
+    {
+      "beat_id": "04b",
+      "target_filename": "ep16_v2_nb_isis_sirius_temple.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on warm cotton parchment #FAF3E6, monumental ancient Egyptian sandstone temple pylon and sacred courtyard overlooking the Nile at twilight, warm terracotta coral and champagne brass accents, a single radiant golden-white star blazing brightly in the deep indigo-blue sky above the temple axis symbolizing Sirius, gentle atmospheric depth, clean center-bottom composition suitable for an icon pop-in overlay and subtitles, NO TEXT, NO LETTERS.",
+      "reason": "Breaks the sky-map-to-sky-map cut between Beat 04a (Orion app click) and Beat 05 (Draco/Thuban app click), eliminates the duplicate cardstock_archival_3d_orion.mp4 reuse, and directly illustrates 'blazing Sirius, star of the goddess Isis'."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 16 is a non-merch community episode with a clean pre-CTA body ending at 51.25s ('aiming straight at the stars of heaven'). Replacing the V1 CTA tail (which reused flat charcoal cardstock_archival_3d_orion.mp4) with cta_07_next_sky_story.wav paired with the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_01_skins_tour.mp4) guarantees a single cohesive ending, rotates the curiosity CTA, and showcases all three Pathfindr UI formats across the episode (Mobile tap in 04a/05, Desktop studio in 06, 3D Phone in CTA)."
+  },
+  "special_fixes": [
+    "Highlight BOTH Orion & Alnitak (Beat 04a, mobile_archival_orion_click.mp4) AND Draco / Thuban & Ursa Minor (Beat 05, mobile_sky_draco_thuban.mp4) cleanly in the real Pathfindr app, separated by the Isis & Sirius editorial plate (Beat 04b) so zero sky-map-to-sky-map cuts occur.",
+    "Preserve approved Beat 01a/01b (ep16_omni_giza_orion.mp4 + crooked tilt reticle), Beat 02a/02b (clean GIS Lower Egypt Nile route map + Osiris pop-in + Milky Way Ken Burns), Beat 03a stone push-in, existing EB Garamond overlays/captions, and score_esoteric_giza_monolith.mp3.",
+    "Ensure Beat 03b converts from kind='video' (banned ep16_gp_giza_shafts.mp4) to kind='ken_burns_plate' using ep16_v2_nb_pyramid_star_shafts.png (or Ken Burns MP4) and Beat 04b converts from video_zoom (duplicate cardstock_archival_3d_orion.mp4) to ken_burns_plate using ep16_v2_nb_isis_sirius_temple.png."
+  ]
+}

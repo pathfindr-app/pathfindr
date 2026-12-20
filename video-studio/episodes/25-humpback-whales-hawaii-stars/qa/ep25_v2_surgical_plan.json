@@ -1,0 +1,46 @@
+{
+  "ep_num": 25,
+  "slug": "25-humpback-whales-hawaii-stars",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beats 05a (39.625s-43.375s) and 05b (43.375s-46.875s) repeat the exact same flat cardstock clip (web-engine-captures/cardstock-v2/cardstock_sage_taurus_pleiades.mp4 forward then reversed), creating a 7.25s back-to-back static cardstock sky map run.",
+    "Rule C mismatch on Beat 05b (43.375s-46.875s): VO asks about 'the exact same Pacific corridors Polynesian navigators sailed for centuries?' while the screen only shows a reversed green Pleiades star chart instead of Polynesian voyagers navigating under winter stars.",
+    "Back-to-back sky-map / identical-clip ending in V1: Beat 06 (46.625s-51.958s) plays cardstock_sky_zenith_lunar.mp4 and the appended V1 CTA tail (51.96s-60.10s, cta_02_ask_comment.wav) plays the exact same cardstock_sky_zenith_lunar.mp4 again — visible in qa/ep25_contact8.png frames 48.5s, 57.9s, and 59.3s as 13.5 seconds of nearly identical static blue star dome.",
+    "Rule D gap: Episode 25 currently contains zero real interactive Pathfindr mobile/desktop app or Blender 3D phone mockup demos in either the mid-episode star beats or the ending.",
+    "V1 CTA tail uses cta_02_ask_comment.wav ('Have an astrology question...'), which is tonally mismatched for a pure celestial-navigation / natural-history story; cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?') fits seamlessly after 'the sky and the ocean still keep the same secret.'"
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sage_taurus_pleiades.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_emerald_taurus_pleiades.mp4",
+      "reason": "Upgrades Beat 05a ('reading the sun and winter stars') from a passive cardstock clip to the real interactive Pathfindr mobile app tap-to-highlight demo of Taurus & Pleiades (Makaliʻi) in CELESTIAL_EMERALD (Rule D mid-episode app showcase). NOTE: Apply ONLY to Beat 05a; Beat 05b is replaced separately by the Nano Banana insert ep25_v2_nb_polynesian_voyagers.png."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_zenith_lunar.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Replaces Beat 06 ('Every winter off Maui, the sky and the ocean still keep the same secret') passive cardstock sky dome with the real Pathfindr Desktop Web App showcase in a sunlit parchment browser frame, eliminating the static blue dome duplicated across Beat 06 and the V1 CTA."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "05b",
+      "target_filename": "ep25_v2_nb_polynesian_voyagers.png",
+      "prompt": "Warm sunlit-twilight After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS: a traditional Polynesian double-hulled voyaging canoe (wa'a kaulua) with woven pandanus claw sails gliding across deep indigo-teal Pacific ocean swells toward a faint volcanic island horizon at dusk, guided by a glowing Pleiades (Makali'i) star cluster and delicate brass celestial compass arc lines in the twilight sky above, archival hand-painted watercolor & ink linework matching Pathfindr Episode 25 palette.",
+      "reason": "Beat 05b (43.375s-46.875s) narrates 'across the exact same Pacific corridors Polynesian navigators sailed for centuries?' while V1 merely reversed cardstock_sage_taurus_pleiades.mp4. Converting Beat 05b to a gentle Ken Burns plate of this illustration directly depicts Polynesian star-corridor voyaging (Rule C) and cleanly breaks the sky-map cut between Beat 05a (mobile app) and Beat 06 (desktop app) (Rule B)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Rebuild cleanly from the pre-CTA body (no 'Part X is next' line to trim; poetic line ends at 50.92s with exhale to 51.96s), ending Beat 06 on the Desktop Web App Showcase (desktop_sky_compass_explorer.mp4) and transitioning once into the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_05_lunar_compass.mp4) paired with non-merch community CTA cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?'). This guarantees a single authoritative ending, eliminates the 13.5s duplicate cardstock_sky_zenith_lunar.mp4 loop, and showcases all three Pathfindr app formats across Beats 05a-CTA."
+  },
+  "special_fixes": [
+    "Preserve Beats 01a through 04b (ep25_omni_whale_spyhop_maui.mp4, ep25_route_map.mp4, ep25_omni_whale_underwater_stars.mp4, popin_whale_eye_optics.png, and the pixel-locked spyhop sightline Beat 04b) plus the custom Pacific whales audio score (audio-beds/score_esoteric_pacific_whales.mp3) untouched.",
+    "Convert Beat 05b in timeline.json from kind='video' (reverse: true, cardstock_sage_taurus_pleiades.mp4) to kind='ken_burns_plate' pointing to episodes/25-humpback-whales-hawaii-stars/assets/ep25_v2_nb_polynesian_voyagers.png (zoom_start 1.02 -> zoom_end 1.10) so Beat 05b does not reverse mobile_emerald_taurus_pleiades.mp4.",
+    "Ensure Beat 05a uses mobile_emerald_taurus_pleiades.mp4 forward at 1.0x speed (trimmed cleanly to 3.75s) without clipping the top plaque safe zone (y=116..248) or caption safe zone (y=1482..1608).",
+    "Rebuild from pre-CTA body / updated timeline and export V2 master + fresh 8-frame QA contact sheet (qa/ep25_v2_contact_sheet_8f.png) verifying zero duplicate blue sky domes in frames 6-8."
+  ]
+}

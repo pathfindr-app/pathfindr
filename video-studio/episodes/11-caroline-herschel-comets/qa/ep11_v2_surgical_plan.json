@@ -1,0 +1,53 @@
+{
+  "ep_num": 11,
+  "slug": "11-caroline-herschel-comets",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation on Beat 06 (33.125s-40.375s): uses banned dark geodesic star-dome render `episodes/11-caroline-herschel-comets/blender/ep11_stardome_caroline.mp4` (seen at 37.4s in V1 contact sheet) while narrating Andromeda's companion galaxy and King George III's 1787 pension.",
+    "Rule A violation on Beat 08 (43.625s-49.375s): uses banned legacy dark capture `web-engine-captures/heavens_b2r_ep11_archival_stars_clean.mp4` (seen at 46.3s in V1 contact sheet) with a 'Map of the Heavens' header while narrating 'Quiet precision, freezing rooftops, and a sky full of moving fire.'",
+    "Rule B violation at 49.375s transition (seen across 46.3s -> 55.3s/56.7s in V1 contact sheet): cuts directly from Beat 08's flat archival sky sphere (`heavens_b2r_ep11_archival_stars_clean.mp4`) to the V1 CTA flat cardstock sky map (`cardstock_rose_cassiopeia_andromeda.mp4`), creating a back-to-back sky-map-to-sky-map cut.",
+    "Rule C / visual repetition on Beat 03 (15.2083s-18.8333s): zooms into star charts and a candle lantern on `ep11_plate_bath_rooftop.png` while VO says 'At first, she ground bronze telescope mirrors by hand—' (same Bath rooftop plate is already reused on Beats 01a, 01b, 03, and 07).",
+    "Rule D violation on ending & Beat 06: zero real Pathfindr web/mobile app UI demos appear anywhere in V1 (V1 CTA at 55.3s/56.7s shows only a static-framed cardstock capture with an overlay)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/11-caroline-herschel-comets/blender/ep11_stardome_caroline.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_rose_andromeda_skins.mp4",
+      "reason": "Purges banned `*_stardome_*.mp4` dark geodesic dome render (Rule A) and showcases the real Pathfindr Desktop Web App in ROSE_AMETHYST highlighting Andromeda + Cassiopeia and skin switching right on 'including the companion galaxy to Andromeda' (Rule D), before cutting to Caroline's Royal Astronomer diorama in Beat 07."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b2r_ep11_archival_stars_clean.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_lunar_compass.mp4",
+      "reason": "Purges banned legacy `heavens_b*` dark capture (Rule A) in timeline/assemble string references; when paired with the Beat 08 Nano Banana insert below, Beat 08 becomes an illustrated comet-over-rooftops finale so Beat 08 -> CTA also avoids a sky-map-to-sky-map cut (Rule B)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "03",
+      "target_filename": "ep11_v2_nb_mirror_grinding.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine sepia ink illustration on warm cotton parchment #FAF3E6, 9:16 vertical composition. Inside a Georgian Bath workshop by a paned window, Caroline Herschel in an 18th-century sage-green gown, linen cap, and coral shawl stands over an oak workbench hand-grinding and polishing a gleaming bronze speculum telescope mirror blank on a pitch lap, brass calipers and mirror-polishing bowls beside her, warm afternoon sunbeams, terracotta coral and champagne brass accents, clean painterly paper grain, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Beat 03 narrates 'At first, she ground bronze telescope mirrors by hand—' while V1 reuses `ep11_plate_bath_rooftop.png` zoomed onto star charts instead of mirror grinding."
+    },
+    {
+      "beat_id": "08",
+      "target_filename": "ep11_v2_nb_rooftop_comet_fire.png",
+      "prompt": "Warm editorial After Skool history-book gouache and sepia ink illustration on cotton parchment #FAF3E6, 9:16 vertical composition. Panoramic twilight view across frost-dusted Georgian Bath slate rooftops and stone chimneys beneath a deep indigo-slate starry sky, a luminous golden-champagne and coral-tipped comet arcing boldly across the upper sky above a quiet brass comet-sweeper telescope silhouette on a parapet, terracotta coral clouds and warm lantern glow in a dormer window below, NO TEXT, NO LETTERS, NO LABELS.",
+      "reason": "Replaces Beat 08's dark `heavens_b2r` sky sphere with a vivid illustration matching 'Quiet precision, freezing rooftops, and a sky full of moving fire' and breaks up Beat 06's Desktop App demo and the CTA 3D Phone Mockup so no two sky maps appear back-to-back (Rule B)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_08_birth_sky_curious.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4",
+    "ending_rationale": "Ep 11 is non-merch (Rule E 75% community/curiosity bucket) and its pre-CTA body ends cleanly at 49.375s with zero 'Part 12 is next' overlap. Replacing the V1 `cta_02` + `cardstock_rose_cassiopeia_andromeda.mp4` tail with `cta_08_birth_sky_curious.wav` ('Curious what the sky looked like the moment you—or anyone in history—were born? Explore any birth sky live at pathfindr.world...') paired with the Blender 5.3 EEVEE 3D sunlit smartphone mockup (`phone_04_birth_sky.mp4`) delivers a clean single ending, exact audio-visual match, diverse Desktop App (Beat 06) + 3D Phone Birth Sky (CTA) views, and zero back-to-back sky-map cuts."
+  },
+  "special_fixes": [
+    "Remove `finale_watermark` ('Map of the Heavens / Pathfindr · Archival 1850') from Beat 08 (`43.7s-49.375s`) once Beat 08 uses `ep11_v2_nb_rooftop_comet_fire.png`, so the title overlay does not sit awkwardly over an illustrated comet-and-rooftops scene.",
+    "Convert Beat 08 (`finale_transition`) in `timeline.json` / `assemble_ep11.py` to `ken_burns_plate` on `episodes/11-caroline-herschel-comets/assets/ep11_v2_nb_rooftop_comet_fire.png` (gentle upward tilt toward the blazing comet) with 0.25s crossfade from Beat 07.",
+    "Replace Beat 06 `add_laser_unfold_whoosh` SFX (originally written for the deleted Star-Dome render) in `synth_ep11_foley` with a subtle UI chime + parchment tap matching `desktop_rose_andromeda_skins.mp4`.",
+    "Preserve approved `audio/ep11_vo.wav`, `score_esoteric_cosmic_prism.mp3`, Beat 01a/01b/07 diorama & height-ruler hook, Beat 02 GIS route map + William Herschel medallion, Beat 04/05a Omni rooftop comet sweeper, and Beat 05b Blender brass comet orbits.",
+    "Export V2 master alongside V1 at `edit/ep11_caroline_herschel_v2.mp4` (1080x1920, 24 fps, CRF 17, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) and fresh 8-frame contact sheet at `qa/ep11_v2_contact_sheet_8f.png`."
+  ]
+}

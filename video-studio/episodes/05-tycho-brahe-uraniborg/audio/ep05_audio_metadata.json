@@ -1,0 +1,239 @@
+{
+  "episode": "05-tycho-brahe-uraniborg",
+  "title": "Tycho Brahe & The Island Observatory of Hven",
+  "voiceover": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/audio/ep05_vo_master.wav",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Leda",
+    "selected_take": "take_3 (re-synthesized after take_1 read Hven as 'Von' and take_2 read 'Heaven'; take_3 nailed crisp 'Ven', 'TIE-koh BRAH-heh', 'yoo-RAN-ih-borg', 'yo-HAH-ness KEP-ler' — independently verified by both ear and ASR transcribing 'Hven')",
+    "word_count": 105,
+    "duration_sec": 44.82,
+    "recommended_video_end_sec": 45.62,
+    "codec": "pcm_s16le",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "size_bytes": 2151438,
+    "loudness": {
+      "integrated_lufs": -14.22,
+      "true_peak_dbtp": -1.27,
+      "lra_lu": 2.3,
+      "threshold_lufs": -24.57,
+      "target": "-14.2 LUFS / -1.4 dBTP"
+    },
+    "transcript_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/audio/ep05_vo_transcript.json",
+    "subtitles_srt": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/05-tycho-brahe-uraniborg/audio/ep05_vo_subtitles.srt",
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "stumbles": 0,
+      "pronunciations": {
+        "Tycho Brahe": "PASS ('TIE-koh BRAH-heh')",
+        "Hven": "PASS (crisp 'Ven', silent H)",
+        "Copenhagen": "PASS",
+        "Sweden": "PASS",
+        "Uraniborg": "PASS ('yoo-RAN-ih-borg')",
+        "arcminute": "PASS",
+        "Prague": "PASS",
+        "Johannes Kepler": "PASS ('yo-HAH-ness KEP-ler')",
+        "ellipses": "PASS",
+        "Map of the Heavens": "PASS"
+      },
+      "caption_spelling_note": "Raw ASR writes 'arc minute' (two words), 'brand new' (unhyphenated), 'map of the heavens' lowercase, and prefixes 'Speaker 1:'. Burn captions using canonical spelling from SCRIPT_AND_SHOTLIST.md."
+    },
+    "beats": [
+      {
+        "beat": "Beat 01",
+        "title": "Anti-Scroll Hook",
+        "speech_start_sec": 0.1,
+        "speech_end_sec": 7.908,
+        "recommended_cut_start_sec": 0.0,
+        "recommended_cut_end_sec": 8.106,
+        "text": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island."
+      },
+      {
+        "beat": "Beat 02",
+        "title": "Real GIS Scandinavian Map",
+        "speech_start_sec": 8.304,
+        "speech_end_sec": 15.562,
+        "recommended_cut_start_sec": 8.106,
+        "recommended_cut_end_sec": 15.624,
+        "text": "In 1576, Denmark's king gifted Tycho Brahe the tiny island of Hven, right between Copenhagen and Sweden."
+      },
+      {
+        "beat": "Beat 03",
+        "title": "Precision Blender EEVEE Mural Quadrant",
+        "speech_start_sec": 15.687,
+        "speech_end_sec": 24.313,
+        "recommended_cut_start_sec": 15.624,
+        "recommended_cut_end_sec": 24.42,
+        "text": "There he built Uraniborg—a palace observatory packed with giant room-sized brass quadrants, all before telescopes even existed."
+      },
+      {
+        "beat": "Beat 04",
+        "title": "Supernova & Sculpted Planets",
+        "speech_start_sec": 24.528,
+        "speech_end_sec": 31.838,
+        "recommended_cut_start_sec": 24.42,
+        "recommended_cut_end_sec": 32.033,
+        "text": "Night after night, Tycho measured stars and planets down to a single arcminute—even spotting a brand-new exploding star."
+      },
+      {
+        "beat": "Beat 05",
+        "title": "Prague Map + Kepler Pop-In",
+        "speech_start_sec": 32.228,
+        "speech_end_sec": 38.599,
+        "recommended_cut_start_sec": 32.033,
+        "recommended_cut_end_sec": 38.727,
+        "text": "Later in Prague, his assistant Johannes Kepler used those exact measurements to prove planets move in ellipses."
+      },
+      {
+        "beat": "Beat 06",
+        "title": "Tight Live Coded Web Engine Payoff",
+        "speech_start_sec": 38.856,
+        "speech_end_sec": 44.82,
+        "recommended_cut_start_sec": 38.727,
+        "recommended_cut_end_sec": 45.62,
+        "text": "Every planet orbiting inside our live Map of the Heavens still follows that math. Part six is next.",
+        "cta_start_sec": 43.784,
+        "cta_end_sec": 44.82
+      }
+    ],
+    "popin_cues": [
+      {
+        "cue": "brass prosthetic nose",
+        "type": "visual_cut",
+        "start_sec": 2.7,
+        "end_sec": 4.35
+      },
+      {
+        "cue": "pet elk",
+        "type": "visual_cut",
+        "start_sec": 4.65,
+        "end_sec": 5.48
+      },
+      {
+        "cue": "private island",
+        "type": "relief_tease",
+        "start_sec": 6.35,
+        "end_sec": 7.91
+      },
+      {
+        "cue": "1576",
+        "type": "year",
+        "start_sec": 8.45,
+        "end_sec": 9.65
+      },
+      {
+        "cue": "Tycho Brahe",
+        "type": "person",
+        "start_sec": 10.85,
+        "end_sec": 11.75
+      },
+      {
+        "cue": "Hven",
+        "type": "place",
+        "start_sec": 12.8,
+        "end_sec": 13.29
+      },
+      {
+        "cue": "Copenhagen",
+        "type": "place",
+        "start_sec": 14.1,
+        "end_sec": 14.8
+      },
+      {
+        "cue": "Sweden",
+        "type": "place",
+        "start_sec": 15.0,
+        "end_sec": 15.56
+      },
+      {
+        "cue": "Uraniborg",
+        "type": "place",
+        "start_sec": 16.35,
+        "end_sec": 17.26
+      },
+      {
+        "cue": "brass quadrants",
+        "type": "instrument",
+        "start_sec": 20.85,
+        "end_sec": 22.13
+      },
+      {
+        "cue": "single arcminute",
+        "type": "callout",
+        "start_sec": 27.95,
+        "end_sec": 29.07
+      },
+      {
+        "cue": "brand-new exploding star",
+        "type": "supernova_1572_flare",
+        "start_sec": 30.25,
+        "end_sec": 31.84
+      },
+      {
+        "cue": "Prague",
+        "type": "place",
+        "start_sec": 32.85,
+        "end_sec": 33.35
+      },
+      {
+        "cue": "Johannes Kepler",
+        "type": "person_portrait_medallion",
+        "start_sec": 34.15,
+        "end_sec": 35.25
+      },
+      {
+        "cue": "ellipses",
+        "type": "orbit_curve",
+        "start_sec": 37.75,
+        "end_sec": 38.6
+      },
+      {
+        "cue": "Map of the Heavens",
+        "type": "product_reveal",
+        "start_sec": 40.75,
+        "end_sec": 41.75
+      },
+      {
+        "cue": "Part six is next.",
+        "type": "cta",
+        "start_sec": 43.78,
+        "end_sec": 44.82
+      }
+    ]
+  },
+  "score": {
+    "name": "score_esoteric_mechanical_pulse",
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_mechanical_pulse.mp3",
+    "assigned_episodes": [
+      "03-antikythera-mechanism",
+      "05-tycho-brahe-uraniborg"
+    ],
+    "model": "lyria-3.5",
+    "response_id": "v1_Chc4eGtpYS1qX0M2ek0yT01QOTh2YThBRRIXOHhraWEtal9DNnpNMk9NUDk4dmE4QUU",
+    "duration_sec": 171.572,
+    "codec": "mp3",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "bit_rate_bps": 192362,
+    "size_bytes": 4125502,
+    "loudness": {
+      "integrated_lufs": -11.57,
+      "true_peak_dbtp": -0.15,
+      "lra_lu": 9.0,
+      "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.2 to -14.5 LUFS VO (smooth sidechain/ducking)"
+    },
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "segments_audited": "0:00-1:00 and 1:00-2:00",
+      "vibe_verdict": "PASS — hypnotic esoteric yoga & sacred-geometry atmosphere; grounded resonant handpan arpeggio with crystalline singing bowls, warm low harmonic drone, and delicate breathy bansuri flute accents; zero pop/trap drums, zero whimsical cartoon bells, zero vocals.",
+      "musical_arc": {
+        "0:00-0:24": "Luminous crystal singing bowls, warm low harmonic drone pad, and airy breathy bansuri flute shimmer",
+        "0:24-1:12": "Grounded resonant handpan (hang drum) arpeggio enters crisply at 24.0s with hypnotic precision rhythmic pulse and delicate bansuri phrases",
+        "1:12-2:00": "Handpan pulse deepens into shimmering crystalline harmonic counterpoint and soaring bansuri flute swells"
+      },
+      "recommended_editor_offset_sec": 24.0,
+      "offset_rationale": "Starting at -ss 24.0 (with 0.3s fade-in) drops the crisp resonant handpan arpeggio right onto Beat 01 for mechanical wonder and lands the shimmering crystalline/bansuri bloom right at ~45-48s for the Beat 06 Map of the Heavens payoff."
+    }
+  }
+}

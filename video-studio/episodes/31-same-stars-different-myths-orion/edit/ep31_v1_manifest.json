@@ -1,0 +1,21 @@
+{
+  "episode_id": "31-same-stars-different-myths-orion",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/31-same-stars-different-myths-orion/edit/ep31_orion_five_cultures_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/31-same-stars-different-myths-orion/edit/timeline.json",
+  "duration_sec": 50.55,
+  "target_duration_sec": 50.55,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -1.71,
+  "size_mb": 64.46,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/31-same-stars-different-myths-orion/qa/ep31_contact_sheet_8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/31-same-stars-different-myths-orion/edit/ep31_poster.png",
+  "typography": "100% Unified EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO Avenir Next, ZERO DejaVu Sans, ZERO tofu",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (strictly inside 115..249, 0.00s solid-underneath seamless handovers)",
+    "captions_y": "1482..1608 (strictly inside 1480..1610, 2x supersampled)"
+  },
+  "c8_mtime_gt_mp4_mtime": true
+}

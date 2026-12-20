@@ -1,0 +1,18 @@
+{
+  "ep_num": 9,
+  "slug": "09-babylon-sky-temples",
+  "batch_folder": "02_Batch2_Women_and_Origins_Ep08-14_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/02_Batch2_Women_and_Origins_Ep08-14_V2/Ep09_09-babylon-sky-temples_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/09-babylon-sky-temples/qa/ep09_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 66.5,
+  "master_lufs": -13.97,
+  "master_tp_dbtp": -1.49,
+  "size_mb": 63.18,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_05_open_reflection.wav",
+  "cta_visual": "phone_05_lunar_compass.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 2850.3
+}

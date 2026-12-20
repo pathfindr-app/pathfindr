@@ -1,0 +1,591 @@
+{
+  "episode_id": "23-three-magi-babylonian-astrologers",
+  "version": "v1",
+  "title": "Who Were the Three Magi? The Babylonian Astrologers",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 52.6667,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Archival Diorama Omni 1.2 Flash: Babylonian Priest-Astrologers on Glazed Rooftop + WHO WERE THE THREE MAGI? Plaque)",
+      "kind": "video",
+      "src": "episodes/23-three-magi-babylonian-astrologers/assets/ep23_omni_magi_observatory.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 0.9154,
+      "keep_foley": true,
+      "foley_volume": 0.24
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Rooftop Observatory Hold (Gentle Ken Burns push-in completing Persian & Babylonian priest-astrologers hook)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/23-three-magi-babylonian-astrologers/assets/ep23_plate_magi_observatory.png",
+      "start_sec": 5.5,
+      "duration_sec": 1.5,
+      "zoom_start": 1.02,
+      "zoom_end": 1.09,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.0,
+      "pan_y_end": -0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Clay Astronomical Diaries (Observatory Sky Ken Burns + Elastic Cuneiform Star Diary Pop-In right on 'clay astronomical diaries')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/23-three-magi-babylonian-astrologers/assets/ep23_plate_magi_observatory.png",
+      "start_sec": 7.0,
+      "duration_sec": 7.125,
+      "zoom_start": 1.12,
+      "zoom_end": 1.24,
+      "pan_x_start": -0.01,
+      "pan_x_end": 0.01,
+      "pan_y_start": -0.06,
+      "pan_y_end": 0.03,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Desert Caravan Route GIS Map (Babylon -> Damascus -> Jerusalem -> Bethlehem, zero pop-in collisions)",
+      "kind": "video",
+      "src": "episodes/23-three-magi-babylonian-astrologers/assets/ep23_route_map.mp4",
+      "start_sec": 14.125,
+      "duration_sec": 3.375,
+      "src_start_sec": 0.0,
+      "speed": 1.18,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Desert Camel Caravan Under Twilight Conjunction (Omni 1.2 Flash Hero bridging caravan into Kepler 1614)",
+      "kind": "video",
+      "src": "episodes/23-three-magi-babylonian-astrologers/assets/ep23_omni_magi_caravan.mp4",
+      "start_sec": 17.5,
+      "duration_sec": 4.0,
+      "src_start_sec": 0.0,
+      "speed": 1.2,
+      "keep_foley": true,
+      "foley_volume": 0.24
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Kepler 7 BCE Jupiter-Saturn Triple Conjunction in Pisces (Blender GP 1.0x uncropped + 3 crisp PIL hairline callouts)",
+      "kind": "video",
+      "src": "episodes/23-three-magi-babylonian-astrologers/edit/_v2_fitted_clips/v2_fit_04_mobile_emerald_pisces_babylon.mp4",
+      "start_sec": 21.5,
+      "duration_sec": 13.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 2.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Molnar Roman Antioch Coin (3D Macro Twilight Conjunction Stars + Elastic Antioch Aries Coin Pop-In)",
+      "kind": "video",
+      "src": "episodes/23-three-magi-babylonian-astrologers/edit/_v2_fitted_clips/v2_fit_05a_ep23_v2_nb_molnar_antioch_coin.mp4",
+      "start_sec": 34.875,
+      "duration_sec": 7.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 April 17, 6 BCE Lunar Occultation Punch-In (Macro Twilight Conjunction Zoom + Aries Eclipse Badge)",
+      "kind": "video",
+      "src": "episodes/23-three-magi-babylonian-astrologers/lookdev/ep23_v2_nb_aries_lunar_occultation.mp4",
+      "start_sec": 41.875,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.22,
+      "crop_center_x_frac": 0.5,
+      "crop_center_y_frac": 0.5,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Natural Pathfindr Web Engine Payoff (Ahsoka 3/4 Relief isolating ONLY Pisces + Opaque Top Header Plaque + 0.93s Exhale)",
+    "src": "web-engine-captures/cardstock-v2/cardstock_sage_pisces_spotlight.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 46.875,
+    "xfade_duration_sec": 0.25,
+    "speed": 0.9496,
+    "end_sec": 52.6667
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "WHO WERE THE THREE MAGI?",
+        "line2": "Royal Persian & Babylonian Priest-Astrologers",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 7.0,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "clay_diaries_plaque",
+        "line1": "BABYLONIAN STAR DIARIES",
+        "line2": "Clay Tablets \u00b7 Tracking Planetary Omens",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/plaque_02_diaries.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 7.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 14.125,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "desert_route_plaque",
+        "line1": "BABYLON TO BETHLEHEM",
+        "line2": "Caravan Route \u00b7 Following the Star West",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/plaque_03_route.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 14.125,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 21.5,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "kepler_conjunction_plaque",
+        "line1": "7 BCE \u00b7 TRIPLE CONJUNCTION",
+        "line2": "Johannes Kepler \u00b7 Jupiter & Saturn in Pisces",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/plaque_04_kepler.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 21.5,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 34.875,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "molnar_coin_plaque",
+        "line1": "6 BCE \u00b7 ANTIOCH ROMAN COIN",
+        "line2": "Michael Molnar \u00b7 Moon Eclipses Jupiter in Aries",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/plaque_05_molnar.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.875,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 46.875,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [
+      {
+        "id": "lunar_eclipse_badge",
+        "title": "APRIL 17, 6 BCE \u00b7 ARIES",
+        "subtitle": "Moon Eclipsed Jupiter at Dawn Rising",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/badge_lunar_eclipse.png",
+        "center_xy": [
+          540,
+          1295
+        ],
+        "enter_sec": 44.5,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 46.65,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_cuneiform_diary",
+        "icon_src": "episodes/23-three-magi-babylonian-astrologers/assets/popin_cuneiform_star_diary.png",
+        "max_w_px": 470,
+        "max_h_px": 470,
+        "pill_w_px": 620,
+        "pill_title": "BABYLONIAN CLAY STAR DIARIES",
+        "pill_sub": "Planetary Cycles & Royal Omens",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/pop_cuneiform_diary.png",
+        "center_xy": [
+          540,
+          820
+        ],
+        "enter_sec": 9.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 13.78,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "on clay astronomical diaries (9.15s)"
+      },
+      {
+        "id": "popin_antioch_coin",
+        "icon_src": "episodes/23-three-magi-babylonian-astrologers/assets/popin_antioch_aries_coin.png",
+        "max_w_px": 530,
+        "max_h_px": 530,
+        "pill_w_px": 640,
+        "pill_title": "ANTIOCH COIN \u00b7 APRIL 17, 6 BCE",
+        "pill_sub": "Aries Looking Back at the Star",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/pop_antioch_coin.png",
+        "center_xy": [
+          540,
+          845
+        ],
+        "enter_sec": 37.85,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 44.22,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "a Roman coin from Antioch (37.85s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "PISCES \u00b7 7 BCE SKY",
+      "enable_start_sec": 46.875,
+      "enable_end_sec": 52.67,
+      "fade_in_start_sec": 46.875,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 52.66,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 2.02,
+        "lines": [
+          "The Three Wise Men",
+          "weren't kings at all\u2014"
+        ],
+        "highlight": "Three Wise Men",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.14,
+        "end_sec": 4.35,
+        "lines": [
+          "the Greek word Magi",
+          "literally meant"
+        ],
+        "highlight": "Magi",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.35,
+        "end_sec": 6.82,
+        "lines": [
+          "royal Persian and Babylonian",
+          "priest-astrologers."
+        ],
+        "highlight": "priest-astrologers.",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.12,
+        "end_sec": 9.2,
+        "lines": [
+          "For centuries, they tracked",
+          "planetary cycles"
+        ],
+        "highlight": "planetary cycles",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.2,
+        "end_sec": 11.2,
+        "lines": [
+          "on clay astronomical",
+          "diaries,"
+        ],
+        "highlight": "clay astronomical",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.25,
+        "end_sec": 14.08,
+        "lines": [
+          "reading the night sky for",
+          "omens of newborn rulers."
+        ],
+        "highlight": "newborn rulers.",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 14.3,
+        "end_sec": 17.2,
+        "lines": [
+          "So what star sent them across",
+          "the desert toward Jerusalem?"
+        ],
+        "highlight": "toward Jerusalem?",
+        "theme": "light",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 17.68,
+        "end_sec": 20.55,
+        "lines": [
+          "In 1614, astronomer",
+          "Johannes Kepler calculated"
+        ],
+        "highlight": "Johannes Kepler",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 20.55,
+        "end_sec": 23.42,
+        "lines": [
+          "a breathtaking alignment",
+          "in 7 BCE:"
+        ],
+        "highlight": "7 BCE:",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 23.52,
+        "end_sec": 25.45,
+        "lines": [
+          "Jupiter, the king planet,"
+        ],
+        "highlight": "king planet,",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 25.45,
+        "end_sec": 27.35,
+        "lines": [
+          "and Saturn, the planet",
+          "of destiny,"
+        ],
+        "highlight": "Saturn,",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 27.35,
+        "end_sec": 28.66,
+        "lines": [
+          "met in a rare",
+          "triple conjunction\u2014"
+        ],
+        "highlight": "triple conjunction",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 28.72,
+        "end_sec": 31.08,
+        "lines": [
+          "crossing paths three times",
+          "in a single year"
+        ],
+        "highlight": "three times",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 31.24,
+        "end_sec": 32.46,
+        "lines": [
+          "inside Pisces,"
+        ],
+        "highlight": "Pisces,",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 32.48,
+        "end_sec": 34.65,
+        "lines": [
+          "the ancient zodiac sign",
+          "linked to Judea."
+        ],
+        "highlight": "Judea.",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.04,
+        "end_sec": 36.18,
+        "lines": [
+          "Even more astonishing:"
+        ],
+        "highlight": "astonishing:",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 36.26,
+        "end_sec": 37.9,
+        "lines": [
+          "astronomer Michael Molnar",
+          "uncovered"
+        ],
+        "highlight": "Michael Molnar",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 37.9,
+        "end_sec": 39.75,
+        "lines": [
+          "a Roman coin from Antioch"
+        ],
+        "highlight": "Roman coin",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 39.75,
+        "end_sec": 41.84,
+        "lines": [
+          "showing Aries looking back",
+          "at a star\u2014"
+        ],
+        "highlight": "Aries",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 41.96,
+        "end_sec": 44.54,
+        "lines": [
+          "matching April 17th,",
+          "6 BCE,"
+        ],
+        "highlight": "April 17th,",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 44.58,
+        "end_sec": 47.24,
+        "lines": [
+          "when the Moon eclipsed",
+          "Jupiter rising in Aries."
+        ],
+        "highlight": "Jupiter",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 47.58,
+        "end_sec": 49.55,
+        "lines": [
+          "Whatever you believe about",
+          "the Christmas star,"
+        ],
+        "highlight": "Christmas star,",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 49.55,
+        "end_sec": 51.72,
+        "lines": [
+          "the men who followed it",
+          "were reading a real sky."
+        ],
+        "highlight": "reading a real sky.",
+        "theme": "dark",
+        "png": "episodes/23-three-magi-babylonian-astrologers/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/23-three-magi-babylonian-astrologers/audio/ep23_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_winter_solstice.mp3",
+      "src_offset_sec": 48.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 51.55,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 52.18,
+      "fade_out_dur_sec": 0.48
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/23-three-magi-babylonian-astrologers/edit/ep23_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/23-three-magi-babylonian-astrologers/edit/ep23_three_magi_v1.mp4",
+    "poster_png": "episodes/23-three-magi-babylonian-astrologers/edit/ep23_poster.png",
+    "manifest_json": "episodes/23-three-magi-babylonian-astrologers/edit/ep23_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/23-three-magi-babylonian-astrologers/qa/ep23_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      10.5,
+      16.0,
+      19.2,
+      29.6,
+      33.2,
+      40.4,
+      50.8
+    ]
+  }
+}

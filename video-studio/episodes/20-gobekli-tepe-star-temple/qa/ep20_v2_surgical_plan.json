@@ -1,0 +1,49 @@
+{
+  "ep_num": 20,
+  "slug": "20-gobekli-tepe-star-temple",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beats 06a and 06b (38.667s-46.583s, 7.92s total, verified at 40.0s in qa/ep20_contact8.png) use banned Blender Grease Pencil cartoon render episodes/20-gobekli-tepe-star-temple/blender/ep20_gp_gobekli_tepe.mp4 showing flat unshaded grey T-pillars on a plain beige disc against a generic dark blue void with a white blob star and yellow ellipse, violating Rule A.",
+    "Beat 08 finale_transition (48.708s-53.208s, verified at 49.6s in qa/ep20_contact8.png) uses banned legacy dark capture web-engine-captures/heavens_b3_ep20_archival_scorpius_spotlight.mp4 (dark charcoal background under 'PATHFINDR · MAP OF THE HEAVENS'), violating Rule A.",
+    "Beats 05b and 05c (33.00s-38.667s) both reuse generic cardstock_dune_tarot_zenith.mp4 while the VO specifically narrates Scorpius, Sagittarius, and the summer solstice sun nearly 13,000 years ago, missing an interactive Pathfindr mobile app beat (Rule D).",
+    "V1 CTA tail (53.208s-61.40s, verified at 59.2s and 60.6s in qa/ep20_contact8.png and ep20_v1_manifest.json) bolts cta_02_ask_comment.wav onto a static flat Ephemeris Natalis Scorpio product PNG (ms_05_scorpio_dune_tarot_tarot_back.png) inside a black frame with zero real Pathfindr web/mobile app UI demo anywhere in the episode, violating Rule D."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/20-gobekli-tepe-star-temple/blender/ep20_gp_gobekli_tepe.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Purge 100% of banned Grease Pencil ep20_gp_gobekli_tepe.mp4 from timeline.json and assemble_ep20.py; Beats 06a and 06b are converted via nano_banana_inserts to Ken Burns motion pans of ep20_v2_nb_enclosure_d_sirius.png so zero back-to-back sky maps occur between Beats 05b/05c and Beat 08."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b3_ep20_archival_scorpius_spotlight.mp4",
+      "new_rel_path": "web-engine-captures/cardstock-v2/cardstock_sky_southern_milkyway.mp4",
+      "reason": "Purge banned legacy dark heavens_b3 capture in Beat 08 finale_transition and replace with bright sunlit CELESTIAL_SKY cardstock spotlight of Scorpius & the Southern Milky Way cleanly framed beneath the PATHFINDR · MAP OF THE HEAVENS / GÖBEKLI TEPE top plaque."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_dune_tarot_zenith.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Upgrade Beats 05b and 05c from generic zenith cardstock to a real Pathfindr Mobile App interactive showcase in ARCHIVAL_SUN colorway displaying the live Solar Ecliptic & 12 Houses, directly matching VO 'and the summer solstice sun nearly 13,000 years ago' and fulfilling Rule D mid-episode app showcase."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "06a",
+      "target_filename": "ep20_v2_nb_enclosure_d_sirius.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on cotton parchment #FAF3E6, terracotta coral #E68473 and champagne brass #DCBA6C accents, monumental ancient Anatolian sanctuary Enclosure D at Göbekli Tepe in warm twilight, featuring two towering 5.5-meter carved limestone T-pillars standing side-by-side in crisp bas-relief (subtle carved arms and belt iconography) inside concentric dry-stone walls, looking straight down the sacred central sightline between the twin T-pillars toward a distant southern Anatolian mountain horizon where a single radiant blue-white star representing blazing Sirius rises in a dusty-rose and deep twilight-indigo upper sky, subtle warm golden architectural sightline glow aligning the pillars to the rising star, clean upper sky margin for title plaques and grounded stone courtyard foreground for captions, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces banned Grease Pencil render ep20_gp_gobekli_tepe.mp4 across Beats 06a and 06b (38.667s-46.583s) while narrating 'Enclosure D's twin central pillars align toward the southern horizon where blazing Sirius once rose', and breaks up the sky-app Beat 05b/05c from Beat 08."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 20 is a non-merch community/curiosity episode (is_merch_push=false) whose pre-CTA body ends cleanly at 53.2083s ('and it's already rewriting the origin of human sky-watching'). Replacing the V1 static ms_05_scorpio_dune_tarot_tarot_back.png + cta_02 tail with cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?') paired with Blender 5.3 EEVEE 3D sunlit smartphone mockup phone_01_skins_tour.mp4 (rotating live across ASA_SMITH_1850, ROSE_AMETHYST, CELESTIAL_EMERALD, and GILDED_OBSIDIAN skins over cotton parchment) ensures a single cohesive ending, removes the flat product card, transitions cleanly from Beat 08's borderless CELESTIAL_SKY Scorpius spotlight into a 3D hardware showcase, and enforces the 25/75 CTA split."
+  },
+  "special_fixes": [
+    "Convert BOTH Beat 06a (38.667s-42.583s) and Beat 06b (42.583s-46.583s) from kind='video'/'video_zoom' (banned ep20_gp_gobekli_tepe.mp4) to kind='ken_burns_plate' using ep20_v2_nb_enclosure_d_sirius.png: Beat 06a framing the twin central limestone T-pillars (zoom 1.04->1.14, lower-center pan), Beat 06b smoothly tilting/zooming upward between the twin pillars onto blazing Sirius rising over the southern horizon (zoom 1.14->1.26, upward pan).",
+    "Preserve verified Beats 01a-05a and Beat 07 intact: Twilight Enclosure D Omni diorama & timeline bar (01a/01b), clean Natural Earth Anatolia GIS map ep20_route_map.mp4 (02a/02b), 16-ton T-pillar scale pop-in & Ice Age twilight drift (03a/03b), Pillar 43 Vulture Stone Omni & relief pans (04a/04b/04c/05a), buried Enclosure D 5% excavated stat badge (07), existing EB Garamond/Avenir overlays & 26 captions, and score_esoteric_maya_anatolia.mp3.",
+    "Export V2 alongside V1 to edit/ep20_gobekli_tepe_star_temple_v2.mp4, qa/ep20_v2_contact_sheet_8f.png, and edit/ep20_v2_manifest.json (purging stale heavens_b3_ep20_archival_scorpius_spotlight.mp4 and ms_05_scorpio_dune_tarot_tarot_back.png references), mastered at 1080x1920 24fps, -14.0 +/- 0.5 LUFS, true peak <= -1.2 dBTP."
+  ]
+}

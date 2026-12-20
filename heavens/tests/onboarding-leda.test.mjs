@@ -1,0 +1,760 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  computeBirthChart,
+  computeDailyNatalBrief,
+  scanOutlookAlerts,
+} from "../src/ephemeris/astrology.js";
+import {
+  computeSkyState,
+  computeTimeState,
+} from "../src/ephemeris/ephemeris.js";
+import {
+  parseConstellationsBuffer,
+  parseMilkyWayBuffer,
+  parseStarsBuffer,
+} from "../src/ephemeris/catalog-loader.js";
+import { createEntitlementController } from "../src/ui/entitlements.js";
+import {
+  APP_TOUR_STEPS,
+  WELCOME_FEATURE_PILLARS,
+  clearLocalBirthProfile,
+  isValidBirthDateStr,
+  loadLocalBirthProfile,
+  loadOnboardingState,
+  normalizeBirthProfile,
+  normalizeBirthTimeStr,
+  saveLocalBirthProfile,
+  saveOnboardingState,
+  shouldAutoLaunchOnboarding,
+} from "../src/ui/onboarding-tour.js";
+import {
+  LEDA_SESSION_MODES,
+  SUPPORTED_COLLAR_MODES,
+  SUPPORTED_DIAGRAM_KINDS,
+  SUPPORTED_PORTAL_KINDS,
+  buildDailyLedaLesson,
+  buildMonthlyLedaLesson,
+  buildNatalIntroLesson,
+  computeAnonymousChartSignature,
+  createPersonalizedLedaAdapter,
+  isValidCameraFocus,
+  isValidIsoTimestamp,
+  validateGuidedLesson,
+} from "../src/ui/leda-personalization.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const dataDir = path.resolve(__dirname, "../data");
+
+// Load real astronomical catalogs (matching production app & astrology.test.mjs)
+const meta = JSON.parse(fs.readFileSync(path.join(dataDir, "sky_meta.json"), "utf8"));
+const catalogs = {
+  stars: parseStarsBuffer(fs.readFileSync(path.join(dataDir, "stars.bin"))),
+  constellations: parseConstellationsBuffer(fs.readFileSync(path.join(dataDir, "constellations.bin"))),
+  milkyway: parseMilkyWayBuffer(fs.readFileSync(path.join(dataDir, "milkyway.bin"))),
+  meta,
+  constellationByEntity: new Map(meta.constellations.map((c) => [c.entityIndex, c])),
+  constellationByCode: new Map(meta.constellations.map((c) => [c.iauCode.toLowerCase(), c])),
+  namedStarByIndex: new Map(meta.namedStars.map((ns) => [ns.starIndex, ns])),
+};
+
+const NOW_DATE_STR = "2026-12-17";
+
+const CUSTOM_PROFILES = [
+  {
+    id: "tokyo",
+    displayName: "Kenji",
+    birthProfile: {
+      label: "Tokyo, Japan",
+      locationName: "TOKYO, JAPAN",
+      latDeg: 35.6762,
+      lonDeg: 139.6503,
+      dateStr: "1995-11-04",
+      timeStr: "22:15:00",
+      tzOffsetStr: "+09:00",
+      tzLabel: "JST",
+      timeUnknown: false,
+    },
+  },
+  {
+    id: "london_unknown_time",
+    displayName: "Clara",
+    birthProfile: {
+      label: "London, UK",
+      locationName: "LONDON, UK",
+      latDeg: 51.5074,
+      lonDeg: -0.1278,
+      dateStr: "1988-03-19",
+      timeStr: "",
+      tzOffsetStr: "+00:00",
+      tzLabel: "GMT",
+      timeUnknown: true,
+    },
+  },
+  {
+    id: "honolulu",
+    displayName: "Malia",
+    birthProfile: {
+      label: "Honolulu, Hawaii",
+      locationName: "HONOLULU, HAWAII",
+      latDeg: 21.3069,
+      lonDeg: -157.8583,
+      dateStr: "2001-08-12",
+      timeStr: "06:45:00",
+      tzOffsetStr: "-10:00",
+      tzLabel: "HST",
+      timeUnknown: false,
+    },
+  },
+  {
+    id: "unnamed_paris",
+    displayName: "",
+    birthProfile: {
+      label: "Paris, France",
+      locationName: "PARIS, FRANCE",
+      latDeg: 48.8566,
+      lonDeg: 2.3522,
+      dateStr: "1999-01-27",
+      timeStr: "14:20:00",
+      tzOffsetStr: "+01:00",
+      tzLabel: "CET",
+      timeUnknown: false,
+    },
+  },
+];
+
+const KYLE_LEAK_PATTERNS = [
+  /\bkyle\b/i,
+  /1991-06-20/i,
+  /june\s+20(?:th)?,?\s*1991/i,
+  /jun\s+20,?\s*1991/i,
+  /\bwinchester\b/i,
+];
+
+function assertNoKyleLeakage(obj, label) {
+  const serialized = JSON.stringify(obj);
+  for (const rx of KYLE_LEAK_PATTERNS) {
+    assert.equal(
+      rx.test(serialized),
+      false,
+      `${label} must NEVER leak Kyle default chart data (matched ${rx})`,
+    );
+  }
+}
+
+function assertStrictGuidedSchema(lesson, label) {
+  const check = validateGuidedLesson(lesson);
+  assert.equal(check.valid, true, `${label} failed schema validation: ${check.errors.join("; ")}`);
+
+  for (let s = 0; s < lesson.steps.length; s++) {
+    const step = lesson.steps[s];
+    assert.ok(step.clipId && typeof step.clipId === "string", `${label} step ${s} needs clipId`);
+    assert.ok(Number.isFinite(step.estSec) && step.estSec >= 8, `${label} step ${s} needs valid estSec`);
+    assert.ok(step.title.length > 4, `${label} step ${s} needs title`);
+    assert.ok(step.caption.length > 20, `${label} step ${s} needs caption`);
+    assert.equal(step.narrationScript, step.caption, `${label} step ${s} narrationScript must match caption`);
+    assert.ok(
+      SUPPORTED_DIAGRAM_KINDS.includes(step.diagramKind),
+      `${label} step ${s} unsupported diagramKind: ${step.diagramKind}`,
+    );
+    assert.ok(Array.isArray(step.legend) && step.legend.length >= 2, `${label} step ${s} needs legend`);
+    assert.equal(step.audioSource?.kind, "on_demand_tts");
+    assert.equal(step.audioSource?.endpoint, "/api/heavens-leda-narration");
+    assert.equal(step.audioSource?.voiceId, "leda-v1");
+    assert.equal(step.audioSource?.fallbackMode, "captioned_instrument");
+    assert.ok(step.audioSource?.cacheKey?.startsWith("leda_"));
+
+    assert.ok(Array.isArray(step.beats) && step.beats.length >= 2, `${label} step ${s} needs >= 2 beats`);
+    assert.equal(step.beats[0].atFrac, 0, `${label} step ${s} first beat must start at 0`);
+
+    let prevFrac = -1;
+    let prevSec = -1;
+    for (let b = 0; b < step.beats.length; b++) {
+      const beat = step.beats[b];
+      assert.ok(beat.atFrac >= 0 && beat.atFrac <= 1, `${label} step ${s} beat ${b} atFrac in [0,1]`);
+      assert.ok(beat.atFrac > prevFrac, `${label} step ${s} beat ${b} atFrac strictly increasing`);
+      assert.ok(beat.estSec >= prevSec && beat.estSec <= step.estSec + 0.05, `${label} step ${s} beat ${b} estSec monotonic`);
+      prevFrac = beat.atFrac;
+      prevSec = beat.estSec;
+
+      assert.ok(isValidCameraFocus(beat.camera?.focus), `${label} step ${s} beat ${b} valid camera.focus (${beat.camera?.focus})`);
+      assert.ok(
+        beat.camera.zoom >= 1.0 && beat.camera.zoom <= 2.6,
+        `${label} step ${s} beat ${b} zoom in [1.0, 2.6]`,
+      );
+      assert.ok(
+        SUPPORTED_COLLAR_MODES.includes(beat.collar?.mode),
+        `${label} step ${s} beat ${b} valid collar.mode (${beat.collar?.mode})`,
+      );
+      assert.ok(
+        SUPPORTED_PORTAL_KINDS.includes(beat.portal?.kind),
+        `${label} step ${s} beat ${b} valid portal.kind (${beat.portal?.kind})`,
+      );
+      assert.ok(typeof beat.chalk === "string" && beat.chalk.length > 0);
+      assert.ok(typeof beat.formula === "string" && beat.formula.length > 0);
+
+      if (beat.realDate != null) {
+        assert.ok(
+          isValidIsoTimestamp(beat.realDate.iso),
+          `${label} step ${s} beat ${b} realDate.iso must be valid UTC ISO (${beat.realDate?.iso})`,
+        );
+        for (const reqKey of [
+          "dateLabel",
+          "liveBody",
+          "aspectName",
+          "headline",
+          "subline",
+          "natalLabel",
+          "natalSub",
+          "liveLabel",
+          "liveSub",
+          "natalShort",
+        ]) {
+          assert.ok(
+            typeof beat.realDate[reqKey] === "string" && beat.realDate[reqKey].length > 0,
+            `${label} step ${s} beat ${b} realDate.${reqKey} required by Stream 1 Guided Instrument hook`,
+          );
+        }
+        assert.ok(Number.isFinite(beat.realDate.natalLon));
+        assert.ok(Number.isFinite(beat.realDate.aspectAngle));
+      }
+      if (beat.pinnedCallouts != null) {
+        assert.ok(Array.isArray(beat.pinnedCallouts));
+        for (const pc of beat.pinnedCallouts) {
+          assert.ok(Number.isFinite(pc.x) && Number.isFinite(pc.y));
+          assert.ok(typeof pc.title === "string" && pc.title.length > 0);
+          assert.ok(typeof pc.accent === "string" && pc.accent.length > 0);
+        }
+      }
+    }
+  }
+}
+
+function computeLiveProfileBundle(entry) {
+  const natalChart = computeBirthChart(entry.birthProfile, catalogs);
+  const nowTs = computeTimeState(
+    NOW_DATE_STR,
+    "21:00:00",
+    entry.birthProfile.tzOffsetStr,
+    entry.birthProfile.lonDeg,
+  );
+  const skyState = computeSkyState(
+    {
+      latDeg: entry.birthProfile.latDeg,
+      lonDeg: entry.birthProfile.lonDeg,
+      jdUtc: nowTs.jdUtc,
+      tzOffsetStr: entry.birthProfile.tzOffsetStr,
+      skipStarCounts: true,
+    },
+    catalogs,
+  );
+  const dailyBrief = computeDailyNatalBrief(skyState, natalChart, catalogs);
+  const alerts = scanOutlookAlerts(nowTs.jdUtc, 30, catalogs, natalChart);
+  return {
+    natalChart,
+    skyState,
+    dailyBrief,
+    outlook: { alerts, rangeDays: 30 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 1. Anonymous Chart Signature (Determinism + Non-Reversible Zero-PII)
+// ---------------------------------------------------------------------------
+test("computeAnonymousChartSignature is deterministic, distinct, and zero-PII", () => {
+  const tokyo = CUSTOM_PROFILES[0].birthProfile;
+  const london = CUSTOM_PROFILES[1].birthProfile;
+  const honolulu = CUSTOM_PROFILES[2].birthProfile;
+
+  const sigTokyoA = computeAnonymousChartSignature(tokyo);
+  const sigTokyoB = computeAnonymousChartSignature({ ...tokyo });
+  const sigTokyoNoon = computeAnonymousChartSignature({ ...tokyo, timeUnknown: true });
+  const sigLondon = computeAnonymousChartSignature(london);
+  const sigHonolulu = computeAnonymousChartSignature(honolulu);
+
+  assert.equal(sigTokyoA, sigTokyoB, "Identical profiles must hash identically");
+  assert.match(sigTokyoA, /^leda_[0-9a-f]{16}$/, "Signature must be fixed 16-hex token");
+  assert.notEqual(sigTokyoA, sigTokyoNoon, "timeUnknown flag must alter signature bucket");
+  assert.notEqual(sigTokyoA, sigLondon);
+  assert.notEqual(sigTokyoA, sigHonolulu);
+  assert.notEqual(sigLondon, sigHonolulu);
+
+  // Ensure zero raw PII substrings appear in signature
+  for (const bad of ["1995", "11-04", "tokyo", "Tokyo", "Kenji", "139.65"]) {
+    assert.equal(sigTokyoA.includes(bad), false, `Signature must never contain raw PII "${bad}"`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 2. Daily Leda Compiler across Real Custom Profiles (Zero Kyle Leakage!)
+// ---------------------------------------------------------------------------
+test("buildDailyLedaLesson compiles valid 4-step lessons for Tokyo, London (timeUnknown), Honolulu & Unnamed charts with ZERO Kyle leakage", () => {
+  for (const entry of CUSTOM_PROFILES) {
+    const { natalChart, dailyBrief } = computeLiveProfileBundle(entry);
+
+    // Sanity check real ephemeris signs before compiling
+    if (entry.id === "tokyo") {
+      assert.equal(natalChart.sunSign.name, "Scorpio", "1995-11-04 Sun must be Scorpio");
+    } else if (entry.id === "london_unknown_time") {
+      assert.equal(natalChart.sunSign.name, "Pisces", "1988-03-19 Sun must be Pisces");
+    } else if (entry.id === "honolulu") {
+      assert.equal(natalChart.sunSign.name, "Leo", "2001-08-12 Sun must be Leo");
+    }
+
+    const daily = buildDailyLedaLesson({
+      birthProfile: entry.birthProfile,
+      natalChart,
+      dailyBrief,
+      nowDateStr: NOW_DATE_STR,
+      displayName: entry.displayName,
+    });
+
+    assert.equal(daily.mode, LEDA_SESSION_MODES.DAILY_LEDA);
+    assert.equal(daily.steps.length, 4, `${entry.id} Daily Leda must have exactly 4 steps`);
+    assert.equal(daily.timeUnknown, Boolean(entry.birthProfile.timeUnknown));
+    assertStrictGuidedSchema(daily, `DailyLeda:${entry.id}`);
+    assertNoKyleLeakage(daily, `DailyLeda:${entry.id}`);
+
+    // Step 1: Birth Sky Foundation uses user's real Sun & Moon and dual_layer collar
+    const s1 = daily.steps[0];
+    assert.ok(s1.narrationScript.includes(natalChart.sunSign.name), `${entry.id} step 1 mentions real Sun sign`);
+    assert.ok(s1.narrationScript.includes(natalChart.moonSign.name), `${entry.id} step 1 mentions real Moon sign`);
+    assert.equal(s1.beats[0].collar.mode, "dual_layer");
+
+    if (entry.birthProfile.timeUnknown) {
+      assert.match(s1.narrationScript, /Noon chart/i, "timeUnknown profile must explicitly explain Noon chart");
+      assert.match(s1.narrationScript, /birth minute/i, "timeUnknown profile must invite adding birth time for Rising/Houses");
+    } else {
+      assert.ok(
+        s1.narrationScript.includes(natalChart.risingSign.name),
+        `${entry.id} step 1 must mention exact computed Rising sign (${natalChart.risingSign.name})`,
+      );
+    }
+
+    // Step 2: Today's Tightest Live Transit uses aspect_vernier + exact top transit planet
+    const s2 = daily.steps[1];
+    const topHit = dailyBrief.highlights[0];
+    if (topHit) {
+      assert.ok(
+        s2.narrationScript.includes(topHit.transitPlanet),
+        `${entry.id} step 2 must narrate actual top transit planet (${topHit.transitPlanet})`,
+      );
+      assert.ok(
+        s2.beats.some((b) => b.camera.focus === `planet:${topHit.transitPlanet}`),
+        `${entry.id} step 2 must focus camera on planet:${topHit.transitPlanet}`,
+      );
+    }
+    assert.ok(s2.beats.some((b) => b.collar.mode === "aspect_vernier"), `${entry.id} step 2 must use aspect_vernier`);
+
+    // Step 3: Secondary Active Aspect / Lunar Mood uses pace_compare or degree_tracker
+    const s3 = daily.steps[2];
+    assert.ok(
+      s3.beats.some((b) => b.collar.mode === "pace_compare" || b.collar.mode === "degree_tracker"),
+      `${entry.id} step 3 must use pace_compare or degree_tracker`,
+    );
+
+    // Step 4: Actionable Daily Takeaway uses dual_layer
+    const s4 = daily.steps[3];
+    assert.equal(s4.beats[0].collar.mode, "dual_layer");
+
+    // Zero raw birthdate inside any TTS narrationScript (Zero-DB-PII TTS rule!)
+    for (const st of daily.steps) {
+      assert.equal(
+        st.narrationScript.includes(entry.birthProfile.dateStr),
+        false,
+        `${entry.id} narrationScript must not embed raw ISO birth date`,
+      );
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 3. Monthly Leda Compiler (Real-Date Time-Travel + Zero Kyle Leakage)
+// ---------------------------------------------------------------------------
+test("buildMonthlyLedaLesson compiles 4 real-date time-travel steps within the 30-day window across custom profiles", () => {
+  const windowStartMs = Date.parse(`${NOW_DATE_STR}T00:00:00Z`);
+  const windowEndMs = windowStartMs + 32 * 86400000;
+
+  for (const entry of CUSTOM_PROFILES) {
+    const { natalChart, outlook } = computeLiveProfileBundle(entry);
+
+    const monthly = buildMonthlyLedaLesson({
+      birthProfile: entry.birthProfile,
+      natalChart,
+      outlook,
+      nowDateStr: NOW_DATE_STR,
+      displayName: entry.displayName,
+    });
+
+    assert.equal(monthly.mode, LEDA_SESSION_MODES.MONTHLY_LEDA);
+    assert.equal(monthly.steps.length, 4, `${entry.id} Monthly Leda must have exactly 4 steps`);
+    assertStrictGuidedSchema(monthly, `MonthlyLeda:${entry.id}`);
+    assertNoKyleLeakage(monthly, `MonthlyLeda:${entry.id}`);
+
+    // Every step in Monthly Leda must carry at least one realDate jump inside the 30-day window!
+    for (let i = 0; i < monthly.steps.length; i++) {
+      const rdBeats = monthly.steps[i].beats.filter((b) => b.realDate != null);
+      assert.ok(
+        rdBeats.length >= 1,
+        `${entry.id} Monthly step ${i + 1} must include beat.realDate so the 3D star map time-travels`,
+      );
+      for (const b of rdBeats) {
+        const ms = Date.parse(b.realDate.iso);
+        assert.ok(
+          ms >= windowStartMs - 86400000 && ms <= windowEndMs,
+          `${entry.id} Monthly step ${i + 1} realDate ${b.realDate.iso} must sit within the 30-day outlook window`,
+        );
+      }
+    }
+
+    // Also validate Natal Intro mode for each custom profile
+    const natalIntro = buildNatalIntroLesson({
+      birthProfile: entry.birthProfile,
+      natalChart,
+      nowDateStr: NOW_DATE_STR,
+      displayName: entry.displayName,
+    });
+    assert.equal(natalIntro.mode, LEDA_SESSION_MODES.NATAL_INTRO);
+    assert.equal(natalIntro.steps.length, 3);
+    assertStrictGuidedSchema(natalIntro, `NatalIntro:${entry.id}`);
+    assertNoKyleLeakage(natalIntro, `NatalIntro:${entry.id}`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 4. Adapter Entitlement Gating, Track Catalog & Graceful Narration Fallback
+// ---------------------------------------------------------------------------
+test("createPersonalizedLedaAdapter enforces Daily Oracle entitlements, supports owner preview, and handles narration fallback cleanly", async () => {
+  const entry = CUSTOM_PROFILES[0]; // Tokyo (Kenji)
+  const bundle = computeLiveProfileBundle(entry);
+
+  // A. Free user with strict paywall gate enforced
+  const freeEnt = createEntitlementController({ enforceGate: true });
+  const lockedAdapter = createPersonalizedLedaAdapter({
+    entitlements: freeEnt,
+    getBirthProfile: () => entry.birthProfile,
+    getNatalChart: () => bundle.natalChart,
+    getDailyBrief: () => bundle.dailyBrief,
+    getMonthlyOutlook: () => bundle.outlook,
+    getDisplayName: () => entry.displayName,
+    previewUnlocked: false,
+  });
+
+  assert.equal(lockedAdapter.canAccessMode(LEDA_SESSION_MODES.COURSE_V1).allowed, true);
+  assert.equal(lockedAdapter.canAccessMode(LEDA_SESSION_MODES.DAILY_LEDA).allowed, false);
+  assert.equal(lockedAdapter.canAccessMode(LEDA_SESSION_MODES.DAILY_LEDA).requiredTier, "daily_oracle");
+  assert.equal(lockedAdapter.canAccessMode(LEDA_SESSION_MODES.MONTHLY_LEDA).locked, true);
+
+  assert.throws(
+    () => lockedAdapter.compileTrack(LEDA_SESSION_MODES.DAILY_LEDA, { enforceEntitlement: true }),
+    (err) => err.code === "ENTITLEMENT_REQUIRED" && err.requiredTier === "daily_oracle",
+  );
+
+  // B. Owner preview flag allows proving out custom charts immediately on Free tier
+  const previewAdapter = createPersonalizedLedaAdapter({
+    entitlements: freeEnt,
+    getBirthProfile: () => entry.birthProfile,
+    getNatalChart: () => bundle.natalChart,
+    getDailyBrief: () => bundle.dailyBrief,
+    getMonthlyOutlook: () => bundle.outlook,
+    getDisplayName: () => entry.displayName,
+    previewUnlocked: true,
+  });
+
+  const previewAccess = previewAdapter.canAccessMode(LEDA_SESSION_MODES.DAILY_LEDA);
+  assert.equal(previewAccess.allowed, true);
+  assert.equal(previewAccess.preview, true);
+
+  const tracks = previewAdapter.getAvailableTracks({ nowDateStr: NOW_DATE_STR });
+  assert.equal(tracks.length, 4);
+  assert.ok(tracks.some((t) => t.mode === LEDA_SESSION_MODES.COURSE_V1));
+  assert.ok(tracks.some((t) => t.mode === LEDA_SESSION_MODES.DAILY_LEDA && t.chartSummary.includes("Scorpio Sun")));
+  assert.ok(tracks.some((t) => t.mode === LEDA_SESSION_MODES.MONTHLY_LEDA && t.estTotalSec > 40));
+
+  // C. Daily Oracle subscriber unlocks all tracks natively with preview === false
+  const oracleEnt = createEntitlementController({ enforceGate: true });
+  oracleEnt.setTier("daily_oracle", { unlockedVia: "test_subscription" });
+  const oracleAdapter = createPersonalizedLedaAdapter({
+    entitlements: oracleEnt,
+    getBirthProfile: () => entry.birthProfile,
+    getNatalChart: () => bundle.natalChart,
+    getDailyBrief: () => bundle.dailyBrief,
+    getMonthlyOutlook: () => bundle.outlook,
+    getDisplayName: () => entry.displayName,
+    previewUnlocked: false,
+  });
+
+  assert.equal(oracleAdapter.canAccessMode(LEDA_SESSION_MODES.DAILY_LEDA).allowed, true);
+  assert.equal(oracleAdapter.canAccessMode(LEDA_SESSION_MODES.DAILY_LEDA).preview, false);
+  assert.equal(oracleAdapter.canAccessMode(LEDA_SESSION_MODES.MONTHLY_LEDA).allowed, true);
+
+  const compiledDaily = oracleAdapter.compileTrack(LEDA_SESSION_MODES.DAILY_LEDA, {
+    nowDateStr: NOW_DATE_STR,
+    enforceEntitlement: true,
+  });
+  assertStrictGuidedSchema(compiledDaily, "Adapter:DailyLeda");
+  assertNoKyleLeakage(compiledDaily, "Adapter:DailyLeda");
+
+  const compiledCourse = oracleAdapter.compileTrack(LEDA_SESSION_MODES.COURSE_V1, { lessonIdx: 0 });
+  assert.equal(compiledCourse.id, "basics");
+  assert.equal(compiledCourse.mode, LEDA_SESSION_MODES.COURSE_V1);
+
+  // D. requestNarrationAudio graceful fallback on 404 & network error + Zero-PII payload audit
+  const capturedBodies = [];
+  const res404 = await oracleAdapter.requestNarrationAudio(compiledDaily.steps[0], {
+    fetchImpl: async (url, init) => {
+      assert.equal(url, "/api/heavens-leda-narration");
+      capturedBodies.push(JSON.parse(init.body));
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+  });
+  assert.equal(res404.ok, false);
+  assert.equal(res404.mode, "captioned_instrument");
+  assert.equal(res404.status, 404);
+
+  // Verify zero raw PII was transmitted in the TTS request body!
+  const sentBodyStr = JSON.stringify(capturedBodies[0]);
+  assert.equal(sentBodyStr.includes("1995-11-04"), false, "TTS request must NEVER transmit raw birth date");
+  assert.equal(sentBodyStr.includes("Tokyo"), false, "TTS request must NEVER transmit birth city");
+  assert.equal(sentBodyStr.includes("139.65"), false, "TTS request must NEVER transmit birth coordinates");
+  assert.equal(capturedBodies[0].voiceId, "leda-v1");
+
+  const resNetErr = await oracleAdapter.requestNarrationAudio(compiledDaily.steps[1], {
+    fetchImpl: async () => {
+      throw new Error("ECONNREFUSED");
+    },
+  });
+  assert.equal(resNetErr.ok, false);
+  assert.equal(resNetErr.mode, "captioned_instrument");
+  assert.equal(resNetErr.reason, "network_fallback");
+
+  // Happy path when endpoint is live
+  const resOk = await oracleAdapter.requestNarrationAudio(compiledDaily.steps[1], {
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        audioUrl: "https://cdn.pathfindr.world/ephemeral/leda_clip.mp3",
+        durationSec: 21.4,
+        wordTimings: [{ word: "Today’s", startSec: 0.0 }],
+      }),
+    }),
+  });
+  assert.equal(resOk.ok, true);
+  assert.equal(resOk.mode, "voiced_instrument");
+  assert.equal(resOk.audioUrl, "https://cdn.pathfindr.world/ephemeral/leda_clip.mp3");
+  assert.equal(resOk.durationSec, 21.4);
+});
+
+// ---------------------------------------------------------------------------
+// 5. Onboarding Pure Storage & Auto-Launch Gate Helpers (`onboarding-tour.js`)
+// ---------------------------------------------------------------------------
+test("onboarding-tour.js pure local storage, date/time validators & auto-launch gate helpers work cleanly without DOM", () => {
+  // Date & time pure validators
+  assert.equal(isValidBirthDateStr("1995-11-04"), true);
+  assert.equal(isValidBirthDateStr("2000-02-29"), true);
+  assert.equal(isValidBirthDateStr("1999-02-29"), false);
+  assert.equal(isValidBirthDateStr("1799-01-01"), false);
+  assert.equal(isValidBirthDateStr("not-a-date"), false);
+
+  assert.equal(normalizeBirthTimeStr("6:45"), "06:45:00");
+  assert.equal(normalizeBirthTimeStr("22:15:30"), "22:15:30");
+  assert.equal(normalizeBirthTimeStr("22:15:30", true), "12:00:00");
+  assert.equal(normalizeBirthTimeStr("", false), "12:00:00");
+
+  // In-memory mock Storage (strictly local-only, zero DOM required)
+  const mem = new Map();
+  const mockStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { mem.set(k, String(v)); },
+    removeItem: (k) => { mem.delete(k); },
+  };
+
+  // Fresh first-time user should auto-launch onboarding (unless suppressed by ?qa=1 / ?benchmark=1 / ?onboarding=0)
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "", storage: mockStorage }), true);
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "?qa=1", storage: mockStorage }), false);
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "?benchmark=1", storage: mockStorage }), false);
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "?onboarding=0", storage: mockStorage }), false);
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "", storage: mockStorage, isBenchmarkMode: true }), false);
+
+  // Save custom Tokyo profile & verify round-trip normalization + returning-user suppression
+  const saved = saveLocalBirthProfile(CUSTOM_PROFILES[0].birthProfile, mockStorage);
+  assert.equal(saved.dateStr, "1995-11-04");
+  assert.equal(saved.timeStr, "22:15:00");
+  assert.equal(saved.isSample, false);
+  const loaded = loadLocalBirthProfile(mockStorage);
+  assert.equal(loaded.dateStr, "1995-11-04");
+  assert.equal(loaded.tzOffsetStr, "+09:00");
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "", storage: mockStorage }), false);
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "?onboarding=1", storage: mockStorage }), true);
+
+  // Unknown birth time normalizes cleanly to 12:00:00 noon chart
+  const noonNorm = normalizeBirthProfile(CUSTOM_PROFILES[1].birthProfile);
+  assert.equal(noonNorm.timeUnknown, true);
+  assert.equal(noonNorm.timeStr, "12:00:00");
+
+  // Save & clear onboarding state + profile
+  saveOnboardingState({ completed: true, skipped: false, mode: "personal" }, mockStorage);
+  assert.equal(loadOnboardingState(mockStorage)?.completed, true);
+  assert.equal(clearLocalBirthProfile(mockStorage), true);
+  assert.equal(loadLocalBirthProfile(mockStorage), null);
+  assert.equal(loadOnboardingState(mockStorage), null);
+  assert.equal(shouldAutoLaunchOnboarding({ searchParams: "", storage: mockStorage }), true);
+});
+
+// ---------------------------------------------------------------------------
+// 6. Edge-Case Resilience (Quiet Sky Day, Retrograde Top Hit, Null Outlook, Abort)
+// ---------------------------------------------------------------------------
+test("edge cases: quiet sky day, natal_retrograde null fields, null/array outlook, and AbortError fallback", async () => {
+  const honolulu = CUSTOM_PROFILES[2];
+  const natalChart = computeBirthChart(honolulu.birthProfile, catalogs);
+
+  // Quiet sky day with empty highlights[]
+  const quietDaily = buildDailyLedaLesson({
+    birthProfile: honolulu.birthProfile,
+    natalChart,
+    dailyBrief: { highlights: [] },
+    nowDateStr: NOW_DATE_STR,
+    displayName: "Lucas",
+  });
+  assertStrictGuidedSchema(quietDaily, "Edge:QuietDaily");
+  assertNoKyleLeakage(quietDaily, "Edge:QuietDaily");
+  assert.ok(quietDaily.steps[0].title.includes("LUCAS’"), "Names ending in 's' use clean possessive");
+
+  // Retrograde headline hit with null angleDeg / natalLonDeg must NOT coerce null -> 0 deg Aries
+  const rxDaily = buildDailyLedaLesson({
+    birthProfile: honolulu.birthProfile,
+    natalChart,
+    dailyBrief: {
+      highlights: [
+        {
+          kind: "natal_retrograde",
+          aspectName: "Retrograde",
+          angleDeg: null,
+          orbDeg: 0,
+          transitPlanet: "Jupiter",
+          transitSign: "Leo",
+          natalBodyName: null,
+          natalLonDeg: null,
+          natalSign: "Leo",
+          natalHouse: 1,
+        },
+      ],
+    },
+    nowDateStr: NOW_DATE_STR,
+    displayName: honolulu.displayName,
+  });
+  assertStrictGuidedSchema(rxDaily, "Edge:RxTopHit");
+  assertNoKyleLeakage(rxDaily, "Edge:RxTopHit");
+  const rxRealDateBeat = rxDaily.steps[1].beats.find((b) => b.realDate != null);
+  assert.ok(
+    Math.abs(rxRealDateBeat.realDate.natalLon - natalChart.sunSign.eclLonDeg) < 0.01,
+    "Null natalLonDeg on natal_retrograde must fall back to user's real Sun longitude, not 0° Aries",
+  );
+
+  // Monthly Leda with null outlook computes scanOutlookAlerts internally
+  const monthlyFromNull = buildMonthlyLedaLesson({
+    birthProfile: honolulu.birthProfile,
+    natalChart,
+    outlook: null,
+    nowDateStr: NOW_DATE_STR,
+    displayName: honolulu.displayName,
+  });
+  assertStrictGuidedSchema(monthlyFromNull, "Edge:MonthlyNullOutlook");
+  assertNoKyleLeakage(monthlyFromNull, "Edge:MonthlyNullOutlook");
+
+  // AbortError returns clean captioned_instrument fallback
+  const adapter = createPersonalizedLedaAdapter({
+    getBirthProfile: () => honolulu.birthProfile,
+    getNatalChart: () => natalChart,
+    previewUnlocked: true,
+  });
+  const resAbort = await adapter.requestNarrationAudio(quietDaily.steps[0], {
+    fetchImpl: async () => {
+      const e = new Error("Aborted");
+      e.name = "AbortError";
+      throw e;
+    },
+  });
+  assert.equal(resAbort.ok, false);
+  assert.equal(resAbort.mode, "captioned_instrument");
+  assert.equal(resAbort.reason, "aborted");
+});
+
+// ---------------------------------------------------------------------------
+// 7. First-Time Welcome Pillars & 7-Stop Interactive Tour Schema & DOM Audit
+// ---------------------------------------------------------------------------
+test("WELCOME_FEATURE_PILLARS & APP_TOUR_STEPS cover all major features, reference real heavens/index.html targets, and obey Law 3", () => {
+  assert.equal(WELCOME_FEATURE_PILLARS.length, 6, "Welcome plate must highlight all 6 major pillars");
+  const pillarIds = new Set(WELCOME_FEATURE_PILLARS.map((p) => p.id));
+  for (const req of ["birth-sky", "daily-reading", "time-travel", "compass-sight", "themes-3d", "leda-guide"]) {
+    assert.ok(pillarIds.has(req), `Welcome pillars must include ${req}`);
+  }
+
+  assert.equal(APP_TOUR_STEPS.length, 7, "Interactive tour must cover all 7 major feature stops");
+  const stepIds = APP_TOUR_STEPS.map((s) => s.id);
+  assert.deepEqual(stepIds, [
+    "your-sky",
+    "daily-reading",
+    "monthly-outlook",
+    "compass-astronomy",
+    "themes-veils",
+    "skysight-print",
+    "leda-guide",
+  ]);
+
+  assertNoKyleLeakage(WELCOME_FEATURE_PILLARS, "WELCOME_FEATURE_PILLARS");
+  assertNoKyleLeakage(APP_TOUR_STEPS, "APP_TOUR_STEPS");
+
+  const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  for (const step of APP_TOUR_STEPS) {
+    assert.ok(step.kicker && step.title && step.body, `Step ${step.id} requires kicker, title, body`);
+    assert.ok(Array.isArray(step.desktopSelectors) && step.desktopSelectors.length > 0, `Step ${step.id} needs desktopSelectors`);
+    assert.ok(Array.isArray(step.mobileSelectors) && step.mobileSelectors.length > 0, `Step ${step.id} needs mobileSelectors`);
+
+    // Every #id selector in desktopSelectors & mobileSelectors must exist in heavens/index.html
+    for (const sel of [
+      ...step.desktopSelectors,
+      ...(step.desktopSecondarySelectors || []),
+      ...step.mobileSelectors,
+      ...(step.mobileSecondarySelectors || []),
+    ]) {
+      const idMatch = sel.match(/#([a-zA-Z0-9_-]+)/);
+      if (idMatch) {
+        const targetId = idMatch[1];
+        assert.ok(
+          indexHtml.includes(`id="${targetId}"`),
+          `Step "${step.id}" selector "${sel}" references missing id="${targetId}" in heavens/index.html`,
+        );
+      }
+    }
+  }
+
+  // Law 3 check: Compass step distinguishes planetary aspects vs astronomical constellation arcs
+  const compassStep = APP_TOUR_STEPS.find((s) => s.id === "compass-astronomy");
+  assert.match(compassStep.body, /88 IAU constellations/i);
+  assert.match(compassStep.body, /astronomical/i);
+  assert.match(compassStep.body, /astrological aspects/i);
+
+  // Themes step reflects 10 themes (not outdated 6)
+  const themesStep = APP_TOUR_STEPS.find((s) => s.id === "themes-veils");
+  assert.match(themesStep.title, /10 Plate Themes/i);
+  assert.equal(themesStep.body.includes("6 antique"), false, "Themes copy must not claim outdated 6 themes");
+
+  // Final step has isFinal === true and mentions live Leda guide (not 'upcoming')
+  const finalStep = APP_TOUR_STEPS[APP_TOUR_STEPS.length - 1];
+  assert.equal(finalStep.isFinal, true);
+  assert.equal(/\bupcoming\b/i.test(finalStep.body), false, "Leda step must reflect live personalized guide");
+
+  // Every onboarding tour stop carries a real, non-empty pre-baked Leda MP3 clip
+  for (const step of APP_TOUR_STEPS) {
+    assert.ok(typeof step.audioUrl === "string" && step.audioUrl.endsWith(".mp3"), `Step ${step.id} requires Leda MP3 audioUrl`);
+    const absMp3 = path.resolve(__dirname, "..", step.audioUrl.replace(/^\.\//, ""));
+    assert.equal(fs.existsSync(absMp3), true, `Missing Leda onboarding MP3 on disk: ${absMp3}`);
+    assert.ok(fs.statSync(absMp3).size > 50000, `Leda onboarding MP3 too small/empty: ${absMp3}`);
+  }
+});

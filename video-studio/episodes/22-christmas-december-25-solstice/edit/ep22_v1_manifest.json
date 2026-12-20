@@ -1,0 +1,18 @@
+{
+  "episode_id": "22-christmas-december-25-solstice",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/22-christmas-december-25-solstice/edit/ep22_christmas_solstice_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/22-christmas-december-25-solstice/timeline.json",
+  "duration_sec": 50.54,
+  "target_duration_sec": 50.54,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -1.41,
+  "size_mb": 68.65,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/22-christmas-december-25-solstice/qa/ep22_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/22-christmas-december-25-solstice/edit/ep22_poster.png",
+  "top_plaque_safe_y": "115..249",
+  "caption_safe_y": "1480..1610",
+  "typography": "Unified EB Garamond (Variable Weight 500-700 + Italic)"
+}

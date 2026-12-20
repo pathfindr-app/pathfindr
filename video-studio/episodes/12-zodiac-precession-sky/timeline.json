@@ -1,0 +1,643 @@
+{
+  "episode_id": "12-zodiac-precession-sky",
+  "version": "v1",
+  "title": "Wait\u2026 Why Doesn't Your Zodiac Sign Match Tonight's Sky?",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 54.75,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Frame-1 Curiosity Hook Diorama (Birthday Sky Balcony + Stargazer Cutout Reveal + 'IS YOUR ZODIAC SIGN WRONG?')",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/12-zodiac-precession-sky/assets/ep12_plate_birthday_sky.png",
+      "cutout_src": "episodes/12-zodiac-precession-sky/assets/cutout_stargazer_precession.png",
+      "start_sec": 0.0,
+      "duration_sec": 3.375,
+      "zoom_start": 1.0,
+      "zoom_end": 1.13,
+      "pan_x_start": 0.0,
+      "pan_x_end": -0.015,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.02,
+      "cutout_enter_sec": 0.68,
+      "cutout_enter_dur_sec": 0.34,
+      "cutout_height_px": 1040,
+      "cutout_crop_bottom_frac": 0.58,
+      "cutout_anchor_bottom": true,
+      "cutout_anchor_xy": [
+        705,
+        1920
+      ],
+      "cutout_drift_x": -16,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Animated Birthday Sky Balcony (Omni Clip: '...the Sun probably isn't even inside your zodiac constellation. Why?')",
+      "kind": "video",
+      "src": "episodes/12-zodiac-precession-sky/assets/ep12_omni_birthday_sky.mp4",
+      "start_sec": 3.375,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 0.945,
+      "keep_foley": true,
+      "foley_volume": 0.12
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Precision Blender EEVEE Wobbling 23.4 deg Earth Precession Wide ('Because Earth doesn't spin straight up\u2014it wobbles...')",
+      "kind": "video",
+      "src": "episodes/12-zodiac-precession-sky/blender/ep12_blender_earth_precession.mp4",
+      "start_sec": 8.625,
+      "duration_sec": 5.875,
+      "src_start_sec": 0.0,
+      "speed": 0.93,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Precision Blender EEVEE Earth Precession Hero Push-In ('taking nearly 26,000 years to trace one full circle in the stars')",
+      "kind": "video_zoom",
+      "src": "episodes/12-zodiac-precession-sky/blender/ep12_blender_earth_precession.mp4",
+      "start_sec": 14.5,
+      "duration_sec": 5.375,
+      "src_start_sec": 0.0,
+      "speed": 1.015,
+      "crop_zoom": 1.22,
+      "crop_center_y_frac": 0.43,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Natural Earth 50m GIS Route Map (Babylon -> Alexandria -> Rhodes) + Hipparchus Brushed-Brass Medallion Pop-In",
+      "kind": "video",
+      "src": "episodes/12-zodiac-precession-sky/assets/ep12_route_map.mp4",
+      "start_sec": 19.875,
+      "duration_sec": 5.75,
+      "src_start_sec": 0.0,
+      "speed": 0.945,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Stargazer Cut-Paper Diorama Tracing the Drifting Starry Ecliptic ('Over the last 2,000 years, that wobble has slid the spring equinox...')",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/12-zodiac-precession-sky/assets/ep12_plate_birthday_sky.png",
+      "cutout_src": "episodes/12-zodiac-precession-sky/assets/cutout_stargazer_precession.png",
+      "start_sec": 25.625,
+      "duration_sec": 5.625,
+      "zoom_start": 1.18,
+      "zoom_end": 1.3,
+      "pan_x_start": 0.05,
+      "pan_x_end": -0.04,
+      "pan_y_start": -0.14,
+      "pan_y_end": -0.2,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_height_px": 1100,
+      "cutout_crop_bottom_frac": 0.58,
+      "cutout_anchor_bottom": true,
+      "cutout_anchor_xy": [
+        360,
+        1920
+      ],
+      "cutout_drift_x": 24,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 SIGNATURE STAR-DOME ZODIAC HIGHLIGHTER HERO (Tropical Gold -> Sidereal Cyan -> Violet-Cyan: Aries -> Pisces -> Aquarius)",
+      "kind": "video",
+      "src": "episodes/12-zodiac-precession-sky/edit/_v2_fitted_clips/v2_fit_04b_mobile_emerald_pisces_babylon.mp4",
+      "start_sec": 31.25,
+      "duration_sec": 6.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Warm Sunlit Macro Push-In on Brass Zodiac Dial ('Western astrology locked its 12 signs to the seasons')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/12-zodiac-precession-sky/assets/ep12_plate_birthday_sky.png",
+      "start_sec": 37.5,
+      "duration_sec": 3.75,
+      "zoom_start": 1.24,
+      "zoom_end": 1.38,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.03,
+      "pan_y_start": 0.22,
+      "pan_y_end": 0.26,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Deep Twilight Drifting Constellations ('while astronomy tracks the drifting stars behind them')",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_emerald_pisces_babylon.mp4",
+      "start_sec": 41.25,
+      "duration_sec": 3.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05c",
+      "beat": "Beat 05c \u2014 Twilight Birthday Sky Balcony Dusk Glide ('That's why your tropical birth sign and tonight's literal sky')",
+      "kind": "video",
+      "src": "episodes/12-zodiac-precession-sky/assets/ep12_omni_birthday_sky.mp4",
+      "start_sec": 44.5,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.35,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Production Map of the Heavens Gilded Obsidian Finale (3D Brass Drafting Compass + Protractor Arcs + Live ASTRONOMY/ASTROLOGY Switch)",
+    "src": "episodes/12-zodiac-precession-sky/edit/_v2_fitted_clips/v2_fit_finale_desktop_obsidian_birth_toggle.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 48.0,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 54.75
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_zodiac_wrong",
+        "line1": "IS YOUR ZODIAC",
+        "line2": "SIGN WRONG?",
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/hook_zodiac_wrong.png",
+        "center_xy": [
+          540,
+          290
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 3.16,
+        "exit_dur_sec": 0.2,
+        "sfx_pitch": 1.06,
+        "sfx_pan": 0.0
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tilt_234_badge",
+        "kind": "tilt_micro_badge",
+        "label": "23.4\u00b0 TILT",
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/badge_234_tilt.png",
+        "center_xy": [
+          540,
+          265
+        ],
+        "enter_sec": 9.85,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 14.2,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Earth doesn't spin straight up\u2014it wobbles (9.85s)",
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "precession_cycle_plaque",
+        "title": "25,772-Year Precession Cycle",
+        "era": "23.4\u00b0 Axial Wobble",
+        "theme": "dark_gold",
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/tag_precession_cycle.png",
+        "center_xy": [
+          540,
+          265
+        ],
+        "enter_sec": 14.65,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 19.55,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "taking nearly 26,000 years (14.58s)",
+        "sfx_pitch": 1.04,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "tropical_vs_sidereal_split",
+        "kind": "split_comparison",
+        "left_title": "TROPICAL",
+        "left_sub": "(Seasons)",
+        "right_title": "SIDEREAL",
+        "right_sub": "(Stars)",
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/tag_tropical_neq_sidereal.png",
+        "center_xy": [
+          540,
+          285
+        ],
+        "enter_sec": 37.85,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 44.18,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Western astrology locked its 12 signs to the seasons, while astronomy tracks the drifting stars (37.67s)",
+        "sfx_pitch": 1.04,
+        "sfx_pan": 0.0
+      }
+    ],
+    "medallions": [
+      {
+        "id": "hipparchus_medallion",
+        "portrait_src": "episodes/02-mariam-al-astrulabi/lookdev/portrait_hipparchus.png",
+        "name": "Hipparchus",
+        "era": "c. 130 BCE",
+        "bg_tint_outer": [
+          219,
+          229,
+          219
+        ],
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/pop_hipparchus.png",
+        "center_xy": [
+          540,
+          345
+        ],
+        "enter_sec": 21.15,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 25.25,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "The Greek astronomer Hipparchus first caught this subtle drift in 130 BCE (21.2s)",
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.04
+      }
+    ],
+    "zodiac_callouts": [
+      {
+        "id": "zodiac_aries",
+        "label": "ARIES",
+        "glyph_kind": "aries",
+        "accent_rgb": [
+          250,
+          204,
+          102
+        ],
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/zodiac_aries.png",
+        "center_xy": [
+          255,
+          635
+        ],
+        "enter_sec": 33.22,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 37.18,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "from Aries (33.19s)",
+        "sfx_pitch": 1.0,
+        "sfx_pan": -0.24
+      },
+      {
+        "id": "zodiac_pisces",
+        "label": "PISCES",
+        "glyph_kind": "pisces",
+        "accent_rgb": [
+          104,
+          234,
+          255
+        ],
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/zodiac_pisces.png",
+        "center_xy": [
+          540,
+          635
+        ],
+        "enter_sec": 34.32,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 37.18,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "into Pisces (34.35s)",
+        "sfx_pitch": 1.16,
+        "sfx_pan": 0.0
+      },
+      {
+        "id": "zodiac_aquarius",
+        "label": "AQUARIUS",
+        "glyph_kind": "aquarius",
+        "accent_rgb": [
+          230,
+          190,
+          255
+        ],
+        "boost_glow": true,
+        "resting_overlay_png": "episodes/12-zodiac-precession-sky/edit/overlays/zodiac_aquarius.png",
+        "center_xy": [
+          825,
+          635
+        ],
+        "enter_sec": 36.12,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 37.18,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "toward Aquarius (36.15s)",
+        "sfx_pitch": 1.32,
+        "sfx_pan": 0.24
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/12-zodiac-precession-sky/edit/overlays/finale_whisper_watermark.png",
+      "text": "Pathfindr \u00b7 Map of the Heavens",
+      "enable_start_sec": 48.05,
+      "enable_end_sec": 54.75,
+      "fade_in_start_sec": 48.2,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 54.35,
+      "fade_out_dur_sec": 0.38
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 0.65,
+        "lines": [
+          "Wait\u2014"
+        ],
+        "highlight": "Wait\u2014",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 0.68,
+        "end_sec": 3.28,
+        "lines": [
+          "if you walk outside",
+          "on your birthday tonight,"
+        ],
+        "highlight": "birthday tonight,",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.45,
+        "end_sec": 5.55,
+        "lines": [
+          "the Sun probably isn't even"
+        ],
+        "highlight": "isn't even",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.55,
+        "end_sec": 7.55,
+        "lines": [
+          "inside your zodiac",
+          "constellation."
+        ],
+        "highlight": "zodiac",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 7.88,
+        "end_sec": 8.55,
+        "lines": [
+          "Why?"
+        ],
+        "highlight": "Why?",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 8.8,
+        "end_sec": 10.82,
+        "lines": [
+          "Because Earth doesn't",
+          "spin straight up\u2014"
+        ],
+        "highlight": "spin straight up\u2014",
+        "theme": "dark",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 10.98,
+        "end_sec": 14.38,
+        "lines": [
+          "it wobbles like a",
+          "slow-motion spinning top,"
+        ],
+        "highlight": "spinning top,",
+        "theme": "dark",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 14.55,
+        "end_sec": 17.05,
+        "lines": [
+          "taking nearly 26,000 years"
+        ],
+        "highlight": "26,000 years",
+        "theme": "dark",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.05,
+        "end_sec": 19.75,
+        "lines": [
+          "to trace one full circle",
+          "in the stars."
+        ],
+        "highlight": "one full circle",
+        "theme": "dark",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 20.25,
+        "end_sec": 21.95,
+        "lines": [
+          "The Greek astronomer",
+          "Hipparchus"
+        ],
+        "highlight": "Hipparchus",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 22.05,
+        "end_sec": 25.4,
+        "lines": [
+          "first caught this subtle drift",
+          "in 130 BCE."
+        ],
+        "highlight": "130 BCE.",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 25.75,
+        "end_sec": 28.2,
+        "lines": [
+          "Over the last 2,000 years,"
+        ],
+        "highlight": "2,000 years,",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 28.35,
+        "end_sec": 31.18,
+        "lines": [
+          "that wobble has slid",
+          "the spring equinox"
+        ],
+        "highlight": "spring equinox",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 31.25,
+        "end_sec": 32.95,
+        "lines": [
+          "a full constellation",
+          "backward\u2014"
+        ],
+        "highlight": "constellation",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 33.15,
+        "end_sec": 35.05,
+        "lines": [
+          "from Aries, into Pisces,"
+        ],
+        "highlight": "Aries, into Pisces",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.05,
+        "end_sec": 37.25,
+        "lines": [
+          "and slowly toward Aquarius."
+        ],
+        "highlight": "Aquarius.",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 37.6,
+        "end_sec": 41.2,
+        "lines": [
+          "Western astrology locked",
+          "its 12 signs to the seasons,"
+        ],
+        "highlight": "12 signs",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 41.4,
+        "end_sec": 44.2,
+        "lines": [
+          "while astronomy tracks",
+          "the drifting stars behind them."
+        ],
+        "highlight": "drifting stars",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 44.52,
+        "end_sec": 47.92,
+        "lines": [
+          "That's why your tropical birth sign",
+          "and tonight's literal sky"
+        ],
+        "highlight": "tropical birth sign",
+        "theme": "light",
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 48.05,
+        "end_sec": 49.85,
+        "lines": [
+          "are almost a full sign apart\u2014"
+        ],
+        "highlight": "full sign apart\u2014",
+        "theme": "dark",
+        "y_center": 1580,
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 50.15,
+        "end_sec": 53.78,
+        "lines": [
+          "and why seeing both layers at once",
+          "makes the whole sky click."
+        ],
+        "highlight": "whole sky click.",
+        "theme": "dark",
+        "y_center": 1580,
+        "png": "episodes/12-zodiac-precession-sky/edit/overlays/cap_21.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/12-zodiac-precession-sky/audio/ep12_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_egyptian_sanctuary.mp3",
+      "src_offset_sec": 25.0,
+      "base_volume": 0.115,
+      "outro_bloom_start_sec": 53.6,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.24,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 54.25,
+      "fade_out_dur_sec": 0.5
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/12-zodiac-precession-sky/edit/ep12_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/12-zodiac-precession-sky/edit/ep12_zodiac_precession_v1.mp4",
+    "poster_png": "episodes/12-zodiac-precession-sky/edit/ep12_poster.png",
+    "manifest_json": "episodes/12-zodiac-precession-sky/edit/ep12_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/12-zodiac-precession-sky/qa/ep12_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      11.8,
+      16.5,
+      23.2,
+      36.6,
+      40.0,
+      49.8,
+      52.4
+    ]
+  }
+}

@@ -7,20 +7,21 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            background: #0d0a14;
-            color: #e0e0e0;
-            font-family: 'Courier New', monospace;
+            background: #070a14;
+            color: #f4ebd8;
+            font-family: Georgia, serif;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-direction: column;
+            padding: 24px;
         }
         .loader {
-            width: 60px;
-            height: 60px;
-            border: 3px solid rgba(0, 240, 255, 0.1);
-            border-top-color: #00f0ff;
+            width: 56px;
+            height: 56px;
+            border: 2px solid rgba(246, 212, 121, 0.16);
+            border-top-color: #f6d479;
             border-radius: 50%;
             animation: spin 1s linear infinite;
         }
@@ -29,15 +30,25 @@
         }
         .message {
             margin-top: 20px;
-            color: #00f0ff;
-            font-size: 14px;
+            color: #f6d479;
+            font-size: 15px;
+            letter-spacing: 0.06em;
+            text-align: center;
         }
         .error {
-            color: #ff6b9d;
-            margin-top: 10px;
-            font-size: 12px;
-            max-width: 300px;
+            color: #e69a8d;
+            margin-top: 12px;
+            font-size: 13px;
+            max-width: 340px;
             text-align: center;
+            line-height: 1.5;
+        }
+        .fallback-link {
+            color: #f6d479;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            display: inline-block;
+            margin-top: 12px;
         }
     </style>
 </head>
@@ -47,61 +58,105 @@
     <div class="error" id="error"></div>
 
     <script>
-        // This page handles OAuth callback redirects
-        // Supabase appends tokens as URL hash fragments
-        // We redirect to the main app with these tokens preserved
-
+        // Handles Supabase OAuth & Magic Link callback redirects for Web + Native Capacitor.
+        // Supports both PKCE (?code=...) and implicit (#access_token=...) payloads.
         (function() {
-            const hash = window.location.hash;
-            const search = window.location.search;
-
-            // Check for errors in URL
+            const hash = window.location.hash || '';
+            const search = window.location.search || '';
             const urlParams = new URLSearchParams(search);
+
+            const appHint = (urlParams.get('app') || urlParams.get('surface') || '').toLowerCase();
+            const isHeavens = appHint === 'heavens';
+            const webFallbackHref = isHeavens ? '/heavens/' : '/game';
+
+            const isExplicitWeb = urlParams.get('web') === '1' || urlParams.get('native') === '0';
+            const isExplicitNative = urlParams.get('native') === '1' || urlParams.get('platform') === 'native';
+            const ua = navigator.userAgent || '';
+            const isIpadDesktopUA = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+            const isMobileUA = /Android|iPhone|iPad|iPod/i.test(ua) || isIpadDesktopUA;
+            const isMobileRedirect = !isExplicitWeb && (isExplicitNative || isMobileUA);
+
+            const errorEl = document.getElementById('error');
+            const messageEl = document.querySelector('.message');
+            const loaderEl = document.querySelector('.loader');
+
+            // Preserve PKCE ?code= (and safe OAuth params) while stripping routing hints
+            const forwardParams = new URLSearchParams();
+            const pkceCode = urlParams.get('code');
+            if (pkceCode) forwardParams.set('code', pkceCode);
             const error = urlParams.get('error');
             const errorDescription = urlParams.get('error_description');
+            if (error) forwardParams.set('error', error);
+            if (errorDescription) forwardParams.set('error_description', errorDescription);
+            const forwardQs = forwardParams.toString();
+            const forwardSuffix = (forwardQs ? '?' + forwardQs : '') + hash;
+
+            function renderWebFallbackLink(label) {
+                const a = document.createElement('a');
+                a.href = webFallbackHref;
+                a.className = 'fallback-link';
+                a.textContent = label;
+                return a;
+            }
 
             if (error) {
-                document.getElementById('error').textContent =
-                    errorDescription || error || 'Authentication failed';
-                document.querySelector('.message').textContent = 'Authentication failed';
-                document.querySelector('.loader').style.display = 'none';
+                messageEl.textContent = 'Authentication failed';
+                loaderEl.style.display = 'none';
+                errorEl.textContent = errorDescription || error || 'Authentication failed';
 
-                // Redirect to home after showing error
-                setTimeout(() => {
-                    window.location.href = '/' + hash;
-                }, 3000);
+                if (isMobileRedirect) {
+                    const errParams = new URLSearchParams();
+                    errParams.set('error', error);
+                    if (errorDescription) errParams.set('error_description', errorDescription);
+                    const appErrUrl = 'pathfindr://auth?' + errParams.toString();
+                    window.location.href = appErrUrl;
+                    setTimeout(() => {
+                        errorEl.appendChild(document.createElement('br'));
+                        errorEl.appendChild(renderWebFallbackLink('Continue on web'));
+                    }, 1800);
+                } else {
+                    setTimeout(() => {
+                        if (isHeavens) {
+                            window.location.href = '/heavens/' + forwardSuffix;
+                        } else if (forwardQs) {
+                            window.location.href = '/game' + forwardSuffix;
+                        } else {
+                            window.location.href = '/game' + hash;
+                        }
+                    }, 3000);
+                }
                 return;
             }
 
-            // Detect if this is likely from a mobile app
-            // Mobile browsers opened from apps usually have specific user agents
-            const isMobileRedirect = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            messageEl.textContent = 'Success! Redirecting...';
 
-            // Success - redirect appropriately
-            document.querySelector('.message').textContent = 'Success! Redirecting...';
-
-            if (isMobileRedirect && hash) {
-                // Mobile: Try to open the app via custom URL scheme
-                // The hash contains access_token, refresh_token, etc.
-                const appUrl = 'pathfindr://auth' + hash;
-                console.log('Redirecting to app:', appUrl);
-
-                // Try to open the app
+            if (isMobileRedirect && (pkceCode || hash)) {
+                const appUrl = 'pathfindr://auth' + forwardSuffix;
                 window.location.href = appUrl;
 
-                // Fallback: if app doesn't open, show instructions after a delay
                 setTimeout(() => {
-                    document.querySelector('.message').textContent = 'Return to Pathfindr app';
-                    document.querySelector('.loader').style.display = 'none';
-                    document.getElementById('error').innerHTML =
-                        'If the app didn\'t open automatically, please return to it manually.<br><br>' +
-                        '<a href="/" style="color: #00f0ff;">Or continue on web</a>';
+                    messageEl.textContent = isHeavens ? 'Return to Map of the Heavens' : 'Return to Pathfindr app';
+                    loaderEl.style.display = 'none';
+                    errorEl.textContent = "If the app didn't open automatically, return to it manually.";
+                    errorEl.appendChild(document.createElement('br'));
+                    const appRetryLink = document.createElement('a');
+                    appRetryLink.href = appUrl;
+                    appRetryLink.className = 'fallback-link';
+                    appRetryLink.textContent = 'Open App';
+                    errorEl.appendChild(appRetryLink);
+                    errorEl.appendChild(document.createTextNode(' \u00b7 '));
+                    errorEl.appendChild(renderWebFallbackLink('Continue on web'));
                 }, 2000);
             } else {
-                // Web: redirect to main page with hash preserved
                 setTimeout(() => {
-                    window.location.href = '/' + hash;
-                }, 500);
+                    if (isHeavens) {
+                        window.location.href = '/heavens/' + forwardSuffix;
+                    } else if (forwardQs) {
+                        window.location.href = '/game' + forwardSuffix;
+                    } else {
+                        window.location.href = '/game' + hash;
+                    }
+                }, 350);
             }
         })();
     </script>

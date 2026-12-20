@@ -1,0 +1,11 @@
+{
+  "duration_sec": 49.79,
+  "master_lufs": -14.43,
+  "master_tp_dbtp": -2.5,
+  "size_mb": 40.97,
+  "catalog_refresh_v2": true,
+  "cta_wav": "cta_04_generator_magic_square.wav",
+  "cta_visual": "cycles_tarot_dual_reveal.mp4",
+  "zero_ahsoka_and_macro_stars": true,
+  "master_true_peak_dbtp": -2.5
+}

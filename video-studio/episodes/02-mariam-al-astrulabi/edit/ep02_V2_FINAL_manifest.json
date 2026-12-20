@@ -1,0 +1,18 @@
+{
+  "ep_num": 2,
+  "slug": "02-mariam-al-astrulabi",
+  "batch_folder": "01_Batch1_Instruments_Ep01-07_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/01_Batch1_Instruments_Ep01-07_V2/Ep02_02-mariam-al-astrulabi_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/qa/ep02_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 53.7,
+  "master_lufs": -14.01,
+  "master_tp_dbtp": -2.54,
+  "size_mb": 69.98,
+  "is_merch_push": false,
+  "cta_mode": "keep_body_only",
+  "cta_wav": "",
+  "cta_visual": "v2_fit_finale_desktop_sky_compass_explorer.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 481.8
+}

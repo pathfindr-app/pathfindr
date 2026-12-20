@@ -1,0 +1,561 @@
+{
+  "episode_id": "34-astraea-virgo-goddess-journey",
+  "version": "v1",
+  "title": "Why Virgo Is the Last Goddess Left in the Sky\u2014The Journey of Astraea",
+  "theme": "ROSE_AMETHYST",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 56.0833,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Omni 1.2 Flash: Goddess Astraea with Brass Scales along Aegean Olive Terraces + Frame-1 ROSE_AMETHYST Top Plaque)",
+      "kind": "video",
+      "src": "episodes/34-astraea-virgo-goddess-journey/assets/ep34_omni_astraea_golden_age.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 0.9154,
+      "stop_pad_sec": 0.35,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Aegean Terraces Sky Lift (Gentle Ken Burns push-in from Astraea lifting gaze toward blazing Spica)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/34-astraea-virgo-goddess-journey/assets/ep34_plate_astraea_golden_age.png",
+      "start_sec": 5.5,
+      "duration_sec": 4.875,
+      "zoom_start": 1.02,
+      "zoom_end": 1.13,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.015,
+      "pan_y_start": 0.0,
+      "pan_y_end": -0.045,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Astraea, Star-Maiden of Justice (ROSE_AMETHYST Cotton-Rag Starfield + Elastic True-RGBA Brass Scales, Wheat & Spica Medallion Pop-In)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_rose_stars_drift.mp4",
+      "start_sec": 10.375,
+      "duration_sec": 4.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Golden Age Mythic Journey GIS Route Map (MOUNT OLYMPUS -> ATHENS -> CRETE, zero pop-in collisions)",
+      "kind": "video",
+      "src": "episodes/34-astraea-virgo-goddess-journey/assets/ep34_route_map.mp4",
+      "start_sec": 15.0,
+      "duration_sec": 8.375,
+      "src_start_sec": 0.0,
+      "speed": 0.66,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 The Age of Iron & Departure of the Gods (ROSE_AMETHYST Intact 360deg Pink Cardstock Zenith \u2014 strict 1.0x uncropped)",
+      "kind": "video",
+      "src": "episodes/34-astraea-virgo-goddess-journey/edit/_v2_fitted_clips/v2_fit_04_ep34_v2_nb_iron_age_gods_depart.mp4",
+      "start_sec": 23.375,
+      "duration_sec": 6.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Astraea Ascends as Virgo, Libra & Blazing Blue Spica (Blender G4 Cycles GP Diorama 1.0x uncropped + 3 Pixel-Locked 2x PIL Hairline Callouts)",
+      "kind": "video",
+      "src": "episodes/34-astraea-virgo-goddess-journey/edit/_v2_fitted_clips/v2_fit_05_mobile_rose_virgo_spica.mp4",
+      "start_sec": 29.375,
+      "duration_sec": 13.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.65,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Whenever Virgo Rises: Justice in Starlight (Archival Rose Virgo Magic Square + Natal Sky Blender Cycles Macro Glide)",
+      "kind": "video",
+      "src": "episodes/34-astraea-virgo-goddess-journey/edit/_v2_fitted_clips/v2_fit_06_ep34_v2_nb_ancient_skywatchers_virgo.mp4",
+      "start_sec": 42.75,
+      "duration_sec": 6.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.45,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "07",
+    "beat": "Beat 07 \u2014 Natural Pathfindr ROSE_AMETHYST Finale (Cardstock Virgo + Spica Spotlight 1.0x + Opaque Top Header Plaque + Rose-Gold Double Neatline + 0.90s Exhale)",
+    "src": "episodes/34-astraea-virgo-goddess-journey/edit/_v2_fitted_clips/v2_fit_finale_phone_01_skins_tour.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 48.5,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 56.0833
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "THE LAST GODDESS IN THE SKY",
+        "line2": "Virgo \u00b7 The Mythic Journey of Astraea",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 10.375,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "star_maiden_plaque",
+        "line1": "ASTRAEA \u00b7 THE STAR-MAIDEN",
+        "line2": "Ancient Greek Goddess of Innocence & Justice",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/plaque_02_astraea.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 10.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 15.0,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "golden_age_plaque",
+        "line1": "THE GOLDEN AGE OF GREECE",
+        "line2": "Mount Olympus \u00b7 Athens \u00b7 Crete",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/plaque_03_route.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 15.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 23.375,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "age_of_iron_plaque",
+        "line1": "WHEN THE GODS LEFT EARTH",
+        "line2": "Age of Iron \u00b7 Immortals Return to Heaven",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/plaque_04_iron_age.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 23.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 29.375,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "virgo_libra_spica_plaque",
+        "line1": "VIRGO, LIBRA & BLAZING SPICA",
+        "line2": "Astraea Ascends into the Autumn Stars",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/plaque_05_gp_ascent.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 29.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 42.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "justice_starlight_plaque",
+        "line1": "JUSTICE IN STARLIGHT",
+        "line2": "Archival Rose Virgo \u00b7 Natal Sky & Magic Square",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/plaque_06_magic_square.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 42.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 48.75,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [],
+    "icon_popins": [
+      {
+        "id": "popin_astraea_medallion",
+        "icon_src": "episodes/34-astraea-virgo-goddess-journey/assets/popin_astraea_scales_spica.png",
+        "max_w_px": 510,
+        "max_h_px": 510,
+        "pill_w_px": 660,
+        "pill_title": "ASTRAEA \u00b7 STAR-MAIDEN OF JUSTICE",
+        "pill_sub": "Brass Scales, Wheat Sheaf & Blazing Spica",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/pop_astraea_scales_spica.png",
+        "center_xy": [
+          540,
+          825
+        ],
+        "enter_sec": 11.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 14.68,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "called her Astraea, the Star-Maiden of justice"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "Virgo & Spica \u00b7 Archival Rose Edition",
+      "enable_start_sec": 48.75,
+      "enable_end_sec": 56.09,
+      "fade_in_start_sec": 48.75,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 56.08,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.04,
+        "end_sec": 2.4,
+        "lines": [
+          "Out of every constellation",
+          "in the zodiac,"
+        ],
+        "highlight": "constellation",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.62,
+        "end_sec": 4.92,
+        "lines": [
+          "Virgo is the only one",
+          "named for a goddess"
+        ],
+        "highlight": "Virgo",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.92,
+        "end_sec": 7.12,
+        "lines": [
+          "who walked beside humanity\u2014"
+        ],
+        "highlight": "beside humanity",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.52,
+        "end_sec": 10.12,
+        "lines": [
+          "and refused to leave",
+          "until the very end."
+        ],
+        "highlight": "until the very end.",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 10.76,
+        "end_sec": 12.88,
+        "lines": [
+          "Ancient Greek poets",
+          "called her Astraea,"
+        ],
+        "highlight": "Astraea,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 13.06,
+        "end_sec": 14.76,
+        "lines": [
+          "the Star-Maiden",
+          "of justice."
+        ],
+        "highlight": "Star-Maiden",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 15.16,
+        "end_sec": 17.56,
+        "lines": [
+          "During the Golden Age,",
+          "she wandered between"
+        ],
+        "highlight": "Golden Age,",
+        "theme": "rose_light",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 17.56,
+        "end_sec": 20.02,
+        "lines": [
+          "Mount Olympus, Athens,",
+          "and Crete,"
+        ],
+        "highlight": "Mount Olympus,",
+        "theme": "rose_light",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 20.16,
+        "end_sec": 23.12,
+        "lines": [
+          "teaching balance when",
+          "harvests grew without war."
+        ],
+        "highlight": "teaching balance",
+        "theme": "rose_light",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 23.72,
+        "end_sec": 26.62,
+        "lines": [
+          "As humanity drifted into",
+          "greed and iron,"
+        ],
+        "highlight": "greed and iron,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 26.8,
+        "end_sec": 29.18,
+        "lines": [
+          "every other immortal",
+          "fled back to heaven\u2014"
+        ],
+        "highlight": "fled back to heaven",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 29.64,
+        "end_sec": 31.64,
+        "lines": [
+          "yet Astraea stayed behind,"
+        ],
+        "highlight": "Astraea",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 31.82,
+        "end_sec": 33.18,
+        "lines": [
+          "pleading for peace,"
+        ],
+        "highlight": "pleading for peace,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 33.52,
+        "end_sec": 35.14,
+        "lines": [
+          "until she finally ascended"
+        ],
+        "highlight": "ascended",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 35.14,
+        "end_sec": 36.94,
+        "lines": [
+          "into the autumn stars",
+          "as Virgo,"
+        ],
+        "highlight": "as Virgo,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 37.32,
+        "end_sec": 40.08,
+        "lines": [
+          "placing her golden scales",
+          "beside her as Libra,"
+        ],
+        "highlight": "as Libra,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 40.4,
+        "end_sec": 42.38,
+        "lines": [
+          "anchored by blazing",
+          "blue Spica."
+        ],
+        "highlight": "blue Spica.",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 43.02,
+        "end_sec": 44.36,
+        "lines": [
+          "Whenever Virgo rises,"
+        ],
+        "highlight": "Virgo rises,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 44.5,
+        "end_sec": 46.42,
+        "lines": [
+          "ancient sky-watchers",
+          "remembered"
+        ],
+        "highlight": "sky-watchers",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 46.42,
+        "end_sec": 48.36,
+        "lines": [
+          "what justice looks like",
+          "in starlight."
+        ],
+        "highlight": "in starlight.",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 49.1,
+        "end_sec": 51.22,
+        "lines": [
+          "Which constellation story",
+          "should we tell next?"
+        ],
+        "highlight": "constellation story",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 51.62,
+        "end_sec": 53.34,
+        "lines": [
+          "Comment below, follow",
+          "for daily sky myths,"
+        ],
+        "highlight": "daily sky myths,",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 53.34,
+        "end_sec": 55.18,
+        "lines": [
+          "and come join",
+          "our community."
+        ],
+        "highlight": "our community.",
+        "theme": "dark",
+        "png": "episodes/34-astraea-virgo-goddess-journey/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/34-astraea-virgo-goddess-journey/audio/ep34_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_delphi_oracle.mp3",
+      "src_offset_sec": 72.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 54.95,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.355,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 55.55,
+      "fade_out_dur_sec": 0.52
+    },
+    "oracle_bell_sfx": {
+      "src": "audio-beds/sfx_oracle_whisper_bell.wav"
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/34-astraea-virgo-goddess-journey/edit/ep34_v1_foley_sfx.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/34-astraea-virgo-goddess-journey/edit/ep34_astraea_virgo_v1.mp4",
+    "poster_png": "episodes/34-astraea-virgo-goddess-journey/edit/ep34_poster.png",
+    "manifest_json": "episodes/34-astraea-virgo-goddess-journey/edit/ep34_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/34-astraea-virgo-goddess-journey/qa/ep34_contact_sheet_8.png",
+    "qa_gp_callout_frame": "episodes/34-astraea-virgo-goddess-journey/qa/ep34_gp_callouts_fullres_qa.png",
+    "qa_sample_timestamps_sec": [
+      2.0,
+      12.6,
+      18.8,
+      26.2,
+      36.2,
+      41.2,
+      45.8,
+      53.5
+    ]
+  }
+}

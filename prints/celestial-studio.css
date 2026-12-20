@@ -1,0 +1,2130 @@
+/* Pathfindr — Boxless Engraved Celestial Folio & Storefront Design System
+ * =========================================================================
+ * Strictly obeys `heavens/ENGRAVED_INSTRUMENT_DESIGN_SPEC.md`:
+ *   - ZERO shaded containers behind text (no dark cards, no glassmorphic panels,
+ *     no 999px SaaS pills, no heavy bordered form boxes, no dark modals).
+ *   - Every headline, spec, price, selector, and ledger input rests directly on
+ *     the continuous archival paper plate ground (`background: transparent`),
+ *     structured purely by whisper-thin `1px solid var(--pf-line)` hairlines
+ *     and generous editorial spacing.
+ *   - ALL 8 live engraved paper plate themes on `body[data-preset="..."]`.
+ *   - Uniform `"EB Garamond"` serif typography with tabular numerical readouts.
+ */
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/heavens/assets/fonts/EBGaramond.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/heavens/assets/fonts/EBGaramond-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* =========================================================================
+ * 1. 8-THEME ENGRAVED PAPER PLATE TOKEN SYSTEM
+ * ========================================================================= */
+:root,
+body[data-preset="ASA_SMITH_1850"] {
+  color-scheme: dark;
+  --pf-bg: #1a1916;
+  --pf-paper-dropdown: #201f1b;
+  --pf-ink: #f4ebd4;
+  --pf-ink-soft: #d8ceb8;
+  --pf-ink-muted: #a69c86;
+  --pf-gold: #dfcca2;
+  --pf-gold-bright: #f4d27e;
+  --pf-accent: #a8e2f0;
+  --pf-line: rgba(239, 224, 188, 0.20);
+  --pf-line-strong: rgba(239, 224, 188, 0.48);
+  --pf-halo: rgba(14, 14, 13, 0.72);
+  --pf-serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --pf-max: 1180px;
+}
+
+body[data-preset="AHSOKA_HOLO"] {
+  --pf-bg: #050e16;
+  --pf-paper-dropdown: #091724;
+  --pf-ink: #f8ecd0;
+  --pf-ink-soft: #d9cca8;
+  --pf-ink-muted: #98aebc;
+  --pf-gold: #e7c979;
+  --pf-gold-bright: #f8d474;
+  --pf-accent: #7ceeff;
+  --pf-line: rgba(246, 212, 121, 0.20);
+  --pf-line-strong: rgba(246, 212, 121, 0.50);
+  --pf-halo: rgba(4, 11, 17, 0.74);
+}
+
+body[data-preset="GILDED_OBSIDIAN"] {
+  --pf-bg: #131316;
+  --pf-paper-dropdown: #1b1b20;
+  --pf-ink: #fae4a8;
+  --pf-ink-soft: #dfca96;
+  --pf-ink-muted: #a8966b;
+  --pf-gold: #e4bf68;
+  --pf-gold-bright: #ffda6e;
+  --pf-accent: #8ceaff;
+  --pf-line: rgba(248, 215, 127, 0.20);
+  --pf-line-strong: rgba(248, 215, 127, 0.52);
+  --pf-halo: rgba(10, 9, 7, 0.78);
+}
+
+body[data-preset="ROSE_AMETHYST"] {
+  --pf-bg: #543643;
+  --pf-paper-dropdown: #442a35;
+  --pf-ink: #fff9fc;
+  --pf-ink-soft: #f9e2ec;
+  --pf-ink-muted: #dfbacb;
+  --pf-gold: #f5d89e;
+  --pf-gold-bright: #ffe49c;
+  --pf-accent: #a6f4ff;
+  --pf-line: rgba(255, 245, 250, 0.24);
+  --pf-line-strong: rgba(255, 245, 250, 0.54);
+  --pf-halo: rgba(46, 20, 32, 0.62);
+}
+
+body[data-preset="DUNE_TAROT"] {
+  --pf-bg: #1f130a;
+  --pf-paper-dropdown: #291a0e;
+  --pf-ink: #fdecc8;
+  --pf-ink-soft: #e5c99c;
+  --pf-ink-muted: #ba9b6f;
+  --pf-gold: #e8be6c;
+  --pf-gold-bright: #ffd574;
+  --pf-accent: #68d4ff;
+  --pf-line: rgba(250, 214, 137, 0.22);
+  --pf-line-strong: rgba(250, 214, 137, 0.52);
+  --pf-halo: rgba(18, 10, 5, 0.76);
+}
+
+body[data-preset="CELESTIAL_EMERALD"] {
+  --pf-bg: #294e3f;
+  --pf-paper-dropdown: #214034;
+  --pf-ink: #fffdf5;
+  --pf-ink-soft: #e4f4ec;
+  --pf-ink-muted: #b6d6c7;
+  --pf-gold: #f2d896;
+  --pf-gold-bright: #ffe294;
+  --pf-accent: #a8fce0;
+  --pf-line: rgba(250, 244, 224, 0.24);
+  --pf-line-strong: rgba(250, 244, 224, 0.54);
+  --pf-halo: rgba(14, 36, 27, 0.64);
+}
+
+body[data-preset="CELESTIAL_SKY"] {
+  --pf-bg: #264b66;
+  --pf-paper-dropdown: #1e3d54;
+  --pf-ink: #ffffff;
+  --pf-ink-soft: #e6f4ff;
+  --pf-ink-muted: #bcd8ec;
+  --pf-gold: #f4df9a;
+  --pf-gold-bright: #ffea9c;
+  --pf-accent: #c8f4ff;
+  --pf-line: rgba(255, 255, 255, 0.24);
+  --pf-line-strong: rgba(255, 255, 255, 0.54);
+  --pf-halo: rgba(16, 40, 60, 0.60);
+}
+
+body[data-preset="ARCHIVAL_SUN"],
+body.pf-theme-sun {
+  color-scheme: light;
+  --pf-bg: #eadcb2;
+  --pf-paper-dropdown: #f3e8c4;
+  --pf-ink: #22170a;
+  --pf-ink-soft: #4a371b;
+  --pf-ink-muted: #695332;
+  --pf-gold: #784b0d;
+  --pf-gold-bright: #8c520a;
+  --pf-accent: #0e5874;
+  --pf-line: rgba(42, 30, 13, 0.22);
+  --pf-line-strong: rgba(42, 30, 13, 0.54);
+  --pf-halo: rgba(246, 238, 200, 0.78);
+}
+
+/* =========================================================================
+ * 2. GLOBAL RESET & CONTINUOUS PAPER GROUND
+ * ========================================================================= */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--pf-bg);
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--pf-bg);
+  color: var(--pf-ink);
+  font-family: var(--pf-serif);
+  font-size: 18px;
+  line-height: 1.56;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 260ms ease, color 260ms ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img, canvas {
+  max-width: 100%;
+  display: block;
+}
+
+button, input, select {
+  font-family: var(--pf-serif);
+  font-size: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 1px solid var(--pf-gold-bright);
+  outline-offset: 3px;
+}
+
+.pf-skip {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  padding: 8px 14px;
+  background: var(--pf-bg);
+  border: 1px solid var(--pf-line-strong);
+  z-index: 999;
+}
+.pf-skip:focus {
+  left: 12px;
+}
+
+.pf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+ * 3. TOP HAIRLINE NAVIGATION BAR (Zero Glassmorphism, Continuous Ground)
+ * ========================================================================= */
+.pf-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--pf-bg);
+  border-bottom: 1px solid var(--pf-line);
+  transition: background-color 260ms ease, border-color 260ms ease;
+}
+
+.pf-topbar-inner {
+  max-width: var(--pf-max);
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.pf-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--pf-gold-bright);
+  white-space: nowrap;
+}
+
+.pf-brand span {
+  font-size: 11px;
+  letter-spacing: 0.20em;
+  color: var(--pf-ink-muted);
+}
+
+.pf-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 20px;
+  white-space: nowrap;
+}
+
+.pf-nav a,
+.pf-nav-btn {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 4px 0;
+  font-size: 12px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--pf-ink-soft);
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.pf-nav a:hover,
+.pf-nav a.is-active,
+.pf-nav-btn:hover,
+.pf-nav-btn.is-active {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-nav-accent {
+  color: var(--pf-gold-bright) !important;
+  border-bottom: 1px solid var(--pf-line-strong) !important;
+}
+
+.pf-nav-accent:hover {
+  border-bottom-color: var(--pf-gold-bright) !important;
+}
+
+/* =========================================================================
+ * 4. SHARED SECTION LAYOUT & UNBOXED TYPOGRAPHY
+ * ========================================================================= */
+.pf-container {
+  max-width: var(--pf-max);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.pf-section {
+  max-width: var(--pf-max);
+  margin: 0 auto;
+  padding: 46px 24px;
+  border-top: 1px solid var(--pf-line);
+  background: transparent;
+  position: relative;
+}
+
+.pf-section::before {
+  content: "✦";
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 14px;
+  background: var(--pf-bg);
+  color: var(--pf-gold);
+  font-size: 13px;
+  line-height: 20px;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+
+.pf-section--first {
+  border-top: 0;
+  padding-top: 20px;
+  padding-bottom: 42px;
+}
+
+.pf-section--first::before {
+  display: none;
+}
+
+.pf-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.pf-kicker {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--pf-gold);
+}
+
+.pf-display-title {
+  margin: 8px 0 0;
+  font-size: clamp(34px, 4.4vw, 52px);
+  font-weight: 400;
+  line-height: 1.07;
+  letter-spacing: 0.015em;
+  color: var(--pf-ink);
+  text-shadow: 0 1px 4px var(--pf-halo);
+}
+
+.pf-section-title {
+  margin: 6px 0 0;
+  font-size: clamp(28px, 3.3vw, 40px);
+  font-weight: 400;
+  line-height: 1.12;
+  color: var(--pf-ink);
+}
+
+.pf-lead {
+  margin: 12px 0 0;
+  font-size: 19px;
+  line-height: 1.56;
+  color: var(--pf-ink-soft);
+  max-width: 54ch;
+}
+
+.pf-italic-note {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+  line-height: 1.5;
+}
+
+.pf-italic-note a {
+  color: var(--pf-gold-bright);
+  border-bottom: 1px solid var(--pf-line-strong);
+}
+
+.pf-italic-note a:hover {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+/* =========================================================================
+ * 5. UNBOXED CONTROLS, HAIRLINE CTA, LEDGER INPUTS & 8-THEME SWATCH STRIP
+ * ========================================================================= */
+
+/* 8-theme hairline swatch strip */
+.pf-theme-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-bottom: 16px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--pf-line);
+  background: transparent;
+}
+
+.pf-theme-label {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+  margin-right: 4px;
+}
+
+.pf-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 4px 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--pf-ink-soft);
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.pf-swatch-btn:hover {
+  color: var(--pf-gold-bright);
+}
+
+.pf-swatch-btn.is-active {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-seal {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--pf-line-strong);
+  display: inline-block;
+  flex-shrink: 0;
+}
+.pf-seal--archival { background: radial-gradient(circle at 35% 35%, #f2e5c5, #4d4536); }
+.pf-seal--indigo   { background: radial-gradient(circle at 35% 35%, #7ceeff, #102a42); }
+.pf-seal--obsidian { background: radial-gradient(circle at 35% 35%, #f6d479, #1b1710); }
+.pf-seal--rose     { background: radial-gradient(circle at 35% 35%, #f3b5d2, #543643); }
+.pf-seal--dune     { background: radial-gradient(circle at 35% 35%, #eab76d, #402612); }
+.pf-seal--emerald  { background: radial-gradient(circle at 35% 35%, #8ef0c6, #1d4234); }
+.pf-seal--sky      { background: radial-gradient(circle at 35% 35%, #a5dcff, #264b66); }
+.pf-seal--sun      { background: radial-gradient(circle at 35% 35%, #fff6d9, #d2b46b); }
+
+/* Primary CTA: single 1px hairline frame, transparent ground, subtle hover ink inversion */
+.pf-cta,
+.pf-action-link--primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 22px;
+  background: transparent;
+  border: 1px solid var(--pf-gold-bright);
+  border-radius: 0;
+  color: var(--pf-gold-bright);
+  font-size: 13px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.pf-cta:hover:not(:disabled),
+.pf-action-link--primary:hover:not(:disabled) {
+  background: var(--pf-gold-bright);
+  color: var(--pf-bg);
+}
+
+.pf-cta:disabled,
+.pf-action-link--primary:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+/* Secondary / inline unboxed links & buttons */
+.pf-action-link,
+.pf-inline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line-strong);
+  border-radius: 0;
+  color: var(--pf-ink);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.pf-action-link:hover,
+.pf-inline-action:hover {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+/* Unboxed option selector row (veils, patterns, editions, sizes, frames, views, moments) */
+.pf-opt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+}
+
+.pf-opt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 0 6px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  color: var(--pf-ink-soft);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.pf-opt-btn:hover {
+  color: var(--pf-ink);
+  border-bottom-color: var(--pf-line-strong);
+}
+
+.pf-opt-btn.is-active {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-opt-price {
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-ink-muted);
+  letter-spacing: 0.08em;
+}
+
+.pf-opt-btn.is-active .pf-opt-price {
+  color: var(--pf-gold-bright);
+}
+
+.pf-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--pf-line-strong);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Open ledger inputs (transparent, bottom hairline only) */
+.pf-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 24px;
+}
+
+.pf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.pf-field--full {
+  grid-column: 1 / -1;
+}
+
+.pf-label {
+  font-size: 11px;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: var(--pf-gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-input,
+.pf-select {
+  width: 100%;
+  padding: 8px 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line-strong);
+  border-radius: 0;
+  color: var(--pf-ink);
+  font-family: var(--pf-serif);
+  font-size: 17px;
+  outline: none;
+  transition: border-color 160ms ease;
+}
+
+.pf-input::placeholder {
+  color: var(--pf-ink-muted);
+  font-style: italic;
+}
+
+.pf-input:focus,
+.pf-select:focus {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-select option {
+  background: var(--pf-paper-dropdown);
+  color: var(--pf-ink);
+}
+
+.pf-check-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pf-ink-soft);
+}
+
+.pf-check-toggle input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--pf-line-strong);
+  border-radius: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 150ms ease;
+}
+
+.pf-check-toggle input[type="checkbox"]:hover,
+.pf-check-toggle input[type="checkbox"]:checked {
+  border-color: var(--pf-gold-bright);
+}
+
+.pf-check-toggle input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--pf-gold-bright);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(42deg);
+}
+
+/* Boxless theme-native override for World Location Picker map cue (`world-location-picker.js`) */
+.wlp-map-cue {
+  margin-top: 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--pf-line) !important;
+  border-bottom: 1px solid var(--pf-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.wlp-map-grat {
+  stroke: var(--pf-line) !important;
+}
+
+.wlp-map-grat--eq {
+  stroke: var(--pf-line-strong) !important;
+}
+
+.wlp-map-grat--tropic {
+  stroke: var(--pf-line) !important;
+}
+
+.wlp-map-land {
+  fill: var(--pf-gold) !important;
+  fill-opacity: 0.14 !important;
+  stroke: var(--pf-gold) !important;
+  stroke-opacity: 0.62 !important;
+}
+
+.wlp-map-pin-cross,
+.wlp-map-pin-ring {
+  stroke: var(--pf-accent) !important;
+}
+
+.wlp-map-pin-core {
+  fill: var(--pf-gold-bright) !important;
+  stroke: var(--pf-accent) !important;
+}
+
+.wlp-map-caption {
+  padding: 6px 2px !important;
+  background: transparent !important;
+  border-top: 1px solid var(--pf-line) !important;
+  font-family: var(--pf-serif) !important;
+  font-size: 13px !important;
+  color: var(--pf-ink-muted) !important;
+}
+
+.wlp-map-caption-place {
+  color: var(--pf-ink) !important;
+  font-weight: 400 !important;
+}
+
+.wlp-map-caption-hint {
+  color: var(--pf-ink-muted) !important;
+  font-style: italic;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Worldwide Location Picker dropdown */
+.pf-loc-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin-top: 2px;
+  background: var(--pf-paper-dropdown);
+  border: 1px solid var(--pf-line-strong);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.loc-result-row {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line);
+  background: transparent;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.loc-result-row:hover {
+  color: var(--pf-gold-bright);
+}
+
+.loc-result-main {
+  font-size: 16px;
+  color: inherit;
+}
+
+.loc-result-coords {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-ink-muted);
+  white-space: nowrap;
+}
+
+.loc-result-empty {
+  padding: 10px 12px;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+/* =========================================================================
+ * 6. HOMEPAGE LOBBY HERO & DIRECT MERCH FAST-LANE
+ * ========================================================================= */
+.pf-lobby-stage {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.96fr) minmax(300px, 1.04fr);
+  align-items: center;
+  gap: 48px;
+}
+
+.pf-lobby-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pf-lobby-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 26px;
+  margin-top: 6px;
+}
+
+.pf-buyer-fastlane-cue {
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--pf-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.pf-buyer-fastlane-cue p {
+  margin: 0;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--pf-ink-soft);
+}
+
+.pf-lobby-sublinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+}
+
+.pf-lobby-sublinks a:hover {
+  color: var(--pf-gold-bright);
+}
+
+.pf-plate-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-plate-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--pf-line-strong);
+  background: transparent;
+  overflow: hidden;
+}
+
+.pf-plate-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.pf-pattern-preview-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pf-plate-status {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-ink-muted);
+  text-align: center;
+}
+
+/* Homepage 3-column unboxed Merch Fast-Lane */
+.pf-fastlane-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.pf-fastlane-item {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.pf-fastlane-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--pf-line);
+  background: transparent;
+}
+
+.pf-fastlane-media--tall {
+  aspect-ratio: 4 / 3;
+}
+.pf-fastlane-media--tall canvas {
+  object-position: center 22%;
+}
+
+.pf-fastlane-media img,
+.pf-fastlane-media canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 280ms ease;
+}
+
+.pf-fastlane-item:hover .pf-fastlane-media {
+  border-color: var(--pf-gold-bright);
+}
+
+.pf-fastlane-item:hover .pf-fastlane-media img,
+.pf-fastlane-item:hover .pf-fastlane-media canvas {
+  transform: scale(1.02);
+}
+
+.pf-fastlane-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.pf-fastlane-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pf-fastlane-top h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--pf-ink);
+  line-height: 1.2;
+}
+
+.pf-fastlane-price {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-gold-bright);
+  white-space: nowrap;
+}
+
+.pf-fastlane-spec {
+  margin: 0;
+  font-size: 15px;
+  color: var(--pf-ink-muted);
+  line-height: 1.48;
+}
+
+.pf-fastlane-link {
+  margin-top: 4px;
+  align-self: flex-start;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pf-gold-bright);
+  border-bottom: 1px solid var(--pf-line-strong);
+  padding-bottom: 2px;
+}
+
+.pf-fastlane-item:hover .pf-fastlane-link {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+/* =========================================================================
+ * 7. STOREFRONT STUDIO (Personalize Your Sky, Constellation Focus & Saved Skies)
+ * ========================================================================= */
+.pf-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.98fr) minmax(300px, 1.02fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.pf-studio-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.pf-control-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+}
+
+.pf-control-block--first {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pf-focus-bar {
+  width: 100%;
+  max-width: 480px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-focus-prompt {
+  margin: 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+.pf-focused-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.pf-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-gold-bright);
+  border-radius: 0;
+  color: var(--pf-gold-bright);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pf-focus-chip:hover {
+  color: var(--pf-ink);
+  border-bottom-color: var(--pf-ink);
+}
+
+.pf-saved-row-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+}
+
+.pf-saved-counter {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-ink-muted);
+}
+
+/* Boxless inline Saved Skies Panel (`prints/saved-skies.js`) */
+.pf-saved-panel {
+  margin-top: 8px;
+  padding: 18px 0;
+  border-top: 1px solid var(--pf-line-strong);
+  border-bottom: 1px solid var(--pf-line-strong);
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pf-saved-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pf-saved-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.pf-saved-title {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--pf-ink);
+}
+
+.pf-saved-acct {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--pf-ink-soft);
+}
+
+.pf-saved-lead,
+.pf-saved-empty,
+.pf-saved-privacy,
+.pf-saved-status {
+  margin: 0;
+  font-size: 15px;
+  color: var(--pf-ink-soft);
+}
+
+.pf-saved-privacy {
+  font-size: 13px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+.pf-saved-privacy a {
+  color: var(--pf-gold-bright);
+  border-bottom: 1px solid var(--pf-line-strong);
+}
+
+.pf-saved-status {
+  font-style: italic;
+  color: var(--pf-gold-bright);
+  min-height: 1.2em;
+}
+
+.pf-saved-auth-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.pf-saved-save-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 20px;
+}
+
+.pf-saved-email-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  width: 100%;
+  max-width: 460px;
+}
+
+.pf-saved-email-form .pf-input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.pf-saved-email-form .pf-inline-action {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Harmonize embedded world location picker map cleanly with light sun rag */
+body[data-preset="ARCHIVAL_SUN"] .wlp-map-shell,
+body.pf-theme-sun .wlp-map-shell {
+  filter: sepia(0.28) brightness(1.08);
+  border-color: var(--pf-line-strong);
+}
+
+.pf-saved-save-form .pf-input {
+  flex: 1 1 220px;
+}
+
+.pf-saved-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-saved-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--pf-line);
+}
+
+.pf-saved-load {
+  flex: 1;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-saved-name {
+  font-size: 17px;
+  color: var(--pf-ink);
+}
+
+.pf-saved-load:hover .pf-saved-name {
+  color: var(--pf-gold-bright);
+}
+
+.pf-saved-meta {
+  font-size: 13px;
+  color: var(--pf-ink-muted);
+}
+
+.pf-saved-del {
+  background: transparent;
+  border: 0;
+  color: var(--pf-ink-muted);
+  font-size: 20px;
+  line-height: 1;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.pf-saved-del:hover {
+  color: var(--pf-gold-bright);
+}
+
+/* Quick-Jump Hairline Strip */
+.pf-jump-strip {
+  margin-top: 38px;
+  padding-top: 18px;
+  border-top: 1px solid var(--pf-line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.pf-jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 22px;
+}
+
+.pf-jump-links a {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-ink-soft);
+  border-bottom: 1px solid transparent;
+  padding-bottom: 3px;
+}
+
+.pf-jump-links a:hover {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+/* =========================================================================
+ * 8. 3 FLAGSHIP PRODUCT SPREADS (Zero Modals, Zero Shaded Cards)
+ * ========================================================================= */
+.pf-product-spread {
+  display: grid;
+  grid-template-columns: minmax(300px, 1.08fr) minmax(290px, 0.92fr);
+  gap: 40px;
+  align-items: start;
+  padding: 40px 0;
+  border-top: 1px solid var(--pf-line);
+  background: transparent;
+}
+
+.pf-product-spread:first-of-type {
+  border-top: 0;
+  padding-top: 6px;
+}
+
+.pf-spread-media {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-mockup-frame {
+  width: 100%;
+  border: 1px solid var(--pf-line);
+  overflow: hidden;
+  background: transparent;
+}
+
+.pf-mockup-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pf-scale-caption {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-tee-media-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-top: 6px;
+}
+
+.pf-msq-detail-row {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.pf-msq-detail-canvas {
+  width: 112px;
+  height: 130px;
+  border: 1px solid var(--pf-line);
+}
+
+.pf-msq-detail-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pf-msq-detail-title {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-gold);
+}
+
+.pf-msq-detail-meta {
+  margin: 0;
+  font-size: 15px;
+  color: var(--pf-ink-soft);
+}
+
+.pf-spread-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: transparent;
+}
+
+.pf-spread-title {
+  margin: 6px 0 0;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 400;
+  line-height: 1.14;
+  color: var(--pf-ink);
+}
+
+.pf-spread-spec {
+  margin: 0;
+  font-size: 17px;
+  color: var(--pf-ink-soft);
+  line-height: 1.52;
+}
+
+.pf-spread-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+}
+
+.pf-spread-checkout {
+  padding-top: 18px;
+  border-top: 1px solid var(--pf-line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-price-ledger {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.pf-price-total {
+  font-size: 30px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-gold-bright);
+  line-height: 1;
+}
+
+.pf-price-ship {
+  font-size: 14px;
+  color: var(--pf-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-folio-note {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pf-accent);
+}
+
+.pf-country-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pf-country-inline .pf-label {
+  white-space: nowrap;
+}
+
+.pf-country-inline .pf-select {
+  max-width: 220px;
+  font-size: 15px;
+  padding: 5px 2px;
+}
+
+.pf-checkout-status {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--pf-gold-bright);
+  min-height: 1.2em;
+}
+
+.pf-tiktok-note {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+/* =========================================================================
+ * 9. "STAY GROUNDED" 3D RELIEF MAPS (Unboxed 3-Column Gallery)
+ * ========================================================================= */
+.pf-relief-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px 28px;
+}
+
+.pf-relief-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.pf-relief-media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--pf-line);
+  background: transparent;
+}
+
+.pf-relief-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 280ms ease;
+}
+
+.pf-relief-item:hover .pf-relief-media {
+  border-color: var(--pf-gold-bright);
+}
+
+.pf-relief-item:hover .pf-relief-media img {
+  transform: scale(1.025);
+}
+
+.pf-relief-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pf-relief-body h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--pf-ink);
+  line-height: 1.24;
+}
+
+.pf-relief-item:hover .pf-relief-body h3 {
+  color: var(--pf-gold-bright);
+}
+
+.pf-relief-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--pf-ink-muted);
+}
+
+.pf-relief-price {
+  color: var(--pf-gold-bright);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pf-request-row {
+  margin-top: 42px;
+  padding-top: 28px;
+  border-top: 1px solid var(--pf-line);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  background: transparent;
+}
+
+.pf-request-copy {
+  max-width: 58ch;
+}
+
+.pf-request-copy h3 {
+  margin: 6px 0 6px;
+  font-size: 25px;
+  font-weight: 400;
+  color: var(--pf-ink);
+}
+
+.pf-request-copy p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--pf-ink-soft);
+}
+
+/* =========================================================================
+ * 10. SOLO MAKER STORY & COMPACT N64 GAME INSERT (Unboxed Editorial Rules)
+ * ========================================================================= */
+.pf-maker-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.85fr) minmax(300px, 1.15fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.pf-maker-title {
+  margin: 8px 0 14px;
+  font-size: clamp(28px, 3.2vw, 40px);
+  font-weight: 400;
+  line-height: 1.12;
+  color: var(--pf-ink);
+}
+
+.pf-maker-interests {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pf-gold);
+  line-height: 1.9;
+}
+
+.pf-maker-copy p {
+  margin: 0 0 14px;
+  font-size: 18px;
+  color: var(--pf-ink-soft);
+}
+
+.pf-maker-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 26px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pf-line);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-gold-bright);
+}
+
+.pf-maker-contact a {
+  border-bottom: 1px solid var(--pf-line-strong);
+  padding-bottom: 2px;
+}
+
+.pf-maker-contact a:hover {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-game-insert {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(260px, 0.92fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.pf-game-insert-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.pf-game-insert-copy h2 {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 400;
+  line-height: 1.14;
+  color: var(--pf-ink);
+}
+
+.pf-game-insert-copy p {
+  margin: 0;
+  font-size: 17px;
+  color: var(--pf-ink-soft);
+  max-width: 46ch;
+}
+
+.pf-game-ad-frame {
+  display: block;
+  border: 1px solid var(--pf-line);
+  overflow: hidden;
+  transition: border-color 180ms ease;
+}
+
+.pf-game-ad-frame:hover {
+  border-color: var(--pf-gold-bright);
+}
+
+/* =========================================================================
+ * 11. FOOTER
+ * ========================================================================= */
+.pf-footer {
+  border-top: 1px solid var(--pf-line);
+  padding: 36px 24px 48px;
+  background: transparent;
+}
+
+.pf-footer-inner {
+  max-width: var(--pf-max);
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 28px;
+}
+
+.pf-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+}
+
+.pf-footer-links a:hover,
+.pf-footer-btn:hover {
+  color: var(--pf-gold-bright);
+}
+
+.pf-footer-btn {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line);
+  border-radius: 0;
+  padding: 0 0 1px;
+  font-family: var(--pf-serif);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.pf-footer-btn:hover {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-footer-note {
+  margin: 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+/* =========================================================================
+ * 12. ARCANE HERO APP UI SHOWCASE, LIVE ASTRO STRIP, TAROT VIDEO & MAP SCROLL CAROUSEL
+ * ========================================================================= */
+.pf-arcane-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  color: var(--pf-gold);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.pf-arcane-divider::before,
+.pf-arcane-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--pf-line);
+}
+
+/* Actual Map of the Heavens UI Showcase Frame in Homepage Hero */
+.pf-ui-showcase {
+  position: relative;
+  border: 1px solid var(--pf-line-strong);
+  padding: 10px;
+  background: transparent;
+}
+.pf-ui-showcase::before,
+.pf-ui-showcase::after {
+  content: "✦";
+  position: absolute;
+  font-size: 11px;
+  color: var(--pf-gold-bright);
+  background: var(--pf-bg);
+  padding: 0 5px;
+  line-height: 1;
+}
+.pf-ui-showcase::before { top: -6px; left: 16px; }
+.pf-ui-showcase::after  { bottom: -6px; right: 16px; }
+
+.pf-ui-showcase-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 10px;
+  border-bottom: 1px solid var(--pf-line);
+  margin-bottom: 10px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pf-gold);
+}
+.pf-ui-showcase-chrome a {
+  color: var(--pf-gold-bright);
+  border-bottom: 1px solid var(--pf-line-strong);
+  padding-bottom: 1px;
+}
+.pf-ui-showcase-chrome a:hover {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-ui-showcase-stage {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--pf-line);
+  background: #141311;
+}
+.pf-ui-showcase-video,
+.pf-ui-showcase-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: transform 320ms ease;
+}
+.pf-ui-showcase-stage:hover .pf-ui-showcase-img {
+  transform: scale(1.015);
+}
+.pf-ui-feature-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--pf-line);
+}
+.pf-ui-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pf-ui-feature strong {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--pf-gold-bright);
+}
+.pf-ui-feature span {
+  font-size: 14px;
+  color: var(--pf-ink-muted);
+  line-height: 1.38;
+}
+
+/* Live Astrology Readout Strip under Interactive Name/Date Personalizer */
+.pf-live-astro-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 22px;
+  padding: 16px 0;
+  border-top: 1px solid var(--pf-line-strong);
+  border-bottom: 1px solid var(--pf-line);
+}
+.pf-live-astro-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pf-live-astro-who {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--pf-gold);
+}
+.pf-live-astro-triad {
+  margin: 0;
+  font-size: 22px;
+  color: var(--pf-ink);
+  line-height: 1.25;
+}
+.pf-live-astro-meta {
+  margin: 0;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+/* 4-up Instant Keepsake Showcase Grid on Homepage */
+.pf-fastlane-grid--quad {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 28px;
+}
+.pf-fastlane-grid--quad .pf-fastlane-top h3 {
+  font-size: 19px;
+}
+
+/* Blender 4.2 Cycles Tarot Foil Video inside Product Frame */
+.pf-tarot-video-wrap {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #14110e;
+  overflow: hidden;
+}
+.pf-tarot-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Compact Privacy / Local Ephemeris Footnote (Zero Dead Negative Space!) */
+.pf-compact-disclosure {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--pf-line);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.pf-compact-disclosure a {
+  color: var(--pf-gold-bright);
+  border-bottom: 1px solid var(--pf-line-strong);
+}
+
+/* =========================================================================
+ * 13. UNFURLING CARTOGRAPHIC MAP SCROLL CAROUSEL ("Stay Grounded")
+ * ========================================================================= */
+.pf-scroll-carousel {
+  position: relative;
+  border-top: 2px double var(--pf-line-strong);
+  border-bottom: 2px double var(--pf-line-strong);
+  padding: 20px 0 18px;
+}
+.pf-scroll-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.pf-scroll-hint {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pf-gold);
+}
+.pf-scroll-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.pf-scroll-counter {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  color: var(--pf-ink-muted);
+  min-width: 48px;
+  text-align: center;
+}
+.pf-scroll-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--pf-line-strong);
+  color: var(--pf-gold-bright);
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+.pf-scroll-btn:hover:not(:disabled) {
+  background: var(--pf-gold-bright);
+  color: var(--pf-bg);
+  border-color: var(--pf-gold-bright);
+}
+.pf-scroll-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.pf-scroll-viewport {
+  position: relative;
+}
+/* Decorative unfurling scroll-edge brass rollers / parchment fade */
+.pf-scroll-viewport::before,
+.pf-scroll-viewport::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  pointer-events: none;
+  z-index: 2;
+}
+.pf-scroll-viewport::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--pf-bg) 0%, transparent 100%);
+  border-left: 2px solid var(--pf-line-strong);
+}
+.pf-scroll-viewport::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--pf-bg) 0%, transparent 100%);
+  border-right: 2px solid var(--pf-line-strong);
+}
+
+.pf-relief-track {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 2px 18px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pf-line-strong) transparent;
+}
+.pf-relief-track::-webkit-scrollbar {
+  height: 5px;
+}
+.pf-relief-track::-webkit-scrollbar-thumb {
+  background: var(--pf-line-strong);
+}
+.pf-relief-track .pf-relief-item {
+  flex: 0 0 clamp(250px, 28vw, 310px);
+  scroll-snap-align: start;
+}
+
+.pf-focus-chip--clear {
+  color: var(--pf-ink-muted);
+  border-bottom-color: var(--pf-line-strong);
+}
+
+/* =========================================================================
+ * 14. RESPONSIVE MOBILE FLOW (<= 860px: Single Column, 44px Tap Targets,
+ *     Zero Horizontal Overflow, Zero Shaded Boxes)
+ * ========================================================================= */
+@media (max-width: 1024px) {
+  .pf-fastlane-grid--quad {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .pf-ui-feature-strip {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .pf-fastlane-grid--quad {
+    grid-template-columns: 1fr;
+  }
+  .pf-topbar-inner {
+    padding: 12px 16px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pf-nav {
+    width: 100%;
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-x: visible;
+    gap: 2px 16px;
+    padding-bottom: 2px;
+  }
+
+  .pf-nav-desktop-only {
+    display: none;
+  }
+
+  .pf-nav a,
+  .pf-nav-btn,
+  .pf-swatch-btn,
+  .pf-opt-btn,
+  .pf-action-link,
+  .pf-inline-action,
+  .pf-focus-chip {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .pf-section {
+    padding: 46px 16px;
+  }
+
+  .pf-section--first {
+    padding-top: 18px;
+    padding-bottom: 42px;
+  }
+
+  .pf-theme-bar {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 2px 14px;
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+  }
+
+  .pf-lobby-stage,
+  .pf-studio-grid,
+  .pf-product-spread,
+  .pf-fastlane-grid,
+  .pf-relief-grid,
+  .pf-maker-grid,
+  .pf-game-insert {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .pf-field-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .pf-plate-viewport {
+    max-width: 100%;
+  }
+
+  .pf-msq-detail-row {
+    grid-template-columns: 92px 1fr;
+    gap: 14px;
+  }
+
+  .pf-msq-detail-canvas {
+    width: 92px;
+    height: 107px;
+  }
+
+  .pf-cta,
+  .pf-action-link--primary {
+    width: 100%;
+    min-height: 46px;
+  }
+}

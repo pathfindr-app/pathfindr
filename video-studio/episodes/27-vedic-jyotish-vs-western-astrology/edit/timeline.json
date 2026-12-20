@@ -1,0 +1,903 @@
+{
+  "episode_id": "27-vedic-jyotish-vs-western-astrology",
+  "version": "v2",
+  "title": "Why Your Indian (Vedic) Zodiac Sign Is Different From Your Western Sign",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 58.54,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01 \u2014 Opening Dopamine Hook (Omni 1.2 Flash Jantar Mantar + Elastic Leo & Cancer Gold Medallions + SFX)",
+      "kind": "video",
+      "src": "episodes/27-vedic-jyotish-vs-western-astrology/assets/ep27_omni_jantar_mantar_stars.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 6.18,
+      "src_start_sec": 0.0,
+      "speed": 0.8,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.3,
+      "keep_foley": true,
+      "foley_volume": 0.2
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Myth Bust: Planets vs. Stars? (ASA_SMITH_1850 Archival Cardstock Isolating Leo)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_archival_3d_leo_cancer.mp4",
+      "start_sec": 6.18,
+      "duration_sec": 5.74,
+      "src_start_sec": 0.0,
+      "speed": 0.94,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.3,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Both Track the Exact Same Sun, Moon & Planets (Strict 1.0x Uncropped DUNE_TAROT 360\u00b0 Zenith)",
+      "kind": "video",
+      "src": "episodes/27-vedic-jyotish-vs-western-astrology/edit/_v2_fitted_clips/v2_fit_02b_desktop_sky_compass_explorer.mp4",
+      "start_sec": 11.92,
+      "duration_sec": 6.62,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Jyotish, The Science of Light (Sunlit Watercolor Jantar Mantar Plate Ken Burns)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/27-vedic-jyotish-vs-western-astrology/assets/ep27_plate_jantar_mantar_stars.png",
+      "start_sec": 18.54,
+      "duration_sec": 4.91,
+      "zoom_start": 1.03,
+      "zoom_end": 1.14,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Mesha, Karka, Simha Cascade (22k Gold-Foil Leo Magic Square Macro Glide)",
+      "kind": "video",
+      "src": "library/tarot-foil/cycles_tarot_back_magic_square_glide.mp4",
+      "start_sec": 23.45,
+      "duration_sec": 3.4,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.25,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Vedic Sidereal Locked to Fixed Background Stars (Blender GP Part 1, Strict 1.0x Uncropped + Inner Sidereal Callout)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_archival_leo_varanasi.mp4",
+      "start_sec": 26.85,
+      "duration_sec": 2.85,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.4,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Western Tropical Locked to Seasons (Blender GP Part 2, Strict 1.0x Uncropped + Outer Tropical & Inner Sidereal Callouts)",
+      "kind": "video",
+      "src": "episodes/27-vedic-jyotish-vs-western-astrology/lookdev/ep27_v2_nb_seasons_axial_wobble.mp4",
+      "start_sec": 29.7,
+      "duration_sec": 4.35,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.45,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Earth's Axis Slowly Wobbles (ASA_SMITH_1850 Archival Cardstock Tilt + Axial Precession Badge)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_archival_3d_leo_cancer.mp4",
+      "start_sec": 34.05,
+      "duration_sec": 2.21,
+      "src_start_sec": 3.05,
+      "speed": 1.04,
+      "stop_pad_sec": 0.3,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 24\u00b0 Ahead: The Ayanamsa (Blender GP Part 3, Strict 1.0x Uncropped + Coral 24\u00b0 Ayanamsa & Dual Ring Callouts)",
+      "kind": "video",
+      "src": "episodes/27-vedic-jyotish-vs-western-astrology/edit/_v2_fitted_clips/v2_fit_05b_mobile_archival_leo_varanasi.mp4",
+      "start_sec": 36.26,
+      "duration_sec": 6.29,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.8,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 27 Nakshatras Along the Moon's Path (Blender GP Part 4, Strict 1.0x Uncropped + 27 Nakshatras Spoke Callout)",
+      "kind": "video",
+      "src": "episodes/27-vedic-jyotish-vs-western-astrology/lookdev/ep27_v2_nb_27_nakshatras_lunar_mansions.mp4",
+      "start_sec": 42.55,
+      "duration_sec": 4.93,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.8,
+      "keep_foley": false
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Rohini & Chitra Lunar Mansions (Strict 1.0x Uncropped DUNE_TAROT Zenith + Elastic Nakshatra Moon Medallion)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "start_sec": 47.48,
+      "duration_sec": 3.12,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "07a",
+    "beat": "Beat 07a \u2014 Finale Part 1: Strict 1.0x Uncropped Gilded Obsidian 360\u00b0 Zenith with Live 24\u00b0 Brass Compass Sweep",
+    "src": "episodes/27-vedic-jyotish-vs-western-astrology/edit/_v2_fitted_clips/v2_fit_finale_phone_01_skins_tour.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 50.3,
+    "xfade_duration_sec": 0.25,
+    "src_start_sec": 0.0,
+    "speed": 1.0,
+    "end_sec": 54.65
+  },
+  "finale_part2": {
+    "id": "07b",
+    "beat": "Beat 07b \u2014 Finale Part 2: 22k Gold-Foil Leo Magic Square CTA Payoff (pathfindr.world) + 0.90s Warm Exhale",
+    "src": "episodes/27-vedic-jyotish-vs-western-astrology/edit/_v2_fitted_clips/v2_fit_finale2_phone_01_skins_tour.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 54.4,
+    "xfade_duration_sec": 0.25,
+    "src_start_sec": 0.0,
+    "speed": 1.0,
+    "blend_slowmo": false,
+    "end_sec": 58.54
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "WESTERN VS. VEDIC ZODIAC",
+        "line2": "Why Your Indian Sign Shifts One Sign Back",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 6.18,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "myth_bust_plaque",
+        "line1": "PLANETS OR STARS?",
+        "line2": "Same Sun, Moon & Planets \u00b7 Different Reference Sky",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/plaque_02_myth_bust.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 6.18,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 18.54,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "jyotish_plaque",
+        "line1": "JYOTISH \u00b7 SCIENCE OF LIGHT",
+        "line2": "Twelve Shared Signs in Ancient Sanskrit",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/plaque_03_jyotish.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 18.54,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 26.85,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "tropical_sidereal_plaque",
+        "line1": "SIDEREAL VS. TROPICAL SKY",
+        "line2": "Fixed Background Stars vs. Earth's Seasons",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/plaque_04_systems.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 26.85,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 34.05,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "ayanamsa_plaque",
+        "line1": "THE 24\u00b0 AYANAMSA DRIFT",
+        "line2": "Axial Precession Shifts the Sky 1\u00b0 Every 72 Years",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/plaque_05_ayanamsa.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.05,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 42.55,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "nakshatras_plaque",
+        "line1": "27 LUNAR NAKSHATRAS",
+        "line2": "Sacred Mansions Anchored to Rohini & Chitra",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/plaque_06_nakshatras.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 42.55,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 50.35,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [
+      {
+        "id": "badge_leo_cancer",
+        "title": "LEO (WESTERN)  \u2192  CANCER (VEDIC)",
+        "subtitle": "Same Birth Date \u00b7 Different Reference Sky",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_01_leo_cancer.png",
+        "center_xy": [
+          540,
+          1320
+        ],
+        "enter_sec": 4.68,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 5.95,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_common_myth",
+        "title": "COMMON MYTH \u00b7 PLANETS VS. STARS",
+        "subtitle": "Do Western & Vedic Track Different Objects?",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_02_myth.png",
+        "center_xy": [
+          540,
+          1310
+        ],
+        "enter_sec": 7.1,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 11.66,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_same_planets",
+        "title": "SAME SUN \u00b7 MOON \u00b7 PLANETS",
+        "subtitle": "Identical Astronomical Positions in Both Systems",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_03_same_planets.png",
+        "center_xy": [
+          540,
+          1320
+        ],
+        "enter_sec": 12.35,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 15.36,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_backdrop_twist",
+        "title": "DIFFERENT REFERENCE BACKDROP",
+        "subtitle": "Fixed Stars (Sidereal) vs. Seasons (Tropical)",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_04_backdrop.png",
+        "center_xy": [
+          540,
+          1320
+        ],
+        "enter_sec": 15.72,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 18.3,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_jyotish_root",
+        "title": "JYOTISH \u00b7 \"SCIENCE OF LIGHT\"",
+        "subtitle": "Sanskrit Jyotis \u00b7 Ancient Indian Sky Tradition",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_05_jyotish.png",
+        "center_xy": [
+          540,
+          1315
+        ],
+        "enter_sec": 19.6,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 23.2,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_mesha",
+        "title": "MESHA  \u00b7  ARIES",
+        "subtitle": "The Ram \u00b7 First House of the Ecliptic",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_06_mesha.png",
+        "center_xy": [
+          540,
+          660
+        ],
+        "enter_sec": 23.58,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 26.62,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_karka",
+        "title": "KARKA  \u00b7  CANCER",
+        "subtitle": "The Crab \u00b7 Lunar Constellation",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_07_karka.png",
+        "center_xy": [
+          540,
+          800
+        ],
+        "enter_sec": 24.72,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 26.62,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_simha",
+        "title": "SIMHA  \u00b7  LEO",
+        "subtitle": "The Lion \u00b7 Solar Constellation",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_08_simha.png",
+        "center_xy": [
+          540,
+          940
+        ],
+        "enter_sec": 25.8,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 26.62,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_precession",
+        "title": "AXIAL PRECESSION \u00b7 25,772 YRS",
+        "subtitle": "Earth's Wobbling Axis Slowly Shifts the Equinoxes",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_09_precession.png",
+        "center_xy": [
+          540,
+          1300
+        ],
+        "enter_sec": 34.25,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 36.02,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_rohini_chitra",
+        "title": "ROHINI (ALDEBARAN)  \u00b7  CHITRA (SPICA)",
+        "subtitle": "Bright Sidereal Guide Stars of the Lunar Path",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_10_rohini_chitra.png",
+        "center_xy": [
+          540,
+          1295
+        ],
+        "enter_sec": 48.2,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 50.1,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "badge_cta_pathfindr",
+        "title": "PATHFINDR.WORLD",
+        "subtitle": "Explore Your Own Sidereal & Tropical Star Map",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/badge_11_cta_pathfindr.png",
+        "center_xy": [
+          540,
+          1320
+        ],
+        "enter_sec": 54.55,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 58.54,
+        "exit_dur_sec": 0.01
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_leo_lion",
+        "icon_src": "episodes/27-vedic-jyotish-vs-western-astrology/assets/popin_leo_lion_gold.png",
+        "max_w_px": 450,
+        "max_h_px": 450,
+        "pill_w_px": 590,
+        "pill_title": "LEO \u00b7 WESTERN ZODIAC",
+        "pill_sub": "Solar Sign \u00b7 Tropical Sky",
+        "dark_bg": false,
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/pop_leo_lion.png",
+        "center_xy": [
+          540,
+          840
+        ],
+        "enter_sec": 0.42,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 2.02,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Leo in Western astrology (0.42s)"
+      },
+      {
+        "id": "popin_cancer_crab",
+        "icon_src": "episodes/27-vedic-jyotish-vs-western-astrology/assets/popin_cancer_crab_gold.png",
+        "max_w_px": 450,
+        "max_h_px": 450,
+        "pill_w_px": 590,
+        "pill_title": "CANCER \u00b7 VEDIC JYOTISH",
+        "pill_sub": "Same Birth Date \u00b7 Sidereal Sky",
+        "dark_bg": false,
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/pop_cancer_crab.png",
+        "center_xy": [
+          540,
+          840
+        ],
+        "enter_sec": 2.24,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 4.42,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "in India, you might actually be a Cancer (2.24s)"
+      },
+      {
+        "id": "popin_nakshatra_moon",
+        "icon_src": "episodes/27-vedic-jyotish-vs-western-astrology/assets/popin_vedic_nakshatra_moon.png",
+        "max_w_px": 440,
+        "max_h_px": 440,
+        "pill_w_px": 640,
+        "pill_title": "27 NAKSHATRA LUNAR MANSIONS",
+        "pill_sub": "Sacred Divisions Along the Moon's Starry Path",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/pop_nakshatra_moon.png",
+        "center_xy": [
+          540,
+          775
+        ],
+        "enter_sec": 47.56,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 50.1,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "anchored to bright stars like Rohini and Chitra (47.56s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "SIDEREAL & TROPICAL SKY \u00b7 24\u00b0 AYANAMSA",
+      "enable_start_sec": 50.35,
+      "enable_end_sec": 58.54,
+      "fade_in_start_sec": 50.35,
+      "fade_in_dur_sec": 0.22,
+      "fade_out_start_sec": 58.53,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.06,
+        "end_sec": 2.1,
+        "lines": [
+          "If you're a Leo",
+          "in Western astrology,"
+        ],
+        "highlight": "Leo",
+        "theme": "light",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.22,
+        "end_sec": 4.56,
+        "lines": [
+          "in India, you might",
+          "actually be a Cancer\u2014"
+        ],
+        "highlight": "Cancer",
+        "theme": "light",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.7,
+        "end_sec": 5.98,
+        "lines": [
+          "and here's why."
+        ],
+        "highlight": "here's why.",
+        "theme": "light",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.42,
+        "end_sec": 9.0,
+        "lines": [
+          "Many people assume Western",
+          "astrology tracks the planets,"
+        ],
+        "highlight": "planets,",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.02,
+        "end_sec": 11.78,
+        "lines": [
+          "while Vedic astrology",
+          "tracks the stars."
+        ],
+        "highlight": "stars.",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 12.1,
+        "end_sec": 13.75,
+        "lines": [
+          "But both systems track",
+          "the exact same"
+        ],
+        "highlight": "exact same",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.77,
+        "end_sec": 15.36,
+        "lines": [
+          "Sun, Moon,",
+          "and planets."
+        ],
+        "highlight": "Sun, Moon,",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.68,
+        "end_sec": 18.42,
+        "lines": [
+          "The real twist is the backdrop",
+          "they measure them against."
+        ],
+        "highlight": "backdrop",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 18.72,
+        "end_sec": 20.58,
+        "lines": [
+          "Indian astrology,",
+          "called Jyotish\u2014"
+        ],
+        "highlight": "Jyotish",
+        "theme": "light",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 20.65,
+        "end_sec": 21.74,
+        "lines": [
+          "the science of light\u2014"
+        ],
+        "highlight": "science of light",
+        "theme": "light",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 21.84,
+        "end_sec": 23.4,
+        "lines": [
+          "uses the same",
+          "twelve signs:"
+        ],
+        "highlight": "twelve signs:",
+        "theme": "light",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 23.56,
+        "end_sec": 24.64,
+        "lines": [
+          "Mesha for Aries,"
+        ],
+        "highlight": "Mesha",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 24.7,
+        "end_sec": 25.78,
+        "lines": [
+          "Karka for Cancer,"
+        ],
+        "highlight": "Karka",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 25.8,
+        "end_sec": 26.8,
+        "lines": [
+          "Simha for Leo\u2014"
+        ],
+        "highlight": "Simha",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 27.0,
+        "end_sec": 29.46,
+        "lines": [
+          "locked to the literal",
+          "fixed background stars."
+        ],
+        "highlight": "background stars.",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 29.92,
+        "end_sec": 31.8,
+        "lines": [
+          "Western astrology locked",
+          "its twelve signs"
+        ],
+        "highlight": "Western astrology",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 31.82,
+        "end_sec": 33.86,
+        "lines": [
+          "to Earth's changing",
+          "seasons instead."
+        ],
+        "highlight": "seasons instead.",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 34.2,
+        "end_sec": 36.22,
+        "lines": [
+          "Because Earth's axis",
+          "slowly wobbles,"
+        ],
+        "highlight": "slowly wobbles,",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.36,
+        "end_sec": 38.3,
+        "lines": [
+          "the seasonal ruler has drifted",
+          "nearly 24\u00b0 ahead"
+        ],
+        "highlight": "24\u00b0 ahead",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 38.32,
+        "end_sec": 40.54,
+        "lines": [
+          "of the constellations\u2014"
+        ],
+        "highlight": "constellations",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 40.65,
+        "end_sec": 42.42,
+        "lines": [
+          "an offset called",
+          "the Ayanamsa."
+        ],
+        "highlight": "Ayanamsa.",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 42.8,
+        "end_sec": 44.52,
+        "lines": [
+          "Vedic charts go",
+          "even deeper,"
+        ],
+        "highlight": "even deeper,",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 44.6,
+        "end_sec": 47.46,
+        "lines": [
+          "dividing the Moon's path",
+          "into 27 Nakshatras\u2014"
+        ],
+        "highlight": "27 Nakshatras",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 47.58,
+        "end_sec": 50.15,
+        "lines": [
+          "anchored to bright stars",
+          "like Rohini and Chitra."
+        ],
+        "highlight": "Rohini and Chitra.",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_24.png"
+      },
+      {
+        "id": 25,
+        "start_sec": 50.6,
+        "end_sec": 52.12,
+        "lines": [
+          "Which sign feels",
+          "more like you?"
+        ],
+        "highlight": "more like you?",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_25.png"
+      },
+      {
+        "id": 26,
+        "start_sec": 52.36,
+        "end_sec": 53.24,
+        "lines": [
+          "Comment below,"
+        ],
+        "highlight": "Comment below,",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_26.png"
+      },
+      {
+        "id": 27,
+        "start_sec": 53.3,
+        "end_sec": 56.02,
+        "lines": [
+          "explore your own star map",
+          "at pathfindr.world,"
+        ],
+        "highlight": "pathfindr.world,",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_27.png"
+      },
+      {
+        "id": 28,
+        "start_sec": 56.2,
+        "end_sec": 57.76,
+        "lines": [
+          "and follow to join",
+          "our community."
+        ],
+        "highlight": "our community.",
+        "theme": "dark",
+        "png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/overlays/cap_28.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/27-vedic-jyotish-vs-western-astrology/audio/ep27_vo_v2.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_vedic_silkroad.mp3",
+      "src_offset_sec": 19.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 57.35,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.355,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 58.02,
+      "fade_out_dur_sec": 0.5
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/27-vedic-jyotish-vs-western-astrology/edit/ep27_v2_foley_sfx.wav",
+      "volume": 0.85
+    },
+    "sfx_clips": [
+      {
+        "id": "sfx_leo_growl",
+        "src": "audio-beds/sfx_leo_growl_soft.wav",
+        "start_sec": 0.42,
+        "volume": 0.28,
+        "fade_in_sec": 0.03,
+        "fade_out_sec": 0.14
+      },
+      {
+        "id": "sfx_cancer_chime",
+        "src": "audio-beds/sfx_cancer_chime_water.wav",
+        "start_sec": 2.24,
+        "volume": 0.62,
+        "fade_in_sec": 0.01,
+        "fade_out_sec": 0.16
+      }
+    ]
+  },
+  "outputs": {
+    "master_mp4": "episodes/27-vedic-jyotish-vs-western-astrology/edit/ep27_vedic_vs_western_v1.mp4",
+    "poster_png": "episodes/27-vedic-jyotish-vs-western-astrology/edit/ep27_poster.png",
+    "manifest_json": "episodes/27-vedic-jyotish-vs-western-astrology/edit/ep27_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/27-vedic-jyotish-vs-western-astrology/qa/ep27_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      1.2,
+      8.5,
+      14.5,
+      26.2,
+      32.5,
+      41.4,
+      49.0,
+      56.5
+    ]
+  }
+}

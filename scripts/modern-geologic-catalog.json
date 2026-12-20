@@ -1,0 +1,578 @@
+{
+  "version": "1.0",
+  "description": "Pathfindr Modern-Clean 3D Geologic Relief Atlas Catalog — Live USGS 3DEP 10m DEM + Sherrod et al. (2021) USGS SIM 3143 Geology + Official Hawaii GIS Coastline & GNIS Verified Orthography",
+  "data_sources": {
+    "dem_s3_template": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/{tile}/USGS_13_{tile}.tif",
+    "sim3143_sciencebase_zip": "https://www.sciencebase.gov/catalog/file/get/60df56d5d34ed15aa3b8a39c?f=__disk__d5%2F7b%2Fce%2Fd57bce12415086abf3f81da31075fd0ff76d910b",
+    "sim3143_doi": "10.5066/P9YWXT41",
+    "hawaii_gis_geology_fallback": "https://geodata.hawaii.gov/arcgis/rest/services/Terrestrial/MapServer/28/query",
+    "hawaii_gis_coastline": "https://geodata.hawaii.gov/arcgis/rest/services/Terrestrial/MapServer/3/query",
+    "eb_garamond_roman_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/EBGaramond%5Bwght%5D.ttf",
+    "eb_garamond_italic_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/EBGaramond-Italic%5Bwght%5D.ttf"
+  },
+  "default_palette": {
+    "paper_rgb": [242, 237, 227],
+    "ink_dark": [58, 54, 49],
+    "ink_muted": [108, 99, 88],
+    "graticule_rgba": [125, 114, 101, 74],
+    "contour_minor_rgba": [132, 117, 99, 132],
+    "contour_major_rgba": [96, 83, 68, 198],
+    "coast_ink": [68, 61, 54],
+    "contact_ink": [122, 112, 100],
+    "transect_ink": [112, 68, 48],
+    "magma_vermilion": [212, 82, 42],
+    "magma_dark": [162, 52, 26],
+    "unit_colors": {
+      "young_rose_deep": [212, 174, 180],
+      "young_rose": [223, 197, 200],
+      "young_rose_pale": [230, 211, 212],
+      "mid_olive": [220, 216, 184],
+      "mid_celadon": [194, 203, 178],
+      "shield_sage": [169, 180, 151],
+      "shield_deep": [154, 168, 142],
+      "caldera_slate": [174, 180, 190],
+      "alluvium_sand": [222, 192, 164],
+      "dune_cream": [230, 208, 178],
+      "vent_sienna": [190, 111, 50],
+      "ash_mist": [175, 194, 190],
+      "fallback_neutral": [218, 212, 198]
+    }
+  },
+  "default_lighting": {
+    "sun_azimuth_deg": 312.0,
+    "sun_elevation_deg": 24.0,
+    "sun_angle_deg": 5.0,
+    "sun_energy": 2.65,
+    "sun_color": [1.0, 0.90, 0.74],
+    "sky_color": [0.68, 0.76, 0.88],
+    "sky_strength": 0.50,
+    "paper_roughness": 0.93,
+    "paper_specular": 0.08
+  },
+  "default_relief": {
+    "land_exaggeration": 4.2,
+    "nonlinear_lift": 0.15,
+    "coastal_plinth_m": 65.0,
+    "tile_height_m": 310.0,
+    "inset_plinth_m": 340.0,
+    "inset_terrain_exag": 2.4,
+    "cross_section_height_m": 210.0,
+    "shadow_gamma": 1.34,
+    "shadow_floor": 0.30,
+    "paper_grain_sigma": 1.05
+  },
+  "islands": {
+    "maui": {
+      "island_id": "maui",
+      "title_eyebrow": "GEOLOGIC & TOPOGRAPHIC RELIEF",
+      "title_main": "ISLAND OF MAUI",
+      "title_sub": "HAWAIʻI",
+      "colophon": "PATHFINDR MAPS · USGS 3DEP 10M & SIM 3143 (SHERROD ET AL., 2021) · NAD83 UTM 4N",
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "profile_band_px": 1160,
+      "crs": "EPSG:26904",
+      "island_filter": ["maui", "molokini"],
+      "gis_island_where": "island = 'Maui'",
+      "dem_tiles": ["n21w157", "n22w157", "n21w156"],
+      "utm_bounds": [722000.0, 2268000.0, 844000.0, 2334000.0],
+      "land_exaggeration": 4.2,
+      "coastal_plinth_m": 65.0,
+      "scale_bar_miles": 10,
+      "scale_bar_km": 15,
+      "graticule_step_deg": 0.08333333333333333,
+      "title_box_frac": [0.768, 0.595, 0.978, 0.962],
+      "legend_groups": [
+        {
+          "heading": "GEOLOGIC UNITS · VOLCANIC SERIES",
+          "box_frac": [0.025, 0.555, 0.305, 0.955],
+          "cols": 1,
+          "items": [
+            {"key": "young_rose", "name": "Hāna Volcanics", "age": "Holocene–Late Pleistocene · <140 ka"},
+            {"key": "mid_olive", "name": "Kula Volcanics", "age": "Middle–Late Pleistocene · 140–950 ka"},
+            {"key": "shield_sage", "name": "Wailuku Basalt", "age": "West Maui Shield · 1.3–2.0 Ma"},
+            {"key": "mid_celadon", "name": "Honolua & Lāhainā Volcanics", "age": "Post-Shield & Rejuvenated · 0.4–1.3 Ma"},
+            {"key": "vent_sienna", "name": "Cinder Cones & Vents", "age": "Pyroclastic Spatter & Tephra Cones"}
+          ]
+        },
+        {
+          "heading": "SURFICIAL & SUBSURFACE",
+          "box_frac": [0.355, 0.026, 0.618, 0.188],
+          "cols": 2,
+          "items": [
+            {"key": "shield_deep", "name": "Honomanū Basalt", "age": "East Maui Shield · 0.95–1.3 Ma"},
+            {"key": "alluvium_sand", "name": "Alluvium & Dunes", "age": "Stream Fans & Coastal Sand"},
+            {"key": "caldera_slate", "name": "Caldera & Dike Complex", "age": "Intrusive West Maui Core"},
+            {"key": "magma_vermilion", "name": "Magma & Feeder Dikes", "age": "Cross-Section Cutaway A–A′"}
+          ]
+        }
+      ],
+      "insets": [
+        {
+          "code": "INSET A",
+          "title": "HALEAKALĀ CRATER",
+          "subtitle": "EAST MAUI SUMMIT CALDERA & CINDER CONES",
+          "bbox_lonlat": [-156.290, 20.678, -156.115, 20.768],
+          "box_frac": [0.640, 0.032, 0.805, 0.365],
+          "scale_km": 4
+        },
+        {
+          "code": "INSET B",
+          "title": "WEST MAUI & ʻĪAO VALLEY",
+          "subtitle": "PUʻU KUKUI AMPHITHEATER & CALDERA CORE",
+          "bbox_lonlat": [-156.645, 20.842, -156.495, 20.945],
+          "box_frac": [0.818, 0.032, 0.978, 0.365],
+          "scale_km": 4
+        }
+      ],
+      "transect": {
+        "label_start": "A",
+        "label_end": "A′",
+        "start_lonlat": [-156.685, 20.935],
+        "end_lonlat": [-155.990, 20.618],
+        "max_ft": 10800,
+        "min_ft": -2000,
+        "ticks_ft": [10000, 5000, 0, -2000],
+        "vertical_exag_label": "VERTICAL EXAGGERATION 3.5×",
+        "magma_chambers": [
+          {"frac": 0.145, "width_frac": 0.095, "top_ft": 900, "dike_top_ft": 5200, "label": "Wailuku Feeder"},
+          {"frac": 0.675, "width_frac": 0.135, "top_ft": 1600, "dike_top_ft": 7800, "label": "Haleakalā Conduit"}
+        ],
+        "landmarks": [
+          {"name": "WEST MAUI MTNS · PUʻU KUKUI", "elev": "5,788 FT", "frac": 0.145},
+          {"name": "CENTRAL ISTHMUS", "elev": "110 FT", "frac": 0.345},
+          {"name": "KULA SLOPES", "elev": "3,600 FT", "frac": 0.525},
+          {"name": "HALEAKALĀ CRATER", "elev": "10,023 FT", "frac": 0.675},
+          {"name": "KĪPAHULU COAST", "elev": "SEA LEVEL", "frac": 0.910}
+        ]
+      },
+      "labels": [
+        {"name": "HALEAKALĀ", "sub": "10,023 FT", "lonlat": [-156.25340, 20.70961], "kind": "peak", "priority": 0, "dx": 0, "dy": -36},
+        {"name": "PUʻU KUKUI", "sub": "5,788 FT", "lonlat": [-156.58635, 20.89027], "kind": "peak", "priority": 0, "dx": 0, "dy": -34},
+        {"name": "ʻĪao Valley", "lonlat": [-156.54667, 20.88040], "kind": "valley", "priority": 1, "dx": 16, "dy": 22},
+        {"name": "Lāhainā", "lonlat": [-156.67768, 20.87388], "kind": "town", "priority": 0, "dx": -90, "dy": 14},
+        {"name": "Kāʻanapali", "lonlat": [-156.68990, 20.92504], "kind": "town", "priority": 1, "dx": -105, "dy": 0},
+        {"name": "Kapalua", "lonlat": [-156.66316, 21.00085], "kind": "town", "priority": 1, "dx": -90, "dy": -24},
+        {"name": "Kahakuloa", "lonlat": [-156.55092, 20.99694], "kind": "town", "priority": 2, "dx": 75, "dy": -24},
+        {"name": "Wailuku", "lonlat": [-156.50309, 20.89054], "kind": "town", "priority": 1, "dx": -88, "dy": -22},
+        {"name": "Kahului", "lonlat": [-156.47271, 20.88941], "kind": "town", "priority": 0, "dx": 42, "dy": -36},
+        {"name": "Pāʻia", "lonlat": [-156.37272, 20.90246], "kind": "town", "priority": 1, "dx": 16, "dy": -34},
+        {"name": "Haʻikū", "lonlat": [-156.32296, 20.91439], "kind": "town", "priority": 2, "dx": 52, "dy": -28},
+        {"name": "Makawao", "lonlat": [-156.31039, 20.85392], "kind": "town", "priority": 1, "dx": 0, "dy": 24},
+        {"name": "Kula", "lonlat": [-156.32371, 20.79203], "kind": "town", "priority": 1, "dx": -22, "dy": 20},
+        {"name": "Kīhei", "lonlat": [-156.45499, 20.74763], "kind": "town", "priority": 0, "dx": -78, "dy": 0},
+        {"name": "Wailea", "lonlat": [-156.43904, 20.68717], "kind": "town", "priority": 1, "dx": -82, "dy": 12},
+        {"name": "Mākena", "lonlat": [-156.44244, 20.65503], "kind": "town", "priority": 2, "dx": -82, "dy": 16},
+        {"name": "ʻUlupalakua", "lonlat": [-156.39815, 20.64858], "kind": "town", "priority": 2, "dx": 0, "dy": 26},
+        {"name": "Keʻanae", "lonlat": [-156.14581, 20.86171], "kind": "town", "priority": 1, "dx": 60, "dy": -24},
+        {"name": "Nāhiku", "lonlat": [-156.09094, 20.82454], "kind": "town", "priority": 2, "dx": 72, "dy": -20},
+        {"name": "Hāna", "lonlat": [-155.98798, 20.75740], "kind": "town", "priority": 0, "dx": 76, "dy": 0},
+        {"name": "Kīpahulu", "lonlat": [-156.05562, 20.65370], "kind": "town", "priority": 1, "dx": 82, "dy": 22},
+        {"name": "Kaupō", "lonlat": [-156.12314, 20.63614], "kind": "town", "priority": 2, "dx": 0, "dy": 32},
+        {"name": "PAILOLO CHANNEL", "lonlat": [-156.72529, 21.02800], "kind": "channel", "priority": 0},
+        {"name": "ʻAUʻAU CHANNEL", "lonlat": [-156.77000, 20.80500], "kind": "channel", "priority": 0},
+        {"name": "ʻALALĀKEIKI CHANNEL", "lonlat": [-156.42000, 20.57800], "kind": "channel", "priority": 0},
+        {"name": "PACIFIC OCEAN", "lonlat": [-156.07000, 20.89500], "kind": "ocean", "priority": 0}
+      ],
+      "qa_crops": [
+        {"name": "West Maui & ʻĪao Relief", "xy": [0.22, 0.28]},
+        {"name": "Haleakalā Crater & Labels", "xy": [0.58, 0.52]},
+        {"name": "3D Legend Swatch Tiles", "xy": [0.15, 0.62]},
+        {"name": "3D Detail Inset Plinths", "xy": [0.78, 0.18]},
+        {"name": "3D Bottom Volcanic Cross-Section", "xy": [0.64, 0.90]},
+        {"name": "Pathfindr Title Cartouche", "xy": [0.87, 0.68]}
+      ]
+    },
+    "hawaii": {
+      "island_id": "hawaii",
+      "title_eyebrow": "GEOLOGIC & TOPOGRAPHIC RELIEF",
+      "title_main": "ISLAND OF HAWAIʻI",
+      "title_sub": "HAWAIʻI",
+      "colophon": "PATHFINDR MAPS · USGS 3DEP 10M & SIM 3143 (SHERROD ET AL., 2021) · NAD83 UTM 5N",
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 10800,
+      "profile_band_px": 1300,
+      "crs": "EPSG:26905",
+      "island_filter": ["hawaii"],
+      "gis_island_where": "island = 'Hawaii'",
+      "dem_tiles": ["n20w156", "n20w155", "n21w156", "n19w156"],
+      "utm_bounds": [146000.0, 2008000.0, 344000.0, 2292000.0],
+      "land_exaggeration": 4.8,
+      "coastal_plinth_m": 85.0,
+      "scale_bar_miles": 20,
+      "scale_bar_km": 30,
+      "graticule_step_deg": 0.16666666666666666,
+      "title_box_frac": [0.580, 0.765, 0.972, 0.972],
+      "legend_groups": [
+        {
+          "heading": "GEOLOGIC UNITS · VOLCANIC SERIES",
+          "box_frac": [0.028, 0.735, 0.430, 0.972],
+          "cols": 1,
+          "items": [
+            {"key": "young_rose", "name": "Puna & Kaʻū Basalts", "age": "Kīlauea & Mauna Loa · Historic–10 ka"},
+            {"key": "young_rose_pale", "name": "Hualālai Volcanics", "age": "Post-Shield Alkali Flows · <30 ka"},
+            {"key": "mid_olive", "name": "Laupāhoehoe & Hāmākua", "age": "Mauna Kea Shield & Cap · 11–300 ka"},
+            {"key": "shield_sage", "name": "Hāwī & Pololū Volcanics", "age": "Kohala Mountain · 120–500 ka"},
+            {"key": "vent_sienna", "name": "Cinder Cones & Rift Vents", "age": "Pyroclastic Cones & Spatter"},
+            {"key": "alluvium_sand", "name": "Alluvium & Tephra", "age": "Ash Blankets & Sediments"}
+          ]
+        }
+      ],
+      "insets": [
+        {
+          "code": "INSET A",
+          "title": "KĪLAUEA CALDERA",
+          "subtitle": "HALEMAʻUMAʻU & SOUTHWEST RIFT",
+          "bbox_lonlat": [-155.345, 19.355, -155.205, 19.465],
+          "box_frac": [0.565, 0.024, 0.764, 0.195],
+          "scale_km": 5
+        },
+        {
+          "code": "INSET B",
+          "title": "MAUNA KEA SUMMIT",
+          "subtitle": "CINDER CONES & GLACIAL DRIFT",
+          "bbox_lonlat": [-155.545, 19.755, -155.395, 19.885],
+          "box_frac": [0.776, 0.024, 0.974, 0.195],
+          "scale_km": 5
+        }
+      ],
+      "transect": {
+        "label_start": "A",
+        "label_end": "A′",
+        "start_lonlat": [-155.980, 19.565],
+        "end_lonlat": [-154.830, 19.305],
+        "max_ft": 14600,
+        "min_ft": -2000,
+        "ticks_ft": [14000, 10000, 5000, 0, -2000],
+        "vertical_exag_label": "VERTICAL EXAGGERATION 4×",
+        "magma_chambers": [
+          {"frac": 0.340, "width_frac": 0.140, "top_ft": 2400, "dike_top_ft": 12200, "label": "Mauna Loa Chamber"},
+          {"frac": 0.620, "width_frac": 0.115, "top_ft": 1000, "dike_top_ft": 3800, "label": "Kīlauea Reservoir"}
+        ],
+        "landmarks": [
+          {"name": "KONA COAST", "elev": "SEA LEVEL", "frac": 0.080},
+          {"name": "MAUNA LOA", "elev": "13,681 FT", "frac": 0.340},
+          {"name": "KĪLAUEA CALDERA", "elev": "4,091 FT", "frac": 0.620},
+          {"name": "PUNA RIFT COAST", "elev": "SEA LEVEL", "frac": 0.920}
+        ]
+      },
+      "labels": [
+        {"name": "MAUNA KEA", "sub": "13,796 FT", "lonlat": [-155.46812, 19.82061], "kind": "peak", "priority": 0, "dx": 0, "dy": -36},
+        {"name": "MAUNA LOA", "sub": "13,681 FT", "lonlat": [-155.60579, 19.47539], "kind": "peak", "priority": 0, "dx": 0, "dy": -36},
+        {"name": "HUALĀLAI", "sub": "8,271 FT", "lonlat": [-155.86444, 19.68894], "kind": "peak", "priority": 1, "dx": 0, "dy": -32},
+        {"name": "KĪLAUEA", "sub": "4,091 FT", "lonlat": [-155.28742, 19.42094], "kind": "peak", "priority": 0, "dx": 0, "dy": 32},
+        {"name": "Hilo", "lonlat": [-155.08683, 19.72247], "kind": "town", "priority": 0, "dx": 70, "dy": 0},
+        {"name": "Kailua-Kona", "lonlat": [-155.99024, 19.63927], "kind": "town", "priority": 0, "dx": -110, "dy": 0},
+        {"name": "Waimea", "lonlat": [-155.67167, 20.02306], "kind": "town", "priority": 1, "dx": 0, "dy": -26},
+        {"name": "Hāwī", "lonlat": [-155.83072, 20.23824], "kind": "town", "priority": 1, "dx": -64, "dy": -22},
+        {"name": "Honokaʻa", "lonlat": [-155.46691, 20.07931], "kind": "town", "priority": 1, "dx": 76, "dy": -22},
+        {"name": "Pāhoa", "lonlat": [-154.94431, 19.49404], "kind": "town", "priority": 1, "dx": 72, "dy": 0},
+        {"name": "Volcano", "lonlat": [-155.23467, 19.42774], "kind": "town", "priority": 1, "dx": 72, "dy": -22},
+        {"name": "Nāʻālehu", "lonlat": [-155.58281, 19.06185], "kind": "town", "priority": 1, "dx": 82, "dy": 22},
+        {"name": "Captain Cook", "lonlat": [-155.92167, 19.49694], "kind": "town", "priority": 2, "dx": -115, "dy": 0},
+        {"name": "PACIFIC OCEAN", "lonlat": [-156.10000, 19.92000], "kind": "ocean", "priority": 0}
+      ],
+      "qa_crops": [
+        {"name": "Mauna Kea & Kohala", "xy": [0.46, 0.35]},
+        {"name": "Mauna Loa & Kīlauea", "xy": [0.55, 0.56]},
+        {"name": "3D Legend Swatch Tiles", "xy": [0.18, 0.75]},
+        {"name": "3D Detail Inset Plinth A", "xy": [0.78, 0.12]},
+        {"name": "3D Bottom Cross-Section", "xy": [0.50, 0.92]},
+        {"name": "Pathfindr Title Cartouche", "xy": [0.78, 0.78]}
+      ]
+    },
+    "kauai": {
+      "island_id": "kauai",
+      "title_eyebrow": "GEOLOGIC & TOPOGRAPHIC RELIEF",
+      "title_main": "ISLAND OF KAUAʻI",
+      "title_sub": "HAWAIʻI",
+      "colophon": "PATHFINDR MAPS · USGS 3DEP 10M & SIM 3143 (SHERROD ET AL., 2021) · NAD83 UTM 4N",
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "profile_band_px": 1160,
+      "crs": "EPSG:26904",
+      "island_filter": ["kauai"],
+      "gis_island_where": "island = 'Kauai'",
+      "dem_tiles": ["n23w160", "n22w160"],
+      "utm_bounds": [384000.0, 2410000.0, 506000.0, 2466000.0],
+      "land_exaggeration": 4.0,
+      "coastal_plinth_m": 60.0,
+      "scale_bar_miles": 10,
+      "scale_bar_km": 15,
+      "graticule_step_deg": 0.08333333333333333,
+      "title_box_frac": [0.745, 0.590, 0.976, 0.962],
+      "legend_groups": [
+        {
+          "heading": "GEOLOGIC UNITS · VOLCANIC SERIES",
+          "box_frac": [0.025, 0.520, 0.250, 0.955],
+          "cols": 1,
+          "items": [
+            {"key": "young_rose", "name": "Kōloa Volcanics", "age": "Rejuvenated Stage · 0.15–3.85 Ma"},
+            {"key": "mid_olive", "name": "Waimea Canyon — Upper", "age": "Makaweli & Haʻupu · 2.0–4.0 Ma"},
+            {"key": "shield_sage", "name": "Waimea Canyon — Nā Pali", "age": "Main Shield Basalt · 4.0–5.5 Ma"},
+            {"key": "vent_sienna", "name": "Vents & Cinder Cones", "age": "Kōloa & Shield Cones"},
+            {"key": "alluvium_sand", "name": "Alluvium & Dunes", "age": "Valley Fill & Coastal Sand"}
+          ]
+        }
+      ],
+      "insets": [
+        {
+          "code": "INSET A",
+          "title": "WAIMEA CANYON",
+          "subtitle": "FAULT-BOUNDED CANYON STRATA",
+          "bbox_lonlat": [-159.710, 21.970, -159.600, 22.115],
+          "box_frac": [0.735, 0.032, 0.852, 0.420],
+          "scale_km": 4
+        },
+        {
+          "code": "INSET B",
+          "title": "NĀ PALI COAST",
+          "subtitle": "SEA CLIFFS & HANGING VALLEYS",
+          "bbox_lonlat": [-159.710, 22.135, -159.560, 22.230],
+          "box_frac": [0.864, 0.032, 0.978, 0.420],
+          "scale_km": 4
+        }
+      ],
+      "transect": {
+        "label_start": "A",
+        "label_end": "A′",
+        "start_lonlat": [-159.775, 22.075],
+        "end_lonlat": [-159.295, 22.070],
+        "max_ft": 5800,
+        "min_ft": -2000,
+        "ticks_ft": [5000, 2500, 0, -2000],
+        "vertical_exag_label": "VERTICAL EXAGGERATION 3.5×",
+        "magma_chambers": [
+          {"frac": 0.560, "width_frac": 0.145, "top_ft": 900, "dike_top_ft": 4600, "label": "Olokele Caldera Feeder"}
+        ],
+        "landmarks": [
+          {"name": "WAIMEA CANYON", "elev": "3,400 FT", "frac": 0.240},
+          {"name": "ALAKAʻI PLATEAU", "elev": "4,300 FT", "frac": 0.420},
+          {"name": "WAIʻALEʻALE", "elev": "5,148 FT", "frac": 0.565},
+          {"name": "KAPAʻA COAST", "elev": "SEA LEVEL", "frac": 0.910}
+        ]
+      },
+      "labels": [
+        {"name": "KAWAIKINI", "sub": "5,243 FT", "lonlat": [-159.49661, 22.05662], "kind": "peak", "priority": 0, "dx": 0, "dy": 32},
+        {"name": "WAIʻALEʻALE", "sub": "5,148 FT", "lonlat": [-159.49778, 22.07083], "kind": "peak", "priority": 0, "dx": 0, "dy": -36},
+        {"name": "Waimea Canyon", "lonlat": [-159.65543, 21.96897], "kind": "valley", "priority": 0, "dx": 0, "dy": -26},
+        {"name": "Līhuʻe", "lonlat": [-159.36490, 21.97408], "kind": "town", "priority": 0, "dx": 72, "dy": 10},
+        {"name": "Kapaʻa", "lonlat": [-159.31515, 22.08834], "kind": "town", "priority": 0, "dx": 76, "dy": 0},
+        {"name": "Hanalei", "lonlat": [-159.50312, 22.20169], "kind": "town", "priority": 0, "dx": 0, "dy": -32},
+        {"name": "Princeville", "lonlat": [-159.47888, 22.21758], "kind": "town", "priority": 1, "dx": 82, "dy": -24},
+        {"name": "Kīlauea", "lonlat": [-159.40678, 22.20937], "kind": "town", "priority": 1, "dx": 65, "dy": -26},
+        {"name": "Poʻipū", "lonlat": [-159.44857, 21.87350], "kind": "town", "priority": 0, "dx": 0, "dy": 30},
+        {"name": "Waimea", "lonlat": [-159.66893, 21.95707], "kind": "town", "priority": 1, "dx": -65, "dy": 26},
+        {"name": "Kekaha", "lonlat": [-159.71186, 21.96686], "kind": "town", "priority": 2, "dx": -78, "dy": 16},
+        {"name": "KAULAKAHI CHANNEL", "lonlat": [-159.89500, 22.08000], "kind": "channel", "priority": 0},
+        {"name": "KAUAʻI CHANNEL", "lonlat": [-159.22000, 21.92000], "kind": "channel", "priority": 0},
+        {"name": "PACIFIC OCEAN", "lonlat": [-159.86000, 22.22000], "kind": "ocean", "priority": 0}
+      ],
+      "qa_crops": [
+        {"name": "Nā Pali & Waimea Canyon", "xy": [0.34, 0.35]},
+        {"name": "Waiʻaleʻale Summit", "xy": [0.49, 0.44]},
+        {"name": "3D Legend Swatch Tiles", "xy": [0.14, 0.65]},
+        {"name": "3D Detail Inset Plinths", "xy": [0.86, 0.22]},
+        {"name": "3D Bottom Cross-Section", "xy": [0.55, 0.90]},
+        {"name": "Pathfindr Title Cartouche", "xy": [0.86, 0.68]}
+      ]
+    },
+    "oahu": {
+      "island_id": "oahu",
+      "title_eyebrow": "GEOLOGIC & TOPOGRAPHIC RELIEF",
+      "title_main": "ISLAND OF OʻAHU",
+      "title_sub": "HAWAIʻI",
+      "colophon": "PATHFINDR MAPS · USGS 3DEP 10M & SIM 3143 (SHERROD ET AL., 2021) · NAD83 UTM 4N",
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "profile_band_px": 1160,
+      "crs": "EPSG:26904",
+      "island_filter": ["oahu"],
+      "gis_island_where": "island = 'Oahu'",
+      "dem_tiles": ["n22w159", "n22w158"],
+      "utm_bounds": [540000.0, 2343000.0, 678000.0, 2406000.0],
+      "land_exaggeration": 4.4,
+      "coastal_plinth_m": 60.0,
+      "scale_bar_miles": 10,
+      "scale_bar_km": 15,
+      "graticule_step_deg": 0.08333333333333333,
+      "title_box_frac": [0.760, 0.595, 0.978, 0.962],
+      "legend_groups": [
+        {
+          "heading": "GEOLOGIC UNITS · VOLCANIC SERIES",
+          "box_frac": [0.025, 0.520, 0.245, 0.955],
+          "cols": 1,
+          "items": [
+            {"key": "young_rose", "name": "Honolulu Volcanics", "age": "Rejuvenated Tuff & Lava · 0.05–0.8 Ma"},
+            {"key": "mid_olive", "name": "Koʻolau Basalt", "age": "East Oʻahu Shield · 1.8–3.0 Ma"},
+            {"key": "shield_sage", "name": "Waiʻanae Volcanics", "age": "West Oʻahu Shield · 2.95–3.9 Ma"},
+            {"key": "vent_sienna", "name": "Tuff Cones & Vents", "age": "Lēʻahi, Pūowaina & Koko Crater"},
+            {"key": "alluvium_sand", "name": "Reef, Dunes & Alluvium", "age": "Pleistocene–Holocene Coastal Plain"}
+          ]
+        }
+      ],
+      "insets": [
+        {
+          "code": "INSET A",
+          "title": "LĒʻAHI & HONOLULU VENTS",
+          "subtitle": "DIAMOND HEAD & KOKO RIFT",
+          "bbox_lonlat": [-157.845, 21.245, -157.685, 21.335],
+          "box_frac": [0.680, 0.032, 0.825, 0.375],
+          "scale_km": 4
+        },
+        {
+          "code": "INSET B",
+          "title": "KOʻOLAU PALI & KĀNEʻOHE",
+          "subtitle": "CALDERA AMPHITHEATER CLIFFS",
+          "bbox_lonlat": [-157.865, 21.345, -157.735, 21.455],
+          "box_frac": [0.836, 0.032, 0.978, 0.375],
+          "scale_km": 4
+        }
+      ],
+      "transect": {
+        "label_start": "A",
+        "label_end": "A′",
+        "start_lonlat": [-158.250, 21.500],
+        "end_lonlat": [-157.710, 21.435],
+        "max_ft": 4500,
+        "min_ft": -2000,
+        "ticks_ft": [4000, 2000, 0, -2000],
+        "vertical_exag_label": "VERTICAL EXAGGERATION 4×",
+        "magma_chambers": [
+          {"frac": 0.215, "width_frac": 0.115, "top_ft": 700, "dike_top_ft": 3600, "label": "Waiʻanae Caldera Core"},
+          {"frac": 0.745, "width_frac": 0.135, "top_ft": 600, "dike_top_ft": 2600, "label": "Koʻolau Dike Swarm"}
+        ],
+        "landmarks": [
+          {"name": "MT. KAʻALA · WAIʻANAE", "elev": "4,025 FT", "frac": 0.210},
+          {"name": "SCHOFIELD PLATEAU", "elev": "950 FT", "frac": 0.440},
+          {"name": "KOʻOLAU PALI", "elev": "2,800 FT", "frac": 0.715},
+          {"name": "KĀNEʻOHE BAY", "elev": "SEA LEVEL", "frac": 0.895}
+        ]
+      },
+      "labels": [
+        {"name": "KAʻALA", "sub": "4,025 FT", "lonlat": [-158.14231, 21.50766], "kind": "peak", "priority": 0, "dx": 0, "dy": -34},
+        {"name": "KŌNĀHUANUI", "sub": "3,150 FT", "lonlat": [-157.78855, 21.35350], "kind": "peak", "priority": 0, "dx": 0, "dy": -32},
+        {"name": "Honolulu", "lonlat": [-157.85833, 21.30694], "kind": "town", "priority": 0, "dx": -88, "dy": 22},
+        {"name": "Waikīkī", "lonlat": [-157.82684, 21.27966], "kind": "town", "priority": 1, "dx": -55, "dy": 30},
+        {"name": "Kailua", "lonlat": [-157.73944, 21.40222], "kind": "town", "priority": 0, "dx": 74, "dy": 0},
+        {"name": "Kāneʻohe", "lonlat": [-157.80092, 21.40929], "kind": "town", "priority": 1, "dx": 78, "dy": -22},
+        {"name": "Haleʻiwa", "lonlat": [-158.11051, 21.58849], "kind": "town", "priority": 0, "dx": -70, "dy": -26},
+        {"name": "Waiʻanae", "lonlat": [-158.18587, 21.44340], "kind": "town", "priority": 1, "dx": -86, "dy": 10},
+        {"name": "Wahiawā", "lonlat": [-158.02104, 21.50211], "kind": "town", "priority": 1, "dx": 0, "dy": 22},
+        {"name": "Lāʻie", "lonlat": [-157.92250, 21.64547], "kind": "town", "priority": 1, "dx": 64, "dy": -16},
+        {"name": "Kahuku", "lonlat": [-157.94789, 21.67672], "kind": "town", "priority": 1, "dx": 45, "dy": -26},
+        {"name": "Kaʻena Point", "lonlat": [-158.27993, 21.57439], "kind": "town", "priority": 1, "dx": -100, "dy": -18},
+        {"name": "KAIWI CHANNEL", "lonlat": [-157.56000, 21.30000], "kind": "channel", "priority": 0},
+        {"name": "PACIFIC OCEAN", "lonlat": [-158.31000, 21.66000], "kind": "ocean", "priority": 0}
+      ],
+      "qa_crops": [
+        {"name": "Waiʻanae Range & Kaʻala", "xy": [0.30, 0.35]},
+        {"name": "Koʻolau Pali & Honolulu", "xy": [0.56, 0.56]},
+        {"name": "3D Legend Swatch Tiles", "xy": [0.14, 0.65]},
+        {"name": "3D Detail Inset Plinths", "xy": [0.82, 0.20]},
+        {"name": "3D Bottom Cross-Section", "xy": [0.55, 0.90]},
+        {"name": "Pathfindr Title Cartouche", "xy": [0.86, 0.68]}
+      ]
+    },
+    "molokai": {
+      "island_id": "molokai",
+      "title_eyebrow": "GEOLOGIC & TOPOGRAPHIC RELIEF",
+      "title_main": "ISLAND OF MOLOKAʻI",
+      "title_sub": "HAWAIʻI",
+      "colophon": "PATHFINDR MAPS · USGS 3DEP 10M & SIM 3143 (SHERROD ET AL., 2021) · NAD83 UTM 4N",
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "profile_band_px": 1160,
+      "crs": "EPSG:26904",
+      "island_filter": ["molokai"],
+      "gis_island_where": "island = 'Molokai'",
+      "dem_tiles": ["n22w158", "n22w157"],
+      "utm_bounds": [666000.0, 2299000.0, 760000.0, 2368000.0],
+      "land_exaggeration": 3.8,
+      "coastal_plinth_m": 55.0,
+      "scale_bar_miles": 10,
+      "scale_bar_km": 15,
+      "graticule_step_deg": 0.08333333333333333,
+      "title_box_frac": [0.745, 0.665, 0.978, 0.968],
+      "legend_groups": [
+        {
+          "heading": "GEOLOGIC UNITS · VOLCANIC SERIES",
+          "box_frac": [0.025, 0.675, 0.440, 0.968],
+          "cols": 2,
+          "items": [
+            {"key": "young_rose", "name": "Kalaupapa Volcanics", "age": "Rejuvenated Lava · ~0.35 Ma"},
+            {"key": "mid_olive", "name": "East Molokaʻi Volcanics", "age": "Shield & Post-Shield · 1.3–1.8 Ma"},
+            {"key": "shield_sage", "name": "West Molokaʻi Volcanics", "age": "Mauna Loa Shield · 1.7–2.0 Ma"},
+            {"key": "vent_sienna", "name": "Vents & Tuff Cones", "age": "Kalaupapa & Mokuhoʻoniki"},
+            {"key": "alluvium_sand", "name": "Alluvium & Dunes", "age": "Moʻomomi Dunes & Valleys"},
+            {"key": "magma_vermilion", "name": "Magma & Feeder Dikes", "age": "Cross-Section Cutaway A–A′"}
+          ]
+        }
+      ],
+      "insets": [
+        {
+          "code": "INSET A",
+          "title": "KALAUPAPA PENINSULA",
+          "subtitle": "SEA CLIFFS & REJUVENATED SHIELD",
+          "bbox_lonlat": [-157.020, 21.150, -156.935, 21.225],
+          "box_frac": [0.025, 0.025, 0.245, 0.245],
+          "scale_km": 2
+        },
+        {
+          "code": "INSET B",
+          "title": "WAILAU & PELEKUNU",
+          "subtitle": "WINDWARD AMPHITHEATER VALLEYS",
+          "bbox_lonlat": [-156.915, 21.115, -156.795, 21.195],
+          "box_frac": [0.735, 0.025, 0.978, 0.245],
+          "scale_km": 3
+        }
+      ],
+      "transect": {
+        "label_start": "A",
+        "label_end": "A′",
+        "start_lonlat": [-157.295, 21.135],
+        "end_lonlat": [-156.715, 21.095],
+        "max_ft": 5400,
+        "min_ft": -2000,
+        "ticks_ft": [5000, 2500, 0, -2000],
+        "vertical_exag_label": "VERTICAL EXAGGERATION 4×",
+        "magma_chambers": [
+          {"frac": 0.210, "width_frac": 0.110, "top_ft": 300, "dike_top_ft": 1200, "label": "West Molokaʻi Rift"},
+          {"frac": 0.725, "width_frac": 0.140, "top_ft": 900, "dike_top_ft": 4400, "label": "East Molokaʻi Caldera"}
+        ],
+        "landmarks": [
+          {"name": "WEST MOLOKAʻI", "elev": "1,381 FT", "frac": 0.210},
+          {"name": "HOʻOLEHUA SADDLE", "elev": "450 FT", "frac": 0.445},
+          {"name": "KAMAKOU · EAST MOLOKAʻI", "elev": "4,961 FT", "frac": 0.725},
+          {"name": "HĀLAWA COAST", "elev": "SEA LEVEL", "frac": 0.930}
+        ]
+      },
+      "labels": [
+        {"name": "KAMAKOU", "sub": "4,961 FT", "lonlat": [-156.86840, 21.10662], "kind": "peak", "priority": 0, "dx": 0, "dy": -34},
+        {"name": "Kaunakakai", "lonlat": [-157.01740, 21.08964], "kind": "town", "priority": 0, "dx": 0, "dy": 30},
+        {"name": "Kalaupapa", "lonlat": [-156.98177, 21.18946], "kind": "town", "priority": 0, "dx": 0, "dy": -32},
+        {"name": "Maunaloa", "lonlat": [-157.21132, 21.13211], "kind": "town", "priority": 0, "dx": 0, "dy": 28},
+        {"name": "Hālawa", "lonlat": [-156.73954, 21.15668], "kind": "town", "priority": 0, "dx": 65, "dy": -16},
+        {"name": "Hoʻolehua", "lonlat": [-157.06881, 21.16752], "kind": "town", "priority": 1, "dx": 0, "dy": -28},
+        {"name": "Moʻomomi", "lonlat": [-157.15378, 21.19538], "kind": "town", "priority": 1, "dx": 0, "dy": -26},
+        {"name": "Pūkoʻo", "lonlat": [-156.79597, 21.07353], "kind": "town", "priority": 1, "dx": 30, "dy": 28},
+        {"name": "KALOHI CHANNEL", "lonlat": [-156.98000, 21.01500], "kind": "channel", "priority": 0},
+        {"name": "PAILOLO CHANNEL", "lonlat": [-156.69500, 21.06000], "kind": "channel", "priority": 0},
+        {"name": "KAIWI CHANNEL", "lonlat": [-157.33500, 21.22500], "kind": "channel", "priority": 0}
+      ],
+      "qa_crops": [
+        {"name": "Kalaupapa & Cliffs", "xy": [0.54, 0.42]},
+        {"name": "Wailau & Kamakou", "xy": [0.70, 0.48]},
+        {"name": "3D Legend Swatch Tiles", "xy": [0.20, 0.72]},
+        {"name": "3D Detail Inset Plinth B", "xy": [0.85, 0.16]},
+        {"name": "3D Bottom Cross-Section", "xy": [0.55, 0.90]},
+        {"name": "Pathfindr Title Cartouche", "xy": [0.86, 0.70]}
+      ]
+    }
+  }
+}

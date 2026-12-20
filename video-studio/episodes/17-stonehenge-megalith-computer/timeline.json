@@ -1,0 +1,759 @@
+{
+  "episode_id": "17-stonehenge-megalith-computer",
+  "version": "v1",
+  "title": "Stonehenge: The 5,000-Year-Old Eclipse Computer",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 56.6667,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Opening Hook (Unobstructed Sunlit Stonehenge Solstice Diorama Omni 1.2 Flash + 'STONEHENGE \u00b7 ECLIPSE COMPUTER' + Sleek Meadow '25-TON SARSEN MONOLITHS' Stat Badge)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/assets/ep17_omni_stonehenge_solstice.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Megalithic Gravitas Push-In (Sunlit Stonehenge Watercolor Plate Ken Burns, 'just for a graveyard\u2014 Stonehenge is a...')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/17-stonehenge-megalith-computer/assets/ep17_plate_stonehenge_solstice.png",
+      "start_sec": 4.0,
+      "duration_sec": 2.416667,
+      "zoom_start": 1.05,
+      "zoom_end": 1.15,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": -0.01,
+      "pan_y_end": -0.04,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Stone Transport GIS Route Map (Re-linked Fixed Preseli Hills, Wales -> Marlborough Downs -> Stonehenge + Elastic '25-TON SARSENS' Pop-In in Open Lower-Right)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/assets/ep17_route_map.mp4",
+      "start_sec": 6.416667,
+      "duration_sec": 3.625,
+      "src_start_sec": 0.0,
+      "speed": 0.78,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Stone Transport GIS Route Map Continued (Intact Britain Coastlines & Pulsing Stonehenge Beacon + '25-TON SARSENS' Pop-In)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/lookdev/ep17_v2_nb_trilithons_solstice_axis.mp4",
+      "start_sec": 10.041667,
+      "duration_sec": 3.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Blender 5.3 Grease Pencil Solstice Beam Reveal (1.0x Unclipped Heel Stone + In-Scene 'HEEL STONE \u00b7 NE SOLSTICE' Callout)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/edit/_v2_fitted_clips/v2_fit_03a_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 13.416667,
+      "duration_sec": 3.583333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Heel Stone Sunrise Close-Up (Sunlit Diorama Push-In, 'dead-center over the distant Heel Stone\u2014')",
+      "kind": "video_zoom",
+      "src": "episodes/17-stonehenge-megalith-computer/assets/ep17_omni_stonehenge_solstice.mp4",
+      "start_sec": 17.0,
+      "duration_sec": 2.666667,
+      "src_start_sec": 2.3,
+      "speed": 0.98,
+      "crop_zoom": 1.14,
+      "crop_center_y_frac": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "03c",
+      "beat": "Beat 03c \u2014 Winter Solstice Arch Axis (1.0x Unclipped Blender GP Opposite Towering Trilithon Arch + 'HEEL STONE \u00b7 NE SOLSTICE' Callout)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/edit/_v2_fitted_clips/v2_fit_03c_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 19.666667,
+      "duration_sec": 4.416667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Beneath the Grass Outer Circle ('Even wilder: look beneath the grass at the outer circle.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/17-stonehenge-megalith-computer/assets/ep17_plate_stonehenge_solstice.png",
+      "start_sec": 24.083333,
+      "duration_sec": 4.333333,
+      "zoom_start": 1.12,
+      "zoom_end": 1.24,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.02,
+      "pan_y_end": 0.12,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 56 Aubrey Holes Ring Reveal (1.0x Unclipped Blender GP + Lower-Right '56 AUBREY HOLES' In-Scene Callout)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/lookdev/ep17_v2_nb_aubrey_holes_eclipse_ring.mp4",
+      "start_sec": 28.416667,
+      "duration_sec": 3.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04c",
+      "beat": "Beat 04c \u2014 Aubrey Holes Geometric Loop & Orbiting Markers (1.0x Unclipped Late Orbit + '56 AUBREY HOLES' & '3 LUNAR ECLIPSE MARKERS' Callouts)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/edit/_v2_fitted_clips/v2_fit_04c_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 31.666667,
+      "duration_sec": 3.333333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04d",
+      "beat": "Beat 04d \u2014 Three Marker Stones Orbiting 56 Holes (1.0x Unflipped Astronomically True NE Solstice Orientation + In-Scene Callouts)",
+      "kind": "video",
+      "src": "episodes/17-stonehenge-megalith-computer/edit/_v2_fitted_clips/v2_fit_04d_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 35.0,
+      "duration_sec": 3.666667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Eclipse Prediction Sky Field (Macro Star-Field DoF + Elastic Solar/Lunar Eclipse Medallion Pop-In)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4",
+      "start_sec": 38.666667,
+      "duration_sec": 4.166667,
+      "src_start_sec": 0.0,
+      "speed": 0.92,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 18.6-Year Lunar Standstill Cycle (Macro Star-Field Zoomed Golden Ecliptic Arc)",
+      "kind": "video_zoom",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sage_stars_drift.mp4",
+      "start_sec": 42.833333,
+      "duration_sec": 3.666667,
+      "src_start_sec": 0.25,
+      "speed": 0.96,
+      "crop_zoom": 1.22,
+      "crop_center_y_frac": 0.48,
+      "hflip": false,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Archival 1850 Brass Compass Reveal (1.0x Uncropped Intact 360\u00b0 Zenith Rim, 'Long before brass gears or paper charts,')",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "start_sec": 46.5,
+      "duration_sec": 2.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Sunlit Stonehenge Bookend ('Stonehenge turned raw megalithic stone')",
+      "kind": "video_zoom",
+      "src": "episodes/17-stonehenge-megalith-computer/assets/ep17_omni_stonehenge_solstice.mp4",
+      "start_sec": 49.25,
+      "duration_sec": 2.416667,
+      "src_start_sec": 2.55,
+      "speed": 0.98,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.48,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "07",
+    "beat": "Beat 07 \u2014 Natural Pathfindr Payoff (Archival 1850 Zenith Star Map + Live 3D Brass Drafting Compass Sweeping 112\u00b0 Solstice Arc + Opaque Dark-Twilight Header Plaque + 0.93s Exhale)",
+    "src": "episodes/17-stonehenge-megalith-computer/edit/_v2_fitted_clips/v2_fit_finale_desktop_sky_compass_explorer.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 51.416667,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 56.6667
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "STONEHENGE \u00b7 ECLIPSE COMPUTER",
+        "line2": "SALISBURY PLAIN \u00b7 51.18\u00b0 N",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 6.26,
+        "exit_dur_sec": 0.16
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_5000yr_computer",
+        "title": "5,000-YEAR-OLD COMPUTER",
+        "era": "Preseli Hills \u2192 Marlborough \u2192 Stonehenge",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_5000yr_computer.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 6.38,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 10.66,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "five-thousand-year-old solar and lunar computer (6.38s)"
+      },
+      {
+        "id": "tag_sarsen_trilithons",
+        "title": "SARSEN TRILITHONS",
+        "era": "240 km Stone Transport \u00b7 c. 2500 BCE",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_sarsen_trilithons.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 10.78,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 13.26,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Stand inside its giant sarsen trilithons (10.78s)"
+      },
+      {
+        "id": "tag_heel_stone",
+        "title": "HEEL STONE \u00b7 JUNE 21",
+        "era": "Summer Solstice Sunrise Axis",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_heel_stone.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 13.38,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 19.56,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "on the summer solstice, over the distant Heel Stone (13.38s)"
+      },
+      {
+        "id": "tag_winter_arch",
+        "title": "WINTER SOLSTICE ARCH",
+        "era": "December 21 Sunset Alignment",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_winter_arch.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 19.68,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 23.96,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "while the winter sunset slides cleanly (19.68s)"
+      },
+      {
+        "id": "tag_outer_circle",
+        "title": "BENEATH THE GRASS",
+        "era": "Outer Circular Earthwork Ring",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_outer_circle.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 24.08,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 28.3,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Even wilder: look beneath the grass (24.08s)"
+      },
+      {
+        "id": "tag_aubrey_holes",
+        "title": "56 AUBREY HOLES",
+        "era": "Precision Geometric Chalk-Pit Ring",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_aubrey_holes.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 28.42,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 34.86,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Fifty-six chalk pits called the Aubrey Holes (28.42s)"
+      },
+      {
+        "id": "tag_marker_stones",
+        "title": "3 MARKER STONES",
+        "era": "Analog Megalithic Eclipse Engine",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_marker_stones.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.98,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 38.52,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Move just three marker stones (34.98s)"
+      },
+      {
+        "id": "tag_eclipse_predictor",
+        "title": "ECLIPSE PREDICTOR",
+        "era": "Lunar & Solar Cycles Decades Ahead",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_eclipse_predictor.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 38.64,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 42.72,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "predict lunar and solar eclipses decades in advance (38.64s)"
+      },
+      {
+        "id": "tag_lunar_standstill",
+        "title": "18.6-YR LUNAR STANDSTILL",
+        "era": "Major Lunar Node Orbit Lock",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_lunar_standstill.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 42.84,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 46.36,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "eighteen-point-six-year lunar standstill cycle (42.84s)"
+      },
+      {
+        "id": "tag_sky_cycles",
+        "title": "5,000 YEARS OF SKY CYCLES",
+        "era": "Before Brass Gears or Paper Charts",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_sky_cycles.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 46.48,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 49.12,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Long before brass gears or paper charts (46.48s)"
+      },
+      {
+        "id": "tag_living_observatory",
+        "title": "LIVING OBSERVATORY",
+        "era": "Sun \u00b7 Moon \u00b7 Megalithic Shadow",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/tag_living_observatory.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 49.24,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 51.34,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Stonehenge turned raw megalithic stone (49.24s)"
+      }
+    ],
+    "stat_badges": [
+      {
+        "id": "stat_25ton_sarsens",
+        "title": "25-TON SARSEN MONOLITHS",
+        "subtitle": "Hauled Across Neolithic Britain",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/stat_25ton_sarsens.png",
+        "center_xy": [
+          540,
+          1365
+        ],
+        "enter_sec": 1.18,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 5.18,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "twenty-five-ton stones across Britain (1.18s)"
+      }
+    ],
+    "gp_callouts": [],
+    "icon_popins": [
+      {
+        "id": "popin_sarsen_megalith",
+        "icon_src": "episodes/17-stonehenge-megalith-computer/assets/popin_sarsen_megalith.png",
+        "width_px": 275,
+        "compact_badge": true,
+        "badge_title": "25-TON SARSENS",
+        "badge_sub": "Wales \u2192 Salisbury Plain",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/pop_sarsen_megalith.png",
+        "center_xy": [
+          775,
+          1278
+        ],
+        "enter_sec": 7.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 13.18,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "Stonehenge route map -> giant sarsen trilithons (7.15s..13.18s)"
+      },
+      {
+        "id": "popin_eclipse_moon_sun",
+        "icon_src": "episodes/17-stonehenge-megalith-computer/assets/popin_eclipse_moon_sun.png",
+        "width_px": 440,
+        "badge_title": "SOLAR & LUNAR ECLIPSES",
+        "badge_sub": "Predicted Decades in Advance",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/17-stonehenge-megalith-computer/edit/overlays/pop_eclipse_moon_sun.png",
+        "center_xy": [
+          540,
+          955
+        ],
+        "enter_sec": 39.2,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 42.68,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "predict lunar and solar eclipses decades in advance (39.20s)"
+      }
+    ],
+    "medallions": [],
+    "finale_watermark": {
+      "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "SALISBURY PLAIN \u00b7 51.18\u00b0 N",
+      "enable_start_sec": 51.38,
+      "enable_end_sec": 56.67,
+      "fade_in_start_sec": 51.4,
+      "fade_in_dur_sec": 0.34,
+      "fade_out_start_sec": 56.32,
+      "fade_out_dur_sec": 0.35
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.08,
+        "end_sec": 2.6,
+        "lines": [
+          "Nobody dragged",
+          "25-ton stones"
+        ],
+        "highlight": "25-ton stones",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.6,
+        "end_sec": 5.2,
+        "lines": [
+          "across Britain just",
+          "for a graveyard\u2014"
+        ],
+        "highlight": "graveyard",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 5.62,
+        "end_sec": 7.82,
+        "lines": [
+          "Stonehenge is a",
+          "5,000-year-old"
+        ],
+        "highlight": "5,000-year-old",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.82,
+        "end_sec": 10.12,
+        "lines": [
+          "solar and lunar",
+          "computer."
+        ],
+        "highlight": "computer.",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 10.86,
+        "end_sec": 13.38,
+        "lines": [
+          "Stand inside its giant",
+          "sarsen trilithons"
+        ],
+        "highlight": "sarsen trilithons",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 13.38,
+        "end_sec": 15.02,
+        "lines": [
+          "on the summer solstice,"
+        ],
+        "highlight": "summer solstice",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 15.08,
+        "end_sec": 16.95,
+        "lines": [
+          "and the rising sun",
+          "pierces dead-center"
+        ],
+        "highlight": "dead-center",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 16.98,
+        "end_sec": 19.42,
+        "lines": [
+          "over the distant",
+          "Heel Stone\u2014"
+        ],
+        "highlight": "Heel Stone",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 19.8,
+        "end_sec": 21.55,
+        "lines": [
+          "while the winter sunset",
+          "slides cleanly"
+        ],
+        "highlight": "winter sunset",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 21.55,
+        "end_sec": 24.1,
+        "lines": [
+          "through the opposite",
+          "towering arch."
+        ],
+        "highlight": "towering arch.",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 24.74,
+        "end_sec": 25.72,
+        "lines": [
+          "Even wilder:"
+        ],
+        "highlight": "Even wilder:",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 25.82,
+        "end_sec": 28.22,
+        "lines": [
+          "look beneath the grass",
+          "at the outer circle."
+        ],
+        "highlight": "outer circle.",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 28.74,
+        "end_sec": 30.16,
+        "lines": [
+          "56 chalk pits\u2014"
+        ],
+        "highlight": "56 chalk pits",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 30.22,
+        "end_sec": 31.54,
+        "lines": [
+          "called the Aubrey Holes\u2014"
+        ],
+        "highlight": "Aubrey Holes",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 31.6,
+        "end_sec": 34.68,
+        "lines": [
+          "ring the monument in a",
+          "precise geometric loop."
+        ],
+        "highlight": "geometric loop.",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.26,
+        "end_sec": 38.48,
+        "lines": [
+          "Move just 3 marker stones",
+          "around those 56 holes,"
+        ],
+        "highlight": "3 marker stones",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 38.64,
+        "end_sec": 41.38,
+        "lines": [
+          "and you can predict",
+          "lunar and solar eclipses"
+        ],
+        "highlight": "solar eclipses",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 41.44,
+        "end_sec": 42.82,
+        "lines": [
+          "decades in advance\u2014"
+        ],
+        "highlight": "decades in advance",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 43.14,
+        "end_sec": 46.22,
+        "lines": [
+          "matching the 18.6-year",
+          "lunar standstill cycle."
+        ],
+        "highlight": "18.6-year",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 46.66,
+        "end_sec": 49.26,
+        "lines": [
+          "Long before brass gears",
+          "or paper charts,"
+        ],
+        "highlight": "brass gears",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 49.36,
+        "end_sec": 51.85,
+        "lines": [
+          "Stonehenge turned raw",
+          "megalithic stone"
+        ],
+        "highlight": "megalithic stone",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 51.85,
+        "end_sec": 53.78,
+        "lines": [
+          "into a living",
+          "observatory"
+        ],
+        "highlight": "living",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 53.78,
+        "end_sec": 55.72,
+        "lines": [
+          "of sun, moon,",
+          "and shadow."
+        ],
+        "highlight": "sun, moon,",
+        "png": "episodes/17-stonehenge-megalith-computer/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/17-stonehenge-megalith-computer/audio/ep17_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_stone_solstice.mp3",
+      "src_offset_sec": 12.5,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 55.55,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.38,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 56.1,
+      "fade_out_dur_sec": 0.57
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/17-stonehenge-megalith-computer/edit/ep17_v1_foley_sfx.wav",
+      "volume": 0.9
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/17-stonehenge-megalith-computer/edit/ep17_stonehenge_megalith_computer_v1.mp4",
+    "poster_png": "episodes/17-stonehenge-megalith-computer/edit/ep17_poster.png",
+    "manifest_json": "episodes/17-stonehenge-megalith-computer/edit/ep17_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/17-stonehenge-megalith-computer/qa/ep17_contact8.png",
+    "qa_sample_timestamps_sec": [
+      2.2,
+      8.8,
+      15.2,
+      21.8,
+      36.2,
+      40.6,
+      47.8,
+      54.4
+    ]
+  }
+}

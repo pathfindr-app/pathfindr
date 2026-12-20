@@ -1,0 +1,20 @@
+{
+  "ep_num": 8,
+  "slug": "08-enheduanna-ur",
+  "batch_folder": "02_Batch2_Women_and_Origins_Ep08-14_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/02_Batch2_Women_and_Origins_Ep08-14_V2/Ep08_08-enheduanna-ur_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/08-enheduanna-ur/qa/ep08_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 61.96,
+  "master_lufs": -14.32,
+  "master_tp_dbtp": -2.15,
+  "size_mb": 63.69,
+  "is_merch_push": true,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_03_tarot_card_invite.wav",
+  "cta_visual": "cycles_tarot_dual_reveal.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 2640.3
+}

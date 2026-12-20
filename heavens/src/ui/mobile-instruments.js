@@ -1,0 +1,3456 @@
+/**
+ * Map of the Heavens — Dedicated Mobile Chalkboard Instrument Architecture (<= 1039px)
+ * ====================================================================================
+ * Pure ES module (Node/SSR-safe — zero top-level `window` or `document` access).
+ *
+ * Strictly obeys `heavens/AGENTS.md` Laws 1–4:
+ *   - Law 1: Real catalog/ephemeris data provenance only. Zero fabricated coordinates or copy.
+ *   - Law 2: Zero null-to-zero coercion. Every nullable numeric astronomical, astrological,
+ *            and geometry field is gated through `toFiniteNumberOrNull`.
+ *   - Law 3: Strict Astronomy vs. Astrology separation. Constellations, fixed stars, and
+ *            generic sky points NEVER receive ecliptic aspect badges or Δλ readouts.
+ *   - Law 4: Single deterministic engine (`compass-engine.js`) — zero duplicated aspect tables.
+ */
+
+import {
+  evaluateCompassMeasurement,
+  evaluateCompassAnchor,
+  findIauConstellationForJ2000Vec,
+  j2000VecToEquatorial,
+  projectJ2000ToLiveAltAz,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
+
+import {
+  SAVED_MOMENTS_KEY,
+  HERO_THEME_IDS,
+  DESKTOP_THEME_CATALOG,
+  computeTraversedConstellations,
+  renderCompassCrossSectionSvg,
+  loadSavedMoments,
+  saveSkyMoment,
+  deleteSavedMoment,
+} from "./desktop-instruments.js";
+
+import {
+  SOURCE_CITATIONS,
+  OWNER_EBOOK_WISHLIST,
+} from "../data/astro-citations.js";
+
+import {
+  TEXT_SCALE_PRESETS,
+  TEXT_SCALE_MIN,
+  TEXT_SCALE_MAX,
+  clampTextScale,
+} from "./text-scale.js";
+
+import { svgSkyVeilGlyph } from "./esoteric-glyphs.js";
+
+export {
+  SAVED_MOMENTS_KEY,
+  HERO_THEME_IDS,
+  DESKTOP_THEME_CATALOG,
+  computeTraversedConstellations,
+  renderCompassCrossSectionSvg,
+  loadSavedMoments,
+  saveSkyMoment,
+  deleteSavedMoment,
+};
+
+const THEME_BY_ID = new Map(DESKTOP_THEME_CATALOG.map((t) => [t.id, t]));
+
+const ASTRONOMY_CITATION_IDS = Object.freeze([
+  "meeus_aa",
+  "jpl_standish",
+  "iau_1976_2000",
+  "elp_2000_82",
+  "imo_meteor_showers",
+]);
+
+const ASTROLOGY_LINEAGE_CITATION_IDS = Object.freeze([
+  "ptolemy_tetrabiblos",
+  "dorotheus_carmen",
+  "valens_anthologies",
+  "lilly_christian_astrology",
+  "hand_planets_in_transit",
+  "brennan_hellenistic",
+  "george_ancient_astrology",
+  "greene_psychological",
+  "tarnas_cosmos_psyche",
+  "rudhyar_lunation",
+]);
+
+const EDGE_TIMELINE_SPANS = Object.freeze([
+  Object.freeze({ id: "now", label: "Now" }),
+  Object.freeze({ id: "6h", label: "6h" }),
+  Object.freeze({ id: "24h", label: "24h" }),
+  Object.freeze({ id: "7d", label: "7d" }),
+  Object.freeze({ id: "30d", label: "30d" }),
+]);
+
+const MOBILE_TEXT_SCALE_STEPS = Object.freeze(TEXT_SCALE_PRESETS.map((p) => p.value));
+
+const ORBITAL_VEIL_ITEMS = Object.freeze([
+  Object.freeze({ id: "all", canonical: "figures", label: "Figures", title: "Full engraved constellation figures & stars" }),
+  Object.freeze({ id: "veiled", canonical: "veiled", label: "Veiled", title: "Softened constellation figures behind starlight" }),
+  Object.freeze({ id: "stars", canonical: "stars", label: "Stars", title: "Pure starfield without constellation figures" }),
+]);
+
+const ORBITAL_LAYER_ITEMS = Object.freeze([
+  Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Live", title: "Show or hide Cyan live planets on the sky" }),
+  Object.freeze({ key: "birth", glyph: "\u2609", label: "Natal", title: "Show or hide Gold natal birth icons on the sky" }),
+  Object.freeze({ key: "arcs", glyph: "\u2505", label: "Arcs", title: "Toggle active ecliptic aspect arcs" }),
+]);
+
+const ORBITAL_VIEW_ITEMS = Object.freeze([
+  Object.freeze({ id: "relief3d", label: "3D Foil", title: "Toggle 3D celestial relief plate" }),
+  Object.freeze({ id: "tarot", label: "Tarot", title: "View framed Tarot poster card" }),
+]);
+
+const DEG2RAD = Math.PI / 180;
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function mod360(deg) {
+  const n = toFiniteNumberOrNull(deg);
+  if (n === null) return null;
+  const r = ((n % 360) + 360) % 360;
+  return r === 360 || Object.is(r, -0) ? 0 : r;
+}
+
+function angularDistFromZeroDeg(deg) {
+  const m = mod360(deg);
+  if (m === null) return null;
+  return Math.min(m, 360 - m);
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizeVeilId(veil) {
+  const v = String(veil || "all").trim().toLowerCase();
+  if (v === "figures" || v === "all") return "all";
+  if (v === "veiled") return "veiled";
+  if (v === "stars") return "stars";
+  return v;
+}
+
+function normalizeSkyCatalogs(skyMeta) {
+  if (!skyMeta || typeof skyMeta !== "object") return null;
+  if (skyMeta.meta && Array.isArray(skyMeta.meta.boundaries)) {
+    return skyMeta;
+  }
+  if (Array.isArray(skyMeta.boundaries)) {
+    return {
+      meta: skyMeta,
+      boundaries: skyMeta.boundaries,
+      constellationByEntity: skyMeta.constellationByEntity || null,
+    };
+  }
+  return null;
+}
+
+function resolveDefaultStorage() {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Storage unavailable (private mode / sandbox)
+  }
+  return null;
+}
+
+function formatShortMomentDate(isoStr, ianaTz = null) {
+  try {
+    const dt = new Date(isoStr);
+    if (!Number.isFinite(dt.getTime())) return "";
+    const opts = {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    };
+    if (ianaTz) opts.timeZone = ianaTz;
+    return new Intl.DateTimeFormat("en-US", opts).format(dt);
+  } catch {
+    return String(isoStr || "").slice(0, 16).replace("T", " ");
+  }
+}
+
+// =============================================================================
+// 1. PURE TESTABLE UNDO STACK: createMobileUndoStack({ maxSteps = 10 })
+// =============================================================================
+
+function normalizeUndoSnapshot(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const zoom = toFiniteNumberOrNull(raw.zoom);
+  const bearingDeg = toFiniteNumberOrNull(raw.bearingDeg);
+  const offsetMin = toFiniteNumberOrNull(raw.offsetMin);
+
+  return {
+    presetId: typeof raw.presetId === "string" ? raw.presetId : null,
+    mode: typeof raw.mode === "string" ? raw.mode : null,
+    skyVeil: typeof raw.skyVeil === "string" ? normalizeVeilId(raw.skyVeil) : null,
+    showLivePlanets: typeof raw.showLivePlanets === "boolean" ? raw.showLivePlanets : null,
+    showNatalGold: typeof raw.showNatalGold === "boolean" ? raw.showNatalGold : null,
+    showAspects: typeof raw.showAspects === "boolean" ? raw.showAspects : null,
+    appView: typeof raw.appView === "string" ? raw.appView : null,
+    zoom: zoom !== null ? Math.round(zoom * 1000) / 1000 : null,
+    bearingDeg: bearingDeg !== null ? Math.round(mod360(bearingDeg) * 10) / 10 : null,
+    readingMode: typeof raw.readingMode === "string" ? raw.readingMode : null,
+    offsetMin: offsetMin !== null ? Math.round(offsetMin * 100) / 100 : null,
+    focusedEntity: raw.focusedEntity !== undefined ? raw.focusedEntity : null,
+  };
+}
+
+function canonicalUndoSignature(norm) {
+  if (!norm) return "";
+  const focusKey = norm.focusedEntity && typeof norm.focusedEntity === "object"
+    ? JSON.stringify(norm.focusedEntity)
+    : String(norm.focusedEntity ?? "");
+  return [
+    norm.presetId ?? "",
+    norm.mode ?? "",
+    norm.skyVeil ?? "",
+    norm.showLivePlanets === null ? "" : (norm.showLivePlanets ? "1" : "0"),
+    norm.showNatalGold === null ? "" : (norm.showNatalGold ? "1" : "0"),
+    norm.showAspects === null ? "" : (norm.showAspects ? "1" : "0"),
+    norm.appView ?? "",
+    norm.zoom === null ? "" : norm.zoom.toFixed(3),
+    norm.bearingDeg === null ? "" : norm.bearingDeg.toFixed(1),
+    norm.readingMode ?? "",
+    norm.offsetMin === null ? "" : norm.offsetMin.toFixed(2),
+    focusKey,
+  ].join("|");
+}
+
+function cloneSnapshot(snap) {
+  if (!snap || typeof snap !== "object") return snap;
+  const copy = { ...snap };
+  if (snap.focusedEntity && typeof snap.focusedEntity === "object") {
+    copy.focusedEntity = Array.isArray(snap.focusedEntity)
+      ? [...snap.focusedEntity]
+      : { ...snap.focusedEntity };
+  }
+  return copy;
+}
+
+/**
+ * Pure testable state history stack for 1-tap Mobile Undo.
+ * Deduplicates consecutive identical states via canonical signature.
+ *
+ * @param {{ maxSteps?: number }} [options]
+ */
+export function createMobileUndoStack({ maxSteps = 10 } = {}) {
+  const rawMax = toFiniteNumberOrNull(maxSteps);
+  const limit = rawMax !== null ? Math.max(1, Math.round(rawMax)) : 10;
+  const entries = [];
+
+  function push(snapshot) {
+    const normalized = normalizeUndoSnapshot(snapshot);
+    if (!normalized) return false;
+    const sig = canonicalUndoSignature(normalized);
+    if (entries.length > 0 && entries[entries.length - 1].sig === sig) {
+      return false;
+    }
+    entries.push({
+      sig,
+      snapshot: cloneSnapshot({ ...snapshot, ...normalized }),
+    });
+    while (entries.length > limit) {
+      entries.shift();
+    }
+    return true;
+  }
+
+  function undo() {
+    if (entries.length <= 1) return null;
+    entries.pop();
+    return cloneSnapshot(entries[entries.length - 1].snapshot);
+  }
+
+  function peek() {
+    if (entries.length === 0) return null;
+    return cloneSnapshot(entries[entries.length - 1].snapshot);
+  }
+
+  function canUndo() {
+    return entries.length > 1;
+  }
+
+  function size() {
+    return entries.length;
+  }
+
+  function clear() {
+    entries.length = 0;
+  }
+
+  return {
+    push,
+    undo,
+    peek,
+    canUndo,
+    size,
+    clear,
+  };
+}
+
+// =============================================================================
+// 2. PURE DYNAMIC LUNAR PHASE VECTOR HELPER: formatLunarPhaseGlyph
+// =============================================================================
+
+function buildMoonTerminatorPath(illumFrac, waxing) {
+  const r = 8.5;
+  const cx = 12;
+  const topY = cx - r;    // 3.5
+  const botY = cx + r;    // 20.5
+
+  if (illumFrac === null) {
+    // Clean neutral waxing crescent silhouette when illumination is unknown (no fake 0% claim)
+    return `M ${cx} ${topY} A ${r} ${r} 0 0 1 ${cx} ${botY} A 4.2 ${r} 0 0 0 ${cx} ${topY} Z`;
+  }
+
+  const f = clamp(illumFrac, 0, 1);
+  if (f <= 0.02) {
+    // New Moon — thin hollow ring path (rendered as stroke, unlit core)
+    return `M ${cx} ${topY} A ${r} ${r} 0 1 0 ${cx} ${botY} A ${r} ${r} 0 1 0 ${cx} ${topY} Z`;
+  }
+  if (f >= 0.98) {
+    // Full Moon — complete illuminated disc
+    return `M ${cx} ${topY} A ${r} ${r} 0 1 1 ${cx} ${botY} A ${r} ${r} 0 1 1 ${cx} ${topY} Z`;
+  }
+
+  const isWax = waxing !== false;
+  const rx = Math.abs(1 - 2 * f) * r;
+
+  if (isWax) {
+    // Illuminated right limb: top -> bottom clockwise (sweep=1)
+    if (rx < 0.18) {
+      // Exact First Quarter
+      return `M ${cx} ${topY} A ${r} ${r} 0 0 1 ${cx} ${botY} L ${cx} ${topY} Z`;
+    }
+    const termSweep = f < 0.5 ? 0 : 1;
+    return `M ${cx} ${topY} A ${r} ${r} 0 0 1 ${cx} ${botY} A ${rx.toFixed(2)} ${r} 0 0 ${termSweep} ${cx} ${topY} Z`;
+  }
+
+  // Waning: illuminated left limb: top -> bottom counter-clockwise (sweep=0)
+  if (rx < 0.18) {
+    // Exact Last Quarter
+    return `M ${cx} ${topY} A ${r} ${r} 0 0 0 ${cx} ${botY} L ${cx} ${topY} Z`;
+  }
+  const termSweep = f < 0.5 ? 1 : 0;
+  return `M ${cx} ${topY} A ${r} ${r} 0 0 0 ${cx} ${botY} A ${rx.toFixed(2)} ${r} 0 0 ${termSweep} ${cx} ${topY} Z`;
+}
+
+function buildMoonPhaseSvg(svgPath, isNew, label) {
+  const litClass = isNew ? "m-lunar-lit m-lunar-lit--new" : "m-lunar-lit";
+  const fillAttr = isNew ? "none" : "currentColor";
+  return `<svg class="m-lunar-svg" viewBox="0 0 24 24" width="15" height="15" role="img" aria-label="${escapeHtml(label)}"><circle class="m-lunar-disc" cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.15" opacity="0.52"/><path class="${litClass}" d="${svgPath}" fill="${fillAttr}" opacity="${isNew ? "0.4" : "0.94"}"/><circle class="m-lunar-rim" cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.15" opacity="0.52"/></svg>`;
+}
+
+/**
+ * Pure lunar phase formatter & vector SVG generator.
+ * Strictly obeys Law 2 via `toFiniteNumberOrNull` (never coerces null/empty to 0°).
+ *
+ * Accepts:
+ *   - An elongation angle in degrees (`0..360°`, Sun->Moon), OR
+ *   - A Moon ephemeris object (`{ elongationDeg, phaseDeg, phasePct, phaseFrac, waxing, phaseWaxing }`).
+ *
+ * @param {number|object|null|undefined} elongDegOrMoon
+ * @returns {{ glyph: string, label: string, illumPct: number|null, waxing: boolean|null, elongationDeg: number|null, svgPath: string, svg: string }}
+ */
+export function formatLunarPhaseGlyph(elongDegOrMoon) {
+  let elongDeg = null;
+  let illumFrac = null;
+  let waxing = null;
+
+  if (elongDegOrMoon !== null && elongDegOrMoon !== undefined && typeof elongDegOrMoon === "object") {
+    const rawElong = toFiniteNumberOrNull(
+      elongDegOrMoon.elongationDeg !== undefined
+        ? elongDegOrMoon.elongationDeg
+        : elongDegOrMoon.phaseDeg
+    );
+    if (rawElong !== null) {
+      elongDeg = mod360(rawElong);
+      illumFrac = 0.5 * (1 - Math.cos(elongDeg * DEG2RAD));
+      waxing = elongDeg < 180;
+    } else {
+      const rawPct = toFiniteNumberOrNull(elongDegOrMoon.phasePct);
+      const rawFrac = toFiniteNumberOrNull(elongDegOrMoon.phaseFrac);
+      if (rawPct !== null) {
+        illumFrac = clamp(rawPct / 100, 0, 1);
+      } else if (rawFrac !== null) {
+        illumFrac = clamp(rawFrac, 0, 1);
+      }
+      if (typeof elongDegOrMoon.waxing === "boolean") {
+        waxing = elongDegOrMoon.waxing;
+      } else if (typeof elongDegOrMoon.phaseWaxing === "boolean") {
+        waxing = elongDegOrMoon.phaseWaxing;
+      } else if (illumFrac !== null) {
+        waxing = true;
+      }
+    }
+  } else {
+    const rawElong = toFiniteNumberOrNull(elongDegOrMoon);
+    if (rawElong !== null) {
+      elongDeg = mod360(rawElong);
+      illumFrac = 0.5 * (1 - Math.cos(elongDeg * DEG2RAD));
+      waxing = elongDeg < 180;
+    }
+  }
+
+  if (illumFrac === null) {
+    const fallbackPath = buildMoonTerminatorPath(null, true);
+    return {
+      glyph: "\u263D",
+      label: "Moon",
+      illumPct: null,
+      waxing: null,
+      elongationDeg: null,
+      svgPath: fallbackPath,
+      svg: buildMoonPhaseSvg(fallbackPath, false, "Moon"),
+    };
+  }
+
+  const illumPct = Math.round(illumFrac * 100);
+  const isWax = waxing !== false;
+  let glyph = "\u263D";
+  let label = "Moon";
+  let isNew = false;
+
+  if (illumPct <= 2) {
+    glyph = "\uD83C\uDF11";
+    label = "New Moon";
+    isNew = true;
+  } else if (illumPct >= 98) {
+    glyph = "\uD83C\uDF15";
+    label = "Full Moon";
+  } else if (illumPct >= 44 && illumPct <= 56) {
+    glyph = isWax ? "\uD83C\uDF13" : "\uD83C\uDF17";
+    label = isWax ? "First Quarter" : "Last Quarter";
+  } else if (illumPct < 44) {
+    glyph = isWax ? "\uD83C\uDF12" : "\uD83C\uDF18";
+    label = isWax ? "Waxing Crescent" : "Waning Crescent";
+  } else {
+    glyph = isWax ? "\uD83C\uDF14" : "\uD83C\uDF16";
+    label = isWax ? "Waxing Gibbous" : "Waning Gibbous";
+  }
+
+  const svgPath = buildMoonTerminatorPath(illumFrac, isWax);
+  const svg = buildMoonPhaseSvg(svgPath, isNew, `${label} ${illumPct}%`);
+
+  return {
+    glyph,
+    label,
+    illumPct,
+    waxing: isWax,
+    elongationDeg: elongDeg,
+    svgPath,
+    svg,
+  };
+}
+
+// =============================================================================
+// 3. PURE HORIZON COLLAR TICK & UPRIGHT LABEL GEOMETRY
+// =============================================================================
+
+function normalizeUprightAngleDeg(rawDeg) {
+  let a = (((rawDeg % 360) + 540) % 360) - 180;
+  let flipped = false;
+  if (a > 90) {
+    a -= 180;
+    flipped = true;
+  } else if (a < -90) {
+    a += 180;
+    flipped = true;
+  }
+  if (Object.is(a, -0)) a = 0;
+  return { angleDeg: Math.round(a * 100) / 100, flipped };
+}
+
+/**
+ * Pure geometry solver for the zoomed/twisted Mobile Horizon Collar HUD.
+ * Matches `engine.js` line 1364 (`orthoCam.up = (-sin(bearing), cos(bearing), 0)`)
+ * and `frame-geometry.js` line 1277 (`0° N = +Y`, `90° E = -X`, `180° S = -Y`, `270° W = +X`),
+ * so bearing `θ` rotates North clockwise from top to `screenAngleDeg = θ`, and any azimuth `az`
+ * sits at `screenAngleDeg = bearing - az` clockwise from 12 o'clock.
+ *
+ * Strictly obeys Law 2 via `toFiniteNumberOrNull`.
+ * Guarantees NO label is ever upside-down (`textAngleDeg ∈ [-90°, +90°]`) and skips
+ * colliding minor numerals automatically when `radiusPx` is compact.
+ *
+ * @param {{ centerX: number, centerY: number, radiusPx: number, bearingDeg?: number|null, zoom?: number|null }} params
+ */
+export function computeHorizonCollarTickGeometry({
+  centerX,
+  centerY,
+  radiusPx,
+  bearingDeg = 0,
+  zoom = 1,
+} = {}) {
+  const cx = toFiniteNumberOrNull(centerX);
+  const cy = toFiniteNumberOrNull(centerY);
+  const r = toFiniteNumberOrNull(radiusPx);
+  const rawBearing = toFiniteNumberOrNull(bearingDeg);
+  const rawZoom = toFiniteNumberOrNull(zoom);
+
+  if (cx === null || cy === null || r === null || r <= 0) {
+    return {
+      valid: false,
+      isActive: false,
+      isZoomed: false,
+      isTwisted: false,
+      bearingDeg: rawBearing !== null ? mod360(rawBearing) : null,
+      zoom: rawZoom,
+      cardinals: [],
+      ticks: [],
+      numerals: [],
+      northMarker: null,
+    };
+  }
+
+  const effBearing = rawBearing !== null ? mod360(rawBearing) : 0;
+  const effZoom = rawZoom !== null && rawZoom > 0 ? rawZoom : 1;
+  const twistDelta = angularDistFromZeroDeg(effBearing) ?? 0;
+  const isZoomed = effZoom > 1.005;
+  const isTwisted = twistDelta > 0.5;
+  const isActive = isZoomed || isTwisted;
+
+  const cardinalDefs = [
+    { azDeg: 0, label: r >= 112 ? "NORTH HORIZON" : "NORTH", shortLabel: "N", isNorth: true },
+    { azDeg: 90, label: "EAST", shortLabel: "E", isNorth: false },
+    { azDeg: 180, label: "SOUTH", shortLabel: "S", isNorth: false },
+    { azDeg: 270, label: "WEST", shortLabel: "W", isNorth: false },
+  ];
+
+  // Point on rim at screen clockwise angle from top (0° = 12 o'clock, +90° = 3 o'clock)
+  const rimPoint = (azDeg, radPx) => {
+    const screenAngleDeg = mod360(effBearing - azDeg);
+    const screenRad = screenAngleDeg * DEG2RAD;
+    return {
+      screenAngleDeg,
+      x: Math.round((cx + radPx * Math.sin(screenRad)) * 100) / 100,
+      y: Math.round((cy - radPx * Math.cos(screenRad)) * 100) / 100,
+    };
+  };
+
+  const labelRadius = r + (r >= 140 ? 15 : 12);
+  const numeralRadius = r + (r >= 140 ? 13 : 10.5);
+
+  const cardinals = cardinalDefs.map((def) => {
+    const pos = rimPoint(def.azDeg, labelRadius);
+    const { angleDeg, flipped } = normalizeUprightAngleDeg(pos.screenAngleDeg);
+    return {
+      azDeg: def.azDeg,
+      label: def.label,
+      shortLabel: def.shortLabel,
+      isNorth: def.isNorth,
+      screenAngleDeg: pos.screenAngleDeg,
+      x: pos.x,
+      y: pos.y,
+      textAngleDeg: angleDeg,
+      flipped,
+    };
+  });
+
+  // 24 ticks every 15° around the aperture rim
+  const ticks = [];
+  for (let az = 0; az < 360; az += 15) {
+    const isCardinal = az % 90 === 0;
+    const isMajor30 = az % 30 === 0;
+    const tickLen = isCardinal ? 7.5 : (isMajor30 ? 5.0 : 2.8);
+    const pInner = rimPoint(az, r - 0.5);
+    const pOuter = rimPoint(az, r + tickLen);
+    ticks.push({
+      azDeg: az,
+      isCardinal,
+      isMajor: isMajor30,
+      screenAngleDeg: pInner.screenAngleDeg,
+      x1: pInner.x,
+      y1: pInner.y,
+      x2: pOuter.x,
+      y2: pOuter.y,
+    });
+  }
+
+  // Azimuth numerals every 30° (or 15° when zoomed large), strictly skipping collisions with cardinals
+  // Calculate minimum angular clearance needed around NORTH HORIZON vs E/S/W based on real arc length
+  const northHalfArcDeg = (46 / Math.max(60, labelRadius)) / DEG2RAD;
+  const minorCardHalfArcDeg = (22 / Math.max(60, labelRadius)) / DEG2RAD;
+  const numeralStep = r >= 185 ? 30 : 30;
+  const minNumeralGapPx = 22;
+
+  const numerals = [];
+  let lastPlacedAz = null;
+
+  for (let az = 0; az < 360; az += numeralStep) {
+    if (az % 90 === 0) continue; // Cardinal labels occupy 0°, 90°, 180°, 270°
+
+    // Check geometric arc clearance against NORTH HORIZON (0°) and E/S/W
+    const distNorth = Math.min(az, 360 - az);
+    if (distNorth < northHalfArcDeg + 8) continue;
+
+    const distE = Math.abs(az - 90);
+    const distS = Math.abs(az - 180);
+    const distW = Math.abs(az - 270);
+    if (Math.min(distE, distS, distW) < minorCardHalfArcDeg + 6) continue;
+
+    if (lastPlacedAz !== null) {
+      const arcPx = ((az - lastPlacedAz) * DEG2RAD) * numeralRadius;
+      if (arcPx < minNumeralGapPx) continue;
+    }
+
+    const pos = rimPoint(az, numeralRadius);
+    const { angleDeg, flipped } = normalizeUprightAngleDeg(pos.screenAngleDeg);
+    numerals.push({
+      azDeg: az,
+      label: `${az}\u00B0`,
+      screenAngleDeg: pos.screenAngleDeg,
+      x: pos.x,
+      y: pos.y,
+      textAngleDeg: angleDeg,
+      flipped,
+    });
+    lastPlacedAz = az;
+  }
+
+  const northMarker = cardinals[0] || null;
+
+  return {
+    valid: true,
+    isActive,
+    isZoomed,
+    isTwisted,
+    twistDeltaDeg: Math.round(twistDelta * 10) / 10,
+    bearingDeg: effBearing,
+    zoom: effZoom,
+    centerX: cx,
+    centerY: cy,
+    radiusPx: r,
+    cardinals,
+    ticks,
+    numerals,
+    northMarker,
+  };
+}
+
+// =============================================================================
+// 4. MAIN MOBILE INSTRUMENTS CONTROLLER: createMobileInstruments(deps)
+// =============================================================================
+
+function formatHorizonDetailLine(astroInfo) {
+  const horiz = astroInfo?.horizontal || null;
+  const eq = astroInfo?.equatorial || null;
+  const parts = [];
+  if (horiz) {
+    const alt = toFiniteNumberOrNull(horiz.altDeg);
+    const az = toFiniteNumberOrNull(horiz.azDeg);
+    if (alt !== null) {
+      parts.push(`${horiz.aboveHorizon ? "Above" : "Below"} Horizon (${alt >= 0 ? "+" : ""}${alt.toFixed(1)}\u00B0)`);
+    }
+    if (az !== null) {
+      parts.push(`Az ${az.toFixed(0)}\u00B0 ${horiz.compassDir || ""}`.trim());
+    }
+  }
+  if (eq && eq.raFormatted && eq.decFormatted) {
+    parts.push(`J2000 ${eq.raFormatted}, ${eq.decFormatted}`);
+  }
+  return parts.join(" \u00B7 ") || "\u2014";
+}
+
+function isMoonLikeName(name) {
+  const s = String(name || "").trim().toLowerCase();
+  return s === "moon" || s.startsWith("moon ") || s.includes("lunar") || s.includes("full moon") || s.includes("new moon");
+}
+
+function buildMiniGlobeSvg() {
+  return `
+    <svg class="m-orb-globe-svg" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
+      <defs>
+        <radialGradient id="m-orb-globe-grad" cx="34%" cy="30%" r="72%">
+          <stop offset="0%" class="m-orb-stop-a" />
+          <stop offset="56%" class="m-orb-stop-b" />
+          <stop offset="100%" class="m-orb-stop-c" />
+        </radialGradient>
+      </defs>
+      <circle class="m-orb-globe-disc" cx="14" cy="14" r="11.2" fill="url(#m-orb-globe-grad)" />
+      <ellipse class="m-orb-globe-grid" cx="14" cy="14" rx="5.2" ry="11.0" fill="none" />
+      <ellipse class="m-orb-globe-grid" cx="14" cy="14" rx="11.0" ry="4.4" fill="none" />
+      <line class="m-orb-globe-ecliptic" x1="4.4" y1="18.2" x2="23.6" y2="9.8" />
+      <circle class="m-orb-globe-rim" cx="14" cy="14" r="11.2" fill="none" />
+    </svg>
+  `.trim();
+}
+
+/**
+ * Create the dedicated Mobile Chalkboard Instruments Controller (`<= 1039px`).
+ *
+ * @param {object} [deps]
+ */
+export function createMobileInstruments(deps = {}) {
+  const storage = deps.storage || resolveDefaultStorage();
+  const undoStack = createMobileUndoStack({ maxSteps: deps.maxUndoSteps ?? 10 });
+
+  const uiState = {
+    viewOrbOpen: false,
+    viewOrbExpanded: false,
+    momentsOpen: false,
+    logMenuOpen: false,
+    sourcesOpen: false,
+    edgeTimelineOpen: false,
+    dockCollapsed: true,
+    compassActive: false,
+    presetId: "ASA_SMITH_1850",
+    skyVeil: "all",
+    showLivePlanets: true,
+    showNatalGold: true,
+    showAspects: true,
+    appView: "sky",
+    mode: "local",
+    soundMuted: false,
+    textScale: 1,
+    textScaleLabel: "100%",
+    timelineState: {
+      span: "now",
+      isPlaying: false,
+      timeLabel: "Live Sky",
+      fraction: 0.5,
+    },
+    skyContext: {
+      mode: "local",
+      locationLabel: "Local Horizon",
+      dateTimeLabel: "Live Sky",
+      birthLabel: "",
+      moon: null,
+      moonSign: "",
+    },
+    focusContext: null,
+    compassState: {
+      ptA: null,
+      ptB: null,
+      measurement: null,
+      anchorEval: null,
+      traversed: [],
+    },
+    apertureState: null,
+  };
+
+  const els = {
+    viewOrbRoot: null,
+    viewOrbHub: null,
+    viewOrbStage: null,
+    topReadout: null,
+    stageBar: null,
+    compassStage: null,
+    horizonHud: null,
+    horizonSvg: null,
+    horizonResetBtn: null,
+    momentsTrigger: null,
+    momentsDrawer: null,
+    momentsTitleInput: null,
+    momentsList: null,
+    undoBtn: null,
+    logTrigger: null,
+    logPopover: null,
+    sheetEl: null,
+    sheetHead: null,
+    sheetBody: null,
+    sheetCompassBtn: null,
+    copyBtn: null,
+    scrollCue: null,
+    textDecBtn: null,
+    textIncBtn: null,
+    sourcesBtn: null,
+    dockEl: null,
+    dockGlyphBtn: null,
+    dockCollapseBtn: null,
+    edgeTimelineRail: null,
+    edgeTimelinePanel: null,
+    edgeTimelineBead: null,
+    edgeTimelineScrubHint: null,
+    edgeTimelineScrub: null,
+    edgeTimelinePlayBtn: null,
+    edgeTimelineTimeLabel: null,
+    sourcesTrigger: null,
+    sourcesDrawer: null,
+  };
+
+  const cleanupFns = [];
+  const twinkleTimers = new WeakMap();
+  let copyFeedbackTimer = null;
+  let dockMounted = false;
+  let edgeTimelineMounted = false;
+  let sourcesDrawerMounted = false;
+
+  function addTrackedListener(target, type, handler, opts) {
+    if (!target || typeof target.addEventListener !== "function") return;
+    target.addEventListener(type, handler, opts);
+    cleanupFns.push(() => target.removeEventListener(type, handler, opts));
+  }
+
+  function triggerChalkboardTwinkle(el) {
+    if (!el || !el.classList) return;
+    const prevTimer = twinkleTimers.get(el);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      twinkleTimers.delete(el);
+    }
+    el.classList.remove("is-twinkling");
+    // Force reflow so repeat triggers cleanly replay the starlight ink-in
+    void el.offsetWidth;
+    el.classList.add("is-twinkling");
+    const timer = setTimeout(() => {
+      el.classList.remove("is-twinkling");
+      twinkleTimers.delete(el);
+    }, 390);
+    twinkleTimers.set(el, timer);
+  }
+
+  function closeAllPopovers(except = null) {
+    if (except !== "viewOrb" && uiState.viewOrbOpen) closeOrbitalView();
+    if (except !== "moments" && uiState.momentsOpen) closeSavedMoments();
+    if (except !== "logMenu" && uiState.logMenuOpen) closeLogMenu();
+    if (except !== "sources" && uiState.sourcesOpen) closeSourcesDrawer();
+    if (except !== "edgeTimeline" && uiState.edgeTimelineOpen) closeEdgeTimeline();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. MINI-GLOBE ORBITAL VIEW & THEME INSTRUMENT (`#mobile-view-orb`)
+  // ---------------------------------------------------------------------------
+
+  function updateOrbitalLayout() {
+    if (!els.viewOrbRoot || !els.viewOrbStage) return;
+    const open = uiState.viewOrbOpen;
+    const expanded = uiState.viewOrbExpanded;
+
+    els.viewOrbRoot.classList.toggle("is-open", open);
+    els.viewOrbRoot.classList.toggle("is-expanded", expanded);
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("is-mobile-orb-open", open);
+    }
+    if (els.viewOrbHub) {
+      els.viewOrbHub.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    // Center the celestial theme arc across the mobile viewport so all 5 primary orbs
+    // ("ARCHIVAL", "ROSE", "GILDED", "AHSOKA", "ALL 10") and 6 expanded orbs have generous
+    // horizontal separation (>= 68px primary on 360px+) and zero label overlap or clipping.
+    const vw = typeof window !== "undefined" ? window.innerWidth : 390;
+    const hubRect = els.viewOrbHub && typeof els.viewOrbHub.getBoundingClientRect === "function"
+      ? els.viewOrbHub.getBoundingClientRect()
+      : { left: vw - 132, top: 22, width: 34, height: 34 };
+    const hubCx = hubRect.left + hubRect.width * 0.5;
+
+    const ringGuides = els.viewOrbStage.querySelector(".m-orb-ring-guides");
+    if (ringGuides) {
+      ringGuides.style.setProperty("--m-guide-x", `${(vw * 0.5 - hubCx).toFixed(1)}px`);
+    }
+
+    const placeShallowArc = (idx, count, marginX, edgeY, sagY) => {
+      const t = count > 1 ? idx / (count - 1) : 0.5;
+      const u = (t - 0.5) * 2; // -1 .. +1
+      const absX = marginX + t * Math.max(0, vw - marginX * 2);
+      const relX = absX - hubCx;
+      const relY = edgeY + (1 - u * u) * sagY;
+      return { x: relX, y: relY };
+    };
+
+    // Primary orbital arc: 5 evenly spaced orbs across x in [44, vw - 44] along y = 48..70px
+    const primaryNodes = els.viewOrbStage.querySelectorAll("[data-m-orb-ring='primary']");
+    const primaryMarginX = Math.min(44, Math.max(36, vw * 0.115));
+    const primaryCount = primaryNodes.length || 5;
+    primaryNodes.forEach((node, idx) => {
+      const { x, y } = placeShallowArc(idx, primaryCount, primaryMarginX, 48, 22);
+      node.style.setProperty("--m-orb-x", `${x.toFixed(1)}px`);
+      node.style.setProperty("--m-orb-y", `${y.toFixed(1)}px`);
+      node.style.setProperty("--m-orb-delay", `${idx * 22}ms`);
+    });
+
+    // Secondary expanded theme arc: 6 remaining themes cleanly below along y = 114..134px
+    const extraNodes = els.viewOrbStage.querySelectorAll("[data-m-orb-ring='extra-themes']");
+    const extraMarginX = vw <= 370 ? 30 : 34;
+    const extraCount = extraNodes.length || 6;
+    extraNodes.forEach((node, idx) => {
+      const { x, y } = placeShallowArc(idx, extraCount, extraMarginX, 114, 20);
+      node.style.setProperty("--m-orb-x", `${x.toFixed(1)}px`);
+      node.style.setProperty("--m-orb-y", `${y.toFixed(1)}px`);
+      node.style.setProperty("--m-orb-delay", `${idx * 20}ms`);
+      node.hidden = !expanded;
+    });
+
+    // Outer orbiting nest: ultra-compact unboxed hairline rows tucked cleanly beneath the theme arc
+    const outerNest = els.viewOrbStage.querySelector(".m-orb-outer-nest");
+    if (outerNest) {
+      const nestTop = expanded ? 174 : 114;
+      const nestWidth = Math.min(vw - 24, 320);
+      const desiredLeft = clamp(vw * 0.5 - nestWidth * 0.5, 12, vw - nestWidth - 12);
+      outerNest.style.setProperty("--m-nest-x", `${(desiredLeft - hubCx).toFixed(1)}px`);
+      outerNest.style.setProperty("--m-nest-y", `${nestTop}px`);
+      outerNest.style.setProperty("--m-nest-w", `${nestWidth}px`);
+    }
+  }
+
+  function openOrbitalView() {
+    closeAllPopovers("viewOrb");
+    uiState.viewOrbOpen = true;
+    updateOrbitalLayout();
+  }
+
+  function closeOrbitalView() {
+    uiState.viewOrbOpen = false;
+    uiState.viewOrbExpanded = false;
+    updateOrbitalLayout();
+  }
+
+  function syncViewState(next = {}) {
+    if (next.presetId && THEME_BY_ID.has(next.presetId)) {
+      uiState.presetId = next.presetId;
+    }
+    if (next.skyVeil !== undefined) {
+      uiState.skyVeil = normalizeVeilId(next.skyVeil);
+    }
+    if (typeof next.showLivePlanets === "boolean") {
+      uiState.showLivePlanets = next.showLivePlanets;
+    }
+    if (typeof next.showNatalGold === "boolean") {
+      uiState.showNatalGold = next.showNatalGold;
+    }
+    if (typeof next.showAspects === "boolean") {
+      uiState.showAspects = next.showAspects;
+    }
+    if (typeof next.appView === "string" && next.appView) {
+      uiState.appView = next.appView;
+    }
+    if (typeof next.mode === "string" && next.mode) {
+      uiState.mode = next.mode;
+      uiState.skyContext.mode = next.mode;
+    }
+    if (typeof next.soundMuted === "boolean") {
+      uiState.soundMuted = next.soundMuted;
+    }
+
+    const activeTheme = THEME_BY_ID.get(uiState.presetId) || DESKTOP_THEME_CATALOG[0];
+
+    if (els.viewOrbHub) {
+      els.viewOrbHub.style.setProperty("--m-orb-swatch-a", activeTheme.swatch[0]);
+      els.viewOrbHub.style.setProperty("--m-orb-swatch-b", activeTheme.swatch[1]);
+      els.viewOrbHub.style.setProperty("--m-orb-swatch-c", activeTheme.swatch[2]);
+      els.viewOrbHub.setAttribute("aria-label", `Theme & Sky View (${activeTheme.fullLabel})`);
+      els.viewOrbHub.setAttribute("title", `Theme & Sky View \u00B7 ${activeTheme.fullLabel}`);
+      const stopA = els.viewOrbHub.querySelector(".m-orb-stop-a");
+      const stopB = els.viewOrbHub.querySelector(".m-orb-stop-b");
+      const stopC = els.viewOrbHub.querySelector(".m-orb-stop-c");
+      if (stopA) stopA.setAttribute("stop-color", activeTheme.swatch[0]);
+      if (stopB) stopB.setAttribute("stop-color", activeTheme.swatch[1]);
+      if (stopC) stopC.setAttribute("stop-color", activeTheme.swatch[2]);
+    }
+
+    if (els.viewOrbStage) {
+      els.viewOrbStage.querySelectorAll("[data-m-orb-preset]").forEach((btn) => {
+        const isActive = btn.dataset.mOrbPreset === uiState.presetId;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+
+      const expandBtn = els.viewOrbStage.querySelector("[data-m-orb-action='toggle-all-themes']");
+      if (expandBtn) {
+        expandBtn.classList.toggle("is-active", uiState.viewOrbExpanded);
+        expandBtn.setAttribute("aria-expanded", uiState.viewOrbExpanded ? "true" : "false");
+        const lbl = expandBtn.querySelector(".m-orb-node-label");
+        if (lbl) lbl.textContent = uiState.viewOrbExpanded ? "Less" : "All 10";
+      }
+
+      els.viewOrbStage.querySelectorAll("[data-m-orb-veil]").forEach((btn) => {
+        const isActive = normalizeVeilId(btn.dataset.mOrbVeil) === uiState.skyVeil;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+
+      els.viewOrbStage.querySelectorAll("[data-m-orb-layer]").forEach((btn) => {
+        const k = btn.dataset.mOrbLayer;
+        const on = k === "tonight"
+          ? uiState.showLivePlanets
+          : (k === "birth" ? uiState.showNatalGold : uiState.showAspects);
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+
+      els.viewOrbStage.querySelectorAll("[data-m-orb-view]").forEach((btn) => {
+        const isActive = btn.dataset.mOrbView === uiState.appView;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+    }
+
+    if (els.stageBar) {
+      els.stageBar.querySelectorAll("[data-m-stage-veil]").forEach((btn) => {
+        const isActive = normalizeVeilId(btn.dataset.mStageVeil) === uiState.skyVeil;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+      els.stageBar.querySelectorAll("[data-m-stage-layer]").forEach((btn) => {
+        const k = btn.dataset.mStageLayer;
+        const on = k === "tonight"
+          ? uiState.showLivePlanets
+          : (k === "birth" ? uiState.showNatalGold : uiState.showAspects);
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    if (els.logPopover) {
+      const soundBtn = els.logPopover.querySelector("[data-m-log-action='sound']");
+      if (soundBtn) {
+        soundBtn.classList.toggle("is-muted", uiState.soundMuted);
+        soundBtn.setAttribute("aria-pressed", uiState.soundMuted ? "true" : "false");
+        const sub = soundBtn.querySelector(".m-log-item-state");
+        if (sub) sub.textContent = uiState.soundMuted ? "Off" : "On";
+      }
+    }
+
+    renderTopChalkboardReadout();
+  }
+
+  function mountViewOrb(containerEl) {
+    if (!containerEl || typeof document === "undefined") return null;
+    els.viewOrbRoot = containerEl;
+    containerEl.classList.add("mobile-view-orb");
+    containerEl.innerHTML = "";
+
+    const hubBtn = document.createElement("button");
+    hubBtn.id = "btn-mobile-view-orb-hub";
+    hubBtn.type = "button";
+    hubBtn.className = "m-orb-hub";
+    hubBtn.setAttribute("aria-haspopup", "true");
+    hubBtn.setAttribute("aria-expanded", "false");
+    hubBtn.setAttribute("aria-label", "Theme and Sky View");
+    hubBtn.innerHTML = buildMiniGlobeSvg();
+
+    const stage = document.createElement("div");
+    stage.className = "m-orb-stage";
+    stage.setAttribute("role", "group");
+    stage.setAttribute("aria-label", "Sky plate themes and layers");
+
+    const ringGuides = document.createElement("div");
+    ringGuides.className = "m-orb-ring-guides";
+    ringGuides.setAttribute("aria-hidden", "true");
+    stage.appendChild(ringGuides);
+
+    // Inner Orbital Ring: 4 Hero Themes
+    const heroThemes = DESKTOP_THEME_CATALOG.filter((t) => HERO_THEME_IDS.includes(t.id));
+    for (const theme of heroThemes) {
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = "m-orb-node";
+      node.dataset.mOrbRing = "primary";
+      node.dataset.mOrbPreset = theme.id;
+      node.setAttribute("aria-pressed", "false");
+      node.title = theme.fullLabel;
+      node.innerHTML = `
+        <span class="m-orb-swatch ${theme.sealClass}" style="background:radial-gradient(circle at 32% 28%, ${theme.swatch[0]} 0%, ${theme.swatch[1]} 55%, ${theme.swatch[2]} 100%)" aria-hidden="true"></span>
+        <span class="m-orb-node-label">${escapeHtml(theme.label)}</span>
+      `;
+      node.addEventListener("click", (e) => {
+        e.stopPropagation();
+        uiState.presetId = theme.id;
+        syncViewState({ presetId: theme.id });
+        deps.onSelectPreset?.(theme.id);
+      });
+      stage.appendChild(node);
+    }
+
+    // 5th Primary Node: "All 10" unfold toggle
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.className = "m-orb-node m-orb-node--expand";
+    expandBtn.dataset.mOrbRing = "primary";
+    expandBtn.dataset.mOrbAction = "toggle-all-themes";
+    expandBtn.setAttribute("aria-expanded", "false");
+    expandBtn.title = "Reveal all 10 antique and cosmic plates";
+    expandBtn.innerHTML = `
+      <span class="m-orb-expand-dot" aria-hidden="true">&#x2726;</span>
+      <span class="m-orb-node-label">All 10</span>
+    `;
+    expandBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      uiState.viewOrbExpanded = !uiState.viewOrbExpanded;
+      updateOrbitalLayout();
+      syncViewState();
+    });
+    stage.appendChild(expandBtn);
+
+    // Secondary Orbital Ring: 6 remaining themes
+    const extraThemes = DESKTOP_THEME_CATALOG.filter((t) => !HERO_THEME_IDS.includes(t.id));
+    for (const theme of extraThemes) {
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = "m-orb-node m-orb-node--extra";
+      node.dataset.mOrbRing = "extra-themes";
+      node.dataset.mOrbPreset = theme.id;
+      node.hidden = true;
+      node.setAttribute("aria-pressed", "false");
+      node.title = theme.fullLabel;
+      node.innerHTML = `
+        <span class="m-orb-swatch ${theme.sealClass}" style="background:radial-gradient(circle at 32% 28%, ${theme.swatch[0]} 0%, ${theme.swatch[1]} 55%, ${theme.swatch[2]} 100%)" aria-hidden="true"></span>
+        <span class="m-orb-node-label">${escapeHtml(theme.label)}</span>
+      `;
+      node.addEventListener("click", (e) => {
+        e.stopPropagation();
+        uiState.presetId = theme.id;
+        syncViewState({ presetId: theme.id });
+        deps.onSelectPreset?.(theme.id);
+      });
+      stage.appendChild(node);
+    }
+
+    // Outer Orbiting Nest: Sky Veil + Sky Layers + 3D Foil / Tarot
+    const outerNest = document.createElement("div");
+    outerNest.className = "m-orb-outer-nest";
+    outerNest.addEventListener("click", (e) => e.stopPropagation());
+
+    const buildRow = (kickerText, items, buildBtn) => {
+      const row = document.createElement("div");
+      row.className = "m-orb-nest-row";
+      const kicker = document.createElement("span");
+      kicker.className = "m-orb-nest-kicker";
+      kicker.textContent = kickerText;
+      row.appendChild(kicker);
+      const group = document.createElement("div");
+      group.className = "m-orb-nest-group";
+      for (const item of items) {
+        group.appendChild(buildBtn(item));
+      }
+      row.appendChild(group);
+      return row;
+    };
+
+    outerNest.appendChild(
+      buildRow("Veil", ORBITAL_VEIL_ITEMS, (item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "m-orb-nest-btn";
+        b.dataset.mOrbVeil = item.canonical;
+        b.setAttribute("aria-pressed", "false");
+        b.title = item.title;
+        b.textContent = item.label;
+        b.addEventListener("click", () => {
+          uiState.skyVeil = normalizeVeilId(item.canonical);
+          syncViewState({ skyVeil: item.canonical });
+          deps.onSelectVeil?.(item.canonical);
+        });
+        return b;
+      })
+    );
+
+    outerNest.appendChild(
+      buildRow("Layers", ORBITAL_LAYER_ITEMS, (item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `m-orb-nest-btn m-orb-nest-btn--${item.key}`;
+        b.dataset.mOrbLayer = item.key;
+        b.setAttribute("aria-pressed", "true");
+        b.title = item.title;
+        b.innerHTML = `<span class="m-orb-nest-glyph" aria-hidden="true">${item.glyph}</span><span>${escapeHtml(item.label)}</span>`;
+        b.addEventListener("click", () => {
+          const nextOn = item.key === "tonight"
+            ? !uiState.showLivePlanets
+            : (item.key === "birth" ? !uiState.showNatalGold : !uiState.showAspects);
+          if (item.key === "tonight") uiState.showLivePlanets = nextOn;
+          else if (item.key === "birth") uiState.showNatalGold = nextOn;
+          else uiState.showAspects = nextOn;
+          syncViewState();
+          deps.onToggleLayer?.(item.key, nextOn);
+        });
+        return b;
+      })
+    );
+
+    outerNest.appendChild(
+      buildRow("Plate", ORBITAL_VIEW_ITEMS, (item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "m-orb-nest-btn";
+        b.dataset.mOrbView = item.id;
+        b.setAttribute("aria-pressed", "false");
+        b.title = item.title;
+        b.textContent = item.label;
+        b.addEventListener("click", () => {
+          const targetView = uiState.appView === item.id ? "sky" : item.id;
+          uiState.appView = targetView;
+          syncViewState({ appView: targetView });
+          deps.onSelectView?.(targetView);
+          closeOrbitalView();
+        });
+        return b;
+      })
+    );
+
+    stage.appendChild(outerNest);
+    containerEl.appendChild(stage);
+    containerEl.appendChild(hubBtn);
+
+    els.viewOrbHub = hubBtn;
+    els.viewOrbStage = stage;
+
+    hubBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (uiState.viewOrbOpen) closeOrbitalView();
+      else openOrbitalView();
+    });
+
+    addTrackedListener(document, "pointerdown", (e) => {
+      if (uiState.viewOrbOpen && els.viewOrbRoot && !els.viewOrbRoot.contains(e.target)) {
+        closeOrbitalView();
+      }
+    });
+
+    addTrackedListener(document, "keydown", (e) => {
+      if (e.key === "Escape") closeAllPopovers();
+    });
+
+    if (typeof window !== "undefined") {
+      addTrackedListener(window, "resize", () => {
+        if (uiState.viewOrbOpen) updateOrbitalLayout();
+      });
+    }
+
+    updateOrbitalLayout();
+    syncViewState();
+
+    return {
+      openOrbitalView,
+      closeOrbitalView,
+      syncViewState,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. TOP CHALKBOARD READOUT (`#mobile-chalk-top-readout`)
+  // ---------------------------------------------------------------------------
+
+  function renderTopChalkboardReadout() {
+    const el = els.topReadout;
+    if (!el) return;
+
+    // Priority 1: Compass Active State (direct guidance above the sky disc)
+    if (uiState.compassActive) {
+      const { ptA, ptB, measurement } = uiState.compassState;
+      el.dataset.state = "compass";
+
+      if (ptA && ptB && measurement) {
+        const nameA = escapeHtml(ptA.label || ptA.name || "Point A");
+        const nameB = escapeHtml(ptB.label || ptB.name || "Point B");
+        const sepDeg = toFiniteNumberOrNull(measurement.sepDeg);
+        let summaryText = "";
+
+        // Strict Law 3: Aspect badge ONLY when mode === "astrological_aspect"
+        if (measurement.mode === "astrological_aspect") {
+          const eclDelta = toFiniteNumberOrNull(measurement.eclDelta);
+          if (measurement.aspectMatch) {
+            const m = measurement.aspectMatch;
+            const orb = toFiniteNumberOrNull(m.orb);
+            summaryText = `${m.symbol} ${m.angle}\u00B0 ${m.name}${orb !== null ? ` (${orb.toFixed(1)}\u00B0)` : ""}`;
+          } else if (eclDelta !== null) {
+            summaryText = `\u0394\u03BB ${eclDelta.toFixed(1)}\u00B0`;
+          } else if (sepDeg !== null) {
+            summaryText = `${sepDeg.toFixed(1)}\u00B0 Sky Arc`;
+          }
+        } else if (sepDeg !== null) {
+          summaryText = `${sepDeg.toFixed(1)}\u00B0 Fixed Sky Arc`;
+        } else {
+          summaryText = "Astronomy Sightline";
+        }
+
+        const nextHtml = `
+          <div class="m-chalk-line m-chalk-line--compass">
+            <span class="m-chalk-primary"><strong>${nameA}</strong> &harr; <strong>${nameB}</strong> &middot; <span class="m-chalk-accent">${escapeHtml(summaryText)}</span></span>
+            <span class="m-chalk-actions">
+              <button type="button" class="m-chalk-action-btn" data-m-top-action="exit-compass" title="Exit compass">&times; Exit</button>
+            </span>
+          </div>
+        `;
+        if (el.dataset.lastTopHtml === nextHtml) return;
+        el.dataset.lastTopHtml = nextHtml;
+        el.innerHTML = nextHtml;
+      } else if (ptA || ptB) {
+        const isSlotB = !ptA && Boolean(ptB);
+        const singlePt = isSlotB ? ptB : ptA;
+        const singleName = escapeHtml(singlePt.label || singlePt.name || (isSlotB ? "Point B" : "Point A"));
+        const nextHtml = `
+          <div class="m-chalk-line m-chalk-line--compass">
+            <span class="m-chalk-primary">${isSlotB ? "B" : "A"}: <strong>${singleName}</strong> &middot; Now tap Point ${isSlotB ? "A" : "B"} to measure</span>
+            <span class="m-chalk-actions">
+              <button type="button" class="m-chalk-action-btn" data-m-top-action="exit-compass" title="Exit compass">&times; Exit</button>
+            </span>
+          </div>
+        `;
+        if (el.dataset.lastTopHtml === nextHtml) return;
+        el.dataset.lastTopHtml = nextHtml;
+        el.innerHTML = nextHtml;
+      } else {
+        const nextHtml = `
+          <div class="m-chalk-line m-chalk-line--compass">
+            <span class="m-chalk-primary">Compass &middot; Tap Point A on the sky, Chart, or Sky Key</span>
+            <span class="m-chalk-actions">
+              <button type="button" class="m-chalk-action-btn" data-m-top-action="exit-compass" title="Exit compass">&times; Exit</button>
+            </span>
+          </div>
+        `;
+        if (el.dataset.lastTopHtml === nextHtml) return;
+        el.dataset.lastTopHtml = nextHtml;
+        el.innerHTML = nextHtml;
+      }
+
+      el.querySelector("[data-m-top-action='exit-compass']")?.addEventListener("click", () => {
+        if (typeof deps.onToggleCompass === "function") {
+          deps.onToggleCompass(false);
+        } else {
+          setCompassActive(false);
+        }
+      });
+      return;
+    }
+
+    // Priority 2: Focused Entity State (planet, Moon, retrograde, star, or constellation)
+    const focus = uiState.focusContext;
+    if (focus && (focus.title || focus.name)) {
+      el.dataset.state = "focus";
+      const domain = String(focus.domain || "").toLowerCase();
+      const rawTitle = String(focus.title || focus.name || "").trim();
+      const subtitle = String(focus.subtitle || focus.signLabel || "").trim();
+      const isNatal = domain === "natal" || focus.isNatal === true;
+      const isConstellation = domain === "constellation" || domain === "astronomy" || focus.kind === "constellation";
+      const isStar = domain === "star" || domain === "fixed_star" || focus.kind === "star" || focus.kind === "fixed_star";
+
+      let domainPrefix = "TONIGHT\u2019S SKY";
+      if (isNatal) domainPrefix = "YOUR NATAL";
+      else if (isConstellation) domainPrefix = "CONSTELLATION";
+      else if (isStar) domainPrefix = "FIXED STAR";
+
+      const involvesMoon = focus.isMoon === true || isMoonLikeName(rawTitle) || isMoonLikeName(focus.name);
+      const moonSource = focus.moon || (involvesMoon ? uiState.skyContext.moon : null);
+      let moonHtml = "";
+      if (involvesMoon) {
+        const lunar = formatLunarPhaseGlyph(moonSource);
+        const phaseTxt = !isNatal && lunar.illumPct !== null
+          ? ` ${escapeHtml(lunar.label)} ${lunar.illumPct}%`
+          : "";
+        moonHtml = `<span class="m-chalk-moon" aria-hidden="true">${lunar.svg}</span>${phaseTxt ? `<span class="m-chalk-phase">${phaseTxt}</span><span class="m-chalk-dot" aria-hidden="true">&middot;</span>` : ""}`;
+      }
+
+      const domainSuffix = (isConstellation || isStar) ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">Astronomy</span>` : "";
+      const normSub = subtitle.toLowerCase();
+      const isRedundantSub = !subtitle ||
+        rawTitle.toLowerCase().includes(normSub) ||
+        normSub.includes("astronomy") ||
+        normSub.includes("tonight's live sky") ||
+        normSub.includes("tonight\u2019s live sky") ||
+        normSub.includes("birth chart") ||
+        normSub.includes("iau constellation");
+      const subSuffix = !isRedundantSub
+        ? ` <span class="m-chalk-dot" aria-hidden="true">&middot;</span> <span class="m-chalk-meta">${escapeHtml(subtitle)}</span>`
+        : "";
+
+      const focusHtml = `
+        <div class="m-chalk-line m-chalk-line--focus">
+          <span class="m-chalk-primary">
+            <span class="m-chalk-domain">${escapeHtml(domainPrefix)}</span>
+            <span class="m-chalk-dot" aria-hidden="true">&middot;</span>
+            ${moonHtml}
+            <strong class="m-chalk-focus-title">${escapeHtml(rawTitle)}</strong>${subSuffix}${domainSuffix}
+          </span>
+          <button type="button" class="m-chalk-return-btn" data-m-top-action="return-daily">&larr; Daily Reading</button>
+        </div>
+      `;
+      if (el.dataset.lastTopHtml === focusHtml) return;
+      el.dataset.lastTopHtml = focusHtml;
+      el.innerHTML = focusHtml;
+
+      el.querySelector("[data-m-top-action='return-daily']")?.addEventListener("click", () => {
+        uiState.focusContext = null;
+        renderTopChalkboardReadout();
+        if (typeof deps.onReturnToDailyReading === "function") {
+          deps.onReturnToDailyReading();
+        } else {
+          deps.onClearFocus?.();
+        }
+      });
+      return;
+    }
+
+    // Priority 3: Default Quiet Sky Context Line (Two-way link with map & bottom sheet)
+    el.dataset.state = "context";
+    const ctx = uiState.skyContext;
+    const isBirth = ctx.mode === "birth";
+    const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TONIGHT\u2019S SKY";
+    const locDate = isBirth
+      ? (ctx.birthLabel || ctx.locationLabel || "")
+      : [ctx.locationLabel, ctx.dateTimeLabel].filter(Boolean).join(" \u00B7 ");
+
+    let moonChip = "";
+    if (ctx.moon || ctx.moonSign) {
+      const lunar = formatLunarPhaseGlyph(ctx.moon);
+      const pctText = lunar.illumPct !== null ? `${lunar.illumPct}%` : "";
+      const signText = ctx.moonSign ? String(ctx.moonSign).trim() : "";
+      const detail = [pctText, signText].filter(Boolean).join(" ");
+      moonChip = `
+        <span class="m-chalk-moon-inline" title="${escapeHtml(`${lunar.label}${pctText ? ` ${pctText}` : ""}`)}">
+          ${lunar.svg}
+          ${detail ? `<span>${escapeHtml(detail)}</span>` : ""}
+        </span>
+      `;
+    }
+
+    const metaParts = [];
+    if (locDate) {
+      metaParts.push(`<button type="button" class="m-chalk-loc-btn" data-m-top-action="location" title="Change sky location">${escapeHtml(locDate)}</button>`);
+    }
+    if (moonChip) {
+      metaParts.push(moonChip);
+    }
+
+    const ctxHtml = `
+      <div class="m-chalk-line m-chalk-line--context">
+        <div class="m-chalk-kicker-row">
+          <button type="button" class="m-chalk-mode-btn ${isBirth ? "is-birth" : "is-tonight"}" data-m-top-action="toggle-mode" title="Switch between Tonight's Sky and Your Birth Chart">${escapeHtml(modeLabel)}</button>
+        </div>
+        ${metaParts.length > 0 ? `<div class="m-chalk-meta-row">${metaParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}</div>` : ""}
+      </div>
+    `;
+    if (el.dataset.lastTopHtml === ctxHtml) return;
+    el.dataset.lastTopHtml = ctxHtml;
+    el.innerHTML = ctxHtml;
+
+    el.querySelector("[data-m-top-action='toggle-mode']")?.addEventListener("click", () => {
+      const nextMode = isBirth ? "local" : "birth";
+      deps.onSwitchMode?.(nextMode);
+    });
+    el.querySelector("[data-m-top-action='location']")?.addEventListener("click", () => {
+      deps.onOpenLocationPicker?.();
+    });
+  }
+
+  function mountTopChalkboardReadout(el) {
+    if (!el) return null;
+    els.topReadout = el;
+    el.classList.add("mobile-chalk-top-readout");
+    renderTopChalkboardReadout();
+    return {
+      syncSkyContext,
+      syncFocusContext,
+      render: renderTopChalkboardReadout,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2B. ALWAYS-VISIBLE CHALKBOARD VIEW STAGES & PLANETARY LAYER KEY BAR
+  //     (`#mobile-chalk-stage-bar`: Figures · Veiled · Stars + Overhead · Natal · Arcs)
+  // ---------------------------------------------------------------------------
+
+  function buildStageLayerKeySvg(key) {
+    if (key === "tonight") {
+      // Cool cyan concentric collar matching live overhead planets on the sky map
+      return `<svg class="m-stage-key-svg m-stage-key-svg--live" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.35" /><circle cx="8" cy="8" r="2.2" fill="currentColor" /></svg>`;
+    }
+    if (key === "birth") {
+      // Warm amber-gold engraved medallion/diamond matching natal placements on the sky map
+      return `<svg class="m-stage-key-svg m-stage-key-svg--natal" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.82" /><path d="M8 3.2 L12.2 8 L8 12.8 L3.8 8 Z" fill="currentColor" /></svg>`;
+    }
+    // Aspect arcs sightline key
+    return `<svg class="m-stage-key-svg m-stage-key-svg--arcs" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 11.5 Q8 3.2 13.5 11.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 1.8" stroke-linecap="round" /><circle cx="2.5" cy="11.5" r="1.4" fill="currentColor" /><circle cx="13.5" cy="11.5" r="1.4" fill="currentColor" /></svg>`;
+  }
+
+  function mountStageBar(containerEl) {
+    if (!containerEl || typeof document === "undefined") return null;
+    els.stageBar = containerEl;
+    containerEl.classList.add("mobile-chalk-stage-bar");
+    containerEl.setAttribute("role", "toolbar");
+    containerEl.setAttribute("aria-label", "Sky view stages and planetary layers");
+    containerEl.innerHTML = "";
+
+    const veilRow = document.createElement("div");
+    veilRow.className = "m-stage-row m-stage-row--veils";
+    veilRow.setAttribute("role", "group");
+    veilRow.setAttribute("aria-label", "Constellation visibility");
+
+    for (const item of ORBITAL_VEIL_ITEMS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "m-stage-btn m-stage-btn--veil";
+      btn.dataset.mStageVeil = item.canonical;
+      btn.setAttribute("aria-pressed", normalizeVeilId(item.canonical) === uiState.skyVeil ? "true" : "false");
+      btn.title = item.title;
+      btn.innerHTML = `<span class="m-stage-icon" aria-hidden="true">${svgSkyVeilGlyph(item.canonical, { size: 13, className: "m-stage-glyph-svg" })}</span><span class="m-stage-label">${escapeHtml(item.label)}</span>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        uiState.skyVeil = normalizeVeilId(item.canonical);
+        syncViewState({ skyVeil: item.canonical });
+        deps.onSelectVeil?.(item.canonical);
+      });
+      veilRow.appendChild(btn);
+    }
+
+    const layerRow = document.createElement("div");
+    layerRow.className = "m-stage-row m-stage-row--layers";
+    layerRow.setAttribute("role", "group");
+    layerRow.setAttribute("aria-label", "Planetary layer toggles");
+
+    const stageLayers = [
+      { key: "tonight", label: "Overhead", title: "Toggle Current Planets Overhead (cyan collar rings)" },
+      { key: "birth", label: "Natal", title: "Toggle Natal Birth Planets (warm gold medallions)" },
+      { key: "arcs", label: "Arcs", title: "Toggle Active Aspect Arcs" },
+    ];
+    for (const layer of stageLayers) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `m-stage-btn m-stage-btn--layer m-stage-btn--${layer.key}`;
+      btn.dataset.mStageLayer = layer.key;
+      const isOn = layer.key === "tonight"
+        ? uiState.showLivePlanets
+        : (layer.key === "birth" ? uiState.showNatalGold : uiState.showAspects);
+      btn.classList.toggle("is-active", isOn);
+      btn.setAttribute("aria-pressed", isOn ? "true" : "false");
+      btn.title = layer.title;
+      btn.innerHTML = `<span class="m-stage-key-dot" aria-hidden="true">${buildStageLayerKeySvg(layer.key)}</span><span class="m-stage-label">${escapeHtml(layer.label)}</span>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const nextOn = layer.key === "tonight"
+          ? !uiState.showLivePlanets
+          : (layer.key === "birth" ? !uiState.showNatalGold : !uiState.showAspects);
+        if (layer.key === "tonight") uiState.showLivePlanets = nextOn;
+        else if (layer.key === "birth") uiState.showNatalGold = nextOn;
+        else uiState.showAspects = nextOn;
+        syncViewState();
+        deps.onToggleLayer?.(layer.key, nextOn);
+      });
+      layerRow.appendChild(btn);
+    }
+
+    containerEl.appendChild(veilRow);
+    containerEl.appendChild(layerRow);
+    syncViewState();
+
+    return { syncViewState };
+  }
+
+  function syncSkyContext(ctx = {}) {
+    if (typeof ctx.mode === "string") uiState.skyContext.mode = ctx.mode;
+    if (typeof ctx.locationLabel === "string") uiState.skyContext.locationLabel = ctx.locationLabel;
+    if (typeof ctx.dateTimeLabel === "string") uiState.skyContext.dateTimeLabel = ctx.dateTimeLabel;
+    if (typeof ctx.birthLabel === "string") uiState.skyContext.birthLabel = ctx.birthLabel;
+    if (ctx.moon !== undefined) uiState.skyContext.moon = ctx.moon;
+    if (typeof ctx.moonSign === "string") uiState.skyContext.moonSign = ctx.moonSign;
+    renderTopChalkboardReadout();
+  }
+
+  function syncFocusContext(focus = null) {
+    const prevKey = uiState.focusContext ? `${uiState.focusContext.domain || ""}:${uiState.focusContext.title || uiState.focusContext.name || ""}` : "";
+    uiState.focusContext = focus ? { ...focus } : null;
+    const nextKey = uiState.focusContext ? `${uiState.focusContext.domain || ""}:${uiState.focusContext.title || uiState.focusContext.name || ""}` : "";
+    renderTopChalkboardReadout();
+    if (prevKey !== nextKey && els.topReadout) {
+      triggerChalkboardTwinkle(els.topReadout);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. COMPACT BOTTOM-CHALKBOARD COMPASS STAGE (`#mobile-compass-stage`)
+  // ---------------------------------------------------------------------------
+
+  function renderCompassStageDom() {
+    const el = els.compassStage;
+    if (!el) return;
+
+    if (!uiState.compassActive) {
+      el.hidden = true;
+      el.classList.remove("is-open");
+      return;
+    }
+
+    el.hidden = false;
+    el.classList.add("is-open");
+
+    const { ptA, ptB, measurement, anchorEval, traversed, slotLabel: storedSlot, bearingDeg: storedBearing } = uiState.compassState;
+    const labelA = ptA ? String(ptA.label || ptA.name || "Point A").trim() : null;
+    const labelB = ptB ? String(ptB.label || ptB.name || "Point B").trim() : null;
+    const symA = ptA?.symbol ? `${ptA.symbol} ` : "";
+    const symB = ptB?.symbol ? `${ptB.symbol} ` : "";
+    const singleSlot = storedSlot === "B" || (!ptA && Boolean(ptB)) ? "B" : "A";
+    const singleLabel = singleSlot === "B" ? labelB : labelA;
+    const singleSym = singleSlot === "B" ? symB : symA;
+    const effBearingDeg = toFiniteNumberOrNull(
+      uiState.apertureState?.compassBearingDeg
+        ?? uiState.apertureState?.bearingDeg
+        ?? storedBearing
+    ) ?? 0;
+
+    const activeData = measurement || anchorEval || null;
+    const sepDeg = toFiniteNumberOrNull(measurement?.sepDeg);
+
+    // Build Law-3-strict headline badge
+    let domainTag = "ASTRONOMY";
+    let primaryMetric = "";
+    let secondaryMetric = "";
+
+    if (measurement) {
+      if (measurement.mode === "astrological_aspect") {
+        domainTag = "ECLIPTIC ASPECT";
+        const eclDelta = toFiniteNumberOrNull(measurement.eclDelta);
+        const match = measurement.aspectMatch;
+        const nearest = measurement.nearestAspect;
+        const nearGap = toFiniteNumberOrNull(measurement.nearestGap);
+
+        if (match) {
+          const orb = toFiniteNumberOrNull(match.orb);
+          primaryMetric = `${match.symbol} ${match.angle}\u00B0 ${match.name}${orb !== null ? ` \u00B7 ${orb.toFixed(1)}\u00B0 orb` : ""}`;
+          secondaryMetric = [
+            sepDeg !== null ? `${sepDeg.toFixed(1)}\u00B0 Sky Arc` : null,
+            eclDelta !== null ? `\u0394\u03BB ${eclDelta.toFixed(1)}\u00B0` : null,
+            match.tone || null,
+          ].filter(Boolean).join(" \u00B7 ");
+        } else {
+          primaryMetric = eclDelta !== null
+            ? `\u0394\u03BB ${eclDelta.toFixed(1)}\u00B0 \u00B7 Outside Orb`
+            : (sepDeg !== null ? `${sepDeg.toFixed(1)}\u00B0 Sky Arc` : "Planetary Separation");
+          secondaryMetric = [
+            sepDeg !== null ? `${sepDeg.toFixed(1)}\u00B0 Sky Arc` : null,
+            nearest && nearGap !== null ? `Nearest: ${nearest.angle}\u00B0 ${nearest.name} (${nearGap.toFixed(1)}\u00B0 away)` : null,
+          ].filter(Boolean).join(" \u00B7 ");
+        }
+      } else {
+        // STRICT LAW 3: Constellations, fixed stars, generic sky points — NEVER aspects or Δλ aspect copy!
+        domainTag = measurement.mode === "body_to_constellation" ? "HOST CONSTELLATION" : "FIXED SKY ARC";
+        primaryMetric = sepDeg !== null ? `${sepDeg.toFixed(1)}\u00B0 Fixed Sky Arc` : "Astronomical Sightline";
+        const hostName = measurement.hostConstellation?.name || measurement.astroA?.hostConstellation?.name || null;
+        secondaryMetric = hostName
+          ? `Host Constellation: ${hostName}`
+          : "Exact J2000 great-circle angular separation";
+      }
+    } else if (anchorEval && singleLabel) {
+      domainTag = singleSlot === "B" ? "POINT B LOCKED" : "POINT A LOCKED";
+      primaryMetric = `${singleSym}${singleLabel}`;
+      secondaryMetric = singleSlot === "B"
+        ? "Tap Point A on the sky map, Chart, or Sky Key to complete sightline"
+        : "Tap Point B on the sky map, Chart, or Sky Key to complete sightline";
+    } else {
+      domainTag = "BRASS COMPASS";
+      primaryMetric = "Tap Point A to Begin";
+      secondaryMetric = "Measure true sky arcs between stars & constellations, or ecliptic aspects between planets";
+    }
+
+    const pairLine = labelA && labelB
+      ? `<div class="m-compass-pair"><strong>${escapeHtml(`${symA}${labelA}`)}</strong> <span class="m-compass-arrow" aria-hidden="true">&harr;</span> <strong>${escapeHtml(`${symB}${labelB}`)}</strong></div>`
+      : "";
+
+    const svgHtml = activeData
+      ? `<div class="m-compass-svg-wrap">${renderCompassCrossSectionSvg(activeData, {
+          labelA: measurement ? (labelA || "Point A") : (singleSlot === "A" ? (singleLabel || "Point A") : null),
+          labelB: measurement ? (labelB || "Point B") : (singleSlot === "B" ? (singleLabel || "Point B") : null),
+          singleAnchor: Boolean(!measurement && anchorEval),
+          slotLabel: singleSlot,
+          bearingDeg: effBearingDeg,
+        })}</div>`
+      : "";
+
+    // Build collapsible astronomical details for astronomy enthusiasts
+    const nerdRows = [];
+    if (measurement) {
+      if (measurement.astroA) {
+        const radA = toFiniteNumberOrNull(ptA?.angularRadiusDeg ?? measurement.astroA?.angularRadiusDeg);
+        nerdRows.push(`
+          <div class="m-compass-nerd-row">
+            <span class="m-compass-nerd-k">A &middot; ${escapeHtml(labelA || "Point A")}</span>
+            <span class="m-compass-nerd-v">${escapeHtml(formatHorizonDetailLine(measurement.astroA))}${radA !== null ? ` &middot; Span ${radA.toFixed(1)}&deg;` : ""}</span>
+          </div>
+        `);
+      }
+      if (measurement.astroB) {
+        const radB = toFiniteNumberOrNull(ptB?.angularRadiusDeg ?? measurement.astroB?.angularRadiusDeg);
+        nerdRows.push(`
+          <div class="m-compass-nerd-row">
+            <span class="m-compass-nerd-k">B &middot; ${escapeHtml(labelB || "Point B")}</span>
+            <span class="m-compass-nerd-v">${escapeHtml(formatHorizonDetailLine(measurement.astroB))}${radB !== null ? ` &middot; Span ${radB.toFixed(1)}&deg;` : ""}</span>
+          </div>
+        `);
+      }
+      const loreCopy = measurement.loreSummary || measurement.copy?.detail || measurement.copy?.astronomyNote || "";
+      if (loreCopy) {
+        nerdRows.push(`<p class="m-compass-nerd-lore">${escapeHtml(loreCopy)}</p>`);
+      }
+    } else if (anchorEval?.astroA) {
+      nerdRows.push(`
+        <div class="m-compass-nerd-row">
+          <span class="m-compass-nerd-k">${singleSlot} &middot; ${escapeHtml(singleLabel || (singleSlot === "B" ? "Point B" : "Point A"))}</span>
+          <span class="m-compass-nerd-v">${escapeHtml(formatHorizonDetailLine(anchorEval.astroA))}</span>
+        </div>
+      `);
+    }
+
+    const nerdBlock = nerdRows.length > 0
+      ? `
+        <details class="m-compass-nerd-details">
+          <summary>Astronomical Details</summary>
+          <div class="m-compass-nerd-body">${nerdRows.join("")}</div>
+        </details>
+      `
+      : "";
+
+    const stageHtml = `
+      <div class="m-compass-head">
+        <span class="m-compass-domain" data-domain="${measurement?.mode === "astrological_aspect" ? "astrology" : "astronomy"}">${escapeHtml(domainTag)}</span>
+        <div class="m-compass-controls">
+          ${measurement ? `<button type="button" class="m-compass-btn" data-m-compass-action="swap">&#x21C4; Swap</button>` : ""}
+          ${(ptA || ptB) ? `<button type="button" class="m-compass-btn" data-m-compass-action="clear">Clear</button>` : ""}
+          <button type="button" class="m-compass-btn m-compass-btn--done" data-m-compass-action="done">Done</button>
+        </div>
+      </div>
+      <div class="m-compass-summary">
+        ${pairLine}
+        <div class="m-compass-readout">
+          <strong class="m-compass-primary">${escapeHtml(primaryMetric)}</strong>
+          ${secondaryMetric ? `<span class="m-compass-secondary">${escapeHtml(secondaryMetric)}</span>` : ""}
+        </div>
+      </div>
+      ${svgHtml}
+      ${(Array.isArray(traversed) && traversed.length > 0) || nerdBlock ? `<div class="m-compass-scroll-cue" aria-hidden="true">&#x2193; Scroll for constellations &amp; details</div>` : ""}
+      <div class="m-compass-traversed" ${Array.isArray(traversed) && traversed.length > 0 ? "" : "hidden"}>
+        <span class="m-compass-traversed-label">Traversed IAU Constellations</span>
+        <div class="m-compass-traversed-list"></div>
+      </div>
+      ${nerdBlock}
+    `;
+    const traversedSig = Array.isArray(traversed) ? traversed.map((c) => c.iauCode || c.name || "").join(",") : "";
+    const stageSig = `${stageHtml}|${traversedSig}`;
+    if (el.dataset.lastStageSig === stageSig) return;
+    const prevNerdOpen = Boolean(el.querySelector(".m-compass-nerd-details")?.open);
+    el.dataset.lastStageSig = stageSig;
+    el.innerHTML = stageHtml;
+    if (prevNerdOpen) {
+      const nextDetails = el.querySelector(".m-compass-nerd-details");
+      if (nextDetails) nextDetails.open = true;
+    }
+
+    // Wire traversed constellation buttons
+    const traversedList = el.querySelector(".m-compass-traversed-list");
+    if (traversedList && Array.isArray(traversed) && traversed.length > 0) {
+      for (const con of traversed) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "m-compass-con-btn";
+        if (Number.isInteger(con.entityIndex)) btn.dataset.conEntity = String(con.entityIndex);
+        if (con.iauCode) btn.dataset.iauCode = con.iauCode;
+        btn.textContent = con.name || con.iauCode || "IAU";
+        btn.addEventListener("click", () => {
+          deps.onSelectConstellation?.(con);
+        });
+        traversedList.appendChild(btn);
+      }
+    }
+
+    el.querySelector("[data-m-compass-action='swap']")?.addEventListener("click", () => {
+      deps.onSwapCompass?.();
+    });
+    el.querySelector("[data-m-compass-action='clear']")?.addEventListener("click", () => {
+      uiState.compassState = { ptA: null, ptB: null, measurement: null, anchorEval: null, traversed: [] };
+      renderCompassStageDom();
+      renderTopChalkboardReadout();
+      deps.onClearCompass?.();
+    });
+    el.querySelector("[data-m-compass-action='done']")?.addEventListener("click", () => {
+      if (typeof deps.onToggleCompass === "function") {
+        deps.onToggleCompass(false);
+      } else {
+        setCompassActive(false);
+      }
+    });
+  }
+
+  function mountCompassStage(el) {
+    if (!el) return null;
+    els.compassStage = el;
+    el.classList.add("mobile-compass-stage");
+    renderCompassStageDom();
+    return {
+      setCompassActive,
+      updateCompassMeasurement,
+    };
+  }
+
+  function setCompassActive(active) {
+    const next = Boolean(active);
+    const wasActive = uiState.compassActive;
+    uiState.compassActive = next;
+    if (!next) {
+      uiState.compassState = { ptA: null, ptB: null, measurement: null, anchorEval: null, traversed: [] };
+    } else {
+      closeAllPopovers();
+    }
+    if (typeof document !== "undefined") {
+      document.body.classList.toggle("is-mobile-compass-open", next);
+      const orbBtn = document.getElementById("btn-mobile-compass-orb");
+      if (orbBtn) {
+        orbBtn.classList.toggle("is-active", next);
+        orbBtn.setAttribute("aria-pressed", next ? "true" : "false");
+      }
+    }
+    renderCompassStageDom();
+    renderTopChalkboardReadout();
+    if (next && !wasActive && els.compassStage) {
+      triggerChalkboardTwinkle(els.compassStage);
+    }
+  }
+
+  function updateCompassMeasurement(ptA, ptB, ctx = {}) {
+    const snap = typeof deps.getSnapshot === "function" ? (deps.getSnapshot() || {}) : {};
+    const mergedCtx = {
+      skyMatrix: ctx.skyMatrix ?? snap.skyMatrix ?? null,
+      catalogs: ctx.catalogs ?? snap.catalogs ?? (snap.skyMeta ? { meta: snap.skyMeta } : null),
+      demoMeasurement: ctx.demoMeasurement ?? null,
+      constellationLore: ctx.constellationLore ?? null,
+    };
+    const skyMeta = ctx.skyMeta ?? snap.skyMeta ?? mergedCtx.catalogs;
+    const bearingDeg = toFiniteNumberOrNull(
+      ctx.bearingDeg
+        ?? ctx.compassBearingDeg
+        ?? snap.bearingDeg
+        ?? snap.compassBearingDeg
+        ?? uiState.apertureState?.compassBearingDeg
+        ?? uiState.apertureState?.bearingDeg
+    ) ?? 0;
+
+    if (ptA && ptB) {
+      const measurement = evaluateCompassMeasurement(ptA, ptB, mergedCtx);
+      const vecA = measurement?.astroA?.vec || ptA.vec || null;
+      const vecB = measurement?.astroB?.vec || ptB.vec || null;
+
+      // Ensure live Alt/Az & equatorial enrichment if vectors exist and engine didn't populate them
+      if (vecA && !measurement.astroA?.equatorial) {
+        const eqA = j2000VecToEquatorial(vecA);
+        if (eqA && measurement.astroA) measurement.astroA.equatorial = eqA;
+      }
+      if (vecB && !measurement.astroB?.equatorial) {
+        const eqB = j2000VecToEquatorial(vecB);
+        if (eqB && measurement.astroB) measurement.astroB.equatorial = eqB;
+      }
+      if (vecA && mergedCtx.skyMatrix && !measurement.astroA?.horizontal) {
+        const hzA = projectJ2000ToLiveAltAz(vecA, mergedCtx.skyMatrix);
+        if (hzA && measurement.astroA) measurement.astroA.horizontal = hzA;
+      }
+      if (vecB && mergedCtx.skyMatrix && !measurement.astroB?.horizontal) {
+        const hzB = projectJ2000ToLiveAltAz(vecB, mergedCtx.skyMatrix);
+        if (hzB && measurement.astroB) measurement.astroB.horizontal = hzB;
+      }
+
+      const traversed = (vecA && vecB && skyMeta)
+        ? computeTraversedConstellations(vecA, vecB, skyMeta, 24)
+        : [];
+      uiState.compassState = {
+        ptA,
+        ptB,
+        measurement,
+        anchorEval: null,
+        slotLabel: null,
+        bearingDeg,
+        traversed,
+      };
+      renderCompassStageDom();
+      renderTopChalkboardReadout();
+      return { measurement, traversed };
+    }
+
+    const singlePt = (ptA && !ptB) ? ptA : (!ptA && ptB ? ptB : null);
+    if (singlePt) {
+      const slotLabel = ptA ? "A" : "B";
+      const anchorEval = evaluateCompassAnchor(singlePt, { ...mergedCtx, slotLabel });
+      const vecSingle = anchorEval?.astroA?.vec || singlePt.vec || null;
+      const host = (vecSingle && skyMeta)
+        ? findIauConstellationForJ2000Vec(vecSingle, normalizeSkyCatalogs(skyMeta))
+        : null;
+      uiState.compassState = {
+        ptA: ptA || null,
+        ptB: ptB || null,
+        measurement: null,
+        anchorEval,
+        slotLabel,
+        bearingDeg,
+        traversed: host ? [host] : [],
+      };
+      renderCompassStageDom();
+      renderTopChalkboardReadout();
+      return { anchorEval, traversed: host ? [host] : [], slotLabel };
+    }
+
+    uiState.compassState = { ptA: null, ptB: null, measurement: null, anchorEval: null, slotLabel: null, bearingDeg, traversed: [] };
+    renderCompassStageDom();
+    renderTopChalkboardReadout();
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. HORIZON COLLAR HUD (`#mobile-horizon-collar-hud`)
+  // ---------------------------------------------------------------------------
+
+  function syncApertureCollar(apertureState = null) {
+    const state = apertureState || (typeof deps.getApertureState === "function" ? deps.getApertureState() : null);
+    uiState.apertureState = state;
+    if (uiState.compassActive && (uiState.compassState?.measurement || uiState.compassState?.anchorEval)) {
+      renderCompassStageDom();
+    }
+    if (!els.horizonHud || !els.horizonSvg) return null;
+
+    if (!state) {
+      els.horizonHud.hidden = true;
+      return null;
+    }
+
+    const geom = computeHorizonCollarTickGeometry({
+      centerX: state.discCenterX ?? state.centerX,
+      centerY: state.discCenterY ?? state.centerY,
+      radiusPx: state.discOuterRadiusPx ?? state.discRadiusPx ?? state.radiusPx,
+      bearingDeg: state.compassBearingDeg ?? state.bearingDeg ?? 0,
+      zoom: state.zenithZoom ?? state.zoom ?? 1,
+    });
+
+    if (!geom.valid || !geom.isActive) {
+      els.horizonHud.hidden = true;
+      if (els.horizonResetBtn) els.horizonResetBtn.hidden = true;
+      return geom;
+    }
+
+    // WebGL layout-renderer now keeps the engraved horizon rim & numerals 100% right-side-up across 0..360 deg.
+    // Keep the HTML collar SVG clear (zero double-vision over WebGL) and surface ONLY the unboxed `N ↻` reset control when twisted!
+    const showReset = geom.twistDeltaDeg > 1.5;
+    els.horizonSvg.innerHTML = "";
+    els.horizonHud.hidden = !showReset;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 390;
+
+    if (els.horizonResetBtn) {
+      els.horizonResetBtn.hidden = !showReset;
+      if (showReset) {
+        // Dock cleanly in the unobstructed upper-left chalkboard corner (opposite the right-edge timeline rail)
+        els.horizonResetBtn.style.top = "";
+        els.horizonResetBtn.style.left = "12px";
+        els.horizonResetBtn.style.right = "auto";
+      }
+    }
+
+    return geom;
+  }
+
+  function mountHorizonCollarHud(containerEl) {
+    if (!containerEl || typeof document === "undefined") return null;
+    els.horizonHud = containerEl;
+    containerEl.classList.add("mobile-horizon-collar-hud");
+    containerEl.removeAttribute("aria-hidden");
+    containerEl.hidden = true;
+    containerEl.innerHTML = "";
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.classList.add("m-collar-svg");
+    svg.setAttribute("aria-hidden", "true");
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "m-collar-north-reset";
+    resetBtn.hidden = true;
+    resetBtn.setAttribute("aria-label", "Reset North up");
+    resetBtn.title = "Snap North Horizon back to top";
+    resetBtn.innerHTML = `<span>N</span><span aria-hidden="true">&#x21BB;</span>`;
+    resetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      deps.onResetBearing?.();
+    });
+
+    containerEl.appendChild(svg);
+    containerEl.appendChild(resetBtn);
+
+    els.horizonSvg = svg;
+    els.horizonResetBtn = resetBtn;
+
+    return {
+      syncApertureCollar,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. SAVED MOMENTS DRAWER (`#btn-mobile-moments-orb`, `#mobile-moments-drawer`)
+  // ---------------------------------------------------------------------------
+
+  function renderSavedMomentsList() {
+    const moments = loadSavedMoments(storage);
+
+    if (els.momentsTrigger) {
+      els.momentsTrigger.dataset.savedCount = String(moments.length);
+      els.momentsTrigger.classList.toggle("has-saved", moments.length > 0);
+      els.momentsTrigger.setAttribute("aria-expanded", uiState.momentsOpen ? "true" : "false");
+    }
+
+    if (!els.momentsList) return;
+    els.momentsList.innerHTML = "";
+
+    if (moments.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "m-moments-empty";
+      empty.textContent = "No saved skies yet. Save tonight\u2019s sky or a birth moment to revisit or print anytime.";
+      els.momentsList.appendChild(empty);
+      return;
+    }
+
+    for (const m of moments) {
+      const theme = THEME_BY_ID.get(m.presetId) || DESKTOP_THEME_CATALOG[0];
+      const item = document.createElement("article");
+      item.className = "m-moment-row";
+
+      const dateText = formatShortMomentDate(m.timestampIso, m.ianaTz);
+      const modeTag = m.mode === "birth" ? "Birth" : "Tonight";
+
+      item.innerHTML = `
+        <div class="m-moment-info">
+          <div class="m-moment-title-line">
+            <span class="m-moment-dot" style="background:radial-gradient(circle at 32% 28%, ${theme.swatch[0]}, ${theme.swatch[1]} 58%, ${theme.swatch[2]})" aria-hidden="true"></span>
+            <strong class="m-moment-title">${escapeHtml(m.title)}</strong>
+          </div>
+          <div class="m-moment-meta">${escapeHtml(modeTag)} &middot; ${escapeHtml(m.locationLabel)}${dateText ? ` &middot; ${escapeHtml(dateText)}` : ""}</div>
+        </div>
+        <div class="m-moment-actions">
+          <button type="button" class="m-moment-act-btn" data-m-act="restore">Restore</button>
+          <button type="button" class="m-moment-act-btn m-moment-act-btn--accent" data-m-act="print">Print Keepsake</button>
+          <button type="button" class="m-moment-act-btn m-moment-act-btn--del" data-m-act="delete" aria-label="Delete saved moment">&times;</button>
+        </div>
+      `;
+
+      item.querySelector("[data-m-act='restore']")?.addEventListener("click", () => {
+        deps.onRestoreMoment?.(m);
+        closeSavedMoments();
+      });
+      item.querySelector("[data-m-act='print']")?.addEventListener("click", () => {
+        if (typeof deps.onPrintMoment === "function") {
+          deps.onPrintMoment(m);
+        } else {
+          deps.onRestoreMoment?.(m);
+          deps.onOpenPrintStudio?.();
+        }
+        closeSavedMoments();
+      });
+      item.querySelector("[data-m-act='delete']")?.addEventListener("click", () => {
+        deleteSavedMoment(m.id, storage);
+        renderSavedMomentsList();
+      });
+
+      els.momentsList.appendChild(item);
+    }
+  }
+
+  function openSavedMoments() {
+    closeAllPopovers("moments");
+    uiState.momentsOpen = true;
+    if (els.momentsDrawer) {
+      els.momentsDrawer.hidden = false;
+      els.momentsDrawer.classList.add("is-open");
+      triggerChalkboardTwinkle(els.momentsDrawer);
+    }
+    if (els.momentsTrigger) {
+      els.momentsTrigger.classList.add("is-active");
+      els.momentsTrigger.setAttribute("aria-expanded", "true");
+    }
+    renderSavedMomentsList();
+    deps.onDrawerStateChange?.({ drawer: "moments", open: true });
+  }
+
+  function closeSavedMoments() {
+    const wasOpen = uiState.momentsOpen;
+    uiState.momentsOpen = false;
+    if (els.momentsDrawer) {
+      els.momentsDrawer.classList.remove("is-open");
+      els.momentsDrawer.hidden = true;
+    }
+    if (els.momentsTrigger) {
+      els.momentsTrigger.classList.remove("is-active");
+      els.momentsTrigger.setAttribute("aria-expanded", "false");
+    }
+    if (wasOpen) deps.onDrawerStateChange?.({ drawer: "moments", open: false });
+  }
+
+  function handleSaveCurrentMoment() {
+    const snap = typeof deps.getSnapshot === "function" ? (deps.getSnapshot() || {}) : {};
+    const customTitle = els.momentsTitleInput ? els.momentsTitleInput.value.trim() : "";
+    const latDeg = toFiniteNumberOrNull(snap.latDeg);
+    const lonDeg = toFiniteNumberOrNull(snap.lonDeg);
+    const bearingDeg = toFiniteNumberOrNull(snap.bearingDeg ?? snap.compassBearingDeg);
+    const zoom = toFiniteNumberOrNull(snap.zoom ?? snap.zenithZoom);
+
+    saveSkyMoment(
+      {
+        title: customTitle || undefined,
+        timestampIso: snap.timestampIso || new Date().toISOString(),
+        mode: snap.mode || uiState.mode,
+        locationLabel: snap.locationLabel || uiState.skyContext.locationLabel || "Observer Sky",
+        latDeg,
+        lonDeg,
+        ianaTz: snap.ianaTz || null,
+        presetId: snap.presetId || uiState.presetId,
+        skyVeil: snap.skyVeil || uiState.skyVeil,
+        isPaused: Boolean(snap.isPaused),
+        showLivePlanets: typeof snap.showLivePlanets === "boolean" ? snap.showLivePlanets : uiState.showLivePlanets,
+        showNatalGold: typeof snap.showNatalGold === "boolean" ? snap.showNatalGold : uiState.showNatalGold,
+        showAspects: typeof snap.showAspects === "boolean" ? snap.showAspects : uiState.showAspects,
+        bearingDeg,
+        zoom,
+        summary: snap.summary || "",
+      },
+      storage
+    );
+
+    if (els.momentsTitleInput) els.momentsTitleInput.value = "";
+    renderSavedMomentsList();
+  }
+
+  function mountSavedMoments({ triggerEl, drawerEl } = {}) {
+    if (typeof document === "undefined") return null;
+    els.momentsTrigger = triggerEl || null;
+    els.momentsDrawer = drawerEl || null;
+
+    if (triggerEl) {
+      triggerEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (uiState.momentsOpen) closeSavedMoments();
+        else openSavedMoments();
+      });
+    }
+
+    if (drawerEl) {
+      drawerEl.classList.add("mobile-moments-drawer");
+      drawerEl.hidden = true;
+      drawerEl.innerHTML = `
+        <header class="m-moments-head">
+          <span class="m-moments-heading">SAVED MOMENTS</span>
+          <button type="button" class="m-moments-close" data-m-moments-close aria-label="Close Saved Moments">&times;</button>
+        </header>
+        <div class="m-moments-save-bar">
+          <input type="text" class="m-moments-input" maxlength="72" placeholder="Name this sky moment (optional)\u2026" aria-label="Moment title" />
+          <button type="button" class="m-moments-save-btn">Save This Moment</button>
+        </div>
+        <div class="m-moments-list" role="list"></div>
+      `;
+
+      els.momentsTitleInput = drawerEl.querySelector(".m-moments-input");
+      els.momentsList = drawerEl.querySelector(".m-moments-list");
+
+      drawerEl.querySelector("[data-m-moments-close]")?.addEventListener("click", () => closeSavedMoments());
+      drawerEl.querySelector(".m-moments-save-btn")?.addEventListener("click", () => handleSaveCurrentMoment());
+      els.momentsTitleInput?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleSaveCurrentMoment();
+        }
+      });
+
+      addTrackedListener(document, "pointerdown", (e) => {
+        if (
+          uiState.momentsOpen &&
+          els.momentsDrawer &&
+          !els.momentsDrawer.contains(e.target) &&
+          (!els.momentsTrigger || !els.momentsTrigger.contains(e.target))
+        ) {
+          closeSavedMoments();
+        }
+      });
+    }
+
+    renderSavedMomentsList();
+
+    return {
+      openSavedMoments,
+      closeSavedMoments,
+      refresh: renderSavedMomentsList,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. MOBILE 1-TAP UNDO BUTTON (`#btn-mobile-undo`)
+  // ---------------------------------------------------------------------------
+
+  function syncUndoButtonState() {
+    if (!els.undoBtn) return;
+    const can = undoStack.canUndo();
+    const stepsAvailable = Math.max(0, undoStack.size() - 1);
+    els.undoBtn.disabled = !can;
+    els.undoBtn.setAttribute("aria-disabled", can ? "false" : "true");
+    els.undoBtn.dataset.undoCount = String(stepsAvailable);
+    els.undoBtn.classList.toggle("is-available", can);
+  }
+
+  function recordUndoSnapshot(snap) {
+    const pushed = undoStack.push(snap);
+    syncUndoButtonState();
+    return pushed;
+  }
+
+  function triggerUndo() {
+    const prev = undoStack.undo();
+    syncUndoButtonState();
+    if (prev) {
+      deps.onUndoSnapshot?.(prev);
+    }
+    return prev;
+  }
+
+  function mountUndoButton(btnEl) {
+    if (!btnEl) return null;
+    els.undoBtn = btnEl;
+    btnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerUndo();
+    });
+    syncUndoButtonState();
+    return {
+      recordUndoSnapshot,
+      triggerUndo,
+      canUndo: undoStack.canUndo,
+      size: undoStack.size,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7. FOLIO LOG MENU (`#btn-mobile-log-menu`, `#mobile-log-popover`)
+  // ---------------------------------------------------------------------------
+
+  function openLogMenu() {
+    closeAllPopovers("logMenu");
+    uiState.logMenuOpen = true;
+    if (els.logPopover) {
+      els.logPopover.hidden = false;
+      els.logPopover.classList.add("is-open");
+    }
+    if (els.logTrigger) {
+      els.logTrigger.classList.add("is-active");
+      els.logTrigger.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function closeLogMenu() {
+    uiState.logMenuOpen = false;
+    if (els.logPopover) {
+      els.logPopover.classList.remove("is-open");
+      els.logPopover.hidden = true;
+    }
+    if (els.logTrigger) {
+      els.logTrigger.classList.remove("is-active");
+      els.logTrigger.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function mountLogMenu({ triggerEl, popoverEl } = {}) {
+    if (typeof document === "undefined") return null;
+    els.logTrigger = triggerEl || null;
+    els.logPopover = popoverEl || null;
+
+    if (triggerEl) {
+      triggerEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (uiState.logMenuOpen) closeLogMenu();
+        else openLogMenu();
+      });
+    }
+
+    if (popoverEl) {
+      popoverEl.classList.add("mobile-log-popover");
+      popoverEl.hidden = true;
+      popoverEl.setAttribute("role", "menu");
+      popoverEl.innerHTML = `
+        <button type="button" class="m-log-item m-log-item--account" role="menuitem" data-m-log-action="account">
+          <span class="m-log-item-lead">
+            <span class="account-status-dot" aria-hidden="true"></span>
+            <span class="account-btn-label">Sign In</span>
+          </span>
+          <span class="m-log-item-state">Account</span>
+        </button>
+        <div class="m-log-rule" aria-hidden="true"></div>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="guide">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25B8;</span><span>Voiced Guide</span></span>
+        </button>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="tour">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2726;</span><span>Replay Tour</span></span>
+        </button>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="sound" data-sound-toggle="true" aria-pressed="false">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x266A;</span><span>Sound</span></span>
+          <span class="m-log-item-state">${uiState.soundMuted ? "Off" : "On"}</span>
+        </button>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="search">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2315;</span><span>Seek Star / Planet</span></span>
+        </button>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="location">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25CE;</span><span>Location</span></span>
+        </button>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="sources">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2727;</span><span>Sources &amp; Teachers</span></span>
+        </button>
+        <div class="m-log-textsize-row" role="group" aria-label="Text Size">
+          <span class="m-log-textsize-label">Text Size</span>
+          <div class="m-log-textsize-controls">
+            <button type="button" class="m-text-step-btn" data-m-text-step="-1" aria-label="Decrease text size">A&minus;</button>
+            <span class="m-text-scale-readout">${escapeHtml(uiState.textScaleLabel)}</span>
+            <button type="button" class="m-text-step-btn" data-m-text-step="1" aria-label="Increase text size">A+</button>
+          </div>
+        </div>
+        <div class="m-log-rule" aria-hidden="true"></div>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="print">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25C7;</span><span>Print Keepsake</span></span>
+        </button>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="privacy">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2699;</span><span>Privacy Settings</span></span>
+        </button>
+      `;
+
+      popoverEl.addEventListener("click", (e) => {
+        const textStepBtn = e.target?.closest?.("[data-m-text-step]");
+        if (textStepBtn) {
+          e.stopPropagation();
+          const dir = textStepBtn.dataset.mTextStep === "-1" ? -1 : 1;
+          handleStepTextScale(dir);
+          return;
+        }
+        const btn = e.target?.closest?.("[data-m-log-action]");
+        if (!btn) return;
+        const action = btn.dataset.mLogAction;
+        if (action === "sound") {
+          if (typeof deps.onToggleSound === "function") {
+            deps.onToggleSound();
+          } else {
+            syncViewState({ soundMuted: !uiState.soundMuted });
+          }
+          return;
+        }
+        closeLogMenu();
+        if (action === "account") deps.onOpenAccount?.();
+        else if (action === "guide") deps.onLaunchGuide?.();
+        else if (action === "tour") deps.onReplayTour?.();
+        else if (action === "search") deps.onToggleSearch?.();
+        else if (action === "location") deps.onOpenLocationPicker?.();
+        else if (action === "sources") {
+          if (!sourcesDrawerMounted) mountSourcesDrawer();
+          openSourcesDrawer();
+          deps.onOpenSources?.();
+        }
+        else if (action === "print") deps.onOpenPrintStudio?.();
+        else if (action === "privacy") deps.onOpenPrivacy?.();
+      });
+
+      addTrackedListener(document, "pointerdown", (e) => {
+        if (
+          uiState.logMenuOpen &&
+          els.logPopover &&
+          !els.logPopover.contains(e.target) &&
+          (!els.logTrigger || !els.logTrigger.contains(e.target))
+        ) {
+          closeLogMenu();
+        }
+      });
+    }
+
+    return {
+      openLogMenu,
+      closeLogMenu,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. TEXT-SIZE SCALING (`--heavens-text-scale`) + SHEET ENHANCEMENTS
+  // ---------------------------------------------------------------------------
+
+  function syncTextScale(scale, label = null) {
+    const clamped = clampTextScale(scale);
+    const effScale = clamped !== null ? clamp(clamped, TEXT_SCALE_MIN, TEXT_SCALE_MAX) : uiState.textScale;
+    const pctText = typeof label === "string" && label.trim()
+      ? label.trim()
+      : `${Math.round(effScale * 100)}%`;
+
+    uiState.textScale = effScale;
+    uiState.textScaleLabel = pctText;
+
+    if (typeof document !== "undefined") {
+      if (document.documentElement) {
+        document.documentElement.style.setProperty("--heavens-text-scale", String(effScale));
+      }
+      document.querySelectorAll(".m-text-scale-readout").forEach((node) => {
+        node.textContent = pctText;
+      });
+      const atMin = effScale <= MOBILE_TEXT_SCALE_STEPS[0] + 0.005;
+      const atMax = effScale >= MOBILE_TEXT_SCALE_STEPS[MOBILE_TEXT_SCALE_STEPS.length - 1] - 0.005;
+      if (els.textDecBtn) {
+        els.textDecBtn.disabled = atMin;
+        els.textDecBtn.setAttribute("aria-label", `Decrease text size (${pctText})`);
+        els.textDecBtn.title = `Smaller text (${pctText})`;
+      }
+      if (els.textIncBtn) {
+        els.textIncBtn.disabled = atMax;
+        els.textIncBtn.setAttribute("aria-label", `Increase text size (${pctText})`);
+        els.textIncBtn.title = `Larger text (${pctText})`;
+      }
+      if (els.logPopover) {
+        const dec = els.logPopover.querySelector("[data-m-text-step='-1']");
+        const inc = els.logPopover.querySelector("[data-m-text-step='1']");
+        if (dec) dec.disabled = atMin;
+        if (inc) inc.disabled = atMax;
+      }
+    }
+    return { scale: effScale, label: pctText };
+  }
+
+  function handleStepTextScale(direction) {
+    const dir = direction < 0 ? -1 : 1;
+    if (dir < 0 && typeof deps.onDecreaseTextScale === "function") {
+      deps.onDecreaseTextScale();
+      return;
+    }
+    if (dir > 0 && typeof deps.onIncreaseTextScale === "function") {
+      deps.onIncreaseTextScale();
+      return;
+    }
+    if (typeof deps.onStepTextScale === "function") {
+      deps.onStepTextScale(dir);
+      return;
+    }
+    let nearestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < MOBILE_TEXT_SCALE_STEPS.length; i += 1) {
+      const dist = Math.abs(MOBILE_TEXT_SCALE_STEPS[i] - uiState.textScale);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearestIdx = i;
+      }
+    }
+    const nextIdx = clamp(nearestIdx + dir, 0, MOBILE_TEXT_SCALE_STEPS.length - 1);
+    const nextScale = MOBILE_TEXT_SCALE_STEPS[nextIdx];
+    syncTextScale(nextScale);
+    deps.onChangeTextScale?.(nextScale);
+  }
+
+  function extractReadableSheetText(bodyEl) {
+    if (!bodyEl) return "";
+    const clone = bodyEl.cloneNode(true);
+    clone.querySelectorAll("[hidden], script, style, svg, canvas, .m-sheet-scroll-cue, #mobile-sheet-scroll-cue").forEach((n) => n.remove());
+    const raw = (clone.innerText || clone.textContent || "")
+      .replace(/\r/g, "")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    return raw;
+  }
+
+  function refreshScrollCue() {
+    if (!els.sheetBody || !els.scrollCue) return;
+    const { scrollTop, clientHeight, scrollHeight } = els.sheetBody;
+    const hasOverflow = scrollHeight > clientHeight + 16;
+    const atBottom = scrollTop + clientHeight >= scrollHeight - 14;
+    const shouldShow = hasOverflow && !atBottom;
+    els.scrollCue.hidden = !shouldShow;
+    els.scrollCue.classList.toggle("is-visible", shouldShow);
+    const sheetRoot = els.sheetEl || els.sheetBody.closest?.("#mobile-sheet");
+    if (sheetRoot) {
+      sheetRoot.classList.toggle("has-more-below", shouldShow);
+    }
+  }
+
+  async function copyActiveSheetText() {
+    if (!els.sheetBody) return "";
+    const text = extractReadableSheetText(els.sheetBody);
+    if (!text) return "";
+
+    let copied = false;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+
+    if (!copied && typeof document !== "undefined") {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    deps.onCopyReadingText?.(text, copied);
+
+    if (els.copyBtn) {
+      const labelEl = els.copyBtn.querySelector(".m-copy-label") || els.copyBtn;
+      const original = els.copyBtn.dataset.origLabel || labelEl.textContent || "Copy";
+      els.copyBtn.dataset.origLabel = original;
+      labelEl.textContent = "Copied";
+      els.copyBtn.classList.add("is-copied");
+      if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer);
+      copyFeedbackTimer = setTimeout(() => {
+        labelEl.textContent = original;
+        els.copyBtn?.classList.remove("is-copied");
+      }, 1800);
+    }
+
+    return text;
+  }
+
+  function ensureSheetHeaderControls(sheetHeadEl, { textDecEl, textIncEl, sourcesBtnEl } = {}) {
+    if (typeof document === "undefined") return;
+    const head = sheetHeadEl || document.getElementById("mobile-sheet-head");
+    if (!head) return;
+    els.sheetHead = head;
+    const actionsRow = head.querySelector(".mobile-sheet-title-actions");
+    if (!actionsRow) return;
+
+    const anchorBefore = actionsRow.querySelector("#btn-mobile-sheet-copy") || actionsRow.querySelector("#btn-mobile-sheet-close") || null;
+
+    let decBtn = textDecEl || document.getElementById("btn-mobile-text-dec");
+    if (!decBtn) {
+      decBtn = document.createElement("button");
+      decBtn.id = "btn-mobile-text-dec";
+      decBtn.type = "button";
+      decBtn.className = "m-sheet-inline-btn m-sheet-text-btn";
+      decBtn.textContent = "A\u2212";
+      decBtn.setAttribute("aria-label", "Decrease text size");
+      decBtn.title = "Smaller text";
+      actionsRow.insertBefore(decBtn, anchorBefore);
+    }
+
+    let incBtn = textIncEl || document.getElementById("btn-mobile-text-inc");
+    if (!incBtn) {
+      incBtn = document.createElement("button");
+      incBtn.id = "btn-mobile-text-inc";
+      incBtn.type = "button";
+      incBtn.className = "m-sheet-inline-btn m-sheet-text-btn";
+      incBtn.textContent = "A+";
+      incBtn.setAttribute("aria-label", "Increase text size");
+      incBtn.title = "Larger text";
+      actionsRow.insertBefore(incBtn, anchorBefore);
+    }
+
+    let srcBtn = sourcesBtnEl || document.getElementById("btn-mobile-sources");
+    if (!srcBtn) {
+      srcBtn = document.createElement("button");
+      srcBtn.id = "btn-mobile-sources";
+      srcBtn.type = "button";
+      srcBtn.className = "m-sheet-inline-btn m-sheet-sources-btn";
+      srcBtn.textContent = "Sources";
+      srcBtn.setAttribute("aria-haspopup", "dialog");
+      srcBtn.setAttribute("aria-expanded", "false");
+      srcBtn.setAttribute("aria-controls", "mobile-sources-drawer");
+      srcBtn.title = "Browse astronomical & classical astrological sources";
+      actionsRow.insertBefore(srcBtn, anchorBefore);
+    }
+
+    let cmpBtn = document.getElementById("btn-mobile-sheet-compass");
+    if (!cmpBtn) {
+      cmpBtn = document.createElement("button");
+      cmpBtn.id = "btn-mobile-sheet-compass";
+      cmpBtn.type = "button";
+      cmpBtn.className = "m-sheet-inline-btn m-sheet-compass-btn";
+      cmpBtn.textContent = "Compass";
+      cmpBtn.setAttribute("aria-label", "Open Brass Compass measurement");
+      cmpBtn.title = "Measure distance or aspect with Brass Compass";
+      actionsRow.insertBefore(cmpBtn, srcBtn);
+    }
+
+    els.textDecBtn = decBtn;
+    els.textIncBtn = incBtn;
+    els.sourcesBtn = srcBtn;
+    els.sheetCompassBtn = cmpBtn;
+
+    if (!cmpBtn.dataset.mBound) {
+      cmpBtn.dataset.mBound = "1";
+      addTrackedListener(cmpBtn, "click", (e) => {
+        e.stopPropagation();
+        if (typeof deps.onToggleCompass === "function") {
+          deps.onToggleCompass(true);
+        } else {
+          document.getElementById("btn-mobile-compass-orb")?.click?.();
+        }
+      });
+    }
+
+    if (!decBtn.dataset.mBound) {
+      decBtn.dataset.mBound = "1";
+      addTrackedListener(decBtn, "click", (e) => {
+        e.stopPropagation();
+        handleStepTextScale(-1);
+      });
+    }
+    if (!incBtn.dataset.mBound) {
+      incBtn.dataset.mBound = "1";
+      addTrackedListener(incBtn, "click", (e) => {
+        e.stopPropagation();
+        handleStepTextScale(1);
+      });
+    }
+    if (!srcBtn.dataset.mBound) {
+      srcBtn.dataset.mBound = "1";
+      srcBtn.dataset.mSourcesBound = "1";
+      addTrackedListener(srcBtn, "click", (e) => {
+        e.stopPropagation();
+        if (!sourcesDrawerMounted) mountSourcesDrawer();
+        if (uiState.sourcesOpen) closeSourcesDrawer();
+        else {
+          openSourcesDrawer();
+          deps.onOpenSources?.();
+        }
+      });
+    }
+  }
+
+  function mountSheetEnhancements({ sheetBodyEl, copyBtnEl, scrollCueEl, sheetHeadEl, textDecEl, textIncEl, sourcesBtnEl } = {}) {
+    els.sheetBody = sheetBodyEl || null;
+    els.copyBtn = copyBtnEl || null;
+    els.scrollCue = scrollCueEl || null;
+
+    if (typeof document !== "undefined") {
+      els.sheetEl = sheetBodyEl?.closest?.("#mobile-sheet") || document.getElementById("mobile-sheet");
+      ensureSheetHeaderControls(sheetHeadEl, { textDecEl, textIncEl, sourcesBtnEl });
+
+      // Hydrate initial CSS text scale if already applied on :root
+      const inlineScale = toFiniteNumberOrNull(
+        document.documentElement?.style?.getPropertyValue?.("--heavens-text-scale")
+      );
+      if (inlineScale !== null) {
+        syncTextScale(inlineScale);
+      } else {
+        syncTextScale(uiState.textScale, uiState.textScaleLabel);
+      }
+
+      // Observe sheet open/tab changes so content twinkles into existence on the chalkboard
+      if (els.sheetEl && typeof MutationObserver !== "undefined") {
+        let wasHidden = els.sheetEl.hidden;
+        let lastTitle = document.getElementById("mobile-sheet-title")?.textContent || "";
+        const sheetObs = new MutationObserver(() => {
+          const isHidden = els.sheetEl.hidden;
+          const titleNow = document.getElementById("mobile-sheet-title")?.textContent || "";
+          if ((wasHidden && !isHidden) || (!isHidden && titleNow && titleNow !== lastTitle)) {
+            triggerChalkboardTwinkle(els.sheetBody || els.sheetEl);
+            refreshScrollCue();
+          }
+          wasHidden = isHidden;
+          lastTitle = titleNow;
+        });
+        sheetObs.observe(els.sheetEl, {
+          attributes: true,
+          attributeFilter: ["hidden", "class"],
+          subtree: true,
+          characterData: true,
+        });
+        cleanupFns.push(() => sheetObs.disconnect());
+      }
+
+      // Lazily ensure magical chalkboard instruments exist even before explicit app.js mount calls
+      if (!dockMounted && document.getElementById("mobile-glyph-dock")) {
+        mountCollapsibleDock();
+      }
+      if (!edgeTimelineMounted) {
+        mountEdgeTimeline();
+      }
+      if (!sourcesDrawerMounted) {
+        mountSourcesDrawer({ triggerEl: els.sourcesBtn });
+      }
+    }
+
+    if (copyBtnEl && !copyBtnEl.dataset.mBound) {
+      copyBtnEl.dataset.mBound = "1";
+      addTrackedListener(copyBtnEl, "click", (e) => {
+        e.stopPropagation();
+        copyActiveSheetText();
+      });
+    }
+
+    if (scrollCueEl && sheetBodyEl && !scrollCueEl.dataset.mBound) {
+      scrollCueEl.dataset.mBound = "1";
+      addTrackedListener(scrollCueEl, "click", () => {
+        const step = Math.max(120, Math.round(sheetBodyEl.clientHeight * 0.62));
+        sheetBodyEl.scrollBy({ top: step, behavior: "smooth" });
+      });
+    }
+
+    if (sheetBodyEl) {
+      addTrackedListener(sheetBodyEl, "scroll", refreshScrollCue, { passive: true });
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(refreshScrollCue);
+        ro.observe(sheetBodyEl);
+        cleanupFns.push(() => ro.disconnect());
+      }
+      if (typeof MutationObserver !== "undefined") {
+        const mo = new MutationObserver(refreshScrollCue);
+        mo.observe(sheetBodyEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+        cleanupFns.push(() => mo.disconnect());
+      }
+      refreshScrollCue();
+    }
+
+    return {
+      refreshScrollCue,
+      copyActiveSheetText,
+      syncTextScale,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. COLLAPSIBLE SINGLE-GLYPH BOTTOM INSTRUMENT DOCK
+  //    (`#mobile-glyph-dock` + `#btn-mobile-dock-glyph`)
+  // ---------------------------------------------------------------------------
+
+  function buildDockSigilSvg() {
+    return `
+      <svg class="m-dock-sigil-svg" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
+        <circle cx="14" cy="14" r="10.2" fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.72" />
+        <circle cx="14" cy="14" r="6.1" fill="none" stroke="currentColor" stroke-width="0.7" stroke-dasharray="1.8 2.2" opacity="0.62" />
+        <path d="M14 4.4 L15.4 12.6 L23.6 14 L15.4 15.4 L14 23.6 L12.6 15.4 L4.4 14 L12.6 12.6 Z" fill="currentColor" opacity="0.9" />
+        <circle cx="14" cy="14" r="1.45" fill="var(--m-chalk-surface-solid, #050d15)" />
+      </svg>
+    `.trim();
+  }
+
+  function applyDockCollapsedState(collapsed, { animate = false } = {}) {
+    uiState.dockCollapsed = Boolean(collapsed);
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("is-mobile-dock-collapsed", uiState.dockCollapsed);
+    }
+    if (els.dockGlyphBtn) {
+      els.dockGlyphBtn.setAttribute("aria-expanded", uiState.dockCollapsed ? "false" : "true");
+    }
+    if (animate && !uiState.dockCollapsed && els.dockEl) {
+      triggerChalkboardTwinkle(els.dockEl);
+    } else if (animate && uiState.dockCollapsed && els.dockGlyphBtn) {
+      triggerChalkboardTwinkle(els.dockGlyphBtn);
+    }
+    return !uiState.dockCollapsed;
+  }
+
+  function expandDock() {
+    return applyDockCollapsedState(false, { animate: true });
+  }
+
+  function collapseDock() {
+    return applyDockCollapsedState(true, { animate: true });
+  }
+
+  function toggleDock() {
+    return uiState.dockCollapsed ? expandDock() : collapseDock();
+  }
+
+  function mountCollapsibleDock({ dockEl, glyphBtnEl } = {}) {
+    if (typeof document === "undefined") return null;
+    const dock = dockEl || els.dockEl || document.getElementById("mobile-glyph-dock");
+    if (!dock) return null;
+    els.dockEl = dock;
+
+    let glyphBtn = glyphBtnEl || els.dockGlyphBtn || document.getElementById("btn-mobile-dock-glyph");
+    if (!glyphBtn) {
+      glyphBtn = document.createElement("button");
+      glyphBtn.id = "btn-mobile-dock-glyph";
+      glyphBtn.type = "button";
+      glyphBtn.className = "m-dock-sigil-btn";
+      glyphBtn.setAttribute("aria-label", "Open celestial instruments");
+      glyphBtn.setAttribute("aria-controls", "mobile-glyph-dock");
+      glyphBtn.setAttribute("aria-expanded", "false");
+      glyphBtn.title = "Open celestial instruments";
+      glyphBtn.innerHTML = buildDockSigilSvg();
+      const stageHost = dock.parentElement || document.getElementById("stage") || document.body;
+      stageHost.appendChild(glyphBtn);
+    } else if (!glyphBtn.querySelector("svg")) {
+      glyphBtn.innerHTML = buildDockSigilSvg();
+    }
+    els.dockGlyphBtn = glyphBtn;
+
+    let collapseBtn = dock.querySelector("[data-dock-action='collapse']");
+    if (!collapseBtn) {
+      collapseBtn = document.createElement("button");
+      collapseBtn.type = "button";
+      collapseBtn.className = "mobile-dock-btn mobile-dock-btn--collapse";
+      collapseBtn.dataset.dockAction = "collapse";
+      collapseBtn.setAttribute("aria-label", "Hide instrument dock");
+      collapseBtn.title = "Tuck instruments into sigil";
+      collapseBtn.innerHTML = `<span class="m-dock-collapse-x" aria-hidden="true">&times;</span><span class="mobile-dock-label">Hide</span>`;
+      dock.appendChild(collapseBtn);
+    }
+    els.dockCollapseBtn = collapseBtn;
+
+    if (!glyphBtn.dataset.mDockBound) {
+      glyphBtn.dataset.mDockBound = "1";
+      addTrackedListener(glyphBtn, "click", (e) => {
+        e.stopPropagation();
+        expandDock();
+      });
+    }
+
+    if (!collapseBtn.dataset.mDockBound) {
+      collapseBtn.dataset.mDockBound = "1";
+      addTrackedListener(collapseBtn, "click", (e) => {
+        e.stopPropagation();
+        const sheet = document.getElementById("mobile-sheet");
+        if (sheet && !sheet.hidden) {
+          if (typeof deps.onCloseSheet === "function") {
+            deps.onCloseSheet();
+          } else {
+            document.getElementById("btn-mobile-sheet-close")?.click?.();
+          }
+        }
+        collapseDock();
+      });
+    }
+
+    if (!dockMounted && document.body && typeof MutationObserver !== "undefined") {
+      let hadSheet = document.body.classList.contains("has-mobile-sheet");
+      const bodyObs = new MutationObserver(() => {
+        const hasSheetNow = document.body.classList.contains("has-mobile-sheet");
+        if (!hadSheet && hasSheetNow) {
+          applyDockCollapsedState(false, { animate: false });
+        } else if (hadSheet && !hasSheetNow) {
+          applyDockCollapsedState(true, { animate: true });
+        }
+        hadSheet = hasSheetNow;
+      });
+      bodyObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+      cleanupFns.push(() => bodyObs.disconnect());
+    }
+
+    const sheetCurrentlyOpen = Boolean(
+      document.body?.classList?.contains("has-mobile-sheet")
+        || (document.getElementById("mobile-sheet") && !document.getElementById("mobile-sheet").hidden)
+    );
+    applyDockCollapsedState(!sheetCurrentlyOpen, { animate: false });
+    dockMounted = true;
+
+    return {
+      expandDock,
+      collapseDock,
+      toggleDock,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. DEDICATED VERTICAL EDGE TIMELINE SCRUBBER
+  //     (`#mobile-edge-timeline` + `#mobile-edge-timeline-panel`)
+  // ---------------------------------------------------------------------------
+
+  function renderEdgeTimelineSync() {
+    const st = uiState.timelineState;
+    const clampedFrac = clamp(toFiniteNumberOrNull(st.fraction) ?? 0.5, 0, 1);
+
+    if (els.edgeTimelineBead) {
+      // Top = 10% .. Bottom = 90% along the vertical engraved hairline
+      const pct = 10 + clampedFrac * 80;
+      els.edgeTimelineBead.style.top = `${pct.toFixed(1)}%`;
+    }
+    if (els.edgeTimelineScrub) {
+      els.edgeTimelineScrub.value = String(Math.round(clampedFrac * 1000));
+    }
+    if (els.edgeTimelineTimeLabel) {
+      els.edgeTimelineTimeLabel.textContent = st.timeLabel || "Live Sky";
+    }
+    if (els.edgeTimelineScrubHint) {
+      els.edgeTimelineScrubHint.textContent = st.timeLabel || "Live Sky";
+    }
+    if (els.edgeTimelinePlayBtn) {
+      els.edgeTimelinePlayBtn.classList.toggle("is-playing", Boolean(st.isPlaying));
+      els.edgeTimelinePlayBtn.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
+      els.edgeTimelinePlayBtn.setAttribute("aria-label", st.isPlaying ? "Pause sky motion" : "Play sky motion");
+      els.edgeTimelinePlayBtn.innerHTML = st.isPlaying ? "&#x275A;&#x275A;" : "&#x25B8;";
+    }
+    if (els.edgeTimelinePanel) {
+      els.edgeTimelinePanel.querySelectorAll("[data-m-tl-span]").forEach((btn) => {
+        const isActive = btn.dataset.mTlSpan === st.span;
+        btn.classList.toggle("is-active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+    }
+    if (els.edgeTimelineRail) {
+      els.edgeTimelineRail.classList.toggle("is-open", uiState.edgeTimelineOpen);
+      els.edgeTimelineRail.classList.toggle("is-playing", Boolean(st.isPlaying));
+      els.edgeTimelineRail.setAttribute("aria-expanded", uiState.edgeTimelineOpen ? "true" : "false");
+    }
+  }
+
+  function syncTimelineState({ span, isPlaying, timeLabel, fraction } = {}) {
+    if (typeof span === "string" && span.trim()) {
+      uiState.timelineState.span = span.trim().toLowerCase();
+    }
+    if (typeof isPlaying === "boolean") {
+      uiState.timelineState.isPlaying = isPlaying;
+    }
+    if (typeof timeLabel === "string" && timeLabel.trim()) {
+      uiState.timelineState.timeLabel = timeLabel.trim();
+    }
+    const parsedFrac = toFiniteNumberOrNull(fraction);
+    if (parsedFrac !== null) {
+      uiState.timelineState.fraction = clamp(parsedFrac, 0, 1);
+    }
+    renderEdgeTimelineSync();
+    return { ...uiState.timelineState };
+  }
+
+  function openEdgeTimeline() {
+    closeAllPopovers("edgeTimeline");
+    uiState.edgeTimelineOpen = true;
+    if (els.edgeTimelinePanel) {
+      els.edgeTimelinePanel.hidden = false;
+      els.edgeTimelinePanel.classList.add("is-open");
+      triggerChalkboardTwinkle(els.edgeTimelinePanel);
+    }
+    renderEdgeTimelineSync();
+    deps.onDrawerStateChange?.({ drawer: "timeline", open: true });
+  }
+
+  function closeEdgeTimeline() {
+    const wasOpen = uiState.edgeTimelineOpen;
+    uiState.edgeTimelineOpen = false;
+    if (els.edgeTimelinePanel) {
+      els.edgeTimelinePanel.classList.remove("is-open");
+      els.edgeTimelinePanel.hidden = true;
+    }
+    renderEdgeTimelineSync();
+    if (wasOpen) deps.onDrawerStateChange?.({ drawer: "timeline", open: false });
+  }
+
+  function toggleEdgeTimeline() {
+    if (uiState.edgeTimelineOpen) closeEdgeTimeline();
+    else openEdgeTimeline();
+  }
+
+  function buildEdgeTimelineTicksSvg() {
+    const lines = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const y = 12 + (i * 132) / 12;
+      const isMajor = i % 3 === 0;
+      const x1 = isMajor ? 5 : 8.5;
+      lines.push(`<line x1="${x1}" y1="${y.toFixed(1)}" x2="14" y2="${y.toFixed(1)}" class="${isMajor ? "m-edge-tick m-edge-tick--major" : "m-edge-tick"}" />`);
+    }
+    return `
+      <svg class="m-edge-rail-svg" viewBox="0 0 18 156" width="18" height="156" aria-hidden="true">
+        <line x1="14" y1="8" x2="14" y2="148" class="m-edge-rail-line" />
+        ${lines.join("")}
+      </svg>
+    `.trim();
+  }
+
+  function mountEdgeTimeline({ railEl, panelEl } = {}) {
+    if (typeof document === "undefined") return null;
+    const stageHost = document.getElementById("stage") || document.body;
+
+    let rail = railEl || els.edgeTimelineRail || document.getElementById("mobile-edge-timeline");
+    if (!rail) {
+      rail = document.createElement("button");
+      rail.id = "mobile-edge-timeline";
+      rail.type = "button";
+      stageHost.appendChild(rail);
+    }
+    let panel = panelEl || els.edgeTimelinePanel || document.getElementById("mobile-edge-timeline-panel");
+    if (!panel) {
+      panel = document.createElement("aside");
+      panel.id = "mobile-edge-timeline-panel";
+      stageHost.appendChild(panel);
+    }
+    if (edgeTimelineMounted && els.edgeTimelineRail === rail && els.edgeTimelinePanel === panel) {
+      renderEdgeTimelineSync();
+      return { openEdgeTimeline, closeEdgeTimeline, toggleEdgeTimeline, syncTimelineState };
+    }
+    rail.classList.add("mobile-edge-timeline");
+    rail.setAttribute("aria-label", "Scrub or open Sky Timeline");
+    rail.setAttribute("aria-controls", "mobile-edge-timeline-panel");
+    rail.setAttribute("aria-expanded", uiState.edgeTimelineOpen ? "true" : "false");
+    rail.title = "Drag vertically to scrub sky time, or tap for spans";
+    rail.innerHTML = `
+      ${buildEdgeTimelineTicksSvg()}
+      <span class="m-edge-bead" aria-hidden="true"></span>
+      <span class="m-edge-scrub-readout" aria-hidden="true">${escapeHtml(uiState.timelineState.timeLabel)}</span>
+    `;
+    panel.classList.add("mobile-edge-timeline-panel");
+    panel.hidden = !uiState.edgeTimelineOpen;
+    panel.setAttribute("aria-label", "Sky Timeline");
+
+    const spanButtonsHtml = EDGE_TIMELINE_SPANS.map(
+      (sp) => `<button type="button" class="m-edge-span-btn" data-m-tl-span="${sp.id}" aria-pressed="${uiState.timelineState.span === sp.id ? "true" : "false"}">${escapeHtml(sp.label)}</button>`
+    ).join("");
+
+    panel.innerHTML = `
+      <header class="m-edge-panel-head">
+        <span class="m-edge-panel-kicker">TIMELINE</span>
+        <span class="m-edge-time-label">${escapeHtml(uiState.timelineState.timeLabel)}</span>
+        <button type="button" class="m-edge-close" data-m-edge-close aria-label="Close Sky Timeline">&times;</button>
+      </header>
+      <div class="m-edge-span-row" role="group" aria-label="Timeline horizon">
+        ${spanButtonsHtml}
+      </div>
+      <div class="m-edge-scrub-row">
+        <button type="button" class="m-edge-play-btn" data-m-edge-play aria-pressed="false" aria-label="Play sky motion">&#x25B8;</button>
+        <input type="range" class="m-edge-scrub-range" min="0" max="1000" step="1" value="500" aria-label="Scrub sky time" />
+      </div>
+    `;
+
+    els.edgeTimelineRail = rail;
+    els.edgeTimelinePanel = panel;
+    els.edgeTimelineBead = rail.querySelector(".m-edge-bead");
+    els.edgeTimelineScrubHint = rail.querySelector(".m-edge-scrub-readout");
+    els.edgeTimelineScrub = panel.querySelector(".m-edge-scrub-range");
+    els.edgeTimelinePlayBtn = panel.querySelector("[data-m-edge-play]");
+    els.edgeTimelineTimeLabel = panel.querySelector(".m-edge-time-label");
+
+    const applyEdgeScrubFraction = (rawFrac) => {
+      const frac = clamp(rawFrac, 0, 1);
+      uiState.timelineState.fraction = frac;
+      if (els.edgeTimelineBead) {
+        els.edgeTimelineBead.style.top = `${(10 + frac * 80).toFixed(1)}%`;
+      }
+      if (els.edgeTimelineScrub) {
+        els.edgeTimelineScrub.value = String(Math.round(frac * 1000));
+      }
+      if (typeof deps.onScrubFraction === "function") {
+        deps.onScrubFraction(frac);
+      } else {
+        const fallbackRange = document.querySelector(".chronometer-bar input[type='range'], #time-scrubber");
+        if (fallbackRange) {
+          const minV = toFiniteNumberOrNull(fallbackRange.min) ?? 0;
+          const maxV = toFiniteNumberOrNull(fallbackRange.max) ?? 100;
+          fallbackRange.value = String(minV + frac * (maxV - minV));
+          fallbackRange.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    };
+
+    if (!rail.dataset.mTlBound) {
+      rail.dataset.mTlBound = "1";
+      let scrubActive = false;
+      let scrubMoved = false;
+      let scrubPointerId = null;
+      let scrubStartY = 0;
+
+      const fracFromClientY = (clientY) => {
+        const rect = rail.getBoundingClientRect();
+        const pad = Math.max(8, rect.height * 0.10);
+        const spanPx = Math.max(12, rect.height - pad * 2);
+        return clamp((clientY - rect.top - pad) / spanPx, 0, 1);
+      };
+
+      addTrackedListener(rail, "pointerdown", (e) => {
+        e.stopPropagation();
+        scrubActive = true;
+        scrubMoved = false;
+        scrubPointerId = e.pointerId;
+        scrubStartY = e.clientY;
+        try { rail.setPointerCapture(e.pointerId); } catch {}
+      });
+
+      addTrackedListener(rail, "pointermove", (e) => {
+        if (!scrubActive || e.pointerId !== scrubPointerId) return;
+        e.stopPropagation();
+        if (!scrubMoved && Math.abs(e.clientY - scrubStartY) >= 5) {
+          scrubMoved = true;
+          rail.classList.add("is-scrubbing");
+          deps.onScrubStart?.();
+        }
+        if (scrubMoved) {
+          e.preventDefault();
+          applyEdgeScrubFraction(fracFromClientY(e.clientY));
+        }
+      });
+
+      const endEdgeScrub = (e) => {
+        if (!scrubActive || e.pointerId !== scrubPointerId) return;
+        e.stopPropagation();
+        const didScrub = scrubMoved;
+        scrubActive = false;
+        scrubPointerId = null;
+        rail.classList.remove("is-scrubbing");
+        try { rail.releasePointerCapture(e.pointerId); } catch {}
+        if (didScrub) {
+          deps.onScrubEnd?.();
+          rail.dataset.mJustScrubbed = "1";
+          setTimeout(() => { delete rail.dataset.mJustScrubbed; }, 60);
+        }
+      };
+
+      addTrackedListener(rail, "pointerup", endEdgeScrub);
+      addTrackedListener(rail, "pointercancel", endEdgeScrub);
+
+      let wheelScrubTimer = null;
+      addTrackedListener(rail, "wheel", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!wheelScrubTimer) deps.onScrubStart?.();
+        clearTimeout(wheelScrubTimer);
+        const step = clamp(e.deltaY * 0.0012, -0.08, 0.08);
+        applyEdgeScrubFraction((toFiniteNumberOrNull(uiState.timelineState.fraction) ?? 0.5) + step);
+        wheelScrubTimer = setTimeout(() => {
+          wheelScrubTimer = null;
+          deps.onScrubEnd?.();
+        }, 260);
+      }, { passive: false });
+
+      addTrackedListener(rail, "click", (e) => {
+        e.stopPropagation();
+        if (rail.dataset.mJustScrubbed === "1") return;
+        toggleEdgeTimeline();
+      });
+    }
+
+    if (!panel.dataset.mTlBound) {
+      panel.dataset.mTlBound = "1";
+      addTrackedListener(panel, "pointerdown", (e) => e.stopPropagation());
+      addTrackedListener(panel, "click", (e) => {
+        e.stopPropagation();
+        if (e.target?.closest?.("[data-m-edge-close]")) {
+          closeEdgeTimeline();
+          return;
+        }
+        const playBtn = e.target?.closest?.("[data-m-edge-play]");
+        if (playBtn) {
+          if (typeof deps.onTogglePlay === "function") {
+            deps.onTogglePlay();
+          } else {
+            const fallbackPlay = document.getElementById("btn-play-pause");
+            if (fallbackPlay) fallbackPlay.click();
+            syncTimelineState({ isPlaying: !uiState.timelineState.isPlaying });
+          }
+          return;
+        }
+        const spanBtn = e.target?.closest?.("[data-m-tl-span]");
+        if (spanBtn) {
+          const span = spanBtn.dataset.mTlSpan;
+          syncTimelineState({ span, ...(span === "now" ? { fraction: 0.5, timeLabel: "Live Sky" } : {}) });
+          if (span === "now") {
+            if (typeof deps.onJumpNow === "function") deps.onJumpNow();
+            else document.getElementById("btn-time-now")?.click?.();
+          } else if (typeof deps.onSelectTimelineSpan === "function") {
+            deps.onSelectTimelineSpan(span);
+          } else {
+            const fallbackSpan = document.querySelector(`[data-time-span="${span}"], [data-span="${span}"]`);
+            fallbackSpan?.click?.();
+          }
+        }
+      });
+    }
+
+    if (els.edgeTimelineScrub && !els.edgeTimelineScrub.dataset.mTlBound) {
+      els.edgeTimelineScrub.dataset.mTlBound = "1";
+      addTrackedListener(els.edgeTimelineScrub, "input", (e) => {
+        const raw = toFiniteNumberOrNull(e.target?.value);
+        if (raw === null) return;
+        const frac = clamp(raw / 1000, 0, 1);
+        uiState.timelineState.fraction = frac;
+        if (els.edgeTimelineBead) {
+          els.edgeTimelineBead.style.top = `${(10 + frac * 80).toFixed(1)}%`;
+        }
+        if (typeof deps.onScrubFraction === "function") {
+          deps.onScrubFraction(frac);
+        } else {
+          const fallbackRange = document.querySelector(".chronometer-bar input[type='range'], #time-scrubber");
+          if (fallbackRange) {
+            const minV = toFiniteNumberOrNull(fallbackRange.min) ?? 0;
+            const maxV = toFiniteNumberOrNull(fallbackRange.max) ?? 100;
+            fallbackRange.value = String(minV + frac * (maxV - minV));
+            fallbackRange.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      });
+    }
+
+    if (!edgeTimelineMounted) {
+      addTrackedListener(document, "pointerdown", (e) => {
+        if (
+          uiState.edgeTimelineOpen &&
+          els.edgeTimelinePanel &&
+          !els.edgeTimelinePanel.contains(e.target) &&
+          (!els.edgeTimelineRail || !els.edgeTimelineRail.contains(e.target))
+        ) {
+          closeEdgeTimeline();
+        }
+      });
+    }
+
+    edgeTimelineMounted = true;
+    renderEdgeTimelineSync();
+
+    return {
+      openEdgeTimeline,
+      closeEdgeTimeline,
+      toggleEdgeTimeline,
+      syncTimelineState,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 11. BROWSABLE "SOURCES & LINEAGE" CHALKBOARD VIEW (`#mobile-sources-drawer`)
+  // ---------------------------------------------------------------------------
+
+  function formatCitationEra(year) {
+    const y = toFiniteNumberOrNull(year);
+    if (y === null) return "";
+    if (y <= 500) return `c. ${Math.round(y)} CE`;
+    return String(Math.round(y));
+  }
+
+  function sanitizeUserFacingScope(rawScope) {
+    return String(rawScope || "")
+      .replace(/\bin\s+heavens\/src\/ephemeris\/ephemeris\.js\b/gi, "in the built-in analytical ephemeris")
+      .replace(/\bin\s+heavens\/data\/sky_meta\.json\b/gi, "in the built-in IAU sky catalog")
+      .replace(/\bin\s+heavens\/src\/data\/sky-events-catalog\.js\b/gi, "in the built-in meteor shower calendar")
+      .replace(/\bin\s+sky-events-catalog\.js\b/gi, "in the built-in meteor shower calendar")
+      .replace(/\bheavens\/[A-Za-z0-9_./-]+\.(?:js|mjs|json)\b/gi, "the built-in astronomy engine");
+  }
+
+  function renderCitationEntryHtml(citation) {
+    if (!citation) return "";
+    const era = formatCitationEra(citation.year);
+    const cleanScope = sanitizeUserFacingScope(citation.verifiedScope);
+    return `
+      <article class="m-source-entry">
+        <div class="m-source-top">
+          <strong class="m-source-author">${escapeHtml(citation.author)}</strong>
+          ${era ? `<span class="m-source-era">${escapeHtml(era)}</span>` : ""}
+        </div>
+        <div class="m-source-work">${escapeHtml(citation.title)}</div>
+        <p class="m-source-scope">${escapeHtml(cleanScope)}</p>
+        <details class="m-source-more">
+          <summary>Principles</summary>
+          <p class="m-source-principles">${escapeHtml(citation.principlesSummary)}</p>
+        </details>
+      </article>
+    `;
+  }
+
+  function buildSourcesDrawerMarkup() {
+    const astroEntries = ASTRONOMY_CITATION_IDS
+      .map((id) => SOURCE_CITATIONS[id])
+      .filter(Boolean)
+      .map(renderCitationEntryHtml)
+      .join("");
+
+    const lineageEntries = ASTROLOGY_LINEAGE_CITATION_IDS
+      .map((id) => SOURCE_CITATIONS[id])
+      .filter(Boolean)
+      .map(renderCitationEntryHtml)
+      .join("");
+
+    const studyItems = OWNER_EBOOK_WISHLIST.map(
+      (book) => `
+        <li class="m-study-item">
+          <div class="m-study-head">
+            <strong class="m-study-title">${escapeHtml(book.title)}</strong>
+            <span class="m-study-author">${escapeHtml(book.author)}</span>
+          </div>
+          <div class="m-study-cat">${escapeHtml(book.category)}</div>
+          <p class="m-study-why">${escapeHtml(book.whyUseful)}</p>
+        </li>
+      `
+    ).join("");
+
+    return `
+      <header class="m-sources-head">
+        <span class="m-sources-heading">SOURCES &amp; LINEAGE</span>
+        <button type="button" class="m-sources-close" data-m-sources-close aria-label="Close Sources and Lineage">&times;</button>
+      </header>
+      <div class="m-sources-scroll">
+        <p class="m-sources-intro">Positional astronomy computed directly from published standards; astrological synthesis grounded in classical and modern lineage.</p>
+        <section class="m-sources-group" aria-label="Positional Astronomy and Ephemeris">
+          <h3 class="m-sources-group-title">Positional Astronomy &amp; Ephemeris</h3>
+          ${astroEntries}
+        </section>
+        <section class="m-sources-group" aria-label="Classical and Modern Astrological Lineage">
+          <h3 class="m-sources-group-title">Classical &amp; Modern Astrological Lineage</h3>
+          ${lineageEntries}
+        </section>
+        <details class="m-sources-wishlist">
+          <summary class="m-sources-wishlist-summary">Study Library (${OWNER_EBOOK_WISHLIST.length} Reference Texts)</summary>
+          <ul class="m-study-list">${studyItems}</ul>
+        </details>
+      </div>
+      <div class="m-sources-scroll-hint" aria-hidden="true">&darr; Scroll for Classical Lineage &amp; Study Library</div>
+    `;
+  }
+
+  function openSourcesDrawer() {
+    if (!sourcesDrawerMounted && typeof document !== "undefined") {
+      mountSourcesDrawer();
+    }
+    closeAllPopovers("sources");
+    uiState.sourcesOpen = true;
+    if (els.sourcesDrawer) {
+      els.sourcesDrawer.hidden = false;
+      els.sourcesDrawer.classList.add("is-open");
+      triggerChalkboardTwinkle(els.sourcesDrawer);
+    }
+    if (els.sourcesTrigger) {
+      els.sourcesTrigger.classList.add("is-active");
+      els.sourcesTrigger.setAttribute("aria-expanded", "true");
+    }
+    if (els.sourcesBtn && els.sourcesBtn !== els.sourcesTrigger) {
+      els.sourcesBtn.classList.add("is-active");
+      els.sourcesBtn.setAttribute("aria-expanded", "true");
+    }
+    deps.onDrawerStateChange?.({ drawer: "sources", open: true });
+  }
+
+  function closeSourcesDrawer() {
+    const wasOpen = uiState.sourcesOpen;
+    uiState.sourcesOpen = false;
+    if (els.sourcesDrawer) {
+      els.sourcesDrawer.classList.remove("is-open");
+      els.sourcesDrawer.hidden = true;
+    }
+    if (els.sourcesTrigger) {
+      els.sourcesTrigger.classList.remove("is-active");
+      els.sourcesTrigger.setAttribute("aria-expanded", "false");
+    }
+    if (els.sourcesBtn && els.sourcesBtn !== els.sourcesTrigger) {
+      els.sourcesBtn.classList.remove("is-active");
+      els.sourcesBtn.setAttribute("aria-expanded", "false");
+    }
+    if (wasOpen) deps.onDrawerStateChange?.({ drawer: "sources", open: false });
+  }
+
+  function mountSourcesDrawer({ triggerEl, drawerEl } = {}) {
+    if (typeof document === "undefined") return null;
+    const stageHost = document.getElementById("stage") || document.body;
+
+    if (triggerEl) {
+      els.sourcesTrigger = triggerEl;
+      if (!triggerEl.dataset.mSourcesBound) {
+        triggerEl.dataset.mSourcesBound = "1";
+        addTrackedListener(triggerEl, "click", (e) => {
+          e.stopPropagation();
+          if (uiState.sourcesOpen) closeSourcesDrawer();
+          else openSourcesDrawer();
+        });
+      }
+    }
+
+    let drawer = drawerEl || els.sourcesDrawer || document.getElementById("mobile-sources-drawer");
+    if (!drawer) {
+      drawer = document.createElement("aside");
+      drawer.id = "mobile-sources-drawer";
+      stageHost.appendChild(drawer);
+    }
+    if (sourcesDrawerMounted && els.sourcesDrawer === drawer) {
+      return { openSourcesDrawer, closeSourcesDrawer };
+    }
+    drawer.classList.add("mobile-sources-drawer");
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-label", "Sources and Lineage");
+    drawer.hidden = !uiState.sourcesOpen;
+    drawer.innerHTML = buildSourcesDrawerMarkup();
+    els.sourcesDrawer = drawer;
+
+    if (!drawer.dataset.mSourcesBound) {
+      drawer.dataset.mSourcesBound = "1";
+      addTrackedListener(drawer, "pointerdown", (e) => e.stopPropagation());
+      addTrackedListener(drawer, "click", (e) => {
+        e.stopPropagation();
+        if (e.target?.closest?.("[data-m-sources-close]")) {
+          closeSourcesDrawer();
+        }
+      });
+    }
+
+    if (!sourcesDrawerMounted) {
+      addTrackedListener(document, "pointerdown", (e) => {
+        if (
+          uiState.sourcesOpen &&
+          els.sourcesDrawer &&
+          !els.sourcesDrawer.contains(e.target) &&
+          (!els.sourcesTrigger || !els.sourcesTrigger.contains(e.target)) &&
+          (!els.sourcesBtn || !els.sourcesBtn.contains(e.target))
+        ) {
+          closeSourcesDrawer();
+        }
+      });
+    }
+
+    sourcesDrawerMounted = true;
+
+    return {
+      openSourcesDrawer,
+      closeSourcesDrawer,
+    };
+  }
+
+  function destroy() {
+    if (copyFeedbackTimer) {
+      clearTimeout(copyFeedbackTimer);
+      copyFeedbackTimer = null;
+    }
+    while (cleanupFns.length > 0) {
+      const fn = cleanupFns.pop();
+      try {
+        fn();
+      } catch {
+        // Ignore teardown errors
+      }
+    }
+  }
+
+  return {
+    // Mount methods
+    mountViewOrb,
+    mountTopChalkboardReadout,
+    mountStageBar,
+    mountCompassStage,
+    mountHorizonCollarHud,
+    mountSavedMoments,
+    mountUndoButton,
+    mountLogMenu,
+    mountSheetEnhancements,
+    mountCollapsibleDock,
+    mountEdgeTimeline,
+    mountSourcesDrawer,
+
+    // Sync & control API
+    triggerChalkboardTwinkle,
+    syncViewState,
+    syncSkyContext,
+    syncFocusContext,
+    syncTextScale,
+    syncTimelineState,
+    updateCompassMeasurement,
+    setCompassActive,
+    syncApertureCollar,
+    recordUndoSnapshot,
+    triggerUndo,
+    expandDock,
+    collapseDock,
+    toggleDock,
+    openOrbitalView,
+    closeOrbitalView,
+    openSavedMoments,
+    closeSavedMoments,
+    openLogMenu,
+    closeLogMenu,
+    openSourcesDrawer,
+    closeSourcesDrawer,
+    openEdgeTimeline,
+    closeEdgeTimeline,
+    toggleEdgeTimeline,
+    closeAllPopovers,
+    refreshScrollCue,
+    destroy,
+
+    // Introspection for tests / diagnostics
+    undoStack,
+  };
+}

@@ -1,0 +1,192 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Leda",
+  "matched_series": "Instruments of the Sky (Ep 01 Astrolabe & Ep 02 Mariam al-Astrulabi)",
+  "clip_count": 26,
+  "total_bytes": 11700882,
+  "total_duration_sec": 729.1,
+  "ambient_music": null,
+  "clips": [
+    {
+      "id": "basics_1",
+      "file": "assets/audio/guide/basics_1.mp3",
+      "duration_sec": 34.88,
+      "size_bytes": 559533,
+      "cached": true
+    },
+    {
+      "id": "basics_2",
+      "file": "assets/audio/guide/basics_2.mp3",
+      "duration_sec": 36.21,
+      "size_bytes": 580653,
+      "cached": true
+    },
+    {
+      "id": "basics_3",
+      "file": "assets/audio/guide/basics_3.mp3",
+      "duration_sec": 32.03,
+      "size_bytes": 513837,
+      "cached": true
+    },
+    {
+      "id": "basics_4",
+      "file": "assets/audio/guide/basics_4.mp3",
+      "duration_sec": 39.3,
+      "size_bytes": 630189,
+      "cached": true
+    },
+    {
+      "id": "basics_5",
+      "file": "assets/audio/guide/basics_5.mp3",
+      "duration_sec": 30.76,
+      "size_bytes": 493485
+    },
+    {
+      "id": "basics_6",
+      "file": "assets/audio/guide/basics_6.mp3",
+      "duration_sec": 44.95,
+      "size_bytes": 720429,
+      "cached": true
+    },
+    {
+      "id": "transits_1",
+      "file": "assets/audio/guide/transits_1.mp3",
+      "duration_sec": 29.05,
+      "size_bytes": 466221,
+      "cached": true
+    },
+    {
+      "id": "transits_2",
+      "file": "assets/audio/guide/transits_2.mp3",
+      "duration_sec": 32.74,
+      "size_bytes": 525357,
+      "cached": true
+    },
+    {
+      "id": "transits_3",
+      "file": "assets/audio/guide/transits_3.mp3",
+      "duration_sec": 27.82,
+      "size_bytes": 446637,
+      "cached": true
+    },
+    {
+      "id": "aspects_1",
+      "file": "assets/audio/guide/aspects_1.mp3",
+      "duration_sec": 31.31,
+      "size_bytes": 502317,
+      "cached": true
+    },
+    {
+      "id": "aspects_2",
+      "file": "assets/audio/guide/aspects_2.mp3",
+      "duration_sec": 30.24,
+      "size_bytes": 485037,
+      "cached": true
+    },
+    {
+      "id": "aspects_3",
+      "file": "assets/audio/guide/aspects_3.mp3",
+      "duration_sec": 31.19,
+      "size_bytes": 500397,
+      "cached": true
+    },
+    {
+      "id": "aspects_4",
+      "file": "assets/audio/guide/aspects_4.mp3",
+      "duration_sec": 32.02,
+      "size_bytes": 513837,
+      "cached": true
+    },
+    {
+      "id": "aspects_5",
+      "file": "assets/audio/guide/aspects_5.mp3",
+      "duration_sec": 29.4,
+      "size_bytes": 471597,
+      "cached": true
+    },
+    {
+      "id": "retrograde_1",
+      "file": "assets/audio/guide/retrograde_1.mp3",
+      "duration_sec": 20.6,
+      "size_bytes": 331053,
+      "cached": true
+    },
+    {
+      "id": "retrograde_2",
+      "file": "assets/audio/guide/retrograde_2.mp3",
+      "duration_sec": 20.86,
+      "size_bytes": 335277,
+      "cached": true
+    },
+    {
+      "id": "retrograde_3",
+      "file": "assets/audio/guide/retrograde_3.mp3",
+      "duration_sec": 27.67,
+      "size_bytes": 443949,
+      "cached": true
+    },
+    {
+      "id": "retrograde_4",
+      "file": "assets/audio/guide/retrograde_4.mp3",
+      "duration_sec": 13.51,
+      "size_bytes": 217389,
+      "cached": true
+    },
+    {
+      "id": "precession_1",
+      "file": "assets/audio/guide/precession_1.mp3",
+      "duration_sec": 22.03,
+      "size_bytes": 353709,
+      "cached": true
+    },
+    {
+      "id": "precession_2",
+      "file": "assets/audio/guide/precession_2.mp3",
+      "duration_sec": 22.85,
+      "size_bytes": 367149,
+      "cached": true
+    },
+    {
+      "id": "precession_3",
+      "file": "assets/audio/guide/precession_3.mp3",
+      "duration_sec": 22.7,
+      "size_bytes": 364461,
+      "cached": true
+    },
+    {
+      "id": "elements_1",
+      "file": "assets/audio/guide/elements_1.mp3",
+      "duration_sec": 29.14,
+      "size_bytes": 467757,
+      "cached": true
+    },
+    {
+      "id": "elements_2",
+      "file": "assets/audio/guide/elements_2.mp3",
+      "duration_sec": 20.8,
+      "size_bytes": 334125,
+      "cached": true
+    },
+    {
+      "id": "elements_3",
+      "file": "assets/audio/guide/elements_3.mp3",
+      "duration_sec": 24.35,
+      "size_bytes": 390957,
+      "cached": true
+    },
+    {
+      "id": "elements_4",
+      "file": "assets/audio/guide/elements_4.mp3",
+      "duration_sec": 25.65,
+      "size_bytes": 411693,
+      "cached": true
+    },
+    {
+      "id": "outro_1",
+      "file": "assets/audio/guide/outro_1.mp3",
+      "duration_sec": 17.04,
+      "size_bytes": 273837,
+      "cached": true
+    }
+  ]
+}

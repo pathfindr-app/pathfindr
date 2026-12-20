@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pathfindr — Vintage Public-Domain Map Scout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="12.5" stroke="currentColor" stroke-width="1.3" />
+            <circle cx="14" cy="14" r="7.5" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 2" />
+            <path d="M14 2.5V25.5M2.5 14H25.5" stroke="currentColor" stroke-width="0.8" opacity="0.55" />
+            <path d="M14 5.5L16.4 14L14 22.5L11.6 14L14 5.5Z" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <p class="brand-kicker">PATHFINDR RELIEF STUDIO · ARCHIVE SCOUT</p>
+          <h1 class="brand-title">Vintage Public-Domain Map Vault</h1>
+        </div>
+      </div>
+
+      <div class="topbar-stats" id="headerStats" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-val" id="statTotal">—</span>
+          <span class="stat-lbl">Verified Plates</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-val" id="statStates">—</span>
+          <span class="stat-lbl">US States</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-val" id="statHawaii">—</span>
+          <span class="stat-lbl">Hawaiʻi</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-val" id="statWorld">—</span>
+          <span class="stat-lbl">World &amp; Cities</span>
+        </div>
+      </div>
+
+      <button type="button" class="queue-trigger" id="openQueueBtn" aria-label="Open Approval Queue">
+        <span class="queue-dot" aria-hidden="true"></span>
+        <span>Approval Queue</span>
+        <span class="queue-badge" id="queueCountBadge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Scope Tabs -->
+    <nav class="scope-tabs" role="tablist" aria-label="Map Archive Scopes">
+      <button type="button" role="tab" class="scope-tab is-active" data-scope="us" aria-selected="true">
+        <span class="tab-label">United States</span>
+        <span class="tab-count" id="tabCountUs">50 States</span>
+      </button>
+      <button type="button" role="tab" class="scope-tab" data-scope="hawaii" aria-selected="false">
+        <span class="tab-label">Hawaiian Islands</span>
+        <span class="tab-count" id="tabCountHawaii">—</span>
+      </button>
+      <button type="button" role="tab" class="scope-tab" data-scope="world" aria-selected="false">
+        <span class="tab-label">World &amp; Cities</span>
+        <span class="tab-count" id="tabCountWorld">—</span>
+      </button>
+      <button type="button" role="tab" class="scope-tab" data-scope="all" aria-selected="false">
+        <span class="tab-label">All Verified Maps</span>
+        <span class="tab-count" id="tabCountAll">—</span>
+      </button>
+    </nav>
+
+    <!-- US 50-State Interactive Tile Map Section -->
+    <section class="panel tilemap-panel" id="usTileMapSection" aria-label="Interactive 50-State Tile Map">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">50-State Archive Selector</h2>
+          <p class="panel-subtitle">Click any state tile to inspect verified Library of Congress, USGS Historical Topographic, and BPL Leventhal plates.</p>
+        </div>
+        <div class="tilemap-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="clearStateBtn" hidden>Show All 50 States</button>
+        </div>
+      </div>
+
+      <div class="tilemap-grid" id="usTileMap" role="grid" aria-label="US States Grid"></div>
+
+      <!-- Selected State Deep-Links Bar -->
+      <div class="state-banner" id="selectedStateBanner" hidden>
+        <div class="state-banner-info">
+          <span class="state-banner-code" id="bannerStateCode">CA</span>
+          <div>
+            <h3 class="state-banner-name" id="bannerStateName">California</h3>
+            <p class="state-banner-meta" id="bannerStateMeta">Featured USGS Topo Landmark · 3 verified plates</p>
+          </div>
+        </div>
+        <div class="state-banner-links" id="bannerStateLinks"></div>
+      </div>
+    </section>
+
+    <!-- Hawaiian Islands Studio Strip -->
+    <section class="panel hawaii-strip" id="hawaiiInfoSection" hidden>
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Hawaiʻi Stearns &amp; Macdonald Geologic Plates (1938–1960)</h2>
+          <p class="panel-subtitle">
+            Official Territory of Hawaiʻi Division of Hydrography / USGS Bulletins — 100% US Federal Public Domain, linked to both
+            <a href="https://pubs.usgs.gov/misc/stearns/" target="_blank" rel="noopener noreferrer" class="inline-link">USGS Stearns Archive</a>
+            and UH Mānoa eVols archival scans. Pre-calibrated for Pathfindr's Colab L4 3D Relief Studio.
+          </p>
+        </div>
+        <div class="island-chips" id="islandQuickChips"></div>
+      </div>
+    </section>
+
+    <!-- World Sub-Filter Strip -->
+    <section class="panel world-strip" id="worldInfoSection" hidden>
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">World Continents, Mountain Ranges &amp; Historic Cities</h2>
+          <p class="panel-subtitle">Pre-1929 public-domain archival plates sourced live from the Library of Congress and Norman B. Leventhal Map Center.</p>
+        </div>
+        <div class="world-chips" id="worldGroupChips">
+          <button type="button" class="chip is-active" data-world-group="all">All Regions</button>
+          <button type="button" class="chip" data-world-group="Continents">Continents</button>
+          <button type="button" class="chip" data-world-group="Iconic Cities">Iconic Cities</button>
+          <button type="button" class="chip" data-world-group="Regions & Seas">Regions &amp; Seas</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Search Bar -->
+    <section class="controls-bar" aria-label="Search and Filter Controls">
+      <div class="search-wrap">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="6.5" stroke="currentColor" stroke-width="1.6" />
+          <path d="M14 14L18 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search title, state, island, city, cartographer, year (e.g. Stearns, Yosemite, 1890, Alps)..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-group" role="group" aria-label="Map Category">
+          <span class="filter-label">Category</span>
+          <div class="pill-list" id="categoryPills">
+            <button type="button" class="pill is-active" data-category="all">All</button>
+            <button type="button" class="pill" data-category="Geologic">Geologic</button>
+            <button type="button" class="pill" data-category="Topographic">Topographic</button>
+            <button type="button" class="pill" data-category="Historical State">Historical</button>
+            <button type="button" class="pill" data-category="City">City</button>
+            <button type="button" class="pill" data-category="Nautical">Nautical</button>
+          </div>
+        </div>
+
+        <div class="filter-group" role="group" aria-label="Era">
+          <span class="filter-label">Era</span>
+          <div class="pill-list" id="eraPills">
+            <button type="button" class="pill is-active" data-era="all">All Eras</button>
+            <button type="button" class="pill" data-era="1800s">1800s</button>
+            <button type="button" class="pill" data-era="1900-1929">1900–1929</button>
+            <button type="button" class="pill" data-era="USGS Federal">USGS Federal</button>
+          </div>
+        </div>
+
+        <div class="filter-selects">
+          <select id="sourceSelect" class="select-input" aria-label="Filter by Archive Source">
+            <option value="all">All Archives</option>
+            <option value="Library of Congress">Library of Congress</option>
+            <option value="USGS Historical Topos">USGS Historical Topos</option>
+            <option value="Leventhal Map Center (BPL)">Leventhal Map Center (BPL)</option>
+            <option value="USGS Stearns / UH eVols">USGS Stearns / UH eVols</option>
+          </select>
+
+          <select id="sortSelect" class="select-input" aria-label="Sort maps">
+            <option value="curated">Sort: Curated</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="newest">Sort: Newest First</option>
+            <option value="region">Sort: Region A–Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="results-meta">
+        <span id="resultsCountText">Loading verified catalog...</span>
+        <button type="button" class="btn-link" id="resetFiltersBtn" hidden>Reset all filters</button>
+      </div>
+    </section>
+
+    <!-- Map Cards Grid -->
+    <section class="cards-grid" id="cardsGrid" aria-live="polite"></section>
+
+    <!-- Empty State -->
+    <section class="empty-state" id="emptyState" hidden>
+      <p class="empty-title">No plates match your current filters.</p>
+      <p class="empty-copy">Try clearing your search query or resetting category and era filters.</p>
+      <button type="button" class="btn btn-primary" id="emptyResetBtn">Reset Filters</button>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <p>
+        <strong>Commercial Public-Domain Verification:</strong> Every plate in this catalog is sourced directly from live public-domain archives
+        (Library of Congress, USGS National Map Historical Topos, Norman B. Leventhal Map Center at BPL, USGS Stearns Bulletins &amp; UH eVols) and verified as either
+        <em>Pre-1929 Published Work (Public Domain)</em> or <em>US Federal Government Work (17 U.S.C. § 105)</em>.
+      </p>
+      <p class="footer-meta" id="catalogTimestamp">Catalog build: —</p>
+    </div>
+  </footer>
+
+  <!-- Plate Detail & Colab Config Lightbox Modal -->
+  <div class="modal-backdrop" id="plateModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeModalBtn" aria-label="Close plate inspector">&times;</button>
+      <div class="modal-layout">
+        <div class="modal-media">
+          <img id="modalImg" src="" alt="" />
+          <p class="modal-thumb-note" id="modalThumbNote" hidden></p>
+        </div>
+        <div class="modal-details">
+          <div class="modal-badges" id="modalBadges"></div>
+          <h2 class="modal-title" id="modalTitle">Plate Title</h2>
+          <dl class="modal-meta-list" id="modalMetaList"></dl>
+
+          <div class="modal-actions" id="modalPrimaryActions"></div>
+
+          <div class="colab-box">
+            <div class="colab-box-head">
+              <span class="colab-box-title">Pathfindr Colab L4 3D Relief Studio Config</span>
+              <button type="button" class="btn btn-accent btn-xs" id="modalCopyColabBtn">Copy JSON</button>
+            </div>
+            <pre class="colab-code" id="modalColabCode"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approval Queue Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="queueBackdrop" hidden></div>
+  <aside class="drawer" id="queueDrawer" aria-hidden="true" aria-label="Morning Approval Queue">
+    <div class="drawer-head">
+      <div>
+        <p class="drawer-kicker">MORNING SCOUT WORKFLOW</p>
+        <h2 class="drawer-title">Approval Queue <span class="queue-badge" id="drawerCountBadge">0</span></h2>
+      </div>
+      <button type="button" class="modal-close" id="closeQueueBtn" aria-label="Close approval queue">&times;</button>
+    </div>
+
+    <div class="drawer-toolbar">
+      <button type="button" class="btn btn-accent btn-sm" id="exportQueueBtn">Export Batch JSON</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="copyQueueBtn">Copy Colab Batch</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="clearQueueBtn">Clear</button>
+    </div>
+
+    <div class="drawer-body" id="queueList"></div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

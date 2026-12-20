@@ -1,0 +1,44 @@
+{
+  "ep_num": 12,
+  "slug": "12-zodiac-precession-sky",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 04b (31.25s-37.50s, Frame 31.9s on ep12_v1_contact_sheet_8f.png and qa/ep12_stardome_qa.png) uses banned legacy dark star-dome render episodes/12-zodiac-precession-sky/blender/ep12_stardome_precession.mp4 (mirrored black floor + glowing neon cyan/pink/white cartoon constellation figures) while VO narrates the spring equinox sliding backward 'from Aries, into Pisces, and slowly toward Aquarius' (Rule A violation).",
+    "Beat 05b (41.25s-44.50s, Frame 42.0s on ep12_v1_contact_sheet_8f.png) reuses the exact same banned dark star-dome asset episodes/12-zodiac-precession-sky/blender/ep12_stardome_precession.mp4 while VO says 'while astronomy tracks the drifting stars behind them' (Rule A violation + asset repetition).",
+    "Beat 06 (48.00s-54.75s, Frame 52.2s on ep12_v1_contact_sheet_8f.png) uses banned legacy dark capture web-engine-captures/heavens_b2r_ep12_trajectories_compass.mp4 (dark black sky circle with standalone top pill) instead of a real sunlit Pathfindr desktop/mobile app showcase (Rule A & Rule D violation).",
+    "V1 CTA tail (visible in Frames 62.3s and 63.7s on ep12_v1_contact_sheet_8f.png and recorded in edit/ep12_v1_manifest.json) freezes cta_04_generator_magic_square.wav over a static flat PNG ms_06_aquarius_archival_sun_tarot_back.png inside a dark 'PATHFINDR · MAP OF THE HEAVENS' frame instead of a live motion wearable magic-square video (Rule B & Rule E).",
+    "Beats 01a-03, 04a, 05a, and 05c (Frame-1 balcony diorama + 'IS YOUR ZODIAC SIGN WRONG?', Omni birthday balcony, Blender EEVEE 23.4 deg wobbling Earth, Babylon->Alexandria->Rhodes GIS route map + Hipparchus medallion, stargazer ecliptic diorama, and brass dial ken_burns_plate with TROPICAL != SIDEREAL tag) are clean, accurate, and should be preserved."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/12-zodiac-precession-sky/blender/ep12_stardome_precession.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_emerald_pisces_babylon.mp4",
+      "reason": "Purges banned *_stardome_*.mp4 dark cartoon constellation dome in Beat 04b and replaces it with the real Pathfindr mobile app in CELESTIAL_EMERALD skin with Pisces clicked & highlighted, directly matching 'from Aries, into Pisces, and slowly toward Aquarius' and connecting visually to Beat 03's Babylon route."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b2r_ep12_trajectories_compass.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_obsidian_birth_toggle.mp4",
+      "reason": "Purges banned legacy dark heavens_b2r_* capture in Beat 06 and upgrades to the sunlit parchment Pathfindr Desktop Web App showcase demonstrating the live Astronomy/Astrology & Birth Sky layer toggle while VO says 'seeing both layers at once makes the whole sky click'."
+    },
+    {
+      "old_substr": "ms_06_aquarius_archival_sun_tarot_back.png",
+      "new_rel_path": "library/tshirt-videos/tee_01_black_gold_terrace.mp4",
+      "reason": "Replaces the frozen static magic-square PNG in the V1 CTA tail with the real 10.03s motion video of the Black/Gold Comfort Colors 1717 tee (featuring Map of the Heavens back print and chest Magic Square), delivering crisp motion and 100% audio-visual match with cta_04_generator_magic_square.wav ('wearable magic-square designs at pathfindr.world')."
+    }
+  ],
+  "nano_banana_inserts": [],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_04_generator_magic_square.wav",
+    "cta_visual": "library/tshirt-videos/tee_01_black_gold_terrace.mp4",
+    "ending_rationale": "Ep 12 is one of the 9 assigned Merch-Push episodes and its 54.75s pre-CTA body ends cleanly at 53.78s ('and why seeing both layers at once makes the whole sky click.') with a 0.97s exhale and zero 'Part X is next' overlap. Beat 06 showcases the real Desktop Pathfindr Web App (desktop_obsidian_birth_toggle.mp4, sunlit parchment frame) illustrating the Map of the Heavens generator's dual Astronomy/Astrology layers, then transitions cleanly into cta_04_generator_magic_square.wav ('Try our Map of the Heavens generator or see wearable magic-square designs at pathfindr.world...') over library/tshirt-videos/tee_01_black_gold_terrace.mp4. This guarantees zero back-to-back sky maps or flat product cards, eliminates the frozen static PNG tail, and delivers a single authoritative Merch-Push ending with exact audio-visual match."
+  },
+  "special_fixes": [
+    "Differentiate Beat 05b (41.25s-44.50s) from Beat 04b in timeline.json: because both Beat 04b and Beat 05b pointed to ep12_stardome_precession.mp4 in V1, explicitly assign Beat 05b to web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4 (ARCHIVAL_SUN skin showing the Solstice Ecliptic & 12 Houses live, src_start_sec: 0.0, speed: 1.0) rather than repeating mobile_emerald_pisces_babylon.mp4, varying cardstock skins cleanly across Beat 04b (CELESTIAL_EMERALD), Beat 05b (ARCHIVAL_SUN), and Beat 06 (sunlit Desktop Studio).",
+    "Verify Beat 04b (duration 6.25s) and Beat 06 (6.75s) clip speed/src_start_sec in timeline.json against the exact durations of mobile_emerald_pisces_babylon.mp4 and desktop_obsidian_birth_toggle.mp4 so neither clip freezes prematurely or clips the interaction.",
+    "Update caption themes and positions for swapped beats in timeline.json: check captions 14-16 (31.25s-37.25s, Beat 04b), caption 18 (41.40s-44.20s, Beat 05b), and captions 20-21 (48.05s-53.78s, Beat 06) from 'theme': 'dark' to 'theme': 'light' (and remove/adjust custom y_center overrides and finale_whisper_watermark contrast) so text stays crisp over the sunlit CELESTIAL_EMERALD, ARCHIVAL_SUN, and parchment desktop app frames.",
+    "Preserve approved body beats 01a-03, 04a, 05a, and 05c, VO ep12_vo.wav, and score_esoteric_egyptian_sanctuary.mp3; export V2 master alongside V1 at edit/ep12_zodiac_precession_v2.mp4 (1080x1920, 24fps, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) with fresh 8-frame post-MP4 contact sheet qa/ep12_v2_contact_sheet_8f.png and edit/ep12_v2_manifest.json."
+  ]
+}

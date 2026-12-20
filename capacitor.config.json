@@ -1,6 +1,6 @@
 {
   "appId": "world.pathfindr.app",
-  "appName": "Pathfindr",
+  "appName": "Map of the Heavens",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

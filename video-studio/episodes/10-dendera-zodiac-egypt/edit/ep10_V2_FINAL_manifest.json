@@ -1,0 +1,20 @@
+{
+  "ep_num": 10,
+  "slug": "10-dendera-zodiac-egypt",
+  "batch_folder": "02_Batch2_Women_and_Origins_Ep08-14_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/02_Batch2_Women_and_Origins_Ep08-14_V2/Ep10_10-dendera-zodiac-egypt_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/10-dendera-zodiac-egypt/qa/ep10_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 62.96,
+  "master_lufs": -14.42,
+  "master_tp_dbtp": -1.73,
+  "size_mb": 82.02,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_08_birth_sky_curious.wav",
+  "cta_visual": "phone_04_birth_sky.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 315.9
+}

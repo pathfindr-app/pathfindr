@@ -1,0 +1,18 @@
+{
+  "ep_num": 28,
+  "slug": "28-chinese-28-lunar-mansions-animals",
+  "batch_folder": "05_Batch5_World_Astrology_Ep27-31_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/05_Batch5_World_Astrology_Ep27-31_V2/Ep28_28-chinese-28-lunar-mansions-animals_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/28-chinese-28-lunar-mansions-animals/qa/ep28_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 60.88,
+  "master_lufs": -14.3,
+  "master_tp_dbtp": -1.62,
+  "size_mb": 71.91,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_08_birth_sky_curious.wav",
+  "cta_visual": "phone_04_birth_sky.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 252.6
+}

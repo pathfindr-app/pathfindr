@@ -1,0 +1,58 @@
+{
+  "ep_num": 15,
+  "slug": "15-giza-sacred-geometry",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 04a (14.83s-18.67s) and Beat 04b (18.67s-21.67s, Frame 19.0s on qa/ep15_contact8.png and qa/ep15_gp_giza_qa.png) use banned Blender Grease Pencil asset episodes/15-giza-sacred-geometry/blender/ep15_gp_giza_geometry.mp4 (flat grey-tan ground, dark navy sky with random dots, floating wireframe cyan/gold rings, and top gold arc colliding into the 'pi = PERIMETER / 2H' plaque) — Rule A violation.",
+    "Beat 05a (21.67s-25.25s) and Beat 05b (25.25s-27.42s) use banned legacy dark capture web-engine-captures/heavens_b3_ep15_gilded_meridian_compass.mp4 instead of a real sunlit Pathfindr app UI demo showing the live star compass and cardinal meridian alignment — Rule A & Rule D violation.",
+    "Beat 06a (30.17s-32.21s), Beat 06b (32.21s-35.42s), and Beat 06c (35.42s-39.54s, Frame 36.5s on qa/ep15_contact8.png) sit on the exact same static pale-yellow cardstock_sun_zenith_solar.mp4 clip for 9.38s straight: Beat 06a is labeled 'Draco / Thuban' yet shows a solar zenith chart with zero constellation highlight, Beat 06b stays on the same flat sky chart during Earth's 72-year precession wobble, and Beat 06c flips the same clip horizontally instead of showing ecliptic/astrological age cycles.",
+    "Beat 08 (41.42s-46.29s, Frame 45.3s on qa/ep15_contact8.png) reuses banned legacy dark capture web-engine-captures/heavens_b3_ep15_gilded_meridian_compass.mp4 instead of the real Pathfindr interactive app highlighting Orion over Giza.",
+    "V1 appended CTA tail (46.29s-56.21s, Frames 54.0s & 55.4s on qa/ep15_contact8.png and recorded in edit/ep15_v1_manifest.json) is a Merch-Push tail (cta_03_tarot_card_invite.wav + cycles_tarot_front_macro_glide.mp4), violating Rule E because Episode 15 is strictly a non-merch Community/Curiosity episode (only 04, 08, 12, 18, 21, 24, 26, 33, 38 are merch) and missing a real Pathfindr 3D phone/desktop app showcase.",
+    "Beats 01a-01b (ep15_omni_giza_golden.mp4, ep15_plate_giza_golden.png, popin_earth_scale_pyramid.png), Beats 02-03 (ep15_route_map.mp4 + popin_limestone_blocks.png), Beat 05c (ep15_plate_giza_golden.png), and Beat 07a (ep15_omni_giza_golden.mp4) match the sunlit After Skool editorial aesthetic and should be preserved."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/15-giza-sacred-geometry/blender/ep15_gp_giza_geometry.mp4",
+      "new_rel_path": "episodes/15-giza-sacred-geometry/edit/_ep15_v2_kenburns_pyramid_sacred_geometry.mp4",
+      "reason": "Purges banned *_gp_*.mp4 Blender Grease Pencil render in Beats 04a-04b and replaces it with a sunlit After Skool Nano Banana architectural cutaway Ken Burns plate (ep15_v2_nb_pyramid_sacred_geometry.png) illustrating the 51.84-degree slope, 2*pi*H perimeter circle, and golden ratio proportion."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b3_ep15_gilded_meridian_compass.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Purges banned legacy dark heavens_b* capture in Beats 05a-05b and showcases the real Pathfindr Desktop Web App studio in a sunlit parchment browser frame demonstrating the live star compass & cardinal meridian alignment during 'true north, south, east, and west within three-sixtieths of a single degree' (Beat 08 is separately differentiated to mobile_archival_orion_click.mp4 in special_fixes)."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sun_zenith_solar.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sky_draco_thuban.mp4",
+      "reason": "Replaces the mismatched pale-yellow solar zenith card in Beat 06a ('Draco / Thuban') with the real Pathfindr mobile app in CELESTIAL_SKY skin with Draco & Ursa Minor / Thuban pole star clicked and highlighted (Beats 06b and 06c are separately differentiated in special_fixes to break back-to-back sky-map cuts)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "04a",
+      "target_filename": "ep15_v2_nb_pyramid_sacred_geometry.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink vertical 9:16 illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT. Architectural cross-section and cutaway drafting plate of the Great Pyramid of Giza built from warm golden-tan limestone courses, overlaid with delicate champagne-brass drafting compass geometry: a clean right-triangle slope line, a thin circumscribed circle linking the pyramid's apex height to its square base perimeter, and a subtle spiral arc inside the pyramid chamber geometry. Clean sunlit desert horizon, crisp archival ink linework, generous quiet negative space near top and bottom for plaques.",
+      "reason": "Replaces banned Grease Pencil asset ep15_gp_giza_geometry.mp4 across Beats 04a-04b (14.83s-21.67s) with a warm sunlit editorial illustration matching Beat 01a/01b's Giza aesthetic."
+    },
+    {
+      "beat_id": "06b",
+      "target_filename": "ep15_v2_nb_axial_precession_wobble.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink vertical 9:16 illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT. An antique hand-painted terrestrial and celestial Earth globe mounted in a champagne-brass armillary gimbal tilted at 23.5 degrees, with a graceful champagne-brass conical sweep tracing Earth's slow axial precession wobble upward toward faint golden northern stars on warm parchment sky. Clean editorial composition with quiet top and bottom margins for plaques and captions.",
+      "reason": "Replaces the repetitive flat cardstock zoom in Beat 06b (32.21s-35.42s, 'Because Earth wobbles one degree every 72 years') with a bespoke editorial illustration of Earth's axial precession, breaking the consecutive sky-map cut between Beat 06a (mobile_sky_draco_thuban.mp4) and Beat 06c (mobile_sun_solstice_ecliptic.mp4)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Episode 15 is a non-merch Community/Curiosity episode whose 46.29s pre-CTA body ends cleanly at 45.45s ('of our planet locked to the stars.') with zero 'Part X is next' overlap. In Beat 08 (41.42s-46.29s), switching from Beat 07a's golden Giza diorama (ep15_omni_giza_golden.mp4) to mobile_archival_orion_click.mp4 (ASA_SMITH_1850 skin with Orion clicked & highlighted over Giza) delivers exact geographic and astronomical match, then transitions cleanly into the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_01_skins_tour.mp4 over warm cotton parchment) paired with cta_07_next_sky_story.wav ('What sky story or star mystery should we explore next?'). This purges the unauthorized V1 gold-foil tarot merch tail, varies 2D mobile UI -> 3D physical phone mockup cleanly, and satisfies Rules B, D, and E."
+  },
+  "special_fixes": [
+    "Apply Beat 04a's Ken Burns render (episodes/15-giza-sacred-geometry/edit/_ep15_v2_kenburns_pyramid_sacred_geometry.mp4 from ep15_v2_nb_pyramid_sacred_geometry.png) across both Beat 04a (14.83s-18.67s, gentle zoom 1.00->1.08) and Beat 04b (18.67s-21.67s, slow push-in 1.08->1.16), and remove or re-anchor the 3 hardcoded overlays.diagram_callouts (callout_seked_slope, callout_2pi_perimeter, callout_phi_apothem) in timeline.json so pointer leader lines do not mispoint on the new Nano Banana illustration while retaining the top archival plaques (51.84 SLOPE, pi = PERIMETER / 2H, phi = GOLDEN RATIO).",
+    "Differentiate Beat 06b and Beat 06c in timeline.json rather than reusing mobile_sky_draco_thuban.mp4: keep Beat 06a (30.17s-32.21s) on web-engine-captures/v2-app-demos/mobile_sky_draco_thuban.mp4, set Beat 06b (32.21s-35.42s) to a ken_burns_plate on episodes/15-giza-sacred-geometry/assets/ep15_v2_nb_axial_precession_wobble.png, and set Beat 06c (35.42s-39.54s) to web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4 (ARCHIVAL_SUN skin showing Solstice Ecliptic & 12 Houses, hflip: false).",
+    "Differentiate Beat 08 (finale_transition at 41.42s-46.29s) in timeline.json from Beat 05a/05b: assign finale_transition.src to web-engine-captures/v2-app-demos/mobile_archival_orion_click.mp4 (ASA_SMITH_1850, Orion clicked & highlighted over Giza) instead of repeating desktop_sky_compass_explorer.mp4, and inspect/disable overlays.finale_watermark if its top plaque collides with the live Pathfindr mobile app header bar.",
+    "Preserve approved body beats 01a, 01b, 02, 03, 05c, and 07a, VO ep15_vo.wav, Foley synth_ep15_foley, and score_esoteric_giza_monolith.mp3; output V2 master alongside V1 at edit/ep15_giza_sacred_geometry_v2.mp4 (1080x1920, 24fps, H.264 CRF 17, 48kHz stereo AAC 192k, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) and export fresh 8-frame post-MP4 contact sheet qa/ep15_v2_contact_sheet_8f.png."
+  ]
+}

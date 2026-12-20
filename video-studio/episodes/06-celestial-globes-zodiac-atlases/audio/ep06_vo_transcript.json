@@ -1,0 +1,34 @@
+{
+  "segments": [
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:00",
+      "end_time": "00:08.5",
+      "content": "For centuries, astronomers and astrologers were the exact same people, and they painted the sky like fine art."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:09.1",
+      "end_time": "00:17.1",
+      "content": "Before screens, star makers engraved entire constellations onto spinning brass and gilded globes you could hold in your hands."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:17.7",
+      "end_time": "00:27.6",
+      "content": "Starting with Claudius Ptolemy in Alexandria, those catalogs traveled north until Andreas Cellarius published the Gilded Harmonia Macrocosmica in Amsterdam."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:28.3",
+      "end_time": "00:42.4",
+      "content": "Every zodiac sign, mythic hunter, and sea monster wasn't just decoration. It was a visual memory map for thousands of real stars, turning invisible coordinates into something tactile you actually want to live with."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:43.2",
+      "end_time": "00:48.9",
+      "content": "That's the exact spirit behind our live map of the heavens. Follow along for our finale in part seven."
+    }
+  ]
+}

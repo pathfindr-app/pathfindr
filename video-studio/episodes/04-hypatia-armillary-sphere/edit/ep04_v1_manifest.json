@@ -1,0 +1,28 @@
+{
+  "episode_id": "04-hypatia-armillary-sphere",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_hypatia_armillary_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/timeline.json",
+  "duration_sec": 45.55,
+  "target_duration_sec": 45.55,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.0,
+  "master_true_peak_dbtp": -2.2,
+  "size_mb": 52.14,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/qa/ep04_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/edit/ep04_poster.png",
+  "canonical_spellings_verified": [
+    "armillary sphere",
+    "twelve signs of the zodiac",
+    "fourth-century",
+    "Alexandria",
+    "Hypatia",
+    "Mediterranean",
+    "sky-reading",
+    "fifteen centuries",
+    "Map of the Heavens",
+    "astronomy and astrology",
+    "Part five is next."
+  ]
+}

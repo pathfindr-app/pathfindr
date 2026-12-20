@@ -1,0 +1,37 @@
+[
+  {
+    "id": "tee_01_black_gold_terrace",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/tee_01_black_gold_terrace.mp4",
+    "sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/qa_tee_01_black_gold_terrace.png",
+    "duration_sec": 10.03,
+    "status": "ok"
+  },
+  {
+    "id": "tee_02_blossom_pink_studio",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/tee_02_blossom_pink_studio.mp4",
+    "sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/qa_tee_02_blossom_pink_studio.png",
+    "duration_sec": 10.03,
+    "status": "ok"
+  },
+  {
+    "id": "tee_03_white_coastal_morning",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/tee_03_white_coastal_morning.mp4",
+    "sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/qa_tee_03_white_coastal_morning.png",
+    "duration_sec": 10.03,
+    "status": "ok"
+  },
+  {
+    "id": "tee_04_ivory_cream_plaster_sun",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/tee_04_ivory_cream_plaster_sun.mp4",
+    "sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/qa_tee_04_ivory_cream_plaster_sun.png",
+    "duration_sec": 10.03,
+    "status": "ok"
+  },
+  {
+    "id": "tee_05_blue_spruce_courtyard",
+    "mp4": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/tee_05_blue_spruce_courtyard.mp4",
+    "sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/library/tshirt-videos/qa_tee_05_blue_spruce_courtyard.png",
+    "duration_sec": 10.03,
+    "status": "ok"
+  }
+]

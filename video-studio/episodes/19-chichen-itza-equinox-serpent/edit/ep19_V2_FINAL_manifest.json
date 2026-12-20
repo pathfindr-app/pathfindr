@@ -1,0 +1,18 @@
+{
+  "ep_num": 19,
+  "slug": "19-chichen-itza-equinox-serpent",
+  "batch_folder": "03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2/Ep19_19-chichen-itza-equinox-serpent_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/19-chichen-itza-equinox-serpent/qa/ep19_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 58.67,
+  "master_lufs": -14.12,
+  "master_tp_dbtp": -2.3,
+  "size_mb": 81.66,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [],
+  "build_sec": 2730.0
+}

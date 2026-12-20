@@ -1,0 +1,592 @@
+{
+  "episode_id": "35-lunar-effect-oceans-science-cant-explain",
+  "version": "ep35_v1",
+  "title": "Why Science Still Can't Fully Explain How the Moon Syncs Living Clocks on Earth",
+  "theme": "CELESTIAL_SKY",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "total_duration_sec": 55.375,
+    "target_lufs": -14.0
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook: Full Moon Coral Spawning Reef (Hero Omni)",
+      "kind": "video",
+      "src": "episodes/35-lunar-effect-oceans-science-cant-explain/assets/ep35_omni_coral_moon_spawning.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "speed": 0.9,
+      "blend_slowmo": false,
+      "stop_pad_sec": 0.35,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Still Unexplained: Split-Waterline Moonlit Reef Ken Burns",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/35-lunar-effect-oceans-science-cant-explain/assets/ep35_plate_coral_moon_spawning.png",
+      "start_sec": 5.5,
+      "duration_sec": 6.75,
+      "zoom_start": 1.02,
+      "zoom_end": 1.13,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.03,
+      "pan_y_end": -0.05
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Australia to Hawai\u02bbi: CELESTIAL_SKY Cardstock Stars + Coral Moon Tide Medallion Pop-In",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sky_stars_drift.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 12.25,
+      "duration_sec": 7.875,
+      "speed": 0.69,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.4
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Lunar Biological Clock: Colab G4 Cycles GP Diorama + 3 Pixel-Locked Hairline Callouts",
+      "kind": "video",
+      "src": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/_v2_fitted_clips/v2_fit_03_desktop_sky_compass_explorer.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 20.125,
+      "duration_sec": 7.375,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "strict_uncropped": true,
+      "stop_pad_sec": 0.4,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 University of Washington Sleep Study: Moonlit Arched Window (Hero Omni)",
+      "kind": "video",
+      "src": "episodes/35-lunar-effect-oceans-science-cant-explain/assets/ep35_omni_moonlit_sleeper_window.mp4",
+      "src_start_sec": 0.0,
+      "start_sec": 27.5,
+      "duration_sec": 5.625,
+      "speed": 0.88,
+      "blend_slowmo": false,
+      "stop_pad_sec": 0.35,
+      "keep_foley": true,
+      "foley_volume": 0.14
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Sleeping Later Before Full Moon: Arched Window Ken Burns + Sleep Shift Badge",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/35-lunar-effect-oceans-science-cant-explain/assets/ep35_plate_moonlit_sleeper_window.png",
+      "start_sec": 33.125,
+      "duration_sec": 7.375,
+      "zoom_start": 1.01,
+      "zoom_end": 1.12,
+      "pan_x_start": -0.01,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.04
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Open Frontier: Framed Archival Sky Pisces Magic Square Print Push-In",
+      "kind": "video",
+      "start_sec": 40.5,
+      "duration_sec": 8.5,
+      "card_max_w": 740,
+      "card_max_h": 1060,
+      "card_center_y": 866,
+      "src": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/_v2_fitted_clips/v2_fit_05_ep35_v2_nb_lunar_symphony_clock.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "beat": "Beat 06 \u2014 Community CTA & Exhale: Strict 1.0x Uncropped CELESTIAL_SKY 360\u00b0 Lunar Zenith",
+    "src": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/_v2_fitted_clips/v2_fit_finale_phone_05_lunar_compass.mp4",
+    "speed": 1.0,
+    "blend_slowmo": true,
+    "strict_uncropped": true,
+    "xfade_type": "fade",
+    "xfade_offset_sec": 48.25,
+    "xfade_duration_sec": 0.75
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "HOW THE MOON SYNCS LIFE",
+        "line2": "The Ocean & Sleep Mystery Science Can't Fully Explain",
+        "accent": "moon_silver",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 12.25,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/plaque_01_hook.png"
+      },
+      {
+        "id": "plaque_02_coral",
+        "line1": "AUSTRALIA TO HAWAI\u02bbI",
+        "line2": "Synchronized Coral Reef Spawning Under Full Moonlight",
+        "accent": "champagne_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 12.25,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 20.125,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/plaque_02_coral.png"
+      },
+      {
+        "id": "plaque_03_clock",
+        "line1": "THE LUNAR BIOLOGICAL CLOCK",
+        "line2": "Tides, Moonlight Spectrum & Ancient Light Proteins",
+        "accent": "moon_silver",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 20.125,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 27.5,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/plaque_03_clock.png"
+      },
+      {
+        "id": "plaque_04_sleep",
+        "line1": "THE FULL MOON SLEEP SHIFT",
+        "line2": "University of Washington Study \u00b7 Rural & City Communities",
+        "accent": "champagne_gold",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 27.5,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 40.5,
+        "exit_dur_sec": 0.25,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/plaque_04_sleep.png"
+      },
+      {
+        "id": "plaque_05_frontier",
+        "line1": "CELESTIAL TIMING \u00b7 OPEN FRONTIER",
+        "line2": "Archival Sky \u00b7 Lunar Ephemeris & Living Clocks",
+        "accent": "moon_silver",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 40.5,
+        "enter_dur_sec": 0.25,
+        "exit_sec": 49.0,
+        "exit_dur_sec": 0.3,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/plaque_05_frontier.png"
+      }
+    ],
+    "gp_callouts": [],
+    "icon_popins": [
+      {
+        "id": "popin_coral_moon_tide",
+        "icon_src": "episodes/35-lunar-effect-oceans-science-cant-explain/assets/popin_coral_moon_tide.png",
+        "max_w_px": 620,
+        "max_h_px": 620,
+        "pill_title": "FULL MOON REEF SPAWNING",
+        "pill_sub": "Synchronized Within Minutes \u00b7 Australia to Hawai\u02bbi",
+        "pill_w_px": 680,
+        "dark_bg": true,
+        "center_xy": [
+          540,
+          880
+        ],
+        "enter_sec": 13.35,
+        "enter_dur_sec": 0.48,
+        "exit_sec": 19.72,
+        "exit_dur_sec": 0.34,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/popin_coral_moon_tide_card.png"
+      }
+    ],
+    "badges": [
+      {
+        "id": "badge_sleep_shift",
+        "title": "3\u20135 NIGHTS BEFORE FULL MOON",
+        "subtitle": "Later Bedtimes & Shorter Sleep \u00b7 Even Indoors",
+        "accent": "moon_silver",
+        "center_xy": [
+          540,
+          1340
+        ],
+        "enter_sec": 34.05,
+        "enter_dur_sec": 0.36,
+        "exit_sec": 40.05,
+        "exit_dur_sec": 0.36,
+        "resting_overlay_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/badge_sleep_shift.png"
+      }
+    ],
+    "finale_watermark": {
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "Daily Sky Mysteries \u00b7 Follow & Join Our Community",
+      "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/finale_header_plaque.png",
+      "enable_start_sec": 49.0,
+      "enable_end_sec": 55.375,
+      "fade_in_start_sec": 49.0,
+      "fade_in_dur_sec": 0.3
+    },
+    "captions": [
+      {
+        "id": "c01",
+        "start_sec": 0.04,
+        "end_sec": 2.28,
+        "lines": [
+          "Every year, millions of",
+          "reef creatures"
+        ],
+        "highlight": "reef creatures",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_01.png"
+      },
+      {
+        "id": "c02",
+        "start_sec": 2.34,
+        "end_sec": 4.3,
+        "lines": [
+          "across entire oceans"
+        ],
+        "highlight": "entire oceans",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_02.png"
+      },
+      {
+        "id": "c03",
+        "start_sec": 4.58,
+        "end_sec": 7.55,
+        "lines": [
+          "spawn on the exact same",
+          "moonlit night\u2014"
+        ],
+        "highlight": "moonlit night\u2014",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_03.png"
+      },
+      {
+        "id": "c04",
+        "start_sec": 8.18,
+        "end_sec": 10.06,
+        "lines": [
+          "and scientists still don't",
+          "fully understand"
+        ],
+        "highlight": "still don't",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_04.png"
+      },
+      {
+        "id": "c05",
+        "start_sec": 10.1,
+        "end_sec": 11.92,
+        "lines": [
+          "every mechanism",
+          "driving it."
+        ],
+        "highlight": "driving it.",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_05.png"
+      },
+      {
+        "id": "c06",
+        "start_sec": 12.52,
+        "end_sec": 15.46,
+        "lines": [
+          "Along coral reefs from",
+          "Australia to Hawai\u02bbi,"
+        ],
+        "highlight": "Australia to Hawai\u02bbi,",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_06.png"
+      },
+      {
+        "id": "c07",
+        "start_sec": 15.7,
+        "end_sec": 17.84,
+        "lines": [
+          "brainless polyps release",
+          "clouds of life"
+        ],
+        "highlight": "clouds of life",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_07.png"
+      },
+      {
+        "id": "c08",
+        "start_sec": 17.88,
+        "end_sec": 19.82,
+        "lines": [
+          "within minutes",
+          "of one another\u2014"
+        ],
+        "highlight": "within minutes",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_08.png"
+      },
+      {
+        "id": "c09",
+        "start_sec": 20.16,
+        "end_sec": 21.84,
+        "lines": [
+          "locked not just to tides,"
+        ],
+        "highlight": "not just to tides,",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_09.png"
+      },
+      {
+        "id": "c10",
+        "start_sec": 21.88,
+        "end_sec": 24.88,
+        "lines": [
+          "but to the exact color spectrum",
+          "of full moonlight"
+        ],
+        "highlight": "full moonlight",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_10.png"
+      },
+      {
+        "id": "c11",
+        "start_sec": 24.94,
+        "end_sec": 26.94,
+        "lines": [
+          "sensed by ancient",
+          "light proteins."
+        ],
+        "highlight": "light proteins.",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_11.png"
+      },
+      {
+        "id": "c12",
+        "start_sec": 27.55,
+        "end_sec": 28.6,
+        "lines": [
+          "Even stranger:"
+        ],
+        "highlight": "Even stranger:",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_12.png"
+      },
+      {
+        "id": "c13",
+        "start_sec": 28.86,
+        "end_sec": 31.1,
+        "lines": [
+          "University of Washington",
+          "researchers tracking"
+        ],
+        "highlight": "University of Washington",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_13.png"
+      },
+      {
+        "id": "c14",
+        "start_sec": 31.14,
+        "end_sec": 33.08,
+        "lines": [
+          "both rural and city",
+          "communities"
+        ],
+        "highlight": "rural and city",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_14.png"
+      },
+      {
+        "id": "c15",
+        "start_sec": 33.18,
+        "end_sec": 35.7,
+        "lines": [
+          "found people naturally fell",
+          "asleep later and slept less"
+        ],
+        "highlight": "asleep later",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_15.png"
+      },
+      {
+        "id": "c16",
+        "start_sec": 35.74,
+        "end_sec": 38.15,
+        "lines": [
+          "in the nights right before",
+          "a full moon\u2014"
+        ],
+        "highlight": "a full moon\u2014",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_16.png"
+      },
+      {
+        "id": "c17",
+        "start_sec": 38.5,
+        "end_sec": 39.92,
+        "lines": [
+          "even without",
+          "looking outside."
+        ],
+        "highlight": "looking outside.",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_17.png"
+      },
+      {
+        "id": "c18",
+        "start_sec": 40.65,
+        "end_sec": 43.06,
+        "lines": [
+          "Modern biology sees",
+          "the clock ticking,"
+        ],
+        "highlight": "the clock ticking,",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_18.png"
+      },
+      {
+        "id": "c19",
+        "start_sec": 43.3,
+        "end_sec": 46.76,
+        "lines": [
+          "yet the full symphony linking",
+          "moonlight to living bodies"
+        ],
+        "highlight": "moonlight to living bodies",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_19.png"
+      },
+      {
+        "id": "c20",
+        "start_sec": 46.96,
+        "end_sec": 48.5,
+        "lines": [
+          "remains an",
+          "open frontier."
+        ],
+        "highlight": "open frontier.",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_20.png"
+      },
+      {
+        "id": "c21",
+        "start_sec": 49.15,
+        "end_sec": 50.98,
+        "lines": [
+          "Do you feel a shift",
+          "around the full moon?"
+        ],
+        "highlight": "the full moon?",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_21.png"
+      },
+      {
+        "id": "c22",
+        "start_sec": 51.3,
+        "end_sec": 52.36,
+        "lines": [
+          "Share in the comments,"
+        ],
+        "highlight": "comments,",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_22.png"
+      },
+      {
+        "id": "c23",
+        "start_sec": 52.4,
+        "end_sec": 54.36,
+        "lines": [
+          "follow our page,",
+          "and join our community."
+        ],
+        "highlight": "join our community.",
+        "theme": "sky_dark",
+        "png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/overlays/cap_23.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/35-lunar-effect-oceans-science-cant-explain/audio/ep35_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_tarot_velvet.mp3",
+      "src_offset_sec": 46.0,
+      "base_volume": 0.145,
+      "outro_bloom_start_sec": 49.0,
+      "outro_bloom_dur_sec": 4.2,
+      "outro_bloom_volume": 0.255,
+      "fade_in_dur_sec": 0.9,
+      "fade_out_start_sec": 53.85,
+      "fade_out_dur_sec": 1.525
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/ep35_v1_foley_sfx.wav",
+      "volume": 0.92
+    },
+    "studio_sfx_stems": [
+      {
+        "src": "audio-beds/sfx_cancer_chime_water.wav",
+        "delay_sec": 0.04,
+        "volume": 0.3
+      },
+      {
+        "src": "audio-beds/sfx_cancer_chime_water.wav",
+        "delay_sec": 13.35,
+        "volume": 0.28
+      },
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 20.15,
+        "volume": 0.26
+      },
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 27.55,
+        "volume": 0.26
+      },
+      {
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 40.55,
+        "volume": 0.26
+      }
+    ]
+  },
+  "outputs": {
+    "master_mp4": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/ep35_lunar_bio_clock_v1.mp4",
+    "poster_png": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/ep35_poster.png",
+    "poster_timestamp_sec": 4.44,
+    "qa_contact_sheet_8f": "episodes/35-lunar-effect-oceans-science-cant-explain/qa/ep35_contact_sheet_8.png",
+    "qa_gp_callout_frame": "episodes/35-lunar-effect-oceans-science-cant-explain/qa/ep35_gp_callouts_fullres.png",
+    "qa_gp_callout_ts": 25.6,
+    "qa_sample_timestamps_sec": [
+      1.5,
+      9.2,
+      14.8,
+      25.6,
+      30.2,
+      36.8,
+      44.8,
+      52.8
+    ],
+    "manifest_json": "episodes/35-lunar-effect-oceans-science-cant-explain/edit/ep35_v1_manifest.json"
+  }
+}

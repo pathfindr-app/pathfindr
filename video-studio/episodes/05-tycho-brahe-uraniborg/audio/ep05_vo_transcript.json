@@ -1,0 +1,46 @@
+{
+  "segments": [
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:00.1",
+      "end_time": "00:07.6",
+      "content": "One of history's greatest astronomers had a brass prosthetic nose, a pet elk, and his own private island."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:08.3",
+      "end_time": "00:15.1",
+      "content": "In 1576, Denmark's king gifted Tycho Brahe the tiny island of Hven, right between Copenhagen and Sweden."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:15.7",
+      "end_time": "00:24",
+      "content": "There he built Uraniborg, a palace observatory packed with giant room-sized brass quadrants, all before telescopes even existed."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:24.6",
+      "end_time": "00:31.5",
+      "content": "Night after night, Tycho measured stars and planets down to a single arc minute, even spotting a brand new exploding star."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:32.3",
+      "end_time": "00:38.3",
+      "content": "Later in Prague, his assistant Johannes Kepler used those exact measurements to prove planets move in ellipses."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:38.9",
+      "end_time": "00:43.3",
+      "content": "Every planet orbiting inside our live map of the heavens still follows that math."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:43.8",
+      "end_time": "00:44.8",
+      "content": "Part six is next."
+    }
+  ]
+}

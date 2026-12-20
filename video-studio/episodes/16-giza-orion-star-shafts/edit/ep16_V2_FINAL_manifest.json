@@ -1,0 +1,20 @@
+{
+  "ep_num": 16,
+  "slug": "16-giza-orion-star-shafts",
+  "batch_folder": "03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2/Ep16_16-giza-orion-star-shafts_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/16-giza-orion-star-shafts/qa/ep16_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 60.79,
+  "master_lufs": -14.23,
+  "master_tp_dbtp": -2.76,
+  "size_mb": 65.69,
+  "is_merch_push": false,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_07_next_sky_story.wav",
+  "cta_visual": "phone_01_skins_tour.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 2790.7
+}

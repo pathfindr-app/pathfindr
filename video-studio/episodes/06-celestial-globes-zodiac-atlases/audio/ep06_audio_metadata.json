@@ -1,0 +1,226 @@
+{
+  "episode": "06-celestial-globes-zodiac-atlases",
+  "title": "Celestial Globes & Ancient Star Atlases — How We Painted the Zodiac",
+  "voiceover": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/audio/ep06_vo_master.wav",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Leda",
+    "selected_take": "take_1 (textbook silent-P Ptolemy, Andreas Cellarius, and Harmonia Macrocosmica on first take; warm intimate cadence, zero stumbles)",
+    "word_count": 106,
+    "duration_sec": 48.92,
+    "recommended_video_end_sec": 49.72,
+    "codec": "pcm_s16le",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "size_bytes": 2348238,
+    "loudness": {
+      "integrated_lufs": -14.48,
+      "true_peak_dbtp": -1.27,
+      "lra_lu": 3.0,
+      "threshold_lufs": -24.84,
+      "target": "-14.2 LUFS / -1.4 dBTP"
+    },
+    "transcript_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/audio/ep06_vo_transcript.json",
+    "subtitles_srt": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/06-celestial-globes-zodiac-atlases/audio/ep06_vo_subtitles.srt",
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "stumbles": 0,
+      "pronunciations": {
+        "astronomers and astrologers": "PASS",
+        "Claudius Ptolemy": "PASS ('KLAW-dee-us TAH-luh-mee', crisp silent P)",
+        "Alexandria": "PASS",
+        "Andreas Cellarius": "PASS ('ahn-DRAY-us seh-LAH-ree-us')",
+        "Harmonia Macrocosmica": "PASS ('har-MOH-nee-uh mak-roh-KOZ-mih-kuh')",
+        "Amsterdam": "PASS",
+        "Map of the Heavens": "PASS"
+      },
+      "caption_spelling_note": "Raw ASR writes 'star makers' (unhyphenated), 'Gilded' capitalized, 'map of the heavens' lowercase, and merges Beat 04 + Beat 05 into one JSON segment (silencedetect splits them cleanly at 37.516-38.082s). Burn captions using canonical spelling from SCRIPT_AND_SHOTLIST.md."
+    },
+    "beats": [
+      {
+        "beat": "Beat 01",
+        "title": "Anti-Scroll Hook",
+        "speech_start_sec": 0.0,
+        "speech_end_sec": 8.561,
+        "recommended_cut_start_sec": 0.0,
+        "recommended_cut_end_sec": 8.817,
+        "text": "For centuries, astronomers and astrologers were the exact same people—and they painted the sky like fine art."
+      },
+      {
+        "beat": "Beat 02",
+        "title": "Precision Blender EEVEE 3D Celestial Globe",
+        "speech_start_sec": 9.073,
+        "speech_end_sec": 17.229,
+        "recommended_cut_start_sec": 8.817,
+        "recommended_cut_end_sec": 17.425,
+        "text": "Before screens, star-makers engraved entire constellations onto spinning brass and gilded globes you could hold in your hands."
+      },
+      {
+        "beat": "Beat 03",
+        "title": "Real GIS Map + Ptolemy & Cellarius Pop-Ins",
+        "speech_start_sec": 17.62,
+        "speech_end_sec": 27.51,
+        "recommended_cut_start_sec": 17.425,
+        "recommended_cut_end_sec": 27.85,
+        "text": "Starting with Claudius Ptolemy in Alexandria, those catalogs traveled north—until Andreas Cellarius published the gilded Harmonia Macrocosmica in Amsterdam."
+      },
+      {
+        "beat": "Beat 04",
+        "title": "Mythic Constellations Illustrated",
+        "speech_start_sec": 28.246,
+        "speech_end_sec": 37.516,
+        "recommended_cut_start_sec": 27.85,
+        "recommended_cut_end_sec": 37.799,
+        "text": "Every zodiac sign, mythic hunter, and sea monster wasn't just decoration—it was a visual memory map for thousands of real stars."
+      },
+      {
+        "beat": "Beat 05",
+        "title": "Tactile 3D Relief + Star Print Craft",
+        "speech_start_sec": 38.082,
+        "speech_end_sec": 42.577,
+        "recommended_cut_start_sec": 37.799,
+        "recommended_cut_end_sec": 42.888,
+        "text": "Turning invisible coordinates into something tactile you actually want to live with."
+      },
+      {
+        "beat": "Beat 06",
+        "title": "Tight Live Coded Web Engine Payoff",
+        "speech_start_sec": 43.198,
+        "speech_end_sec": 48.92,
+        "recommended_cut_start_sec": 42.888,
+        "recommended_cut_end_sec": 49.72,
+        "text": "That's the exact spirit behind our live Map of the Heavens. Follow along for our finale in part seven.",
+        "cta_start_sec": 46.882,
+        "cta_end_sec": 48.92
+      }
+    ],
+    "popin_cues": [
+      {
+        "cue": "astronomers and astrologers",
+        "type": "visual_cut",
+        "start_sec": 1.25,
+        "end_sec": 3.42
+      },
+      {
+        "cue": "fine art",
+        "type": "visual_cut",
+        "start_sec": 7.6,
+        "end_sec": 8.56
+      },
+      {
+        "cue": "spinning brass and gilded globes",
+        "type": "globe_reveal",
+        "start_sec": 13.05,
+        "end_sec": 15.4
+      },
+      {
+        "cue": "Claudius Ptolemy",
+        "type": "person_portrait_medallion",
+        "start_sec": 18.1,
+        "end_sec": 19.15
+      },
+      {
+        "cue": "Alexandria",
+        "type": "place",
+        "start_sec": 19.3,
+        "end_sec": 20.15
+      },
+      {
+        "cue": "Andreas Cellarius",
+        "type": "person_portrait_medallion",
+        "start_sec": 22.75,
+        "end_sec": 24.0
+      },
+      {
+        "cue": "Harmonia Macrocosmica",
+        "type": "book_title",
+        "start_sec": 24.95,
+        "end_sec": 26.6
+      },
+      {
+        "cue": "Amsterdam",
+        "type": "place",
+        "start_sec": 26.75,
+        "end_sec": 27.51
+      },
+      {
+        "cue": "zodiac sign",
+        "type": "constellation_cue",
+        "start_sec": 28.6,
+        "end_sec": 29.55
+      },
+      {
+        "cue": "mythic hunter",
+        "type": "constellation_ORION",
+        "start_sec": 29.7,
+        "end_sec": 30.65
+      },
+      {
+        "cue": "sea monster",
+        "type": "constellation_CETUS",
+        "start_sec": 30.9,
+        "end_sec": 31.78
+      },
+      {
+        "cue": "thousands of real stars",
+        "type": "starfield_bloom",
+        "start_sec": 35.8,
+        "end_sec": 37.52
+      },
+      {
+        "cue": "tactile",
+        "type": "relief_callout",
+        "start_sec": 40.35,
+        "end_sec": 40.95
+      },
+      {
+        "cue": "Map of the Heavens",
+        "type": "product_reveal",
+        "start_sec": 45.25,
+        "end_sec": 46.65
+      },
+      {
+        "cue": "part seven.",
+        "type": "cta",
+        "start_sec": 48.2,
+        "end_sec": 48.92
+      }
+    ]
+  },
+  "score": {
+    "name": "score_esoteric_ocean_cosmos",
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_ocean_cosmos.mp3",
+    "assigned_episodes": [
+      "04-hypatia-armillary-sphere",
+      "06-celestial-globes-zodiac-atlases",
+      "07-polynesian-star-compass"
+    ],
+    "model": "lyria-3.5",
+    "response_id": "v1_ChZfUmtpYV8teEY1M2dqZG9QNjdITmNREhZfUmtpYV8teEY1M2dqZG9QNjdITmNR",
+    "duration_sec": 174.55,
+    "codec": "mp3",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "bit_rate_bps": 192356,
+    "size_bytes": 4196974,
+    "loudness": {
+      "integrated_lufs": -11.38,
+      "true_peak_dbtp": -0.05,
+      "lra_lu": 11.3,
+      "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.2 to -14.5 LUFS VO (smooth sidechain/ducking)"
+    },
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "segments_audited": "0:00-1:00 and 1:00-2:00",
+      "vibe_verdict": "PASS — serene, luminous esoteric yoga & celestial wayfinding atmosphere; silky crystal singing bowls, gentle hypnotic handpan pulse, airy wooden flute swells, and subtle warm ocean-breeze harmonic drone; zero drums, zero whimsical folk bells, zero vocals.",
+      "musical_arc": {
+        "0:00-0:18": "Silky crystal singing bowls and celestial harp harmonics over gentle warm ocean-breeze drone swell",
+        "0:18-0:59": "Gentle grounded handpan pulse enters cleanly at 18.0s, followed by airy wooden flute swells at 23.0s",
+        "1:00-2:00": "Luminous airy wooden flute melody soars over steady hypnotic handpan pulse and ocean-breeze drone pad"
+      },
+      "recommended_editor_offset_sec": 18.0,
+      "alternate_ep07_ocean_intro_offset_sec": 14.5,
+      "offset_rationale": "Starting at -ss 18.0 (with 0.3s fade-in) locks the gentle hypnotic handpan pulse right onto Beat 01, blooms with airy wooden flute at ~5s, and rises into the soaring celestial flute climax around 42-52s for Beat 06. Optional -ss 14.5 for Ep 07 gives 3.5s of ocean-breeze shimmer on the hook before handpan locks in."
+    }
+  }
+}

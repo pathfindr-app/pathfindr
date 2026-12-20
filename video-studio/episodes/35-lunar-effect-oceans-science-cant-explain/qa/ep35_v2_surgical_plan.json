@@ -1,0 +1,45 @@
+{
+  "ep_num": 35,
+  "slug": "35-lunar-effect-oceans-science-cant-explain",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 03 (20.125s-27.5s, contact sheet 25.6s): Uses banned Blender Grease Pencil floating-balls clip episodes/35-lunar-effect-oceans-science-cant-explain/blender/ep35_gp_lunar_bio_clock.mp4 (Rule A violation) along with 3 gp_callouts (callout_lunar_cycle, callout_moonlight_spectrum, callout_ocean_sleep) whose leader dots are pixel-locked to the GP sphere positions.",
+    "Beat 05 (40.5s-49.0s, contact sheet 44.8s): Uses static flat product/magic-square card library/magic-squares/ms_04_pisces_archival_sky_tarot_back.png (framed_archival_pushin) on a non-merch episode while VO narrates 'Modern biology sees the clock ticking, yet the full symphony linking moonlight to living bodies remains an open frontier' (off-topic Pisces tarot back; Rules B, C, E).",
+    "Beat 06 Finale (48.25s-55.375s, contact sheet 52.8s): Uses static flat cardstock sky chart web-engine-captures/cardstock-v2/cardstock_sky_zenith_lunar.mp4 instead of showcasing the real Pathfindr web/mobile app (Rule D violation).",
+    "Beats 01a/01b (0.0s-12.25s, frames 1.5s & 9.2s), Beat 02 (12.25s-20.125s, frame 14.8s), and Beats 04a/04b (27.5s-40.5s, frames 30.2s & 36.8s) are visually clean, well-synced to VO, and free of banned assets; preserve intact, along with the clean single community VO ending (49.15s-54.36s)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/35-lunar-effect-oceans-science-cant-explain/blender/ep35_gp_lunar_bio_clock.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Rule A & Rule D: Eliminates banned *_gp_* floating-balls diorama in Beat 03 and inserts a sunlit parchment Desktop Web App Pathfindr showcase (CELESTIAL_SKY compass explorer) mid-episode without creating a sky-to-sky cut after Beat 02's slate-blue cardstock + Coral Moon Tide medallion."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_sky_zenith_lunar.mp4",
+      "new_rel_path": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+      "reason": "Rule D: Replaces flat cardstock zenith sky finale with the Blender 5.3 EEVEE 3D sunlit smartphone mockup running the live Pathfindr lunar compass mobile app, contrasting cleanly with Beat 03's desktop UI and Beat 05's editorial plate."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "05",
+      "target_filename": "ep35_v2_nb_lunar_symphony_clock.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine archival ink illustration on cotton parchment #FAF3E6, terracotta coral, celestial slate-blue, and champagne brass accents, depicting an ornate astronomical brass lunar-tide and biological clockwork dial linking a luminous silver full moon, pulsing coral polyps in ocean waves below, and a serene sleeping human silhouette under moonlight, crisp museum engraving linework, balanced vertical 9:16 composition with quiet breathing room at top and bottom for plaques and captions, NO TEXT, NO LETTERS, NO NUMBERS",
+      "reason": "Rules B, C & E: Beat 05 sits for 8.5s on an unrelated flat Pisces magic-square tarot-back card (library/magic-squares/ms_04_pisces_archival_sky_tarot_back.png) in a non-merch episode while narrating 'Modern biology sees the clock ticking, yet the full symphony linking moonlight to living bodies remains an open frontier.' Swapping to a custom editorial illustration matches the narration, avoids off-topic flat product cards, and bridges cleanly between Beat 04b and the Beat 06 3D phone finale."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "batch6_clean_finale",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Ep 35 is a Batch 6 non-merch community episode whose native ep35_vo.wav ending (49.15s-54.36s: 'Do you feel a shift around the full moon? Share in the comments, follow our page, and join our community.') is already a clean single community/curiosity CTA with zero double-ending clash. Keeping that native VO ending (cta_mode='batch6_clean_finale', cta_wav='') while swapping the finale visual from flat cardstock_sky_zenith_lunar.mp4 to Blender 5.3 EEVEE 3D phone mockup phone_05_lunar_compass.mp4 delivers a clean single ending showcasing the real Pathfindr lunar app."
+  },
+  "special_fixes": [
+    "Remove or disable Beat 03's 3 GP-coordinate-locked hairline callouts (callout_lunar_cycle, callout_moonlight_spectrum, callout_ocean_sleep in timeline.json gp_callouts, 22.30s-27.28s) so floating leader dots do not point at empty space on desktop_sky_compass_explorer.mp4.",
+    "Update Beat 05 in timeline.json from kind='framed_archival_pushin' (plate_src='library/magic-squares/ms_04_pisces_archival_sky_tarot_back.png') to kind='ken_burns_plate' with plate_src='episodes/35-lunar-effect-oceans-science-cant-explain/assets/ep35_v2_nb_lunar_symphony_clock.png' (zoom 1.01->1.10).",
+    "Reset Beat 03 clip timing (src_start_sec=0.0, speed=1.0 or natural fit instead of 1.65s / 0.455x) and Beat 06 finale_transition speed (1.0 instead of 0.76) when conforming desktop_sky_compass_explorer.mp4 and phone_05_lunar_compass.mp4 so the real Pathfindr app animations play crisply without extreme slow-mo.",
+    "Master V2 to a new output path alongside V1 (never overwriting ep35_lunar_bio_clock_v1.mp4) and export a fresh 8-frame contact sheet to qa/ep35_v2_contact_sheet_8f.png at 1080x1920 24fps, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP."
+  ]
+}

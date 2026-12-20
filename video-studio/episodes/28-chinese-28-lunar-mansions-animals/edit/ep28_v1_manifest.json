@@ -1,0 +1,21 @@
+{
+  "episode_id": "28-chinese-28-lunar-mansions-animals",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/28-chinese-28-lunar-mansions-animals/edit/ep28_chinese_sky_grid_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/28-chinese-28-lunar-mansions-animals/edit/timeline.json",
+  "duration_sec": 50.82,
+  "target_duration_sec": 50.82,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.03,
+  "master_true_peak_dbtp": -1.42,
+  "size_mb": 75.03,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/28-chinese-28-lunar-mansions-animals/qa/ep28_contact_sheet_8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/28-chinese-28-lunar-mansions-animals/edit/ep28_poster.png",
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO Avenir Next, ZERO DejaVu Sans",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (strictly inside 115..249, 0.00s solid-underneath handovers)",
+    "captions_y": "1482..1608 (strictly inside 1480..1610, 2x supersampled)"
+  },
+  "finale_zoom": "STRICT 1.0x uncropped Archival 1850 Beijing 360\u00b0 Zenith (NEVER crop_zoom)"
+}

@@ -1,0 +1,738 @@
+{
+  "episode_id": "30-arab-manazil-star-names",
+  "version": "v2",
+  "title": "Why Almost Every Bright Star in Western Astronomy Has an Arabic Name",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 59.5417,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Omni 1.2 Flash: Baghdad House of Wisdom Scholar Desk & Orion Sky + WHY STARS HAVE ARABIC NAMES Plaque)",
+      "kind": "video",
+      "src": "episodes/30-arab-manazil-star-names/assets/ep30_omni_baghdad_house_wisdom.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": true,
+      "foley_volume": 0.24
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Western Star Map Speaks Arabic (CELESTIAL_SKY Slate-Blue Cardstock Isolating ONLY Orion)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_sky_orion_spotlight.mp4",
+      "start_sec": 5.0,
+      "duration_sec": 4.25,
+      "src_start_sec": 0.25,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Before Greek Star Catalogs Reached Baghdad (House of Wisdom Scholar Desk & Parchment Star Scroll Ken Burns)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/30-arab-manazil-star-names/assets/ep30_plate_baghdad_house_wisdom.png",
+      "start_sec": 9.25,
+      "duration_sec": 3.0,
+      "zoom_start": 1.06,
+      "zoom_end": 1.18,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.14,
+      "pan_y_end": 0.23,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Nomadic Bedouin Desert Tribes Across the Arabian Peninsula (Starry Crescent Vault Ken Burns)",
+      "kind": "video",
+      "start_sec": 12.25,
+      "duration_sec": 3.375,
+      "pan_x_start": 0.02,
+      "pan_x_end": -0.02,
+      "pan_y_start": -0.2,
+      "pan_y_end": -0.27,
+      "keep_foley": false,
+      "src": "episodes/30-arab-manazil-star-names/lookdev/ep30_v2_nb_bedouin_desert_sky.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 28 Lunar Mansions Called Man\u0101zil (Pathfindr Slate-Blue Cardstock Sky Drift + 28 Man\u0101zil Badge)",
+      "kind": "video",
+      "src": "episodes/30-arab-manazil-star-names/edit/_v2_fitted_clips/v2_fit_03a_mobile_sky_lunar_compass.mp4",
+      "start_sec": 15.625,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Reading Rising Stars to Forecast Seasonal Rains (Closer Slate-Blue Cardstock Sky Zoom)",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_sky_lunar_compass.mp4",
+      "start_sec": 19.375,
+      "duration_sec": 3.125,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.22,
+      "crop_center_x_frac": 0.5,
+      "crop_center_y_frac": 0.46,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Pictured Constellations Differently / Big Dipper Not as a Bear (Observatory Telescopes & Star Arch Ken Burns)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/30-arab-manazil-star-names/assets/ep30_plate_baghdad_house_wisdom.png",
+      "start_sec": 22.5,
+      "duration_sec": 4.25,
+      "zoom_start": 1.16,
+      "zoom_end": 1.28,
+      "pan_x_start": -0.04,
+      "pan_x_end": 0.04,
+      "pan_y_start": -0.09,
+      "pan_y_end": -0.16,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Big Dipper as Celestial Funeral Litter & 3 Mourning Daughters (Cardstock Sky Drift + Real IAU 7-Star Big Dipper Diagram + Badge)",
+      "kind": "video",
+      "src": "episodes/30-arab-manazil-star-names/edit/_v2_fitted_clips/v2_fit_04b_mobile_sky_lunar_compass.mp4",
+      "start_sec": 26.75,
+      "duration_sec": 4.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Islamic Golden Age Transmission GIS Route Map (Arabian Desert -> Baghdad -> C\u00f3rdoba -> Europe, zero pop-in collisions)",
+      "kind": "video",
+      "src": "episodes/30-arab-manazil-star-names/assets/ep30_route_map.mp4",
+      "start_sec": 31.0,
+      "duration_sec": 6.375,
+      "src_start_sec": 0.0,
+      "speed": 0.8627,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Greek Constellation Shapes + Crisp Arabic Anatomy (Baghdad Courtyard Ken Burns + Elastic Brass Astrolabe Pop-In)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/30-arab-manazil-star-names/assets/ep30_plate_baghdad_house_wisdom.png",
+      "start_sec": 37.375,
+      "duration_sec": 5.625,
+      "zoom_start": 1.08,
+      "zoom_end": 1.18,
+      "pan_x_start": 0.01,
+      "pan_x_end": -0.01,
+      "pan_y_start": 0.04,
+      "pan_y_end": -0.05,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Arabic Star Anatomy Blender GP Diorama (1.0x uncropped Orion + Aldebaran trailing Pleiades + 3 Pixel-Locked PIL Hairline Callouts)",
+      "kind": "video",
+      "src": "episodes/30-arab-manazil-star-names/edit/_v2_fitted_clips/v2_fit_07_desktop_archival_orion_studio.mp4",
+      "start_sec": 43.0,
+      "duration_sec": 5.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.6,
+      "keep_foley": false
+    },
+    {
+      "id": "08",
+      "beat": "Beat 08 \u2014 Chasing the Pleiades (Pathfindr Sage Cardstock Isolating ONLY Taurus & Pleiades + Al-Thurayy\u0101 Badge)",
+      "kind": "video",
+      "src": "episodes/30-arab-manazil-star-names/lookdev/ep30_v2_nb_aldebaran_pleiades_chase.mp4",
+      "start_sec": 48.625,
+      "duration_sec": 1.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "09",
+      "beat": "Beat 09 \u2014 Modern Star Chart Blends Greek Shapes with Arabic Star Names (ASA_SMITH_1850 Archival 3D Cardstock Isolating ONLY Orion)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_archival_3d_orion.mp4",
+      "start_sec": 50.25,
+      "duration_sec": 4.5,
+      "src_start_sec": 0.3,
+      "speed": 1.0,
+      "stop_pad_sec": 0.45,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "10",
+    "beat": "Beat 10 \u2014 22k Gold-Foil Star Map Front Macro Glide + Warm Community CTA + Clean 0.94s Exhale",
+    "src": "episodes/30-arab-manazil-star-names/edit/_v2_fitted_clips/v2_fit_finale_phone_01_skins_tour.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 54.5,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 59.5417
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "WHY STARS HAVE ARABIC NAMES",
+        "line2": "Aldebaran \u00b7 Betelgeuse \u00b7 Rigel \u00b7 Altair \u00b7 Vega",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 9.25,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "manazil_plaque",
+        "line1": "28 LUNAR MANSIONS \u00b7 MAN\u0100ZIL",
+        "line2": "Nomadic Bedouin Tribes \u00b7 Arabian Peninsula",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_02_manazil.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 9.25,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 22.5,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "desert_sky_plaque",
+        "line1": "A DIFFERENT DESERT SKY",
+        "line2": "Big Dipper as a Funeral Litter & Three Daughters",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_03_desert_sky.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 22.5,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 31.0,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "golden_age_route_plaque",
+        "line1": "BAGHDAD TO C\u00d3RDOBA",
+        "line2": "Islamic Golden Age \u00b7 Translating the Almagest",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_04_route.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 31.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 37.375,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "greek_arabic_fusion_plaque",
+        "line1": "GREEK SHAPES \u00b7 ARABIC NAMES",
+        "line2": "Ptolemy's Constellations \u00b7 Arabic Star Anatomy",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_05_fusion.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 37.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 43.0,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "star_anatomy_plaque",
+        "line1": "ARABIC STAR ANATOMY",
+        "line2": "Rigel (Foot) \u00b7 Betelgeuse (Hand) \u00b7 Aldebaran (Follower)",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_06_anatomy.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 43.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 50.25,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "blended_chart_plaque",
+        "line1": "TWO ANCIENT SKIES IN ONE",
+        "line2": "Orion \u00b7 Greek Constellation Shapes, Arabic Star Names",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/plaque_07_blended.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 50.25,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 54.5,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "gp_callouts": [],
+    "badges": [
+      {
+        "id": "manazil_badge",
+        "title": "28 MAN\u0100ZIL \u00b7 LUNAR MANSIONS",
+        "subtitle": "Rising Guide Stars for Seasonal Desert Rains",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/badge_manazil.png",
+        "center_xy": [
+          540,
+          1295
+        ],
+        "enter_sec": 16.2,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 22.25,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "litter_badge",
+        "title": "BAN\u0100T NA'SH \u00b7 FUNERAL LITTER",
+        "subtitle": "Four-Star Litter & Three Mourning Daughters",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/badge_litter.png",
+        "center_xy": [
+          540,
+          1295
+        ],
+        "enter_sec": 26.92,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 30.76,
+        "exit_dur_sec": 0.2
+      },
+      {
+        "id": "pleiades_badge",
+        "title": "THE PLEIADES \u00b7 AL-THURAYY\u0100",
+        "subtitle": "Forever Chased by Aldebaran Across Taurus",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/badge_pleiades.png",
+        "center_xy": [
+          540,
+          1295
+        ],
+        "enter_sec": 48.68,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 50.02,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_arabic_astrolabe",
+        "icon_src": "episodes/30-arab-manazil-star-names/assets/popin_arabic_star_astrolabe.png",
+        "max_w_px": 530,
+        "max_h_px": 530,
+        "pill_w_px": 660,
+        "pill_title": "GOLDEN AGE BRASS ASTROLABE",
+        "pill_sub": "Greek Constellations \u00b7 Crisp Arabic Star Names",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/30-arab-manazil-star-names/edit/overlays/pop_arabic_astrolabe.png",
+        "center_xy": [
+          540,
+          825
+        ],
+        "enter_sec": 37.75,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 42.68,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "keeping ancient Greek constellation shapes while naming individual stars in crisp Arabic anatomy"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/30-arab-manazil-star-names/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "22k Gold-Foil Star Charts \u00b7 Follow for Daily Sky History",
+      "enable_start_sec": 54.5,
+      "enable_end_sec": 59.55,
+      "fade_in_start_sec": 54.5,
+      "fade_in_dur_sec": 0.22,
+      "fade_out_start_sec": 59.54,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 1.88,
+        "lines": [
+          "Aldebaran, Betelgeuse,"
+        ],
+        "highlight": "Aldebaran,",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.88,
+        "end_sec": 4.0,
+        "lines": [
+          "Rigel, Altair, Vega\u2014"
+        ],
+        "highlight": "Rigel,",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.28,
+        "end_sec": 6.62,
+        "lines": [
+          "ever wonder why almost",
+          "every bright star"
+        ],
+        "highlight": "bright star",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.62,
+        "end_sec": 9.08,
+        "lines": [
+          "on a Western star map",
+          "actually speaks Arabic?"
+        ],
+        "highlight": "speaks Arabic?",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.44,
+        "end_sec": 12.18,
+        "lines": [
+          "Long before Greek star",
+          "catalogs reached Baghdad,"
+        ],
+        "highlight": "Baghdad,",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 12.26,
+        "end_sec": 15.54,
+        "lines": [
+          "nomadic Bedouin desert tribes",
+          "across the Arabian Peninsula"
+        ],
+        "highlight": "Bedouin",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 15.74,
+        "end_sec": 18.36,
+        "lines": [
+          "navigated the night through",
+          "28 Lunar Mansions"
+        ],
+        "highlight": "28 Lunar Mansions",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 18.36,
+        "end_sec": 19.48,
+        "lines": [
+          "called Man\u0101zil,"
+        ],
+        "highlight": "Man\u0101zil,",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 19.62,
+        "end_sec": 22.38,
+        "lines": [
+          "reading rising stars to",
+          "forecast seasonal rains."
+        ],
+        "highlight": "seasonal rains.",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 22.68,
+        "end_sec": 24.78,
+        "lines": [
+          "They even pictured",
+          "constellations differently,"
+        ],
+        "highlight": "differently,",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 24.94,
+        "end_sec": 26.68,
+        "lines": [
+          "seeing the Big Dipper",
+          "not as a bear,"
+        ],
+        "highlight": "Big Dipper",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 26.84,
+        "end_sec": 28.72,
+        "lines": [
+          "but as a celestial",
+          "funeral litter"
+        ],
+        "highlight": "funeral litter",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 28.82,
+        "end_sec": 30.86,
+        "lines": [
+          "followed by three",
+          "mourning daughters."
+        ],
+        "highlight": "mourning daughters.",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 31.22,
+        "end_sec": 33.18,
+        "lines": [
+          "Then, during the Islamic",
+          "Golden Age,"
+        ],
+        "highlight": "Golden Age,",
+        "theme": "light",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 33.34,
+        "end_sec": 35.42,
+        "lines": [
+          "scholars in Baghdad",
+          "and C\u00f3rdoba"
+        ],
+        "highlight": "C\u00f3rdoba",
+        "theme": "light",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.42,
+        "end_sec": 37.32,
+        "lines": [
+          "translated Ptolemy's",
+          "Greek Almagest,"
+        ],
+        "highlight": "Almagest,",
+        "theme": "light",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 37.52,
+        "end_sec": 39.64,
+        "lines": [
+          "keeping ancient Greek",
+          "constellation shapes"
+        ],
+        "highlight": "constellation shapes",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 39.76,
+        "end_sec": 42.84,
+        "lines": [
+          "while naming individual stars",
+          "in crisp Arabic anatomy."
+        ],
+        "highlight": "Arabic anatomy.",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 43.18,
+        "end_sec": 44.42,
+        "lines": [
+          "Rigel means the foot,"
+        ],
+        "highlight": "Rigel",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 44.58,
+        "end_sec": 46.76,
+        "lines": [
+          "Betelgeuse comes from",
+          "the hand of the giant,"
+        ],
+        "highlight": "Betelgeuse",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 46.92,
+        "end_sec": 48.62,
+        "lines": [
+          "and Aldebaran means",
+          "the follower,"
+        ],
+        "highlight": "Aldebaran",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 48.72,
+        "end_sec": 49.94,
+        "lines": [
+          "chasing the Pleiades."
+        ],
+        "highlight": "Pleiades.",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 50.24,
+        "end_sec": 52.4,
+        "lines": [
+          "That is why every modern",
+          "star chart blends Greek shapes"
+        ],
+        "highlight": "Greek shapes",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 52.4,
+        "end_sec": 54.52,
+        "lines": [
+          "with Arabic star names."
+        ],
+        "highlight": "Arabic star names.",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_24.png"
+      },
+      {
+        "id": 25,
+        "start_sec": 54.76,
+        "end_sec": 56.66,
+        "lines": [
+          "Follow our page for",
+          "daily sky history,"
+        ],
+        "highlight": "daily sky history,",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_25.png"
+      },
+      {
+        "id": 26,
+        "start_sec": 56.66,
+        "end_sec": 58.62,
+        "lines": [
+          "share with a friend,",
+          "and join our community."
+        ],
+        "highlight": "join our community.",
+        "theme": "dark",
+        "png": "episodes/30-arab-manazil-star-names/edit/overlays/cap_26.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/30-arab-manazil-star-names/audio/ep30_vo_v2.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_andes_desert.mp3",
+      "src_offset_sec": 76.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 58.35,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.36,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 59.0,
+      "fade_out_dur_sec": 0.52
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/30-arab-manazil-star-names/edit/ep30_v1_foley_sfx.wav",
+      "volume": 0.86
+    },
+    "tarot_shimmer_sfx": {
+      "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+      "start_sec": 54.5,
+      "volume": 0.34
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/30-arab-manazil-star-names/edit/ep30_arabic_star_names_v1.mp4",
+    "poster_png": "episodes/30-arab-manazil-star-names/edit/ep30_poster.png",
+    "manifest_json": "episodes/30-arab-manazil-star-names/edit/ep30_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/30-arab-manazil-star-names/qa/ep30_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      1.5,
+      7.2,
+      17.2,
+      28.2,
+      34.2,
+      40.5,
+      47.5,
+      56.2
+    ]
+  }
+}

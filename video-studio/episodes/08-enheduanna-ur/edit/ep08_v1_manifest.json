@@ -1,0 +1,28 @@
+{
+  "episode_id": "08-enheduanna-ur",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/08-enheduanna-ur/edit/ep08_enheduanna_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/08-enheduanna-ur/timeline.json",
+  "duration_sec": 51.92,
+  "target_duration_sec": 51.92,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.05,
+  "master_true_peak_dbtp": -1.9,
+  "size_mb": 63.68,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/08-enheduanna-ur/qa/ep08_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/08-enheduanna-ur/edit/ep08_poster.png",
+  "canonical_spellings_verified": [
+    "Enheduanna",
+    "Sumerian",
+    "4,300 years ago",
+    "Ur",
+    "Great Ziggurat",
+    "crescent Moon",
+    "Euphrates",
+    "Ur, Uruk, and Nippur",
+    "cuneiform hymns",
+    "1,500 years before Homer",
+    "Pathfindr \u00b7 Map of the Heavens"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "episode_id": "35-lunar-effect-oceans-science-cant-explain",
+  "version": "ep35_v1",
+  "theme": "CELESTIAL_SKY",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/35-lunar-effect-oceans-science-cant-explain/edit/ep35_lunar_bio_clock_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/35-lunar-effect-oceans-science-cant-explain/edit/timeline.json",
+  "duration_sec": 55.38,
+  "target_duration_sec": 55.375,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "sample_rate_hz": 48000,
+  "channels": 2,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -1.32,
+  "size_mb": 64.74,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/35-lunar-effect-oceans-science-cant-explain/qa/ep35_contact_sheet_8.png",
+  "qa_gp_callout_frame": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/35-lunar-effect-oceans-science-cant-explain/qa/ep35_gp_callouts_fullres.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/35-lunar-effect-oceans-science-cant-explain/edit/ep35_poster.png",
+  "poster_timestamp_sec": 4.44,
+  "c8_mtime_gt_mp4_mtime": true,
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans, Hawai\u02bbi okina verified",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (0.00s solid-underneath seamless handovers)",
+    "captions_y": "1482..1608 (2x-supersampled, max 2 lines)"
+  },
+  "zero_gis_zero_ahsoka_zero_macro_stars": true,
+  "zenith_uncropped_1x": true
+}

@@ -1,0 +1,55 @@
+{
+  "ep_num": 19,
+  "slug": "19-chichen-itza-equinox-serpent",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation in Beats 02a, 02b, 02c, and 03b: all four beats use banned Blender Grease Pencil clip episodes/19-chichen-itza-equinox-serpent/blender/ep19_gp_chichen_itza_serpent.mp4, visible in qa/ep19_contact8.png at 10.6s and 19.6s as a flat slate-grey/untiled geometric pyramid with a blank rectangular block at the base instead of a carved Kukulkan serpent head.",
+    "Rule A violation in Beat 05 (finale_transition): uses banned legacy dark capture web-engine-captures/heavens_b3_ep19_gilded_equinox_venus.mp4 (black background at 46.8s in qa/ep19_contact8.png).",
+    "Rule B violation across Beat 05 -> V1 CTA tail: Beat 05 (heavens_b3_ep19_gilded_equinox_venus.mp4, 46.8s) cuts directly into another flat sky map in the V1 CTA tail (cardstock_sun_zenith_solar.mp4, 55.9s & 57.3s in qa/ep19_contact8.png), creating a back-to-back sky-map cut.",
+    "Rule D violation: Episode 19 currently contains zero real Pathfindr web or mobile app UI showcases (no mobile interactive demo, no desktop web studio demo, and no Blender 3D smartphone mockup), and Beat 04b (37.8s in qa/ep19_contact8.png) uses a dark-brown static cardstock zenith capture (cardstock_dune_tarot_zenith.mp4) during the Venus precision narration."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/19-chichen-itza-equinox-serpent/blender/ep19_gp_chichen_itza_serpent.mp4",
+      "new_rel_path": "episodes/19-chichen-itza-equinox-serpent/assets/ep19_omni_chichen_itza.mp4",
+      "reason": "Purges 100% of banned Grease Pencil (*_gp_*) footage from Beats 02a and 02c (with 02b and 03b upgraded to dedicated Nano Banana plates below), showing the sunlit gouache El Castillo northern balustrade with 7 glowing equinox triangles."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_dune_tarot_zenith.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Upgrades Beat 04b ('extreme risings of Venus') from a dark static cardstock capture to a bright ARCHIVAL_SUN live Pathfindr mobile interactive app demo showing the solar/planetary ecliptic and 12 houses, cleanly separated from Beat 05 by Beat 04c (ep19_plate_caracol_venus.png)."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b3_ep19_gilded_equinox_venus.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Replaces banned legacy dark heavens_b3_* capture in Beat 05 with the sunlit editorial Pathfindr Desktop Web App showcase (CELESTIAL_SKY live star compass explorer), eliminating dark legacy visuals and showcasing real desktop UI controls before the 3D phone CTA."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "02b",
+      "target_filename": "ep19_v2_nb_serpent_head_balustrade.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, close-up three-quarter view of the massive carved limestone Kukulkan feathered serpent head at the base of El Castillo's northern pyramid staircase balustrade at Chichen Itza, seven glowing golden triangles of late-afternoon equinox sunlight rippling down the balustrade and connecting directly into the carved stone serpent head, lush tropical Yucatan foliage framing the lower right, clean open sunlit parchment sky in the upper-left corner for overlay headroom, crisp ink linework, NO TEXT, NO LETTERS, NO LABELS.",
+      "reason": "Beat 02b narrates 'connecting directly to a massive carved serpent head at the base' while V1 showed a featureless beige GP block; this bespoke plate delivers exact audio-visual match and eliminates GP repetition across 02a-02c."
+    },
+    {
+      "beat_id": "03b",
+      "target_filename": "ep19_v2_nb_four_stairways_math.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, elevated three-quarter architectural view of the Maya stepped pyramid of El Castillo at Chichen Itza clearly showing all four steep limestone stairways converging up nine terraced levels toward the single square summit temple platform, subtle golden architectural highlight along the four stair axes against soft warm parchment sky and surrounding jungle canopy, NO TEXT, NO NUMBERS, NO LABELS.",
+      "reason": "Beat 03b narrates 'four steep stairways of 91 steps each' while V1 fell back to the grey GP pyramid; this dedicated 4-stairway architectural illustration visually separates Beat 03b from Beats 03a/03c (ep19_plate_chichen_itza.png) and 03d (ep19_omni_chichen_itza.mp4)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 19 is a non-merch community/curiosity episode (is_merch_push=false) whose pre-CTA body ends cleanly at 50.08s on 'It was sunlight turned into living myth.' Replacing V1's flat cardstock tail (cardstock_sun_zenith_solar.mp4 + cta_01) with the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_01_skins_tour.mp4) and cta_07_next_sky_story.wav produces a single seamless ending, avoids back-to-back flat sky maps after Beat 05 (desktop_sky_compass_explorer.mp4), and showcases real multi-skin Pathfindr mobile app functionality."
+  },
+  "special_fixes": [
+    "Convert Beats 02b and 03b in timeline.json from video_slow_zoom/video_zoom to kind='ken_burns_plate' using plate_src='episodes/19-chichen-itza-equinox-serpent/assets/ep19_v2_nb_serpent_head_balustrade.png' (Beat 02b, keeping upper-left safe zone clear for popin_kukulkan_serpent.png) and plate_src='episodes/19-chichen-itza-equinox-serpent/assets/ep19_v2_nb_four_stairways_math.png' (Beat 03b).",
+    "Adjust Beat 02c (ep19_omni_chichen_itza.mp4) src_start_sec=0.85 and crop_zoom=1.12 so it frames differently from Beat 02a and Beat 03d while preserving popin_kukulkan_serpent.png alignment.",
+    "Preserve approved audio beds/voiceover (score_esoteric_maya_anatolia.mp3 + ep19_vo.wav + ep19_v1_foley_sfx.wav) and rebuild Ep 19 V2 to edit/ep19_chichen_itza_equinox_serpent_v2.mp4 + qa/ep19_v2_contact_sheet_8f.png without overwriting V1 backups."
+  ]
+}

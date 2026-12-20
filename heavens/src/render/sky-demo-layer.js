@@ -1,0 +1,3423 @@
+/**
+ * Map of the Heavens — Live 3D WebGL On-Map Educational Demo & Aspect/Retrograde Overlay Layer
+ * ============================================================================================
+ * Renders museum-grade illuminated celestial overlays directly on the live 3D sky disc
+ * (projected dynamically through `uSkyMatrix` at 60fps, strictly clipped to `r <= 0.992`,
+ * positioned cleanly above `planets` and below `typography`):
+ *
+ *   1. `mode: "aspect"`         — True Ecliptic arc + glowing geometric chord + radial spokes +
+ *                                 pulsing endpoint beacons (with Horizon Rim Directional Beacons
+ *                                 at exact azimuth on `r = 0.985` if an endpoint is below horizon!).
+ *   2. `mode: "retrograde"`     — Real 150-day 3D Retrograde S-Loop across the constellations
+ *                                 (burnished gold prograde entry/exit + luminous cinnabar retrograde
+ *                                 arc + Station ℞ / Station Direct diamonds + animated glowing planet
+ *                                 beacon with live narration phase `getState().phase`).
+ *   3. `mode: "precession"`     — Luminous 30° Tropical Zodiac sector band along the live Ecliptic
+ *                                 with glowing boundary gates revealing the ~24° shift vs star figures.
+ *   4. `mode: "elements"`       — Glowing Elemental Grand Trine triangle connecting the 3 ecliptic
+ *                                 midpoints of Fire / Earth / Air / Water across the live sky.
+ *   5. `mode: "natal_transits"` — Warm gold Natal Ecliptic anchors + luminous cyan live transiting
+ *                                 beacons + glowing connecting aspect beams!
+ *
+ * Zero per-frame BufferGeometry allocations: pre-allocated dynamic typed arrays updated in-place!
+ * Strictly isolated under `heavens/src/render/`.
+ */
+
+import * as THREE from "../../../vendor/three.module.js";
+import { SHEET, uvToMeters } from "../contracts.js";
+import { buildPrecessionMatrix } from "../ephemeris/ephemeris.js";
+import {
+  classifyCompassTarget,
+  computeEclipticDeltaDeg,
+  isAstrologicalTarget,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
+import { getCanonicalPlanetRgb } from "../data/celestial-tokens.js";
+
+const DEG2RAD = Math.PI / 180.0;
+const DEFAULT_OBLIQ_DEG = 23.43929111;
+const RETRO_PERIOD = 9.0;
+
+// Hard editorial ceiling for any planet/natal reticle or focus perimeter trace (<= 6.8 mm; zero oversized shockwaves!)
+export const MAX_EDITORIAL_RETICLE_RADIUS_M = 0.0068;
+
+// Tarot & Illuminated Engraving Linear-Space Colors
+const COL_GOLD = [0.98, 0.80, 0.34];
+const COL_GOLD_SOFT = [0.85, 0.65, 0.28];
+const COL_CYAN = [0.36, 0.92, 1.00];
+const COL_CYAN_SOFT = [0.22, 0.72, 0.90];
+const COL_CYAN_LIGHT_PAPER = [0.09, 0.365, 0.480];
+const COL_EMBER = [0.98, 0.32, 0.20];
+const COL_EMBER_SOFT = [0.92, 0.44, 0.24];
+const COL_WHITE_HOT = [1.00, 0.96, 0.84];
+
+function resolveLiveCyanRgb(presetId) {
+  const key = String(presetId || "ASA_SMITH_1850").toUpperCase();
+  if (key === "ARCHIVAL_SUN") return COL_CYAN_LIGHT_PAPER;
+  if (key === "ROSE_AMETHYST" || key === "COSMIC_ROSE") return [0.92, 0.72, 0.88];
+  if (key === "CELESTIAL_EMERALD" || key === "COSMIC_EMERALD") return [0.46, 0.92, 0.78];
+  return COL_CYAN;
+}
+
+const PRESET_PALETTES = Object.freeze({
+  ASA_SMITH_1850: Object.freeze({
+    primary: [0.791, 0.540, 0.188],
+    core:    [0.888, 0.799, 0.624],
+    accent:  [0.584, 0.451, 0.246],
+    ember:   [0.694, 0.122, 0.065],
+  }),
+  AHSOKA_HOLO: Object.freeze({
+    primary: [0.905, 0.624, 0.156],
+    core:    [0.716, 0.807, 0.913],
+    accent:  [0.150, 0.761, 1.000],
+    ember:   [0.913, 0.109, 0.048],
+  }),
+  GILDED_OBSIDIAN: Object.freeze({
+    primary: [0.939, 0.591, 0.102],
+    core:    [1.000, 0.871, 0.552],
+    accent:  [0.624, 0.275, 0.042],
+    ember:   [1.000, 0.122, 0.047],
+  }),
+  ROSE_AMETHYST: Object.freeze({
+    primary: [0.960, 0.720, 0.860],
+    core:    [1.000, 0.960, 0.985],
+    accent:  [0.880, 0.580, 0.840],
+    ember:   [0.950, 0.320, 0.480],
+  }),
+  DUNE_TAROT: Object.freeze({
+    primary: [0.930, 0.620, 0.160],
+    core:    [0.990, 0.860, 0.540],
+    accent:  [0.140, 0.680, 1.000],
+    ember:   [0.960, 0.260, 0.060],
+  }),
+  CELESTIAL_EMERALD: Object.freeze({
+    primary: [0.890, 0.830, 0.620],
+    core:    [0.980, 0.950, 0.860],
+    accent:  [0.540, 0.880, 0.740],
+    ember:   [0.920, 0.280, 0.160],
+  }),
+  COSMIC_ROSE: Object.freeze({
+    primary: [0.960, 0.720, 0.860],
+    core:    [1.000, 0.960, 0.985],
+    accent:  [0.880, 0.580, 0.840],
+    ember:   [0.950, 0.320, 0.480],
+  }),
+  COSMIC_EMERALD: Object.freeze({
+    primary: [0.890, 0.780, 0.440],
+    core:    [0.980, 0.950, 0.820],
+    accent:  [0.320, 0.880, 0.680],
+    ember:   [0.920, 0.280, 0.160],
+  }),
+  CELESTIAL_SKY: Object.freeze({
+    primary: [0.960, 0.985, 1.000],
+    core:    [1.000, 0.992, 0.920],
+    accent:  [1.000, 0.910, 0.620],
+    ember:   [0.960, 0.420, 0.340],
+  }),
+  ARCHIVAL_SUN: Object.freeze({
+    primary: [0.220, 0.155, 0.075],
+    core:    [0.140, 0.095, 0.045],
+    accent:  [0.090, 0.365, 0.480],
+    ember:   [0.680, 0.180, 0.105],
+  }),
+});
+
+function smoothstepAsc(edge0, edge1, x) {
+  const t = Math.max(0.0, Math.min(1.0, (x - edge0) / Math.max(1e-6, edge1 - edge0)));
+  return t * t * (3.0 - 2.0 * t);
+}
+
+const ELEMENT_COLORS = Object.freeze({
+  Fire:  [1.00, 0.56, 0.18],
+  Earth: [0.84, 0.70, 0.32],
+  Air:   [0.42, 0.92, 1.00],
+  Water: [0.26, 0.72, 0.96],
+});
+
+const ELEMENT_MIDPOINTS_DEG = Object.freeze({
+  Fire:  [15, 135, 255],
+  Earth: [45, 165, 285],
+  Air:   [75, 195, 315],
+  Water: [105, 225, 345],
+});
+
+function mod360(d) {
+  const r = d % 360.0;
+  return r < 0 ? r + 360.0 : r;
+}
+
+const TROPICAL_SIGN_NAMES = Object.freeze([
+  "Aries",
+  "Taurus",
+  "Gemini",
+  "Cancer",
+  "Leo",
+  "Virgo",
+  "Libra",
+  "Scorpio",
+  "Sagittarius",
+  "Capricorn",
+  "Aquarius",
+  "Pisces",
+]);
+
+/**
+ * Compute the exact 30° Western Tropical Ecliptic wedge spec for a verified ecliptic longitude.
+ * Strictly obeys Law 2 (`toFiniteNumberOrNull`): non-finite / nullish / blank inputs return `null`
+ * instead of coercing to 0° Aries. Legitimate `0` / `"0"` / `-0` preserves Aries `[0°, 30°]`.
+ */
+export function computeTropicalWedgeSpec(eclLonDeg, opts = {}) {
+  const lon = toFiniteNumberOrNull(eclLonDeg);
+  if (lon === null) return null;
+  let normLon = mod360(lon);
+  if (normLon >= 360.0 || Object.is(normLon, -0)) normLon = 0.0;
+  const signIndex = Math.floor(normLon / 30.0) % 12;
+  const startDeg = signIndex * 30;
+  const spanDeg = 30;
+  const endDeg = startDeg + spanDeg;
+  const degInSign = normLon - startDeg;
+  const spec = {
+    signIndex,
+    signName: (opts && typeof opts.signName === "string" && opts.signName.trim())
+      ? opts.signName.trim()
+      : TROPICAL_SIGN_NAMES[signIndex],
+    startDeg,
+    endDeg,
+    spanDeg,
+    degInSign,
+  };
+  if (opts && typeof opts === "object") {
+    if (typeof opts.tone === "string" && opts.tone.trim()) {
+      spec.tone = opts.tone.trim();
+    }
+    const alpha = toFiniteNumberOrNull(opts.alpha);
+    if (alpha !== null) {
+      spec.alpha = Math.max(0.0, Math.min(1.0, alpha));
+    }
+    if (typeof opts.showTicks === "boolean") spec.showTicks = opts.showTicks;
+    if (typeof opts.showGates === "boolean") spec.showGates = opts.showGates;
+  }
+  return spec;
+}
+
+/**
+ * Convert tropical-of-date ecliptic longitude (degrees, lat = 0) into a J2000 equatorial unit
+ * vector `[ex, ey, ez]` using the exact transpose (inverse) of the IAU 1976 precession matrix
+ * so multiplying by `uSkyMatrix (= E * P)` yields exact `E * v_date` (< 0.0001° on the Ecliptic!).
+ */
+export function eclipticLonToJ2000Vec(lonDeg, jdUtc = null, obliquityDeg = DEFAULT_OBLIQ_DEG, precMatOverride = null) {
+  const safeLon = toFiniteNumberOrNull(lonDeg);
+  if (safeLon === null) return null;
+  const safeObl = toFiniteNumberOrNull(obliquityDeg) ?? DEFAULT_OBLIQ_DEG;
+  const lam = mod360(safeLon) * DEG2RAD;
+  const oblRad = safeObl * DEG2RAD;
+  const cl = Math.cos(lam);
+  const sl = Math.sin(lam);
+  const dx = cl;
+  const dy = sl * Math.cos(oblRad);
+  const dz = sl * Math.sin(oblRad);
+  const P = precMatOverride || buildPrecessionMatrix(jdUtc);
+  // Column-major orthogonal transpose P^T: row k of P^T is col k of P
+  return [
+    P[0] * dx + P[1] * dy + P[2] * dz,
+    P[3] * dx + P[4] * dy + P[5] * dz,
+    P[6] * dx + P[7] * dy + P[8] * dz,
+  ];
+}
+
+/**
+ * Project J2000 unit vector through Three.js column-major `Matrix3` (`skyMatrix`) into
+ * stereographic disc UV + physical sheet meters. Also returns exact azimuth rim anchor
+ * on `r = 0.985` when the point is currently below the local horizon (`enuZ < 0`)!
+ */
+function projectVecThroughSky(vec, M) {
+  if (!vec || !M || !M.elements) return null;
+  const e = M.elements;
+  const ex = vec[0], ey = vec[1], ez = vec[2];
+  const enuX = e[0] * ex + e[3] * ey + e[6] * ez;
+  const enuY = e[1] * ex + e[4] * ey + e[7] * ez;
+  const enuZ = e[2] * ex + e[5] * ey + e[8] * ez;
+
+  const horizLen = Math.hypot(enuX, enuY) || 1e-6;
+  const rimU = (-enuX / horizLen) * 0.985;
+  const rimV = (enuY / horizLen) * 0.985;
+  const [rimXM, rimYM] = uvToMeters(rimU, rimV);
+
+  if (enuZ < 0.0) {
+    return {
+      visible: false,
+      enuZ,
+      u: rimU,
+      v: rimV,
+      r: 0.985,
+      xM: rimXM,
+      yM: rimYM,
+      rimU,
+      rimV,
+      rimXM,
+      rimYM,
+    };
+  }
+  const inv = 1.0 / (1.0 + enuZ);
+  const u = -enuX * inv;
+  const v = enuY * inv;
+  const r = Math.hypot(u, v);
+  const clampedR = Math.min(r, 0.988);
+  const s = r > 1e-6 ? clampedR / r : 1.0;
+  const [xM, yM] = uvToMeters(u * s, v * s);
+  return {
+    visible: r <= 0.992,
+    enuZ,
+    u: u * s,
+    v: v * s,
+    r: clampedR,
+    xM,
+    yM,
+    rimU,
+    rimV,
+    rimXM,
+    rimYM,
+  };
+}
+
+/**
+ * Reusable pre-allocated triangle-mesh builder for glowing ribbons, rings, diamonds & chevrons.
+ */
+function createDynamicOverlayBuffer(maxTris = 6400) {
+  const maxVerts = maxTris * 3;
+  const positions = new Float32Array(maxVerts * 3);
+  const colors = new Float32Array(maxVerts * 4); // RGBA linear + alpha
+
+  const geo = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(positions, 3);
+  const colAttr = new THREE.BufferAttribute(colors, 4);
+  posAttr.setUsage(THREE.DynamicDrawUsage);
+  colAttr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute("position", posAttr);
+  geo.setAttribute("aColor", colAttr);
+  geo.setDrawRange(0, 0);
+
+  let vCursor = 0;
+  let rimBeaconDrawn = false;
+
+  function reset() {
+    vCursor = 0;
+    rimBeaconDrawn = false;
+  }
+
+  function pushTri(ax, ay, bx, by, cx, cy, rgb, alpha) {
+    if (vCursor + 3 > maxVerts) return;
+    const p3 = vCursor * 3;
+    positions[p3] = ax;     positions[p3 + 1] = ay;     positions[p3 + 2] = 0;
+    positions[p3 + 3] = bx; positions[p3 + 4] = by;     positions[p3 + 5] = 0;
+    positions[p3 + 6] = cx; positions[p3 + 7] = cy;     positions[p3 + 8] = 0;
+    const c4 = vCursor * 4;
+    for (let k = 0; k < 3; k++) {
+      colors[c4 + k * 4] = rgb[0];
+      colors[c4 + k * 4 + 1] = rgb[1];
+      colors[c4 + k * 4 + 2] = rgb[2];
+      colors[c4 + k * 4 + 3] = alpha;
+    }
+    vCursor += 3;
+  }
+
+  function pushQuad(ax, ay, bx, by, cx, cy, dx, dy, rgb, alpha) {
+    pushTri(ax, ay, bx, by, cx, cy, rgb, alpha);
+    pushTri(ax, ay, cx, cy, dx, dy, rgb, alpha);
+  }
+
+  function addSegment(x0, y0, x1, y1, halfW, rgb, alpha) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return;
+    const nx = (-dy / len) * halfW;
+    const ny = (dx / len) * halfW;
+    pushQuad(
+      x0 + nx, y0 + ny,
+      x0 - nx, y0 - ny,
+      x1 - nx, y1 - ny,
+      x1 + nx, y1 + ny,
+      rgb,
+      alpha
+    );
+  }
+
+  /**
+   * Add a softly glowing hairline ribbon segment (delicate outer aura + crisp engraved core).
+   */
+  function addGlowSegment(x0, y0, x1, y1, coreHalfW, rgb, alpha) {
+    addSegment(x0, y0, x1, y1, coreHalfW * 1.85, rgb, alpha * 0.16);
+    addSegment(x0, y0, x1, y1, coreHalfW, rgb, alpha);
+  }
+
+  function addDashedSegment(x0, y0, x1, y1, dashLen, gapLen, halfW, rgb, alpha, glow = false) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const total = Math.hypot(dx, dy);
+    if (total < 1e-5) return;
+    const step = dashLen + gapLen;
+    for (let s = 0; s < total; s += step) {
+      const t0 = s / total;
+      const t1 = Math.min(total, s + dashLen) / total;
+      const ax = x0 + dx * t0, ay = y0 + dy * t0;
+      const bx = x0 + dx * t1, by = y0 + dy * t1;
+      if (glow) {
+        addSegment(ax, ay, bx, by, halfW * 1.9, rgb, alpha * 0.22);
+      }
+      addSegment(ax, ay, bx, by, halfW, rgb, alpha);
+    }
+  }
+
+  function addRing(cx, cy, radius, halfW, rgb, alpha, segs = 32) {
+    const rOut = radius + halfW;
+    const rIn = Math.max(0.0001, radius - halfW);
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0);
+      const c1 = Math.cos(a1), s1 = Math.sin(a1);
+      pushQuad(
+        cx + rIn * c0, cy + rIn * s0,
+        cx + rOut * c0, cy + rOut * s0,
+        cx + rOut * c1, cy + rOut * s1,
+        cx + rIn * c1, cy + rIn * s1,
+        rgb,
+        alpha
+      );
+    }
+  }
+
+  function addDisc(cx, cy, radius, rgb, alpha, segs = 20) {
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      pushTri(
+        cx, cy,
+        cx + radius * Math.cos(a0), cy + radius * Math.sin(a0),
+        cx + radius * Math.cos(a1), cy + radius * Math.sin(a1),
+        rgb,
+        alpha
+      );
+    }
+  }
+
+  function addDiamond(cx, cy, rOuter, strokeW, rgb, alpha, filled = false) {
+    const pts = [
+      [cx, cy + rOuter],
+      [cx + rOuter, cy],
+      [cx, cy - rOuter],
+      [cx - rOuter, cy],
+    ];
+    if (filled) {
+      pushQuad(pts[0][0], pts[0][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1], rgb, alpha);
+    } else {
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        addSegment(pts[i][0], pts[i][1], pts[j][0], pts[j][1], strokeW * 0.5, rgb, alpha);
+      }
+    }
+  }
+
+  /**
+   * Pin a directional beacon on the horizon rim (`r = 0.985`) pointing outward along azimuth
+   * when an aspect/trine target is just below the local horizon! Smoothly fades out when
+   * deep below horizon (`enuZ < -0.32`) to eliminate nadir azimuth-whip artifacts!
+   */
+  function addHorizonRimBeacon(proj, rgb, pulse, opts = null) {
+    if (!proj) return;
+    const forceAlways = Boolean(opts?.force);
+    const depthFade = forceAlways ? 1.0 : smoothstepAsc(-0.34, -0.05, proj.enuZ ?? -1.0);
+    const horizonFade = forceAlways ? 1.0 : (1.0 - smoothstepAsc(-0.015, 0.025, proj.enuZ ?? -1.0));
+    const fade = Math.max(0.0, Math.min(1.0, depthFade * horizonFade));
+    if (fade < 0.03) return;
+
+    const cx = proj.rimXM;
+    const cy = proj.rimYM;
+    const rl = Math.hypot(proj.rimU, proj.rimV) || 1;
+    const ux = proj.rimU / rl;
+    const uy = proj.rimV / rl;
+    const tx = -uy;
+    const ty = ux;
+
+    // Broad planet-colored emissive paint arc along the circular instrument rim (±18°)
+    // clearly indicating "below horizon — following this rim track here"
+    const rimR = SHEET.discRM * 0.996;
+    const baseAng = Math.atan2(uy, ux);
+    const arcHalfRad = (opts?.broadArc === false ? 9 : 18) * (Math.PI / 180);
+    const arcSegs = 20;
+    for (let s = 0; s < arcSegs; s++) {
+      const f0 = -1 + (2 * s) / arcSegs;
+      const f1 = -1 + (2 * (s + 1)) / arcSegs;
+      const fm = 0.5 * (f0 + f1);
+      const env = Math.max(0.10, Math.cos(fm * Math.PI * 0.5));
+      const a0 = baseAng + f0 * arcHalfRad;
+      const a1 = baseAng + f1 * arcHalfRad;
+      const x0 = SHEET.discCxM + Math.cos(a0) * rimR;
+      const y0 = SHEET.discCyM + Math.sin(a0) * rimR;
+      const x1 = SHEET.discCxM + Math.cos(a1) * rimR;
+      const y1 = SHEET.discCyM + Math.sin(a1) * rimR;
+      // Soft outer emissive band + crisp inner rim core
+      addGlowSegment(x0, y0, x1, y1, 0.0024 * env, rgb, 0.44 * env * pulse * fade);
+      addSegment(x0, y0, x1, y1, 0.00062 * (0.58 + 0.42 * env), rgb, 0.96 * env * pulse * fade);
+    }
+
+    // Outward-pointing engraved chevron arrow + crisp radial pointer tick on horizon rim
+    const tipX = cx + ux * 0.0026;
+    const tipY = cy + uy * 0.0026;
+    const baseL_X = cx - ux * 0.0062 + tx * 0.0046;
+    const baseL_Y = cy - uy * 0.0062 + ty * 0.0046;
+    const baseR_X = cx - ux * 0.0062 - tx * 0.0046;
+    const baseR_Y = cy - uy * 0.0062 - ty * 0.0046;
+    addGlowSegment(baseL_X, baseL_Y, tipX, tipY, 0.00058, rgb, 0.98 * pulse * fade);
+    addGlowSegment(baseR_X, baseR_Y, tipX, tipY, 0.00058, rgb, 0.98 * pulse * fade);
+    addGlowSegment(cx - ux * 0.0054, cy - uy * 0.0054, cx + ux * 0.0030, cy + uy * 0.0030, 0.00044, rgb, 0.95 * pulse * fade);
+    addSegment(cx - ux * 0.0032, cy - uy * 0.0032, cx + ux * 0.0024, cy + uy * 0.0024, 0.00020, COL_WHITE_HOT, 0.90 * pulse * fade);
+    addRing(cx - ux * 0.0038, cy - uy * 0.0038, 0.0036 + 0.0012 * pulse, 0.00032, rgb, 0.80 * pulse * fade, 24);
+    rimBeaconDrawn = true;
+  }
+
+  function addPulsingBeacon(cx, cy, rgb, timeSec, phaseOffset = 0, scale = 1.0) {
+    const breath = 0.92 + 0.08 * Math.sin(timeSec * 1.4 + phaseOffset);
+    const clampedScale = Math.min(1.06, Math.max(0.72, toFiniteNumberOrNull(scale) ?? 1.0));
+    // Restrained single exterior engraved hairline ring strictly <= 6.0 mm
+    const innerR = Math.min(0.0060, 0.0050 * clampedScale);
+    addRing(cx, cy, innerR, 0.00016, rgb, 0.62 * breath, 32);
+  }
+
+  /**
+   * Refined editorial astrolabe focus hair-ring: ONE crisp, tight engraved perimeter trace
+   * strictly <= MAX_EDITORIAL_RETICLE_RADIUS_M (6.8 mm including 4 cardinal vernier micro-ticks)
+   * with minimal steady breath — zero oversized pulsing/shockwave rings!
+   */
+  function addSpotlightReticle(cx, cy, rgb, timeSec, scale = 1.0) {
+    const breath = 0.94 + 0.06 * Math.sin(timeSec * 1.4);
+    const clampedScale = Math.min(1.05, Math.max(0.76, toFiniteNumberOrNull(scale) ?? 1.0));
+    const rRing = Math.min(0.0061, 0.0056 * clampedScale);
+
+    addRing(cx, cy, rRing, 0.00018, rgb, 0.84 * breath, 36);
+
+    // Subtle steady 4-cardinal short vernier micro-ticks strictly within <= 6.8 mm outer radius
+    const t0 = rRing + 0.00014;
+    const t1 = Math.min(MAX_EDITORIAL_RETICLE_RADIUS_M, rRing + 0.00062);
+    addSegment(cx - t1, cy, cx - t0, cy, 0.00011, rgb, 0.60 * breath);
+    addSegment(cx + t0, cy, cx + t1, cy, 0.00011, rgb, 0.60 * breath);
+    addSegment(cx, cy - t1, cx, cy - t0, 0.00011, rgb, 0.60 * breath);
+    addSegment(cx, cy + t0, cx, cy + t1, 0.00011, rgb, 0.60 * breath);
+  }
+
+  /**
+   * Engraved 19th-century brass astronomer's drafting compass / divider:
+   * Hinge finial at (hx, hy), fixed leg at (ax, ay), sweeping scriber leg at (bx, by),
+   * plus calibrated brass protractor arc between the two legs!
+   * When `opts?.machined === true`, renders tapered machined brass legs, top finial lug,
+   * double protractor arc with 5°/15° graduation ticks, and precision needle tips.
+   */
+  function addDraftingCompass(hx, hy, ax, ay, bx, by, rgb, alpha = 0.88, opts = null) {
+    if (alpha < 0.02) return;
+    const machined = Boolean(opts?.machined);
+    const colPrimary = opts?.primaryRgb || COL_GOLD;
+    const colCore = opts?.coreRgb || COL_WHITE_HOT;
+
+    const daX = ax - hx, daY = ay - hy;
+    const dbX = bx - hx, dbY = by - hy;
+    const lenA = Math.hypot(daX, daY);
+    const lenB = Math.hypot(dbX, dbY);
+
+    if (machined) {
+      const drawTaperedLeg = (tx, ty, legRgb, legAlpha) => {
+        const segs = 8;
+        const hwBase = 0.00062;
+        const hwTip = 0.00016;
+        for (let i = 0; i < segs; i++) {
+          const f0 = i / segs;
+          const f1 = (i + 1) / segs;
+          const x0 = hx + (tx - hx) * f0, y0 = hy + (ty - hy) * f0;
+          const x1 = hx + (tx - hx) * f1, y1 = hy + (ty - hy) * f1;
+          const hw = hwBase + (hwTip - hwBase) * (0.5 * (f0 + f1));
+          addSegment(x0, y0, x1, y1, hw, legRgb, legAlpha);
+          addSegment(x0, y0, x1, y1, hw * 0.34, colCore, legAlpha * 0.62);
+        }
+      };
+      drawTaperedLeg(ax, ay, colPrimary, alpha * 0.90);
+      drawTaperedLeg(bx, by, rgb, alpha * 0.96);
+
+      // Ornate triple brass hinge medallion + center pin
+      addRing(hx, hy, 0.0046, 0.00028, colPrimary, alpha * 0.92, 28);
+      addRing(hx, hy, 0.0028, 0.00022, colPrimary, alpha * 0.86, 24);
+      addRing(hx, hy, 0.0012, 0.00016, colCore, alpha * 0.94, 16);
+      addDisc(hx, hy, 0.0011, colCore, alpha * 0.94, 14);
+
+      // Top brass thumb-lug finial extending along outward bisector away from chord
+      if (lenA > 1e-4 && lenB > 1e-4) {
+        const uax = daX / lenA, uay = daY / lenA;
+        const ubx = dbX / lenB, uby = dbY / lenB;
+        let bxDir = -(uax + ubx);
+        let byDir = -(uay + uby);
+        const bLen = Math.hypot(bxDir, byDir);
+        if (bLen > 1e-4) {
+          bxDir /= bLen;
+          byDir /= bLen;
+          const lugX = hx + bxDir * 0.0056;
+          const lugY = hy + byDir * 0.0056;
+          addSegment(hx + bxDir * 0.0044, hy + byDir * 0.0044, lugX, lugY, 0.00046, colPrimary, alpha * 0.90);
+          addRing(lugX + bxDir * 0.0014, lugY + byDir * 0.0014, 0.0014, 0.00022, colPrimary, alpha * 0.92, 16);
+        }
+      }
+    } else {
+      // Delicate caliper legs (fine engraved brass + luminous sweeping leg)
+      addGlowSegment(hx, hy, ax, ay, 0.00019, colPrimary, alpha * 0.82);
+      addGlowSegment(hx, hy, bx, by, 0.00021, rgb, alpha * 0.94);
+
+      // Hinge finial joint (double concentric brass rings + center pin)
+      addRing(hx, hy, 0.0030, 0.00022, colPrimary, alpha * 0.92, 24);
+      addRing(hx, hy, 0.0013, 0.00016, colCore, alpha * 0.90, 16);
+    }
+
+    // Calibrated brass protractor arc between the two legs
+    if (lenA > 0.008 && lenB > 0.008) {
+      const arcR = Math.max(0.014, Math.min(0.038, Math.min(lenA, lenB) * 0.36));
+      const angA = Math.atan2(daY, daX);
+      let dAng = Math.atan2(dbY, dbX) - angA;
+      while (dAng > Math.PI) dAng -= Math.PI * 2;
+      while (dAng < -Math.PI) dAng += Math.PI * 2;
+      const segs = Math.max(10, Math.min(44, Math.ceil(Math.abs(dAng) * 20)));
+      let px = hx + Math.cos(angA) * arcR;
+      let py = hy + Math.sin(angA) * arcR;
+      const arcR2 = arcR + 0.0022;
+      let px2 = hx + Math.cos(angA) * arcR2;
+      let py2 = hy + Math.sin(angA) * arcR2;
+      for (let i = 1; i <= segs; i++) {
+        const a = angA + (dAng * i) / segs;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const nx = hx + ca * arcR;
+        const ny = hy + sa * arcR;
+        addSegment(px, py, nx, ny, machined ? 0.00018 : 0.00015, colPrimary, alpha * 0.78);
+        px = nx;
+        py = ny;
+        if (machined) {
+          const nx2 = hx + ca * arcR2;
+          const ny2 = hy + sa * arcR2;
+          addSegment(px2, py2, nx2, ny2, 0.00013, rgb, alpha * 0.54);
+          px2 = nx2;
+          py2 = ny2;
+        }
+      }
+      if (machined) {
+        const absDeg = Math.abs(dAng) * (180 / Math.PI);
+        const stepDeg = 5;
+        const dirSign = dAng >= 0 ? 1 : -1;
+        for (let d = stepDeg; d < absDeg - 1.5; d += stepDeg) {
+          const isMaj = (d % 15) === 0;
+          const a = angA + dirSign * (d * DEG2RAD);
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const tLen = isMaj ? 0.0022 : 0.0011;
+          addSegment(
+            hx + ca * arcR, hy + sa * arcR,
+            hx + ca * (arcR + tLen), hy + sa * (arcR + tLen),
+            isMaj ? 0.00016 : 0.00011,
+            isMaj ? colCore : colPrimary,
+            alpha * (isMaj ? 0.88 : 0.62)
+          );
+        }
+        addDiamond(ax, ay, 0.0022, 0.00020, colPrimary, alpha * 0.94, false);
+        addDiamond(ax, ay, 0.0011, 0.00014, colCore, alpha * 0.96, true);
+        addDiamond(bx, by, 0.0022, 0.00020, rgb, alpha * 0.96, false);
+        addDiamond(bx, by, 0.0011, 0.00014, colCore, alpha * 0.98, true);
+      } else {
+        // Subtle scriber highlight at moving tip
+        addDiamond(bx, by, 0.0022, 0.00022, colCore, alpha * 0.96, true);
+      }
+    }
+  }
+
+  /**
+   * High-contrast engraved Natal Planet Medallion (strictly <= 6.6 mm outer radius):
+   * solid contrast backing disc + warm amber-gold outer bezel + 4 tiny cardinal diamond ticks +
+   * recognizable per-body vector icon (Sunburst, Crescent Moon, Mercury..Pluto, ASC, MC, Nodes)
+   * so birth placements pop unmistakably off ivory constellations and never look like generic dots!
+   */
+  function addNatalBodyMedallion(cx, cy, bodyName, radius, alpha, opts = {}) {
+    const isLight = Boolean(opts.isLightPaper);
+    const isFocused = Boolean(opts.isFocused);
+    const r = Math.min(0.0056, Math.max(0.0038, radius || 0.0046));
+    const bgRgb = isLight ? [0.955, 0.925, 0.855] : [0.055, 0.048, 0.038];
+    const bezelRgb = opts.bezelRgb || (isLight ? [0.54, 0.30, 0.04] : [1.00, 0.72, 0.14]);
+    const glyphRgb = opts.glyphRgb || (isLight ? [0.42, 0.22, 0.02] : [1.00, 0.92, 0.44]);
+
+    // 1. Contrast backing disc so the natal icon pops cleanly off ivory constellation strokes
+    addDisc(cx, cy, r * 0.98, bgRgb, Math.min(0.96, alpha * 0.92), 24);
+
+    // 2. Warm amber-gold outer medallion bezel + crisp cardinal natal diamond pips
+    addRing(cx, cy, r, isFocused ? 0.00034 : 0.00026, bezelRgb, 0.98 * alpha, 28);
+    if (isFocused) {
+      addRing(cx, cy, Math.min(0.0064, r + 0.0009), 0.00016, glyphRgb, 0.72 * alpha, 32);
+    }
+    const pipR = Math.min(0.0064, r + 0.00065);
+    const pipSz = isFocused ? 0.00068 : 0.00052;
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) * 0.5;
+      addDiamond(cx + Math.cos(a) * pipR, cy + Math.sin(a) * pipR, pipSz, 0.00012, bezelRgb, 0.92 * alpha, true);
+    }
+
+    // 3. Per-body vector icon inside the medallion
+    const key = String(bodyName || "").replace(/^(?:Natal|Birth)\s+/i, "").trim().toLowerCase();
+    const s = r * 0.62;
+    const hw = Math.max(0.00016, r * 0.055);
+
+    const drawArc = (ox, oy, rad, a0, a1, segs = 14, strokeHw = hw, col = glyphRgb) => {
+      let px = ox + Math.cos(a0) * rad;
+      let py = oy + Math.sin(a0) * rad;
+      for (let j = 1; j <= segs; j++) {
+        const a = a0 + ((a1 - a0) * j) / segs;
+        const nx = ox + Math.cos(a) * rad;
+        const ny = oy + Math.sin(a) * rad;
+        addSegment(px, py, nx, ny, strokeHw, col, 0.98 * alpha);
+        px = nx;
+        py = ny;
+      }
+    };
+
+    if (key === "sun") {
+      // Luminous golden Sunburst (solid core disc + 8 fine rays)
+      addDisc(cx, cy, s * 0.42, glyphRgb, 0.98 * alpha, 16);
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        const r0 = s * 0.54;
+        const r1 = k % 2 === 0 ? s * 1.04 : s * 0.84;
+        addSegment(
+          cx + Math.cos(a) * r0, cy + Math.sin(a) * r0,
+          cx + Math.cos(a) * r1, cy + Math.sin(a) * r1,
+          k % 2 === 0 ? hw * 0.95 : hw * 0.72,
+          glyphRgb,
+          0.98 * alpha
+        );
+      }
+    } else if (key === "moon") {
+      // Crisp luminous golden Crescent Moon (outer disc + offset shadow cutout)
+      const rm = s * 0.86;
+      addDisc(cx - s * 0.08, cy, rm, glyphRgb, 0.98 * alpha, 20);
+      addDisc(cx + s * 0.30, cy + s * 0.06, rm * 0.78, bgRgb, 0.98 * alpha, 20);
+      // Tiny companion star glint in the crescent cradle
+      addDiamond(cx + s * 0.34, cy + s * 0.02, s * 0.22, 0.00010, glyphRgb, 0.96 * alpha, true);
+    } else if (key === "mercury") {
+      addRing(cx, cy + s * 0.08, s * 0.38, hw, glyphRgb, 0.98 * alpha, 16);
+      drawArc(cx, cy + s * 0.68, s * 0.36, Math.PI * 1.18, Math.PI * 1.82, 10);
+      addSegment(cx, cy - s * 0.30, cx, cy - s * 0.92, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.36, cy - s * 0.62, cx + s * 0.36, cy - s * 0.62, hw, glyphRgb, 0.98 * alpha);
+    } else if (key === "venus") {
+      addRing(cx, cy + s * 0.24, s * 0.44, hw, glyphRgb, 0.98 * alpha, 18);
+      addSegment(cx, cy - s * 0.20, cx, cy - s * 0.92, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.40, cy - s * 0.56, cx + s * 0.40, cy - s * 0.56, hw, glyphRgb, 0.98 * alpha);
+    } else if (key === "mars") {
+      const ox = cx - s * 0.18;
+      const oy = cy - s * 0.18;
+      const rm = s * 0.42;
+      addRing(ox, oy, rm, hw, glyphRgb, 0.98 * alpha, 18);
+      const tx = cx + s * 0.72;
+      const ty = cy + s * 0.72;
+      addSegment(ox + rm * 0.71, oy + rm * 0.71, tx, ty, hw, glyphRgb, 0.98 * alpha);
+      addSegment(tx - s * 0.40, ty, tx, ty, hw, glyphRgb, 0.98 * alpha);
+      addSegment(tx, ty - s * 0.40, tx, ty, hw, glyphRgb, 0.98 * alpha);
+    } else if (key === "jupiter") {
+      drawArc(cx - s * 0.22, cy + s * 0.34, s * 0.38, -Math.PI * 0.15, Math.PI * 0.95, 12);
+      addSegment(cx - s * 0.58, cy - s * 0.26, cx + s * 0.62, cy - s * 0.26, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx + s * 0.26, cy + s * 0.66, cx + s * 0.26, cy - s * 0.86, hw, glyphRgb, 0.98 * alpha);
+    } else if (key === "saturn") {
+      addSegment(cx - s * 0.54, cy + s * 0.54, cx + s * 0.08, cy + s * 0.54, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.24, cy + s * 0.84, cx - s * 0.24, cy - s * 0.64, hw, glyphRgb, 0.98 * alpha);
+      drawArc(cx + s * 0.12, cy - s * 0.12, s * 0.38, -Math.PI * 0.42, Math.PI * 0.82, 12);
+    } else if (key === "uranus") {
+      addRing(cx, cy - s * 0.48, s * 0.28, hw, glyphRgb, 0.98 * alpha, 14);
+      addSegment(cx, cy - s * 0.20, cx, cy + s * 0.82, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.52, cy + s * 0.20, cx + s * 0.52, cy + s * 0.20, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.52, cy - s * 0.20, cx - s * 0.52, cy + s * 0.66, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx + s * 0.52, cy - s * 0.20, cx + s * 0.52, cy + s * 0.66, hw, glyphRgb, 0.98 * alpha);
+    } else if (key === "neptune") {
+      addSegment(cx, cy + s * 0.82, cx, cy - s * 0.86, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.36, cy - s * 0.50, cx + s * 0.36, cy - s * 0.50, hw, glyphRgb, 0.98 * alpha);
+      drawArc(cx, cy + s * 0.52, s * 0.52, Math.PI * 1.05, Math.PI * 1.95, 12);
+    } else if (key === "pluto") {
+      addRing(cx, cy + s * 0.46, s * 0.24, hw, glyphRgb, 0.98 * alpha, 14);
+      drawArc(cx, cy + s * 0.42, s * 0.50, Math.PI * 1.12, Math.PI * 1.88, 12);
+      addSegment(cx, cy - s * 0.08, cx, cy - s * 0.86, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.36, cy - s * 0.52, cx + s * 0.36, cy - s * 0.52, hw, glyphRgb, 0.98 * alpha);
+    } else if (key === "ascendant" || key === "rising") {
+      // Rising eastern horizon chord + golden sunrise chevron
+      addSegment(cx - s * 0.78, cy - s * 0.28, cx + s * 0.78, cy - s * 0.28, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.56, cy - s * 0.28, cx, cy + s * 0.64, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx, cy + s * 0.64, cx + s * 0.56, cy - s * 0.28, hw, glyphRgb, 0.98 * alpha);
+      addDisc(cx, cy + s * 0.04, s * 0.16, glyphRgb, 0.96 * alpha, 12);
+    } else if (key === "midheaven" || key === "mc") {
+      // Zenith meridian pinnacle (vertical meridian + golden peak diamond)
+      addSegment(cx, cy - s * 0.72, cx, cy + s * 0.72, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx - s * 0.54, cy + s * 0.14, cx, cy + s * 0.72, hw, glyphRgb, 0.98 * alpha);
+      addSegment(cx + s * 0.54, cy + s * 0.14, cx, cy + s * 0.72, hw, glyphRgb, 0.98 * alpha);
+      addDiamond(cx, cy - s * 0.24, s * 0.28, hw * 0.8, glyphRgb, 0.96 * alpha, true);
+    } else if (key.includes("north") && key.includes("node")) {
+      addRing(cx - s * 0.46, cy - s * 0.46, s * 0.22, hw, glyphRgb, 0.98 * alpha, 12);
+      addRing(cx + s * 0.46, cy - s * 0.46, s * 0.22, hw, glyphRgb, 0.98 * alpha, 12);
+      drawArc(cx, cy - s * 0.18, s * 0.54, -Math.PI * 0.08, Math.PI * 1.08, 14);
+    } else if (key.includes("south") && key.includes("node")) {
+      addRing(cx - s * 0.46, cy + s * 0.46, s * 0.22, hw, glyphRgb, 0.98 * alpha, 12);
+      addRing(cx + s * 0.46, cy + s * 0.46, s * 0.22, hw, glyphRgb, 0.98 * alpha, 12);
+      drawArc(cx, cy + s * 0.18, s * 0.54, Math.PI * 0.92, Math.PI * 2.08, 14);
+    } else {
+      addDiamond(cx, cy, s * 0.62, hw, glyphRgb, 0.98 * alpha, false);
+      addDiamond(cx, cy, s * 0.28, hw * 0.7, glyphRgb, 0.98 * alpha, true);
+    }
+  }
+
+  function commit() {
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    geo.setDrawRange(0, vCursor);
+  }
+
+  function dispose() {
+    geo.dispose();
+  }
+
+  return {
+    geo,
+    reset,
+    pushTri,
+    pushQuad,
+    addSegment,
+    addGlowSegment,
+    addDashedSegment,
+    addRing,
+    addDisc,
+    addDiamond,
+    addNatalBodyMedallion,
+    addHorizonRimBeacon,
+    addPulsingBeacon,
+    addSpotlightReticle,
+    addDraftingCompass,
+    commit,
+    dispose,
+    getVertexCount: () => vCursor,
+    hasRimBeacon: () => rimBeaconDrawn,
+  };
+}
+
+function createSkyDemoMaterial(sharedUniforms, { additive = false } = {}) {
+  return new THREE.ShaderMaterial({
+    name: additive ? "Mat_SkyDemo_Additive" : "Mat_SkyDemo_Alpha",
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    uniforms: {
+      uDiscCenter: sharedUniforms.uDiscCenter,
+      uDiscRadius: sharedUniforms.uDiscRadius,
+      uClipR: { value: 1.035 },
+    },
+    vertexShader: /* glsl */ `
+      attribute vec4 aColor;
+      uniform vec2 uDiscCenter;
+      uniform float uDiscRadius;
+      varying vec4 vColor;
+      varying vec2 vDiscUV;
+      void main() {
+        vColor = aColor;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vDiscUV = (wp.xy - uDiscCenter) / uDiscRadius;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      uniform float uClipR;
+      varying vec4 vColor;
+      varying vec2 vDiscUV;
+      void main() {
+        float r = length(vDiscUV);
+        if (r > uClipR + 0.003) discard;
+        float clip = 1.0 - smoothstep(uClipR - 0.004, uClipR + 0.002, r);
+        float a = clamp(vColor.a * clip, 0.0, 1.0);
+        if (a < 0.005) discard;
+        gl_FragColor = vec4(max(vColor.rgb, vec3(0.0)), a);
+      }
+    `,
+  });
+}
+
+function toneToRgb(tone) {
+  if (tone === "tension" || tone === "pivot" || tone === "square" || tone === "opposition" || tone === "retrograde") {
+    return COL_EMBER;
+  }
+  if (tone === "flow" || tone === "open" || tone === "trine" || tone === "sextile") {
+    return COL_CYAN;
+  }
+  return COL_GOLD;
+}
+
+const WEDGE_PALETTE_CYAN = Object.freeze({
+  rail: COL_CYAN,
+  band: COL_CYAN_SOFT,
+  gate: COL_GOLD,
+  center: COL_GOLD,
+  diamond: COL_GOLD,
+  tick: COL_CYAN,
+});
+
+const WEDGE_PALETTE_GOLD = Object.freeze({
+  rail: COL_GOLD,
+  band: COL_GOLD_SOFT,
+  gate: COL_GOLD,
+  center: COL_GOLD,
+  diamond: COL_CYAN,
+  tick: COL_GOLD,
+});
+
+const WEDGE_PALETTE_EMBER = Object.freeze({
+  rail: COL_EMBER,
+  band: COL_EMBER_SOFT,
+  gate: COL_GOLD,
+  center: COL_GOLD,
+  diamond: COL_EMBER,
+  tick: COL_EMBER,
+});
+
+function resolveWedgePalette(tone) {
+  const t = typeof tone === "string" ? tone.trim().toLowerCase() : "";
+  if (t === "tension" || t === "pivot" || t === "square" || t === "opposition" || t === "retrograde" || t === "ember") {
+    return WEDGE_PALETTE_EMBER;
+  }
+  if (t === "gold" || t === "natal" || t === "warm" || t === "conjunction") {
+    return WEDGE_PALETTE_GOLD;
+  }
+  return WEDGE_PALETTE_CYAN;
+}
+
+/**
+ * Create the 3D WebGL On-Map Educational Demo & Aspect/Retrograde Overlay Layer.
+ */
+export function createSkyDemoLayer({ sharedUniforms }) {
+  const group = new THREE.Group();
+  group.name = "Sky_Educational_Demo_Layer";
+  group.visible = false;
+
+  const buf = createDynamicOverlayBuffer(16000);
+  const mat = createSkyDemoMaterial(sharedUniforms, { additive: false });
+  const mesh = new THREE.Mesh(buf.geo, mat);
+  mesh.name = "Sky_Demo_Overlay_Mesh";
+  mesh.frustumCulled = false;
+  group.add(mesh);
+
+  let currentSpec = null;
+  let selectionReticle = null;
+  let reticleTimeSec = 0.0;
+  let elapsedSec = 0.0;
+  let rxProgress = 0.0;
+  let rxRawU = 0.0;
+  let rxStationRxU = 0.30;
+  let rxStationDirU = 0.70;
+  let rxPhase = "idle";
+  let lastSweepFrac = 1.0;
+  let lastLockT = 1.0;
+
+  // Live epoch time-state for exact J2000 un-precession alignment (zero double-precession error!)
+  let skyJdUtc = null;
+  let skyObliquityDeg = DEFAULT_OBLIQ_DEG;
+  let skyCosObl = Math.cos(DEFAULT_OBLIQ_DEG * DEG2RAD);
+  let skySinObl = Math.sin(DEFAULT_OBLIQ_DEG * DEG2RAD);
+  let skyPrecMat = buildPrecessionMatrix(null);
+
+  function setSkyTimeState(timeState) {
+    if (!timeState) return;
+    const nextJd = timeState.jdUtc ?? timeState.jdTt ?? null;
+    if (nextJd != null && nextJd !== skyJdUtc) {
+      skyJdUtc = nextJd;
+      skyPrecMat = buildPrecessionMatrix(skyJdUtc);
+    }
+    if (Number.isFinite(timeState.obliquityDeg) && timeState.obliquityDeg !== skyObliquityDeg) {
+      skyObliquityDeg = timeState.obliquityDeg;
+      const oblRad = skyObliquityDeg * DEG2RAD;
+      skyCosObl = Math.cos(oblRad);
+      skySinObl = Math.sin(oblRad);
+    }
+  }
+
+  let currentPresetId = "ASA_SMITH_1850";
+  let activePalette = PRESET_PALETTES.ASA_SMITH_1850;
+  let activeHorizonPull = null;
+  let activeHorizonPullTargets = [];
+  let lastMeasurement = null;
+  let lastNatalSweep = null;
+  let renderedPickables = [];
+  let planetsOnlyVeil = false;
+
+  function setPlanetsOnlyVeil(on) {
+    planetsOnlyVeil = Boolean(on);
+  }
+
+  function setPresetPalette(presetId) {
+    const key = String(presetId || "ASA_SMITH_1850").toUpperCase();
+    currentPresetId = key;
+    activePalette = PRESET_PALETTES[key] || PRESET_PALETTES.ASA_SMITH_1850;
+  }
+
+  function pushHorizonPullTarget(target) {
+    if (!target || !Array.isArray(target.vec) || target.vec.length < 3) return;
+    const vx = toFiniteNumberOrNull(target.vec[0]);
+    const vy = toFiniteNumberOrNull(target.vec[1]);
+    const vz = toFiniteNumberOrNull(target.vec[2]);
+    if (vx === null || vy === null || vz === null) return;
+    const entry = {
+      active: true,
+      vec: [vx, vy, vz],
+      tone: target.tone || "gold",
+      label: target.label || "",
+      isBelow: Boolean(target.isBelow),
+    };
+    for (let i = 0; i < activeHorizonPullTargets.length; i++) {
+      const ex = activeHorizonPullTargets[i].vec;
+      const dot = ex[0] * vx + ex[1] * vy + ex[2] * vz;
+      if (dot > 0.9995 && activeHorizonPullTargets[i].tone === entry.tone) {
+        if (entry.isBelow && !activeHorizonPullTargets[i].isBelow) {
+          activeHorizonPullTargets[i].isBelow = true;
+        }
+        return;
+      }
+    }
+    if (activeHorizonPullTargets.length < 2) {
+      if (entry.isBelow && activeHorizonPullTargets.length === 1 && !activeHorizonPullTargets[0].isBelow) {
+        activeHorizonPullTargets.unshift(entry);
+      } else {
+        activeHorizonPullTargets.push(entry);
+      }
+    } else if (entry.isBelow) {
+      // Below-horizon targets take precedence over above-horizon off-aperture slots
+      const replaceIdx = activeHorizonPullTargets.findIndex((t) => !t.isBelow);
+      if (replaceIdx >= 0) {
+        activeHorizonPullTargets[replaceIdx] = entry;
+      }
+    }
+    activeHorizonPull = activeHorizonPullTargets[0] || null;
+  }
+
+  function getHorizonPullTarget() {
+    return activeHorizonPull;
+  }
+
+  function getHorizonPullTargets() {
+    return activeHorizonPullTargets;
+  }
+
+  function eclipticLonToUnitVec(lonDeg, latDeg = 0.0) {
+    const safeLon = toFiniteNumberOrNull(lonDeg);
+    const safeLat = toFiniteNumberOrNull(latDeg);
+    if (safeLon === null || safeLat === null) return null;
+    const lam = mod360(safeLon) * DEG2RAD;
+    const bet = safeLat * DEG2RAD;
+    const cl = Math.cos(lam);
+    const sl = Math.sin(lam);
+    const cb = Math.cos(bet);
+    const sb = Math.sin(bet);
+    const dx = cb * cl;
+    const dy = cb * sl * skyCosObl - sb * skySinObl;
+    const dz = cb * sl * skySinObl + sb * skyCosObl;
+    const P = skyPrecMat;
+    return [
+      P[0] * dx + P[1] * dy + P[2] * dz,
+      P[3] * dx + P[4] * dy + P[5] * dz,
+      P[6] * dx + P[7] * dy + P[8] * dz,
+    ];
+  }
+
+  function eqOfDateToJ2000Vec(raDeg, decDeg) {
+    const ra = raDeg * DEG2RAD;
+    const dec = decDeg * DEG2RAD;
+    const cd = Math.cos(dec);
+    const dx = cd * Math.cos(ra);
+    const dy = cd * Math.sin(ra);
+    const dz = Math.sin(dec);
+    const P = skyPrecMat;
+    const jx = P[0] * dx + P[1] * dy + P[2] * dz;
+    const jy = P[3] * dx + P[4] * dy + P[5] * dz;
+    const jz = P[6] * dx + P[7] * dy + P[8] * dz;
+    const len = Math.hypot(jx, jy, jz) || 1.0;
+    return [jx / len, jy / len, jz / len];
+  }
+
+  function drawEclipticArcSigned(lonStartDeg, diffDeg, M, coreHalfW, rgb, alpha, steps = 48) {
+    const safeStart = toFiniteNumberOrNull(lonStartDeg);
+    const safeDiff = toFiniteNumberOrNull(diffDeg);
+    if (safeStart === null || safeDiff === null) return;
+    const a0 = mod360(safeStart);
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const lon = mod360(a0 + safeDiff * f);
+      const vec = eclipticLonToUnitVec(lon);
+      const proj = vec ? projectVecThroughSky(vec, M) : null;
+      if (proj && proj.visible && prev && prev.visible) {
+        if (Math.hypot(proj.xM - prev.xM, proj.yM - prev.yM) < 0.06) {
+          const hzFade = smoothstepAsc(0.0, 0.04, Math.min(proj.enuZ, prev.enuZ));
+          if (hzFade > 0.02) {
+            buf.addGlowSegment(prev.xM, prev.yM, proj.xM, proj.yM, coreHalfW, rgb, alpha * hzFade);
+          }
+        }
+      }
+      prev = proj;
+    }
+  }
+
+  /**
+   * Draw a dashed or solid spherical great-circle chord smoothly clipped to the visible horizon
+   * (`enuZ > 0`), eliminating any straight-line whip toward a below-horizon nadir singularity!
+   */
+  function drawGreatCircleHorizonClipped(vecA, vecB, M, halfW, rgb, alpha, { dashed = true, steps = 28 } = {}) {
+    if (!vecA || !vecB || alpha < 0.02) return;
+    const dot = Math.max(-1, Math.min(1, vecA[0] * vecB[0] + vecA[1] * vecB[1] + vecA[2] * vecB[2]));
+    const omega = Math.acos(dot);
+    if (omega < 1e-4) return;
+    const sinO = Math.sin(omega);
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      let vx, vy, vz;
+      if (sinO < 1e-4) {
+        vx = vecA[0] * (1 - f) + vecB[0] * f;
+        vy = vecA[1] * (1 - f) + vecB[1] * f;
+        vz = vecA[2] * (1 - f) + vecB[2] * f;
+        const l = Math.hypot(vx, vy, vz) || 1;
+        vx /= l; vy /= l; vz /= l;
+      } else {
+        const w0 = Math.sin((1 - f) * omega) / sinO;
+        const w1 = Math.sin(f * omega) / sinO;
+        vx = w0 * vecA[0] + w1 * vecB[0];
+        vy = w0 * vecA[1] + w1 * vecB[1];
+        vz = w0 * vecA[2] + w1 * vecB[2];
+      }
+      const p = projectVecThroughSky([vx, vy, vz], M);
+      if (p.visible && prev && prev.visible) {
+        if (Math.hypot(p.xM - prev.xM, p.yM - prev.yM) < 0.065) {
+          const hzFade = smoothstepAsc(0.0, 0.045, Math.min(p.enuZ, prev.enuZ));
+          if (hzFade > 0.02 && (!dashed || (i % 2 === 1))) {
+            buf.addGlowSegment(prev.xM, prev.yM, p.xM, p.yM, halfW, rgb, alpha * hzFade);
+          }
+        }
+      }
+      prev = p;
+    }
+  }
+
+  function drawEclipticArc(lonStartDeg, lonEndDeg, M, coreHalfW, rgb, alpha, steps = 48, shortest = true) {
+    const safeStart = toFiniteNumberOrNull(lonStartDeg);
+    const safeEnd = toFiniteNumberOrNull(lonEndDeg);
+    if (safeStart === null || safeEnd === null) return;
+    const a0 = mod360(safeStart);
+    const a1 = mod360(safeEnd);
+    let diff = a1 - a0;
+    if (shortest) {
+      if (diff > 180.0) diff -= 360.0;
+      if (diff < -180.0) diff += 360.0;
+    } else if (diff < 0) {
+      diff += 360.0;
+    }
+    drawEclipticArcSigned(a0, diff, M, coreHalfW, rgb, alpha, steps);
+  }
+
+  /**
+   * Choose the hemisphere (+180° vs -180°) with greater above-horizon visibility for 180° Opposition.
+   */
+  function pickBestOppositionDiff(lonA, M) {
+    const safeLonA = toFiniteNumberOrNull(lonA);
+    if (safeLonA === null) return +180.0;
+    let posVis = 0, posAltSum = 0;
+    let negVis = 0, negAltSum = 0;
+    const samples = 24;
+    for (let i = 1; i < samples; i++) {
+      const f = i / samples;
+      const vPos = eclipticLonToUnitVec(safeLonA + 180.0 * f);
+      const pPos = vPos ? projectVecThroughSky(vPos, M) : null;
+      if (pPos && pPos.enuZ > 0) { posVis++; posAltSum += pPos.enuZ; }
+      const vNeg = eclipticLonToUnitVec(safeLonA - 180.0 * f);
+      const pNeg = vNeg ? projectVecThroughSky(vNeg, M) : null;
+      if (pNeg && pNeg.enuZ > 0) { negVis++; negAltSum += pNeg.enuZ; }
+    }
+    if (posVis > negVis) return +180.0;
+    if (negVis > posVis) return -180.0;
+    return posAltSum >= negAltSum ? +180.0 : -180.0;
+  }
+
+  /**
+   * Draw engraved perpendicular degree tick marks along the live Ecliptic arc.
+   */
+  function drawEclipticDegreeTicks(lonStartDeg, diffDeg, M, rgb, stepDeg = 15, majorDeg = 30, alphaScale = 1.0, majorRgb = COL_GOLD) {
+    const validStart = toFiniteNumberOrNull(lonStartDeg);
+    const validDiff = toFiniteNumberOrNull(diffDeg);
+    if (validStart === null || validDiff === null) return;
+    const absDiff = Math.abs(validDiff);
+    const sign = validDiff >= 0 ? 1.0 : -1.0;
+    for (let deg = stepDeg; deg < absDiff - 1.5; deg += stepDeg) {
+      const isMajor = (deg % majorDeg) === 0;
+      const lon = mod360(validStart + sign * deg);
+      const v0 = eclipticLonToUnitVec(lon);
+      const v1 = eclipticLonToUnitVec(lon + 0.6 * sign);
+      if (!v0 || !v1) continue;
+      const p0 = projectVecThroughSky(v0, M);
+      const p1 = projectVecThroughSky(v1, M);
+      if (!p0 || !p1 || !p0.visible || !p1.visible) continue;
+      const hzFade = smoothstepAsc(0.0, 0.04, p0.enuZ);
+      if (hzFade <= 0.02) continue;
+      const dx = p1.xM - p0.xM;
+      const dy = p1.yM - p0.yM;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) continue;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const halfTick = isMajor ? 0.0036 : 0.0019;
+      const halfW = isMajor ? 0.00024 : 0.00015;
+      const tickCol = isMajor ? majorRgb : rgb;
+      const tickAlpha = (isMajor ? 0.88 : 0.68) * alphaScale * hzFade;
+      buf.addSegment(
+        p0.xM - nx * halfTick, p0.yM - ny * halfTick,
+        p0.xM + nx * halfTick, p0.yM + ny * halfTick,
+        halfW,
+        tickCol,
+        tickAlpha
+      );
+    }
+  }
+
+  /**
+   * Render a crisp 30° Tropical Ecliptic Wedge (`[startDeg, startDeg + spanDeg]`) directly along
+   * the live precessed Ecliptic using `eclipticLonToUnitVec` and `projectVecThroughSky`:
+   *   - Subtle luminous ecliptic band + centerline
+   *   - Twin normal-offset parallel ecliptic rails (`offsetM = 0.0024` default)
+   *   - Inscribed 5° / 10° ecliptic protractor ticks
+   *   - Clean inward caliper end-gates `[ ... ]` with fine gold/cyan diamonds (or horizon rim
+   *     beacon if an endpoint sits below the local horizon; zero nadir-whip segments)
+   * Strictly obeys Law 2 (`toFiniteNumberOrNull`) with zero per-frame object/array allocations.
+   */
+  function drawTropicalSignWedge(startDeg, spanDeg, M, tSec, opts = null) {
+    const validStart = toFiniteNumberOrNull(startDeg);
+    if (validStart === null || !M) return;
+    const rawSpan = toFiniteNumberOrNull(spanDeg);
+    const effSpan = rawSpan !== null ? rawSpan : 30.0;
+    if (effSpan <= 0.0) return;
+
+    const rawAlpha = toFiniteNumberOrNull(opts?.alpha);
+    const alpha = rawAlpha !== null ? Math.max(0.0, Math.min(1.0, rawAlpha)) : 0.88;
+    if (alpha < 0.02) return;
+
+    const safeTime = toFiniteNumberOrNull(tSec) ?? 0.0;
+    const rawPulse = toFiniteNumberOrNull(opts?.pulse);
+    const pulse = rawPulse !== null ? rawPulse : (0.86 + 0.14 * Math.sin(safeTime * 2.1));
+
+    const rawOffsetM = toFiniteNumberOrNull(opts?.offsetM);
+    const offsetM = rawOffsetM !== null ? Math.max(0.0, rawOffsetM) : 0.0024;
+    const rawSegs = toFiniteNumberOrNull(opts?.segs);
+    const segs = rawSegs !== null ? Math.max(8, Math.min(72, Math.round(rawSegs))) : 36;
+    const rawRailHalfW = toFiniteNumberOrNull(opts?.railHalfW);
+    const railHalfW = rawRailHalfW !== null ? rawRailHalfW : 0.00032;
+    const rawBandHalfW = toFiniteNumberOrNull(opts?.bandHalfW);
+    const bandHalfW = rawBandHalfW !== null ? rawBandHalfW : offsetM;
+    const rawCenterHalfW = toFiniteNumberOrNull(opts?.centerHalfW);
+    const centerHalfW = rawCenterHalfW !== null ? rawCenterHalfW : 0.00020;
+    const rawCenterAlphaScale = toFiniteNumberOrNull(opts?.centerAlphaScale);
+    const centerAlphaScale = rawCenterAlphaScale !== null ? rawCenterAlphaScale : 1.0;
+    const rawGateHalf = toFiniteNumberOrNull(opts?.gateHalf);
+    const gateHalf = rawGateHalf !== null ? rawGateHalf : Math.max(0.0056, offsetM * 2.45);
+    const rawSerifLen = toFiniteNumberOrNull(opts?.serifLen);
+    const serifLen = rawSerifLen !== null ? rawSerifLen : gateHalf * 0.50;
+    const rawGateHalfW = toFiniteNumberOrNull(opts?.gateHalfW);
+    const gateHalfW = rawGateHalfW !== null ? rawGateHalfW : 0.00036;
+    const rawDiamondR = toFiniteNumberOrNull(opts?.diamondR);
+    const diamondR = rawDiamondR !== null ? rawDiamondR : 0.0024;
+    const rawEndGateDeg = toFiniteNumberOrNull(opts?.endGateDeg);
+    const endGateDeg = rawEndGateDeg !== null ? rawEndGateDeg : (validStart + effSpan);
+
+    const pal = resolveWedgePalette(opts?.tone);
+    const railRgb = opts?.railRgb || pal.rail;
+    const bandRgb = opts?.bandRgb || pal.band;
+    const gateRgb = opts?.gateRgb || pal.gate;
+    const centerRgb = opts?.centerRgb || pal.center;
+    const diamondRgb = opts?.diamondRgb || pal.diamond;
+    const tickRgb = opts?.tickRgb || pal.tick;
+
+    const showBand = opts?.showBand !== false;
+    const showCenterArc = opts?.showCenterArc !== false;
+    const showRails = opts?.showRails !== false && offsetM > 1e-5;
+    const showTicks = opts?.showTicks !== false;
+    const showGates = opts?.showGates !== false;
+    const showStartGate = showGates && opts?.showStartGate !== false;
+    const showEndGate = showGates && opts?.showEndGate !== false;
+    const showDiamonds = opts?.showDiamonds !== false;
+    const showRimBeacons = opts?.showRimBeacons !== false;
+
+    // 1. Subtle luminous ecliptic band + fine center hairline along the precessed Ecliptic
+    if (showBand && bandHalfW > 1e-5) {
+      drawEclipticArcSigned(validStart, effSpan, M, bandHalfW, bandRgb, 0.18 * pulse * alpha, segs);
+    }
+    if (showCenterArc) {
+      drawEclipticArcSigned(validStart, effSpan, M, centerHalfW, centerRgb, 0.72 * centerAlphaScale * alpha, segs);
+    }
+
+    // 2. Twin normal-offset parallel ecliptic rails (scalar tracking -> zero per-step object allocs)
+    if (showRails) {
+      let hasPrev = false;
+      let prevTopX = 0.0, prevTopY = 0.0;
+      let prevBotX = 0.0, prevBotY = 0.0;
+      let prevEnuZ = 0.0;
+      for (let i = 0; i <= segs; i++) {
+        const f = i / segs;
+        const lon = mod360(validStart + effSpan * f);
+        const v0 = eclipticLonToUnitVec(lon);
+        const v1 = eclipticLonToUnitVec(lon + 0.7);
+        const p0 = v0 ? projectVecThroughSky(v0, M) : null;
+        const p1 = v1 ? projectVecThroughSky(v1, M) : null;
+        if (p0 && p1 && p0.visible && p1.visible) {
+          const dx = p1.xM - p0.xM;
+          const dy = p1.yM - p0.yM;
+          const len = Math.hypot(dx, dy);
+          if (len > 1e-6) {
+            const nx = -dy / len;
+            const ny = dx / len;
+            const topX = p0.xM + nx * offsetM;
+            const topY = p0.yM + ny * offsetM;
+            const botX = p0.xM - nx * offsetM;
+            const botY = p0.yM - ny * offsetM;
+            if (
+              hasPrev &&
+              Math.hypot(topX - prevTopX, topY - prevTopY) < 0.05 &&
+              Math.hypot(botX - prevBotX, botY - prevBotY) < 0.05
+            ) {
+              const hzFade = smoothstepAsc(0.0, 0.04, Math.min(p0.enuZ, prevEnuZ));
+              if (hzFade > 0.02) {
+                const railAlpha = 0.92 * alpha * hzFade;
+                buf.addGlowSegment(prevTopX, prevTopY, topX, topY, railHalfW, railRgb, railAlpha);
+                buf.addGlowSegment(prevBotX, prevBotY, botX, botY, railHalfW, railRgb, railAlpha);
+              }
+            }
+            prevTopX = topX;
+            prevTopY = topY;
+            prevBotX = botX;
+            prevBotY = botY;
+            prevEnuZ = p0.enuZ;
+            hasPrev = true;
+          } else {
+            hasPrev = false;
+          }
+        } else {
+          hasPrev = false;
+        }
+      }
+    }
+
+    // 3. Crisp 5° / 10° ecliptic protractor ticks inscribed inside the 30° wedge
+    if (showTicks) {
+      drawEclipticDegreeTicks(validStart, effSpan, M, tickRgb, 5, 10, alpha, gateRgb);
+    }
+
+    // 4. Clean inward caliper end-gates `[ ... ]` with fine gold/cyan diamonds (or rim beacon if below horizon)
+    if (showStartGate || showEndGate) {
+      const drawWedgeGate = (gateDeg, dirSign) => {
+        const vGate = eclipticLonToUnitVec(gateDeg);
+        const p0 = vGate ? projectVecThroughSky(vGate, M) : null;
+        if (!p0) return;
+        if (!p0.visible) {
+          if (showRimBeacons) {
+            buf.addHorizonRimBeacon(p0, railRgb, pulse * alpha);
+          }
+          return;
+        }
+        const hzFade = smoothstepAsc(0.0, 0.035, p0.enuZ);
+        if (hzFade <= 0.02) return;
+        let dx = 0.0;
+        let dy = 0.0;
+        const vFwd = eclipticLonToUnitVec(gateDeg + 0.8 * dirSign);
+        const pFwd = vFwd ? projectVecThroughSky(vFwd, M) : null;
+        if (pFwd && pFwd.visible) {
+          dx = pFwd.xM - p0.xM;
+          dy = pFwd.yM - p0.yM;
+        } else {
+          const vBack = eclipticLonToUnitVec(gateDeg - 0.8 * dirSign);
+          const pBack = vBack ? projectVecThroughSky(vBack, M) : null;
+          if (!pBack || !pBack.visible) return;
+          dx = p0.xM - pBack.xM;
+          dy = p0.yM - pBack.yM;
+        }
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-6) return;
+        const tx = dx / len;
+        const ty = dy / len;
+        const nx = -ty;
+        const ny = tx;
+        const gx0 = p0.xM - nx * gateHalf;
+        const gy0 = p0.yM - ny * gateHalf;
+        const gx1 = p0.xM + nx * gateHalf;
+        const gy1 = p0.yM + ny * gateHalf;
+        const gAlpha = alpha * hzFade;
+        buf.addGlowSegment(gx0, gy0, gx1, gy1, gateHalfW, gateRgb, 0.96 * gAlpha);
+        buf.addGlowSegment(gx0, gy0, gx0 + tx * serifLen, gy0 + ty * serifLen, gateHalfW * 0.80, gateRgb, 0.92 * gAlpha);
+        buf.addGlowSegment(gx1, gy1, gx1 + tx * serifLen, gy1 + ty * serifLen, gateHalfW * 0.80, gateRgb, 0.92 * gAlpha);
+        if (showDiamonds) {
+          buf.addDiamond(p0.xM, p0.yM, diamondR, 0.00026, diamondRgb, 0.96 * gAlpha, true);
+          buf.addDiamond(p0.xM, p0.yM, diamondR * 0.46, 0.00018, COL_WHITE_HOT, 0.76 * gAlpha, true);
+        }
+      };
+      if (showStartGate) drawWedgeGate(validStart, 1);
+      if (showEndGate) drawWedgeGate(endGateDeg, -1);
+    }
+  }
+
+  /**
+   * Render an array of `spec.tropicalWedges` entries strictly obeying Law 2:
+   * skips any entry whose `startDeg` and `signIndex` are both non-finite (zero null-to-0 coercion).
+   */
+  function renderTropicalWedges(wedges, M, tSec) {
+    if (!Array.isArray(wedges) || wedges.length === 0) return;
+    for (let i = 0; i < wedges.length; i++) {
+      const w = wedges[i];
+      if (!w || typeof w !== "object") continue;
+      const rawStart = toFiniteNumberOrNull(w.startDeg);
+      const rawSignIdx = toFiniteNumberOrNull(w.signIndex);
+      const startDeg = rawStart !== null
+        ? rawStart
+        : (rawSignIdx !== null ? rawSignIdx * 30.0 : null);
+      if (startDeg === null) continue;
+      const rawSpan = toFiniteNumberOrNull(w.spanDeg);
+      const rawEnd = toFiniteNumberOrNull(w.endDeg);
+      let spanDeg = 30.0;
+      if (rawSpan !== null) {
+        if (rawSpan <= 0.0) continue;
+        spanDeg = rawSpan;
+      } else if (rawEnd !== null) {
+        spanDeg = mod360(rawEnd - startDeg) || 30.0;
+      }
+      drawTropicalSignWedge(startDeg, spanDeg, M, tSec, w);
+    }
+  }
+
+  /**
+   * Compute the visible Ecliptic Pole unit vector in J2000 equatorial coordinates (`enuZ > 0`),
+   * plus its stereographic projection on the sky disc. By stereographic conformality, spherical
+   * ecliptic meridians meeting at the visible Ecliptic Pole preserve exact angles (60°/90°/120°)!
+   */
+  function getVisibleEclipticPole(M) {
+    const P = skyPrecMat;
+    // North ecliptic pole in epoch-of-date equatorial coords: (0, -sin(eps), cos(eps))
+    const dy = -skySinObl;
+    const dz = skyCosObl;
+    let pJ2000 = [
+      P[1] * dy + P[2] * dz,
+      P[4] * dy + P[5] * dz,
+      P[7] * dy + P[8] * dz,
+    ];
+    let proj = projectVecThroughSky(pJ2000, M);
+    if (proj.enuZ < 0) {
+      pJ2000 = [-pJ2000[0], -pJ2000[1], -pJ2000[2]];
+      proj = projectVecThroughSky(pJ2000, M);
+    }
+    return { vec: pJ2000, proj };
+  }
+
+  /**
+   * Draw a conformal spherical ecliptic meridian geodesic from the visible Ecliptic Pole `pVec`
+   * to an ecliptic point `lonDeg`, so the screen angle at the pole equals the exact ecliptic Δλ!
+   */
+  function drawConformalMeridianLeg(pVec, lonDeg, M, halfW, rgb, alpha, segs = 16) {
+    const eVec = eclipticLonToUnitVec(lonDeg);
+    if (!eVec) return;
+    let prev = null;
+    for (let i = 0; i <= segs; i++) {
+      const s = (i / segs) * (Math.PI * 0.5);
+      const cs = Math.cos(s);
+      const ss = Math.sin(s);
+      const w = [
+        cs * pVec[0] + ss * eVec[0],
+        cs * pVec[1] + ss * eVec[1],
+        cs * pVec[2] + ss * eVec[2],
+      ];
+      const proj = projectVecThroughSky(w, M);
+      if (proj && proj.visible && prev && prev.visible) {
+        if (Math.hypot(proj.xM - prev.xM, proj.yM - prev.yM) < 0.08) {
+          buf.addGlowSegment(prev.xM, prev.yM, proj.xM, proj.yM, halfW, rgb, alpha);
+        }
+      }
+      prev = proj;
+    }
+  }
+
+  /**
+   * Draw a machined, tapered 19th-century brass celestial divider leg along the conformal
+   * ecliptic meridian from the Ecliptic Pole hinge (`hwBase`) tapering to a needle point (`hwTip`)!
+   */
+  function drawTaperedConformalCompassLeg(pVec, lonDeg, M, hwBase, hwTip, rgb, alpha, segs = 18) {
+    const eVec = eclipticLonToUnitVec(lonDeg);
+    if (!eVec) return;
+    let prev = null;
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs;
+      const s = f * (Math.PI * 0.5);
+      const cs = Math.cos(s);
+      const ss = Math.sin(s);
+      const w = [
+        cs * pVec[0] + ss * eVec[0],
+        cs * pVec[1] + ss * eVec[1],
+        cs * pVec[2] + ss * eVec[2],
+      ];
+      const proj = projectVecThroughSky(w, M);
+      if (proj && proj.visible && prev && prev.visible) {
+        if (Math.hypot(proj.xM - prev.xM, proj.yM - prev.yM) < 0.08) {
+          const hw = hwBase + (hwTip - hwBase) * f;
+          buf.addGlowSegment(prev.xM, prev.yM, proj.xM, proj.yM, hw, rgb, alpha);
+          buf.addSegment(prev.xM, prev.yM, proj.xM, proj.yM, hw * 0.36, COL_WHITE_HOT, alpha * 0.58);
+        }
+      }
+      prev = proj;
+    }
+  }
+
+  /**
+   * Draw calibrated conformal central-angle protractor arc around the visible Ecliptic Pole!
+   */
+  function drawConformalPoleProtractor(pVec, lonStartDeg, diffDeg, M, rgb, alpha, radiusRad = 0.24, segs = 28) {
+    const safeStart = toFiniteNumberOrNull(lonStartDeg);
+    const safeDiff = toFiniteNumberOrNull(diffDeg);
+    if (safeStart === null || safeDiff === null) return;
+    const ca = Math.cos(radiusRad);
+    const sa = Math.sin(radiusRad);
+    let prev = null;
+    for (let i = 0; i <= segs; i++) {
+      const f = i / segs;
+      const eVec = eclipticLonToUnitVec(safeStart + safeDiff * f);
+      if (!eVec) { prev = null; continue; }
+      const c = [
+        ca * pVec[0] + sa * eVec[0],
+        ca * pVec[1] + sa * eVec[1],
+        ca * pVec[2] + sa * eVec[2],
+      ];
+      const proj = projectVecThroughSky(c, M);
+      if (proj && proj.visible && prev && prev.visible) {
+        if (Math.hypot(proj.xM - prev.xM, proj.yM - prev.yM) < 0.06) {
+          buf.addGlowSegment(prev.xM, prev.yM, proj.xM, proj.yM, 0.00032, rgb, alpha);
+        }
+      }
+      prev = proj;
+    }
+  }
+
+  /**
+   * Outer calibrated wheel highlight ring (`spec.showRimHighlight`) illuminating the 360° degree ticks!
+   */
+  function renderRimDegreeHighlight(tSec) {
+    const pulse = 0.78 + 0.22 * Math.sin(tSec * 2.4);
+    const cx = SHEET.discCxM;
+    const cy = SHEET.discCyM;
+    const rRim = SHEET.discRM * 1.006;
+    buf.addRing(cx, cy, rRim, 0.00048, COL_GOLD, 0.86 * pulse, 108);
+    buf.addRing(cx, cy, rRim * 0.992, 0.00022, COL_CYAN, 0.44 * pulse, 108);
+
+    const sweepAng = (tSec * 0.85) % (Math.PI * 2);
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const isMajor = i % 3 === 0;
+      const shimmer = 0.55 + 0.45 * Math.pow(0.5 + 0.5 * Math.cos(a - sweepAng), 3);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const r0 = SHEET.discRM * (isMajor ? 0.986 : 0.994);
+      const r1 = SHEET.discRM * (isMajor ? 1.020 : 1.013);
+      buf.addGlowSegment(
+        cx + ca * r0, cy + sa * r0,
+        cx + ca * r1, cy + sa * r1,
+        isMajor ? 0.00032 : 0.00020,
+        isMajor ? COL_CYAN : COL_GOLD,
+        (isMajor ? 0.92 : 0.68) * shimmer
+      );
+    }
+  }
+
+  function easeOutCubic(u) {
+    const t = Math.max(0, Math.min(1, u));
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function renderAspectMode(spec, M, tSec) {
+    const lonA = toFiniteNumberOrNull(spec.lonADeg);
+    const lonB = toFiniteNumberOrNull(spec.lonBDeg);
+    if (lonA === null || lonB === null) return;
+    const angleDeg = toFiniteNumberOrNull(spec.angleDeg) ?? 0;
+    const rgb = toneToRgb(spec.tone || spec.aspectName?.toLowerCase());
+    const pulse = 0.78 + 0.22 * Math.sin(tSec * 2.6);
+
+    // Optional 30° Tropical Ecliptic Wedge(s) rendered BEFORE aspect arcs/compass/markers
+    renderTropicalWedges(spec.tropicalWedges, M, tSec);
+
+    const vecA = eclipticLonToUnitVec(lonA);
+    const vecB = eclipticLonToUnitVec(lonB);
+    if (!vecA || !vecB) return;
+    const ptA = projectVecThroughSky(vecA, M);
+    const ptB = projectVecThroughSky(vecB, M);
+    if (!ptA || !ptB) return;
+
+    const aspectLabelA = spec.labelA || spec.bodyA || spec.nameA || spec.fromLabel || "Anchor";
+    const aspectLabelB = spec.labelB || spec.bodyB || spec.nameB || spec.toLabel || "Planet";
+    const toneNorm = String(spec.tone || spec.aspectName || "").toLowerCase();
+    const aspectToneB = (toneNorm === "tension" || toneNorm === "pivot" || toneNorm === "square" || toneNorm === "opposition" || toneNorm === "retrograde")
+      ? "tension"
+      : "cyan";
+    // Emit directional rim pull targets for BOTH endpoints (even when visible, so zoomed/panned off-aperture targets track on the locked collar!)
+    pushHorizonPullTarget({ vec: vecA, tone: "gold", label: aspectLabelA, isBelow: !ptA.visible });
+    pushHorizonPullTarget({ vec: vecB, tone: aspectToneB, label: aspectLabelB, isBelow: !ptB.visible });
+
+    // 1. Conjunction (0°): Brass center hinge + single united brass leg pointing to merged Cyan+Gold rim planets!
+    if (Math.abs(angleDeg) < 5.0 || spec.aspectName === "Conjunction") {
+      const conjSweepDur = Number(spec.sweepDurationSec ?? 1.2);
+      lastSweepFrac = spec.animateSweep === false ? 1.0 : easeOutCubic(tSec / Math.max(0.25, conjSweepDur));
+      lastLockT = lastSweepFrac;
+      const pole = getVisibleEclipticPole(M);
+      if (pole.proj && pole.proj.visible && pole.proj.enuZ >= 0.12 && ptA.visible) {
+        drawTaperedConformalCompassLeg(pole.vec, lonA, M, 0.00068, 0.00028, COL_GOLD, 0.86, 18);
+        buf.addRing(pole.proj.xM, pole.proj.yM, 0.0060, 0.00034, COL_GOLD, 0.94, 28);
+        buf.addRing(pole.proj.xM, pole.proj.yM, 0.0038, 0.00026, COL_GOLD, 0.88, 24);
+        buf.addDisc(pole.proj.xM, pole.proj.yM, 0.0018, COL_WHITE_HOT, 0.96, 16);
+      }
+      if (ptA.visible) {
+        buf.addSpotlightReticle(ptA.xM, ptA.yM, resolveLiveCyanRgb(currentPresetId), tSec, 1.0);
+      } else {
+        buf.addHorizonRimBeacon(ptA, resolveLiveCyanRgb(currentPresetId), pulse, { force: true });
+      }
+      if (ptB.visible && Math.hypot(ptB.xM - ptA.xM, ptB.yM - ptA.yM) > 0.003) {
+        buf.addSpotlightReticle(ptB.xM, ptB.yM, COL_GOLD, tSec, 0.96);
+        if (ptA.visible) {
+          buf.addGlowSegment(ptA.xM, ptA.yM, ptB.xM, ptB.yM, 0.00036, resolveLiveCyanRgb(currentPresetId), 0.94);
+        }
+      } else if (!ptB.visible && (ptA.visible || Math.hypot(ptB.rimXM - ptA.rimXM, ptB.rimYM - ptA.rimYM) > 0.004)) {
+        buf.addHorizonRimBeacon(ptB, COL_GOLD, pulse, { force: true });
+      }
+      return;
+    }
+
+    const isOpposition = Math.abs(angleDeg - 180.0) < 5.0 || spec.aspectName === "Opposition";
+    const isSextile = Math.abs(angleDeg - 60.0) < 5.0 || spec.aspectName === "Sextile";
+    const isSquare = Math.abs(angleDeg - 90.0) < 5.0 || spec.aspectName === "Square";
+
+    // 2. True Ecliptic arc from lonA to lonB with animated sweep (zero flip discontinuity on 180° Opposition!)
+    const sweepDur = Number(spec.sweepDurationSec ?? 2.4);
+    const sweepFrac = spec.animateSweep === false ? 1.0 : easeOutCubic(tSec / Math.max(0.25, sweepDur));
+    lastSweepFrac = sweepFrac;
+    lastLockT = sweepFrac;
+    let diffDeg;
+    if (isOpposition) {
+      const curHalf = 180.0 * Math.max(0.02, sweepFrac);
+      // Draw both +180° and -180° ecliptic hemispheres smoothly clipped to visible sky -> 100% continuous!
+      drawEclipticArcSigned(lonA, +curHalf, M, 0.00044, rgb, 0.96, 56);
+      drawEclipticArcSigned(lonA, -curHalf, M, 0.00044, rgb, 0.96, 56);
+      drawEclipticDegreeTicks(lonA, +curHalf, M, rgb, 15, 30);
+      drawEclipticDegreeTicks(lonA, -curHalf, M, rgb, 15, 30);
+      diffDeg = +180.0;
+    } else {
+      diffDeg = mod360(lonB) - mod360(lonA);
+      if (diffDeg > 180.0) diffDeg -= 360.0;
+      if (diffDeg < -180.0) diffDeg += 360.0;
+      const curDiff = diffDeg * Math.max(0.02, sweepFrac);
+      // High-visibility engraved ecliptic arc + live inscribed 15°/30° protractor ticks
+      drawEclipticArcSigned(lonA, curDiff, M, 0.00044, rgb, 0.98, 68);
+      drawEclipticDegreeTicks(lonA, curDiff, M, rgb, 15, 30);
+    }
+    const curDiff = diffDeg * Math.max(0.02, sweepFrac);
+
+    // 3. Opposition (180°): Full-dome luminous mirror diameter + brass fulcrum + drift flicker guard (`enuZ >= -0.04`)
+    if (isOpposition) {
+      const aNear = ptA.visible || ptA.enuZ >= -0.04;
+      const bNear = ptB.visible || ptB.enuZ >= -0.04;
+      const ax = ptA.visible ? ptA.xM : ptA.rimXM;
+      const ay = ptA.visible ? ptA.yM : ptA.rimYM;
+      const bx = ptB.visible ? ptB.xM : ptB.rimXM;
+      const by = ptB.visible ? ptB.yM : ptB.rimYM;
+      const ex = ax + (bx - ax) * sweepFrac;
+      const ey = ay + (by - ay) * sweepFrac;
+      buf.addGlowSegment(ax, ay, ex, ey, 0.00044, COL_GOLD, 0.72);
+      buf.addDashedSegment(ax, ay, ex, ey, 0.0056, 0.0030, 0.00040, rgb, 0.96, true);
+      // Ornate brass mirror fulcrum medallion at center once past halfway
+      if (sweepFrac > 0.45) {
+        const fAlpha = Math.min(1.0, (sweepFrac - 0.45) / 0.35);
+        const mx = 0.5 * (ax + bx);
+        const my = 0.5 * (ay + by);
+        buf.addRing(mx, my, 0.0060, 0.00034, COL_GOLD, 0.94 * fAlpha * pulse, 32);
+        buf.addRing(mx, my, 0.0038, 0.00024, COL_GOLD, 0.84 * fAlpha, 24);
+        buf.addGlowSegment(mx - 0.0082, my, mx + 0.0082, my, 0.00022, COL_GOLD, 0.72 * fAlpha);
+        buf.addGlowSegment(mx, my - 0.0082, mx, my + 0.0082, 0.00022, COL_GOLD, 0.72 * fAlpha);
+        buf.addDiamond(mx, my, 0.0022, 0.00024, COL_WHITE_HOT, 0.96 * fAlpha, true);
+      }
+      if (ptA.visible) buf.addSpotlightReticle(ptA.xM, ptA.yM, COL_GOLD, tSec, 1.0);
+      else if (aNear) buf.addSpotlightReticle(ax, ay, COL_GOLD, tSec, 0.92);
+      else buf.addHorizonRimBeacon(ptA, COL_GOLD, pulse, { force: true });
+      if (sweepFrac > 0.94) {
+        if (ptB.visible) buf.addSpotlightReticle(ptB.xM, ptB.yM, resolveLiveCyanRgb(currentPresetId), tSec, 1.0);
+        else if (bNear) buf.addSpotlightReticle(bx, by, resolveLiveCyanRgb(currentPresetId), tSec, 0.92);
+        else buf.addHorizonRimBeacon(ptB, resolveLiveCyanRgb(currentPresetId), pulse, { force: true });
+      }
+      return;
+    }
+
+    // 4. Restored & Elevated Animated 3D Brass Drafting Compass / Celestial Divider!
+    // Hinged at the conformal Visible Ecliptic Pole (Earth/Measurement Center), tapered brass legs sweep 0° -> targetAngle!
+    const pole = getVisibleEclipticPole(M);
+    if (pole.proj && pole.proj.visible && pole.proj.enuZ >= 0.12 && ptA.visible) {
+      const compassAlpha = sweepFrac < 0.99 ? 0.96 : 0.80 + 0.14 * Math.sin(tSec * 1.9);
+      // Tapered dual brass divider legs: Fixed Gold leg (Planet A) + Sweeping Active leg (Planet B)
+      drawTaperedConformalCompassLeg(pole.vec, lonA, M, 0.00072, 0.00028, COL_GOLD, compassAlpha * 0.92, 18);
+      drawTaperedConformalCompassLeg(pole.vec, lonA + curDiff, M, 0.00072, 0.00028, rgb, compassAlpha, 18);
+
+      // Double calibrated conformal brass protractor arcs around the hinge
+      drawConformalPoleProtractor(pole.vec, lonA, curDiff, M, COL_GOLD, compassAlpha * 0.92, 0.24, 28);
+      drawConformalPoleProtractor(pole.vec, lonA, curDiff, M, rgb, compassAlpha * 0.72, 0.29, 28);
+
+      // Ornate triple brass hinge pivot medallion + 4 axial cross-ticks marking Earth/Measurement Center
+      const hx = pole.proj.xM;
+      const hy = pole.proj.yM;
+      buf.addRing(hx, hy, 0.0060, 0.00036, COL_GOLD, compassAlpha * 0.94, 32);
+      buf.addRing(hx, hy, 0.0038, 0.00026, COL_GOLD, compassAlpha * 0.88, 24);
+      buf.addDisc(hx, hy, 0.0018, COL_WHITE_HOT, compassAlpha * 0.96, 16);
+      buf.addGlowSegment(hx - 0.0085, hy, hx - 0.0060, hy, 0.00024, COL_GOLD, compassAlpha * 0.86);
+      buf.addGlowSegment(hx + 0.0060, hy, hx + 0.0085, hy, 0.00024, COL_GOLD, compassAlpha * 0.86);
+      buf.addGlowSegment(hx, hy - 0.0085, hx, hy - 0.0060, 0.00024, COL_GOLD, compassAlpha * 0.86);
+      buf.addGlowSegment(hx, hy + 0.0060, hx, hy + 0.0085, 0.00024, COL_GOLD, compassAlpha * 0.86);
+
+      // Exact conformal 90° right-angle square corner at the brass hinge!
+      if (isSquare && sweepFrac > 0.65) {
+        const sqAlpha = Math.min(1.0, (sweepFrac - 0.65) / 0.30) * 0.98;
+        const eA = eclipticLonToUnitVec(lonA);
+        const eB = eclipticLonToUnitVec(lonA + curDiff);
+        if (eA && eB) {
+          const stepS = 0.04;
+          const pStepA = projectVecThroughSky([
+            Math.cos(stepS) * pole.vec[0] + Math.sin(stepS) * eA[0],
+            Math.cos(stepS) * pole.vec[1] + Math.sin(stepS) * eA[1],
+            Math.cos(stepS) * pole.vec[2] + Math.sin(stepS) * eA[2],
+          ], M);
+          const pStepB = projectVecThroughSky([
+            Math.cos(stepS) * pole.vec[0] + Math.sin(stepS) * eB[0],
+            Math.cos(stepS) * pole.vec[1] + Math.sin(stepS) * eB[1],
+            Math.cos(stepS) * pole.vec[2] + Math.sin(stepS) * eB[2],
+          ], M);
+          if (pStepA && pStepB) {
+            const ux = pStepA.xM - hx, uy = pStepA.yM - hy;
+            const vx = pStepB.xM - hx, vy = pStepB.yM - hy;
+            const lu = Math.hypot(ux, uy) || 1;
+            const lv = Math.hypot(vx, vy) || 1;
+            const s = 0.0155;
+            const p1x = hx + (ux / lu) * s, p1y = hy + (uy / lu) * s;
+            const p2x = hx + (vx / lv) * s, p2y = hy + (vy / lv) * s;
+            const pcx = p1x + (vx / lv) * s, pcy = p1y + (vy / lv) * s;
+            buf.addGlowSegment(p1x, p1y, pcx, pcy, 0.00042, COL_GOLD, sqAlpha);
+            buf.addGlowSegment(p2x, p2y, pcx, pcy, 0.00042, COL_GOLD, sqAlpha);
+          }
+        }
+      }
+    } else if (ptA.visible) {
+      // Fallback: screen-space brass divider hinged at disc center if Ecliptic Pole is near horizon
+      const vCurB = eclipticLonToUnitVec(lonA + curDiff);
+      const pCurB = vCurB ? projectVecThroughSky(vCurB, M) : null;
+      if (pCurB && pCurB.visible) {
+        buf.addDraftingCompass(SHEET.discCxM, SHEET.discCyM, ptA.xM, ptA.yM, pCurB.xM, pCurB.yM, rgb, 0.90);
+      }
+    }
+
+    // 5. High-visibility dashed geometric chord for 90° Square & 120° Trine (omitted on 60° Sextile to avoid fake triangle!)
+    if (!isSextile && ptA.visible && ptB.visible && sweepFrac > 0.80) {
+      const chordAlpha = Math.min(1.0, (sweepFrac - 0.80) / 0.20) * 0.92;
+      buf.addDashedSegment(ptA.xM, ptA.yM, ptB.xM, ptB.yM, 0.0046, 0.0028, 0.00036, rgb, chordAlpha, true);
+    }
+
+    // 6. Refined Tight Editorial Endpoint Hair-Rings (Planet A = Gold, Planet B = Cyan; strictly <= 6.8 mm!)
+    if (ptA.visible) {
+      buf.addSpotlightReticle(ptA.xM, ptA.yM, COL_GOLD, tSec, 1.0);
+    } else {
+      buf.addHorizonRimBeacon(ptA, COL_GOLD, pulse, { force: true });
+    }
+    if (sweepFrac > 0.84) {
+      if (ptB.visible) {
+        buf.addSpotlightReticle(ptB.xM, ptB.yM, resolveLiveCyanRgb(currentPresetId), tSec, 1.0);
+      } else {
+        buf.addHorizonRimBeacon(ptB, resolveLiveCyanRgb(currentPresetId), pulse, { force: true });
+      }
+    }
+  }
+
+  function getRetrogradeTiming(spec) {
+    const path = Array.isArray(spec?.pathJ2000) ? spec.pathJ2000 : [];
+    const n = path.length;
+    if (n < 4) return { n, sRx: 1, sDir: 2, rxU: 0.30, dirU: 0.70 };
+    const sRx = Math.max(1, Math.min(n - 3, Number(spec.stationRxIdx ?? Math.floor(n * 0.30))));
+    const sDir = Math.max(sRx + 2, Math.min(n - 2, Number(spec.stationDirIdx ?? Math.floor(n * 0.70))));
+    return { n, sRx, sDir, rxU: sRx / (n - 1), dirU: sDir / (n - 1) };
+  }
+
+  function renderRetrogradeMode(spec, M, tSec) {
+    const path = Array.isArray(spec.pathJ2000) ? spec.pathJ2000 : [];
+    const { n, sRx, sDir, rxU, dirU } = getRetrogradeTiming(spec);
+    if (n < 4) return;
+
+    // Smooth 9-second looping progress with gentle dramatic pauses at Station ℞ & Station Direct!
+    // Optional `clampPhase` ("forward_in" or "station_dir") constrains Lesson IV Steps 1 & 4 so normal eastward narration NEVER loops backward!
+    const rawU = (tSec % RETRO_PERIOD) / RETRO_PERIOD;
+    rxRawU = rawU;
+    rxStationRxU = rxU;
+    rxStationDirU = dirU;
+    let prog = rawU;
+    if (spec.clampPhase === "forward_in") {
+      const span = Math.max(0.08, rxU * 0.88);
+      prog = (tSec % 5.5) / 5.5 * span;
+    } else if (spec.clampPhase === "station_dir") {
+      const startU = Math.max(dirU - 0.015, 0.0);
+      const span = Math.max(0.08, 1.0 - startU);
+      prog = Math.min(0.99, startU + ((tSec % 5.5) / 5.5) * span);
+    } else if (spec.progress != null && spec.animated === false && !spec.jumpToPhase && !spec.keepProgress) {
+      prog = Math.max(0, Math.min(1, Number(spec.progress)));
+    } else {
+      // Smooth non-linear time warp slowing slightly at rxU and dirU
+      const w1 = Math.exp(-Math.pow((rawU - rxU) / 0.075, 2));
+      const w2 = Math.exp(-Math.pow((rawU - dirU) / 0.075, 2));
+      const pull1 = (rxU - rawU) * 0.34 * w1;
+      const pull2 = (dirU - rawU) * 0.34 * w2;
+      prog = Math.max(0.0, Math.min(1.0, rawU + pull1 + pull2));
+    }
+    rxProgress = prog;
+
+    // Classify live phase for narration ribbon sync
+    if (Math.abs(prog - rxU) < 0.032) {
+      rxPhase = "station_rx";
+    } else if (Math.abs(prog - dirU) < 0.032) {
+      rxPhase = "station_dir";
+    } else if (prog < rxU) {
+      rxPhase = "forward_in";
+    } else if (prog <= dirU) {
+      rxPhase = "retrograde";
+    } else {
+      rxPhase = "forward_out";
+    }
+
+    // Compute a horizon-independent 3D J2000 perpendicular S-wave axis once on the unit sphere so
+    // rotating the sky NEVER flips or snaps the retrograde S-loop when stations cross the horizon!
+    const vA3 = path[sRx] || path[0];
+    const vB3 = path[sDir] || path[n - 1];
+    const chord3 = [vB3[0] - vA3[0], vB3[1] - vA3[1], vB3[2] - vA3[2]];
+    const chordLen3 = Math.hypot(chord3[0], chord3[1], chord3[2]);
+    let perp3 = null;
+    let boostRad = 0.0;
+    if (chordLen3 > 1e-4) {
+      const mid3 = [0.5 * (vA3[0] + vB3[0]), 0.5 * (vA3[1] + vB3[1]), 0.5 * (vA3[2] + vB3[2])];
+      const cx = mid3[1] * chord3[2] - mid3[2] * chord3[1];
+      const cy = mid3[2] * chord3[0] - mid3[0] * chord3[2];
+      const cz = mid3[0] * chord3[1] - mid3[1] * chord3[0];
+      const cLen = Math.hypot(cx, cy, cz);
+      if (cLen > 1e-5) {
+        perp3 = [cx / cLen, cy / cLen, cz / cLen];
+        let maxPerp3 = 0.0;
+        for (let i = 0; i < n; i++) {
+          const pi = path[i];
+          const dp = Math.abs(
+            (pi[0] - vA3[0]) * perp3[0] +
+            (pi[1] - vA3[1]) * perp3[1] +
+            (pi[2] - vA3[2]) * perp3[2]
+          );
+          if (dp > maxPerp3) maxPerp3 = dp;
+        }
+        // Boost 3D S-wave legibility on the full 1.0x unclipped instrument disc so backward loop vs
+        // Station Direct forward resumption is unmistakable at a glance!
+        const targetPerp3 = Math.min(0.105, Math.max(0.052, chordLen3 * 0.44));
+        if (maxPerp3 < targetPerp3) boostRad = targetPerp3 - maxPerp3;
+      }
+    }
+
+    // Project all 90 J2000 orbital samples (with horizon-invariant 3D S-ribbon offset) through live skyMatrix
+    const projPts = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const p = path[i];
+      let vx = p[0], vy = p[1], vz = p[2];
+      if (perp3 && boostRad > 1e-5) {
+        const u = i / (n - 1);
+        const sWave = Math.sin((u - 0.5) * Math.PI * 2.0) * boostRad;
+        vx += perp3[0] * sWave;
+        vy += perp3[1] * sWave;
+        vz += perp3[2] * sWave;
+        const len = Math.hypot(vx, vy, vz) || 1.0;
+        vx /= len; vy /= len; vz /= len;
+      }
+      projPts[i] = {
+        ...projectVecThroughSky([vx, vy, vz], M),
+        isRx: Boolean(p[3]),
+      };
+    }
+
+    // Draw prograde (warm burnished gold / bright cyan on Station Direct) and retrograde (luminous cinnabar-ember) loop segments
+    const isStationDirView = spec.clampPhase === "station_dir";
+    for (let i = 0; i < n - 1; i++) {
+      const a = projPts[i];
+      const b = projPts[i + 1];
+      if (!a.visible || !b.visible) continue;
+      if (Math.hypot(b.xM - a.xM, b.yM - a.yM) > 0.12) continue;
+      const hzFade = smoothstepAsc(0.0, 0.04, Math.min(a.enuZ, b.enuZ));
+      if (hzFade < 0.02) continue;
+      const segRx = a.isRx || b.isRx;
+      const isForwardOut = i >= sDir;
+      const col = segRx
+        ? COL_EMBER
+        : (isStationDirView && isForwardOut ? resolveLiveCyanRgb(currentPresetId) : COL_GOLD);
+      const hw = segRx
+        ? (isStationDirView ? 0.00068 : 0.00125)
+        : (isStationDirView && isForwardOut ? 0.00118 : 0.00072);
+      const alpha = segRx
+        ? (isStationDirView ? 0.50 : 0.98) * hzFade
+        : (isStationDirView && isForwardOut ? 0.98 : 0.72) * hzFade;
+      buf.addGlowSegment(a.xM, a.yM, b.xM, b.yM, hw, col, alpha);
+    }
+
+    // Crisp engraved diamond markers at Station ℞ (ember) and Station Direct (gold-cyan)
+    const pRx = projPts[sRx];
+    const pDir = projPts[sDir];
+    if (pRx?.visible) {
+      buf.addDiamond(pRx.xM, pRx.yM, isStationDirView ? 0.0044 : 0.0062, 0.00056, COL_EMBER, isStationDirView ? 0.65 : 0.98, false);
+      buf.addDiamond(pRx.xM, pRx.yM, 0.0022, 0.00032, COL_WHITE_HOT, 0.92, true);
+    }
+    if (pDir?.visible) {
+      buf.addDiamond(pDir.xM, pDir.yM, isStationDirView ? 0.0068 : 0.0052, 0.00060, COL_CYAN, 0.98, false);
+      buf.addDiamond(pDir.xM, pDir.yM, 0.0025, 0.00034, COL_WHITE_HOT, 0.96, true);
+    }
+
+    // Animated traveling planet beacon gliding along the real orbital S-loop (with smooth wrap fade!)
+    const fIdx = prog * (n - 1);
+    const i0 = Math.min(n - 2, Math.floor(fIdx));
+    const frac = fIdx - i0;
+    const pa = projPts[i0];
+    const pb = projPts[i0 + 1];
+    // Match wrapFade cycle period to active loop period (`5.5s` when clamped, `RETRO_PERIOD` otherwise — closes FLAG-B05!)
+    const activeCycleU = (spec.clampPhase === "forward_in" || spec.clampPhase === "station_dir")
+      ? ((tSec % 5.5) / 5.5)
+      : rawU;
+    const wrapFade = Math.min(smoothstepAsc(0.0, 0.06, activeCycleU), 1.0 - smoothstepAsc(0.94, 1.0, activeCycleU));
+    if (pa.visible && pb.visible && wrapFade > 0.04) {
+      const bx = pa.xM + (pb.xM - pa.xM) * frac;
+      const by = pa.yM + (pb.yM - pa.yM) * frac;
+      const beaconCol = rxPhase === "retrograde" || rxPhase === "station_rx" ? COL_EMBER : resolveLiveCyanRgb(currentPresetId);
+      buf.addPulsingBeacon(bx, by, beaconCol, tSec, 0.0, 1.0 * (0.72 + 0.28 * wrapFade));
+    } else if (pa && !pa.visible) {
+      const pulse = 0.78 + 0.22 * Math.sin(tSec * 2.6);
+      buf.addHorizonRimBeacon(pa, COL_EMBER, pulse * wrapFade);
+      const midVec = path[i0];
+      if (midVec) {
+        pushHorizonPullTarget({ vec: [midVec[0], midVec[1], midVec[2]], tone: "retrograde", label: spec.planetName || "Retrograde", isBelow: true });
+      }
+    }
+  }
+
+  function renderPrecessionMode(spec, M, tSec) {
+    const signIdxFallback = toFiniteNumberOrNull(spec.signIndex) ?? 0;
+    const startDeg = toFiniteNumberOrNull(spec.tropicalStartDeg) ?? (signIdxFallback * 30);
+    const endDeg = toFiniteNumberOrNull(spec.tropicalEndDeg) ?? (startDeg + 30);
+    const spanDeg = mod360(endDeg - startDeg) || 30.0;
+    const pulse = 0.82 + 0.18 * Math.sin(tSec * 2.2);
+
+    // Lesson V Step 3 Dual-Layer Proof: Clean side-by-side 30° Tropical Cyan Boxes vs. Unequal Gold IAU Spans
+    // (Skip single-sign twin caliper + north Ecliptic Pole wedge so ZERO visual clutter overlaps the comparison!)
+    if (Array.isArray(spec.multiBrackets) && spec.multiBrackets.length) {
+      const drawOffsetBand = (sDeg, spDeg, offsetM, col, hw, alpha, isDashed = false) => {
+        const steps = 22;
+        let prev = null;
+        for (let i = 0; i <= steps; i++) {
+          const lon = mod360(sDeg + spDeg * (i / steps));
+          const v0 = eclipticLonToUnitVec(lon);
+          const v1 = eclipticLonToUnitVec(lon + 0.7);
+          const p0 = v0 ? projectVecThroughSky(v0, M) : null;
+          const p1 = v1 ? projectVecThroughSky(v1, M) : null;
+          if (p0 && p1 && p0.visible && p1.visible) {
+            const dx = p1.xM - p0.xM, dy = p1.yM - p0.yM;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            const pt = { xM: p0.xM + nx * offsetM, yM: p0.yM + ny * offsetM };
+            if (prev && Math.hypot(pt.xM - prev.xM, pt.yM - prev.yM) < 0.05) {
+              if (isDashed) buf.addDashedSegment(prev.xM, prev.yM, pt.xM, pt.yM, 0.0038, 0.0024, hw, col, alpha, true);
+              else buf.addGlowSegment(prev.xM, prev.yM, pt.xM, pt.yM, hw, col, alpha);
+            }
+            prev = pt;
+          } else {
+            prev = null;
+          }
+        }
+        for (const endLon of [sDeg, sDeg + spDeg]) {
+          const v0 = eclipticLonToUnitVec(endLon);
+          const v1 = eclipticLonToUnitVec(endLon + 0.7);
+          const p0 = v0 ? projectVecThroughSky(v0, M) : null;
+          const p1 = v1 ? projectVecThroughSky(v1, M) : null;
+          if (p0 && p1 && p0.visible && p1.visible) {
+            const dx = p1.xM - p0.xM, dy = p1.yM - p0.yM;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            buf.addGlowSegment(p0.xM, p0.yM, p0.xM + nx * offsetM, p0.yM + ny * offsetM, hw * 1.15, col, alpha);
+          }
+        }
+      };
+
+      for (const b of spec.multiBrackets) {
+        const bStart = toFiniteNumberOrNull(b?.startDeg);
+        if (bStart === null) continue;
+        const bSpan = toFiniteNumberOrNull(b?.spanDeg) ?? 30;
+        drawOffsetBand(bStart, bSpan, +0.0088, COL_CYAN, 0.00038, 0.94 * pulse, false);
+        drawEclipticDegreeTicks(bStart, bSpan, M, COL_CYAN, 10, 30);
+      }
+      if (Array.isArray(spec.iauSpans)) {
+        for (const s of spec.iauSpans) {
+          const sStart = toFiniteNumberOrNull(s?.startDeg);
+          const sSpan = toFiniteNumberOrNull(s?.spanDeg);
+          if (sStart === null || sSpan === null) continue;
+          drawOffsetBand(sStart, sSpan, -0.0098, COL_GOLD, 0.00040, 0.96, true);
+        }
+      }
+      return;
+    }
+
+    // Optional full-Ecliptic 12 × 30° seasonal division ticks ("Dividing the 360-degree path by twelve")
+    if (spec.showAllTwelveDivisions) {
+      drawEclipticArcSigned(0, 180, M, 0.00030, COL_GOLD, 0.78, 48);
+      drawEclipticArcSigned(180, 180, M, 0.00030, COL_GOLD, 0.78, 48);
+      drawEclipticDegreeTicks(0, 360, M, COL_GOLD, 30, 30);
+    }
+
+    // Animated sweep across the 30° Tropical slice
+    const sweepDur = toFiniteNumberOrNull(spec.sweepDurationSec) ?? 2.4;
+    const sweepFrac = spec.animateSweep === false ? 1.0 : easeOutCubic(tSec / Math.max(0.25, sweepDur));
+    const curSpan = spanDeg * Math.max(0.04, sweepFrac);
+
+    // Refined engraved 30° archival caliper arc along the live Ecliptic (slender, zero chunky bar!)
+    drawTropicalSignWedge(startDeg, curSpan, M, tSec, {
+      offsetM: 0.0016,
+      bandHalfW: 0.0010,
+      railHalfW: 0.00022,
+      centerHalfW: 0.00014,
+      gateHalf: 0.0052,
+      serifLen: 0.0026,
+      gateHalfW: 0.00028,
+      diamondR: 0.0022,
+      segs: 40,
+      pulse,
+      alpha: 0.82,
+      tone: "cyan",
+      showTicks: true,
+      showGates: true,
+      showStartGate: true,
+      showEndGate: sweepFrac > 0.88,
+      endGateDeg: startDeg + spanDeg,
+      showDiamonds: true,
+      showRimBeacons: true,
+    });
+
+    // Conformal Ecliptic Pole caliper legs: OPT-IN only (`showPoleCaliper === true`) so Precession
+    // NEVER shoots stray compass legs into NE no-man's-land — drift stays locked to the instrument!
+    if (spec.showPoleCaliper === true) {
+      const pole = getVisibleEclipticPole(M);
+      const vStart = eclipticLonToUnitVec(startDeg);
+      const pStart = vStart ? projectVecThroughSky(vStart, M) : null;
+      if (pole.proj && pole.proj.visible && pole.proj.enuZ >= 0.14 && pStart && pStart.visible) {
+        const compassAlpha = sweepFrac < 0.99 ? 0.72 : 0.34 + 0.08 * Math.sin(tSec * 1.8);
+        drawConformalMeridianLeg(pole.vec, startDeg, M, 0.00018, COL_GOLD, compassAlpha, 14);
+        drawConformalMeridianLeg(pole.vec, startDeg + curSpan, M, 0.00020, COL_CYAN, compassAlpha, 14);
+        drawConformalPoleProtractor(pole.vec, startDeg, curSpan, M, COL_GOLD, compassAlpha, 0.22, 16);
+      }
+    }
+
+    // Crisp 0° Aries (Vernal Equinox) anchor marker so viewers immediately see where 0° Aries starts!
+    if (spec.showVernalEquinoxAnchor !== false) {
+      const vEq = eclipticLonToUnitVec(0);
+      const pEq = vEq ? projectVecThroughSky(vEq, M) : null;
+      if (pEq && pEq.visible) {
+        buf.addSpotlightReticle(pEq.xM, pEq.yM, COL_GOLD, tSec, 0.98);
+        buf.addDiamond(pEq.xM, pEq.yM, 0.0044, 0.00038, COL_WHITE_HOT, 0.96, true);
+      } else if (pEq) {
+        buf.addHorizonRimBeacon(pEq, COL_GOLD, pulse, { force: true });
+      }
+    }
+
+    // Optional spotlighted planet reticle sitting right inside its glowing 30° seasonal slice (Lesson I Step 3)
+    const highlightLonDeg = toFiniteNumberOrNull(spec.highlightLonDeg);
+    if (highlightLonDeg !== null) {
+      const vHi = eclipticLonToUnitVec(highlightLonDeg);
+      const hp = vHi ? projectVecThroughSky(vHi, M) : null;
+      if (hp && hp.visible) {
+        buf.addSpotlightReticle(hp.xM, hp.yM, resolveLiveCyanRgb(currentPresetId), tSec, 0.98);
+      } else if (hp) {
+        buf.addHorizonRimBeacon(hp, resolveLiveCyanRgb(currentPresetId), pulse);
+      }
+    }
+
+    // Optional animated axial precession drift bridge (~30° for 150 BCE -> 2026 CE)
+    if (spec.showDriftArc) {
+      const targetDrift = toFiniteNumberOrNull(spec.driftSpanDeg) ?? 30.4;
+      const explicitDriftFrac = toFiniteNumberOrNull(spec.driftFrac);
+      const driftFrac = explicitDriftFrac !== null
+        ? Math.max(0.0, Math.min(1.0, explicitDriftFrac))
+        : easeOutCubic(Math.max(0, tSec - 0.35) / 2.2);
+      if (driftFrac > 0.02) {
+        const midTrop = mod360(startDeg + 15.0);
+        const curDrift = targetDrift * driftFrac;
+        drawEclipticArcSigned(midTrop, curDrift, M, 0.00038, COL_GOLD, 0.96 * pulse, 28);
+        drawEclipticDegreeTicks(midTrop, curDrift, M, COL_GOLD, 5, 10);
+        const vTrop = eclipticLonToUnitVec(midTrop);
+        const vSid = eclipticLonToUnitVec(midTrop + curDrift);
+        const pTrop = vTrop ? projectVecThroughSky(vTrop, M) : null;
+        const pSid = vSid ? projectVecThroughSky(vSid, M) : null;
+        if (pTrop && pTrop.visible) buf.addDiamond(pTrop.xM, pTrop.yM, 0.0028, 0.00028, COL_CYAN, 0.96, true);
+        if (pSid && pSid.visible) buf.addSpotlightReticle(pSid.xM, pSid.yM, COL_GOLD, tSec, 0.96);
+      }
+    }
+  }
+
+  /**
+   * Animated 12-House Horizon & Wheel overlay (Lesson I Step 4: local horizon dividing the sky into 12 Houses).
+   */
+  function renderHousesMode(spec, M, tSec) {
+    const pulse = 0.84 + 0.16 * Math.sin(tSec * 2.1);
+    const cx = SHEET.discCxM;
+    const cy = SHEET.discCyM;
+    const R = SHEET.discRM * 0.982;
+
+    // 1. High-visibility gold local horizon ring
+    buf.addRing(cx, cy, R, 0.00046, COL_GOLD, 0.88 * pulse, 96);
+    buf.addRing(cx, cy, R * 0.972, 0.00020, COL_GOLD, 0.42, 96);
+
+    // Resolve exact Ascendant rim azimuth so 3D House spokes lock 1:1 with the Exterior Brass 12-House Collar!
+    let baseAng = Math.PI;
+    let pAsc = null;
+    const ascLonDeg = toFiniteNumberOrNull(spec.ascLonDeg);
+    if (ascLonDeg !== null) {
+      const vAsc = eclipticLonToUnitVec(ascLonDeg);
+      pAsc = vAsc ? projectVecThroughSky(vAsc, M) : null;
+      if (pAsc) {
+        const dx = (pAsc.visible ? pAsc.xM : pAsc.rimXM) - cx;
+        const dy = (pAsc.visible ? pAsc.yM : pAsc.rimYM) - cy;
+        if (Math.hypot(dx, dy) > 0.015) {
+          baseAng = Math.atan2(dy, dx);
+        }
+      }
+    }
+
+    // 2. Twelve 30° House divisions sweeping sequentially counter-clockwise from Eastern Horizon (1st -> 4th -> 7th -> 10th)!
+    const revealCount = Math.min(12, Math.max(1, Math.floor(1 + (tSec / 0.24))));
+    for (let h = 0; h < revealCount; h++) {
+      const ang = baseAng + (h * Math.PI) / 6;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const isCardinal = h % 3 === 0;
+      const spokeT = Math.min(1.0, Math.max(0.0, (tSec - h * 0.20) / 0.42));
+      const lenFrac = easeOutCubic(spokeT);
+      const rIn = isCardinal ? 0.014 : 0.026;
+      const rOut = rIn + (R - rIn) * lenFrac;
+      const x0 = cx + ca * rIn;
+      const y0 = cy + sa * rIn;
+      const x1 = cx + ca * rOut;
+      const y1 = cy + sa * rOut;
+      if (isCardinal) {
+        buf.addGlowSegment(x0, y0, x1, y1, 0.00040, COL_GOLD, 0.92 * pulse);
+        if (lenFrac > 0.85) buf.addDiamond(cx + ca * R, cy + sa * R, 0.0038, 0.00030, COL_GOLD, 0.98, true);
+      } else {
+        buf.addDashedSegment(x0, y0, x1, y1, 0.0046, 0.0030, 0.00028, COL_CYAN, 0.78, true);
+        if (lenFrac > 0.85) buf.addDiamond(cx + ca * R, cy + sa * R, 0.0022, 0.00024, COL_GOLD, 0.82, true);
+      }
+    }
+
+    // 3. Eastern Horizon (Ascendant / 1st House) spotlight reticle locked to exact Ascendant azimuth!
+    buf.addSpotlightReticle(cx + Math.cos(baseAng) * R, cy + Math.sin(baseAng) * R, COL_GOLD, tSec, 0.98);
+
+    // 4. Optional natal Ascendant degree marker on the live Ecliptic
+    if (pAsc && pAsc.visible) {
+      buf.addPulsingBeacon(pAsc.xM, pAsc.yM, resolveLiveCyanRgb(currentPresetId), tSec, 1.0, 0.96);
+    }
+  }
+
+  /**
+   * Draw a subtle fading directional ray along the true Ecliptic from a visible vertex
+   * toward a below-horizon neighbor, stopping cleanly at the horizon rim!
+   */
+  function drawDirectionalEclipticRay(lonVisDeg, lonHidDeg, M, rgb) {
+    const safeVis = toFiniteNumberOrNull(lonVisDeg);
+    const safeHid = toFiniteNumberOrNull(lonHidDeg);
+    if (safeVis === null || safeHid === null) return;
+    let diff = mod360(safeHid) - mod360(safeVis);
+    if (diff > 180.0) diff -= 360.0;
+    if (diff < -180.0) diff += 360.0;
+    // Cap directional stub to ~26° along the Ecliptic so below-horizon triad pointers
+    // read as short directional vectors rather than a misleading 180° diameter line!
+    const cappedDiff = Math.sign(diff) * Math.min(Math.abs(diff), 26.0);
+    const steps = 16;
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const lon = mod360(safeVis + cappedDiff * f);
+      const v = eclipticLonToUnitVec(lon);
+      const proj = v ? projectVecThroughSky(v, M) : null;
+      if (!proj || !proj.visible) break;
+      if (prev && prev.visible) {
+        if (Math.hypot(proj.xM - prev.xM, proj.yM - prev.yM) < 0.05) {
+          const fade = Math.max(0.10, 0.65 * (1.0 - f * 0.85));
+          buf.addSegment(prev.xM, prev.yM, proj.xM, proj.yM, 0.00038, rgb, fade);
+        }
+      }
+      prev = proj;
+    }
+  }
+
+  function renderElementsMode(spec, M, tSec) {
+    const elName = spec.element || "Fire";
+    const rgb = ELEMENT_COLORS[elName] || COL_GOLD;
+    const lons = Array.isArray(spec.signIndices) && spec.signIndices.length === 3
+      ? spec.signIndices.map((idx) => mod360(idx * 30 + 15))
+      : (ELEMENT_MIDPOINTS_DEG[elName] || ELEMENT_MIDPOINTS_DEG.Fire);
+    const pulse = 0.78 + 0.22 * Math.sin(tSec * 2.4);
+
+    // 1. Delicate translucent 30° Ecliptic arc segments of the active element's 3 signs
+    for (let i = 0; i < 3; i++) {
+      const sStart = mod360(lons[i] - 15.0);
+      drawEclipticArcSigned(sStart, 30.0, M, 0.00072, rgb, 0.16 * pulse, 24);
+      drawEclipticArcSigned(sStart, 30.0, M, 0.00026, rgb, 0.86, 24);
+    }
+
+    const vecs = lons.map((lon) => eclipticLonToUnitVec(lon));
+    const pts = vecs.map((v) => (v ? projectVecThroughSky(v, M) : null));
+
+    // 2. Honest Grand Trine geometry smoothly clipped along spherical great circles (zero horizon pop!)
+    const triSweep = easeOutCubic(tSec / 1.8);
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3;
+      const a = pts[i];
+      const b = pts[j];
+      if (!a || !b) continue;
+      if (a.visible && b.visible) {
+        const hzFade = smoothstepAsc(0.0, 0.04, Math.min(a.enuZ, b.enuZ));
+        const ex = a.xM + (b.xM - a.xM) * triSweep;
+        const ey = a.yM + (b.yM - a.yM) * triSweep;
+        buf.addGlowSegment(a.xM, a.yM, ex, ey, 0.00028, rgb, 0.88 * hzFade);
+      } else if (a.visible || b.visible) {
+        drawGreatCircleHorizonClipped(vecs[i], vecs[j], M, 0.00026, rgb, 0.72, { dashed: false, steps: 24 });
+      }
+    }
+
+    // 3. Refined editorial hair-rings at visible midpoints or Horizon Rim Chevrons
+    const activeIdx = Number.isInteger(spec.activeSignIndex) ? spec.activeSignIndex : -1;
+    for (let i = 0; i < 3; i++) {
+      const p = pts[i];
+      if (!p) continue;
+      if (p.visible) {
+        buf.addSpotlightReticle(p.xM, p.yM, rgb, tSec, i === activeIdx ? 1.0 : 0.78);
+      } else {
+        buf.addHorizonRimBeacon(p, rgb, pulse, { force: i === activeIdx });
+      }
+    }
+
+    // 4. Real Natal Placements belonging to this Element — lit up synchronously with narration!
+    const elPlacements = Array.isArray(spec.elementPlacements) ? spec.elementPlacements : [];
+    const activeBodySet = new Set((Array.isArray(spec.activeBodies) ? spec.activeBodies : []).map((b) => String(b || "").toLowerCase()));
+    const planetRgbLookup = {
+      Sun: [1.00, 0.80, 0.28],
+      Moon: [0.95, 0.94, 0.90],
+      Mercury: [0.80, 0.86, 0.92],
+      Venus: [0.98, 0.84, 0.72],
+      Mars: [0.95, 0.36, 0.24],
+      Jupiter: [0.96, 0.70, 0.36],
+      Saturn: [0.90, 0.78, 0.50],
+      Uranus: [0.46, 0.86, 0.88],
+      Neptune: [0.42, 0.66, 0.98],
+      Pluto: [0.82, 0.66, 0.76],
+    };
+    for (let i = 0; i < elPlacements.length; i++) {
+      const ep = elPlacements[i];
+      const lon = toFiniteNumberOrNull(ep?.lonDeg);
+      if (lon === null) continue;
+      const v = eclipticLonToUnitVec(lon);
+      const p = v ? projectVecThroughSky(v, M) : null;
+      if (!p) continue;
+      const pCol = planetRgbLookup[ep.name] || rgb;
+      const isSpoken = activeBodySet.size === 0 || activeBodySet.has(String(ep.name || "").toLowerCase());
+      if (p.visible) {
+        buf.addSpotlightReticle(p.xM, p.yM, pCol, tSec, isSpoken ? 1.05 : 0.82);
+        buf.addDiamond(p.xM, p.yM, isSpoken ? 0.0052 : 0.0038, 0.00038, pCol, isSpoken ? 0.98 : 0.78, false);
+        buf.addDiamond(p.xM, p.yM, 0.0020, 0.00022, COL_WHITE_HOT, 0.95, true);
+        renderedPickables.push({
+          type: "natal_anchor",
+          label: `${ep.name} · ${ep.sign || ""}`.trim(),
+          bodyName: ep.name,
+          sign: ep.sign || TROPICAL_SIGN_NAMES[Math.floor(mod360(lon) / 30.0) % 12],
+          lonDeg: lon,
+          xM: p.xM,
+          yM: p.yM,
+          isFocused: isSpoken,
+          markerRadiusM: isSpoken ? 0.0066 : 0.0050,
+          hitRadiusM: 0.0135,
+        });
+      } else {
+        buf.addHorizonRimBeacon(p, pCol, pulse, { force: true });
+        if (isSpoken) {
+          pushHorizonPullTarget({ vec: v, tone: "gold", label: ep.name, isBelow: true });
+        }
+      }
+    }
+  }
+
+  function renderNatalTransitsMode(spec, M, tSec) {
+    const pulse = 0.78 + 0.22 * Math.sin(tSec * 2.4);
+    const natalAnchors = Array.isArray(spec.natalAnchors) ? spec.natalAnchors : [];
+    const transitPoints = Array.isArray(spec.transitPoints) ? spec.transitPoints : [];
+    const beams = Array.isArray(spec.beams) ? spec.beams : [];
+    const revealStage = toFiniteNumberOrNull(spec.revealStage) ?? 3; // 1=diamonds, 2=+planets, 3=+beams
+    const useSpotlight = Boolean(spec.spotlight);
+    const showGold = spec.showGold !== false;
+    const showCyan = spec.showCyan !== false;
+    const showBeams = spec.showBeams !== false;
+    const focusGoldAll = Boolean(spec.focusGoldAll);
+    const focusCyanAll = Boolean(spec.focusCyanAll);
+
+    // Optional clean Ecliptic clock-face highlight (Lesson I Step 2 Beat 0: fixed background stars + delicate Ecliptic clock track, ZERO planet reticles!)
+    if (spec.showEclipticClock) {
+      drawEclipticArcSigned(0, 180, M, 0.00026, COL_GOLD, 0.62 * pulse, 48);
+      drawEclipticArcSigned(180, 180, M, 0.00026, COL_GOLD, 0.62 * pulse, 48);
+      drawEclipticDegreeTicks(0, 360, M, COL_GOLD, 30, 30);
+    }
+
+    // Optional 30° Tropical Ecliptic Wedge(s) rendered BEFORE beams/markers so the tropical sector
+    // frames highlighted tropical placements while background IAU star constellations remain truthful.
+    renderTropicalWedges(spec.tropicalWedges, M, tSec);
+
+    // Optional Cusp Boundary Gate meridian (exact 0°00' threshold line for modular `cusp_explainer`!)
+    if (spec.cuspGate && toFiniteNumberOrNull(spec.cuspGate.boundaryLonDeg) !== null) {
+      const bLon = mod360(spec.cuspGate.boundaryLonDeg);
+      drawEclipticArcSigned(mod360(bLon - 8), 16, M, 0.00046, COL_GOLD, 0.92 * pulse, 20);
+      drawEclipticDegreeTicks(mod360(bLon - 5), 10, M, COL_GOLD, 1, 5);
+      const vGate = eclipticLonToUnitVec(bLon);
+      const pGate = vGate ? projectVecThroughSky(vGate, M) : null;
+      if (pGate && pGate.visible) {
+        buf.addSpotlightReticle(pGate.xM, pGate.yM, COL_GOLD, tSec, 0.96);
+        buf.addDiamond(pGate.xM, pGate.yM, 0.0056, 0.00044, COL_WHITE_HOT, 0.98, false);
+      } else if (pGate) {
+        buf.addHorizonRimBeacon(pGate, COL_GOLD, pulse, { force: true });
+      }
+    }
+
+    // 1. Connecting live transit beams (smooth orb-weighted hairline arcs + horizon-clipped spherical chords)
+    //    In Planets-only veil without a specific focused aspect/planet, suppress ambient below-horizon beams so the
+    //    isolated planetary field stays razor-clean.
+    const hasFocusedTarget = Boolean(useSpotlight || spec.focusedTransitName || spec.focusedNatalLabel);
+    if (revealStage >= 3 && showBeams) {
+      const beamSweep = spec.animateBeams ? easeOutCubic(tSec / 1.4) : 1.0;
+      for (let i = 0; i < beams.length; i++) {
+        const bm = beams[i];
+        if (!bm) continue;
+        const lonA = toFiniteNumberOrNull(bm.fromLonDeg ?? bm.lonA);
+        const lonB = toFiniteNumberOrNull(bm.toLonDeg ?? bm.lonB);
+        if (lonA === null || lonB === null) continue;
+        const rawBmAlpha = toFiniteNumberOrNull(bm.alpha);
+        const bmAlpha = rawBmAlpha !== null ? Math.max(0.0, Math.min(1.0, rawBmAlpha)) : 1.0;
+        if (bmAlpha < 0.03) continue;
+
+        const vecA = Array.isArray(bm.fromVec) && bm.fromVec.length >= 3 ? bm.fromVec : eclipticLonToUnitVec(lonA);
+        const vecB = Array.isArray(bm.toVec) && bm.toVec.length >= 3 ? bm.toVec : eclipticLonToUnitVec(lonB);
+        if (!vecA || !vecB) continue;
+        const pa = projectVecThroughSky(vecA, M);
+        const pb = projectVecThroughSky(vecB, M);
+        if (!pa || !pb) continue;
+        if (planetsOnlyVeil && !hasFocusedTarget && (!pa.visible || !pb.visible)) continue;
+        const rgb = toneToRgb(bm.tone || bm.aspectName?.toLowerCase());
+        const ang = toFiniteNumberOrNull(bm.angleDeg);
+
+        if (ang !== null && Math.abs(ang - 180.0) < 5.0) {
+          // Draw BOTH +180° and -180° ecliptic hemispheres naturally clipped to enuZ > 0 -> ZERO flip teleport!
+          const curHalf = 180.0 * Math.max(0.05, beamSweep);
+          drawEclipticArcSigned(lonA, +curHalf, M, 0.00028, rgb, 0.80 * bmAlpha, 36);
+          drawEclipticArcSigned(lonA, -curHalf, M, 0.00028, rgb, 0.80 * bmAlpha, 36);
+          if (spec.drawLiveCompass) {
+            drawEclipticDegreeTicks(lonA, +curHalf, M, rgb, 15, 30);
+            drawEclipticDegreeTicks(lonA, -curHalf, M, rgb, 15, 30);
+          }
+        } else {
+          let diffDeg = mod360(lonB) - mod360(lonA);
+          if (diffDeg > 180.0) diffDeg -= 360;
+          if (diffDeg < -180.0) diffDeg += 360;
+          if (Math.abs(diffDeg) >= 3.0) {
+            const curDiff = diffDeg * Math.max(0.05, beamSweep);
+            drawEclipticArcSigned(lonA, curDiff, M, 0.00044, rgb, 0.92 * bmAlpha, 48);
+            if (spec.drawLiveCompass) {
+              drawEclipticDegreeTicks(lonA, curDiff, M, rgb, 15, 30);
+            }
+          } else if (pa.visible) {
+            // Tight Conjunction (|Δλ| < 3°): luminous concentric Conjunction Halo + 4-point Compass Starburst!
+            const cPulse = 0.88 + 0.12 * Math.sin(tSec * 2.4);
+            buf.addRing(pa.xM, pa.yM, 0.0054, 0.00028, COL_GOLD, 0.88 * bmAlpha * cPulse, 32);
+            buf.addRing(pa.xM, pa.yM, 0.0068, 0.00018, rgb, 0.56 * bmAlpha * cPulse, 32);
+            buf.addGlowSegment(pa.xM - 0.0065, pa.yM, pa.xM + 0.0065, pa.yM, 0.00028, COL_GOLD, 0.78 * bmAlpha);
+            buf.addGlowSegment(pa.xM, pa.yM - 0.0065, pa.xM, pa.yM + 0.0065, 0.00028, COL_GOLD, 0.78 * bmAlpha);
+          }
+        }
+
+        const ax = pa.visible ? pa.xM : pa.rimXM;
+        const ay = pa.visible ? pa.yM : pa.rimYM;
+        const bx = pb.visible ? pb.xM : pb.rimXM;
+        const by = pb.visible ? pb.yM : pb.rimYM;
+
+        if (pa.visible && pb.visible) {
+          const hzFade = smoothstepAsc(0.0, 0.04, Math.min(pa.enuZ, pb.enuZ));
+          const ex = pa.xM + (pb.xM - pa.xM) * beamSweep;
+          const ey = pa.yM + (pb.yM - pa.yM) * beamSweep;
+          // Luminous two-pass glowing beam (wide soft atmospheric halo + crisp glowing core!)
+          buf.addGlowSegment(pa.xM, pa.yM, ex, ey, 0.00095, rgb, 0.34 * bmAlpha * hzFade);
+          buf.addGlowSegment(pa.xM, pa.yM, ex, ey, 0.00046, rgb, 0.86 * bmAlpha * hzFade);
+          buf.addDashedSegment(pa.xM, pa.yM, ex, ey, 0.0046, 0.0028, 0.00042, rgb, 0.98 * bmAlpha * hzFade, true);
+        } else if (pa.visible || pb.visible) {
+          // Clip smoothly along the true spherical great circle to enuZ = 0 (ZERO nadir-whip chord!)
+          drawGreatCircleHorizonClipped(vecA, vecB, M, 0.00028, rgb, 0.68 * bmAlpha, { dashed: true, steps: 26 });
+        }
+
+        // LIVE DYNAMIC BRASS DRAFTING COMPASS on real-date aspect sky jumps (60°, 90°, 120°, 180°)!
+        // Interior-clamped hinge guarantees compass stays locked INSIDE the circular Pathfindr instrument!
+        if (spec.drawLiveCompass && i === 0) {
+          const isOppBeam = ang !== null && Math.abs(ang - 180.0) < 5.0;
+          const isSqBeam = ang !== null && Math.abs(ang - 90.0) < 5.0;
+          if (isOppBeam) {
+            const ex = ax + (bx - ax) * beamSweep;
+            const ey = ay + (by - ay) * beamSweep;
+            buf.addGlowSegment(ax, ay, ex, ey, 0.00040, COL_GOLD, 0.72 * bmAlpha);
+            if (beamSweep > 0.45) {
+              const mx = 0.5 * (ax + bx);
+              const my = 0.5 * (ay + by);
+              buf.addRing(mx, my, 0.0064, 0.00034, COL_GOLD, 0.94 * pulse, 32);
+              buf.addRing(mx, my, 0.0040, 0.00024, rgb, 0.86, 24);
+              buf.addDiamond(mx, my, 0.0022, 0.00024, COL_WHITE_HOT, 0.96, true);
+            }
+          } else {
+            const tipX = ax + (bx - ax) * beamSweep;
+            const tipY = ay + (by - ay) * beamSweep;
+            const dx = tipX - ax;
+            const dy = tipY - ay;
+            const chord = Math.hypot(dx, dy);
+            if (chord > 0.006) {
+              const mx = 0.5 * (ax + tipX);
+              const my = 0.5 * (ay + tipY);
+              let nx = -dy / chord;
+              let ny = dx / chord;
+              // Always orient brass compass hinge inward toward center of the Pathfindr circle!
+              if ((SHEET.discCxM - mx) * nx + (SHEET.discCyM - my) * ny < 0) {
+                nx = -nx;
+                ny = -ny;
+              }
+              const h = Math.max(0.032, Math.min(0.092, chord * 0.64));
+              let hx = mx + nx * h;
+              let hy = my + ny * h;
+              const hdx = hx - SHEET.discCxM;
+              const hdy = hy - SHEET.discCyM;
+              const hr = Math.hypot(hdx, hdy);
+              const maxHr = SHEET.discRM * 0.80;
+              if (hr > maxHr && hr > 1e-6) {
+                const s = maxHr / hr;
+                hx = SHEET.discCxM + hdx * s;
+                hy = SHEET.discCyM + hdy * s;
+              }
+              buf.addDraftingCompass(hx, hy, ax, ay, tipX, tipY, rgb, 0.96 * bmAlpha, {
+                machined: true,
+                primaryRgb: activePalette.primary || COL_GOLD,
+                coreRgb: activePalette.core || COL_WHITE_HOT,
+              });
+              // Crisp right-angle 90° square mark at brass hinge for Squares!
+              if (isSqBeam && beamSweep > 0.55) {
+                const ux = ax - hx, uy = ay - hy;
+                const vx = tipX - hx, vy = tipY - hy;
+                const lu = Math.hypot(ux, uy) || 1;
+                const lv = Math.hypot(vx, vy) || 1;
+                const sqS = 0.014;
+                const p1x = hx + (ux / lu) * sqS, p1y = hy + (uy / lu) * sqS;
+                const p2x = hx + (vx / lv) * sqS, p2y = hy + (vy / lv) * sqS;
+                const pcx = p1x + (vx / lv) * sqS, pcy = p1y + (vy / lv) * sqS;
+                buf.addGlowSegment(p1x, p1y, pcx, pcy, 0.00038, COL_GOLD, 0.94);
+                buf.addGlowSegment(p2x, p2y, pcx, pcy, 0.00038, COL_GOLD, 0.94);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. High-contrast warm amber-gold Natal Planet Medallions (distinct per-body icons, strictly <= 6.4 mm)
+    if (revealStage >= 1 && showGold) {
+      const nAlpha = toFiniteNumberOrNull(spec.natalAlpha) ?? 1.0;
+      const ignite = Boolean(spec.natalIgnitePulse || focusGoldAll);
+      const isLightPal = currentPresetId === "ARCHIVAL_SUN";
+      for (let i = 0; i < natalAnchors.length; i++) {
+        const na = natalAnchors[i];
+        const lon = toFiniteNumberOrNull(na?.lonDeg);
+        if (lon === null) continue;
+        const naVec = eclipticLonToUnitVec(lon);
+        const p = naVec ? projectVecThroughSky(naVec, M) : null;
+        if (!p) continue;
+        const isFocusedAnchor = Boolean(
+          spec.focusedNatalLabel &&
+          String(na.label || "").toLowerCase() === String(spec.focusedNatalLabel).toLowerCase()
+        );
+        const isPrimaryNatalTarget = isFocusedAnchor || (useSpotlight && natalAnchors.length === 1);
+        if (p.visible) {
+          const hzFade = smoothstepAsc(0.0, 0.035, p.enuZ);
+          const eff = nAlpha * hzFade;
+          if (eff > 0.02) {
+            const natalBodyName = na.bodyName || String(na.label || "").replace(/^(?:Natal|Birth)\s+/i, "").trim();
+            const rMed = (ignite || isFocusedAnchor) ? 0.0053 : 0.0046;
+            buf.addNatalBodyMedallion(p.xM, p.yM, natalBodyName, rMed, eff, {
+              isLightPaper: isLightPal,
+              isFocused: ignite || isFocusedAnchor,
+            });
+            const resolvedSign = na.sign || TROPICAL_SIGN_NAMES[Math.floor(mod360(lon) / 30.0) % 12];
+            if (!spec.suppressAnchorLabels) {
+              renderedPickables.push({
+                type: "natal_anchor",
+                label: na.label || "Birth Placement",
+                bodyName: natalBodyName || "Birth",
+                sign: resolvedSign,
+                lonDeg: lon,
+                xM: p.xM,
+                yM: p.yM,
+                isFocused: ignite || isFocusedAnchor,
+                markerRadiusM: (ignite || isFocusedAnchor) ? 0.0064 : 0.0054,
+                hitRadiusM: isFocusedAnchor ? 0.0135 : 0.0115,
+              });
+            }
+          }
+          if (isPrimaryNatalTarget) {
+            pushHorizonPullTarget({ vec: naVec, tone: "gold", label: na.label || na.bodyName || "Natal", isBelow: false });
+          }
+        } else if (useSpotlight || isFocusedAnchor) {
+          buf.addHorizonRimBeacon(p, activePalette.primary || COL_GOLD, pulse * nAlpha, { force: true });
+          pushHorizonPullTarget({ vec: naVec, tone: "gold", label: na.label || na.bodyName || "Natal", isBelow: true });
+        }
+      }
+    }
+
+    // 3. Live Planet points: crisp celestial cyan collar ring (<= 6.4 mm) when Cyan Live Planets is ON,
+    //    plus focused spotlight reticle ONLY on explicitly focused/spotlighted planets (never dumping signs on all planets!).
+    const transitBeaconRgb = resolveLiveCyanRgb(currentPresetId);
+    if (revealStage >= 2 && showCyan) {
+      for (let i = 0; i < transitPoints.length; i++) {
+        const tp = transitPoints[i];
+        const lon = toFiniteNumberOrNull(tp?.lonDeg);
+        const vec = Array.isArray(tp?.vec) && tp.vec.length >= 3
+          ? tp.vec
+          : (lon !== null ? eclipticLonToUnitVec(lon) : null);
+        if (!vec) continue;
+        const p = projectVecThroughSky(vec, M);
+        if (!p) continue;
+        const isFocusedTp = Boolean(
+          spec.focusedTransitName &&
+          String(tp.label || "").toLowerCase() === String(spec.focusedTransitName).toLowerCase()
+        );
+        const isPrimaryTransitTarget = isFocusedTp || Boolean(tp.spotlight) || (useSpotlight && transitPoints.length === 1);
+        if (p.visible) {
+          const hzFade = smoothstepAsc(0.0, 0.035, p.enuZ);
+          if (hzFade > 0.03) {
+            const isExplicitFocus = Boolean(useSpotlight || tp.spotlight || isFocusedTp);
+            const showCollar = Boolean(isExplicitFocus || focusCyanAll || spec.forceCyanRings);
+            if (isExplicitFocus) {
+              const sc = isFocusedTp ? 1.0 : 0.90;
+              const isLightPal = currentPresetId === "ARCHIVAL_SUN";
+              const planetRgb = tp.label ? getCanonicalPlanetRgb(tp.label, isLightPal) : transitBeaconRgb;
+              buf.addSpotlightReticle(p.xM, p.yM, planetRgb, tSec, sc * (0.86 + 0.14 * hzFade));
+              buf.addRing(p.xM, p.yM, 0.0064 * sc, 0.00020, transitBeaconRgb, 0.88 * hzFade, 32);
+            } else if (showCollar) {
+              // Subtle live-cyan perimeter collar clearly linking live planet glyphs to "Cyan = Live Planets"
+              buf.addRing(p.xM, p.yM, 0.0056, 0.00017, transitBeaconRgb, 0.56 * hzFade, 28);
+            }
+            const resolvedSign = tp.sign || (lon !== null ? TROPICAL_SIGN_NAMES[Math.floor(mod360(lon) / 30.0) % 12] : "");
+            renderedPickables.push({
+              type: "transit_point",
+              label: tp.label || "Planet",
+              bodyName: tp.label || "Planet",
+              sign: resolvedSign,
+              lonDeg: lon,
+              xM: p.xM,
+              yM: p.yM,
+              isFocused: isExplicitFocus,
+              isRetrograde: Boolean(tp.isRetrograde),
+              markerRadiusM: isExplicitFocus ? 0.0064 : 0.0056,
+              hitRadiusM: isFocusedTp ? 0.0135 : 0.0115,
+            });
+          }
+          if (isPrimaryTransitTarget) {
+            pushHorizonPullTarget({ vec, tone: tp.isRetrograde ? "retrograde" : "cyan", label: tp.label || "Planet", isBelow: false });
+          }
+          // Bold fast-motion cyan wake behind + dashed +24h forward trajectory ahead of Moon (Lesson II Step 3)
+          const motionArcDeg = toFiniteNumberOrNull(tp.motionArcDeg);
+          if (lon !== null && motionArcDeg !== null && Math.abs(motionArcDeg) > 0.5) {
+            const span = motionArcDeg;
+            drawEclipticArcSigned(lon, span, M, 0.00145, COL_CYAN, 0.28, 28);
+            drawEclipticArcSigned(lon, span, M, 0.00064, COL_CYAN, 0.98, 28);
+            drawEclipticDegreeTicks(lon, span, M, COL_CYAN, 3, 6);
+            const vOrigin = eclipticLonToUnitVec(mod360(lon + span));
+            const pOrigin = vOrigin ? projectVecThroughSky(vOrigin, M) : null;
+            if (pOrigin && pOrigin.visible) {
+              buf.addDiamond(pOrigin.xM, pOrigin.yM, 0.0046, 0.00055, COL_GOLD, 0.92);
+            }
+          }
+          const forwardArcDeg = toFiniteNumberOrNull(tp.forwardArcDeg);
+          if (lon !== null && forwardArcDeg !== null && Math.abs(forwardArcDeg) > 1.0) {
+            const fSpan = forwardArcDeg;
+            const segs = 12;
+            for (let s = 0; s < segs; s += 2) {
+              const lonA = mod360(lon + (fSpan * s) / segs);
+              const lonB = mod360(lon + (fSpan * Math.min(segs, s + 1.15)) / segs);
+              const vA = eclipticLonToUnitVec(lonA);
+              const vB = eclipticLonToUnitVec(lonB);
+              const pA = vA ? projectVecThroughSky(vA, M) : null;
+              const pB = vB ? projectVecThroughSky(vB, M) : null;
+              if (pA && pB && pA.visible && pB.visible) {
+                buf.addGlowSegment(pA.xM, pA.yM, pB.xM, pB.yM, 0.00046, COL_CYAN, 0.84);
+              }
+            }
+            const vPrev = eclipticLonToUnitVec(mod360(lon + fSpan * 0.82));
+            const vTip = eclipticLonToUnitVec(mod360(lon + fSpan));
+            const pPrev = vPrev ? projectVecThroughSky(vPrev, M) : null;
+            const pTip = vTip ? projectVecThroughSky(vTip, M) : null;
+            if (pPrev && pTip && pPrev.visible && pTip.visible) {
+              const dx = pTip.xM - pPrev.xM;
+              const dy = pTip.yM - pPrev.yM;
+              const dLen = Math.hypot(dx, dy);
+              if (dLen > 1e-5) {
+                const ux = dx / dLen, uy = dy / dLen;
+                const nx = -uy, ny = ux;
+                const ah = 0.0048, aw = 0.0028;
+                buf.addGlowSegment(pTip.xM, pTip.yM, pTip.xM - ux * ah + nx * aw, pTip.yM - uy * ah + ny * aw, 0.00046, COL_CYAN, 0.94);
+                buf.addGlowSegment(pTip.xM, pTip.yM, pTip.xM - ux * ah - nx * aw, pTip.yM - uy * ah - ny * aw, 0.00046, COL_CYAN, 0.94);
+              }
+            }
+          }
+        } else if (
+          useSpotlight ||
+          tp.spotlight ||
+          (spec.focusedTransitName && String(tp.label || "").toLowerCase() === String(spec.focusedTransitName).toLowerCase())
+        ) {
+          const planetColors = {
+            Sun: [1.00, 0.80, 0.28], Moon: [0.95, 0.94, 0.90], Mercury: [0.80, 0.86, 0.92],
+            Venus: [0.98, 0.84, 0.72], Mars: [0.95, 0.36, 0.24], Jupiter: [0.96, 0.70, 0.36],
+            Saturn: [0.90, 0.78, 0.50], Uranus: [0.46, 0.86, 0.88], Neptune: [0.42, 0.66, 0.98],
+            Pluto: [0.82, 0.66, 0.76],
+          };
+          const rimCol = planetColors[tp.label] || transitBeaconRgb;
+          buf.addHorizonRimBeacon(p, rimCol, pulse, { force: true });
+          pushHorizonPullTarget({ vec, tone: tp.isRetrograde ? "retrograde" : "cyan", label: tp.label || "Planet", isBelow: true });
+        }
+      }
+    }
+  }
+
+  /**
+   * Animated Natal Placement Degree Sweep (`mode: "natal_placement"`):
+   * Engraved 30° zodiac bracket + smooth 0° -> degInSign vernier sweep + astrolabe diamond lock,
+   * handing off seamlessly to the Horizon-Circle Directional Pull Shader if below horizon!
+   */
+  function renderNatalPlacementMode(spec, M, tSec) {
+    const pal = activePalette || PRESET_PALETTES.ASA_SMITH_1850;
+    const rawTargetLon = toFiniteNumberOrNull(spec.targetLonDeg);
+    if (rawTargetLon === null) return;
+    const targetLon = mod360(rawTargetLon);
+    const signIdx = Number.isInteger(spec.signIndex)
+      ? ((spec.signIndex % 12) + 12) % 12
+      : Math.floor(targetLon / 30.0);
+    const rawSignStart = toFiniteNumberOrNull(spec.signStartLonDeg);
+    const signStart = rawSignStart !== null
+      ? mod360(rawSignStart)
+      : signIdx * 30.0;
+    const rawDegInSign = toFiniteNumberOrNull(spec.degreeInSign);
+    const degInSign = rawDegInSign !== null
+      ? Math.max(0.0, Math.min(30.0, rawDegInSign))
+      : mod360(targetLon - signStart);
+
+    const targetVec = Array.isArray(spec.vec) && spec.vec.length >= 3
+      ? spec.vec
+      : eclipticLonToUnitVec(targetLon);
+    if (!targetVec) return;
+    const pTarget = projectVecThroughSky(targetVec, M);
+    if (!pTarget) return;
+    const fadeIn = easeOutCubic(tSec / 0.28);
+    const sweepDur = Math.max(0.25, toFiniteNumberOrNull(spec.sweepDurationSec) ?? 1.55);
+    const sweepFrac = spec.animateSweep === false ? 1.0 : easeOutCubic((tSec - 0.12) / sweepDur);
+    const curDeg = degInSign * sweepFrac;
+    const tone = String(spec.tone || "gold").toLowerCase();
+    const sweepCol = tone === "tension" || tone === "retrograde"
+      ? pal.ember
+      : (tone === "flow" ? pal.accent : pal.primary);
+
+    // 1. Quiet 30° zodiac sign calibration bracket + `[` `]` end-gates
+    drawTropicalSignWedge(signStart, 30.0, M, tSec, {
+      alpha: fadeIn,
+      segs: 36,
+      showBand: false,
+      showRails: false,
+      showCenterArc: true,
+      centerHalfW: 0.00018,
+      centerAlphaScale: 0.50,
+      centerRgb: pal.primary,
+      tickRgb: pal.primary,
+      gateRgb: pal.primary,
+      gateHalf: 0.0058,
+      serifLen: 0.0028,
+      gateHalfW: 0.00028,
+      showTicks: true,
+      showGates: true,
+      showDiamonds: false,
+      showRimBeacons: false,
+    });
+
+    // 2. Calibrated 0° -> degInSign illuminated sweep + 1°/2°/5°/10° vernier ticks
+    if (curDeg >= 0.15) {
+      drawEclipticArcSigned(signStart, curDeg, M, 0.00092, sweepCol, 0.20 * fadeIn, 48);
+      drawEclipticArcSigned(signStart, curDeg, M, 0.00038, sweepCol, 0.96 * fadeIn, 48);
+      const minorStep = degInSign <= 12 ? 1 : 2;
+      for (let d = minorStep; d <= curDeg - 0.2; d += minorStep) {
+        const is10 = (d % 10) === 0;
+        const is5 = !is10 && (d % 5) === 0;
+        const lon = mod360(signStart + d);
+        const v0 = eclipticLonToUnitVec(lon);
+        const v1 = eclipticLonToUnitVec(lon + 0.5);
+        const p0 = v0 ? projectVecThroughSky(v0, M) : null;
+        const p1 = v1 ? projectVecThroughSky(v1, M) : null;
+        if (!p0 || !p1 || !p0.visible || !p1.visible) continue;
+        const dx = p1.xM - p0.xM, dy = p1.yM - p0.yM;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-6) continue;
+        const nx = -dy / len, ny = dx / len;
+        const halfTick = is10 ? 0.0035 : (is5 ? 0.0022 : 0.0012);
+        const halfW = is10 ? 0.00024 : (is5 ? 0.00016 : 0.00011);
+        const tCol = is10 ? pal.core : sweepCol;
+        const tAlpha = (is10 ? 0.94 : (is5 ? 0.80 : 0.62)) * fadeIn;
+        buf.addSegment(p0.xM - nx * halfTick, p0.yM - ny * halfTick, p0.xM + nx * halfTick, p0.yM + ny * halfTick, halfW, tCol, tAlpha);
+      }
+
+      // Leading-edge vernier needle gliding along Ecliptic
+      const lonCur = mod360(signStart + curDeg);
+      const vCur = eclipticLonToUnitVec(lonCur);
+      const vCurNext = eclipticLonToUnitVec(lonCur + 0.5);
+      const pCur = vCur ? projectVecThroughSky(vCur, M) : null;
+      const pCurNext = vCurNext ? projectVecThroughSky(vCurNext, M) : null;
+      if (pCur && pCurNext && pCur.visible && pCurNext.visible) {
+        const dx = pCurNext.xM - pCur.xM, dy = pCurNext.yM - pCur.yM;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        buf.addGlowSegment(pCur.xM - nx * 0.0058, pCur.yM - ny * 0.0058, pCur.xM - nx * 0.0018, pCur.yM - ny * 0.0018, 0.00020, pal.core, 0.90 * fadeIn);
+        buf.addGlowSegment(pCur.xM + nx * 0.0018, pCur.yM + ny * 0.0018, pCur.xM + nx * 0.0058, pCur.yM + ny * 0.0058, 0.00020, pal.core, 0.90 * fadeIn);
+        buf.addDisc(pCur.xM, pCur.yM, 0.0010, pal.core, 0.96 * fadeIn, 12);
+      }
+    }
+
+    // 3. Refined Editorial Astrolabe Diamond Lock (tight <= 6.8 mm perimeter trace + subtle steady vernier ticks; zero shockwaves!)
+    const lockT = spec.animateSweep === false
+      ? 1.0
+      : easeOutCubic((tSec - (0.12 + sweepDur * 0.92)) / 0.36);
+    lastSweepFrac = sweepFrac;
+    lastLockT = lockT;
+
+    const isTargetVisible = Boolean(pTarget.visible && pTarget.enuZ >= 0.012);
+    pushHorizonPullTarget({
+      vec: targetVec,
+      tone: spec.tone || "gold",
+      label: spec.label || spec.planetName || "Placement",
+      isBelow: !isTargetVisible,
+    });
+    if (isTargetVisible) {
+      if (lockT > 0.02) {
+        const isLightPal = currentPresetId === "ARCHIVAL_SUN";
+        const rPerimeter = 0.0060; // Strictly <= 0.0068 m editorial cap
+        const bodyKey = spec.planetName || spec.label || "Birth";
+        buf.addNatalBodyMedallion(pTarget.xM, pTarget.yM, bodyKey, 0.0054, lockT, {
+          isLightPaper: isLightPal,
+          isFocused: true,
+        });
+        const resolvedSign = spec.signName || spec.sign || TROPICAL_SIGN_NAMES[signIdx];
+        renderedPickables.push({
+          type: "natal_anchor",
+          label: spec.label || spec.planetName || "Birth Placement",
+          bodyName: spec.planetName || spec.label || "Placement",
+          sign: resolvedSign,
+          lonDeg: targetLon,
+          degreeInSign: degInSign,
+          xM: pTarget.xM,
+          yM: pTarget.yM,
+          isFocused: true,
+          markerRadiusM: 0.0064,
+          hitRadiusM: 0.0140,
+        });
+        // Subtle steady ecliptic-normal vernier hairlines strictly within <= 6.8 mm outer radius
+        const vNext = eclipticLonToUnitVec(targetLon + 0.6);
+        const pNext = vNext ? projectVecThroughSky(vNext, M) : null;
+        if (pNext && pNext.visible) {
+          const dx = pNext.xM - pTarget.xM, dy = pNext.yM - pTarget.yM;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len, ny = dx / len;
+          const vIn = rPerimeter + 0.00014;
+          const vOut = MAX_EDITORIAL_RETICLE_RADIUS_M;
+          buf.addSegment(pTarget.xM - nx * vOut, pTarget.yM - ny * vOut, pTarget.xM - nx * vIn, pTarget.yM - ny * vIn, 0.00012, pal.core, 0.72 * lockT);
+          buf.addSegment(pTarget.xM + nx * vIn, pTarget.yM + ny * vIn, pTarget.xM + nx * vOut, pTarget.yM + ny * vOut, 0.00012, pal.core, 0.72 * lockT);
+        }
+      }
+    }
+
+    lastNatalSweep = {
+      liveDeg: Number(curDeg.toFixed(1)),
+      targetDeg: Number(degInSign.toFixed(1)),
+      visible: pTarget.visible,
+      locked: lockT >= 0.98,
+    };
+  }
+
+  /**
+   * Resolve ANY sky measurement endpoint (live planet, constellation, star, RA/Dec, J2000 vec, or ecliptic lon).
+   * Enforces Strict Laws 2 & 3: zero null->0 coercion and never emits `eclLonDeg` for constellations or fixed stars.
+   * Live solar system bodies (`100..111`, non-natal) resolve from `resolverCtx.planets` BEFORE falling back to
+   * any cached `t.vec` so the 3D WebGL brass divider tracks moving planets in real time during playback/scrubbing.
+   */
+  function resolveMeasureTarget(t, resolverCtx, skyMatrix = null) {
+    if (!t || typeof t !== "object") return null;
+    const taxonomy = classifyCompassTarget(t);
+    const isConOrStar = taxonomy === "constellation" || taxonomy === "fixed_star";
+    const resolvedKind = typeof t.kind === "string" && t.kind
+      ? t.kind
+      : (taxonomy === "sky_planet" ? "sky" : taxonomy === "natal_body" ? "natal" : taxonomy);
+    const isNatalTarget = Boolean(t.isNatal || resolvedKind === "natal");
+    const validEclLon = isConOrStar ? null : toFiniteNumberOrNull(t.eclLonDeg);
+    const ent = toFiniteNumberOrNull(t.entityIndex);
+    const intEnt = ent !== null && Number.isInteger(ent) ? ent : null;
+
+    // 0. Live Local Zenith tracks current `uSkyMatrix` up-column dynamically during time scrub
+    if (t.isLiveZenith === true && skyMatrix) {
+      const e = (ArrayBuffer.isView(skyMatrix) || Array.isArray(skyMatrix)) ? skyMatrix : skyMatrix.elements;
+      if (e && e.length >= 9) {
+        const zx = e[2], zy = e[5], zz = e[8];
+        const zl = Math.hypot(zx, zy, zz);
+        if (Number.isFinite(zl) && zl > 1e-12) {
+          return {
+            vec: [zx / zl, zy / zl, zz / zl],
+            eclLonDeg: null,
+            kind: "sky_point",
+            bodyName: null,
+            shortName: null,
+            label: t.label || t.name || "Local Zenith",
+            name: t.name || t.label || "Local Zenith",
+            entityIndex: null,
+            isNatal: false,
+            isRetrograde: false,
+          };
+        }
+      }
+    }
+
+    // 1. Live Solar System bodies & Lunar Nodes (100..111, non-natal): ALWAYS prefer live ephemeris over frozen `t.vec`
+    if (intEnt !== null && intEnt >= 100 && intEnt <= 111 && !isNatalTarget && Array.isArray(resolverCtx?.planets)) {
+      const p = resolverCtx.planets.find((x) => toFiniteNumberOrNull(x?.entityIndex) === intEnt);
+      if (p) {
+        let vec = null;
+        if (Array.isArray(p.j2000Vec) && p.j2000Vec.length >= 3) {
+          vec = p.j2000Vec;
+        } else {
+          const pRa = toFiniteNumberOrNull(p.raDeg);
+          const pDec = toFiniteNumberOrNull(p.decDeg);
+          if (pRa !== null && pDec !== null) {
+            vec = eqOfDateToJ2000Vec(pRa, pDec);
+          }
+        }
+        if (vec) {
+          return {
+            vec,
+            eclLonDeg: toFiniteNumberOrNull(p.eclLonDeg),
+            kind: t.kind || "sky",
+            bodyName: t.bodyName || p.name || null,
+            shortName: t.shortName || p.name || null,
+            label: t.label || t.name || p.name || "Planet",
+            name: t.name || p.name || "Planet",
+            entityIndex: intEnt,
+            isNatal: false,
+            isRetrograde: Boolean(p.isRetrograde),
+          };
+        }
+      }
+    }
+
+    // 2. Direct J2000 unit vector (natal points, constellations with centroidJ2000, stars, sky points, or fallback)
+    if (Array.isArray(t.vec) && t.vec.length >= 3) {
+      const vx = toFiniteNumberOrNull(t.vec[0]);
+      const vy = toFiniteNumberOrNull(t.vec[1]);
+      const vz = toFiniteNumberOrNull(t.vec[2]);
+      if (vx !== null && vy !== null && vz !== null) {
+        const l = Math.hypot(vx, vy, vz);
+        if (l > 1e-12) {
+          return {
+            vec: [vx / l, vy / l, vz / l],
+            eclLonDeg: validEclLon,
+            kind: resolvedKind,
+            bodyName: t.bodyName ?? null,
+            shortName: t.shortName ?? null,
+            label: t.label || t.name || "Sky Point",
+            name: t.name || t.label || "Sky Point",
+            entityIndex: intEnt,
+            isNatal: isNatalTarget,
+            isRetrograde: Boolean(t.isRetrograde),
+          };
+        }
+      }
+    }
+
+    // 3. IAU Constellation by entityIndex (1..88)
+    if (intEnt !== null && intEnt >= 1 && intEnt <= 88 && typeof resolverCtx?.getConstellationVec === "function") {
+      const cv = resolverCtx.getConstellationVec(intEnt);
+      if (cv) {
+        return {
+          vec: cv,
+          eclLonDeg: null,
+          kind: "constellation",
+          bodyName: null,
+          shortName: null,
+          label: t.label || t.name || `Constellation #${intEnt}`,
+          name: t.name || t.label || `Constellation #${intEnt}`,
+          entityIndex: intEnt,
+          isNatal: false,
+          isRetrograde: false,
+        };
+      }
+    }
+
+    // 4. Fixed star by catalog starIndex
+    if (Number.isInteger(t.starIndex) && resolverCtx?.starsCatalog?.positions) {
+      const i3 = t.starIndex * 3;
+      const pos = resolverCtx.starsCatalog.positions;
+      if (i3 >= 0 && i3 + 2 < pos.length) {
+        return {
+          vec: [pos[i3], pos[i3 + 1], pos[i3 + 2]],
+          eclLonDeg: null,
+          kind: "fixed_star",
+          bodyName: null,
+          shortName: null,
+          label: t.label || t.name || "Star",
+          name: t.name || "Star",
+          entityIndex: intEnt,
+          isNatal: false,
+          isRetrograde: false,
+        };
+      }
+    }
+
+    // 5. Explicit RA/Dec coordinates (J2000 default; `raDecFrame: "of_date"` precessed)
+    const raDeg = toFiniteNumberOrNull(t.raDeg);
+    const decDeg = toFiniteNumberOrNull(t.decDeg);
+    if (raDeg !== null && decDeg !== null) {
+      const vec = t.raDecFrame === "of_date"
+        ? eqOfDateToJ2000Vec(raDeg, decDeg)
+        : (() => {
+            const ra = raDeg * DEG2RAD;
+            const dec = decDeg * DEG2RAD;
+            const cd = Math.cos(dec);
+            return [cd * Math.cos(ra), cd * Math.sin(ra), Math.sin(dec)];
+          })();
+      return {
+        vec,
+        eclLonDeg: validEclLon,
+        kind: resolvedKind,
+        bodyName: t.bodyName ?? null,
+        shortName: t.shortName ?? null,
+        label: t.label || t.name || "Sky Point",
+        name: t.name || "Sky Point",
+        entityIndex: intEnt,
+        isNatal: isNatalTarget,
+        isRetrograde: false,
+      };
+    }
+
+    // 6. Ecliptic longitude fallback (NEVER for constellations or fixed stars)
+    if (!isConOrStar && validEclLon !== null) {
+      const latDeg = toFiniteNumberOrNull(t.eclLatDeg) ?? 0;
+      const vec = eclipticLonToUnitVec(validEclLon, latDeg);
+      if (!vec) return null;
+      return {
+        vec,
+        eclLonDeg: mod360(validEclLon),
+        kind: resolvedKind,
+        bodyName: t.bodyName ?? null,
+        shortName: t.shortName ?? null,
+        label: t.label || t.name || "Ecliptic Point",
+        name: t.name || "Ecliptic Point",
+        entityIndex: intEnt,
+        isNatal: isNatalTarget,
+        isRetrograde: false,
+      };
+    }
+    return null;
+  }
+
+  /**
+   * Interactive Live Brass Compass Measurement (`mode: "compass_measure"`):
+   * Measures true great-circle separation & ecliptic aspect between ANY two live targets,
+   * animates a machined brass astronomer's divider with interior clamped hinge, and aims the
+   * Horizon-Circle Directional Pull Shader if either endpoint dips below the horizon!
+   */
+  function renderCompassMeasureMode(spec, M, tSec, resolverCtx) {
+    const pal = activePalette || PRESET_PALETTES.ASA_SMITH_1850;
+    const resA = resolveMeasureTarget(spec.targetA, resolverCtx, M);
+    const resB = resolveMeasureTarget(spec.targetB, resolverCtx, M);
+
+    if (resA && !resB) {
+      const ptA = projectVecThroughSky(resA.vec, M);
+      if (ptA.visible) {
+        buf.addSpotlightReticle(ptA.xM, ptA.yM, pal.primary, tSec, 1.02);
+      }
+      pushHorizonPullTarget({ vec: resA.vec, tone: "gold", label: resA.name, isBelow: !ptA.visible });
+      lastMeasurement = {
+        greatCircleDeg: null,
+        eclipticDeltaDeg: null,
+        nameA: resA.name,
+        nameB: null,
+        visibleA: ptA.visible,
+        visibleB: false,
+        midpointSheetXY: ptA.visible ? [ptA.xM, ptA.yM] : null,
+      };
+      return;
+    }
+    if (!resA || !resB) return;
+
+    const vA = resA.vec;
+    const vB = resB.vec;
+    const cx = vA[1] * vB[2] - vA[2] * vB[1];
+    const cy = vA[2] * vB[0] - vA[0] * vB[2];
+    const cz = vA[0] * vB[1] - vA[1] * vB[0];
+    const crossLen = Math.hypot(cx, cy, cz);
+    const dotAB = Math.max(-1.0, Math.min(1.0, vA[0] * vB[0] + vA[1] * vB[1] + vA[2] * vB[2]));
+    const omegaRad = Math.atan2(crossLen, dotAB);
+    const greatCircleDeg = omegaRad * (180.0 / Math.PI);
+
+    const bothAstrological = isAstrologicalTarget(resA) && isAstrologicalTarget(resB);
+    const eclipticDeltaDeg = bothAstrological
+      ? computeEclipticDeltaDeg(resA.eclLonDeg, resB.eclLonDeg)
+      : null;
+
+    const openDur = Math.max(0.20, Number(spec.openDurationSec ?? 0.78));
+    const openFrac = spec.animateOpen === false ? 1.0 : easeOutCubic(tSec / openDur);
+
+    const ptA = projectVecThroughSky(vA, M);
+    const ptB = projectVecThroughSky(vB, M);
+
+    // 1. True Great-Circle SLERP Arc with calibrated 5° / 15° graduation ticks
+    const segs = Math.max(16, Math.min(72, Math.ceil(greatCircleDeg * 0.75)));
+    const sinO = Math.sin(omegaRad);
+    let prev = null;
+    let tipProj = ptB;
+    const sampleSlerp = (f) => {
+      if (sinO < 1e-4) {
+        const vx = vA[0] * (1 - f) + vB[0] * f;
+        const vy = vA[1] * (1 - f) + vB[1] * f;
+        const vz = vA[2] * (1 - f) + vB[2] * f;
+        const l = Math.hypot(vx, vy, vz) || 1;
+        return [vx / l, vy / l, vz / l];
+      }
+      const w0 = Math.sin((1 - f) * omegaRad) / sinO;
+      const w1 = Math.sin(f * omegaRad) / sinO;
+      return [w0 * vA[0] + w1 * vB[0], w0 * vA[1] + w1 * vB[1], w0 * vA[2] + w1 * vB[2]];
+    };
+
+    for (let i = 0; i <= segs; i++) {
+      const f = (i / segs) * openFrac;
+      const proj = projectVecThroughSky(sampleSlerp(f), M);
+      if (i === segs) tipProj = proj;
+      if (proj.visible && prev && prev.visible) {
+        if (Math.hypot(proj.xM - prev.xM, proj.yM - prev.yM) < 0.065) {
+          const hzFade = smoothstepAsc(0.0, 0.04, Math.min(proj.enuZ, prev.enuZ));
+          if (hzFade > 0.02) {
+            buf.addGlowSegment(prev.xM, prev.yM, proj.xM, proj.yM, 0.00034, pal.primary, 0.94 * hzFade);
+          }
+        }
+      }
+      prev = proj;
+    }
+
+    // Perpendicular graduation ticks every 5° (minor) & 15° (major) along SLERP arc
+    const curDeg = greatCircleDeg * openFrac;
+    for (let deg = 5; deg < curDeg - 1.5; deg += 5) {
+      const isMaj = (deg % 15) === 0;
+      const f0 = deg / Math.max(1e-4, greatCircleDeg);
+      const f1 = Math.min(1.0, (deg + 0.6) / Math.max(1e-4, greatCircleDeg));
+      const p0 = projectVecThroughSky(sampleSlerp(f0), M);
+      const p1 = projectVecThroughSky(sampleSlerp(f1), M);
+      if (!p0.visible || !p1.visible) continue;
+      const dx = p1.xM - p0.xM, dy = p1.yM - p0.yM;
+      const len = Math.hypot(dx, dy);
+      if (len < 1e-6) continue;
+      const nx = -dy / len, ny = dx / len;
+      const hTick = isMaj ? 0.0030 : 0.0015;
+      buf.addSegment(
+        p0.xM - nx * hTick, p0.yM - ny * hTick,
+        p0.xM + nx * hTick, p0.yM + ny * hTick,
+        isMaj ? 0.00020 : 0.00012,
+        isMaj ? pal.core : pal.primary,
+        isMaj ? 0.88 : 0.64
+      );
+    }
+
+    // Optional ecliptic comparison arc when requested (astrological targets only)
+    if ((spec.arcType === "ecliptic" || spec.arcType === "both") && bothAstrological && resA.eclLonDeg != null && resB.eclLonDeg != null) {
+      let diff = mod360(resB.eclLonDeg) - mod360(resA.eclLonDeg);
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      drawEclipticArcSigned(resA.eclLonDeg, diff * openFrac, M, 0.00020, pal.accent, 0.56, 36);
+    }
+
+    // 2. Machined Brass Divider with interior-clamped hinge
+    let midXY = null;
+    if (ptA.visible && tipProj.visible) {
+      const mx = 0.5 * (ptA.xM + tipProj.xM);
+      const my = 0.5 * (ptA.yM + tipProj.yM);
+      midXY = [mx, my];
+      const dx = tipProj.xM - ptA.xM;
+      const dy = tipProj.yM - ptA.yM;
+      const chord = Math.hypot(dx, dy);
+      if (chord > 0.006) {
+        let nx = -dy / chord;
+        let ny = dx / chord;
+        // Always orient hinge inward toward disc center!
+        if ((SHEET.discCxM - mx) * nx + (SHEET.discCyM - my) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const h = Math.max(0.028, Math.min(0.090, chord * 0.62));
+        let hx = mx + nx * h;
+        let hy = my + ny * h;
+        // Soft-clamp hinge inside 0.84 * discRM so finial never clips horizon rim
+        const hdx = hx - SHEET.discCxM;
+        const hdy = hy - SHEET.discCyM;
+        const hr = Math.hypot(hdx, hdy);
+        const maxHr = SHEET.discRM * 0.84;
+        if (hr > maxHr && hr > 1e-6) {
+          const s = maxHr / hr;
+          hx = SHEET.discCxM + hdx * s;
+          hy = SHEET.discCyM + hdy * s;
+        }
+        buf.addDraftingCompass(hx, hy, ptA.xM, ptA.yM, tipProj.xM, tipProj.yM, pal.accent, 0.94, {
+          machined: true,
+          primaryRgb: pal.primary,
+          coreRgb: pal.core,
+        });
+      }
+    }
+
+    // 3. Refined Endpoint Reticles + Below-Horizon / Off-Aperture Pull Handoff (both endpoints)
+    if (ptA.visible) {
+      buf.addSpotlightReticle(ptA.xM, ptA.yM, pal.primary, tSec, 0.96);
+    }
+    if (ptB.visible) {
+      buf.addSpotlightReticle(ptB.xM, ptB.yM, pal.accent, tSec, 0.96);
+    }
+    pushHorizonPullTarget({ vec: vA, tone: "gold", label: resA.name, isBelow: !ptA.visible });
+    pushHorizonPullTarget({ vec: vB, tone: "cyan", label: resB.name, isBelow: !ptB.visible });
+
+    // 4. Interactive Constellations Traversed Traveler Bead along true J2000 SLERP arc
+    const rawTravT = toFiniteNumberOrNull(spec.traversalProgress);
+    if (rawTravT !== null) {
+      const travT = Math.max(0.0, Math.min(1.0, rawTravT));
+      const vTrav = sampleSlerp(travT);
+      const ptTrav = projectVecThroughSky(vTrav, M);
+      const travPulse = 0.84 + 0.16 * Math.sin(tSec * 4.2);
+      if (ptTrav && ptTrav.visible) {
+        buf.addSpotlightReticle(ptTrav.xM, ptTrav.yM, pal.core, tSec * 1.4, 0.92);
+        buf.addDiamond(ptTrav.xM, ptTrav.yM, 0.0024 * travPulse, 0.00024, pal.core, 0.96, true);
+      } else if (ptTrav) {
+        buf.addHorizonRimBeacon(ptTrav, pal.core, travPulse, { force: true, broadArc: false });
+      }
+      pushHorizonPullTarget({
+        vec: vTrav,
+        tone: "gold",
+        label: spec.traversalLabel || "Traversed Constellation",
+        isBelow: !ptTrav?.visible,
+      });
+    }
+
+    lastMeasurement = {
+      greatCircleDeg: Number(greatCircleDeg.toFixed(2)),
+      eclipticDeltaDeg: eclipticDeltaDeg != null ? Number(eclipticDeltaDeg.toFixed(2)) : null,
+      nameA: resA.name,
+      nameB: resB.name,
+      visibleA: ptA.visible,
+      visibleB: ptB.visible,
+      midpointSheetXY: midXY,
+    };
+  }
+
+  function setDemo(spec) {
+    if (!spec || typeof spec !== "object" || !spec.mode) {
+      clearDemo();
+      return;
+    }
+    const prevMode = currentSpec?.mode ?? null;
+    const keepProg = Boolean(prevMode === "retrograde" && spec.mode === "retrograde" && spec.keepProgress === true);
+    const keepElapsed = Boolean(prevMode === spec.mode && spec.keepElapsed === true);
+    currentSpec = { ...spec };
+
+    if (spec.mode === "retrograde" && spec.jumpToPhase === true && spec.phaseId) {
+      const { rxU, dirU } = getRetrogradeTiming(currentSpec);
+      const pid = String(spec.phaseId).toLowerCase();
+      let targetU = rxU * 0.45;
+      if (pid === "station_rx") targetU = rxU;
+      else if (pid === "retrograde") targetU = (rxU + dirU) * 0.5;
+      else if (pid === "station_dir" || pid === "direct") targetU = dirU;
+      else if (pid === "forward_out") targetU = dirU + (1.0 - dirU) * 0.55;
+      else targetU = rxU * 0.45; // "forward" | "forward_in"
+      elapsedSec = targetU * RETRO_PERIOD;
+      rxProgress = targetU;
+    } else if (!keepProg && !keepElapsed) {
+      elapsedSec = (spec.mode === "retrograde" && spec.progress != null)
+        ? Math.max(0.0, Math.min(1.0, Number(spec.progress))) * RETRO_PERIOD
+        : 0.0;
+      rxProgress = Number(spec.progress ?? 0.0);
+      rxPhase = spec.mode === "retrograde" ? "forward_in" : "active";
+    }
+    group.visible = true;
+  }
+
+  function setSelectionReticle(target) {
+    if (!target || typeof target !== "object") {
+      selectionReticle = null;
+      if (!currentSpec) {
+        group.visible = false;
+        buf.reset();
+        buf.commit();
+      }
+      return;
+    }
+    const sameTarget = Boolean(
+      selectionReticle &&
+      target.name &&
+      selectionReticle.name === target.name
+    );
+    selectionReticle = { ...target };
+    if (!sameTarget) {
+      reticleTimeSec = 0.0;
+    }
+    group.visible = true;
+  }
+
+  function clearDemo() {
+    currentSpec = null;
+    rxProgress = 0.0;
+    rxRawU = 0.0;
+    rxStationRxU = 0.30;
+    rxStationDirU = 0.70;
+    rxPhase = "idle";
+    lastSweepFrac = 1.0;
+    lastLockT = 1.0;
+    activeHorizonPull = null;
+    activeHorizonPullTargets = [];
+    lastMeasurement = null;
+    lastNatalSweep = null;
+    renderedPickables = [];
+    group.userData.overlayMarkers = [];
+    group.userData.overlayActive = false;
+    group.userData.overlayMode = null;
+    if (!selectionReticle) {
+      group.visible = false;
+      buf.reset();
+      buf.commit();
+    }
+  }
+
+  function setElapsed(sec) {
+    if (!currentSpec) return;
+    elapsedSec = Math.max(0.0, Number(sec) || 0.0);
+  }
+
+  function setPaused(paused) {
+    if (!currentSpec) return;
+    currentSpec = { ...currentSpec, paused: Boolean(paused) };
+  }
+
+  function setCompassTraversalProgress(t, label = "") {
+    if (!currentSpec || currentSpec.mode !== "compass_measure") return;
+    const validT = toFiniteNumberOrNull(t);
+    currentSpec = {
+      ...currentSpec,
+      traversalProgress: validT !== null ? Math.max(0.0, Math.min(1.0, validT)) : null,
+      traversalLabel: validT !== null ? String(label || "") : "",
+    };
+  }
+
+  function renderSelectionReticle(target, M, tSec) {
+    if (!target || !M) return;
+    let unitVec = null;
+    if (Array.isArray(target.vec) && target.vec.length >= 3) {
+      unitVec = target.vec;
+    } else {
+      const reticleLon = toFiniteNumberOrNull(target.lonDeg);
+      if (reticleLon !== null) {
+        unitVec = eclipticLonToUnitVec(reticleLon);
+      }
+    }
+    if (!unitVec) return;
+
+    const p = projectVecThroughSky(unitVec, M);
+    const pulse = 0.76 + 0.24 * Math.sin(tSec * 2.2);
+    const pal = activePalette || PRESET_PALETTES.ASA_SMITH_1850;
+    const col = target.isRetrograde ? pal.ember : pal.primary;
+
+    if (p && p.visible) {
+      // Single restrained, tight engraved focus sight <= 6.8 mm — never swallows neighboring planets!
+      buf.addSpotlightReticle(p.xM, p.yM, col, tSec, 1.0);
+      pushHorizonPullTarget({
+        vec: unitVec,
+        tone: target.isRetrograde ? "retrograde" : "gold",
+        label: target.name || "Target",
+        isBelow: false,
+      });
+    } else if (p) {
+      // Hand off below-horizon reticle smoothly to the Horizon-Circle Directional Pull Shader + crisp rim marker!
+      pushHorizonPullTarget({
+        vec: unitVec,
+        tone: target.isRetrograde ? "retrograde" : "gold",
+        label: target.name || "Target",
+        isBelow: true,
+      });
+      buf.addHorizonRimBeacon(p, col, pulse, { force: true });
+    }
+  }
+
+  function update(skyMatrix3, dtSec = 0.0, resolverCtx = null) {
+    activeHorizonPull = null;
+    activeHorizonPullTargets = [];
+    lastMeasurement = null;
+    lastNatalSweep = null;
+    renderedPickables = [];
+    if ((!currentSpec && !selectionReticle) || !skyMatrix3) return;
+    const dtClamped = Math.max(0.0, Math.min(0.1, Number(dtSec) || 0.0));
+    if (selectionReticle) {
+      reticleTimeSec += dtClamped;
+    }
+    if (currentSpec) {
+      const isPaused = Boolean(currentSpec.paused === true || currentSpec.animated === false);
+      if (!isPaused) {
+        elapsedSec += dtClamped;
+      }
+    }
+    buf.reset();
+
+    if (currentSpec?.showRimHighlight) {
+      renderRimDegreeHighlight(elapsedSec);
+    }
+
+    if (currentSpec) {
+      switch (currentSpec.mode) {
+        case "aspect":
+          renderAspectMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "retrograde":
+          renderRetrogradeMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "precession":
+          renderPrecessionMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "houses":
+          renderHousesMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "elements":
+          renderElementsMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "natal_transits":
+          renderNatalTransitsMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "natal_placement":
+          renderNatalPlacementMode(currentSpec, skyMatrix3, elapsedSec);
+          break;
+        case "compass_measure":
+          renderCompassMeasureMode(currentSpec, skyMatrix3, elapsedSec, resolverCtx);
+          break;
+        default:
+          break;
+      }
+    }
+
+    if (selectionReticle) {
+      renderSelectionReticle(selectionReticle, skyMatrix3, reticleTimeSec);
+    }
+
+    const hasBelowHorizonPull = activeHorizonPullTargets.some((t) => t.isBelow);
+    const needRimClip = Boolean(currentSpec?.showRimHighlight || selectionReticle || hasBelowHorizonPull || buf.hasRimBeacon());
+    mat.uniforms.uClipR.value = needRimClip ? 1.035 : 0.992;
+
+    group.userData.overlayMarkers = renderedPickables;
+    group.userData.overlayActive = Boolean(group.visible && renderedPickables.length > 0);
+    group.userData.overlayMode = currentSpec?.mode ?? null;
+
+    buf.commit();
+  }
+
+  function applyZState(zStack) {
+    if (!zStack?.planets) return;
+    // Sit cleanly above `planets` and strictly below `typography`
+    group.position.z = zStack.planets.zTop + 0.000010;
+    mesh.renderOrder = zStack.planets.renderOrder + 2;
+  }
+
+  function getState() {
+    return {
+      active: Boolean(currentSpec),
+      mode: currentSpec?.mode ?? null,
+      paused: Boolean(currentSpec?.paused === true || currentSpec?.animated === false),
+      elapsedSec: Number(elapsedSec.toFixed(4)),
+      reticleTimeSec: Number(reticleTimeSec.toFixed(4)),
+      retroPeriod: RETRO_PERIOD,
+      progress: Number(rxProgress.toFixed(5)),
+      rawU: Number(rxRawU.toFixed(5)),
+      rxU: Number(rxStationRxU.toFixed(4)),
+      dirU: Number(rxStationDirU.toFixed(4)),
+      sweepFrac: Number(lastSweepFrac.toFixed(4)),
+      lockT: Number(lastLockT.toFixed(4)),
+      phase: rxPhase,
+      spec: currentSpec,
+      measurement: lastMeasurement,
+      natalSweep: lastNatalSweep,
+      horizonPull: activeHorizonPull,
+      horizonPullTargets: activeHorizonPullTargets,
+    };
+  }
+
+  function pick(xM, yM) {
+    if (!group.visible || !renderedPickables.length) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < renderedPickables.length; i++) {
+      const item = renderedPickables[i];
+      const d = Math.hypot(xM - item.xM, yM - item.yM);
+      if (d <= item.hitRadiusM && d < bestDist) {
+        bestDist = d;
+        best = { ...item, distM: d };
+      }
+    }
+    return best;
+  }
+
+  function dispose() {
+    buf.dispose();
+    mat.dispose();
+  }
+
+  return {
+    group,
+    mesh,
+    setSkyTimeState,
+    setPresetPalette,
+    setPlanetsOnlyVeil,
+    getHorizonPullTarget,
+    getHorizonPullTargets,
+    setDemo,
+    setSelectionReticle,
+    setElapsed,
+    setPaused,
+    setCompassTraversalProgress,
+    clearDemo,
+    update,
+    applyZState,
+    getState,
+    pick,
+    resolveMeasureTarget,
+    dispose,
+  };
+}

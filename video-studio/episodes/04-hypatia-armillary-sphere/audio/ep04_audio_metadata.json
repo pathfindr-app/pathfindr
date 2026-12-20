@@ -1,0 +1,242 @@
+{
+  "episode": "04-hypatia-armillary-sphere",
+  "title": "Hypatia of Alexandria & The Spinning Armillary Sphere",
+  "voiceover": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/audio/ep04_vo_master.wav",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Leda",
+    "selected_take": "take_1 (warm conversational pacing, textbook 'AR-mih-ler-ee' and 'high-PAY-sha', zero stumbles)",
+    "word_count": 108,
+    "duration_sec": 44.75,
+    "recommended_video_end_sec": 45.55,
+    "codec": "pcm_s16le",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "size_bytes": 2148078,
+    "loudness": {
+      "integrated_lufs": -14.47,
+      "true_peak_dbtp": -1.3,
+      "lra_lu": 2.2,
+      "threshold_lufs": -24.84,
+      "target": "-14.2 LUFS / -1.4 dBTP"
+    },
+    "transcript_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/audio/ep04_vo_transcript.json",
+    "subtitles_srt": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/audio/ep04_vo_subtitles.srt",
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "stumbles": 0,
+      "pronunciations": {
+        "armillary sphere": "PASS ('AR-mih-ler-ee sphere')",
+        "meridian": "PASS",
+        "celestial equator": "PASS",
+        "zodiac": "PASS",
+        "Alexandria": "PASS (both instances)",
+        "Hypatia": "PASS ('high-PAY-sha')",
+        "Mediterranean": "PASS",
+        "astronomy and astrology": "PASS",
+        "Map of the Heavens": "PASS"
+      },
+      "caption_spelling_note": "Raw ASR writes '12', '4th', '15', 'sky reading' (unhyphenated), 'map of the heavens' lowercase, and prefixes 'Speaker 1:'. Burn captions using canonical spelling from SCRIPT_AND_SHOTLIST.md."
+    },
+    "beats": [
+      {
+        "beat": "Beat 01",
+        "title": "Anti-Scroll Hook",
+        "speech_start_sec": 0.0,
+        "speech_end_sec": 6.468,
+        "recommended_cut_start_sec": 0.0,
+        "recommended_cut_end_sec": 6.547,
+        "text": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings."
+      },
+      {
+        "beat": "Beat 02",
+        "title": "Precision Armillary Ring Anatomy",
+        "speech_start_sec": 6.626,
+        "speech_end_sec": 15.156,
+        "recommended_cut_start_sec": 6.547,
+        "recommended_cut_end_sec": 15.401,
+        "text": "It's called an armillary sphere—horizon, meridian, celestial equator, and one tilted golden band for the twelve signs of the zodiac.",
+        "internal_pause_sec": 8.508
+      },
+      {
+        "beat": "Beat 03",
+        "title": "Real GIS Alexandria Map + Hypatia Character",
+        "speech_start_sec": 15.645,
+        "speech_end_sec": 23.695,
+        "recommended_cut_start_sec": 15.401,
+        "recommended_cut_end_sec": 24.047,
+        "text": "In fourth-century Alexandria, the mathematician and astronomer Hypatia refined these instruments and taught scholars from across the Mediterranean.",
+        "recommended_map_to_hypatia_split_sec": 17.454
+      },
+      {
+        "beat": "Beat 04",
+        "title": "Spinning Sky & Zodiac Houses",
+        "speech_start_sec": 24.4,
+        "speech_end_sec": 31.205,
+        "recommended_cut_start_sec": 24.047,
+        "recommended_cut_end_sec": 31.475,
+        "text": "By aligning the rings to your latitude, you could watch stars rise, planets wander, and zodiac houses shift across the sky."
+      },
+      {
+        "beat": "Beat 05",
+        "title": "Legacy Across Centuries",
+        "speech_start_sec": 31.746,
+        "speech_end_sec": 38.09,
+        "recommended_cut_start_sec": 31.475,
+        "recommended_cut_end_sec": 38.399,
+        "text": "Even after Alexandria's great halls faded, her geometry shaped sky-reading for the next fifteen centuries."
+      },
+      {
+        "beat": "Beat 06",
+        "title": "Tight Live Coded Web Engine Payoff",
+        "speech_start_sec": 38.708,
+        "speech_end_sec": 44.75,
+        "recommended_cut_start_sec": 38.399,
+        "recommended_cut_end_sec": 45.55,
+        "text": "That's why our live Map of the Heavens flips cleanly between astronomy and astrology. Part five is next.",
+        "cta_start_sec": 43.927,
+        "cta_end_sec": 44.75
+      }
+    ],
+    "popin_cues": [
+      {
+        "cue": "spinning golden rings",
+        "type": "visual_cut",
+        "start_sec": 4.9,
+        "end_sec": 6.47
+      },
+      {
+        "cue": "armillary sphere",
+        "type": "callout",
+        "start_sec": 7.32,
+        "end_sec": 8.3
+      },
+      {
+        "cue": "horizon",
+        "type": "ring_HORIZON",
+        "start_sec": 8.72,
+        "end_sec": 9.45
+      },
+      {
+        "cue": "meridian",
+        "type": "ring_MERIDIAN",
+        "start_sec": 9.5,
+        "end_sec": 10.1
+      },
+      {
+        "cue": "celestial equator",
+        "type": "ring_EQUATOR",
+        "start_sec": 10.21,
+        "end_sec": 11.45
+      },
+      {
+        "cue": "twelve signs of the zodiac",
+        "type": "ring_ZODIAC_ECLIPTIC",
+        "start_sec": 13.45,
+        "end_sec": 15.16
+      },
+      {
+        "cue": "Alexandria",
+        "type": "place",
+        "start_sec": 16.55,
+        "end_sec": 17.35
+      },
+      {
+        "cue": "Hypatia",
+        "type": "person",
+        "start_sec": 19.05,
+        "end_sec": 19.68
+      },
+      {
+        "cue": "Mediterranean",
+        "type": "place",
+        "start_sec": 22.75,
+        "end_sec": 23.7
+      },
+      {
+        "cue": "stars rise",
+        "type": "visual_cue",
+        "start_sec": 27.2,
+        "end_sec": 27.9
+      },
+      {
+        "cue": "planets wander",
+        "type": "visual_cue",
+        "start_sec": 28.15,
+        "end_sec": 29.05
+      },
+      {
+        "cue": "zodiac houses",
+        "type": "visual_cue",
+        "start_sec": 29.3,
+        "end_sec": 30.15
+      },
+      {
+        "cue": "Alexandria's great halls",
+        "type": "place",
+        "start_sec": 32.45,
+        "end_sec": 33.95
+      },
+      {
+        "cue": "fifteen centuries",
+        "type": "callout",
+        "start_sec": 36.9,
+        "end_sec": 38.09
+      },
+      {
+        "cue": "Map of the Heavens",
+        "type": "product_reveal",
+        "start_sec": 39.65,
+        "end_sec": 40.65
+      },
+      {
+        "cue": "astronomy and astrology",
+        "type": "toggle_cue",
+        "start_sec": 41.8,
+        "end_sec": 43.39
+      },
+      {
+        "cue": "Part five is next.",
+        "type": "cta",
+        "start_sec": 43.93,
+        "end_sec": 44.75
+      }
+    ]
+  },
+  "score": {
+    "name": "score_esoteric_ocean_cosmos",
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_ocean_cosmos.mp3",
+    "assigned_episodes": [
+      "04-hypatia-armillary-sphere",
+      "06-celestial-globes-zodiac-atlases",
+      "07-polynesian-star-compass"
+    ],
+    "model": "lyria-3.5",
+    "response_id": "v1_ChZfUmtpYV8teEY1M2dqZG9QNjdITmNREhZfUmtpYV8teEY1M2dqZG9QNjdITmNR",
+    "duration_sec": 174.55,
+    "codec": "mp3",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "bit_rate_bps": 192356,
+    "size_bytes": 4196974,
+    "loudness": {
+      "integrated_lufs": -11.38,
+      "true_peak_dbtp": -0.05,
+      "lra_lu": 11.3,
+      "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.2 to -14.5 LUFS VO (smooth sidechain/ducking)"
+    },
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "segments_audited": "0:00-1:00 and 1:00-2:00",
+      "vibe_verdict": "PASS — serene, luminous esoteric yoga & celestial wayfinding atmosphere; silky crystal singing bowls, gentle hypnotic handpan pulse, airy wooden flute swells, and subtle warm ocean-breeze harmonic drone; zero drums, zero whimsical folk bells, zero vocals.",
+      "musical_arc": {
+        "0:00-0:18": "Silky crystal singing bowls and celestial harp harmonics over gentle warm ocean-breeze drone swell",
+        "0:18-0:59": "Gentle grounded handpan pulse enters cleanly at 18.0s, followed by airy wooden flute swells at 23.0s",
+        "1:00-2:00": "Luminous airy wooden flute melody soars over steady hypnotic handpan pulse and ocean-breeze drone pad"
+      },
+      "recommended_editor_offset_sec": 18.0,
+      "alternate_ep07_ocean_intro_offset_sec": 14.5,
+      "offset_rationale": "Starting at -ss 18.0 (with 0.3s fade-in) locks the gentle hypnotic handpan pulse right onto Beat 01, blooms with airy wooden flute at ~5s, and rises into the soaring celestial flute climax around 42-52s for Beat 06. Optional -ss 14.5 for Ep 07 gives 3.5s of ocean-breeze shimmer on the hook before handpan locks in."
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "ep_num": 10,
+  "slug": "10-dendera-zodiac-egypt",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Frames 59.8s and 61.2s of ep10_v1_contact_sheet_8f.png show the appended V1 CTA tail (cta_01_community_daily.wav) frozen on a static flat Ephemeris Natalis Scorpio chart PNG (ms_05_scorpio_dune_tarot_tarot_back.png) inside a dark 'PATHFINDR DAILY SKY STORIES' frame, with zero real Pathfindr web/mobile app UI demo anywhere in the episode (violates Rule D & Rule E).",
+    "Frame 50.1s of ep10_v1_contact_sheet_8f.png (Beat 08, cardstock_dune_tarot_zenith.mp4 with overlaid beat08_poster_frame.png 'MAP OF THE HEAVENS') shows a generic dark circular zenith star chart immediately followed by the dark static Ephemeris Natalis card at 53.99s-62.0s, creating a back-to-back dark chart/sky-map cut (violates Rule B).",
+    "Beat 08 narration ('yet the ancient constellations carved in Dendera still wheel overhead every single night') sits on a generic zenith wheel that highlights none of the named Dendera constellations (Leo, Taurus, Libra, Pisces).",
+    "ep10_v1_manifest.json still records the legacy asset name heavens_b2_ep10_archival_to_ahsoka.mp4 in assets_featured and documents the static ms_05_scorpio_dune_tarot_tarot_back.png CTA visual, diverging from timeline.json (which ends at 53.99s without the appended 53.99s-62.00s CTA tail)."
+  ],
+  "string_swaps": [],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "08",
+      "target_filename": "ep10_v2_nb_dendera_night_wheel.png",
+      "prompt": "Warm After Skool editorial history-book gouache and ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, looking upward past carved sunlit-sandstone Temple of Hathor lotus columns along the Nile into a deep twilight indigo night sky where delicate golden astronomical constellation lines of Leo, Taurus, Libra, and Pisces wheel overhead above the temple cornice, clean upper-third framing leaving room for subtle top framing and clean lower-third sky-free stone terrace for captions, NO TEXT, NO LETTERS, NO WATERMARK.",
+      "reason": "Replaces Beat 08's generic dark circular zenith chart (cardstock_dune_tarot_zenith.mp4) with an editorial illustration directly matching 'yet the ancient constellations carved in Dendera still wheel overhead every single night', breaking the Beat 08 -> CTA sky-map-to-sky-map cut so the ending 3D Phone Pathfindr app demo lands with clean visual contrast."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_08_birth_sky_curious.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_04_birth_sky.mp4",
+    "ending_rationale": "Preserves the clean 53.99s pre-CTA body ending ('still wheel overhead every single night') and replaces the broken static ms_05_scorpio_dune_tarot_tarot_back.png + cta_01 tail with a sunlit Blender 5.3 EEVEE 3D smartphone mockup showcasing Pathfindr's live Birth Sky explorer paired with cta_08_birth_sky_curious.wav ('Explore any birth sky live at pathfindr.world, and follow for daily sky stories'). Directly mirrors Episode 10's 50 BCE historical sky-dating hook, enforces non-merch curiosity/community CTA compliance, guarantees exact audio-visual match, and prevents a back-to-back sky-map cut after Beat 08's Nano Banana night-sky plate."
+  },
+  "special_fixes": [
+    "Preserve all verified body beats 01a through 07 intact (After Skool Temple hook, Louvre stone medallion, Omni Temple of Hathor, Nile sandstone sculpting, Astronomer diorama, Louvre macro, Blender carved Louvre relief + 4x zodiac loupes, sky goddess & falcon spirit cutouts, Omni & scroll eclipse dating, and Natural Earth 50m GIS Dendera -> Alexandria -> Paris route map) plus score_esoteric_egyptian_sanctuary.mp3 — zero banned *_gp_*, *_stardome_*, or macro_stars_* clips exist in 01a-07.",
+    "When replacing Beat 08 (47.375s-53.99s) with the Ken Burns motion plate of ep10_v2_nb_dendera_night_wheel.png, disable/remove overlays.poster_neatline (beat08_poster_frame.png, 'MAP OF THE HEAVENS') over 47.62s-53.96s so no unrequested plaque sits over the twilight constellation artwork.",
+    "Ensure V2 output is written alongside V1 (ep10_dendera_zodiac_v2.mp4 + fresh 8-frame qa/ep10_v2_contact_sheet_8f.png + ep10_v2_manifest.json) with stale heavens_b2_ep10_archival_to_ahsoka.mp4 and ms_05_scorpio_dune_tarot_tarot_back.png references purged, mastered to 1080x1920 24fps, -14.0 +/- 0.5 LUFS, <= -1.2 dBTP."
+  ]
+}

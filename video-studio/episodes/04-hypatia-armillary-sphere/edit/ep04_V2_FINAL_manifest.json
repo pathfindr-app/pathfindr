@@ -1,0 +1,18 @@
+{
+  "ep_num": 4,
+  "slug": "04-hypatia-armillary-sphere",
+  "batch_folder": "01_Batch1_Instruments_Ep01-07_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/01_Batch1_Instruments_Ep01-07_V2/Ep04_04-hypatia-armillary-sphere_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/04-hypatia-armillary-sphere/qa/ep04_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 53.7,
+  "master_lufs": -14.08,
+  "master_tp_dbtp": -2.36,
+  "size_mb": 54.66,
+  "is_merch_push": true,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_03_tarot_card_invite.wav",
+  "cta_visual": "cycles_tarot_dual_reveal.mp4",
+  "trim_redundant_sec": 1.9,
+  "remaining_banned_tokens": [],
+  "build_sec": 463.6
+}

@@ -1,0 +1,51 @@
+{
+  "renderedBy": "Blender 4.2.3 LTS Cycles OptiX",
+  "cardPhysicalMm": {
+    "w": 127.0,
+    "h": 177.8,
+    "thickness": 0.45,
+    "cornerRadius": 3.0
+  },
+  "standPhysicalMm": {
+    "w": 138.0,
+    "d": 30.0,
+    "h": 20.0,
+    "slotDepth": 4.5
+  },
+  "tarot_single": {
+    "sceneFile": "/prints/assets/mockups/tarot-blender-scene-v2.jpg",
+    "heroFile": "/prints/assets/mockups/tarot-blender-hero-v2.jpg",
+    "duoFile": "/prints/assets/mockups/tarot-blender-duo-v2.jpg",
+    "videoFile": "/prints/assets/mockups/tarot-foil-turntable-v2.mp4",
+    "width": 1200,
+    "height": 900,
+    "cardRect": {
+      "x": 388,
+      "y": 114,
+      "w": 424,
+      "h": 593
+    },
+    "cardCorners": {
+      "top_left": [
+        387.75,
+        114.31
+      ],
+      "top_right": [
+        812.25,
+        114.31
+      ],
+      "bottom_right": [
+        811.26,
+        707.29
+      ],
+      "bottom_left": [
+        388.74,
+        707.29
+      ]
+    },
+    "pxPerInch": 84.9,
+    "standLipY": 698,
+    "standLeftX": 366,
+    "standRightX": 834
+  }
+}

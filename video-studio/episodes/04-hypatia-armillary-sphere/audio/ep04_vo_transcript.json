@@ -1,0 +1,46 @@
+{
+  "segments": [
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:00",
+      "end_time": "00:06.2",
+      "content": "Before flat sky charts, astronomers built the entire sky as a cage of spinning golden rings."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:06.6",
+      "end_time": "00:14.8",
+      "content": "It's called an armillary sphere. Horizon, meridian, celestial equator, and one tilted golden band for the 12 signs of the zodiac."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:15.6",
+      "end_time": "00:23.7",
+      "content": "In 4th century Alexandria, the mathematician and astronomer Hypatia refined these instruments and taught scholars from across the Mediterranean."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:24.4",
+      "end_time": "00:31.2",
+      "content": "By aligning the rings to your latitude, you could watch stars rise, planets wander, and zodiac houses shift across the sky."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:31.8",
+      "end_time": "00:38",
+      "content": "Even after Alexandria's great halls faded, her geometry shaped sky reading for the next 15 centuries."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:38.7",
+      "end_time": "00:43.4",
+      "content": "That's why our live map of the heavens flips cleanly between astronomy and astrology."
+    },
+    {
+      "speaker": "Speaker 1",
+      "start_time": "00:43.9",
+      "end_time": "00:44.7",
+      "content": "Part five is next."
+    }
+  ]
+}

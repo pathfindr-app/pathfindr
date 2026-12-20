@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+id = "pathfindr_relief_studio"
+version = "2.0.0"
+name = "Pathfindr Relief Studio"
+tagline = "Artist-first 3D cartographic & vintage relief studio"
+maintainer = "Pathfindr Maps"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["3D View", "Lighting", "Mesh", "Scene"]
+
+[permissions]
+files = "Read vintage scans, cache DEM tiles, and save relief renders"
+network = "Fetch public USGS 3DEP, Copernicus DEM, and Nominatim bounds"

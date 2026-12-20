@@ -1,0 +1,604 @@
+{
+  "episode_id": "33-history-of-tarot-astrology-stars",
+  "version": "v1",
+  "title": "Tarot Cards Weren't Invented for Fortune-Telling\u2014They Were a Hidden Map of the Sky",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 49.75,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (15th-Century Milan/Ferrara Gold-Leaf Atelier Omni 1.2 Flash + Frame-1 TAROT \u00b7 HIDDEN SKY MAP Plaque)",
+      "kind": "video",
+      "src": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_omni_renaissance_tarocchi.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 0.959,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Renaissance Atelier Hold (Gentle Ken Burns push-in completing 'fifteenth-century' lead-in to GIS map)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_plate_renaissance_tarocchi.png",
+      "start_sec": 5.25,
+      "duration_sec": 1.125,
+      "zoom_start": 1.02,
+      "zoom_end": 1.08,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.01,
+      "pan_y_end": 0.04,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Renaissance Tarocchi GIS Route Map (MILAN -> FERRARA -> BOLOGNA -> MARSEILLE, light-theme captions, zero collisions)",
+      "kind": "video",
+      "src": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_route_map.mp4",
+      "start_sec": 6.375,
+      "duration_sec": 6.75,
+      "src_start_sec": 0.0,
+      "speed": 0.815,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.55,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Esoteric Scholars Map the Deck onto the Cosmos (Hero Omni 1.2 Flash Layered Celestial Wheel)",
+      "kind": "video",
+      "src": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_omni_tarot_cosmos_wheel.mp4",
+      "start_sec": 13.125,
+      "duration_sec": 4.875,
+      "src_start_sec": 0.0,
+      "speed": 1.033,
+      "keep_foley": true,
+      "foley_volume": 0.22
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 12 Major Arcana & 12 Zodiac Signs (DUNE_TAROT intact 360-deg Zenith with live 12-house radial sweep \u2014 strict 1.0x uncropped)",
+      "kind": "video",
+      "src": "episodes/33-history-of-tarot-astrology-stars/edit/_v2_fitted_clips/v2_fit_04_mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 18.0,
+      "duration_sec": 4.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 7 Planetary Rulers (22k Gold-Foil Sky Globe Front Macro Glide + Elastic Renaissance Sun & Moon Medallion Pop-In + Foil Shimmer SFX)",
+      "kind": "video",
+      "src": "library/tarot-foil/cycles_tarot_front_macro_glide.mp4",
+      "start_sec": 22.375,
+      "duration_sec": 4.25,
+      "src_start_sec": 0.0,
+      "speed": 1.176,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 36 Pip Cards (22k Gold-Foil Leo Magic Square Back Macro Glide)",
+      "kind": "video",
+      "src": "episodes/33-history-of-tarot-astrology-stars/lookdev/ep33_v2_nb_tarocchi_pip_cards.mp4",
+      "start_sec": 26.625,
+      "duration_sec": 3.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 36 Ten-Degree Egyptian Sky Decans (Crisp Framed Archival Push-In on Dune Tarot Scorpio Magic Square)",
+      "kind": "video",
+      "start_sec": 29.625,
+      "duration_sec": 2.875,
+      "card_max_w": 750,
+      "card_max_h": 1060,
+      "card_center_y": 865,
+      "keep_foley": false,
+      "src": "episodes/33-history-of-tarot-astrology-stars/lookdev/ep33_v2_nb_egyptian_36_decans.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 A Pocket-Sized Universe (Majestic Archival Ken Burns Pull-Back on Layered Watercolor Cosmos Wheel)",
+      "kind": "video",
+      "start_sec": 32.5,
+      "duration_sec": 5.25,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": -0.02,
+      "pan_y_end": 0.01,
+      "keep_foley": false,
+      "src": "episodes/33-history-of-tarot-astrology-stars/edit/_v2_fitted_clips/v2_fit_07_desktop_sky_compass_explorer.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "08",
+      "beat": "Beat 08 \u2014 Personal Gold-Foil Tarot & Sky Map Climax (Dual Stacked Front+Back Gemini Gold-Foil Tarot Focus Rack right on pathfindr.world CTA)",
+      "kind": "video",
+      "src": "library/tarot-foil/cycles_tarot_dual_reveal.mp4",
+      "start_sec": 37.75,
+      "duration_sec": 6.125,
+      "src_start_sec": 0.0,
+      "speed": 0.816,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.45,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "09",
+    "beat": "Beat 09 \u2014 Natural Pathfindr Finale & Warm Community CTA (DUNE_TAROT intact 360-deg Zenith strict 1.0x uncropped + Finale Top Plaque + 0.90s Exhale)",
+    "src": "episodes/33-history-of-tarot-astrology-stars/edit/_v2_fitted_clips/v2_fit_finale_phone_06_tarot_to_3d.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 43.625,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 49.75
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "TAROT \u00b7 HIDDEN SKY MAP",
+        "line2": "15th-Century Gold-Leaf Cards \u00b7 Not Secret Caves",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 6.375,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "tarocchi_route_plaque",
+        "line1": "15TH-CENTURY TAROCCHI",
+        "line2": "Milan \u00b7 Ferrara \u00b7 Bologna \u00b7 Marseille",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_02_route.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 6.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 13.125,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "cosmos_map_plaque",
+        "line1": "MAPPED ONTO THE COSMOS",
+        "line2": "Esoteric Scholars \u00b7 The Sky Inside the Deck",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_03_cosmos.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 13.125,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 18.0,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "major_arcana_plaque",
+        "line1": "12 MAJOR ARCANA \u00b7 12 SIGNS",
+        "line2": "Dune Tarot Zenith \u00b7 Twelve Zodiac Houses",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_04_zodiac.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 18.0,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 22.375,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "planetary_rulers_plaque",
+        "line1": "7 PLANETARY RULERS",
+        "line2": "The Sun \u00b7 The Moon \u00b7 The Star",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_05_planets.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 22.375,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 26.625,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "egyptian_decans_plaque",
+        "line1": "36 PIP CARDS \u00b7 36 DECANS",
+        "line2": "Ancient Egypt's Ten-Degree Sky Divisions",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_06_decans.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 26.625,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 32.5,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "pocket_universe_plaque",
+        "line1": "A POCKET-SIZED UNIVERSE",
+        "line2": "Planets \u00b7 Elements \u00b7 Starlight in Every Shuffle",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_07_universe.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 32.5,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 37.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "personal_tarot_plaque",
+        "line1": "PERSONAL GOLD-FOIL TAROT",
+        "line2": "Custom Sky Map & Magic Square \u00b7 pathfindr.world",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/plaque_08_dual.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 37.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 43.625,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "badges": [
+      {
+        "id": "pathfindr_cta_badge",
+        "title": "PATHFINDR.WORLD",
+        "subtitle": "Personal Gold-Foil Tarot Card & Birth Sky Map",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/badge_pathfindr_cta.png",
+        "center_xy": [
+          540,
+          1345
+        ],
+        "enter_sec": 41.25,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 43.42,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_renaissance_sun",
+        "icon_src": "episodes/33-history-of-tarot-astrology-stars/assets/popin_tarot_renaissance_sun.png",
+        "max_w_px": 510,
+        "max_h_px": 510,
+        "pill_w_px": 640,
+        "pill_title": "THE SUN \u00b7 THE MOON \u00b7 THE STAR",
+        "pill_sub": "Seven Classical Planetary Rulers",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/pop_renaissance_sun.png",
+        "center_xy": [
+          540,
+          860
+        ],
+        "enter_sec": 24.15,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 26.4,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "The Sun, The Moon, and The Star (24.15s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "GOLD-FOIL TAROT \u00b7 PATHFINDR.WORLD",
+      "enable_start_sec": 43.625,
+      "enable_end_sec": 49.75,
+      "fade_in_start_sec": 43.625,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 49.74,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.05,
+        "end_sec": 1.88,
+        "lines": [
+          "Tarot cards weren't invented"
+        ],
+        "highlight": "Tarot cards",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.92,
+        "end_sec": 3.74,
+        "lines": [
+          "by mystics in secret caves\u2014"
+        ],
+        "highlight": "secret caves",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.0,
+        "end_sec": 6.32,
+        "lines": [
+          "they began as hand-gilded cards",
+          "in fifteenth-century"
+        ],
+        "highlight": "hand-gilded cards",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.38,
+        "end_sec": 9.1,
+        "lines": [
+          "Milan, Ferrara, and Bologna,"
+        ],
+        "highlight": "Milan, Ferrara,",
+        "theme": "light",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 9.35,
+        "end_sec": 11.38,
+        "lines": [
+          "played in royal courts",
+          "as Tarocchi"
+        ],
+        "highlight": "Tarocchi",
+        "theme": "light",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.42,
+        "end_sec": 12.96,
+        "lines": [
+          "before traveling",
+          "to Marseille."
+        ],
+        "highlight": "Marseille.",
+        "theme": "light",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.38,
+        "end_sec": 15.88,
+        "lines": [
+          "Centuries later,",
+          "esoteric scholars"
+        ],
+        "highlight": "esoteric scholars",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.92,
+        "end_sec": 17.9,
+        "lines": [
+          "mapped the deck straight",
+          "onto the cosmos:"
+        ],
+        "highlight": "onto the cosmos:",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 18.22,
+        "end_sec": 20.22,
+        "lines": [
+          "the twelve Major Arcana",
+          "archetypes"
+        ],
+        "highlight": "Major Arcana",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 20.26,
+        "end_sec": 22.24,
+        "lines": [
+          "aligned with the twelve",
+          "zodiac signs,"
+        ],
+        "highlight": "zodiac signs,",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 22.42,
+        "end_sec": 24.36,
+        "lines": [
+          "seven planetary rulers",
+          "governed cards like"
+        ],
+        "highlight": "planetary rulers",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 24.4,
+        "end_sec": 26.58,
+        "lines": [
+          "The Sun, The Moon,",
+          "and The Star,"
+        ],
+        "highlight": "The Sun, The Moon,",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 26.82,
+        "end_sec": 29.02,
+        "lines": [
+          "and the thirty-six",
+          "numbered pip cards"
+        ],
+        "highlight": "thirty-six",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 29.06,
+        "end_sec": 32.3,
+        "lines": [
+          "mirrored ancient Egypt's",
+          "thirty-six 10\u00b0 sky decans."
+        ],
+        "highlight": "10\u00b0 sky decans.",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 32.76,
+        "end_sec": 35.12,
+        "lines": [
+          "Every shuffle became a",
+          "pocket-sized universe"
+        ],
+        "highlight": "pocket-sized universe",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.16,
+        "end_sec": 37.54,
+        "lines": [
+          "of planets, elements,",
+          "and starlight."
+        ],
+        "highlight": "starlight.",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 37.98,
+        "end_sec": 40.78,
+        "lines": [
+          "You can even explore your own",
+          "personal gold-foil tarot card"
+        ],
+        "highlight": "gold-foil tarot card",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 40.82,
+        "end_sec": 43.48,
+        "lines": [
+          "and sky map at",
+          "pathfindr.world."
+        ],
+        "highlight": "pathfindr.world.",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 43.78,
+        "end_sec": 46.28,
+        "lines": [
+          "Follow along for daily",
+          "astronomy and astrology,"
+        ],
+        "highlight": "astronomy and astrology,",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 46.46,
+        "end_sec": 48.84,
+        "lines": [
+          "drop your favorite card below,",
+          "and join our community."
+        ],
+        "highlight": "join our community.",
+        "theme": "dark",
+        "png": "episodes/33-history-of-tarot-astrology-stars/edit/overlays/cap_20.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/33-history-of-tarot-astrology-stars/audio/ep33_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_tarot_velvet.mp3",
+      "src_offset_sec": 14.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 48.65,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.35,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.25,
+      "fade_out_dur_sec": 0.48
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/33-history-of-tarot-astrology-stars/edit/ep33_v1_foley_sfx.wav",
+      "shimmer_src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+      "volume": 0.86
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/33-history-of-tarot-astrology-stars/edit/ep33_tarot_astrology_v1.mp4",
+    "poster_png": "episodes/33-history-of-tarot-astrology-stars/edit/ep33_poster.png",
+    "manifest_json": "episodes/33-history-of-tarot-astrology-stars/edit/ep33_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/33-history-of-tarot-astrology-stars/qa/ep33_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      1.5,
+      9.8,
+      15.5,
+      20.8,
+      25.2,
+      31.0,
+      41.8,
+      46.8
+    ]
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "episode": "02-mariam-al-astrulabi",
+  "voiceover": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/audio/ep02_vo_master.wav",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Leda",
+    "selected_take": "take_2 (selected over take_1 for textbook 'hih-PAR-kus' pronunciation and tighter 52.78s vs 54.29s pacing)",
+    "word_count": 123,
+    "duration_sec": 52.78,
+    "codec": "pcm_s16le",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "size_bytes": 2533518,
+    "loudness": {
+      "integrated_lufs": -14.36,
+      "true_peak_dbtp": -1.43,
+      "lra_lu": 2.30,
+      "threshold_lufs": -24.81,
+      "target": "-14.2 LUFS / -1.4 dBTP"
+    },
+    "transcript_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/audio/ep02_vo_transcript.json",
+    "subtitles_srt": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/audio/ep02_vo_subtitles.srt",
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "stumbles": 0,
+      "pronunciations": {
+        "Hipparchus": "PASS (crisp 'hih-PAR-kus')",
+        "Hypatia": "PASS ('hih-PAY-sha' / 'high-PAY-sha')",
+        "Baghdad": "PASS",
+        "Córdoba": "PASS ('COR-do-ba')",
+        "Damascus": "PASS",
+        "Aleppo": "PASS ('uh-LEP-oh')",
+        "Mariam al-Astrulabi": "PASS ('MAH-ree-am al ah-stroo-LAH-bee')",
+        "astrolabes": "PASS ('AS-troh-laybz')",
+        "Pathfindr": "PASS ('PATH-find-er')"
+      },
+      "caption_spelling_note": "Raw ASR output in ep02_vo_subtitles.srt / ep02_vo_transcript.json spells 'Maryam', 'Cordoba', 'pathfinder', 'disc', '2,000', '10th', '1,000' and prefixes 'Speaker 1:'. Compositor should burn captions using canonical spelling from SCRIPT_AND_SHOTLIST.md."
+    },
+    "beats": [
+      {
+        "beat": "Beat 01",
+        "title": "Anti-Scroll Hook",
+        "words": 15,
+        "speech_start_sec": 0.00,
+        "speech_end_sec": 7.99,
+        "recommended_cut_start_sec": 0.00,
+        "recommended_cut_end_sec": 8.10,
+        "internal_cues": [
+          { "text": "Before GPS—", "start_sec": 0.00, "end_sec": 1.10 },
+          { "text": "before compasses—", "start_sec": 1.35, "end_sec": 2.57 },
+          { "text": "ancient astronomers mapped the entire universe", "start_sec": 2.82, "end_sec": 5.15 },
+          { "text": "onto a single brass disk.", "start_sec": 5.15, "end_sec": 7.99 }
+        ]
+      },
+      {
+        "beat": "Beat 02",
+        "title": "Alexandria Origins",
+        "words": 24,
+        "speech_start_sec": 8.21,
+        "speech_end_sec": 17.76,
+        "recommended_cut_start_sec": 8.10,
+        "recommended_cut_end_sec": 17.92
+      },
+      {
+        "beat": "Beat 03",
+        "title": "Islamic Golden Age x Multi-Map Glide",
+        "words": 22,
+        "speech_start_sec": 18.08,
+        "speech_end_sec": 27.39,
+        "recommended_cut_start_sec": 17.92,
+        "recommended_cut_end_sec": 27.72
+      },
+      {
+        "beat": "Beat 04",
+        "title": "Mariam al-Astrulabi",
+        "words": 22,
+        "speech_start_sec": 28.05,
+        "speech_end_sec": 37.77,
+        "recommended_cut_start_sec": 27.72,
+        "recommended_cut_end_sec": 38.00,
+        "internal_cues": [
+          { "text": "beat04a (Aleppo royal courtyard): In tenth-century Aleppo... Mariam al-Astrulabi.", "start_sec": 28.05, "end_sec": 33.09, "recommended_cut_sec": 33.23 },
+          { "text": "beat04b (Engraving workshop): Her astrolabes were so precise... palace.", "start_sec": 33.37, "end_sec": 37.77 }
+        ]
+      },
+      {
+        "beat": "Beat 05",
+        "title": "Sky Meets Earth x Gallery Wall",
+        "words": 21,
+        "speech_start_sec": 38.23,
+        "speech_end_sec": 45.61,
+        "recommended_cut_start_sec": 38.00,
+        "recommended_cut_end_sec": 45.87,
+        "internal_cues": [
+          { "text": "Concentric Rete-on-Archival lock: For a thousand years, sky maps and earth maps were one art—", "start_sec": 38.23, "end_sec": 42.43, "recommended_cut_sec": 42.54 },
+          { "text": "Gallery wall sweep: finding where you stood meant reading the heavens above.", "start_sec": 42.64, "end_sec": 45.61 }
+        ]
+      },
+      {
+        "beat": "Beat 06",
+        "title": "Map of the Heavens Finale",
+        "words": 19,
+        "speech_start_sec": 46.14,
+        "speech_end_sec": 52.78,
+        "recommended_cut_start_sec": 45.87,
+        "recommended_cut_end_sec": 55.20,
+        "internal_cues": [
+          { "text": "That exact lineage inspired every Pathfindr map—and our live Map of the Heavens.", "start_sec": 46.14, "end_sec": 51.39, "recommended_cut_sec": 51.52 },
+          { "text": "Follow along for part three.", "start_sec": 51.66, "end_sec": 52.78 },
+          { "text": "Esoteric bansuri/crystal-bowl outro shimmer", "start_sec": 52.78, "end_sec": 55.20 }
+        ]
+      }
+    ]
+  },
+  "score": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/02-mariam-al-astrulabi/audio/ep02_score_esoteric_yoga.mp3",
+    "model": "lyria-3.5",
+    "response_id": "v1_ChdDUDhoYTRIdk11dUMwUEVQODZMazBRNBIXQ1A4aGE0SHZNdXVDMFBFUDg2TGswUTQ",
+    "duration_sec": 172.51,
+    "codec": "mp3",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "bit_rate_bps": 192360,
+    "size_bytes": 4148072,
+    "loudness": {
+      "integrated_lufs": -11.52,
+      "true_peak_dbtp": -0.18,
+      "lra_lu": 11.50,
+      "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.36 LUFS VO (ducked smoothly)"
+    },
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "segments_audited": "0:00–1:00 and 1:00–2:00",
+      "vibe_verdict": "PASS — genuine esoteric yoga / sacred-astronomy atmosphere (zero whimsical folk, zero cartoon bells, zero pop/trap drums, zero vocals)",
+      "musical_arc": {
+        "0:00-0:23": "Luminous crystal singing bowls and warm harmonic drone pad shimmer",
+        "0:23-1:12": "Warm resonant handpan (hang drum) arpeggio enters with grounded hypnotic rhythmic pulse",
+        "1:12-2:00": "Airy wooden bansuri flute swells soar gracefully over handpan pulse and silky drone"
+      },
+      "recommended_editor_offset_sec": 25.5,
+      "offset_rationale": "Starting the bed at -ss 25.5 brings the hypnotic handpan pulse in right on Beat 01 (with 0.3s fade-in) AND lands the soaring airy bansuri flute bloom right at ~46.5s on Beat 06 (Map of the Heavens finale reveal)."
+    }
+  }
+}

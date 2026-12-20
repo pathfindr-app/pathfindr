@@ -1,0 +1,665 @@
+{
+  "episode_id": "16-giza-orion-star-shafts",
+  "version": "v1",
+  "title": "Why the Pyramids of Giza Mirror Orion's Belt",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 52.2083,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Archival Diorama Omni 1.2 Flash: Giza Pyramids & Orion's Belt + GIZA x ORION'S BELT Plaque)",
+      "kind": "video",
+      "src": "episodes/16-giza-orion-star-shafts/assets/ep16_omni_giza_orion.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 0.9154,
+      "keep_foley": true,
+      "foley_volume": 0.28
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Crooked Tilt Reveal (Ken Burns upward from 3 Great Pyramids into Orion's Belt + ~7\u00b0 alignment reticle)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/16-giza-orion-star-shafts/assets/ep16_plate_giza_orion_sky.png",
+      "start_sec": 5.5,
+      "duration_sec": 3.0,
+      "zoom_start": 1.06,
+      "zoom_end": 1.24,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": 0.03,
+      "pan_y_end": -0.09,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Osiris & Glowing Celestial Nile GIS Map (Giza Plateau \u00b7 Lower Egypt + elastic Osiris pop-in on cue)",
+      "kind": "video",
+      "src": "episodes/16-giza-orion-star-shafts/assets/ep16_route_map.mp4",
+      "start_sec": 8.5,
+      "duration_sec": 6.5,
+      "src_start_sec": 0.0,
+      "speed": 0.8462,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Celestial Nile of the Milky Way (Ken Burns glide rising from Nile River straight up into the Milky Way)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/16-giza-orion-star-shafts/assets/ep16_plate_giza_orion_sky.png",
+      "start_sec": 15.0,
+      "duration_sec": 3.25,
+      "zoom_start": 1.22,
+      "zoom_end": 1.04,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.16,
+      "pan_y_end": -0.1,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Slice Into the Stone Core (Dramatic push-in on Great Pyramid limestone face before cutaway slice)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/16-giza-orion-star-shafts/assets/ep16_plate_giza_orion_sky.png",
+      "start_sec": 18.25,
+      "duration_sec": 2.375,
+      "zoom_start": 1.16,
+      "zoom_end": 1.56,
+      "pan_x_start": 0.01,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.1,
+      "pan_y_end": 0.08,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Blender Grease Pencil Pyramid Core Cutaway & 4 Animated Star Shafts (Alnitak, Sirius, Thuban, Kochab + Sealed Shut)",
+      "kind": "video",
+      "src": "episodes/16-giza-orion-star-shafts/edit/_v2_fitted_clips/v2_fit_03b_ep16_v2_nb_pyramid_star_shafts.mp4",
+      "start_sec": 20.625,
+      "duration_sec": 9.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Southern Shafts 2500 BCE: 3D Macro Star-Field Orion's Belt & Alnitak",
+      "kind": "video",
+      "src": "episodes/16-giza-orion-star-shafts/edit/_v2_fitted_clips/v2_fit_04a_mobile_archival_orion_click.mp4",
+      "start_sec": 29.625,
+      "duration_sec": 6.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Blazing Sirius & Goddess Isis Punch-In + Elastic Isis Pop-In",
+      "kind": "video_zoom",
+      "src": "episodes/16-giza-orion-star-shafts/lookdev/ep16_v2_nb_isis_sirius_temple.mp4",
+      "start_sec": 35.625,
+      "duration_sec": 3.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.18,
+      "crop_center_x_frac": 0.45,
+      "crop_center_y_frac": 0.56,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Northern Shafts: Thuban (2500 BCE North Star) & Kochab Macro Star-Field",
+      "kind": "video",
+      "src": "episodes/16-giza-orion-star-shafts/edit/_v2_fitted_clips/v2_fit_05_mobile_sky_draco_thuban.mp4",
+      "start_sec": 38.875,
+      "duration_sec": 5.625,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Natural Pathfindr Web Engine Payoff (Ahsoka 3/4 Relief isolating ONLY Orion + Opaque Top Header Plaque + 0.9s Exhale)",
+    "src": "episodes/16-giza-orion-star-shafts/edit/_v2_fitted_clips/v2_fit_finale_desktop_archival_orion_studio.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 44.25,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 52.2083
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "GIZA \u00d7 ORION'S BELT",
+        "line2": "Three Pyramids \u00b7 One Crooked Sky",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 8.15,
+        "exit_dur_sec": 0.22
+      },
+      {
+        "id": "celestial_nile_plaque",
+        "line1": "CELESTIAL NILE \u00b7 MILKY WAY",
+        "line2": "Giza Plateau \u00b7 Lower Egypt",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/plaque_02_nile.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 8.6,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 17.95,
+        "exit_dur_sec": 0.22
+      },
+      {
+        "id": "pyramid_core_plaque",
+        "line1": "GREAT PYRAMID \u00b7 STAR SHAFTS",
+        "line2": "King's & Queen's Chambers \u00b7 Stone Core",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/plaque_03_shafts.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 18.4,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 29.25,
+        "exit_dur_sec": 0.22
+      },
+      {
+        "id": "southern_shafts_plaque",
+        "line1": "2500 BCE \u00b7 SOUTHERN SHAFTS",
+        "line2": "Alnitak (Orion's Belt) \u00b7 Sirius",
+        "accent": "cyan",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/plaque_04_south.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 29.7,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 38.55,
+        "exit_dur_sec": 0.22
+      },
+      {
+        "id": "northern_shafts_plaque",
+        "line1": "2500 BCE \u00b7 NORTHERN SHAFTS",
+        "line2": "Thuban (North Star) \u00b7 Kochab",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/plaque_05_north.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 38.95,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 43.95,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "reticles": [
+      {
+        "id": "orion_crooked_reticle",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/reticle_orion_crooked.png",
+        "center_xy": [
+          540,
+          625
+        ],
+        "enter_sec": 3.65,
+        "enter_dur_sec": 0.34,
+        "exit_sec": 8.1,
+        "exit_dur_sec": 0.24,
+        "vo_cue_word": "slightly out of line\u2014 matching the exact crooked tilt of Orion's Belt"
+      }
+    ],
+    "angle_callouts": [],
+    "badges": [
+      {
+        "id": "sealed_shut_badge",
+        "title": "SEALED SHUT \u00b7 NOT FOR AIR",
+        "subtitle": "Built for the Pharaoh's Soul",
+        "accent": "crimson_gold",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/badge_sealed_shut.png",
+        "center_xy": [
+          540,
+          1345
+        ],
+        "enter_sec": 26.95,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 29.25,
+        "exit_dur_sec": 0.22
+      },
+      {
+        "id": "thuban_star_badge",
+        "title": "THUBAN \u00b7 2500 BCE NORTH STAR",
+        "subtitle": "Alpha Draconis \u00b7 Ancient Pole",
+        "accent": "gold",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/badge_thuban.png",
+        "center_xy": [
+          540,
+          565
+        ],
+        "enter_sec": 40.35,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 43.95,
+        "exit_dur_sec": 0.22
+      },
+      {
+        "id": "kochab_star_badge",
+        "title": "KOCHAB",
+        "subtitle": "Beta Ursae Minoris \u00b7 Circumpolar",
+        "accent": "silver",
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/badge_kochab.png",
+        "center_xy": [
+          410,
+          1345
+        ],
+        "enter_sec": 42.65,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 43.95,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_osiris",
+        "icon_src": "episodes/16-giza-orion-star-shafts/assets/popin_osiris_orion.png",
+        "max_w_px": 320,
+        "max_h_px": 410,
+        "pill_w_px": 355,
+        "pill_title": "OSIRIS \u00b7 LORD OF REBIRTH",
+        "pill_sub": "Orion in the Night Sky",
+        "dark_bg": false,
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/pop_osiris_orion.png",
+        "center_xy": [
+          245,
+          1205
+        ],
+        "enter_sec": 12.1,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 14.72,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "it was Osiris, lord of rebirth (12.10s)"
+      },
+      {
+        "id": "popin_isis",
+        "icon_src": "episodes/16-giza-orion-star-shafts/assets/popin_isis_sirius.png",
+        "max_w_px": 840,
+        "max_h_px": 740,
+        "pill_title": "ISIS \u00b7 BLAZING SIRIUS",
+        "pill_sub": "Brightest Star of Heaven",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/16-giza-orion-star-shafts/edit/overlays/pop_isis_sirius.png",
+        "center_xy": [
+          540,
+          885
+        ],
+        "enter_sec": 35.72,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 38.55,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "blazing Sirius, star of the goddess Isis (35.72s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/16-giza-orion-star-shafts/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "ORION \u00b7 GIZA SKY",
+      "enable_start_sec": 44.25,
+      "enable_end_sec": 52.21,
+      "fade_in_start_sec": 44.32,
+      "fade_in_dur_sec": 0.4,
+      "fade_out_start_sec": 51.85,
+      "fade_out_dur_sec": 0.35
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 2.3,
+        "lines": [
+          "Why are the three Great",
+          "Pyramids of Giza"
+        ],
+        "highlight": "Pyramids of Giza",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.3,
+        "end_sec": 3.72,
+        "lines": [
+          "slightly out of line\u2014"
+        ],
+        "highlight": "out of line",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.82,
+        "end_sec": 5.72,
+        "lines": [
+          "matching the exact",
+          "crooked tilt"
+        ],
+        "highlight": "crooked tilt",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.72,
+        "end_sec": 8.32,
+        "lines": [
+          "of Orion's Belt",
+          "in the night sky?"
+        ],
+        "highlight": "Orion's Belt",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.64,
+        "end_sec": 9.88,
+        "lines": [
+          "For ancient Egyptians,"
+        ],
+        "highlight": "ancient Egyptians",
+        "theme": "light",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 9.88,
+        "end_sec": 12.02,
+        "lines": [
+          "Orion wasn't just",
+          "a constellation\u2014"
+        ],
+        "highlight": "constellation",
+        "theme": "light",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 12.1,
+        "end_sec": 14.92,
+        "lines": [
+          "it was Osiris,",
+          "lord of rebirth,"
+        ],
+        "highlight": "Osiris",
+        "theme": "light",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.0,
+        "end_sec": 16.75,
+        "lines": [
+          "walking beside the",
+          "celestial Nile"
+        ],
+        "highlight": "celestial Nile",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 16.75,
+        "end_sec": 18.14,
+        "lines": [
+          "of the Milky Way."
+        ],
+        "highlight": "Milky Way.",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 18.35,
+        "end_sec": 20.0,
+        "lines": [
+          "Now slice straight through"
+        ],
+        "highlight": "slice straight through",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 20.0,
+        "end_sec": 21.9,
+        "lines": [
+          "the Great Pyramid's",
+          "stone core."
+        ],
+        "highlight": "stone core.",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 22.1,
+        "end_sec": 24.15,
+        "lines": [
+          "Four razor-narrow",
+          "star shafts"
+        ],
+        "highlight": "star shafts",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 24.15,
+        "end_sec": 26.82,
+        "lines": [
+          "pierce right out of the",
+          "King's and Queen's Chambers\u2014"
+        ],
+        "highlight": "King's and Queen's",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 26.92,
+        "end_sec": 27.86,
+        "lines": [
+          "not built for air,"
+        ],
+        "highlight": "not built for air,",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 27.94,
+        "end_sec": 29.48,
+        "lines": [
+          "because they were",
+          "sealed shut."
+        ],
+        "highlight": "sealed shut.",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 29.7,
+        "end_sec": 31.8,
+        "lines": [
+          "Around 2500 BCE,"
+        ],
+        "highlight": "2500 BCE,",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 31.85,
+        "end_sec": 34.45,
+        "lines": [
+          "the southern shafts aimed",
+          "straight at Alnitak"
+        ],
+        "highlight": "Alnitak",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 34.45,
+        "end_sec": 35.72,
+        "lines": [
+          "in Orion's Belt"
+        ],
+        "highlight": "Orion's Belt",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 35.72,
+        "end_sec": 37.15,
+        "lines": [
+          "and blazing Sirius,"
+        ],
+        "highlight": "blazing Sirius,",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 37.15,
+        "end_sec": 38.78,
+        "lines": [
+          "star of the goddess Isis\u2014"
+        ],
+        "highlight": "goddess Isis",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 38.95,
+        "end_sec": 41.45,
+        "lines": [
+          "while the northern shafts",
+          "locked onto Thuban,"
+        ],
+        "highlight": "Thuban,",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 41.45,
+        "end_sec": 43.76,
+        "lines": [
+          "the ancient North Star,",
+          "and Kochab."
+        ],
+        "highlight": "Kochab.",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 44.1,
+        "end_sec": 46.16,
+        "lines": [
+          "Giza wasn't built",
+          "to face the desert."
+        ],
+        "highlight": "face the desert.",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 46.28,
+        "end_sec": 48.8,
+        "lines": [
+          "It was engineered as",
+          "a stone launchpad"
+        ],
+        "highlight": "stone launchpad",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_24.png"
+      },
+      {
+        "id": 25,
+        "start_sec": 48.8,
+        "end_sec": 51.25,
+        "lines": [
+          "aiming straight at the",
+          "stars of heaven."
+        ],
+        "highlight": "stars of heaven.",
+        "theme": "dark",
+        "png": "episodes/16-giza-orion-star-shafts/edit/overlays/cap_25.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/16-giza-orion-star-shafts/audio/ep16_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_giza_monolith.mp3",
+      "src_offset_sec": 65.0,
+      "base_volume": 0.165,
+      "outro_bloom_start_sec": 51.1,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.3,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 51.72,
+      "fade_out_dur_sec": 0.48
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/16-giza-orion-star-shafts/edit/ep16_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/16-giza-orion-star-shafts/edit/ep16_giza_orion_star_shafts_v1.mp4",
+    "poster_png": "episodes/16-giza-orion-star-shafts/edit/ep16_poster.png",
+    "manifest_json": "episodes/16-giza-orion-star-shafts/edit/ep16_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/16-giza-orion-star-shafts/qa/ep16_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      6.4,
+      13.4,
+      24.5,
+      28.1,
+      36.8,
+      43.1,
+      50.8
+    ]
+  }
+}

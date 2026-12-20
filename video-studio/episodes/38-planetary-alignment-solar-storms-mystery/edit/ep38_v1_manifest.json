@@ -1,0 +1,31 @@
+{
+  "episode_id": "38-planetary-alignment-solar-storms-mystery",
+  "version": "v1",
+  "theme": "ASA_SMITH_1850 + GILDED_OBSIDIAN + ARCHIVAL_SUN",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/38-planetary-alignment-solar-storms-mystery/edit/ep38_solar_dynamo_11yr_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/38-planetary-alignment-solar-storms-mystery/edit/timeline.json",
+  "duration_sec": 58.17,
+  "target_duration_sec": 58.17,
+  "vo_duration_sec": 57.27,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.01,
+  "master_true_peak_dbtp": -1.46,
+  "size_mb": 53.4,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/38-planetary-alignment-solar-storms-mystery/qa/ep38_contact_sheet_8.png",
+  "qa_gp_callout_frame": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/38-planetary-alignment-solar-storms-mystery/qa/ep38_gp_callouts_fullres.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/38-planetary-alignment-solar-storms-mystery/edit/ep38_poster.png",
+  "c8_mtime_gt_mp4_mtime": true,
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (strictly inside 116..248, 0.00s solid-underneath handovers)",
+    "captions_y": "1482..1608 (2x-supersampled, max 2 lines)"
+  },
+  "studio_compliance": {
+    "zero_gis_route_maps": true,
+    "zero_ahsoka_holo": true,
+    "zero_macro_stars": true,
+    "strict_1x_uncropped_zeniths": true,
+    "low_cpu_nice15_threads2": true
+  }
+}

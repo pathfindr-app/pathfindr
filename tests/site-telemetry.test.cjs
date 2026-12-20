@@ -1,0 +1,369 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const Tracking = require('../prints/server/tracking.cjs');
+const handler = require('../api/print-campaign-event.js');
+const FunnelReport = require('../scripts/funnel-report.cjs');
+
+test('sanitizePath strips bearer tokens, click IDs, and PII while preserving safe catalog params', () => {
+  assert.equal(
+    Tracking.sanitizePath('/prints/receipt?id=ord_123&token=deadbeef0123456789abcdef01234567'),
+    '/prints/receipt?id=ord_123'
+  );
+  assert.equal(
+    Tracking.sanitizePath('/prints/studio?edition=maui-1942-geology&utm_source=meta&fbclid=IwAR_secret123&email=test@example.com'),
+    '/prints/studio?edition=maui-1942-geology&utm_source=meta'
+  );
+});
+
+test('sanitizeTelemetryEvent redacts emails and long hex tokens and rejects invalid event names', () => {
+  assert.equal(Tracking.sanitizeTelemetryEvent({ event_name: 'BAD<script>', session_id: 's_1' }), null);
+  assert.equal(Tracking.sanitizeTelemetryEvent({ event_name: 'page_view' }), null);
+  const clean = Tracking.sanitizeTelemetryEvent({
+    session_id: 's_abc_123',
+    event_name: 'ui_click',
+    platform: 'web_prints',
+    event_data: {
+      label: 'Email bob@example.com with token 0123456789abcdef0123456789abcdef',
+      token: 'should_be_dropped',
+      edition: 'maui-1942-geology',
+      x_pct: 42.123456
+    }
+  });
+  assert.equal(clean.event_name, 'ui_click');
+  assert.equal(clean.event_data.token, undefined);
+  assert.ok(!clean.event_data.label.includes('bob@example.com'));
+  assert.ok(!clean.event_data.label.includes('0123456789abcdef0123456789abcdef'));
+  assert.equal(clean.event_data.edition, 'maui-1942-geology');
+  assert.equal(clean.event_data.x_pct, 42.123);
+});
+
+test('recordBatch upserts session, inserts events and deduplicated funnel steps to Supabase REST', async () => {
+  const calls = [];
+  const fakeFetch = async (url, init) => {
+    calls.push({ url, method: init.method, headers: init.headers, body: JSON.parse(init.body) });
+    return { ok: true, status: 201, text: async () => '' };
+  };
+  const env = { SUPABASE_URL: 'https://test.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'srv_key' };
+  const result = await Tracking.recordBatch({
+    session: { id: 's_test_1', platform: 'web_prints', total_duration_ms: 15200, device_info: { channel: 'meta_ads', device_type: 'mobile' } },
+    events: [
+      { event_name: 'page_view', event_data: { page_type: 'studio', edition: 'maui-1942-geology' } },
+      { event_name: 'studio_gallery_step', event_data: { method: 'swipe', shot_index: 1 } }
+    ],
+    funnels: ['site_landed', 'viewed_product', 'site_landed', 'bogus_step']
+  }, { headers: { 'x-vercel-ip-country': 'US', 'x-vercel-ip-country-region': 'HI' } }, { env, fetcher: fakeFetch });
+
+  assert.equal(result.recorded, true);
+  assert.deepEqual(result.counts, { session: 1, events: 2, funnels: 2 });
+  assert.equal(calls.length, 3);
+  const sessCall = calls.find((c) => c.url.includes('/rest/v1/analytics_sessions'));
+  assert.ok(sessCall.url.includes('on_conflict=id'));
+  assert.equal(sessCall.body[0].device_info.country, 'US');
+  assert.equal(sessCall.body[0].device_info.region, 'HI');
+  const funnelCall = calls.find((c) => c.url.includes('/rest/v1/funnels'));
+  assert.deepEqual(funnelCall.body.map((r) => r.step), ['site_landed', 'viewed_product']);
+});
+
+test('api/print-campaign-event handles OPTIONS, rejects GET/oversized, and fails open on malformed JSON', async () => {
+  const run = async (req) => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
+    await handler(req, res);
+    return res;
+  };
+  const opt = await run({ method: 'OPTIONS', headers: {} });
+  assert.equal(opt.statusCode, 204);
+  const get = await run({ method: 'GET', headers: {} });
+  assert.equal(get.statusCode, 405);
+  const big = await run({ method: 'POST', headers: { 'content-length': '70000' }, body: '{}' });
+  assert.equal(big.statusCode, 413);
+  const bad = await run({ method: 'POST', headers: {}, body: '{not-json' });
+  assert.equal(bad.statusCode, 200);
+  assert.deepEqual(JSON.parse(bad.body), { ok: true });
+});
+
+test('telemetry.js initializes session, detects Meta IG IAB, scrubs URL tokens, tracks clicks/scroll/exit', () => {
+  const localMap = new Map();
+  const sessionMap = new Map();
+  const beacons = [];
+  const fetches = [];
+  const docListeners = {};
+  const winListeners = {};
+  const makeStorage = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) });
+  class FakeElement {
+    constructor(tag, attrs = {}) {
+      this.tagName = tag.toUpperCase();
+      this.id = attrs.id || '';
+      this.className = attrs.className || '';
+      this.textContent = attrs.textContent || '';
+      this.dataset = attrs.dataset || {};
+      this.attrs = attrs;
+      this.parentElement = attrs.parentElement || null;
+      this.classList = { contains: (c) => this.className.split(/\s+/).includes(c) };
+    }
+    getAttribute(k) { return this.attrs[k] ?? null; }
+    matches(sel) {
+      if (sel.includes('disabled')) return Boolean(this.attrs.disabled);
+      if (sel.includes('img')) return this.tagName === 'IMG';
+      return false;
+    }
+    closest(sel) {
+      let cur = this;
+      while (cur) {
+        if (sel.includes('button') && cur.tagName === 'BUTTON') return cur;
+        if (sel.includes('a[href]') && cur.tagName === 'A' && cur.attrs.href) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+  }
+  const document = {
+    title: 'Maui 1942 · Pathfindr Prints',
+    referrer: 'https://l.instagram.com/',
+    readyState: 'complete',
+    visibilityState: 'visible',
+    body: new FakeElement('body'),
+    documentElement: { scrollHeight: 3000 },
+    querySelectorAll: () => [],
+    addEventListener(type, fn) { (docListeners[type] ||= []).push(fn); }
+  };
+  const BlobMock = class { constructor(parts) { this.text = parts.join(''); } };
+  const context = {
+    URL,
+    URLSearchParams,
+    Blob: BlobMock,
+    Element: FakeElement,
+    crypto: require('node:crypto').webcrypto,
+    performance: { now: () => 500, getEntriesByType: () => [] },
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: 0,
+    screen: { width: 390, height: 844 },
+    devicePixelRatio: 3,
+    location: new URL('https://www.pathfindr.world/prints/studio?edition=maui-1942-geology&fbclid=secret123&utm_source=ig&utm_campaign=xmas26&checkout=cancelled'),
+    localStorage: makeStorage(localMap),
+    sessionStorage: makeStorage(sessionMap),
+    navigator: {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Instagram 350.0.0',
+      maxTouchPoints: 5,
+      language: 'en-US',
+      sendBeacon: (url, blob) => { beacons.push({ url, payload: JSON.parse(blob.text) }); return true; }
+    },
+    fetch: async (url, init) => { fetches.push({ url, payload: JSON.parse(init.body) }); return { ok: true }; },
+    setInterval: () => 1,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    document,
+    addEventListener(type, fn) { (winListeners[type] ||= []).push(fn); }
+  };
+  context.window = context;
+
+  vm.runInNewContext(fs.readFileSync('prints/telemetry.js', 'utf8'), context);
+
+  const id = context.PathfindrTelemetry.identity();
+  assert.ok(id.pf_sid.startsWith('s_'));
+  assert.ok(id.pf_vid.startsWith('v_'));
+  assert.equal(id.channel, 'meta_ads');
+  assert.equal(id.in_app_browser, 'instagram');
+  assert.equal(id.utm_campaign, 'xmas26');
+
+  // Simulate scroll to 60%, button click, dead click on disabled button, and rage click
+  context.scrollY = 1400;
+  for (const fn of winListeners.scroll || []) fn();
+
+  const buyBtn = new FakeElement('button', { id: 'studio-buy', textContent: 'Continue to checkout', disabled: true });
+  for (let i = 0; i < 3; i++) {
+    for (const fn of docListeners.click || []) fn({ target: buyBtn, clientX: 200, clientY: 500 });
+  }
+  const telLink = new FakeElement('a', { href: 'tel:+18082507337', textContent: '808-250-7337' });
+  for (const fn of docListeners.click || []) fn({ target: telLink, clientX: 100, clientY: 600 });
+
+  // Trigger pagehide exit beacon
+  for (const fn of winListeners.pagehide || []) fn();
+
+  assert.ok(fetches.length >= 1, 'urgent events flushed immediately via fetch');
+  assert.ok(beacons.length >= 1, 'exit events flushed via sendBeacon');
+  const allEvents = [...fetches, ...beacons].flatMap((b) => b.payload.events || []);
+  const names = allEvents.map((e) => e.event_name);
+  assert.ok(names.includes('page_view'));
+  assert.ok(names.includes('checkout_cancelled'));
+  assert.ok(names.includes('scroll_milestone'));
+  assert.ok(names.includes('dead_click'));
+  assert.ok(names.includes('rage_click'));
+  assert.ok(names.includes('contact_click'));
+  assert.ok(names.includes('page_exit'));
+
+  // Verify fbclid never leaked into stored event path
+  const pv = allEvents.find((e) => e.event_name === 'page_view');
+  assert.ok(!pv.event_data.path.includes('fbclid'));
+  assert.equal(pv.event_data.edition, 'maui-1942-geology');
+});
+
+test('funnel-report analyzer computes conversion funnel, friction, and HTML dashboard', () => {
+  const now = new Date().toISOString();
+  const report = FunnelReport.analyze({
+    sessions: [
+      { id: 's1', started_at: now, total_duration_ms: 45000, device_info: { channel: 'meta_ads', device_type: 'mobile', in_app_browser: 'instagram' } },
+      { id: 's2', started_at: now, total_duration_ms: 4000, device_info: { channel: 'meta_ads', device_type: 'desktop', browser: 'safari' } }
+    ],
+    funnels: [
+      { session_id: 's1', step: 'site_landed' },
+      { session_id: 's1', step: 'viewed_product' },
+      { session_id: 's1', step: 'started_checkout' },
+      { session_id: 's1', step: 'purchased' },
+      { session_id: 's2', step: 'site_landed' }
+    ],
+    events: [
+      { session_id: 's1', event_name: 'page_view', created_at: now, event_data: { page_type: 'studio', edition: 'maui-1942-geology', channel: 'meta_ads' } },
+      { session_id: 's1', event_name: 'studio_checkout_click', created_at: now, event_data: { page_type: 'studio', edition: 'maui-1942-geology', total_cents: 13900 } },
+      { session_id: 's1', event_name: 'purchase_completed', created_at: now, event_data: { edition: 'maui-1942-geology', amount_total_cents: 13900 } },
+      { session_id: 's2', event_name: 'page_view', created_at: now, event_data: { page_type: 'home', channel: 'meta_ads' } },
+      { session_id: 's2', event_name: 'rage_click', created_at: now, event_data: { page_type: 'home', label: 'Hero photo' } }
+    ]
+  });
+  assert.equal(report.totalSessions, 2);
+  assert.equal(report.funnelStats.find((f) => f.step === 'site_landed').count, 2);
+  assert.equal(report.funnelStats.find((f) => f.step === 'purchased').count, 1);
+  assert.equal(report.topFriction.length, 1);
+  const html = FunnelReport.buildHtmlDashboard(report, { days: 7 });
+  assert.ok(html.includes('Pathfindr Conversion Funnel'));
+  assert.ok(html.includes('maui-1942-geology'));
+});
+
+function runTelemetryInVm({ url, referrer = '', userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1' }) {
+  const localMap = new Map();
+  const sessionMap = new Map();
+  const beacons = [];
+  const fetches = [];
+  const winListeners = {};
+  const makeStorage = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) });
+  const document = {
+    title: 'Pathfindr Prints',
+    referrer,
+    readyState: 'complete',
+    visibilityState: 'visible',
+    body: { addEventListener() {} },
+    documentElement: { scrollHeight: 2000 },
+    querySelectorAll: () => [],
+    addEventListener() {}
+  };
+  const BlobMock = class { constructor(parts) { this.text = parts.join(''); } };
+  const context = {
+    URL,
+    URLSearchParams,
+    Blob: BlobMock,
+    Element: class {},
+    crypto: require('node:crypto').webcrypto,
+    performance: { now: () => 100, getEntriesByType: () => [] },
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: 0,
+    screen: { width: 390, height: 844 },
+    devicePixelRatio: 3,
+    location: new URL(url),
+    localStorage: makeStorage(localMap),
+    sessionStorage: makeStorage(sessionMap),
+    navigator: {
+      userAgent,
+      maxTouchPoints: 5,
+      language: 'en-US',
+      sendBeacon: (u, blob) => { beacons.push({ url: u, payload: JSON.parse(blob.text) }); return true; }
+    },
+    fetch: async (u, init) => { fetches.push({ url: u, payload: JSON.parse(init.body) }); return { ok: true }; },
+    setInterval: () => 1,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    document,
+    addEventListener(type, fn) { (winListeners[type] ||= []).push(fn); }
+  };
+  context.window = context;
+  vm.runInNewContext(fs.readFileSync('prints/telemetry.js', 'utf8'), context);
+  for (const fn of winListeners.pagehide || []) fn();
+  return { id: context.PathfindrTelemetry.identity(), batches: [...fetches, ...beacons] };
+}
+
+test('telemetry.js classifies Reddit organic, Reddit iOS IAB (no referrer), Reddit DM, and Reddit Ads', () => {
+  const androidApp = runTelemetryInVm({
+    url: 'https://www.pathfindr.world/',
+    referrer: 'android-app://com.reddit.frontpage/'
+  });
+  assert.equal(androidApp.id.channel, 'reddit_organic');
+  assert.equal(androidApp.id.referrer_host, 'com.reddit.frontpage');
+
+  const iosIab = runTelemetryInVm({
+    url: 'https://www.pathfindr.world/prints/studio?edition=hawaii-1945-geology',
+    referrer: '',
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Reddit/Version 2026.12.0'
+  });
+  assert.equal(iosIab.id.in_app_browser, 'reddit');
+  assert.equal(iosIab.id.channel, 'reddit_organic');
+
+  const dm = runTelemetryInVm({
+    url: 'https://www.pathfindr.world/prints/studio?edition=hawaii-1945-geology&utm_source=reddit&utm_medium=dm&utm_campaign=r_bigisland'
+  });
+  assert.equal(dm.id.channel, 'reddit_dm');
+  assert.equal(dm.id.utm_medium, 'dm');
+  assert.equal(dm.id.utm_campaign, 'r_bigisland');
+  const dmPv = dm.batches.flatMap((b) => b.payload.events || []).find((e) => e.event_name === 'page_view');
+  assert.equal(dmPv.event_data.utm_medium, 'dm');
+
+  const rdtAd = runTelemetryInVm({
+    url: 'https://www.pathfindr.world/prints/?rdt_cid=secret_click_999&utm_source=reddit&utm_medium=cpc'
+  });
+  assert.equal(rdtAd.id.channel, 'reddit_ads');
+  const adPv = rdtAd.batches.flatMap((b) => b.payload.events || []).find((e) => e.event_name === 'page_view');
+  assert.ok(!adPv.event_data.path.includes('rdt_cid'));
+});
+
+test('funnel-report promotes legacy Reddit referrers, filters --channel=reddit, excludes QA, and outputs byReddit', () => {
+  const now = new Date().toISOString();
+  const report = FunnelReport.analyze({
+    sessions: [],
+    funnels: [
+      { session_id: 's_rdt_old', step: 'site_landed' },
+      { session_id: 's_rdt_old', step: 'site_engaged' },
+      { session_id: 's_rdt_dm', step: 'site_landed' },
+      { session_id: 's_rdt_dm', step: 'viewed_product' },
+      { session_id: 's_qa', step: 'site_landed' }
+    ],
+    events: [
+      { session_id: 's_rdt_old', event_name: 'page_view', created_at: now, event_data: { page_type: 'home', channel: 'social_organic', referrer_host: 'com.reddit.frontpage', device_type: 'mobile' } },
+      { session_id: 's_rdt_dm', event_name: 'page_view', created_at: now, event_data: { page_type: 'studio', channel: 'reddit_dm', utm_source: 'reddit', utm_medium: 'dm', utm_campaign: 'r_bigisland', device_type: 'mobile' } },
+      { session_id: 's_meta', event_name: 'page_view', created_at: now, event_data: { page_type: 'shop', channel: 'meta_ads', device_type: 'mobile' } },
+      { session_id: 's_qa', event_name: 'page_view', created_at: now, event_data: { page_type: 'studio', channel: 'direct', utm_source: 'qa', utm_campaign: 'live_verify', device_type: 'desktop' } }
+    ],
+    channelFilter: 'reddit'
+  });
+  assert.equal(report.totalSessions, 2);
+  assert.equal(report.byReddit.length, 2);
+  assert.ok(report.byChannel.some((c) => c.key === 'reddit_organic' && c.sessions === 1));
+  assert.ok(report.byChannel.some((c) => c.key === 'reddit_dm' && c.sessions === 1));
+  const html = FunnelReport.buildHtmlDashboard(report, { days: 7, channel: 'reddit' });
+  assert.ok(html.includes('Reddit Breakdown'));
+  assert.ok(html.includes('r_bigisland'));
+});
+
+test('every public HTML page loads /prints/telemetry.js', () => {
+  const pages = [
+    'prints/home-root.html',
+    'prints/index.html',
+    'prints/studio.html',
+    'prints/builder.html',
+    'prints/islands.html',
+    'prints/hawaii.html',
+    'prints/maui-guide.html',
+    'prints/canvas-demo.html',
+    'prints/policies.html',
+    'prints/references.html',
+    'prints/receipt.html',
+    'prints/mug.html',
+    'index.html'
+  ];
+  for (const file of pages) {
+    const html = fs.readFileSync(file, 'utf8');
+    assert.ok(html.includes('/prints/telemetry.js'), `Missing /prints/telemetry.js in ${file}`);
+  }
+});

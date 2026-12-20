@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Map Workshop · Pathfindr Maui</title>
+  <meta name="description" content="Pathfindr Mobile Maui Map Workshop: hands-on stamping, live auto-pen handwriting, and 2027 Hoʻākea Source grant budget.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231e3127'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23b94228' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23f3efe4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/map-workshop/styles.css">
+</head>
+<body>
+  <header class="mw-header">
+    <div class="mw-wrap mw-header-inner">
+      <a class="mw-brand" href="#top">
+        <span class="mw-brand-word">pathfindr</span>
+        <span class="mw-brand-tag">Map Workshop</span>
+      </a>
+      <nav class="mw-nav" aria-label="Workshop sections">
+        <a href="#design-proof">The Map</a>
+        <a href="#workflow">How It Works</a>
+        <a href="#preview">Try It Live</a>
+        <a href="#rig">The Setup</a>
+        <a href="#grant">Budget</a>
+      </nav>
+      <span class="mw-private-pill">Unlisted · Maui 2027</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="mw-hero">
+      <div class="mw-wrap">
+        <div class="mw-hero-grid">
+          <div>
+            <p class="mw-eyebrow">Pathfindr · Mobile Map Station</p>
+            <h1>Stamp your Maui. Take it home handwritten.</h1>
+            <p class="mw-lede">
+              A traveling map table for Maui schools, community spaces, and local fairs. People stamp the places they went by hand, add their own notes, and watch an auto-pen write their map in four minutes.
+            </p>
+            <div class="mw-hero-actions">
+              <a class="mw-btn mw-btn-stamp" href="#preview">Try the Live Preview</a>
+              <a class="mw-btn mw-btn-secondary" href="#grant">See the $10k Budget</a>
+            </div>
+            <div class="mw-hero-metrics" aria-label="Key workshop numbers">
+              <div class="mw-metric">
+                <span class="mw-metric-val">4 to 6 seats</span>
+                <span class="mw-metric-lbl">People stamping at once</span>
+              </div>
+              <div class="mw-metric">
+                <span class="mw-metric-val">~4 min</span>
+                <span class="mw-metric-lbl">Auto-pen handwriting per map</span>
+              </div>
+              <div class="mw-metric">
+                <span class="mw-metric-val">11 &times; 17 in</span>
+                <span class="mw-metric-lbl">Heavy matte Maui relief print</span>
+              </div>
+              <div class="mw-metric">
+                <span class="mw-metric-val">12 stops</span>
+                <span class="mw-metric-lbl">Free Maui workshops in year one</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mw-media-frame">
+            <video id="hero-demo-video" autoplay muted loop playsinline poster="/map-workshop/assets/autopen-writing.jpg">
+              <source src="/map-workshop/assets/autopen-demo.mp4" type="video/mp4">
+            </video>
+            <div class="mw-media-bar">
+              <span>3D PLOT TEST · MAUI LIDAR RELIEF + LEE ʻOHANA</span>
+              <div class="mw-vid-controls">
+                <button type="button" class="mw-vid-btn" id="vid-toggle">Pause</button>
+                <button type="button" class="mw-vid-btn" id="vid-replay">Replay</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-PHOTO PROOF STRIP -->
+        <div class="mw-proof-strip" aria-label="Station visual studies">
+          <figure class="mw-proof-card" tabindex="0" role="button" data-lightbox="/map-workshop/assets/station-overhead.jpg" data-caption="Tech table mockup: overhead camera bed on the left, auto-pen plotter and preview screen on the right.">
+            <div class="mw-proof-img-wrap">
+              <img src="/map-workshop/assets/station-overhead.jpg" alt="Overhead view of the map workshop tech table with cutting mat under camera mount on the left and pen plotter with monitor on the right." loading="lazy" width="1600" height="1000">
+            </div>
+            <figcaption>
+              <span class="mw-proof-kicker">01 · The Tech Table</span>
+              <span class="mw-proof-title">Scan on the left, write on the right</span>
+              <span class="mw-proof-desc">Participants stamp at a separate 6-seat table, then step over here to scan and plot.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="mw-proof-card" tabindex="0" role="button" data-lightbox="/map-workshop/assets/stamped-map-macro.jpg" data-caption="Real wood rubber stamps and red pigment ink on heavy uncoated matte stock.">
+            <div class="mw-proof-img-wrap">
+              <img src="/map-workshop/assets/stamped-map-macro.jpg" alt="Close-up of a Maui relief map on a green cutting mat with red rubber stamp rings, wood stamps, and an ink pad." loading="lazy" width="1600" height="1000">
+            </div>
+            <figcaption>
+              <span class="mw-proof-kicker">02 · Hand-Stamped</span>
+              <span class="mw-proof-title">Wood stamps, real ink, paper grain</span>
+              <span class="mw-proof-desc">Every print keeps natural ink pressure and stamp texture. No two sheets come out alike.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="mw-proof-card" tabindex="0" role="button" data-lightbox="/map-workshop/assets/autopen-writing.jpg" data-caption="Close-up Blender render of the pen nib writing Lee ʻOhana and stop coordinates directly onto the 3D LiDAR Maui print.">
+            <div class="mw-proof-img-wrap">
+              <img src="/map-workshop/assets/autopen-writing.jpg" alt="Shallow depth-of-field close-up render of a pen plotter writing Maui place names and Lee ʻOhana onto a 3D relief map." loading="lazy" width="1600" height="1000">
+            </div>
+            <figcaption>
+              <span class="mw-proof-kicker">03 · Auto-Pen Ink</span>
+              <span class="mw-proof-title">Single-line handwriting straight onto the print</span>
+              <span class="mw-proof-desc">Waterproof archival pen writes your ʻohana name, Top 3 notes, and GPS coordinates in one pass.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE MAP: VERTICAL 3D LIDAR PROOF -->
+    <section class="mw-section" id="design-proof">
+      <div class="mw-wrap">
+        <div class="mw-sec-head">
+          <div>
+            <p class="mw-eyebrow">The Finished Print</p>
+            <h2>3D Maui relief on top. Your story inked below.</h2>
+          </div>
+          <p class="mw-lede">
+            Pre-printed on heavy matte paper so stamps and archival pen ink sit right in the grain.
+          </p>
+        </div>
+
+        <div class="mw-proof-showcase">
+          <figure class="mw-proof-poster" tabindex="0" role="button" data-lightbox="/map-workshop/assets/atlas-design-proof.jpg" data-caption="Vertical Personal Atlas proof: wide 3D LiDAR Maui relief, 10 red stamps, Lee ʻOhana header, Top 3 bold left, and stops 04 to 10 right.">
+            <img src="/map-workshop/assets/atlas-design-proof.jpg" alt="Vertical Pathfindr Maui Personal Atlas proof showing a wide 3D LiDAR relief map of Maui at the top with ten red stamps and single-line plotted text below." loading="lazy" width="1800" height="2400">
+            <figcaption>
+              <span>CLICK TO ZOOM FULL PRINT</span>
+              <span>11 &times; 17 IN · SINGLE-LINE INK</span>
+            </figcaption>
+          </figure>
+
+          <div class="mw-proof-notes">
+            <div class="mw-swiss-grid cols-2">
+              <article class="mw-cell">
+                <span class="mw-cell-num">Top Half</span>
+                <h3>3D LiDAR Maui Relief</h3>
+                <p>
+                  Exaggerated land and seafloor relief of all of Maui, pushed wide to crisp borders with scale bars and historic quad detail intact.
+                </p>
+              </article>
+
+              <article class="mw-cell">
+                <span class="mw-cell-num">Hands-On</span>
+                <h3>Up to 10 Real Stamps</h3>
+                <p>
+                  Stamp beaches, valleys, summits, and hometown spots straight onto the island using wood-mounted rubber icons and red pigment ink.
+                </p>
+              </article>
+
+              <article class="mw-cell">
+                <span class="mw-cell-num">Bottom Layout</span>
+                <h3>Top 3 Big. 04 to 10 Compact.</h3>
+                <p>
+                  Your three favorite stops print large on the left with custom memories. Your ʻohana name, date, and stops 04 to 10 stack clean on the right.
+                </p>
+              </article>
+
+              <article class="mw-cell">
+                <span class="mw-cell-num">Before Plotting</span>
+                <h3>Drag Boxes Right on Screen</h3>
+                <p>
+                  Move the ʻohana title, Top 3 column, or right list into place on the table monitor before the pen drops. Try it live right below.
+                </p>
+              </article>
+            </div>
+
+            <div class="mw-callout" style="margin-top:0;">
+              <strong>Built for real pen speed:</strong> Every letter, slashed zero, ʻokina, and kahakō draws in one clean stroke instead of hollow outlines, keeping a full 10-stamp map around four minutes.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="mw-section" id="workflow">
+      <div class="mw-wrap">
+        <div class="mw-sec-head">
+          <div>
+            <p class="mw-eyebrow">How It Works</p>
+            <h2>Four steps from blank map to framed wall.</h2>
+          </div>
+          <p class="mw-lede">
+            Stamping happens at a 6-seat table so nobody feels rushed. Scanning and plotting run right beside it.
+          </p>
+        </div>
+
+        <div class="mw-swiss-grid cols-4">
+          <article class="mw-cell">
+            <div class="mw-cell-top">
+              <span class="mw-cell-num">01 · Stamp</span>
+              <span class="mw-cell-time">4 to 6 seats</span>
+            </div>
+            <h3>Pick your Maui spots</h3>
+            <p>
+              Grab a pre-printed map and a portable craft board. Stamp up to 10 places while talking Maui geography and local history with us.
+            </p>
+          </article>
+
+          <article class="mw-cell">
+            <div class="mw-cell-top">
+              <span class="mw-cell-num">02 · Scan</span>
+              <span class="mw-cell-time">Instant</span>
+            </div>
+            <h3>Camera finds every stamp</h3>
+            <p>
+              Set the sheet against the corner guide on the tech table. An overhead camera spots each stamp and looks up the exact place name and GPS offline.
+            </p>
+          </article>
+
+          <article class="mw-cell">
+            <div class="mw-cell-top">
+              <span class="mw-cell-num">03 · Customize</span>
+              <span class="mw-cell-time">~2 min</span>
+            </div>
+            <h3>Write notes &amp; arrange</h3>
+            <p>
+              Type your ʻohana name and date, keep our Maui geology notes or write your own memories, and drag the text blocks into place on screen.
+            </p>
+          </article>
+
+          <article class="mw-cell">
+            <div class="mw-cell-top">
+              <span class="mw-cell-num">04 · Plot</span>
+              <span class="mw-cell-time">~4 min</span>
+            </div>
+            <h3>Auto-pen writes it live</h3>
+            <p>
+              Slide the sheet onto the magnetic plotter bed. The NextDraw writes every line in waterproof ink, dries in seconds, and goes into a flat archival sleeve.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE INTERACTIVE PREVIEW -->
+    <section class="mw-section is-dark" id="preview">
+      <div class="mw-wrap">
+        <div class="mw-sec-head">
+          <div>
+            <p class="mw-eyebrow">Interactive Preview</p>
+            <h2>Stamp Maui. Drag the text. Preview the pen.</h2>
+          </div>
+          <p class="mw-lede">
+            Click anywhere on the map to add stamps (up to 10), change the ʻohana name, and drag the three text boxes to compose your print.
+          </p>
+        </div>
+
+        <div class="mw-sim-shell">
+          <!-- Left: Overhead Camera Viewport -->
+          <div class="mw-sim-stage">
+            <div class="mw-sim-toolbar">
+              <div class="mw-stamp-picker" role="group" aria-label="Select rubber stamp shape">
+                <button type="button" class="mw-chip is-active" data-stamp-style="ring">Ring Stamp</button>
+                <button type="button" class="mw-chip" data-stamp-style="star">Star Stamp</button>
+                <button type="button" class="mw-chip" data-stamp-style="peak">Peak Stamp</button>
+              </div>
+              <button type="button" class="mw-chip is-active" id="sim-toggle-cv">Camera Guides: On</button>
+            </div>
+
+            <div class="mw-map-viewport" id="sim-viewport" title="Click on Maui to stamp a spot">
+              <svg class="mw-map-svg" id="sim-map-svg" viewBox="48 136 2304 1344" role="img" aria-label="Interactive Pathfindr 3D LiDAR relief map of Maui"></svg>
+            </div>
+
+            <div class="mw-cv-hud">
+              <span class="mw-cv-status"><span class="mw-cv-dot"></span>CORNERS LOCKED</span>
+              <span id="sim-hud-gps">20.7705&deg; N / 156.4000&deg; W</span>
+              <span id="sim-hud-detect">CLICK MAP TO STAMP · OFFLINE MAUI DB</span>
+            </div>
+          </div>
+
+          <!-- Right: Participant Console & Draggable Plotter Composer -->
+          <div class="mw-sim-console">
+            <div class="mw-console-head">
+              <span class="mw-console-title">Table Preview Screen</span>
+              <span class="mw-badge is-stamp">NextDraw 1117</span>
+            </div>
+
+            <div class="mw-meta-inputs">
+              <div class="mw-field-wrap">
+                <label for="sim-ohana-input">ʻOhana / Custom Name</label>
+                <input id="sim-ohana-input" name="ohana-name" type="text" maxlength="20" value="Lee ʻOhana">
+              </div>
+              <div class="mw-field-wrap">
+                <label for="sim-date-input">Date / Subtitle</label>
+                <input id="sim-date-input" name="custom-date" type="text" maxlength="24" value="Maui · Dec 2026">
+              </div>
+            </div>
+
+            <div class="mw-plot-readout">
+              <div class="mw-readout-cell">
+                <strong id="sim-stat-time">4:02</strong>
+                <span>Plot Time</span>
+              </div>
+              <div class="mw-readout-cell">
+                <strong id="sim-stat-chars">466</strong>
+                <span>Characters</span>
+              </div>
+              <div class="mw-readout-cell">
+                <strong id="sim-stat-ink">4.65 m</strong>
+                <span>Ink Path</span>
+              </div>
+            </div>
+
+            <div class="mw-spot-list" id="sim-spot-list" aria-live="polite"></div>
+
+            <div class="mw-plotter-sheet">
+              <div class="mw-plotter-sheet-head">
+                <span>Drag Text Boxes to Arrange</span>
+                <span id="sim-plotter-status">READY</span>
+              </div>
+              <div class="mw-composer-stage" id="sim-composer-stage" aria-label="Interactive draggable text layout composer">
+                <svg class="mw-composer-svg" id="sim-composer-svg" viewBox="0 0 600 450" aria-hidden="true"></svg>
+                <div class="mw-drag-box" data-drag-box="ohana" title="Drag to move ʻOhana and Date"><span class="mw-drag-tag">Drag: ʻOhana</span></div>
+                <div class="mw-drag-box" data-drag-box="top3" title="Drag to move Top 3 Big"><span class="mw-drag-tag">Drag: Top 3 Big</span></div>
+                <div class="mw-drag-box" data-drag-box="rest" title="Drag to move Stops 04 to 10"><span class="mw-drag-tag">Drag: 04 to 10</span></div>
+              </div>
+            </div>
+
+            <div class="mw-sim-actions">
+              <button type="button" class="mw-btn mw-btn-stamp" id="sim-run-plot">Watch Pen Write</button>
+              <button type="button" class="mw-btn mw-btn-secondary" id="sim-load-sample">Load Sample</button>
+              <button type="button" class="mw-btn mw-btn-secondary" id="sim-reset-layout">Reset Boxes</button>
+              <button type="button" class="mw-btn mw-btn-secondary" id="sim-clear">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THE SETUP: FLOORPLAN + SIMPLE CARDS -->
+    <section class="mw-section" id="rig">
+      <div class="mw-wrap">
+        <div class="mw-sec-head">
+          <div>
+            <p class="mw-eyebrow">The Mobile Setup</p>
+            <h2>Two tables, one tent, fits in a Ford Explorer.</h2>
+          </div>
+          <p class="mw-lede">
+            Runs anywhere on Maui with zero Wi-Fi and zero wall power. Packs down in ten minutes.
+          </p>
+        </div>
+
+        <!-- CLEAN 10x10 BOOTH FLOORPLAN SVG -->
+        <div class="mw-schematic-box">
+          <div class="mw-schematic-head">
+            <strong>Booth Layout · 10 &times; 10 ft Canopy &amp; Camera Rig</strong>
+            <span>TWO 6-FT TABLES · 6 STAMPING SEATS · DEDICATED SCAN + PLOT TABLE</span>
+          </div>
+          <svg viewBox="0 0 1120 410" role="img" aria-label="Booth layout showing a 10 by 10 foot canopy with a 6-seat stamping table and a perpendicular camera and auto-pen tech table">
+            <!-- Left Panel: Top-Down 10x10 ft Canopy Plan -->
+            <g transform="translate(16, 14)">
+              <text x="0" y="14" fill="#b94228" font-family="SF Mono, monospace" font-size="11" font-weight="700">A. 10 &times; 10 FT BOOTH FLOORPLAN (6 PEOPLE STAMPING AT ONCE)</text>
+
+              <rect x="80" y="28" width="330" height="330" fill="#faf7ef" stroke="#1e3127" stroke-width="2" stroke-dasharray="7 4" />
+              <!-- 4 Corner Anchor Weights -->
+              <rect x="74" y="22" width="12" height="12" fill="#1e3127" />
+              <rect x="404" y="22" width="12" height="12" fill="#1e3127" />
+              <rect x="74" y="352" width="12" height="12" fill="#1e3127" />
+              <rect x="404" y="352" width="12" height="12" fill="#1e3127" />
+
+              <!-- Open Left Walkway -->
+              <rect x="82" y="30" width="46" height="326" fill="rgba(37,104,71,0.08)" />
+              <text x="105" y="196" text-anchor="middle" fill="#256847" font-family="SF Mono, monospace" font-size="8.5" font-weight="700" transform="rotate(-90 105 196)">OPEN ENTRY WALKWAY</text>
+
+              <!-- Table 1: 6-Seat Stamping Bar -->
+              <rect x="129.5" y="193" width="198" height="82.5" fill="#f3efe4" stroke="#1e3127" stroke-width="2" />
+              <rect x="134" y="196.5" width="44" height="30" fill="#1c3b30" stroke="#b94228" stroke-width="1" />
+              <rect x="182" y="196.5" width="44" height="30" fill="#1c3b30" stroke="#b94228" stroke-width="1" />
+              <rect x="230" y="196.5" width="44" height="30" fill="#1c3b30" stroke="#b94228" stroke-width="1" />
+              <rect x="134" y="241.5" width="44" height="30" fill="#1c3b30" stroke="#b94228" stroke-width="1" />
+              <rect x="182" y="241.5" width="44" height="30" fill="#1c3b30" stroke="#b94228" stroke-width="1" />
+              <rect x="230" y="241.5" width="44" height="30" fill="#1c3b30" stroke="#b94228" stroke-width="1" />
+              <rect x="279" y="198.5" width="44" height="71" fill="#eae4d5" stroke="#1e3127" stroke-width="1" />
+              <text x="301" y="231" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">STAMPS</text>
+              <text x="301" y="243" text-anchor="middle" fill="#4c5d53" font-family="SF Mono, monospace" font-size="7">&amp; INKS</text>
+              <text x="204" y="237" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">STAMPING TABLE · 6 BOARDS</text>
+
+              <!-- 3 Back Chairs -->
+              <rect x="142" y="148" width="28" height="36" rx="4" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.2" />
+              <rect x="190" y="148" width="28" height="36" rx="4" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.2" />
+              <rect x="238" y="148" width="28" height="36" rx="4" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.2" />
+              <text x="156" y="169" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="8" font-weight="700">S4</text>
+              <text x="204" y="169" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="8" font-weight="700">S5</text>
+              <text x="252" y="169" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="8" font-weight="700">S6</text>
+
+              <!-- 3 Front Chairs -->
+              <rect x="142" y="286" width="28" height="36" rx="4" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.2" />
+              <rect x="190" y="286" width="28" height="36" rx="4" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.2" />
+              <rect x="238" y="286" width="28" height="36" rx="4" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.2" />
+              <text x="156" y="307" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="8" font-weight="700">S1</text>
+              <text x="204" y="307" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="8" font-weight="700">S2</text>
+              <text x="252" y="307" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="8" font-weight="700">S3</text>
+
+              <!-- Table 2: Tech Table -->
+              <rect x="327.5" y="77.5" width="82.5" height="198" fill="#f3efe4" stroke="#1e3127" stroke-width="2" />
+
+              <!-- Overhead Camera Bed (Rear) -->
+              <rect x="334" y="81" width="69" height="58" fill="#1c3b30" stroke="#142b23" stroke-width="1.2" />
+              <rect x="344" y="89" width="49" height="40" fill="#faf7ef" stroke="#b94228" stroke-width="1" />
+              <rect x="325" y="106" width="87" height="6" fill="#1e3127" />
+              <circle cx="368.5" cy="109" r="7" fill="#b94228" stroke="#faf7ef" stroke-width="1.5" />
+              <text x="368.5" y="137" text-anchor="middle" fill="#edf2ec" font-family="SF Mono, monospace" font-size="6.8" font-weight="700">1. SCAN BED</text>
+
+              <!-- Preview Monitor + Laptop (Center) -->
+              <rect x="334" y="145" width="69" height="56" fill="#142b23" stroke="#1e3127" stroke-width="1.2" />
+              <text x="368.5" y="166" text-anchor="middle" fill="#8ee3b3" font-family="SF Mono, monospace" font-size="7.5" font-weight="700">2. SCREEN</text>
+              <text x="368.5" y="179" text-anchor="middle" fill="#edf2ec" font-family="SF Mono, monospace" font-size="7">15.6&quot; + LAPTOP</text>
+              <text x="368.5" y="192" text-anchor="middle" fill="#b94228" font-family="SF Mono, monospace" font-size="6.8">BATTERY UNDER</text>
+
+              <!-- Auto-Pen Plotter (L-Corner) -->
+              <rect x="334" y="206" width="69" height="64" fill="#e5e0d2" stroke="#1e3127" stroke-width="1.3" />
+              <rect x="342" y="214" width="52" height="42" fill="#faf7ef" stroke="#1e3127" stroke-width="0.9" />
+              <rect x="364" y="206" width="7" height="46" fill="#9ea6a0" stroke="#1e3127" stroke-width="0.9" />
+              <circle cx="367.5" cy="248" r="3.5" fill="#b94228" />
+              <text x="368.5" y="266" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="7" font-weight="700">3. AUTO-PEN</text>
+
+              <!-- Rear Lane + Step-Over Flow -->
+              <text x="245" y="48" text-anchor="middle" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8">BACK OF TENT</text>
+              <text x="224" y="96" text-anchor="middle" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5" font-weight="700">HOST SPACE</text>
+              <text x="224" y="110" text-anchor="middle" fill="#b94228" font-family="SF Mono, monospace" font-size="8">WALK SHEET OVER TO SCAN</text>
+              <path d="M276,154 C298,136 310,122 332,112" fill="none" stroke="#b94228" stroke-width="2" stroke-dasharray="4 3" />
+              <polygon points="332,112 322,110 325,120" fill="#b94228" />
+
+              <!-- Simple Plain-English Legend -->
+              <g transform="translate(432, 34)">
+                <rect x="0" y="0" width="234" height="322" fill="#f3efe4" stroke="#1e3127" stroke-width="1.2" />
+                <text x="14" y="24" fill="#b94228" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">STATION OVERVIEW</text>
+                <text x="14" y="48" fill="#1e3127" font-family="SF Mono, monospace" font-size="9" font-weight="700">Stamping Table (6 ft)</text>
+                <text x="14" y="63" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">6 chairs, all under canopy shade</text>
+                <text x="14" y="77" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">6 portable craft stamping boards</text>
+                <text x="14" y="91" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">Shared stamps &amp; pigment ink pads</text>
+
+                <text x="14" y="119" fill="#1e3127" font-family="SF Mono, monospace" font-size="9" font-weight="700">Tech Table (6 ft)</text>
+                <text x="14" y="134" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">1. Overhead camera scan bed</text>
+                <text x="14" y="148" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">2. Laptop + 15.6 in live screen</text>
+                <text x="14" y="162" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">3. NextDraw 1117 auto-pen bed</text>
+
+                <text x="14" y="190" fill="#1e3127" font-family="SF Mono, monospace" font-size="9" font-weight="700">Real Output</text>
+                <text x="14" y="205" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">~4 min plot per 10-spot map</text>
+                <text x="14" y="219" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">40+ maps in a 4-hour fair</text>
+                <text x="14" y="233" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">25-student class in ~2.5 hrs</text>
+
+                <text x="14" y="261" fill="#b94228" font-family="SF Mono, monospace" font-size="9" font-weight="700">PACKS IN FORD EXPLORER</text>
+                <text x="14" y="276" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">Pelican cases already on hand</text>
+                <text x="14" y="290" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">All-cabin load (rows folded) or</text>
+                <text x="14" y="304" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">simple DIY roof rack for overflow</text>
+              </g>
+
+              <text x="245" y="376" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="9.5">PUBLIC WALK-UP SIDE · EVERYTHING FITS INSIDE 10 &times; 10 FT</text>
+            </g>
+
+            <!-- Right Panel: Side Elevation of Overhead Camera Rig -->
+            <g transform="translate(716, 14)">
+              <text x="0" y="14" fill="#b94228" font-family="SF Mono, monospace" font-size="11" font-weight="700">B. OVERHEAD CAMERA RIG (SIDE VIEW)</text>
+              <rect x="0" y="28" width="388" height="330" fill="#faf7ef" stroke="#1e3127" stroke-width="1.5" />
+
+              <rect x="30" y="296" width="328" height="16" fill="#d8d4c8" stroke="#1e3127" stroke-width="1.5" />
+              <rect x="44" y="88" width="10" height="224" fill="#1e3127" />
+              <rect x="342" y="88" width="10" height="224" fill="#1e3127" />
+              <rect x="38" y="290" width="22" height="28" fill="#4c5d53" stroke="#1e3127" stroke-width="1" />
+              <rect x="336" y="290" width="22" height="28" fill="#4c5d53" stroke="#1e3127" stroke-width="1" />
+              <rect x="44" y="88" width="308" height="9" fill="#1e3127" />
+              <rect x="182" y="97" width="24" height="18" fill="#b94228" stroke="#1e3127" stroke-width="1.2" />
+              <rect x="187" y="115" width="14" height="9" fill="#1e3127" />
+
+              <polygon points="194,124 94,292 284,292" fill="rgba(185,66,40,0.10)" stroke="#b94228" stroke-width="1.2" stroke-dasharray="4 3" />
+
+              <rect x="94" y="291" width="190" height="5" fill="#1c3b30" />
+              <rect x="114" y="289" width="150" height="2.5" fill="#f3efe4" stroke="#b94228" stroke-width="1" />
+
+              <line x1="288" y1="124" x2="288" y2="292" stroke="#1e3127" stroke-width="1" />
+              <line x1="283" y1="124" x2="293" y2="124" stroke="#1e3127" stroke-width="1" />
+              <line x1="283" y1="292" x2="293" y2="292" stroke="#1e3127" stroke-width="1" />
+              <text x="296" y="202" fill="#1e3127" font-family="SF Mono, monospace" font-size="9" font-weight="700">22 in</text>
+              <text x="296" y="216" fill="#4c5d53" font-family="SF Mono, monospace" font-size="8.5">high</text>
+
+              <text x="194" y="76" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">12MP MANUAL-FOCUS CAMERA + POLARIZER</text>
+              <text x="194" y="206" text-anchor="middle" fill="#b94228" font-family="SF Mono, monospace" font-size="9.5" font-weight="700">AUTO-DETECTS STAMP POSITIONS</text>
+              <text x="194" y="334" text-anchor="middle" fill="#1e3127" font-family="SF Mono, monospace" font-size="9">CORNER MARKERS KEEP ALIGNMENT LOCKED</text>
+              <text x="194" y="376" text-anchor="middle" fill="#4c5d53" font-family="SF Mono, monospace" font-size="9.5">CLAMPS DIRECTLY TO TABLE · NO WIND SHAKE</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 3 PLAIN-ENGLISH CARDS -->
+        <div class="mw-swiss-grid cols-3">
+          <article class="mw-cell">
+            <span class="mw-cell-num">No Wi-Fi · No Wall Power</span>
+            <h3>Runs Off-Grid All Day</h3>
+            <p>
+              The Maui place database sits directly on the laptop so spot detection works in Hāna, Upcountry, or on an oceanfront lawn. One 512 Wh portable battery runs the plotter, laptop, screen, and camera for 8+ hours.
+            </p>
+          </article>
+
+          <article class="mw-cell">
+            <span class="mw-cell-num">Fast Archival Pen</span>
+            <h3>Bantam Tools NextDraw 1117</h3>
+            <p>
+              Writes with waterproof Sakura Pigma Micron PN archival pens on 200 gsm matte paper. Ink dries in two seconds, and magnetic bar weights hold sheets flat in Maui tradewinds.
+            </p>
+          </article>
+
+          <article class="mw-cell">
+            <span class="mw-cell-num">Road-Ready Packing</span>
+            <h3>Ford Explorer + Pelican Cases</h3>
+            <p>
+              The plotter, camera, laptop, and screen ride in crushproof Pelican cases we already own. Everything fits inside our Ford Explorer, with host schools and fair venues providing tables or tents where available.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUDGET & HOʻĀKEA SOURCE GRANT -->
+    <section class="mw-section" id="grant">
+      <div class="mw-wrap">
+        <div class="mw-sec-head">
+          <div>
+            <p class="mw-eyebrow">Hoʻākea Source 2027 Grant Budget</p>
+            <h2>$10,000 grant request. Every dollar accounted for.</h2>
+          </div>
+          <p class="mw-lede">
+            Covers 12 free Maui workshops (300+ participants) before March 1, 2028. Equipment stays strictly under the 20% cap ($1,875), and we self-fund anything else needed to make it happen.
+          </p>
+        </div>
+
+        <div class="mw-swiss-grid cols-2" style="margin-bottom:28px;">
+          <div class="mw-cell">
+            <span class="mw-cell-num">Grant Breakdown ($10,000.00)</span>
+            <h3>Where the Grant Goes</h3>
+            <div style="margin-top:8px;">
+              <div class="mw-bar-row"><span><strong>Artists Pay (Lead + Asst.)</strong></span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:41.6%;"></div></div><span class="is-num"><strong>$4,160.00</strong></span><span class="is-num"><strong>41.6%</strong></span></div>
+              <div class="mw-bar-row"><span><strong>Auto-Pen &amp; Camera (&le; 20%)</strong></span><div class="mw-bar-track"><div class="mw-bar-fill is-equip" style="width:18.75%;"></div></div><span class="is-num"><strong>$1,875.00</strong></span><span class="is-num"><strong>18.8%</strong></span></div>
+              <div class="mw-bar-row"><span>Prints, Stamps &amp; Tooling</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:12.9%;"></div></div><span class="is-num">$1,290.05</span><span class="is-num">12.9%</span></div>
+              <div class="mw-bar-row"><span>Venues, Booths &amp; $1M COI</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:7.5%;"></div></div><span class="is-num">$750.00</span><span class="is-num">7.5%</span></div>
+              <div class="mw-bar-row"><span>Student Field Guides</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:5.02%;"></div></div><span class="is-num">$501.95</span><span class="is-num">5.0%</span></div>
+              <div class="mw-bar-row"><span>Maui Place-Name Research</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:5%;"></div></div><span class="is-num">$500.00</span><span class="is-num">5.0%</span></div>
+              <div class="mw-bar-row"><span>Maui Gas &amp; Mileage</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:4.98%;"></div></div><span class="is-num">$498.00</span><span class="is-num">5.0%</span></div>
+              <div class="mw-bar-row"><span>Flyers &amp; Web Archive</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:2.5%;"></div></div><span class="is-num">$250.00</span><span class="is-num">2.5%</span></div>
+              <div class="mw-bar-row"><span>Banner &amp; Sample Print</span><div class="mw-bar-track"><div class="mw-bar-fill" style="width:1.75%;"></div></div><span class="is-num">$175.00</span><span class="is-num">1.8%</span></div>
+            </div>
+          </div>
+
+          <div class="mw-cell">
+            <span class="mw-cell-num">Real Costs &amp; Self-Funding</span>
+            <h3>What We Already Have &amp; Cover Ourselves</h3>
+            <p>
+              <strong>Materials Cost ($2.98 per map):</strong> Paper, flat archival sleeve, backing board, pen wear, stamp ink, Maui shipping, and GET come out to $74.47 per 25-person workshop ($893.64 across all 12 stops). 100% covered inside the grant.
+            </p>
+            <p>
+              <strong>Gear Already Owned ($2,730.49 In-Kind, $0 New Cash):</strong> MacBook Air, 15.6 in preview monitor, EcoFlow portable battery, Pelican hard cases, folding hand truck, and personal Ford Explorer.
+            </p>
+            <p>
+              <strong>Self-Funded Backstop (up to $897.07):</strong> Many schools and fair venues supply tables or canopies. Any extra stamping boards, DIY roof rack, or rented/owned tables, chairs, and shade tent past the $10,000 grant are self-funded directly by the artist.
+            </p>
+            <p>
+              <strong>After the Grant:</strong> Selling custom maps at West Maui resort fairs at $45 nets $38.29 per map (85% margin), keeping free Maui school workshops funded long-term.
+            </p>
+          </div>
+        </div>
+
+        <!-- CLEAN OFFICIAL 9-LINE TABLE -->
+        <div class="mw-table-wrap">
+          <table class="mw-table">
+            <thead>
+              <tr>
+                <th>Official Hoʻākea Source Budget Line</th>
+                <th class="is-num">Grant</th>
+                <th class="is-num">Artist Match</th>
+                <th>What It Covers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Participating Artists Compensation</strong></td>
+                <td class="is-num">$4,160.00</td>
+                <td class="is-num">$0.00</td>
+                <td>Lead artist (76 hrs @ $35/hr = $2,660 across 12 workshops + prep) and assistant artist (60 hrs @ $25/hr = $1,500 for setup, 4-to-6 seat coaching, and teardown)</td>
+              </tr>
+              <tr>
+                <td><strong>2. Project Production</strong></td>
+                <td class="is-num">$1,290.05</td>
+                <td class="is-num">$182.95 cash</td>
+                <td>12 workshops of pre-printed 11 &times; 17 in maps, sleeves, pens &amp; ink ($893.64) + 12 custom Maui stamps, ink pads, alignment jigs &amp; scan mat ($396.41). Artist covers 6 portable stamping boards ($182.95)</td>
+              </tr>
+              <tr>
+                <td><strong>3. Project Research</strong></td>
+                <td class="is-num">$500.00</td>
+                <td class="is-num">$0.00</td>
+                <td>Maui place-name verification, ʻōlelo Hawaiʻi ʻokina and kahakō proofreading, and local practitioner honoraria</td>
+              </tr>
+              <tr>
+                <td><strong>4. Travel and Accommodations</strong></td>
+                <td class="is-num">$498.00</td>
+                <td class="is-num">$0.00</td>
+                <td>Ford Explorer island-wide Maui gas &amp; mileage across 12 stops + scouts (670 mi at latest published 2026 IRS rates: 320 mi @ $0.725 + 350 mi @ $0.760)</td>
+              </tr>
+              <tr>
+                <td><strong>5. Community Engagement</strong></td>
+                <td class="is-num">$501.95</td>
+                <td class="is-num">$0.00</td>
+                <td>300 free student take-home Maui ahupuaʻa &amp; ecology field guides ($450) + school session handouts ($51.95)</td>
+              </tr>
+              <tr>
+                <td><strong>6. Marketing and Fundraising</strong></td>
+                <td class="is-num">$250.00</td>
+                <td class="is-num">$0.00</td>
+                <td>School and library flyers, Maui event listings, QR map archive hosting, and Hawaiʻi GET registration ($20)</td>
+              </tr>
+              <tr>
+                <td><strong>7. Venue Rental</strong></td>
+                <td class="is-num">$750.00</td>
+                <td class="is-num">$0.00</td>
+                <td>Community room permits &amp; fair booth fees ($500) + mandatory $1M Event General Liability Insurance COI ($250)</td>
+              </tr>
+              <tr>
+                <td><strong>8. Exhibit / Presentation</strong></td>
+                <td class="is-num">$175.00</td>
+                <td class="is-num">$714.12 cash</td>
+                <td>Grant covers workshop banner &amp; framed sample print ($175). Artist covers any extra canopy, weights, tables, or chairs not supplied by host venues (up to $714.12)</td>
+              </tr>
+              <tr>
+                <td><strong>9. Other (Equipment &le; 20% Cap)</strong></td>
+                <td class="is-num"><strong>$1,875.00</strong></td>
+                <td class="is-num">$2,730.49 in-kind</td>
+                <td>Grant covers NextDraw 1117 plotter ($1,499), 12MP camera + polarizer ($175.20), overhead mount ($148.80), and DC power kit ($52). Artist contributes owned MacBook Air, preview monitor, EcoFlow battery, Pelican cases &amp; hand truck</td>
+              </tr>
+              <tr class="is-total">
+                <td>TOTAL PROJECT ($13,627.56 BALANCED)</td>
+                <td class="is-num">$10,000.00</td>
+                <td class="is-num">$3,627.56</td>
+                <td>Grant Equipment: 18.75% (&le; 20% Cap) · Artist In-Kind: $2,730.49 · Self-Funded Cash Backstop: up to $897.07</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- COLLAPSIBLE VENDOR & PER-MAP DETAILS (KEEPS MAIN PAGE CLEAN) -->
+        <details class="mw-details" id="pricing">
+          <summary>View line-by-line hardware prices &amp; per-map print math (Maui landed w/ 4.712% GET)</summary>
+          <div class="mw-details-body">
+            <div class="mw-table-wrap" style="margin-bottom:20px;">
+              <table class="mw-table">
+                <thead>
+                  <tr>
+                    <th>Hardware &amp; Tooling Item</th>
+                    <th>Model / Source</th>
+                    <th class="is-num">Maui Landed</th>
+                    <th>Funded By</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Automated Pen Plotter</td><td>Bantam Tools NextDraw 1117 ($1,349 + freight &amp; GET)</td><td class="is-num">$1,499.00</td><td>Grant Equipment</td></tr>
+                  <tr><td>Overhead Camera + Polarizer</td><td>Arducam B0280 12MP IMX477 + 6 mm lens + 37 mm CPL</td><td class="is-num">$175.20</td><td>Grant Equipment</td></tr>
+                  <tr><td>Overhead Camera Bridge</td><td>Dual-clamp tabletop crossbar bridge (&ge; 20 in reach)</td><td class="is-num">$148.80</td><td>Grant Equipment</td></tr>
+                  <tr><td>DC Power &amp; USB Cables</td><td>USB-C hub, braided cables, 9 V PD trigger cable</td><td class="is-num">$52.00</td><td>Grant Equipment</td></tr>
+                  <tr class="is-subtotal"><td colspan="2">Grant Equipment Subtotal (18.75% of $10,000 · $125 below 20% cap)</td><td class="is-num">$1,875.00</td><td>Cap Compliant</td></tr>
+                  <tr><td>Workshop Stamps, Inks, Mat &amp; Jigs</td><td>12 custom Maui stamps ($154.81), 6 VersaFine pads ($70.37), aluminum alignment jigs ($129.01), scan mat ($42.22)</td><td class="is-num">$396.41</td><td>Grant Production</td></tr>
+                  <tr><td>6 Portable Stamping Boards</td><td>6 &times; 12 &times; 18 in cutting mats on rigid HDPE backing</td><td class="is-num">$182.95</td><td>Artist Self-Funded</td></tr>
+                  <tr><td>Extra Canopy, Tables &amp; Chairs (as needed)</td><td>Local Kahului 10 &times; 10 canopy + weights ($391.62), 2 tables + 6 chairs ($322.50)</td><td class="is-num">$714.12</td><td>Artist / Host Venue</td></tr>
+                  <tr><td>Existing Gear Already Owned</td><td>MacBook Air ($1,199), Pelican cases ($1,077.49), EcoFlow 512 Wh ($299), 15.6 in monitor ($90), hand truck ($65)</td><td class="is-num">$2,730.49</td><td>Artist In-Kind ($0 cash)</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mw-table-wrap">
+              <table class="mw-table">
+                <thead>
+                  <tr>
+                    <th>Per-Workshop Consumables (25 Maps, 28 Sheets w/ 12% Buffer)</th>
+                    <th class="is-num">11 &times; 17 Flat Sleeve (Primary)</th>
+                    <th class="is-num">11 &times; 17 Kraft Tube</th>
+                    <th class="is-num">18 &times; 24 Archival + Tube</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Pre-Printed Maui Relief Sheets (28 sheets)</td><td class="is-num">$29.40</td><td class="is-num">$29.40</td><td class="is-num">$119.00</td></tr>
+                  <tr><td>Take-Home Packaging (25 sleeves + boards, or tubes)</td><td class="is-num">$21.50</td><td class="is-num">$31.50</td><td class="is-num">$32.75</td></tr>
+                  <tr><td>Archival Plotter Pens (2 Sakura Pigma Micron PN)</td><td class="is-num">$5.50</td><td class="is-num">$5.50</td><td class="is-num">$5.50</td></tr>
+                  <tr><td>Stamp Ink Re-Inker, Wipes &amp; Tape</td><td class="is-num">$7.10</td><td class="is-num">$7.10</td><td class="is-num">$7.25</td></tr>
+                  <tr class="is-total"><td>Maui-Landed Total (incl. HI Freight + 4.712% GET)</td><td class="is-num">$74.47 ($2.98/map)</td><td class="is-num">$96.21 ($3.85/map)</td><td class="is-num">$215.31 ($8.61/map)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <div class="mw-callout">
+          <strong>Grant Application Commitment:</strong> Equipment inside the $10,000.00 Hoʻākea Source request totals $1,875.00 (18.75%, strictly under the 20% cap). The Lead Artist contributes $2,730.49 in existing gear (laptop, monitor, battery, Pelican cases, hand truck, and Ford Explorer) and commits to self-funding any extra boards, transport, or venue rentals needed beyond the grant ceiling.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mw-footer">
+    <div class="mw-wrap mw-footer-inner">
+      <span><strong>pathfindr.world/map-workshop</strong> · Unlisted working pitch</span>
+      <span><a href="mailto:kyle@pathfindr.world">kyle@pathfindr.world</a> · Maui, Hawaiʻi</span>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="mw-lightbox" id="mw-lightbox" role="dialog" aria-modal="true" aria-label="Expanded photograph">
+    <div class="mw-lightbox-inner">
+      <div class="mw-lightbox-bar">
+        <span id="mw-lb-cap"></span>
+        <button type="button" class="mw-vid-btn" id="mw-lb-close">Close [Esc]</button>
+      </div>
+      <img id="mw-lb-img" alt="">
+    </div>
+  </div>
+
+  <script src="/map-workshop/workshop.js" defer></script>
+</body>
+</html>

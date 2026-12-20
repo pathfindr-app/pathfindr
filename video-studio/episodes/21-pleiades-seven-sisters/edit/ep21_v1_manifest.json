@@ -1,0 +1,17 @@
+{
+  "episode_id": "21-pleiades-seven-sisters",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/21-pleiades-seven-sisters/edit/ep21_pleiades_seven_sisters_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/21-pleiades-seven-sisters/timeline.json",
+  "duration_sec": 49.92,
+  "target_duration_sec": 49.96,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.04,
+  "master_true_peak_dbtp": -2.43,
+  "size_mb": 79.25,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/21-pleiades-seven-sisters/qa/ep21_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/21-pleiades-seven-sisters/edit/ep21_poster.png",
+  "top_plaque_safe_y": "115..249",
+  "caption_safe_y": "1480..1610"
+}

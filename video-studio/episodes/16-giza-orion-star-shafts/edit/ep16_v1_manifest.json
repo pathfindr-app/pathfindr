@@ -1,0 +1,21 @@
+{
+  "episode_id": "16-giza-orion-star-shafts",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/16-giza-orion-star-shafts/edit/ep16_giza_orion_star_shafts_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/16-giza-orion-star-shafts/timeline.json",
+  "duration_sec": 52.21,
+  "target_duration_sec": 52.21,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.04,
+  "master_true_peak_dbtp": -2.86,
+  "size_mb": 67.37,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/16-giza-orion-star-shafts/qa/ep16_contact8.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/16-giza-orion-star-shafts/edit/ep16_poster.png",
+  "typography": "EB Garamond Variable (400..800, Regular + Italic) \u2014 ZERO DejaVu Sans",
+  "safe_zones": {
+    "top_plaques_y": "116..248 (strictly inside 115..250)",
+    "captions_y": "1482..1608 (strictly inside 1480..1610)"
+  },
+  "audio_score_offset_sec": 65.0
+}

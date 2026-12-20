@@ -1,0 +1,20 @@
+{
+  "ep_num": 21,
+  "slug": "21-pleiades-seven-sisters",
+  "batch_folder": "03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2",
+  "v2_master_path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/v2-masters/03_Batch3_Sacred_Geometry_Temples_Ep15-21_V2/Ep21_21-pleiades-seven-sisters_V2.mp4",
+  "qa_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/21-pleiades-seven-sisters/qa/ep21_V2_FINAL_contact_sheet_8f.png",
+  "duration_sec": 59.96,
+  "master_lufs": -14.19,
+  "master_tp_dbtp": -1.96,
+  "size_mb": 77.49,
+  "is_merch_push": true,
+  "cta_mode": "replace_cta_tail",
+  "cta_wav": "cta_03_tarot_card_invite.wav",
+  "cta_visual": "cycles_tarot_dual_reveal.mp4",
+  "trim_redundant_sec": 0.0,
+  "remaining_banned_tokens": [
+    "ahsoka"
+  ],
+  "build_sec": 2643.1
+}

@@ -1,0 +1,714 @@
+{
+  "episode_id": "21-pleiades-seven-sisters",
+  "version": "v1",
+  "title": "The Seven Sisters: The 100,000-Year-Old Sky Story",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 49.9583,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Hook (Sunlit Savanna & Pleiades Diorama Omni 1.2 Flash + '7 SISTERS \u00b7 ONLY 6 STARS?')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/assets/ep21_omni_seven_sisters.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.125,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Twilight Pleiades Push-In + Elastic 6-vs-7 Celestial Medallion Pop-In ('all tell the exact same story about seven sisters in the night sky,')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/21-pleiades-seven-sisters/assets/ep21_plate_seven_sisters.png",
+      "start_sec": 4.125,
+      "duration_sec": 4.083333,
+      "zoom_start": 1.05,
+      "zoom_end": 1.16,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.0,
+      "pan_y_start": -0.02,
+      "pan_y_end": -0.08,
+      "keep_foley": false
+    },
+    {
+      "id": "01c",
+      "beat": "Beat 01c \u2014 Six Visible Stars Twist ('when your naked eye can only count six stars?')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/21-pleiades-seven-sisters/assets/ep21_plate_seven_sisters.png",
+      "start_sec": 8.208333,
+      "duration_sec": 2.791667,
+      "zoom_start": 1.16,
+      "zoom_end": 1.28,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.01,
+      "pan_y_start": -0.08,
+      "pan_y_end": -0.13,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Ancient Cultures Beneath the Same Sky Omni 1.2 Flash ('In Greece, they were the Pleiades\u2014seven daughters chased across heaven,')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/assets/ep21_omni_cultures_sky.mp4",
+      "start_sec": 11.0,
+      "duration_sec": 3.666667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Greek Column & Pleiades Push-In ('with one sister hiding in shadow.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/21-pleiades-seven-sisters/assets/ep21_plate_cultures_sky.png",
+      "start_sec": 14.666667,
+      "duration_sec": 2.041667,
+      "zoom_start": 1.14,
+      "zoom_end": 1.24,
+      "pan_x_start": -0.06,
+      "pan_x_end": -0.03,
+      "pan_y_start": 0.05,
+      "pan_y_end": -0.01,
+      "keep_foley": false
+    },
+    {
+      "id": "02c",
+      "beat": "Beat 02c \u2014 Aboriginal Australia Red-Rock Arch Glide ('Across Aboriginal Australia, they're seven women fleeing a hunter,')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/21-pleiades-seven-sisters/assets/ep21_plate_cultures_sky.png",
+      "start_sec": 16.708333,
+      "duration_sec": 3.0,
+      "zoom_start": 1.18,
+      "zoom_end": 1.28,
+      "pan_x_start": 0.05,
+      "pan_x_end": 0.09,
+      "pan_y_start": 0.14,
+      "pan_y_end": 0.09,
+      "keep_foley": false
+    },
+    {
+      "id": "02d",
+      "beat": "Beat 02d \u2014 Cultures Sky Omni Breath ('with one lost.')",
+      "kind": "video_zoom",
+      "src": "episodes/21-pleiades-seven-sisters/assets/ep21_omni_cultures_sky.mp4",
+      "start_sec": 19.708333,
+      "duration_sec": 2.0,
+      "src_start_sec": 2.9,
+      "speed": 1.0,
+      "crop_zoom": 1.12,
+      "crop_center_y_frac": 0.44,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Global 100,000-Yr Myth Web GIS Map Part 1 ('In Japan, they're Subaru. In Hawai\u02bbi, Makali\u02bbi.')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/assets/ep21_route_map.mp4",
+      "start_sec": 21.708333,
+      "duration_sec": 3.625,
+      "src_start_sec": 0.0,
+      "speed": 0.9,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Global Myth Web GIS Map Push-In ('In ancient Egypt, seven stars of Hathor.')",
+      "kind": "video_zoom",
+      "src": "episodes/21-pleiades-seven-sisters/lookdev/ep21_v2_nb_egypt_hathor_stars.mp4",
+      "start_sec": 25.333333,
+      "duration_sec": 2.666667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.15,
+      "crop_center_y_frac": 0.43,
+      "keep_foley": false
+    },
+    {
+      "id": "03c",
+      "beat": "Beat 03c \u2014 Mystery Turn Up to the Pleiades ('How could every single culture insist there were seven?')",
+      "kind": "video_zoom",
+      "src": "episodes/21-pleiades-seven-sisters/assets/ep21_omni_seven_sisters.mp4",
+      "start_sec": 28.0,
+      "duration_sec": 3.125,
+      "src_start_sec": 1.8,
+      "speed": 1.0,
+      "crop_zoom": 1.16,
+      "crop_center_y_frac": 0.34,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Blender 5.3 Grease Pencil Astrometric Rewind Part 1 ('Rewind the stars one hundred thousand years in a sky simulator.')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/edit/_v2_fitted_clips/v2_fit_04a_mobile_emerald_taurus_pleiades.mp4",
+      "start_sec": 31.125,
+      "duration_sec": 3.75,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Blender 5.3 Grease Pencil Pleione Separating from Atlas Full-Frame ('Back then, the star Pleione hadn't drifted right beside Atlas yet\u2014')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/edit/_v2_fitted_clips/v2_fit_04b_mobile_emerald_taurus_pleiades.mp4",
+      "start_sec": 34.875,
+      "duration_sec": 4.083333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Macro 3D Star-Field Pleiades Bokeh Full-Frame ('so early humans actually saw')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/lookdev/ep21_v2_nb_early_humans_seven_stars.mp4",
+      "start_sec": 38.958333,
+      "duration_sec": 2.375,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Macro 3D Pleiades All 7 Stars Uncropped ('seven bright stars shining clearly apart.')",
+      "kind": "video",
+      "src": "episodes/21-pleiades-seven-sisters/lookdev/ep21_v2_nb_early_humans_seven_stars.mp4",
+      "start_sec": 41.333333,
+      "duration_sec": 2.583333,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06",
+    "beat": "Beat 06 \u2014 Week Three Grand Finale Pathfindr Payoff (Real-Time Archival 1850 -> Ahsoka Hologram 3/4 Relief Morph Isolating ONLY Taurus & Pleiades + 0.90s Exhale)",
+    "src": "web-engine-captures/cardstock-v2/cardstock_sage_taurus_pleiades.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 43.666667,
+    "xfade_duration_sec": 0.25,
+    "speed": 0.96,
+    "end_sec": 49.9583
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "7 SISTERS \u00b7 ONLY 6 STARS?",
+        "line2": "THE 100,000-YEAR-OLD SKY STORY",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 8.0,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_six_visible",
+        "title": "ONLY 6 VISIBLE STARS",
+        "era": "Yet Every Ancient Myth Counts Seven",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_six_visible.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 8.26,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 10.76,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "when your naked eye can only count six stars? (8.30s)"
+      },
+      {
+        "id": "tag_greece",
+        "title": "GREECE \u00b7 PLEIADES",
+        "era": "Seven Daughters \u00b7 One Hiding in Shadow",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_greece.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 11.12,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 16.46,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "In Greece, they were the Pleiades (11.15s)"
+      },
+      {
+        "id": "tag_australia",
+        "title": "AUSTRALIA \u00b7 SEVEN SISTERS",
+        "era": "Seven Women Fleeing a Hunter \u00b7 One Lost",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_australia.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 16.8,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 21.48,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Across Aboriginal Australia (16.82s)"
+      },
+      {
+        "id": "tag_japan",
+        "title": "JAPAN \u00b7 SUBARU",
+        "era": "\u201cGathered Together\u201d \u00b7 Seven Stars of Legend",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_japan.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 21.82,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 23.22,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "In Japan, they're Subaru. (21.83s)"
+      },
+      {
+        "id": "tag_hawaii",
+        "title": "HAWAI\u02bbI \u00b7 MAKALI\u02bbI",
+        "era": "\u201cEyes of the Chief\u201d \u00b7 Polynesian Star Lore",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_hawaii.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 23.54,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 25.18,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "In Hawai\u02bbi, Makali\u02bbi. (23.55s)"
+      },
+      {
+        "id": "tag_egypt",
+        "title": "EGYPT \u00b7 HATHOR",
+        "era": "The Seven Sacred Stars of Hathor",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_egypt.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 25.44,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 27.78,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "In ancient Egypt, seven stars of Hathor. (25.46s)"
+      },
+      {
+        "id": "tag_why_seven",
+        "title": "WHY DID EVERY CULTURE SAY 7?",
+        "era": "A Mystery Locked in Deep Starlight",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_why_seven.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 28.12,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 30.88,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "How could every single culture insist there were seven? (28.13s)"
+      },
+      {
+        "id": "tag_rewind_100k",
+        "title": "\u2212100,000 YEARS \u00b7 REWIND",
+        "era": "Astrometric Proper-Motion Simulation",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_rewind_100k.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 31.26,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 34.68,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Rewind the stars one hundred thousand years (31.29s)"
+      },
+      {
+        "id": "tag_pleione_atlas",
+        "title": "\u2212100,000 YRS \u00b7 PLEIONE \u2192 ATLAS",
+        "era": "Seventh Star Shining Clearly Apart",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_pleione_atlas.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 34.96,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 38.76,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Back then, the star Pleione hadn't drifted right beside Atlas yet (34.98s)"
+      },
+      {
+        "id": "tag_six_to_seven",
+        "title": "6 STARS TODAY \u2192 7 STARS THEN",
+        "era": "100,000-Year-Old Human Memory",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/tag_six_to_seven.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 39.02,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 43.46,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "so early humans actually saw seven bright stars shining clearly apart. (39.02s)"
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_six_vs_seven",
+        "icon_src": "episodes/21-pleiades-seven-sisters/assets/popin_pleiades_six_vs_seven.png",
+        "width_px": 490,
+        "badge_title": "6 VISIBLE \u00b7 7 IN EVERY MYTH",
+        "badge_sub": "Six Bright Stars Today \u00b7 One Hidden Sister",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/21-pleiades-seven-sisters/edit/overlays/pop_six_vs_seven.png",
+        "center_xy": [
+          540,
+          890
+        ],
+        "enter_sec": 6.2,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 10.76,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "about seven sisters in the night sky, when your naked eye can only count six stars? (6.20s)"
+      }
+    ],
+    "medallions": [],
+    "finale_watermark": {
+      "png": "episodes/21-pleiades-seven-sisters/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "TAURUS \u00b7 PLEIADES",
+      "enable_start_sec": 43.7,
+      "enable_end_sec": 49.96,
+      "fade_in_start_sec": 43.78,
+      "fade_in_dur_sec": 0.42,
+      "fade_out_start_sec": 49.62,
+      "fade_out_dur_sec": 0.34
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.08,
+        "end_sec": 2.75,
+        "lines": [
+          "Why do ancient cultures",
+          "on opposite sides of Earth\u2014"
+        ],
+        "highlight": "opposite sides",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.78,
+        "end_sec": 3.98,
+        "lines": [
+          "who never met\u2014"
+        ],
+        "highlight": "never met",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.08,
+        "end_sec": 6.08,
+        "lines": [
+          "all tell the exact",
+          "same story"
+        ],
+        "highlight": "exact",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 6.08,
+        "end_sec": 8.12,
+        "lines": [
+          "about seven sisters",
+          "in the night sky,"
+        ],
+        "highlight": "seven sisters",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.26,
+        "end_sec": 10.86,
+        "lines": [
+          "when your naked eye",
+          "can only count six stars?"
+        ],
+        "highlight": "six stars?",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.12,
+        "end_sec": 12.68,
+        "lines": [
+          "In Greece, they were",
+          "the Pleiades\u2014"
+        ],
+        "highlight": "Pleiades",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 12.68,
+        "end_sec": 14.66,
+        "lines": [
+          "seven daughters",
+          "chased across heaven,"
+        ],
+        "highlight": "seven daughters",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 14.66,
+        "end_sec": 16.56,
+        "lines": [
+          "with one sister",
+          "hiding in shadow."
+        ],
+        "highlight": "hiding in shadow.",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 16.78,
+        "end_sec": 18.68,
+        "lines": [
+          "Across Aboriginal",
+          "Australia,"
+        ],
+        "highlight": "Australia,",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 18.68,
+        "end_sec": 20.48,
+        "lines": [
+          "they're seven women",
+          "fleeing a hunter,"
+        ],
+        "highlight": "seven women",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 20.48,
+        "end_sec": 21.58,
+        "lines": [
+          "with one lost."
+        ],
+        "highlight": "one lost.",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 21.78,
+        "end_sec": 23.26,
+        "lines": [
+          "In Japan,",
+          "they're Subaru."
+        ],
+        "highlight": "Subaru.",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 23.5,
+        "end_sec": 25.26,
+        "lines": [
+          "In Hawai\u02bbi,",
+          "Makali\u02bbi."
+        ],
+        "highlight": "Makali\u02bbi.",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 25.42,
+        "end_sec": 27.88,
+        "lines": [
+          "In ancient Egypt,",
+          "seven stars of Hathor."
+        ],
+        "highlight": "Hathor.",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 28.08,
+        "end_sec": 30.94,
+        "lines": [
+          "How could every single culture",
+          "insist there were seven?"
+        ],
+        "highlight": "seven?",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 31.24,
+        "end_sec": 33.42,
+        "lines": [
+          "Rewind the stars",
+          "one hundred thousand years"
+        ],
+        "highlight": "hundred thousand years",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 33.42,
+        "end_sec": 34.78,
+        "lines": [
+          "in a sky simulator."
+        ],
+        "highlight": "sky simulator.",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 34.94,
+        "end_sec": 36.82,
+        "lines": [
+          "Back then,",
+          "the star Pleione"
+        ],
+        "highlight": "Pleione",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.82,
+        "end_sec": 38.92,
+        "lines": [
+          "hadn't drifted right",
+          "beside Atlas yet\u2014"
+        ],
+        "highlight": "beside Atlas",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 39.0,
+        "end_sec": 40.92,
+        "lines": [
+          "so early humans",
+          "actually saw"
+        ],
+        "highlight": "early humans",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 40.92,
+        "end_sec": 43.68,
+        "lines": [
+          "seven bright stars",
+          "shining clearly apart."
+        ],
+        "highlight": "seven bright stars",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 43.94,
+        "end_sec": 45.36,
+        "lines": [
+          "A story born in Africa"
+        ],
+        "highlight": "born in Africa",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 45.36,
+        "end_sec": 47.2,
+        "lines": [
+          "a hundred thousand",
+          "years ago\u2014"
+        ],
+        "highlight": "hundred thousand",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 47.32,
+        "end_sec": 49.06,
+        "lines": [
+          "still shining",
+          "over your head tonight."
+        ],
+        "highlight": "over your head",
+        "png": "episodes/21-pleiades-seven-sisters/edit/overlays/cap_24.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/21-pleiades-seven-sisters/audio/ep21_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_stone_solstice.mp3",
+      "src_offset_sec": 75.0,
+      "base_volume": 0.185,
+      "outro_bloom_start_sec": 48.85,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 49.4,
+      "fade_out_dur_sec": 0.56
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/21-pleiades-seven-sisters/edit/ep21_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/21-pleiades-seven-sisters/edit/ep21_pleiades_seven_sisters_v1.mp4",
+    "poster_png": "episodes/21-pleiades-seven-sisters/edit/ep21_poster.png",
+    "manifest_json": "episodes/21-pleiades-seven-sisters/edit/ep21_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/21-pleiades-seven-sisters/qa/ep21_contact8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      7.2,
+      12.2,
+      22.5,
+      24.4,
+      36.8,
+      41.8,
+      47.8
+    ]
+  }
+}

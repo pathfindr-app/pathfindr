@@ -6,11 +6,8 @@
   if(!pending)pending=fetch('/api/prints?action=availability',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Availability unavailable');return r.json();}).catch(()=>({available:false,cities:[],digital:false,physical:false,unknown:true}));
   return pending;
  }
- function holidayNote(state,city){
-  if(!state?.available||!state.physical)return '';
-  if(city&&!state.cities.includes(city))return '';
-  if(Date.now()>=Date.parse('2026-12-19T00:00:00Z'))return '';
-  return ' US Christmas delivery: order framed prints by Dec 10 or unframed prints by Dec 14.';
+ function holidayNote(){
+  return '';
  }
  function message(state,city,format){
   if(state.unknown)return 'Ordering availability could not be checked. You can design and save now; retry before ordering.';

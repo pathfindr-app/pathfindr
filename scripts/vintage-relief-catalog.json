@@ -1,0 +1,3141 @@
+{
+  "version": "2.0",
+  "description": "Pathfindr Vintage Relief Studio — Verified Public-Domain Geologic & Topographic Plate Catalog (All 6 Hawaiian Islands: Stearns & Macdonald Bulletins + Pathfindr Signature NW 312° Golden-Hour Lighting)",
+  "default_lighting": {
+    "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+    "sun_azimuth_deg": 312.0,
+    "sun_elevation_deg": 24.0,
+    "sun_angle_deg": 5.0,
+    "sun_energy": 2.7,
+    "sun_color": [
+      1.0,
+      0.9,
+      0.73
+    ],
+    "sky_color": [
+      0.66,
+      0.74,
+      0.88
+    ],
+    "sky_strength": 0.5,
+    "paper_roughness": 0.93,
+    "paper_specular": 0.08
+  },
+  "default_relief": {
+    "land_exaggeration": 4.2,
+    "nonlinear_lift": 0.16,
+    "coastal_plinth_m": 65.0,
+    "card_height_m": 280.0,
+    "tile_height_m": 280.0,
+    "inland_edge_taper_frac": 0.0,
+    "inset_plinth_m": 340.0,
+    "inset_dem_exaggeration": 2.8,
+    "extrude_bottom_cross_sections": false,
+    "extrude_mini_cross_sections": false,
+    "cross_section_height_m": 210.0,
+    "mini_cross_section_height_m": 165.0,
+    "flat_field_leveling": 0.42,
+    "shadow_gamma": 1.38,
+    "shadow_floor": 0.28,
+    "paper_grain_sigma": 0.75,
+    "analog_warmth": 1.0,
+    "add_colophon": true,
+    "colophon_text": "PATHFINDR MAPS · ARCHIVAL RELIEF EDITION"
+  },
+  "default_clouds": {
+    "clouds_vdb_subdir": "assets/clouds_vdb",
+    "cloud_vdb_license": "CC0-1.0 (Public Domain - JangaFX EmberGen Free VDB Cloud Pack)",
+    "cloud_vdb_source_url": "https://jangafx.com/software/embergen/download/free-vdb-animations/",
+    "cloud_vdb_files": [
+      "cloud_02_variant_0000.vdb",
+      "cloud_01_variant_0000.vdb",
+      "cloud_05_variant_0000.vdb",
+      "cloud_07_variant_0000.vdb",
+      "cloud_08_variant_0000.vdb",
+      "cloud_03_variant_0000.vdb"
+    ],
+    "cloud_base_tau": 3.8,
+    "cloud_anisotropy": 0.45,
+    "cloud_density_scale": 0.95,
+    "cloud_shadow_density_scale": 1.65,
+    "cloud_opacity": 0.92
+  },
+  "editions": {
+    "oahu_1938": {
+      "title": "Geologic and Topographic Map of the Island of Oahu, Hawaii (1938)",
+      "authors": "Harold T. Stearns",
+      "publication": "Territory of Hawaii, Division of Hydrography — Bulletin 2, Plate 2 (in cooperation with USGS)",
+      "year": 1938,
+      "scale": "1:62,500",
+      "source_access": "ungated_direct",
+      "source_handle": "http://hdl.handle.net/10524/56954",
+      "scan_url": "https://pubs.usgs.gov/misc/stearns/Bulletin_2_Plate_2.pdf",
+      "scan_filename": "Bulletin_2_Plate_2.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/misc/stearns/Bulletin_2_Plate_2.pdf",
+          "filename": "Bulletin_2_Plate_2.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 37.44,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 300,
+          "pdf_max_long_px": 14400,
+          "page_size_in": [
+            50.6,
+            40.5
+          ],
+          "native_embedded_px": [
+            20230,
+            16186
+          ],
+          "notes": "Verified ungated public USGS PDF (1-page full plate, 20230x16186 native raster, renders crisp via pymupdf)"
+        },
+        {
+          "url": "https://pubs.usgs.gov/unnumbered/70099108/plate-1.pdf",
+          "filename": "oahu_1938_usgs_plate1.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 37.44,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 300,
+          "pdf_max_long_px": 14400,
+          "notes": "Verified ungated USGS Publications Warehouse mirror PDF"
+        },
+        {
+          "url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/8d437529-3193-47f4-8a0d-9d676870c982/content",
+          "filename": "Geologic_Topographic_Map_Oahu_1938_0001_p.tif",
+          "format": "tiff",
+          "ungated": false,
+          "browser_url": "http://hdl.handle.net/10524/56954",
+          "notes": "UH eVols 232 MB archival TIFF (Cloudflare Turnstile gated — optional Drive-cache override)"
+        }
+      ],
+      "cache_aliases": [
+        "Geologic_Topographic_Map_Oahu_1938_0001_p.tif",
+        "Bulletin_2_Plate_2.pdf",
+        "oahu_1938_usgs_plate1.pdf",
+        "oahu_1938.tif",
+        "oahu_1938.jpg",
+        "oahu_1938.png",
+        "oahu_1938.pdf"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "oahu"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n22w159",
+        "n22w158"
+      ],
+      "utm_bounds_hint": [
+        570000.0,
+        2348000.0,
+        645000.0,
+        2405000.0
+      ],
+      "land_exaggeration": 4.4,
+      "coastal_plinth_m": 60.0,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": true,
+      "detail_insets": [
+        {
+          "id": "inset_honolulu_oahu",
+          "name": "Honolulu Detail Inset (Top-Left, Oahu 1938)",
+          "expected_sheet_xy": [
+            0.15,
+            0.15
+          ],
+          "relief_exaggeration": 2.2,
+          "inset_plinth_m": 320.0
+        }
+      ],
+      "qa_crops": [
+        {
+          "name": "Koolau Pali & Windward Coast",
+          "xy": [
+            0.6,
+            0.48
+          ]
+        },
+        {
+          "name": "Waianae Range & Ridges",
+          "xy": [
+            0.32,
+            0.45
+          ]
+        },
+        {
+          "name": "Diamond Head & Honolulu",
+          "xy": [
+            0.63,
+            0.72
+          ]
+        },
+        {
+          "name": "3D Legend Swatch Tiles",
+          "xy": [
+            0.22,
+            0.78
+          ]
+        },
+        {
+          "name": "3D Bottom Volcanic Cross-Section",
+          "xy": [
+            0.5,
+            0.93
+          ]
+        },
+        {
+          "name": "Title Cartouche & Bottom Margin",
+          "xy": [
+            0.8,
+            0.2
+          ]
+        }
+      ]
+    },
+    "maui_1942": {
+      "title": "Geologic and Topographic Map of the Island of Maui, Hawaii (1942)",
+      "authors": "Harold T. Stearns & Gordon A. Macdonald",
+      "publication": "Territory of Hawaii, Division of Hydrography — Bulletin 7, Plate 1 (in cooperation with USGS)",
+      "year": 1942,
+      "scale": "1:62,500",
+      "source_access": "browser_cache_required",
+      "source_handle": "http://hdl.handle.net/10524/56950",
+      "scan_url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/67f61740-9a1e-4ecd-95e0-1467d9806da4/content",
+      "scan_filename": "maui_1942_s62_geol_3f4cdde0.jpg",
+      "scan_sources": [
+        {
+          "url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/67f61740-9a1e-4ecd-95e0-1467d9806da4/content",
+          "filename": "maui_1942_s62_geol_3f4cdde0.jpg",
+          "format": "jpg",
+          "ungated": false,
+          "size_mb": 204.0,
+          "browser_url": "http://hdl.handle.net/10524/56950",
+          "notes": "UH eVols 204 MB archival scan (Cloudflare Turnstile gated — download via browser to Drive cache; USGS Maui.pdf is text-only)"
+        }
+      ],
+      "cache_aliases": [
+        "maui_1942_s62_geol_3f4cdde0.jpg",
+        "maui_1942.jpg",
+        "maui_1942.tif",
+        "maui_1942.png",
+        "maui_1942.pdf"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "maui",
+        "molokini"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n21w157",
+        "n22w157",
+        "n21w156"
+      ],
+      "utm_bounds_hint": [
+        736000.0,
+        2275000.0,
+        818000.0,
+        2331000.0
+      ],
+      "land_exaggeration": 4.2,
+      "coastal_plinth_m": 65.0,
+      "volumetric_clouds": false,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": true,
+      "has_3d_tiles": true,
+      "has_3d_insets": true,
+      "detail_insets": [
+        {
+          "id": "insert_a_keanae",
+          "name": "INSERT A — Keanae Valley (East Maui)",
+          "expected_sheet_xy": [
+            0.74,
+            0.14
+          ],
+          "rotation_deg": 30.67,
+          "wgs84_bounds": [
+            -156.21866,
+            20.7693,
+            -156.10738,
+            20.89009
+          ],
+          "rotated_wgs84_corners": [
+            [
+              -156.15904,
+              20.89009
+            ],
+            [
+              -156.10738,
+              20.86011
+            ],
+            [
+              -156.16701,
+              20.7693
+            ],
+            [
+              -156.21866,
+              20.79927
+            ]
+          ],
+          "relief_exaggeration": 2.8,
+          "inset_plinth_m": 340.0,
+          "has_mini_cross_sections_below": true
+        },
+        {
+          "id": "insert_b_nahiku",
+          "name": "INSERT B — Nahiku Area (East Maui)",
+          "expected_sheet_xy": [
+            0.88,
+            0.14
+          ],
+          "rotation_deg": 44.0,
+          "wgs84_bounds": [
+            -156.12932,
+            20.75128,
+            -156.03196,
+            20.84281
+          ],
+          "rotated_wgs84_corners": [
+            [
+              -156.07318,
+              20.84281
+            ],
+            [
+              -156.03196,
+              20.80399
+            ],
+            [
+              -156.0881,
+              20.75128
+            ],
+            [
+              -156.12932,
+              20.79009
+            ]
+          ],
+          "relief_exaggeration": 2.8,
+          "inset_plinth_m": 340.0,
+          "has_mini_cross_sections_below": true
+        }
+      ],
+      "qa_crops": [
+        {
+          "name": "West Maui Coast & Valleys",
+          "xy": [
+            0.2,
+            0.3
+          ]
+        },
+        {
+          "name": "Haleakala Crater & Cinder Cones",
+          "xy": [
+            0.66,
+            0.56
+          ]
+        },
+        {
+          "name": "3D Explanation Tiles (Top)",
+          "xy": [
+            0.39,
+            0.09
+          ]
+        },
+        {
+          "name": "3D Detail Insets + Local DEM + Mini Sections",
+          "xy": [
+            0.8,
+            0.16
+          ]
+        },
+        {
+          "name": "3D Bottom Volcanic Cross-Section",
+          "xy": [
+            0.72,
+            0.94
+          ]
+        },
+        {
+          "name": "Title Cartouche & Bottom Colophon",
+          "xy": [
+            0.89,
+            0.8
+          ]
+        }
+      ]
+    },
+    "hawaii_1945": {
+      "title": "Geologic and Topographic Map of the Island of Hawaii (1945/1946)",
+      "authors": "Harold T. Stearns & Gordon A. Macdonald",
+      "publication": "Territory of Hawaii, Division of Hydrography — Bulletin 9, Plate 1 (in cooperation with USGS)",
+      "year": 1946,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "http://hdl.handle.net/10524/56948",
+      "scan_url": "https://collections.lib.uwm.edu/iiif/2/agdm:31033/full/8000,/0/default.jpg",
+      "scan_filename": "big_island_1945_stearns_uwm31033_8000w.jpg",
+      "scan_sources": [
+        {
+          "url": "https://collections.lib.uwm.edu/iiif/2/agdm:31033/full/8000,/0/default.jpg",
+          "filename": "big_island_1945_stearns_uwm31033_8000w.jpg",
+          "format": "jpg",
+          "ungated": true,
+          "size_mb": 16.0,
+          "notes": "Verified ungated UWM AGSL agdm:31033 8K IIIF JPEG of exact 1945/46 Stearns Bulletin 9 Plate 1 (native 10470x14252 px)"
+        },
+        {
+          "url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/798b0f8c-9dd7-414f-9ff7-29ecc2764b81/content",
+          "filename": "hawaii_1945_s62_geol_7e56fb98.jpg",
+          "format": "jpg",
+          "ungated": false,
+          "size_mb": 233.0,
+          "browser_url": "http://hdl.handle.net/10524/56948",
+          "notes": "UH eVols 233 MB archival scan (optional Drive-cache override)"
+        }
+      ],
+      "cache_aliases": [
+        "hawaii_1945_s62_geol_7e56fb98.jpg",
+        "big_island_1945_stearns_uwm31033_8000w.jpg",
+        "big_island_1945_stearns_uwm31033_4000w.jpg",
+        "hawaii_1945.jpg",
+        "hawaii_1946.jpg",
+        "big_island_1945.jpg",
+        "hawaii_1945.tif",
+        "hawaii_1945.pdf"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 10800,
+      "crs": "EPSG:26905",
+      "island_filter": [
+        "hawaii"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n20w156",
+        "n20w155",
+        "n21w156",
+        "n19w156"
+      ],
+      "utm_bounds_hint": [
+        175000.0,
+        2085000.0,
+        325000.0,
+        2255000.0
+      ],
+      "land_exaggeration": 4.8,
+      "coastal_plinth_m": 85.0,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Kohala Coast & Valleys",
+          "xy": [
+            0.28,
+            0.14
+          ]
+        },
+        {
+          "name": "Mauna Kea Summit Cones",
+          "xy": [
+            0.49,
+            0.3
+          ]
+        },
+        {
+          "name": "Kilauea Caldera & Rift",
+          "xy": [
+            0.64,
+            0.56
+          ]
+        },
+        {
+          "name": "3D Explanation Tiles (Bottom Right)",
+          "xy": [
+            0.76,
+            0.75
+          ]
+        },
+        {
+          "name": "3D Bottom Volcanic Cross-Sections",
+          "xy": [
+            0.55,
+            0.92
+          ]
+        },
+        {
+          "name": "Title Cartouche (Top Right)",
+          "xy": [
+            0.84,
+            0.14
+          ]
+        }
+      ]
+    },
+    "kauai_1960": {
+      "title": "Geologic and Topographic Map of the Island of Kauai, Hawaii (1960)",
+      "authors": "Gordon A. Macdonald, Harold T. Stearns, Doak C. Cox & Dan A. Davis",
+      "publication": "Hawaii Division of Hydrography — Bulletin 13, Plate 1 (in cooperation with USGS)",
+      "year": 1960,
+      "scale": "1:62,500",
+      "source_access": "browser_cache_required",
+      "source_handle": "http://hdl.handle.net/10524/56942",
+      "scan_url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/8542f89b-1f87-4a94-a29b-87757daaf12d/content",
+      "scan_filename": "kauai_1960_s62_geol_5bf275ec.jpg",
+      "scan_sources": [
+        {
+          "url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/8542f89b-1f87-4a94-a29b-87757daaf12d/content",
+          "filename": "kauai_1960_s62_geol_5bf275ec.jpg",
+          "format": "jpg",
+          "ungated": false,
+          "size_mb": 146.0,
+          "browser_url": "http://hdl.handle.net/10524/56942",
+          "notes": "UH eVols 146 MB archival scan (Cloudflare Turnstile gated — download via browser to Drive cache; USGS Kauai.pdf is text-only)"
+        }
+      ],
+      "cache_aliases": [
+        "kauai_1960_s62_geol_5bf275ec.jpg",
+        "kauai_1960.jpg",
+        "kauai_1960.tif",
+        "kauai_1960.png",
+        "kauai_1960.pdf"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "kauai"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n23w160",
+        "n22w160"
+      ],
+      "utm_bounds_hint": [
+        415000.0,
+        2415000.0,
+        475000.0,
+        2465000.0
+      ],
+      "land_exaggeration": 4.6,
+      "coastal_plinth_m": 60.0,
+      "volumetric_clouds": false,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Na Pali Coast Sea Cliffs",
+          "xy": [
+            0.3,
+            0.28
+          ]
+        },
+        {
+          "name": "Waimea Canyon",
+          "xy": [
+            0.32,
+            0.56
+          ]
+        },
+        {
+          "name": "Mount Waialeale",
+          "xy": [
+            0.48,
+            0.46
+          ]
+        },
+        {
+          "name": "3D Legend Swatch Tiles",
+          "xy": [
+            0.8,
+            0.35
+          ]
+        },
+        {
+          "name": "3D Bottom Cross-Section",
+          "xy": [
+            0.5,
+            0.92
+          ]
+        },
+        {
+          "name": "Title Cartouche",
+          "xy": [
+            0.17,
+            0.72
+          ]
+        }
+      ]
+    },
+    "molokai_1947": {
+      "title": "Geologic and Topographic Map of the Island of Molokai, Hawaii (1947)",
+      "authors": "Harold T. Stearns & Gordon A. Macdonald",
+      "publication": "Territory of Hawaii, Division of Hydrography — Bulletin 11, Plate 1 (in cooperation with USGS)",
+      "year": 1947,
+      "scale": "1:62,500",
+      "source_access": "browser_cache_required",
+      "source_handle": "http://hdl.handle.net/10524/56944",
+      "scan_url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/b1c5e0ee-2344-4d85-ad70-78dfc812a9d0/content",
+      "scan_filename": "molokai_1947_s62_geol_2f2ef7b1.jpg",
+      "scan_sources": [
+        {
+          "url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/b1c5e0ee-2344-4d85-ad70-78dfc812a9d0/content",
+          "filename": "molokai_1947_s62_geol_2f2ef7b1.jpg",
+          "format": "jpg",
+          "ungated": false,
+          "size_mb": 100.0,
+          "browser_url": "http://hdl.handle.net/10524/56944",
+          "notes": "UH eVols 100 MB archival scan (Cloudflare Turnstile gated — download via browser to Drive cache; USGS Molokai.pdf is text-only)"
+        }
+      ],
+      "cache_aliases": [
+        "molokai_1947_s62_geol_2f2ef7b1.jpg",
+        "molokai_1947.jpg",
+        "molokai_1947.tif",
+        "molokai_1947.png",
+        "molokai_1947.pdf"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "molokai"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n22w158",
+        "n22w157"
+      ],
+      "utm_bounds_hint": [
+        670000.0,
+        2328000.0,
+        742000.0,
+        2358000.0
+      ],
+      "land_exaggeration": 3.8,
+      "coastal_plinth_m": 55.0,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Kalaupapa Peninsula & Sea Cliffs",
+          "xy": [
+            0.55,
+            0.38
+          ]
+        },
+        {
+          "name": "Halawa Valley (East End)",
+          "xy": [
+            0.84,
+            0.45
+          ]
+        },
+        {
+          "name": "West Molokai Mauna Loa",
+          "xy": [
+            0.22,
+            0.5
+          ]
+        },
+        {
+          "name": "3D Legend Swatch Tiles",
+          "xy": [
+            0.2,
+            0.78
+          ]
+        },
+        {
+          "name": "3D Bottom Cross-Section",
+          "xy": [
+            0.5,
+            0.92
+          ]
+        },
+        {
+          "name": "Title Cartouche",
+          "xy": [
+            0.85,
+            0.78
+          ]
+        }
+      ]
+    },
+    "niihau_1945": {
+      "title": "Geologic and Topographic Map of the Island of Niihau, Kauai County, Hawaii (1945)",
+      "authors": "Harold T. Stearns",
+      "publication": "Territory of Hawaii, Division of Hydrography — Bulletin 12, Plate 1 (in cooperation with USGS)",
+      "year": 1945,
+      "scale": "1:62,500",
+      "source_access": "browser_cache_required",
+      "source_handle": "http://hdl.handle.net/10524/56946",
+      "scan_url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/2823b14a-7e2c-47f6-ae57-438819e95bff/content",
+      "scan_filename": "niihau_1945_s62_geol_4ae7f98d.jpg",
+      "scan_sources": [
+        {
+          "url": "https://evols.library.manoa.hawaii.edu/server/api/core/bitstreams/2823b14a-7e2c-47f6-ae57-438819e95bff/content",
+          "filename": "niihau_1945_s62_geol_4ae7f98d.jpg",
+          "format": "jpg",
+          "ungated": false,
+          "size_mb": 36.5,
+          "browser_url": "http://hdl.handle.net/10524/56946",
+          "notes": "UH eVols 36.5 MB archival scan (Cloudflare Turnstile gated — download via browser to Drive cache; USGS Niihau.pdf is text-only)"
+        }
+      ],
+      "cache_aliases": [
+        "niihau_1945_s62_geol_4ae7f98d.jpg",
+        "niihau_1945.jpg",
+        "niihau_1945.tif",
+        "niihau_1945.png",
+        "niihau_1945.pdf"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 10800,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "niihau",
+        "lehua"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n22w161",
+        "n23w161"
+      ],
+      "utm_bounds_hint": [
+        365000.0,
+        2405000.0,
+        398000.0,
+        2445000.0
+      ],
+      "land_exaggeration": 4.5,
+      "coastal_plinth_m": 50.0,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Paniau Cliffs",
+          "xy": [
+            0.52,
+            0.44
+          ]
+        },
+        {
+          "name": "Lehua Crater",
+          "xy": [
+            0.58,
+            0.14
+          ]
+        },
+        {
+          "name": "Southern Coastal Plain",
+          "xy": [
+            0.42,
+            0.72
+          ]
+        },
+        {
+          "name": "3D Legend Swatch Tiles",
+          "xy": [
+            0.22,
+            0.28
+          ]
+        },
+        {
+          "name": "3D Bottom Cross-Section",
+          "xy": [
+            0.5,
+            0.92
+          ]
+        },
+        {
+          "name": "Title Cartouche",
+          "xy": [
+            0.8,
+            0.8
+          ]
+        }
+      ]
+    },
+    "kauai_1910s": {
+      "title": "Topographic Map of the Island of Kauai, Kauai County, Hawaii (1910 / Ed. 1912)",
+      "authors": "U.S. Geological Survey & Territory of Hawaii",
+      "publication": "USGS 1:62,500 Vintage Topographic Sheet — UWM AGSL agdm:115",
+      "year": 1912,
+      "scale": "1:62,500",
+      "source_access": "ungated_direct",
+      "source_handle": "https://collections.lib.uwm.edu/digital/collection/agdm/id/115",
+      "scan_url": "https://collections.lib.uwm.edu/iiif/2/agdm:115/full/8000,/0/default.jpg",
+      "scan_filename": "kauai_usgs62500_uwm115_8000w.jpg",
+      "scan_sources": [
+        {
+          "url": "https://collections.lib.uwm.edu/iiif/2/agdm:115/full/8000,/0/default.jpg",
+          "filename": "kauai_usgs62500_uwm115_8000w.jpg",
+          "format": "jpg",
+          "ungated": true,
+          "size_mb": 12.0,
+          "notes": "Verified ungated UWM AGSL agdm:115 8K IIIF JPEG (native 11440x8878 px, 5x5=25 LEGEND tiles)"
+        }
+      ],
+      "cache_aliases": [
+        "kauai_usgs62500_uwm115_8000w.jpg",
+        "kauai_usgs62500_uwm115_4000w.jpg"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "kauai"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n23w160",
+        "n22w160"
+      ],
+      "utm_bounds_hint": [
+        415000.0,
+        2415000.0,
+        475000.0,
+        2465000.0
+      ],
+      "land_exaggeration": 4.0,
+      "coastal_plinth_m": 60.0,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Na Pali Coast",
+          "xy": [
+            0.3,
+            0.28
+          ]
+        },
+        {
+          "name": "Waimea Canyon",
+          "xy": [
+            0.32,
+            0.56
+          ]
+        },
+        {
+          "name": "Mount Waialeale",
+          "xy": [
+            0.48,
+            0.46
+          ]
+        },
+        {
+          "name": "3D Legend Tiles (25x)",
+          "xy": [
+            0.82,
+            0.8
+          ]
+        },
+        {
+          "name": "Top-Left Red Locator (Flat)",
+          "xy": [
+            0.14,
+            0.14
+          ]
+        },
+        {
+          "name": "Title Cartouche",
+          "xy": [
+            0.82,
+            0.18
+          ]
+        }
+      ]
+    },
+    "molokai_1897": {
+      "title": "Molokai — Hawaiian Government Survey (1897, 1:60,000)",
+      "authors": "Hawaiian Government Survey (M. D. Monsarrat / W. D. Alexander)",
+      "publication": "Hawaiian Government Survey 1:60,000 Archival Lithograph — UWM AGSL agdm:24375",
+      "year": 1897,
+      "scale": "1:60,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://collections.lib.uwm.edu/digital/collection/agdm/id/24375",
+      "scan_url": "https://collections.lib.uwm.edu/iiif/2/agdm:24375/full/8000,/0/default.jpg",
+      "scan_filename": "molokai_1897_uwm24375_8000w.jpg",
+      "scan_sources": [
+        {
+          "url": "https://collections.lib.uwm.edu/iiif/2/agdm:24375/full/8000,/0/default.jpg",
+          "filename": "molokai_1897_uwm24375_8000w.jpg",
+          "format": "jpg",
+          "ungated": true,
+          "size_mb": 10.0,
+          "notes": "Verified ungated UWM AGSL agdm:24375 8K IIIF JPEG (native 15214x8160 px single sheet)"
+        }
+      ],
+      "cache_aliases": [
+        "molokai_1897_uwm24375_8000w.jpg",
+        "molokai_1897_uwm109_4000w.jpg"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "molokai"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n22w158",
+        "n22w157"
+      ],
+      "utm_bounds_hint": [
+        670000.0,
+        2328000.0,
+        742000.0,
+        2358000.0
+      ],
+      "land_exaggeration": 3.8,
+      "coastal_plinth_m": 55.0,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": false,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Kalaupapa Sea Cliffs",
+          "xy": [
+            0.55,
+            0.38
+          ]
+        },
+        {
+          "name": "Halawa Valley",
+          "xy": [
+            0.84,
+            0.45
+          ]
+        },
+        {
+          "name": "West Molokai",
+          "xy": [
+            0.22,
+            0.5
+          ]
+        },
+        {
+          "name": "South Shore Fishponds",
+          "xy": [
+            0.52,
+            0.65
+          ]
+        },
+        {
+          "name": "North Shore Pali",
+          "xy": [
+            0.7,
+            0.4
+          ]
+        },
+        {
+          "name": "Title Cartouche",
+          "xy": [
+            0.8,
+            0.22
+          ]
+        }
+      ]
+    },
+    "glacier_1959_geology": {
+      "title": "Reconnaissance Geologic Map and Sections of Glacier National Park, Northwestern Montana (1959)",
+      "authors": "Clyde P. Ross",
+      "publication": "U.S. Geological Survey — Professional Paper 296, Plate 1",
+      "year": 1959,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/publication/pp296",
+      "scan_url": "https://pubs.usgs.gov/pp/0296/plate-1.pdf",
+      "scan_filename": "glacier_1959_pp296_plate1.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/pp/0296/plate-1.pdf",
+          "filename": "glacier_1959_pp296_plate1.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 6.4,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 300,
+          "pdf_max_long_px": 11500,
+          "page_size_in": [
+            32.5,
+            36.5
+          ],
+          "notes": "Verified ungated USGS Professional Paper 296 Plate 1 PDF (32.5x36.5 in, spotless warm 1959 cotton-rag chromolithograph)"
+        }
+      ],
+      "cache_aliases": [
+        "glacier_1959_pp296_plate1.pdf",
+        "plate-1.pdf",
+        "glacier_1959_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -114.5,
+        48.2142,
+        -113.1667,
+        49.0084
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.95,
+      "min_ncc_gate": 0.0,
+      "dem_mask_mode": "contour_envelope",
+      "dem_tiles": [
+        "n49w114",
+        "n49w115",
+        "n50w114",
+        "n50w115"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 240.0,
+      "lighting_signature": "Pathfindr WSW 240° Cross-Valley Golden-Hour Raking Sun (ENE Shadows)",
+      "land_exaggeration": 3.4,
+      "contour_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 2,
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": true,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Kintla & Bowman Lakes",
+          "xy": [
+            0.34,
+            0.14
+          ]
+        },
+        {
+          "name": "Livingston Range & Lake McDonald",
+          "xy": [
+            0.46,
+            0.36
+          ]
+        },
+        {
+          "name": "St. Mary Lake & Lewis Range",
+          "xy": [
+            0.76,
+            0.34
+          ]
+        },
+        {
+          "name": "Left EXPLANATION Swatches",
+          "xy": [
+            0.16,
+            0.5
+          ]
+        },
+        {
+          "name": "INDEX MAP (Flat)",
+          "xy": [
+            0.09,
+            0.21
+          ]
+        },
+        {
+          "name": "Bottom Cross-Sections A-C",
+          "xy": [
+            0.55,
+            0.88
+          ]
+        }
+      ]
+    },
+    "yellowstone_1896_canyon": {
+      "title": "Yellowstone National Park Folio — Canyon Sheet, Areal Geology (1896)",
+      "authors": "Arnold Hague, J. P. Iddings, W. H. Weed & G. M. Wright",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 30 (Canyon Sheet)",
+      "year": 1896,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/030/",
+      "scan_url": "https://pubs.usgs.gov/gf/030/quad-2_area.pdf",
+      "scan_filename": "yellowstone_1896_gf30_canyon.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/030/quad-2_area.pdf",
+          "filename": "yellowstone_1896_gf30_canyon.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 4.2,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            19.16,
+            22.3
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 30 Canyon Sheet PDF (19.16x22.30 in, warm 1896 honey-amber rag paper, 21 flanking rock swatches)"
+        }
+      ],
+      "cache_aliases": [
+        "yellowstone_1896_gf30_canyon.pdf",
+        "quad-2_area.pdf",
+        "yellowstone_1896_canyon.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -110.5,
+        44.5,
+        -110.0,
+        45.0
+      ],
+      "neatline_datum": "NAD27",
+      "min_ncc_gate": 0.15,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n45w111",
+        "n46w111"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.03,
+        0.024,
+        0.024,
+        0.024
+      ],
+      "edge_feather_frac": 0.018,
+      "warm_paper_tint": false,
+      "land_exaggeration": 4.0,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 3,
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Grand Canyon of the Yellowstone",
+          "xy": [
+            0.3,
+            0.5
+          ]
+        },
+        {
+          "name": "Mt. Washburn & Specimen Ridge",
+          "xy": [
+            0.36,
+            0.34
+          ]
+        },
+        {
+          "name": "Absaroka Range Peaks",
+          "xy": [
+            0.74,
+            0.3
+          ]
+        },
+        {
+          "name": "Yellowstone Lake North Shore",
+          "xy": [
+            0.38,
+            0.8
+          ]
+        },
+        {
+          "name": "Left Rock Swatch Column (6x)",
+          "xy": [
+            0.12,
+            0.25
+          ]
+        },
+        {
+          "name": "Right Rock Swatch Column (15x)",
+          "xy": [
+            0.87,
+            0.52
+          ]
+        }
+      ]
+    },
+    "mt_rainier_1924_topo": {
+      "title": "Mount Rainier Quadrangle, Washington (1924)",
+      "authors": "C. P. McKinley & W. R. Chenoweth (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — 1:125,000 Historical Topographic Map Collection (NAD27 Polyconic GeoTIFF)",
+      "year": 1924,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://ngmdb.usgs.gov/topoview/",
+      "scan_url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/WA/WA_Mt%20Rainier_242663_1924_125000_geo.tif",
+      "scan_filename": "mt_rainier_1924_125k_geo.tif",
+      "scan_sources": [
+        {
+          "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/WA/WA_Mt%20Rainier_242663_1924_125000_geo.tif",
+          "filename": "mt_rainier_1924_125k_geo.tif",
+          "format": "tiff",
+          "ungated": true,
+          "size_mb": 9.2,
+          "notes": "Verified ungated USGS HTMC GeoTIFF (4692x6142 px, native NAD27 Polyconic, lon0=-121.75 lat0=46.5)"
+        }
+      ],
+      "cache_aliases": [
+        "mt_rainier_1924_125k_geo.tif",
+        "WA_Mt Rainier_242663_1924_125000_geo.tif",
+        "mt_rainier_1924_topo.tif"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "geotiff_direct",
+      "neatline_bounds_deg": [
+        -122.0,
+        46.5,
+        -121.5,
+        47.0
+      ],
+      "neatline_datum": "NAD27",
+      "clip_to_geo_bounds": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n47w122",
+        "n47w123",
+        "n48w122",
+        "n48w123"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "warm_paper_tint": true,
+      "warm_paper_rgb": [
+        244,
+        237,
+        220
+      ],
+      "collar_heal_boxes": [
+        [
+          0.895,
+          0.916,
+          0.999,
+          0.996
+        ],
+        [
+          0.735,
+          0.976,
+          0.835,
+          0.999
+        ]
+      ],
+      "land_exaggeration": 2.8,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 2,
+      "cloud_opacity": 0.92,
+      "cloud_specs": [
+        {
+          "vdb_file": "cloud_01_variant_0000.vdb",
+          "u": 0.385,
+          "v": 0.645,
+          "z_km": null,
+          "scale_km": 3.0,
+          "angle_deg": -68.0,
+          "density_scale": 0.95,
+          "shadow_density_scale": 1.65
+        },
+        {
+          "vdb_file": "cloud_08_variant_0000.vdb",
+          "u": 0.695,
+          "v": 0.766,
+          "z_km": null,
+          "scale_km": 2.4,
+          "angle_deg": 68.0,
+          "density_scale": 0.95,
+          "shadow_density_scale": 1.65
+        }
+      ],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": false,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Mt. Rainier Summit & Glaciers",
+          "xy": [
+            0.49,
+            0.3
+          ]
+        },
+        {
+          "name": "Tatoosh Range & Paradise",
+          "xy": [
+            0.56,
+            0.44
+          ]
+        },
+        {
+          "name": "Cascade Crest East Edge",
+          "xy": [
+            0.85,
+            0.38
+          ]
+        },
+        {
+          "name": "Cowlitz River Valley",
+          "xy": [
+            0.6,
+            0.72
+          ]
+        },
+        {
+          "name": "Top-Left Title & Neatline",
+          "xy": [
+            0.18,
+            0.08
+          ]
+        },
+        {
+          "name": "Bottom-Right Collar & Scale",
+          "xy": [
+            0.78,
+            0.93
+          ]
+        }
+      ]
+    },
+    "grand_canyon_1903_bright_angel": {
+      "title": "Bright Angel Quadrangle, Grand Canyon, Arizona (1903)",
+      "authors": "François E. Matthes (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — 1:48,000 Historical Topographic Map Collection (NAD27 Polyconic GeoTIFF)",
+      "year": 1903,
+      "scale": "1:48,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://ngmdb.usgs.gov/topoview/",
+      "scan_url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/AZ/AZ_Bright%20Angel_314251_1903_48000_geo.tif",
+      "scan_filename": "bright_angel_1903_48k_geo.tif",
+      "scan_sources": [
+        {
+          "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/AZ/AZ_Bright%20Angel_314251_1903_48000_geo.tif",
+          "filename": "bright_angel_1903_48k_geo.tif",
+          "format": "tiff",
+          "ungated": true,
+          "size_mb": 12.1,
+          "notes": "Verified ungated USGS HTMC GeoTIFF (6600x8042 px, native NAD27 Polyconic, lon0=-112.125 lat0=36.0)"
+        }
+      ],
+      "cache_aliases": [
+        "bright_angel_1903_48k_geo.tif",
+        "AZ_Bright Angel_314251_1903_48000_geo.tif",
+        "grand_canyon_1903_bright_angel.tif"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "geotiff_direct",
+      "neatline_bounds_deg": [
+        -112.25,
+        36.0,
+        -112.0,
+        36.25
+      ],
+      "neatline_datum": "NAD27",
+      "clip_to_geo_bounds": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n37w113",
+        "n37w112"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "warm_paper_tint": true,
+      "warm_paper_rgb": [
+        244,
+        237,
+        220
+      ],
+      "collar_heal_boxes": [
+        [
+          0.82,
+          0.952,
+          0.965,
+          0.99
+        ]
+      ],
+      "land_exaggeration": 4.2,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 2,
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": false,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Bright Angel Canyon & Phantom Ranch",
+          "xy": [
+            0.64,
+            0.5
+          ]
+        },
+        {
+          "name": "Granite Gorge & Colorado River",
+          "xy": [
+            0.35,
+            0.56
+          ]
+        },
+        {
+          "name": "Shiva & Isis Temples",
+          "xy": [
+            0.46,
+            0.38
+          ]
+        },
+        {
+          "name": "Kaibab Plateau North Rim",
+          "xy": [
+            0.68,
+            0.14
+          ]
+        },
+        {
+          "name": "Coconino Plateau South Rim",
+          "xy": [
+            0.45,
+            0.8
+          ]
+        },
+        {
+          "name": "Bottom-Right Title & Neatline",
+          "xy": [
+            0.85,
+            0.92
+          ]
+        }
+      ]
+    },
+    "deadwood_lead_1925_geology": {
+      "title": "Lead Quadrangle, Northern Black Hills, South Dakota — Areal Geology (1925)",
+      "authors": "Sidney Paige & N. H. Darton (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 219 (Central Black Hills)",
+      "year": 1925,
+      "scale": "1:62,500",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/219/",
+      "scan_url": "https://pubs.usgs.gov/gf/219/quad-2_area.pdf",
+      "scan_filename": "deadwood_lead_1925_gf219_lead_area.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/219/quad-2_area.pdf",
+          "filename": "deadwood_lead_1925_gf219_lead_area.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 5.2,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            20.0,
+            22.98
+          ],
+          "native_embedded_px": [
+            6000,
+            6894
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 219 Lead Quadrangle Areal Geology PDF (20.00x22.98 in, native 6000x6894 px, warm 1925 rag paper, 31 right-hand EXPLANATION rock swatches)"
+        }
+      ],
+      "cache_aliases": [
+        "deadwood_lead_1925_gf219_lead_area.pdf",
+        "quad-2_area.pdf",
+        "deadwood_lead_1925_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -103.925,
+        44.25,
+        -103.625,
+        44.5
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n45w104"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.016,
+        0.025,
+        0.0052,
+        0.006
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.6,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 4.0,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": true,
+      "cloud_count": 2,
+      "cloud_opacity": 0.95,
+      "cloud_specs": [
+        {
+          "vdb_file": "cloud_01_variant_0000.vdb",
+          "u": 0.696,
+          "v": 0.268,
+          "z_km": null,
+          "scale_km": 1.15,
+          "angle_deg": 52.0,
+          "density_scale": 1.45,
+          "shadow_density_scale": 1.25
+        },
+        {
+          "vdb_file": "cloud_08_variant_0000.vdb",
+          "u": 0.504,
+          "v": 0.752,
+          "z_km": null,
+          "scale_km": 1.48,
+          "angle_deg": 25.0,
+          "density_scale": 1.85,
+          "shadow_density_scale": 1.05
+        }
+      ],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Terry Peak, Bald Mtn & Deer Mtn",
+          "xy": [
+            0.32,
+            0.63
+          ]
+        },
+        {
+          "name": "Deadwood & Lead",
+          "xy": [
+            0.53,
+            0.5
+          ]
+        },
+        {
+          "name": "Spearfish & NW Foothills",
+          "xy": [
+            0.22,
+            0.14
+          ]
+        },
+        {
+          "name": "Spearfish Canyon",
+          "xy": [
+            0.15,
+            0.48
+          ]
+        },
+        {
+          "name": "Right EXPLANATION Swatches (Top)",
+          "xy": [
+            0.91,
+            0.25
+          ]
+        },
+        {
+          "name": "Right EXPLANATION Swatches (Bot)",
+          "xy": [
+            0.91,
+            0.68
+          ]
+        }
+      ]
+    },
+    "northern_black_hills_1909_geology": {
+      "title": "Geologic Map of the Northern Half of the Black Hills Region in South Dakota and Wyoming (1909)",
+      "authors": "N. H. Darton (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Professional Paper 65, Plate IV (A. Hoen & Co. Baltimore)",
+      "year": 1909,
+      "scale": "1:250,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/publication/pp65",
+      "scan_url": "https://pubs.usgs.gov/pp/0065/plate-4.pdf",
+      "scan_filename": "northern_black_hills_1909_pp65_plate4.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/pp/0065/plate-4.pdf",
+          "filename": "northern_black_hills_1909_pp65_plate4.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 6.2,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 300,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            27.08,
+            19.71
+          ],
+          "native_embedded_px": [
+            8123,
+            5912
+          ],
+          "notes": "Verified ungated USGS Professional Paper 65 Plate IV PDF (27.08x19.71 in, native 8123x5912 px @ 300 DPI, warm 1909 rag paper, 19 top-right LEGEND swatches)"
+        }
+      ],
+      "cache_aliases": [
+        "northern_black_hills_1909_pp65_plate4.pdf",
+        "plate-4.pdf",
+        "pp0065_plate-4.pdf",
+        "northern_black_hills_1909_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -105.0,
+        44.0,
+        -103.0,
+        45.0
+      ],
+      "neatline_datum": "NAD27",
+      "graticule_quad_plate_norm": [
+        [
+          0.03536,
+          0.0474
+        ],
+        [
+          0.953598,
+          0.046888
+        ],
+        [
+          0.962779,
+          0.93214
+        ],
+        [
+          0.02866,
+          0.932992
+        ]
+      ],
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "auto",
+      "dem_tiles": [
+        "n45w104",
+        "n45w105",
+        "n46w104",
+        "n46w105",
+        "n44w104",
+        "n44w105"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 9600,
+      "sheet_height": 7200,
+      "outer_trim_frac": [
+        0.004,
+        0.004,
+        0.004,
+        0.004
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.5,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr NW 312° Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 5.0,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": true,
+      "cloud_count": 2,
+      "cloud_opacity": 0.93,
+      "cloud_specs": [
+        {
+          "vdb_file": "cloud_01_variant_0000.vdb",
+          "u": 0.188,
+          "v": 0.698,
+          "z_km": null,
+          "scale_km": 10.4,
+          "angle_deg": -24.0,
+          "density_scale": 1.5,
+          "shadow_density_scale": 1.25
+        },
+        {
+          "vdb_file": "cloud_08_variant_0000.vdb",
+          "u": 0.742,
+          "v": 0.154,
+          "z_km": null,
+          "scale_km": 9.8,
+          "angle_deg": 24.0,
+          "density_scale": 1.65,
+          "shadow_density_scale": 1.25
+        }
+      ],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Terry Peak, Lead, Deadwood & Spearfish",
+          "xy": [
+            0.59,
+            0.58
+          ]
+        },
+        {
+          "name": "Devils Tower & Bear Lodge Mountains",
+          "xy": [
+            0.24,
+            0.45
+          ]
+        },
+        {
+          "name": "Bear Butte & Sturgis Uplift",
+          "xy": [
+            0.75,
+            0.52
+          ]
+        },
+        {
+          "name": "Rapid City & Hogback Escarpment",
+          "xy": [
+            0.83,
+            0.83
+          ]
+        },
+        {
+          "name": "Top-Right LEGEND Swatches (Top)",
+          "xy": [
+            0.89,
+            0.21
+          ]
+        },
+        {
+          "name": "Top-Right LEGEND Swatches (Bot)",
+          "xy": [
+            0.89,
+            0.43
+          ]
+        }
+      ]
+    },
+    "central_black_hills_1925_geology": {
+      "title": "Central Black Hills Region, South Dakota and Wyoming — Areal Geology (1925)",
+      "authors": "N. H. Darton & Sidney Paige (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 219 (Central Black Hills Region)",
+      "year": 1925,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/219/",
+      "scan_url": "https://pubs.usgs.gov/gf/219/quad-1_area.pdf",
+      "scan_filename": "central_black_hills_1925_gf219_quad1_area.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/219/quad-1_area.pdf",
+          "filename": "central_black_hills_1925_gf219_quad1_area.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 15.8,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 300,
+          "pdf_max_long_px": 12500,
+          "page_size_in": [
+            31.667,
+            40.0
+          ],
+          "native_embedded_px": [
+            9500,
+            12000
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 219 Central Black Hills Region Areal Geology PDF (31.667x40.000 in, native 9500x12000 px, 114 MP portrait, 43 right-hand EXPLANATION swatches)"
+        }
+      ],
+      "cache_aliases": [
+        "central_black_hills_1925_gf219_quad1_area.pdf",
+        "quad-1_area.pdf",
+        "central_black_hills_1925_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -104.0,
+        43.5,
+        -103.0,
+        44.5
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "auto",
+      "dem_tiles": [
+        "n44w104",
+        "n45w104",
+        "n44w105",
+        "n45w105",
+        "n44w103",
+        "n45w103"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.033,
+        0.006,
+        0.001,
+        0.004
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.6,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 4.2,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Deadwood, Lead & Terry Peak",
+          "xy": [
+            0.23,
+            0.19
+          ]
+        },
+        {
+          "name": "Harney Peak & Custer Granite Dome",
+          "xy": [
+            0.41,
+            0.64
+          ]
+        },
+        {
+          "name": "Rapid City & Eastern Foothills",
+          "xy": [
+            0.69,
+            0.43
+          ]
+        },
+        {
+          "name": "Wind Cave National Park & Southern Rim",
+          "xy": [
+            0.48,
+            0.87
+          ]
+        },
+        {
+          "name": "Right EXPLANATION Swatches (Upper)",
+          "xy": [
+            0.89,
+            0.22
+          ]
+        },
+        {
+          "name": "Right EXPLANATION Swatches (Lower)",
+          "xy": [
+            0.89,
+            0.72
+          ]
+        }
+      ]
+    },
+    "maui_nui_1974_topo": {
+      "title": "Hawaiian Islands 1:250,000 — Maui (NF 4-16, 1962 / 1974)",
+      "authors": "Army Map Service (Corps of Engineers, U.S. Army) & U.S. Geological Survey",
+      "publication": "U.S. Geological Survey / AMS 1:250,000 Hawaiian Islands Series — Sheet NF 4-16 (Compiled 1962, Reston 1974 HTMC GeoTIFF)",
+      "year": 1974,
+      "scale": "1:250,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://ngmdb.usgs.gov/topoview/",
+      "scan_url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/HI/HI_Maui_349934_1974_250000_geo.tif",
+      "scan_filename": "HI_Maui_349934_1974_250000_geo.tif",
+      "scan_sources": [
+        {
+          "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Maps/HistoricalTopo/GeoTIFF/HI/HI_Maui_349934_1974_250000_geo.tif",
+          "filename": "HI_Maui_349934_1974_250000_geo.tif",
+          "format": "tiff",
+          "ungated": true,
+          "size_mb": 8.3,
+          "native_embedded_px": [
+            8079,
+            6746
+          ],
+          "notes": "Verified ungated USGS HTMC 1974 Reston GeoTIFF of Maui Nui (Maui, Molokai, Lanai, Kahoolawe) Sheet NF 4-16 (8079x6746 px, Transverse Mercator 21.17 m/px, Old Hawaiian Datum)"
+        }
+      ],
+      "cache_aliases": [
+        "HI_Maui_349934_1974_250000_geo.tif",
+        "maui_nui_1974_topo.tif"
+      ],
+      "registration_mode": "island",
+      "island_method": "geotiff_direct",
+      "geotiff_datum_epsg": "EPSG:4135",
+      "crs": "EPSG:26904",
+      "island_filter": [
+        "maui",
+        "molokai",
+        "lanai",
+        "kahoolawe",
+        "molokini"
+      ],
+      "omit_neighbors": true,
+      "dem_tiles": [
+        "n22w158",
+        "n22w157",
+        "n21w157",
+        "n21w156"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 9600,
+      "sheet_height": 7200,
+      "warm_paper_tint": true,
+      "warm_paper_rgb": [
+        244,
+        237,
+        220
+      ],
+      "flat_field_leveling": 0.0,
+      "has_printed_ocean_tint": true,
+      "collar_heal_boxes": [
+        [
+          0.925,
+          0.0,
+          0.94,
+          0.035
+        ],
+        [
+          0.86,
+          0.895,
+          0.995,
+          0.995
+        ]
+      ],
+      "sun_azimuth_deg": 312.0,
+      "sun_elevation_deg": 27.0,
+      "sun_energy": 2.35,
+      "sky_strength": 0.72,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 3.8,
+      "coastal_plinth_m": 18.0,
+      "shadow_floor": 0.38,
+      "shadow_gamma": 1.22,
+      "highlight_knee": 1.0,
+      "highlight_headroom": 0.045,
+      "clip_shadows_to_outer_border": true,
+      "volumetric_clouds": false,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": false,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Molokai Cliffs & Kalaupapa",
+          "xy": [
+            0.33,
+            0.34
+          ]
+        },
+        {
+          "name": "West Maui & Lanai Channels",
+          "xy": [
+            0.54,
+            0.56
+          ]
+        },
+        {
+          "name": "Haleakala Crater & East Maui",
+          "xy": [
+            0.78,
+            0.65
+          ]
+        },
+        {
+          "name": "Kahoolawe & Alalakeiki Channel",
+          "xy": [
+            0.57,
+            0.8
+          ]
+        },
+        {
+          "name": "Bottom-Left Legend & Scale",
+          "xy": [
+            0.22,
+            0.93
+          ]
+        },
+        {
+          "name": "Top-Right NF 4-16 & Healed Collar",
+          "xy": [
+            0.9,
+            0.06
+          ]
+        }
+      ]
+    },
+    "hawaii_1971_imw_bathy": {
+      "title": "Hawaii — International Map of the World 1:1,000,000 (USGS 1971, Sheet NE/NF-4, 5*)",
+      "authors": "U.S. Geological Survey (in cooperation with U.S. Army Corps of Engineers & National Ocean Survey)",
+      "publication": "U.S. Geological Survey — International Map of the World 1:1,000,000, Sheet NE/NF-4, 5* (160°30'–154°30', 1971 / 1974 print)",
+      "year": 1971,
+      "scale": "1:1,000,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://maps.lib.utexas.edu/maps/hawaii.html",
+      "scan_url": "https://maps.lib.utexas.edu/maps/imw/txu-oclc-6654394-ne-nf-4.jpg",
+      "scan_filename": "hawaii_1971_imw_ne_nf_4_5.jpg",
+      "scan_sources": [
+        {
+          "url": "https://maps.lib.utexas.edu/maps/imw/txu-oclc-6654394-ne-nf-4.jpg",
+          "filename": "hawaii_1971_imw_ne_nf_4_5.jpg",
+          "format": "jpg",
+          "ungated": true,
+          "size_mb": 3.56,
+          "native_embedded_px": [
+            5000,
+            4344
+          ],
+          "notes": "Verified ungated UT Austin PCL Map Collection archival scan (5000x4344 px, spotless 1971 USGS IMW Sheet NE/NF-4, 5*)"
+        },
+        {
+          "url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Hawaii_topo_1971.jpg",
+          "filename": "hawaii_1971_imw_wiki_mirror.jpg",
+          "format": "jpg",
+          "ungated": true,
+          "size_mb": 3.48,
+          "native_embedded_px": [
+            5000,
+            4344
+          ],
+          "notes": "Verified ungated Wikimedia Commons PD-USGov-USGS mirror (5000x4344 px)"
+        }
+      ],
+      "cache_aliases": [
+        "hawaii_1971_imw_ne_nf_4_5.jpg",
+        "txu-oclc-6654394-ne-nf-4.jpg",
+        "Hawaii_topo_1971.jpg",
+        "hawaii_1971_imw_wiki_mirror.jpg"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "elevation_source": "topo_bathy",
+      "sea_level_zero": true,
+      "lcc_curved_neatline": true,
+      "inland_proj4": "+proj=lcc +lat_1=19.333333 +lat_2=21.666667 +lat_0=20.5 +lon_0=-157.5 +ellps=clrk66 +towgs84=61,-285,-181,0,0,0,0 +units=m +no_defs",
+      "neatline_bounds_deg": [
+        -160.5,
+        18.5,
+        -154.5,
+        22.5
+      ],
+      "neatline_datum": "OLD_HAWAIIAN",
+      "neatline_datum_epsg": "EPSG:4135",
+      "graticule_quad_raw_norm": [
+        [
+          0.061574,
+          0.073416
+        ],
+        [
+          0.87932,
+          0.069293
+        ],
+        [
+          0.8966,
+          0.74558
+        ],
+        [
+          0.056928,
+          0.748849
+        ]
+      ],
+      "bathy_highres_sources": [
+        {
+          "name": "UH SOEST HMRG Main Hawaiian Islands Multibeam Bathymetry & Topography Synthesis (~200m float32 NetCDF stride-4)",
+          "filename": "hmrg_mhi_200m_bathytopo.nc",
+          "url": "https://pae-paha.pacioos.hawaii.edu/erddap/griddap/hmrg_bathytopo_50m_mhi.nc?z[(18.2):4:(22.8)][(-160.8):4:(-154.2)]"
+        }
+      ],
+      "fuse_3dep_land": true,
+      "dem_tiles": [
+        "n23w161",
+        "n22w161",
+        "n23w160",
+        "n22w160",
+        "n22w159",
+        "n22w158",
+        "n22w157",
+        "n21w157",
+        "n21w156",
+        "n20w156",
+        "n20w155",
+        "n19w156"
+      ],
+      "bathymetric_insets": [
+        {
+          "id": "inset_nwhi_10m",
+          "name": "HAWAII SCALE 1:10,000,000 (Northwestern Hawaiian Islands)",
+          "proj4": "+proj=lcc +lat_1=20.0 +lat_2=28.0 +lat_0=24.0 +lon_0=-166.0 +ellps=clrk66 +towgs84=61,-285,-181,0,0,0,0 +units=m +no_defs",
+          "datum_epsg": "EPSG:4135",
+          "bounds_lon_hint": [
+            -183.0,
+            -150.0
+          ],
+          "outer_frame_raw_norm": [
+            [
+              0.0671,
+              0.5061
+            ],
+            [
+              0.4757,
+              0.508402
+            ],
+            [
+              0.4758,
+              0.741598
+            ],
+            [
+              0.0676,
+              0.738835
+            ]
+          ],
+          "inner_map_raw_norm": [
+            [
+              0.0734,
+              0.513352
+            ],
+            [
+              0.4693,
+              0.515654
+            ],
+            [
+              0.4695,
+              0.734692
+            ],
+            [
+              0.0738,
+              0.731929
+            ]
+          ],
+          "control_points_raw_norm": [
+            [
+              -176.0,
+              30.0,
+              0.143351,
+              0.522629
+            ],
+            [
+              -156.0,
+              30.0,
+              0.399214,
+              0.52378
+            ],
+            [
+              -156.0,
+              18.0,
+              0.411982,
+              0.726404
+            ],
+            [
+              -168.0,
+              18.0,
+              0.243837,
+              0.730778
+            ],
+            [
+              -176.0,
+              22.0,
+              0.135358,
+              0.657228
+            ],
+            [
+              -164.0,
+              26.0,
+              0.298205,
+              0.596225
+            ]
+          ],
+          "title_flat_boxes_raw_norm": [
+            [
+              0.095,
+              0.659,
+              0.201,
+              0.731
+            ]
+          ]
+        }
+      ],
+      "stepped_tint_bars": [
+        {
+          "id": "hypsometric_tints",
+          "direction": "ascending",
+          "region_raw_norm": [
+            0.916,
+            0.59,
+            0.955,
+            0.696
+          ],
+          "expected_bands": 10,
+          "z_min_km": 0.3,
+          "z_max_km": 3.6
+        },
+        {
+          "id": "bathymetric_tints",
+          "direction": "descending",
+          "region_raw_norm": [
+            0.918,
+            0.704,
+            0.957,
+            0.761
+          ],
+          "expected_bands": 5,
+          "z_min_km": 0.45,
+          "z_max_km": 3.8
+        }
+      ],
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "prodigi_orientation": "landscape",
+      "sheet_width": 9600,
+      "sheet_height": 7200,
+      "skip_white_auto_trim": true,
+      "outer_trim_frac": [
+        0.004,
+        0.004,
+        0.004,
+        0.022
+      ],
+      "edge_feather_frac": 0.009,
+      "collar_heal_boxes": [
+        [
+          0.0,
+          0.905,
+          0.122,
+          1.0
+        ],
+        [
+          0.11,
+          0.952,
+          0.22,
+          1.0
+        ]
+      ],
+      "flat_field_leveling": 0.62,
+      "warm_paper_tint": true,
+      "warm_paper_rgb": [
+        246,
+        240,
+        228
+      ],
+      "sun_azimuth_deg": 312.0,
+      "sun_elevation_deg": 21.5,
+      "sun_energy": 3.0,
+      "lighting_signature": "Pathfindr Signature NW 312° Golden-Hour Raking Sun (SE Shadows, Sea-Level-Zero Topo-Bathy)",
+      "land_exaggeration": 11.5,
+      "nonlinear_lift": 0.14,
+      "coastal_plinth_m": 220.0,
+      "bathy_exaggeration": 3.4,
+      "bathy_depth_gamma": 0.78,
+      "bathy_ref_depth_m": 5500.0,
+      "bathy_local_boost": 1.15,
+      "bathy_max_recess_km": 13.5,
+      "inset_bathy_exaggeration": 2.35,
+      "inset_land_exaggeration": 5.5,
+      "inset_local_boost": 1.35,
+      "inset_max_recess_km": 6.2,
+      "shadow_floor": 0.22,
+      "shadow_gamma": 1.48,
+      "volumetric_clouds": false,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": false,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Niihau & Kauai + Abyssal Flanks",
+          "xy": [
+            0.22,
+            0.19
+          ]
+        },
+        {
+          "name": "Oahu, Molokai, Lanai & Maui Nui",
+          "xy": [
+            0.51,
+            0.34
+          ]
+        },
+        {
+          "name": "Hawaii Island (Mauna Kea & Mauna Loa)",
+          "xy": [
+            0.73,
+            0.57
+          ]
+        },
+        {
+          "name": "1:10M NWHI Bathymetric Inset & Title",
+          "xy": [
+            0.25,
+            0.62
+          ]
+        },
+        {
+          "name": "Stepped Hypsometric & Bathymetric Tints",
+          "xy": [
+            0.89,
+            0.67
+          ]
+        },
+        {
+          "name": "Bottom Scale, Reference & Colophon",
+          "xy": [
+            0.5,
+            0.88
+          ]
+        }
+      ]
+    },
+    "san_juan_wolf_creek_1956_geology": {
+      "title": "Geologic Map of the San Juan Region, Colorado (Wolf Creek / Silverton / Telluride / Creede, 1956)",
+      "authors": "Whitman Cross & Esper S. Larsen, Jr. (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Professional Paper 258, Plate 2 (1956)",
+      "year": 1956,
+      "scale": "1:250,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/publication/pp258",
+      "scan_url": "https://pubs.usgs.gov/pp/0258/plate-2.pdf",
+      "scan_filename": "san_juan_1956_pp258_plate2.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/pp/0258/plate-2.pdf",
+          "filename": "san_juan_1956_pp258_plate2.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 12.2,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 300,
+          "pdf_max_long_px": 14400,
+          "page_size_in": [
+            49.82,
+            29.493
+          ],
+          "native_embedded_px": [
+            14946,
+            8848
+          ],
+          "notes": "Verified ungated USGS Professional Paper 258 Plate 2 PDF (49.82x29.493 in, native 14946x8848 px 132MP wide landscape, 57 EXPLANATION rock swatches across 4+2 sub-columns + stepped 6-vertex Quadrangle Index Map + 13 Index source swatches)"
+        }
+      ],
+      "cache_aliases": [
+        "san_juan_1956_pp258_plate2.pdf",
+        "plate-2.pdf",
+        "pp0258_plate-2.pdf",
+        "san_juan_wolf_creek_1956_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -108.25,
+        37.0,
+        -106.0,
+        38.5
+      ],
+      "neatline_datum": "NAD27",
+      "graticule_quad_raw_norm": [
+        [
+          0.018423,
+          0.036225
+        ],
+        [
+          0.63775,
+          0.033241
+        ],
+        [
+          0.644397,
+          0.924541
+        ],
+        [
+          0.012795,
+          0.927457
+        ]
+      ],
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n37w106",
+        "n37w107",
+        "n37w108",
+        "n37w109",
+        "n38w106",
+        "n38w107",
+        "n38w108",
+        "n38w109",
+        "n39w106",
+        "n39w107",
+        "n39w108",
+        "n39w109"
+      ],
+      "prodigi_orientation": "landscape",
+      "sheet_width": 10800,
+      "sheet_height": 7200,
+      "outer_trim_frac": [
+        0.002,
+        0.002,
+        0.002,
+        0.002
+      ],
+      "edge_feather_frac": 0.008,
+      "flat_field_leveling": 0.5,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "sun_elevation_deg": 24.0,
+      "sun_energy": 2.55,
+      "lighting_signature": "Pathfindr NW 312° Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 4.2,
+      "nonlinear_lift": 0.14,
+      "shadow_floor": 0.28,
+      "shadow_gamma": 1.32,
+      "highlight_knee": 0.9,
+      "highlight_headroom": 0.08,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": true,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Wolf Creek Pass, South Fork & Divide",
+          "xy": [
+            0.45,
+            0.59
+          ]
+        },
+        {
+          "name": "Pagosa Springs & Piedra Basin",
+          "xy": [
+            0.37,
+            0.74
+          ]
+        },
+        {
+          "name": "Silverton, Telluride & Ouray",
+          "xy": [
+            0.16,
+            0.43
+          ]
+        },
+        {
+          "name": "Creede & San Juan Caldera",
+          "xy": [
+            0.35,
+            0.4
+          ]
+        },
+        {
+          "name": "Right EXPLANATION Swatch Columns",
+          "xy": [
+            0.78,
+            0.36
+          ]
+        },
+        {
+          "name": "Quadrangle Index Map & Key Boxes 1-13",
+          "xy": [
+            0.91,
+            0.68
+          ]
+        }
+      ]
+    },
+    "silverton_1905_geology": {
+      "title": "Silverton Quadrangle, Colorado — Areal Geology (1905)",
+      "authors": "Whitman Cross, Ernest Howe & A. C. Spencer (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 120 (Silverton)",
+      "year": 1905,
+      "scale": "1:62,500",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/120/",
+      "scan_url": "https://pubs.usgs.gov/gf/120/quad-area.pdf",
+      "scan_filename": "silverton_1905_gf120_quad_area.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/120/quad-area.pdf",
+          "filename": "silverton_1905_gf120_quad_area.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 6.0,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            19.73,
+            23.18
+          ],
+          "native_embedded_px": [
+            5918,
+            6955
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 120 Silverton Quadrangle Areal Geology PDF (19.73x23.18 in, native 5918x6955 px, dual LEFT+RIGHT LEGEND swatch columns)"
+        }
+      ],
+      "cache_aliases": [
+        "silverton_1905_gf120_quad_area.pdf",
+        "silverton_1905_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -107.75,
+        37.75,
+        -107.5,
+        38.0
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n38w108",
+        "n39w108"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.022,
+        0.008,
+        0.006,
+        0.008
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.5,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 2.6,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Silverton & Kendall Mtn",
+          "xy": [
+            0.46,
+            0.72
+          ]
+        },
+        {
+          "name": "Storm Peak (Silverton Mtn)",
+          "xy": [
+            0.48,
+            0.54
+          ]
+        },
+        {
+          "name": "Red Mountain Pass",
+          "xy": [
+            0.27,
+            0.38
+          ]
+        },
+        {
+          "name": "Animas Forks & Handies Peak",
+          "xy": [
+            0.76,
+            0.34
+          ]
+        },
+        {
+          "name": "Left LEGEND Swatches",
+          "xy": [
+            0.1,
+            0.34
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches",
+          "xy": [
+            0.91,
+            0.5
+          ]
+        }
+      ]
+    },
+    "little_belt_showdown_1899_geology": {
+      "title": "Little Belt Mountains Quadrangle, Montana — Historical Geology (1899)",
+      "authors": "Walter Harvey Weed & Louis V. Pirsson (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 56 (Little Belt Mountains)",
+      "year": 1899,
+      "scale": "1:250,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/056/",
+      "scan_url": "https://pubs.usgs.gov/gf/056/quad-historical.pdf",
+      "scan_filename": "little_belt_1899_gf056_historical.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/056/quad-historical.pdf",
+          "filename": "little_belt_1899_gf056_historical.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 4.9,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            19.16,
+            22.48
+          ],
+          "native_embedded_px": [
+            5748,
+            6744
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 56 Little Belt Mountains Historical Geology PDF (19.16x22.48 in, native 5748x6744 px, dual LEFT+RIGHT LEGEND columns + Crazy Mountains radial dike starburst)"
+        }
+      ],
+      "cache_aliases": [
+        "little_belt_1899_gf056_historical.pdf",
+        "little_belt_showdown_1899_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -111.0,
+        46.0,
+        -110.0,
+        47.0
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n47w111",
+        "n48w111",
+        "n47w112"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.012,
+        0.008,
+        0.006,
+        0.008
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.5,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 4.2,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Showdown / Neihart / Little Belt Mts",
+          "xy": [
+            0.46,
+            0.22
+          ]
+        },
+        {
+          "name": "Castle Mountains & White Sulphur Springs",
+          "xy": [
+            0.35,
+            0.45
+          ]
+        },
+        {
+          "name": "Crazy Mountains Radial Dike Starburst",
+          "xy": [
+            0.62,
+            0.8
+          ]
+        },
+        {
+          "name": "Left LEGEND Swatches (Dikes & Igneous)",
+          "xy": [
+            0.13,
+            0.45
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Upper)",
+          "xy": [
+            0.88,
+            0.28
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Lower)",
+          "xy": [
+            0.88,
+            0.72
+          ]
+        }
+      ]
+    },
+    "philipsburg_discovery_1915_geology": {
+      "title": "Philipsburg Quadrangle, Montana — Areal Geology (1915)",
+      "authors": "F. C. Calkins & W. H. Emmons (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 196 (Philipsburg)",
+      "year": 1915,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/196/",
+      "scan_url": "https://pubs.usgs.gov/gf/196/quad-area.pdf",
+      "scan_filename": "philipsburg_1915_gf196_quad_area.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/196/quad-area.pdf",
+          "filename": "philipsburg_1915_gf196_quad_area.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 5.65,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            20.22,
+            23.19
+          ],
+          "native_embedded_px": [
+            6065,
+            6957
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 196 Philipsburg Quadrangle Areal Geology PDF (20.22x23.19 in, native 6065x6957 px, dual LEFT+RIGHT LEGEND columns)"
+        }
+      ],
+      "cache_aliases": [
+        "philipsburg_1915_gf196_quad_area.pdf",
+        "philipsburg_discovery_1915_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -113.5,
+        46.0,
+        -113.0,
+        46.5
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n47w114"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.01,
+        0.008,
+        0.006,
+        0.01
+      ],
+      "collar_heal_boxes": [
+        [
+          0.9,
+          0.92,
+          1.0,
+          1.0
+        ]
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.5,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 3.8,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Georgetown Lake & Rumsey Mtn (Discovery)",
+          "xy": [
+            0.5,
+            0.52
+          ]
+        },
+        {
+          "name": "Philipsburg & Flint Creek Range",
+          "xy": [
+            0.56,
+            0.34
+          ]
+        },
+        {
+          "name": "Anaconda Range & Mt. Haggin",
+          "xy": [
+            0.6,
+            0.78
+          ]
+        },
+        {
+          "name": "Left LEGEND Swatches",
+          "xy": [
+            0.15,
+            0.36
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Upper)",
+          "xy": [
+            0.89,
+            0.28
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Lower)",
+          "xy": [
+            0.89,
+            0.72
+          ]
+        }
+      ]
+    },
+    "anthracite_crested_butte_1894_geology": {
+      "title": "Anthracite Sheet, Colorado (Crested Butte & Irwin) — Areal Geology (1894)",
+      "authors": "Whitman Cross & George H. Eldridge (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 9 (Anthracite-Crested Butte)",
+      "year": 1894,
+      "scale": "1:62,500",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/009/",
+      "scan_url": "https://pubs.usgs.gov/gf/009/quad-1_area.pdf",
+      "scan_filename": "anthracite_1894_gf009_quad1_area.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/009/quad-1_area.pdf",
+          "filename": "anthracite_1894_gf009_quad1_area.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 4.71,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            18.5,
+            21.71
+          ],
+          "native_embedded_px": [
+            5550,
+            6513
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 9 Anthracite Sheet Areal Geology PDF (18.50x21.71 in, native 5550x6513 px, warm 1894 peach-amber paper, vermilion laccolith domes & Ruby Range dikes)"
+        }
+      ],
+      "cache_aliases": [
+        "anthracite_1894_gf009_quad1_area.pdf",
+        "anthracite_crested_butte_1894_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -107.25,
+        38.75,
+        -107.0,
+        39.0
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n39w108"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.01,
+        0.006,
+        0.006,
+        0.006
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.45,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 3.0,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Irwin, Scarp Ridge & Ruby Range Dikes",
+          "xy": [
+            0.58,
+            0.46
+          ]
+        },
+        {
+          "name": "Mt. Emmons & Gothic Mtn",
+          "xy": [
+            0.78,
+            0.34
+          ]
+        },
+        {
+          "name": "Mt. Beckwith & Anthracite Range",
+          "xy": [
+            0.46,
+            0.68
+          ]
+        },
+        {
+          "name": "Mt. Axtell & Mt. Carbon",
+          "xy": [
+            0.74,
+            0.68
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Upper)",
+          "xy": [
+            0.91,
+            0.25
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Lower)",
+          "xy": [
+            0.91,
+            0.52
+          ]
+        }
+      ]
+    },
+    "truckee_sugar_bowl_1897_geology": {
+      "title": "Truckee Quadrangle, California (Donner Pass & Lake Tahoe) — Historical Geology (1897)",
+      "authors": "Waldemar Lindgren (U.S. Geological Survey)",
+      "publication": "U.S. Geological Survey — Geologic Atlas of the United States, Folio 39 (Truckee)",
+      "year": 1897,
+      "scale": "1:125,000",
+      "source_access": "ungated_direct",
+      "source_handle": "https://pubs.usgs.gov/gf/039/",
+      "scan_url": "https://pubs.usgs.gov/gf/039/quad-historical.pdf",
+      "scan_filename": "truckee_1897_gf039_historical.pdf",
+      "scan_sources": [
+        {
+          "url": "https://pubs.usgs.gov/gf/039/quad-historical.pdf",
+          "filename": "truckee_1897_gf039_historical.pdf",
+          "format": "pdf",
+          "ungated": true,
+          "size_mb": 6.03,
+          "pdf_page_index": 0,
+          "pdf_render_dpi": 360,
+          "pdf_max_long_px": 10000,
+          "page_size_in": [
+            18.36,
+            21.65
+          ],
+          "native_embedded_px": [
+            5509,
+            6495
+          ],
+          "notes": "Verified ungated USGS Geologic Atlas Folio 39 Truckee Quadrangle Historical Geology PDF (18.36x21.65 in, native 5509x6495 px, Donner Pass/Sugar Bowl/Lake Tahoe)"
+        }
+      ],
+      "cache_aliases": [
+        "truckee_1897_gf039_historical.pdf",
+        "truckee_sugar_bowl_1897_geology.pdf"
+      ],
+      "registration_mode": "inland",
+      "inland_method": "neatline_polyconic",
+      "neatline_bounds_deg": [
+        -120.5,
+        39.0,
+        -120.0,
+        39.5
+      ],
+      "neatline_datum": "NAD27",
+      "min_dem_coverage": 0.995,
+      "min_ncc_gate": 0.0,
+      "enable_inland_tps_refine": false,
+      "dem_mask_mode": "neatline_plinth",
+      "dem_tiles": [
+        "n40w121"
+      ],
+      "prodigi_orientation": "portrait",
+      "sheet_width": 7200,
+      "sheet_height": 9600,
+      "outer_trim_frac": [
+        0.006,
+        0.006,
+        0.008,
+        0.006
+      ],
+      "edge_feather_frac": 0.009,
+      "flat_field_leveling": 0.48,
+      "warm_paper_tint": false,
+      "sun_azimuth_deg": 312.0,
+      "lighting_signature": "Pathfindr Signature Northwest Golden-Hour Raking Sun (SE Shadows)",
+      "land_exaggeration": 3.4,
+      "neatline_plinth_m": 0.0,
+      "inland_edge_taper_frac": 0.0,
+      "volumetric_clouds": false,
+      "cloud_count": 0,
+      "cloud_specs": [],
+      "extrude_bottom_cross_sections": false,
+      "has_bottom_cross_section": false,
+      "has_mini_cross_sections": false,
+      "has_3d_tiles": true,
+      "has_3d_insets": false,
+      "detail_insets": [],
+      "qa_crops": [
+        {
+          "name": "Donner Pass, Donner Lake & Sugar Bowl",
+          "xy": [
+            0.45,
+            0.37
+          ]
+        },
+        {
+          "name": "Granite Chief & Squaw/Alpine Crest",
+          "xy": [
+            0.47,
+            0.57
+          ]
+        },
+        {
+          "name": "Lake Tahoe West Shore & Homewood",
+          "xy": [
+            0.68,
+            0.68
+          ]
+        },
+        {
+          "name": "Truckee River Canyon & Mt. Pluto",
+          "xy": [
+            0.62,
+            0.45
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Upper)",
+          "xy": [
+            0.91,
+            0.28
+          ]
+        },
+        {
+          "name": "Right LEGEND Swatches (Lower)",
+          "xy": [
+            0.91,
+            0.66
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "episode_id": "14-cecilia-payne-starlight",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/14-cecilia-payne-starlight/edit/ep14_cecilia_payne_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/14-cecilia-payne-starlight/timeline.json",
+  "duration_sec": 52.67,
+  "target_duration_sec": 52.67,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.02,
+  "master_true_peak_dbtp": -2.54,
+  "size_mb": 48.04,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/14-cecilia-payne-starlight/qa/ep14_v1_contact_sheet_8f.png",
+  "qa_finale_3colorways": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/14-cecilia-payne-starlight/qa/ep14_finale_3colorways_qa.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/14-cecilia-payne-starlight/edit/ep14_poster.png",
+  "rejected_assets_excluded": [
+    "ep14_blender_hydrogen_prism.mp4"
+  ],
+  "caption_safe_y_min": 1534,
+  "stardome_caption_y_center": 1675,
+  "qa_fixes_applied": [
+    "3/4 waist-up editorial portrait Cecilia cutout rising from bottom edge (zero tiny shoes on tabletop papers)",
+    "Beat 02 & Beat 05b Iron vs Hydrogen split-icon spring pop-in (`popin_iron_vs_hydrogen.png`) + metallic clang -> starlight chime SFX",
+    "Beat 07 Star-Dome lifted 168px + ruby-rose grade + captions at y_center=1675 clearing shoes & mirror seam",
+    "Beat 08 swapped to 3/4 Relief ORION-ONLY 3-colorway spotlight (`cardstock-v2/cardstock_rose_orion_spotlight.mp4`: Archival 1850 -> Gilded -> Ahsoka) + opaque dark-twilight watermark plaque",
+    "Updated route map with CAMBRIDGE, MA legible + dedicated 3-colorway Orion-focus finale QA strip"
+  ],
+  "canonical_spellings_verified": [
+    "1925",
+    "Cecilia Payne",
+    "Cambridge, England",
+    "Harvard",
+    "glass prisms",
+    "hydrogen and helium",
+    "Henry Norris Russell",
+    "Princeton",
+    "spurious",
+    "Pathfindr \u00b7 Map of the Heavens"
+  ]
+}

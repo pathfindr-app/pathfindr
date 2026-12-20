@@ -1,0 +1,39 @@
+{
+  "ep_num": 14,
+  "slug": "14-cecilia-payne-starlight",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation in Beat 07 (41.875s-47.375s): uses banned legacy dark star-dome Blender clip `episodes/14-cecilia-payne-starlight/blender/ep14_stardome_cecilia.mp4` (neon cyan/white constellation outlines on dark mirrored obsidian floor in `qa/ep14_stardome_qa.png`).",
+    "Rule C story-beat mismatch in Beat 07: narration says 'until four years later, when his own data proved she had been right all along' (1929 spectroscopic vindication), which is mismatched to a dark star-dome silhouette.",
+    "Rule D & Rule E ending defect in V1 contact sheet (58.5s & 59.9s): V1 CTA tail (`cta_01_community_daily.wav`) displays a static flat rose Magic Square card (`ms_01_virgo_archival_rose_tarot_back.png`) on a dark black background instead of showcasing the real interactive Pathfindr app, and has zero visual tie-in to Cecilia Payne or starlight spectroscopy.",
+    "Harvard prism desk plate (`ep14_plate_harvard_prism.png` / `ep14_omni_prism_desk.mp4`) appears across Beats 01a, 01b, 02, 04, 05a, and 06; keeping 01-06 intact preserves working Omni prism motion and Balmer/route-map plates, making a warm 1929 vindication illustration in Beat 07 essential before Beat 08's Orion cardstock spotlight."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/14-cecilia-payne-starlight/blender/ep14_stardome_cecilia.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_archival_orion_studio.mp4",
+      "reason": "Purges banned legacy *_stardome_* clip (`ep14_stardome_cecilia.mp4`) from timeline.json and assemble_ep14.py; paired with the Beat 07 Nano Banana insert so Beat 07 becomes a warm 1929 vindication editorial plate and never cuts sky-map-to-sky-map into Beat 08."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "07",
+      "target_filename": "ep14_v2_nb_1929_vindication.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT: 1929 astronomical observatory desk bathed in golden sunlight with illuminated glass stellar spectroscopy plates showing glowing ruby-red and cyan hydrogen spectral lines side-by-side with brass calipers, archival star-abundance charts, and Cecilia Payne smiling quietly beside senior astronomer Henry Norris Russell nodding over confirming solar data plates, clean editorial linework matching Studio Bible.",
+      "reason": "Replaces banned dark stardome in Beat 07 while directly illustrating 'until four years later, when his own data proved she had been right all along' and breaking up the visual transition into Beat 08's rose cardstock Orion spotlight (`cardstock_rose_orion_spotlight.mp4`)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Body ends cleanly on 'Every single star on your map burns with the recipe she decoded' (Beat 08 `cardstock_rose_orion_spotlight.mp4`, zero part-next overlap to trim). Replacing the flat dark Magic Square PNG tail with Blender 5.3 EEVEE 3D sunlit smartphone mockup `phone_01_skins_tour.mp4` over warm cotton parchment showcases the real interactive Pathfindr mobile app with varied skins, paired with non-merch curiosity CTA `cta_07_next_sky_story.wav` to honor the 25/75 merch-to-community ratio."
+  },
+  "special_fixes": [
+    "Purge `ep14_stardome_cecilia.mp4` from Beat 07 via `string_swaps` and replace Beat 07 visual with warm sunlit Nano Banana editorial plate `ep14_v2_nb_1929_vindication.png` (gentle Ken Burns zoom, captions kept in lower dark/parchment safe band).",
+    "Preserve working Beats 01a-06 (`ep14_route_map.mp4` verified accurate Cambridge UK -> Cambridge MA, `ep14_omni_prism_desk.mp4`, `ep14_balmer_spectrum_plate.mp4`, and Iron-vs-Hydrogen pop-ins) and Beat 08 (`cardstock_rose_orion_spotlight.mp4`).",
+    "Replace V1 flat Magic Square CTA tail (`ms_01_virgo_archival_rose_tarot_back.png` + `cta_01_community_daily.wav`) with `phone_01_skins_tour.mp4` + `cta_07_next_sky_story.wav` using `score_esoteric_cosmic_prism.mp3` bed, mastering V2 output to -14.0 +/- 0.5 LUFS (TP <= -1.2 dBTP) and exporting fresh 8-frame `qa/ep14_v2_contact_sheet_8f.png`."
+  ]
+}

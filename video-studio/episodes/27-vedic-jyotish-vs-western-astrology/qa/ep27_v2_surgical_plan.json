@@ -1,0 +1,59 @@
+{
+  "ep_num": 27,
+  "slug": "27-vedic-jyotish-vs-western-astrology",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule A violation across 4 beats (18.42s total, visible in ep27_contact_sheet_8.png frames 32.5s and 41.4s): Beats 04a (26.85s-29.70s), 04b (29.70s-34.05s), 05b (36.26s-42.55s), and 06a (42.55s-47.48s) all use the banned Blender Grease Pencil floating-balls diagram `episodes/27-vedic-jyotish-vs-western-astrology/blender/ep27_gp_vedic_27_nakshatras.mp4` on a dark navy backdrop.",
+    "Rule A violation in Beat 07a / finale_transition (50.30s-54.65s, verified in qa/ep27_beat07a_52s_proof.png): uses banned legacy dark capture `web-engine-captures/heavens_b5_ep27_gilded_sidereal_24deg.mp4`.",
+    "Rule B back-to-back sky-map cut in Beats 02a-02b (frames 08.5s and 14.5s of ep27_contact_sheet_8.png): Beat 02a (`cardstock_archival_3d_leo_cancer.mp4`) cuts directly into Beat 02b (`cardstock_dune_tarot_zenith.mp4`), and both clips are also duplicated later in Beats 05a (`cardstock_archival_3d_leo_cancer.mp4`) and 06b (`cardstock_dune_tarot_zenith.mp4`, frame 49.0s).",
+    "Rule C & Rule B gap in Beats 04b-06a: while the VO explains Earth's changing seasons (04b), axial wobble (05a), 24-degree Ayanamsa drift (05b), and 27 lunar Nakshatras (06a), the visuals stay trapped on the same GP diagram and a repeated Beat 02a cardstock clip rather than illustrating seasonal/axial mechanics and the 27 lunar mansions.",
+    "Rule D & Rule E ending mismatch (frame 56.5s of ep27_contact_sheet_8.png): Beat 07b / finale_part2 (54.40s-58.54s) repeats `library/tarot-foil/cycles_tarot_back_magic_square_glide.mp4` (already used in Beat 03b) while the VO says 'explore your own star map at pathfindr.world, and follow to join our community' — Episode 27 has zero real Pathfindr web or mobile app UI showcase anywhere in the entire video."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/27-vedic-jyotish-vs-western-astrology/blender/ep27_gp_vedic_27_nakshatras.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_archival_leo_varanasi.mp4",
+      "reason": "Purges banned *_gp_* asset from Beat 04a ('locked to the literal fixed background stars'), showcasing the real interactive Pathfindr mobile app highlighting Leo (Simha) over Varanasi in ASA_SMITH_1850; Beats 04b, 05b, and 06a are simultaneously reassigned per nano_banana_inserts and special_fixes so zero GP clips remain and zero consecutive clips repeat."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b5_ep27_gilded_sidereal_24deg.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_obsidian_birth_toggle.mp4",
+      "reason": "Purges banned legacy `heavens_b*` capture from Beat 07a / finale_transition and replaces it with the real Pathfindr Desktop Web App interactive showcase in sunlit parchment browser framing."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_dune_tarot_zenith.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Upgrades Beat 02b ('both systems track the exact same Sun, Moon, and planets') to the Pathfindr Desktop Web App sky compass studio and eliminates duplicate cardstock_dune_tarot_zenith.mp4 (Beat 06b swaps separately to cardstock_rose_virgo_spotlight.mp4 for Chitra/Spica)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "04b",
+      "target_filename": "ep27_v2_nb_seasons_axial_wobble.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral, sage botanical, deep indigo, and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS: an archival astronomical diagram of Earth on a tilted brass axis orbiting a glowing golden Sun through the four changing seasons (spring blossoms, summer sun rays, autumn leaves, winter frost), with a delicate champagne-brass gyroscope precession cone swirling softly above Earth's north pole, clean central composition leaving upper safe band y=0..260 and lower caption band y=1460..1920 calm and uncluttered.",
+      "reason": "Replaces banned GP diagram in Beat 04b ('Western astrology locked its twelve signs to Earth's changing seasons instead') and serves via tighter center zoom in Beat 05a ('Because Earth's axis slowly wobbles'), directly illustrating seasonal/axial mechanics (Rule C) and breaking the sky-map chain between Beat 04a and Beat 05b (Rule B)."
+    },
+    {
+      "beat_id": "06a",
+      "target_filename": "ep27_v2_nb_27_nakshatras_lunar_mansions.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, deep indigo twilight sky arch, terracotta coral and champagne brass linework, NO TEXT, NO LETTERS, NO NUMBERS: a luminous silver-gold crescent Moon gliding along a sweeping celestial zodiac arc divided cleanly by 27 delicate champagne-brass radial spokes into 27 sacred Vedic lunar mansions, dotted with tiny golden guide stars above quiet distant observatory silhouettes along the horizon, clean upper safe band y=0..260 and calm lower caption zone y=1460..1920.",
+      "reason": "Replaces banned GP diagram in Beat 06a ('dividing the Moon's path into 27 Nakshatras') with an authentic editorial plate matching the spoken Vedic lunar-mansion concept (Rule C) and cleanly breaking the cut between Beat 05b (mobile app) and Beat 06b (cardstock spotlight) (Rule B)."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "keep_body_only",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Episode 27's ep27_vo_v2.wav already concludes with a single, clean, non-merch community CTA at 50.60s-57.76s ('Which sign feels more like you? Comment below, explore your own star map at pathfindr.world, and follow to join our community.'). Keeping ep27_vo_v2.wav intact without appending an external cta-tails/*.wav prevents any double ending, preserves the non-merch community ratio (is_merch_push: false), and swaps Beat 07a to desktop_obsidian_birth_toggle.mp4 and Beat 07b to the Blender 5.3 EEVEE 3D sunlit smartphone mockup phone_01_skins_tour.mp4 so 'explore your own star map at pathfindr.world' pairs 100% with real Pathfindr web and mobile app showcases."
+  },
+  "special_fixes": [
+    "Preserve Beat 01a (ep27_omni_jantar_mantar_stars.mp4 + Leo/Cancer gold medallions & SFX), Beat 02a (cardstock_archival_3d_leo_cancer.mp4), Beat 03a (ep27_plate_jantar_mantar_stars.png Ken Burns), and Beat 03b (cycles_tarot_back_magic_square_glide.mp4 with staggered Mesha/Karka/Simha badges), plus ep27_vo_v2.wav and audio-beds/score_esoteric_vedic_silkroad.mp3.",
+    "Assign the 4 former ep27_gp_vedic_27_nakshatras.mp4 beats uniquely so zero GP clips remain and zero adjacent sky-map cuts occur: Beat 04a -> web-engine-captures/v2-app-demos/mobile_archival_leo_varanasi.mp4; Beat 04b -> ken_burns_plate of ep27_v2_nb_seasons_axial_wobble.png (wide zoom 1.02->1.10); Beat 05a -> replace duplicate cardstock_archival_3d_leo_cancer.mp4 with ken_burns_plate of ep27_v2_nb_seasons_axial_wobble.png zooming onto the wobbling Earth axis (zoom 1.12->1.24); Beat 05b -> web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4 (ARCHIVAL_SUN Solstice Ecliptic & 12 Houses live); Beat 06a -> ken_burns_plate of ep27_v2_nb_27_nakshatras_lunar_mansions.png (zoom 1.02->1.12).",
+    "In Beat 06b (47.48s-50.60s, 'anchored to bright stars like Rohini and Chitra'), use web-engine-captures/cardstock-v2/cardstock_rose_virgo_spotlight.mp4 (highlighting Chitra/Spica in ROSE_AMETHYST behind popin_vedic_nakshatra_moon) instead of duplicating cardstock_dune_tarot_zenith.mp4.",
+    "In finale_part2 / Beat 07b (54.40s-58.54s), replace library/tarot-foil/cycles_tarot_back_magic_square_glide.mp4 with web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4 while leaving Beat 03b's cycles_tarot_back_magic_square_glide.mp4 intact.",
+    "Disable/remove all 5 GP-locked overlay entries in overlays.gp_callouts (callout_inner_sidereal, callout_outer_tropical, callout_ayanamsa_24deg, callout_dual_rings, callout_27_nakshatras) since ep27_gp_vedic_27_nakshatras.mp4 is purged; retain all 6 top_plaques, 11 badges, 3 icon_popins, finale_watermark, and 28 captions.",
+    "Master V2 alongside V1 to edit/ep27_vedic_vs_western_v2.mp4 (1080x1920, 24fps, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP) and export fresh 8-frame qa/ep27_v2_contact_sheet_8f.png + edit/ep27_v2_manifest.json without modifying V1 ep27_vedic_vs_western_v1.mp4."
+  ]
+}

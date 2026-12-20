@@ -1,0 +1,258 @@
+{
+  "episode": "07-polynesian-star-compass",
+  "title": "The Polynesian Star Compass — Crossing the Pacific With Zero Instruments",
+  "voiceover": {
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/audio/ep07_vo_master.wav",
+    "model": "gemini-3.8-flash-tts",
+    "voice": "Leda",
+    "selected_take": "take_4 (re-synthesized until EVERY Hawaiian & Pacific proper noun was 100% authentic: Hōkūpaʻa 'hoh-koo-PAH-ah', Hōkūleʻa 'hoh-koo-LEH-ah' both times, Mau Piailug 'Mow pee-eye-LOOG', Nainoa Thompson 'nigh-NOH-ah Thompson', Hawaiʻi, Tahiti, Maui)",
+    "word_count": 118,
+    "duration_sec": 53.21,
+    "recommended_video_end_sec": 54.01,
+    "codec": "pcm_s16le",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "size_bytes": 2554158,
+    "loudness": {
+      "integrated_lufs": -14.54,
+      "true_peak_dbtp": -1.18,
+      "lra_lu": 2.7,
+      "threshold_lufs": -25.01,
+      "target": "-14.2 LUFS / -1.4 dBTP"
+    },
+    "transcript_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/audio/ep07_vo_transcript.json",
+    "subtitles_srt": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/07-polynesian-star-compass/audio/ep07_vo_subtitles.srt",
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "stumbles": 0,
+      "pronunciations": {
+        "Tahiti": "PASS",
+        "Hawaiʻi": "PASS ('hah-WAI-ee' with subtle ʻokina)",
+        "Hōkūpaʻa": "PASS ('hoh-koo-PAH-ah')",
+        "Hōkūleʻa": "PASS ('hoh-koo-LEH-ah' on BOTH mentions, authentic Hawaiian 'eh-ah')",
+        "Mau Piailug": "PASS ('Mow pee-eye-LOOG', crisp long 'oo')",
+        "Nainoa Thompson": "PASS ('nigh-NOH-ah Thompson', fixed from take_1's 'Neona' and take_3's 'Naynoa')",
+        "Maui": "PASS ('MOW-ee' on BOTH mentions)",
+        "Map of the Heavens": "PASS"
+      },
+      "caption_spelling_note": "Raw ASR writes 'Hawaii' (missing ʻokina), '32', 'map of the heavens' lowercase, and in JSON mis-transcribes first 'Hōkūpaʻa' as 'Hokule'a' (though SRT correctly hears 'Hokupa'a and Hokule'a'). Always burn captions using exact Hawaiian diacritics (Hawaiʻi, Hōkūpaʻa, Hōkūleʻa) from SCRIPT_AND_SHOTLIST.md."
+    },
+    "beats": [
+      {
+        "beat": "Beat 01",
+        "title": "Anti-Scroll Hook (Brass -> Ocean Smash Cut)",
+        "speech_start_sec": 0.0,
+        "speech_end_sec": 7.992,
+        "recommended_cut_start_sec": 0.0,
+        "recommended_cut_end_sec": 8.463,
+        "text": "We just spent six episodes on brass sky computers—but the greatest navigators in history used no instruments at all.",
+        "smash_cut_to_ocean_sec": 4.032
+      },
+      {
+        "beat": "Beat 02",
+        "title": "Real GIS Pacific Voyaging Map",
+        "speech_start_sec": 8.935,
+        "speech_end_sec": 19.136,
+        "recommended_cut_start_sec": 8.463,
+        "recommended_cut_end_sec": 19.731,
+        "text": "For over a thousand years, Polynesian wayfinders crossed thousands of miles of open Pacific between Tahiti and Hawaiʻi purely by reading stars and ocean swells."
+      },
+      {
+        "beat": "Beat 03",
+        "title": "Precision Blender EEVEE 32-House Star Compass (Kūkulu)",
+        "speech_start_sec": 20.088,
+        "speech_end_sec": 30.025,
+        "recommended_cut_start_sec": 19.731,
+        "recommended_cut_end_sec": 30.612,
+        "text": "Their secret was a mental star compass—dividing the horizon into thirty-two star houses, tracking where stars like Hōkūpaʻa and Hōkūleʻa rise and set."
+      },
+      {
+        "beat": "Beat 04",
+        "title": "Hōkūleʻa Voyage + Mau Piailug & Nainoa Thompson Pop-Ins",
+        "speech_start_sec": 31.199,
+        "speech_end_sec": 41.222,
+        "recommended_cut_start_sec": 30.612,
+        "recommended_cut_end_sec": 41.598,
+        "text": "In 1976, master navigator Mau Piailug taught Nainoa Thompson to sail the voyaging canoe Hōkūleʻa across the Pacific using only the sky."
+      },
+      {
+        "beat": "Beat 05",
+        "title": "Maui 1942 3D Relief + Night Sky Connection",
+        "speech_start_sec": 41.974,
+        "speech_end_sec": 47.86,
+        "recommended_cut_start_sec": 41.598,
+        "recommended_cut_end_sec": 48.445,
+        "text": "Every island on Earth—and every star above Maui—is part of one living wayfinding tradition."
+      },
+      {
+        "beat": "Beat 06",
+        "title": "Tight Finale Payoff — Map of the Heavens Over Maui",
+        "speech_start_sec": 48.866,
+        "speech_end_sec": 53.21,
+        "recommended_cut_start_sec": 48.445,
+        "recommended_cut_end_sec": 54.01,
+        "text": "Spin tonight's real sky over Maui in our live Map of the Heavens—link in bio.",
+        "cta_start_sec": 52.575,
+        "cta_end_sec": 53.21
+      }
+    ],
+    "popin_cues": [
+      {
+        "cue": "brass sky computers",
+        "type": "brass_flash",
+        "start_sec": 2.2,
+        "end_sec": 3.82
+      },
+      {
+        "cue": "smash_cut_to_ocean",
+        "type": "smash_cut",
+        "start_sec": 4.03,
+        "end_sec": 4.24
+      },
+      {
+        "cue": "no instruments at all",
+        "type": "hook_payoff",
+        "start_sec": 6.85,
+        "end_sec": 7.99
+      },
+      {
+        "cue": "Polynesian wayfinders",
+        "type": "callout",
+        "start_sec": 10.8,
+        "end_sec": 12.26
+      },
+      {
+        "cue": "Tahiti",
+        "type": "place_origin",
+        "start_sec": 14.8,
+        "end_sec": 15.4
+      },
+      {
+        "cue": "Hawaiʻi",
+        "type": "place_destination",
+        "start_sec": 15.65,
+        "end_sec": 16.42
+      },
+      {
+        "cue": "stars and ocean swells",
+        "type": "visual_cue",
+        "start_sec": 17.55,
+        "end_sec": 19.14
+      },
+      {
+        "cue": "mental star compass",
+        "type": "compass_reveal",
+        "start_sec": 21.15,
+        "end_sec": 22.6
+      },
+      {
+        "cue": "thirty-two star houses",
+        "type": "houses_highlight",
+        "start_sec": 24.4,
+        "end_sec": 25.96
+      },
+      {
+        "cue": "Hōkūpaʻa",
+        "type": "star_beam_POLARIS",
+        "start_sec": 27.3,
+        "end_sec": 28.15
+      },
+      {
+        "cue": "Hōkūleʻa (star)",
+        "type": "star_beam_ARCTURUS",
+        "start_sec": 28.35,
+        "end_sec": 29.15
+      },
+      {
+        "cue": "1976",
+        "type": "year",
+        "start_sec": 31.4,
+        "end_sec": 32.55
+      },
+      {
+        "cue": "Mau Piailug",
+        "type": "person_portrait_medallion",
+        "start_sec": 33.75,
+        "end_sec": 34.64
+      },
+      {
+        "cue": "Nainoa Thompson",
+        "type": "person_portrait_medallion",
+        "start_sec": 34.95,
+        "end_sec": 36.05
+      },
+      {
+        "cue": "Hōkūleʻa (canoe)",
+        "type": "canoe_highlight",
+        "start_sec": 37.25,
+        "end_sec": 38.05
+      },
+      {
+        "cue": "Maui (first mention)",
+        "type": "place_relief_focus",
+        "start_sec": 44.6,
+        "end_sec": 45.07
+      },
+      {
+        "cue": "living wayfinding tradition",
+        "type": "callout",
+        "start_sec": 46.2,
+        "end_sec": 47.86
+      },
+      {
+        "cue": "Maui (second mention)",
+        "type": "place_web_engine",
+        "start_sec": 50.35,
+        "end_sec": 50.85
+      },
+      {
+        "cue": "Map of the Heavens",
+        "type": "product_reveal",
+        "start_sec": 51.35,
+        "end_sec": 52.32
+      },
+      {
+        "cue": "link in bio.",
+        "type": "cta",
+        "start_sec": 52.58,
+        "end_sec": 53.21
+      }
+    ]
+  },
+  "score": {
+    "name": "score_esoteric_ocean_cosmos",
+    "path": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/audio-beds/score_esoteric_ocean_cosmos.mp3",
+    "assigned_episodes": [
+      "04-hypatia-armillary-sphere",
+      "06-celestial-globes-zodiac-atlases",
+      "07-polynesian-star-compass"
+    ],
+    "model": "lyria-3.5",
+    "response_id": "v1_ChZfUmtpYV8teEY1M2dqZG9QNjdITmNREhZfUmtpYV8teEY1M2dqZG9QNjdITmNR",
+    "duration_sec": 174.55,
+    "codec": "mp3",
+    "sample_rate_hz": 44100,
+    "channels": 2,
+    "bit_rate_bps": 192356,
+    "size_bytes": 4196974,
+    "loudness": {
+      "integrated_lufs": -11.38,
+      "true_peak_dbtp": -0.05,
+      "lra_lu": 11.3,
+      "recommended_mix_bed_lufs": "-24 to -26 LUFS under -14.2 to -14.5 LUFS VO (smooth sidechain/ducking)"
+    },
+    "listening_qa": {
+      "verified_by_direct_listen": true,
+      "segments_audited": "0:00-1:00 and 1:00-2:00",
+      "vibe_verdict": "PASS — serene, luminous esoteric yoga & celestial wayfinding atmosphere; silky crystal singing bowls, gentle hypnotic handpan pulse, airy wooden flute swells, and subtle warm ocean-breeze harmonic drone; zero drums, zero whimsical folk bells, zero vocals.",
+      "musical_arc": {
+        "0:00-0:18": "Silky crystal singing bowls and celestial harp harmonics over gentle warm ocean-breeze drone swell",
+        "0:18-0:59": "Gentle grounded handpan pulse enters cleanly at 18.0s, followed by airy wooden flute swells at 23.0s",
+        "1:00-2:00": "Luminous airy wooden flute melody soars over steady hypnotic handpan pulse and ocean-breeze drone pad"
+      },
+      "recommended_editor_offset_sec": 18.0,
+      "alternate_ep07_ocean_intro_offset_sec": 14.5,
+      "offset_rationale": "Starting at -ss 18.0 (with 0.3s fade-in) locks the gentle hypnotic handpan pulse right onto Beat 01, blooms with airy wooden flute at ~5s, and rises into the soaring celestial flute climax around 42-52s for Beat 06. Optional -ss 14.5 for Ep 07 gives 3.5s of ocean-breeze shimmer on the hook before handpan locks in."
+    }
+  }
+}

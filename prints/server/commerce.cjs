@@ -3,17 +3,218 @@ const crypto = require('node:crypto');
 const Renderer = require('../render.js');
 const Products = require('../product-catalog.js');
 const StudioEditions = require('../studio-editions.js');
+const CatalogSSOT = require('../catalog-ssot.js');
+const Printify = require('./printify-fulfillment.cjs');
+const Qpmn = require('./qpmn-fulfillment.cjs');
+const Tracking = require('./tracking.cjs');
 const catalog = {
   '8x10': { sku: 'GLOBAL-FAP-8X10', width: 2400, height: 3000 },
   '12x16': { sku: 'GLOBAL-FAP-12X16', width: 3600, height: 4800 },
+  '12x18': { sku: 'GLOBAL-FAP-12X18', skuSize: '12X18', width: 3600, height: 5400 },
+  '18x12': { sku: 'GLOBAL-FAP-12X18', skuSize: '12X18', width: 5400, height: 3600 },
+  '16x20': { sku: 'GLOBAL-FAP-16X20', skuSize: '16X20', width: 4800, height: 6000 },
+  'a3': { sku: 'GLOBAL-FAP-A3', skuSize: 'A3', width: 3507, height: 4960 },
   '18x24': { sku: 'GLOBAL-FAP-18X24', width: 5400, height: 7200 },
   '20x24': { sku: 'GLOBAL-FAP-20X24', width: 6000, height: 7200 },
   '20x28': { sku: 'GLOBAL-FAP-20X28', width: 6000, height: 8400 },
   '24x24': { sku: 'GLOBAL-FAP-24X24', width: 7200, height: 7200 },
   '24x28': { sku: 'GLOBAL-FAP-24X28', width: 7200, height: 8400 },
+  '24x36': { sku: 'GLOBAL-FAP-24X36', skuSize: '24X36', width: 7200, height: 10800 },
+  '36x24': { sku: 'GLOBAL-FAP-24X36', skuSize: '24X36', width: 10800, height: 7200 },
+  '28x40': { sku: 'GLOBAL-FAP-28X40', skuSize: '28X40', width: 8400, height: 12000 },
+  '30x45': { sku: 'GLOBAL-FAP-30X45', skuSize: '30X45', width: 9000, height: 13500 },
+  '45x30': { sku: 'GLOBAL-FAP-30X45', skuSize: '30X45', width: 13500, height: 9000 },
   '36x42': { sku: 'GLOBAL-FAP-36X42', width: 10800, height: 12600 }
 };
-const countries = ['US', 'GB', 'CA', 'AU', 'DE', 'FR'];
+const countries = [...CatalogSSOT.SUPPORTED_COUNTRIES];
+const HEAVENS_POSTER_PRICES = CatalogSSOT.HEAVENS_POSTER_SIZES;
+const HEAVENS_TEE_SPECS = CatalogSSOT.HEAVENS_TEE;
+const HEAVENS_TAROT_SPECS = CatalogSSOT.HEAVENS_TAROT;
+const FULL_FOLIO_PHYSICAL_UNLOCK_CENTS = CatalogSSOT.FULL_FOLIO_PHYSICAL_UNLOCK_CENTS;
+
+function isSizeCheckConstraintError(err) {
+  if (!err) return false;
+  const code = String(err.code || '').trim();
+  const msg = `${err.message || ''} ${err.details || ''} ${err.hint || ''}`;
+  return code === '23514' || /print_orders_size_check/i.test(msg);
+}
+
+function supplierRailForOrder(order = {}) {
+  const kind = order?.design?.heavensProduct;
+  if (kind === 'heavens_tee') return 'Printify';
+  if (kind === 'heavens_tarot') return 'QPMN';
+  return 'Prodigi';
+}
+
+function parseHeavensArtworkDataUrl(dataUrl) {
+  if (typeof dataUrl !== 'string') throw Object.assign(Error('Capture your sky plate before checkout.'), { status: 400 });
+  const match = dataUrl.match(/^data:(image\/(?:png|jpeg));base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!match) throw Object.assign(Error('Artwork must be a PNG or JPEG image.'), { status: 400 });
+  const mime = match[1];
+  const buffer = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+  if (buffer.length < 256 || buffer.length > 4200000) throw Object.assign(Error('Captured sky plate image is outside allowed size bounds.'), { status: 400 });
+  const isPng = mime === 'image/png' && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47;
+  const isJpg = mime === 'image/jpeg' && buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF;
+  if (!isPng && !isJpg) throw Object.assign(Error('Captured artwork header does not match its image type.'), { status: 400 });
+  return { buffer, mime, extension: isPng ? 'png' : 'jpg' };
+}
+
+function validateHeavensSelection(input = {}) {
+  const kind = input.heavensProduct;
+  const country = input.country || 'US';
+  if (!countries.includes(country)) throw Object.assign(Error('Choose an available delivery country.'), { status: 400 });
+  const cleanStr = (v, max = 80) => String(v || '').replace(/[<>]/g, '').trim().slice(0, max);
+  const preset = CatalogSSOT.normalizePlateTheme(input.preset, CatalogSSOT.DEFAULT_PLATE_THEME);
+  const skyVeil = CatalogSSOT.normalizeSkyVeil(input.skyVeil, CatalogSSOT.DEFAULT_SKY_VEIL);
+  const pattern = CatalogSSOT.normalizeArtworkPattern(input.pattern, CatalogSSOT.DEFAULT_ARTWORK_PATTERN);
+  const focusedConstellations = CatalogSSOT.normalizeFocusedConstellations(input.focusedConstellations);
+
+  if (kind === 'heavens_tarot') {
+    const editionId = String(input.tarotEdition || input.edition || HEAVENS_TAROT_SPECS.defaultEdition).trim().toLowerCase();
+    const spec = CatalogSSOT.resolveTarotEdition(editionId);
+    if (!spec) throw Object.assign(Error('Choose a valid 5×7 tarot card edition (matte-350, foil-400, or folio-3).'), { status: 400 });
+    const retailCents = spec.retailCents;
+    const shippingCents = country === 'US'
+      ? (retailCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS ? 0 : spec.usShippingCents)
+      : spec.intlShippingCents;
+    const supplierCost = spec.cogsCents + (country === 'US' ? 0 : Math.max(0, spec.intlShippingCents - spec.usShippingCents));
+    return {
+      heavensProduct: 'heavens_tarot',
+      supplier: 'qpmn',
+      tarotEdition: spec.id,
+      size: spec.dbSize,
+      dbSize: spec.dbSize,
+      sizeLabel: spec.label,
+      cardCount: spec.cardCount,
+      widthIn: spec.widthIn,
+      heightIn: spec.heightIn,
+      widthPx: spec.widthPx,
+      heightPx: spec.heightPx,
+      country,
+      deliveryFormat: 'tarot',
+      paperType: spec.paperType,
+      finishSpec: spec.finishSpec,
+      frameColor: null,
+      retailCents,
+      shippingCents,
+      supplierCost,
+      sku: spec.sku,
+      supplierSku: spec.supplierSku,
+      preset,
+      skyVeil,
+      pattern: CatalogSSOT.normalizeArtworkPattern(input.pattern, 'tarot-arcana'),
+      focusedConstellations,
+      title: cleanStr(input.title || 'Map of the Heavens · Tarot Card', 90),
+      subtitle: cleanStr(input.subtitle || '', 120),
+      birthDate: cleanStr(input.birthDate || '', 32),
+      birthTime: cleanStr(input.birthTime || '', 32),
+      birthLocation: cleanStr(input.birthLocation || '', 80),
+      sunSign: HEAVENS_TEE_SPECS.signs.includes(input.sunSign) ? input.sunSign : cleanStr(input.sunSign || '', 24),
+      moonSign: cleanStr(input.moonSign || '', 24),
+      risingSign: cleanStr(input.risingSign || '', 24),
+    };
+  }
+
+  if (kind === 'heavens_poster') {
+    const size = input.size || '16x20';
+    const spec = HEAVENS_POSTER_PRICES[size];
+    if (!spec) throw Object.assign(Error('Choose an available Map of the Heavens print size (8x10, 12x16, 16x20, 18x24, or 24x36).'), { status: 400 });
+    const deliveryFormat = input.deliveryFormat || 'print';
+    const paperType = input.paperType || 'fine-art';
+    const frameColor = input.frameColor || 'black';
+    if (!['print', 'framed'].includes(deliveryFormat)) throw Object.assign(Error('Choose unframed print or framed heirloom finish.'), { status: 400 });
+    if (!['fine-art', 'cotton', 'gold-foil'].includes(paperType)) throw Object.assign(Error('Choose fine art, cotton rag, or metallic gold foil.'), { status: 400 });
+    if (paperType === 'cotton' && deliveryFormat !== 'print') throw Object.assign(Error('Cotton rag is available as an unframed art print.'), { status: 400 });
+    if (paperType === 'gold-foil' && deliveryFormat === 'framed' && size !== '16x20') throw Object.assign(Error('Framed metallic gold foil is available in the signature 16×20 edition.'), { status: 400 });
+    if (paperType === 'gold-foil' && !spec.goldFoil) throw Object.assign(Error('Metallic gold foil is available in 8×10, 12×16, 16×20, or 18×24 editions.'), { status: 400 });
+    if (deliveryFormat === 'framed' && !spec.frameColors.includes(frameColor)) {
+      throw Object.assign(Error(`Frame color "${frameColor}" is not available for ${size}. Available frame colors: ${spec.frameColors.join(', ')}.`), { status: 400 });
+    }
+    const retailCents = CatalogSSOT.resolvePosterRetailCents(size, deliveryFormat, paperType);
+    if (!Number.isSafeInteger(retailCents)) throw Object.assign(Error('Choose an available Map of the Heavens finish for this size.'), { status: 400 });
+    const p = product(size, country, deliveryFormat, frameColor, paperType);
+    return {
+      heavensProduct: 'heavens_poster',
+      supplier: 'prodigi',
+      size,
+      sizeLabel: spec.label,
+      country,
+      deliveryFormat,
+      paperType,
+      frameColor,
+      retailCents,
+      product: p,
+      preset,
+      skyVeil,
+      pattern,
+      focusedConstellations,
+      title: cleanStr(input.title || 'Map of the Heavens', 80),
+      subtitle: cleanStr(input.subtitle || '', 120),
+      birthDate: cleanStr(input.birthDate || '', 32),
+      birthTime: cleanStr(input.birthTime || '', 32),
+      birthLocation: cleanStr(input.birthLocation || '', 80),
+      sunSign: HEAVENS_TEE_SPECS.signs.includes(input.sunSign) ? input.sunSign : cleanStr(input.sunSign || '', 24),
+      moonSign: cleanStr(input.moonSign || '', 24),
+      risingSign: cleanStr(input.risingSign || '', 24),
+    };
+  }
+
+  if (kind === 'heavens_tee') {
+    const rawBlank = String(input.blankId || 'CC-1717').toUpperCase();
+    const blankKey = rawBlank === 'SHAKA-SHMHSS' || rawBlank === 'SHAKA-WEAR-SHMHSS' ? 'SHAKA-SHMHSS' : 'CC-1717';
+    const blank = HEAVENS_TEE_SPECS.blanks[blankKey];
+    const teeTrack = input.teeTrack === 'track_a' ? 'track_a' : 'track_b';
+    const shirtSize = String(input.shirtSize || input.size || 'L').toUpperCase();
+    if (!HEAVENS_TEE_SPECS.sizes.includes(shirtSize)) throw Object.assign(Error('Choose a valid heavyweight tee size (S, M, L, XL, or 2XL).'), { status: 400 });
+    const rawColorKey = String(input.shirtColor || blank.colorways[0] || 'pepper').toLowerCase();
+    const swatch = CatalogSSOT.TEE_COLOR_SWATCHES[rawColorKey];
+    const canonicalColor = swatch ? swatch.id : blank.colorways[0];
+    const shirtColorName = swatch ? swatch.label : (HEAVENS_TEE_SPECS.colors[blank.colorways[0]] || 'Pepper');
+    const sunSign = HEAVENS_TEE_SPECS.signs.includes(input.sunSign) ? input.sunSign : 'Gemini';
+    const baseRetail = blank.retailCents;
+    const retailCents = baseRetail + (shirtSize === '2XL' ? blank.xxlSurcharge : 0);
+    const shippingCents = country === 'US'
+      ? (retailCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS ? blank.usShippingCents : HEAVENS_TEE_SPECS.sub49UsShippingCents)
+      : blank.intlShippingCents;
+    const supplierCost = blank.cogsCents + (shirtSize === '2XL' ? 250 : 0) + (country === 'US' ? 0 : 900);
+    const signCode = HEAVENS_TEE_SPECS.signCodes[sunSign] || sunSign.slice(0, 3).toUpperCase();
+    return {
+      heavensProduct: 'heavens_tee',
+      supplier: 'printify',
+      teeTrack,
+      blankId: blankKey,
+      blankName: blank.name,
+      size: shirtSize,
+      sizeLabel: `${shirtSize} · ${shirtColorName}`,
+      shirtColor: canonicalColor,
+      shirtColorName,
+      sunSign,
+      frontLockup: '4×4 Arcane Magic Square',
+      country,
+      deliveryFormat: 'apparel',
+      paperType: 'heavyweight-cotton',
+      frameColor: null,
+      retailCents,
+      shippingCents,
+      supplierCost,
+      sku: teeTrack === 'track_a' ? `${blank.skuPrefix}-${signCode}-${shirtSize}` : `${blank.customSkuPrefix}-${signCode}-${shirtSize}`,
+      preset,
+      skyVeil,
+      pattern: CatalogSSOT.normalizeArtworkPattern(input.pattern, 'magic-square'),
+      focusedConstellations,
+      title: cleanStr(input.title || `${sunSign} Birth Sky · Heavyweight Tee`, 90),
+      subtitle: cleanStr(input.subtitle || '', 120),
+      birthDate: cleanStr(input.birthDate || '', 32),
+      birthTime: cleanStr(input.birthTime || '', 32),
+      birthLocation: cleanStr(input.birthLocation || '', 80),
+      moonSign: cleanStr(input.moonSign || '', 24),
+      risingSign: cleanStr(input.risingSign || '', 24),
+    };
+  }
+
+  throw Object.assign(Error('Choose a valid Map of the Heavens product.'), { status: 400 });
+}
+
 function environment(env = process.env) {
   const mode = env.PRINTS_MODE || 'disabled';
   if (!['sandbox', 'live'].includes(mode)) throw Object.assign(Error('Print ordering opens soon. Save your design in the meantime.'), { status: 503 });
@@ -23,7 +224,7 @@ function environment(env = process.env) {
   if (mode === 'live' && !origin.startsWith('https://')) throw Error('Live printing requires HTTPS.');
   return { mode, origin, base: mode === 'live' ? 'https://api.prodigi.com/v4.0' : 'https://api.sandbox.prodigi.com/v4.0' };
 }
-function product(size, country, format='print', frameColor='brown', paperType='fine-art') { if (!Object.hasOwn(catalog, size) || !countries.includes(country)) throw Object.assign(Error('Choose an available print size and delivery country.'), { status: 400 }); if(!['print','digital','framed','canvas'].includes(format)||!['brown','black','white','natural'].includes(frameColor))throw Object.assign(Error('Choose an available print finish.'),{status:400});if(!['fine-art','cotton'].includes(paperType)||paperType==='cotton'&&format!=='print')throw Object.assign(Error('Cotton rag is available as an unframed art print.'),{status:400});const selected={...catalog[size],sku:format==='digital'?'DIGITAL-PNG':format==='canvas'?'GLOBAL-CAN-'+size.toUpperCase():format==='framed'?'GLOBAL-CFP-'+size.toUpperCase():paperType==='cotton'?'GLOBAL-HPR-'+size.toUpperCase():catalog[size].sku,attributes:format==='framed'?{color:frameColor}:format==='canvas'?{wrap:'ImageWrap'}:{},...(format==='canvas'?{mime:'image/jpeg',extension:'jpg'}:{})}; if(format!=='digital'){const area=require('./supplier-products.cjs').printArea(selected.sku,country,selected.attributes);selected.printArea=area;if(format!=='canvas'){selected.width=area.width;selected.height=area.height;}}return selected; }
+function product(size, country, format='print', frameColor='brown', paperType='fine-art') { if (!Object.hasOwn(catalog, size) || !countries.includes(country)) throw Object.assign(Error('Choose an available print size and delivery country.'), { status: 400 }); if(!['print','digital','framed','canvas'].includes(format)||!['brown','black','white','natural','gold'].includes(frameColor))throw Object.assign(Error('Choose an available print finish.'),{status:400});if(!['fine-art','cotton','gold-foil'].includes(paperType)||paperType==='cotton'&&format!=='print')throw Object.assign(Error('Cotton rag is available as an unframed art print.'),{status:400});if(paperType==='gold-foil'&&(!['print','framed'].includes(format)||(format==='framed'&&size!=='16x20')||(format==='print'&&!['8x10','12x16','16x20','18x24'].includes(size))))throw Object.assign(Error('Metallic gold foil is available in 8×10, 12×16, 16×20, or 18×24 prints and 16×20 framed editions.'),{status:400});const skuSize=catalog[size].skuSize||size.toUpperCase();const sku=format==='digital'?'DIGITAL-PNG':format==='canvas'?'GLOBAL-CAN-'+skuSize:paperType==='gold-foil'?(format==='framed'?'FRA-CLA-FOIL-GOL-'+skuSize:'ART-FOIL-GOL-'+skuSize):format==='framed'?'GLOBAL-CFP-'+skuSize:paperType==='cotton'?'GLOBAL-HPR-'+skuSize:catalog[size].sku;const selected={...catalog[size],sku,attributes:format==='framed'?{color:frameColor}:format==='canvas'?{wrap:'ImageWrap'}:{},...(format==='canvas'?{mime:'image/jpeg',extension:'jpg'}:{})}; if(format!=='digital'){const area=require('./supplier-products.cjs').printArea(selected.sku,country,selected.attributes);selected.printArea=area;if(format!=='canvas'){selected.width=area.width;selected.height=area.height;}}return selected; }
 function quotePrice(quote, env = process.env) {
   const items = quote?.costSummary?.items, shipping = quote?.costSummary?.shipping;
   if (items?.currency !== 'USD' || shipping?.currency !== 'USD') throw Error('The print supplier did not return a USD quote.');
@@ -33,7 +234,7 @@ function quotePrice(quote, env = process.env) {
   return { item, shipping: shippingCents, total: item + shippingCents, supplierCost: Math.ceil((cost + delivery) * 100) };
 }
 // Discounts are calculated on the server, before tax; supplier funding is unchanged.
-function applyCoupon(price, value) {
+function applyCoupon(price, value, { allowPercentCoupons = true, allowHeavensCoupons = false, noStackMessage } = {}) {
   if (value == null || value === '') return price;
   if (typeof value !== 'string' || value.length > 64) throw Object.assign(Error('Enter a valid coupon code.'), { status: 400 });
   const code = value.trim().toUpperCase();
@@ -43,21 +244,70 @@ function applyCoupon(price, value) {
     if (price.supplierCost <= price.shipping || price.supplierCost > price.total) throw Error('This print is currently unavailable at this price and destination.');
     return { ...price, item: price.supplierCost - price.shipping, total: price.supplierCost, discount: price.total - price.supplierCost, coupon: code };
   }
-  const percent = code === 'MAHALO20' ? 20 : code === 'AQUAADVENTURE' ? 25 : 0;
+  if (code === 'FOLIO10' && allowHeavensCoupons) {
+    const discount = Math.min(1000, Math.max(0, price.item - 100));
+    return { ...price, item: price.item - discount, total: price.total - discount, discount, coupon: code };
+  }
+  const percent = code === 'MAHALO20' ? 20 : code === 'AQUAADVENTURE' ? 25 : (code === 'ORACLE15' && allowHeavensCoupons) ? 15 : 0;
   if (!percent) throw Object.assign(Error('That coupon code is not valid.'), { status: 400 });
+  if (!allowPercentCoupons) {
+    throw Object.assign(Error(noStackMessage || 'Promo codes cannot be combined with Free 3-Day Express Shipping on US unframed Studio prints.'), { status: 400, code: 'COUPON_NO_STACK' });
+  }
   const discount = Math.round(price.item * percent / 100);
   return { ...price, item: price.item - discount, total: price.total - discount, discount, coupon: code };
 }
 function hash(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
+// Pad supplier_budget above country-level /quotes to cover US state sales tax
+// (~4.5%-10.5%) and Hawaii Express surcharges while keeping supplier_budget <= total.
+function supplierBudgetFor(price) {
+  const base = price?.supplierCost;
+  if (!Number.isSafeInteger(base) || base <= 0) return base;
+  const buffer = Math.max(800, Math.ceil(base * 0.15));
+  return Math.min(price.total, base + buffer);
+}
 function recipient(session) {
   const shipping = session.collected_information?.shipping_details || session.shipping_details, a = shipping?.address;
   if (!shipping?.name || !a?.line1 || !a?.city || !a?.country || !a?.postal_code) throw Error('The paid order is missing a complete delivery address.');
   return { name: shipping.name, email: session.customer_details?.email, address: { line1: a.line1, ...(a.line2?.trim() ? { line2: a.line2.trim() } : {}), postalOrZipCode: a.postal_code, countryCode: a.country, townOrCity: a.city, ...(a.state?.trim() ? { stateOrCounty: a.state.trim() } : {}) } };
 }
-function fulfillmentPayload(order, session, assetUrl) {
+function shippingMethodFor(country, deliveryFormat = 'print', env = process.env) {
+  const format = deliveryFormat || 'print';
+  if (country === 'US' && format === 'print') {
+    const configured = String(env.PRINTS_US_UNFRAMED_SHIPPING_METHOD || 'Express').trim();
+    return configured || 'Express';
+  }
+  return 'Standard';
+}
+function fulfillmentPayload(order, session, assetUrl, env = process.env) {
   if (session.payment_status !== 'paid' || session.metadata?.print_order_id !== order.id || session.id !== order.stripe_session_id || session.currency !== 'usd' || session.amount_subtotal !== order.total) throw Error('Payment does not match this print order.');
   const delivery = recipient(session); if (delivery.address.countryCode !== order.country) throw Error('Delivery country does not match the print quote.');
-  return { merchantReference: `pathfindr:${order.id}`, idempotencyKey: order.id, shippingMethod: 'Standard', recipient: delivery, items: [{ merchantReference: order.id, sku: order.sku, copies: 1, sizing: 'fillPrintArea', attributes: product(order.size,order.country,order.design.deliveryFormat||'print',order.design.frameColor||'brown',order.design.paperType||'fine-art').attributes, assets: [{ printArea: 'default', url: assetUrl }] }], metadata: { channel: 'pathfindr', designHash: order.design_hash } };
+  if (order.design.heavensProduct === 'heavens_tarot') {
+    return Qpmn.buildHeavensTarotFulfillmentJob(order, session, assetUrl);
+  }
+  if (order.design.heavensProduct === 'heavens_tee') {
+    return {
+      provider: 'printify',
+      shopId: env.PRINTIFY_SHOP_ID || CatalogSSOT.PRINTIFY_STORE_ID,
+      merchantReference: `pathfindr:${order.id}`,
+      idempotencyKey: order.id,
+      shippingMethod: order.country === 'US' ? 'MTO Standard' : 'International MTO',
+      recipient: delivery,
+      items: [{
+        merchantReference: order.id,
+        sku: order.sku,
+        copies: 1,
+        blankId: order.design.blankId,
+        size: order.size,
+        color: order.design.shirtColor,
+        frontLockup: order.design.frontLockup,
+        assets: [{ printArea: 'back', url: assetUrl }],
+      }],
+      metadata: { channel: 'pathfindr_heavens', designHash: order.design_hash },
+    };
+  }
+  const deliveryFormat = order.design.deliveryFormat || 'print';
+  const shippingMethod = shippingMethodFor(order.country, deliveryFormat, env);
+  return { merchantReference: `pathfindr:${order.id}`, idempotencyKey: order.id, shippingMethod, recipient: delivery, items: [{ merchantReference: order.id, sku: order.sku, copies: 1, sizing: 'fillPrintArea', attributes: product(order.size,order.country,deliveryFormat,order.design.frameColor||'brown',order.design.paperType||'fine-art').attributes, assets: [{ printArea: 'default', url: assetUrl }] }], metadata: { channel: 'pathfindr', designHash: order.design_hash } };
 }
 function createService({ env = process.env, fetcher = fetch, db, stripe, rasterize, loadMap, authorizeFunding, sendReceipt, sendReview, sendShipping } = {}) {
   const settings = environment(env);
@@ -78,13 +328,27 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     }
     if (typeof input.attribution?.fbp === 'string' && /^[a-zA-Z0-9_.-]{1,120}$/.test(input.attribution.fbp)) out.meta_fbp = input.attribution.fbp;
     if (typeof input.attribution?.fbc === 'string' && /^[a-zA-Z0-9_.-]{1,200}$/.test(input.attribution.fbc)) out.meta_fbc = input.attribution.fbc;
+    if (typeof input.attribution?.pf_sid === 'string' && /^[a-zA-Z0-9_.:-]{4,96}$/.test(input.attribution.pf_sid)) out.pf_sid = input.attribution.pf_sid;
+    if (typeof input.attribution?.pf_vid === 'string' && /^[a-zA-Z0-9_.:-]{4,96}$/.test(input.attribution.pf_vid)) out.pf_vid = input.attribution.pf_vid;
+    if (typeof input.attribution?.channel === 'string' && /^[a-z0-9_-]{2,40}$/.test(input.attribution.channel)) out.pf_channel = input.attribution.channel;
+    if (input.attribution?.adsConsent === true) out.pf_ads_consent = 'true';
     return out;
   }
+  async function logServerTelemetry(payload) {
+    try {
+      await Tracking.recordServerEvent(payload, { env, fetcher });
+    } catch (e) {
+      console.error('Server commerce telemetry failed (non-blocking):', e.message);
+    }
+  }
   function orderContentId(order) {
+    if (order.design.heavensProduct === 'heavens_tarot') return `heavens_tarot_${order.design.tarotEdition || order.size}`;
+    if (order.design.heavensProduct) return `${order.design.heavensProduct}_${order.size}`;
     return order.design.studioEdition ? `${order.design.city}_${order.design.studioEdition}` : `${order.design.city}_${order.design.memoryLayout ? 'atlas' : 'map'}`;
   }
   async function sendMetaCapiPurchase(order, session) {
     if (settings.mode !== 'live' || !env.META_CAPI_ACCESS_TOKEN) return;
+    if (session.metadata?.pf_ads_consent !== 'true') return;
     const pixelId = env.META_PIXEL_ID || '2536987270098224';
     const amountTotal = Number(session.amount_total);
     if (!Number.isSafeInteger(amountTotal) || amountTotal <= 0 || session.currency !== 'usd') return;
@@ -125,9 +389,94 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if (!res.ok) throw Error(`Meta CAPI HTTP ${res.status}`);
   }
 
-  function assertAvailable(city) {
-    const enabled=(env.PRINTS_LIVE_CITIES||'maui').split(',').map(s=>s.trim()).filter(Boolean);
-    if(settings.mode==='live'&&!enabled.includes(city))throw Object.assign(Error('Ordering for this location is not open yet. Maui is our first release.'),{status:503});
+  function assertAvailable(city, { studioEdition = false } = {}) {
+    const raw = studioEdition ? (env.PRINTS_LIVE_STUDIO_CITIES || 'maui,hawaii,oahu,kauai') : (env.PRINTS_LIVE_CITIES || 'maui');
+    const enabled = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (settings.mode === 'live' && !enabled.includes(city)) throw Object.assign(Error('Ordering for this location is not open yet. Maui is our first release.'), { status: 503 });
+  }
+  function assertHeavensAvailable() {
+    if (settings.mode === 'live' && env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') {
+      throw Object.assign(Error('Map of the Heavens physical ordering opens after final verification.'), { status: 503 });
+    }
+  }
+  async function heavensQuote(input = {}) {
+    const sel = validateHeavensSelection(input);
+    if (sel.heavensProduct === 'heavens_tarot') {
+      const price = {
+        item: sel.retailCents,
+        shipping: sel.shippingCents,
+        total: sel.retailCents + sel.shippingCents,
+        supplierCost: sel.supplierCost,
+        shippingMethod: sel.country === 'US' ? 'US Standard Tarot Parcel' : 'International Tarot Parcel',
+        sandbox: settings.mode === 'sandbox',
+      };
+      const final = applyCoupon(price, input.coupon, { allowHeavensCoupons: true });
+      if (final.total < price.supplierCost || (final.total === price.supplierCost && final.coupon !== 'BESTPARENTS')) {
+        throw Error('This tarot card edition is currently unavailable at this price and destination.');
+      }
+      return {
+        ...final,
+        sku: sel.sku,
+        supplierSku: sel.supplierSku,
+        supplier: 'qpmn',
+        tarotEdition: sel.tarotEdition,
+        sizeLabel: sel.sizeLabel,
+        unlocksFullFolio: final.total >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+      };
+    }
+    if (sel.heavensProduct === 'heavens_tee') {
+      const price = {
+        item: sel.retailCents,
+        shipping: sel.shippingCents,
+        total: sel.retailCents + sel.shippingCents,
+        supplierCost: sel.supplierCost,
+        shippingMethod: sel.country === 'US' ? 'MTO Standard (3-7 Days)' : 'International MTO',
+        sandbox: settings.mode === 'sandbox',
+      };
+      const final = applyCoupon(price, input.coupon, { allowHeavensCoupons: true });
+      if (final.total < price.supplierCost || (final.total === price.supplierCost && final.coupon !== 'BESTPARENTS')) {
+        throw Error('This garment is currently unavailable at this price and destination.');
+      }
+      return {
+        ...final,
+        sku: sel.sku,
+        supplier: 'printify',
+        sizeLabel: sel.sizeLabel,
+        unlocksFullFolio: final.total >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+      };
+    }
+    const p = sel.product;
+    const shippingMethod = shippingMethodFor(sel.country, sel.deliveryFormat, env);
+    const result = await prodigi('/quotes', {
+      shippingMethod,
+      destinationCountryCode: sel.country,
+      currencyCode: 'USD',
+      items: [{ sku: p.sku, copies: 1, attributes: p.attributes, assets: [{ printArea: 'default' }] }],
+    });
+    const match = result.quotes?.find(q => q.shipmentMethod?.toLowerCase() === shippingMethod.toLowerCase());
+    if (!match) throw Error('This celestial plate is currently unavailable for the selected destination.');
+    const price = quotePrice(match, env);
+    if (sel.deliveryFormat === 'framed') {
+      price.item = Math.max(price.item, sel.retailCents);
+      if (sel.country === 'US' && price.item >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS) price.shipping = 0;
+    } else {
+      price.item = sel.retailCents;
+      if (sel.country === 'US') {
+        price.shipping = price.item >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS ? 0 : HEAVENS_TEE_SPECS.sub49UsShippingCents;
+      }
+    }
+    price.total = price.item + price.shipping;
+    const final = applyCoupon({ ...price, shippingMethod, sandbox: settings.mode === 'sandbox' }, input.coupon, { allowHeavensCoupons: true });
+    if (final.total < price.supplierCost || (final.total === price.supplierCost && final.coupon !== 'BESTPARENTS')) {
+      throw Error('This celestial plate is currently unavailable at this price and destination.');
+    }
+    return {
+      ...final,
+      sku: p.sku,
+      supplier: 'prodigi',
+      sizeLabel: sel.sizeLabel,
+      unlocksFullFolio: final.total >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+    };
   }
   async function prodigi(path, body) {
     if (path === '/orders' && body && settings.mode === 'live' && env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Error('Live supplier orders are disabled.');
@@ -138,9 +487,13 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
   async function quote(size, country,format='print',frameColor='brown',coupon,paperType='fine-art',edition='map',studioEditionId=null) {
     if(studioEditionId){
       const studio=StudioEditions.validateSelection({studioEdition:studioEditionId,size,deliveryFormat:format,frameColor,paperType});
+      if(studio.deliveryFormat==='digital'){
+        return applyCoupon({item:studio.retailCents,shipping:0,total:studio.retailCents,supplierCost:0,shippingMethod:'Digital',sandbox:settings.mode==='sandbox'},coupon);
+      }
       const p=product(studio.size,country,studio.deliveryFormat,studio.frameColor,studio.paperType);
-      const result=await prodigi('/quotes',{shippingMethod:'Standard',destinationCountryCode:country,currencyCode:'USD',items:[{sku:p.sku,copies:1,attributes:p.attributes,assets:[{printArea:'default'}]}]});
-      const match=result.quotes?.find(q=>q.shipmentMethod?.toLowerCase()==='standard');
+      const shippingMethod=shippingMethodFor(country,studio.deliveryFormat,env);
+      const result=await prodigi('/quotes',{shippingMethod,destinationCountryCode:country,currencyCode:'USD',items:[{sku:p.sku,copies:1,attributes:p.attributes,assets:[{printArea:'default'}]}]});
+      const match=result.quotes?.find(q=>q.shipmentMethod?.toLowerCase()===shippingMethod.toLowerCase());
       if(!match)throw Error('This print is currently unavailable for the selected destination.');
       const price=quotePrice(match,env);
       if(studio.deliveryFormat==='framed'){
@@ -150,15 +503,17 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         if(country==='US')price.shipping=0;
       }
       price.total=price.item+price.shipping;
-      const final=applyCoupon({...price,sandbox:settings.mode==='sandbox'},coupon);
+      const freeExpressIncluded = country === 'US' && studio.deliveryFormat === 'print' && price.shipping === 0 && ['Express', 'Overnight'].includes(shippingMethod);
+      const final=applyCoupon({...price,shippingMethod,sandbox:settings.mode==='sandbox'},coupon,{ allowPercentCoupons: !freeExpressIncluded });
       if(final.total<price.supplierCost||(final.total===price.supplierCost&&final.coupon!=='BESTPARENTS'))throw Error('This print is currently unavailable at this price and destination.');
       return final;
     }
     if(!['map','atlas'].includes(edition))throw Object.assign(Error('Choose a valid map edition.'),{status:400});
     const digitalPrice=Products.retailCents(edition,'digital',size);
     const p=product(size,country,format,frameColor,paperType);if(format==='digital')return applyCoupon({item:digitalPrice,shipping:0,total:digitalPrice,supplierCost:0,sandbox:settings.mode==='sandbox'},coupon);
-    const result = await prodigi('/quotes', { shippingMethod: 'Standard', destinationCountryCode: country, currencyCode: 'USD', items: [{ sku: p.sku, copies: 1, attributes: p.attributes, assets: [{ printArea: 'default' }] }] });
-    const match = result.quotes?.find(q => q.shipmentMethod?.toLowerCase() === 'standard');
+    const shippingMethod = shippingMethodFor(country, format, env);
+    const result = await prodigi('/quotes', { shippingMethod, destinationCountryCode: country, currencyCode: 'USD', items: [{ sku: p.sku, copies: 1, attributes: p.attributes, assets: [{ printArea: 'default' }] }] });
+    const match = result.quotes?.find(q => q.shipmentMethod?.toLowerCase() === shippingMethod.toLowerCase());
     if (!match) throw Error('This print is currently unavailable for the selected destination.');
     const price = quotePrice(match, env);
     if(format==='framed'){
@@ -170,7 +525,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       if(country==='US')price.shipping=0;
     }
     price.total=price.item+price.shipping;
-    const final=applyCoupon({...price,sandbox:settings.mode==='sandbox'},coupon);
+    const final=applyCoupon({...price,shippingMethod,sandbox:settings.mode==='sandbox'},coupon);
     if(final.total<price.supplierCost||(final.total===price.supplierCost&&final.coupon!=='BESTPARENTS'))throw Error('This print is currently unavailable at this price and destination.');
     return final;
   }
@@ -179,6 +534,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     const existing = await db.storage.from('print-artwork').createSignedUrl(order.asset_path, 60 * 60 * 24 * 7);
     if (!existing.error) return existing.data.signedUrl;
     if (order.design?.studioEdition) throw Error('Studio print master is unavailable. Contact help@pathfindr.world before printing.');
+    if (order.design?.heavensProduct) throw Error('Captured celestial plate artwork is unavailable. Contact help@pathfindr.world before printing.');
     const map = await loadMap(order.design.city, order.design);
     if (order.design.city === 'custom' && (!order.design.mapRevision || map.revision !== order.design.mapRevision)) throw Error('Map data has changed. Contact help@pathfindr.world so we can review your artwork before production.');
     const selected=product(order.size,order.country,order.design.deliveryFormat||'print',order.design.frameColor||'brown',order.design.paperType||'fine-art');
@@ -195,27 +551,296 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
   }
   async function checkout(input) {
     if (!input.proofApproved || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId || '')) throw Object.assign(Error('Review and approve your artwork before checkout.'), { status: 400 });
+    if (input.heavensProduct) {
+      assertHeavensAvailable();
+      const sel = validateHeavensSelection(input);
+      const art = parseHeavensArtworkDataUrl(input.artworkDataUrl);
+      const id = input.requestId;
+      const token = crypto.createHmac('sha256', env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:' + id).digest('hex');
+      const price = await heavensQuote(input);
+      const assetName = sel.heavensProduct === 'heavens_tee'
+        ? 'heavens-tee-back'
+        : sel.heavensProduct === 'heavens_tarot'
+          ? 'heavens-tarot-card'
+          : 'heavens-plate';
+      const assetPath = `${id}/${assetName}.${art.extension}`;
+      const uploaded = await db.storage.from('print-artwork').upload(assetPath, art.buffer, { contentType: art.mime, upsert: false });
+      if (uploaded.error) throw Error('Your celestial plate could not be saved for production. Please try again.');
+
+      // Optional separate 4×4 Arcane Magic Square front artwork for heavyweight tees
+      let frontAssetPath = null;
+      if (sel.heavensProduct === 'heavens_tee' && input.frontArtworkDataUrl) {
+        const frontArt = parseHeavensArtworkDataUrl(input.frontArtworkDataUrl);
+        frontAssetPath = `${id}/heavens-tee-front.${frontArt.extension}`;
+        const upFront = await db.storage.from('print-artwork').upload(frontAssetPath, frontArt.buffer, { contentType: frontArt.mime, upsert: false });
+        if (upFront.error) throw Error('Your front Magic Square artwork could not be saved for production. Please try again.');
+      }
+
+      // Optional multi-card (Sun / Moon / Rising) & back artwork for 5×7 tarot orders
+      const extraAssetPaths = [];
+      let backAssetPath = null;
+      if (sel.heavensProduct === 'heavens_tarot') {
+        if (Array.isArray(input.extraArtworkDataUrls)) {
+          const extras = input.extraArtworkDataUrls.filter(Boolean).slice(0, 2);
+          for (let i = 0; i < extras.length; i++) {
+            const extraArt = parseHeavensArtworkDataUrl(extras[i]);
+            const extraPath = `${id}/heavens-tarot-card-${i + 2}.${extraArt.extension}`;
+            const upExtra = await db.storage.from('print-artwork').upload(extraPath, extraArt.buffer, { contentType: extraArt.mime, upsert: false });
+            if (upExtra.error) throw Error(`Tarot card ${i + 2} artwork could not be saved for production. Please try again.`);
+            extraAssetPaths.push(extraPath);
+          }
+        }
+        if (input.backArtworkDataUrl) {
+          const backArt = parseHeavensArtworkDataUrl(input.backArtworkDataUrl);
+          backAssetPath = `${id}/heavens-tarot-back.${backArt.extension}`;
+          const upBack = await db.storage.from('print-artwork').upload(backAssetPath, backArt.buffer, { contentType: backArt.mime, upsert: false });
+          if (upBack.error) throw Error('Tarot card back artwork could not be saved for production. Please try again.');
+        }
+      }
+
+      const design = sel.heavensProduct === 'heavens_tarot'
+        ? {
+            heavensProduct: 'heavens_tarot',
+            supplier: 'qpmn',
+            city: 'heavens',
+            title: sel.title,
+            subtitle: sel.subtitle,
+            size: sel.dbSize,
+            tarotSize: sel.dbSize,
+            tarotEdition: sel.tarotEdition,
+            cardCount: sel.cardCount,
+            sku: sel.sku,
+            supplierSku: sel.supplierSku,
+            deliveryFormat: 'tarot',
+            paperType: sel.paperType,
+            frameColor: null,
+            ...(extraAssetPaths.length ? { extraAssetPaths } : {}),
+            ...(backAssetPath ? { backAssetPath } : {}),
+            preset: sel.preset,
+            skyVeil: sel.skyVeil,
+            pattern: sel.pattern,
+            focusedConstellations: sel.focusedConstellations,
+            birthDate: sel.birthDate,
+            birthTime: sel.birthTime,
+            birthLocation: sel.birthLocation,
+            sunSign: sel.sunSign,
+            moonSign: sel.moonSign,
+            risingSign: sel.risingSign,
+            legend: false,
+            memoryLayout: false,
+          }
+        : sel.heavensProduct === 'heavens_tee'
+          ? {
+              heavensProduct: 'heavens_tee',
+              supplier: 'printify',
+              city: 'heavens',
+              title: sel.title,
+              subtitle: sel.subtitle,
+              size: sel.size,
+              deliveryFormat: 'apparel',
+              paperType: 'heavyweight-cotton',
+              frameColor: null,
+              blankId: sel.blankId,
+              blankName: sel.blankName,
+              shirtColor: sel.shirtColor,
+              shirtColorName: sel.shirtColorName,
+              sunSign: sel.sunSign,
+              moonSign: sel.moonSign,
+              risingSign: sel.risingSign,
+              frontLockup: sel.frontLockup,
+              ...(frontAssetPath ? { frontAssetPath } : {}),
+              preset: sel.preset,
+              skyVeil: sel.skyVeil,
+              pattern: sel.pattern,
+              focusedConstellations: sel.focusedConstellations,
+              birthDate: sel.birthDate,
+              birthTime: sel.birthTime,
+              birthLocation: sel.birthLocation,
+              legend: false,
+              memoryLayout: false,
+            }
+          : {
+              heavensProduct: 'heavens_poster',
+              supplier: 'prodigi',
+              city: 'heavens',
+              title: sel.title,
+              subtitle: sel.subtitle,
+              size: sel.size,
+              deliveryFormat: sel.deliveryFormat,
+              frameColor: sel.frameColor,
+              paperType: sel.paperType,
+              preset: sel.preset,
+              skyVeil: sel.skyVeil,
+              pattern: sel.pattern,
+              focusedConstellations: sel.focusedConstellations,
+              birthDate: sel.birthDate,
+              birthTime: sel.birthTime,
+              birthLocation: sel.birthLocation,
+              sunSign: sel.sunSign,
+              moonSign: sel.moonSign,
+              risingSign: sel.risingSign,
+              legend: false,
+              memoryLayout: false,
+            };
+
+      const frozen = JSON.stringify(design);
+      const sku = sel.heavensProduct === 'heavens_poster' ? sel.product.sku : sel.sku;
+      const order = {
+        id,
+        token_hash: hash(token),
+        design,
+        design_hash: hash(frozen),
+        size: sel.heavensProduct === 'heavens_tarot' ? sel.dbSize : sel.size,
+        sku,
+        country: sel.country,
+        total: price.total,
+        item_total: price.item,
+        shipping_total: price.shipping,
+        supplier_budget: supplierBudgetFor(price),
+        mode: settings.mode,
+        status: 'awaiting_payment',
+        asset_path: assetPath,
+      };
+      let inserted = await db.from('print_orders').insert(order);
+      if (inserted.error && sel.heavensProduct === 'heavens_tarot' && isSizeCheckConstraintError(inserted.error)) {
+        // Migration 038 graceful fallback: store size='8x10' in legacy column while preserving exact tarotSize, tarotEdition, and sku in design/sku.
+        inserted = await db.from('print_orders').insert({ ...order, size: '8x10' });
+      }
+      if (inserted.error) throw Error('This checkout could not be reserved. Please try again.');
+
+      const lineName = sel.heavensProduct === 'heavens_tarot'
+        ? `Map of the Heavens · ${sel.title} · ${sel.sizeLabel}`
+        : sel.heavensProduct === 'heavens_tee'
+          ? `Map of the Heavens · ${sel.title} · ${sel.sizeLabel}`
+          : `Map of the Heavens · ${sel.title} · ${sel.deliveryFormat === 'framed' ? (sel.paperType === 'gold-foil' ? 'Framed Metallic Gold Foil' : 'Framed Plate') : (sel.paperType === 'gold-foil' ? 'Metallic Gold Foil Plate' : sel.paperType === 'cotton' ? 'Cotton Rag Plate' : 'Fine Art Plate')} · ${sel.sizeLabel}`;
+      const dimLabel = String(sel.size || '').replace(/x/i, '×');
+      const lineDesc = sel.heavensProduct === 'heavens_tarot'
+        ? `${sel.finishSpec}. 5×7" (300 DPI) custom sky tarot card${sel.cardCount > 1 ? ` (${sel.cardCount}-card set)` : ''}${sel.birthLocation ? ` · ${sel.birthLocation}` : ''}.`
+        : sel.heavensProduct === 'heavens_tee'
+          ? `${sel.blankName}. 4×4 Arcane Magic Square (front chest) + Custom Birth Sky & Ephemeris (back)${sel.birthLocation ? ` (${sel.birthLocation})` : ''}. Made-to-order.`
+          : sel.deliveryFormat === 'framed'
+            ? `${sel.paperType === 'gold-foil' ? `Real metallic gold foil ${dimLabel}" edition on 350 gsm archival stock. ` : ''}Classic wood frame in ${sel.frameColor}. No mat. Acrylic glazing.`
+            : sel.paperType === 'gold-foil'
+              ? `Unframed ${dimLabel}" real metallic gold foil celestial plate on 350 gsm archival stock.`
+              : sel.paperType === 'cotton'
+                ? 'Unframed Hahnemühle Photo Rag celestial plate. 308 gsm, 100% cotton.'
+                : 'Unframed enhanced matte fine art celestial plate. 200 gsm.';
+
+      const unlocksFullFolio = price.total >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS;
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        client_reference_id: id,
+        branding_settings: { display_name: 'Map of the Heavens · Pathfindr', background_color: '#070a14', button_color: '#c9a24b', font_family: 'lora', border_style: 'rectangular' },
+        metadata: {
+          product_type: 'pathfindr_print',
+          heavens_product: sel.heavensProduct,
+          print_order_id: id,
+          unlocks_full_folio: unlocksFullFolio ? 'true' : 'false',
+          ...(sel.tarotEdition ? { tarot_edition: sel.tarotEdition } : {}),
+          ...(sel.sunSign ? { sun_sign: sel.sunSign } : {}),
+          ...(sel.preset ? { plate_preset: sel.preset } : {}),
+          ...(price.coupon ? { coupon_code: price.coupon, discount_cents: String(price.discount) } : {}),
+          ...attributionMeta(input),
+        },
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              unit_amount: price.item,
+              product_data: {
+                tax_code: sel.heavensProduct === 'heavens_tee' ? 'txcd_20010001' : 'txcd_99999999',
+                name: lineName,
+                description: lineDesc,
+                ...(price.coupon ? { metadata: { coupon_code: price.coupon } } : {}),
+              },
+            },
+            quantity: 1,
+          },
+          ...(price.shipping ? [{
+            price_data: {
+              currency: 'usd',
+              unit_amount: price.shipping,
+              product_data: {
+                name: sel.heavensProduct === 'heavens_tarot'
+                  ? 'Tarot card parcel delivery'
+                  : sel.heavensProduct === 'heavens_tee'
+                    ? 'Made-to-order apparel shipping'
+                    : (price.shippingMethod === 'Overnight' ? 'Overnight print delivery' : price.shippingMethod === 'Express' ? 'Expedited print delivery' : 'Standard print delivery'),
+                tax_code: 'txcd_92010001',
+              },
+            },
+            quantity: 1,
+          }] : []),
+        ],
+        billing_address_collection: 'required',
+        shipping_address_collection: { allowed_countries: [sel.country] },
+        automatic_tax: { enabled: true },
+        success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}&source=heavens`,
+        cancel_url: `${settings.origin}${input.returnPath === '/prints/' ? '/prints/?checkout=cancelled' : '/heavens/?checkout=cancelled'}`,
+        expires_at: Math.floor(Date.now() / 1000) + 1800,
+      }, { idempotencyKey: `print-checkout:${id}` });
+
+      const updated = await db.from('print_orders').update({ stripe_session_id: session.id }).eq('id', id);
+      if (updated.error) { await stripe.checkout.sessions.expire(session.id); throw Error('Checkout could not be saved. No payment has been taken.'); }
+
+      await logServerTelemetry({
+        sessionId: input.attribution?.pf_sid,
+        visitorId: input.attribution?.pf_vid,
+        eventName: 'checkout_session_created',
+        funnelStep: 'redirected_stripe',
+        eventData: {
+          order_id: id,
+          product_flow: sel.heavensProduct,
+          edition: sel.preset,
+          city: 'heavens',
+          size: sel.size,
+          format: sel.deliveryFormat,
+          frame_color: sel.deliveryFormat === 'framed' ? sel.frameColor : null,
+          paper_type: sel.paperType,
+          country: sel.country,
+          item_cents: price.item,
+          shipping_cents: price.shipping,
+          discount_cents: price.discount || 0,
+          total_cents: price.total,
+          unlocks_full_folio: unlocksFullFolio,
+          coupon: price.coupon || null,
+          channel: input.attribution?.channel || null,
+          utm_source: input.attribution?.utm_source || null,
+          utm_campaign: input.attribution?.utm_campaign || null,
+          utm_content: input.attribution?.utm_content || null,
+          mode: settings.mode,
+        },
+      });
+      return { url: session.url, orderId: id, token, unlocksFullFolio };
+    }
     if (input.studioEdition) {
       if (settings.mode === 'live' && env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Object.assign(Error('Ordering opens after final verification.'), { status: 503 });
       const studio = StudioEditions.validateSelection({ studioEdition: input.studioEdition, size: input.size, deliveryFormat: input.deliveryFormat || 'print', frameColor: input.frameColor || 'natural', paperType: input.paperType || 'fine-art' });
-      assertAvailable(studio.edition.city);
-      const p = product(studio.size, input.country, studio.deliveryFormat, studio.frameColor, studio.paperType);
-      if (p.width !== studio.sizeSpec.width || p.height !== studio.sizeSpec.height) throw Error('Studio print dimensions do not match the verified supplier print area.');
+      assertAvailable(studio.edition.city, { studioEdition: true });
+      const isDigital = studio.deliveryFormat === 'digital';
+      const checkoutCountry = isDigital ? (countries.includes(input.country) ? input.country : 'US') : input.country;
+      const p = isDigital
+        ? { sku: 'DIGITAL-JPG', width: studio.sizeSpec.width, height: studio.sizeSpec.height }
+        : product(studio.size, checkoutCountry, studio.deliveryFormat, studio.frameColor, studio.paperType);
+      if (!isDigital) {
+        const dimsMatch = (p.width === studio.sizeSpec.width && p.height === studio.sizeSpec.height) || (p.width === studio.sizeSpec.height && p.height === studio.sizeSpec.width);
+        if (!dimsMatch) throw Error('Studio print dimensions do not match the verified supplier print area.');
+      }
       const design = { studioEdition: studio.edition.id, city: studio.edition.city, title: studio.edition.title, subtitle: studio.edition.region, size: studio.size, deliveryFormat: studio.deliveryFormat, frameColor: studio.frameColor, paperType: studio.paperType, legend: false, memoryLayout: false };
       const frozen = JSON.stringify(design), id = input.requestId, token = crypto.createHmac('sha256', env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:' + input.requestId).digest('hex');
-      const price = await quote(studio.size, input.country, studio.deliveryFormat, studio.frameColor, input.coupon, studio.paperType, 'map', studio.edition.id);
-      const order = { id, token_hash: hash(token), design, design_hash: hash(frozen), size: studio.size, sku: p.sku, country: input.country, total: price.total, item_total: price.item, shipping_total: price.shipping, supplier_budget: price.supplierCost, mode: settings.mode, status: 'awaiting_payment', asset_path: studio.assetPath };
+      const price = await quote(studio.size, checkoutCountry, studio.deliveryFormat, studio.frameColor, input.coupon, studio.paperType, 'map', studio.edition.id);
+      const order = { id, token_hash: hash(token), design, design_hash: hash(frozen), size: studio.size, sku: p.sku, country: checkoutCountry, total: price.total, item_total: price.item, shipping_total: price.shipping, supplier_budget: isDigital ? null : supplierBudgetFor(price), mode: settings.mode, status: 'awaiting_payment', asset_path: studio.assetPath };
       const inserted = await db.from('print_orders').insert(order); if (inserted.error) throw Error('This checkout could not be reserved. Please try again.');
       const session = await stripe.checkout.sessions.create({
         mode: 'payment', client_reference_id: id,
         branding_settings: { display_name: 'Pathfindr Prints', background_color: '#f5eee3', button_color: '#30473e', font_family: 'lora', border_style: 'rectangular' },
         metadata: { product_type: 'pathfindr_print', print_order_id: id, studio_edition: studio.edition.id, ...(price.coupon ? { coupon_code: price.coupon, discount_cents: String(price.discount) } : {}), ...attributionMeta(input) },
         line_items: [
-          { price_data: { currency: 'usd', unit_amount: price.item, product_data: { tax_code: 'txcd_99999999', name: `Pathfindr · ${studio.edition.title} · ${studio.deliveryFormat === 'framed' ? 'Framed print' : 'Art print'} · ${studio.sizeSpec.label}`, description: studio.deliveryFormat === 'framed' ? `Classic wood frame in ${studio.frameColor}. No mat. Acrylic glazing.` : studio.paperType === 'cotton' ? 'Unframed Hahnemühle Photo Rag print. 308 gsm, 100% cotton.' : 'Unframed enhanced matte fine art print. 200 gsm.', ...(price.coupon ? { metadata: { coupon_code: price.coupon } } : {}) } }, quantity: 1 },
-          ...(price.shipping ? [{ price_data: { currency: 'usd', unit_amount: price.shipping, product_data: { name: 'Standard print delivery', tax_code: 'txcd_92010001' } }, quantity: 1 }] : [])
+          { price_data: { currency: 'usd', unit_amount: price.item, product_data: { tax_code: isDigital ? 'txcd_10505001' : 'txcd_99999999', name: isDigital ? `Pathfindr · ${studio.edition.title} · Digital download (300 DPI)` : `Pathfindr · ${studio.edition.title} · ${studio.deliveryFormat === 'framed' ? 'Framed print' : 'Art print'} · ${studio.sizeSpec.label}`, description: isDigital ? `High-resolution 300 DPI digital artwork (${studio.sizeSpec.width.toLocaleString('en-US')} × ${studio.sizeSpec.height.toLocaleString('en-US')} px JPG). Personal use.` : studio.deliveryFormat === 'framed' ? `Classic wood frame in ${studio.frameColor}. No mat. Acrylic glazing.` : studio.paperType === 'cotton' ? 'Unframed Hahnemühle Photo Rag print. 308 gsm, 100% cotton.' : 'Unframed enhanced matte fine art print. 200 gsm.', ...(price.coupon ? { metadata: { coupon_code: price.coupon } } : {}) } }, quantity: 1 },
+          ...(price.shipping ? [{ price_data: { currency: 'usd', unit_amount: price.shipping, product_data: { name: price.shippingMethod === 'Overnight' ? 'Overnight print delivery' : price.shippingMethod === 'Express' ? 'Expedited print delivery' : 'Standard print delivery', tax_code: 'txcd_92010001' } }, quantity: 1 }] : [])
         ],
         billing_address_collection: 'required',
-        shipping_address_collection: { allowed_countries: [input.country] },
+        ...(isDigital ? {} : { shipping_address_collection: { allowed_countries: [checkoutCountry] } }),
         automatic_tax: { enabled: true },
         success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}`,
         cancel_url: `${settings.origin}/prints/studio?edition=${encodeURIComponent(studio.edition.id)}&checkout=cancelled`,
@@ -223,6 +848,33 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       }, { idempotencyKey: `print-checkout:${id}` });
       const updated = await db.from('print_orders').update({ stripe_session_id: session.id }).eq('id', id);
       if (updated.error) { await stripe.checkout.sessions.expire(session.id); throw Error('Checkout could not be saved. No payment has been taken.'); }
+      await logServerTelemetry({
+        sessionId: input.attribution?.pf_sid,
+        visitorId: input.attribution?.pf_vid,
+        eventName: 'checkout_session_created',
+        funnelStep: 'redirected_stripe',
+        eventData: {
+          order_id: id,
+          product_flow: 'studio',
+          edition: studio.edition.id,
+          city: studio.edition.city,
+          size: studio.size,
+          format: studio.deliveryFormat,
+          frame_color: studio.deliveryFormat === 'framed' ? studio.frameColor : null,
+          paper_type: studio.deliveryFormat === 'print' ? studio.paperType : null,
+          country: input.country,
+          item_cents: price.item,
+          shipping_cents: price.shipping,
+          discount_cents: price.discount || 0,
+          total_cents: price.total,
+          coupon: price.coupon || null,
+          channel: input.attribution?.channel || null,
+          utm_source: input.attribution?.utm_source || null,
+          utm_campaign: input.attribution?.utm_campaign || null,
+          utm_content: input.attribution?.utm_content || null,
+          mode: settings.mode
+        }
+      });
       return { url: session.url, orderId: id, token };
     }
     if (settings.mode === 'live' && (input.design?.deliveryFormat==='digital'?env.PRINTS_ALLOW_DIGITAL_ORDERS:env.PRINTS_ALLOW_LIVE_ORDERS) !== 'true') throw Object.assign(Error('Ordering opens after final verification.'), { status: 503 });
@@ -242,7 +894,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       if (!design.mapRevision || map.revision !== design.mapRevision) throw Error('Map data has changed. Reopen the place and review the updated artwork before checkout.');
     }
     const price = await quote(design.size, input.country,design.deliveryFormat,design.frameColor,input.coupon,design.paperType,design.legend&&design.memoryLayout?'atlas':'map');
-    const order = { id, token_hash: hash(token), design, design_hash: hash(frozen), size: design.size, sku: p.sku, country: input.country, total: price.total, item_total: price.item, shipping_total: price.shipping, supplier_budget: design.deliveryFormat==='digital'?null:price.supplierCost, mode: settings.mode, status: 'awaiting_payment', asset_path: `${id}/artwork.${p.extension||'png'}` };
+    const order = { id, token_hash: hash(token), design, design_hash: hash(frozen), size: design.size, sku: p.sku, country: input.country, total: price.total, item_total: price.item, shipping_total: price.shipping, supplier_budget: design.deliveryFormat==='digital'?null:supplierBudgetFor(price), mode: settings.mode, status: 'awaiting_payment', asset_path: `${id}/artwork.${p.extension||'png'}` };
     const inserted = await db.from('print_orders').insert(order); if (inserted.error) throw Error('This checkout could not be reserved. Please try again.');
     const session = await stripe.checkout.sessions.create({
       // Checkout selects eligible payment methods from Stripe Dashboard settings.
@@ -251,7 +903,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       metadata: { product_type: 'pathfindr_print', print_order_id: id, ...(price.coupon?{coupon_code:price.coupon,discount_cents:String(price.discount)}:{}), ...attributionMeta(input) },
       line_items: [
         {price_data:{currency:'usd',unit_amount:price.item,product_data:{tax_code:design.deliveryFormat==='digital'?'txcd_10505001':'txcd_99999999',name:`Pathfindr · ${design.title} · ${design.deliveryFormat==='digital'?'Digital artwork':design.deliveryFormat==='framed'?'Framed print':design.deliveryFormat==='canvas'?'Wrapped canvas':'Art print'} · ${Renderer.sizes[design.size].label}`,description:design.deliveryFormat==='digital'?'High-resolution PNG artwork. Personal use.':design.deliveryFormat==='canvas'?'38 mm stretched canvas. Solid palette-colored edges keep the full artwork on the front. No outer frame.':design.deliveryFormat==='framed'?`Classic wood frame in ${design.frameColor}. No mat. Acrylic glazing.`:design.paperType==='cotton'?'Unframed Hahnemühle Photo Rag print. 308 gsm, 100% cotton.':'Unframed fine art matte print.',...(price.coupon?{metadata:{coupon_code:price.coupon}}:{})}},quantity:1},
-        ...(price.shipping?[{price_data:{currency:'usd',unit_amount:price.shipping,product_data:{name:'Standard print delivery',tax_code:'txcd_92010001'}},quantity:1}]:[])
+        ...(price.shipping?[{price_data:{currency:'usd',unit_amount:price.shipping,product_data:{name:price.shippingMethod==='Overnight'?'Overnight print delivery':price.shippingMethod==='Express'?'Expedited print delivery':'Standard print delivery',tax_code:'txcd_92010001'}},quantity:1}]:[])
       ],
       billing_address_collection:'required',
       ...(design.deliveryFormat==='digital'?{}:{shipping_address_collection:{allowed_countries:[input.country]}}),
@@ -261,6 +913,33 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     }, { idempotencyKey: `print-checkout:${id}` });
     const updated = await db.from('print_orders').update({ stripe_session_id: session.id }).eq('id', id);
     if (updated.error) { await stripe.checkout.sessions.expire(session.id); throw Error('Checkout could not be saved. No payment has been taken.'); }
+    await logServerTelemetry({
+      sessionId: input.attribution?.pf_sid,
+      visitorId: input.attribution?.pf_vid,
+      eventName: 'checkout_session_created',
+      funnelStep: 'redirected_stripe',
+      eventData: {
+        order_id: id,
+        product_flow: 'builder',
+        edition: design.atlasPreset ? 'curated' : design.memoryLayout ? 'atlas' : 'map',
+        city: design.city,
+        size: design.size,
+        format: design.deliveryFormat || 'print',
+        frame_color: design.deliveryFormat === 'framed' ? design.frameColor : null,
+        paper_type: design.deliveryFormat === 'print' ? design.paperType : null,
+        country: input.country,
+        item_cents: price.item,
+        shipping_cents: price.shipping,
+        discount_cents: price.discount || 0,
+        total_cents: price.total,
+        coupon: price.coupon || null,
+        channel: input.attribution?.channel || null,
+        utm_source: input.attribution?.utm_source || null,
+        utm_campaign: input.attribution?.utm_campaign || null,
+        utm_content: input.attribution?.utm_content || null,
+        mode: settings.mode
+      }
+    });
     return { url: session.url, orderId: id, token };
   }
   async function fulfill(session, { approved = false } = {}) {
@@ -272,26 +951,255 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if(order.design.deliveryFormat==='digital'){
       if(session.id!==order.stripe_session_id||session.currency!=='usd'||session.amount_subtotal!==order.total)throw Error('Payment does not match this digital order.');
       const already=order.status==='submitted';
-      if(!already){await ensureArtwork(order);const saved=await db.from('print_orders').update({status:'submitted',paid_at:new Date().toISOString()}).eq('id',order.id);if(saved.error)throw Error('Digital payment could not be recorded.');}
-      if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${order.design.memoryLayout?'Personal atlas':'Island map'} · ${Renderer.sizes[order.size]?.label||order.size} · ${Renderer.themes[order.design.theme]?.name||order.design.theme} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Solid palette-colored edges':order.design.deliveryFormat==='digital'?'':' · '+(order.design.paperType==='cotton'?'Cotton rag':'Fine art matte')}`,sandbox:settings.mode==='sandbox'});}
+      if(!already){
+        await ensureArtwork(order);const saved=await db.from('print_orders').update({status:'submitted',paid_at:new Date().toISOString()}).eq('id',order.id);if(saved.error)throw Error('Digital payment could not be recorded.');
+        await logServerTelemetry({
+          sessionId: session.metadata?.pf_sid,
+          visitorId: session.metadata?.pf_vid,
+          eventName: 'purchase_completed',
+          funnelStep: 'purchased',
+          eventData: {
+            order_id: order.id,
+            content_id: orderContentId(order),
+            edition: order.design.studioEdition || (order.design.memoryLayout ? 'atlas' : 'map'),
+            city: order.design.city,
+            size: order.size,
+            format: 'digital',
+            country: order.country,
+            amount_total_cents: session.amount_total || order.total,
+            currency: 'USD',
+            coupon: session.metadata?.coupon_code || null,
+            channel: session.metadata?.pf_channel || null,
+            utm_source: session.metadata?.utm_source || null,
+            utm_campaign: session.metadata?.utm_campaign || null,
+            utm_content: session.metadata?.utm_content || null,
+            mode: settings.mode
+          }
+        });
+      }
+      if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');const editionLabel=order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map';const sizeLabel=Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size;const themeLabel=order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme);await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${editionLabel} · ${sizeLabel} · ${themeLabel} · digital download (300 DPI)`,sandbox:settings.mode==='sandbox'});}
       return already?{duplicate:true}:{fulfilled:true,digital:true};
     }
-    async function physicalReceipt(waiting=false){if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');const editionLabel=order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map';const sizeLabel=Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size;const themeLabel=order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme);await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${editionLabel} · ${sizeLabel} · ${themeLabel} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Solid palette-colored edges':order.design.deliveryFormat==='digital'?'':' · '+(order.design.paperType==='cotton'?'Cotton rag':'Fine art matte')}`,sandbox:settings.mode==='sandbox',physical:true,waiting});}}
-    if (order.prodigi_order_id) { if(!reviewRequired)await physicalReceipt(); return { duplicate: true }; }
-    fulfillmentPayload(order,session,'pending-artwork');
+    async function physicalReceipt(waiting=false){if(sendReceipt){const token=crypto.createHmac('sha256',env.PRINTS_STRIPE_WEBHOOK_SECRET).update('receipt:'+order.id).digest('hex');const tarotSpec=order.design.heavensProduct==='heavens_tarot'?CatalogSSOT.resolveTarotEdition(order.design.tarotEdition):null;const editionLabel=order.design.heavensProduct==='heavens_tarot'?'Map of the Heavens · Heavyweight Tarot Card':order.design.heavensProduct==='heavens_tee'?'Map of the Heavens · Heavyweight Birth-Sky Tee':order.design.heavensProduct==='heavens_poster'?'Map of the Heavens · Celestial Plate':order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map';const sizeLabel=order.design.heavensProduct==='heavens_tarot'?(tarotSpec?.label||order.design.tarotSize||'5×7"'):order.design.heavensProduct==='heavens_tee'?`${order.size} (${order.design.shirtColorName||order.design.shirtColor})`:(HEAVENS_POSTER_PRICES[order.size]?.label||Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size);const themeLabel=order.design.heavensProduct?(CatalogSSOT.PLATE_THEMES[order.design.preset]?.name||order.design.preset||'1850 Asa Smith Archival'):order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme);const paperLabel=order.design.heavensProduct==='heavens_tarot'?(tarotSpec?.shortLabel||order.design.paperType||'400gsm Gold-Foil'):order.design.paperType==='gold-foil'?'Metallic Gold Foil':order.design.paperType==='cotton'?'Cotton rag':order.design.paperType==='heavyweight-cotton'?(order.design.blankName||'Heavyweight cotton'):'Fine art matte';await sendReceipt({to:session.customer_details?.email,id:order.id,url:`${settings.origin}/prints/receipt?id=${order.id}&token=${token}`,title:order.design.title,summary:`${editionLabel} · ${sizeLabel} · ${themeLabel} · ${order.design.deliveryFormat||'print'}${order.design.deliveryFormat==='framed'?' · '+order.design.frameColor+' frame':''}${order.design.deliveryFormat==='canvas'?' · 38 mm canvas · Solid palette-colored edges':order.design.deliveryFormat==='digital'?'':' · '+paperLabel}`,sandbox:settings.mode==='sandbox',physical:true,waiting,productKind:order.design.heavensProduct,isHeavens:Boolean(order.design.heavensProduct)});}}
+    const isNonProdigiSubmitted = ['heavens_tee', 'heavens_tarot'].includes(order.design.heavensProduct) && order.status === 'submitted' && Boolean(order.design?.fulfillment?.submitted);
+    if (order.prodigi_order_id || isNonProdigiSubmitted) { if(!reviewRequired)await physicalReceipt(); return { duplicate: true }; }
+    fulfillmentPayload(order,session,'pending-artwork',env);
     const assetUrl = await ensureArtwork(order);
-    const payload = fulfillmentPayload(order, session, assetUrl);
+    const payload = fulfillmentPayload(order, session, assetUrl, env);
     // Retries (including concurrent webhooks) always reuse Prodigi's permanent idempotency key.
     const status = await db.from('print_orders').update({ status: 'paid', paid_at: order.paid_at || new Date().toISOString() }).eq('id', order.id).is('prodigi_order_id',null); if (status.error) throw Error('Payment state could not be persisted.');
-    if (settings.mode === 'live' && env.META_CAPI_ACCESS_TOKEN) {
+    if (!order.paid_at) {
+      await logServerTelemetry({
+        sessionId: session.metadata?.pf_sid,
+        visitorId: session.metadata?.pf_vid,
+        eventName: 'purchase_completed',
+        funnelStep: 'purchased',
+        eventData: {
+          order_id: order.id,
+          content_id: orderContentId(order),
+          edition: order.design.heavensProduct || order.design.studioEdition || (order.design.memoryLayout ? 'atlas' : 'map'),
+          city: order.design.city,
+          size: order.design.tarotSize || order.size,
+          format: order.design.deliveryFormat || 'print',
+          frame_color: order.design.deliveryFormat === 'framed' ? order.design.frameColor : null,
+          paper_type: order.design.deliveryFormat === 'print' || order.design.heavensProduct ? order.design.paperType : null,
+          country: order.country,
+          amount_total_cents: session.amount_total || order.total,
+          currency: 'USD',
+          coupon: session.metadata?.coupon_code || null,
+          channel: session.metadata?.pf_channel || null,
+          utm_source: session.metadata?.utm_source || null,
+          utm_campaign: session.metadata?.utm_campaign || null,
+          utm_content: session.metadata?.utm_content || null,
+          mode: settings.mode
+        }
+      });
+    }
+    if (settings.mode === 'live' && env.META_CAPI_ACCESS_TOKEN && session.metadata?.pf_ads_consent === 'true') {
       try { await notifyOnce(session, 'pf_meta_capi', () => sendMetaCapiPurchase(order, session)); }
       catch (e) { console.error('Meta CAPI purchase event failed (non-blocking):', e.message); }
     }
-    if (reviewRequired && !approved) {
+    const mustHoldForReview = reviewRequired || ['heavens_tee', 'heavens_tarot'].includes(order.design.heavensProduct);
+    if (mustHoldForReview && !approved) {
       if(!sendReceipt||!sendReview)throw Error('Order review notifications are not configured.');
       await notifyOnce(session,'pf_receipt',()=>physicalReceipt(true));
-      await notifyOnce(session,'pf_review',()=>sendReview({id:order.id,title:order.design.title,size:order.size,sandbox:settings.mode==='sandbox',url:`${settings.origin}/prints/order-review#id=${order.id}&key=${controlKey('review',order)}`}));
+      await notifyOnce(session,'pf_review',()=>sendReview({id:order.id,title:order.design.title,size:order.design.tarotSize||order.size,sandbox:settings.mode==='sandbox',productKind:order.design.heavensProduct,supplier:supplierRailForOrder(order),url:`${settings.origin}/prints/order-review#id=${order.id}&key=${controlKey('review',order)}`}));
       return { awaitingReview:true };
+    }
+    async function submitOrderToPrintify(teeOrder, teeSession, backAssetUrl) {
+      const printifyToken = String(env.PRINTIFY_API_TOKEN || '').trim();
+      const blank = CatalogSSOT.resolveTeeBlank(teeOrder.design.blankId || 'CC-1717');
+      if (!blank || !blank.blueprintId) {
+        return {
+          submitted: false,
+          supplier: 'printify',
+          live: false,
+          mode: 'studio_dispatch_required',
+          blankId: blank?.id || teeOrder.design.blankId || 'UNKNOWN',
+          reason: 'Shaka Wear SHMHSS requires studio MTO dispatch (no Printify CC-1717 fallback).',
+          submittedAt: new Date().toISOString(),
+        };
+      }
+      if (!printifyToken) {
+        return {
+          submitted: false,
+          supplier: 'printify',
+          live: false,
+          mode: 'studio_dispatch',
+          blankId: blank.id,
+          submittedAt: new Date().toISOString(),
+        };
+      }
+      if (settings.mode === 'live') {
+        if (env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Error('Live supplier orders are disabled.');
+        if (authorizeFunding) await authorizeFunding(teeOrder);
+      }
+      const shopId = env.PRINTIFY_SHOP_ID || CatalogSSOT.PRINTIFY_STORE_ID;
+      const pfyClient = new Printify.PrintifyClient({ apiToken: printifyToken, shopId, fetcher, dryRun: false });
+      const blueprintId = blank.blueprintId;
+      const printProviderId = blank.printProviderId || CatalogSSOT.PRINTIFY_MONSTER_DIGITAL_PROVIDER_ID;
+      const variantId = await pfyClient.resolveVariantId({
+        blueprintId,
+        printProviderId,
+        colorName: teeOrder.design.shirtColorName || teeOrder.design.shirtColor || 'Pepper',
+        size: teeOrder.size,
+      });
+
+      let frontAssetUrl = null;
+      if (teeOrder.design.frontAssetPath) {
+        const signedFront = await db.storage.from('print-artwork').createSignedUrl(teeOrder.design.frontAssetPath, 60 * 60 * 24 * 7);
+        if (signedFront.error) throw Error('Saved front Magic Square artwork is unavailable. Do not print.');
+        frontAssetUrl = signedFront.data.signedUrl;
+      }
+
+      const uploadedBack = await pfyClient.uploadImage({ url: backAssetUrl, fileName: `${teeOrder.id}_heavens_tee_back.png` });
+      const uploadedFront = frontAssetUrl
+        ? await pfyClient.uploadImage({ url: frontAssetUrl, fileName: `${teeOrder.id}_heavens_tee_front.png` })
+        : uploadedBack;
+
+      const prodPayload = Printify.buildPrintifyCustomProductPayload({
+        title: `Heavens Birth-Sky Tee · ${teeOrder.design.sunSign || ''} · ${teeOrder.id}`,
+        description: teeOrder.design.title,
+        variantId,
+        priceCents: teeOrder.item_total || blank.retailCents,
+        frontImageId: uploadedFront.id,
+        backImageId: uploadedBack.id,
+        blueprintId,
+        printProviderId,
+      });
+      const draft = await pfyClient.createProductDraft(prodPayload);
+      const teeJob = Printify.buildHeavensTeeFulfillmentJob(teeOrder, teeSession);
+      const orderPayload = Printify.buildPrintifyOrderPayload({
+        externalId: teeOrder.id,
+        label: `Pathfindr Heavens · ${teeOrder.id}`,
+        productId: draft.id,
+        variantId,
+        quantity: 1,
+        addressTo: teeJob.address_to,
+        sendShippingNotification: false,
+      });
+      const created = await pfyClient.createOrder(orderPayload);
+      let prodStatus = created?.status || 'pending';
+      if (env.PRINTIFY_AUTO_SEND_TO_PRODUCTION === 'true' && created?.id) {
+        const sent = await pfyClient.sendToProduction(created.id);
+        prodStatus = sent?.status || 'sending-to-production';
+      }
+      return {
+        submitted: true,
+        supplier: 'printify',
+        live: true,
+        mode: 'api_submitted',
+        blankId: blank.id,
+        shopId,
+        productId: draft.id,
+        frontImageId: uploadedFront.id,
+        backImageId: uploadedBack.id,
+        supplierOrderId: created.id,
+        status: prodStatus,
+        submittedAt: new Date().toISOString(),
+      };
+    }
+
+    if (order.design.heavensProduct === 'heavens_tee') {
+      const supplierDispatch = await submitOrderToPrintify(order, session, assetUrl);
+      const nextDesign = { ...order.design, fulfillment: { ...(order.design.fulfillment || {}), ...supplierDispatch } };
+      const nextStatus = supplierDispatch.submitted ? 'submitted' : 'needs_attention';
+      const saved = await db.from('print_orders').update({ status: nextStatus, design: nextDesign }).eq('id', order.id);
+      if (saved.error) throw Error('Apparel dispatch status could not be recorded.');
+      if (!reviewRequired) await physicalReceipt();
+      return {
+        fulfilled: Boolean(supplierDispatch.submitted),
+        mtoApparel: true,
+        studioDispatchRequired: !supplierDispatch.submitted,
+        supplierDispatch,
+      };
+    }
+    if (order.design.heavensProduct === 'heavens_tarot') {
+      const extraArtworkUrls = [];
+      if (Array.isArray(order.design.extraAssetPaths)) {
+        for (const extraPath of order.design.extraAssetPaths.slice(0, 2)) {
+          const signedExtra = await db.storage.from('print-artwork').createSignedUrl(extraPath, 60 * 60 * 24 * 7);
+          if (signedExtra.error) throw Error('Saved multi-card tarot artwork is unavailable. Do not print.');
+          extraArtworkUrls.push(signedExtra.data.signedUrl);
+        }
+      }
+      let backArtworkUrl = null;
+      if (order.design.backAssetPath) {
+        const signedBack = await db.storage.from('print-artwork').createSignedUrl(order.design.backAssetPath, 60 * 60 * 24 * 7);
+        if (signedBack.error) throw Error('Saved tarot card back artwork is unavailable. Do not print.');
+        backArtworkUrl = signedBack.data.signedUrl;
+      }
+      const tarotPayload = Qpmn.buildHeavensTarotFulfillmentJob(order, session, assetUrl, {
+        extraArtworkUrls,
+        backArtworkUrl,
+        callbackUrl: `${settings.origin}/api/print-shipping?provider=qpmn&id=${order.id}&key=${controlKey('shipping', order)}`,
+      });
+      const qpmnToken = String(env.QPMN_API_TOKEN || '').trim();
+      let supplierDispatch = {
+        submitted: false,
+        supplier: 'qpmn',
+        live: false,
+        mode: 'studio_dispatch',
+        storeId: env.QPMN_STORE_ID || CatalogSSOT.QPMN_STORE_ID,
+        cardAssetsCount: tarotPayload.items[0].assets.length,
+        submittedAt: new Date().toISOString(),
+      };
+      if (qpmnToken) {
+        if (settings.mode === 'live') {
+          if (env.PRINTS_ALLOW_LIVE_ORDERS !== 'true') throw Error('Live supplier orders are disabled.');
+          if (authorizeFunding) await authorizeFunding(order);
+        }
+        const qpmnClient = new Qpmn.QpmnClient({
+          apiToken: qpmnToken,
+          storeId: env.QPMN_STORE_ID || CatalogSSOT.QPMN_STORE_ID,
+          baseUrl: env.QPMN_API_BASE || Qpmn.QPMN_API_BASE,
+          fetcher,
+          dryRun: false,
+        });
+        const created = await qpmnClient.createOrder(tarotPayload);
+        supplierDispatch = {
+          submitted: true,
+          supplier: 'qpmn',
+          live: true,
+          mode: 'api_submitted',
+          storeId: qpmnClient.storeId,
+          supplierOrderId: created.id,
+          status: created.status || 'submitted',
+          cardAssetsCount: tarotPayload.items[0].assets.length,
+          submittedAt: new Date().toISOString(),
+        };
+      }
+      const nextDesign = { ...order.design, fulfillment: { ...(order.design.fulfillment || {}), ...supplierDispatch } };
+      const nextStatus = supplierDispatch.submitted ? 'submitted' : 'needs_attention';
+      const saved = await db.from('print_orders').update({ status: nextStatus, design: nextDesign }).eq('id', order.id);
+      if (saved.error) throw Error('Tarot dispatch status could not be recorded.');
+      if (!reviewRequired) await physicalReceipt();
+      return {
+        fulfilled: Boolean(supplierDispatch.submitted),
+        tarotFulfillment: true,
+        studioDispatchRequired: !supplierDispatch.submitted,
+        supplierDispatch,
+      };
     }
     payload.callbackUrl=`${settings.origin}/api/print-shipping?id=${order.id}&key=${controlKey('shipping',order)}`;
     try {
@@ -313,15 +1221,62 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     const order = result.data;
     if(settings.mode==='live'&&order.design.deliveryFormat==='canvas'&&env.PRINTS_ALLOW_CANVAS_ORDERS!=='true')throw Object.assign(Error('Canvas production is awaiting sample verification.'),{status:503});
     let tracking=[],supplierStage=null;
-    let message = { preparing: 'Your artwork is being prepared.', awaiting_payment: 'Payment has not been confirmed. If you just paid, refresh in a moment.', paid: 'Payment received. We’re checking your artwork before printing. We’ll email you when it ships.', needs_attention: 'Payment received. Your print needs a studio review. Contact help@pathfindr.world with your payment receipt.', submitted: 'Payment received. Your print has been submitted to our production partner.' }[order.status] || 'Your order is being reviewed.';
+    const itemWord = order.design.heavensProduct === 'heavens_tarot'
+      ? 'tarot card order'
+      : order.design.heavensProduct === 'heavens_tee'
+        ? 'heavyweight tee'
+        : 'print';
+    const pendingStudioDispatch = order.status === 'needs_attention' && order.design?.fulfillment && order.design.fulfillment.submitted === false;
+    let message = {
+      preparing: 'Your artwork is being prepared.',
+      awaiting_payment: 'Payment has not been confirmed. If you just paid, refresh in a moment.',
+      paid: `Payment received. We’re checking your artwork before production. We’ll email you when your ${itemWord} ships.`,
+      needs_attention: pendingStudioDispatch
+        ? `Payment received. Your ${itemWord} is queued with our studio for custom made-to-order dispatch. We’ll email you as soon as carrier tracking is issued.`
+        : `Payment received. Your ${itemWord} needs a studio review. Contact help@pathfindr.world with your payment receipt.`,
+      submitted: `Payment received. Your ${itemWord} has been submitted to our production partner.`,
+    }[order.status] || 'Your order is being reviewed.';
     if(order.prodigi_order_id){try{const latest=await prodigi(`/orders/${encodeURIComponent(order.prodigi_order_id)}`);supplierStage=latest.order?.status?.stage;
       tracking=(latest.order?.shipments||[]).map(s=>{let url=null;try{const parsed=new URL(s.tracking?.url);if(parsed.protocol==='https:')url=parsed.href;}catch{}return {status:s.status||'',url,number:s.tracking?.number||''};});
       if(tracking.some(s=>s.status==='Shipped'))message='Your print has shipped. Follow the carrier link below when tracking is available.';
       else if(supplierStage==='Complete')message='Production is complete. Tracking is shown below when supplied by the carrier.';
       if(supplierStage==='Cancelled')message='Production was cancelled. Contact us to confirm your refund status.';
     }catch{/* The saved order remains available if supplier tracking is temporarily unavailable. */}}
+    if (['heavens_tee', 'heavens_tarot'].includes(order.design.heavensProduct)) {
+      const storedFulfillment = order.design.fulfillment || {};
+      if (Array.isArray(storedFulfillment.tracking) && storedFulfillment.tracking.length) {
+        tracking = storedFulfillment.tracking.map((t) => {
+          let url = null;
+          try { const parsed = new URL(t.url); if (parsed.protocol === 'https:') url = parsed.href; } catch {}
+          return { status: t.status || 'Shipped', carrier: t.carrier || '', url, number: t.number || '' };
+        });
+        supplierStage = storedFulfillment.status || (tracking.some((t) => /delivered/i.test(t.status)) ? 'Delivered' : 'Shipped');
+      }
+      if (!tracking.length && storedFulfillment.supplierOrderId) {
+        if (order.design.heavensProduct === 'heavens_tee' && env.PRINTIFY_API_TOKEN) {
+          try {
+            const pfy = new Printify.PrintifyClient({ apiToken: env.PRINTIFY_API_TOKEN, shopId: storedFulfillment.shopId || env.PRINTIFY_SHOP_ID || CatalogSSOT.PRINTIFY_STORE_ID, fetcher, dryRun: false });
+            const latest = await pfy.getOrder(storedFulfillment.supplierOrderId);
+            supplierStage = latest?.status || supplierStage;
+            tracking = Printify.extractPrintifyTracking(latest);
+          } catch {}
+        } else if (order.design.heavensProduct === 'heavens_tarot' && env.QPMN_API_TOKEN) {
+          try {
+            const qpmn = new Qpmn.QpmnClient({ apiToken: env.QPMN_API_TOKEN, storeId: storedFulfillment.storeId || env.QPMN_STORE_ID || CatalogSSOT.QPMN_STORE_ID, baseUrl: env.QPMN_API_BASE || Qpmn.QPMN_API_BASE, fetcher, dryRun: false });
+            const latest = await qpmn.getOrderTracking(storedFulfillment.supplierOrderId);
+            supplierStage = latest?.status || supplierStage;
+            tracking = latest?.tracking || [];
+          } catch {}
+        }
+      }
+      if (tracking.some((t) => /delivered/i.test(t.status))) {
+        message = `Your ${itemWord} has been delivered. Follow the carrier link below for delivery details.`;
+      } else if (tracking.length) {
+        message = `Your ${itemWord} has shipped. Follow the carrier link below when tracking is available.`;
+      }
+    }
 
-    if (order.mode === 'sandbox') message = `TEST ORDER — no physical print will be produced. ${message}`;
+    if (order.mode === 'sandbox') message = `TEST ORDER: no physical print will be produced. ${message}`;
     let purchase=null,artworkUrl=null,receiptUrl=null;
     if(order.mode==='live'&&order.stripe_session_id){
       try{
@@ -334,14 +1289,15 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
         }
       }catch{ /* Receipt stays usable if advertising measurement cannot be verified. */ }
     }
-    if(order.design.deliveryFormat==='digital'&&order.status==='submitted')message='Your digital artwork is ready to download.';return { status: order.status, message, digital:order.design.deliveryFormat==='digital',ready:order.status==='submitted'||Boolean(order.paid_at),purchase,artworkUrl,receiptUrl,tracking,supplierStage,summary:{island:order.design.title,edition:order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map',size:Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size,palette:order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme),format:order.design.deliveryFormat||'print',paper:order.design.paperType||'fine-art',frame:order.design.deliveryFormat==='framed'?order.design.frameColor:null,totalBeforeTax:order.total,currency:'USD'} };
+    const tarotSummarySpec = order.design.heavensProduct === 'heavens_tarot' ? CatalogSSOT.resolveTarotEdition(order.design.tarotEdition) : null;
+    if(order.design.deliveryFormat==='digital'&&order.status==='submitted')message='Your digital artwork is ready to download.';return { status: order.status, message, digital:order.design.deliveryFormat==='digital',ready:order.status==='submitted'||Boolean(order.paid_at),...(order.design.heavensProduct?{unlocksFullFolio:order.total>=FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,supplierRail:supplierRailForOrder(order)}:{}),purchase,artworkUrl,receiptUrl,tracking,supplierStage,summary:{island:order.design.title,edition:order.design.heavensProduct==='heavens_tarot'?'Map of the Heavens · Heavyweight Tarot Card':order.design.heavensProduct==='heavens_tee'?'Map of the Heavens · Heavyweight Tee':order.design.heavensProduct==='heavens_poster'?'Map of the Heavens · Celestial Plate':order.design.studioEdition?'Studio geology edition':order.design.memoryLayout?'Personal atlas':'Island map',size:order.design.heavensProduct==='heavens_tarot'?(tarotSummarySpec?.label||order.design.tarotSize||'5×7"'):order.design.heavensProduct==='heavens_tee'?`${order.size} · ${order.design.shirtColorName||order.design.shirtColor}`:(HEAVENS_POSTER_PRICES[order.size]?.label||Renderer.sizes[order.size]?.label||StudioEditions.sizeLabel(order.size)||order.size),palette:order.design.heavensProduct?(CatalogSSOT.PLATE_THEMES[order.design.preset]?.name||order.design.preset||'1850 Asa Smith Archival'):order.design.studioEdition?'Archival relief':(Renderer.themes[order.design.theme]?.name||order.design.theme),format:order.design.deliveryFormat||'print',paper:order.design.paperType||'fine-art',frame:order.design.deliveryFormat==='framed'?order.design.frameColor:null,totalBeforeTax:order.total,currency:'USD'} };
   }
   async function download(input){
     const state=await status(input);if(!state.ready)throw Object.assign(Error('Your paid artwork is not ready.'),{status:403});
     const result=await db.from('print_orders').select('*').eq('id',input.id).eq('token_hash',hash(input.token)).single();
     const paid=await stripe.checkout.sessions.retrieve(result.data.stripe_session_id,{expand:['payment_intent.latest_charge']});const charge=paid.payment_intent?.latest_charge;if(paid.payment_status!=='paid'||!charge||charge.refunded||charge.disputed||charge.amount_refunded>0)throw Object.assign(Error('This payment is not eligible for a download. Contact help@pathfindr.world.'),{status:403});
     const ext=result.data.asset_path?.endsWith('.jpg')||result.data.design.deliveryFormat==='canvas'?'jpg':'png';
-    const asset=await db.storage.from('print-artwork').createSignedUrl(result.data.asset_path,300,{download:`pathfindr-${result.data.design.studioEdition||result.data.design.city}-${result.data.size}-${result.data.id}.${ext}`});if(asset.error)throw Error('Download temporarily unavailable.');return{url:asset.data.signedUrl};
+    const asset=await db.storage.from('print-artwork').createSignedUrl(result.data.asset_path,300,{download:`pathfindr-${result.data.design.studioEdition||result.data.design.city}-${result.data.design.tarotSize||result.data.size}-${result.data.id}.${ext}`});if(asset.error)throw Error('Download temporarily unavailable.');return{url:asset.data.signedUrl};
   }
 
   async function controlledOrder(input,kind) {
@@ -356,7 +1312,7 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     const session=await stripe.checkout.sessions.retrieve(order.stripe_session_id,{expand:['payment_intent.latest_charge']});
     const charge=session.payment_intent?.latest_charge;
     if(session.payment_status!=='paid'||!charge||charge.refunded||charge.disputed||charge.amount_refunded>0)throw Object.assign(Error('Payment is refunded, disputed, or unpaid. Do not print.'),{status:409});
-    fulfillmentPayload(order,session,'review');
+    fulfillmentPayload(order,session,'review',env);
     if(input.action==='approve') {
       if(input.confirmed!==true)throw Object.assign(Error('Confirm the artwork before printing.'),{status:400});
       const asset=await db.storage.from('print-artwork').createSignedUrl(order.asset_path,300);if(asset.error)throw Error('Saved artwork is unavailable. Do not print.');
@@ -364,10 +1320,135 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
       return fulfill(session,{approved:true});
     }
     const asset=await db.storage.from('print-artwork').createSignedUrl(order.asset_path,300);if(asset.error)throw Error('Saved artwork is unavailable.');
-    return {id:order.id,title:order.design.title,size:order.size,finish:order.design.deliveryFormat,paper:order.design.paperType,frame:order.design.frameColor,status:order.status,submitted:!!order.prodigi_order_id,artwork:asset.data.signedUrl,customer:recipient(session),total:session.amount_total,currency:session.currency};
+    const extraArtworks = [];
+    if (order.design?.frontAssetPath) {
+      const signedFront = await db.storage.from('print-artwork').createSignedUrl(order.design.frontAssetPath, 300);
+      if (!signedFront.error && signedFront.data?.signedUrl) {
+        extraArtworks.push({ role: 'front_magic_square', url: signedFront.data.signedUrl });
+      }
+    }
+    if (Array.isArray(order.design?.extraAssetPaths)) {
+      for (let idx = 0; idx < Math.min(2, order.design.extraAssetPaths.length); idx++) {
+        const signedExtra = await db.storage.from('print-artwork').createSignedUrl(order.design.extraAssetPaths[idx], 300);
+        if (!signedExtra.error && signedExtra.data?.signedUrl) {
+          extraArtworks.push({ role: `card_${idx + 2}`, url: signedExtra.data.signedUrl });
+        }
+      }
+    }
+    const supplierRail = supplierRailForOrder(order);
+    const supplierOrderId = order.prodigi_order_id || order.design?.fulfillment?.supplierOrderId || null;
+    const isNonProdigi = ['heavens_tee', 'heavens_tarot'].includes(order.design?.heavensProduct);
+    const submitted = Boolean(
+      order.prodigi_order_id ||
+      supplierOrderId ||
+      (order.status === 'submitted' && (!isNonProdigi || order.design?.fulfillment?.submitted === true))
+    );
+    const studioDispatchRequired = Boolean(isNonProdigi && order.design?.fulfillment && order.design.fulfillment.submitted === false);
+    const dispatchReason = order.design?.fulfillment?.reason || null;
+    const personalization = order.design?.heavensProduct ? {
+      heavensProduct: order.design.heavensProduct,
+      birthDate: order.design.birthDate || '',
+      birthTime: order.design.birthTime || '',
+      birthLocation: order.design.birthLocation || '',
+      sunSign: order.design.sunSign || '',
+      moonSign: order.design.moonSign || '',
+      risingSign: order.design.risingSign || '',
+      preset: order.design.preset || '',
+      skyVeil: order.design.skyVeil || '',
+      pattern: order.design.pattern || '',
+      focusedConstellations: Array.isArray(order.design.focusedConstellations) ? order.design.focusedConstellations : [],
+      tarotEdition: order.design.tarotEdition || null,
+      tarotSize: order.design.tarotSize || null,
+      blankName: order.design.blankName || null,
+      shirtColorName: order.design.shirtColorName || null,
+      frontLockup: order.design.frontLockup || null,
+    } : null;
+    return {
+      id: order.id,
+      title: order.design.title,
+      size: order.design.tarotSize || order.size,
+      sku: order.sku,
+      finish: order.design.deliveryFormat,
+      paper: order.design.paperType,
+      frame: order.design.frameColor,
+      status: order.status,
+      submitted,
+      studioDispatchRequired,
+      dispatchReason,
+      supplierRail,
+      supplierOrderId,
+      heavensProduct: order.design.heavensProduct || null,
+      personalization,
+      artwork: asset.data.signedUrl,
+      extraArtworks,
+      customer: recipient(session),
+      total: session.amount_total,
+      currency: session.currency,
+    };
   }
   async function shipment(input) {
-    const order=await controlledOrder(input,'shipping');if(!order.prodigi_order_id)throw Error('Supplier submission is still being recorded. Retry.');
+    const order = await controlledOrder(input, 'shipping');
+    if (input.provider === 'qpmn' || order.design?.heavensProduct === 'heavens_tarot') {
+      const nowIso = new Date().toISOString();
+      const prevFulfillment = order.design?.fulfillment || {};
+      let trackingList = Qpmn.extractQpmnTracking(input.payload || {});
+      if (!trackingList.length && prevFulfillment.supplierOrderId && env.QPMN_API_TOKEN) {
+        const qpmnClient = new Qpmn.QpmnClient({
+          apiToken: env.QPMN_API_TOKEN,
+          storeId: prevFulfillment.storeId || env.QPMN_STORE_ID || CatalogSSOT.QPMN_STORE_ID,
+          baseUrl: env.QPMN_API_BASE || Qpmn.QPMN_API_BASE,
+          fetcher,
+          dryRun: false,
+        });
+        const remote = await qpmnClient.getOrderTracking(prevFulfillment.supplierOrderId);
+        trackingList = remote?.tracking || [];
+      }
+      if (!trackingList.length) return { pending: true, provider: 'qpmn' };
+      const prevTracking = Array.isArray(prevFulfillment.tracking) ? prevFulfillment.tracking : [];
+      const mergedTracking = [...prevTracking];
+      for (const item of trackingList) {
+        const idx = mergedTracking.findIndex((t) => (item.number && t.number === item.number) || (item.url && t.url === item.url));
+        const normalized = { ...item, updatedAt: nowIso };
+        if (idx >= 0) mergedTracking[idx] = normalized;
+        else mergedTracking.push(normalized);
+      }
+      const delivered = trackingList.some((t) => /delivered/i.test(t.status || '')) || /delivered/i.test(String(input.payload?.status || input.payload?.event || ''));
+      const nextDesign = {
+        ...order.design,
+        fulfillment: {
+          ...prevFulfillment,
+          supplier: 'qpmn',
+          status: delivered ? 'Delivered' : 'Shipped',
+          tracking: mergedTracking,
+          updatedAt: nowIso,
+        },
+      };
+      const saved = await db.from('print_orders').update({ design: nextDesign }).eq('id', order.id);
+      if (saved.error) throw Error('QPMN tracking could not be recorded.');
+      if (!sendShipping) throw Error('Shipping email is not configured.');
+      const session = await stripe.checkout.sessions.retrieve(order.stripe_session_id);
+      for (const item of trackingList) {
+        const shipKey = String(item.number || item.url || order.id);
+        await notifyOnce(
+          session,
+          `pf_qpmn_${delivered ? 'deliv' : 'ship'}_` + hash(shipKey).slice(0, 16),
+          () => sendShipping({
+            id: order.id,
+            shipmentId: `${delivered ? 'deliv' : 'ship'}-${shipKey}`,
+            to: session.customer_details?.email,
+            title: order.design.title,
+            tracking: item.url || undefined,
+            number: item.number || undefined,
+            carrier: item.carrier || undefined,
+            sandbox: settings.mode === 'sandbox',
+            productKind: 'heavens_tarot',
+            delivered,
+          })
+        );
+      }
+      return { checked: true, provider: 'qpmn', trackingCount: mergedTracking.length };
+    }
+    if(!order.prodigi_order_id)throw Error('Supplier submission is still being recorded. Retry.');
     const result=await prodigi('/orders/'+encodeURIComponent(order.prodigi_order_id));const remote=result.order;
     if(!remote||remote.id!==order.prodigi_order_id)throw Error('Supplier order mismatch.');
     const shipped=(remote.shipments||[]).filter(s=>s.status==='Shipped'&&s.id);
@@ -375,10 +1456,10 @@ function createService({ env = process.env, fetcher = fetch, db, stripe, rasteri
     if(!sendShipping)throw Error('Shipping email is not configured.');
     const session=await stripe.checkout.sessions.retrieve(order.stripe_session_id);
     for(const item of shipped){let tracking;try{const url=new URL(item.tracking?.url);if(url.protocol==='https:')tracking=url.href;}catch{}
-      await notifyOnce(session,'pf_ship_'+hash(item.id).slice(0,16),()=>sendShipping({id:order.id,shipmentId:item.id,to:session.customer_details?.email,title:order.design.title,tracking,number:item.tracking?.number,sandbox:settings.mode==='sandbox'}));
+      await notifyOnce(session,'pf_ship_'+hash(item.id).slice(0,16),()=>sendShipping({id:order.id,shipmentId:item.id,to:session.customer_details?.email,title:order.design.title,tracking,number:item.tracking?.number,sandbox:settings.mode==='sandbox',productKind:order.design.heavensProduct}));
     }
     return {checked:true};
   }
-  return { quote, checkout, fulfill, status, download, assertAvailable, reviewOrder, shipment };
+  return { quote, heavensQuote, checkout, fulfill, status, download, assertAvailable, assertHeavensAvailable, reviewOrder, shipment };
 }
-module.exports = { applyCoupon, product, catalog, countries, environment, quotePrice, fulfillmentPayload, createService, hash };
+module.exports = { applyCoupon, product, catalog, countries, environment, quotePrice, supplierBudgetFor, shippingMethodFor, fulfillmentPayload, createService, hash, CatalogSSOT, HEAVENS_POSTER_PRICES, HEAVENS_TEE_SPECS, HEAVENS_TAROT_SPECS, FULL_FOLIO_PHYSICAL_UNLOCK_CENTS, validateHeavensSelection, parseHeavensArtworkDataUrl, isSizeCheckConstraintError, supplierRailForOrder };

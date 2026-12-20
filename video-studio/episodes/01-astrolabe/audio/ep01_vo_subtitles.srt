@@ -1,0 +1,40 @@
+1
+00:00:00,000 --> 00:00:05,400
+A thousand years before smartphones, this brass disk modeled the entire sky.
+
+2
+00:00:05,900 --> 00:00:06,800
+It's an astrolabe.
+
+3
+00:00:07,300 --> 00:00:10,100
+And you didn't just hold it, you stacked it.
+
+4
+00:00:10,600 --> 00:00:15,900
+A plate engraved for your city's horizon, a spinning star map where every pointer
+
+5
+00:00:15,900 --> 00:00:17,300
+marks a real star.
+
+6
+00:00:18,000 --> 00:00:22,200
+Flip it over, sight a star through two back pinholes and turn the dial.
+
+7
+00:00:22,700 --> 00:00:27,500
+You could read the hour, sunrise, even the zodiac rising overhead.
+
+8
+00:00:28,200 --> 00:00:32,700
+Makers like Mariam al-Astrulabi turned sky math into pure art.
+
+9
+00:00:33,400 --> 00:00:36,600
+That same geometry powers our live Map of the Heavens.
+
+10
+00:00:36,800 --> 00:00:37,800
+Come see how it works.
+

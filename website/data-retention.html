@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0a" />
+  <title>Data Retention &amp; Deletion Schedule · Pathfindr &amp; Map of the Heavens</title>
+  <meta name="description" content="Exact storage locations, retention timelines, automated purge jobs, and self-service deletion mechanisms for Pathfindr, Map of the Heavens, and Pathfindr Prints." />
+  <link rel="canonical" href="https://www.pathfindr.world/data-retention" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0a'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d88c'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
+  <style>
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond-Italic.ttf") format("truetype");
+      font-weight: 400;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #0b0b0a;
+      --ink: #f1e7d2;
+      --ink-soft: #cabda4;
+      --ink-muted: #9b8f79;
+      --gold: #dfcca2;
+      --gold-bright: #f4d88c;
+      --line: rgba(217, 197, 152, 0.22);
+      --line-strong: rgba(244, 216, 140, 0.44);
+      --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --max: 860px;
+      --nav-max: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 19px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--gold-bright);
+      text-decoration: underline;
+      text-decoration-color: rgba(244, 216, 140, 0.36);
+      text-underline-offset: 0.2em;
+      transition: color 160ms ease, text-decoration-color 160ms ease;
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: var(--ink);
+      text-decoration-color: var(--gold-bright);
+    }
+
+    a:focus-visible {
+      outline: 1px solid var(--gold-bright);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 10px;
+      padding: 6px 12px;
+      background: var(--bg);
+      color: var(--gold-bright);
+      border: 1px solid var(--line-strong);
+      font-size: 14px;
+      text-decoration: none;
+      z-index: 100;
+    }
+    .skip-link:focus {
+      left: 14px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 11, 10, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: var(--nav-max);
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 16px;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .brand span {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--ink-muted);
+    }
+
+    .topnav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px 20px;
+    }
+
+    .topnav a {
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 12px;
+      color: var(--ink-soft);
+      padding-bottom: 2px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .topnav a:hover,
+    .topnav a[aria-current="page"] {
+      color: var(--gold-bright);
+      border-bottom-color: var(--gold-bright);
+    }
+
+    .folio {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-weight: 400;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .meta {
+      margin: 0 0 36px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      font-size: 16px;
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+
+    h2 {
+      margin: 48px 0 16px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+      font-weight: 400;
+      font-size: clamp(24px, 3.2vw, 30px);
+      line-height: 1.24;
+      color: var(--gold-bright);
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink-soft);
+    }
+
+    strong {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    ul {
+      margin: 0 0 20px;
+      padding-left: 1.35rem;
+      color: var(--ink-soft);
+    }
+
+    li {
+      margin-bottom: 10px;
+    }
+
+    li::marker {
+      color: var(--gold);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.8em;
+      color: var(--gold);
+      background: transparent;
+      padding: 0;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 20px 0 28px;
+      border-top: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .legal-table {
+      width: 100%;
+      min-width: 660px;
+      border-collapse: collapse;
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      background: transparent;
+    }
+
+    .legal-table th,
+    .legal-table td {
+      padding: 14px 14px 14px 0;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      text-align: left;
+      background: transparent;
+    }
+
+    .legal-table th + th,
+    .legal-table td + td {
+      padding-left: 16px;
+    }
+
+    .legal-table thead th {
+      font-weight: 400;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      border-bottom: 1px solid var(--line-strong);
+      padding-top: 14px;
+      padding-bottom: 12px;
+    }
+
+    .legal-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .legal-table td:first-child {
+      color: var(--ink);
+    }
+
+    .footer {
+      max-width: var(--nav-max);
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 24px;
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+    }
+
+    .footer-links a {
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--gold-bright);
+      text-decoration: underline;
+    }
+
+    .copyright {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      body {
+        font-size: 17px;
+      }
+
+      .topbar-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 18px;
+      }
+
+      .brand span {
+        display: none;
+      }
+
+      .topnav {
+        justify-content: flex-start;
+        gap: 8px 14px;
+      }
+
+      .folio {
+        padding: 36px 18px 56px;
+      }
+
+      .legal-table {
+        font-size: 15px;
+      }
+
+      .footer {
+        padding: 24px 18px 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to retention schedule</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Pathfindr <span>Legal &amp; Privacy</span></a>
+      <nav class="topnav" aria-label="Site navigation">
+        <a href="/">Home</a>
+        <a href="/heavens/">Map of the Heavens</a>
+        <a href="/prints/">Prints</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/data-retention" aria-current="page">Data Retention</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="folio">
+    <p class="kicker">Pathfindr &middot; Storage Limitation &amp; Deletion</p>
+    <h1>Data Retention &amp; Deletion Schedule</h1>
+    <p class="meta">Effective &amp; Last Updated: December 19, 2026 &middot; Version 2026-12-19</p>
+
+    <p>This Data Retention &amp; Deletion Schedule supplements our <a href="/privacy">Global Privacy Policy</a> and documents exact retention periods, automated purging mechanisms, and user-initiated deletion flows across <strong>Map of the Heavens</strong>, <strong>Pathfindr Prints &amp; Apparel</strong>, and the <strong>Pathfindr</strong> web experience. It is maintained to satisfy storage limitation and transparency standards under EU/UK GDPR (Art. 5(1)(e)), California CPRA (&sect;1798.100), India's DPDP Act 2023 &amp; Rules (Rule 8), Brazil's LGPD (Art. 15 &amp; 16), and Apple App Store / Google Play guidelines.</p>
+
+    <h2>1. Retention Schedule by Data Category</h2>
+    <div class="table-scroll">
+      <table class="legal-table">
+        <thead>
+          <tr>
+            <th>Data Category</th>
+            <th>Storage Location</th>
+            <th>Maximum Retention</th>
+            <th>Automated / User Deletion Mechanism</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>On-device natal birth inputs (date, time, city) &amp; UI preferences</td>
+            <td>User device (<code>localStorage</code>)</td>
+            <td>Until cleared by you or app uninstall</td>
+            <td>Instant 1-tap erasure via <em>Account &rarr; Erase Local Data</em>, clearing browser storage, or uninstalling the app.</td>
+          </tr>
+          <tr>
+            <td>Saved Sky Entries (free account, up to 10 birth skies/anniversaries)</td>
+            <td>Supabase PostgreSQL (US) with Row Level Security (<code>auth.uid() = user_id</code>)</td>
+            <td>Active account lifetime (inactive accounts flagged for erasure after 36 months of zero sign-in/activity, with prior notice)</td>
+            <td><strong>1-click individual entry delete</strong> anytime inside your saved skies list, or instant permanent erasure via <em>Delete Account</em> (<code>delete_own_account()</code>).</td>
+          </tr>
+          <tr>
+            <td>User accounts (Supabase Auth, profile, callsign, synced preferences)</td>
+            <td>Supabase PostgreSQL (US)</td>
+            <td>Active account lifetime; inactive accounts flagged for erasure after 36 months of zero sign-in/activity (with prior notice)</td>
+            <td>Instant permanent erasure via in-app <em>Account &rarr; Delete Account</em> (<code>delete_own_account()</code>) or verified email request within 7 days.</td>
+          </tr>
+          <tr>
+            <td>Personalized Leda Guides</td>
+            <td>Supabase PostgreSQL (<code>public.personalized_guides</code>, RLS)</td>
+            <td><strong>30 days</strong></td>
+            <td>Automatically purged after 30 days, or deleted immediately on individual guide deletion or account deletion.</td>
+          </tr>
+          <tr>
+            <td>Synthesized Leda audio cache</td>
+            <td>Supabase (<code>public.leda_audio_cache</code> &amp; private <code>heavens-leda-audio</code> bucket; zero-PII hashed keys; 6-hour signed URLs)</td>
+            <td><strong>7 days</strong> (24 hours for daily scripts)</td>
+            <td>Automatically purged from database rows and Supabase Storage objects via official Storage API removal.</td>
+          </tr>
+          <tr>
+            <td>Consent &amp; age-assurance audit logs</td>
+            <td>Device + <code>public.user_privacy_consents</code> (when signed in)</td>
+            <td>Account lifetime (or up to 36 months where legally required to demonstrate consent)</td>
+            <td>Deleted immediately upon account deletion; local copy cleared via <em>Erase Local Data</em>.</td>
+          </tr>
+          <tr>
+            <td>First-party product analytics, funnel events &amp; diagnostics</td>
+            <td>Supabase (<code>events</code>, <code>print_campaign_events</code>, <code>analytics_sessions</code>, <code>funnels</code>)</td>
+            <td><strong>365 days (12 months)</strong></td>
+            <td>Automated daily purge via <code>public.enforce_data_retention()</code> and deleted for the user on account deletion.</td>
+          </tr>
+          <tr>
+            <td>Abandoned unpaid print/apparel checkout drafts</td>
+            <td>Supabase (<code>print_orders</code> with unpaid status)</td>
+            <td><strong>30 days</strong></td>
+            <td>Automatically deleted by <code>public.enforce_data_retention()</code>.</td>
+          </tr>
+          <tr>
+            <td>Abuse &amp; rate-limit window counters</td>
+            <td>Supabase (<code>print_request_limits</code>)</td>
+            <td><strong>24 hours</strong></td>
+            <td>Automatically pruned every request window and daily retention run.</td>
+          </tr>
+          <tr>
+            <td>App / print drop waitlist emails</td>
+            <td>Supabase (<code>print_waitlist</code>)</td>
+            <td><strong>24 months (730 days)</strong> or until unsubscribe</td>
+            <td>Automatically purged after 730 days, on unsubscribe request, or upon account deletion for matching verified email.</td>
+          </tr>
+          <tr>
+            <td>Custom Print, Tarot Card &amp; Tee fulfillment records (artwork, shipping &amp; tracking)</td>
+            <td>Supabase private <code>print-artwork</code> bucket, <strong>Prodigi</strong> (7-day signed artwork URL), <strong>Printify / Monster Digital US</strong>, <strong>QPMN / MakePlayingCards</strong>, <strong>Resend</strong> (transactional email logs), &amp; <strong>Stripe</strong></td>
+            <td>Fulfillment window + 14-day replacement window. Prodigi signed artwork URLs expire automatically after <strong>7 days</strong>; Printify/QPMN production records and Resend transactional email logs follow partner operational and statutory commercial retention.</td>
+            <td>Private print assets are never publicly browsable; personal email and user IDs are detached from order records immediately on account deletion.</td>
+          </tr>
+          <tr>
+            <td>Anonymized financial &amp; tax ledger</td>
+            <td>Supabase (<code>transactions</code>) &amp; Stripe / Apple / Google billing</td>
+            <td><strong>7 years</strong> (statutory tax &amp; accounting retention)</td>
+            <td><code>user_id</code> and <code>email</code> are set to <code>NULL</code> immediately on account deletion; only non-PII financial accounting metadata remains.</td>
+          </tr>
+          <tr>
+            <td>Encrypted infrastructure backups</td>
+            <td>Supabase / Vercel managed backups</td>
+            <td><strong>Up to 30 days</strong> rolling retention</td>
+            <td>Automatically overwritten on a rolling backup cycle; deleted personal records are not restored into production.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>2. Self-Service Export &amp; Erasure</h2>
+    <ul>
+      <li><strong>1-Click Saved Sky Deletion:</strong> Signed-in users can remove individual saved birth skies or anniversaries at any time directly from their saved entries list.</li>
+      <li><strong>Instant Account Deletion:</strong> Open <em>Account &amp; Membership &rarr; Delete Account</em> and confirm to erase your authentication account, profile, saved skies, personalized guides, consent logs, and matching waitlist records immediately via <code>delete_own_account()</code>.</li>
+      <li><strong>Local Device Erasure:</strong> Open <em>Account &amp; Membership &rarr; Erase Local Data</em> (or clear browser site storage) to clear local birth inputs and preferences without needing an account.</li>
+      <li><strong>Machine-Readable Data Export:</strong> Open <em>Account &amp; Membership &rarr; Download My Data (JSON)</em> to download a portable JSON archive of your local and synced account records.</li>
+      <li><strong>Email Privacy Requests:</strong> Email <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a> for deletion, correction, export, India DPDP Sec. 14 nomination, or third-party processor deletion assistance. Verified requests are completed within <strong>7 days</strong>.</li>
+    </ul>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/heavens/">Map of the Heavens</a>
+      <a href="/prints/">Prints</a>
+      <a href="/prints/policies">Store &amp; Shipping Policies</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/data-retention">Data Retention</a>
+      <a href="/terms">Terms of Service</a>
+    </div>
+    <p class="copyright">&copy; 2026 Pathfindr &middot; Maui, Hawai&#699;i</p>
+  </footer>
+</body>
+</html>

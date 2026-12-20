@@ -1,0 +1,6 @@
+file '/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/_seg_beat01.mp4'
+file '/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/_seg_beat02.mp4'
+file '/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/_seg_beat03.mp4'
+file '/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/_seg_beat04.mp4'
+file '/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/_seg_beat05.mp4'
+file '/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/01-astrolabe/edit/_seg_beat06.mp4'

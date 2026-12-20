@@ -1,0 +1,577 @@
+{
+  "episode_id": "14-cecilia-payne-starlight",
+  "version": "v1",
+  "title": "Cecilia Payne: She Proved What Every Star Is Made Of",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 52.6667,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Psychological Hook (Harvard Prism Diorama + Cecilia Payne Cutout Reveal + 'IMPOSSIBLE.' \u00b7 HARVARD, 1925)",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/14-cecilia-payne-starlight/assets/ep14_plate_harvard_prism.png",
+      "cutout_src": "episodes/14-cecilia-payne-starlight/assets/cutout_cecilia_payne.png",
+      "start_sec": 0.0,
+      "duration_sec": 4.5,
+      "zoom_start": 1.0,
+      "zoom_end": 1.14,
+      "pan_x_start": 0.01,
+      "pan_x_end": 0.03,
+      "pan_y_start": 0.02,
+      "pan_y_end": -0.01,
+      "cutout_enter_sec": 1.25,
+      "cutout_enter_dur_sec": 0.34,
+      "cutout_crop_bottom_frac": 0.68,
+      "cutout_height_px": 1200,
+      "cutout_bottom_y": 1935,
+      "cutout_anchor_xy": [
+        770,
+        1935
+      ],
+      "cutout_drift_x": -18,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Cecilia Payne Hero 3/4 Editorial Portrait Reveal + Archival Plaque ('told a 25-year-old grad student her discovery was impossible.')",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/14-cecilia-payne-starlight/assets/ep14_plate_harvard_prism.png",
+      "cutout_src": "episodes/14-cecilia-payne-starlight/assets/cutout_cecilia_payne.png",
+      "start_sec": 4.5,
+      "duration_sec": 3.5,
+      "zoom_start": 1.18,
+      "zoom_end": 1.3,
+      "pan_x_start": 0.02,
+      "pan_x_end": -0.01,
+      "pan_y_start": -0.02,
+      "pan_y_end": 0.01,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_crop_bottom_frac": 0.7,
+      "cutout_height_px": 1330,
+      "cutout_bottom_y": 1935,
+      "cutout_anchor_xy": [
+        320,
+        1935
+      ],
+      "cutout_drift_x": 20,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Macro Observatory Desk & Prism Refraction Glide ('Everyone assumed stars were giant balls of hot iron, just like Earth's core.')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/14-cecilia-payne-starlight/assets/ep14_plate_harvard_prism.png",
+      "start_sec": 8.0,
+      "duration_sec": 5.5,
+      "zoom_start": 1.46,
+      "zoom_end": 1.22,
+      "pan_x_start": -0.05,
+      "pan_x_end": 0.03,
+      "pan_y_start": 0.14,
+      "pan_y_end": 0.01,
+      "keep_foley": false
+    },
+    {
+      "id": "03",
+      "beat": "Beat 03 \u2014 Natural Earth 50m Transatlantic GIS Route Map (Cambridge, UK -> Cambridge, MA)",
+      "kind": "video",
+      "src": "episodes/14-cecilia-payne-starlight/assets/ep14_route_map.mp4",
+      "start_sec": 13.5,
+      "duration_sec": 6.25,
+      "src_start_sec": 0.0,
+      "speed": 0.88,
+      "keep_foley": false
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Harvard Prism Desk Light-Splitting Omni Clip ('and split starlight through glass prisms to read its hidden barcode.')",
+      "kind": "video",
+      "src": "episodes/14-cecilia-payne-starlight/assets/ep14_omni_prism_desk.mp4",
+      "start_sec": 19.75,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 0.958,
+      "keep_foley": true,
+      "foley_volume": 0.12
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Macro Prism Spectrum Punch-In ('Her math revealed something shocking:')",
+      "kind": "video_zoom",
+      "src": "episodes/14-cecilia-payne-starlight/assets/ep14_omni_prism_desk.mp4",
+      "start_sec": 25.0,
+      "duration_sec": 2.25,
+      "src_start_sec": 2.4,
+      "speed": 1.0,
+      "crop_zoom": 1.28,
+      "crop_center_y_frac": 0.48,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Archival Hydrogen Balmer Spectroscopy Plate (H-delta/gamma/beta, He D3, H-alpha + 74% Hydrogen / 24% Helium reveal)",
+      "kind": "video",
+      "src": "episodes/14-cecilia-payne-starlight/assets/ep14_balmer_spectrum_plate.mp4",
+      "start_sec": 27.25,
+      "duration_sec": 8.75,
+      "src_start_sec": 0.45,
+      "speed": 0.52,
+      "keep_foley": false
+    },
+    {
+      "id": "06",
+      "beat": "Beat 06 \u2014 Harvard Prism Desk + Cecilia Cutout + Henry Norris Russell Brushed-Brass Medallion Pop-In",
+      "kind": "ken_burns_diorama",
+      "plate_src": "episodes/14-cecilia-payne-starlight/assets/ep14_plate_harvard_prism.png",
+      "cutout_src": "episodes/14-cecilia-payne-starlight/assets/cutout_cecilia_payne.png",
+      "start_sec": 36.0,
+      "duration_sec": 5.875,
+      "zoom_start": 1.22,
+      "zoom_end": 1.08,
+      "pan_x_start": -0.02,
+      "pan_x_end": 0.02,
+      "pan_y_start": 0.03,
+      "pan_y_end": -0.01,
+      "cutout_enter_sec": 0.0,
+      "cutout_enter_dur_sec": 0.24,
+      "cutout_crop_bottom_frac": 0.7,
+      "cutout_height_px": 1240,
+      "cutout_bottom_y": 1935,
+      "cutout_anchor_xy": [
+        310,
+        1935
+      ],
+      "cutout_drift_x": 16,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Star-Dome Finale Hero (Cecilia Payne on Mirrored Obsidian Floor + Starlight Gold -> Hydrogen-alpha Ruby-Rose & Balmer-Cyan Lasers)",
+      "kind": "video",
+      "src": "episodes/14-cecilia-payne-starlight/lookdev/ep14_v2_nb_1929_vindication.mp4",
+      "start_sec": 41.875,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "08",
+    "beat": "Beat 08 \u2014 Showstopping 3-Colorway 3/4 Relief ORION-ONLY Spotlight Finale (Archival 1850 -> Gilded -> Ahsoka)",
+    "src": "web-engine-captures/cardstock-v2/cardstock_rose_orion_spotlight.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 47.125,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0827,
+    "end_sec": 52.6667
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "\"IMPOSSIBLE.\"",
+        "line2": "HARVARD, 1925",
+        "resting_overlay_png": "episodes/14-cecilia-payne-starlight/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          290
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 4.22,
+        "exit_dur_sec": 0.22,
+        "sfx_pitch": 1.12,
+        "sfx_pan": 0.0
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "cecilia_tag",
+        "title": "Cecilia Payne",
+        "era": "Harvard \u00b7 1925",
+        "resting_overlay_png": "episodes/14-cecilia-payne-starlight/edit/overlays/tag_cecilia_payne.png",
+        "center_xy": [
+          770,
+          390
+        ],
+        "enter_sec": 4.72,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 7.72,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "25-year-old grad student (4.72s)",
+        "sfx_pitch": 1.06,
+        "sfx_pan": 0.2
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "iron_vs_hydrogen_b2",
+        "icon_src": "episodes/14-cecilia-payne-starlight/assets/popin_iron_vs_hydrogen.png",
+        "width_px": 760,
+        "theme": "light",
+        "resting_overlay_png": "episodes/14-cecilia-payne-starlight/edit/overlays/pop_iron_vs_hydrogen_b2.png",
+        "center_xy": [
+          540,
+          420
+        ],
+        "enter_sec": 8.4,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 13.05,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Everyone assumed stars were giant balls of hot iron, just like Earth's core (8.40s)"
+      },
+      {
+        "id": "iron_vs_hydrogen_b5",
+        "icon_src": "episodes/14-cecilia-payne-starlight/assets/popin_iron_vs_hydrogen.png",
+        "width_px": 540,
+        "theme": "dark",
+        "resting_overlay_png": "episodes/14-cecilia-payne-starlight/edit/overlays/pop_iron_vs_hydrogen_b5.png",
+        "center_xy": [
+          540,
+          1325
+        ],
+        "enter_sec": 27.8,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 31.1,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "stars aren't made of iron at all (27.80s -> exits cleanly before 74% Hydrogen bars surge at 31.67s)"
+      }
+    ],
+    "medallions": [
+      {
+        "id": "russell_medallion",
+        "portrait_src": "episodes/14-cecilia-payne-starlight/assets/portrait_henry_russell.png",
+        "name": "Henry Norris Russell",
+        "era": "Princeton",
+        "bg_tint_outer": [
+          219,
+          226,
+          214
+        ],
+        "resting_overlay_png": "episodes/14-cecilia-payne-starlight/edit/overlays/pop_henry_russell.png",
+        "center_xy": [
+          745,
+          515
+        ],
+        "enter_sec": 37.9,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 41.55,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "Even senior astronomer Henry Norris Russell (37.90s)",
+        "sfx_pitch": 1.08,
+        "sfx_pan": 0.16
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/14-cecilia-payne-starlight/edit/overlays/finale_whisper_watermark.png",
+      "text": "Pathfindr \u00b7 Map of the Heavens",
+      "enable_start_sec": 47.18,
+      "enable_end_sec": 52.67,
+      "fade_in_start_sec": 47.28,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 52.28,
+      "fade_out_dur_sec": 0.38
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.0,
+        "end_sec": 1.38,
+        "lines": [
+          "In 1925,"
+        ],
+        "highlight": "1925",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 1.46,
+        "end_sec": 3.68,
+        "lines": [
+          "the most famous astronomers",
+          "on Earth"
+        ],
+        "highlight": "famous astronomers",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 3.68,
+        "end_sec": 5.55,
+        "lines": [
+          "told a 25-year-old",
+          "grad student"
+        ],
+        "highlight": "25-year-old",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 5.55,
+        "end_sec": 7.62,
+        "lines": [
+          "her discovery was impossible."
+        ],
+        "highlight": "impossible.",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.28,
+        "end_sec": 11.65,
+        "lines": [
+          "Everyone assumed stars were",
+          "giant balls of hot iron,"
+        ],
+        "highlight": "hot iron,",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.86,
+        "end_sec": 13.08,
+        "lines": [
+          "just like Earth's core."
+        ],
+        "highlight": "Earth's core.",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.72,
+        "end_sec": 14.88,
+        "lines": [
+          "Cecilia Payne"
+        ],
+        "highlight": "Cecilia Payne",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 14.92,
+        "end_sec": 17.18,
+        "lines": [
+          "sailed from Cambridge, England",
+          "to Harvard,"
+        ],
+        "highlight": "Cambridge, England",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.4,
+        "end_sec": 19.98,
+        "lines": [
+          "where women still weren't",
+          "granted formal degrees,"
+        ],
+        "highlight": "formal degrees,",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 20.12,
+        "end_sec": 22.48,
+        "lines": [
+          "and split starlight",
+          "through glass prisms"
+        ],
+        "highlight": "glass prisms",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 22.52,
+        "end_sec": 24.3,
+        "lines": [
+          "to read its hidden barcode."
+        ],
+        "highlight": "hidden barcode.",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 25.05,
+        "end_sec": 27.36,
+        "lines": [
+          "Her math revealed",
+          "something shocking:"
+        ],
+        "highlight": "something shocking:",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 27.62,
+        "end_sec": 29.62,
+        "lines": [
+          "stars aren't made",
+          "of iron at all."
+        ],
+        "highlight": "iron at all.",
+        "theme": "dark",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 29.92,
+        "end_sec": 32.6,
+        "lines": [
+          "They're almost entirely",
+          "hydrogen and helium\u2014"
+        ],
+        "highlight": "hydrogen and helium",
+        "theme": "dark",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 32.84,
+        "end_sec": 35.8,
+        "lines": [
+          "a million times more abundant",
+          "than anyone believed."
+        ],
+        "highlight": "a million times",
+        "theme": "dark",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 36.68,
+        "end_sec": 39.28,
+        "lines": [
+          "Even senior astronomer",
+          "Henry Norris Russell"
+        ],
+        "highlight": "Henry Norris Russell",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 39.28,
+        "end_sec": 41.9,
+        "lines": [
+          "urged her to call her own",
+          "result spurious\u2014"
+        ],
+        "highlight": "spurious",
+        "theme": "light",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 42.16,
+        "end_sec": 43.88,
+        "lines": [
+          "until four years later,"
+        ],
+        "highlight": "four years later,",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 43.98,
+        "end_sec": 47.26,
+        "lines": [
+          "when his own data proved",
+          "she had been right all along."
+        ],
+        "highlight": "right all along.",
+        "theme": "dark",
+        "y_center": 1675,
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 47.92,
+        "end_sec": 49.62,
+        "lines": [
+          "Every single star on your map"
+        ],
+        "highlight": "Every single star",
+        "theme": "dark",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 49.68,
+        "end_sec": 51.77,
+        "lines": [
+          "burns with the recipe",
+          "she decoded."
+        ],
+        "highlight": "recipe she decoded.",
+        "theme": "dark",
+        "png": "episodes/14-cecilia-payne-starlight/edit/overlays/cap_21.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/14-cecilia-payne-starlight/audio/ep14_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_cosmic_prism.mp3",
+      "src_offset_sec": 25.0,
+      "base_volume": 0.115,
+      "outro_bloom_start_sec": 51.55,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.24,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 52.15,
+      "fade_out_dur_sec": 0.5
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/14-cecilia-payne-starlight/edit/ep14_v1_foley_sfx.wav",
+      "volume": 0.88
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/14-cecilia-payne-starlight/edit/ep14_cecilia_payne_v1.mp4",
+    "poster_png": "episodes/14-cecilia-payne-starlight/edit/ep14_poster.png",
+    "manifest_json": "episodes/14-cecilia-payne-starlight/edit/ep14_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/14-cecilia-payne-starlight/qa/ep14_v1_contact_sheet_8f.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      10.2,
+      16.5,
+      22.0,
+      33.8,
+      39.6,
+      45.2,
+      51.8
+    ],
+    "qa_finale_3colorways_png": "episodes/14-cecilia-payne-starlight/qa/ep14_finale_3colorways_qa.png",
+    "qa_finale_timestamps_sec": [
+      47.9,
+      49.9,
+      51.8
+    ]
+  }
+}

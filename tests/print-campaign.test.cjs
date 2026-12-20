@@ -17,11 +17,16 @@ test('campaign event sanitizer bounds identifiers and engagement values',()=>{
 test('track-click fails open, rejects off-site destinations and redirects to prints',async()=>{
  const original={SUPABASE_URL:process.env.SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY:process.env.SUPABASE_SERVICE_ROLE_KEY,PRINTS_ORIGIN:process.env.PRINTS_ORIGIN};
  delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SERVICE_ROLE_KEY;process.env.PRINTS_ORIGIN='https://www.pathfindr.world';
- const handler=require('../api/track-click.js');
+ const handler=require('../api/track.js');
  const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(){this.ended=true;}};
  await handler({url:'/api/track-click?campaign=mahalo20_launch&link=main_cta&cid=cust_1&to=https%3A%2F%2Fevil.example%2F',headers:{host:'www.pathfindr.world'},socket:{}},res);
  assert.equal(res.statusCode,302);
  assert.equal(res.headers.Location,'https://www.pathfindr.world/prints/');
+ const openRes={headers:{},setHeader(k,v){this.headers[k]=v;},end(body){this.body=body;this.ended=true;}};
+ await handler({url:'/api/track-open?campaign=mahalo20_launch&cid=cust_1',headers:{host:'www.pathfindr.world'},socket:{}},openRes);
+ assert.equal(openRes.statusCode,200);
+ assert.equal(openRes.headers['Content-Type'],'image/gif');
+ assert.ok(Buffer.isBuffer(openRes.body)&&openRes.body.length>0);
  for(const [key,value]of Object.entries(original))if(value===undefined)delete process.env[key];else process.env[key]=value;
 });
 

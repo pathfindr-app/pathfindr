@@ -1,0 +1,482 @@
+/**
+ * Map of the Heavens — Locked Pricing Matrix, Entitlements & PWA Install Controller
+ * =================================================================================
+ * Pricing Matrix (Locked):
+ *   - Free Stargazer ($0): Live Tonight's Sky, Sun Sign, Lesson I, watermarked print preview,
+ *     physical print & merch checkout enabled.
+ *   - Full Folio ($12.99 one-time): All 3 themes, all 3 sky veils, complete birth chart,
+ *     unlimited profiles, full time travel (24H-1Y), all 6 Leda guide lessons, clean PNG export,
+ *     + $10 physical print credit (FOLIO10).
+ *   - Daily Oracle ($3.99/mo or $29.99/yr): Everything in Full Folio + Daily personalized AI &
+ *     Leda voiced sky walkthrough, synastry, 15% off all physical products (ORACLE15).
+ *   - Physical Unlock Bonus: Any physical print or heavyweight merch order $49+ unlocks
+ *     Full Folio for free!
+ *
+ * Payment Compliance Split:
+ *   - Physical goods (ALL platforms — Web, iOS, Android): Stripe Checkout + Apple Pay
+ *     (Apple Guideline 3.1.3(e) — 0% Apple cut, IAP prohibited for physical goods).
+ *   - Digital goods (Native iOS/Android Capacitor): RevenueCat IAP + mandatory Restore Purchases.
+ *   - Digital goods (Web / PWA): Stripe Checkout.
+ */
+
+export const HEAVENS_PRICING = Object.freeze({
+  PHYSICAL_UNLOCK_THRESHOLD_CENTS: 4900,
+  SUB_49_US_SHIPPING_CENTS: 695,
+  FULL_FOLIO_PRINT_CREDIT_CENTS: 1000,
+  ORACLE_PHYSICAL_DISCOUNT_PCT: 15,
+  tiers: {
+    free: {
+      id: "free",
+      sku: "HVN-DIG-FREE",
+      name: "Free Stargazer",
+      priceLabel: "$0",
+      billing: "free",
+      features: ["live_sky", "sun_sign", "lesson_1", "physical_checkout"],
+      summary: "Live Tonight's Sky, Sun Sign, Lesson I, watermarked preview & physical print store.",
+    },
+    full_folio: {
+      id: "full_folio",
+      sku: "HVN-DIG-FOLIO",
+      name: "Full Folio",
+      priceCents: 1299,
+      priceLabel: "$12.99 one-time",
+      billing: "one_time",
+      printCreditCode: "FOLIO10",
+      printCreditCents: 1000,
+      features: [
+        "live_sky", "sun_sign", "lesson_1", "physical_checkout",
+        "all_finishes", "all_veils", "complete_birth_chart",
+        "unlimited_profiles", "full_time_travel", "all_guide_lessons",
+        "clean_png_export", "print_credit_10",
+      ],
+      summary: "All 6 themes, all 3 sky veils, complete birth chart, full time travel (24H–1Y), all 6 Leda lessons + $10 print credit.",
+    },
+    daily_oracle: {
+      id: "daily_oracle",
+      skuMonthly: "HVN-DIG-ORACLE-MO",
+      skuAnnual: "HVN-DIG-ORACLE-YR",
+      name: "Daily Oracle",
+      monthlyCents: 399,
+      annualCents: 2999,
+      monthlyLabel: "$3.99 / mo",
+      annualLabel: "$29.99 / yr",
+      billing: "subscription",
+      discountCode: "ORACLE15",
+      physicalDiscountPct: 15,
+      features: [
+        "live_sky", "sun_sign", "lesson_1", "physical_checkout",
+        "all_finishes", "all_veils", "complete_birth_chart",
+        "unlimited_profiles", "full_time_travel", "all_guide_lessons",
+        "clean_png_export", "daily_ai_oracle", "synastry", "physical_discount_15",
+      ],
+      summary: "Daily personalized AI + Leda voiced sky walkthrough, synastry, and 15% off all prints & heavyweight apparel.",
+    },
+  },
+});
+
+const ENTITLEMENT_STORAGE_KEY = "pathfindr_heavens_entitlement_v1";
+const WAITLIST_STORAGE_KEY = "pathfindr_heavens_waitlist_v1";
+const PROD_PRINTS_API_BASE = "https://www.pathfindr.world/api/prints";
+
+export function isNativeCapacitor() {
+  if (typeof window === "undefined") return false;
+  if (window.Capacitor?.isNativePlatform?.()) return true;
+  if (window.location?.protocol === "capacitor:") return true;
+  return false;
+}
+
+/**
+ * Resolve `/api/prints` safely for BOTH web origins and Capacitor native WebView origins
+ * (`capacitor://localhost` / `https://localhost` inside native iOS/Android shells).
+ */
+export function resolvePrintsApiUrl(action) {
+  const qs = action ? `?action=${encodeURIComponent(action)}` : "";
+  if (typeof window !== "undefined") {
+    const isNative = isNativeCapacitor();
+    const isNativeLocalhost = isNative && (window.location?.hostname === "localhost" || window.location?.protocol === "capacitor:");
+    if (isNative || isNativeLocalhost) {
+      const configured = window.PathfindrConfig?.stripe?.physicalCheckoutEndpoint || PROD_PRINTS_API_BASE;
+      return `${configured.replace(/\?.*$/, "")}${qs}`;
+    }
+  }
+  return `/api/prints${qs}`;
+}
+
+/**
+ * Map PathfindrPayments.restorePurchases() / activeEntitlements response into canonical Heavens tier.
+ */
+export function resolveTierFromPaymentsResult(result) {
+  if (!result || typeof result !== "object") return null;
+  if (["free", "full_folio", "daily_oracle"].includes(result.tier)) {
+    return result.tier === "free" ? null : result.tier;
+  }
+  if (result.hasDailyOracle || result.activeEntitlements?.heavens_daily_oracle) {
+    return "daily_oracle";
+  }
+  if (
+    result.hasFullFolio ||
+    result.isPremium ||
+    result.activeEntitlements?.heavens_full_folio ||
+    result.activeEntitlements?.premium
+  ) {
+    return "full_folio";
+  }
+  return null;
+}
+
+/**
+ * Apple Guideline 3.1.3(e) & Google Play compliant payment rail router.
+ */
+export function getPaymentRail(productKind = "physical") {
+  if (productKind === "physical") {
+    return "stripe_apple_pay";
+  }
+  return isNativeCapacitor() ? "revenuecat_iap" : "stripe_checkout";
+}
+
+function readStoredEntitlement() {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(ENTITLEMENT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && ["free", "full_folio", "daily_oracle"].includes(parsed.tier)) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeStoredEntitlement(state) {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(ENTITLEMENT_STORAGE_KEY, JSON.stringify(state));
+    }
+  } catch {}
+}
+
+export function createEntitlementController({ enforceGate = false } = {}) {
+  let state = readStoredEntitlement() || {
+    tier: "free",
+    unlockedVia: null,
+    orderId: null,
+    printCreditAvailable: false,
+    updatedAt: null,
+  };
+  let gateEnforced = Boolean(enforceGate);
+  const listeners = new Set();
+
+  // Detect Stripe checkout return and schedule verified server entitlement refresh (NEVER self-grant from URL params!)
+  let pendingCheckoutVerify = false;
+  if (typeof window !== "undefined") {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("paywall") === "1") gateEnforced = true;
+      if (sp.get("checkout") === "success" || sp.has("session_id")) {
+        pendingCheckoutVerify = true;
+      }
+    } catch {}
+  }
+
+  function emit() {
+    for (const fn of listeners) {
+      try { fn(getState()); } catch {}
+    }
+  }
+
+  function getState() {
+    return {
+      ...state,
+      gateEnforced,
+      nativeApp: isNativeCapacitor(),
+      physicalPaymentRail: getPaymentRail("physical"),
+      digitalPaymentRail: getPaymentRail("digital"),
+    };
+  }
+
+  function hasFeature(featureKey) {
+    // Preserve all free / QA workflows when paywall gate is in preview mode
+    if (!gateEnforced) return true;
+    const tierDef = HEAVENS_PRICING.tiers[state.tier] || HEAVENS_PRICING.tiers.free;
+    return tierDef.features.includes(featureKey);
+  }
+
+  function getPhysicalPerk() {
+    if (state.tier === "daily_oracle") {
+      return {
+        code: "ORACLE15",
+        label: "15% Daily Oracle Member Savings",
+        type: "percent",
+        value: 15,
+      };
+    }
+    if (state.tier === "full_folio" && state.printCreditAvailable) {
+      return {
+        code: "FOLIO10",
+        label: "$10 Full Folio Print Credit",
+        type: "fixed_cents",
+        value: 1000,
+      };
+    }
+    return null;
+  }
+
+  function applyPhysicalOrderUnlock(totalCents, orderId = null) {
+    if (Number(totalCents) >= HEAVENS_PRICING.PHYSICAL_UNLOCK_THRESHOLD_CENTS && state.tier === "free") {
+      state = {
+        ...state,
+        tier: "full_folio",
+        unlockedVia: "physical_order_49_plus",
+        orderId,
+        printCreditAvailable: false,
+        updatedAt: new Date().toISOString(),
+      };
+      writeStoredEntitlement(state);
+      emit();
+      return true;
+    }
+    return false;
+  }
+
+  function setTier(tier, { unlockedVia = "manual", printCreditAvailable = false } = {}) {
+    if (!["free", "full_folio", "daily_oracle"].includes(tier)) return;
+    state = {
+      ...state,
+      tier,
+      unlockedVia,
+      printCreditAvailable: tier === "full_folio" ? Boolean(printCreditAvailable) : false,
+      updatedAt: new Date().toISOString(),
+    };
+    writeStoredEntitlement(state);
+    emit();
+  }
+
+  function applyPaymentsEntitlementResult(result, unlockedVia = "payments_sync") {
+    const resolvedTier = resolveTierFromPaymentsResult(result);
+    if (resolvedTier) {
+      setTier(resolvedTier, {
+        unlockedVia,
+        printCreditAvailable: resolvedTier === "full_folio" && state.tier === "free",
+      });
+      return resolvedTier;
+    }
+    return null;
+  }
+
+  async function restorePurchases() {
+    if (typeof window !== "undefined" && window.PathfindrPayments?.restorePurchases) {
+      try {
+        const restored = await window.PathfindrPayments.restorePurchases();
+        const mappedTier = applyPaymentsEntitlementResult(restored, isNativeCapacitor() ? "revenuecat_restore" : "account_restore");
+        return {
+          restored: Boolean(mappedTier || state.tier !== "free"),
+          rail: getPaymentRail("digital"),
+          tier: state.tier,
+          error: restored?.error || null,
+        };
+      } catch (err) {
+        return {
+          restored: state.tier !== "free",
+          rail: getPaymentRail("digital"),
+          tier: state.tier,
+          error: err?.message || "Could not restore purchases right now.",
+        };
+      }
+    }
+    return { restored: state.tier !== "free", rail: getPaymentRail("digital"), tier: state.tier };
+  }
+
+  function onChange(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }
+
+  // Listen for live entitlement updates dispatched by payments.js (e.g. native RevenueCat purchase/restore)
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("pathfindr:entitlement-updated", (ev) => {
+      const detail = ev?.detail;
+      if (detail && typeof detail === "object") {
+        if (detail.tier === "free" && detail.reset === true) {
+          setTier("free", { unlockedVia: detail.source || "entitlement_reset" });
+          return;
+        }
+        const mapped = applyPaymentsEntitlementResult(detail, detail.source || "entitlement_event");
+        if (mapped) return;
+      }
+      const stored = readStoredEntitlement();
+      if (stored && stored.tier !== state.tier) {
+        state = { ...state, ...stored };
+        emit();
+      }
+    });
+
+    if (pendingCheckoutVerify) {
+      window.addEventListener("load", () => {
+        restorePurchases().catch(() => {});
+      }, { once: true });
+    }
+  }
+
+  return {
+    getState,
+    hasFeature,
+    getPhysicalPerk,
+    applyPhysicalOrderUnlock,
+    applyPaymentsEntitlementResult,
+    setTier,
+    setGateEnforced(v) { gateEnforced = Boolean(v); emit(); },
+    restorePurchases,
+    needsCheckoutVerify: () => pendingCheckoutVerify,
+    onChange,
+  };
+}
+
+/**
+ * Progressive Web App Install & Native App Store Waitlist Drawer Controller.
+ * Registers `./sw.js`, captures `beforeinstallprompt`, detects iOS/Android/Standalone,
+ * and powers the subtle box-free esoteric "Install App / Native Coming Soon" drawer.
+ */
+export function createPwaController({
+  drawerEl,
+  backdropEl,
+  openBtns = [],
+  closeBtn = null,
+  installBtn = null,
+  statusEl = null,
+  iosStepsEl = null,
+  waitlistForm = null,
+  waitlistEmailInput = null,
+  waitlistStatusEl = null,
+  onOpen = null,
+} = {}) {
+  let deferredPrompt = null;
+  let isOpen = false;
+
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = typeof window !== "undefined" && (
+    window.matchMedia?.("(display-mode: standalone)")?.matches ||
+    window.navigator?.standalone === true
+  );
+
+  // Register clean static + network-first HTML service worker (web/PWA only, skipped inside native Capacitor)
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator && !isNativeCapacitor()) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    }, { once: true });
+  }
+
+  function syncUi() {
+    if (installBtn) {
+      installBtn.hidden = isStandalone || (!deferredPrompt && isIos);
+      installBtn.textContent = deferredPrompt ? "Install Heavens App" : "Add to Home Screen";
+    }
+    if (iosStepsEl) {
+      iosStepsEl.hidden = isStandalone || (!isIos && Boolean(deferredPrompt));
+    }
+    if (statusEl) {
+      if (isStandalone) {
+        statusEl.textContent = "Installed on your home screen. Live sky updates arrive automatically.";
+      } else if (deferredPrompt) {
+        statusEl.textContent = "Ready to install directly as a full-screen standalone app.";
+      } else if (isIos) {
+        statusEl.textContent = "Install free on iOS Safari right now — full-screen sky with zero browser bars.";
+      } else {
+        statusEl.textContent = "Add Map of the Heavens to your home screen for instant offline ephemeris access.";
+      }
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      syncUi();
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      if (statusEl) statusEl.textContent = "Map of the Heavens has been installed.";
+      if (installBtn) installBtn.hidden = true;
+    });
+  }
+
+  function setOpen(next) {
+    isOpen = Boolean(next);
+    if (isOpen && typeof onOpen === "function") onOpen();
+    if (drawerEl) drawerEl.hidden = !isOpen;
+    if (backdropEl) backdropEl.hidden = !isOpen;
+    syncUi();
+  }
+
+  for (const btn of openBtns) {
+    btn?.addEventListener("click", () => setOpen(true));
+  }
+  closeBtn?.addEventListener("click", () => setOpen(false));
+  backdropEl?.addEventListener("click", () => setOpen(false));
+
+  installBtn?.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      try {
+        const choice = await deferredPrompt.userChoice;
+        if (choice?.outcome === "accepted" && statusEl) {
+          statusEl.textContent = "Installing Map of the Heavens to your home screen...";
+        }
+      } catch {}
+      deferredPrompt = null;
+      syncUi();
+      return;
+    }
+    if (iosStepsEl) iosStepsEl.hidden = false;
+  });
+
+  // Restore saved waitlist email state
+  try {
+    const saved = typeof localStorage !== "undefined" ? localStorage.getItem(WAITLIST_STORAGE_KEY) : null;
+    if (saved && waitlistStatusEl) {
+      waitlistStatusEl.textContent = `You're on the Native App Store list (${saved}).`;
+    }
+  } catch {}
+
+  waitlistForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = String(waitlistEmailInput?.value || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      if (waitlistStatusEl) waitlistStatusEl.textContent = "Please enter a valid email address.";
+      return;
+    }
+    const submitBtn = waitlistForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    if (waitlistStatusEl) waitlistStatusEl.textContent = "Reserving your early-access spot\u2026";
+    try {
+      const res = await fetch(resolvePrintsApiUrl("waitlist"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, platform: isIos ? "ios" : "android" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.ok === false || json?.persisted === false) {
+        if (waitlistStatusEl) {
+          waitlistStatusEl.textContent = json?.error || "Could not save your signup right now. Please try again shortly.";
+        }
+        return;
+      }
+      try {
+        if (typeof localStorage !== "undefined") localStorage.setItem(WAITLIST_STORAGE_KEY, email);
+      } catch {}
+      if (waitlistStatusEl) waitlistStatusEl.textContent = "Reserved — we'll notify you when Native iOS & Android launch.";
+      if (waitlistEmailInput) waitlistEmailInput.value = "";
+    } catch {
+      if (waitlistStatusEl) waitlistStatusEl.textContent = "Network unavailable — please retry when online to reserve your spot.";
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  syncUi();
+  return {
+    open: () => setOpen(true),
+    close: () => setOpen(false),
+    isOpen: () => isOpen,
+  };
+}

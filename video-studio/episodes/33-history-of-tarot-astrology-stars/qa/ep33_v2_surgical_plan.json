@@ -1,0 +1,63 @@
+{
+  "ep_num": 33,
+  "slug": "33-history-of-tarot-astrology-stars",
+  "is_merch_push": true,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Rule D gap across entire V1 episode (0.00s-49.75s): zero beats showcase the real Pathfindr mobile app, desktop web studio, or Blender 3D smartphone mockup. Both Beat 04 (18.00s-22.375s, frame 20.8s) and Beat 09 finale (43.625s-49.75s, frame 46.8s) reuse the exact same dark borderless cardstock_dune_tarot_zenith.mp4 clip.",
+    "Rule B violation across Beats 05 -> 06a -> 06b (22.375s-32.50s, 10.125s continuous): three consecutive product/magic-square card cuts (cycles_tarot_front_macro_glide.mp4 -> cycles_tarot_back_magic_square_glide.mp4 -> framed ms_05_scorpio_dune_tarot_tarot_back.png), including a direct back-to-back flat/macro magic-square card cut from Beat 06a to Beat 06b.",
+    "Rule C narrative mismatch on Beats 06a and 06b (26.625s-32.50s): Beat 06a shows a Leo magic square card back while VO says 'the thirty-six numbered pip cards', and Beat 06b shows a Scorpio natal ephemeris/magic-square card back (frame 31.0s) while VO narrates 'mirrored ancient Egypt's thirty-six 10° sky decans.'",
+    "Visual repetition on Beat 07 (32.50s-37.75s): reuses the static plate ep33_plate_tarot_cosmos_wheel.png of the exact same cosmos wheel already seen animated in Beat 03 (ep33_omni_tarot_cosmos_wheel.mp4), creating 3 consecutive dark/static stretches before Beat 08."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_dune_tarot_zenith.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Rule D (Beat 04 ONLY; Beat 09 finale_transition uses phone_06_tarot_to_3d.mp4): replaces the duplicate dark Dune Tarot Zenith circle on Beat 04 ('aligned with the twelve zodiac signs') with the real Pathfindr mobile app ARCHIVAL_SUN Solstice Ecliptic & 12 Houses live demo on sunlit parchment, eliminating the Beat 04/09 duplicate and introducing a bright mobile UI beat."
+    },
+    {
+      "old_substr": "library/tarot-foil/cycles_tarot_back_magic_square_glide.mp4",
+      "new_rel_path": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_v2_nb_tarocchi_pip_cards.png",
+      "reason": "Rule B & C (Beat 06a): breaks the back-to-back product card run after Beat 05 (cycles_tarot_front_macro_glide.mp4) and removes the misplaced Leo magic-square back (already featured in Beat 08's dual reveal), replacing it with a Ken Burns plate of bespoke 15th-century numbered pip cards matching 'the thirty-six numbered pip cards' (update Beat 06a kind to ken_burns_plate)."
+    },
+    {
+      "old_substr": "library/magic-squares/ms_05_scorpio_dune_tarot_tarot_back.png",
+      "new_rel_path": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_v2_nb_egyptian_36_decans.png",
+      "reason": "Rule B & C (Beat 06b): kills the back-to-back magic-square card cut from Beat 06a -> 06b and replaces the unrelated Scorpio natal ephemeris card back with a dedicated editorial illustration of ancient Egypt's 36 ten-degree sky decans (update Beat 06b kind from framed_archival_pushin to ken_burns_plate)."
+    },
+    {
+      "old_substr": "episodes/33-history-of-tarot-astrology-stars/assets/ep33_plate_tarot_cosmos_wheel.png",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4",
+      "reason": "Rule D & pacing (Beat 07): replaces the repeated Beat 03 cosmos-wheel plate with the live Pathfindr Desktop Web App Studio (CELESTIAL_SKY star compass & planetary sky explorer) for 'Every shuffle became a pocket-sized universe of planets, elements, and starlight,' preventing 3 static Ken Burns plates in a row (update Beat 07 kind to video)."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "06a",
+      "target_filename": "ep33_v2_nb_tarocchi_pip_cards.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine espresso ink illustration on textured cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS. Vertical 9:16 composition showing a curved fan of antique 15th-century Italian hand-gilded numbered tarot pip cards (chalices, crossed golden swords, botanical staves, and sunburst coins) resting over a pale indigo celestial chart with brass compass dividers, calm uncluttered top and bottom bands for UI plaques and captions.",
+      "reason": "Directly illustrates 'and the thirty-six numbered pip cards' on Beat 06a (26.625s-29.625s) per Rule C and breaks the consecutive physical-card macro sequence between Beat 05 and Beat 06b per Rule B."
+    },
+    {
+      "beat_id": "06b",
+      "target_filename": "ep33_v2_nb_egyptian_36_decans.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on textured cotton parchment #FAF3E6, terracotta coral, deep Nile lapis-indigo, and champagne brass accents, NO TEXT, NO LETTERS, NO NUMBERS. Vertical 9:16 composition depicting an ancient Egyptian temple astronomical ceiling star-wheel divided into thirty-six crisp 10-degree golden decan wedges with stylized rising decan constellations and golden solar bark above warm sandstone temple columns overlooking the twilight Nile, calm uncluttered top and bottom bands for UI plaques and captions.",
+      "reason": "Directly illustrates 'mirrored ancient Egypt's thirty-six 10° sky decans' on Beat 06b (29.625s-32.50s) per Rule C, replacing the off-topic Scorpio natal magic-square card back seen at 31.0s."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "batch6_clean_finale",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_06_tarot_to_3d.mp4",
+    "ending_rationale": "Ep 33 is a designated Merch-Push episode (is_merch_push=true) and a Batch 6 build whose single integrated VO already ends cleanly without any double-ending clash: Beat 08 (37.75s-43.625s) says 'You can even explore your own personal gold-foil tarot card and sky map at pathfindr.world' over library/tarot-foil/cycles_tarot_dual_reveal.mp4 (100% Rule E audio-visual match), flowing directly into Beat 09 (43.625s-49.75s) 'Follow along for daily astronomy and astrology, drop your favorite card below, and join our community.' Upgrading Beat 09's finale_transition.src from the duplicate cardstock_dune_tarot_zenith.mp4 to web-engine-captures/v2-phone-renders/phone_06_tarot_to_3d.mp4 (Blender 5.3 EEVEE 3D sunlit smartphone mockup running the live Tarot-to-3D Explorer app) fulfills Rule D with a clean single ending."
+  },
+  "special_fixes": [
+    "Preserve Beats 01a (ep33_omni_renaissance_tarocchi.mp4), 01b (ep33_plate_renaissance_tarocchi.png), 02 (ep33_route_map.mp4), 03 (ep33_omni_tarot_cosmos_wheel.mp4), 05 (cycles_tarot_front_macro_glide.mp4 + popin_tarot_renaissance_sun.png + shimmer SFX), and 08 (cycles_tarot_dual_reveal.mp4 + badge_pathfindr_cta), plus audio-beds/score_esoteric_tarot_velvet.mp3.",
+    "Assign the two occurrences of cardstock_dune_tarot_zenith.mp4 separately in timeline.json so they never duplicate: Beat 04 (clips[4].src) -> web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4 (speed ~1.0, crop/fit 1080x1920); Beat 09 (finale_transition.src) -> web-engine-captures/v2-phone-renders/phone_06_tarot_to_3d.mp4.",
+    "Convert Beat 06a (26.625s-29.625s) in timeline.json from kind='video' to kind='ken_burns_plate' using plate_src='episodes/33-history-of-tarot-astrology-stars/assets/ep33_v2_nb_tarocchi_pip_cards.png' (zoom_start 1.02 -> zoom_end 1.10), and convert Beat 06b (29.625s-32.50s) from kind='framed_archival_pushin' to kind='ken_burns_plate' using plate_src='episodes/33-history-of-tarot-astrology-stars/assets/ep33_v2_nb_egyptian_36_decans.png' (zoom_start 1.02 -> zoom_end 1.11).",
+    "Convert Beat 07 (32.50s-37.75s) in timeline.json from kind='ken_burns_plate' to kind='video' with src='web-engine-captures/v2-app-demos/desktop_sky_compass_explorer.mp4' (src_start_sec 0.0, speed 1.0, keep_foley false).",
+    "Update top plaque major_arcana_plaque (Beat 04, plaque_04_zodiac.png) line2 from 'Dune Tarot Zenith · Twelve Zodiac Houses' to 'Pathfindr Live Sky · Twelve Zodiac Houses' so the plaque accurately labels the ARCHIVAL_SUN mobile app capture.",
+    "Write V2 outputs alongside V1 without overwriting V1 backups: edit/ep33_tarot_astrology_v2.mp4 and qa/ep33_v2_contact_sheet_8f.png, verified at 1080x1920 24fps, -14.0 +/- 0.5 LUFS, TP <= -1.2 dBTP."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "ep_num": 31,
+  "slug": "31-same-stars-different-myths-orion",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 02b (10.75-13.875s, V1 contact sheet 10.9s), Beat 04b (25.50-27.875s), and Beat 05a (27.875-31.375s, V1 contact sheet 29.8s) all use the banned Blender Grease Pencil floating-balls clip (episodes/31-same-stars-different-myths-orion/blender/ep31_gp_orion_five_cultures.mp4) on a flat grey disc over a dark navy void.",
+    "Beat 03b (cardstock_sky_orion_spotlight.mp4, 17.0-20.125s) cuts directly into Beat 04a (cardstock_rose_stars_drift.mp4, 20.125-25.5s) creating a back-to-back sky-map cut; frame 20.4s shows a generic pink starfield with no Orion/Mrigashira focus before the medallion pop-in at 22.05s, followed immediately by Beat 04b and Beat 05a.",
+    "Beat 07 finale (43.125-50.55s, V1 contact sheet 48.7s) uses web-engine-captures/cardstock-v2/cardstock_3colorway_orion_morph.mp4, which transitions through Gilded Obsidian and banned legacy Ahsoka Hologram styling instead of showcasing the real sunlit Pathfindr web/mobile app.",
+    "V1 post-assembly CTA (ep31_v1_manifest.json and contact sheet frames 58.1s / 59.5s) appended merch-push cta_04_generator_magic_square.wav + cycles_tarot_back_magic_square_glide.mp4 showing a Leo magic square on an Orion episode, violating both the 25/75 non-merch assignment (Ep 31 is non-merch) and subject accuracy.",
+    "Three gp_callouts (callout_betelgeuse_orion, callout_sirius_arrow, callout_shen_generals) are pixel-locked to coordinates inside the banned GP render and appear faint/barely legible during fade-in (10.9s)."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/31-same-stars-different-myths-orion/blender/ep31_gp_orion_five_cultures.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_archival_orion_click.mp4",
+      "reason": "Purge banned Blender GP clip in Beat 02b (Ancient Greece Orion) and showcase the real Pathfindr mobile app interactively tapping & highlighting Orion on ASA_SMITH_1850 cardstock; override Beat 04b to cardstock_rose_orion_spotlight.mp4 and Beat 05a to Nano Banana ep31_v2_nb_china_shen_generals.png (see special_fixes) so all three GP beats do not collapse to the same clip."
+    },
+    {
+      "old_substr": "web-engine-captures/cardstock-v2/cardstock_3colorway_orion_morph.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/desktop_archival_orion_studio.mp4",
+      "reason": "Replace legacy dark Gilded Obsidian / Ahsoka Hologram 3-colorway morph in Beat 07 with the sunlit parchment Desktop Web App showcase of Pathfindr Studio isolating Orion."
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "04a",
+      "target_filename": "ep31_v2_nb_vedic_mrigashira_deer.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine sepia ink illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, depicting ancient Vedic India sandstone astronomical terrace and curved stone yantra steps beneath a rich twilight indigo sky where golden star lines outline Orion as Mrigashira the leaping sacred cosmic deer looking toward blazing Sirius, vertical 9:16 composition, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces generic pink drifting stars (cardstock_rose_stars_drift.mp4) in Beat 04a, breaks the back-to-back sky-map cut after Beat 03b (cardstock_sky_orion_spotlight.mp4), and directly illustrates 'In India's Vedic sky, Orion's stars formed Mrigashira - the head of a sacred cosmic deer'."
+    },
+    {
+      "beat_id": "05a",
+      "target_filename": "ep31_v2_nb_china_shen_generals.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine ink illustration on cotton parchment #FAF3E6, terracotta coral, jade celadon, and champagne brass accents, depicting three dignified ancient Chinese imperial astronomer-generals (Shen) in ceremonial robes standing on a stone courtyard terrace beneath three blazing aligned belt stars of Orion and an engraved bronze armillary sphere, vertical 9:16 composition, NO TEXT, NO LETTERS, NO NUMBERS.",
+      "reason": "Replaces the third banned Blender GP clip in Beat 05a ('In ancient China, those three belt stars were Shen - three royal generals') and prevents a back-to-back sky-map cut between Beat 04b (cardstock_rose_orion_spotlight.mp4) and Beat 05a."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_07_next_sky_story.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_01_skins_tour.mp4",
+    "ending_rationale": "Ep 31 is in the 75% community/curiosity pool (is_merch_push=false). Replacing V1's mismatched Leo magic-square merch tail (cta_04_generator_magic_square.wav + cycles_tarot_back_magic_square_glide.mp4) with cta_07_next_sky_story.wav paired with the sunlit Blender 5.3 EEVEE 3D phone mockup (phone_01_skins_tour.mp4) right after Beat 07's Desktop Studio Orion showcase (desktop_archival_orion_studio.mp4) delivers a clean single curiosity ending while showcasing both Desktop and 3D Mobile Pathfindr app experiences."
+  },
+  "special_fixes": [
+    "Per-beat GP replacement routing (do NOT apply a single clip to all three GP slots): Beat 02b -> web-engine-captures/v2-app-demos/mobile_archival_orion_click.mp4 (src_start_sec=0.0, speed=1.0, blend_slowmo=false); Beat 04b ('pierced by blazing Sirius') -> web-engine-captures/cardstock-v2/cardstock_rose_orion_spotlight.mp4 (src_start_sec=0.0, speed=1.0, blend_slowmo=false); Beat 05a -> convert from video to ken_burns_plate using ep31_v2_nb_china_shen_generals.png.",
+    "Convert Beat 04a from kind='video' (cardstock_rose_stars_drift.mp4) to kind='ken_burns_plate' using ep31_v2_nb_vedic_mrigashira_deer.png with gentle zoom push-in (1.03 -> 1.12), and remove or hide popin_mrigashira_deer in Beat 04a if it overlaps the painted cosmic deer in the upper-middle sky.",
+    "Remove all three GP-locked entries in overlays.gp_callouts (callout_betelgeuse_orion, callout_sirius_arrow, callout_shen_generals) from timeline.json so leader hairlines do not point at empty background after replacing ep31_gp_orion_five_cultures.mp4.",
+    "Update Beat 07 finale_transition (desktop_archival_orion_studio.mp4) to src_start_sec=0.0, speed=1.0, blend_slowmo=false so the Desktop UI demo plays cleanly at native speed without slow-mo frame blending.",
+    "Update timeline.json outputs and assemble_ep31.py output targets to V2 paths (master MP4 in edit/ per v2_catalog_manifest.json and qa/ep31_v2_contact_sheet_8f.png) while preserving V1 backups intact."
+  ]
+}

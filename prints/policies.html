@@ -1,40 +1,323 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Ordering & privacy · Pathfindr Prints</title>
-  <link rel="stylesheet" href="/prints/shop.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0a" />
+  <title>Shipping, Returns &amp; Privacy Policies · Pathfindr Prints</title>
+  <meta name="description" content="Evergreen production and shipping timelines, damaged-item replacement guarantees, and custom birth-sky privacy disclosures for Pathfindr Prints, Tarot Cards, Heavyweight Tees, and 3D Relief Maps." />
+  <link rel="canonical" href="https://www.pathfindr.world/prints/policies" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0a'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d88c'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261219b" />
+  <script src="/prints/telemetry.js" defer></script>
   <script src="/prints/campaign.js" defer></script>
+  <style>
+    :root {
+      --pol-line: rgba(217, 197, 152, 0.22);
+      --pol-line-strong: rgba(244, 216, 140, 0.44);
+      --pol-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body {
+      background: #0b0b0a;
+      color: #f1e7d2;
+      font-family: "EB Garamond", Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      line-height: 1.68;
+    }
+
+    .pol-main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+
+    .pol-kicker {
+      margin: 0 0 10px;
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #dfcca2;
+    }
+
+    .pol-main h1 {
+      margin: 0 0 12px;
+      font-weight: 400;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.12;
+      color: #f1e7d2;
+    }
+
+    .pol-meta {
+      margin: 0 0 36px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--pol-line);
+      font-size: 16px;
+      font-style: italic;
+      color: #9b8f79;
+    }
+
+    .pol-main h2 {
+      margin: 48px 0 16px;
+      padding-top: 28px;
+      border-top: 1px solid var(--pol-line);
+      font-weight: 400;
+      font-size: clamp(24px, 3.2vw, 30px);
+      line-height: 1.24;
+      color: #f4d88c;
+    }
+
+    .pol-main h2.is-first {
+      margin-top: 8px;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .pol-main p {
+      margin: 0 0 16px;
+      color: #cabda4;
+    }
+
+    .pol-main strong {
+      font-weight: 600;
+      color: #f1e7d2;
+    }
+
+    .pol-main ul {
+      margin: 0 0 20px;
+      padding-left: 1.35rem;
+      color: #cabda4;
+    }
+
+    .pol-main li {
+      margin-bottom: 10px;
+    }
+
+    .pol-main li::marker {
+      color: #dfcca2;
+    }
+
+    .pol-main a {
+      color: #f4d88c;
+      text-decoration: underline;
+      text-decoration-color: rgba(244, 216, 140, 0.36);
+      text-underline-offset: 0.2em;
+    }
+
+    .pol-main a:hover,
+    .pol-main a:focus-visible {
+      color: #f1e7d2;
+      text-decoration-color: #f4d88c;
+    }
+
+    .pol-main code {
+      font-family: var(--pol-mono);
+      font-size: 0.8em;
+      color: #dfcca2;
+      background: transparent;
+    }
+
+    .pol-table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 20px 0 28px;
+      border-top: 1px solid var(--pol-line-strong);
+      border-bottom: 1px solid var(--pol-line-strong);
+    }
+
+    .pol-table {
+      width: 100%;
+      min-width: 620px;
+      border-collapse: collapse;
+      font-size: 16px;
+      line-height: 1.55;
+      color: #cabda4;
+      background: transparent;
+    }
+
+    .pol-table th,
+    .pol-table td {
+      padding: 14px 14px 14px 0;
+      border-bottom: 1px solid var(--pol-line);
+      vertical-align: top;
+      text-align: left;
+      background: transparent;
+    }
+
+    .pol-table th + th,
+    .pol-table td + td {
+      padding-left: 16px;
+    }
+
+    .pol-table thead th {
+      font-weight: 400;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #f4d88c;
+      border-bottom: 1px solid var(--pol-line-strong);
+      padding-top: 14px;
+      padding-bottom: 12px;
+    }
+
+    .pol-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .pol-table td:first-child {
+      color: #f1e7d2;
+    }
+
+    .pol-guarantee {
+      margin: 20px 0 24px;
+      padding-left: 1.25rem;
+      border-left: 1px solid var(--pol-line-strong);
+    }
+
+    .pol-guarantee p:last-child {
+      margin-bottom: 0;
+    }
+
+    .pol-return {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--pol-line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      font-size: 16px;
+    }
+
+    @media (max-width: 720px) {
+      body {
+        font-size: 17px;
+      }
+
+      .pol-main {
+        padding: 36px 18px 56px;
+      }
+
+      .pol-table {
+        font-size: 15px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <header>
-    <a class="brand" href="/prints/">pathfindr <span>PRINTS · HAWAIʻI</span></a>
-    <a href="/prints/builder">Make your map ↗</a>
+  <a class="pf-skip" href="#main">Skip to policies</a>
+
+  <header class="pf-topbar">
+    <div class="pf-topbar-inner">
+      <a class="pf-brand" href="/prints/">Pathfindr <span>Prints &amp; Policies</span></a>
+      <nav class="pf-nav" aria-label="Store navigation">
+        <a href="/">Home</a>
+        <a href="/heavens/">Map of the Heavens</a>
+        <a href="/prints/">Prints</a>
+        <a href="/prints/studio">3D Relief Maps</a>
+        <a class="is-active" href="/prints/policies" aria-current="page">Policies</a>
+        <a href="/privacy">Privacy</a>
+      </nav>
+    </div>
   </header>
-  <main class="policy">
-    <p class="eyebrow">PATHFINDR PRINTS</p>
-    <h1>A few things to know.</h1>
-    <p>Contact: <a href="mailto:help@pathfindr.world">help@pathfindr.world</a>. Last updated September 8, 2026.</p>
-    <h2>Ordering status</h2>
-    <p>Digital artwork, unframed prints, and framed prints can be previewed in the map builder. Ordering availability is shown for each island and format before payment. Review your artwork and the final checkout total before paying.</p>
-    <h2>Your custom artwork</h2>
-    <p>You choose the places, spelling, dates, descriptions, and personal memories. Review every part of the full-size proof before ordering. Map data is generalized for decorative artwork and is not intended for navigation. Example memories are fictional demo text.</p>
-    <h2 id="delivery">Prints &amp; delivery</h2>
-    <p>Physical prints are made to order by Prodigi. Choose an unframed fine art print or a classic wood frame in the builder. Digital orders include a high-resolution PNG for personal use, with a private download link after payment. The available size, destination, price, shipping charge, and applicable tax must be shown before payment. After our artwork check, supplier production typically takes 1–4 days. Carrier transit is additional and varies by product and destination. We do not guarantee an arrival date or offer rush delivery; contact us before ordering for a time-sensitive occasion.</p>
-    <h2>Changes, damage & order problems</h2>
-    <p>Contact us promptly to request a change or cancellation; changes may not be possible after production begins. For a damaged or incorrect print, email your order reference and photographs so we can arrange an appropriate replacement or refund. Personalized products are made to your approved artwork; change-of-mind returns are not generally offered. This does not limit any rights you have under applicable consumer law.</p>
-    <h2>Your information</h2>
-    <p>Your in-progress design is saved in this browser on your device. Anyone using the same browser profile may be able to open it. Save a design file if you want a separate backup. Clearing browser storage removes the local copy.</p>
-    <p>If you sign in and save a map, your email address, saved artwork, and sign-in information are stored using Supabase. Your maps are private to your account. Social sign-in is processed by your chosen provider. Optional news and offers require a separate opt-in, which you can turn off in My saved maps.</p>
-    <p>Place searches are sent to our place-search service and its geocoding provider. Avoid putting sensitive personal information into search queries or public-facing artwork. When you order, we share the artwork and information needed to process payment, produce the print, and deliver your order with the relevant service providers.</p>
-    <p>Optional writing assistance uses OpenAI. Research sends the selected place name and map location to find supporting public sources. When you request spelling review, the selected entry text is also sent to OpenAI. Public place facts and source links may be reused for other maps; personal memories are not stored in that shared fact library. AI responses are requested without application-side conversation storage. Usage controls keep a keyed hash of the request address; old usage records are removed during subsequent usage checks. Review proposed text and sources before applying a suggestion; you can keep or restore your own wording. Spelling flags do not automatically change any text.</p>
-    <p>We keep a simple, cookie-free count of print-shop page views; these count records do not include an IP address, browser identifier, or referrer. For email campaigns, links may also pass through a first-party redirect so we can count clicks, approximate time on the print shop, scroll depth, coupon use, and checkout progress. Those campaign records may store campaign identifiers, a hashed IP address when available, browser/referrer details, and bounded event details, but not your private map text or receipt-access token.</p>
-    <p>With your permission, we use the Meta Pixel to measure visits, product views, checkout starts and purchases and to help show relevant ads. This may share technical browser information, the island and edition viewed, and purchase value and currency with Meta. Advertising cookies are off until you choose Allow. Choose Advertising privacy to change your choice; Global Privacy Control and Do Not Track keep this tracking off. Declining does not affect shopping. We do not include your personal map text, chosen private places or receipt-access token in advertising events. If you email us, we use your message to answer your request. We do not sell your personal memories or add you to a marketing list just because you use the builder.</p>
-    <p>To request access to or deletion of information you have sent us, contact the email above. Some transaction records may need to be retained for accounting, fraud prevention, or legal obligations.</p>
-    <h2>Map credits</h2>
-    <p>Map data includes <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, Hawaiʻi Statewide GIS shoreline data, and University of Hawaiʻi HMRG / PacIOOS terrain and bathymetry sources. Geographic names and illustrative map styling do not imply government endorsement.</p>
-    <p><a href="/prints/">Return to Pathfindr Prints</a></p>
+
+  <main id="main" class="pol-main">
+    <p class="pol-kicker">Pathfindr Prints &middot; Maui, Hawai&#699;i</p>
+    <h1>Shipping, Returns &amp; Privacy Policies</h1>
+    <p class="pol-meta">Last updated December 19, 2026 &middot; Direct support: <a href="mailto:help@pathfindr.world">help@pathfindr.world</a> &middot; Text 808-250-7337</p>
+
+    <h2 id="delivery" class="is-first">Production &amp; Shipping Timelines</h2>
+    <p>Every Pathfindr print, gold-foil tarot card, heavyweight birth-sky tee, and 3D relief map is produced to order with specialist fulfillment partners. Exact pricing, shipping charges, and applicable tax are shown transparently before you pay.</p>
+
+    <div class="pol-table-scroll">
+      <table class="pol-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Specialist Partner</th>
+            <th>Production Time</th>
+            <th>Shipping &amp; Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>5&times;7 Gold-Foil Tarot Cards</strong><br>Heavyweight matte &amp; 22k gold-foil gilded editions</td>
+            <td>QPMN / MakePlayingCards</td>
+            <td><strong>3&ndash;5 business days</strong></td>
+            <td>Carrier transit follows production; live shipping rate shown at checkout before payment.</td>
+          </tr>
+          <tr>
+            <td><strong>Archival, Cotton Rag, 22k Gold-Foil &amp; Framed Sky Prints</strong></td>
+            <td>Prodigi</td>
+            <td><strong>2&ndash;4 business days</strong><br>(+1&ndash;2 days for solid wood frames)</td>
+            <td><strong>Free US shipping on orders $49+.</strong> Framed and international shipping rates are quoted live before checkout.</td>
+          </tr>
+          <tr>
+            <td><strong>Heavyweight Magic Square Birth-Sky Tees</strong></td>
+            <td>Printify / Monster Digital (US)</td>
+            <td><strong>2&ndash;4 business days</strong> (US DTG)</td>
+            <td><strong>Free US shipping</strong> on direct web orders. Also available on <strong>TikTok Shop US</strong> with a <strong>5-business-day made-to-order (MTO) SLA</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>3D Relief Maps</strong><br>Hawai&#699;i &amp; Mainland USGS archival editions</td>
+            <td>Prodigi</td>
+            <td><strong>2&ndash;4 business days</strong><br>(+1&ndash;2 days if framed)</td>
+            <td><strong>Free US Express shipping on unframed relief maps.</strong> Framed delivery and international shipping are shown live before checkout.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>International orders outside the United States may be subject to local import duties, VAT, or customs fees levied by the destination country unless collected at checkout.</p>
+
+    <h2 id="artwork">Studio Quality Review &amp; Custom Artwork</h2>
+    <p>You choose the date, optional time, location, places, spelling, and custom text on your piece. Review the full-size preview carefully before completing payment. Our Maui studio inspects custom print files before releasing them to production so alignment, contrast, and text remain crisp. Cartographic maps and celestial plates are crafted for decorative and reflective enjoyment and are not intended for navigation.</p>
+
+    <h2 id="guarantee">Tracking, Changes &amp; Damaged-Item Guarantee</h2>
+    <div class="pol-guarantee">
+      <p><strong>Automatic Tracking:</strong> Order confirmations, studio review updates, and carrier tracking links are emailed automatically as soon as your package leaves production.</p>
+      <p><strong>Free Replacement for Damaged or Misprinted Items:</strong> If any print, frame, tarot card, or tee arrives damaged, misprinted, or defective, email <a href="mailto:help@pathfindr.world">help@pathfindr.world</a> or text <strong>808-250-7337</strong> within 14 days of delivery with your order reference and a couple of photos. We will arrange a free replacement or full refund promptly.</p>
+      <p><strong>Order Changes &amp; Personalized Returns:</strong> Reach out right away if you notice a typo or address change &mdash; we can update orders prior to production, though changes cannot be made once printing has started. Because custom birth skies and personalized maps are made specifically to your approved artwork, change-of-mind returns are not generally offered. Nothing in this policy limits any non-waivable consumer rights under applicable law.</p>
+    </div>
+
+    <h2 id="privacy-summary">Custom Birth-Sky Data &amp; Provider Privacy Summary</h2>
+    <p>We keep personal data minimal and transparent across both the print shop and Map of the Heavens. For full legal disclosures, see our <a href="/privacy">Global Privacy Policy</a> and <a href="/data-retention">Data Retention &amp; Deletion Schedule</a>.</p>
+    <ul>
+      <li><strong>100% Local Previews:</strong> Experimenting with dates, times, and cities in the Celestial Art Generator (<code>/prints/</code>) and Map of the Heavens (<code>/heavens/</code>) runs entirely in your browser. Unsaved drafts stay in your browser storage on your device until you clear them.</li>
+      <li><strong>Optional Free Accounts (Up to 10 Saved Skies):</strong> If you sign in to save up to 10 birth skies, anniversaries, or custom maps, your saved entries are stored privately in encrypted <strong>Supabase PostgreSQL</strong> protected by Row Level Security (<code>auth.uid() = user_id</code>), accessible only to you, and deletable in 1 click at any time.</li>
+      <li><strong>Strict Order-Only Sharing:</strong> When you place a custom order, we share only the artwork and shipping/contact details required to process payment and deliver your specific product with <strong>Stripe</strong> (PCI-DSS Level 1 payments; card numbers never touch our servers), <strong>Prodigi</strong> (prints, frames, and 3D relief maps via a 7-day expiring signed artwork URL), <strong>Printify / Monster Digital US</strong> (heavyweight tees), <strong>QPMN / MakePlayingCards</strong> (5&times;7 tarot cards), and <strong>Resend</strong> (order receipts and tracking emails). Orders placed on <strong>TikTok Shop US</strong> are checked out under TikTok's Privacy Policy and transmitted via Printify MTO strictly to produce and ship your tee. We never sell your birth dates, personal memories, or order history to data brokers.</li>
+      <li><strong>City Search &amp; Optional Island-Builder Writing Help:</strong> Searching a city outside our bundled offline 435-city catalog sends only the city search string to geocoding providers &mdash; never your name, email, or birth date. Optional place-fact research and spellcheck inside the island-map builder use <strong>OpenAI</strong> requested with <code>store: false</code> (OpenAI never receives Map of the Heavens birth dates).</li>
+      <li><strong>Analytics &amp; Opt-In Advertising Privacy:</strong> First-party storefront telemetry helps us fix broken previews and measure checkout reliability without capturing personal map text, private notes, email addresses, or receipt tokens. Optional web advertising pixels (Meta / TikTok) are <strong>off by default</strong>, fire only after affirmative opt-in consent, and remain blocked automatically when Global Privacy Control (GPC) or Do Not Track is enabled.</li>
+      <li><strong>Access &amp; Deletion Requests:</strong> Delete saved entries or your account in 1 click inside account settings, or email <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a> (or <a href="mailto:help@pathfindr.world">help@pathfindr.world</a>). Verified deletion requests are completed within 7 days.</li>
+    </ul>
+
+    <h2 id="credits">Map &amp; Astronomical Credits</h2>
+    <p>Geographic and topographic map data includes <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">&copy; OpenStreetMap contributors</a>, Hawai&#699;i Statewide GIS shoreline data, University of Hawai&#699;i HMRG / PacIOOS terrain and bathymetry sources, and public-domain USGS geologic and topographic archive plates. Celestial positions are computed from bundled public astronomical catalogs. Illustrative map styling does not imply government endorsement.</p>
+
+    <div class="pol-return">
+      <a href="/prints/">&larr; Return to Pathfindr Prints</a>
+      <a href="/privacy">Read Full Global Privacy Policy</a>
+      <a href="/data-retention">View Data Retention Schedule</a>
+      <a href="/terms">Terms of Service</a>
+    </div>
   </main>
+
+  <footer class="pf-footer">
+    <div class="pf-footer-inner">
+      <a class="pf-brand" href="/prints/">Pathfindr Prints <span>Maui, Hawai&#699;i</span></a>
+      <div class="pf-footer-links">
+        <a href="/">Home</a>
+        <a href="/heavens/">Map of the Heavens</a>
+        <a href="/prints/">Prints</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/data-retention">Data Retention</a>
+        <a href="/terms">Terms</a>
+        <a href="mailto:help@pathfindr.world">help@pathfindr.world</a>
+      </div>
+      <p class="pf-footer-note">Built by one guy in Maui.</p>
+    </div>
+  </footer>
 </body>
 </html>

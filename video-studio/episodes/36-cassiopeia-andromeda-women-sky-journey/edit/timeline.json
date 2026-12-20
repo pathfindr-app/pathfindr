@@ -1,0 +1,614 @@
+{
+  "episode_id": "36-cassiopeia-andromeda-women-sky-journey",
+  "version": "v1",
+  "title": "How Two Royal Women Claimed Half the Northern Sky: Cassiopeia & Andromeda",
+  "theme": "ROSE_AMETHYST",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 55.7083,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Opening Hook (Hero Omni 1.2 Flash: Queen Cassiopeia & Princess Andromeda at Jaffa Sea Cliffs beneath W-Crown & Andromeda Spiral)",
+      "kind": "video",
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/assets/ep36_omni_cassiopeia_andromeda.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 5.5,
+      "src_start_sec": 0.0,
+      "speed": 0.9154,
+      "keep_foley": true,
+      "foley_volume": 0.16
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 ROSE_AMETHYST Intact 360\u00b0 Pink Zenith Globe with Live Brass Compass (Strict 1.0x Uncropped!)",
+      "kind": "video",
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/_v2_fitted_clips/v2_fit_01b_mobile_rose_andromeda_cassiopeia.mp4",
+      "start_sec": 5.5,
+      "duration_sec": 5.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "strict_uncropped": true,
+      "keep_foley": false
+    },
+    {
+      "id": "02",
+      "beat": "Beat 02 \u2014 Queen Cassiopeia of Aethiopia (Tactile Watercolor Plate Ken Burns Royal Portrait Push-In)",
+      "kind": "video",
+      "start_sec": 10.75,
+      "duration_sec": 7.25,
+      "pan_x_start": -0.05,
+      "pan_x_end": -0.08,
+      "pan_y_start": -0.04,
+      "pan_y_end": 0.01,
+      "keep_foley": false,
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/_v2_fitted_clips/v2_fit_02_ep36_v2_nb_cassiopeia_boast.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 Intentional GIS Mythic Route Map (AETHIOPIA -> JAFFA COAST -> AEGEAN SEA, 1.0x Uncropped)",
+      "kind": "video",
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/assets/ep36_route_map.mp4",
+      "start_sec": 18.0,
+      "duration_sec": 6.05,
+      "src_start_sec": 0.0,
+      "speed": 0.909,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Princess Andromeda Defiant on the Jaffa Cliff Edge (Ken Burns Intimate Push-In Toward Sea & Horizon)",
+      "kind": "video",
+      "start_sec": 24.05,
+      "duration_sec": 5.4,
+      "pan_x_start": 0.04,
+      "pan_x_end": 0.09,
+      "pan_y_start": 0.06,
+      "pan_y_end": 0.03,
+      "keep_foley": false,
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/lookdev/ep36_v2_nb_andromeda_perseus_aegean.mp4",
+      "src_start_sec": 0.0,
+      "speed": 1.0
+    },
+    {
+      "id": "04",
+      "beat": "Beat 04 \u2014 Lifted Forever into the Northern Vault (ROSE_AMETHYST Pink Cardstock Spotlighting ONLY Cassiopeia & Andromeda)",
+      "kind": "video",
+      "src": "web-engine-captures/cardstock-v2/cardstock_rose_cassiopeia_andromeda.mp4",
+      "start_sec": 29.45,
+      "duration_sec": 5.65,
+      "src_start_sec": 0.0,
+      "speed": 0.973,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.35,
+      "keep_foley": false
+    },
+    {
+      "id": "05",
+      "beat": "Beat 05 \u2014 Andromeda Galaxy M31 2.5 Million Light-Years (ROSE_AMETHYST Pure Pink Cardstock Stars Bed + Crown & Galaxy Medallion Pop-In + 2.5M Light-Years Badge)",
+      "kind": "video",
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/_v2_fitted_clips/v2_fit_05_desktop_rose_andromeda_skins.mp4",
+      "start_sec": 35.1,
+      "duration_sec": 12.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "blend_slowmo": true,
+      "stop_pad_sec": 0.5,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Archival Rose Collectible Magic Square & Sky Globe Cardstock Macro Glide (Explore Your Own Northern Sky Map)",
+      "kind": "video",
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/_v2_fitted_clips/v2_fit_06a_mobile_skin_switcher_tour.mp4",
+      "start_sec": 47.1,
+      "duration_sec": 4.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "stop_pad_sec": 0.65,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "06b",
+    "beat": "Beat 06b \u2014 22k Gold-Foil Dual Tarot Card Reveal right on pathfindr.world CTA + Warm Community Exhale",
+    "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/_v2_fitted_clips/v2_fit_finale_phone_02_andromeda_click.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 50.25,
+    "xfade_duration_sec": 0.3,
+    "speed": 1.0,
+    "end_sec": 55.7083
+  },
+  "overlays": {
+    "top_plaques": [
+      {
+        "id": "hook_title",
+        "line1": "CASSIOPEIA & ANDROMEDA",
+        "line2": "Two Royal Women Who Claimed the Northern Sky",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/plaque_01_hook.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.2,
+        "exit_sec": 10.75,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "queen_boast_plaque",
+        "line1": "AETHIOPIA TO JAFFA COAST",
+        "line2": "Queen Cassiopeia \u00b7 Storm Across the Mediterranean",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/plaque_02_myth.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 10.75,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 24.05,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "andromeda_defiant_plaque",
+        "line1": "PRINCESS ANDROMEDA",
+        "line2": "Defiant by the Waves \u00b7 Rescued Across the Aegean",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/plaque_03_andromeda.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 24.05,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 29.45,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "northern_vault_plaque",
+        "line1": "THE NORTHERN VAULT",
+        "line2": "Cassiopeia & Andromeda \u00b7 Archival Rose Sky",
+        "accent": "rose_gold",
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/plaque_04_vault.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 29.45,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 35.1,
+        "exit_dur_sec": 0.18
+      },
+      {
+        "id": "andromeda_galaxy_plaque",
+        "line1": "ANDROMEDA GALAXY \u00b7 M31",
+        "line2": "2.5 Million Light-Years \u00b7 Visible to the Naked Eye",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/plaque_05_galaxy.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 35.1,
+        "enter_dur_sec": 0.18,
+        "exit_sec": 47.1,
+        "exit_dur_sec": 0.2
+      }
+    ],
+    "badges": [
+      {
+        "id": "andromeda_distance_badge",
+        "title": "2.5 MILLION LIGHT-YEARS",
+        "subtitle": "Andromeda Galaxy (M31) \u00b7 Farthest Naked-Eye Object",
+        "accent": "blush_pearl",
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/badge_andromeda_m31.png",
+        "center_xy": [
+          540,
+          1285
+        ],
+        "enter_sec": 41.35,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 46.82,
+        "exit_dur_sec": 0.22
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_crown_galaxy",
+        "icon_src": "episodes/36-cassiopeia-andromeda-women-sky-journey/assets/popin_cassiopeia_crown_galaxy.png",
+        "max_w_px": 470,
+        "max_h_px": 470,
+        "pill_w_px": 640,
+        "pill_title": "ROYAL CROWN & SPIRAL GALAXY",
+        "pill_sub": "Cassiopeia's W-Crown \u00b7 Neighboring Andromeda (M31)",
+        "dark_bg": true,
+        "resting_overlay_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/pop_crown_galaxy.png",
+        "center_xy": [
+          540,
+          745
+        ],
+        "enter_sec": 39.15,
+        "enter_dur_sec": 0.3,
+        "exit_sec": 46.82,
+        "exit_dur_sec": 0.22,
+        "vo_cue_word": "an entire neighboring galaxy (39.30s)"
+      }
+    ],
+    "finale_watermark": {
+      "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "Northern Sky Maps & Gold-Foil Tarot \u00b7 pathfindr.world",
+      "enable_start_sec": 47.1,
+      "enable_end_sec": 55.72,
+      "fade_in_start_sec": 47.1,
+      "fade_in_dur_sec": 0.2,
+      "fade_out_start_sec": 55.7,
+      "fade_out_dur_sec": 0.01
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.08,
+        "end_sec": 2.42,
+        "lines": [
+          "Look north on any",
+          "clear autumn night,"
+        ],
+        "highlight": "clear autumn night,",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.62,
+        "end_sec": 4.55,
+        "lines": [
+          "and half the sky belongs",
+          "to one unforgettable"
+        ],
+        "highlight": "half the sky",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 4.55,
+        "end_sec": 6.96,
+        "lines": [
+          "mother-and-daughter",
+          "story\u2014"
+        ],
+        "highlight": "mother-and-daughter",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.42,
+        "end_sec": 10.58,
+        "lines": [
+          "Queen Cassiopeia",
+          "and Princess Andromeda."
+        ],
+        "highlight": "Cassiopeia",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 10.8,
+        "end_sec": 12.4,
+        "lines": [
+          "In ancient",
+          "Mediterranean myth,"
+        ],
+        "highlight": "Mediterranean myth,",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 12.6,
+        "end_sec": 14.85,
+        "lines": [
+          "Queen Cassiopeia of Aethiopia",
+          "boasted that her beauty"
+        ],
+        "highlight": "Aethiopia",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 14.85,
+        "end_sec": 17.88,
+        "lines": [
+          "outshone the",
+          "sea nymphs\u2014"
+        ],
+        "highlight": "sea nymphs\u2014",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 18.1,
+        "end_sec": 20.15,
+        "lines": [
+          "provoking a storm that",
+          "drove her kingdom"
+        ],
+        "highlight": "provoking a storm",
+        "theme": "rose_light",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 20.15,
+        "end_sec": 21.92,
+        "lines": [
+          "to the rocky coast",
+          "of Jaffa."
+        ],
+        "highlight": "Jaffa.",
+        "theme": "rose_light",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 22.7,
+        "end_sec": 23.96,
+        "lines": [
+          "Chained by",
+          "the waves,"
+        ],
+        "highlight": "Chained",
+        "theme": "rose_light",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 24.1,
+        "end_sec": 26.42,
+        "lines": [
+          "Princess Andromeda",
+          "stood defiant"
+        ],
+        "highlight": "Princess Andromeda",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 26.64,
+        "end_sec": 29.2,
+        "lines": [
+          "until Perseus crossed the",
+          "Aegean to free her,"
+        ],
+        "highlight": "Aegean",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 29.68,
+        "end_sec": 31.6,
+        "lines": [
+          "and both royal women",
+          "were lifted forever"
+        ],
+        "highlight": "both royal women",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 31.6,
+        "end_sec": 33.24,
+        "lines": [
+          "into the",
+          "northern vault."
+        ],
+        "highlight": "northern vault.",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 33.76,
+        "end_sec": 34.72,
+        "lines": [
+          "Even wilder:"
+        ],
+        "highlight": "Even wilder:",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 35.1,
+        "end_sec": 37.35,
+        "lines": [
+          "tucked right beside",
+          "Andromeda's stars"
+        ],
+        "highlight": "Andromeda's stars",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 37.35,
+        "end_sec": 39.0,
+        "lines": [
+          "glows a faint",
+          "smudge\u2014"
+        ],
+        "highlight": "faint",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 39.28,
+        "end_sec": 41.35,
+        "lines": [
+          "an entire neighboring",
+          "galaxy"
+        ],
+        "highlight": "neighboring",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 41.35,
+        "end_sec": 43.36,
+        "lines": [
+          "2.5 million",
+          "light-years away,"
+        ],
+        "highlight": "2.5 million",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 43.52,
+        "end_sec": 45.45,
+        "lines": [
+          "the farthest object",
+          "human eyes can see"
+        ],
+        "highlight": "farthest object",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 45.45,
+        "end_sec": 47.02,
+        "lines": [
+          "without a",
+          "telescope."
+        ],
+        "highlight": "telescope.",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 47.52,
+        "end_sec": 50.45,
+        "lines": [
+          "Explore your own",
+          "northern sky map"
+        ],
+        "highlight": "northern sky map",
+        "theme": "rose_light",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 50.55,
+        "end_sec": 52.46,
+        "lines": [
+          "or gold-foil tarot card",
+          "at pathfindr.world\u2014"
+        ],
+        "highlight": "pathfindr.world\u2014",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 52.82,
+        "end_sec": 54.78,
+        "lines": [
+          "follow along and join",
+          "our community."
+        ],
+        "highlight": "our community.",
+        "theme": "rose_dark",
+        "png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/overlays/cap_24.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/36-cassiopeia-andromeda-women-sky-journey/audio/ep36_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_delphi_oracle.mp3",
+      "src_offset_sec": 48.0,
+      "base_volume": 0.215,
+      "outro_bloom_start_sec": 54.45,
+      "outro_bloom_dur_sec": 0.65,
+      "outro_bloom_volume": 0.34,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 55.12,
+      "fade_out_dur_sec": 0.58
+    },
+    "studio_sfx_stems": [
+      {
+        "id": "oracle_hook",
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 0.02,
+        "volume": 0.26
+      },
+      {
+        "id": "oracle_vault",
+        "src": "audio-beds/sfx_oracle_whisper_bell.wav",
+        "delay_sec": 29.42,
+        "volume": 0.24
+      },
+      {
+        "id": "tarot_shimmer_galaxy",
+        "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+        "delay_sec": 39.15,
+        "volume": 0.28
+      },
+      {
+        "id": "tarot_shimmer_cta",
+        "src": "audio-beds/sfx_tarot_foil_shimmer.wav",
+        "delay_sec": 50.55,
+        "volume": 0.32
+      }
+    ],
+    "foley_sfx": {
+      "generated_wav": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/ep36_v1_foley_sfx.wav",
+      "volume": 0.8
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/ep36_cassiopeia_andromeda_v1.mp4",
+    "poster_png": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/ep36_poster.png",
+    "poster_timestamp_sec": 2.52,
+    "manifest_json": "episodes/36-cassiopeia-andromeda-women-sky-journey/edit/ep36_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/36-cassiopeia-andromeda-women-sky-journey/qa/ep36_contact_sheet_8.png",
+    "qa_sample_timestamps_sec": [
+      1.8,
+      8.2,
+      13.8,
+      20.6,
+      26.8,
+      31.8,
+      42.2,
+      51.8
+    ]
+  }
+}

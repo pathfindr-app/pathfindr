@@ -1,6 +1,15 @@
 /**
- * Build script for Pathfindr
- * Copies web files to dist/ for Capacitor native builds
+ * Mobile Build Script for Pathfindr: Map of the Heavens
+ *
+ * Packages Map of the Heavens (heavens/) as the primary Capacitor mobile app
+ * inside dist/ while keeping the Pathfindr OpenStreetMap road game web-only.
+ *
+ * Security & Compliance Guarantees:
+ * - Stamps releaseBuild = true in dist/config.js (unless --debug-ads / PATHFINDR_DEBUG_ADS=true)
+ *   so production store builds NEVER ship with AdMob test mode enabled.
+ * - Excludes heavens/qa/, heavens/tests/, markdown docs, game.js, prints/server, prints/launch.
+ * - Runs a fail-closed post-build scanner over every file in dist/ to ensure ZERO secrets,
+ *   keystores, .env files, signing info, or server modules ever enter the mobile bundle.
  */
 
 const fs = require('fs');
@@ -8,100 +17,344 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-require('./sync-render-vendor.cjs');
-require('./check-client-vendor.cjs');
-require('./build-miami.cjs');
 
-// Files to copy to dist
-const FILES = [
-    'index.html',
-    'auth-callback.html',
-    'game.js',
-    'styles.css',
-    'config.js',
-    'auth.js',
-    'payments.js',
-    'ads.js',
-    'analytics.js',
-    'build-info.json',
-    'Scanning.wav',
-    'Scanning1.wav',
-    'Found1.wav',
+const DEBUG_ADS =
+  process.argv.includes('--debug-ads') ||
+  process.env.PATHFINDR_DEBUG_ADS === 'true';
+
+// Core native bridge, vendor & legal files copied into dist/
+const CORE_FILES = [
+  'auth-callback.html',
+  'config.js',
+  'consent.js',
+  'auth.js',
+  'payments.js',
+  'ads.js',
+  'vendor/three.module.js',
+  'vendor/three-LICENSE.txt',
+  'vendor/supabase.js',
+  'vendor/capacitor.js',
+  'website/privacy.html',
+  'website/terms.html',
+  'website/data-retention.html',
+  'website/styles.css',
+  'prints/catalog-ssot.js',
+  'prints/catalog-ssot.mjs',
+  'prints/merch-engine.js',
+  'prints/celestial-mockup-compositor.js',
 ];
 
-// Directories to copy
-const DIRS = [
-    'prints',
-    'public',
-    'Visual Assets',
-    'Music',
-    'engine',
-    'data',
-    'vendor',
-    'sounds',
+// Additional vendor subdirectories required by Map of the Heavens (Three.js postprocessing/bloom)
+const VENDOR_DIRS = [
+  'vendor/three-addons',
+];
+
+// Subdirectories inside heavens/ that must NEVER ship in mobile builds
+const HEAVENS_EXCLUDED_DIRS = new Set(['qa', 'tests', '__pycache__', 'node_modules']);
+
+// Forbidden patterns checked against every relative path in dist/ (fail-closed)
+const FORBIDDEN_DIST_PATTERNS = [
+  /(^|\/)\.env(\.|$)/i,
+  /ANDROID_SIGNING_INFO\.md$/i,
+  /keystore\.properties$/i,
+  /key\.properties$/i,
+  /\.(keystore|jks|p8|p12|mobileprovision|cer|pem)$/i,
+  /(^|\/)prints\/server(\/|$)/i,
+  /(^|\/)prints\/launch(\/|$)/i,
+  /(^|\/)heavens\/qa(\/|$)/i,
+  /(^|\/)heavens\/tests(\/|$)/i,
+  /(^|\/)game\.js$/i,
+  /\.editor-sync-key$/i,
 ];
 
 function ensureDir(dir) {
-    if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-    }
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
 }
 
-function copyFile(src, dest) {
-    const srcPath = path.join(ROOT, src);
-    const destPath = path.join(DIST, src);
+function copyFile(relSrc, relDest = relSrc) {
+  const srcPath = path.join(ROOT, relSrc);
+  const destPath = path.join(DIST, relDest);
 
-    if (fs.existsSync(srcPath)) {
-        ensureDir(path.dirname(destPath));
-        fs.copyFileSync(srcPath, destPath);
-        console.log(`  Copied: ${src}`);
+  if (!fs.existsSync(srcPath)) {
+    console.log(`  Skipped (not found): ${relSrc}`);
+    return false;
+  }
+
+  ensureDir(path.dirname(destPath));
+  fs.copyFileSync(srcPath, destPath);
+  return true;
+}
+
+function copyDirRecursive(relDir, excludeRootSubdirs = new Set(), skipMarkdown = false) {
+  const srcPath = path.join(ROOT, relDir);
+  const destPath = path.join(DIST, relDir);
+
+  if (!fs.existsSync(srcPath)) {
+    throw new Error(`Required directory missing: ${relDir}`);
+  }
+
+  ensureDir(destPath);
+
+  let copiedCount = 0;
+  const entries = fs.readdirSync(srcPath, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue;
+
+    const childRel = path.join(relDir, entry.name);
+    if (entry.isDirectory()) {
+      if (excludeRootSubdirs.has(entry.name)) {
+        console.log(`  Excluded non-runtime dir: ${childRel}`);
+        continue;
+      }
+      copiedCount += copyDirRecursive(childRel, new Set(), skipMarkdown);
     } else {
-        console.log(`  Skipped (not found): ${src}`);
+      if (skipMarkdown && entry.name.endsWith('.md')) {
+        continue;
+      }
+      copyFile(childRel);
+      copiedCount += 1;
     }
+  }
+  return copiedCount;
 }
 
-function copyDir(src, dest) {
-    const srcPath = path.join(ROOT, src);
-    const destPath = path.join(DIST, src);
+function copyHeavensDir(relDir) {
+  return copyDirRecursive(relDir, HEAVENS_EXCLUDED_DIRS, true);
+}
 
-    if (!fs.existsSync(srcPath)) {
-        console.log(`  Skipped dir (not found): ${src}`);
-        return;
+function writeMobileRootEntrypoint() {
+  // heavens/index.html declares <base href="/heavens/" />, so placing the app at
+  // dist/heavens/ and routing dist/index.html immediately to /heavens/ preserves
+  // every relative asset, font, binary star catalog, and module path identically
+  // on Capacitor (https://localhost/heavens/) without modifying heavens/.
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="refresh" content="0;url=/heavens/" />
+  <title>Map of the Heavens — Pathfindr</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #040b11;
+      color: #f6d479;
+      font-family: Georgia, serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
+    a { color: #f6d479; }
+  </style>
+  <script>
+    (function () {
+      var target = '/heavens/' + (window.location.search || '') + (window.location.hash || '');
+      window.location.replace(target);
+    })();
+  </script>
+</head>
+<body>
+  <noscript><a href="/heavens/">Open Map of the Heavens</a></noscript>
+</body>
+</html>
+`;
+  fs.writeFileSync(path.join(DIST, 'index.html'), html, 'utf8');
+  console.log('  Generated: dist/index.html -> /heavens/');
+}
 
-    ensureDir(destPath);
+function stampReleaseConfig() {
+  const distConfigPath = path.join(DIST, 'config.js');
+  if (!fs.existsSync(distConfigPath)) {
+    throw new Error('dist/config.js missing after copy!');
+  }
 
-    const entries = fs.readdirSync(srcPath, { withFileTypes: true });
-    for (const entry of entries) {
-        if (entry.name.startsWith('.')) continue;
-        if (src === 'prints' && ['server','launch'].includes(entry.name)) continue;
-        const srcEntry = path.join(src, entry.name);
-        if (entry.isDirectory()) {
-            copyDir(srcEntry);
-        } else {
-            copyFile(srcEntry);
+  let content = fs.readFileSync(distConfigPath, 'utf8');
+  const releaseFlag = !DEBUG_ADS;
+  const updated = content.replace(
+    /releaseBuild:\s*(true|false)/,
+    `releaseBuild: ${releaseFlag}`
+  );
+
+  if (updated === content && releaseFlag) {
+    throw new Error('Failed to stamp releaseBuild flag in dist/config.js');
+  }
+
+  fs.writeFileSync(distConfigPath, updated, 'utf8');
+  console.log(`  Stamped dist/config.js: releaseBuild=${releaseFlag} (admob.testing=${DEBUG_ADS ? 'dev-override' : 'false'})`);
+}
+
+function walkFiles(dir, prefix = '') {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(full, rel));
+    } else {
+      results.push(rel);
+    }
+  }
+  return results;
+}
+
+function verifyDistSecurityGate() {
+  const files = walkFiles(DIST);
+  const violations = [];
+
+  for (const rel of files) {
+    for (const pattern of FORBIDDEN_DIST_PATTERNS) {
+      if (pattern.test(rel)) {
+        violations.push(`Forbidden artifact in dist/: ${rel}`);
+      }
+    }
+  }
+
+  // Verify Map of the Heavens entry points & required Three.js vendor runtime exist
+  const requiredFiles = [
+    'index.html',
+    'heavens/index.html',
+    'vendor/three.module.js',
+    'vendor/three-addons/postprocessing/EffectComposer.js',
+    'vendor/three-addons/shaders/FXAAShader.js',
+  ];
+  for (const reqFile of requiredFiles) {
+    if (!files.includes(reqFile)) {
+      violations.push(`Missing required runtime file: dist/${reqFile}`);
+    }
+  }
+
+  // Parse importmap in dist/heavens/index.html to know which bare specifiers are explicitly mapped
+  const mappedBareSpecifiers = new Set();
+  const heavensIndexPath = path.join(DIST, 'heavens/index.html');
+  if (fs.existsSync(heavensIndexPath)) {
+    const html = fs.readFileSync(heavensIndexPath, 'utf8');
+    const mapMatch = html.match(/<script[^>]*type=["']importmap["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (mapMatch) {
+      try {
+        const parsedMap = JSON.parse(mapMatch[1]);
+        for (const [key, target] of Object.entries(parsedMap.imports || {})) {
+          mappedBareSpecifiers.add(key);
+          const resolved = path.posix.normalize(path.posix.join('heavens', target));
+          if (!fs.existsSync(path.join(DIST, resolved))) {
+            violations.push(`Importmap target missing in dist/: "${key}" -> "${target}" (dist/${resolved})`);
+          }
         }
+      } catch (err) {
+        violations.push(`Invalid JSON in dist/heavens/index.html importmap: ${err.message}`);
+      }
     }
-    console.log(`  Copied dir: ${src}`);
+  }
+
+  // Static & dynamic import integrity gate across ALL .js files in dist/:
+  // 1) Every relative import/export MUST resolve to an existing file in dist/.
+  // 2) ANY unmapped bare npm specifier (e.g. '@revenuecat/purchases-capacitor', '@capacitor-community/admob') FAILS CLOSED!
+  const staticImportRe = /(?:^|[;\n\r])\s*(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?["']([^"'\n\r]+)["']/g;
+  const dynamicImportRe = /\bimport\s*\(\s*["']([^"'\n\r]+)["']\s*\)/g;
+  const stripComments = (code) => code
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/[^\n\r]*/g, '$1');
+
+  for (const rel of files) {
+    if (!rel.endsWith('.js')) continue;
+    // Skip single-file UMD/ESM third-party bundles that contain internal code comments/strings,
+    // while STILL scanning all first-party JS and three-addons ES modules!
+    if (rel === 'vendor/supabase.js' || rel === 'vendor/three.module.js' || rel === 'vendor/capacitor.js') continue;
+
+    const full = path.join(DIST, rel);
+    const cleaned = stripComments(fs.readFileSync(full, 'utf8'));
+
+    const checkSpec = (spec) => {
+      const cleanSpec = spec.split('?')[0].split('#')[0];
+      if (!cleanSpec || cleanSpec.startsWith('http://') || cleanSpec.startsWith('https://')) return;
+      if (cleanSpec.startsWith('./') || cleanSpec.startsWith('../')) {
+        const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(rel), cleanSpec));
+        if (!fs.existsSync(path.join(DIST, resolved))) {
+          violations.push(`Broken relative import in dist/${rel}: "${spec}" -> missing dist/${resolved}`);
+        }
+        return;
+      }
+      if (cleanSpec.startsWith('/')) {
+        const resolved = cleanSpec.replace(/^\/+/, '');
+        if (!fs.existsSync(path.join(DIST, resolved))) {
+          violations.push(`Broken root-relative import in dist/${rel}: "${spec}" -> missing dist/${resolved}`);
+        }
+        return;
+      }
+      // Bare specifier — allowed ONLY if explicitly mapped in importmap (e.g. "three")
+      if (!mappedBareSpecifiers.has(cleanSpec)) {
+        violations.push(`Unmapped bare module specifier in dist/${rel}: "${spec}" (not allowed in unbundled Capacitor WebView)`);
+      }
+    };
+
+    let m;
+    staticImportRe.lastIndex = 0;
+    while ((m = staticImportRe.exec(cleaned)) !== null) {
+      checkSpec(m[1]);
+    }
+    dynamicImportRe.lastIndex = 0;
+    while ((m = dynamicImportRe.exec(cleaned)) !== null) {
+      checkSpec(m[1]);
+    }
+  }
+
+  // Verify production config never leaks releaseBuild: false unless --debug-ads was explicitly requested
+  if (!DEBUG_ADS) {
+    const cfg = fs.readFileSync(path.join(DIST, 'config.js'), 'utf8');
+    if (!/releaseBuild:\s*true/.test(cfg)) {
+      violations.push('dist/config.js does not have releaseBuild: true');
+    }
+  }
+
+  if (violations.length > 0) {
+    console.error('\nSECURITY / COMPLIANCE BUILD GATE FAILED:');
+    for (const v of violations) {
+      console.error(`  [FAIL] ${v}`);
+    }
+    process.exit(1);
+  }
+
+  let totalBytes = 0;
+  for (const rel of files) {
+    totalBytes += fs.statSync(path.join(DIST, rel)).size;
+  }
+
+  console.log(`\nSecurity gate PASSED: ${files.length} files (${(totalBytes / (1024 * 1024)).toFixed(2)} MiB), 0 forbidden artifacts.`);
 }
 
-console.log('Building Pathfindr for mobile...\n');
+console.log('Building Map of the Heavens (Pathfindr Mobile) into dist/...\n');
 
-// Clean dist folder
 if (fs.existsSync(DIST)) {
-    fs.rmSync(DIST, { recursive: true });
+  fs.rmSync(DIST, { recursive: true, force: true });
 }
 ensureDir(DIST);
 
-console.log('Copying files:');
-FILES.forEach(file => copyFile(file));
+console.log('1. Packaging Map of the Heavens (heavens/):');
+const heavensCount = copyHeavensDir('heavens');
+console.log(`  Copied ${heavensCount} runtime files into dist/heavens/`);
 
-console.log('\nCopying directories:');
-DIRS.forEach(dir => copyDir(dir));
+console.log('\n2. Writing mobile root entrypoint:');
+writeMobileRootEntrypoint();
 
-// Ship only playable standalone meshes, never Blender sources, photo references,
-// dioramas, previews, or the source ZIP.
-const landmarks = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/landmarks/washington-dc/manifest.json'), 'utf8'));
-for (const item of landmarks.assets) copyFile(`assets/landmarks/washington-dc/${item.file}`);
+console.log('\n3. Copying shared native bridge, Three.js vendor & legal files:');
+for (const file of CORE_FILES) {
+  if (copyFile(file)) {
+    console.log(`  Copied: ${file}`);
+  }
+}
+for (const vendorDir of VENDOR_DIRS) {
+  const vendorCount = copyDirRecursive(vendorDir);
+  console.log(`  Copied ${vendorCount} vendor files into dist/${vendorDir}/`);
+}
 
-console.log('\nBuild complete! Output in dist/');
+console.log('\n4. Applying release configuration:');
+stampReleaseConfig();
+
+console.log('\n5. Running post-build security & compliance gate:');
+verifyDistSecurityGate();
+
+console.log('\nBuild complete! Output ready in dist/ for Capacitor Android & iOS.');

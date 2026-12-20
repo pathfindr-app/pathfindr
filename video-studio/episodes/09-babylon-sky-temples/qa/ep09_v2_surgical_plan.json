@@ -1,0 +1,48 @@
+{
+  "ep_num": 9,
+  "slug": "09-babylon-sky-temples",
+  "is_merch_push": false,
+  "preserve_approved_body": false,
+  "visual_issues_found": [
+    "Beat 04a (28.92s-33.83s, Frame 32.9s on ep09_v1_contact_sheet_8f.png) uses banned legacy dark stardome asset episodes/09-babylon-sky-temples/blender/ep09_stardome_babylon.mp4 (mirrored obsidian floor + pink/amber laser star dome) while narrating royal sky-watchers on Etemenanki's summit dividing the Sun's yearly path.",
+    "Beat 04b (33.83s-38.00s) uses banned legacy heavens_b2r capture web-engine-captures/heavens_b2r_ep09_12houses_split.mp4 AND creates an immediate back-to-back dark sky-map cut right after Beat 04a stardome.",
+    "Beat 06b (52.00s-57.67s, Frame 53.8s on contact sheet) uses banned legacy dark heavens_b2 capture web-engine-captures/heavens_b2_ep09_gilded_birth_chart.mp4 wrapped in beat06_poster_frame.png ('MAP OF THE HEAVENS') instead of the real interactive Pathfindr app over Babylon.",
+    "V1 appended CTA tail (57.67s-66.50s, Frames 64.3s & 65.7s on contact sheet) pairs cta_05_open_reflection.wav with static dark-brown cardstock_dune_tarot_zenith.mp4 ('PATHFINDR · JOIN THE CONVERSATION'), causing a back-to-back dark sky-circle cut after Beat 06b and missing a sunlit 3D phone/desktop Pathfindr app showcase."
+  ],
+  "string_swaps": [
+    {
+      "old_substr": "episodes/09-babylon-sky-temples/blender/ep09_stardome_babylon.mp4",
+      "new_rel_path": "episodes/09-babylon-sky-temples/edit/_ep9_v2_kenburns_summit_skywatchers.mp4",
+      "reason": "Purges banned *_stardome_*.mp4 asset on Beat 04a, breaks the back-to-back sky-map cut into Beat 04b, and pairs 'From that summit, royal sky-watchers divided the Sun's yearly path' with a bespoke Nano Banana Ken Burns plate (ep09_v2_nb_summit_skywatchers.png)."
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b2r_ep09_12houses_split.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "reason": "Purges banned legacy heavens_b2r capture on Beat 04b and showcases the real Pathfindr mobile app in ARCHIVAL_SUN skin displaying the live ecliptic & 12 equal 30-degree houses during 'into twelve equal thirty-degree houses: the first true zodiac.'"
+    },
+    {
+      "old_substr": "web-engine-captures/heavens_b2_ep09_gilded_birth_chart.mp4",
+      "new_rel_path": "web-engine-captures/v2-app-demos/mobile_emerald_pisces_babylon.mp4",
+      "reason": "Purges banned legacy heavens_b2 capture on Beat 06b and showcases the real Pathfindr mobile app in CELESTIAL_EMERALD skin with Pisces over Babylon clicked & highlighted during 'And you can still watch all seven wanderers cross those twelve houses tonight.'"
+    }
+  ],
+  "nano_banana_inserts": [
+    {
+      "beat_id": "04a",
+      "target_filename": "ep09_v2_nb_summit_skywatchers.png",
+      "prompt": "Warm sunlit After Skool editorial history-book gouache and fine-ink vertical 9:16 illustration on cotton parchment #FAF3E6, terracotta coral and champagne brass accents, NO TEXT. Two ancient Babylonian royal astronomer-priests in lapis-blue and cream linen robes standing atop the sunlit glazed-brick summit terrace of the Etemenanki ziggurat overlooking the Euphrates plain, using champagne-brass sighting rods and a stone meridian ring to trace the golden ecliptic arc of the Sun across the pale dawn sky.",
+      "reason": "Replaces banned dark ep09_stardome_babylon.mp4 on Beat 04a with a sunlit Studio-Bible-matched illustration of royal sky-watchers on Etemenanki's summit, breaking the consecutive sky-map cut into Beat 04b."
+    }
+  ],
+  "ending_plan": {
+    "cta_mode": "replace_cta_tail",
+    "trim_redundant_part_next_sec": 0.0,
+    "cta_wav": "cta_05_open_reflection.wav",
+    "cta_visual": "web-engine-captures/v2-phone-renders/phone_05_lunar_compass.mp4",
+    "ending_rationale": "Ep 09 is a non-merch community/curiosity episode whose pre-CTA body ends cleanly at 57.67s ('cross those twelve houses tonight.') with zero 'part next' overlap. Replacing the dark cardstock_dune_tarot_zenith.mp4 tail with the Blender 5.3 EEVEE 3D sunlit smartphone mockup (phone_05_lunar_compass.mp4 in CELESTIAL_SKY skin over warm cotton parchment) paired with cta_05_open_reflection.wav ('What do you think—does the sky still shape how we measure time?') avoids a sky-map-to-sky-map cut after Beat 06b's full-bleed CELESTIAL_EMERALD mobile UI, varies skin/medium cleanly, and delivers a single authoritative community CTA."
+  },
+  "special_fixes": [
+    "Disable/skip the legacy overlays.poster_neatline (beat06_poster_frame.png 'MAP OF THE HEAVENS') overlay during Beat 06b in assemble_ep09.py / timeline.json so it does not collide with the live Pathfindr mobile app header in mobile_emerald_pisces_babylon.mp4.",
+    "Update caption themes for Beat 04a (captions 11-12) and Beat 06b (captions 21-22) from 'dark' to 'light' if needed for crisp contrast over the sunlit parchment Nano Banana plate and CELESTIAL_EMERALD mobile capture, and remove the Beat 04a 'y_center: 1670' override unless needed."
+  ]
+}

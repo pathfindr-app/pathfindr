@@ -1,0 +1,833 @@
+{
+  "episode_id": "20-gobekli-tepe-star-temple",
+  "version": "v1",
+  "title": "G\u00f6bekli Tepe: The 11,600-Year-Old Star Temple",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24,
+    "total_duration_sec": 53.2083,
+    "sample_rate_hz": 48000,
+    "target_lufs": -14.0,
+    "true_peak_dbtp": -1.5
+  },
+  "clips": [
+    {
+      "id": "01a",
+      "beat": "Beat 01a \u2014 Viral Hook (Twilight Enclosure D Diorama Omni 1.2 Flash + 'G\u00d6BEKLI TEPE \u00b7 11,600 YRS AGO' + PIL Timeline Comparison Bar)",
+      "kind": "video",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_omni_gobekli_tepe.mp4",
+      "start_sec": 0.0,
+      "duration_sec": 4.875,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "01b",
+      "beat": "Beat 01b \u2014 Anatolia Megalithic Sanctuary Push-In (Twilight Enclosure D Plate Ken Burns + Timeline Comparison Bar)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_plate_gobekli_tepe.png",
+      "start_sec": 4.875,
+      "duration_sec": 3.833333,
+      "zoom_start": 1.05,
+      "zoom_end": 1.18,
+      "pan_x_start": 0.0,
+      "pan_x_end": 0.012,
+      "pan_y_start": 0.02,
+      "pan_y_end": 0.06,
+      "keep_foley": false
+    },
+    {
+      "id": "02a",
+      "beat": "Beat 02a \u2014 Single-Site Anatolia GIS Map Part 1 (Southern Turkey / G\u00f6bekli Tepe: 'then deliberately buried it under tons of earth.')",
+      "kind": "video",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_route_map.mp4",
+      "start_sec": 8.708333,
+      "duration_sec": 3.125,
+      "src_start_sec": 0.0,
+      "speed": 0.9,
+      "keep_foley": false
+    },
+    {
+      "id": "02b",
+      "beat": "Beat 02b \u2014 Single-Site Anatolia GIS Map Zoom (G\u00f6bekli Tepe Beacon: 'Welcome to G\u00f6bekli Tepe: concentric rings of')",
+      "kind": "video_zoom",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_route_map.mp4",
+      "start_sec": 11.833333,
+      "duration_sec": 2.958333,
+      "src_start_sec": 2.81,
+      "speed": 0.9,
+      "crop_zoom": 1.12,
+      "crop_center_y_frac": 0.45,
+      "keep_foley": false
+    },
+    {
+      "id": "03a",
+      "beat": "Beat 03a \u2014 16-Ton T-Pillars Scale Pop-In (Enclosure D Limestone Rings Ken Burns + elastic popin_t_pillar_scale.png)",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_plate_gobekli_tepe.png",
+      "start_sec": 14.791667,
+      "duration_sec": 2.708333,
+      "zoom_start": 1.16,
+      "zoom_end": 1.3,
+      "pan_x_start": -0.01,
+      "pan_x_end": 0.015,
+      "pan_y_start": 0.08,
+      "pan_y_end": 0.12,
+      "keep_foley": false
+    },
+    {
+      "id": "03b",
+      "beat": "Beat 03b \u2014 Ice Age Hunter-Gatherers Twilight Drift (Enclosure D Omni Zoom: 'carved by hunter-gatherers at the end of the last Ice Age.')",
+      "kind": "video_zoom",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_omni_gobekli_tepe.mp4",
+      "start_sec": 17.5,
+      "duration_sec": 2.916667,
+      "src_start_sec": 1.9,
+      "speed": 0.95,
+      "crop_zoom": 1.1,
+      "crop_center_y_frac": 0.56,
+      "keep_foley": false
+    },
+    {
+      "id": "04a",
+      "beat": "Beat 04a \u2014 Pillar 43 Vulture Stone Hero Omni 1.2 Flash ('Look closely at Pillar Forty-Three\u2014the famous Vulture Stone.')",
+      "kind": "video",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_omni_vulture_stone.mp4",
+      "start_sec": 20.416667,
+      "duration_sec": 4.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "04b",
+      "beat": "Beat 04b \u2014 Vulture & Glowing Disc Macro Relief Pan ('Carved in crisp relief are a vulture,')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_plate_vulture_stone.png",
+      "start_sec": 24.416667,
+      "duration_sec": 2.958333,
+      "zoom_start": 1.16,
+      "zoom_end": 1.3,
+      "pan_x_start": -0.01,
+      "pan_x_end": 0.02,
+      "pan_y_start": -0.08,
+      "pan_y_end": 0.02,
+      "keep_foley": false
+    },
+    {
+      "id": "04c",
+      "beat": "Beat 04c \u2014 Scorpion to Glowing Solar Disc Macro Pan ('a scorpion, a headless figure, and a glowing circular disc\u2014')",
+      "kind": "ken_burns_plate",
+      "plate_src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_plate_vulture_stone.png",
+      "start_sec": 27.375,
+      "duration_sec": 2.875,
+      "zoom_start": 1.28,
+      "zoom_end": 1.18,
+      "pan_x_start": 0.02,
+      "pan_x_end": 0.0,
+      "pan_y_start": 0.14,
+      "pan_y_end": -0.06,
+      "keep_foley": false
+    },
+    {
+      "id": "05a",
+      "beat": "Beat 05a \u2014 Pillar 43 Solstice Star Map Bridge (Vulture Stone Omni Zoom: 'symbols some researchers read as a literal star map')",
+      "kind": "video_zoom",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_omni_vulture_stone.mp4",
+      "start_sec": 30.25,
+      "duration_sec": 2.75,
+      "src_start_sec": 2.2,
+      "speed": 0.96,
+      "crop_zoom": 1.14,
+      "crop_center_y_frac": 0.44,
+      "keep_foley": false
+    },
+    {
+      "id": "05b",
+      "beat": "Beat 05b \u2014 Scorpius & Ruby-Orange Antares 3D Macro Star-Field ('of Scorpius, Sagittarius, and the summer solstice sun')",
+      "kind": "video",
+      "src": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 33.0,
+      "duration_sec": 3.25,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "05c",
+      "beat": "Beat 05c \u2014 13,000-Year Solstice Star Push-In ('nearly thirteen thousand years ago.')",
+      "kind": "video_zoom",
+      "src": "web-engine-captures/v2-app-demos/mobile_sun_solstice_ecliptic.mp4",
+      "start_sec": 36.25,
+      "duration_sec": 2.416667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.18,
+      "crop_center_y_frac": 0.46,
+      "keep_foley": false
+    },
+    {
+      "id": "06a",
+      "beat": "Beat 06a \u2014 Blender 5.3 Grease Pencil Hero Part 1 (Enclosure D 16-Ton T-Pillars + Twin Central Pillars + Sirius Axis Draw)",
+      "kind": "video",
+      "src": "episodes/20-gobekli-tepe-star-temple/lookdev/ep20_v2_nb_enclosure_d_sirius.mp4",
+      "start_sec": 38.666667,
+      "duration_sec": 3.916667,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "keep_foley": false
+    },
+    {
+      "id": "06b",
+      "beat": "Beat 06b \u2014 Blender 5.3 Grease Pencil Hero Part 2 (Push-In on Twin Central Pillars & Southern Horizon Sirius Beam)",
+      "kind": "video_zoom",
+      "src": "episodes/20-gobekli-tepe-star-temple/edit/_v2_fitted_clips/v2_fit_06b_desktop_sky_compass_explorer.mp4",
+      "start_sec": 42.583333,
+      "duration_sec": 4.0,
+      "src_start_sec": 0.0,
+      "speed": 1.0,
+      "crop_zoom": 1.12,
+      "crop_center_y_frac": 0.46,
+      "keep_foley": false
+    },
+    {
+      "id": "07",
+      "beat": "Beat 07 \u2014 Buried Enclosure D Bookend + 'ONLY 5% EXCAVATED' Bold Stat Badge ('We've only excavated five percent of the site\u2014')",
+      "kind": "video_zoom",
+      "src": "episodes/20-gobekli-tepe-star-temple/assets/ep20_omni_gobekli_tepe.mp4",
+      "start_sec": 46.583333,
+      "duration_sec": 2.375,
+      "src_start_sec": 2.45,
+      "speed": 1.0,
+      "crop_zoom": 1.08,
+      "crop_center_y_frac": 0.56,
+      "keep_foley": false
+    }
+  ],
+  "finale_transition": {
+    "id": "08",
+    "beat": "Beat 08 \u2014 Natural Pathfindr Payoff (Archival 1850 3/4 Relief Isolating ONLY Scorpius + Opaque Dark-Twilight Top Header Plaque + 0.93s Exhale)",
+    "src": "episodes/20-gobekli-tepe-star-temple/edit/_v2_fitted_clips/v2_fit_finale_cardstock_sky_southern_milkyway.mp4",
+    "xfade_type": "fade",
+    "xfade_offset_sec": 48.708333,
+    "xfade_duration_sec": 0.25,
+    "speed": 1.0,
+    "end_sec": 53.2083
+  },
+  "overlays": {
+    "hook_banners": [
+      {
+        "id": "hook_title",
+        "line1": "G\u00d6BEKLI TEPE \u00b7 11,600 YRS AGO",
+        "line2": "ANATOLIA \u00b7 37.22\u00b0 N",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/hook_title.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 0.0,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 4.68,
+        "exit_dur_sec": 0.18
+      }
+    ],
+    "timeline_bars": [
+      {
+        "id": "timeline_comparison",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/timeline_comparison_bar.png",
+        "center_xy": [
+          540,
+          344
+        ],
+        "enter_sec": 0.72,
+        "enter_dur_sec": 0.28,
+        "exit_sec": 8.48,
+        "exit_dur_sec": 0.2,
+        "vo_cue_word": "before Stonehenge (0.72s) -> southern Turkey (8.55s)"
+      }
+    ],
+    "title_tags": [
+      {
+        "id": "tag_megalithic_temple",
+        "title": "MEGALITHIC SANCTUARY",
+        "era": "Southern Turkey \u00b7 c. 9600 BCE",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_megalithic_temple.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 4.95,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 8.5,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "massive megalithic temple in southern Turkey (5.02s)"
+      },
+      {
+        "id": "tag_buried_corridor",
+        "title": "DELIBERATELY BURIED",
+        "era": "Southern Anatolia \u00b7 37.22\u00b0 N",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_buried_corridor.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 8.85,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 11.65,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "deliberately buried it under tons of earth (8.83s)"
+      },
+      {
+        "id": "tag_welcome_gt",
+        "title": "G\u00d6BEKLI TEPE",
+        "era": "Concentric Megalithic Stone Rings",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_welcome_gt.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 11.95,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 14.62,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Welcome to G\u00f6bekli Tepe (11.93s)"
+      },
+      {
+        "id": "tag_t_pillars",
+        "title": "16-TON T-PILLARS",
+        "era": "Monolithic Limestone \u00b7 Up to 5.5 m Tall",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_t_pillars.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 14.88,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 17.32,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "sixteen-ton limestone T-pillars (14.88s)"
+      },
+      {
+        "id": "tag_ice_age",
+        "title": "END OF THE ICE AGE",
+        "era": "Carved by Hunter-Gatherers \u00b7 c. 9600 BCE",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_ice_age.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 17.56,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 20.22,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "hunter-gatherers at the end of the last Ice Age (17.56s)"
+      },
+      {
+        "id": "tag_pillar_43",
+        "title": "PILLAR 43 \u00b7 VULTURE STONE",
+        "era": "Carved Limestone Relief \u00b7 Enclosure D",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_pillar_43.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 20.58,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 24.22,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Look closely at Pillar Forty-Three\u2014the famous Vulture Stone (20.59s)"
+      },
+      {
+        "id": "tag_vulture_relief",
+        "title": "VULTURE \u00b7 SOLAR DISC",
+        "era": "Crisp Bas-Relief Iconography",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_vulture_relief.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 24.5,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 27.18,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "Carved in crisp relief are a vulture (24.50s)"
+      },
+      {
+        "id": "tag_scorpion_disc",
+        "title": "SCORPION \u00b7 SOLSTICE DISC",
+        "era": "Celestial Symbols Carved in Stone",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_scorpion_disc.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 27.45,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 30.08,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "a scorpion, a headless figure, and a glowing circular disc (27.45s)"
+      },
+      {
+        "id": "tag_star_map_13k",
+        "title": "13,000-YR SOLSTICE STAR MAP",
+        "era": "Pillar 43 Precessional Sky Encoding",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_star_map_13k.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 30.4,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 32.82,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "literal star map (30.42s)"
+      },
+      {
+        "id": "tag_scorpius_antares",
+        "title": "SCORPIUS \u00b7 ANTARES \u00b7 SOLSTICE",
+        "era": "Scorpius, Sagittarius & Summer Solstice Sun",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_scorpius_antares.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 33.08,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 36.08,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "of Scorpius, Sagittarius (33.08s)"
+      },
+      {
+        "id": "tag_10950_bce",
+        "title": "~10,950 BCE SOLSTICE",
+        "era": "Nearly 13,000 Years Ago",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_10950_bce.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 36.32,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 38.48,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "nearly thirteen thousand years ago (36.75s)"
+      },
+      {
+        "id": "tag_enclosure_d_sirius",
+        "title": "ENCLOSURE D \u00b7 SIRIUS AXIS",
+        "era": "Twin Central T-Pillars \u00b7 Southern Sightline",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_enclosure_d_sirius.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 38.88,
+        "enter_dur_sec": 0.24,
+        "exit_sec": 42.4,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "Even more astonishing: Enclosure D's twin central pillars (38.90s)"
+      },
+      {
+        "id": "tag_sirius_rising",
+        "title": "BLAZING SIRIUS \u00b7 SOUTH AXIS",
+        "era": "Aligned to Rising Sirius \u00b7 c. 9300 BCE",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_sirius_rising.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 42.68,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 46.38,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "southern horizon where blazing Sirius once rose (42.68s)"
+      },
+      {
+        "id": "tag_only_5_pct",
+        "title": "ONLY 5% EXCAVATED",
+        "era": "95% Still Buried Beneath Anatolian Earth",
+        "theme": "dark",
+        "stat_progress_pct": 5,
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/tag_only_5_pct.png",
+        "center_xy": [
+          540,
+          182
+        ],
+        "enter_sec": 46.68,
+        "enter_dur_sec": 0.22,
+        "exit_sec": 48.54,
+        "exit_dur_sec": 0.16,
+        "vo_cue_word": "We've only excavated five percent of the site (46.85s)"
+      }
+    ],
+    "icon_popins": [
+      {
+        "id": "popin_t_pillar_scale",
+        "icon_src": "episodes/20-gobekli-tepe-star-temple/assets/popin_t_pillar_scale.png",
+        "width_px": 410,
+        "badge_title": "16-TON T-PILLARS \u00b7 5.5 METERS",
+        "badge_sub": "Carved Single-Block Limestone Monoliths",
+        "theme": "dark",
+        "resting_overlay_png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/pop_t_pillar_scale.png",
+        "center_xy": [
+          540,
+          880
+        ],
+        "enter_sec": 14.85,
+        "enter_dur_sec": 0.26,
+        "exit_sec": 17.3,
+        "exit_dur_sec": 0.18,
+        "vo_cue_word": "sixteen-ton limestone T-pillars (14.85s)"
+      }
+    ],
+    "medallions": [],
+    "finale_watermark": {
+      "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/finale_header_plaque.png",
+      "line1": "PATHFINDR \u00b7 MAP OF THE HEAVENS",
+      "line2": "G\u00d6BEKLI TEPE \u00b7 37.22\u00b0 N",
+      "enable_start_sec": 48.74,
+      "enable_end_sec": 53.21,
+      "fade_in_start_sec": 48.8,
+      "fade_in_dur_sec": 0.4,
+      "fade_out_start_sec": 52.86,
+      "fade_out_dur_sec": 0.34
+    },
+    "captions": [
+      {
+        "id": 1,
+        "start_sec": 0.1,
+        "end_sec": 2.3,
+        "lines": [
+          "6,000 years before",
+          "Stonehenge\u2014"
+        ],
+        "highlight": "Stonehenge",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_01.png"
+      },
+      {
+        "id": 2,
+        "start_sec": 2.44,
+        "end_sec": 4.78,
+        "lines": [
+          "and 7,000 years",
+          "before the pyramids\u2014"
+        ],
+        "highlight": "7,000 years",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_02.png"
+      },
+      {
+        "id": 3,
+        "start_sec": 5.0,
+        "end_sec": 7.05,
+        "lines": [
+          "someone built a massive",
+          "megalithic temple"
+        ],
+        "highlight": "megalithic temple",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_03.png"
+      },
+      {
+        "id": 4,
+        "start_sec": 7.05,
+        "end_sec": 8.58,
+        "lines": [
+          "in southern Turkey,"
+        ],
+        "highlight": "southern Turkey,",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_04.png"
+      },
+      {
+        "id": 5,
+        "start_sec": 8.8,
+        "end_sec": 11.28,
+        "lines": [
+          "then deliberately buried it",
+          "under tons of earth."
+        ],
+        "highlight": "deliberately buried",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_05.png"
+      },
+      {
+        "id": 6,
+        "start_sec": 11.9,
+        "end_sec": 13.3,
+        "lines": [
+          "Welcome to G\u00f6bekli Tepe:"
+        ],
+        "highlight": "G\u00f6bekli Tepe:",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_06.png"
+      },
+      {
+        "id": 7,
+        "start_sec": 13.58,
+        "end_sec": 15.05,
+        "lines": [
+          "concentric rings of"
+        ],
+        "highlight": "concentric rings",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_07.png"
+      },
+      {
+        "id": 8,
+        "start_sec": 15.05,
+        "end_sec": 17.12,
+        "lines": [
+          "16-ton limestone",
+          "T-pillars"
+        ],
+        "highlight": "16-ton",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_08.png"
+      },
+      {
+        "id": 9,
+        "start_sec": 17.16,
+        "end_sec": 18.45,
+        "lines": [
+          "carved by",
+          "hunter-gatherers"
+        ],
+        "highlight": "hunter-gatherers",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_09.png"
+      },
+      {
+        "id": 10,
+        "start_sec": 18.45,
+        "end_sec": 19.86,
+        "lines": [
+          "at the end of",
+          "the last Ice Age."
+        ],
+        "highlight": "last Ice Age.",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_10.png"
+      },
+      {
+        "id": 11,
+        "start_sec": 20.56,
+        "end_sec": 22.22,
+        "lines": [
+          "Look closely at",
+          "Pillar 43\u2014"
+        ],
+        "highlight": "Pillar 43",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_11.png"
+      },
+      {
+        "id": 12,
+        "start_sec": 22.54,
+        "end_sec": 23.48,
+        "lines": [
+          "the famous",
+          "Vulture Stone."
+        ],
+        "highlight": "Vulture Stone.",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_12.png"
+      },
+      {
+        "id": 13,
+        "start_sec": 23.92,
+        "end_sec": 26.72,
+        "lines": [
+          "Carved in crisp relief",
+          "are a vulture,"
+        ],
+        "highlight": "vulture,",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_13.png"
+      },
+      {
+        "id": 14,
+        "start_sec": 26.76,
+        "end_sec": 28.34,
+        "lines": [
+          "a scorpion,",
+          "a headless figure,"
+        ],
+        "highlight": "scorpion,",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_14.png"
+      },
+      {
+        "id": 15,
+        "start_sec": 28.44,
+        "end_sec": 30.02,
+        "lines": [
+          "and a glowing",
+          "circular disc\u2014"
+        ],
+        "highlight": "circular disc",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_15.png"
+      },
+      {
+        "id": 16,
+        "start_sec": 30.38,
+        "end_sec": 32.95,
+        "lines": [
+          "symbols some researchers",
+          "read as a literal star map"
+        ],
+        "highlight": "literal star map",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_16.png"
+      },
+      {
+        "id": 17,
+        "start_sec": 32.95,
+        "end_sec": 35.02,
+        "lines": [
+          "of Scorpius,",
+          "Sagittarius,"
+        ],
+        "highlight": "Scorpius,",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_17.png"
+      },
+      {
+        "id": 18,
+        "start_sec": 35.02,
+        "end_sec": 36.75,
+        "lines": [
+          "and the summer",
+          "solstice sun"
+        ],
+        "highlight": "solstice sun",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_18.png"
+      },
+      {
+        "id": 19,
+        "start_sec": 36.75,
+        "end_sec": 38.4,
+        "lines": [
+          "nearly 13,000",
+          "years ago."
+        ],
+        "highlight": "13,000",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_19.png"
+      },
+      {
+        "id": 20,
+        "start_sec": 38.88,
+        "end_sec": 39.95,
+        "lines": [
+          "Even more astonishing:"
+        ],
+        "highlight": "astonishing:",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_20.png"
+      },
+      {
+        "id": 21,
+        "start_sec": 40.28,
+        "end_sec": 42.2,
+        "lines": [
+          "Enclosure D's twin",
+          "central pillars"
+        ],
+        "highlight": "Enclosure D's",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_21.png"
+      },
+      {
+        "id": 22,
+        "start_sec": 42.2,
+        "end_sec": 44.22,
+        "lines": [
+          "align toward the",
+          "southern horizon"
+        ],
+        "highlight": "southern horizon",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_22.png"
+      },
+      {
+        "id": 23,
+        "start_sec": 44.26,
+        "end_sec": 46.36,
+        "lines": [
+          "where blazing Sirius",
+          "once rose."
+        ],
+        "highlight": "Sirius",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_23.png"
+      },
+      {
+        "id": 24,
+        "start_sec": 46.82,
+        "end_sec": 49.38,
+        "lines": [
+          "We've only excavated",
+          "5% of the site\u2014"
+        ],
+        "highlight": "5%",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_24.png"
+      },
+      {
+        "id": 25,
+        "start_sec": 49.5,
+        "end_sec": 50.9,
+        "lines": [
+          "and it's already",
+          "rewriting"
+        ],
+        "highlight": "rewriting",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_25.png"
+      },
+      {
+        "id": 26,
+        "start_sec": 50.9,
+        "end_sec": 52.32,
+        "lines": [
+          "the origin of human",
+          "sky-watching."
+        ],
+        "highlight": "sky-watching.",
+        "png": "episodes/20-gobekli-tepe-star-temple/edit/overlays/cap_26.png"
+      }
+    ]
+  },
+  "audio": {
+    "voiceover": {
+      "src": "episodes/20-gobekli-tepe-star-temple/audio/ep20_vo.wav",
+      "volume": 1.0
+    },
+    "score": {
+      "src": "audio-beds/score_esoteric_maya_anatolia.mp3",
+      "src_offset_sec": 60.0,
+      "base_volume": 0.22,
+      "outro_bloom_start_sec": 52.1,
+      "outro_bloom_dur_sec": 0.55,
+      "outro_bloom_volume": 0.38,
+      "fade_in_dur_sec": 0.45,
+      "fade_out_start_sec": 52.66,
+      "fade_out_dur_sec": 0.54
+    },
+    "foley_sfx": {
+      "generated_wav": "episodes/20-gobekli-tepe-star-temple/edit/ep20_v1_foley_sfx.wav",
+      "volume": 0.9
+    }
+  },
+  "outputs": {
+    "master_mp4": "episodes/20-gobekli-tepe-star-temple/edit/ep20_gobekli_tepe_star_temple_v1.mp4",
+    "poster_png": "episodes/20-gobekli-tepe-star-temple/edit/ep20_poster.png",
+    "manifest_json": "episodes/20-gobekli-tepe-star-temple/edit/ep20_v1_manifest.json",
+    "qa_contact_sheet_8f": "episodes/20-gobekli-tepe-star-temple/qa/ep20_contact8.png",
+    "qa_sample_timestamps_sec": [
+      2.0,
+      10.5,
+      16.0,
+      22.0,
+      34.4,
+      41.2,
+      47.6,
+      51.4
+    ]
+  }
+}

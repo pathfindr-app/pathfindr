@@ -1,0 +1,27 @@
+{
+  "episode_id": "03-antikythera-mechanism",
+  "version": "v1",
+  "file": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_antikythera_v1.mp4",
+  "timeline_json": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/timeline.json",
+  "duration_sec": 43.8,
+  "target_duration_sec": 43.8,
+  "resolution": "1080x1920",
+  "fps": 24,
+  "master_lufs": -14.01,
+  "master_true_peak_dbtp": -1.94,
+  "size_mb": 44.28,
+  "qa_contact_sheet": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/qa/ep03_v1_contact_sheet_8f.png",
+  "poster": "/Users/bradleyarakaki/Desktop/Pathfindr/video-studio/episodes/03-antikythera-mechanism/edit/ep03_poster.png",
+  "canonical_spellings_verified": [
+    "1901",
+    "thirty interlocking hand-cut bronze gears\u2014",
+    "two-thousand-year-old analog computer",
+    "Rhodes",
+    "Alexandria",
+    "Antikythera",
+    "Aegean Sea",
+    "Olympic Games",
+    "Map of the Heavens",
+    "Part four is next."
+  ]
+}

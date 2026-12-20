@@ -4,7 +4,7 @@ const selectedEdition=new URLSearchParams(location.search).get('edition');
 for(const link of document.querySelectorAll('[data-edition-filter]'))if(link.dataset.editionFilter===(['atlas','map'].includes(selectedEdition)?selectedEdition:'all'))link.setAttribute('aria-current','page');
 for(const gallery of document.querySelectorAll('[data-island-gallery]')){
  let current=0;const slides=[];
- const filter=document.body.classList.contains('islands-page')&&['atlas','map'].includes(selectedEdition)?selectedEdition:null;
+ const filter=gallery.hasAttribute('data-standalone-only')?'map':document.body.classList.contains('islands-page')&&['atlas','map'].includes(selectedEdition)?selectedEdition:null;
  const visibleIslands=Object.entries(window.PrintIslands).filter(([id,island])=>LIVE_STOREFRONT_ISLANDS.has(id)&&(gallery.dataset.region!=='hawaii'||!window.PrintEditionCatalog?.[id]||island.region==='hawaii'));
  for(const [id,island]of visibleIslands)for(const personal of [true,false].filter(value=>!filter||filter===(value?'atlas':'map'))){
   const article=document.createElement('article');article.className='edition';article.dataset.island=id;
