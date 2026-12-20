@@ -2550,6 +2550,20 @@ const SoundEngine = {
     pendingMusicStart: false,
     musicWasPlayingBeforePause: false,
     soundtrackFadeToken: 0,
+    musicPlayToken: 0,
+    musicPlayActive: false,
+    windowBlurred: false,
+    pageHiding: false,
+    nativeBackgrounded: false,
+
+    isPageBackgrounded() {
+        return Boolean(
+            (typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden')) ||
+            this.windowBlurred ||
+            this.pageHiding ||
+            this.nativeBackgrounded
+        );
+    },
 
     // Audio file buffers
     buffers: {
@@ -2677,7 +2691,7 @@ const SoundEngine = {
     },
 
     nudgeMusicPlayback() {
-        if (this.muted) return;
+        if (this.muted || this.isPageBackgrounded()) return;
         if (this.pendingMusicStart || (this.musicPlayer && this.musicPlayer.paused)) {
             this.playSoundtrack();
         }
@@ -2731,11 +2745,30 @@ const SoundEngine = {
     async playMusicPlayer() {
         this.syncMutePreference();
         if (this.muted) return false;
+        if (this.isPageBackgrounded()) {
+            this.pendingMusicStart = true;
+            if (this.musicPlayer && !this.musicPlayer.paused) {
+                this.musicPlayer.pause();
+            }
+            return false;
+        }
 
         const audio = this.ensureMusicPlayer();
+        this.musicPlayActive = true;
+        const playToken = ++this.musicPlayToken;
 
         try {
             await audio.play();
+            if (this.muted || this.isPageBackgrounded() || !this.musicPlayActive) {
+                audio.pause();
+                if (!this.muted && this.isPageBackgrounded()) {
+                    this.musicWasPlayingBeforePause = true;
+                }
+                return false;
+            }
+            if (this.musicPlayToken !== playToken) {
+                return false;
+            }
             audio.volume = SOUNDTRACK_VOLUME;
             this.pendingMusicStart = false;
             this.musicWasPlayingBeforePause = false;
@@ -2780,21 +2813,36 @@ const SoundEngine = {
     },
 
     pauseMusic({ rememberState = true } = {}) {
-        if (!this.musicPlayer) return;
+        this.musicPlayActive = false;
+        this.musicPlayToken++;
+        this.soundtrackFadeToken = 0;
 
-        if (rememberState) {
-            this.musicWasPlayingBeforePause = this.pendingMusicStart || !this.musicPlayer.paused;
+        if (!this.musicPlayer) {
+            if (rememberState && this.pendingMusicStart) {
+                this.musicWasPlayingBeforePause = true;
+            }
+            return;
         }
 
-        this.soundtrackFadeToken = 0;
+        if (rememberState) {
+            this.musicWasPlayingBeforePause =
+                this.musicWasPlayingBeforePause ||
+                this.pendingMusicStart ||
+                !this.musicPlayer.paused;
+        } else {
+            this.musicWasPlayingBeforePause = false;
+        }
+
         this.musicPlayer.pause();
     },
 
     resumeMusic() {
-        if (this.muted) return;
+        if (this.muted || this.isPageBackgrounded()) return;
 
         if (!this.musicPlayer || !this.currentMusicTrack || !this.musicPlayer.getAttribute('src')) {
-            this.playSoundtrack();
+            if (this.musicStartedOnce || this.pendingMusicStart || this.musicWasPlayingBeforePause) {
+                this.playSoundtrack();
+            }
             return;
         }
 
@@ -2805,6 +2853,8 @@ const SoundEngine = {
 
     // Stop soundtrack (abrupt)
     stopSoundtrack({ reset = true, preservePosition = false } = {}) {
+        this.musicPlayActive = false;
+        this.musicPlayToken++;
         if (!this.musicPlayer) return;
 
         this.soundtrackFadeToken = 0;
@@ -2988,11 +3038,15 @@ const SoundEngine = {
 
             if (this.muted) {
                 this.pauseMusic();
+            } else if (!this.musicPlayer || !this.currentMusicTrack || !this.musicPlayer.getAttribute('src')) {
+                this.playSoundtrack();
             } else {
                 this.resumeMusic();
             }
         } else if (this.muted) {
             this.pauseMusic();
+        } else if (!this.musicPlayer || !this.currentMusicTrack || !this.musicPlayer.getAttribute('src')) {
+            this.playSoundtrack();
         } else {
             this.resumeMusic();
         }
@@ -3495,6 +3549,7 @@ const SoundEngine = {
 
     // Resume audio (when app returns to foreground)
     resumeAll() {
+        if (this.isPageBackgrounded()) return;
         this.resumeMusic();
 
         if (!this.initialized || !this.ctx) return;
@@ -3679,21 +3734,80 @@ const SoundEngine = {
 // APP VISIBILITY & STATE HANDLERS - Pause audio when app is hidden/backgrounded
 // =============================================================================
 
-// Handle browser visibility changes (tab hidden, minimized, etc.)
+// Handle browser visibility, window focus/app-switch, and page lifecycle changes
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
+    if (document.hidden || document.visibilityState === 'hidden') {
         SoundEngine.pauseAll();
     } else {
+        SoundEngine.pageHiding = false;
+        if (typeof document.hasFocus !== 'function' || document.hasFocus()) {
+            SoundEngine.windowBlurred = false;
+        }
         SoundEngine.resumeAll();
     }
 });
 
+document.addEventListener('freeze', () => {
+    SoundEngine.pageHiding = true;
+    SoundEngine.pauseAll();
+});
+
+document.addEventListener('resume', () => {
+    SoundEngine.pageHiding = false;
+    if (typeof document.hasFocus !== 'function' || document.hasFocus()) {
+        SoundEngine.windowBlurred = false;
+    }
+    SoundEngine.resumeAll();
+});
+
+const clearStaleAudioWindowBlur = () => {
+    if (SoundEngine.windowBlurred && !document.hidden) {
+        SoundEngine.windowBlurred = false;
+    }
+};
+document.addEventListener('pointerdown', clearStaleAudioWindowBlur, { capture: true, passive: true });
+document.addEventListener('keydown', clearStaleAudioWindowBlur, { capture: true });
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('blur', () => {
+        SoundEngine.windowBlurred = true;
+        SoundEngine.pauseAll();
+    });
+
+    window.addEventListener('focus', () => {
+        SoundEngine.windowBlurred = false;
+        SoundEngine.pageHiding = false;
+        SoundEngine.resumeAll();
+    });
+
+    window.addEventListener('pagehide', () => {
+        SoundEngine.pageHiding = true;
+        SoundEngine.pauseAll();
+    });
+
+    window.addEventListener('pageshow', () => {
+        SoundEngine.pageHiding = false;
+        if (typeof document.hasFocus !== 'function' || document.hasFocus()) {
+            SoundEngine.windowBlurred = false;
+        }
+        SoundEngine.resumeAll();
+    });
+
+    window.addEventListener('beforeunload', () => {
+        SoundEngine.pageHiding = true;
+        SoundEngine.pauseAll();
+    });
+}
+
 // Handle Capacitor app state changes (native app backgrounded/foregrounded)
 if (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform()) {
-    // Import App plugin dynamically for native platforms
-    import('@capacitor/app').then(({ App }) => {
+    const attachCapacitorAppListeners = (App) => {
+        if (!App || typeof App.addListener !== 'function') return;
         App.addListener('appStateChange', ({ isActive }) => {
+            SoundEngine.nativeBackgrounded = !isActive;
             if (isActive) {
+                SoundEngine.windowBlurred = false;
+                SoundEngine.pageHiding = false;
                 SoundEngine.resumeAll();
             } else {
                 SoundEngine.pauseAll();
@@ -3705,9 +3819,17 @@ if (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNati
             // On Android back button, pause audio before potentially exiting
             SoundEngine.pauseAll();
         });
-    }).catch(e => {
-        console.warn('Capacitor App plugin not available:', e);
-    });
+    };
+
+    if (window.Capacitor.Plugins?.App?.addListener) {
+        attachCapacitorAppListeners(window.Capacitor.Plugins.App);
+    } else {
+        import('@capacitor/app').then(({ App }) => {
+            attachCapacitorAppListeners(App);
+        }).catch(e => {
+            console.warn('Capacitor App plugin not available:', e);
+        });
+    }
 }
 
 // =============================================================================

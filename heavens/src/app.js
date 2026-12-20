@@ -5665,7 +5665,22 @@ async function main() {
   let guidedPendingSeekSec = null;
   let guidedAudioCleanup = null;
   let guidedMusicCurVol = 0.0;
+  let guidedMusicPlayToken = 0;
+  let isWindowBlurred = false;
+  let isPageHiding = false;
+  let isNativeBackgrounded = false;
+  let guidedMusicInterruptedByBackground = false;
+  let guidedTourInterruptedByBackground = false;
   let zodiacIdsRegistered = false;
+
+  function isBrowserAudioInactive() {
+    return Boolean(
+      (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) ||
+      isWindowBlurred ||
+      isPageHiding ||
+      isNativeBackgrounded
+    );
+  }
 
   function ensureZodiacIdsRegistered() {
     if (zodiacIdsRegistered) return;
@@ -6989,17 +7004,30 @@ async function main() {
   }
 
   function startGuidedMusicIfEnabled() {
-    if (!isGuidedTourOpen || !guidedState.musicEnabled) return;
+    if (!isGuidedTourOpen || !guidedState.musicEnabled || isBrowserAudioInactive()) return;
     const m = ensureGuidedMusic();
     if (!m) return;
     if (m.paused) {
+      const playToken = ++guidedMusicPlayToken;
       const p = m.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (!isGuidedTourOpen || !guidedState.musicEnabled || isBrowserAudioInactive()) {
+            stopGuidedMusic();
+            return;
+          }
+          if (playToken !== guidedMusicPlayToken) return;
+        }).catch(() => {});
+      }
     }
   }
 
   function stopGuidedMusic() {
-    if (!guidedMusicAudio) return;
+    guidedMusicPlayToken++;
+    if (!guidedMusicAudio) {
+      guidedMusicCurVol = 0.0;
+      return;
+    }
     try {
       guidedMusicAudio.pause();
       guidedMusicAudio.volume = 0.0;
@@ -7009,7 +7037,13 @@ async function main() {
 
   function updateGuidedMusicGain(dtSec) {
     if (!guidedMusicAudio) return;
-    const active = isGuidedTourOpen && guidedState.musicEnabled;
+    if (isBrowserAudioInactive()) {
+      if (!guidedMusicAudio.paused || guidedMusicCurVol > 0) {
+        stopGuidedMusic();
+      }
+      return;
+    }
+    const active = isGuidedTourOpen && guidedState.musicEnabled && !isBrowserAudioInactive();
     const isSpeaking = Boolean(
       active && (guidedState.playing || guidedState.completed) && guidedState.voiceEnabled && guidedAudio && !guidedAudio.paused
     );
@@ -9958,14 +9992,18 @@ async function main() {
     guidedAudioCleanup = cleanupRetry;
 
     const attemptPlay = () => {
-      if (settled || guidedState.speechToken !== token || !guidedState.playing) {
+      if (settled || guidedState.speechToken !== token || !guidedState.playing || isBrowserAudioInactive()) {
         cleanupRetry();
         return;
       }
       cleanupRetry();
       const p = audioEl.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (settled || guidedState.speechToken !== token || !guidedState.playing || isBrowserAudioInactive()) {
+            try { audioEl.pause(); } catch {}
+          }
+        }).catch(() => {
           if (settled || guidedState.speechToken !== token || !guidedState.playing) {
             cleanupRetry();
             return;
@@ -10326,6 +10364,8 @@ async function main() {
     engine.setPan?.(zenithPanX || 0, zenithPanY || 0);
     if (posterSlotEl) applyApertureClip(posterSlotEl, null, { enabled: false });
     stopGuidedSpeech({ resetTime: true });
+    guidedMusicInterruptedByBackground = false;
+    guidedTourInterruptedByBackground = false;
     stopGuidedMusic();
     guidedLoadedClipUrl = "";
     guidedState.skyTargetOffset = null;
@@ -11134,8 +11174,16 @@ async function main() {
             guidedLoadedClipUrl = outroUrl;
             audioEl.src = outroUrl;
           }
-          const p = audioEl.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
+          if (!isBrowserAudioInactive()) {
+            const p = audioEl.play();
+            if (p && typeof p.then === "function") {
+              p.then(() => {
+                if (isBrowserAudioInactive() || !isGuidedTourOpen || !guidedState.voiceEnabled) {
+                  try { audioEl.pause(); } catch {}
+                }
+              }).catch(() => {});
+            }
+          }
         }
       } else if (guidedState.playing) {
         startOrResumeGuidedAudio({ isResume: true });
@@ -11144,10 +11192,119 @@ async function main() {
   });
   btnGuidedMusic?.addEventListener("click", () => {
     guidedState.musicEnabled = !guidedState.musicEnabled;
-    if (guidedState.musicEnabled) startGuidedMusicIfEnabled();
-    else stopGuidedMusic();
+    if (guidedState.musicEnabled) {
+      startGuidedMusicIfEnabled();
+    } else {
+      guidedMusicInterruptedByBackground = false;
+      stopGuidedMusic();
+    }
     syncGuidedVoiceUi();
   });
+
+  function pauseAllHeavensAudioForBackground() {
+    if (isGuidedTourOpen && guidedState.musicEnabled) {
+      guidedMusicInterruptedByBackground = true;
+    }
+    if (isGuidedTourOpen && guidedState.playing) {
+      guidedTourInterruptedByBackground = true;
+      pauseGuidedTour();
+    } else if (guidedAudio && !guidedAudio.paused) {
+      try { guidedAudio.pause(); } catch {}
+    }
+    stopGuidedMusic();
+    onboardingController?.pauseAudio?.();
+    soundEngine.suspend?.();
+  }
+
+  function resumeHeavensAudioAfterForeground() {
+    if (isBrowserAudioInactive()) return;
+    soundEngine.resume?.();
+    const shouldResumeTour = guidedTourInterruptedByBackground;
+    const shouldResumeMusic = guidedMusicInterruptedByBackground;
+    guidedTourInterruptedByBackground = false;
+    guidedMusicInterruptedByBackground = false;
+    if (shouldResumeTour && isGuidedTourOpen && !guidedState.playing && !guidedState.completed) {
+      resumeGuidedTour();
+    }
+    if (shouldResumeMusic && isGuidedTourOpen && guidedState.musicEnabled) {
+      startGuidedMusicIfEnabled();
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || document.visibilityState === "hidden") {
+        pauseAllHeavensAudioForBackground();
+      } else {
+        isPageHiding = false;
+        if (typeof document.hasFocus !== "function" || document.hasFocus()) {
+          isWindowBlurred = false;
+        }
+        resumeHeavensAudioAfterForeground();
+      }
+    });
+    document.addEventListener("freeze", () => {
+      isPageHiding = true;
+      pauseAllHeavensAudioForBackground();
+    });
+    document.addEventListener("resume", () => {
+      isPageHiding = false;
+      if (typeof document.hasFocus !== "function" || document.hasFocus()) {
+        isWindowBlurred = false;
+      }
+      resumeHeavensAudioAfterForeground();
+    });
+    const clearStaleBlurOnInteraction = () => {
+      if (isWindowBlurred && !document.hidden) {
+        isWindowBlurred = false;
+      }
+    };
+    document.addEventListener("pointerdown", clearStaleBlurOnInteraction, { capture: true, passive: true });
+    document.addEventListener("keydown", clearStaleBlurOnInteraction, { capture: true });
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("blur", () => {
+      isWindowBlurred = true;
+      pauseAllHeavensAudioForBackground();
+    });
+    window.addEventListener("focus", () => {
+      isWindowBlurred = false;
+      isPageHiding = false;
+      resumeHeavensAudioAfterForeground();
+    });
+    window.addEventListener("pagehide", () => {
+      isPageHiding = true;
+      pauseAllHeavensAudioForBackground();
+    });
+    window.addEventListener("pageshow", () => {
+      isPageHiding = false;
+      if (typeof document === "undefined" || typeof document.hasFocus !== "function" || document.hasFocus()) {
+        isWindowBlurred = false;
+      }
+      resumeHeavensAudioAfterForeground();
+    });
+    window.addEventListener("beforeunload", () => {
+      isPageHiding = true;
+      pauseAllHeavensAudioForBackground();
+    });
+    if (window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.App?.addListener) {
+      try {
+        window.Capacitor.Plugins.App.addListener("appStateChange", ({ isActive }) => {
+          isNativeBackgrounded = !isActive;
+          if (!isActive) {
+            pauseAllHeavensAudioForBackground();
+          } else {
+            isWindowBlurred = false;
+            isPageHiding = false;
+            resumeHeavensAudioAfterForeground();
+          }
+        });
+      } catch {
+        // Ignore Capacitor listener errors in non-native environments.
+      }
+    }
+  }
 
   // Interactive Engraved Step Scrubber (scrubs voice + 3D animation + precession + chalkboard live!)
   if (guidedScrubberEl) {

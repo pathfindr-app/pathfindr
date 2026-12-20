@@ -802,8 +802,40 @@ export function createSoundEngine({
     return setMuted(!muted);
   }
 
+  function suspend() {
+    if (!ctx || ctx.state === "closed") return false;
+    try {
+      if (ctx.state === "running" && typeof ctx.suspend === "function") {
+        const res = ctx.suspend();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function resume() {
+    if (muted || !ctx || ctx.state === "closed") return false;
+    if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) {
+      return false;
+    }
+    try {
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        const res = ctx.resume();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function play(cueName, opts = {}) {
     if (muted || typeof cueName !== "string" || !cueName) return false;
+    if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) {
+      return false;
+    }
 
     const now = nowMs();
     const prev = lastPlayedAt.get(cueName);
@@ -856,6 +888,8 @@ export function createSoundEngine({
     isMuted,
     setMuted,
     toggleMuted,
+    suspend,
+    resume,
     play,
   };
 }

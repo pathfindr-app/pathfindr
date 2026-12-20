@@ -1046,6 +1046,19 @@ export function createOnboardingTourController(options = {}) {
     }
   }
 
+  function pauseTourAudio() {
+    tourAudioToken++;
+    tourAudioPlaying = false;
+    if (tourAudioEl) {
+      try {
+        tourAudioEl.pause();
+      } catch {
+        // Non-fatal
+      }
+    }
+    syncTourVoiceUi();
+  }
+
   function stopTourAudio() {
     tourAudioToken++;
     tourAudioPlaying = false;
@@ -1109,6 +1122,10 @@ export function createOnboardingTourController(options = {}) {
       stopTourAudio();
       return;
     }
+    if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) {
+      pauseTourAudio();
+      return;
+    }
     if (force) tourVoiceEnabled = true;
 
     const a = ensureTourAudio();
@@ -1132,7 +1149,11 @@ export function createOnboardingTourController(options = {}) {
       if (playPromise && typeof playPromise.then === "function") {
         playPromise
           .then(() => {
-            if (token !== tourAudioToken || activePhase !== "tour") {
+            if (
+              token !== tourAudioToken ||
+              activePhase !== "tour" ||
+              (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden"))
+            ) {
               a.pause();
               return;
             }
@@ -3542,6 +3563,7 @@ export function createOnboardingTourController(options = {}) {
     openBirthSetup,
     startAppTour,
     replayFullOnboarding,
+    pauseAudio: pauseTourAudio,
     close,
     isOpen,
     isUsingSampleProfile,
