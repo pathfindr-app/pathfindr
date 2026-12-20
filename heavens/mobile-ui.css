@@ -1200,6 +1200,95 @@
     color: #5ce1ff;
   }
 
+  /* Compact Text Size Scrubber inside View Options Orb */
+  .m-orb-text-row {
+    gap: 8px;
+  }
+
+  .m-orb-text-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  .m-orb-text-step {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--cmp-line-faint);
+    border-radius: 0;
+    background: transparent;
+    color: var(--cmp-ink-soft);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10.5px;
+    line-height: 1;
+    padding: 2px 3px;
+    min-width: 20px;
+    min-height: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .m-orb-text-step:disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+
+  .m-orb-text-ruler {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 78px;
+    max-width: 146px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+
+  .m-orb-text-track {
+    display: block;
+    width: 100%;
+    height: 1px;
+    background: var(--cmp-line);
+    opacity: 0.72;
+  }
+
+  .m-orb-text-thumb {
+    position: absolute;
+    left: 27%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: var(--ink-gold-bright);
+    border: 1px solid var(--m-chalk-surface-solid);
+    box-shadow: 0 0 6px var(--m-chalk-active-line);
+    pointer-events: none;
+  }
+
+  .m-orb-text-ruler.is-scrubbing .m-orb-text-thumb {
+    background: var(--cmp-b);
+    transform: translate(-50%, -50%) rotate(45deg) scale(1.28);
+  }
+
+  .m-orb-text-pct {
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--cmp-ink);
+    min-width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  body.is-sun .m-orb-text-thumb {
+    background: #165d7a;
+    border-color: rgba(242, 232, 188, 0.96);
+  }
+
   .m-orb-nest-btn--tonight.is-active {
     color: #d8f8ff;
     border-color: rgba(92, 225, 255, 0.62);
@@ -2745,16 +2834,28 @@
     max-height: calc(100dvh - 178px) !important;
   }
 
-  /* Hide Copy button on mobile sheet header (declutter!) */
-  #btn-mobile-sheet-copy {
+  /* Hide Copy and per-sheet Font-Size controls on mobile sheet headers (Text Size now lives cleanly inside View Options!) */
+  #btn-mobile-sheet-copy,
+  #btn-mobile-text-dial,
+  #btn-mobile-text-dec,
+  #btn-mobile-text-inc,
+  #mobile-text-dial-bar {
     display: none !important;
   }
 
-  /* Reading Scroll-to-Collapse Chrome: smoothly tuck title row & sub-tabs when scrolling prose */
+  /* Reading Scroll-to-Collapse Chrome: tuck title row & sub-tabs while keeping a generous, clear grab bar */
   #mobile-sheet.is-reading-scrolled .mobile-sheet-head {
-    padding: 2px 12px 1px !important;
-    min-height: 12px;
-    border-bottom-color: transparent;
+    padding: 0 12px 2px !important;
+    min-height: 24px;
+    border-bottom-color: var(--cmp-line-faint);
+  }
+
+  #mobile-sheet.is-reading-scrolled .mobile-sheet-handle {
+    padding: 9px 0 9px !important;
+  }
+
+  #mobile-sheet.is-reading-scrolled .mobile-sheet-handle-bar {
+    opacity: 0.92;
   }
 
   #mobile-sheet.is-reading-scrolled .mobile-sheet-title-row {
@@ -2791,20 +2892,36 @@
   }
 
   #mobile-sheet .mobile-sheet-head {
-    padding: 2px 12px 3px !important;
-    min-height: 26px;
+    padding: 0 12px 4px !important;
+    min-height: 36px;
     border-bottom: 1px solid var(--line-hair);
     background: transparent;
+    touch-action: none;
   }
 
   #mobile-sheet .mobile-sheet-handle {
-    padding: 1px 0 2px !important;
+    padding: 7px 0 5px !important;
+    min-height: 18px;
+    align-items: center;
+    gap: 7px;
+    touch-action: none;
+  }
+
+  #mobile-sheet .mobile-sheet-handle::before,
+  #mobile-sheet .mobile-sheet-handle::after {
+    content: "";
+    width: 14px;
+    height: 1px;
+    background: var(--cmp-line-faint);
+    opacity: 0.72;
   }
 
   #mobile-sheet .mobile-sheet-handle-bar {
-    width: 28px;
-    height: 1px;
-    opacity: 0.56;
+    width: 44px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--cmp-line);
+    opacity: 0.84;
   }
 
   #mobile-sheet .mobile-sheet-title-row {
@@ -4483,43 +4600,72 @@
 
   #mobile-geo-prompt.mobile-geo-prompt {
     position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(62px + env(safe-area-inset-bottom));
+    left: 14px;
+    right: 14px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
     z-index: 38;
-    max-width: 360px;
+    max-width: 344px;
     margin: 0 auto;
-    padding: 7px 12px 8px;
+    padding: 9px 14px 9px;
     background: var(--m-chalk-popover-bg);
+    border: none;
     border-top: 1px solid var(--cmp-line);
     border-bottom: 1px solid var(--cmp-line-faint);
+    border-radius: 0;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     color: var(--cmp-ink);
     font-family: "EB Garamond", Georgia, serif;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 7px;
     text-shadow: 0 1px 4px var(--cmp-halo);
   }
 
   .m-geo-copy {
     display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    line-height: 1.25;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.28;
+  }
+
+  .m-geo-copy-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .m-geo-kicker {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cmp-a);
+    opacity: 0.92;
+  }
+
+  .m-geo-text {
+    font-style: italic;
+    color: var(--cmp-ink);
   }
 
   .m-geo-glyph {
     color: var(--cmp-b);
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 1.25;
     flex-shrink: 0;
+    margin-top: 1px;
   }
 
   .m-geo-actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 12px;
+    gap: 14px;
+    padding-top: 2px;
+    border-top: 1px solid var(--line-hair);
   }
 
   .m-geo-btn {
@@ -4530,11 +4676,11 @@
     background: transparent;
     color: var(--cmp-ink-soft);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
+    font-size: 10px;
+    letter-spacing: 0.11em;
     text-transform: uppercase;
-    padding: 2px 3px;
-    min-height: 26px;
+    padding: 2px 2px 3px;
+    min-height: 24px;
     cursor: pointer;
   }
 
@@ -4543,11 +4689,31 @@
     border-bottom-color: var(--m-chalk-active-line);
   }
 
-  .m-geo-btn--close {
-    border-bottom: none;
-    font-size: 17px;
-    line-height: 1;
-    padding: 0 4px;
+  .m-geo-btn--muted {
+    border-bottom-color: transparent;
+    opacity: 0.72;
+  }
+
+  body.is-sun #mobile-geo-prompt.mobile-geo-prompt {
+    background: rgba(244, 235, 198, 0.94);
+    border-top-color: rgba(58, 44, 22, 0.48);
+    border-bottom-color: rgba(58, 44, 22, 0.24);
+    box-shadow: 0 6px 20px rgba(64, 48, 20, 0.14);
+    color: #24190c;
+    text-shadow: none;
+  }
+
+  body.is-sun .m-geo-kicker {
+    color: #7a5514;
+  }
+
+  body.is-sun .m-geo-glyph {
+    color: #125d7a;
+  }
+
+  body.is-sun .m-geo-btn--primary {
+    color: #125d7a;
+    border-bottom-color: #125d7a;
   }
 
   @media (max-height: 700px) {
@@ -5102,6 +5268,71 @@
   #mobile-sheet-body .reading-why-meta,
   #mobile-sheet-body .reading-framing-note {
     font-size: calc(11.5px * var(--heavens-text-scale, 1));
+  }
+
+  /* Complete Sheet Typography Scaling across Aspects, Chart, Reading & Sky Key */
+  #mobile-sheet-body .st-transit-title {
+    font-size: calc(14.5px * var(--heavens-text-scale, 1)) !important;
+    line-height: 1.3;
+  }
+
+  #mobile-sheet-body .st-transit-detail,
+  #mobile-sheet-body .st-transit-body,
+  #mobile-sheet-body .st-transit-sub,
+  #mobile-sheet-body .reading-item-summary {
+    font-size: calc(13px * var(--heavens-text-scale, 1)) !important;
+    line-height: 1.42;
+  }
+
+  #mobile-sheet-body .reading-why-summary,
+  #mobile-sheet-body .reading-disclosure-label,
+  #mobile-sheet-body .reading-disclosure-meta,
+  #mobile-sheet-body .reading-arena-lead,
+  #mobile-sheet-body .reading-classical-tag,
+  #mobile-sheet-body .reading-mode-tab,
+  #mobile-sheet-body .reading-horizon-tab,
+  #mobile-sheet-body .reading-item-meta {
+    font-size: calc(10.8px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #mobile-sheet-body .natal-triad-deg {
+    font-size: calc(13.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #mobile-sheet-body .natal-triad-angle-name,
+  #mobile-sheet-body .natal-triad-angle-sub,
+  #mobile-sheet-body .natal-foundation-main,
+  #mobile-sheet-body .natal-planets-hint,
+  #mobile-sheet-body .natal-showcase-pill {
+    font-size: calc(10.8px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #mobile-sheet-body .natal-birth-stamp-btn,
+  #mobile-sheet-body .natal-foundation-note,
+  #mobile-sheet-body .natal-foundation-cyan,
+  #mobile-sheet-body .natal-planet-code,
+  #mobile-sheet-body .natal-planet-name,
+  #mobile-sheet-body .natal-planet-sign,
+  #mobile-sheet-body .tarot-action-link {
+    font-size: calc(11.8px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #mobile-sheet-body .ephem-sign-txt,
+  #mobile-sheet-body .ephem-body-name,
+  #mobile-sheet-body .tarot-plate-title,
+  #mobile-sheet-body .st-skykey-tab,
+  #mobile-sheet-body .st-constellation-name {
+    font-size: calc(12.2px * var(--heavens-text-scale, 1)) !important;
+  }
+
+  #mobile-sheet-body .ephemeris-scope-note,
+  #mobile-sheet-body .ephemeris-meta-sub,
+  #mobile-sheet-body .ephemeris-legend-item,
+  #mobile-sheet-body .ephem-alt-txt,
+  #mobile-sheet-body .panel-live-clock,
+  #mobile-sheet-body .tarot-plate-kicker,
+  #mobile-sheet-body .st-constellation-sub {
+    font-size: calc(10.8px * var(--heavens-text-scale, 1)) !important;
   }
 
   #mobile-sheet-body .reading-provenance-foot {

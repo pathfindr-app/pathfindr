@@ -772,6 +772,11 @@ export function createMobileInstruments(deps = {}) {
     textDialRuler: null,
     textDialThumb: null,
     textDialReadout: null,
+    orbTextRuler: null,
+    orbTextThumb: null,
+    orbTextReadout: null,
+    orbTextDec: null,
+    orbTextInc: null,
     copyBtn: null,
     scrollCue: null,
     textDecBtn: null,
@@ -1277,6 +1282,75 @@ export function createMobileInstruments(deps = {}) {
       })
     );
 
+    // Text Size Scrubber inside View Options (cleanly replaces per-sheet Aa buttons!)
+    const textRow = document.createElement("div");
+    textRow.className = "m-orb-nest-row m-orb-text-row";
+    textRow.innerHTML = `
+      <span class="m-orb-nest-kicker">Text</span>
+      <div class="m-orb-text-controls">
+        <button type="button" class="m-orb-text-step" data-m-orb-text-step="-1" aria-label="Smaller text">A&minus;</button>
+        <div class="m-orb-text-ruler" role="slider" tabindex="0" aria-label="Text size" aria-valuemin="85" aria-valuemax="150" aria-valuenow="100">
+          <span class="m-orb-text-track" aria-hidden="true"></span>
+          <span class="m-orb-text-thumb" aria-hidden="true"></span>
+        </div>
+        <button type="button" class="m-orb-text-step" data-m-orb-text-step="1" aria-label="Larger text">A+</button>
+        <span class="m-orb-text-pct">100%</span>
+      </div>
+    `;
+    const orbTextRuler = textRow.querySelector(".m-orb-text-ruler");
+    const orbTextThumb = textRow.querySelector(".m-orb-text-thumb");
+    const orbTextReadout = textRow.querySelector(".m-orb-text-pct");
+    const orbTextDec = textRow.querySelector("[data-m-orb-text-step='-1']");
+    const orbTextInc = textRow.querySelector("[data-m-orb-text-step='1']");
+    els.orbTextRuler = orbTextRuler;
+    els.orbTextThumb = orbTextThumb;
+    els.orbTextReadout = orbTextReadout;
+    els.orbTextDec = orbTextDec;
+    els.orbTextInc = orbTextInc;
+
+    orbTextDec?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleStepTextScale(-1);
+    });
+    orbTextInc?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleStepTextScale(1);
+    });
+    if (orbTextRuler) {
+      let orbScrubbing = false;
+      let orbPointerId = null;
+      const applyFromClientX = (clientX) => {
+        const rect = orbTextRuler.getBoundingClientRect();
+        if (!rect || rect.width < 12) return;
+        const frac = clamp((clientX - rect.left) / rect.width, 0, 1);
+        const raw = TEXT_SCALE_MIN + frac * (TEXT_SCALE_MAX - TEXT_SCALE_MIN);
+        applyDirectTextScale(raw, { snapPresets: true });
+      };
+      orbTextRuler.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        orbScrubbing = true;
+        orbPointerId = e.pointerId;
+        orbTextRuler.classList.add("is-scrubbing");
+        try { orbTextRuler.setPointerCapture(e.pointerId); } catch {}
+        applyFromClientX(e.clientX);
+      });
+      orbTextRuler.addEventListener("pointermove", (e) => {
+        if (!orbScrubbing || e.pointerId !== orbPointerId) return;
+        e.stopPropagation();
+        applyFromClientX(e.clientX);
+      });
+      const endOrbScrub = (e) => {
+        if (!orbScrubbing || (e.pointerId != null && e.pointerId !== orbPointerId)) return;
+        orbScrubbing = false;
+        orbPointerId = null;
+        orbTextRuler.classList.remove("is-scrubbing");
+        try { orbTextRuler.releasePointerCapture(e.pointerId); } catch {}
+      };
+      orbTextRuler.addEventListener("pointerup", endOrbScrub);
+      orbTextRuler.addEventListener("pointercancel", endOrbScrub);
+    }
+    outerNest.appendChild(textRow);
+
     stage.appendChild(outerNest);
     containerEl.appendChild(stage);
     containerEl.appendChild(hubBtn);
@@ -1640,7 +1714,6 @@ export function createMobileInstruments(deps = {}) {
     const stageLayers = [
       { key: "tonight", label: "Overhead", title: "Toggle Current Planets Overhead (cyan collar rings)" },
       { key: "birth", label: "Natal", title: "Toggle Natal Birth Planets (warm gold medallions)" },
-      { key: "arcs", label: "Arcs", title: "Toggle Active Aspect Arcs" },
     ];
     for (const layer of stageLayers) {
       const btn = document.createElement("button");
@@ -2672,6 +2745,18 @@ export function createMobileInstruments(deps = {}) {
       if (els.textDialReadout) {
         els.textDialReadout.textContent = `${pctNum}%`;
       }
+      if (els.orbTextThumb) {
+        const frac = clamp((effScale - TEXT_SCALE_MIN) / (TEXT_SCALE_MAX - TEXT_SCALE_MIN), 0, 1);
+        els.orbTextThumb.style.left = `${(4 + frac * 92).toFixed(1)}%`;
+      }
+      if (els.orbTextReadout) {
+        els.orbTextReadout.textContent = `${pctNum}%`;
+      }
+      if (els.orbTextRuler) {
+        els.orbTextRuler.setAttribute("aria-valuenow", String(pctNum));
+      }
+      if (els.orbTextDec) els.orbTextDec.disabled = atMin;
+      if (els.orbTextInc) els.orbTextInc.disabled = atMax;
       if (els.textDialBar) {
         els.textDialBar.querySelectorAll("[data-m-text-preset]").forEach((btn) => {
           const v = toFiniteNumberOrNull(btn.dataset.mTextPreset);
@@ -4115,12 +4200,15 @@ export function createMobileInstruments(deps = {}) {
     el.innerHTML = `
       <div class="m-geo-copy">
         <span class="m-geo-glyph" aria-hidden="true">&#x25CE;</span>
-        <span class="m-geo-text">Align sky directly over your location?</span>
+        <div class="m-geo-copy-stack">
+          <span class="m-geo-kicker">Local Horizon</span>
+          <span class="m-geo-text">Align tonight&rsquo;s sky directly over your coordinates?</span>
+        </div>
       </div>
       <div class="m-geo-actions">
         <button type="button" class="m-geo-btn m-geo-btn--primary" data-m-geo="allow">Use My Sky</button>
         <button type="button" class="m-geo-btn" data-m-geo="city">Choose City</button>
-        <button type="button" class="m-geo-btn m-geo-btn--close" data-m-geo="dismiss" aria-label="Not now">&times;</button>
+        <button type="button" class="m-geo-btn m-geo-btn--muted" data-m-geo="dismiss" aria-label="Not now">Not Now</button>
       </div>
     `;
     if (!el.dataset.mGeoBound) {

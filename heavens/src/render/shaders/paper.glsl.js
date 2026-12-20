@@ -754,12 +754,13 @@ export function buildPaperSubstrateMesh(material) {
 }
 
 /**
- * Build a wide edge-to-edge full-screen substrate plane (2.4 m x 2.4 m at Z = -0.00004)
+ * Build a wide edge-to-edge full-screen substrate plane (8.0 m x 8.0 m at Z = -0.00004)
  * for Full-Screen Sky Circle Stage mode so cotton-rag paper / Ahsoka petrol-teal nebula void
- * fills 100% of any desktop or mobile viewport with zero sidebars!
+ * fills 100% of any desktop or mobile viewport—even when dynamically scaled into a mini-map
+ * above an expanded mobile reading sheet—with zero black bars or sidebars!
  */
 export function buildStageBackdropMesh(material) {
-  const geo = new THREE.PlaneGeometry(2.4, 2.4, 2, 2);
+  const geo = new THREE.PlaneGeometry(8.0, 8.0, 2, 2);
   const count = geo.attributes.position.count;
   geo.setAttribute("aDebossMask", new THREE.BufferAttribute(new Float32Array(count), 1));
   const mesh = new THREE.Mesh(geo, material);

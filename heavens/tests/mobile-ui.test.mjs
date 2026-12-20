@@ -518,18 +518,43 @@ test("Mobile Round 6: Third-Eye View icon, Phase-named Top Moon, Focus Whisper u
   assert.match(mobSrc, /function renderFocusWhisper/, "mobile-instruments.js must render Focus Whisper below timeline");
   assert.match(mobSrc, /phaseName, pctText, signText/, "Top Moon readout must include lunar phase name (Waxing/Waning)");
 
-  // 4. Inline single-row Aa dial replaces header actions in-place & Copy is hidden on mobile
-  assert.match(mobSrc, /mobile-text-dial-bar--inline/, "Aa dial must morph inline inside sheet header");
-  assert.match(css, /#btn-mobile-sheet-copy\s*\{\s*display:\s*none\s*!important;\s*\}/, "Copy button must be hidden on mobile sheet header");
+  // 4. Copy & per-sheet Aa buttons are hidden on mobile sheets (Text Size now lives in View Options Orb)
+  assert.match(mobSrc, /m-orb-text-ruler/, "Text-size scrubber must be mounted inside the mobile View Options Orb");
+  assert.match(css, /#btn-mobile-sheet-copy,[\s\S]*#btn-mobile-text-dial,[\s\S]*display:\s*none\s*!important;/, "Copy and per-sheet Aa buttons must be hidden on mobile sheet headers");
 
   // 5. Reading scroll-to-collapse chrome & dynamic map-scaling sheet drag
   assert.match(mobSrc, /is-reading-scrolled/, "Reading body scroll must collapse header chrome for extra prose space");
   assert.match(engSrc, /function setMobileSheetDynamicFrame/, "engine.js must expose continuous dynamic mobile sheet map scaling");
   assert.match(appSrc, /syncMobileDynamicMapScale/, "app.js must scale sky map dynamically when pulling sheet up");
 
-  // 6. First-time geolocation prompt + color-matched moving Arc tags + Chart canvas bug fix
+  // 6. First-time geolocation prompt + Chart canvas bug fix
   assert.match(mobSrc, /GEO_PROMPT_STORAGE_KEY/, "mobile-instruments.js must expose first-time geo prompt");
   assert.match(appSrc, /onRequestGeolocation/, "app.js must wire browser geolocation + reverse geocoding");
-  assert.match(appSrc, /function syncMobileArcTags/, "app.js must project color-matched moving aspect arc tags on mobile");
   assert.match(appSrc, /stMiniInsetPlateEl\.hidden = true/, "Mobile Chart sheet must keep deep-sky inset canvas parked out of Chart");
+});
+
+test("Mobile Round 7: 8m stage backdrop (zero black bar), Arcs off default stage bar, Text Size in View Orb with full sheet scaling, drag-up stays put, and post-intro Geo Prompt", () => {
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+  const paperSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/shaders/paper.glsl.js"), "utf8");
+
+  // 1. Wide 8m x 8m stage backdrop eliminates black bar under dynamically scaled mini-map
+  assert.match(paperSrc, /new THREE\.PlaneGeometry\(8\.0,\s*8\.0,\s*2,\s*2\)/, "buildStageBackdropMesh must span 8m x 8m to prevent black bar on expanded mobile sheets");
+
+  // 2. Arcs removed from default mobile stage bar & off by default on mobile (still in View Orb)
+  assert.match(appSrc, /let showAspectBeams = !isMobileViewport\(\);/, "Ambient aspect beams must default off on mobile for beginner clarity");
+  assert.doesNotMatch(mobSrc, /const stageLayers = \[[\s\S]*?key:\s*"arcs"/, "Mobile stage bar must not show Arcs toggle by default");
+  assert.match(mobSrc, /ORBITAL_LAYER_ITEMS[\s\S]*key:\s*"arcs"/, "Arcs toggle must remain accessible inside View Options Orb");
+
+  // 3. Dragged height captured BEFORE removing `is-dragging` so sheet stays where user lifts finger
+  assert.match(appSrc, /const curH = moved \? lastDraggedH : mobileSheetEl\.getBoundingClientRect\(\)\.height;\s*mobileSheetEl\.classList\.remove\("is-dragging"\);/, "endDrag must capture lastDraggedH before removing is-dragging");
+
+  // 4. Comprehensive typography scaling rules for Aspects, Chart & Sky Key
+  assert.match(css, /#mobile-sheet-body \.st-transit-detail/, "Aspects descriptions must scale with --heavens-text-scale");
+  assert.match(css, /#mobile-sheet-body \.natal-triad-angle-name/, "Chart Sun/Moon/Rising side labels must scale with --heavens-text-scale");
+  assert.match(css, /#mobile-sheet-body \.ephemeris-scope-note/, "Sky Key subtext must scale with --heavens-text-scale");
+
+  // 5. Post-Tarot-Intro geolocation prompt trigger
+  assert.match(appSrc, /geoEntryObs\.observe\(document\.body/, "app.js must trigger mobile geo prompt after exiting Tarot Intro / onboarding");
 });

@@ -1990,6 +1990,7 @@ async function main() {
     let dragPointerId = null;
     let startY = 0;
     let startH = 0;
+    let lastDraggedH = 0;
     let lastY = 0;
     let lastT = 0;
     let vy = 0;
@@ -2007,6 +2008,7 @@ async function main() {
       moved = false;
       pullDownPx = 0;
       startH = mobileSheetEl.getBoundingClientRect().height;
+      lastDraggedH = startH;
       mobileSheetEl.classList.add("is-dragging");
       try { mobileSheetHeadEl.setPointerCapture(e.pointerId); } catch {}
     };
@@ -2025,6 +2027,7 @@ async function main() {
       const maxH = hMap.full;
       const rawNextH = startH - dy;
       const clampedH = Math.max(0, Math.min(maxH, Math.round(rawNextH)));
+      lastDraggedH = clampedH;
       pullDownPx = rawNextH < hMap.half ? Math.max(0, Math.round(hMap.half - rawNextH)) : 0;
 
       // Never slide over the bottom dock bar — smoothly shrink height toward 0 and gently fade when swiping down to dismiss!
@@ -2043,6 +2046,9 @@ async function main() {
     const endDrag = (e) => {
       if (!dragging || e.pointerId !== dragPointerId) return;
       dragging = false;
+      const hMap = getMobileDetentHeights();
+      // Capture dragged height BEFORE removing `is-dragging` so resting `half` max-height never snaps it back!
+      const curH = moved ? lastDraggedH : mobileSheetEl.getBoundingClientRect().height;
       mobileSheetEl.classList.remove("is-dragging");
       mobileSheetEl.style.transform = "";
       mobileSheetEl.style.opacity = "";
@@ -2054,10 +2060,8 @@ async function main() {
         return;
       }
 
-      const hMap = getMobileDetentHeights();
-      const curH = mobileSheetEl.getBoundingClientRect().height;
       const dismissThreshold = Math.max(76, Math.round(hMap.half * 0.58));
-      const startedExpanded = startH > hMap.half + 28;
+      const startedExpanded = startH > hMap.half + 24;
 
       // Pulling all the way down near the bottom dock bar (or swiping down from resting `half`) cleanly dismisses the sheet!
       if (curH < dismissThreshold || (!startedExpanded && curH < hMap.half - 10 && vy > 0.32)) {
@@ -2065,17 +2069,17 @@ async function main() {
         return;
       }
       // Fast downward flick while expanded snaps cleanly back to resting `half` (restoring full-size sky map!)
-      if (startedExpanded && vy > 0.42) {
+      if (startedExpanded && vy > 0.48) {
         setMobileSheetDetent("half");
         return;
       }
       // Upward flick snaps cleanly to max expanded (keeping scaled mini-map visible below fixed top bar)
-      if (vy < -0.42 || curH >= hMap.full - 24) {
+      if (vy < -0.45 || curH >= hMap.full - 24) {
         setMobileSheetDetent("full", { customHeightPx: hMap.full });
         return;
       }
-      // Free-rest anywhere above resting `half` so the user gets exactly the reading height they want while the map stays scaled!
-      if (curH > hMap.half + 22) {
+      // Free-rest anywhere above resting `half` so when the user lifts their finger, the sheet stays right where they left it!
+      if (curH > hMap.half + 14) {
         setMobileSheetDetent("full", { customHeightPx: curH });
         return;
       }
@@ -3444,164 +3448,13 @@ async function main() {
 
   function syncMobileArcTags() {
     if (!mobileArcTagsEl) return;
-    const canShow = Boolean(
-      isMobileViewport() &&
-      showMyAspectsOnSky &&
-      showAspectBeams &&
-      showGoldMarkers &&
-      showCyanMarkers &&
-      !compassState.active &&
-      !activeDemo &&
-      activeMode !== "birth" &&
-      !isTarotIntro &&
-      !isGuidedTourOpen &&
-      !isPrintStudioOpen &&
-      !isFsPureSky &&
-      currentView === "zenith" &&
-      lastAmbientAspectBeams.length > 0 &&
-      currentSkyState?.skyMatrix
-    );
-    if (!canShow) {
-      if (!mobileArcTagsEl.hidden) {
-        mobileArcTagsEl.hidden = true;
-        mobileArcTagsEl.textContent = "";
-        lastMobileArcTagsSig = "";
-      }
-      return;
+    // Keep main mobile sky clean and beginner-friendly (ambient arc labels off the main map; Arcs remain toggleable in View Orb)
+    if (!mobileArcTagsEl.hidden) {
+      mobileArcTagsEl.hidden = true;
+      mobileArcTagsEl.textContent = "";
+      lastMobileArcTagsSig = "";
     }
-
-    const M = currentSkyState.skyMatrix;
-    const jdUtc = currentSkyState?.timeState?.jdUtc ?? 2461392.5;
-    const oblDeg = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.43929111;
-    const ap = engine.getApertureState?.();
-    const apCx = toFiniteNumberOrNull(ap?.discCenterX);
-    const apCy = toFiniteNumberOrNull(ap?.discCenterY);
-    const apR = toFiniteNumberOrNull(ap?.discRadiusPx);
-    // Keep the scaled mini-map clean when the sheet is pulled all the way up
-    if (apR !== null && apR < 105) {
-      if (!mobileArcTagsEl.hidden) {
-        mobileArcTagsEl.hidden = true;
-        mobileArcTagsEl.textContent = "";
-        lastMobileArcTagsSig = "";
-      }
-      return;
-    }
-
-    const projectVec = (v) => {
-      if (!Array.isArray(v) || v.length < 3) return null;
-      const ex = M[0] * v[0] + M[3] * v[1] + M[6] * v[2];
-      const ey = M[1] * v[0] + M[4] * v[1] + M[7] * v[2];
-      const ez = M[2] * v[0] + M[5] * v[1] + M[8] * v[2];
-      if (ez <= 0.04) return null;
-      const inv = 1.0 / (1.0 + ez);
-      const xM = SHEET.discCxM + (-ex * inv) * SHEET.discRM;
-      const yM = SHEET.discCyM + (ey * inv) * SHEET.discRM;
-      const proj = engine.projectWorldToClient?.(xM, yM, 0);
-      if (!proj || !proj.visible) return null;
-      const distFromCenter = (apCx !== null && apCy !== null) ? Math.hypot(proj.clientX - apCx, proj.clientY - apCy) : 0;
-      if (apR !== null && distFromCenter > apR - 18) {
-        return null;
-      }
-      return { x: proj.clientX, y: proj.clientY, distFromCenter };
-    };
-
-    const sampleArcPos = (bm) => {
-      const lonA = toFiniteNumberOrNull(bm.fromLonDeg);
-      const lonB = toFiniteNumberOrNull(bm.toLonDeg);
-      if (lonA === null || lonB === null) return null;
-      const ang = toFiniteNumberOrNull(bm.angleDeg);
-      const tSamples = [0.5, 0.36, 0.64, 0.24, 0.76, 0.14, 0.86];
-      const spans = [];
-      if (ang !== null && Math.abs(ang - 180.0) < 5.0) {
-        spans.push(180, -180);
-      } else {
-        let diff = (((lonB - lonA) % 360) + 540) % 360 - 180;
-        spans.push(diff);
-      }
-      let best = null;
-      for (const span of spans) {
-        for (const t of tSamples) {
-          const lon = (((lonA + span * t) % 360) + 360) % 360;
-          const pos = projectVec(eclipticLonLatToJ2000Vec(lon, 0, jdUtc, oblDeg));
-          if (pos && (!best || pos.distFromCenter < best.distFromCenter)) {
-            best = pos;
-          }
-          if (best && t === 0.5 && (apR === null || best.distFromCenter < apR * 0.65)) {
-            return best;
-          }
-        }
-      }
-      return best;
-    };
-
-    const candidates = [];
-    for (const bm of lastAmbientAspectBeams) {
-      const pos = sampleArcPos(bm);
-      if (!pos) continue;
-      const sym = ASPECT_SYMBOL_MAP[bm.aspectName] || "\u25B3";
-      const fromShort = String(bm.fromName || "").trim();
-      const toShort = String(bm.toName || "").replace(/^Natal\s+/i, "Natal ").trim();
-      if (!fromShort || !toShort) continue;
-      const toneClass = (bm.tone === "tension" || bm.tone === "pivot" || bm.aspectName === "Square" || bm.aspectName === "Opposition")
-        ? "is-tension"
-        : (bm.aspectName === "Conjunction" ? "is-conjunction" : "is-flow");
-      candidates.push({
-        x: Math.round(pos.x),
-        y: Math.round(pos.y),
-        distFromCenter: pos.distFromCenter,
-        text: `${fromShort} ${sym} ${toShort}`,
-        toneClass,
-        bm,
-      });
-    }
-    candidates.sort((a, b) => a.distFromCenter - b.distFromCenter);
-
-    const placed = [];
-    for (const c of candidates) {
-      if (placed.length >= 3) break;
-      if (placed.some((p) => Math.abs(p.x - c.x) < 96 && Math.abs(p.y - c.y) < 22)) continue;
-      placed.push(c);
-    }
-
-    if (placed.length === 0) {
-      if (!mobileArcTagsEl.hidden) {
-        mobileArcTagsEl.hidden = true;
-        mobileArcTagsEl.textContent = "";
-        lastMobileArcTagsSig = "";
-      }
-      return;
-    }
-
-    mobileArcTagsEl.hidden = false;
-    const textSig = placed.map((p) => `${p.text}|${p.toneClass}`).join(";");
-    if (textSig !== lastMobileArcTagsSig || mobileArcTagsEl.children.length !== placed.length) {
-      lastMobileArcTagsSig = textSig;
-      mobileArcTagsEl.innerHTML = "";
-      for (const item of placed) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `m-arc-tag ${item.toneClass}`;
-        btn.textContent = item.text;
-        btn.title = `${item.bm.label || item.text} — tap to inspect`;
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (item.bm?.highlight) {
-            mobileInstruments?.syncFocusContext?.({
-              domain: "tonight",
-              title: item.text,
-              subtitle: item.bm.orbDeg != null ? `${Number(item.bm.orbDeg).toFixed(1)}\u00B0 orb` : "Active Transit Arc",
-            });
-          }
-        });
-        mobileArcTagsEl.appendChild(btn);
-      }
-    }
-    for (let i = 0; i < placed.length; i += 1) {
-      const node = mobileArcTagsEl.children[i];
-      if (node) {
-        node.style.transform = `translate3d(${placed[i].x}px, ${placed[i].y}px, 0) translate(-50%, -115%)`;
-      }
-    }
+    return;
   }
 
   function applyAmbientPersonalAspects({ keepElapsed = true } = {}) {
@@ -4900,7 +4753,8 @@ async function main() {
 
   let showGoldMarkers = true;
   let showCyanMarkers = true;
-  let showAspectBeams = true;
+  // On mobile, keep ambient transit arcs off by default for beginner clarity (still toggleable inside View Orb!)
+  let showAspectBeams = !isMobileViewport();
   let skySpinAnim = null;
 
   function resolvePlanetWithHostStack(planetEntityIndex) {
@@ -18780,6 +18634,18 @@ async function main() {
       mobileInstruments?.maybeShowGeoPrompt?.();
     };
     setTimeout(scheduleMobileGeoPrompt, 2200);
+    // Also trigger reliably right after a brand-new visitor exits the Tarot Intro or Onboarding modal!
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      let prevBlocked = document.body.classList.contains("is-tarot-intro") || document.body.classList.contains("is-onboarding-modal-open");
+      const geoEntryObs = new MutationObserver(() => {
+        const nowBlocked = document.body.classList.contains("is-tarot-intro") || document.body.classList.contains("is-onboarding-modal-open");
+        if (prevBlocked && !nowBlocked) {
+          setTimeout(scheduleMobileGeoPrompt, 950);
+        }
+        prevBlocked = nowBlocked;
+      });
+      geoEntryObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
     window.addEventListener("pathfindr:account-changed", () => {
       setTimeout(scheduleMobileGeoPrompt, 900);
     });
