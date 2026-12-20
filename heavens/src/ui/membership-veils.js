@@ -30,7 +30,7 @@ const FEATURE_LOCK_COPY = Object.freeze({
     context: "Multi-day, 30-day & yearly time travel unlocks with Early Access.",
   },
   all_guide_lessons: {
-    context: "All 6 Leda astrology lessons unlock with Early Access.",
+    context: "Leda\u2019s App Guide & Intro to Astrology 101 (all 6 lessons) unlock with Early Access.",
   },
   clean_png_export: {
     context: "Clean archival plate exports unlock with Early Access.",
@@ -130,6 +130,8 @@ export function createHeavensMembershipVeils({
   const upgradeAuthBlockEl = upgradeVeilEl?.querySelector("#upgrade-veil-auth-block");
   const upgradeAppleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-apple");
   const upgradeGoogleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-google");
+  const upgradeFacebookBtn = upgradeVeilEl?.querySelector("#btn-upgrade-facebook");
+  const upgradeXBtn = upgradeVeilEl?.querySelector("#btn-upgrade-x");
   const upgradeEmailForm = upgradeVeilEl?.querySelector("#upgrade-veil-email-form");
   const upgradeEmailInput = upgradeVeilEl?.querySelector("#upgrade-veil-email");
   const upgradeOtpInput = upgradeVeilEl?.querySelector("#upgrade-veil-otp");
@@ -145,6 +147,8 @@ export function createHeavensMembershipVeils({
   const birthUpgradeLinkBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-early-access");
   const birthAppleBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-apple");
   const birthGoogleBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-google");
+  const birthFacebookBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-facebook");
+  const birthXBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-x");
   const birthEmailForm = birthGateVeilEl?.querySelector("#birth-gate-email-form");
   const birthEmailInput = birthGateVeilEl?.querySelector("#birth-gate-email");
   const birthOtpInput = birthGateVeilEl?.querySelector("#birth-gate-otp");
@@ -332,8 +336,8 @@ export function createHeavensMembershipVeils({
     whisperEl.dataset.previewMode = mode;
     if (whisperTextEl) {
       whisperTextEl.textContent = mode === "tap"
-        ? `Previewing ${label} \u00b7 Paid theme`
-        : `${label} \u00b7 Paid theme preview`;
+        ? `Previewing ${label} \u00b7 Auto-reverts`
+        : `${label} \u00b7 Paid preview`;
     }
     if (whisperUnlockBtn) {
       whisperUnlockBtn.hidden = mode !== "tap";
@@ -420,11 +424,23 @@ export function createHeavensMembershipVeils({
   upgradeGoogleBtn?.addEventListener("click", () =>
     runSocialAuth("Google", (a) => a.signInWithGoogle(), { setStatusFn: setUpgradeStatus })
   );
+  upgradeFacebookBtn?.addEventListener("click", () =>
+    runSocialAuth("Facebook", (a) => a.signInWithFacebook(), { setStatusFn: setUpgradeStatus })
+  );
+  upgradeXBtn?.addEventListener("click", () =>
+    runSocialAuth("X", (a) => a.signInWithX(), { setStatusFn: setUpgradeStatus })
+  );
   birthAppleBtn?.addEventListener("click", () =>
     runSocialAuth("Apple", (a) => a.signInWithApple(), { setStatusFn: setBirthStatus, markBirthIntent: true })
   );
   birthGoogleBtn?.addEventListener("click", () =>
     runSocialAuth("Google", (a) => a.signInWithGoogle(), { setStatusFn: setBirthStatus, markBirthIntent: true })
+  );
+  birthFacebookBtn?.addEventListener("click", () =>
+    runSocialAuth("Facebook", (a) => a.signInWithFacebook(), { setStatusFn: setBirthStatus, markBirthIntent: true })
+  );
+  birthXBtn?.addEventListener("click", () =>
+    runSocialAuth("X", (a) => a.signInWithX(), { setStatusFn: setBirthStatus, markBirthIntent: true })
   );
 
   // Email Magic Link + 6-digit OTP sign-in (Upgrade Veil)

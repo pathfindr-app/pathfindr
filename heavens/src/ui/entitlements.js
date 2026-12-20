@@ -53,7 +53,7 @@ export const HEAVENS_PRICING = Object.freeze({
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
         "clean_png_export", "physical_discount_10",
       ],
-      summary: "All 10 engraved plate themes, all sky veils, multiple birth charts, full time travel & 10% lifetime store savings.",
+      summary: "All 10 engraved plate themes, multiple birth charts, Leda App Guide & Intro to Astrology 101, and 10% lifetime store savings.",
     },
     daily_oracle: {
       id: "daily_oracle",

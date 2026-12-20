@@ -778,11 +778,71 @@ body.is-onboarding-tour-open .ob-sample-pill {
   .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
     pointer-events: auto;
     margin: 0;
-    width: min(374px, calc(100vw - 64px));
-    box-shadow:
-      0 18px 46px rgba(0, 0, 0, 0.34),
-      0 0 0 1px color-mix(in srgb, var(--ink-gold) 14%, transparent);
-    animation: obWelcomeFloatIn 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    width: min(320px, calc(100vw - 64px));
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--ink-cream);
+    text-shadow: 0 1px 10px var(--bg-void, rgba(8, 10, 14, 0.8));
+    animation: obWelcomeFloatIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ob-modal-card--welcome .ob-archival-frame-svg,
+  .ob-modal-card--welcome .ob-welcome-constellation-cue {
+    display: none !important;
+  }
+
+  .ob-modal-card--welcome .ob-modal-scroll {
+    padding: 4px 0 !important;
+  }
+
+  .ob-modal-card--welcome .ob-modal-title--welcome {
+    font-size: 20px !important;
+    margin-bottom: 4px !important;
+    color: var(--ink-cream);
+  }
+
+  .ob-modal-card--welcome .ob-modal-sub--welcome {
+    font-size: 14px !important;
+    line-height: 1.42 !important;
+    margin-bottom: 10px !important;
+    color: var(--ink-cream);
+  }
+
+  .ob-modal-card--welcome .ob-welcome-actions {
+    gap: 4px !important;
+    border-top: 1px solid var(--line-hair);
+    padding-top: 6px;
+  }
+
+  .ob-modal-card--welcome .ob-btn--primary,
+  .ob-modal-card--welcome .ob-btn--secondary {
+    border: 0 !important;
+    border-bottom: 1px solid var(--line-hair) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    min-height: 34px !important;
+    padding: 5px 0 !important;
+    justify-content: space-between;
+    font-size: 13.5px !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .ob-modal-card--welcome .ob-btn--primary {
+    color: var(--ink-gold-bright) !important;
+    border-bottom-color: var(--ink-gold) !important;
+  }
+
+  .ob-modal-card--welcome .ob-btn--secondary {
+    color: var(--ink-cream) !important;
+  }
+
+  body.is-sun .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
+    text-shadow: 0 1px 8px rgba(246, 238, 206, 0.85);
   }
 }
 
@@ -1665,21 +1725,25 @@ body.is-sun .ob-tour-scrim-fill {
   .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
     pointer-events: auto;
     margin: 0;
-    width: min(420px, 100%);
-    max-height: 46dvh;
-    border-radius: 12px;
-    border: 1px solid var(--line-hair);
-    background: color-mix(in srgb, var(--drawer-bg) 88%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28);
-    animation: obWelcomeFloatIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    width: min(336px, calc(100vw - 28px));
+    max-height: 36dvh;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    color: var(--ink-cream);
+    text-shadow: 0 1px 10px var(--bg-void, rgba(8, 10, 14, 0.86));
+    animation: obWelcomeFloatIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   body.is-sun .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
-    background: rgba(252, 248, 239, 0.92);
-    border-color: rgba(68, 52, 28, 0.2);
-    box-shadow: 0 -8px 26px rgba(48, 36, 18, 0.14);
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: var(--ink-cream);
+    text-shadow: 0 1px 8px rgba(246, 238, 206, 0.88);
   }
 
   .ob-modal-card--welcome .ob-archival-frame-svg,
@@ -1688,17 +1752,25 @@ body.is-sun .ob-tour-scrim-fill {
   }
 
   .ob-modal-card--welcome .ob-modal-scroll {
-    padding: 14px 16px 12px;
+    padding: 4px 2px 2px;
   }
 
   .ob-modal-card--welcome .ob-modal-head--welcome {
-    padding: 0 30px 0 0;
+    padding: 0 34px 0 0;
+  }
+
+  .ob-modal-card--welcome > .ob-modal-close {
+    top: 0 !important;
+    right: 0 !important;
+    width: 28px;
+    height: 28px;
   }
 
   .ob-modal-card--welcome .ob-kicker--leda {
-    font-size: 9.5px;
-    letter-spacing: 0.22em;
-    margin-bottom: 3px;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    margin-bottom: 2px;
+    color: var(--ink-gold);
   }
 
   .ob-modal-card--welcome .ob-modal-title--welcome {
@@ -1706,40 +1778,43 @@ body.is-sun .ob-tour-scrim-fill {
   }
 
   .ob-modal-card--welcome .ob-modal-sub--welcome {
-    margin: 0 0 10px;
+    margin: 0 0 6px;
+    padding-right: 28px;
     max-width: none;
-    font-size: 16px;
-    line-height: 1.38;
+    font-size: 13px;
+    line-height: 1.36;
     color: var(--ink-cream);
   }
 
   body.is-sun .ob-modal-card--welcome .ob-modal-sub--welcome {
-    color: #241c11;
+    color: var(--ink-cream);
   }
 
-  /* Unboxed tarot-style hairline welcome actions (zero RPG buttons) */
+  /* Unboxed tarot-style hairline welcome actions directly on the canvas (zero pillboxes or containers) */
   .ob-modal-card--welcome .ob-welcome-actions {
-    gap: 0;
+    gap: 2px;
     border-top: 1px solid var(--line-hair);
+    padding-top: 2px;
   }
 
   .ob-modal-card--welcome .ob-btn--primary,
   .ob-modal-card--welcome .ob-btn--secondary {
-    border: none;
-    border-bottom: 1px solid var(--line-hair);
-    border-radius: 0;
+    border: none !important;
+    border-bottom: 1px solid var(--line-hair) !important;
+    border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-    min-height: 44px;
-    padding: 9px 2px;
+    min-height: 34px;
+    padding: 5px 0;
     justify-content: space-between;
-    font-size: 15.5px;
+    font-size: 13.5px;
     letter-spacing: 0.03em;
     transform: none;
   }
 
   .ob-modal-card--welcome .ob-btn--primary {
     color: var(--ink-gold-bright);
+    border-bottom-color: var(--ink-gold) !important;
   }
 
   .ob-modal-card--welcome .ob-btn--secondary {
@@ -1747,27 +1822,28 @@ body.is-sun .ob-tour-scrim-fill {
   }
 
   body.is-sun .ob-modal-card--welcome .ob-btn--primary {
-    color: #241c11;
+    color: var(--ink-gold-bright);
     font-weight: 600;
   }
 
   body.is-sun .ob-modal-card--welcome .ob-btn--secondary {
-    color: #3a2e1e;
+    color: var(--ink-cream);
   }
 
   .ob-modal-card--welcome .ob-secondary-links {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
-    margin-top: 4px;
+    gap: 8px;
+    margin-top: 2px;
   }
 
   .ob-modal-card--welcome .ob-link-btn {
-    min-height: 36px;
-    padding: 4px 0;
+    min-height: 28px;
+    padding: 2px 0;
     border-bottom: none;
-    font-size: 14px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
   }
 
   .ob-mobile-perm-note {

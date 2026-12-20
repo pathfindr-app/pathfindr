@@ -11698,6 +11698,171 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   padding: 4px 0;
 }
 
+/* Wide 2-column Desktop Showcase / 1-column Mobile Spread for Early Access Veil */
+.heavens-esoteric-veil--upgrade {
+  align-items: flex-start;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) clamp(18px, 4vw, 44px) calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.veil-spread {
+  width: min(1040px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 0.92fr);
+  gap: clamp(22px, 3vw, 40px);
+  align-items: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.veil-vertical-rule {
+  width: 1px;
+  align-self: stretch;
+  min-height: 360px;
+  background: linear-gradient(180deg, transparent 0%, rgba(232, 214, 174, 0.28) 18%, rgba(232, 214, 174, 0.28) 82%, transparent 100%);
+}
+
+.veil-showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.veil-hairline--wide {
+  width: min(440px, 90%);
+}
+
+.veil-theme-gallery {
+  width: 100%;
+  max-width: 448px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.veil-plate-shot,
+.veil-merch-shot {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.veil-plate-shot img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  display: block;
+  border: 1px solid rgba(232, 214, 174, 0.22);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.veil-plate-shot figcaption,
+.veil-merch-shot figcaption {
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(232, 214, 174, 0.78);
+}
+
+.veil-explainer-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+
+.veil-explainer-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.veil-explainer-title {
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright, #f4d27e);
+}
+
+.veil-explainer-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: rgba(244, 235, 212, 0.78);
+}
+
+.veil-merch-gallery {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.veil-merch-shot img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  display: block;
+  border: 1px solid rgba(232, 214, 174, 0.22);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 920px) {
+  .veil-spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .veil-vertical-rule {
+    display: none;
+  }
+  .veil-spread .veil-column {
+    order: 1;
+  }
+  .veil-spread .veil-showcase {
+    order: 2;
+    padding-bottom: 16px;
+  }
+  .veil-theme-gallery {
+    display: flex;
+    overflow-x: auto;
+    gap: 10px;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .veil-theme-gallery::-webkit-scrollbar {
+    display: none;
+  }
+  .veil-plate-shot {
+    flex: 0 0 112px;
+    scroll-snap-align: start;
+  }
+  .veil-explainer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+    gap: 10px;
+  }
+  .veil-merch-gallery {
+    gap: 10px;
+  }
+}
+
 .veil-emblem {
   color: var(--ink-gold, #d9b66b);
   display: inline-flex;
@@ -12026,6 +12191,17 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   outline: none;
 }
 
+@keyframes whisperGoldPulse {
+  0%, 100% {
+    text-shadow: 0 0 10px rgba(244, 210, 126, 0.42), 0 1px 10px rgba(0, 0, 0, 0.78);
+    opacity: 0.94;
+  }
+  50% {
+    text-shadow: 0 0 18px rgba(255, 226, 148, 0.88), 0 0 6px rgba(244, 210, 126, 0.65), 0 1px 10px rgba(0, 0, 0, 0.82);
+    opacity: 1;
+  }
+}
+
 /* Feather-light box-free floating theme preview whisper */
 .theme-preview-whisper {
   position: fixed;
@@ -12036,9 +12212,9 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 6px 16px 4px;
-  background: radial-gradient(ellipse at center, rgba(8, 10, 14, 0.72) 0%, rgba(8, 10, 14, 0.34) 68%, transparent 100%);
+  gap: 4px;
+  padding: 5px 16px 4px;
+  background: radial-gradient(ellipse at center, rgba(8, 10, 14, 0.74) 0%, rgba(8, 10, 14, 0.34) 70%, transparent 100%);
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -12048,9 +12224,128 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   max-width: calc(100vw - 32px);
 }
 
+/* Desktop: dock cleanly in the wide-open top-center bar space so it's unmistakable even with open panels */
+@media (min-width: 1040px) {
+  .theme-preview-whisper {
+    top: 10px;
+    bottom: auto;
+    padding: 3px 14px 3px;
+    background: radial-gradient(ellipse at center, rgba(8, 10, 14, 0.84) 0%, rgba(8, 10, 14, 0.44) 74%, transparent 100%);
+  }
+  .theme-preview-whisper-text,
+  .theme-preview-whisper-cta {
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+  }
+  .theme-preview-whisper-row {
+    gap: 10px;
+  }
+}
+
+.theme-preview-whisper[data-preview-mode="tap"] .theme-preview-whisper-cta {
+  animation: whisperGoldPulse 1.7s ease-in-out infinite;
+}
+
+.theme-preview-whisper[data-preview-mode="tap"] .theme-preview-whisper-text {
+  animation: whisperGoldPulse 2.4s ease-in-out infinite;
+}
+
+/* Nested collapsible theme lock notices directly under themes (Desktop & Mobile Orbs + Menus) */
+.theme-menu-lock-note,
+.m-orb-theme-lock-note {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+  padding: 6px 4px 2px;
+  border-top: 1px solid rgba(232, 214, 174, 0.22);
+  background: transparent;
+  border-radius: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  line-height: 1.32;
+  letter-spacing: 0.04em;
+  color: rgba(244, 235, 212, 0.74);
+  text-align: center;
+}
+
+.m-orb-theme-lock-note {
+  margin-top: 0;
+  margin-bottom: 4px;
+  padding: 2px 2px 6px;
+  border-top: 0;
+  border-bottom: 1px solid rgba(232, 214, 174, 0.2);
+}
+
+.theme-menu-lock-note[hidden],
+.m-orb-theme-lock-note[hidden],
+.view-orb-theme-lock-note[hidden] {
+  display: none !important;
+}
+
+.theme-menu-lock-cta,
+.m-orb-lock-cta {
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid var(--ink-gold-bright, #f4d27e);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-gold-bright, #f4d27e);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 0 1px;
+  cursor: pointer;
+}
+
+.view-orb-theme-lock-note {
+  position: absolute;
+  top: 292px;
+  right: 12px;
+  appearance: none;
+  border: 0;
+  border-top: 1px solid rgba(232, 214, 174, 0.22);
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 0 2px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: rgba(244, 235, 212, 0.78);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.view-orb-theme-lock-note .vo-lock-cta {
+  color: var(--ink-gold-bright, #f4d27e);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid rgba(244, 210, 126, 0.56);
+}
+
+.view-orb-instrument:not(.is-open) .view-orb-theme-lock-note,
+body.is-compass-active .view-orb-theme-lock-note {
+  display: none !important;
+}
+
 body:has(#pathfindr-consent-modal.pf-consent-root--banner) .theme-preview-whisper,
 body:has(#pathfindr-consent-modal.pf-consent-root--bar) .theme-preview-whisper {
   bottom: calc(224px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1040px) {
+  body:has(#pathfindr-consent-modal.pf-consent-root--banner) .theme-preview-whisper,
+  body:has(#pathfindr-consent-modal.pf-consent-root--bar) .theme-preview-whisper {
+    bottom: auto;
+  }
 }
 
 .theme-preview-whisper[hidden] {
@@ -12189,6 +12484,33 @@ body.is-sun .veil-close-btn {
 
 body.is-sun .veil-hairline {
   background: linear-gradient(90deg, transparent 0%, rgba(58, 44, 22, 0.34) 50%, transparent 100%);
+}
+
+body.is-sun .veil-vertical-rule {
+  background: linear-gradient(180deg, transparent 0%, rgba(58, 44, 22, 0.28) 18%, rgba(58, 44, 22, 0.28) 82%, transparent 100%);
+}
+
+body.is-sun .veil-plate-shot figcaption,
+body.is-sun .veil-merch-shot figcaption,
+body.is-sun .veil-explainer-copy,
+body.is-sun .theme-menu-lock-note,
+body.is-sun .m-orb-theme-lock-note,
+body.is-sun .view-orb-theme-lock-note {
+  color: rgba(31, 23, 12, 0.78);
+  text-shadow: none;
+}
+
+body.is-sun .veil-explainer-title,
+body.is-sun .theme-menu-lock-cta,
+body.is-sun .m-orb-lock-cta,
+body.is-sun .view-orb-theme-lock-note .vo-lock-cta {
+  color: #8c520a;
+  border-bottom-color: #8c520a;
+}
+
+body.is-sun .veil-plate-shot img,
+body.is-sun .veil-merch-shot img {
+  border-color: rgba(58, 44, 22, 0.28);
 }
 
 body.is-sun .veil-input {

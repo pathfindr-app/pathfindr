@@ -47,13 +47,21 @@ test("index.html decouples Early Access & Birth Gate from the merch drawer with 
   assert.ok(html.includes('id="heavens-birth-gate-veil"'));
   assert.ok(html.includes('id="theme-preview-whisper"'));
 
-  // Key copy & App Store disclosures present
+  // Key copy, visual showcase, all 4 OAuth logins & App Store disclosures present
   assert.ok(html.includes("$3 one-time"));
   assert.ok(html.includes("Early access beta introductory price"));
-  assert.ok(html.includes("Guided Briefings"));
+  assert.ok(html.includes("Leda App Guide &amp; Intro to Astrology 101"));
+  assert.ok(html.includes("Personal Guided Briefings"));
   assert.ok(html.includes("Coming Soon"));
   assert.ok(html.includes("One quiet step to your custom star map"));
-  assert.ok(html.includes("Continue with Apple"));
+  assert.ok(html.includes('id="btn-upgrade-apple"'));
+  assert.ok(html.includes('id="btn-upgrade-google"'));
+  assert.ok(html.includes('id="btn-upgrade-facebook"'));
+  assert.ok(html.includes('id="btn-upgrade-x"'));
+  assert.ok(html.includes('id="btn-birth-gate-facebook"'));
+  assert.ok(html.includes('id="btn-birth-gate-x"'));
+  assert.ok(html.includes("./assets/showcase/theme-gilded.jpg"));
+  assert.ok(html.includes("../prints/assets/mockups/tarot-blender-duo-v2.jpg"));
   assert.ok(html.includes("Restore Purchases"));
   assert.ok(html.includes("Preview sample chart"));
   assert.ok(html.includes("Privacy Policy"));

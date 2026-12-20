@@ -939,6 +939,9 @@ export function createMobileInstruments(deps = {}) {
     if (typeof next.soundMuted === "boolean") {
       uiState.soundMuted = next.soundMuted;
     }
+    if (typeof next.themesLocked === "boolean") {
+      uiState.themesLocked = next.themesLocked;
+    }
 
     const activeTheme = THEME_BY_ID.get(uiState.presetId) || DESKTOP_THEME_CATALOG[0];
 
@@ -991,6 +994,11 @@ export function createMobileInstruments(deps = {}) {
         btn.classList.toggle("is-active", isActive);
         btn.setAttribute("aria-pressed", isActive ? "true" : "false");
       });
+
+      const lockNote = els.viewOrbStage.querySelector("[data-m-orb-theme-lock-note]");
+      if (lockNote) {
+        lockNote.hidden = !uiState.themesLocked;
+      }
     }
 
     if (els.stageBar) {
@@ -1142,10 +1150,25 @@ export function createMobileInstruments(deps = {}) {
       stage.appendChild(node);
     }
 
-    // Outer Orbiting Nest: Sky Veil + Sky Layers + 3D Foil / Tarot
+    // Outer Orbiting Nest: Nested Free-Preview Theme Notice + Sky Veil + Sky Layers + 3D Foil / Tarot
     const outerNest = document.createElement("div");
     outerNest.className = "m-orb-outer-nest";
     outerNest.addEventListener("click", (e) => e.stopPropagation());
+
+    const themeLockNote = document.createElement("div");
+    themeLockNote.className = "m-orb-theme-lock-note";
+    themeLockNote.dataset.mOrbThemeLockNote = "true";
+    themeLockNote.hidden = !uiState.themesLocked;
+    themeLockNote.innerHTML = `
+      <span class="m-orb-lock-copy">Tap any theme to preview &middot; Lock permanently with</span>
+      <button type="button" class="m-orb-lock-cta" data-m-orb-action="open-upgrade">Early Access ($3)</button>
+    `;
+    themeLockNote.querySelector("[data-m-orb-action='open-upgrade']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeOrbitalView();
+      deps.onOpenUpgrade?.({ featureKey: "all_finishes" });
+    });
+    outerNest.appendChild(themeLockNote);
 
     const buildRow = (kickerText, items, buildBtn) => {
       const row = document.createElement("div");

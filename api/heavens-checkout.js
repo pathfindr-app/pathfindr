@@ -24,7 +24,7 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
     envPriceKey: 'STRIPE_PRICE_HEAVENS_FULL_FOLIO',
     entitlement: 'heavens_full_folio',
     name: 'Map of the Heavens — Early Access Beta Pass',
-    description: 'Introductory early access unlock: all 10 plate themes, all sky veils, multiple saved birth charts, full time travel (24H–1Y), all 6 Leda lessons + 10% lifetime print & merch savings.',
+    description: 'Introductory early access unlock: all 10 plate themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101 + 10% lifetime print & merch savings.',
   }),
   heavens_daily_oracle_monthly: Object.freeze({
     id: 'heavens_daily_oracle_monthly',

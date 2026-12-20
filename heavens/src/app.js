@@ -12899,7 +12899,21 @@ async function main() {
         syncBtnLock(tab, idx > 0 && !canAllLessons, "all_guide_lessons");
       });
     }
+    const themesLocked = !canAllFinishes;
+    document.querySelectorAll("[data-theme-lock-note]").forEach((el) => {
+      el.hidden = !themesLocked;
+    });
+    desktopInstruments?.syncViewState?.({ themesLocked });
+    mobileInstruments?.syncViewState?.({ themesLocked });
   }
+  document.querySelectorAll("[data-theme-lock-cta]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setTopThemeMenuOpen(false);
+      setMobileThemeMenuOpen(false);
+      openUpgradeDrawer({ featureKey: "all_finishes" });
+    });
+  });
   syncEntitlementLockBadges();
   heavensEntitlements.onChange(syncEntitlementLockBadges);
 
@@ -15454,7 +15468,23 @@ async function main() {
     return Boolean(presetId && !FREE_PLATE_PRESETS.has(presetId) && !heavensEntitlements.hasFeature("all_finishes"));
   }
 
-  function endLockedThemePreview({ onlyIfMode = null } = {}) {
+  function resolveThemeSoundKey(presetId) {
+    return presetId === "AHSOKA_HOLO"
+      ? "ahsoka"
+      : (presetId === "GILDED_OBSIDIAN"
+        ? "gilded"
+        : (presetId === "ROSE_AMETHYST" || presetId === "COSMIC_ROSE"
+          ? "rose"
+          : (presetId === "DUNE_TAROT"
+            ? "dune"
+            : (presetId === "CELESTIAL_EMERALD" || presetId === "COSMIC_EMERALD"
+              ? "emerald"
+              : (presetId === "CELESTIAL_SKY"
+                ? "sky"
+                : (presetId === "ARCHIVAL_SUN" ? "sun" : "archival"))))));
+  }
+
+  function endLockedThemePreview({ onlyIfMode = null, playRevertCue = false } = {}) {
     if (!themePreviewPresetId) return;
     if (onlyIfMode && themePreviewMode !== onlyIfMode) return;
     clearTimeout(themePreviewTimer);
@@ -15465,6 +15495,9 @@ async function main() {
     engine.setPreset(activePresetId);
     applyThemeAtmosphereClasses(activePresetId);
     heavensMembershipVeils?.hideThemePreviewWhisper?.();
+    if (playRevertCue) {
+      soundEngine.play("tapSoft");
+    }
   }
 
   function startLockedThemePreview(presetId, { mode = "hover" } = {}) {
@@ -15493,10 +15526,10 @@ async function main() {
       setTopThemeMenuOpen(false);
       setMobileThemeMenuOpen(false);
       if (mobileIndexOpen) openMobileIndex(false);
-      soundEngine.play("tapSoft");
+      soundEngine.play("themeShift", { theme: resolveThemeSoundKey(presetId) });
       themePreviewTimer = setTimeout(() => {
         if (!themePreviewHoverPaused) {
-          endLockedThemePreview();
+          endLockedThemePreview({ playRevertCue: true });
         }
       }, THEME_TAP_PREVIEW_MS);
     }
@@ -16065,6 +16098,7 @@ async function main() {
       rxActive: activeDemo?.kind === "retrograde",
       appView,
       mode: activeMode === "birth" ? "birth" : "local",
+      themesLocked: !heavensEntitlements.hasFeature("all_finishes"),
     });
     mobileInstruments?.syncViewState?.({
       presetId: activePresetId,
@@ -16075,6 +16109,7 @@ async function main() {
       appView,
       mode: activeMode === "birth" ? "birth" : "local",
       soundMuted: soundEngine?.isMuted?.() ?? false,
+      themesLocked: !heavensEntitlements.hasFeature("all_finishes"),
     });
     syncTargetStatusBanner();
   }
@@ -17724,6 +17759,9 @@ async function main() {
     onPreviewPresetEnd: () => {
       endLockedThemePreview({ onlyIfMode: "hover" });
     },
+    onOpenUpgrade: (info) => {
+      openUpgradeDrawer(info || { featureKey: "all_finishes" });
+    },
     onSelectVeil: (veilId, meta) => {
       setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
     },
@@ -17850,6 +17888,7 @@ async function main() {
     rxActive: activeDemo?.kind === "retrograde",
     appView,
     mode: activeMode === "birth" ? "birth" : "local",
+    themesLocked: !heavensEntitlements.hasFeature("all_finishes"),
   });
   desktopInstruments.syncSkyContext({
     mode: activeMode === "birth" ? "birth" : "local",
@@ -17902,6 +17941,9 @@ async function main() {
     },
     onPreviewPresetEnd: () => {
       endLockedThemePreview({ onlyIfMode: "hover" });
+    },
+    onOpenUpgrade: (info) => {
+      openUpgradeDrawer(info || { featureKey: "all_finishes" });
     },
     onSelectVeil: (veilId, meta) => {
       setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
@@ -18225,6 +18267,7 @@ async function main() {
     appView,
     mode: activeMode === "birth" ? "birth" : "local",
     soundMuted: soundEngine?.isMuted?.() ?? false,
+    themesLocked: !heavensEntitlements.hasFeature("all_finishes"),
   });
   {
     const initMoon = (currentSkyState?.planets || []).find((p) => p?.name === "Moon") || null;

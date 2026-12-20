@@ -1013,6 +1013,7 @@ export function createDesktopInstruments(deps = {}) {
     rxActive: false,
     appView: "sky",
     mode: "local",
+    themesLocked: false,
     compassClockText: "",
     textScale: clampTextScale(deps.initialTextScale ?? textScaleController?.getScale?.()) ?? 1.0,
     context: {
@@ -1281,6 +1282,9 @@ export function createDesktopInstruments(deps = {}) {
     if (typeof next.mode === "string" && next.mode) {
       uiState.mode = next.mode;
     }
+    if (typeof next.themesLocked === "boolean") {
+      uiState.themesLocked = next.themesLocked;
+    }
 
     const activeTheme = THEME_BY_ID.get(uiState.presetId) || DESKTOP_THEME_CATALOG[0];
 
@@ -1344,6 +1348,11 @@ export function createDesktopInstruments(deps = {}) {
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
+
+      const orbLockNote = els.viewOrbStage.querySelector("[data-orb-theme-lock-note]");
+      if (orbLockNote) {
+        orbLockNote.hidden = !uiState.themesLocked;
+      }
 
       if (uiState.viewOrbOpen && isCompassCurrentlyOpen()) {
         updateViewOrbLayout();
@@ -1648,6 +1657,19 @@ export function createDesktopInstruments(deps = {}) {
       updateViewOrbLayout();
     });
     stage.appendChild(compactThemesBtn);
+
+    const orbLockNote = document.createElement("button");
+    orbLockNote.type = "button";
+    orbLockNote.className = "view-orb-theme-lock-note";
+    orbLockNote.dataset.orbThemeLockNote = "true";
+    orbLockNote.hidden = !uiState.themesLocked;
+    orbLockNote.innerHTML = `<span class="vo-lock-copy">Hover or click any theme to preview</span> <span class="vo-lock-cta">Unlock all 10 ($3) &rarr;</span>`;
+    orbLockNote.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeViewOrb();
+      deps.onOpenUpgrade?.({ featureKey: "all_finishes" });
+    });
+    stage.appendChild(orbLockNote);
 
     hubBtn.addEventListener("click", (e) => {
       e.stopPropagation();

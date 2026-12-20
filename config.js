@@ -127,7 +127,7 @@ const PathfindrConfig = {
         id: 'heavens_full_folio',
         entitlement: 'heavens_full_folio',
         title: 'Map of the Heavens — Early Access Beta Pass',
-        description: 'Early access introductory unlock: all 10 engraved plate themes, all sky veils, multiple saved birth charts, full time travel (24H-1Y), all 6 Leda lessons, clean PNG export, plus 10% lifetime store savings.',
+        description: 'Early access introductory unlock: all 10 engraved plate themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101, plus 10% lifetime store savings.',
         priceDisplay: '$3.00',
         priceCents: 300,
         billingType: 'one_time',
