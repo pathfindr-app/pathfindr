@@ -557,4 +557,10 @@ test("Mobile Round 7: 8m stage backdrop (zero black bar), Arcs off default stage
 
   // 5. Post-Tarot-Intro geolocation prompt trigger
   assert.match(appSrc, /geoEntryObs\.observe\(document\.body/, "app.js must trigger mobile geo prompt after exiting Tarot Intro / onboarding");
+
+  // 6. Legacy #studio-rail / .chronometer-bar is unconditionally suppressed outside Time panel on mobile,
+  //    and consent prompt is deferred until personal info entry (zero cold-load popup)
+  assert.match(css, /#stage > #studio-rail,[\s\S]*body:not\(\.is-fullscreen\) > \.stage > \.chronometer-bar[\s\S]*display:\s*none\s*!important/, "Legacy bottom chronometer timeline must never leak onto mobile Reading when not in fullscreen");
+  assert.match(css, /body\.has-mobile-sheet #mobile-edge-timeline-panel[\s\S]*display:\s*none\s*!important/, "Secondary edge timeline popover must never overlap active mobile sheets");
+  assert.match(appSrc, /\(!isMobileViewport\(\) \|\| explicitOnboardingParam\)/, "Initial onboarding guide auto-launch is paused on mobile pending redesign");
 });

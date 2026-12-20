@@ -458,7 +458,13 @@
   #fs-tools-dock,
   #fs-floating-panel,
   #sky-live-clock,
-  body.is-fullscreen > .stage > .chronometer-bar {
+  #stage > #studio-rail,
+  #stage > .chronometer-bar,
+  body.is-fullscreen > .stage > .chronometer-bar,
+  body:not(.is-fullscreen) > .stage > .chronometer-bar,
+  body.is-sky-zoomed > #stage > #studio-rail,
+  body.is-sky-zoomed > #stage > .chronometer-bar,
+  body.has-mobile-sheet #mobile-edge-timeline-panel {
     display: none !important;
   }
 

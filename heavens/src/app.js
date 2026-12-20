@@ -1908,12 +1908,20 @@ async function main() {
     mobileSheetSlotEl.hidden = panelId === "views" || panelId === "aspects";
 
     // Park previously mounted children safely inside hidden mobileFoliosEl before mounting requested panel
-    // (Keep `#studio-rail` docked directly on `#stage` so the Vernier scrubber is ALWAYS visible on mobile!)
     while (mobileSheetSlotEl.firstChild) {
       const ch = mobileSheetSlotEl.firstChild;
-      if (ch === studioRailEl && stageEl) stageEl.appendChild(ch);
-      else if (mobileFoliosEl) mobileFoliosEl.appendChild(ch);
+      if (ch === studioRailEl && stageEl) {
+        studioRailEl.hidden = true;
+        stageEl.appendChild(ch);
+      } else if (mobileFoliosEl) mobileFoliosEl.appendChild(ch);
       else break;
+    }
+    if (panelId !== "time" && studioRailEl) {
+      studioRailEl.hidden = true;
+      if (stageEl && studioRailEl.parentElement !== stageEl) {
+        stageEl.appendChild(studioRailEl);
+      }
+      mobileInstruments?.closeEdgeTimeline?.();
     }
 
     const titles = {
@@ -14084,6 +14092,10 @@ async function main() {
     }
     if (persistLocal && !isSampleBirthProfile && !isBenchmarkMode) {
       saveLocalBirthProfile(birthProfile);
+      // Show privacy/age consent prompt only when the user actually submits their personal birth info (fail-closed by default before then)
+      if (!fromServer) {
+        setTimeout(() => triggerConsentPromptIfNeeded(), 450);
+      }
     }
 
     birthBaseTime = computeTimeState(
@@ -18720,11 +18732,16 @@ async function main() {
   });
 
   // Non-blocking Consent + Live-Sky Leda Onboarding Sequence (ZERO stacked blocking modals!)
+  // Consent is Privacy-by-Default (fail-closed) and only prompts once a user enters personal info or signs in.
+  // Auto-launching the initial guide is paused on mobile while the guide UX & voice are being redesigned
+  // (manual Guide / Replay & ?onboarding=1 / ?tour=1 remain fully intact).
   const hasDuneDeepLink = Boolean(activeDuneShowing) || params.has("theater") || params.has("dune");
-  const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink && shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
+  const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
+  const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink &&
+    (!isMobileViewport() || explicitOnboardingParam) &&
+    shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
   if (shouldAutoOnboard) {
     const forceTourOnly = params.get("tour") === "1" && params.get("onboarding") !== "1";
-    const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
     let onboardingAutoLaunched = false;
     const triggerAutoOnboarding = () => {
       if (onboardingAutoLaunched || isGuidedTourOpen || isPrintStudioOpen || skySight?.isActive?.()) return;
@@ -18739,14 +18756,7 @@ async function main() {
       }
     };
 
-    // Show non-blocking compact consent corner bar immediately (never hides the sky!)
-    setTimeout(() => {
-      triggerConsentPromptIfNeeded();
-    }, 320);
-
-    // On both Mobile and Desktop: when arriving naturally on the Tarot card, keep the intro single-layer
-    // (never stack #ob-birth-modal on top of #tarot-intro-overlay) and launch Leda's welcome smoothly
-    // once the user exits Tarot via ANY entry path (Enter button, 3D button, or tapping the Tarot canvas).
+    // On Desktop (or explicit ?onboarding=1/?tour=1): keep Tarot card single-layer and launch smoothly on exit
     if (isTarotIntro && !explicitOnboardingParam) {
       const unsubTarotExit = stateBus.subscribe((fullState) => {
         if (onboardingAutoLaunched) {
@@ -18764,14 +18774,15 @@ async function main() {
       setTimeout(() => triggerAutoOnboarding(), 560);
     }
   } else {
-    // Non-onboarding boots still present compact non-blocking consent corner notice when needed
-    if (!cleanMode && !isStudioRender && !isBenchmarkMode) {
-      setTimeout(() => triggerConsentPromptIfNeeded(), 900);
-    }
     if (!isStudioRender) {
       onboardingController.syncSampleBanner();
     }
   }
+  window.addEventListener("pathfindr:account-changed", () => {
+    if (window.PathfindrAuth?.isLoggedIn?.()) {
+      setTimeout(() => triggerConsentPromptIfNeeded(), 650);
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // Continuous 60fps Loop
