@@ -30,8 +30,14 @@ const {
   synthesizeLedaSpeech,
   transcribeWordTimings,
   polishPersonalizedScript,
+  hasVerifiableChartFacts,
+  validateScriptAgainstChartFacts,
 } = require("../server/gemini-audio.cjs");
-const { runFourLevelGuideQA } = require("../server/guide-qa-gate.cjs");
+const {
+  runFourLevelGuideQA,
+  extractNatalBodySignClaims,
+  extractLiveBodySignClaims,
+} = require("../server/guide-qa-gate.cjs");
 const {
   createSupabaseDeliveryStore,
   createMemoryDeliveryStore,
@@ -40,7 +46,7 @@ const {
   isValidCacheKey,
 } = require("../server/guide-delivery-store.cjs");
 const { createNarrationHandler } = require("../../api/heavens-leda-narration.js");
-const { createPersonalGuideHandler } = require("../../api/heavens-personal-guide.js");
+const { createPersonalGuideHandler, verifyChartFactsAstronomically } = require("../../api/heavens-personal-guide.js");
 
 function makeTestWavBuffer({ durationSec = 14.0, sampleRate = 24000, amplitude = 0.25 } = {}) {
   const numSamples = Math.floor(durationSec * sampleRate);
@@ -548,7 +554,9 @@ test("APIs fail closed (503/401/403), block traversal & cache poisoning, support
   assert.equal(detroitTour.displayName, "");
   assert.ok(!/Detroit['’]s birth/i.test(detroitTour.lessons[0].steps[0].narrationScript));
   const m1s1 = detroitTour.lessons[0].steps[0];
-  assert.ok(m1s1.beats[0].stage.highlightConstellations.includes("Cancer"));
+  // Law 3 honesty: without catalogs, tropical wedge lights Cancer while highlightConstellations stays [] (never equates sign with IAU constellation!)
+  assert.ok(m1s1.beats[0].sceneDirective.tropicalWedges.some((w) => w.signName === "Cancer"));
+  assert.deepEqual(m1s1.beats[0].stage.highlightConstellations, []);
   assert.equal(m1s1.beats[1].stage.revealStage, 1);
   assert.equal(m1s1.beats[1].stage.natalIgnitePulse, true);
   assert.equal(m1s1.beats[2].stage.forceCyanRings, true);
@@ -1428,4 +1436,451 @@ test("M3 Tier Escalation: full_folio user attempting polish:true or daily/monthl
   assert.equal(store._aiUsageLedger[0].tier, "full_folio");
   assert.equal(store._aiUsageLedger[0].dailyLimit, DEFAULT_AI_QUOTA_BY_TIER.full_folio.dailyLimit);
   assert.equal(store._aiUsageLedger[0].monthlyCapMicrocents, DEFAULT_AI_QUOTA_BY_TIER.full_folio.monthlyCapMicrocents);
+});
+
+// ---------------------------------------------------------------------------
+// 9. Track 3 QA Bypass Closures: 10-Planet Fact-Lock, Zero-PII Transit Audits,
+//    Missing-chartFacts Polish Skip, Non-IAU VETO, Today/Birth Sky Check
+// ---------------------------------------------------------------------------
+
+test("Track 3 QA Gates: closes polish bypass without chartFacts, audits all 10 planets + houses + retrogrades + Zero-PII transits, and VETOs non-IAU constellations", async () => {
+  const birthProfile = {
+    dateStr: "1994-03-14",
+    timeStr: "06:45:00",
+    tzOffsetStr: "+09:00",
+    latDeg: 35.6762,
+    lonDeg: 139.6503,
+    timeUnknown: false,
+  };
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya Sato",
+    birthProfile,
+    nowDateStr: "2026-12-17",
+  });
+
+  // 1. All 10 natal bodies + liveSky + verifiedDates.transitSign/transitDeg present on chartFacts
+  for (const body of ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
+    assert.ok(tour.chartFacts.natalBodies?.[body]?.sign, `Missing natalBodies.${body}.sign`);
+    assert.ok(tour.chartFacts.liveSky?.[body]?.sign, `Missing liveSky.${body}.sign`);
+  }
+  assert.ok(tour.chartFacts.verifiedDates.length >= 5);
+  for (const vd of tour.chartFacts.verifiedDates) {
+    assert.ok(typeof vd.transitSign === "string" && vd.transitSign.length > 0, `verifiedDates missing transitSign for ${vd.transitPlanet}`);
+  }
+
+  // 2. validateScriptAgainstChartFacts catches outer planet sign swap (Pluto), wrong House, & false retrograde
+  const wrongPluto = validateScriptAgainstChartFacts(
+    `Maya Sato, your natal Pluto in Leo guides deep transformation.`,
+    { original: "", chartFacts: tour.chartFacts, factTokens: [], checkLengthDrift: false }
+  );
+  assert.equal(wrongPluto.ok, false);
+  assert.match(wrongPluto.reason, /body_sign_mismatch_reverted:Pluto/);
+
+  const wrongHouseNum = ((tour.chartFacts.sunHouse || 1) % 12) + 1;
+  const wrongHouse = validateScriptAgainstChartFacts(
+    `Your Sun sits in House ${wrongHouseNum}.`,
+    { original: "", chartFacts: tour.chartFacts, factTokens: [], checkLengthDrift: false }
+  );
+  assert.equal(wrongHouse.ok, false);
+  assert.match(wrongHouse.reason, /body_house_mismatch_reverted:Sun/);
+
+  const nonRxPlanet = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].find(
+    (p) => !(tour.chartFacts.natalRetrogrades || []).includes(p)
+  );
+  if (nonRxPlanet) {
+    const falseRx = validateScriptAgainstChartFacts(
+      `Your natal ${nonRxPlanet} is retrograde in your chart.`,
+      { original: "", chartFacts: tour.chartFacts, factTokens: [], checkLengthDrift: false }
+    );
+    assert.equal(falseRx.ok, false);
+    assert.match(falseRx.reason, new RegExp(`retrograde_mismatch_reverted:natal:${nonRxPlanet}`));
+  }
+
+  // 3. Non-IAU constellation ("Scorpio" / "Capricorn") in stage.highlightConstellations is a blocking VETO
+  const nonIauTour = structuredClone(tour);
+  nonIauTour.lessons[0].steps[0].beats[0].stage.highlightConstellations = ["Scorpio"];
+  const qaNonIau = runFourLevelGuideQA(nonIauTour);
+  assert.equal(qaNonIau.verdict, "VETO");
+  assert.ok(qaNonIau.tiers[3].defects.some((d) => /Law 3 VETO.*Scorpio/i.test(d)));
+
+  // 4. "Today ... Birth Sky" copy (b811e27) passes Tier 4 without false VETO
+  const todayTour = structuredClone(tour);
+  for (const l of todayTour.lessons) {
+    for (const s of l.steps) {
+      s.narrationScript = s.narrationScript.replace(/\bTonight\b/g, "Today");
+    }
+  }
+  const qaToday = runFourLevelGuideQA(todayTour);
+  assert.equal(qaToday.verdict, "PASS", `Today/Birth Sky copy must PASS QA: ${JSON.stringify(qaToday.tiers.map((t) => t.defects))}`);
+
+  // 5. /api/heavens-leda-narration skips AI polish when chartFacts is omitted on astrological script
+  let polishCalls = 0;
+  const store = createMemoryDeliveryStore({
+    enforcePaidEntitlement: true,
+    usersByToken: {
+      "oracle-jwt": {
+        id: "u-oracle",
+        email: "oracle@example.com",
+        displayName: "Maya",
+        profile: {
+          has_purchased: true,
+          heavens_full_folio: true,
+          heavens_daily_oracle_expires_at: new Date(Date.now() + 864000000).toISOString(),
+        },
+      },
+    },
+  });
+  const wavBuf = makeTestWavBuffer({ durationSec: 12.0 });
+  const narrationHandler = createNarrationHandler({
+    getStore: () => store,
+    apiKey: "test-key",
+    allowPolish: true,
+    polishPersonalizedScript: async ({ script }) => {
+      polishCalls++;
+      return { polished: true, script: `${script} (forged Aquarius Sun)` };
+    },
+    synthesizeLedaSpeech: async () => ({
+      audioBuffer: wavBuf,
+      mimeType: "audio/wav",
+      durationSec: 12.0,
+    }),
+    transcribeWordTimings: async () => ({ wordTimings: [], durationSec: 12.0 }),
+  });
+
+  const daily = buildDailyLedaLesson({ birthProfile, nowDateStr: "2026-12-17", displayName: "Maya" });
+  const step0 = daily.steps[0];
+  const resNoFacts = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { authorization: "Bearer oracle-jwt" },
+      body: {
+        voiceId: "leda-v1",
+        mode: "daily_leda",
+        cacheKey: step0.audioSource.cacheKey,
+        clipId: step0.clipId,
+        script: step0.narrationScript,
+        polish: true,
+        alignBeats: false,
+      },
+    },
+    resNoFacts
+  );
+  assert.equal(resNoFacts.statusCode, 200);
+  assert.equal(polishCalls, 0, "Missing chartFacts MUST skip AI polish and make 0 polish calls");
+  assert.equal(resNoFacts.json().polished, false);
+  assert.equal(resNoFacts.json().finalScript, step0.narrationScript);
+
+  // 6. Zero-PII verifyChartFactsAstronomically (NO birthDate) rejects forged & missing transitSign + forged liveSky!
+  const zeroPiiValid = await verifyChartFactsAstronomically(tour.chartFacts);
+  assert.equal(zeroPiiValid.valid, true, `Valid Zero-PII chartFacts must pass: ${zeroPiiValid.errors.join("; ")}`);
+
+  const zeroPiiMissingSign = await verifyChartFactsAstronomically({
+    sunSign: "Pisces",
+    moonSign: "Aries",
+    verifiedDates: [{ isoDate: "2026-12-20", transitPlanet: "Saturn" }],
+  });
+  assert.equal(zeroPiiMissingSign.valid, false, "Missing transitSign must fail closed");
+  assert.ok(zeroPiiMissingSign.errors.some((e) => /missing transitSign/i.test(e)));
+
+  const zeroPiiForgedTransit = await verifyChartFactsAstronomically({
+    sunSign: "Pisces",
+    moonSign: "Aries",
+    verifiedDates: [{ isoDate: "2026-12-20", transitPlanet: "Saturn", transitSign: "Scorpio" }],
+  });
+  assert.equal(zeroPiiForgedTransit.valid, false, "Forged Saturn sign on 2026-12-20 (actually Aries) must fail closed");
+
+  const zeroPiiForgedLiveSky = await verifyChartFactsAstronomically({
+    dateStr: "2026-12-20",
+    liveSky: { Pluto: { sign: "Leo" } },
+  });
+  assert.equal(zeroPiiForgedLiveSky.valid, false, "Forged liveSky Pluto in Leo on 2026-12-20 (actually Aquarius) must fail closed");
+});
+
+// ---------------------------------------------------------------------------
+// 10. Red-Team QA #3 Adversarial Regression Proofs (Blockers 1, 3, 4, 5)
+// ---------------------------------------------------------------------------
+
+test("Red-Team QA #3 Blocker 1: Tier 1 PII VETO blocks recent birthdates (2025-05-10), same-year birth phrases, and prior-year ISO dates", () => {
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya Sato",
+    birthProfile: {
+      dateStr: "1994-03-14",
+      timeStr: "06:45:00",
+      tzOffsetStr: "+09:00",
+      latDeg: 35.6762,
+      lonDeg: 139.6503,
+      timeUnknown: false,
+    },
+    nowDateStr: "2026-12-17",
+  });
+  assert.equal(runFourLevelGuideQA(tour).verdict, "PASS", "Baseline clean tour must PASS");
+
+  const piiAttackLines = [
+    "Born on 2025-05-10 under clear skies.",
+    "Born on 2026-05-10 under clear skies.",
+    "Your birthday 2025 shines bright.",
+    "Her birthdate is May 10, 2026.",
+    "On December 17, 2026 we recall 2025-05-10 in the sky.",
+  ];
+  for (const line of piiAttackLines) {
+    const poisoned = structuredClone(tour);
+    poisoned.lessons[0].steps[0].narrationScript += ` ${line}`;
+    const qa = runFourLevelGuideQA(poisoned);
+    assert.equal(qa.verdict, "VETO", `PII leak "${line}" MUST trigger Tier 1 VETO`);
+    assert.equal(qa.tiers[0].pass, false, `Tier 1 must fail for "${line}"`);
+    assert.ok(
+      qa.tiers[0].defects.some((d) => /Zero-DB-PII/i.test(d)),
+      `Tier 1 defect must report Zero-DB-PII for "${line}", got: ${JSON.stringify(qa.tiers[0].defects)}`
+    );
+  }
+});
+
+test("Red-Team QA #3 Blocker 3: Explicit natal prefixes + temporal cues and live temporal cues have zero blind spots in both validateScriptAgainstChartFacts & runFourLevelGuideQA", () => {
+  // Rowan's natal Mars is in Scorpio (1992-10-14); live Mars on 2026-12-17 is in Virgo (neither is Pisces!)
+  const birthProfile = {
+    dateStr: "1992-10-14",
+    timeStr: "07:30:00",
+    tzOffsetStr: "-04:00",
+    latDeg: 40.7128,
+    lonDeg: -74.006,
+    timeUnknown: false,
+  };
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Rowan",
+    birthProfile,
+    nowDateStr: "2026-12-17",
+  });
+  assert.notEqual(tour.chartFacts.natalBodies.Mars.sign, "Pisces", "Test precondition: natal Mars must not be Pisces");
+  assert.notEqual(tour.chartFacts.liveSky.Mars.sign, "Pisces", "Test precondition: live Mars must not be Pisces");
+
+  // 1. Explicit natal prefixes WITH "today" MUST NOT be skipped by extractNatalBodySignClaims!
+  for (const attack of [
+    "Your natal Mars in Pisces today.",
+    "Your chart carries Mars in Pisces today.",
+  ]) {
+    const natClaims = extractNatalBodySignClaims(attack);
+    assert.ok(
+      natClaims.some((c) => c.body === "Mars" && c.sign === "Pisces"),
+      `extractNatalBodySignClaims must capture "${attack}"`
+    );
+
+    const val = validateScriptAgainstChartFacts(attack, {
+      original: "",
+      chartFacts: tour.chartFacts,
+      factTokens: [],
+      checkLengthDrift: false,
+    });
+    assert.equal(val.ok, false, `validateScriptAgainstChartFacts must block "${attack}"`);
+    assert.match(val.reason, /body_sign_mismatch_reverted:Mars:Pisces/);
+
+    const poisonedTour = structuredClone(tour);
+    poisonedTour.lessons[0].steps[0].narrationScript += ` ${attack}`;
+    const qa = runFourLevelGuideQA(poisonedTour);
+    assert.equal(qa.verdict, "VETO", `runFourLevelGuideQA must VETO "${attack}"`);
+    assert.equal(qa.tiers[1].pass, false, `Tier 2 must fail for "${attack}"`);
+  }
+
+  // 2. Temporal cue WITHOUT explicit natal prefix ("Mars in Pisces today.") MUST be captured by extractLiveBodySignClaims
+  //    and verified against chartFacts.liveSky in BOTH validateScriptAgainstChartFacts and runFourLevelGuideQA!
+  const liveTemporalAttack = "Mars in Pisces today.";
+  const liveClaims = extractLiveBodySignClaims(liveTemporalAttack);
+  assert.ok(
+    liveClaims.some((c) => c.body === "Mars" && c.sign === "Pisces"),
+    `extractLiveBodySignClaims must capture "${liveTemporalAttack}"`
+  );
+
+  const liveVal = validateScriptAgainstChartFacts(liveTemporalAttack, {
+    original: "",
+    chartFacts: tour.chartFacts,
+    factTokens: [],
+    checkLengthDrift: false,
+  });
+  assert.equal(liveVal.ok, false, `validateScriptAgainstChartFacts must block live mismatch "${liveTemporalAttack}"`);
+  assert.match(liveVal.reason, /live_body_sign_mismatch_reverted:Mars:Pisces/);
+
+  const poisonedLiveTour = structuredClone(tour);
+  poisonedLiveTour.lessons[0].steps[0].narrationScript += ` ${liveTemporalAttack}`;
+  const liveQa = runFourLevelGuideQA(poisonedLiveTour);
+  assert.equal(liveQa.verdict, "VETO", `runFourLevelGuideQA must VETO live mismatch "${liveTemporalAttack}"`);
+  assert.equal(liveQa.tiers[1].pass, false, `Tier 2 must fail for live mismatch "${liveTemporalAttack}"`);
+});
+
+test("Red-Team QA #3 Blocker 4: buildLessonChartFacts includes dateStr + observationIso; /api/heavens-personal-guide falls back to tour.dateStr and fails closed (422) on missing date or forged liveSky", async () => {
+  const birthProfile = {
+    dateStr: "1994-03-14",
+    timeStr: "06:45:00",
+    tzOffsetStr: "+09:00",
+    latDeg: 35.6762,
+    lonDeg: 139.6503,
+    timeUnknown: false,
+  };
+
+  // 1. Daily, Monthly, and Natal lessons all emit chartFacts.dateStr + chartFacts.observationIso
+  const daily = buildDailyLedaLesson({ birthProfile, nowDateStr: "2026-12-20", displayName: "Maya" });
+  const monthly = buildMonthlyLedaLesson({ birthProfile, nowDateStr: "2026-12-20", displayName: "Maya" });
+  const natal = buildNatalIntroLesson({ birthProfile, nowDateStr: "2026-12-20", displayName: "Maya" });
+  for (const [label, lesson] of [["daily", daily], ["monthly", monthly], ["natal", natal]]) {
+    assert.equal(lesson.chartFacts.dateStr, "2026-12-20", `${label}.chartFacts.dateStr must match nowDateStr`);
+    assert.match(
+      String(lesson.chartFacts.observationIso || ""),
+      /^2026-12-20T\d{2}:\d{2}:\d{2}Z$/,
+      `${label}.chartFacts.observationIso must be a valid ISO UTC timestamp`
+    );
+  }
+
+  // 2. Direct verifyChartFactsAstronomically fails closed with LIVE_SKY_MISSING_DATE when no date is supplied anywhere
+  const missingDateCheck = await verifyChartFactsAstronomically({
+    sunSign: "Pisces",
+    moonSign: "Aries",
+    liveSky: { Sun: { sign: "Gemini" } },
+  });
+  assert.equal(missingDateCheck.valid, false);
+  assert.equal(missingDateCheck.reason, "LIVE_SKY_MISSING_DATE");
+
+  // 3. Direct verifyChartFactsAstronomically falls back to tourDateStr and catches forged liveSky Sun in Gemini on 2026-12-20
+  const fallbackDateCheck = await verifyChartFactsAstronomically(
+    {
+      sunSign: "Pisces",
+      moonSign: "Aries",
+      liveSky: { Sun: { sign: "Gemini" } },
+    },
+    null,
+    "2026-12-20"
+  );
+  assert.equal(fallbackDateCheck.valid, false);
+  assert.ok(fallbackDateCheck.errors.some((e) => /liveSky\.Sun\.sign.*Gemini/i.test(e)));
+
+  // 4. Full HTTP POST to /api/heavens-personal-guide: Zero-PII tour with tour.dateStr="2026-12-20",
+  //    chartFacts.dateStr omitted, and forged chartFacts.liveSky.Sun.sign="Gemini" -> HTTP 422!
+  const tour = buildPersonalizedChartAndAppTour({
+    displayName: "Maya",
+    birthProfile,
+    nowDateStr: "2026-12-20",
+  });
+  const forgedTour = structuredClone(tour);
+  forgedTour.dateStr = "2026-12-20";
+  delete forgedTour.chartFacts.dateStr;
+  delete forgedTour.chartFacts.observationIso;
+  forgedTour.chartFacts.liveSky.Sun = { sign: "Gemini", deg: "10°", isRetrograde: false };
+
+  const store = createMemoryDeliveryStore({ previewKey: "owner-preview-secret" });
+  const handler = createPersonalGuideHandler({ getStore: () => store });
+  const resForged = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { "x-heavens-preview-key": "owner-preview-secret" },
+      body: { tour: forgedTour, synthesizeSteps: [] },
+    },
+    resForged
+  );
+  assert.equal(resForged.statusCode, 422, `Forged Zero-PII liveSky with tour.dateStr fallback must return HTTP 422, got ${resForged.statusCode}`);
+  assert.equal(resForged.json().code, "CHART_FACTS_EPHEMERIS_MISMATCH");
+
+  // 5. Full HTTP POST with Zero-PII tour where BOTH tour.dateStr AND chartFacts.dateStr are omitted -> HTTP 422 LIVE_SKY_MISSING_DATE!
+  const noDateTour = structuredClone(forgedTour);
+  delete noDateTour.dateStr;
+  const resNoDate = makeMockRes();
+  await handler(
+    {
+      method: "POST",
+      headers: { "x-heavens-preview-key": "owner-preview-secret" },
+      body: { tour: noDateTour, synthesizeSteps: [] },
+    },
+    resNoDate
+  );
+  assert.equal(resNoDate.statusCode, 422, "liveSky without any valid ISO date must fail closed with HTTP 422");
+  assert.equal(resNoDate.json().reason, "LIVE_SKY_MISSING_DATE");
+});
+
+test("Red-Team QA #3 Blocker 5: stub chartFacts ({ displayName: 'Maya' }) skips AI polish completely and NEVER ships hallucinated 'Aries Sun'", async () => {
+  // 1. Unit contract on hasVerifiableChartFacts
+  assert.equal(hasVerifiableChartFacts(null), false);
+  assert.equal(hasVerifiableChartFacts({}), false);
+  assert.equal(hasVerifiableChartFacts({ displayName: "Maya" }), false);
+  assert.equal(hasVerifiableChartFacts({ sunSign: "NotASign" }), false);
+  assert.equal(hasVerifiableChartFacts({ sunSign: "Libra" }), true);
+  assert.equal(hasVerifiableChartFacts({ moonSign: "Scorpio" }), true);
+  assert.equal(hasVerifiableChartFacts({ natalBodies: { Sun: { sign: "Libra" } } }), true);
+  assert.equal(hasVerifiableChartFacts({ liveSky: { Mars: { sign: "Virgo" } } }), true);
+
+  // 2. Defense-in-depth: validateScriptAgainstChartFacts rejects hallucinated "Aries Sun" even on stub chartFacts
+  const rawScript = "Your Libra Sun glows in House 1 today.";
+  const hallucinatedScript = "Your Aries Sun glows in House 1 today.";
+  const directCheck = validateScriptAgainstChartFacts(hallucinatedScript, {
+    original: rawScript,
+    chartFacts: { displayName: "Maya" },
+    checkLengthDrift: true,
+  });
+  assert.equal(directCheck.ok, false);
+  assert.match(directCheck.reason, /unverified_body_sign_drift_reverted:Sun:Aries/);
+
+  // 3. Full HTTP POST to /api/heavens-leda-narration WITH owner preview key (so allowPolish === true!)
+  //    and stub chartFacts { displayName: "Maya" } -> polishFn MUST NOT BE CALLED (0 calls), finalScript stays "Libra Sun"!
+  let polishCalls = 0;
+  const store = createMemoryDeliveryStore({ previewKey: "owner-preview-secret" });
+  const wavBuf = makeTestWavBuffer({ durationSec: 10.0 });
+  const narrationHandler = createNarrationHandler({
+    getStore: () => store,
+    apiKey: "test-key",
+    polishPersonalizedScript: async () => {
+      polishCalls++;
+      return { polished: true, script: hallucinatedScript };
+    },
+    synthesizeLedaSpeech: async () => ({
+      audioBuffer: wavBuf,
+      mimeType: "audio/wav",
+      durationSec: 10.0,
+    }),
+    transcribeWordTimings: async () => ({ wordTimings: [], durationSec: 10.0 }),
+  });
+
+  const resStub = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { "x-heavens-preview-key": "owner-preview-secret" },
+      body: {
+        voiceId: "leda-v1",
+        mode: "daily_leda",
+        cacheKey: "leda_11223344aabbccdd:2026-12-20:daily_leda:daily_leda_1",
+        clipId: "daily_leda_1",
+        script: rawScript,
+        chartFacts: { displayName: "Maya" },
+        polish: true,
+        alignBeats: false,
+      },
+    },
+    resStub
+  );
+  assert.equal(resStub.statusCode, 200);
+  assert.equal(polishCalls, 0, "Stub chartFacts { displayName: 'Maya' } MUST skip AI polish completely (0 polish calls)");
+  assert.equal(resStub.json().polished, false);
+  assert.equal(resStub.json().finalScript, rawScript);
+  assert.equal(/Aries\s+Sun/i.test(resStub.json().finalScript), false, "Hallucinated 'Aries Sun' must NEVER ship");
+
+  // 4. Control: with valid verifiable chartFacts, polish IS called AND hallucinated "Aries Sun" is caught & reverted!
+  const resValidFacts = makeMockRes();
+  await narrationHandler(
+    {
+      method: "POST",
+      headers: { "x-heavens-preview-key": "owner-preview-secret" },
+      body: {
+        voiceId: "leda-v1",
+        mode: "daily_leda",
+        cacheKey: "leda_11223344aabbccdd:2026-12-20:daily_leda:daily_leda_2",
+        clipId: "daily_leda_2",
+        script: rawScript,
+        chartFacts: { displayName: "Maya", sunSign: "Libra", sunHouse: 1 },
+        polish: true,
+        alignBeats: false,
+      },
+    },
+    resValidFacts
+  );
+  assert.equal(resValidFacts.statusCode, 200);
+  assert.equal(polishCalls, 1, "Verifiable chartFacts allows polish invocation");
+  assert.equal(resValidFacts.json().polished, false, "Hallucinated Aries Sun must be reverted by QA fact-lock");
+  assert.equal(resValidFacts.json().finalScript, rawScript);
 });

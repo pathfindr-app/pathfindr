@@ -32,9 +32,6 @@ const FEATURE_LOCK_COPY = Object.freeze({
   all_guide_lessons: {
     context: "Leda\u2019s App Guide & Intro to Astrology 101 (all 6 lessons) unlock with Early Access.",
   },
-  clean_png_export: {
-    context: "Clean archival plate exports unlock with Early Access.",
-  },
   daily_ai_oracle: {
     context: "Guided animated & narrated daily briefings are coming soon in our upcoming monthly tier.",
   },

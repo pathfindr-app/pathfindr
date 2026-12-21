@@ -568,19 +568,72 @@ const DIGNITY_TABLE = Object.freeze({
 export function getPlanetaryFluency(bodyName, signName) {
   const row = DIGNITY_TABLE[bodyName];
   if (!row || !signName) return null;
-  if (row.domicile.includes(signName)) {
-    return { kind: "Domicile", label: "Fluent · at home", note: "expresses directly with natural ease" };
+  const isDomicile = row.domicile.includes(signName);
+  const isExaltation = row.exaltation.includes(signName);
+  const isDetriment = row.detriment.includes(signName);
+  const isFall = row.fall.includes(signName);
+  if (isDomicile && isExaltation) {
+    return {
+      system: "modern_psychological",
+      kind: "Domicile & Exaltation",
+      isDomicile: true,
+      isExaltation: true,
+      label: "Fluent & elevated · at home and exalted",
+      note: "expresses directly with both natural ease and heightened clarity",
+    };
   }
-  if (row.exaltation.includes(signName)) {
-    return { kind: "Exaltation", label: "Elevated · crisp", note: "operates with heightened clarity and focus" };
+  if (isDomicile) {
+    return {
+      system: "modern_psychological",
+      kind: "Domicile",
+      isDomicile: true,
+      label: "Fluent · at home",
+      note: "expresses directly with natural ease",
+    };
   }
-  if (row.detriment.includes(signName)) {
-    return { kind: "Detriment", label: "Contrasting · adaptive", note: "works across contrasting terrain through conscious adaptation" };
+  if (isExaltation) {
+    return {
+      system: "modern_psychological",
+      kind: "Exaltation",
+      isExaltation: true,
+      label: "Elevated · crisp",
+      note: "operates with heightened clarity and focus",
+    };
   }
-  if (row.fall.includes(signName)) {
-    return { kind: "Fall", label: "Against grain · nuanced", note: "earns nuance through deliberate, unhurried craft" };
+  if (isDetriment && isFall) {
+    return {
+      system: "modern_psychological",
+      kind: "Detriment & Fall",
+      isDetriment: true,
+      isFall: true,
+      label: "Contrasting & nuanced · adaptive craft",
+      note: "works across contrasting terrain with deliberate, unhurried craft",
+    };
   }
-  return { kind: "Peregrine", label: "Unscripted · flexible", note: "improvises freely using surrounding chart context" };
+  if (isDetriment) {
+    return {
+      system: "modern_psychological",
+      kind: "Detriment",
+      isDetriment: true,
+      label: "Contrasting · adaptive",
+      note: "works across contrasting terrain through conscious adaptation",
+    };
+  }
+  if (isFall) {
+    return {
+      system: "modern_psychological",
+      kind: "Fall",
+      isFall: true,
+      label: "Against grain · nuanced",
+      note: "earns nuance through deliberate, unhurried craft",
+    };
+  }
+  return {
+    system: "modern_psychological",
+    kind: "Peregrine",
+    label: "Unscripted · flexible",
+    note: "improvises freely using surrounding chart context",
+  };
 }
 
 /**

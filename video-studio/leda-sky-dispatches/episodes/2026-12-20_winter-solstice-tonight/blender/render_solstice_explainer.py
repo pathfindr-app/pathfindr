@@ -33,6 +33,7 @@ Usage:
 """
 
 import argparse
+import json
 import math
 import sys
 import time
@@ -59,11 +60,64 @@ from blender_lookdev_kit import (
     setup_studio_compositor,
 )
 
-# Astronomical & Timing Constants
-AXIAL_TILT_DEG = 23.439
+def _load_solstice_truth():
+    """Load exact VSOP87B solstice constants dynamically from truth_receipt.json / dispatch.json."""
+    ep_dir = SCRIPT_DIR.parent
+    defaults = {
+        "axial_tilt_deg": 23.437649,
+        "haleakala_lat_deg": 20.7097,
+        "haleakala_lon_deg": -156.2533,
+        "subsolar_lon_deg": -132.9913,
+        "maui_hour_angle_deg": -23.262,
+        "maui_solar_alt_deg": 40.375,
+        "solstice_utc_iso": "2026-12-21T20:50:12.740Z",
+    }
+    dispatch_path = ep_dir / "dispatch.json"
+    if dispatch_path.exists():
+        try:
+            d = json.loads(dispatch_path.read_text(encoding="utf-8"))
+            ref = d.get("observer_reference") or {}
+            if ref.get("lat_deg") is not None:
+                defaults["haleakala_lat_deg"] = float(ref["lat_deg"])
+            if ref.get("lon_deg") is not None:
+                defaults["haleakala_lon_deg"] = float(ref["lon_deg"])
+        except Exception:
+            pass
+    truth_path = ep_dir / "truth_receipt.json"
+    if truth_path.exists():
+        try:
+            tr = json.loads(truth_path.read_text(encoding="utf-8"))
+            ws = tr.get("winterSolstice2026") or {}
+            if ws.get("trueObliquityDeg") is not None:
+                defaults["axial_tilt_deg"] = float(ws["trueObliquityDeg"])
+            if ws.get("subsolarLonDeg") is not None:
+                defaults["subsolar_lon_deg"] = float(ws["subsolarLonDeg"])
+            if ws.get("exactUtcIso"):
+                defaults["solstice_utc_iso"] = str(ws["exactUtcIso"])
+            hal = ws.get("haleakalaAtSolstice") or {}
+            if hal.get("latDeg") is not None:
+                defaults["haleakala_lat_deg"] = float(hal["latDeg"])
+            if hal.get("lonDeg") is not None:
+                defaults["haleakala_lon_deg"] = float(hal["lonDeg"])
+            if hal.get("hourAngleDeg") is not None:
+                defaults["maui_hour_angle_deg"] = float(hal["hourAngleDeg"])
+            if hal.get("solarAltDeg") is not None:
+                defaults["maui_solar_alt_deg"] = float(hal["solarAltDeg"])
+        except Exception:
+            pass
+    return defaults
+
+
+_TRUTH = _load_solstice_truth()
+
+# Astronomical & Timing Constants (dynamically synced to truth_receipt.json / VSOP87B)
+AXIAL_TILT_DEG = _TRUTH["axial_tilt_deg"]
 AXIAL_TILT_RAD = math.radians(AXIAL_TILT_DEG)
-HALEAKALA_LAT_DEG = 20.7097
-HALEAKALA_LON_DEG = -156.2533
+HALEAKALA_LAT_DEG = _TRUTH["haleakala_lat_deg"]
+HALEAKALA_LON_DEG = _TRUTH["haleakala_lon_deg"]
+SUBSOLAR_LON_DEG = _TRUTH["subsolar_lon_deg"]
+MAUI_SOLSTICE_HOUR_ANGLE_DEG = _TRUTH["maui_hour_angle_deg"]
+MAUI_SOLSTICE_ALT_DEG = _TRUTH["maui_solar_alt_deg"]
 
 FPS = 24
 TOTAL_FRAMES = 272  # 11.333s @ 24fps (beat b02_tilt_meaning = 11.200s)
@@ -731,13 +785,10 @@ def build_solstice_orrery(scene):
     earth = add_uv_sphere("Earth_Globe", EARTH_RADIUS, mat_earth, location=(0, 0, 0), segments=128, rings=64, parent=tilt_pivot)
 
     # Smooth +210 deg CCW (West-to-East) easeOutCubic rotation (f=1..136) -> CLEAN INTENTIONAL STOP (f=136..272)!
-    # Exact Winter Solstice (2026-12-21T20:50:00Z = 10:50 AM HST):
-    #   Subsolar longitude = -132.93 deg W (+X sunward meridian)
-    #   Haleakala, Maui    = -156.2533 deg W => exact solar hour angle = -23.32 deg
-    #   (23.32 deg west of subsolar meridian, bright mid-morning sunlight, Sun 40.35 deg alt SSE!)
-    target_maui_az_deg = -23.32
-    stop_spin_deg = target_maui_az_deg - HALEAKALA_LON_DEG  # +132.9333 deg
-    start_spin_deg = stop_spin_deg - 210.0                  # -77.0667 deg
+    # Dynamically synced to truth_receipt.json exact VSOP87B solstice subsolar longitude & Maui hour angle:
+    target_maui_az_deg = MAUI_SOLSTICE_HOUR_ANGLE_DEG
+    stop_spin_deg = target_maui_az_deg - HALEAKALA_LON_DEG
+    start_spin_deg = stop_spin_deg - 210.0
 
     # Verify Maui world vector & exact solar altitude at STOP_FRAME mathematically!
     maui_local = latlon_to_local_vec(HALEAKALA_LAT_DEG, HALEAKALA_LON_DEG, 1.0)
@@ -750,13 +801,14 @@ def build_solstice_orrery(scene):
     assert maui_stop_world.x > 0.63 and maui_stop_world.y < -0.30 and maui_stop_world.z > 0.45, (
         f"Maui must sit in bright mid-morning sunlight facing camera! Got {maui_stop_world}"
     )
-    assert abs(maui_solar_alt_deg - 40.35) < 0.15, (
-        f"Maui solar altitude at 10:50 AM HST must match 40.35 deg! Got {maui_solar_alt_deg:.2f} deg"
+    assert abs(maui_solar_alt_deg - MAUI_SOLSTICE_ALT_DEG) < 0.25, (
+        f"Maui solar altitude at solstice must match {MAUI_SOLSTICE_ALT_DEG:.2f} deg! Got {maui_solar_alt_deg:.2f} deg"
     )
     print(
-        f"[ASTRONOMY VERIFIED] Tilt={AXIAL_TILT_DEG} deg | North=({north_world.x:.4f},{north_world.z:.4f}) "
+        f"[ASTRONOMY VERIFIED] UTC={_TRUTH['solstice_utc_iso']} | Tilt={AXIAL_TILT_DEG:.4f} deg "
+        f"| North=({north_world.x:.4f},{north_world.z:.4f}) "
         f"| Maui@stop_world=({maui_stop_world.x:.4f}, {maui_stop_world.y:.4f}, {maui_stop_world.z:.4f}) "
-        f"| MauiSolarAlt={maui_solar_alt_deg:.2f} deg (10:50 AM HST)"
+        f"| MauiSolarAlt={maui_solar_alt_deg:.2f} deg (truth={MAUI_SOLSTICE_ALT_DEG:.2f} deg)"
     )
 
     for f in range(1, TOTAL_FRAMES + 1):

@@ -26,7 +26,6 @@ import {
   metersToUv,
   uvToMeters,
 } from "../contracts.js";
-import { computePluto } from "../ephemeris/ephemeris.js";
 import {
   findIauConstellationForJ2000Vec,
   toFiniteNumberOrNull,
@@ -235,19 +234,8 @@ export function createHeavensEngine({
   function augmentSkyStateForFocus(skyState) {
     if (!skyState) return skyState;
     const showOuter = skyState.showOuterPlanets !== false || skyVeilMode === "planets";
-    const hasPlutoFocus = focus.selected.has(ENTITY_SLOTS.PLANET_IDS.Pluto);
-    const safeLat = toFiniteNumberOrNull(skyState.latDeg);
-    const needPluto = (showOuter || hasPlutoFocus)
-      && Array.isArray(skyState.planets)
-      && !skyState.planets.some((p) => p?.name === "Pluto")
-      && skyState.timeState
-      && safeLat !== null;
-    const planets = needPluto
-      ? [...skyState.planets, computePluto(skyState.timeState, safeLat)]
-      : skyState.planets;
     return {
       ...skyState,
-      planets,
       showOuterPlanets: showOuter,
       isPlanetsVeil: skyVeilMode === "planets" || skyVeilMode === "focus",
       focusedEntityIds: focus.selected,
@@ -1939,15 +1927,7 @@ export function createHeavensEngine({
 
   function setSkyState(skyState, options = {}) {
     latestSkyState = skyState;
-    if (Array.isArray(skyState?.planets)) {
-      const hasPluto = skyState.planets.some((p) => p?.name === "Pluto" || p?.entityIndex === ENTITY_SLOTS.PLANET_IDS.Pluto);
-      const safeLat = toFiniteNumberOrNull(skyState.latDeg);
-      latestDemoPlanets = (!hasPluto && skyState.timeState && safeLat !== null)
-        ? [...skyState.planets, computePluto(skyState.timeState, safeLat)]
-        : skyState.planets;
-    } else {
-      latestDemoPlanets = null;
-    }
+    latestDemoPlanets = Array.isArray(skyState?.planets) ? skyState.planets : null;
     applySkyMatrix(skyState);
     const canopusProj = duneTarotLayer.updateSky(sharedUniforms.uSkyMatrix.value.elements);
     const augSky = augmentSkyStateForFocus(skyState);

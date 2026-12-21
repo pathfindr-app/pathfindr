@@ -46,10 +46,17 @@ function normalizeVec3(x, y, z) {
 }
 
 function readVec3(v) {
+  if (!v) return null;
   if (Array.isArray(v) || ArrayBuffer.isView(v)) {
-    return [Number(v[0]) || 0, Number(v[1]) || 0, Number(v[2]) || 0];
+    const x = toFiniteNumberOrNull(v[0]);
+    const y = toFiniteNumberOrNull(v[1]);
+    const z = toFiniteNumberOrNull(v[2]);
+    return x !== null && y !== null && z !== null ? [x, y, z] : null;
   }
-  return [Number(v?.x) || 0, Number(v?.y) || 0, Number(v?.z) || 0];
+  const x = toFiniteNumberOrNull(v.x);
+  const y = toFiniteNumberOrNull(v.y);
+  const z = toFiniteNumberOrNull(v.z);
+  return x !== null && y !== null && z !== null ? [x, y, z] : null;
 }
 
 function unwrapMat3(skyMatrix) {
@@ -110,7 +117,9 @@ export function enuToJ2000(enuVec, skyMatrix) {
   if (!m) {
     throw new TypeError("enuToJ2000 requires a 3x3 column-major skyMatrix or THREE.Matrix3");
   }
-  const [ex, ey, ez] = readVec3(enuVec);
+  const vec = readVec3(enuVec);
+  if (!vec) return null;
+  const [ex, ey, ez] = vec;
   // Inverse of orthogonal matrix = transpose M^T
   const jx = m[0] * ex + m[1] * ey + m[2] * ez;
   const jy = m[3] * ex + m[4] * ey + m[5] * ez;
@@ -245,18 +254,22 @@ function buildCatalogIndex(catalogs) {
       ? normalizeVec3(raw.centroidJ2000[0], raw.centroidJ2000[1], raw.centroidJ2000[2])
       : [0, 0, 1];
     const lore = CONSTELLATION_LORE[raw.iauCode] || null;
+    const rawAngRad = toFiniteNumberOrNull(raw.angularRadiusDeg);
+    const angularRadiusDeg = rawAngRad !== null && rawAngRad > 0 ? rawAngRad : 8.0;
+    const entityIdx = toFiniteNumberOrNull(raw.entityIndex);
+    if (entityIdx === null) continue;
     const entry = {
-      entityIndex: Number(raw.entityIndex),
+      entityIndex: Math.trunc(entityIdx),
       iauCode: raw.iauCode || raw.abbr || "",
       abbr: raw.abbr || raw.iauCode || "",
       name: raw.name || raw.iauCode || `Constellation ${raw.entityIndex}`,
       meaning: lore?.meaning || "",
       hasArt: Boolean(raw.hasArt),
-      angularRadiusDeg: Number(raw.angularRadiusDeg) || 8.0,
+      angularRadiusDeg,
       centroidJ2000: cen,
       segmentsList: [],
       segments: null,
-      boundRadiusDeg: Number(raw.angularRadiusDeg) || 8.0,
+      boundRadiusDeg: angularRadiusDeg,
     };
     conByEntity.set(entry.entityIndex, entry);
     conList.push(entry);
@@ -336,14 +349,17 @@ function buildCatalogIndex(catalogs) {
     const tiers = stars.tiers;
 
     for (const ns of meta.namedStars || []) {
-      const idx = Number(ns.starIndex);
-      if (!Number.isInteger(idx) || idx < 0 || idx >= stars.count) continue;
+      const idx = toFiniteNumberOrNull(ns.starIndex);
+      if (idx === null || !Number.isInteger(idx) || idx < 0 || idx >= stars.count) continue;
       indexedStarIndices.add(idx);
       const i3 = idx * 3;
       const j2000Vec = normalizeVec3(pos[i3], pos[i3 + 1], pos[i3 + 2]);
-      const conEntityIdx = Number(ns.entityIndex ?? (starConIdx ? starConIdx[idx] : 0)) || 0;
+      const rawConIdx = toFiniteNumberOrNull(ns.entityIndex ?? (starConIdx ? starConIdx[idx] : null));
+      const conEntityIdx = rawConIdx !== null ? Math.trunc(rawConIdx) : 0;
       const conMeta = conByEntity.get(conEntityIdx);
-      const mag = ns.mag != null ? Number(ns.mag) : (mags ? Number(mags[idx]) : 3.0);
+      const mag = toFiniteNumberOrNull(ns.mag) ?? toFiniteNumberOrNull(mags ? mags[idx] : null);
+      const bvVal = toFiniteNumberOrNull(bvs ? bvs[idx] : null);
+      const tierVal = toFiniteNumberOrNull(tiers ? tiers[idx] : null);
 
       starEntries.push({
         starIndex: idx,
@@ -355,8 +371,8 @@ function buildCatalogIndex(catalogs) {
         conName: conMeta?.name || "",
         conEntityIdx,
         mag,
-        bv: bvs ? Number(bvs[idx]) : 0,
-        tier: tiers ? Number(tiers[idx]) : null,
+        bv: bvVal,
+        tier: tierVal !== null ? Math.trunc(tierVal) : null,
         ex: j2000Vec[0],
         ey: j2000Vec[1],
         ez: j2000Vec[2],
@@ -367,11 +383,16 @@ function buildCatalogIndex(catalogs) {
     // Fallback for any bright catalog star (< 3.5 mag) lacking a `namedStars` metadata row
     if (mags) {
       for (let idx = 0; idx < stars.count; idx++) {
-        if (indexedStarIndices.has(idx) || mags[idx] >= 3.5) continue;
+        if (indexedStarIndices.has(idx)) continue;
+        const magVal = toFiniteNumberOrNull(mags[idx]);
+        if (magVal === null || magVal >= 3.5) continue;
         const i3 = idx * 3;
         const j2000Vec = normalizeVec3(pos[i3], pos[i3 + 1], pos[i3 + 2]);
-        const conEntityIdx = starConIdx ? Number(starConIdx[idx]) : 0;
+        const rawConIdx = toFiniteNumberOrNull(starConIdx ? starConIdx[idx] : null);
+        const conEntityIdx = rawConIdx !== null ? Math.trunc(rawConIdx) : 0;
         const conMeta = conByEntity.get(conEntityIdx);
+        const bvVal = toFiniteNumberOrNull(bvs ? bvs[idx] : null);
+        const tierVal = toFiniteNumberOrNull(tiers ? tiers[idx] : null);
         starEntries.push({
           starIndex: idx,
           hip: null,
@@ -381,9 +402,9 @@ function buildCatalogIndex(catalogs) {
           con: conMeta?.abbr || "",
           conName: conMeta?.name || "",
           conEntityIdx,
-          mag: Number(mags[idx]),
-          bv: bvs ? Number(bvs[idx]) : 0,
-          tier: tiers ? Number(tiers[idx]) : null,
+          mag: magVal,
+          bv: bvVal,
+          tier: tierVal !== null ? Math.trunc(tierVal) : null,
           ex: j2000Vec[0],
           ey: j2000Vec[1],
           ez: j2000Vec[2],
@@ -458,8 +479,8 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
   }
 
   function resolveWithContext({
-    azDeg = 0,
-    altDeg = 0,
+    azDeg = null,
+    altDeg = null,
     skyState = null,
     skyMatrix = null,
     catalogs: overrideCatalogs = null,
@@ -571,7 +592,7 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
             id: `planet:${bestBody.name.toLowerCase()}`,
             name: bestBody.name,
             subtitle: buildPlanetSubtitle(bestBody),
-            mag: bestBody.mag != null ? Number(bestBody.mag) : null,
+            mag: toFiniteNumberOrNull(bestBody.mag),
             azDeg: bestAz,
             altDeg: bestAlt,
             separationDeg: bestSepDeg,
@@ -608,7 +629,8 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
         const hz = enuToAzAlt(starEnu);
         if (aboveHorizonOnly && hz.altDeg < 0) continue;
 
-        const magBias = clamp((s.mag + 1.5) * 0.06, 0, 0.42);
+        const starMagVal = toFiniteNumberOrNull(s.mag);
+        const magBias = starMagVal !== null ? clamp((starMagVal + 1.5) * 0.06, 0, 0.42) : 0.24;
         const score = sepDeg + magBias;
         if (score < bestScore) {
           bestScore = score;

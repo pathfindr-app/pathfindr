@@ -272,6 +272,8 @@ export function enforceEngineLawsOnCourse(
               course.chartFacts.verifiedDates.push({
                 isoDate: sdIsoDate,
                 transitPlanet: rxPlanetName,
+                transitSign: sdZod?.name || beat.stage.signName || null,
+                transitDeg: sdZod && Number.isFinite(sdZod.degInSign) ? Math.floor(sdZod.degInSign) : null,
                 natalBodyName: null,
                 aspectName: "Direct",
                 isStationEvent: true,

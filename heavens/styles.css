@@ -187,6 +187,38 @@ body.is-clean .mobile-index-sheet,
 body.is-clean .mobile-target-cue,
 body.is-clean .constellation-overlay,
 body.is-clean .stearns-zoom-overlay,
+body.is-clean #fs-control-bar,
+body.is-clean #fs-tools-dock,
+body.is-clean #fs-floating-panel,
+body.is-clean #desktop-veil-toolbar,
+body.is-clean #desktop-theme-dropdown,
+body.is-clean #btn-fs-print-shop,
+body.is-clean #view-orb-instrument,
+body.is-clean #desktop-compass-orb,
+body.is-clean #saved-moments-trigger,
+body.is-clean #saved-moments-drawer,
+body.is-clean #sky-zoom-pill,
+body.is-clean #sky-compass-pill,
+body.is-clean #sky-map-legend,
+body.is-clean #sky-live-clock,
+body.is-clean #studio-rail,
+body.is-clean #stage #studio-rail,
+body.is-studio-render #fs-control-bar,
+body.is-studio-render #fs-tools-dock,
+body.is-studio-render #fs-floating-panel,
+body.is-studio-render #desktop-veil-toolbar,
+body.is-studio-render #desktop-theme-dropdown,
+body.is-studio-render #btn-fs-print-shop,
+body.is-studio-render #view-orb-instrument,
+body.is-studio-render #desktop-compass-orb,
+body.is-studio-render #saved-moments-trigger,
+body.is-studio-render #saved-moments-drawer,
+body.is-studio-render #sky-zoom-pill,
+body.is-studio-render #sky-compass-pill,
+body.is-studio-render #sky-map-legend,
+body.is-studio-render #sky-live-clock,
+body.is-studio-render #studio-rail,
+body.is-studio-render #stage #studio-rail,
 body.is-fullscreen .corner-trigger,
 body.is-fullscreen .top-bar,
 body.is-fullscreen .birth-quick-ribbon,
@@ -6079,6 +6111,25 @@ body.is-archival .fs-ctrl-btn.is-active {
 .fs-ctrl-btn--shop:hover {
   color: var(--ink-cream);
   border-bottom-color: var(--ink-gold-bright);
+}
+
+.sm-capture-bar--stacked {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+}
+
+.sm-capture-bar--stacked .sm-title-input {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+.sm-capture-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 @media (min-width: 1040px) and (max-width: 1560px) {

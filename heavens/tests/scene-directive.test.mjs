@@ -578,6 +578,146 @@ test("compileVerifiedBeatScript & buildSceneDirectiveBeat fail closed with TRUTH
       ),
     (err) => err.code === "TRUTH_VETO" && err.defects.some((d) => d.code === "MISSING_SCENE_DIRECTIVE")
   );
+
+  // G. Track 3: Future-date aspectBeam MUST verify toLonDeg against truthSnapshot.natalByName (blocks forged natal longitude!)
+  const sunNatalLon = rowanSnap.natalByName.Sun.tropical.eclLonDeg;
+  assert.throws(
+    () =>
+      buildSceneDirectiveBeat(
+        {
+          beatId: "veto_forged_future_natal_lon",
+          layerMode: "dual_transit",
+          observationIso: "2027-01-15T18:00:00Z",
+          isFutureRealDate: true,
+          aspectBeam: {
+            fromBody: "Sun",
+            fromLonDeg: 295.4,
+            fromSign: "Capricorn",
+            toNatalBody: "Sun",
+            toLonDeg: (sunNatalLon + 45) % 360,
+            toSign: rowanSnap.natalByName.Sun.tropical.signName,
+            aspectName: "Trine",
+            angleDeg: 120,
+            orbDeg: 0.1,
+          },
+          displayName: "Rowan",
+        },
+        rowanSnap,
+        { catalogs, displayName: "Rowan" }
+      ),
+    (err) => err.code === "TRUTH_VETO" && err.defects.some((d) => d.code === "FUTURE_ASPECT_NATAL_LON_MISMATCH")
+  );
+
+  // H. QA #3 Blocker 2: Live beat aspectBeam coordinate validation (Attack 1B +100° both endpoints, Attack 1C +3.0° toLonDeg, unknown body)
+  const realLiveHit = rowanSnap.activeTransits.find((t) => t.major && rowanSnap.liveByName[t.liveBody] && rowanSnap.natalByName[t.natalBody]);
+  assert.ok(realLiveHit, "Rowan snapshot must have at least one real major live transit for Attack 1B/1C tests");
+  const liveFromLon = rowanSnap.liveByName[realLiveHit.liveBody].tropical.eclLonDeg;
+  const natalToLon = rowanSnap.natalByName[realLiveHit.natalBody].tropical.eclLonDeg;
+
+  // Control: exact live coordinates MUST PASS
+  const validLiveBeamBeat = buildSceneDirectiveBeat(
+    {
+      beatId: "valid_live_beam_control",
+      layerMode: "dual_transit",
+      aspectBeam: {
+        fromBody: realLiveHit.liveBody,
+        fromLonDeg: liveFromLon,
+        fromSign: realLiveHit.liveSign,
+        toNatalBody: realLiveHit.natalBody,
+        toLonDeg: natalToLon,
+        toSign: realLiveHit.natalSign,
+        aspectName: realLiveHit.aspectName,
+        angleDeg: realLiveHit.angleDeg,
+        orbDeg: realLiveHit.orbDeg,
+      },
+      displayName: "Rowan",
+    },
+    rowanSnap,
+    { catalogs, displayName: "Rowan" }
+  );
+  assert.equal(validLiveBeamBeat.vetoReceipt.verdict, "PASS");
+
+  // Attack 1B: shift BOTH fromLonDeg and toLonDeg by +100° (relative Δλ unchanged!) -> BLOCKED with TRUTH_VETO!
+  assert.throws(
+    () =>
+      buildSceneDirectiveBeat(
+        {
+          beatId: "attack_1b_live_both_shifted_100deg",
+          layerMode: "dual_transit",
+          isFutureRealDate: false,
+          aspectBeam: {
+            fromBody: realLiveHit.liveBody,
+            fromLonDeg: (liveFromLon + 100) % 360,
+            fromSign: realLiveHit.liveSign,
+            toNatalBody: realLiveHit.natalBody,
+            toLonDeg: (natalToLon + 100) % 360,
+            toSign: realLiveHit.natalSign,
+            aspectName: realLiveHit.aspectName,
+            angleDeg: realLiveHit.angleDeg,
+            orbDeg: realLiveHit.orbDeg,
+          },
+          displayName: "Rowan",
+        },
+        rowanSnap,
+        { catalogs, displayName: "Rowan" }
+      ),
+    (err) =>
+      err.code === "TRUTH_VETO" &&
+      err.defects.some((d) => d.code === "LIVE_ASPECT_FROM_LON_MISMATCH") &&
+      err.defects.some((d) => d.code === "LIVE_ASPECT_TO_LON_MISMATCH")
+  );
+
+  // Attack 1C: shift toLonDeg ALONE by +3.0° (still inside aspect maxOrb!) -> BLOCKED with TRUTH_VETO!
+  assert.throws(
+    () =>
+      buildSceneDirectiveBeat(
+        {
+          beatId: "attack_1c_live_to_shifted_3deg",
+          layerMode: "dual_transit",
+          aspectBeam: {
+            fromBody: realLiveHit.liveBody,
+            fromLonDeg: liveFromLon,
+            fromSign: realLiveHit.liveSign,
+            toNatalBody: realLiveHit.natalBody,
+            toLonDeg: (natalToLon + 3.0) % 360,
+            toSign: realLiveHit.natalSign,
+            aspectName: realLiveHit.aspectName,
+            angleDeg: realLiveHit.angleDeg,
+            orbDeg: realLiveHit.orbDeg,
+          },
+          displayName: "Rowan",
+        },
+        rowanSnap,
+        { catalogs, displayName: "Rowan" }
+      ),
+    (err) => err.code === "TRUTH_VETO" && err.defects.some((d) => d.code === "LIVE_ASPECT_TO_LON_MISMATCH")
+  );
+
+  // Attack 1D: unknown body on live beat -> BLOCKED with LIVE_ASPECT_UNKNOWN_BODY
+  assert.throws(
+    () =>
+      buildSceneDirectiveBeat(
+        {
+          beatId: "attack_1d_live_unknown_body",
+          layerMode: "dual_transit",
+          aspectBeam: {
+            fromBody: realLiveHit.liveBody,
+            fromLonDeg: liveFromLon,
+            fromSign: realLiveHit.liveSign,
+            toNatalBody: "NonexistentBody",
+            toLonDeg: natalToLon,
+            toSign: realLiveHit.natalSign,
+            aspectName: realLiveHit.aspectName,
+            angleDeg: realLiveHit.angleDeg,
+            orbDeg: realLiveHit.orbDeg,
+          },
+          displayName: "Rowan",
+        },
+        rowanSnap,
+        { catalogs, displayName: "Rowan" }
+      ),
+    (err) => err.code === "TRUTH_VETO" && err.defects.some((d) => d.code === "LIVE_ASPECT_UNKNOWN_BODY")
+  );
 });
 
 // ---------------------------------------------------------------------------

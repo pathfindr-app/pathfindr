@@ -25,7 +25,11 @@
 
 import * as THREE from "../../../vendor/three.module.js";
 import { SHEET, uvToMeters } from "../contracts.js";
-import { buildPrecessionMatrix } from "../ephemeris/ephemeris.js";
+import {
+  buildPrecessionNutationMatrix,
+  computeDeltaTSec,
+  trueObliquityDeg,
+} from "../ephemeris/ephemeris.js";
 import {
   classifyCompassTarget,
   computeEclipticDeltaDeg,
@@ -35,8 +39,15 @@ import {
 import { getCanonicalPlanetRgb } from "../data/celestial-tokens.js";
 
 const DEG2RAD = Math.PI / 180.0;
-const DEFAULT_OBLIQ_DEG = 23.43929111;
+const J2000_JD = 2451545.0;
 const RETRO_PERIOD = 9.0;
+
+function resolveEpochObliquityDeg(jdUtc = null) {
+  const validJd = toFiniteNumberOrNull(jdUtc);
+  if (validJd === null) return trueObliquityDeg(J2000_JD);
+  const jdTt = validJd + computeDeltaTSec(validJd) / 86400.0;
+  return trueObliquityDeg(jdTt);
+}
 
 // Hard editorial ceiling for any planet/natal reticle or focus perimeter trace (<= 6.8 mm; zero oversized shockwaves!)
 export const MAX_EDITORIAL_RETICLE_RADIUS_M = 0.0068;
@@ -211,13 +222,14 @@ export function computeTropicalWedgeSpec(eclLonDeg, opts = {}) {
 
 /**
  * Convert tropical-of-date ecliptic longitude (degrees, lat = 0) into a J2000 equatorial unit
- * vector `[ex, ey, ez]` using the exact transpose (inverse) of the IAU 1976 precession matrix
- * so multiplying by `uSkyMatrix (= E * P)` yields exact `E * v_date` (< 0.0001° on the Ecliptic!).
+ * vector `[ex, ey, ez]` using the exact transpose (inverse) of the composite precession-nutation
+ * matrix `(N * P)^T = P^T * N^T` so multiplying by `uSkyMatrix (= E * N * P)` yields exact
+ * `E * v_date` (< 0.0001° on the Ecliptic!).
  */
-export function eclipticLonToJ2000Vec(lonDeg, jdUtc = null, obliquityDeg = DEFAULT_OBLIQ_DEG, precMatOverride = null) {
+export function eclipticLonToJ2000Vec(lonDeg, jdUtc = null, obliquityDeg = null, precMatOverride = null) {
   const safeLon = toFiniteNumberOrNull(lonDeg);
   if (safeLon === null) return null;
-  const safeObl = toFiniteNumberOrNull(obliquityDeg) ?? DEFAULT_OBLIQ_DEG;
+  const safeObl = toFiniteNumberOrNull(obliquityDeg) ?? resolveEpochObliquityDeg(jdUtc);
   const lam = mod360(safeLon) * DEG2RAD;
   const oblRad = safeObl * DEG2RAD;
   const cl = Math.cos(lam);
@@ -225,8 +237,8 @@ export function eclipticLonToJ2000Vec(lonDeg, jdUtc = null, obliquityDeg = DEFAU
   const dx = cl;
   const dy = sl * Math.cos(oblRad);
   const dz = sl * Math.sin(oblRad);
-  const P = precMatOverride || buildPrecessionMatrix(jdUtc);
-  // Column-major orthogonal transpose P^T: row k of P^T is col k of P
+  const P = precMatOverride || buildPrecessionNutationMatrix(jdUtc);
+  // Column-major orthogonal transpose (N * P)^T: row k of (NP)^T is col k of NP
   return [
     P[0] * dx + P[1] * dy + P[2] * dz,
     P[3] * dx + P[4] * dy + P[5] * dz,
@@ -935,22 +947,24 @@ export function createSkyDemoLayer({ sharedUniforms }) {
   let lastSweepFrac = 1.0;
   let lastLockT = 1.0;
 
-  // Live epoch time-state for exact J2000 un-precession alignment (zero double-precession error!)
+  // Live epoch time-state for exact J2000 un-precession/un-nutation alignment (zero frame drift!)
   let skyJdUtc = null;
-  let skyObliquityDeg = DEFAULT_OBLIQ_DEG;
-  let skyCosObl = Math.cos(DEFAULT_OBLIQ_DEG * DEG2RAD);
-  let skySinObl = Math.sin(DEFAULT_OBLIQ_DEG * DEG2RAD);
-  let skyPrecMat = buildPrecessionMatrix(null);
+  let skyObliquityDeg = resolveEpochObliquityDeg(null);
+  let skyCosObl = Math.cos(skyObliquityDeg * DEG2RAD);
+  let skySinObl = Math.sin(skyObliquityDeg * DEG2RAD);
+  let skyPrecMat = buildPrecessionNutationMatrix(null);
 
   function setSkyTimeState(timeState) {
     if (!timeState) return;
     const nextJd = timeState.jdUtc ?? timeState.jdTt ?? null;
     if (nextJd != null && nextJd !== skyJdUtc) {
       skyJdUtc = nextJd;
-      skyPrecMat = buildPrecessionMatrix(skyJdUtc);
+      skyPrecMat = buildPrecessionNutationMatrix(skyJdUtc);
     }
-    if (Number.isFinite(timeState.obliquityDeg) && timeState.obliquityDeg !== skyObliquityDeg) {
-      skyObliquityDeg = timeState.obliquityDeg;
+    const nextObl = toFiniteNumberOrNull(timeState.obliquityDeg)
+      ?? (skyJdUtc != null ? resolveEpochObliquityDeg(skyJdUtc) : null);
+    if (nextObl !== null && nextObl !== skyObliquityDeg) {
+      skyObliquityDeg = nextObl;
       const oblRad = skyObliquityDeg * DEG2RAD;
       skyCosObl = Math.cos(oblRad);
       skySinObl = Math.sin(oblRad);
@@ -2256,7 +2270,8 @@ export function createSkyDemoLayer({ sharedUniforms }) {
 
   /**
    * Animated 12-House Ecliptic Horizon & Meridian overlay (Lesson I Step 4):
-   * Projects true Whole-Sign / Equal House ecliptic cusp longitudes (`ascLonDeg + h * 30`)
+   * Projects true Whole-Sign House ecliptic cusp longitudes (`signStart + h * 30`,
+   * where `signStart = Math.floor(mod360(ascLonDeg) / 30) * 30`)
    * onto the live precessed above-horizon Ecliptic for BOTH Northern & Southern Hemispheres,
    * marks exact ASC (East horizon), DSC (West horizon), and MC (Local Meridian using `spec.mcLonDeg`),
    * labels visible houses (VII..XII) cleanly along the ecliptic arc, and indicates underground
@@ -2289,15 +2304,26 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     const pDsc = vDsc ? projectVecThroughSky(vDsc, M) : null;
     const pMc = vMc ? projectVecThroughSky(vMc, M) : null;
 
-    // 2. Project all 12 ecliptic house cusps (`ascLonDeg + h * 30`) along the real Ecliptic.
-    //    Above-horizon houses (typically VII..XII in both hemispheres) draw curved ecliptic house arcs,
-    //    transverse caliper cusp gates, and engraved Roman numerals; underground houses (I..VI) render
-    //    only as subtle horizon-rim azimuth ticks so underground sectors never cut across the sky dome!
+    // 2. Project all 12 Whole-Sign House ecliptic cusps (`Math.floor(ascLonDeg / 30) * 30 + h * 30`)
+    //    along the real Ecliptic, matching astrology.js / truth-engine.js / readings-engine.js 1:1.
+    //    Above-horizon houses draw curved ecliptic house arcs, transverse caliper cusp gates, and
+    //    engraved Roman numerals; underground houses render only as subtle horizon-rim azimuth ticks.
+    const risingSignIdx = Math.floor(mod360(ascLonDeg) / 30.0) % 12;
+    const risingSignStartDeg = risingSignIdx * 30.0;
+    const mcHouseNum =
+      mcLonDeg !== null
+        ? ((Math.floor(mod360(mcLonDeg) / 30.0) - risingSignIdx + 12) % 12) + 1
+        : 10;
+    const icHouseNum =
+      mcLonDeg !== null
+        ? ((Math.floor(mod360(mcLonDeg + 180.0) / 30.0) - risingSignIdx + 12) % 12) + 1
+        : 4;
     const revealCount = Math.min(12, Math.max(1, Math.floor(1 + (tSec / 0.22))));
     let visibleHouseSeq = 0;
 
     for (let h = 0; h < 12; h++) {
-      const cuspLon = mod360(ascLonDeg + h * 30.0);
+      const hNum = h + 1;
+      const cuspLon = mod360(risingSignStartDeg + h * 30.0);
       const midLon = mod360(cuspLon + 15.0);
       const vCusp = eclipticLonToUnitVec(cuspLon);
       const vMid = eclipticLonToUnitVec(midLon);
@@ -2312,7 +2338,7 @@ export function createSkyDemoLayer({ sharedUniforms }) {
         const orderIdx = visibleHouseSeq++;
         if (orderIdx >= revealCount) continue;
         const arcT = easeOutCubic(Math.min(1.0, Math.max(0.0, (tSec - orderIdx * 0.18) / 0.48)));
-        const isAngular = (h % 3 === 0);
+        const isAngular = (hNum === 1 || hNum === 7 || hNum === mcHouseNum || hNum === icHouseNum);
         const arcCol = isAngular ? COL_GOLD : cyanCol;
 
         // Curved ecliptic house arc + soft luminous band along the true precessed Ecliptic

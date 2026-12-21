@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import {
   applyAtmosphericRefractionDeg,
   buildGreatCircles,
+  buildNutationMatrix,
+  buildSkyMatrix,
   computeBodyEclipticLonDeg,
   computeBodyJ2000UnitVec,
   computeDeltaTSec,
@@ -13,25 +15,45 @@ import {
   computeMoonGeocentricEcliptic,
   computeNutation,
   computePlanetRetrogradeState,
+  computeSkyState,
   computeSolarSystem,
   computeTimeState,
   dateToJdUtc,
+  eclipticLonLatToJ2000Vec,
   jdToGastDeg,
   jdToGmstDeg,
   meanObliquityDeg,
+  resolveIanaTzOffsetStr,
   trueObliquityDeg,
 } from "../src/ephemeris/ephemeris.js";
 import {
+  KNOWN_LOCATIONS,
   SHOWCASE_PERSONAS,
   computeAscendantAndMc,
   computeBirthChart,
+  computeDailyNatalBrief,
   eclipticLonToZodiac,
   lonToTropicalSignParts,
 } from "../src/ephemeris/astrology.js";
 import {
   evaluateCompassMeasurement,
+  extractBodyArchetypeKey,
   findIauConstellationForJ2000Vec,
+  getCanonicalAspectOrb,
+  projectJ2000ToLiveAltAz,
 } from "../src/ephemeris/compass-engine.js";
+import { getPlanetaryFluency } from "../src/data/astro-consensus-matrix.js";
+import {
+  evaluateClassicalDignity,
+  evaluateSolarCondition,
+} from "../src/data/classical-rules-db.js";
+import { SYNODIC_ORBITAL_FACTS } from "../src/data/sky-events-catalog.js";
+import { CONSTELLATION_LORE } from "../src/data/constellation-lore.js";
+import { ICONIC_SKY_LOCATIONS } from "../src/data/iconic-skies.js";
+import {
+  SOLSTICES_EQUINOXES,
+  getActiveAndUpcomingAstronomicalEvents,
+} from "../src/data/astronomical-events.js";
 import {
   auditTruthClaims,
   computeVerifiedTruthSnapshot,
@@ -909,4 +931,147 @@ test("UI & Diagram Parity: Live Sun medallion, Natal Midheaven schema, 8/8 Retro
     if (!hit) nullVertices++;
   }
   assert.equal(nullVertices, 0, "All 89 IAU Delporte boundary vertices must resolve without returning null");
+});
+
+// ============================================================================
+// 14. UPSTREAM CORE ENGINE CONTRACT LOCKS (TRACK 2 — ALL 12 INVARIANTS)
+// ============================================================================
+test("Track 2 Core Engine Contract Locks: 10-body Solar System, Nutation Matrix N, Dual-Frame Moon, Instantaneous Speeds, DST, Magnitudes, Dignities & Clause-Scoped Auditor", () => {
+  // 1. Native 10-body computeSolarSystem & no duplicate Pluto in computeSkyState / computeBirthChart
+  const tsNow = computeTimeState("2026-07-04", "12:00:00", "-04:00", -74.006);
+  const sys10 = computeSolarSystem(tsNow, 40.7128);
+  assert.equal(sys10.length, 10, "computeSolarSystem() must natively return all 10 canonical bodies");
+  assert.ok(sys10.some((b) => b.name === "Pluto"), "computeSolarSystem() must include Pluto natively");
+  const sky10 = computeSkyState({
+    latDeg: 40.7128,
+    lonDeg: -74.006,
+    dateStr: "2026-07-04",
+    timeStr: "12:00:00",
+    ianaTz: "America/New_York",
+  });
+  assert.equal(sky10.planets.length, 10, "computeSkyState().planets must contain 10 unique bodies (no duplicate Pluto)");
+  assert.equal(sky10.timeState.tzOffsetStr, "-04:00", "Dynamic IANA DST must resolve NYC 2026-07-04 to -04:00 EDT");
+
+  // 2. Nutation Matrix N in buildSkyMatrix + N^T in eclipticLonLatToJ2000Vec exact round-trip
+  const N = buildNutationMatrix(tsNow.jdUtc);
+  // Check N^T * N = I
+  const dot00 = N[0] * N[0] + N[1] * N[1] + N[2] * N[2];
+  const dot01 = N[0] * N[3] + N[1] * N[4] + N[2] * N[5];
+  assert.ok(Math.abs(dot00 - 1.0) < 1e-12 && Math.abs(dot01) < 1e-12, "Nutation matrix N must be orthonormal");
+  // Project ecliptic point at Ascendant through skyMatrix: altitude must be ~0.00° (< 0.005°)
+  const ascAngles = computeAscendantAndMc(tsNow.lstDeg, 40.7128, tsNow.obliquityDeg);
+  const ascJ2000 = eclipticLonLatToJ2000Vec(ascAngles.ascendantLonDeg, 0, tsNow.jdUtc, tsNow.obliquityDeg);
+  const ascHz = projectJ2000ToLiveAltAz(ascJ2000, buildSkyMatrix(tsNow.lstDeg, 40.7128, tsNow.jdUtc));
+  assert.ok(Math.abs(ascHz.altDeg) < 0.005, `Ascendant via E*N*P * P^T*N^T must sit on horizon (got alt=${ascHz.altDeg}°)`);
+
+  // 3. Dual-frame Moon J2000 vectors (j2000GeoVec matches computeBodyJ2000UnitVec to < 0.001°)
+  const moonObj = sys10.find((b) => b.name === "Moon");
+  const geoMoonRef = computeBodyJ2000UnitVec("Moon", tsNow.jdTt);
+  assert.ok(Array.isArray(moonObj.j2000GeoVec) && Array.isArray(moonObj.j2000TopoVec));
+  assert.deepEqual(moonObj.j2000Vec, moonObj.j2000TopoVec);
+  const geoErrDeg = angularSepDegFromVecs(moonObj.j2000GeoVec, geoMoonRef);
+  assert.ok(geoErrDeg < 1e-4, `moon.j2000GeoVec must match computeBodyJ2000UnitVec("Moon") to < 0.0001° (got ${geoErrDeg}°)`);
+
+  // 4. Real instantaneous daily speeds for Sun (aphelion vs perihelion) & Moon (not hardcoded)
+  const tsPeri = computeTimeState("2026-01-03", "12:00:00", "+00:00", 0);
+  const tsAph = computeTimeState("2026-07-06", "12:00:00", "+00:00", 0);
+  const sunPeri = computeSolarSystem(tsPeri, 0).find((b) => b.name === "Sun");
+  const sunAph = computeSolarSystem(tsAph, 0).find((b) => b.name === "Sun");
+  assert.ok(sunPeri.dLonDegPerDay > 1.015 && sunPeri.dLonDegPerDay < 1.022, `Perihelion Sun speed ${sunPeri.dLonDegPerDay}°/d`);
+  assert.ok(sunAph.dLonDegPerDay > 0.950 && sunAph.dLonDegPerDay < 0.957, `Aphelion Sun speed ${sunAph.dLonDegPerDay}°/d`);
+  assert.ok(moonObj.dLonDegPerDay > 11.5 && moonObj.dLonDegPerDay < 15.6);
+
+  // 5. datetimeUtc ':59Z' millisecond truncation fixed for Rowan & Maren
+  const rowanChart = computeBirthChart(SHOWCASE_PERSONAS.rowan);
+  const marenChart = computeBirthChart(SHOWCASE_PERSONAS.maren);
+  assert.equal(rowanChart.timeState.datetimeUtc, "1994-10-14T16:45:00Z", "Rowan datetimeUtc must be 16:45:00Z, never 16:44:59Z");
+  assert.equal(marenChart.timeState.datetimeUtc, "1989-11-22T10:10:00Z", "Maren datetimeUtc must be 10:10:00Z, never 10:09:59Z");
+
+  // 6. Dynamic IANA DST resolution + KNOWN_LOCATIONS cleanup
+  assert.equal(resolveIanaTzOffsetStr("America/New_York", "2026-07-04", "12:00:00"), "-04:00");
+  assert.equal(resolveIanaTzOffsetStr("America/New_York", "2026-01-15", "12:00:00"), "-05:00");
+  assert.equal(KNOWN_LOCATIONS.some((l) => l.id === "winchester-va"), false, "Legacy owner-PII winchester-va must be removed from KNOWN_LOCATIONS");
+  const nycLoc = KNOWN_LOCATIONS.find((l) => l.id === "nyc");
+  const nycJulyChart = computeBirthChart({ ...nycLoc, dateStr: "2026-07-04", timeStr: "12:00:00" });
+  assert.equal(nycJulyChart.timeState.tzOffsetStr, "-04:00", "NYC KNOWN_LOCATIONS on 2026-07-04 must auto-resolve EDT (-04:00)");
+
+  // 7. Refined Saturn ring inclination magnitude (edge-on 2025-03-23 dimmer than open rings 2017-10-15)
+  const satEdge = computeSolarSystem(computeTimeState("2025-03-23", "12:00:00", "+00:00", 0), 0).find((b) => b.name === "Saturn");
+  const satOpen = computeSolarSystem(computeTimeState("2017-10-15", "12:00:00", "+00:00", 0), 0).find((b) => b.name === "Saturn");
+  assert.ok(satEdge.mag > satOpen.mag + 0.4, `Edge-on Saturn (${satEdge.mag.toFixed(2)}) must be >0.4 mag fainter than open-ring Saturn (${satOpen.mag.toFixed(2)})`);
+
+  // 8. apparentVisible present on all 10 bodies
+  for (const b of sys10) {
+    assert.equal(typeof b.apparentVisible, "boolean", `${b.name} must carry boolean apparentVisible`);
+    assert.equal(b.apparentVisible, b.refractedAltDeg >= 0.0);
+  }
+
+  // 9. isBirthEpoch threshold tightened to 1 minute (birth + 12h is live transit, not birth epoch)
+  const birthPlus12hSky = computeSkyState({
+    latDeg: SHOWCASE_PERSONAS.rowan.latDeg,
+    lonDeg: SHOWCASE_PERSONAS.rowan.lonDeg,
+    jdUtc: rowanChart.timeState.jdUtc + 0.5,
+    tzOffsetStr: SHOWCASE_PERSONAS.rowan.tzOffsetStr,
+  });
+  const brief12h = computeDailyNatalBrief(birthPlus12hSky, rowanChart);
+  assert.equal(
+    brief12h.highlights.some((h) => /^Natal\s+\w+\s+Retrograde/.test(h.headline || "")),
+    false,
+    "birth + 12h must be evaluated as live transits, NOT birth-epoch natal retrogrades"
+  );
+
+  // 10-11. Canonical aspect orbs, Mean Node separation, Lunar Nodes in natalAspects, Cazimi 0.28° gate & dignities
+  const orbContract = getCanonicalAspectOrb("Conjunction", { context: "transit", horizon: "24h", transitBody: "Saturn" });
+  assert.equal(orbContract.maxOrb, 2.5);
+  assert.equal(orbContract.compassMaxOrb, 8.0);
+  assert.equal(orbContract.orbTier, "transit_outer_tight");
+  assert.equal(extractBodyArchetypeKey({ kind: "node", label: "Mean Node" }), "Mean North Node");
+  assert.equal(extractBodyArchetypeKey({ kind: "node", label: "True Node" }), "North Node");
+  assert.equal(
+    rowanChart.natalAspects.some(
+      (a) => (a.bodyA === "North Node" && a.bodyB === "South Node") || (a.bodyA === "South Node" && a.bodyB === "North Node")
+    ),
+    false,
+    "natalAspects must skip trivial North Node <-> South Node 180° opposition"
+  );
+  assert.equal(evaluateSolarCondition("Mercury", 10.1, 10.0, 0.5)?.state, "Combust", "0.5° ecliptic latitude must fail 0.28° Cazimi solar-disk gate");
+  assert.equal(evaluateSolarCondition("Mercury", 10.1, 10.0, 0.15)?.state, "Cazimi", "0.15° ecliptic latitude inside 0.28° solar disk is genuine Cazimi");
+  // Jupiter at 22° Leo (142°): Fire triplicity night ruler, not domicile/exalt/bound(Mercury)/face(Mars) -> must NOT be falsely Peregrine when sect is unknown
+  const jupLeoUnknown = evaluateClassicalDignity("Jupiter", 142.0, "unknown");
+  assert.equal(jupLeoUnknown.isPeregrine, false, "Triplicity ruler with unknown sect must not be falsely downgraded to Peregrine");
+  assert.equal(jupLeoUnknown.sectDependentTriplicity, true);
+  assert.equal(getPlanetaryFluency("Mercury", "Virgo")?.kind, "Domicile & Exaltation");
+
+  // 12. truth-engine <Sign> <Body> + clause-scoped date exclusion + static data corrections
+  const snap = computeVerifiedTruthSnapshot({
+    birthProfile: SHOWCASE_PERSONAS.rowan,
+    observationDate: "2026-12-18T18:00:00Z",
+    latDeg: 40.7128,
+    lonDeg: -74.006,
+    tzOffsetStr: "-05:00",
+    majorOnly: true,
+  });
+  const signFirstAudit = auditTruthClaims(
+    [{ kind: "copy", text: "Your Aries Sun meets live Scorpio Mars." }],
+    snap
+  );
+  assert.equal(signFirstAudit.passed, false, "<Sign> <Body> prose mismatch must fail auditTruthClaims");
+  assert.ok(signFirstAudit.defects.some((d) => d.code === "COPY_SIGN_MISMATCH" && d.body === "Sun"));
+  assert.ok(signFirstAudit.defects.some((d) => d.code === "COPY_SIGN_MISMATCH" && d.body === "Mars"));
+
+  const clauseDateAudit = auditTruthClaims(
+    [{ kind: "copy", text: "On January 20, 2027, Mars enters Aquarius. Tonight, live Sun is in Gemini." }],
+    snap
+  );
+  assert.equal(clauseDateAudit.passed, false, "Future date in Sentence 1 must NOT exempt present-tense lie in Sentence 2");
+  assert.ok(clauseDateAudit.defects.some((d) => d.code === "COPY_SIGN_MISMATCH" && d.body === "Sun"));
+
+  assert.equal(SYNODIC_ORBITAL_FACTS.Mercury.motionFrame, "heliocentric");
+  assert.ok(Math.abs(SYNODIC_ORBITAL_FACTS.Mercury.geocentricMeanDailyMotionDeg - 0.985609) < 1e-4);
+  assert.match(CONSTELLATION_LORE.Oph.note, /Nov 29.*Dec 18/);
+  assert.match(ICONIC_SKY_LOCATIONS.find((s) => s.id === "uluru-australia").blurb, /~45°/);
+  assert.match(SOLSTICES_EQUINOXES[0].summary, /Nearly equal day and night/i);
+  const mar20Events = getActiveAndUpcomingAstronomicalEvents("2026-03-20T12:00:00Z");
+  const marEq = mar20Events.find((e) => e.id === "vernal-equinox");
+  assert.ok(marEq && marEq.status === "peak", "Bisected 2026 March Equinox must peak on 2026-03-20 UTC");
 });

@@ -818,3 +818,223 @@ test("QA Tier 2 VETO Fixes: Law 2 null-to-zero elimination across sky-sight/span
     "guided-instrument-collar.js must handle yearLabel === '150 BCE' without duplicating '150 BCE -> 150 BCE'"
   );
 });
+
+test("Wave 2 Team D: Real Push-Down SSOT StateBus slices, zero Pluto/obliquity/MP3 leaks, & UI parity guardrails", () => {
+  const skyState = computeSkyState(
+    {
+      latDeg: 20.7984,
+      lonDeg: -156.3319,
+      dateStr: "2026-12-13",
+      timeStr: "21:11:15",
+      tzOffsetStr: "-10:00",
+    },
+    CATALOGS
+  );
+
+  const bus = createHeavensStateBus({
+    activeProfile: SHOWCASE_PERSONAS.rowan,
+    activePersonaId: "rowan",
+    observationDate: FIXED_OBS_ISO,
+    theme: "ASA_SMITH_1850",
+    veil: "figures",
+  });
+
+  // 1. Canonical push-down actions: SET_THEME, SET_VEIL, SET_LAYERS, SET_OBSERVER, SET_SKY_STATE, SET_ACTIVE_DEMO, SET_ATLAS_STACK
+  const seenActions = [];
+  const unsub = bus.subscribe((st, meta) => {
+    seenActions.push({ type: meta.type, theme: st.theme, veil: st.veil, rev: st.revision });
+  });
+
+  bus.dispatch(ACTION_TYPES.SET_THEME, { theme: "AHSOKA_HOLO" });
+  bus.dispatch(ACTION_TYPES.SET_VEIL, { veil: "veiled" });
+  bus.dispatch(ACTION_TYPES.SET_LAYERS, { showAspectBeams: true, showGoldMarkers: false });
+  bus.dispatch(ACTION_TYPES.SET_OBSERVER, {
+    label: "Tokyo, Japan",
+    latDeg: 35.6762,
+    lonDeg: 139.6503,
+    tzOffsetStr: "+09:00",
+    ianaTz: "Asia/Tokyo",
+  });
+  bus.dispatch(ACTION_TYPES.SET_SKY_STATE, { skyState, observationDate: FIXED_OBS_ISO });
+  bus.dispatch(ACTION_TYPES.SET_ACTIVE_DEMO, { kind: "retrograde", stepIdx: 1, tourPlaying: true, meta: { label: "Mars Rx" } });
+  bus.dispatch(ACTION_TYPES.SET_ATLAS_STACK, { atlasStack: [104, 59, 104] });
+
+  const liveState = bus.getState();
+  assert.strictEqual(liveState.skyState, skyState, "SET_SKY_STATE stores live skyState ref on bus state");
+
+  const snap = bus.getSyncedStateSnapshot();
+  assert.strictEqual(snap.allSurfacesSynced, true);
+  assert.strictEqual(snap.theme, "AHSOKA_HOLO");
+  assert.strictEqual(snap.veil, "veiled");
+  assert.deepStrictEqual(snap.layers, {
+    showGoldMarkers: false,
+    showCyanMarkers: true,
+    showAspectBeams: true,
+    showMyAspectsOnSky: true,
+  });
+  assert.strictEqual(snap.observer.label, "Tokyo, Japan");
+  assert.strictEqual(snap.observer.latDeg, 35.6762);
+  assert.strictEqual(snap.observer.ianaTz, "Asia/Tokyo");
+  assert.strictEqual(snap.hasSkyState, true);
+  assert.strictEqual(snap.activeDemo.kind, "retrograde");
+  assert.deepStrictEqual(snap.atlasStack, [104, 59]);
+  assert.ok(JSON.stringify(snap).includes('"theme":"AHSOKA_HOLO"'), "Snapshot remains JSON-safe with live skyState ref");
+
+  // Veil alias "all" normalizes to canonical "figures"
+  bus.dispatch(ACTION_TYPES.SET_VEIL, { veil: "all" });
+  assert.strictEqual(bus.getSyncedStateSnapshot().veil, "figures");
+
+  // Law 2: null observer coordinates remain null (never coerce to 0)
+  bus.dispatch(ACTION_TYPES.SET_OBSERVER, { label: "Unknown", latDeg: null, lonDeg: "" });
+  const nullObsSnap = bus.getSyncedStateSnapshot();
+  assert.strictEqual(nullObsSnap.observer.latDeg, null);
+  assert.strictEqual(nullObsSnap.observer.lonDeg, null);
+
+  // CLEAR_SELECTION clears atlasStack cleanly
+  bus.dispatch(ACTION_TYPES.CLEAR_SELECTION);
+  assert.deepStrictEqual(bus.getSyncedStateSnapshot().atlasStack, []);
+  assert.ok(seenActions.length >= 9);
+  unsub();
+
+  // 2. Static guardrails across Team D owned files
+  const appSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "app.js"), "utf8");
+  const engineSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "render", "engine.js"), "utf8");
+  const planetMeshesSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "render", "planet-meshes.js"), "utf8");
+  const marginsSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "stearns-margins.js"), "utf8");
+  const inspectorSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "constellation-inspector.js"), "utf8");
+  const desktopSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "desktop-instruments.js"), "utf8");
+  const mobileSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "mobile-instruments.js"), "utf8");
+  const commerceSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "commerce-studio.js"), "utf8");
+
+  // Zero redundant computePluto bolt-ons (computeSolarSystem natively includes Pluto)
+  for (const [name, src] of [
+    ["app.js", appSrc],
+    ["render/engine.js", engineSrc],
+    ["ui/stearns-margins.js", marginsSrc],
+    ["ui/constellation-inspector.js", inspectorSrc],
+  ]) {
+    assert.strictEqual(/\bcomputePluto\b/.test(src), false, `${name} must not bolt on computePluto (native in computeSolarSystem)`);
+  }
+
+  // Zero hardcoded obliquity 23.439* in app.js or stearns-margins.js
+  assert.strictEqual(/23\.439/.test(appSrc), false, "app.js must use trueObliquityDeg / meanObliquityDeg instead of hardcoded 23.439*");
+  assert.strictEqual(/23\.439/.test(marginsSrc), false, "stearns-margins.js must use trueObliquityDeg instead of hardcoded 23.439*");
+
+  // Zero hardcoded Maui moon phase 0.228 in planet-meshes.js
+  assert.strictEqual(/\b0\.228\b/.test(planetMeshesSrc), false, "planet-meshes.js must not hardcode Maui 0.228 moon phase fallback");
+
+  // Zero deleted legacy PII MP3 calls in app.js (only ambient_yoga.mp3 allowed)
+  const audioRefs = appSrc.match(/assets\/audio\/guide\/[^\s"'`]+/g) || [];
+  assert.deepStrictEqual(audioRefs, ["assets/audio/guide/ambient_yoga.mp3"], "Only ambient_yoga.mp3 may be referenced under assets/audio/guide/");
+
+  // Leda live sky & catalogs wiring, Studio setObservationDateTime, canonical search target, AR Sky-Sight view restore, veil preview restore
+  assert.ok(appSrc.includes("getSkyState: () => currentSkyState"), "app.js must wire live getSkyState into Leda adapter");
+  assert.ok(appSrc.includes("getCatalogs: () => catalogs"), "app.js must wire live getCatalogs into Leda adapter");
+  assert.ok(appSrc.includes("setObservationDateTime:"), "app.js must expose window.__heavens.setObservationDateTime");
+  assert.ok(appSrc.includes("function selectCanonicalTarget("), "app.js must route search commit through canonical selectCanonicalTarget");
+  assert.ok(appSrc.includes("previousVeilBeforePreview"), "app.js must restore user's actual previous veil after locked veil preview");
+  assert.ok(appSrc.includes("constellationInspector.setStack([], null);"), "applyBirthProfileUpdate must clear constellationInspector DOM");
+
+  // Mean Node must not silently alias to True Node in stearns-margins.js
+  assert.ok(marginsSrc.includes("meanNorthNodeSign?.eclLonDeg"), "stearns-margins.js must resolve mean node from meanNorthNodeSign");
+
+  // Desktop & Mobile default parity (skyVeil: 'figures', showAspects: false) + Commerce Studio stateBus reactivity
+  assert.ok(desktopSrc.includes('skyVeil: "figures"'), "desktop-instruments.js must default skyVeil to 'figures'");
+  assert.ok(mobileSrc.includes('skyVeil: "figures"'), "mobile-instruments.js must default skyVeil to 'figures'");
+  assert.ok(mobileSrc.includes("showAspects: false"), "mobile-instruments.js must default showAspects to false");
+  assert.ok(commerceSrc.includes("syncFromContext"), "commerce-studio.js must expose syncFromContext for live stateBus updates");
+});
+
+test("Red-Team QA Fixer Team D: dynamic houses_dial MC/IC, precession-nutation, local calendar dates, AR exit, damping settle, atomic profile/persona sync, clearSkyDemo/globe parity, locked veil 3rd-tap, commerce sync, & Law 2/Mean Node", () => {
+  const appSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "app.js"), "utf8");
+  const marginsSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "stearns-margins.js"), "utf8");
+  const desktopSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "desktop-instruments.js"), "utf8");
+  const mobileSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "mobile-instruments.js"), "utf8");
+  const commerceSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src", "ui", "commerce-studio.js"), "utf8");
+
+  // 1. QA #1 BLOCKER 1: houses_dial collar passes dynamic mcHouse/icHouse/ascLonDeg/mcLonDeg/natalChart
+  const housesDialIdx = appSrc.indexOf('if (mode === "houses_dial")');
+  assert.ok(housesDialIdx > 0);
+  const housesDialBlock = appSrc.slice(housesDialIdx, housesDialIdx + 1600);
+  assert.ok(housesDialBlock.includes("mcHouse"), "houses_dial collar must pass mcHouse");
+  assert.ok(housesDialBlock.includes("icHouse"), "houses_dial collar must pass icHouse");
+  assert.ok(housesDialBlock.includes("ascLonDeg: ascLon"), "houses_dial collar must pass ascLonDeg");
+  assert.ok(housesDialBlock.includes("mcLonDeg"), "houses_dial collar must pass mcLonDeg");
+  assert.ok(housesDialBlock.includes("natalChart,"), "houses_dial collar must pass natalChart");
+  assert.ok(housesDialBlock.includes("natalChart?.icSign?.house ?? 4"), "houses_dial IC legendKey must use dynamic icSign.house");
+  assert.ok(housesDialBlock.includes("natalChart?.mcSign?.house ?? 10"), "houses_dial MC legendKey must use dynamic mcSign.house");
+
+  // 2. QA #1 SECONDARY #2: zero remaining buildPrecessionMatrix calls in app.js (all upgraded to buildPrecessionNutationMatrix)
+  assert.strictEqual(/\bbuildPrecessionMatrix\b/.test(appSrc), false, "app.js must not call buildPrecessionMatrix; use buildPrecessionNutationMatrix");
+  assert.ok((appSrc.match(/\bbuildPrecessionNutationMatrix\(/g) || []).length >= 3, "app.js must call buildPrecessionNutationMatrix at all 3 sites");
+
+  // 3. QA #3 BLOCKER 6: local calendar date formatting (zero new Date().toISOString().slice(0, 10) rollover)
+  assert.ok(appSrc.includes("function formatLocalDateIso("), "app.js must define formatLocalDateIso");
+  assert.strictEqual(/new Date\(\)\.toISOString\(\)\.slice\(0,\s*10\)/.test(appSrc), false, "app.js must not use new Date().toISOString().slice(0, 10) for local calendar dates");
+
+  // 4. QA #2 BLOCKER 1: AR exit with restore: false resets appView & dispatches SET_VIEW + SET_VIEW_TRANSFORM
+  const onModeChangeIdx = appSrc.indexOf("onModeChange: ({ active }) => {");
+  assert.ok(onModeChangeIdx > 0);
+  const onModeChangeBlock = appSrc.slice(onModeChangeIdx, onModeChangeIdx + 2200);
+  assert.ok(onModeChangeBlock.includes('if (appView === "skysight")'), "onModeChange({ active: false }) must reset stuck skysight appView when snap === null");
+  assert.ok(onModeChangeBlock.includes("ACTION_TYPES.SET_VIEW"), "onModeChange({ active: false }) must dispatch SET_VIEW when snap === null");
+  assert.ok(onModeChangeBlock.includes("ACTION_TYPES.SET_VIEW_TRANSFORM"), "onModeChange({ active: false }) must dispatch SET_VIEW_TRANSFORM when snap === null");
+
+  // 5. QA #2 BLOCKER 2: damping settle calls applySkyAtContinuousOffset(targetOffset, false, true), onScrubEnd settles before setPlaying(true), stearns-margins dead code removed
+  const dampIdx = appSrc.indexOf("const diff = targetOffset - renderedOffset;");
+  assert.ok(dampIdx > 0);
+  const dampBlock = appSrc.slice(dampIdx, dampIdx + 900);
+  assert.ok(dampBlock.includes("Math.abs(diff) <= eps * 2"), "damping loop must settle directly when |diff| <= eps * 2");
+  assert.ok(dampBlock.includes("applySkyAtContinuousOffset(targetOffset, false, true);"), "damping loop must call non-scrubbing settle pass");
+  const scrubEndIdx = appSrc.indexOf("onScrubEnd: () => {");
+  assert.ok(scrubEndIdx > 0);
+  const scrubEndBlock = appSrc.slice(scrubEndIdx, scrubEndIdx + 320);
+  assert.ok(
+    scrubEndBlock.indexOf("applySkyAtContinuousOffset(targetOffset, false, true);") >= 0 &&
+    scrubEndBlock.indexOf("applySkyAtContinuousOffset(targetOffset, false, true);") < scrubEndBlock.indexOf("setPlaying(true);"),
+    "mobileInstruments.onScrubEnd must settle sky before resuming playback"
+  );
+  const structElseIdx = marginsSrc.indexOf("if (structuralChanged) {");
+  assert.ok(structElseIdx > 0);
+  const structBlock = marginsSrc.slice(structElseIdx, structElseIdx + 1400);
+  assert.strictEqual(structBlock.includes("if (!isPlaybackTick && currentCatalogs)"), false, "stearns-margins.js must not keep unreachable !isPlaybackTick branches inside else of structuralChanged");
+
+  // 6. QA #2 BLOCKER 3: skipTruthBusDispatch prevents double computeVerifiedTruthSnapshot & torn intermediate SET_OBSERVATION
+  assert.ok(appSrc.includes("applySkyAtContinuousOffset(0, false, true, { skipTruthBusDispatch: true });"), "applyBirthProfileUpdate birth mode must suppress intermediate SET_OBSERVATION");
+  assert.ok(appSrc.includes("applySkyAtContinuousOffset(renderedOffset, false, false, { skipTruthBusDispatch: true });"), "applyBirthProfileUpdate local mode must suppress intermediate SET_OBSERVATION");
+  assert.ok(appSrc.includes("if (!skipTruthBusDispatch) {"), "applySkyAtContinuousOffset must honor skipTruthBusDispatch");
+
+  // 7. QA #2 BLOCKER 4: clearSkyDemo only dispatches CLEAR_SELECTION in else branch + 3D globe clicks delegate to selectCanonicalTarget
+  const clearDemoIdx = appSrc.indexOf("function clearSkyDemo(");
+  assert.ok(clearDemoIdx > 0);
+  const clearDemoBlock = appSrc.slice(clearDemoIdx, clearDemoIdx + 1200);
+  assert.ok(
+    clearDemoBlock.indexOf("replaceAtlasStack(prevFormulaStack") < clearDemoBlock.indexOf("} else {") &&
+    clearDemoBlock.indexOf("} else {") < clearDemoBlock.indexOf("ACTION_TYPES.CLEAR_SELECTION"),
+    "clearSkyDemo must only dispatch CLEAR_SELECTION in the else branch when prevFormulaStack is not restored"
+  );
+  assert.ok(
+    appSrc.includes("selectCanonicalTarget(hit.entityIndex, { toggle: true, openDetails: true });"),
+    "3D globe entity clicks must delegate cleanly to selectCanonicalTarget so all active demos clear"
+  );
+
+  // 8. QA #2 BLOCKER 5: locked veil 3rd-tap rejection reverts/preserves actual active veil across desktop & mobile
+  assert.ok(appSrc.includes('return setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));'), "app.js onSelectVeil must return boolean acceptance result");
+  assert.ok((desktopSrc.match(/if \(accepted === false\)/g) || []).length >= 2, "desktop-instruments.js must revert veil highlight when onSelectVeil returns false");
+  assert.ok((mobileSrc.match(/if \(accepted === false\)/g) || []).length >= 2, "mobile-instruments.js must revert veil highlight when onSelectVeil returns false");
+
+  // 9. QA #2 BLOCKER 6: commerce-studio subscribes to SET_OBSERVATION & SET_LAYERS and forwards storefront parity params
+  assert.ok(commerceSrc.includes("ACTION_TYPES.SET_OBSERVATION"), "commerce-studio.js must refresh on SET_OBSERVATION");
+  assert.ok(commerceSrc.includes("ACTION_TYPES.SET_LAYERS"), "commerce-studio.js must refresh on SET_LAYERS");
+  assert.ok(commerceSrc.includes("ctx.buildStorefrontUrl") && commerceSrc.includes("tzOffset") && commerceSrc.includes("duneTheater") && commerceSrc.includes('"beams"'), "commerce-studio.js must forward full storefront parity params on #order-full-store-link");
+
+  // 10. QA #2 BLOCKER 7: zero Law 2 orbDeg/angleDeg ?? 0 coercions, Mean Node fidelity, & stearns-margins SET_PROFILE timeStr/timeUnknown signature
+  assert.strictEqual(appSrc.includes("toFiniteNumberOrNull(h.orbDeg) ?? 0.0"), false, "app.js must not fabricate 0.0 orbDeg");
+  assert.strictEqual(appSrc.includes("toFiniteNumberOrNull(dirBeam.angleDeg) ?? 0"), false, "app.js must not coerce dirBeam.angleDeg to 0");
+  assert.strictEqual(appSrc.includes("toFiniteNumberOrNull(beat.realDate.aspectAngle) ?? 0"), false, "app.js must not coerce beat.realDate.aspectAngle to 0");
+  assert.ok(appSrc.includes('if (canonical === "Mean North Node") return natalChart.meanNorthNodeSign || null;'), "app.js must resolve Mean North Node to meanNorthNodeSign");
+  const setProfIdx = marginsSrc.indexOf('if (actType === "SET_PROFILE" || actType === "SELECT_PERSONA")');
+  assert.ok(setProfIdx > 0);
+  const setProfBlock = marginsSrc.slice(setProfIdx, setProfIdx + 900);
+  assert.ok(setProfBlock.includes("prof.timeStr") && setProfBlock.includes("prof.timeUnknown"), "stearns-margins.js SET_PROFILE change signature must include timeStr and timeUnknown");
+});

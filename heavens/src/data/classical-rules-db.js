@@ -577,7 +577,8 @@ export function getTriplicityRulers(signName) {
  * Evaluate classical solar-proximity condition (Cazimi, Combust, Under the Beams,
  * Free of Beams) for the five non-luminary classical planets.
  * Optional `planetLatDeg` (or `{ planetLatDeg, sepDeg }`) prevents false Cazimi
- * when a planet's ecliptic latitude places it >1° north/south of the Sun.
+ * when a planet's ecliptic latitude places it outside the actual solar disk (>0.28°,
+ * ~16.8' solar semi-diameter).
  */
 export function evaluateSolarCondition(bodyName, planetLonDeg, sunLonDeg, planetLatDeg = null) {
   if (typeof bodyName !== "string" || !SOLAR_CONDITION_BODIES.has(bodyName)) {
@@ -600,16 +601,16 @@ export function evaluateSolarCondition(bodyName, planetLonDeg, sunLonDeg, planet
   let note;
   if (sunDeltaDeg <= CAZIMI_MAX_DEG) {
     const outOfSolarDisk =
-      (optLat !== null && Math.abs(optLat) > 1.0) ||
-      (optSep !== null && optSep > 1.0);
+      (optLat !== null && Math.abs(optLat) > 0.28) ||
+      (optSep !== null && optSep > 0.28);
     if (outOfSolarDisk) {
       state = "Combust";
       const latSuffix = optLat !== null
-        ? `, ${Math.abs(optLat).toFixed(1)}\u00b0 ecl. lat`
-        : `, ${optSep.toFixed(1)}\u00b0 sep`;
+        ? `, ${Math.abs(optLat).toFixed(2)}\u00b0 ecl. lat`
+        : `, ${optSep.toFixed(2)}\u00b0 sep`;
       label = `${bodyName} Combust (${(sunDeltaDeg * 60.0).toFixed(1)}' lon${latSuffix} from Sun)`;
       note =
-        "Within 17 arcminutes in ecliptic longitude, but ecliptic latitude (>1\u00b0) places the planet outside the solar disk; classically treated as Combust rather than Cazimi.";
+        "Within 17 arcminutes in ecliptic longitude, but ecliptic latitude (>0.28\u00b0 solar semi-diameter) places the planet outside the solar disk; classically treated as Combust rather than Cazimi.";
     } else {
       state = "Cazimi";
       label = `${bodyName} Cazimi (${(sunDeltaDeg * 60.0).toFixed(1)}' from Sun)`;
@@ -674,6 +675,8 @@ export function evaluateClassicalDignity(bodyName, eclLonDeg, chartSect = "unkno
   const hasDomicile = domicileRuler === bodyName;
   const hasExaltation = exaltInfo?.ruler === bodyName;
   const hasTriplicity = sectUsed && tripInfo?.[chartSect] === bodyName;
+  const sectDependentTriplicity =
+    !sectUsed && Boolean(tripInfo && (tripInfo.day === bodyName || tripInfo.night === bodyName));
   const hasBound = boundInfo?.ruler === bodyName;
   const hasFace = faceInfo?.ruler === bodyName;
   const hasDetriment = detrimentBody === bodyName;
@@ -738,11 +741,14 @@ export function evaluateClassicalDignity(bodyName, eclLonDeg, chartSect = "unkno
     primaryStatus = "Bound";
   } else if (hasFace) {
     primaryStatus = "Face";
+  } else if (sectDependentTriplicity) {
+    primaryStatus = "Triplicity (Sect Unknown)";
   } else {
     primaryStatus = "Peregrine";
   }
 
   return {
+    system: "classical_hellenistic",
     body: bodyName,
     sign,
     degInSign,
@@ -752,7 +758,8 @@ export function evaluateClassicalDignity(bodyName, eclLonDeg, chartSect = "unkno
     score,
     components,
     primaryStatus,
-    isPeregrine: positiveCount === 0,
+    isPeregrine: positiveCount === 0 && !sectDependentTriplicity,
+    sectDependentTriplicity,
     sectUsed,
     passageId: "essential_dignity",
     citations: [

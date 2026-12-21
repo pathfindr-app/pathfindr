@@ -41,6 +41,7 @@ import {
   trimCapturedPlateSafe,
 } from "../../../prints/merch-engine.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { ACTION_TYPES } from "./state-bus.js";
 
 const ZODIAC_GLYPHS = Object.freeze({
   Aries: "\u2648", Taurus: "\u2649", Gemini: "\u264A", Cancer: "\u264B",
@@ -149,9 +150,10 @@ export function createHeavensCommerceStudio({
   capturePlate,
   getContext,
   entitlements,
+  stateBus = null,
 } = {}) {
   if (!drawerEl) {
-    return { open() {}, close() {}, isOpen: () => false };
+    return { open() {}, close() {}, syncFromContext() {}, isOpen: () => false };
   }
 
   let catalog = {
@@ -607,30 +609,48 @@ export function createHeavensCommerceStudio({
     const ctx = typeof getContext === "function" ? getContext() : {};
     if (fullStoreLinkEl && typeof window !== "undefined") {
       try {
-        const u = new URL("/prints/", window.location.origin);
-        if (ctx.birthDate) u.searchParams.set("date", ctx.birthDate);
-        if (ctx.birthTime && !ctx.timeUnknown) {
-          u.searchParams.set("time", String(ctx.birthTime).slice(0, 5));
-          u.searchParams.set("exact", "1");
+        const activeProduct = activeTab === "tee" ? "tee" : activeTab === "tarot" ? "tarot" : "poster";
+        if (typeof ctx.buildStorefrontUrl === "function") {
+          fullStoreLinkEl.href = ctx.buildStorefrontUrl(activeProduct);
+        } else if (typeof ctx.storefrontUrl === "string" && ctx.storefrontUrl) {
+          const u = new URL(ctx.storefrontUrl, window.location.origin);
+          u.searchParams.set("product", activeProduct);
+          fullStoreLinkEl.href = `${u.pathname}${u.search}`;
         } else {
-          u.searchParams.set("exact", "0");
+          const u = new URL("/prints/", window.location.origin);
+          if (ctx.birthDate) u.searchParams.set("date", ctx.birthDate);
+          if (ctx.birthTime && !ctx.timeUnknown) {
+            u.searchParams.set("time", String(ctx.birthTime).slice(0, 5));
+            u.searchParams.set("exact", "1");
+          } else {
+            u.searchParams.set("exact", "0");
+          }
+          const latNum = toFiniteNumberOrNull(ctx.latDeg);
+          const lonNum = toFiniteNumberOrNull(ctx.lonDeg);
+          if (latNum !== null && lonNum !== null) {
+            u.searchParams.set("lat", latNum.toFixed(4));
+            u.searchParams.set("lon", lonNum.toFixed(4));
+          }
+          if (ctx.birthLocation) u.searchParams.set("label", ctx.birthLocation);
+          if (ctx.ianaTz) u.searchParams.set("ianaTz", String(ctx.ianaTz));
+          if (ctx.tzOffset) u.searchParams.set("tzOffset", String(ctx.tzOffset));
+          if (ctx.preset) u.searchParams.set("preset", ctx.preset);
+          if (ctx.skyVeil) u.searchParams.set("veil", ctx.skyVeil);
+          if (ctx.skyMode) u.searchParams.set("mode", ctx.skyMode);
+          if (typeof ctx.showGoldMarkers === "boolean") u.searchParams.set("gold", ctx.showGoldMarkers ? "1" : "0");
+          if (typeof ctx.showCyanMarkers === "boolean") u.searchParams.set("cyan", ctx.showCyanMarkers ? "1" : "0");
+          if (typeof ctx.showAspectBeams === "boolean") u.searchParams.set("beams", ctx.showAspectBeams ? "1" : "0");
+          if (ctx.duneShowing && typeof ctx.duneShowing === "object") {
+            if (ctx.duneShowing.theaterName) u.searchParams.set("duneTheater", String(ctx.duneShowing.theaterName).slice(0, 64));
+            if (ctx.duneShowing.dateStr) u.searchParams.set("duneDate", String(ctx.duneShowing.dateStr));
+            if (ctx.duneShowing.timeStr) u.searchParams.set("duneTime", String(ctx.duneShowing.timeStr).slice(0, 5));
+          }
+          if (Array.isArray(ctx.focusedConstellations) && ctx.focusedConstellations.length) {
+            u.searchParams.set("focus", ctx.focusedConstellations.join(","));
+          }
+          u.searchParams.set("product", activeProduct);
+          fullStoreLinkEl.href = `${u.pathname}${u.search}`;
         }
-        const latNum = toFiniteNumberOrNull(ctx.latDeg);
-        const lonNum = toFiniteNumberOrNull(ctx.lonDeg);
-        if (latNum !== null && lonNum !== null) {
-          u.searchParams.set("lat", latNum.toFixed(4));
-          u.searchParams.set("lon", lonNum.toFixed(4));
-        }
-        if (ctx.birthLocation) u.searchParams.set("label", ctx.birthLocation);
-        if (ctx.ianaTz) u.searchParams.set("ianaTz", String(ctx.ianaTz));
-        if (ctx.preset) u.searchParams.set("preset", ctx.preset);
-        if (ctx.skyVeil) u.searchParams.set("veil", ctx.skyVeil);
-        if (ctx.skyMode) u.searchParams.set("mode", ctx.skyMode);
-        if (Array.isArray(ctx.focusedConstellations) && ctx.focusedConstellations.length) {
-          u.searchParams.set("focus", ctx.focusedConstellations.join(","));
-        }
-        u.searchParams.set("product", activeTab === "tee" ? "tee" : activeTab === "tarot" ? "tarot" : "poster");
-        fullStoreLinkEl.href = `${u.pathname}${u.search}`;
       } catch {}
     }
     if (posterCaptionEl) {
@@ -958,9 +978,57 @@ export function createHeavensCommerceStudio({
     if (backdropEl) backdropEl.hidden = !isOpen;
   }
 
+  function syncFromContext({ recapturePlate = false } = {}) {
+    if (!isOpen) return;
+    const ctx = typeof getContext === "function" ? getContext() : {};
+    if (ctx.sunSign && Object.hasOwn(ZODIAC_GLYPHS, ctx.sunSign)) {
+      selection.sunSign = ctx.sunSign;
+    }
+    if (recapturePlate && typeof capturePlate === "function") {
+      capturedDataUrl = capturePlate();
+      trimmedPlateUrl = null;
+    }
+    render();
+  }
+
+  let unsubBus = null;
+  if (stateBus && typeof stateBus.subscribe === "function") {
+    unsubBus = stateBus.subscribe((busState, action) => {
+      if (!isOpen || !busState) return;
+      const t = action?.type || "";
+      if (
+        t === ACTION_TYPES.SET_THEME ||
+        t === ACTION_TYPES.SET_VEIL ||
+        t === ACTION_TYPES.SET_MODE ||
+        t === ACTION_TYPES.SET_PROFILE ||
+        t === ACTION_TYPES.SELECT_PERSONA ||
+        t === ACTION_TYPES.SET_OBSERVER ||
+        t === ACTION_TYPES.SET_SKY_STATE ||
+        t === ACTION_TYPES.SET_OBSERVATION ||
+        t === ACTION_TYPES.SET_LAYERS
+      ) {
+        const shouldRecapture =
+          t === ACTION_TYPES.SET_THEME ||
+          t === ACTION_TYPES.SET_VEIL ||
+          t === ACTION_TYPES.SET_MODE ||
+          t === ACTION_TYPES.SET_PROFILE ||
+          t === ACTION_TYPES.SELECT_PERSONA ||
+          t === ACTION_TYPES.SET_LAYERS;
+        syncFromContext({ recapturePlate: shouldRecapture });
+      }
+    });
+  }
+
   return {
     open: (opts = {}) => setOpen(true, opts),
     close: () => setOpen(false),
+    syncFromContext,
+    destroy: () => {
+      if (typeof unsubBus === "function") {
+        unsubBus();
+        unsubBus = null;
+      }
+    },
     isOpen: () => isOpen,
     getSelection: () => ({ ...selection, activeTab }),
   };

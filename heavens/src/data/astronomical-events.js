@@ -307,7 +307,7 @@ export const SOLSTICES_EQUINOXES = Object.freeze([
     kind: "equinox",
     targetSunLonDeg: 0,
     tropicalSign: "Aries",
-    summary: "Sun crosses 0\u00b0 ecliptic longitude (0\u00b0 Aries) \u00b7 Equal day and night worldwide",
+    summary: "Sun crosses 0\u00b0 ecliptic longitude (0\u00b0 Aries) \u00b7 Nearly equal day and night worldwide (refraction & solar disk radius add a few minutes of daylight)",
   }),
   Object.freeze({
     id: "june-solstice",
@@ -368,6 +368,40 @@ function signedSolarDeltaDeg(fromLon, targetLon) {
   if (d > 180) d -= 360;
   if (d <= -180) d += 360;
   return d;
+}
+
+function bisectSolarTargetJdUtc(approxJdUtc, targetSunLonDeg) {
+  const evalSignedErr = (jdUtc) => {
+    const deltaTSec = typeof ephemerisApi?.computeDeltaTSec === "function"
+      ? (toFiniteNumberOrNull(ephemerisApi.computeDeltaTSec(jdUtc)) ?? 69.2)
+      : 69.2;
+    const sunLon = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", jdUtc + deltaTSec / 86400.0));
+    if (sunLon === null) return null;
+    // Signed error (sunLon - target): negative before crossing, positive after crossing
+    let err = sunLon - targetSunLonDeg;
+    err = (((err + 180.0) % 360.0) + 360.0) % 360.0 - 180.0;
+    return err;
+  };
+  let lo = approxJdUtc - 1.5;
+  let hi = approxJdUtc + 1.5;
+  let fLo = evalSignedErr(lo);
+  let fHi = evalSignedErr(hi);
+  if (fLo === null || fHi === null) return null;
+  if (!((fLo <= 0 && fHi >= 0) || (fLo >= 0 && fHi <= 0))) return null;
+  for (let i = 0; i < 20; i++) {
+    const mid = 0.5 * (lo + hi);
+    const fMid = evalSignedErr(mid);
+    if (fMid === null) break;
+    if (Math.abs(fMid) < 1e-6) return mid;
+    if ((fLo <= 0 && fMid <= 0) || (fLo >= 0 && fMid >= 0)) {
+      lo = mid;
+      fLo = fMid;
+    } else {
+      hi = mid;
+      fHi = fMid;
+    }
+  }
+  return 0.5 * (lo + hi);
 }
 
 /**
@@ -548,16 +582,23 @@ export function getActiveAndUpcomingAstronomicalEvents(
     }
   }
 
-  // 2. Evaluate Solstices & Equinoxes via true ephemeris solar ecliptic longitude
+  // 2. Evaluate Solstices & Equinoxes via exact ephemeris solar longitude bisection
   if (normSunLon !== null) {
     const seasonalWindowDays = 7;
+    const obsJdUtc = dateToJdUtc(obsDate);
 
     for (const marker of SOLSTICES_EQUINOXES) {
       const deltaDeg = signedSolarDeltaDeg(normSunLon, marker.targetSunLonDeg);
       if (deltaDeg === null) continue;
       const approxDaysUntil = deltaDeg / approxSolarRateDegPerDay;
+      if (approxDaysUntil > seasonalWindowDays + 2.0 || approxDaysUntil < -3.0) continue;
 
-      const exactEstDate = new Date(obsDate.getTime() + approxDaysUntil * DAY_MS);
+      const bisectedJdUtc = bisectSolarTargetJdUtc(obsJdUtc + approxDaysUntil, marker.targetSunLonDeg);
+      const exactMs = bisectedJdUtc !== null
+        ? Math.round(((bisectedJdUtc - 2440587.5) * DAY_MS) / 1000.0) * 1000
+        : obsDate.getTime() + approxDaysUntil * DAY_MS;
+      const exactEstDate = new Date(exactMs);
+      const exactDaysUntil = (exactMs - obsDate.getTime()) / DAY_MS;
       const exactDayMs = Date.UTC(
         exactEstDate.getUTCFullYear(),
         exactEstDate.getUTCMonth(),
@@ -565,15 +606,15 @@ export function getActiveAndUpcomingAstronomicalEvents(
       );
       const isSameUtcDay = exactDayMs === obsDayMs;
       const isExactToday =
-        Math.abs(deltaDeg) <= 0.35 ||
-        (isSameUtcDay && Math.abs(deltaDeg) <= 1.05);
+        Math.abs(exactDaysUntil) <= 0.35 ||
+        (isSameUtcDay && Math.abs(exactDaysUntil) <= 1.05);
 
       let status = null;
       if (isExactToday) {
         status = "peak";
-      } else if (deltaDeg > 0 && approxDaysUntil <= seasonalWindowDays + 0.4) {
+      } else if (exactDaysUntil > 0 && exactDaysUntil <= seasonalWindowDays + 0.4) {
         status = "upcoming";
-      } else if (deltaDeg < 0 && approxDaysUntil >= -1.25) {
+      } else if (exactDaysUntil < 0 && exactDaysUntil >= -1.25) {
         status = "active";
       }
 

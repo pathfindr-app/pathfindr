@@ -33,13 +33,20 @@ import json
 import math
 import os
 import re
+import shutil
+import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-from shapely.geometry import MultiPolygon, Point, Polygon
-from shapely.ops import unary_union
+try:
+    from shapely.geometry import MultiPolygon, Point, Polygon
+    from shapely.ops import unary_union
+except ImportError:  # Optional: only required by polygon boundary clipping helpers
+    MultiPolygon = Point = Polygon = unary_union = None
+
+_HEAVENS_EPHEMERIS_JS = Path(__file__).resolve().parent.parent / "heavens" / "src" / "ephemeris" / "ephemeris.js"
 
 
 # =============================================================================
@@ -221,6 +228,7 @@ def compute_time_state(
         "delta_t_sec": delta_t_sec,
         "gmst_deg": gmst_deg,
         "lst_deg": lst_deg,
+        "lon_deg": lon_deg,
         "obliquity_deg": mean_obliquity_deg(jd_tt),
     }
 
@@ -367,6 +375,7 @@ _PLANET_SYMBOLS: Dict[str, str] = {
     "Saturn": "♄",
     "Uranus": "♅",
     "Neptune": "♆",
+    "Pluto": "♇",
 }
 
 
@@ -671,8 +680,161 @@ def compute_sun_apparent_ecl_lon_deg(jd_tt: float) -> float:
     return (true_lon + bary_shift_deg - 0.00569 - 0.00478 * math.sin(omega)) % 360.0
 
 
+_NODE_EPHEMERIS_BRIDGE_SCRIPT = r"""
+import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+
+const raw = fs.readFileSync(0, 'utf8');
+const req = JSON.parse(raw);
+const eph = await import(pathToFileURL(req.ephemerisPath).href);
+const ts = eph.computeTimeState({ jdUtc: req.jdUtc, lonDeg: req.lonDeg });
+const rawBodies = eph.computeSolarSystem(ts, req.latDeg);
+const seen = new Set();
+const bodies = [];
+for (const b of rawBodies || []) {
+  if (!b || !b.name || seen.has(b.name)) continue;
+  seen.add(b.name);
+  bodies.push(b);
+}
+if (!seen.has('Pluto') && typeof eph.computePluto === 'function') {
+  const pluto = eph.computePluto(ts, req.latDeg);
+  if (pluto && pluto.name === 'Pluto') bodies.push(pluto);
+}
+const enriched = bodies.map((b) => {
+  const altDeg = Number(b.altDeg);
+  const refractedAltDeg = typeof eph.applyAtmosphericRefractionDeg === 'function'
+    ? eph.applyAtmosphericRefractionDeg(altDeg)
+    : altDeg;
+  return {
+    name: b.name,
+    symbol: b.symbol || null,
+    ra_deg: Number(Number(b.raDeg).toFixed(6)),
+    dec_deg: Number(Number(b.decDeg).toFixed(6)),
+    ecl_lon_deg: b.eclLonDeg != null ? Number(Number(b.eclLonDeg).toFixed(6)) : null,
+    alt_deg: Number(altDeg.toFixed(5)),
+    refracted_alt_deg: Number(Number(refractedAltDeg).toFixed(5)),
+    az_deg: Number(Number(b.azDeg).toFixed(5)),
+    u: Number(Number(b.u).toFixed(6)),
+    v: Number(Number(b.v).toFixed(6)),
+    x: Number(Number(b.u).toFixed(6)),
+    y: Number(Number(b.v).toFixed(6)),
+    r: Number(Number(b.r).toFixed(6)),
+    mag: b.mag != null ? Number(Number(b.mag).toFixed(2)) : null,
+    visible: Boolean(b.visible ?? (altDeg >= 0.0)),
+    is_retrograde: Boolean(b.isRetrograde),
+    ...(b.phaseFrac != null ? { phase_frac: Number(Number(b.phaseFrac).toFixed(4)) } : {}),
+    ...(b.phasePct != null ? { phase_pct: Number(Number(b.phasePct).toFixed(1)) } : {}),
+    ...(b.phaseName != null ? { phase_name: b.phaseName } : {}),
+    ...(b.waxing != null ? { waxing: Boolean(b.waxing) } : {}),
+    ...(b.elongationDeg != null ? { elongation_deg: Number(Number(b.elongationDeg).toFixed(2)) } : {}),
+    ...(b.distKm != null ? { dist_km: Number(Number(b.distKm).toFixed(1)) } : {}),
+    ...(b.moonBrightLimbPaDiscDeg != null ? { moon_bright_limb_pa_disc_deg: Number(Number(b.moonBrightLimbPaDiscDeg).toFixed(4)) } : {}),
+    ...(b.moonBrightLimbTangentDiscDeg != null ? { moon_bright_limb_tangent_disc_deg: Number(Number(b.moonBrightLimbTangentDiscDeg).toFixed(4)) } : {}),
+    engine_source: 'heavens_vsop87b_node_bridge',
+  };
+});
+process.stdout.write(JSON.stringify({
+  time_state: {
+    jd_utc: ts.jdUtc,
+    jd_tt: ts.jdTt,
+    delta_t_sec: ts.deltaTSec,
+    gmst_deg: ts.gmstDeg,
+    gast_deg: ts.gastDeg ?? ts.gmstDeg,
+    lst_deg: ts.lstDeg,
+    obliquity_deg: ts.obliquityDeg,
+    true_obliquity_deg: ts.trueObliquityDeg ?? ts.obliquityDeg,
+  },
+  planets: enriched,
+}));
+"""
+
+
+def _compute_solar_system_via_node(
+    time_state: Dict[str, Any],
+    lat_deg: float,
+) -> Optional[List[Dict[str, Any]]]:
+    """
+    Exact Node ESM bridge to `heavens/src/ephemeris/ephemeris.js` (VSOP87B + DE441 Pluto
+    + 60-term ELP + IAU 2006 + nutation + atmospheric refraction) for < 1" parity with Web.
+    Returns None cleanly if Node or the repo ephemeris module is unavailable.
+    """
+    if os.environ.get("PATHFINDR_EPHEMERIS_NO_NODE") == "1":
+        return None
+    if not _HEAVENS_EPHEMERIS_JS.exists():
+        return None
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return None
+
+    jd_utc = float(time_state["jd_utc"])
+    if "lon_deg" in time_state and time_state["lon_deg"] is not None:
+        lon_deg = float(time_state["lon_deg"])
+    else:
+        lon_deg = ((float(time_state["lst_deg"]) - float(time_state["gmst_deg"]) + 180.0) % 360.0) - 180.0
+
+    payload = json.dumps({
+        "ephemerisPath": str(_HEAVENS_EPHEMERIS_JS),
+        "jdUtc": jd_utc,
+        "lonDeg": lon_deg,
+        "latDeg": float(lat_deg),
+    })
+    try:
+        proc = subprocess.run(
+            [node_bin, "--input-type=module", "-e", _NODE_EPHEMERIS_BRIDGE_SCRIPT],
+            input=payload,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=15,
+            check=False,
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return None
+        parsed = json.loads(proc.stdout)
+        planets = parsed.get("planets")
+        if not isinstance(planets, list) or len(planets) < 10:
+            return None
+        # Fill in symbol fallback and bright-limb tangent angles if not emitted by Node
+        sun_obj = next((b for b in planets if b.get("name") == "Sun"), None)
+        moon_obj = next((b for b in planets if b.get("name") == "Moon"), None)
+        for b in planets:
+            if not b.get("symbol"):
+                b["symbol"] = _PLANET_SYMBOLS.get(b.get("name", ""), "")
+        if moon_obj and sun_obj and "moon_bright_limb_pa_disc_deg" not in moon_obj:
+            chord_deg = math.degrees(math.atan2(sun_obj["v"] - moon_obj["v"], sun_obj["u"] - moon_obj["u"]))
+            vm = _radec_to_unit_vec(moon_obj["ra_deg"], moon_obj["dec_deg"])
+            vs = _radec_to_unit_vec(sun_obj["ra_deg"], sun_obj["dec_deg"])
+            dot_ms = vm[0] * vs[0] + vm[1] * vs[1] + vm[2] * vs[2]
+            tx, ty, tz = vs[0] - dot_ms * vm[0], vs[1] - dot_ms * vm[1], vs[2] - dot_ms * vm[2]
+            tn = math.sqrt(tx * tx + ty * ty + tz * tz)
+            if tn > 1e-12:
+                step = math.radians(0.05)
+                ra_step, dec_step = _unit_vec_to_radec(
+                    vm[0] + step * tx / tn, vm[1] + step * ty / tn, vm[2] + step * tz / tn
+                )
+                lst_use = float((parsed.get("time_state") or {}).get("lst_deg", time_state["lst_deg"]))
+                u_step, v_step, _, _ = ra_dec_to_disc(ra_step, dec_step, lst_use, lat_deg)
+                tangent_deg = math.degrees(math.atan2(v_step - moon_obj["v"], u_step - moon_obj["u"]))
+            else:
+                tangent_deg = chord_deg
+            moon_obj["moon_bright_limb_pa_disc_deg"] = round(chord_deg, 4)
+            moon_obj["moon_bright_limb_tangent_disc_deg"] = round(tangent_deg, 4)
+        return planets
+    except Exception:
+        return None
+
+
 def compute_solar_system(time_state: Dict[str, Any], lat_deg: float) -> List[Dict[str, Any]]:
-    """Compute Sun, Moon, and major planets for the given time_state & latitude."""
+    """
+    Compute Sun, Moon, and all 8 planets + Pluto (10 bodies total) for the given time_state & latitude.
+    Prefers exact Node ESM bridge to `heavens/src/ephemeris/ephemeris.js` (VSOP87B + DE441 Pluto
+    + 60-term ELP + IAU 2006 + nutation + atmospheric refraction) for < 1" parity with Web;
+    falls back cleanly to standalone Python analytical math only if Node is unavailable.
+    """
+    bridged = _compute_solar_system_via_node(time_state, lat_deg)
+    if bridged is not None:
+        return bridged
+
     jd_tt = time_state["jd_tt"]
     jd_utc = time_state["jd_utc"]
     lst_deg = time_state["lst_deg"]

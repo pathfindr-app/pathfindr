@@ -405,3 +405,62 @@ test("8. Sky Sight controller Node lifecycle, Mode A updates, trace transfer, & 
   assert.ok(modeChanges >= 2);
   ctl.dispose();
 });
+
+test("9. Law 2 target-resolver guards: omitted az/alt returns null (zero 0°/0° fabrication) & null starIndex/bv never coerce to 0", () => {
+  const catalogs = loadCatalogsFromDisk();
+  const sky = computeSkyState(MAUI_BENCHMARK, catalogs);
+  const resolver = createSkyTargetResolver({ catalogs });
+
+  // Omitted or undefined azDeg / altDeg must NEVER fabricate 0° North, 0° Horizon
+  const omitted = resolver.resolveWithContext();
+  assert.deepEqual(omitted, { azDeg: null, altDeg: null, enuVec: null, j2000Vec: null, target: null });
+
+  const undefOri = resolver.resolveWithContext({
+    azDeg: undefined,
+    altDeg: undefined,
+    skyState: sky,
+    skyMatrix: sky.skyMatrix,
+  });
+  assert.deepEqual(undefOri, { azDeg: null, altDeg: null, enuVec: null, j2000Vec: null, target: null });
+
+  // Genuine numeric 0° az / 0° alt MUST still be preserved (Law 2)
+  const genuineZero = resolver.resolveWithContext({ azDeg: 0, altDeg: 0 });
+  assert.equal(genuineZero.azDeg, 0);
+  assert.equal(genuineZero.altDeg, 0);
+  assert.ok(Array.isArray(genuineZero.enuVec));
+
+  // Synthetic catalog: null/"" starIndex must NOT collide with star #0, and missing bvs must stay null (not 0)
+  const syntheticCatalogs = {
+    meta: {
+      constellations: [
+        { entityIndex: 1, iauCode: "Ori", abbr: "Ori", name: "Orion", centroidJ2000: [0, 1, 0], angularRadiusDeg: 10 },
+      ],
+      namedStars: [
+        { starIndex: null, name: "BogusNullStar", entityIndex: 1 },
+        { starIndex: "", name: "BogusEmptyStar", entityIndex: 1 },
+      ],
+    },
+    stars: {
+      count: 1,
+      positions: new Float32Array([0, 1, 0]),
+      mags: new Float32Array([1.25]),
+      bvs: null,
+      conEntityIdx: new Uint8Array([1]),
+      tiers: null,
+    },
+    constellations: null,
+  };
+  const synthResolver = createSkyTargetResolver({ catalogs: syntheticCatalogs });
+  // Identity skyMatrix maps ENU [0, 1, 0] (North horizon: az=0, alt=0) directly to J2000 [0, 1, 0]
+  const hit = synthResolver.resolve({
+    azDeg: 0,
+    altDeg: 0,
+    skyMatrix: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  });
+  assert.ok(hit && hit.kind === "star", `Expected fallback bright star #0, got ${JSON.stringify(hit)}`);
+  assert.notEqual(hit.name, "BogusNullStar");
+  assert.notEqual(hit.name, "BogusEmptyStar");
+  assert.equal(hit.name, "Ori Star");
+  assert.equal(hit.bodyData.bv, null, "Missing bvs array must emit bv: null, never coerce to 0");
+  assert.equal(hit.bodyData.tier, null);
+});

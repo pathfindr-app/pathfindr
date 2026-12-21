@@ -18,7 +18,14 @@
  */
 
 const { parseDurationSec } = require('./beat-aligner.cjs');
-const { toFiniteNumberOrNull, extractNatalBodySignClaims } = require('./guide-qa-gate.cjs');
+const {
+  toFiniteNumberOrNull,
+  extractNatalBodySignClaims,
+  extractLiveBodySignClaims,
+  extractNatalHouseClaims,
+  extractRetrogradeClaims,
+  resolveExpectedNatalBody,
+} = require('./guide-qa-gate.cjs');
 
 const BANNED_POLISH_JARGON = Object.freeze([
   /\bIAU\b/,
@@ -29,6 +36,44 @@ const BANNED_POLISH_JARGON = Object.freeze([
 ]);
 
 const TIME_UNKNOWN_HOUSE_RE = /\b(?:House\s+(?:1[0-2]|[1-9])|(?:1st|2nd|3rd|[4-9]th|1[0-2]th|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house)\b/i;
+
+const VALID_CHART_FACT_SIGNS = new Set([
+  'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+  'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
+]);
+const VALID_CHART_FACT_SIGN_KEYS = Object.freeze([
+  'sunSign', 'moonSign', 'risingSign', 'mcSign',
+  'mercurySign', 'venusSign', 'marsSign', 'jupiterSign',
+  'saturnSign', 'uranusSign', 'neptuneSign', 'plutoSign',
+]);
+
+/**
+ * Returns true ONLY if `chartFacts` carries at least one verifiable canonical
+ * zodiac sign (e.g., `sunSign`, `moonSign`, any planet sign key, a non-empty
+ * `natalBodies` entry with a canonical `.sign`, or a non-empty `liveSky` entry
+ * with a canonical `.sign`). Prevents stub objects like `{ displayName: "Maya" }`
+ * from bypassing astronomical fact-lock.
+ */
+function hasVerifiableChartFacts(chartFacts) {
+  if (!chartFacts || typeof chartFacts !== 'object') return false;
+  for (const key of VALID_CHART_FACT_SIGN_KEYS) {
+    const val = typeof chartFacts[key] === 'string' ? chartFacts[key].trim() : '';
+    if (val && VALID_CHART_FACT_SIGNS.has(val)) return true;
+  }
+  if (chartFacts.natalBodies && typeof chartFacts.natalBodies === 'object') {
+    for (const rec of Object.values(chartFacts.natalBodies)) {
+      const sign = typeof rec?.sign === 'string' ? rec.sign.trim() : '';
+      if (sign && VALID_CHART_FACT_SIGNS.has(sign)) return true;
+    }
+  }
+  if (chartFacts.liveSky && typeof chartFacts.liveSky === 'object') {
+    for (const rec of Object.values(chartFacts.liveSky)) {
+      const sign = typeof rec?.sign === 'string' ? rec.sign.trim() : '';
+      if (sign && VALID_CHART_FACT_SIGNS.has(sign)) return true;
+    }
+  }
+  return false;
+}
 
 function parseWholeDegOrNull(raw) {
   if (raw === null || raw === undefined) return null;
@@ -54,13 +99,36 @@ function buildLockedFactTokens({ original, chartFacts = null, anchorPhrases = []
     toFiniteNumberOrNull(chartFacts?.moonHouse) !== null ? `House ${Math.round(Number(chartFacts.moonHouse))}` : null,
     chartFacts?.risingSign,
     chartFacts?.risingDeg,
+    chartFacts?.mcSign,
+    chartFacts?.mcDeg,
     chartFacts?.mercurySign,
+    chartFacts?.mercuryDeg,
     chartFacts?.venusSign,
+    chartFacts?.venusDeg,
     chartFacts?.marsSign,
+    chartFacts?.marsDeg,
     chartFacts?.jupiterSign,
+    chartFacts?.jupiterDeg,
     chartFacts?.saturnSign,
+    chartFacts?.saturnDeg,
+    chartFacts?.uranusSign,
+    chartFacts?.uranusDeg,
+    chartFacts?.neptuneSign,
+    chartFacts?.neptuneDeg,
+    chartFacts?.plutoSign,
+    chartFacts?.plutoDeg,
     chartFacts?.dominantElement,
   ];
+
+  if (chartFacts?.natalBodies && typeof chartFacts.natalBodies === 'object') {
+    for (const rec of Object.values(chartFacts.natalBodies)) {
+      if (!rec || typeof rec !== 'object') continue;
+      if (rec.sign) candidates.push(rec.sign);
+      if (rec.deg) candidates.push(rec.deg);
+      const h = toFiniteNumberOrNull(rec.house);
+      if (h !== null) candidates.push(`House ${Math.round(h)}`);
+    }
+  }
 
   if (Array.isArray(chartFacts?.verifiedDates)) {
     for (const d of chartFacts.verifiedDates) {
@@ -135,42 +203,107 @@ function validateScriptAgainstChartFacts(
     }
   }
 
-  if (chartFacts && typeof chartFacts === 'object') {
-    const claims = extractNatalBodySignClaims(cand);
-    const expectedSunDeg = parseWholeDegOrNull(chartFacts.sunDeg);
-    const expectedMoonDeg = parseWholeDegOrNull(chartFacts.moonDeg);
-    const expectedRisingDeg = parseWholeDegOrNull(chartFacts.risingDeg);
+  // Defense-in-depth: extract baseline claims from `original` (when present) so even a stub
+  // `chartFacts` (e.g. `{ displayName: "Maya" }`) can NEVER permit hallucinated sign/house drift!
+  const origNatalByBody = new Map();
+  const origLiveByBody = new Map();
+  const origHouseByBody = new Map();
+  if (orig) {
+    for (const oc of extractNatalBodySignClaims(orig)) {
+      if (!origNatalByBody.has(oc.body)) origNatalByBody.set(oc.body, new Set());
+      origNatalByBody.get(oc.body).add(oc.sign);
+    }
+    for (const oc of extractLiveBodySignClaims(orig)) {
+      if (!origLiveByBody.has(oc.body)) origLiveByBody.set(oc.body, new Set());
+      origLiveByBody.get(oc.body).add(oc.sign);
+    }
+    for (const oh of extractNatalHouseClaims(orig)) {
+      if (!origHouseByBody.has(oh.body)) origHouseByBody.set(oh.body, new Set());
+      origHouseByBody.get(oh.body).add(oh.house);
+    }
+  }
 
-    for (const c of claims) {
-      if (c.body === 'Sun') {
-        if (chartFacts.sunSign && c.sign !== chartFacts.sunSign) {
-          return { ok: false, reason: `body_sign_mismatch_reverted:Sun:${c.sign}` };
+  const hasFactsObj = Boolean(chartFacts && typeof chartFacts === 'object');
+  const claims = extractNatalBodySignClaims(cand);
+  for (const c of claims) {
+    if ((c.body === 'Rising' || c.body === 'Midheaven') && hasFactsObj && chartFacts.timeUnknown === true) {
+      return { ok: false, reason: `time_unknown_fabrication_reverted:${c.body}` };
+    }
+    const exp = hasFactsObj ? resolveExpectedNatalBody(chartFacts, c.body) : null;
+    if (exp) {
+      if (exp.sign && c.sign !== exp.sign) {
+        return { ok: false, reason: `body_sign_mismatch_reverted:${c.body}:${c.sign}` };
+      }
+      if (c.deg !== null && exp.deg !== null && c.deg !== exp.deg) {
+        return { ok: false, reason: `body_degree_mismatch_reverted:${c.body}:${c.deg}` };
+      }
+    } else if (orig) {
+      const allowedOrigSigns = origNatalByBody.get(c.body);
+      if (!allowedOrigSigns || !allowedOrigSigns.has(c.sign)) {
+        return { ok: false, reason: `unverified_body_sign_drift_reverted:${c.body}:${c.sign}` };
+      }
+    }
+  }
+
+  if (hasFactsObj && chartFacts.timeUnknown === true && TIME_UNKNOWN_HOUSE_RE.test(cand)) {
+    return { ok: false, reason: 'time_unknown_fabrication_reverted:House' };
+  }
+
+  if (!hasFactsObj || chartFacts.timeUnknown !== true) {
+    const houseClaims = extractNatalHouseClaims(cand);
+    for (const hc of houseClaims) {
+      const exp = hasFactsObj ? resolveExpectedNatalBody(chartFacts, hc.body) : null;
+      if (exp && exp.house !== null) {
+        if (hc.house !== exp.house) {
+          return { ok: false, reason: `body_house_mismatch_reverted:${hc.body}:House${hc.house}` };
         }
-        if (c.deg !== null && expectedSunDeg !== null && c.deg !== expectedSunDeg) {
-          return { ok: false, reason: `body_degree_mismatch_reverted:Sun:${c.deg}` };
-        }
-      } else if (c.body === 'Moon') {
-        if (chartFacts.moonSign && c.sign !== chartFacts.moonSign) {
-          return { ok: false, reason: `body_sign_mismatch_reverted:Moon:${c.sign}` };
-        }
-        if (c.deg !== null && expectedMoonDeg !== null && c.deg !== expectedMoonDeg) {
-          return { ok: false, reason: `body_degree_mismatch_reverted:Moon:${c.deg}` };
-        }
-      } else if (c.body === 'Rising') {
-        if (chartFacts.timeUnknown === true) {
-          return { ok: false, reason: 'time_unknown_fabrication_reverted:Rising' };
-        }
-        if (chartFacts.risingSign && c.sign !== chartFacts.risingSign) {
-          return { ok: false, reason: `body_sign_mismatch_reverted:Rising:${c.sign}` };
-        }
-        if (c.deg !== null && expectedRisingDeg !== null && c.deg !== expectedRisingDeg) {
-          return { ok: false, reason: `body_degree_mismatch_reverted:Rising:${c.deg}` };
+      } else if (orig) {
+        const allowedOrigHouses = origHouseByBody.get(hc.body);
+        if (!allowedOrigHouses || !allowedOrigHouses.has(hc.house)) {
+          return { ok: false, reason: `unverified_body_house_drift_reverted:${hc.body}:House${hc.house}` };
         }
       }
     }
+  }
 
-    if (chartFacts.timeUnknown === true && TIME_UNKNOWN_HOUSE_RE.test(cand)) {
-      return { ok: false, reason: 'time_unknown_fabrication_reverted:House' };
+  if (hasFactsObj) {
+    const rxClaims = extractRetrogradeClaims(cand);
+    if (Array.isArray(chartFacts.natalRetrogrades)) {
+      const natRxSet = new Set(chartFacts.natalRetrogrades.map((x) => String(x || '').trim().toLowerCase()));
+      for (const rc of rxClaims) {
+        if (rc.scope === 'natal' && !natRxSet.has(rc.body.toLowerCase())) {
+          return { ok: false, reason: `retrograde_mismatch_reverted:natal:${rc.body}` };
+        }
+      }
+    }
+    if (Array.isArray(chartFacts.liveRetrogrades)) {
+      const liveRxSet = new Set(chartFacts.liveRetrogrades.map((x) => String(x || '').trim().toLowerCase()));
+      for (const rc of rxClaims) {
+        if (rc.scope === 'live' && !liveRxSet.has(rc.body.toLowerCase())) {
+          return { ok: false, reason: `retrograde_mismatch_reverted:live:${rc.body}` };
+        }
+      }
+    }
+  }
+
+  const liveClaims = extractLiveBodySignClaims(cand);
+  for (const lc of liveClaims) {
+    const liveRec = hasFactsObj && chartFacts.liveSky && typeof chartFacts.liveSky === 'object'
+      ? chartFacts.liveSky[lc.body]
+      : null;
+    if (liveRec && typeof liveRec === 'object') {
+      if (liveRec.sign && lc.sign !== liveRec.sign) {
+        return { ok: false, reason: `live_body_sign_mismatch_reverted:${lc.body}:${lc.sign}` };
+      }
+      const expDeg = parseWholeDegOrNull(liveRec.deg);
+      if (lc.deg !== null && expDeg !== null && lc.deg !== expDeg) {
+        return { ok: false, reason: `live_body_degree_mismatch_reverted:${lc.body}:${lc.deg}` };
+      }
+    } else if (orig) {
+      const allowedOrigLive = origLiveByBody.get(lc.body);
+      if (!allowedOrigLive || !allowedOrigLive.has(lc.sign)) {
+        return { ok: false, reason: `unverified_live_body_sign_drift_reverted:${lc.body}:${lc.sign}` };
+      }
     }
   }
 
@@ -676,6 +809,7 @@ module.exports = {
   extractAudioFromInteraction,
   extractWordTimingsFromInteraction,
   buildLockedFactTokens,
+  hasVerifiableChartFacts,
   validateScriptAgainstChartFacts,
   synthesizeLedaSpeech,
   transcribeWordTimings,

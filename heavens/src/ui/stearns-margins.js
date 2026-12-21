@@ -56,7 +56,7 @@ import {
   explainReadingItem,
   normalizeReadingHorizon,
 } from "../ephemeris/readings-engine.js";
-import { classifyLunarPhase, computePluto } from "../ephemeris/ephemeris.js";
+import { classifyLunarPhase, trueObliquityDeg } from "../ephemeris/ephemeris.js";
 import {
   svgAspectAngleBadge,
   svgAspectGeometryWheel,
@@ -160,14 +160,6 @@ function writeStoredReadingMode(mode) {
   } catch {
     // Ignore storage write errors in private/SSR contexts
   }
-}
-
-function classifyLunarPhaseFromElongation(elongDeg) {
-  const validElong = toFiniteNumberOrNull(elongDeg);
-  if (validElong === null) return null;
-  const elongNorm = mod360(validElong);
-  if (elongNorm === null) return null;
-  return classifyLunarPhase(0.5 * (1 - Math.cos((elongNorm * Math.PI) / 180)), elongNorm < 180);
 }
 
 function formatAzBearing(azDeg) {
@@ -1482,6 +1474,7 @@ export function createStearnsMargins({
   onCompassPickNatal = null,
   onCompassPickConstellation = null,
   getCompassSelection = null,
+  stateBus = null,
 }) {
   ensureStearnsMarginsWs3Styles();
 
@@ -1499,6 +1492,8 @@ export function createStearnsMargins({
   let currentNatalChart = null;
   let currentDailyBrief = null;
   let currentBirthDateStr = "";
+  let currentBirthTimeStr = "";
+  let currentBirthTimeUnknown = false;
   let currentBirthLocationLabel = "";
   let currentBirthFirstName = "";
   let currentIsSampleBirth = false;
@@ -2653,7 +2648,9 @@ export function createStearnsMargins({
 
         const liveLst = toFiniteNumberOrNull(currentSkyState?.timeState?.lstDeg);
         const liveLat = toFiniteNumberOrNull(currentSkyState?.latDeg ?? currentSkyState?.timeState?.latDeg);
-        const liveObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.4393;
+        const liveJdTt = toFiniteNumberOrNull(currentSkyState?.timeState?.jdTt);
+        const liveObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg)
+          ?? trueObliquityDeg(liveJdTt ?? 2451545.0);
         const liveAsc = (liveLst !== null && liveLat !== null)
           ? toFiniteNumberOrNull(computeAscendantAndMc(liveLst, liveLat, liveObl)?.ascendantLonDeg)
           : null;
@@ -2816,7 +2813,8 @@ export function createStearnsMargins({
         if (k === "descendant" || k === "dsc" || k === "desc") return toFiniteNumberOrNull(currentNatalChart.descendantSign?.eclLonDeg);
         if (k === "midheaven" || k === "mc" || k === "mediumcoeli") return toFiniteNumberOrNull(currentNatalChart.mcSign?.eclLonDeg);
         if (k === "ic" || k === "imumcoeli") return toFiniteNumberOrNull(currentNatalChart.icSign?.eclLonDeg);
-        if (k === "northnode" || k === "truenode" || k === "meannode" || k === "rahu") return toFiniteNumberOrNull(currentNatalChart.northNodeSign?.eclLonDeg);
+        if (k === "meannode" || k === "meannorthnode") return toFiniteNumberOrNull(currentNatalChart.meanNorthNodeSign?.eclLonDeg);
+        if (k === "northnode" || k === "truenode" || k === "rahu") return toFiniteNumberOrNull(currentNatalChart.northNodeSign?.eclLonDeg);
         if (k === "southnode" || k === "ketu") return toFiniteNumberOrNull(currentNatalChart.southNodeSign?.eclLonDeg);
         if (k === "partoffortune" || k === "lotoffortune" || k === "fortune" || k === "pof") {
           return toFiniteNumberOrNull(currentNatalChart.partOfFortune?.eclLonDeg ?? currentNatalChart.lotOfFortune?.eclLonDeg);
@@ -4062,20 +4060,9 @@ export function createStearnsMargins({
   }
 
   // Helper: ensure Pluto (entityIndex 109) is present alongside Sun..Neptune for Ephemeris & Celestial Key
-  let cachedMarginsPlanetsSkyRef = null;
-  let cachedMarginsPlanets = [];
   function getAllSkyPlanetsWithPluto(skyState) {
-    if (!skyState || !Array.isArray(skyState.planets)) return [];
-    if (cachedMarginsPlanetsSkyRef === skyState) return cachedMarginsPlanets;
-    const hasPluto = skyState.planets.some(
-      (p) => p?.name === "Pluto" || p?.entityIndex === ENTITY_SLOTS.PLANET_IDS.Pluto
-    );
-    const safeLat = toFiniteNumberOrNull(skyState.latDeg);
-    cachedMarginsPlanets = (!hasPluto && skyState.timeState && safeLat !== null)
-      ? [...skyState.planets, computePluto(skyState.timeState, safeLat)]
-      : skyState.planets;
-    cachedMarginsPlanetsSkyRef = skyState;
-    return cachedMarginsPlanets;
+    // computeSolarSystem() / computeSkyState() natively includes all 10 canonical bodies including Pluto.
+    return Array.isArray(skyState?.planets) ? skyState.planets : [];
   }
 
   // Pure Ephemeris Global Sky Weather computation (Astronomy-First, Laws 1-4 compliant)
@@ -4083,7 +4070,7 @@ export function createStearnsMargins({
     const skyPlanets = getAllSkyPlanetsWithPluto(skyState);
     const byName = new Map(skyPlanets.map((p) => [p?.name, p]));
 
-    // 1. Lunar Phase & Illumination (exact Sun-Moon elongation via toFiniteNumberOrNull)
+    // 1. Lunar Phase & Illumination (delegated to ephemeris.js classifyLunarPhase + Law 2 guards)
     const sunBody = byName.get("Sun") || null;
     const moonBody = byName.get("Moon") || null;
     let lunar = null;
@@ -4107,7 +4094,7 @@ export function createStearnsMargins({
             ? moonBody.phaseWaxing
             : (elongDeg !== null ? elongDeg < 180 : null));
       const phaseName = moonBody?.phaseName
-        || (phaseFrac !== null ? classifyLunarPhase(phaseFrac, waxing !== false) : classifyLunarPhaseFromElongation(elongDeg))
+        || (phaseFrac !== null ? classifyLunarPhase(phaseFrac, waxing !== false) : null)
         || null;
       const moonZod = moonBody?.zodiac || resolveZodiacFromLonPure(moonLon);
       const altDeg = toFiniteNumberOrNull(moonBody?.altDeg);
@@ -6160,6 +6147,48 @@ export function createStearnsMargins({
     if (primerLessonsEl) syncReadingSvgInstruments(primerLessonsEl, syncCtx);
   }
 
+  if (stateBus && typeof stateBus.subscribe === "function") {
+    stateBus.subscribe((busState, action) => {
+      if (!busState) return;
+      const actType = action?.type || "";
+      if (busState.theme && busState.theme !== currentPresetId) {
+        currentPresetId = busState.theme;
+        if (currentCatalogs) renderClusterInset();
+      }
+      if (actType === "SET_LAYERS") {
+        renderEphemerisGrid();
+        renderReadingInsert();
+      }
+      if (actType === "SET_PROFILE" || actType === "SELECT_PERSONA") {
+        const prof = busState.activeProfile;
+        if (prof) {
+          const nextFirst = String(prof.firstName || "").trim();
+          const nextDate = String(prof.dateStr || "").trim();
+          const nextTime = String(prof.timeStr || "").trim();
+          const nextTimeUnknown = Boolean(prof.timeUnknown);
+          const nextLoc = String(prof.label || prof.locationName || "").trim();
+          const nextNatal = busState.natalChart || null;
+          const changed =
+            nextFirst !== currentBirthFirstName ||
+            nextDate !== currentBirthDateStr ||
+            nextTime !== currentBirthTimeStr ||
+            nextTimeUnknown !== currentBirthTimeUnknown ||
+            nextLoc !== currentBirthLocationLabel ||
+            (nextNatal !== null && nextNatal !== currentNatalChart);
+          currentBirthFirstName = nextFirst;
+          currentBirthDateStr = nextDate;
+          currentBirthTimeStr = nextTime;
+          currentBirthTimeUnknown = nextTimeUnknown;
+          currentBirthLocationLabel = nextLoc;
+          if (nextNatal) currentNatalChart = nextNatal;
+          if (changed && currentCatalogs) {
+            renderAll();
+          }
+        }
+      }
+    });
+  }
+
   return {
     updateMarginBounds,
     renderReadingInsert,
@@ -6198,11 +6227,13 @@ export function createStearnsMargins({
       currentMode = mode || "local";
       renderAll();
     },
-    updateSky({ catalogs, skyState, natalChart, dailyBrief, mode, birthDateStr, birthLocationLabel, birthFirstName, isSampleBirthProfile, selectedEntityIndices = null, timelineSpan = null, outlookAlerts = null, clockText = null, isPlaybackTick = false }) {
+    updateSky({ catalogs, skyState, natalChart, dailyBrief, mode, birthDateStr, birthTimeStr, birthTimeUnknown, birthLocationLabel, birthFirstName, isSampleBirthProfile, selectedEntityIndices = null, timelineSpan = null, outlookAlerts = null, clockText = null, isPlaybackTick = false }) {
       const prevMode = currentMode;
       const prevBrief = currentDailyBrief;
       const prevNatal = currentNatalChart;
       const prevBirthDate = currentBirthDateStr;
+      const prevBirthTime = currentBirthTimeStr;
+      const prevBirthTimeUnknown = currentBirthTimeUnknown;
       const prevBirthLoc = currentBirthLocationLabel;
       const prevBirthFirst = currentBirthFirstName;
       const prevCat = currentCatalogs;
@@ -6216,6 +6247,12 @@ export function createStearnsMargins({
       currentDailyBrief = dailyBrief;
       if (mode) currentMode = mode;
       if (typeof birthDateStr === "string") currentBirthDateStr = birthDateStr;
+      if (typeof birthTimeStr === "string") currentBirthTimeStr = birthTimeStr.trim();
+      if (typeof birthTimeUnknown === "boolean") {
+        currentBirthTimeUnknown = birthTimeUnknown;
+      } else if (natalChart && typeof natalChart.timeUnknown === "boolean") {
+        currentBirthTimeUnknown = Boolean(natalChart.timeUnknown);
+      }
       if (typeof birthLocationLabel === "string") currentBirthLocationLabel = birthLocationLabel;
       if (typeof birthFirstName === "string") currentBirthFirstName = birthFirstName.trim();
       if (typeof isSampleBirthProfile === "boolean") currentIsSampleBirth = isSampleBirthProfile;
@@ -6234,6 +6271,8 @@ export function createStearnsMargins({
       const natalProfileChanged = Boolean(
         (prevNatal && prevNatal !== currentNatalChart) ||
         (prevBirthDate && prevBirthDate !== currentBirthDateStr) ||
+        (prevBirthTime && prevBirthTime !== currentBirthTimeStr) ||
+        prevBirthTimeUnknown !== currentBirthTimeUnknown ||
         (prevBirthLoc && prevBirthLoc !== currentBirthLocationLabel) ||
         (prevBirthFirst && prevBirthFirst !== currentBirthFirstName)
       );
@@ -6253,6 +6292,8 @@ export function createStearnsMargins({
         prevBrief !== currentDailyBrief ||
         prevNatal !== currentNatalChart ||
         prevBirthDate !== currentBirthDateStr ||
+        prevBirthTime !== currentBirthTimeStr ||
+        prevBirthTimeUnknown !== currentBirthTimeUnknown ||
         prevBirthLoc !== currentBirthLocationLabel ||
         prevBirthFirst !== currentBirthFirstName ||
         prevSample !== currentIsSampleBirth ||

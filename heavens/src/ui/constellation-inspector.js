@@ -25,7 +25,6 @@ import {
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
-import { computePluto } from "../ephemeris/ephemeris.js";
 
 export const ROMAN_NUMERALS = Object.freeze([
   "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
@@ -465,16 +464,10 @@ export function extractTargetDetail(entityIndex, catalogs, skyState, natalChart)
     };
   }
 
-  // Planets / Moon / Sun
+  // Planets / Moon / Sun (computeSolarSystem natively includes Pluto)
   for (const [pName, pIdx] of Object.entries(ENTITY_SLOTS.PLANET_IDS)) {
     if (pIdx !== entityIndex) continue;
-    let body = (skyState?.planets || []).find((b) => b.name === pName) || null;
-    if (!body && pName === "Pluto" && skyState?.timeState) {
-      const safeLat = toFiniteNumberOrNull(skyState.latDeg ?? skyState.timeState?.latDeg);
-      if (safeLat !== null) {
-        body = computePluto(skyState.timeState, safeLat);
-      }
-    }
+    const body = (skyState?.planets || []).find((b) => b.name === pName) || null;
     const bodyEclLon = toFiniteNumberOrNull(body?.eclLonDeg);
     const bodyAltDeg = toFiniteNumberOrNull(body?.altDeg);
     const bodyAzDeg = toFiniteNumberOrNull(body?.azDeg);
@@ -606,11 +599,13 @@ export function createConstellationInspector({
   cueMeaningEl,
   cueSummaryEl,
   cuePromptEl,
-  // Callbacks
+  // Callbacks & reactive SSOT store
   onSelectStackEntry = null,
   onExpandOverlay = null,
   onCloseOverlay = null,
   onMobileCueTap = null,
+  stateBus = null,
+  getCatalogs = null,
 }) {
   let currentDetail = null;
   let currentStackDetails = [];
@@ -1389,6 +1384,40 @@ export function createConstellationInspector({
     renderOverlayCanvas();
   }
 
+  let unsubBus = null;
+  if (stateBus && typeof stateBus.subscribe === "function") {
+    unsubBus = stateBus.subscribe((busState, action) => {
+      if (!busState) return;
+      if (busState.theme && busState.theme !== currentPresetId) {
+        setPreset(busState.theme);
+      }
+      const actType = action?.type || "";
+      if (actType === "CLEAR_SELECTION" || ((actType === "SET_PROFILE" || actType === "SELECT_PERSONA") && (!Array.isArray(busState.atlasStack) || busState.atlasStack.length === 0))) {
+        if (currentDetail || currentStackDetails.length > 0 || overlayOpen) {
+          setStack([], null);
+        }
+        return;
+      }
+      if (
+        (actType === "SET_SKY_STATE" || actType === "SET_OBSERVATION") &&
+        overlayOpen &&
+        currentDetail &&
+        busState.skyState
+      ) {
+        const cats = typeof getCatalogs === "function" ? getCatalogs() : null;
+        if (cats && currentDetail.entityIndex != null) {
+          const fresh = extractTargetDetail(currentDetail.entityIndex, cats, busState.skyState, busState.natalChart || null);
+          if (fresh) {
+            const nextStack = currentStackDetails.map((d) =>
+              d.entityIndex === fresh.entityIndex ? fresh : d
+            );
+            setStack(nextStack.length ? nextStack : [fresh], fresh.entityIndex);
+          }
+        }
+      }
+    });
+  }
+
   return {
     setStack,
     setMobileAstrologyCue,
@@ -1403,6 +1432,12 @@ export function createConstellationInspector({
     hide: hideAll,
     setPreset,
     refresh,
+    destroy: () => {
+      if (typeof unsubBus === "function") {
+        unsubBus();
+        unsubBus = null;
+      }
+    },
     isOpen: () => Boolean(currentDetail),
     isMobileOverlayOpen: () => overlayOpen,
     getEntityIndex: () => currentDetail?.entityIndex ?? null,

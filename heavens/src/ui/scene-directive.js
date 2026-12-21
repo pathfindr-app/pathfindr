@@ -469,6 +469,53 @@ function resolveTruthfulIauConstellations(explicitNames, truthSnapshot, bodyRefs
   return out;
 }
 
+function buildEpochTruthSnapshot(baseSnapshot, observationIso, catalogs = null, cacheMap = null) {
+  if (!baseSnapshot || typeof observationIso !== "string" || !observationIso.trim()) {
+    return baseSnapshot;
+  }
+  const key = observationIso.trim();
+  if (cacheMap && cacheMap.has(key)) return cacheMap.get(key);
+  const obsMs = toFiniteNumberOrNull(Date.parse(key));
+  const baseJdUtc = toFiniteNumberOrNull(baseSnapshot?.observation?.jdUtc);
+  if (obsMs === null) return baseSnapshot;
+  const obsJdUtc = obsMs / 86400000.0 + 2440587.5;
+  if (baseJdUtc !== null && Math.abs(obsJdUtc - baseJdUtc) <= 0.01) {
+    if (cacheMap) cacheMap.set(key, baseSnapshot);
+    return baseSnapshot;
+  }
+  const obsJdTt = obsJdUtc + (toFiniteNumberOrNull(computeDeltaTSec(obsJdUtc)) ?? 69.2) / 86400.0;
+  const liveByName = {};
+  for (const bodyName of EPHEMERIS_3D_BODIES) {
+    const lon = strictMod360(computeBodyEclipticLonDeg(bodyName, obsJdTt));
+    if (lon === null) continue;
+    const rec = reconcileTropicalAndIau({
+      eclLonDeg: lon,
+      jdUtc: obsJdUtc,
+      catalogs,
+    });
+    if (rec) {
+      liveByName[bodyName] = {
+        ...(baseSnapshot?.liveByName?.[bodyName] || {}),
+        name: bodyName,
+        tropical: rec.tropical,
+        astronomical: rec.astronomical,
+      };
+    }
+  }
+  const epochSnap = {
+    ...baseSnapshot,
+    observation: {
+      ...(baseSnapshot.observation || {}),
+      jdUtc: obsJdUtc,
+      jdTt: obsJdTt,
+      isoUtc: key,
+    },
+    liveByName,
+  };
+  if (cacheMap) cacheMap.set(key, epochSnap);
+  return epochSnap;
+}
+
 /**
  * Build & fail-closed verify a single beat's canonical `beat.sceneDirective` matching
  * the Section 4 wire contract. Throws `TruthVetoError` (`code: "TRUTH_VETO"`) on
@@ -669,13 +716,76 @@ export function buildSceneDirectiveBeat(spec = {}, truthSnapshot, opts = {}) {
   if (aspectBeam) {
     const usesFutureOrAlternateDate = Boolean(spec.isFutureRealDate || spec.skipLiveAspectAudit);
     const futureObsIso = observationIso || (typeof spec.realDate?.iso === "string" ? spec.realDate.iso.trim() : null);
+    const liveLonTol = toFiniteNumberOrNull(opts.maxDegError) ?? 1.5;
     if (!usesFutureOrAlternateDate || !futureObsIso) {
+      const fromIsNatalExplicit = spec.aspectBeam?.fromIsNatal === true;
+      const toIsNatalExplicit = spec.aspectBeam?.toIsNatal !== false;
+      const fromLookupKey = aspectBeam.fromBody === "Rising"
+        ? "Ascendant"
+        : (aspectBeam.fromBody === "MC" ? "Midheaven" : aspectBeam.fromBody);
+      const toLookupKey = aspectBeam.toNatalBody === "Rising"
+        ? "Ascendant"
+        : (aspectBeam.toNatalBody === "MC" ? "Midheaven" : aspectBeam.toNatalBody);
+
+      const fromPrimaryMap = fromIsNatalExplicit ? truthSnapshot?.natalByName : truthSnapshot?.liveByName;
+      const fromFallbackMap = fromIsNatalExplicit ? null : truthSnapshot?.natalByName;
+      const fromDirectRec = fromPrimaryMap?.[aspectBeam.fromBody] || fromPrimaryMap?.[fromLookupKey] || null;
+      const fromRec = fromDirectRec || fromFallbackMap?.[aspectBeam.fromBody] || fromFallbackMap?.[fromLookupKey] || null;
+      const resolvedFromIsNatal = Boolean(fromIsNatalExplicit || (!fromDirectRec && fromRec));
+
+      const toPrimaryMap = toIsNatalExplicit ? truthSnapshot?.natalByName : truthSnapshot?.liveByName;
+      const toFallbackMap = toIsNatalExplicit ? null : truthSnapshot?.natalByName;
+      const toDirectRec = toPrimaryMap?.[aspectBeam.toNatalBody] || toPrimaryMap?.[toLookupKey] || null;
+      const toRec = toDirectRec || toFallbackMap?.[aspectBeam.toNatalBody] || toFallbackMap?.[toLookupKey] || null;
+      const resolvedToIsNatal = Boolean(toIsNatalExplicit ? Boolean(toDirectRec) : (!toDirectRec && toRec));
+
+      const verifiedFromLon = strictMod360(fromRec?.tropical?.eclLonDeg);
+      const verifiedToLon = strictMod360(toRec?.tropical?.eclLonDeg);
+
+      if (verifiedFromLon === null) {
+        extraDefects.push({
+          index: -1,
+          code: "LIVE_ASPECT_UNKNOWN_BODY",
+          severity: "blocking",
+          message: `Beat "${beatId}" live aspectBeam references unverified source body "${aspectBeam.fromBody}" (missing from truthSnapshot).`,
+        });
+      } else {
+        const fromLonErr = computeEclipticDeltaDeg(verifiedFromLon, aspectBeam.fromLonDeg);
+        if (fromLonErr === null || fromLonErr > liveLonTol) {
+          extraDefects.push({
+            index: -1,
+            code: "LIVE_ASPECT_FROM_LON_MISMATCH",
+            severity: "blocking",
+            message: `Beat "${beatId}" live aspectBeam claims ${aspectBeam.fromBody} at ${aspectBeam.fromLonDeg.toFixed(2)}°, but verified truthSnapshot longitude is ${verifiedFromLon.toFixed(2)}° (Δ=${fromLonErr !== null ? fromLonErr.toFixed(2) : "?"}° > ${liveLonTol}°).`,
+          });
+        }
+      }
+
+      if (verifiedToLon === null) {
+        extraDefects.push({
+          index: -1,
+          code: "LIVE_ASPECT_UNKNOWN_BODY",
+          severity: "blocking",
+          message: `Beat "${beatId}" live aspectBeam references unverified target body "${aspectBeam.toNatalBody}" (missing from truthSnapshot).`,
+        });
+      } else {
+        const toLonErr = computeEclipticDeltaDeg(verifiedToLon, aspectBeam.toLonDeg);
+        if (toLonErr === null || toLonErr > liveLonTol) {
+          extraDefects.push({
+            index: -1,
+            code: "LIVE_ASPECT_TO_LON_MISMATCH",
+            severity: "blocking",
+            message: `Beat "${beatId}" live aspectBeam claims ${aspectBeam.toNatalBody} at ${aspectBeam.toLonDeg.toFixed(2)}°, but verified truthSnapshot longitude is ${verifiedToLon.toFixed(2)}° (Δ=${toLonErr !== null ? toLonErr.toFixed(2) : "?"}° > ${liveLonTol}°).`,
+          });
+        }
+      }
+
       truthClaims.push({
         kind: "aspect",
         body: aspectBeam.fromBody,
-        isNatal: false,
+        isNatal: resolvedFromIsNatal,
         bodyB: aspectBeam.toNatalBody,
-        isNatalB: true,
+        isNatalB: resolvedToIsNatal,
         claimedAspect: aspectBeam.aspectName,
       });
     } else if (EPHEMERIS_3D_BODIES.has(aspectBeam.fromBody)) {
@@ -692,10 +802,37 @@ export function buildSceneDirectiveBeat(spec = {}, truthSnapshot, opts = {}) {
         const obsJdTt = obsJdUtc + (toFiniteNumberOrNull(computeDeltaTSec(obsJdUtc)) ?? 69.2) / 86400.0;
         const trueFromLon = strictMod360(computeBodyEclipticLonDeg(aspectBeam.fromBody, obsJdTt));
         const lonErr = computeEclipticDeltaDeg(trueFromLon, aspectBeam.fromLonDeg);
+        const natalLookupKey = aspectBeam.toNatalBody === "Rising"
+          ? "Ascendant"
+          : (aspectBeam.toNatalBody === "MC" ? "Midheaven" : aspectBeam.toNatalBody);
+        const natalSnapRec =
+          truthSnapshot?.natalByName?.[aspectBeam.toNatalBody] ||
+          truthSnapshot?.natalByName?.[natalLookupKey] ||
+          null;
+        const verifiedNatalLon = strictMod360(natalSnapRec?.tropical?.eclLonDeg);
+        const natalLonErr = verifiedNatalLon !== null
+          ? computeEclipticDeltaDeg(verifiedNatalLon, aspectBeam.toLonDeg)
+          : null;
         const targetAsp = COMPASS_ASPECTS.find(
           (a) => a.name.toLowerCase() === String(aspectBeam.aspectName || "").trim().toLowerCase()
         );
-        const trueDelta = computeEclipticDeltaDeg(trueFromLon, aspectBeam.toLonDeg);
+        const effectiveNatalLon = verifiedNatalLon !== null ? verifiedNatalLon : aspectBeam.toLonDeg;
+        const trueDelta = computeEclipticDeltaDeg(trueFromLon, effectiveNatalLon);
+        if (verifiedNatalLon === null) {
+          extraDefects.push({
+            index: -1,
+            code: "FUTURE_ASPECT_UNKNOWN_NATAL_BODY",
+            severity: "blocking",
+            message: `Beat "${beatId}" future aspectBeam references unverified natal target "${aspectBeam.toNatalBody}" (missing from truthSnapshot.natalByName).`,
+          });
+        } else if (natalLonErr === null || natalLonErr > 0.5) {
+          extraDefects.push({
+            index: -1,
+            code: "FUTURE_ASPECT_NATAL_LON_MISMATCH",
+            severity: "blocking",
+            message: `Beat "${beatId}" future aspectBeam claims natal ${aspectBeam.toNatalBody} at ${aspectBeam.toLonDeg.toFixed(2)}°, but verified chart longitude is ${verifiedNatalLon.toFixed(2)}° (Δ=${natalLonErr !== null ? natalLonErr.toFixed(2) : "?"}° > 0.5°).`,
+          });
+        }
         if (trueFromLon === null || lonErr === null || lonErr > 0.5) {
           extraDefects.push({
             index: -1,
@@ -712,6 +849,13 @@ export function buildSceneDirectiveBeat(spec = {}, truthSnapshot, opts = {}) {
           });
         }
       }
+    } else {
+      extraDefects.push({
+        index: -1,
+        code: "FUTURE_ASPECT_UNKNOWN_BODY",
+        severity: "blocking",
+        message: `Beat "${beatId}" future aspectBeam references unverifiable source body "${aspectBeam.fromBody}".`,
+      });
     }
   }
 
@@ -748,7 +892,11 @@ export function buildSceneDirectiveBeat(spec = {}, truthSnapshot, opts = {}) {
       })
     : truthClaims;
 
-  const auditResult = auditTruthClaims(normalizedClaims, truthSnapshot, {
+  const beatAuditSnapshot = observationIso
+    ? buildEpochTruthSnapshot(truthSnapshot, observationIso, opts.catalogs || null)
+    : truthSnapshot;
+
+  const auditResult = auditTruthClaims(normalizedClaims, beatAuditSnapshot, {
     maxDegError: toFiniteNumberOrNull(opts.maxDegError) ?? 1.5,
     allowHistoricalFixture: false,
     catalogs: opts.catalogs || null,
@@ -918,11 +1066,44 @@ export function verifyLessonDirectives(lesson, truthSnapshot, opts = {}) {
       message: "Lesson is missing steps[] for SceneDirective verification.",
     });
   } else {
-    const stepCopyClaims = [];
+    const epochSnapCache = new Map();
+    const baseJdUtc = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc);
+    const claimsBySnapshot = new Map();
+    const pushCopyClaim = (snap, text) => {
+      let arr = claimsBySnapshot.get(snap);
+      if (!arr) {
+        arr = [];
+        claimsBySnapshot.set(snap, arr);
+      }
+      arr.push({
+        kind: "copy",
+        text: isNamedKyle ? sanitizeCopyForExplicitKyleUser(text, displayName) : text,
+      });
+    };
 
     for (let sIdx = 0; sIdx < lesson.steps.length; sIdx++) {
       const step = lesson.steps[sIdx];
       const stepTag = `${lesson.id || "lesson"}:${step?.clipId || `step_${sIdx}`}`;
+      const beats = Array.isArray(step?.beats) ? step.beats : [];
+
+      let stepFutureIso = null;
+      for (const b of beats) {
+        const candIso = b?.realDate?.iso || b?.sceneDirective?.observationIso || null;
+        if (typeof candIso === "string" && candIso.trim()) {
+          const cMs = toFiniteNumberOrNull(Date.parse(candIso));
+          if (cMs !== null) {
+            const cJd = cMs / 86400000.0 + 2440587.5;
+            if (baseJdUtc === null || Math.abs(cJd - baseJdUtc) > 0.01) {
+              stepFutureIso = candIso.trim();
+              break;
+            }
+          }
+        }
+      }
+      const stepAuditSnapshot = stepFutureIso
+        ? buildEpochTruthSnapshot(truthSnapshot, stepFutureIso, opts.catalogs || null, epochSnapCache)
+        : truthSnapshot;
+
       const texts = [step?.title, step?.caption, step?.narrationScript].filter(
         (t) => typeof t === "string" && t.trim().length > 0
       );
@@ -937,13 +1118,9 @@ export function verifyLessonDirectives(lesson, truthSnapshot, opts = {}) {
             });
           }
         }
-        stepCopyClaims.push({
-          kind: "copy",
-          text: isNamedKyle ? sanitizeCopyForExplicitKyleUser(raw, displayName) : raw,
-        });
+        pushCopyClaim(stepAuditSnapshot, raw);
       }
 
-      const beats = Array.isArray(step?.beats) ? step.beats : [];
       for (let bIdx = 0; bIdx < beats.length; bIdx++) {
         totalBeats++;
         const beat = beats[bIdx];
@@ -1023,27 +1200,31 @@ export function verifyLessonDirectives(lesson, truthSnapshot, opts = {}) {
           });
         }
 
-        // Audit beat copy (chalk, formula)
+        // Audit beat copy (chalk, formula) against THAT beat's own observation epoch
+        const beatIso = beat?.realDate?.iso || sd?.observationIso || null;
+        const beatSnap = beatIso
+          ? buildEpochTruthSnapshot(truthSnapshot, beatIso, opts.catalogs || null, epochSnapCache)
+          : stepAuditSnapshot;
         for (const fieldText of [beat?.chalk, beat?.formula]) {
           if (typeof fieldText === "string" && fieldText.trim()) {
-            stepCopyClaims.push({
-              kind: "copy",
-              text: isNamedKyle ? sanitizeCopyForExplicitKyleUser(fieldText, displayName) : fieldText,
-            });
+            pushCopyClaim(beatSnap, fieldText);
           }
         }
         totalClaims += Number(sd.vetoReceipt?.totalClaims) || 0;
       }
     }
 
-    if (stepCopyClaims.length > 0 && truthSnapshot) {
-      const copyAudit = auditTruthClaims(stepCopyClaims, truthSnapshot, {
-        allowHistoricalFixture: false,
-        catalogs: opts.catalogs || null,
-      });
-      totalClaims += copyAudit.totalClaims;
-      if (!copyAudit.passed) {
-        blockingDefects.push(...copyAudit.defects);
+    if (truthSnapshot) {
+      for (const [snap, claims] of claimsBySnapshot.entries()) {
+        if (!claims.length) continue;
+        const copyAudit = auditTruthClaims(claims, snap, {
+          allowHistoricalFixture: false,
+          catalogs: opts.catalogs || null,
+        });
+        totalClaims += copyAudit.totalClaims;
+        if (!copyAudit.passed) {
+          blockingDefects.push(...copyAudit.defects);
+        }
       }
     }
   }

@@ -155,17 +155,42 @@ function deltaTDaysAt(jdUtc) {
   return (sec !== null ? sec : 69.2) / 86400.0;
 }
 
-function normalizeIsoDateStr(dateInput) {
+function formatLocalCalendarDateStr(dateObj = new Date()) {
+  const d = dateObj instanceof Date && Number.isFinite(dateObj.getTime()) ? dateObj : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function normalizeIsoDateStr(dateInput, { observerLocation = null, skyState = null } = {}) {
   if (typeof dateInput === "string") {
     const m = dateInput.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (m) return `${m[1]}-${m[2]}-${m[3]}`;
     const parsed = Date.parse(dateInput);
-    if (Number.isFinite(parsed)) return new Date(parsed).toISOString().slice(0, 10);
+    if (Number.isFinite(parsed)) return formatLocalCalendarDateStr(new Date(parsed));
   }
   if (dateInput instanceof Date && Number.isFinite(dateInput.getTime())) {
-    return dateInput.toISOString().slice(0, 10);
+    return formatLocalCalendarDateStr(dateInput);
   }
-  return new Date().toISOString().slice(0, 10);
+  const skyDateStr = typeof skyState?.dateStr === "string" ? skyState.dateStr.trim() : "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(skyDateStr)) return skyDateStr;
+  const skyLocal = typeof skyState?.timeState?.datetimeLocal === "string" ? skyState.timeState.datetimeLocal.trim() : "";
+  const lm = skyLocal.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (lm) return `${lm[1]}-${lm[2]}-${lm[3]}`;
+  const ianaTz = observerLocation?.ianaTz || skyState?.ianaTz || null;
+  if (ianaTz && typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function") {
+    try {
+      const formatted = new Intl.DateTimeFormat("en-CA", {
+        timeZone: ianaTz,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) return formatted;
+    } catch { /* fall through to local calendar date */ }
+  }
+  return formatLocalCalendarDateStr(new Date());
 }
 
 function jdUtcToIsoTimestamp(jdUtc) {
@@ -675,6 +700,8 @@ export function buildPersonalizedChartAndAppTour({
   natalChart: providedChart = null,
   dailyBrief = null,
   nowDateStr = null,
+  nowTimeStr: providedNowTimeStr = null,
+  skyState = null,
   observerLocation = null,
   catalogs = null,
 } = {}) {
@@ -682,30 +709,41 @@ export function buildPersonalizedChartAndAppTour({
   const natalChart = providedChart && providedChart.sunSign && providedChart.moonSign
     ? providedChart
     : computeBirthChart(prof, catalogs);
-  const dateBucket = normalizeIsoDateStr(nowDateStr);
+  const dateBucket = normalizeIsoDateStr(nowDateStr, { observerLocation, skyState });
+  const skyJdUtc = toFiniteNumberOrNull(skyState?.timeState?.jdUtc);
   const obsInput =
     typeof nowDateStr === "string" && nowDateStr.includes("T")
       ? nowDateStr.trim()
       : (nowDateStr instanceof Date && Number.isFinite(nowDateStr.getTime())
           ? nowDateStr.toISOString()
-          : dateBucket);
+          : (!nowDateStr && skyJdUtc !== null
+              ? (skyState?.timeState?.datetimeUtc || jdUtcToIsoTimestamp(skyJdUtc))
+              : dateBucket));
   const monthBucket = dateBucket.slice(0, 7); // Monthly cache bucket for evergreen chapters
   const todayUpper = formatDateUpper(dateBucket);
   const todaySpoken = formatDateSpoken(dateBucket);
-  const snapshotYear = toFiniteNumberOrNull(dateBucket.slice(0, 4)) ?? new Date().getUTCFullYear();
+  const snapshotYear = toFiniteNumberOrNull(dateBucket.slice(0, 4)) ?? new Date().getFullYear();
   const owner = makeNameTokens(displayName, birthProfile, readingFor);
   const signature = computeAnonymousChartSignature(prof);
 
-  // Use optional observerLocation (falling back to birthProfile coordinates only if omitted)
+  // Use optional observerLocation / live skyState (falling back to birthProfile coordinates only if omitted)
   // AND resolve current-date DST via resolveTimezoneForDate instead of birth-season tzOffsetStr!
-  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
-  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
-  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg)
+    ?? toFiniteNumberOrNull(skyState?.latDeg)
+    ?? prof.latDeg;
+  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg)
+    ?? toFiniteNumberOrNull(skyState?.lonDeg)
+    ?? prof.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || skyState?.ianaTz || prof.ianaTz || null;
   const nowTimeStr = typeof obsInput === "string" && obsInput.includes("T")
     ? obsInput.slice(11, 19)
-    : "12:00:00";
+    : (typeof providedNowTimeStr === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(providedNowTimeStr.trim())
+        ? providedNowTimeStr.trim()
+        : (typeof skyState?.timeStr === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(skyState.timeStr.trim())
+            ? skyState.timeStr.trim()
+            : "12:00:00"));
   const resolvedObsTz = obsLon !== null ? resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, nowTimeStr) : null;
-  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
+  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || skyState?.tzOffsetStr || prof.tzOffsetStr;
   const isSouthHemi = (toFiniteNumberOrNull(obsLat) ?? 0) < 0;
 
   // Code-First: compile single verified 5-Tier Truth Snapshot ONCE per tour compilation
@@ -743,9 +781,9 @@ export function buildPersonalizedChartAndAppTour({
     if (typeof verifiedHost === "string" && verifiedHost.trim()) {
       return toCanonicalIauName(verifiedHost);
     }
-    // When catalogs are absent in headless tests, fall back to canonical IAU spelling
-    // (Scorpius/Capricornus — never invalid "Scorpio"/"Capricorn"!).
-    return signObj?.name ? toCanonicalIauName(signObj.name) : null;
+    // Law 3 Strict Separation: NEVER equate tropical zodiac signs with IAU constellations
+    // when catalogs are absent — return null honestly!
+    return null;
   };
   const uniqueIauHosts = (...names) => {
     const out = [];
@@ -3551,25 +3589,73 @@ export function buildPersonalizedChartAndAppTour({
   // Complete Zero-PII astronomical fact ledger (includes ALL 5 aspect dates + moonRet + rxEv)
   const verifiedDates = [conj, sext, sq, tri, opp, moonRet, rxEv]
     .filter(Boolean)
-    .map((t) => ({
-      isoDate: t.isoDate,
-      dateSpoken: t.dateSpoken,
-      transitPlanet: t.transitPlanet || t.planet,
-      transitSign: t.transitSign || t.sign,
-      natalBodyName: t.natalBodyName || null,
-      natalSign: t.natalSign || null,
-      aspectName: t.aspectName || (t.isRetrograde ? "Retrograde" : "Direct"),
-      angleDeg: toFiniteNumberOrNull(t.angleDeg),
-      orbDeg: toFiniteNumberOrNull(t.orbDeg),
-      isExactPeak: Boolean(t.natalBodyName),
-      isStationEvent: !t.natalBodyName,
-    }));
+    .map((t) => {
+      const tLon = strictMod360(t.transitLonDeg ?? t.eclLonDeg);
+      const tDeg = tLon !== null ? Math.floor(tLon % 30) : null;
+      return {
+        isoDate: t.isoDate,
+        dateSpoken: t.dateSpoken,
+        transitPlanet: t.transitPlanet || t.planet,
+        transitSign: t.transitSign || t.sign,
+        transitDeg: tDeg,
+        natalBodyName: t.natalBodyName || null,
+        natalSign: t.natalSign || null,
+        aspectName: t.aspectName || (t.isRetrograde ? "Retrograde" : "Direct"),
+        angleDeg: toFiniteNumberOrNull(t.angleDeg),
+        orbDeg: toFiniteNumberOrNull(t.orbDeg),
+        isExactPeak: Boolean(t.natalBodyName),
+        isStationEvent: !t.natalBodyName,
+      };
+    });
+
+  const TEN_PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
+  const natalBodies = {};
+  const natalRetrogrades = [];
+  const planetFields = {};
+  for (const bodyName of TEN_PLANETS) {
+    const p = placements.find((pl) => pl?.name === bodyName);
+    const snap = truthSnapshot?.natalByName?.[bodyName];
+    const signName = p?.sign || snap?.tropical?.signName || null;
+    const degVal = toFiniteNumberOrNull(p?.degInSign ?? snap?.tropical?.degInSign);
+    const houseVal = !effectiveTimeUnknown ? toFiniteNumberOrNull(p?.house) : null;
+    const isRx = Boolean(p?.isRetrograde);
+    if (signName) {
+      natalBodies[bodyName] = {
+        sign: signName,
+        deg: degVal !== null ? `${Math.floor(degVal)}\u00b0` : null,
+        house: houseVal !== null ? Math.round(houseVal) : null,
+        isRetrograde: isRx,
+      };
+      const lower = bodyName.toLowerCase();
+      planetFields[`${lower}Sign`] = signName;
+      planetFields[`${lower}Deg`] = degVal !== null ? `${Math.floor(degVal)}\u00b0` : null;
+      if (isRx) natalRetrogrades.push(bodyName);
+    }
+  }
+  const mcObj = !effectiveTimeUnknown ? (natalChart?.midheaven || natalChart?.mcSign || null) : null;
+  const mcDegVal = !effectiveTimeUnknown && mcObj ? toFiniteNumberOrNull(mcObj.degInSign) : null;
+  const liveSky = {};
+  const liveRetrogrades = [];
+  for (const bodyName of TEN_PLANETS) {
+    const ls = truthSnapshot?.liveByName?.[bodyName];
+    if (ls?.tropical?.signName) {
+      const ld = toFiniteNumberOrNull(ls.tropical.degInSign);
+      const lRx = Boolean(ls.isRetrograde);
+      liveSky[bodyName] = {
+        sign: ls.tropical.signName,
+        deg: ld !== null ? `${Math.floor(ld)}\u00b0` : null,
+        isRetrograde: lRx,
+      };
+      if (lRx) liveRetrogrades.push(bodyName);
+    }
+  }
 
   const chartFacts = {
     displayName: owner.firstName || null,
     chartSignature: signature,
     dateStr: dateBucket,
     timeUnknown: effectiveTimeUnknown,
+    ...planetFields,
     sunSign: sun.name,
     sunIauHost: sunIauHostVerified ? toCanonicalIauName(sunIauHostVerified) : null,
     sunDeg: formatWholeDeg(sun),
@@ -3580,9 +3666,15 @@ export function buildPersonalizedChartAndAppTour({
     moonHouse: effectiveTimeUnknown ? null : moon.house,
     risingSign: effectiveTimeUnknown ? null : rising.name,
     risingDeg: effectiveTimeUnknown ? null : formatWholeDeg(rising),
+    mcSign: !effectiveTimeUnknown && mcObj?.name ? mcObj.name : null,
+    mcDeg: mcDegVal !== null ? `${Math.floor(mcDegVal)}\u00b0` : null,
     venusSign: venus.sign,
     mercurySign: mercury.sign,
     jupiterSign: jupiter.sign,
+    natalBodies,
+    natalRetrogrades,
+    liveSky,
+    liveRetrogrades,
     dominantElement: topElem.element,
     dominantElementCount: topElem.count,
     secondaryElement: secondElem.element,

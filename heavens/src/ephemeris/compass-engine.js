@@ -45,6 +45,8 @@ export const ASTROLOGICAL_BODY_NAMES = new Set([
   "IC",
   "North Node",
   "South Node",
+  "Mean North Node",
+  "Mean South Node",
 ]);
 
 const ASTROLOGICAL_ALIAS_MAP = Object.freeze({
@@ -71,9 +73,14 @@ const ASTROLOGICAL_ALIAS_MAP = Object.freeze({
   "north node": "North Node",
   northnode: "North Node",
   "true node": "North Node",
-  "mean node": "North Node",
+  "true north node": "North Node",
+  "mean node": "Mean North Node",
+  "mean north node": "Mean North Node",
+  meannode: "Mean North Node",
   "south node": "South Node",
   southnode: "South Node",
+  "true south node": "South Node",
+  "mean south node": "Mean South Node",
 });
 
 const ASTROLOGICAL_KINDS = new Set(["sky", "natal", "planet", "angle", "node"]);
@@ -192,7 +199,78 @@ export const COMPASS_BODY_THEMES = Object.freeze({
   IC: "roots, foundation, and private anchor",
   "North Node": "emerging trajectory and growth edge",
   "South Node": "familiar patterns and inherited instinct",
+  "Mean North Node": "long-term averaged nodal trajectory and growth edge",
+  "Mean South Node": "long-term averaged nodal release and inherited instinct",
 });
+
+const OUTER_ORB_BODIES = new Set(["Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
+const PERSONAL_SLOWER_ORB_BODIES = new Set(["Sun", "Mercury", "Venus", "Mars"]);
+
+/**
+ * Single canonical aspect-orb contract (Law 4) shared across Brass Compass,
+ * natal charts, truth-engine, and multi-horizon transit readings.
+ *
+ * Returns `{ maxOrb, compassMaxOrb, orbTier, isMajor }` or `null` on invalid aspect input.
+ */
+export function getCanonicalAspectOrb(aspect, opts = {}) {
+  const aspObj =
+    typeof aspect === "string"
+      ? COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === aspect.trim().toLowerCase()) || null
+      : aspect;
+  const baseOrb = toFiniteNumberOrNull(aspObj?.maxOrb);
+  if (!aspObj || baseOrb === null) return null;
+
+  const context = typeof opts.context === "string" ? opts.context.trim().toLowerCase() : "compass";
+  const horizon = typeof opts.horizon === "string" ? opts.horizon.trim().toLowerCase() : "now";
+  const transitBody = typeof opts.transitBody === "string" ? opts.transitBody.trim() : "";
+
+  if (context === "transit") {
+    const horizonCap = horizon === "30d" ? 2.5 : horizon === "7d" ? 3.5 : baseOrb;
+    if (horizon !== "now" && OUTER_ORB_BODIES.has(transitBody)) {
+      const cap = Math.min(baseOrb, horizonCap, 2.5);
+      return {
+        maxOrb: cap,
+        compassMaxOrb: baseOrb,
+        orbTier: "transit_outer_tight",
+        isMajor: Boolean(aspObj.major),
+      };
+    }
+    if (horizon === "24h" && PERSONAL_SLOWER_ORB_BODIES.has(transitBody)) {
+      const cap = Math.min(baseOrb, horizonCap, 4.0);
+      return {
+        maxOrb: cap,
+        compassMaxOrb: baseOrb,
+        orbTier: "transit_personal_24h",
+        isMajor: Boolean(aspObj.major),
+      };
+    }
+    const cap = Math.min(baseOrb, horizonCap);
+    return {
+      maxOrb: cap,
+      compassMaxOrb: baseOrb,
+      orbTier: cap < baseOrb ? `transit_horizon_${horizon}` : "compass_full",
+      isMajor: Boolean(aspObj.major),
+    };
+  }
+
+  if (context === "global_transit") {
+    const horizonCap = horizon === "30d" ? 3.5 : horizon === "7d" ? 5.0 : baseOrb;
+    const cap = Math.min(baseOrb, horizonCap);
+    return {
+      maxOrb: cap,
+      compassMaxOrb: baseOrb,
+      orbTier: cap < baseOrb ? `global_horizon_${horizon}` : "compass_full",
+      isMajor: Boolean(aspObj.major),
+    };
+  }
+
+  return {
+    maxOrb: baseOrb,
+    compassMaxOrb: baseOrb,
+    orbTier: context === "natal" ? "natal_full" : "compass_full",
+    isMajor: Boolean(aspObj.major),
+  };
+}
 
 // =============================================================================
 // 1. STRICT NUMERIC VALIDATION & SPHERICAL GEOMETRY PRIMITIVES

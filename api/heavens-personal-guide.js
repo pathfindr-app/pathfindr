@@ -170,8 +170,9 @@ function splitTimeAndInlineOffset(rawTimeStr) {
  * Fails closed (returns `{ valid: false, errors }`) on forged/contradictory birth charts
  * and forged transit dates.
  */
-async function verifyChartFactsAstronomically(chartFacts, birthProfile = null) {
+async function verifyChartFactsAstronomically(chartFacts, birthProfile = null, tourDateStr = null) {
   const errors = [];
+  let reason = null;
   if (!chartFacts || typeof chartFacts !== 'object') {
     return { valid: true, errors };
   }
@@ -191,8 +192,27 @@ async function verifyChartFactsAstronomically(chartFacts, birthProfile = null) {
   const rawBirthDate = chartFacts.birthDate || birthProfile?.dateStr || null;
   const hasValidBirthDate = Boolean(rawBirthDate && isValidIsoCalendarDate(rawBirthDate));
   const verifiedDates = Array.isArray(chartFacts.verifiedDates) ? chartFacts.verifiedDates : [];
-  if (!hasValidBirthDate && verifiedDates.length === 0) {
-    return { valid: errors.length === 0, errors };
+  const hasLiveSkyEntries = Boolean(
+    chartFacts.liveSky &&
+    typeof chartFacts.liveSky === 'object' &&
+    Object.keys(chartFacts.liveSky).length > 0
+  );
+  const candidateLiveDate =
+    (typeof chartFacts.dateStr === 'string' && isValidIsoCalendarDate(chartFacts.dateStr.trim()) ? chartFacts.dateStr.trim() : null) ||
+    (typeof chartFacts.observationIso === 'string' && isValidIsoCalendarDate(chartFacts.observationIso.trim().slice(0, 10))
+      ? chartFacts.observationIso.trim().slice(0, 10)
+      : null) ||
+    (typeof tourDateStr === 'string' && isValidIsoCalendarDate(tourDateStr.trim()) ? tourDateStr.trim() : null);
+
+  if (hasLiveSkyEntries && !candidateLiveDate) {
+    reason = 'LIVE_SKY_MISSING_DATE';
+    errors.push(
+      'LIVE_SKY_MISSING_DATE: chartFacts.liveSky supplied without a valid ISO observation date (chartFacts.dateStr, chartFacts.observationIso, or tour.dateStr required).'
+    );
+  }
+  const hasLiveSky = Boolean(hasLiveSkyEntries && candidateLiveDate);
+  if (!hasValidBirthDate && verifiedDates.length === 0 && !hasLiveSky) {
+    return { valid: errors.length === 0, ...(reason ? { reason } : {}), errors };
   }
 
   const mods = await loadHeavensAstroModules();
@@ -335,27 +355,44 @@ async function verifyChartFactsAstronomically(chartFacts, birthProfile = null) {
     }
   }
 
-  // Always verify transit planet signs inside chartFacts.verifiedDates against live ephemeris
+  // Always verify transit planet signs & degrees inside chartFacts.verifiedDates against live ephemeris
+  // (runs even on Zero-PII tours without birthDate — NEVER skips unverified transit claims!)
   for (const vd of verifiedDates) {
     if (!vd || typeof vd !== 'object') continue;
     const isoDate = String(vd.isoDate || '').trim();
     const transitPlanet = String(vd.transitPlanet || '').trim();
     const transitSign = vd.transitSign != null ? String(vd.transitSign).trim() : '';
-    if (!isoDate || !isValidIsoCalendarDate(isoDate) || !VERIFIABLE_TRANSIT_PLANETS.has(transitPlanet)) {
+    const transitDeg = toFiniteNumberOrNull(vd.transitDeg);
+    if (!isoDate || !isValidIsoCalendarDate(isoDate)) {
+      errors.push(`Invalid or missing verifiedDates isoDate "${vd.isoDate}" for ${transitPlanet || 'unknown'}.`);
       continue;
     }
-    if (!transitSign) continue;
+    if (!VERIFIABLE_TRANSIT_PLANETS.has(transitPlanet)) {
+      errors.push(`Unverifiable verifiedDates transitPlanet "${transitPlanet}" on ${isoDate}.`);
+      continue;
+    }
+    if (!transitSign) {
+      errors.push(`Unverified verifiedDates entry missing transitSign for ${transitPlanet} on ${isoDate}.`);
+      continue;
+    }
     if (!CANONICAL_ZODIAC_SIGNS.has(transitSign)) {
       errors.push(`Invalid verifiedDates transitSign "${transitSign}" for ${transitPlanet} on ${isoDate}.`);
       continue;
     }
     const jdStart = mods.dateToJdUtc(isoDate, '00:00:00', '+00:00');
     const validSigns = new Set();
+    let minLonDiffDeg = Infinity;
+    const expectedSignIdx = [...CANONICAL_ZODIAC_SIGNS].indexOf(transitSign);
+    const expectedLonApprox = transitDeg !== null && expectedSignIdx >= 0 ? expectedSignIdx * 30 + transitDeg + 0.5 : null;
     for (const hr of [-14, -6, 0, 6, 12, 18, 24, 30, 38]) {
       const jdUtc = jdStart + hr / 24.0;
       const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
       const lon = mods.computeBodyEclipticLonDeg(transitPlanet, jdUtc + dtSec / 86400.0);
       if (lon === null) continue;
+      if (expectedLonApprox !== null) {
+        let diff = Math.abs((((lon - expectedLonApprox) % 360) + 540) % 360 - 180);
+        if (diff < minLonDiffDeg) minLonDiffDeg = diff;
+      }
       for (const pad of [-0.25, 0, 0.25]) {
         const z = mods.eclipticLonToZodiac(lon + pad);
         if (z?.name) validSigns.add(z.name);
@@ -365,10 +402,49 @@ async function verifyChartFactsAstronomically(chartFacts, birthProfile = null) {
       errors.push(
         `Forged or astronomically impossible verifiedDates transitSign "${transitSign}" for ${transitPlanet} on ${isoDate} (ephemeris verified: ${[...validSigns].join('/')}).`
       );
+    } else if (expectedLonApprox !== null && Number.isFinite(minLonDiffDeg)) {
+      // Allow wider sweep tolerance for fast-moving Moon (~15°/day across global timezones) vs planets (~3°)
+      const maxDegTol = transitPlanet === 'Moon' ? 16.0 : 4.0;
+      if (minLonDiffDeg > maxDegTol) {
+        errors.push(
+          `Forged or impossible verifiedDates transitDeg (${transitDeg}\u00b0 ${transitSign}) for ${transitPlanet} on ${isoDate} (min ephemeris delta ${minLonDiffDeg.toFixed(1)}\u00b0 > ${maxDegTol}\u00b0).`
+        );
+      }
     }
   }
 
-  return { valid: errors.length === 0, errors };
+  // Also verify liveSky claims against live ephemeris on Zero-PII tours using resolved live date
+  if (hasLiveSky) {
+    const liveDate = candidateLiveDate;
+    const jdStart = mods.dateToJdUtc(liveDate, '00:00:00', '+00:00');
+    for (const [bodyName, rec] of Object.entries(chartFacts.liveSky)) {
+      if (!VERIFIABLE_TRANSIT_PLANETS.has(bodyName) || !rec || typeof rec !== 'object') continue;
+      const claimedSign = typeof rec.sign === 'string' ? rec.sign.trim() : '';
+      if (!claimedSign) continue;
+      if (!CANONICAL_ZODIAC_SIGNS.has(claimedSign)) {
+        errors.push(`Invalid chartFacts.liveSky.${bodyName}.sign "${claimedSign}".`);
+        continue;
+      }
+      const validSigns = new Set();
+      for (const hr of [-14, 0, 12, 24, 38]) {
+        const jdUtc = jdStart + hr / 24.0;
+        const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
+        const lon = mods.computeBodyEclipticLonDeg(bodyName, jdUtc + dtSec / 86400.0);
+        if (lon === null) continue;
+        for (const pad of [-0.25, 0, 0.25]) {
+          const z = mods.eclipticLonToZodiac(lon + pad);
+          if (z?.name) validSigns.add(z.name);
+        }
+      }
+      if (validSigns.size > 0 && !validSigns.has(claimedSign)) {
+        errors.push(
+          `Forged or impossible chartFacts.liveSky.${bodyName}.sign "${claimedSign}" for ${liveDate} (ephemeris verified: ${[...validSigns].join('/')}).`
+        );
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, ...(reason ? { reason } : {}), errors };
 }
 
 function isOriginAllowed(origin) {
@@ -534,11 +610,16 @@ function createPersonalGuideHandler(deps = {}) {
           details: factsSanity.errors,
         });
       }
-      const astroCheck = await verifyChartFactsAstronomically(tour.chartFacts, reqBirthProfile);
+      const astroCheck = await verifyChartFactsAstronomically(
+        tour.chartFacts,
+        reqBirthProfile,
+        tour.dateStr || null
+      );
       if (!astroCheck.valid) {
         return reply(422, {
           ok: false,
           code: 'CHART_FACTS_EPHEMERIS_MISMATCH',
+          ...(astroCheck.reason ? { reason: astroCheck.reason } : {}),
           error: `Astronomical ephemeris verification failed: ${astroCheck.errors[0]}`,
           details: astroCheck.errors,
         });

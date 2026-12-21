@@ -282,14 +282,21 @@ test('P0-6 (entitlements.js): paywall defaults ON, gates all paid feature keys, 
 
     // All paid feature keys locked for free user + requireFeature invokes onLocked
     const lockedEvents = [];
-    for (const key of ['all_finishes', 'all_veils', 'full_time_travel', 'all_guide_lessons', 'clean_png_export', 'synastry']) {
+    for (const key of ['all_finishes', 'all_veils', 'full_time_travel', 'all_guide_lessons', 'synastry']) {
       assert.equal(ctrl.hasFeature(key), false, `Free user must not have ${key}`);
       const ok = ctrl.requireFeature(key, (info) => lockedEvents.push(info));
       assert.equal(ok, false);
     }
-    assert.equal(lockedEvents.length, 6);
+    assert.equal(lockedEvents.length, 5);
     assert.equal(lockedEvents.find((e) => e.featureKey === 'all_veils').requiredTier, 'full_folio');
     assert.equal(lockedEvents.find((e) => e.featureKey === 'synastry').requiredTier, 'daily_oracle');
+
+    // Owner Hard IP Rule: clean_png_export is permanently removed across ALL tiers
+    for (const tier of Object.values(mod.HEAVENS_PRICING.tiers)) {
+      assert.equal(tier.features.includes('clean_png_export'), false, `Tier ${tier.id} must never include clean_png_export`);
+    }
+    ctrl.setTier('daily_oracle', { unlockedVia: 'test' });
+    assert.equal(ctrl.hasFeature('clean_png_export'), false, 'Even daily_oracle must not grant clean_png_export');
   } finally {
     delete globalThis.localStorage;
   }

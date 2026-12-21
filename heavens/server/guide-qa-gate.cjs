@@ -91,67 +91,108 @@ function parseWholeDegOrNull(raw) {
   return Number.isFinite(n) ? n : null;
 }
 
+function isExplicitNatalPrefix(prefix) {
+  if (/(?:today|tonight|month|sky|earth|week|year)['\u2019]s\s+(?:live\s+)?$/i.test(prefix)) {
+    return false;
+  }
+  if (/\b(?:live|transiting|tonight['\u2019]s|today['\u2019]s|current(?:ly)?|upcoming)\b[^.!?;]{0,48}\bchart\s+is\s+$/i.test(prefix)) {
+    return false;
+  }
+  return /\b(?:natal|birth|your)\s+(?:chart['\u2019]s\s+)?$/i.test(prefix) ||
+    /\b(?:your|natal|birth)\s+(?:(?:birth|natal)\s+)?(?:chart|sky)\s+(?:carries|holds|has|places|features|anchors|keeps|contains|shows)\s+$/i.test(prefix) ||
+    /(?:['\u2019]s)\s+(?:natal\s+|birth\s+)?$/i.test(prefix);
+}
+
 function isTransitOrHypotheticalPrefix(text, matchIndex) {
-  const prefix = text.slice(Math.max(0, matchIndex - 48), matchIndex);
-  // Explicit possessive right before body ("your Moon", "Rowan's Sun") is natal unless preceded by live/today/tonight
-  if (/\b(?:live|transiting|tonight['\u2019]s(?:\s+live)?|today['\u2019]s(?:\s+live)?|current(?:ly)?|upcoming|new|full|first\s+quarter|last\s+quarter|quarter|waxing|waning|crescent|gibbous|hypothetical|same|exact\s+same|imagine(?:\s+sliding|\s+moving)?|sliding|moving|move|if|gliding|passing|watch)\s+(?:the\s+|a\s+|an\s+|that\s+|exact\s+|same\s+)*$/i.test(prefix)) {
+  const prefix = text.slice(Math.max(0, matchIndex - 56), matchIndex);
+  if (isExplicitNatalPrefix(prefix)) {
+    return false;
+  }
+  // Explicit live/transit/lunation/hypothetical prefix
+  if (/\b(?:live|transiting|tonight['\u2019]s(?:\s+live)?|today['\u2019]s(?:\s+live)?|current(?:ly)?|upcoming|new|full|first\s+quarter|last\s+quarter|quarter|waxing|waning|crescent|gibbous|hypothetical|same|exact\s+same|imagine(?:\s+sliding|\s+moving)?|sliding|moving|move|if|gliding|passing|watch|slow\s+outer(?:\s+giant)?|outer\s+giant|overhead|for\s+example|say\s+a|like\s+a)\s+(?:the\s+|a\s+|an\s+|that\s+|exact\s+|same\s+)*$/i.test(prefix)) {
     return true;
   }
   // Live/ambient clause like "and the Moon in Taurus", "while the Sun glides in Capricorn", "with the Moon in Pisces"
   if (/\b(?:and|while|with|as|when)\s+the\s+$/i.test(prefix)) {
     return true;
   }
-  // Standalone "the Moon in <Sign>" right after a live/today/tonight/month context within the same clause
-  if (/(?:live|today|tonight|this\s+month|right\s+now|next\s+month|glides|moves|shifts)[^.!?;]{0,48}\b(?:the|is)\s+$/i.test(prefix)) {
+  // Standalone "<Body> in <Sign>" right after a live/today/tonight/month/date/sky context within the same clause
+  if (/(?:live|today|tonight|this\s+month|right\s+now|next\s+month|glides|moves|shifts|stations?|retrograde|overhead|throughout|step\s+outside|sky\s+for|slow\s+outer\s+planets|fast\s+inner\s+planets|outer\s+planets\s+like|moving\s+planets|on\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2})[^.!?;]{0,68}$/i.test(prefix)) {
     return true;
   }
   return false;
 }
 
+const CLAIM_BODY_ALT = 'Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Rising|Ascendant|Midheaven';
+const ORDINAL_TO_HOUSE = Object.freeze({
+  '1st': 1, first: 1,
+  '2nd': 2, second: 2,
+  '3rd': 3, third: 3,
+  '4th': 4, fourth: 4,
+  '5th': 5, fifth: 5,
+  '6th': 6, sixth: 6,
+  '7th': 7, seventh: 7,
+  '8th': 8, eighth: 8,
+  '9th': 9, ninth: 9,
+  '10th': 10, tenth: 10,
+  '11th': 11, eleventh: 11,
+  '12th': 12, twelfth: 12,
+});
+
+function canonicalClaimBody(raw) {
+  const lower = String(raw || '').trim().toLowerCase();
+  if (lower === 'ascendant' || lower === 'rising') return 'Rising';
+  if (lower === 'midheaven' || lower === 'mc') return 'Midheaven';
+  if (!lower) return '';
+  return lower[0].toUpperCase() + lower.slice(1);
+}
+
 /**
  * Extract natal body-to-sign (and optional explicit degree) claims from spoken
- * narration while ignoring live transit / lunation / hypothetical comparisons.
+ * narration across ALL 10 planets (Sun..Pluto) + Rising/Ascendant + Midheaven,
+ * while ignoring live transit / lunation / hypothetical comparisons.
  */
 function extractNatalBodySignClaims(text) {
   const src = String(text || '');
   const claims = [];
   const signCanon = new Map([...VALID_SIGNS].map((s) => [s.toLowerCase(), s]));
 
-  // Pattern A: "[23°] <Sign> <Sun|Moon|Rising|Ascendant>"
-  const reBefore = new RegExp(`(?:(\\d{1,2})\\s*\\u00b0\\s+)?\\b(${SIGN_ALT})\\s+(Sun|Moon|Rising|Ascendant)\\b`, 'gi');
+  // Pattern A: "[23°] <Sign> <Sun|Moon|...|Pluto|Rising|Ascendant|Midheaven>"
+  const reBefore = new RegExp(`(?:(\\d{1,2})\\s*\\u00b0\\s+)?\\b(${SIGN_ALT})\\s+(${CLAIM_BODY_ALT})\\b`, 'gi');
   let m;
   while ((m = reBefore.exec(src)) !== null) {
     if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
     const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
     const sign = signCanon.get(m[2].toLowerCase());
-    const rawBody = m[3].toLowerCase();
-    const body = rawBody === 'ascendant' ? 'Rising' : rawBody[0].toUpperCase() + rawBody.slice(1);
+    const body = canonicalClaimBody(m[3]);
     claims.push({ body, sign, deg, snippet: m[0] });
   }
 
-  // Pattern B: "<Sun|Moon|Rising|Ascendant> [shines|glows|sits|lands|rests|stands|is|lies|holds|burns|moves] (in|at) [23°] <Sign>"
+  // Pattern B: "<Body> [sign] [verb] (in|at) [23°] <Sign>"
   const reAfter = new RegExp(
-    `\\b(Sun|Moon|Rising|Ascendant)(?:\\s+sign)?\\s+(?:(?:shines|glows|sits|lands|rests|stands|is|lies|holds|burns|moves)\\s+)?(?:in|at)\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`,
+    `\\b(${CLAIM_BODY_ALT})(?:\\s+sign)?\\s+(?:(?:shines|glows|sits|lands|rests|stands|is|lies|holds|burns|moves)\\s+)?(?:in|at)\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`,
     'gi'
   );
   while ((m = reAfter.exec(src)) !== null) {
-    if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
-    const afterClause = src.slice(Math.max(0, m.index - 24), m.index + m[0].length + 28);
-    if (/\b(?:currently|right\s+now|today|tonight|forming\s+a)\b/i.test(afterClause)) continue;
-    const rawBody = m[1].toLowerCase();
-    const body = rawBody === 'ascendant' ? 'Rising' : rawBody[0].toUpperCase() + rawBody.slice(1);
+    const prefix = src.slice(Math.max(0, m.index - 56), m.index);
+    const explicitNatal = isExplicitNatalPrefix(prefix);
+    if (!explicitNatal && isTransitOrHypotheticalPrefix(src, m.index)) continue;
+    const afterClause = src.slice(Math.max(0, m.index - 24), m.index + m[0].length + 34);
+    if (!explicitNatal && /\b(?:currently|right\s+now|today|tonight|forming\s+a|locks?\s+into|stations?|turns?\s+direct)\b/i.test(afterClause)) continue;
+    const body = canonicalClaimBody(m[1]);
     const deg = m[2] != null ? toFiniteNumberOrNull(m[2]) : null;
     const sign = signCanon.get(m[3].toLowerCase());
     claims.push({ body, sign, deg, snippet: m[0] });
   }
 
-  // Pattern C: "Rising sign is [11°] <Sign>" / "Ascendant is [11°] <Sign>"
-  const reRisingIs = new RegExp(`\\b(?:Rising\\s+sign|Ascendant)\\s+is\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`, 'gi');
-  while ((m = reRisingIs.exec(src)) !== null) {
+  // Pattern C: "(Rising sign|Ascendant|Midheaven) is [11°] <Sign>"
+  const reAngleIs = new RegExp(`\\b(Rising\\s+sign|Ascendant|Midheaven)\\s+is\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`, 'gi');
+  while ((m = reAngleIs.exec(src)) !== null) {
     if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
-    const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
-    const sign = signCanon.get(m[2].toLowerCase());
-    claims.push({ body: 'Rising', sign, deg, snippet: m[0] });
+    const body = /midheaven/i.test(m[1]) ? 'Midheaven' : 'Rising';
+    const deg = m[2] != null ? toFiniteNumberOrNull(m[2]) : null;
+    const sign = signCanon.get(m[3].toLowerCase());
+    claims.push({ body, sign, deg, snippet: m[0] });
   }
 
   // Pattern D: "locked [11°] <Sign> on the Eastern horizon"
@@ -172,6 +213,145 @@ function extractNatalBodySignClaims(text) {
   }
 
   return claims;
+}
+
+/**
+ * Extract live-sky transit body-to-sign claims:
+ *   1. Explicit live prefix: "Live <Body> in <Sign>", "Tonight's live <Body> in <Sign>"
+ *   2. Temporal-cue clause without an explicit natal prefix or hypothetical/future cue:
+ *      "Mars in Pisces today", "Currently Mars sits in Pisces", "Mars glows in Pisces right now"
+ */
+function extractLiveBodySignClaims(text) {
+  const src = String(text || '');
+  const claims = [];
+  const seenSpans = new Set();
+  const signCanon = new Map([...VALID_SIGNS].map((s) => [s.toLowerCase(), s]));
+  const planetAlt = [...VALID_PLANETS].join('|');
+
+  // Pattern 1: Explicit live/transiting prefix
+  const reLive = new RegExp(
+    `\\b(?:live|transiting|tonight['\\u2019]s(?:\\s+live)?|today['\\u2019]s(?:\\s+live)?)\\s+(${planetAlt})\\s+(?:(?:shines|glows|sits|lands|rests|stands|is|glides|moves)\\s+)?(?:in|at)\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`,
+    'gi'
+  );
+  let m;
+  while ((m = reLive.exec(src)) !== null) {
+    const body = canonicalClaimBody(m[1]);
+    const deg = m[2] != null ? toFiniteNumberOrNull(m[2]) : null;
+    const sign = signCanon.get(m[3].toLowerCase());
+    const bodyStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
+    const spanKey = `${bodyStart}:${body}:${sign}`;
+    seenSpans.add(spanKey);
+    claims.push({ body, sign, deg, snippet: m[0] });
+  }
+
+  // Pattern 2: Temporal-cue clause ("today", "tonight", "currently", "right now") without explicit natal prefix
+  const reTemporal = new RegExp(
+    `\\b(${planetAlt})\\s+(?:(?:shines|glows|sits|lands|rests|stands|is|glides|moves)\\s+)?(?:in|at)\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`,
+    'gi'
+  );
+  const hypotheticalOrFutureRe = /\b(?:imagine|sliding|hypothetical|if|say\s+a|like\s+a|for\s+example|suppose|next\s+month|next\s+week|upcoming|in\s+the\s+coming|on\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2})\b/i;
+  const temporalCueRe = /\b(?:today|tonight|currently|right\s+now)\b/i;
+  while ((m = reTemporal.exec(src)) !== null) {
+    const prefix = src.slice(Math.max(0, m.index - 56), m.index);
+    if (isExplicitNatalPrefix(prefix)) continue;
+    const body = canonicalClaimBody(m[1]);
+    const deg = m[2] != null ? toFiniteNumberOrNull(m[2]) : null;
+    const sign = signCanon.get(m[3].toLowerCase());
+    const spanKey = `${m.index}:${body}:${sign}`;
+    if (seenSpans.has(spanKey)) continue;
+
+    // Inspect same-sentence clause before & after the match (stops at sentence punctuation)
+    const rawBefore = src.slice(Math.max(0, m.index - 56), m.index);
+    const clauseBefore = rawBefore.split(/[.!?;]/).pop() || '';
+    const rawAfter = src.slice(m.index + m[0].length, m.index + m[0].length + 40);
+    const clauseAfter = rawAfter.split(/[.!?;]/)[0] || '';
+    if (hypotheticalOrFutureRe.test(clauseBefore) || hypotheticalOrFutureRe.test(clauseAfter)) continue;
+    if (!temporalCueRe.test(clauseBefore) && !temporalCueRe.test(clauseAfter)) continue;
+
+    seenSpans.add(spanKey);
+    claims.push({ body, sign, deg, snippet: m[0] });
+  }
+
+  return claims;
+}
+
+/**
+ * Extract timed-chart natal House number claims for specific bodies
+ * (e.g. "your Sun in House 4", "natal Moon in the 7th house").
+ */
+function extractNatalHouseClaims(text) {
+  const src = String(text || '');
+  const claims = [];
+  const planetAlt = [...VALID_PLANETS].join('|');
+  const reHouse = new RegExp(
+    `\\b(${planetAlt})(?:\\s+(?:in|at)\\s+(?:\\d{1,2}\\s*\\u00b0\\s+)?(?:${SIGN_ALT}))?\\s+(?:(?:shines|glows|sits|lands|rests|stands|is|lies|holds|burns|falls)\\s+)?in\\s+(?:your\\s+|the\\s+)?(?:House\\s+(1[0-2]|[1-9])|(1st|2nd|3rd|[4-9]th|1[0-2]th|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\\s+house)\\b`,
+    'gi'
+  );
+  let m;
+  while ((m = reHouse.exec(src)) !== null) {
+    const prefix = src.slice(Math.max(0, m.index - 44), m.index);
+    if (/\b(?:live|transiting|tonight['\u2019]s|today['\u2019]s|moving|gliding|activating|passing|hypothetical|if)\s*$/i.test(prefix)) {
+      continue;
+    }
+    const body = canonicalClaimBody(m[1]);
+    const house = m[2] ? Number(m[2]) : ORDINAL_TO_HOUSE[String(m[3] || '').toLowerCase()] || null;
+    if (house !== null) {
+      claims.push({ body, house, snippet: m[0] });
+    }
+  }
+  return claims;
+}
+
+/**
+ * Extract retrograde status claims ("natal Mercury is retrograde", "your retrograde Saturn",
+ * "live Jupiter is retrograde") while ignoring negated statements ("not retrograde", "direct").
+ */
+function extractRetrogradeClaims(text) {
+  const src = String(text || '');
+  const claims = [];
+  const planetAlt = 'Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto';
+
+  // Natal retrograde claims: "(natal|birth|your) <Planet> [is|was|sits] retrograde" OR "(natal|birth|your) retrograde <Planet>"
+  const reNatalRx1 = new RegExp(
+    `\\b(?:natal|birth|your)\\s+(${planetAlt})\\s+(?:is|was|sits|rests)?\\s*retrograde\\b`,
+    'gi'
+  );
+  let m;
+  while ((m = reNatalRx1.exec(src)) !== null) {
+    if (/\b(?:not|never|no|isn['\u2019]t|wasn['\u2019]t)\s+retrograde\b/i.test(m[0])) continue;
+    claims.push({ scope: 'natal', body: canonicalClaimBody(m[1]), snippet: m[0] });
+  }
+  const reNatalRx2 = new RegExp(
+    `\\b(?:natal|birth|your)\\s+retrograde\\s+(${planetAlt})\\b`,
+    'gi'
+  );
+  while ((m = reNatalRx2.exec(src)) !== null) {
+    claims.push({ scope: 'natal', body: canonicalClaimBody(m[1]), snippet: m[0] });
+  }
+
+  // Live retrograde claims: "(live|currently|right now|today|tonight) ... <Planet> is retrograde"
+  const reLiveRx = new RegExp(
+    `\\b(?:live|currently|right\\s+now|today|tonight)\\s+(${planetAlt})\\s+(?:is|gliding|moving)\\s+retrograde\\b`,
+    'gi'
+  );
+  while ((m = reLiveRx.exec(src)) !== null) {
+    claims.push({ scope: 'live', body: canonicalClaimBody(m[1]), snippet: m[0] });
+  }
+  return claims;
+}
+
+function resolveExpectedNatalBody(facts, body) {
+  if (!facts || typeof facts !== 'object') return null;
+  const nb = facts.natalBodies && typeof facts.natalBodies === 'object' ? facts.natalBodies[body] : null;
+  const lower = body.toLowerCase();
+  const signKey = body === 'Rising' ? 'risingSign' : (body === 'Midheaven' ? 'mcSign' : `${lower}Sign`);
+  const degKey = body === 'Rising' ? 'risingDeg' : (body === 'Midheaven' ? 'mcDeg' : `${lower}Deg`);
+  const houseKey = body === 'Sun' ? 'sunHouse' : (body === 'Moon' ? 'moonHouse' : `${lower}House`);
+  const sign = (nb && typeof nb.sign === 'string' && nb.sign.trim()) || (typeof facts[signKey] === 'string' && facts[signKey].trim()) || null;
+  const deg = parseWholeDegOrNull(nb?.deg ?? facts[degKey]);
+  const house = toFiniteNumberOrNull(nb?.house ?? facts[houseKey]);
+  if (!sign && deg === null && house === null) return null;
+  return { sign, deg, house: house !== null ? Math.round(house) : null };
 }
 
 function isValidFocus(focus) {
@@ -238,10 +418,17 @@ function runTier1SchemaAndLeakAudit(tour) {
   // Reference session year to catch raw historical birthdates accidentally embedded in manifest (Zero-DB-PII)
   const sessionYear = toFiniteNumberOrNull(String(tour?.dateStr || new Date().toISOString().slice(0, 4)).slice(0, 4)) || 2026;
   const monthAlt = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|January|February|March|April|May|June|July|August|September|October|November|December';
+  const yearCapture = '(18\\d{2}|19\\d{2}|20\\d{2})';
+  const explicitBirthDatePatterns = [
+    new RegExp(
+      `\\b(?:born\\s+(?:on|in)?|birth\\s*date|birthdate|birthday|date\\s+of\\s+birth|dob)\\s*(?:is|was|:|of|on)?\\s*(?:(?:${monthAlt})\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s*${yearCapture}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthAlt}),?\\s+${yearCapture}|${yearCapture}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])|${yearCapture})\\b`,
+      'gi'
+    ),
+  ];
   const historicalDatePatterns = [
-    new RegExp(`\\b(?:${monthAlt})\\s+\\d{1,2}(?:st|nd|rd|th)?,\\s*(18\\d{2}|19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
-    new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthAlt}),?\\s+(18\\d{2}|19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
-    /\b(18\d{2}|19\d{2}|20[01]\d|202[0-4])-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/,
+    new RegExp(`\\b(?:${monthAlt})\\s+\\d{1,2}(?:st|nd|rd|th)?,\\s*${yearCapture}\\b`, 'gi'),
+    new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthAlt}),?\\s+${yearCapture}\\b`, 'gi'),
+    new RegExp(`\\b${yearCapture}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])\\b`, 'g'),
   ];
 
   let stepCount = 0;
@@ -290,12 +477,29 @@ function runTier1SchemaAndLeakAudit(tour) {
       if (/\bwinchester\b|\bjune 20(?:th)?,?\s*1991\b/i.test(combinedText)) {
         defects.push(`${tag}: Hardcoded Kyle sample birth data leaked into personalized tour.`);
       }
-      for (const histRe of historicalDatePatterns) {
-        const birthLeak = combinedText.match(histRe);
-        const leakedYear = birthLeak ? toFiniteNumberOrNull(birthLeak[1]) : null;
-        if (birthLeak && leakedYear !== null && leakedYear < sessionYear - 1) {
-          defects.push(`${tag}: Zero-DB-PII violation — raw historical birth date "${birthLeak[0]}" embedded in manifest.`);
-          break;
+      let foundBirthDatePii = false;
+      for (const birthCtxRe of explicitBirthDatePatterns) {
+        for (const birthLeak of combinedText.matchAll(birthCtxRe)) {
+          const leakedYear = toFiniteNumberOrNull(birthLeak[1] || birthLeak[2] || birthLeak[3] || birthLeak[4]);
+          if (leakedYear !== null && leakedYear <= sessionYear) {
+            defects.push(`${tag}: Zero-DB-PII violation — explicit birth date phrase "${birthLeak[0]}" embedded in manifest.`);
+            foundBirthDatePii = true;
+            break;
+          }
+        }
+        if (foundBirthDatePii) break;
+      }
+      if (!foundBirthDatePii) {
+        for (const histRe of historicalDatePatterns) {
+          for (const birthLeak of combinedText.matchAll(histRe)) {
+            const leakedYear = toFiniteNumberOrNull(birthLeak[1]);
+            if (leakedYear !== null && leakedYear <= sessionYear - 1) {
+              defects.push(`${tag}: Zero-DB-PII violation — raw historical birth date "${birthLeak[0]}" embedded in manifest.`);
+              foundBirthDatePii = true;
+              break;
+            }
+          }
+          if (foundBirthDatePii) break;
         }
       }
 
@@ -446,6 +650,111 @@ function runTier2AstronomicalFactLockAudit(tour) {
       }
       if (rc.deg !== null && expectedRisingDeg !== null && rc.deg !== expectedRisingDeg) {
         defects.push(`Narration stated wrong Rising degree (${rc.deg}\u00b0 vs verified ${expectedRisingDeg}\u00b0) in "${rc.snippet}".`);
+      }
+    }
+  }
+
+  // Verify ALL other natal planet & Midheaven claims (Mercury..Pluto + Midheaven) when provided in chartFacts
+  for (const c of natalClaims) {
+    if (c.body === 'Sun' || c.body === 'Moon' || c.body === 'Rising') continue;
+    if (c.body === 'Midheaven' && facts.timeUnknown) {
+      defects.push(`timeUnknown=true chart falsely claimed a Midheaven placement ("${c.snippet}").`);
+      continue;
+    }
+    const exp = resolveExpectedNatalBody(facts, c.body);
+    if (!exp) continue;
+    if (exp.sign && VALID_SIGNS.has(exp.sign) && c.sign !== exp.sign) {
+      defects.push(`Narration contradicted verified ${c.body} sign (${exp.sign}) with "${c.snippet}".`);
+    }
+    if (c.deg !== null && exp.deg !== null && c.deg !== exp.deg) {
+      defects.push(`Narration stated wrong ${c.body} degree (${c.deg}\u00b0 vs verified ${exp.deg}\u00b0) in "${c.snippet}".`);
+    }
+  }
+
+  // Verify timed-chart natal House claims against verified house numbers
+  if (!facts.timeUnknown) {
+    const houseClaims = extractNatalHouseClaims(fullNarration);
+    for (const hc of houseClaims) {
+      const exp = resolveExpectedNatalBody(facts, hc.body);
+      if (exp && exp.house !== null && hc.house !== exp.house) {
+        defects.push(`Narration stated wrong natal House for ${hc.body} (House ${hc.house} vs verified House ${exp.house}) in "${hc.snippet}".`);
+      }
+    }
+  }
+
+  // Verify live-sky transit body-to-sign claims against chartFacts.liveSky (zero blind spot on temporal cues!)
+  if (facts.liveSky && typeof facts.liveSky === 'object') {
+    const tourDateStr = typeof tour?.dateStr === 'string' ? tour.dateStr.trim().slice(0, 10) : '';
+    const vDates = Array.isArray(facts.verifiedDates) ? facts.verifiedDates : [];
+    for (const s of allSteps) {
+      const stepText = String(s?.narrationScript || '');
+      if (!stepText) continue;
+      const stepLiveClaims = extractLiveBodySignClaims(stepText);
+      if (!stepLiveClaims.length) continue;
+
+      const stepFutureDates = new Set(
+        (s.beats || [])
+          .map((b) => (b?.realDate?.iso ? String(b.realDate.iso).slice(0, 10) : null))
+          .filter((iso) => iso && iso !== tourDateStr)
+      );
+
+      for (const lc of stepLiveClaims) {
+        const liveRec = facts.liveSky[lc.body];
+        if (!liveRec || typeof liveRec !== 'object') continue;
+        const matchesLiveToday = !liveRec.sign || lc.sign === liveRec.sign;
+        const matchesFutureVerified = stepFutureDates.size > 0 && vDates.some(
+          (vd) => stepFutureDates.has(vd.isoDate) && vd.transitPlanet === lc.body && vd.transitSign === lc.sign
+        );
+        if (!matchesLiveToday && !matchesFutureVerified) {
+          defects.push(
+            `${s.clipId || 'step'}: Narration contradicted verified live ${lc.body} sign (${liveRec.sign}) with "${lc.snippet}".`
+          );
+        } else if (matchesLiveToday && stepFutureDates.size === 0) {
+          const expDeg = parseWholeDegOrNull(liveRec.deg);
+          if (lc.deg !== null && expDeg !== null && lc.deg !== expDeg) {
+            defects.push(
+              `${s.clipId || 'step'}: Narration stated wrong live ${lc.body} degree (${lc.deg}\u00b0 vs verified ${expDeg}\u00b0) in "${lc.snippet}".`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // Verify natal & live retrograde claims when provided in chartFacts
+  const rxClaims = extractRetrogradeClaims(fullNarration);
+  if (Array.isArray(facts.natalRetrogrades)) {
+    const natRxSet = new Set(facts.natalRetrogrades.map((x) => canonicalClaimBody(x)));
+    for (const rc of rxClaims) {
+      if (rc.scope === 'natal' && !natRxSet.has(rc.body)) {
+        defects.push(`Narration falsely claimed natal ${rc.body} is retrograde ("${rc.snippet}") when verified natalRetrogrades=[${[...natRxSet].join(', ')}].`);
+      }
+    }
+  }
+  if (Array.isArray(facts.liveRetrogrades)) {
+    const liveRxSet = new Set(facts.liveRetrogrades.map((x) => canonicalClaimBody(x)));
+    const tourDateStr = typeof tour?.dateStr === 'string' ? tour.dateStr.trim().slice(0, 10) : '';
+    const vDates = Array.isArray(facts.verifiedDates) ? facts.verifiedDates : [];
+    for (const s of allSteps) {
+      const stepText = String(s?.narrationScript || '');
+      if (!stepText) continue;
+      const stepRxClaims = extractRetrogradeClaims(stepText).filter((rc) => rc.scope === 'live');
+      if (!stepRxClaims.length) continue;
+      const stepFutureDates = new Set(
+        (s.beats || [])
+          .map((b) => (b?.realDate?.iso ? String(b.realDate.iso).slice(0, 10) : null))
+          .filter((iso) => iso && iso !== tourDateStr)
+      );
+      for (const rc of stepRxClaims) {
+        if (liveRxSet.has(rc.body)) continue;
+        const matchesFutureRx = stepFutureDates.size > 0 && vDates.some(
+          (vd) => stepFutureDates.has(vd.isoDate) && canonicalClaimBody(vd.transitPlanet) === rc.body
+        );
+        if (!matchesFutureRx) {
+          defects.push(
+            `${s.clipId || 'step'}: Narration falsely claimed live ${rc.body} is retrograde ("${rc.snippet}") when verified liveRetrogrades=[${[...liveRxSet].join(', ')}].`
+          );
+        }
       }
     }
   }
@@ -664,7 +973,7 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
 
   if (tour?.mode === 'personal_chart_and_app_tour') {
     const appChecks = [
-      { key: 'Tonight / Birth Sky toggle', re: /\bTonight\b.*\bBirth Sky\b/i },
+      { key: 'Today / Tonight / Birth Sky toggle', re: /\b(Tonight|Today)\b.*\bBirth Sky\b/i },
       { key: 'Daily Reading & 30-Day Outlook/Timeline', re: /\bDaily Reading\b|\b30\s*Days?\b|\bMonthly Outlook\b/i },
       { key: 'Brass Compass / Sky Veils / Themes', re: /\bBrass Compass\b/i },
       { key: 'On-Device Privacy Shield', re: /\bprivately on your device\b|\bon your device\b/i },
@@ -698,7 +1007,7 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
     ? tour.chartFacts.moonIauHost.trim()
     : null;
 
-  // Law 3 audit: actively warn/flag invalid non-IAU constellation names ("Scorpio", "Capricorn")
+  // Law 3 audit: BLOCK (VETO) invalid non-IAU constellation names ("Scorpio", "Capricorn")
   // placed inside stage.highlightConstellations across any step/beat.
   for (const s of allSteps) {
     for (let bi = 0; bi < (s.beats || []).length; bi++) {
@@ -706,8 +1015,8 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
       if (!Array.isArray(hcs)) continue;
       for (const hc of hcs) {
         if (Object.prototype.hasOwnProperty.call(NON_IAU_ZODIAC_MAP, hc)) {
-          warnings.push(
-            `${s.clipId} beat ${bi}: non-IAU constellation name "${hc}" in stage.highlightConstellations (prefer IAU "${NON_IAU_ZODIAC_MAP[hc]}" or verified IAU host constellation).`
+          defects.push(
+            `${s.clipId} beat ${bi}: Law 3 VETO — non-IAU constellation name "${hc}" in stage.highlightConstellations (use IAU "${NON_IAU_ZODIAC_MAP[hc]}" or verified IAU host constellation).`
           );
         }
       }
@@ -720,18 +1029,21 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
     const b2 = m1s1.beats?.[2];
     const b3 = m1s1.beats?.[3];
 
-    // Law 3 compliant highlight check: accept EITHER the verified IAU host constellation
-    // (`sunIauHost`/`moonIauHost`) OR the sign's tropical wedge / canonical IAU spelling.
-    const sunHighlights = new Set([sunIauHost, sunSign, NON_IAU_ZODIAC_MAP[sunSign]].filter(Boolean));
-    const moonHighlights = moonSign
-      ? new Set([moonIauHost, moonSign, NON_IAU_ZODIAC_MAP[moonSign]].filter(Boolean))
-      : null;
-
+    // Law 3 compliant highlight check: accept verified IAU host constellation
+    // (`sunIauHost`/`moonIauHost`) OR the sign's verified tropical wedge (`sceneDirective.tropicalWedges`).
+    // Never require a fabricated IAU constellation when catalogs are absent!
     const b0List = Array.isArray(b0?.stage?.highlightConstellations) ? b0.stage.highlightConstellations : [];
     const b1List = Array.isArray(b1?.stage?.highlightConstellations) ? b1.stage.highlightConstellations : [];
-    const hasSunB0 = b0List.some((h) => sunHighlights.has(h));
-    const hasSunB1 = b1List.some((h) => sunHighlights.has(h));
-    const hasMoonB1 = !moonHighlights || b1List.some((h) => moonHighlights.has(h));
+    const b0Wedges = new Set((b0?.sceneDirective?.tropicalWedges || []).map((w) => w?.signName).filter(Boolean));
+    const b1Wedges = new Set((b1?.sceneDirective?.tropicalWedges || []).map((w) => w?.signName).filter(Boolean));
+    const sunHighlights = new Set([sunIauHost, ...(sunIauHost ? [] : [sunSign, NON_IAU_ZODIAC_MAP[sunSign]])].filter(Boolean));
+    const moonHighlights = moonSign
+      ? new Set([moonIauHost, ...(moonIauHost ? [] : [moonSign, NON_IAU_ZODIAC_MAP[moonSign]])].filter(Boolean))
+      : null;
+
+    const hasSunB0 = b0List.some((h) => sunHighlights.has(h)) || b0Wedges.has(sunSign);
+    const hasSunB1 = b1List.some((h) => sunHighlights.has(h)) || b1Wedges.has(sunSign);
+    const hasMoonB1 = !moonHighlights || b1List.some((h) => moonHighlights.has(h)) || b1Wedges.has(moonSign);
 
     if (!hasSunB0) {
       defects.push(`personal_m1_1 beat 0 fails to light up user's Sun sky host / tropical wedge (${sunIauHost || sunSign}) when narrating ${sunSign} horoscope.`);
@@ -827,6 +1139,10 @@ module.exports = {
   STRICT_SIGNATURE_RE,
   toFiniteNumberOrNull,
   extractNatalBodySignClaims,
+  extractLiveBodySignClaims,
+  extractNatalHouseClaims,
+  extractRetrogradeClaims,
+  resolveExpectedNatalBody,
   runTier1SchemaAndLeakAudit,
   runTier2AstronomicalFactLockAudit,
   runTier3AudioAndSyncAudit,

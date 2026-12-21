@@ -68,7 +68,7 @@ const TOTAL_FRAMES = 156; // 6.50s @ 24fps
 const VIEWPORT = { width: 432, height: 936 }; // 432*2.5 = 1080, 936*2.5 = 2340 (iPhone 16 Pro 9:19.5)
 const DEVICE_SCALE_FACTOR = 2.5;
 
-const OBSERVER = {
+const DEFAULT_OBSERVER = {
   label: 'Haleakala Summit, Maui, HI',
   locationName: 'HALEAKALA SUMMIT',
   titleLocation: 'HALEAKALA SUMMIT',
@@ -78,8 +78,56 @@ const OBSERVER = {
   tzOffsetStr: '-10:00',
   tzLabel: 'HST',
 };
-const START_ISO = '2026-12-20T19:54:00-10:00';
-const PRESET = 'ASA_SMITH_1850';
+const DEFAULT_START_ISO = '2026-12-20T19:54:00-10:00';
+const DEFAULT_PRESET = 'ASA_SMITH_1850';
+
+function loadEpisodeConfig(epDir) {
+  let observer = { ...DEFAULT_OBSERVER };
+  let startIso = DEFAULT_START_ISO;
+  let preset = DEFAULT_PRESET;
+  let compassPair = ['Moon', 'Saturn'];
+  let truthReceipt = null;
+
+  const dispatchPath = path.join(epDir, 'dispatch.json');
+  const truthPath = path.join(epDir, 'truth_receipt.json');
+  if (fs.existsSync(truthPath)) {
+    try { truthReceipt = JSON.parse(fs.readFileSync(truthPath, 'utf8')); } catch (_) {}
+  }
+  if (fs.existsSync(dispatchPath)) {
+    try {
+      const dispatch = JSON.parse(fs.readFileSync(dispatchPath, 'utf8'));
+      const ref = dispatch.observer_reference || {};
+      const iso = ref.local_time_iso || DEFAULT_START_ISO;
+      const tzMatch = String(iso).match(/([+-]\d{2}:\d{2}|Z)$/);
+      const tzOffsetStr = tzMatch ? (tzMatch[1] === 'Z' ? '+00:00' : tzMatch[1]) : DEFAULT_OBSERVER.tzOffsetStr;
+      const rawLabel = String(ref.label || DEFAULT_OBSERVER.label).replace(/\s*\(.*?\)\s*/g, '').trim();
+      const city = rawLabel.split(',')[0].trim();
+      observer = {
+        label: rawLabel,
+        locationName: city.toUpperCase(),
+        titleLocation: city.toUpperCase(),
+        latDeg: Number(ref.lat_deg ?? DEFAULT_OBSERVER.latDeg),
+        lonDeg: Number(ref.lon_deg ?? DEFAULT_OBSERVER.lonDeg),
+        ianaTz: ref.iana_tz || DEFAULT_OBSERVER.ianaTz,
+        tzOffsetStr,
+        tzLabel: ref.tz_label || DEFAULT_OBSERVER.tzLabel,
+      };
+      const pairBeat = (dispatch.beats || []).find(
+        (b) => b?.map_directive?.target_entity && b?.map_directive?.secondary_entity
+      );
+      if (pairBeat) {
+        compassPair = [pairBeat.map_directive.target_entity, pairBeat.map_directive.secondary_entity];
+        if (pairBeat.map_directive.datetime_local) startIso = pairBeat.map_directive.datetime_local;
+        if (pairBeat.map_directive.preset) preset = pairBeat.map_directive.preset;
+      } else if (ref.local_time_iso) {
+        startIso = ref.local_time_iso;
+      }
+      const firstBeatPreset = (dispatch.beats || []).find((b) => b?.map_directive?.preset)?.map_directive?.preset;
+      if (firstBeatPreset) preset = firstBeatPreset;
+    } catch (_) {}
+  }
+  return { observer, startIso, preset, compassPair, truthReceipt };
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
@@ -218,6 +266,7 @@ function encodeMp4(framesDir, outMp4) {
 
 (async () => {
   const { epDir, sheetPanel } = parseArgs(process.argv.slice(2));
+  const { observer: OBSERVER, startIso: START_ISO, preset: PRESET, compassPair, truthReceipt } = loadEpisodeConfig(epDir);
   const capturesDir = path.join(epDir, 'captures');
   const qaDir = path.join(capturesDir, 'qa');
   const outMp4 = path.join(capturesDir, 'mobile_phone_ux_screen.mp4');
@@ -228,7 +277,7 @@ function encodeMp4(framesDir, outMp4) {
 
   const t0 = Date.now();
   console.log(`=== Mobile /heavens/ Live UX Screen Capture (1080x2340 @ ${FPS}fps, ${TOTAL_FRAMES}f) ===`);
-  console.log(`Observer: ${OBSERVER.label} | ${START_ISO} | Preset: ${PRESET} | Sheet: ${sheetPanel}`);
+  console.log(`Observer: ${OBSERVER.label} (${OBSERVER.latDeg}, ${OBSERVER.lonDeg}) | ${START_ISO} | Preset: ${PRESET} | Pair: ${compassPair.join(' <-> ')} | Sheet: ${sheetPanel} | TruthLoaded: ${Boolean(truthReceipt)}`);
 
   const { server, port } = await startServer();
   const glArgs = process.platform === 'win32'
@@ -342,23 +391,23 @@ function encodeMp4(framesDir, outMp4) {
       });
       phaseLogs.f36_compass_open = res;
     } else if (i === 44) {
-      // Phase 2b: Pin Point A = Moon
-      const res = await page.evaluate(() => {
+      // Phase 2b: Pin Point A from dispatch/truth_receipt (default Moon)
+      const res = await page.evaluate((bodyA) => {
         const h = window.__heavens;
-        const ptA = window.__buildPlanetCompassPoint('Moon');
+        const ptA = window.__buildPlanetCompassPoint(bodyA);
         if (ptA) h.assignCompassPoint(ptA);
         return { pointA: ptA?.label || null };
-      });
+      }, compassPair[0]);
       phaseLogs.f44_compass_pointA = res;
     } else if (i === 54) {
-      // Phase 2c: Pin Point B = Saturn -> Machined Brass Divider Calipers sweep open!
-      const res = await page.evaluate(() => {
+      // Phase 2c: Pin Point B from dispatch/truth_receipt (default Saturn) -> Machined Brass Divider Calipers sweep open!
+      const res = await page.evaluate((bodyB) => {
         const h = window.__heavens;
-        const ptB = window.__buildPlanetCompassPoint('Saturn');
+        const ptB = window.__buildPlanetCompassPoint(bodyB);
         if (ptB) h.assignCompassPoint(ptB);
         const stageText = document.getElementById('mobile-compass-stage')?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 140) || '';
         return { pointB: ptB?.label || null, stageText };
-      });
+      }, compassPair[1]);
       phaseLogs.f54_compass_pointB = res;
     } else if (i === 95) {
       // Phase 3: Pop up real Mobile Bottom Sheet at half detent (skykey keeps Brass Compass live & reframes map cleanly!)

@@ -839,9 +839,9 @@ export function createSkySightController({
   function syncTelemetryBar() {
     if (!hudRefs || !active) return;
     const t = lastTelemetry || {};
-    const azDeg = t.azDeg ?? 0;
-    const altDeg = t.altDeg ?? 45;
-    const azStr = formatAzAlt(azDeg, altDeg);
+    const azDeg = toFiniteNumberOrNull(t.azDeg);
+    const altDeg = toFiniteNumberOrNull(t.altDeg);
+    const azStr = azDeg !== null && altDeg !== null ? formatAzAlt(azDeg, altDeg) : "\u2014";
     const target = t.target || null;
     const belowHorizon = Boolean(t.belowHorizon);
 

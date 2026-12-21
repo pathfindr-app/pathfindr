@@ -20,7 +20,9 @@ import {
   buildEqToEnuMatrix,
   buildGraticule,
   buildGreatCircles,
+  buildNutationMatrix,
   buildPrecessionMatrix,
+  buildPrecessionNutationMatrix,
   buildSkyMatrix,
   computeNutation,
   computeSkyState,
@@ -33,9 +35,11 @@ import {
   jdToGmstDeg,
   meanObliquityDeg,
   parseTzOffsetMin,
+  precessAndNutateJ2000ToDate,
   precessJ2000ToDate,
   raDecToAltAz,
   raDecToDisc,
+  resolveIanaTzOffsetStr,
   trueObliquityDeg,
 } from "../src/ephemeris/ephemeris.js";
 import {
@@ -177,9 +181,17 @@ const JPL_DE441_MAUI_TOPO = {
   Neptune: { altDeg:  51.731095, azDeg: 239.961383 },
 };
 
-test("2. Solar system (Sun, Moon, Mercury..Neptune) Alt/Az < 0.005° vs NASA JPL DE441", () => {
+test("2. Solar system (all 10 bodies: Sun, Moon, Mercury..Pluto) Alt/Az < 0.005° vs NASA JPL DE441", () => {
   const planets = computeSolarSystem(timeState, MAUI_BENCHMARK.latDeg);
-  assert.equal(planets.length, 9);
+  assert.equal(planets.length, 10);
+  const pluto = planets.find((x) => x.name === "Pluto");
+  assert.ok(pluto && Number.isFinite(pluto.eclLonDeg) && typeof pluto.apparentVisible === "boolean", "Pluto must be natively returned in computeSolarSystem()");
+  const sun = planets.find((x) => x.name === "Sun");
+  const moon = planets.find((x) => x.name === "Moon");
+  // Dec 13 is near perihelion -> Sun instantaneous daily speed > 1.01°/d (not hardcoded 0.9856)
+  assert.ok(sun.dLonDegPerDay > 1.005 && sun.dLonDegPerDay < 1.025, `Sun instantaneous speed ${sun.dLonDegPerDay}°/d expected ~1.018°/d`);
+  assert.ok(moon.dLonDegPerDay > 11.5 && moon.dLonDegPerDay < 15.6 && Math.abs(moon.dLonDegPerDay - 13.176) > 0.05, `Moon instantaneous speed ${moon.dLonDegPerDay}°/d must not be hardcoded 13.176`);
+  assert.ok(Array.isArray(moon.j2000GeoVec) && Array.isArray(moon.j2000TopoVec), "Moon must expose both j2000GeoVec and j2000TopoVec");
 
   let maxAltErr = 0;
   let maxAzArcErr = 0;
@@ -249,8 +261,10 @@ test("5. GPU column-major skyMatrix matches raDecToDisc < 1e-6 across 100 test s
   const M = buildSkyMatrix(timeState.lstDeg, MAUI_BENCHMARK.latDeg, timeState.jdUtc);
   assert.ok(M instanceof Float32Array && M.length === 9);
 
-  // Also test buildPrecessionMatrix & buildEqToEnuMatrix shapes
+  // Also test buildPrecessionMatrix, buildNutationMatrix, buildPrecessionNutationMatrix & buildEqToEnuMatrix shapes
   assert.equal(buildPrecessionMatrix(timeState.jdUtc).length, 9);
+  assert.equal(buildNutationMatrix(timeState.jdUtc).length, 9);
+  assert.equal(buildPrecessionNutationMatrix(timeState.jdUtc).length, 9);
   assert.equal(buildEqToEnuMatrix(timeState.lstDeg, MAUI_BENCHMARK.latDeg).length, 9);
 
   let tested = 0;
@@ -289,8 +303,10 @@ test("5. GPU column-major skyMatrix matches raDecToDisc < 1e-6 across 100 test s
     maxErr = Math.max(maxErr, err);
     assert.ok(err < 1e-6, `Star ${i} GPU vs scalar disc err=${err}`);
 
-    // Verify precessJ2000ToDate + raDecToAltAz + altAzToDisc composition & discToAltAz inverse
-    const pr = precessJ2000ToDate(raJ2000, decJ2000, timeState.jdUtc);
+    // Verify precessAndNutateJ2000ToDate + raDecToAltAz + altAzToDisc composition & discToAltAz inverse
+    const prMean = precessJ2000ToDate(raJ2000, decJ2000, timeState.jdUtc);
+    assert.ok(Number.isFinite(prMean.raDeg) && Number.isFinite(prMean.decDeg));
+    const pr = precessAndNutateJ2000ToDate(raJ2000, decJ2000, timeState.jdUtc);
     const hz = raDecToAltAz(pr.raDeg, pr.decDeg, timeState.lstDeg, MAUI_BENCHMARK.latDeg);
     const d2 = altAzToDisc(hz.altDeg, hz.azDeg);
     assert.ok(Math.hypot(d2.u - scalar.u, d2.v - scalar.v) < 1e-12);

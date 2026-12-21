@@ -8,7 +8,7 @@
  *     and saved sky syncing across devices.
  *   - Early Access Beta Pass / Full Folio ($3 one-time introductory rate): All 10 engraved plate themes,
  *     all sky veils, up to 10 saved birth charts, full time travel (24H-1Y), all 6 Leda
- *     guide lessons, clean PNG export, + 10% lifetime store savings (FOLIO10).
+ *     guide lessons, + 10% lifetime store savings (FOLIO10).
  *   - Daily Oracle (Monthly — Coming Soon): Everything in Early Access + brief 30–60s animated &
  *     narrated natal chart walkthrough and daily sky briefings + 15% off physical products (ORACLE15).
  *   - Physical Unlock Bonus: Any physical print or heavyweight merch order $49+ unlocks
@@ -51,7 +51,7 @@ export const HEAVENS_PRICING = Object.freeze({
         "live_sky", "sun_sign", "lesson_1", "physical_checkout",
         "all_finishes", "all_veils", "complete_birth_chart",
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
-        "clean_png_export", "physical_discount_10",
+        "physical_discount_10",
       ],
       summary: "All 10 engraved plate themes, up to 10 saved birth charts, Leda App Guide & Intro to Astrology 101, and 10% lifetime store savings.",
     },
@@ -72,7 +72,7 @@ export const HEAVENS_PRICING = Object.freeze({
         "live_sky", "sun_sign", "lesson_1", "physical_checkout",
         "all_finishes", "all_veils", "complete_birth_chart",
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
-        "clean_png_export", "daily_ai_oracle", "synastry", "physical_discount_15",
+        "daily_ai_oracle", "synastry", "physical_discount_15",
       ],
       summary: "Brief 30–60s animated & narrated walkthroughs of your natal chart and daily sky, plus 15% store savings.",
     },
@@ -436,7 +436,7 @@ export function createPwaController({
   // Register clean static + network-first HTML service worker (web/PWA only, skipped inside native Capacitor)
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator && !isNativeCapacitor()) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+      navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {});
     }, { once: true });
   }
 

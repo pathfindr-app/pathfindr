@@ -2,13 +2,14 @@
  * Map of the Heavens — Progressive Web App Service Worker
  * =======================================================
  * Strategy:
- *   - Network-first for HTML navigations so Friday & post-launch updates ship immediately.
+ *   - Network-first with `{ cache: "no-cache" }` for HTML navigations and ES/CSS/JSON code
+ *     assets so deploys ALWAYS revalidate past browser HTTP disk cache immediately.
  *   - Stale-while-revalidate / cache-first for static immutable assets (fonts, binary J2000
- *     catalogs, icons, stylesheets, modules).
+ *     catalogs, icons, images).
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_VERSION = "heavens-folio-v61";
+const CACHE_NAME = "heavens-v20261221-ssot";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
@@ -20,47 +21,87 @@ const PRECACHE_URLS = [
   "./mobile-ui.css?v=20261220b11",
   "./first-sky-guide.css?v=20261219fs3",
   "./src/app.js?v=20261220b11",
-  "./assets/audio/onboarding/step_1_your_sky.mp3",
+  "./src/contracts.js",
+  "./src/data/astro-citations.js",
+  "./src/data/astro-consensus-matrix.js",
+  "./src/data/astrology-primer.js",
+  "./src/data/astronomical-events.js",
+  "./src/data/celestial-tokens.js",
+  "./src/data/classical-rules-db.js",
+  "./src/data/constellation-lore.js",
+  "./src/data/esoteric-lexicon.js",
+  "./src/data/iconic-skies.js",
+  "./src/data/sky-events-catalog.js",
+  "./src/data/transit-interpretations-db.js",
+  "./src/data/world-cities.js",
   "./src/engine/celestial-rules.js",
   "./src/engine/esoteric-tarot-diagrams.js",
   "./src/engine/first-sky-episode.js",
   "./src/engine/frame-evaluator.js",
   "./src/engine/story-engine.js",
   "./src/engine/story-verifier.js",
+  "./src/ephemeris/astrology.js",
+  "./src/ephemeris/catalog-loader.js",
   "./src/ephemeris/compass-engine.js",
+  "./src/ephemeris/ephemeris.js",
   "./src/ephemeris/readings-engine.js",
   "./src/ephemeris/truth-engine.js",
   "./src/ephemeris/vsop87b-data.js",
-  "./src/data/astro-citations.js",
-  "./src/data/astro-consensus-matrix.js",
-  "./src/data/celestial-tokens.js",
-  "./src/data/classical-rules-db.js",
+  "./src/layout/focused-orbit-solver.js",
   "./src/layout/focus-typography.js",
-  "./src/data/iconic-skies.js",
-  "./src/data/astronomical-events.js",
-  "./src/data/sky-events-catalog.js",
-  "./src/data/transit-interpretations-db.js",
-  "./src/ui/desktop-instruments.js",
-  "./src/ui/mobile-instruments.js",
-  "./src/ui/text-scale.js",
-  "./src/ui/state-bus.js",
-  "./src/ui/scene-directive.js",
-  "./src/ui/guided-instrument-collar.js",
-  "./src/ui/magic-square.js",
-  "./src/ui/tarot-card-view.js",
-  "./src/ui/esoteric-glyphs.js",
-  "./src/ui/onboarding-tour.js",
-  "./src/ui/aspect-geometry-inset.js",
-  "./src/ui/stearns-margins.js",
-  "./src/ui/personal-guide-compiler.js",
-  "./src/ui/personal-guide-client.js",
-  "./src/ui/celestial-date-picker.js",
+  "./src/layout/frame-geometry.js",
+  "./src/layout/great-circles.js",
+  "./src/layout/index.js",
+  "./src/layout/knockout-layer.js",
+  "./src/layout/label-solver.js",
+  "./src/layout/layout-renderer.js",
+  "./src/layout/text-atlas.js",
+  "./src/render/bloom.js",
+  "./src/render/constellation-layer.js",
+  "./src/render/dune-tarot-layer.js",
+  "./src/render/engine.js",
+  "./src/render/milkyway-layer.js",
+  "./src/render/planet-meshes.js",
+  "./src/render/presets.js",
+  "./src/render/shaders/foil-ink.glsl.js",
+  "./src/render/shaders/paper.glsl.js",
+  "./src/render/sky-demo-layer.js",
+  "./src/render/sky-sight-dome.js",
+  "./src/render/star-meshes.js",
   "./src/sky-sight/controller.js",
+  "./src/sky-sight/mode-a-sight.js",
   "./src/sky-sight/sensors.js",
   "./src/sky-sight/target-resolver.js",
-  "./src/sky-sight/mode-a-sight.js",
-  "./src/render/sky-sight-dome.js",
+  "./src/ui/account-drawer.js",
+  "./src/ui/analytics.js",
+  "./src/ui/aspect-geometry-inset.js",
+  "./src/ui/celestial-date-picker.js",
+  "./src/ui/cluster-inset.js",
+  "./src/ui/commerce-studio.js",
+  "./src/ui/constellation-inspector.js",
+  "./src/ui/desktop-instruments.js",
+  "./src/ui/dune-showing.js",
+  "./src/ui/entitlements.js",
+  "./src/ui/esoteric-glyphs.js",
+  "./src/ui/guided-camera.js",
+  "./src/ui/guided-instrument-collar.js",
+  "./src/ui/guided-tour-board.js",
+  "./src/ui/leda-personalization.js",
+  "./src/ui/magic-square.js",
+  "./src/ui/membership-veils.js",
+  "./src/ui/mobile-instruments.js",
+  "./src/ui/onboarding-tour.js",
+  "./src/ui/personal-guide-client.js",
+  "./src/ui/personal-guide-compiler.js",
+  "./src/ui/scene-directive.js",
   "./src/ui/sound-engine.js",
+  "./src/ui/state-bus.js",
+  "./src/ui/stearns-margins.js",
+  "./src/ui/tarot-card-view.js",
+  "./src/ui/text-scale.js",
+  "./src/ui/world-location-picker.js",
+  "./assets/audio/onboarding/step_1_your_sky.mp3",
+  "./data/sky_meta.json",
   "./data/merch-catalog.json",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
@@ -72,7 +113,7 @@ const PRECACHE_URLS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
-      .open(CACHE_VERSION)
+      .open(CACHE_NAME)
       .then((cache) =>
         Promise.allSettled(
           PRECACHE_URLS.map((url) =>
@@ -91,7 +132,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith("heavens-folio-") && k !== CACHE_VERSION)
+            .filter((k) => k.startsWith("heavens-") && k !== CACHE_NAME)
             .map((k) => caches.delete(k))
         )
       )
@@ -113,6 +154,14 @@ function isStaticAsset(pathname) {
   return /\.(?:bin|ttf|woff2?|png|jpg|jpeg|webp|svg)$/i.test(pathname);
 }
 
+function fetchRevalidated(request) {
+  try {
+    return fetch(request, { cache: "no-cache" });
+  } catch {
+    return fetch(request.url, { cache: "no-cache", credentials: "same-origin" });
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -120,16 +169,16 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
-  if (!url.pathname.startsWith("/heavens/") && !url.pathname.startsWith("/heavens1/") && !url.pathname.startsWith("/vendor/")) return;
+  if (!url.pathname.startsWith("/heavens/") && !url.pathname.startsWith("/vendor/")) return;
 
-  // Network-first for HTML, JS, CSS, JSON & Guide MP3s so updates ship immediately!
+  // Network-first with HTTP revalidation (`cache: "no-cache"`) for HTML, JS, CSS, JSON & Guide MP3s
   if (isNavigationRequest(request) || isCodeOrGuideAsset(url.pathname)) {
     event.respondWith(
-      fetch(request)
+      fetchRevalidated(request)
         .then((response) => {
           if (response && response.ok && response.type === "basic") {
             const copy = response.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
           }
           return response;
         })
@@ -143,7 +192,7 @@ self.addEventListener("fetch", (event) => {
   // Static assets: cache-first with background refresh for instant offline/PWA startup
   if (isStaticAsset(url.pathname)) {
     event.respondWith(
-      caches.open(CACHE_VERSION).then(async (cache) => {
+      caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);
         const networkPromise = fetch(request)
           .then((response) => {

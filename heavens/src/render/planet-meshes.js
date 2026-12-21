@@ -487,13 +487,14 @@ function buildDiscGeometry(radius, nSeg = 32) {
  * Rotated dynamically in world space by `moonBrightLimbPaDiscDeg`.
  */
 export function buildCrescentMoonGeometry(
-  phaseFrac = 0.228,
+  phaseFrac = 0.5,
   radius = 0.0039,
   crownH = PLANET_CROWN_H
 ) {
   const nSeg = 40;
-  const clampedPhase = Math.max(0.05, Math.min(0.95, phaseFrac));
-  const k = 1.0 - 2.0 * clampedPhase; // +0.544 for 22.8% waxing crescent
+  const safePhase = toFiniteNumberOrNull(phaseFrac);
+  const clampedPhase = Math.max(0.05, Math.min(0.95, safePhase !== null ? safePhase : 0.5));
+  const k = 1.0 - 2.0 * clampedPhase;
 
   const outerPts = [];
   const innerPts = [];
@@ -787,7 +788,7 @@ function createLunarPhaseMaterial(sharedUniforms, presetState, entityIdx) {
       uHdrBoost: { value: presetState.bloom.moonHdrBoost },
       uLayerZ: { value: 0.0001 },
       uLayerZScale: { value: 1.0 },
-      uPhaseFrac: { value: 0.228 },
+      uPhaseFrac: { value: 0.5 },
       uClipR: { value: SHEET.starClipR },
       uEntityIdx: { value: entityIdx },
     },
@@ -911,7 +912,7 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
   knockoutGroup.name = "Planet_Knockout_Halos";
 
   const bodies = new Map();
-  let lastMoonPhase = 0.228;
+  let lastMoonPhase = null;
 
   let cleanPrintMode = false;
   let cleanPrintShowPlanets = true;
@@ -1232,11 +1233,13 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
       }
 
       if (pl.name === "Moon") {
-        const phaseFrac = Number(
-          pl.phaseFrac ?? pl.phase_frac ?? (pl.phasePct != null ? pl.phasePct / 100 : null) ?? 0.228
-        );
+        const rawPhaseFrac = toFiniteNumberOrNull(pl.phaseFrac) ?? toFiniteNumberOrNull(pl.phase_frac);
+        const rawPhasePct = toFiniteNumberOrNull(pl.phasePct);
+        const phaseFrac = rawPhaseFrac !== null
+          ? Math.max(0, Math.min(1, rawPhaseFrac))
+          : (rawPhasePct !== null ? Math.max(0, Math.min(1, rawPhasePct / 100)) : null);
         lastMoonPhase = phaseFrac;
-        entry.material.uniforms.uPhaseFrac.value = phaseFrac;
+        entry.material.uniforms.uPhaseFrac.value = phaseFrac !== null ? phaseFrac : 0.5;
         const paDeg = resolveMoonPaDeg(skyState, pl, combined);
         entry.mesh.rotation.z = (paDeg * Math.PI) / 180;
       }

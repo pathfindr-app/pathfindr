@@ -73,6 +73,11 @@ function formatLocalTz(dateObj, timeZone) {
   }).format(dateObj);
 }
 
+function deltaTDays(jdUtc) {
+  const sec = compass.toFiniteNumberOrNull(ephemeris.computeDeltaTSec(jdUtc));
+  return (sec !== null ? sec : 69.2) / 86400.0;
+}
+
 /**
  * Bisect exact UTC Julian Date where Sun tropical ecliptic longitude crosses targetLonDeg.
  */
@@ -84,7 +89,7 @@ function findExactSolarLongitudeJdUtc(targetLonDeg, startJdUtc, endJdUtc) {
   };
   let lo = startJdUtc;
   let hi = endJdUtc;
-  const f = (jdUtc) => wrapSigned(ephemeris.computeBodyEclipticLonDeg("Sun", jdUtc + 69.2 / 86400.0));
+  const f = (jdUtc) => wrapSigned(ephemeris.computeBodyEclipticLonDeg("Sun", jdUtc + deltaTDays(jdUtc)));
   let fLo = f(lo);
   let fHi = f(hi);
   if (fLo * fHi > 0) {
@@ -105,6 +110,48 @@ function findExactSolarLongitudeJdUtc(targetLonDeg, startJdUtc, endJdUtc) {
     }
   }
   return 0.5 * (lo + hi);
+}
+
+function ensureTenPlanets(planets, timeState, latDeg) {
+  const seen = new Set();
+  const out = [];
+  for (const p of Array.isArray(planets) ? planets : []) {
+    if (!p || !p.name || seen.has(p.name)) continue;
+    seen.add(p.name);
+    out.push(p);
+  }
+  if (!seen.has("Pluto") && typeof ephemeris.computePluto === "function") {
+    const pluto = ephemeris.computePluto(timeState, latDeg);
+    if (pluto && pluto.name === "Pluto") {
+      seen.add("Pluto");
+      out.push(pluto);
+    }
+  }
+  return out;
+}
+
+function computeDiurnalCrossing(latDeg, declDeg, horizonAltDeg = 0.0) {
+  const phi = (latDeg * Math.PI) / 180;
+  const dec = (declDeg * Math.PI) / 180;
+  const h0Rad = (horizonAltDeg * Math.PI) / 180;
+  const cosH = Math.max(-1, Math.min(1, (Math.sin(h0Rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec))));
+  const haDeg = (Math.acos(cosH) * 180) / Math.PI;
+  const atHa = (ha) => {
+    const H = (ha * Math.PI) / 180;
+    const sinAlt = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H);
+    const alt = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+    const cosAlt = Math.max(1e-7, Math.cos(alt));
+    const sinAz = (-Math.cos(dec) * Math.sin(H)) / cosAlt;
+    const cosAz = (Math.sin(dec) - Math.sin(phi) * sinAlt) / (Math.cos(phi) * cosAlt);
+    const azDeg = ((Math.atan2(sinAz, cosAz) * 180) / Math.PI + 360) % 360;
+    return { altDeg: Number(((alt * 180) / Math.PI).toFixed(3)), azDeg: Number(azDeg.toFixed(3)) };
+  };
+  return {
+    halfDayHourAngleDeg: Number(haDeg.toFixed(4)),
+    sunrise: atHa(-haDeg),
+    solarNoon: atHa(0.0),
+    sunset: atHa(+haDeg),
+  };
 }
 
 function loadCatalogs() {
@@ -170,9 +217,12 @@ function computeConstellationCenters(catalogs, skyMatrix, targetNames) {
     if (!wanted.has(String(c.name || "").toLowerCase()) && !wanted.has(String(c.iauCode || "").toLowerCase())) {
       continue;
     }
-    // Use centroid if provided, else compute from stars belonging to entityIndex
+    // Use centroidJ2000 from sky_meta.json first, else fallback to anchorVec/centerVec/stars
     let cx = 0, cy = 0, cz = 0, cnt = 0;
-    if (Array.isArray(c.anchorVec) && c.anchorVec.length === 3) {
+    if (Array.isArray(c.centroidJ2000) && c.centroidJ2000.length === 3) {
+      [cx, cy, cz] = c.centroidJ2000;
+      cnt = 1;
+    } else if (Array.isArray(c.anchorVec) && c.anchorVec.length === 3) {
       [cx, cy, cz] = c.anchorVec;
       cnt = 1;
     } else if (Array.isArray(c.centerVec) && c.centerVec.length === 3) {
@@ -224,24 +274,56 @@ function computeConstellationCenters(catalogs, skyMatrix, targetNames) {
 const args = parseArgs(process.argv.slice(2));
 const catalogs = loadCatalogs();
 
-// 1. Exact December 2026 Winter Solstice (Sun λ = 270.000°)
-const solLo = ephemeris.dateToJdUtc("2026-12-21", "00:00:00", "UTC");
-const solHi = ephemeris.dateToJdUtc("2026-12-22", "12:00:00", "UTC");
+// 1. Dynamic Year Solstices from --date (Winter λ = 270.000°, Summer λ = 90.000°)
+const targetYearMatch = String(args.dateStr || "").match(/^(\d{4})-/);
+const targetYear = targetYearMatch ? parseInt(targetYearMatch[1], 10) : 2026;
+const solLo = ephemeris.dateToJdUtc(`${targetYear}-12-20`, "00:00:00", "UTC");
+const solHi = ephemeris.dateToJdUtc(`${targetYear}-12-23`, "12:00:00", "UTC");
 const solsticeJdUtc = findExactSolarLongitudeJdUtc(270.0, solLo, solHi);
 const solsticeDate = jdUtcToDate(solsticeJdUtc);
-const solsticeSunLon = ephemeris.computeBodyEclipticLonDeg("Sun", solsticeJdUtc + 69.2 / 86400.0);
+const solsticeDeltaTSec = ephemeris.computeDeltaTSec(solsticeJdUtc);
+const solsticeJdTt = solsticeJdUtc + solsticeDeltaTSec / 86400.0;
+const solsticeSunLon = ephemeris.computeBodyEclipticLonDeg("Sun", solsticeJdTt);
+const solsticeTrueObliqDeg = ephemeris.trueObliquityDeg(solsticeJdTt);
+const solsticeGastDeg = ephemeris.jdToGastDeg(solsticeJdUtc, solsticeJdTt);
+const solLamRad = (solsticeSunLon * Math.PI) / 180;
+const solEpsRad = (solsticeTrueObliqDeg * Math.PI) / 180;
+const solsticeSunRaDeg = ((Math.atan2(Math.sin(solLamRad) * Math.cos(solEpsRad), Math.cos(solLamRad)) * 180) / Math.PI + 360) % 360;
+const solsticeSunDecDeg = (Math.asin(Math.max(-1, Math.min(1, Math.sin(solEpsRad) * Math.sin(solLamRad)))) * 180) / Math.PI;
+let subsolarLonDeg = ((solsticeSunRaDeg - solsticeGastDeg) % 360 + 540) % 360 - 180;
+const HALEAKALA_LAT_DEG = 20.7097;
+const HALEAKALA_LON_DEG = -156.2533;
+const HALEAKALA_ELEV_M = 3055.0;
+const HALEAKALA_DIP_DEG = (Math.acos(6371000.0 / (6371000.0 + HALEAKALA_ELEV_M)) * 180) / Math.PI;
+const REFRACTION_HORIZON_DEG = -0.833;
+const HALEAKALA_APPARENT_HORIZON_ALT_DEG = REFRACTION_HORIZON_DEG - HALEAKALA_DIP_DEG;
+const haleakalaHourAngleAtSolsticeDeg = (((HALEAKALA_LON_DEG - subsolarLonDeg) % 360) + 540) % 360 - 180;
+const haleakalaSolsticeAltAz = ephemeris.raDecToAltAz(
+  solsticeSunRaDeg,
+  solsticeSunDecDeg,
+  (solsticeGastDeg + HALEAKALA_LON_DEG + 360) % 360,
+  HALEAKALA_LAT_DEG
+);
+
+// Summer solstice for same year (June λ = 90.000°)
+const sumLo = ephemeris.dateToJdUtc(`${targetYear}-06-19`, "00:00:00", "UTC");
+const sumHi = ephemeris.dateToJdUtc(`${targetYear}-06-23`, "12:00:00", "UTC");
+const summerSolsticeJdUtc = findExactSolarLongitudeJdUtc(90.0, sumLo, sumHi);
+const summerSolsticeDate = jdUtcToDate(summerSolsticeJdUtc);
+const summerSolsticeJdTt = summerSolsticeJdUtc + deltaTDays(summerSolsticeJdUtc);
+const summerTrueObliqDeg = ephemeris.trueObliquityDeg(summerSolsticeJdTt);
 const solsticeRec = truthEngine.reconcileTropicalAndIau({
   eclLonDeg: solsticeSunLon,
   jdUtc: solsticeJdUtc,
   catalogs,
 });
 
-// 2. Observer locations for US launch + Hawaii regional note
+// 2. Observer locations for US launch + Haleakala Summit, Maui (consistent with dispatch.json & Blender)
 const OBSERVERS = [
   { id: "nyc", label: "New York, NY", latDeg: 40.7128, lonDeg: -74.006, tzOffsetStr: "-05:00", ianaTz: "America/New_York", tzLabel: "EST", localDate: args.dateStr, localTime: "20:00:00" },
   { id: "chicago", label: "Chicago, IL", latDeg: 41.8781, lonDeg: -87.6298, tzOffsetStr: "-06:00", ianaTz: "America/Chicago", tzLabel: "CST", localDate: args.dateStr, localTime: "20:00:00" },
   { id: "la", label: "Los Angeles, CA", latDeg: 34.0522, lonDeg: -118.2437, tzOffsetStr: "-08:00", ianaTz: "America/Los_Angeles", tzLabel: "PST", localDate: args.dateStr, localTime: "20:00:00" },
-  { id: "maui", label: "Maui, HI", latDeg: 20.7984, lonDeg: -156.3319, tzOffsetStr: "-10:00", ianaTz: "Pacific/Honolulu", tzLabel: "HST", localDate: args.dateStr, localTime: "20:00:00" },
+  { id: "maui", label: "Haleakala Summit, Maui, HI", latDeg: HALEAKALA_LAT_DEG, lonDeg: HALEAKALA_LON_DEG, elevM: HALEAKALA_ELEV_M, tzOffsetStr: "-10:00", ianaTz: "Pacific/Honolulu", tzLabel: "HST", localDate: args.dateStr, localTime: "20:00:00" },
 ];
 
 const STAR_TARGETS = [
@@ -274,8 +356,10 @@ for (const obs of OBSERVERS) {
     catalogs,
   });
 
-  const planets = sky.planets.map((p) => {
+  const allPlanets20 = ensureTenPlanets(sky.planets, ts, obs.latDeg);
+  const planets = allPlanets20.map((p) => {
     const hz = compass.projectJ2000ToLiveAltAz(p.j2000Vec, sky.skyMatrix);
+    const refractedAltDeg = hz ? ephemeris.applyAtmosphericRefractionDeg(hz.altDeg) : null;
     const disc = hz ? ephemeris.altAzToDisc(hz.altDeg, hz.azDeg) : null;
     const rec = truthEngine.reconcileTropicalAndIau({
       eclLonDeg: p.eclLonDeg,
@@ -284,13 +368,16 @@ for (const obs of OBSERVERS) {
       obliquityDeg: ts.obliquityDeg,
       catalogs,
     });
+    const rawPhasePct = compass.toFiniteNumberOrNull(p.phasePct ?? p.illumPct);
     return {
       name: p.name,
-      mag: p.mag !== undefined ? Number(Number(p.mag).toFixed(2)) : null,
+      mag: compass.toFiniteNumberOrNull(p.mag) !== null ? Number(Number(p.mag).toFixed(2)) : null,
       phaseName: p.phaseName || null,
-      illumPct: p.illumPct !== undefined ? Number(Number(p.illumPct).toFixed(1)) : null,
+      phasePct: rawPhasePct !== null ? Number(rawPhasePct.toFixed(1)) : null,
+      illumPct: rawPhasePct !== null ? Number(rawPhasePct.toFixed(1)) : null,
       isRetrograde: Boolean(p.isRetrograde),
       altDeg: hz ? Number(hz.altDeg.toFixed(2)) : null,
+      refractedAltDeg: refractedAltDeg !== null ? Number(refractedAltDeg.toFixed(2)) : null,
       azDeg: hz ? Number(hz.azDeg.toFixed(2)) : null,
       compassDir: hz ? hz.compassDir : null,
       aboveHorizon: hz ? hz.aboveHorizon : null,
@@ -308,7 +395,7 @@ for (const obs of OBSERVERS) {
     };
   });
 
-  // Also check late evening 22:00 local for Jupiter / Orion rising higher
+  // Also check late evening 22:00 local for all 10 bodies (including Pluto & refractedAltDeg)
   const sky22 = ephemeris.computeSkyState({
     dateStr: obs.localDate,
     timeStr: "22:00:00",
@@ -316,18 +403,18 @@ for (const obs of OBSERVERS) {
     latDeg: obs.latDeg,
     lonDeg: obs.lonDeg,
   }, catalogs);
-  const planets22 = sky22.planets
-    .filter((p) => ["Moon", "Jupiter", "Saturn", "Mars", "Venus", "Mercury"].includes(p.name))
-    .map((p) => {
-      const hz = compass.projectJ2000ToLiveAltAz(p.j2000Vec, sky22.skyMatrix);
-      return {
-        name: p.name,
-        altDeg: hz ? Number(hz.altDeg.toFixed(2)) : null,
-        azDeg: hz ? Number(hz.azDeg.toFixed(2)) : null,
-        compassDir: hz ? hz.compassDir : null,
-        aboveHorizon: hz ? hz.aboveHorizon : null,
-      };
-    });
+  const planets22 = ensureTenPlanets(sky22.planets, sky22.timeState, obs.latDeg).map((p) => {
+    const hz = compass.projectJ2000ToLiveAltAz(p.j2000Vec, sky22.skyMatrix);
+    const refractedAltDeg = hz ? ephemeris.applyAtmosphericRefractionDeg(hz.altDeg) : null;
+    return {
+      name: p.name,
+      altDeg: hz ? Number(hz.altDeg.toFixed(2)) : null,
+      refractedAltDeg: refractedAltDeg !== null ? Number(refractedAltDeg.toFixed(2)) : null,
+      azDeg: hz ? Number(hz.azDeg.toFixed(2)) : null,
+      compassDir: hz ? hz.compassDir : null,
+      aboveHorizon: hz ? hz.aboveHorizon : null,
+    };
+  });
 
   // Check sunrise/sunset approximation for Dec 20-21 daylight note + sunset check
   observerSnapshots[obs.id] = {
@@ -376,11 +463,19 @@ for (let h = 17; h <= 23; h++) {
     lonDeg: -74.006,
   }, catalogs);
   const row = { localTimeEst: `${h}:00`, lstDeg: Number(skyH.timeState.lstDeg.toFixed(2)), bodies: {} };
-  for (const name of ["Sun", "Moon", "Saturn", "Jupiter", "Mars", "Venus", "Mercury"]) {
-    const p = skyH.planets.find((x) => x.name === name);
+  const tenH = ensureTenPlanets(skyH.planets, skyH.timeState, 40.7128);
+  for (const name of ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
+    const p = tenH.find((x) => x.name === name);
     if (!p) continue;
     const hz = compass.projectJ2000ToLiveAltAz(p.j2000Vec, skyH.skyMatrix);
-    row.bodies[name] = { altDeg: Number(hz.altDeg.toFixed(1)), azDeg: Number(hz.azDeg.toFixed(1)), dir: hz.compassDir, up: hz.aboveHorizon };
+    const refractedAltDeg = hz ? ephemeris.applyAtmosphericRefractionDeg(hz.altDeg) : null;
+    row.bodies[name] = {
+      altDeg: Number(hz.altDeg.toFixed(1)),
+      refractedAltDeg: refractedAltDeg !== null ? Number(refractedAltDeg.toFixed(1)) : null,
+      azDeg: Number(hz.azDeg.toFixed(1)),
+      dir: hz.compassDir,
+      up: hz.aboveHorizon,
+    };
   }
   hourlyTonightNyc.push(row);
 }
@@ -482,9 +577,24 @@ const receipt = {
     "heavens/src/ui/scene-directive.js",
   ],
   winterSolstice2026: {
+    targetYear,
     exactUtcIso: solsticeDate.toISOString(),
     jdUtc: Number(solsticeJdUtc.toFixed(7)),
+    deltaTSec: Number(solsticeDeltaTSec.toFixed(3)),
+    trueObliquityDeg: Number(solsticeTrueObliqDeg.toFixed(6)),
     solarEclipticLonDeg: Number(solsticeSunLon.toFixed(6)),
+    solarDeclinationDeg: Number(solsticeSunDecDeg.toFixed(6)),
+    subsolarLatDeg: Number(solsticeSunDecDeg.toFixed(4)),
+    subsolarLonDeg: Number(subsolarLonDeg.toFixed(4)),
+    haleakalaAtSolstice: {
+      latDeg: HALEAKALA_LAT_DEG,
+      lonDeg: HALEAKALA_LON_DEG,
+      elevM: HALEAKALA_ELEV_M,
+      hourAngleDeg: Number(haleakalaHourAngleAtSolsticeDeg.toFixed(3)),
+      solarAltDeg: Number(haleakalaSolsticeAltAz.altDeg.toFixed(3)),
+      solarRefractedAltDeg: Number(ephemeris.applyAtmosphericRefractionDeg(haleakalaSolsticeAltAz.altDeg).toFixed(3)),
+      solarAzDeg: Number(haleakalaSolsticeAltAz.azDeg.toFixed(3)),
+    },
     tropicalSign: solsticeRec.tropical.signName,
     tropicalDeg: solsticeRec.tropical.degFormatted,
     iauBackgroundConstellation: solsticeRec.astronomical.iauName,
@@ -499,6 +609,25 @@ const receipt = {
       maui_hst: formatLocalTz(solsticeDate, "Pacific/Honolulu"),
       london_gmt: formatLocalTz(solsticeDate, "Europe/London"),
     },
+  },
+  summerSolstice: {
+    targetYear,
+    exactUtcIso: summerSolsticeDate.toISOString(),
+    jdUtc: Number(summerSolsticeJdUtc.toFixed(7)),
+    trueObliquityDeg: Number(summerTrueObliqDeg.toFixed(6)),
+    solarDeclinationDeg: Number(summerTrueObliqDeg.toFixed(6)),
+  },
+  haleakalaSolsticeGeometry: {
+    latDeg: HALEAKALA_LAT_DEG,
+    lonDeg: HALEAKALA_LON_DEG,
+    elevM: HALEAKALA_ELEV_M,
+    refractionHorizonDeg: REFRACTION_HORIZON_DEG,
+    summitDipDeg: Number(HALEAKALA_DIP_DEG.toFixed(4)),
+    apparentHorizonAltDeg: Number(HALEAKALA_APPARENT_HORIZON_ALT_DEG.toFixed(4)),
+    juneSolsticeGeometric: computeDiurnalCrossing(HALEAKALA_LAT_DEG, +summerTrueObliqDeg, 0.0),
+    juneSolsticeApparent: computeDiurnalCrossing(HALEAKALA_LAT_DEG, +summerTrueObliqDeg, HALEAKALA_APPARENT_HORIZON_ALT_DEG),
+    decSolsticeGeometric: computeDiurnalCrossing(HALEAKALA_LAT_DEG, solsticeSunDecDeg, 0.0),
+    decSolsticeApparent: computeDiurnalCrossing(HALEAKALA_LAT_DEG, solsticeSunDecDeg, HALEAKALA_APPARENT_HORIZON_ALT_DEG),
   },
   observers: observerSnapshots,
   hourlyTonightNycEst: hourlyTonightNyc,

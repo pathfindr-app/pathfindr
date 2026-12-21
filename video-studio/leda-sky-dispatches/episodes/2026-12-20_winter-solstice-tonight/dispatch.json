@@ -12,9 +12,9 @@
     "tz_label": "HST",
     "iana_tz": "Pacific/Honolulu",
     "regional_notes": [
-      "Haleakala Summit, Maui (20.71 deg N, 156.25 deg W): June 21 solar noon Sun hits 87.2 deg high (nearly overhead); Dec 21 solar noon Sun peaks at just 45.9 deg due South and sets at 245 deg WSW around 5:46 PM HST.",
-      "Winter Solstice exact moment: Mon Dec 21, 2026 at 10:50 AM HST (20:50 UTC USNO; 20:49:11 UTC fixed Meeus/barycenter ephemeris.js, delta -49s).",
-      "Haleakala solstice eve/evening (Dec 20, 8:00 PM HST): 88.4% Waxing Gibbous Moon 68.8 deg E, Saturn 65.3 deg SW, Taurus (Aldebaran 46.5 deg E) and Orion (Betelgeuse 25.4 deg E, Rigel 28.4 deg ESE), Sirius +4.8 deg ESE clearing the eastern horizon; Jupiter rises ENE ~10:01 PM HST.",
+      "Haleakala Summit, Maui (20.71 deg N, 156.25 deg W, 3,055 m): June 21 solar noon Sun hits 87.3 deg high (nearly overhead); Dec 21 solar noon Sun peaks at just 45.9 deg due South and sets at 245.9 deg WSW (apparent summit horizon with -0.833 deg refraction + 1.77 deg summit dip).",
+      "Winter Solstice exact moment: Mon Dec 21, 2026 at 10:50 AM HST (20:50:13 UTC VSOP87B ephemeris.js; matches USNO 20:50 UTC within seconds).",
+      "Haleakala solstice eve/evening (Dec 20, 8:00 PM HST): 88.5% Waxing Gibbous Moon 68.8 deg E (az 80.6 deg), Saturn 65.2 deg SW (az 218.8 deg), Taurus (Aldebaran 46.6 deg E) and Orion (Betelgeuse 25.4 deg E, Rigel 28.4 deg ESE), Sirius +4.8 deg ESE clearing the eastern horizon; Jupiter rises ENE ~10:01 PM HST.",
       "US Mainland Solstice times (Dec 21, 2026): 3:50 PM EST (NYC) / 2:50 PM CST (Chicago) / 12:50 PM PST (LA)."
     ]
   },
@@ -77,7 +77,7 @@
         "preset": "ASA_SMITH_1850",
         "layer_mode": "ecliptic",
         "target_entity": "Sun",
-        "datetime_local": "2026-12-21T10:50:00-10:00",
+        "datetime_local": "2026-12-21T10:50:13-10:00",
         "camera_mode": "zenith",
         "camera_zoom_start": 1.0,
         "camera_zoom_end": 1.08,
@@ -249,8 +249,8 @@
         "camera_zoom_end": 1.32,
         "lst_slew_minutes": 10,
         "spotlight_veil": false,
-        "target_alt_deg": 68.8,
-        "target_az_deg": 88.0
+        "target_alt_deg": 68.76,
+        "target_az_deg": 80.63
       },
       "hud_overlay": {
         "top_badge": "HALEAKALA · 8:00 PM HST",

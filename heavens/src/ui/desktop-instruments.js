@@ -136,7 +136,7 @@ export const DESKTOP_THEME_CATALOG = Object.freeze([
 const THEME_BY_ID = new Map(DESKTOP_THEME_CATALOG.map((t) => [t.id, t]));
 
 const ORBITAL_VEIL_ITEMS = Object.freeze([
-  Object.freeze({ id: "all", canonical: "figures", label: "Figures", title: "Full engraved constellation figures & stars" }),
+  Object.freeze({ id: "figures", canonical: "figures", label: "Figures", title: "Full engraved constellation figures & stars" }),
   Object.freeze({ id: "veiled", canonical: "veiled", label: "Veiled", title: "Softened constellation figures behind starlight" }),
   Object.freeze({ id: "stars", canonical: "stars", label: "Stars", title: "Pure starfield without constellation figures" }),
 ]);
@@ -726,9 +726,11 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
 
   // Smooth live dash shimmer phase driven by sky bearing, target azimuths, and live timestamp
   const tsVal = toFiniteNumberOrNull(timestampMs);
+  const azAVal = toFiniteNumberOrNull(ptA?.azDeg);
+  const azBVal = toFiniteNumberOrNull(ptB?.azDeg);
   const phaseSeed = (effBearing * 0.45)
-    + ((ptA?.azDeg ?? 0) * 0.22)
-    + ((ptB?.azDeg ?? 0) * 0.22)
+    + (azAVal !== null ? azAVal * 0.22 : 0)
+    + (azBVal !== null ? azBVal * 0.22 : 0)
     + (tsVal !== null ? ((tsVal / 60000) % 1440) * 0.65 : 0);
   const dashOffset = -(phaseSeed % 18);
 
@@ -990,8 +992,8 @@ function polarToOffsetPx(angleDeg, radiusPx) {
 }
 
 function normalizeVeilId(veil) {
-  const v = String(veil || "all").trim().toLowerCase();
-  if (v === "figures" || v === "all") return "all";
+  const v = String(veil || "figures").trim().toLowerCase();
+  if (v === "figures" || v === "all") return "figures";
   if (v === "veiled") return "veiled";
   if (v === "stars") return "stars";
   return v;
@@ -1067,7 +1069,7 @@ export function createDesktopInstruments(deps = {}) {
     compassDrawerOpen: false,
     hasActiveCompassLock: false,
     presetId: "ASA_SMITH_1850",
-    skyVeil: "all",
+    skyVeil: "figures",
     showLivePlanets: true,
     showNatalGold: true,
     showAspects: false,
@@ -1084,9 +1086,6 @@ export function createDesktopInstruments(deps = {}) {
       locationLabel: "Local Horizon",
       birthLabel: "Birth Chart",
       timeUnknown: false,
-      showLivePlanets: true,
-      showNatalGold: true,
-      showAspects: false,
       hasRetrograde: false,
     },
   };
@@ -1269,7 +1268,7 @@ export function createDesktopInstruments(deps = {}) {
       if (compactVeilBtn) {
         const activeVeil = ORBITAL_VEIL_ITEMS.find((v) => v.id === uiState.skyVeil) || ORBITAL_VEIL_ITEMS[0];
         compactVeilBtn.textContent = `Veil \u00B7 ${activeVeil.label}`;
-        compactVeilBtn.classList.toggle("is-active", activeVeil.id !== "all");
+        compactVeilBtn.classList.toggle("is-active", activeVeil.id !== "figures");
         compactVeilBtn.setAttribute("title", `${activeVeil.title} (click to cycle)`);
       }
 
@@ -1554,9 +1553,15 @@ export function createDesktopInstruments(deps = {}) {
       btn.textContent = veil.label;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        syncViewState({ skyVeil: veil.id });
-        if (typeof deps.onSelectVeil === "function") {
-          deps.onSelectVeil(veil.id, { canonicalVeil: veil.canonical });
+        const prevVeil = uiState.skyVeil;
+        const accepted = typeof deps.onSelectVeil === "function"
+          ? deps.onSelectVeil(veil.id, { canonicalVeil: veil.canonical })
+          : true;
+        if (accepted === false) {
+          const activeVeil = stateBus?.getState?.()?.veil || prevVeil;
+          syncViewState({ skyVeil: activeVeil });
+        } else {
+          syncViewState({ skyVeil: veil.id });
         }
       });
       veilRow.group.appendChild(btn);
@@ -3045,10 +3050,12 @@ export function createDesktopInstruments(deps = {}) {
           </div>
           <button type="button" class="sm-close-btn" aria-label="Close Saved Moments" title="Close">&times;</button>
         </header>
-        <div class="sm-capture-bar">
+        <div class="sm-capture-bar sm-capture-bar--stacked">
           <input type="text" class="sm-title-input" maxlength="72" placeholder="Name this sky (optional)\u2026" aria-label="Optional title for saved sky moment" />
-          <button id="btn-save-sky-moment" type="button" class="sm-save-btn">Save This Sky</button>
-          <button id="btn-open-shop-from-saved" type="button" class="sm-print-btn" title="Open this exact sky in the Celestial Shop">Print Now &rarr;</button>
+          <div class="sm-capture-actions">
+            <button id="btn-save-sky-moment" type="button" class="sm-save-btn">Save This Sky</button>
+            <button id="btn-open-shop-from-saved" type="button" class="sm-print-btn" title="Open this exact sky in the Celestial Shop">Print Now &rarr;</button>
+          </div>
         </div>
         <div class="sm-list" role="list" aria-label="Saved sky moments"></div>
       `;
@@ -3116,7 +3123,11 @@ export function createDesktopInstruments(deps = {}) {
   // ---------------------------------------------------------------------------
 
   function syncSkyContext(patch = {}) {
-    Object.assign(uiState.context, patch);
+    if (typeof patch.showLivePlanets === "boolean") uiState.showLivePlanets = patch.showLivePlanets;
+    if (typeof patch.showNatalGold === "boolean") uiState.showNatalGold = patch.showNatalGold;
+    if (typeof patch.showAspects === "boolean") uiState.showAspects = patch.showAspects;
+    const { showLivePlanets: _lp, showNatalGold: _ng, showAspects: _sa, ...ctxPatch } = patch || {};
+    Object.assign(uiState.context, ctxPatch);
     const snap = typeof deps.getSnapshot === "function" ? (deps.getSnapshot() || {}) : {};
     const isBirth = uiState.context.mode === "birth";
 
@@ -3208,14 +3219,14 @@ export function createDesktopInstruments(deps = {}) {
 
     const tonightKey = els.contextRoot.querySelector("[data-scs-key='tonight']");
     if (tonightKey) {
-      const on = Boolean(uiState.context.showLivePlanets);
+      const on = Boolean(uiState.showLivePlanets);
       tonightKey.classList.toggle("is-active", on);
       tonightKey.setAttribute("aria-pressed", on ? "true" : "false");
     }
 
     const birthKey = els.contextRoot.querySelector("[data-scs-key='birth']");
     if (birthKey) {
-      const on = Boolean(uiState.context.showNatalGold);
+      const on = Boolean(uiState.showNatalGold);
       birthKey.classList.toggle("is-active", on);
       birthKey.setAttribute("aria-pressed", on ? "true" : "false");
     }
@@ -3403,14 +3414,69 @@ export function createDesktopInstruments(deps = {}) {
   }
 
   if (stateBus && typeof stateBus.subscribe === "function") {
+    const formatBusBirthLabel = (prof) => {
+      if (!prof || typeof prof !== "object") return "";
+      const first = String(prof.firstName || "").trim();
+      const datePart = String(prof.dateStr || "").trim();
+      const timePart = prof.timeUnknown
+        ? " \u00B7 Noon Chart"
+        : (prof.timeStr ? ` ${String(prof.timeStr).slice(0, 5)}` : "");
+      const locPart = (prof.label || prof.locationName) ? ` \u00B7 ${prof.label || prof.locationName}` : "";
+      const prefix = first ? `${first} \u00B7 ` : "";
+      return `${prefix}${datePart}${timePart}${locPart}`.trim();
+    };
     const unsub = stateBus.subscribe((busState) => {
       if (!busState) return;
-      if (busState.activeMode) {
-        syncSkyContext({
-          mode: busState.activeMode === "birth" ? "birth" : "local",
-          timeUnknown: Boolean(busState.activeProfile?.timeUnknown),
-        });
+      const isBirth = busState.activeMode === "birth";
+      const layers = busState.layers || null;
+      const livePlanetsOn = layers
+        ? (isBirth ? Boolean(layers.showCyanMarkers) : Boolean(layers.showMyAspectsOnSky && layers.showCyanMarkers))
+        : uiState.showLivePlanets;
+      const natalGoldOn = layers
+        ? Boolean(layers.showMyAspectsOnSky && layers.showGoldMarkers)
+        : uiState.showNatalGold;
+      const aspectsOn = layers
+        ? Boolean(layers.showMyAspectsOnSky && layers.showAspectBeams)
+        : uiState.showAspects;
+
+      const viewPatch = {};
+      if (busState.theme && THEME_BY_ID.has(busState.theme) && uiState.presetId !== busState.theme) {
+        viewPatch.presetId = busState.theme;
       }
+      if (busState.veil) {
+        const normVeil = normalizeVeilId(busState.veil);
+        if (uiState.skyVeil !== normVeil) viewPatch.skyVeil = normVeil;
+      }
+      if (livePlanetsOn !== uiState.showLivePlanets) viewPatch.showLivePlanets = livePlanetsOn;
+      if (natalGoldOn !== uiState.showNatalGold) viewPatch.showNatalGold = natalGoldOn;
+      if (aspectsOn !== uiState.showAspects) viewPatch.showAspects = aspectsOn;
+      if (busState.activeMode) {
+        const nextMode = isBirth ? "birth" : "local";
+        if (uiState.mode !== nextMode) viewPatch.mode = nextMode;
+      }
+      if (Object.keys(viewPatch).length > 0) {
+        syncViewState(viewPatch);
+      }
+
+      const ctxPatch = {};
+      if (busState.activeMode) {
+        ctxPatch.mode = isBirth ? "birth" : "local";
+        ctxPatch.timeUnknown = Boolean(busState.activeProfile?.timeUnknown);
+      }
+      if (busState.activeProfile && typeof busState.activeProfile === "object") {
+        const nextBirthLabel = formatBusBirthLabel(busState.activeProfile);
+        if (nextBirthLabel) ctxPatch.birthLabel = nextBirthLabel;
+        ctxPatch.timeUnknown = Boolean(busState.activeProfile.timeUnknown);
+      }
+      if (busState.observer && typeof busState.observer === "object") {
+        const nextLoc = String(busState.observer.label || busState.observer.locationName || "").trim();
+        if (nextLoc) ctxPatch.locationLabel = nextLoc;
+      }
+      ctxPatch.showLivePlanets = livePlanetsOn;
+      ctxPatch.showNatalGold = natalGoldOn;
+      ctxPatch.showAspects = aspectsOn;
+      syncSkyContext(ctxPatch);
+
       if (!uiState.hasActiveCompassLock) {
         syncCompassMirrorFromSnapshot();
       }
@@ -3459,9 +3525,15 @@ export function createDesktopInstruments(deps = {}) {
       `;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        syncViewState({ skyVeil: veil.id });
-        if (typeof deps.onSelectVeil === "function") {
-          deps.onSelectVeil(veil.id, { canonicalVeil: veil.canonical });
+        const prevVeil = uiState.skyVeil;
+        const accepted = typeof deps.onSelectVeil === "function"
+          ? deps.onSelectVeil(veil.id, { canonicalVeil: veil.canonical })
+          : true;
+        if (accepted === false) {
+          const activeVeil = stateBus?.getState?.()?.veil || prevVeil;
+          syncViewState({ skyVeil: activeVeil });
+        } else {
+          syncViewState({ skyVeil: veil.id });
         }
       });
       stagesRow.appendChild(btn);

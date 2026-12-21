@@ -757,4 +757,63 @@ test("WELCOME_FEATURE_PILLARS & APP_TOUR_STEPS cover all major features, referen
     assert.equal(fs.existsSync(absMp3), true, `Missing Leda onboarding MP3 on disk: ${absMp3}`);
     assert.ok(fs.statSync(absMp3).size > 50000, `Leda onboarding MP3 too small/empty: ${absMp3}`);
   }
+
+  // Track 3 Copy Sync: Today's Sky & 5 Sky Veils
+  const yourSkyStep = APP_TOUR_STEPS.find((s) => s.id === "your-sky");
+  assert.match(yourSkyStep.body, /Today’s Sky/i);
+  assert.match(themesStep.body, /5 Sky Veils \(All · Veiled · Stars · Planets · Focus\)/);
+
+  // Track 3 Legacy PII Audio Purge: 0 legacy Kyle MP3s in assets/audio/guide/, ambient_yoga.mp3 kept, manifest clean
+  const guideAudioDir = path.resolve(__dirname, "../assets/audio/guide");
+  const audioFiles = fs.readdirSync(guideAudioDir);
+  assert.ok(audioFiles.includes("ambient_yoga.mp3"), "ambient_yoga.mp3 must be preserved");
+  assert.equal(
+    audioFiles.filter((f) => f.endsWith(".mp3") && f !== "ambient_yoga.mp3").length,
+    0,
+    `Legacy owner-PII MP3s must be purged from assets/audio/guide/ (found: ${audioFiles.join(", ")})`
+  );
+  const manifest = JSON.parse(fs.readFileSync(path.join(guideAudioDir, "manifest.json"), "utf8"));
+  assert.equal(manifest.ambient_music, "ambient_yoga.mp3");
+  assert.deepEqual(manifest.clips, {});
+});
+
+test("Track 3 Leda Live Sky Sync: adapter forwards skyState & catalogs and requestNarrationAudio always sends Zero-PII 10-planet chartFacts", async () => {
+  const tokyo = CUSTOM_PROFILES[0];
+  const liveSky = computeSkyState({
+    dateStr: NOW_DATE_STR,
+    timeStr: "21:30:00",
+    tzOffsetStr: "+09:00",
+    latDeg: tokyo.birthProfile.latDeg,
+    lonDeg: tokyo.birthProfile.lonDeg,
+  }, catalogs);
+
+  const liveEnt = createEntitlementController({ enforceGate: true });
+  liveEnt.setTier("daily_oracle", { unlockedVia: "test_subscription" });
+  const adapter = createPersonalizedLedaAdapter({
+    entitlements: liveEnt,
+    getBirthProfile: () => tokyo.birthProfile,
+    getDisplayName: () => tokyo.displayName,
+    getSkyState: () => liveSky,
+    getCatalogs: () => catalogs,
+  });
+
+  const compiledDaily = adapter.compileTrack(LEDA_SESSION_MODES.DAILY_LEDA, { enforceEntitlement: true });
+  assert.equal(compiledDaily.dateStr, NOW_DATE_STR);
+  assert.ok(compiledDaily.chartFacts?.natalBodies?.Pluto?.sign, "chartFacts must include Pluto");
+  assert.ok(compiledDaily.chartFacts?.liveSky?.Pluto?.sign, "chartFacts.liveSky must include Pluto");
+
+  const captured = [];
+  await adapter.requestNarrationAudio(compiledDaily.steps[0], {
+    fetchImpl: async (_url, init) => {
+      captured.push(JSON.parse(init.body));
+      return { ok: false, status: 503, json: async () => ({}) };
+    },
+  });
+  assert.equal(captured.length, 1);
+  assert.ok(captured[0].chartFacts && typeof captured[0].chartFacts === "object", "requestNarrationAudio must send structured chartFacts");
+  assert.ok(captured[0].chartFacts.natalBodies?.Pluto?.sign, "transmitted chartFacts must include all 10 natal bodies including Pluto");
+  assert.ok(captured[0].chartFacts.liveSky?.Pluto?.sign, "transmitted chartFacts must include liveSky Pluto");
+  const serialized = JSON.stringify(captured[0]);
+  assert.equal(serialized.includes("1995-11-04"), false, "chartFacts must remain strictly Zero-PII");
+  assert.equal(serialized.includes("Tokyo"), false, "chartFacts must remain strictly Zero-PII");
 });

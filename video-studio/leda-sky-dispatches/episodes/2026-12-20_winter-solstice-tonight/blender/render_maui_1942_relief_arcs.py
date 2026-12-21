@@ -42,6 +42,7 @@ Usage:
 """
 
 import argparse
+import json
 import math
 import sys
 import time
@@ -87,11 +88,62 @@ Z_EXAG = 1.95
 PLINTH_LIFT_M = 0.036
 MESH_STRIDE = 2  # (933, 1400) -> (467, 700) = 326,900 verts
 
-# Solar dome & exact spherical-astronomy constants for Haleakala Summit (20.7097 deg N)
+def _load_maui_solstice_truth():
+    """Load exact VSOP87B Haleakala solstice parameters from truth_receipt.json / dispatch.json."""
+    ep_dir = SCRIPT_DIR.parent
+    defaults = {
+        "lat_deg": 20.7097,
+        "elev_m": 3055.0,
+        "june_decl_deg": 23.4375,
+        "dec_decl_deg": -23.437649,
+        "refraction_deg": -0.833,
+        "summit_dip_deg": math.degrees(math.acos(6371000.0 / (6371000.0 + 3055.0))),
+    }
+    dispatch_path = ep_dir / "dispatch.json"
+    if dispatch_path.exists():
+        try:
+            d = json.loads(dispatch_path.read_text(encoding="utf-8"))
+            ref = d.get("observer_reference") or {}
+            if ref.get("lat_deg") is not None:
+                defaults["lat_deg"] = float(ref["lat_deg"])
+        except Exception:
+            pass
+    truth_path = ep_dir / "truth_receipt.json"
+    if truth_path.exists():
+        try:
+            tr = json.loads(truth_path.read_text(encoding="utf-8"))
+            ws = tr.get("winterSolstice2026") or {}
+            ss = tr.get("summerSolstice") or {}
+            hg = tr.get("haleakalaSolsticeGeometry") or {}
+            if hg.get("latDeg") is not None:
+                defaults["lat_deg"] = float(hg["latDeg"])
+            if hg.get("elevM") is not None:
+                defaults["elev_m"] = float(hg["elevM"])
+            if ss.get("solarDeclinationDeg") is not None:
+                defaults["june_decl_deg"] = float(ss["solarDeclinationDeg"])
+            if ws.get("solarDeclinationDeg") is not None:
+                defaults["dec_decl_deg"] = float(ws["solarDeclinationDeg"])
+            if hg.get("refractionHorizonDeg") is not None:
+                defaults["refraction_deg"] = float(hg["refractionHorizonDeg"])
+            if hg.get("summitDipDeg") is not None:
+                defaults["summit_dip_deg"] = float(hg["summitDipDeg"])
+        except Exception:
+            pass
+    defaults["apparent_horizon_alt_deg"] = defaults["refraction_deg"] - defaults["summit_dip_deg"]
+    return defaults
+
+
+_MAUI_TRUTH = _load_maui_solstice_truth()
+
+# Solar dome & exact spherical-astronomy constants for Haleakala Summit (synced to truth_receipt.json)
 DOME_RADIUS = 1.26
-HALEAKALA_LAT_DEG = 20.7097
-JUNE_DECL_DEG = 23.435    # June 21 Summer Solstice solar declination
-DEC_DECL_DEG = -23.436    # Dec  21 Winter Solstice solar declination
+HALEAKALA_LAT_DEG = _MAUI_TRUTH["lat_deg"]
+HALEAKALA_ELEV_M = _MAUI_TRUTH["elev_m"]
+JUNE_DECL_DEG = _MAUI_TRUTH["june_decl_deg"]
+DEC_DECL_DEG = _MAUI_TRUTH["dec_decl_deg"]
+REFRACTION_HORIZON_DEG = _MAUI_TRUTH["refraction_deg"]
+SUMMIT_DIP_DEG = _MAUI_TRUTH["summit_dip_deg"]
+APPARENT_HORIZON_ALT_DEG = _MAUI_TRUTH["apparent_horizon_alt_deg"]
 
 # Render timing
 FPS = 24
@@ -705,11 +757,16 @@ def build_haleakala_pin(peak_pos: Vector, mat_brass, mat_brass_dark, mat_gold, m
 # =============================================================================
 # 3. MATHEMATICALLY EXACT SPHERICAL-ASTRONOMY DIURNAL SOLAR ARCS OVER HALEAKALA
 # =============================================================================
-def horizon_hour_angle_deg(lat_deg: float, decl_deg: float) -> float:
-    """Exact horizon crossing half-day hour angle H0 (deg) where alt = 0: cos(H0) = -tan(phi)*tan(dec)."""
+def horizon_hour_angle_deg(lat_deg: float, decl_deg: float, horizon_alt_deg: float = APPARENT_HORIZON_ALT_DEG) -> float:
+    """
+    Exact horizon crossing half-day hour angle H0 (deg) including atmospheric refraction (-0.833 deg)
+    and Haleakala 3,055m summit dip (~1.774 deg -> apparent horizon alt ~ -2.607 deg):
+      cos(H0) = (sin(h0) - sin(phi)*sin(dec)) / (cos(phi)*cos(dec))
+    """
     phi = math.radians(lat_deg)
     dec = math.radians(decl_deg)
-    cos_h0 = max(-1.0, min(1.0, -math.tan(phi) * math.tan(dec)))
+    h0 = math.radians(horizon_alt_deg)
+    cos_h0 = max(-1.0, min(1.0, (math.sin(h0) - math.sin(phi) * math.sin(dec)) / (math.cos(phi) * math.cos(dec))))
     return math.degrees(math.acos(cos_h0))
 
 
@@ -784,9 +841,9 @@ def build_solar_dome(
     z_ring = peak_pos.z + 0.040
     dome_center = Vector((peak_pos.x, peak_pos.y, z_ring))
 
-    # Compute & log exact astronomical horizon crossings & Solar Noon coordinates
-    june_h0 = horizon_hour_angle_deg(HALEAKALA_LAT_DEG, JUNE_DECL_DEG)
-    dec_h0 = horizon_hour_angle_deg(HALEAKALA_LAT_DEG, DEC_DECL_DEG)
+    # Compute & log exact astronomical horizon crossings (incl. -0.833 deg refraction + 3,055m summit dip) & Solar Noon
+    june_h0 = horizon_hour_angle_deg(HALEAKALA_LAT_DEG, JUNE_DECL_DEG, APPARENT_HORIZON_ALT_DEG)
+    dec_h0 = horizon_hour_angle_deg(HALEAKALA_LAT_DEG, DEC_DECL_DEG, APPARENT_HORIZON_ALT_DEG)
 
     j_sr_alt, j_sr_az = diurnal_alt_az_deg(HALEAKALA_LAT_DEG, JUNE_DECL_DEG, -june_h0)
     j_nn_alt, j_nn_az = diurnal_alt_az_deg(HALEAKALA_LAT_DEG, JUNE_DECL_DEG, 0.0)
@@ -797,15 +854,15 @@ def build_solar_dome(
     d_ss_alt, d_ss_az = diurnal_alt_az_deg(HALEAKALA_LAT_DEG, DEC_DECL_DEG, +dec_h0)
 
     print(
-        f"[Astro Haleakala phi={HALEAKALA_LAT_DEG:.4f}N] "
-        f"JUNE 21 (dec={JUNE_DECL_DEG:+.3f}): H0=+-{june_h0:.2f} deg | "
+        f"[Astro Haleakala phi={HALEAKALA_LAT_DEG:.4f}N elev={HALEAKALA_ELEV_M:.0f}m h0={APPARENT_HORIZON_ALT_DEG:.3f}deg] "
+        f"JUNE 21 (dec={JUNE_DECL_DEG:+.4f}): H0=+-{june_h0:.2f} deg | "
         f"Sunrise alt={j_sr_alt:.2f} az={j_sr_az:.2f} (ENE) | "
         f"Noon alt={j_nn_alt:.2f} az={j_nn_az:.2f} (N) | "
         f"Sunset alt={j_ss_alt:.2f} az={j_ss_az:.2f} (WNW)"
     )
     print(
-        f"[Astro Haleakala phi={HALEAKALA_LAT_DEG:.4f}N] "
-        f"DEC  21 (dec={DEC_DECL_DEG:+.3f}): H0=+-{dec_h0:.2f} deg | "
+        f"[Astro Haleakala phi={HALEAKALA_LAT_DEG:.4f}N elev={HALEAKALA_ELEV_M:.0f}m h0={APPARENT_HORIZON_ALT_DEG:.3f}deg] "
+        f"DEC  21 (dec={DEC_DECL_DEG:+.4f}): H0=+-{dec_h0:.2f} deg | "
         f"Sunrise alt={d_sr_alt:.2f} az={d_sr_az:.2f} (ESE) | "
         f"Noon alt={d_nn_alt:.2f} az={d_nn_az:.2f} (S) | "
         f"Sunset alt={d_ss_alt:.2f} az={d_ss_az:.2f} (WSW)"

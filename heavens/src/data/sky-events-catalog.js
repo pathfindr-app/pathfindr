@@ -436,10 +436,16 @@ export const LUNAR_PHASE_DEFINITIONS = deepFreeze({
  * visibility for the 12 core ephemeris bodies/points.
  * Mean daily rates and synodic periods derive directly from JPL Standish
  * (1992/2006) Table 1 (`PLANET_ELEMENTS` in `ephemeris.js`) and Meeus Ch. 47.
+ * Each record explicitly labels `motionFrame` ("geocentric" vs "heliocentric")
+ * and exposes both `heliocentricMeanDailyMotionDeg` and `geocentricMeanDailyMotionDeg`
+ * so inferior planets (Mercury, Venus) are never mistaken for 4.09°/d geocentric movers.
  */
 export const SYNODIC_ORBITAL_FACTS = deepFreeze({
   Sun: {
+    motionFrame: "geocentric",
     meanDailyMotionDeg: 0.985609,
+    geocentricMeanDailyMotionDeg: 0.985609,
+    heliocentricMeanDailyMotionDeg: null,
     orbitalPeriodLabel: "365.24 d tropical / 365.26 d sidereal (Earth orbit)",
     synodicPeriodDays: null,
     retrogradeCadence: "Never retrograde (apparent solar motion along the ecliptic)",
@@ -447,7 +453,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   Moon: {
+    motionFrame: "geocentric",
     meanDailyMotionDeg: 13.176358,
+    geocentricMeanDailyMotionDeg: 13.176358,
+    heliocentricMeanDailyMotionDeg: null,
     orbitalPeriodLabel: "27.32 d sidereal / 29.53 d synodic",
     synodicPeriodDays: 29.53,
     retrogradeCadence: "Never retrograde (prograde geocentric motion)",
@@ -455,23 +464,36 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["elp_2000_82", "meeus_aa"],
   },
   Mercury: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 4.092339,
-    orbitalPeriodLabel: "87.97 d (0.24 yr)",
+    heliocentricMeanDailyMotionDeg: 4.092339,
+    geocentricMeanDailyMotionDeg: 0.985609,
+    geocentricTypicalDirectDegPerDay: 1.383,
+    geocentricSpeedRangeDegPerDay: [-1.4, 2.2],
+    orbitalPeriodLabel: "87.97 d heliocentric (0.24 yr; stays within ~28° of Sun geocentrically)",
     synodicPeriodDays: 115.88,
     retrogradeCadence: "~3 times per year (~21\u201324 days each)",
     nakedEye: true,
     citations: ["jpl_standish", "meeus_aa"],
   },
   Venus: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 1.60213,
-    orbitalPeriodLabel: "224.70 d (0.62 yr)",
+    heliocentricMeanDailyMotionDeg: 1.60213,
+    geocentricMeanDailyMotionDeg: 0.985609,
+    geocentricTypicalDirectDegPerDay: 1.2,
+    geocentricSpeedRangeDegPerDay: [-0.63, 1.26],
+    orbitalPeriodLabel: "224.70 d heliocentric (0.62 yr; stays within ~47° of Sun geocentrically)",
     synodicPeriodDays: 583.92,
     retrogradeCadence: "Every ~19 months (~584 d; ~40\u201342 days each)",
     nakedEye: true,
     citations: ["jpl_standish", "meeus_aa"],
   },
   Mars: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 0.524033,
+    heliocentricMeanDailyMotionDeg: 0.524033,
+    geocentricMeanDailyMotionDeg: 0.524033,
     orbitalPeriodLabel: "686.98 d (1.88 yr)",
     synodicPeriodDays: 779.94,
     retrogradeCadence: "Every ~26 months (~780 d; ~60\u201380 days each)",
@@ -479,7 +501,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   Jupiter: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 0.083087,
+    heliocentricMeanDailyMotionDeg: 0.083087,
+    geocentricMeanDailyMotionDeg: 0.083087,
     orbitalPeriodLabel: "4,332.8 d (11.86 yr)",
     synodicPeriodDays: 398.88,
     retrogradeCadence: "Every ~13 months (~399 d; ~120 days each)",
@@ -487,7 +512,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   Saturn: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 0.03347,
+    heliocentricMeanDailyMotionDeg: 0.03347,
+    geocentricMeanDailyMotionDeg: 0.03347,
     orbitalPeriodLabel: "10,755.9 d (29.45 yr)",
     synodicPeriodDays: 378.1,
     retrogradeCadence: "Every ~12.4 months (~378 d; ~138 days each)",
@@ -495,7 +523,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   Uranus: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 0.011731,
+    heliocentricMeanDailyMotionDeg: 0.011731,
+    geocentricMeanDailyMotionDeg: 0.011731,
     orbitalPeriodLabel: "30,687.4 d (84.02 yr)",
     synodicPeriodDays: 369.66,
     retrogradeCadence: "Every ~12.1 months (~370 d; ~150 days each)",
@@ -503,7 +534,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   Neptune: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 0.005981,
+    heliocentricMeanDailyMotionDeg: 0.005981,
+    geocentricMeanDailyMotionDeg: 0.005981,
     orbitalPeriodLabel: "60,189.7 d (164.79 yr)",
     synodicPeriodDays: 367.49,
     retrogradeCadence: "Every ~12.1 months (~367 d; ~158 days each)",
@@ -511,7 +545,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   Pluto: {
+    motionFrame: "heliocentric",
     meanDailyMotionDeg: 0.003976,
+    heliocentricMeanDailyMotionDeg: 0.003976,
+    geocentricMeanDailyMotionDeg: 0.003976,
     orbitalPeriodLabel: "90,553.0 d (247.92 yr)",
     synodicPeriodDays: 366.74,
     retrogradeCadence: "Every ~12.1 months (~367 d; ~160 days each)",
@@ -519,7 +556,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["jpl_standish", "meeus_aa"],
   },
   "North Node": {
+    motionFrame: "geocentric",
     meanDailyMotionDeg: -0.052954,
+    geocentricMeanDailyMotionDeg: -0.052954,
+    heliocentricMeanDailyMotionDeg: null,
     orbitalPeriodLabel: "18.61 yr retrograde nodal cycle (mean)",
     synodicPeriodDays: 346.62,
     retrogradeCadence: "Mean node always regresses; True (osculating) node alternates briefly direct/retrograde",
@@ -527,7 +567,10 @@ export const SYNODIC_ORBITAL_FACTS = deepFreeze({
     citations: ["meeus_aa", "elp_2000_82"],
   },
   "South Node": {
+    motionFrame: "geocentric",
     meanDailyMotionDeg: -0.052954,
+    geocentricMeanDailyMotionDeg: -0.052954,
+    heliocentricMeanDailyMotionDeg: null,
     orbitalPeriodLabel: "18.61 yr retrograde nodal cycle (mean, opposite North Node)",
     synodicPeriodDays: 346.62,
     retrogradeCadence: "Mean node always regresses; True (osculating) node alternates briefly direct/retrograde",

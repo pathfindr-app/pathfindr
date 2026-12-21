@@ -187,6 +187,21 @@ const COPY_BARE_SIGN_RE = new RegExp(
   "gi"
 );
 
+const COPY_SCOPED_NATAL_SIGN_FIRST_RE = new RegExp(
+  `\\b(?:your|my|natal|birth)\\s+(${SIGN_NAMES_PATTERN})\\s+(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Rising|Midheaven|MC|Descendant|IC|North\\s+Node|South\\s+Node)\\b`,
+  "gi"
+);
+
+const COPY_SCOPED_LIVE_SIGN_FIRST_RE = new RegExp(
+  `\\b(?:live|transiting|transit|tonight'?s|current)\\s+(${SIGN_NAMES_PATTERN})\\s+(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|North\\s+Node|South\\s+Node)\\b`,
+  "gi"
+);
+
+const COPY_BARE_SIGN_FIRST_RE = new RegExp(
+  `\\b(${SIGN_NAMES_PATTERN})\\s+(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|North\\s+Node|South\\s+Node)\\b`,
+  "gi"
+);
+
 const COPY_SIGN_EXEMPT_PREFIX_RE =
   /\b(?:your|my|natal|birth|live|transiting|transit|tonight'?s|current|new|full|crescent|gibbous|quarter|eclipse|super|blood|blue|harvest|compare|contrast|versus|vs\.?|same|hypothetically|example|e\.g\.|such\s+as|like|imagine|suppose|if|when|whether|next|upcoming|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|until|through|by|between|around|becomes?|turns?|in\s+\d{4})[\s\u00b7:\-\u2013\u2014]*$/i;
 
@@ -245,9 +260,10 @@ function resolveBirthDateBounds(truthSnapshot) {
   return null;
 }
 
-function textCitesDifferentObservationDate(text, truthSnapshot) {
+function findDifferentObservationDateSpans(text, truthSnapshot) {
+  const spans = [];
   const obsJd = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc);
-  if (obsJd === null || typeof text !== "string" || !text) return false;
+  if (obsJd === null || typeof text !== "string" || !text) return spans;
   const obsDate = new Date((obsJd - 2440587.5) * 86400000.0);
   const obsYear = obsDate.getUTCFullYear();
   const obsMs = obsDate.getTime();
@@ -270,9 +286,13 @@ function textCitesDifferentObservationDate(text, truthSnapshot) {
         if (/\b(?:born|birth(?:day|date)?|natal)\b/i.test(prefix)) continue;
       }
     }
-    return true;
+    spans.push({ start: m.index, end: m.index + m[0].length });
   }
-  return false;
+  return spans;
+}
+
+function textCitesDifferentObservationDate(text, truthSnapshot) {
+  return findDifferentObservationDateSpans(text, truthSnapshot).length > 0;
 }
 
 /**
@@ -343,17 +363,91 @@ function hasLaw3ConstellationAspectCopy(text) {
   return false;
 }
 
+const PRESENT_TIME_ANCHOR_RE =
+  /\b(?:tonight(?:'s)?|today(?:'s)?|right\s+now|currently|at\s+this\s+moment|this\s+evening|this\s+morning)\b/i;
+
+const PRESENT_TIME_ANCHOR_GLOBAL_RE =
+  /\b(?:tonight(?:'s)?|today(?:'s)?|right\s+now|currently|at\s+this\s+moment|this\s+evening|this\s+morning)\b/gi;
+
+const CLAUSE_BOUNDARY_GLOBAL_RE =
+  /[.!?;]|(?:\r?\n)+|,?\s*\b(?:while|whereas|meanwhile|although|though|but)\b/gi;
+
+function extractClauseWindow(text, matchIdx) {
+  if (typeof text !== "string" || !text) return { curClause: "", curStart: 0, prevClause: "" };
+  const clauses = [];
+  let cursor = 0;
+  for (const m of text.matchAll(CLAUSE_BOUNDARY_GLOBAL_RE)) {
+    const segStart = cursor;
+    const segEnd = m.index;
+    if (segEnd > segStart && text.slice(segStart, segEnd).trim().length > 0) {
+      clauses.push({ start: segStart, end: segEnd, text: text.slice(segStart, segEnd) });
+    }
+    cursor = m.index + m[0].length;
+  }
+  if (cursor < text.length && text.slice(cursor).trim().length > 0) {
+    clauses.push({ start: cursor, end: text.length, text: text.slice(cursor) });
+  }
+  if (clauses.length === 0) {
+    return { curClause: text, curStart: 0, prevClause: "" };
+  }
+  let curIdx = clauses.length - 1;
+  for (let i = 0; i < clauses.length; i++) {
+    if (matchIdx < clauses[i].end) {
+      curIdx = i;
+      break;
+    }
+  }
+  const cur = clauses[curIdx];
+  const prev = curIdx > 0 ? clauses[curIdx - 1] : null;
+  return {
+    curClause: cur.text,
+    curStart: cur.start,
+    prevClause: prev ? prev.text : "",
+  };
+}
+
+function localClauseCitesDifferentDate(text, matchIdx, truthSnapshot) {
+  const { curClause, prevClause } = extractClauseWindow(text, matchIdx);
+  const diffDateSpans = findDifferentObservationDateSpans(curClause, truthSnapshot);
+  const anchorMatches = [...curClause.matchAll(PRESENT_TIME_ANCHOR_GLOBAL_RE)];
+
+  if (diffDateSpans.length > 0) {
+    // If an explicit present-tense anchor appears AFTER all cited different dates in this
+    // local sub-clause, it overrides the earlier date reference for the governed live claim.
+    if (anchorMatches.length > 0) {
+      const lastDiffDateEnd = diffDateSpans[diffDateSpans.length - 1].end;
+      const lastAnchorStart = anchorMatches[anchorMatches.length - 1].index;
+      if (lastAnchorStart >= lastDiffDateEnd) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Never exempt a local sub-clause governed by an explicit present-tense anchor
+  if (anchorMatches.length > 0 || PRESENT_TIME_ANCHOR_RE.test(curClause)) {
+    return false;
+  }
+
+  if (prevClause && textCitesDifferentObservationDate(prevClause, truthSnapshot)) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Audit explicit planetary sign assertions in prose copy against `truthSnapshot`
  * (`natalByName` / `liveByName`), returning an array of mismatch objects.
+ * Supports both `<Body> in <Sign>` and `<Sign> <Body>` orderings, with
+ * date-exclusion scoped strictly to the local clause/sentence (and immediate
+ * date-introducing lead-in when not overridden by a present-tense anchor)!
  */
 function findCopySignMismatches(text, truthSnapshot) {
   const mismatches = [];
   if (typeof text !== "string" || !text || !truthSnapshot) return mismatches;
-  const citesOtherDate = textCitesDifferentObservationDate(text, truthSnapshot);
   const seenSpans = new Set();
 
-  const checkMatch = (rawBody, claimedSign, scope, spanKey) => {
+  const checkMatch = (rawBody, claimedSign, scope, spanKey, matchIdx) => {
     if (seenSpans.has(spanKey)) return;
     seenSpans.add(spanKey);
     const bodyKey = canonicalBodyName(rawBody);
@@ -375,8 +469,10 @@ function findCopySignMismatches(text, truthSnapshot) {
       return;
     }
 
+    const localCitesOtherDate = localClauseCitesDifferentDate(text, matchIdx, truthSnapshot);
+
     if (scope === "live") {
-      if (citesOtherDate) return;
+      if (localCitesOtherDate) return;
       const actual = truthSnapshot.liveByName?.[bodyKey];
       if (!actual?.tropical?.signName) return;
       if (actual.tropical.signName.toLowerCase() !== claimedLower) {
@@ -391,8 +487,8 @@ function findCopySignMismatches(text, truthSnapshot) {
       return;
     }
 
-    // Bare "<Body> (is )?in <Sign>": passes if it matches EITHER natal OR live snapshot
-    if (citesOtherDate) return;
+    // Bare `<Body> (is )?in <Sign>` or `<Sign> <Body>`: passes if it matches EITHER natal OR live snapshot
+    if (localCitesOtherDate) return;
     const natalActual = truthSnapshot.natalByName?.[bodyKey];
     const liveActual = truthSnapshot.liveByName?.[bodyKey];
     if (!natalActual && !liveActual) return;
@@ -414,11 +510,19 @@ function findCopySignMismatches(text, truthSnapshot) {
 
   for (const m of text.matchAll(COPY_SCOPED_NATAL_SIGN_RE)) {
     const bodyStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
-    checkMatch(m[1], m[2], "natal", `${bodyStart}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`);
+    checkMatch(m[1], m[2], "natal", `${bodyStart}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`, m.index);
   }
   for (const m of text.matchAll(COPY_SCOPED_LIVE_SIGN_RE)) {
     const bodyStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
-    checkMatch(m[1], m[2], "live", `${bodyStart}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`);
+    checkMatch(m[1], m[2], "live", `${bodyStart}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`, m.index);
+  }
+  for (const m of text.matchAll(COPY_SCOPED_NATAL_SIGN_FIRST_RE)) {
+    const signStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
+    checkMatch(m[2], m[1], "natal", `sf:${signStart}:${m[2].toLowerCase()}:${m[1].toLowerCase()}`, m.index);
+  }
+  for (const m of text.matchAll(COPY_SCOPED_LIVE_SIGN_FIRST_RE)) {
+    const signStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
+    checkMatch(m[2], m[1], "live", `sf:${signStart}:${m[2].toLowerCase()}:${m[1].toLowerCase()}`, m.index);
   }
   for (const m of text.matchAll(COPY_BARE_SIGN_RE)) {
     const spanKey = `${m.index}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`;
@@ -426,7 +530,15 @@ function findCopySignMismatches(text, truthSnapshot) {
     const prefix = text.slice(Math.max(0, m.index - 45), m.index);
     const suffix = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
     if (COPY_SIGN_EXEMPT_PREFIX_RE.test(prefix) || COPY_SIGN_EXEMPT_SUFFIX_RE.test(suffix)) continue;
-    checkMatch(m[1], m[2], "any", spanKey);
+    checkMatch(m[1], m[2], "any", spanKey, m.index);
+  }
+  for (const m of text.matchAll(COPY_BARE_SIGN_FIRST_RE)) {
+    const spanKey = `sf:${m.index}:${m[2].toLowerCase()}:${m[1].toLowerCase()}`;
+    if (seenSpans.has(spanKey)) continue;
+    const prefix = text.slice(Math.max(0, m.index - 45), m.index);
+    const suffix = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
+    if (COPY_SIGN_EXEMPT_PREFIX_RE.test(prefix) || COPY_SIGN_EXEMPT_SUFFIX_RE.test(suffix)) continue;
+    checkMatch(m[2], m[1], "any", spanKey, m.index);
   }
 
   return mismatches;
@@ -881,10 +993,7 @@ export function computeVerifiedTruthSnapshot({
     tzOffsetStr: obsTzOffsetStr,
     lonDeg: obsLonDeg,
   });
-  const nextHourBodies = [
-    ...computeSolarSystem(nextHourTimeState, obsLatDeg),
-    computePluto(nextHourTimeState, obsLatDeg),
-  ];
+  const nextHourBodies = computeSolarSystem(nextHourTimeState, obsLatDeg);
   const nextHourLonByName = new Map(
     nextHourBodies.map((nb) => [nb.name, toFiniteNumberOrNull(nb.eclLonDeg)])
   );
@@ -894,10 +1003,7 @@ export function computeVerifiedTruthSnapshot({
     tzOffsetStr: obsTzOffsetStr,
     lonDeg: obsLonDeg,
   });
-  const next12hBodies = [
-    ...computeSolarSystem(next12hTimeState, obsLatDeg),
-    computePluto(next12hTimeState, obsLatDeg),
-  ];
+  const next12hBodies = computeSolarSystem(next12hTimeState, obsLatDeg);
   const next12hLonByName = new Map(
     next12hBodies.map((nb) => [nb.name, toFiniteNumberOrNull(nb.eclLonDeg)])
   );
@@ -907,16 +1013,20 @@ export function computeVerifiedTruthSnapshot({
   const liveByName = Object.create(null);
 
   for (const b of liveRawBodies) {
+    // Use canonical geocentric J2000 ICRF vector for IAU host constellation consistency,
+    // and topocentric J2000 vector for exact observer horizon Alt/Az & disc projection.
+    const geoVec = b.j2000GeoVec || b.j2000Vec;
+    const topoVec = b.j2000TopoVec || b.j2000Vec;
     const rec = reconcileTropicalAndIau({
       eclLonDeg: b.eclLonDeg,
-      j2000Vec: b.j2000Vec,
+      j2000Vec: geoVec,
       jdUtc: skyState.timeState.jdUtc,
       obliquityDeg: skyState.timeState.obliquityDeg,
       catalogs,
     });
     if (!rec) continue;
 
-    const horizontal = projectJ2000ToLiveAltAz(rec.astronomical.j2000Vec, skyState.skyMatrix);
+    const horizontal = projectJ2000ToLiveAltAz(topoVec || rec.astronomical.j2000Vec, skyState.skyMatrix);
     const discProj = horizontal ? altAzToDisc(horizontal.altDeg, horizontal.azDeg) : null;
     const disc = discProj
       ? {

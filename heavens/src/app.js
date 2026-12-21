@@ -26,10 +26,10 @@ import {
 } from "./data/esoteric-lexicon.js";
 import { loadCatalogs } from "./ephemeris/catalog-loader.js";
 import {
-  buildPrecessionMatrix,
+  buildPrecessionNutationMatrix,
   classifyLunarPhase,
+  computeBodyEclipticLonDeg,
   computeDeltaTSec,
-  computePluto,
   computeSkyState,
   computeSolarSystem,
   computeTimeState,
@@ -46,6 +46,7 @@ import {
   isAstrologicalTarget,
   isConstellationTarget,
   j2000VecToEquatorial,
+  projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
 } from "./ephemeris/compass-engine.js";
 import { computeVerifiedTruthSnapshot } from "./ephemeris/truth-engine.js";
@@ -676,6 +677,14 @@ async function main() {
         body.is-studio-render #mobile-chalk-stage-bar,
         body.is-studio-render #mobile-chalk-stage-bar.mobile-chalk-stage-bar {
           top: ${effectiveTop + 92}px !important;
+        }
+        body.is-studio-render #mobile-focus-whisper,
+        body.is-studio-render #mobile-focus-whisper.mobile-focus-whisper {
+          top: ${effectiveTop + 140}px !important;
+        }
+        body.is-studio-render #mobile-edge-timeline,
+        body.is-studio-render #mobile-edge-timeline.mobile-edge-timeline {
+          top: ${effectiveTop + 184}px !important;
         }
         body.is-studio-render #top-bar {
           padding-left: 16px !important;
@@ -1344,6 +1353,16 @@ async function main() {
     activePersonaId: resolveActivePersonaId(birthProfile),
     observationDate: null,
     truthSnapshot: null,
+    natalChart,
+    theme: initialPreset,
+    veil: "figures",
+    layers: {
+      showGoldMarkers: true,
+      showCyanMarkers: true,
+      showAspectBeams: false,
+      showMyAspectsOnSky: true,
+    },
+    observer: localProfile,
     activeMode: initialMode,
     activeView: isTarotIntro ? "tarot" : "sky",
   });
@@ -3028,6 +3047,8 @@ async function main() {
     },
     onExpandOverlay: () => syncMobileStageShift(),
     onCloseOverlay: () => syncMobileStageShift(),
+    stateBus,
+    getCatalogs: () => catalogs,
   });
   constellationInspector.setPreset(initialPreset);
   btnDossierClose?.addEventListener("click", (e) => {
@@ -3078,6 +3099,7 @@ async function main() {
     stageEl,
     leftMarginEl,
     rightMarginEl,
+    stateBus,
     onSwitchMode: (mode) => {
       if (mode === "local" || mode === "birth") {
         setMode(mode);
@@ -3652,6 +3674,16 @@ async function main() {
     return r < 0 ? r + 360 : r;
   }
 
+  function resolveActiveObliquityDeg(jdTtOverride = null) {
+    const skyObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg);
+    if (jdTtOverride == null && skyObl !== null) return skyObl;
+    const jdTt = toFiniteNumberOrNull(jdTtOverride ?? currentSkyState?.timeState?.jdTt)
+      ?? (toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc) !== null
+        ? currentSkyState.timeState.jdUtc + computeDeltaTSec(currentSkyState.timeState.jdUtc) / 86400.0
+        : 2451545.0);
+    return trueObliquityDeg(jdTt);
+  }
+
   function buildFallbackRetrogradeLoop(planetName, centerJdUtc) {
     const spanMap = {
       Mercury: 34,
@@ -3667,6 +3699,9 @@ async function main() {
     const steps = 64;
     const rawPts = [];
     const lons = [];
+    const activeLatDeg = toFiniteNumberOrNull(
+      activeMode === "birth" ? birthProfile?.latDeg : localProfile?.latDeg
+    ) ?? MAUI_BENCHMARK.latDeg;
 
     for (let i = 0; i <= steps; i++) {
       const frac = i / steps;
@@ -3679,13 +3714,9 @@ async function main() {
         lstDeg: 0,
         obliquityDeg: oblDeg,
       };
-      let b = null;
-      if (planetName === "Pluto") {
-        b = computePluto(sampleTime, localProfile.latDeg);
-      } else {
-        const bodies = computeSolarSystem(sampleTime, localProfile.latDeg);
-        b = bodies.find((x) => x.name === planetName) || null;
-      }
+      // computeSolarSystem() natively returns all 10 canonical bodies including Pluto
+      const bodies = computeSolarSystem(sampleTime, activeLatDeg);
+      const b = bodies.find((x) => x.name === planetName) || null;
       if (!b) continue;
       // Use canonical J2000 unit vector directly (zero double-precession vs of-date raDeg/decDeg!)
       const hasJ2000 = Array.isArray(b.j2000Vec) && b.j2000Vec.length >= 3
@@ -3700,7 +3731,7 @@ async function main() {
         const dx = Math.cos(dec) * Math.cos(ra);
         const dy = Math.cos(dec) * Math.sin(ra);
         const dz = Math.sin(dec);
-        const P = buildPrecessionMatrix(jd);
+        const P = buildPrecessionNutationMatrix(jd);
         const jx = P[0] * dx + P[1] * dy + P[2] * dz;
         const jy = P[3] * dx + P[4] * dy + P[5] * dz;
         const jz = P[6] * dx + P[7] * dy + P[8] * dz;
@@ -3712,12 +3743,14 @@ async function main() {
         continue;
       }
       rawPts.push([ex, ey, ez]);
-      const eclLon = toFiniteNumberOrNull(b.eclLonDeg);
+      // Strict coordinate-frame purity: use canonical tropical ecliptic longitude from ephemeris.js
+      const eclLon = toFiniteNumberOrNull(b.eclLonDeg)
+        ?? toFiniteNumberOrNull(computeBodyEclipticLonDeg(planetName, jdTt));
       if (eclLon !== null) {
         lons.push(mod360(eclLon));
       } else {
-        const obRad = oblDeg * Math.PI / 180;
-        const lonRad = Math.atan2(ey * Math.cos(obRad) + ez * Math.sin(obRad), ex);
+        const j2000OblRad = (meanObliquityDeg(2451545.0) * Math.PI) / 180;
+        const lonRad = Math.atan2(ey * Math.cos(j2000OblRad) + ez * Math.sin(j2000OblRad), ex);
         lons.push(mod360(lonRad * 180 / Math.PI));
       }
     }
@@ -3822,13 +3855,18 @@ async function main() {
     document.body.classList.remove("has-sky-demo");
     stearnsMargins.setDemoExpanded?.(false);
     stearnsMargins.setActiveDemoState?.(null);
-    if (prevFormulaStack) {
+    stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_DEMO, { activeDemo: null, activeWedges: [] });
+    if (prevFormulaStack && prevFormulaStack.length > 0) {
       replaceAtlasStack(prevFormulaStack, prevFormulaStack[0] ?? null, { preserveReadingContext: true });
+    } else {
+      if (prevFormulaStack) {
+        replaceAtlasStack([], null, { preserveReadingContext: true });
+      }
+      stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: true });
     }
     if (preservePersonalOverlay && showMyAspectsOnSky && activeMode !== "birth" && !isGuidedTourOpen) {
       applyAmbientPersonalAspects();
     }
-    stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: true });
     if (typeof syncFullScreenHud === "function") syncFullScreenHud();
   }
 
@@ -3866,7 +3904,7 @@ async function main() {
     if (natalChart?.sunSign) natalAnchors.push({ label: "Natal Sun", bodyName: "Sun", lonDeg: natalChart.sunSign.eclLonDeg, sign: natalChart.sunSign.name, degFormatted: natalChart.sunSign.degFormatted, house: natalChart.sunSign.house });
     if (natalChart?.moonSign) natalAnchors.push({ label: "Natal Moon", bodyName: "Moon", lonDeg: natalChart.moonSign.eclLonDeg, sign: natalChart.moonSign.name, degFormatted: natalChart.moonSign.degFormatted, house: natalChart.moonSign.house });
     if (!birthProfile?.timeUnknown && natalChart?.risingSign) natalAnchors.push({ label: "Natal Rising", bodyName: "Ascendant", lonDeg: natalChart.risingSign.eclLonDeg, sign: natalChart.risingSign.name, degFormatted: natalChart.risingSign.degFormatted, house: 1 });
-    if (!birthProfile?.timeUnknown && natalChart?.mcSign) natalAnchors.push({ label: "Natal MC", bodyName: "Midheaven", lonDeg: natalChart.mcSign.eclLonDeg, sign: natalChart.mcSign.name, degFormatted: natalChart.mcSign.degFormatted, house: 10 });
+    if (!birthProfile?.timeUnknown && natalChart?.mcSign) natalAnchors.push({ label: "Natal MC", bodyName: "Midheaven", lonDeg: natalChart.mcSign.eclLonDeg, sign: natalChart.mcSign.name, degFormatted: natalChart.mcSign.degFormatted, house: natalChart.mcSign.house ?? 10 });
 
     const liveAll = getAllLivePlanets(currentSkyState);
     const byName = new Map();
@@ -3889,30 +3927,33 @@ async function main() {
 
     // Smooth orb-weighted alpha fade so transits glide in/out continuously instead of popping!
     const aspectOrbMax = { Conjunction: 5.0, Opposition: 4.5, Trine: 4.5, Square: 4.5, Sextile: 3.5 };
-    const beams = (currentDailyBrief?.highlights || [])
-      .filter((h) => h.kind === "aspect" && Number.isFinite(h.transitLonDeg) && Number.isFinite(h.natalLonDeg))
-      .slice(0, 6)
-      .map((h) => {
-        const liveBody = byName.get(h.transitBodyName || h.transitPlanet);
-        const orbMax = aspectOrbMax[h.aspectName] || 4.5;
-        const orbDeg = toFiniteNumberOrNull(h.orbDeg) ?? 0.0;
-        const t = Math.max(0.0, Math.min(1.0, (orbMax - orbDeg) / Math.max(0.5, orbMax * 0.45)));
-        const smoothAlpha = t * t * (3.0 - 2.0 * t);
-        return {
-          fromLonDeg: liveBody?.eclLonDeg ?? h.transitLonDeg,
-          fromVec: liveBody?.j2000Vec || null,
-          fromName: h.transitBodyName || h.transitPlanet || liveBody?.name || "",
-          toName: h.natalPointLabel || h.natalLabel || (h.natalBodyName ? `Natal ${h.natalBodyName}` : (h.natalPlanet ? `Natal ${h.natalPlanet}` : "")),
-          toLonDeg: h.natalLonDeg,
-          aspectName: h.aspectName,
-          angleDeg: h.angleDeg,
-          orbDeg,
-          tone: h.tone || "flow",
-          alpha: Math.max(0.18, smoothAlpha),
-          label: h.headline || h.title,
-          highlight: h,
-        };
+    const beams = [];
+    for (const h of currentDailyBrief?.highlights || []) {
+      if (beams.length >= 6) break;
+      if (h?.kind !== "aspect") continue;
+      const transitLon = toFiniteNumberOrNull(h.transitLonDeg);
+      const natalLon = toFiniteNumberOrNull(h.natalLonDeg);
+      const orbDeg = toFiniteNumberOrNull(h.orbDeg);
+      if (transitLon === null || natalLon === null || orbDeg === null) continue;
+      const liveBody = byName.get(h.transitBodyName || h.transitPlanet);
+      const orbMax = aspectOrbMax[h.aspectName] || 4.5;
+      const t = Math.max(0.0, Math.min(1.0, (orbMax - orbDeg) / Math.max(0.5, orbMax * 0.45)));
+      const smoothAlpha = t * t * (3.0 - 2.0 * t);
+      beams.push({
+        fromLonDeg: toFiniteNumberOrNull(liveBody?.eclLonDeg) ?? transitLon,
+        fromVec: liveBody?.j2000Vec || null,
+        fromName: h.transitBodyName || h.transitPlanet || liveBody?.name || "",
+        toName: h.natalPointLabel || h.natalLabel || (h.natalBodyName ? `Natal ${h.natalBodyName}` : (h.natalPlanet ? `Natal ${h.natalPlanet}` : "")),
+        toLonDeg: natalLon,
+        aspectName: h.aspectName,
+        angleDeg: toFiniteNumberOrNull(h.angleDeg),
+        orbDeg,
+        tone: h.tone || "flow",
+        alpha: Math.max(0.18, smoothAlpha),
+        label: h.headline || h.title,
+        highlight: h,
       });
+    }
     lastAmbientAspectBeams = beams;
 
     // Interactive Gold / Cyan / Both layer overlay — clean independent layers (never forces sign-dump on all planets!)
@@ -3945,17 +3986,8 @@ async function main() {
   let lastCompassDiagramSig = "";
 
   function getAllLivePlanets(skyState) {
-    if (!skyState || !Array.isArray(skyState.planets)) return [];
-    if (cachedCompassPlanetsSkyRef === skyState) return cachedCompassPlanets;
-    const hasPluto = skyState.planets.some(
-      (p) => p?.name === "Pluto" || p?.entityIndex === ENTITY_SLOTS.PLANET_IDS.Pluto
-    );
-    const safeLat = toFiniteNumberOrNull(skyState.latDeg);
-    cachedCompassPlanets = (!hasPluto && skyState.timeState && safeLat !== null)
-      ? [...skyState.planets, computePluto(skyState.timeState, safeLat)]
-      : skyState.planets;
-    cachedCompassPlanetsSkyRef = skyState;
-    return cachedCompassPlanets;
+    // computeSolarSystem() / computeSkyState() natively includes all 10 canonical bodies including Pluto.
+    return Array.isArray(skyState?.planets) ? skyState.planets : [];
   }
 
   function formatCompactRaDecLabel(vec, prefix = "Sky") {
@@ -4367,8 +4399,8 @@ async function main() {
           const isAstroMode = evalRes?.mode === "astrological_aspect";
           const sepDeg = toFiniteNumberOrNull(evalRes?.sepDeg);
           const eclDelta = isAstroMode ? toFiniteNumberOrNull(evalRes?.eclDelta) : null;
-          const displayDeg = isAstroMode && eclDelta !== null ? eclDelta : (sepDeg ?? 0);
-          const clampedDeg = Math.max(0, Math.min(180, displayDeg));
+          const displayDeg = isAstroMode && eclDelta !== null ? eclDelta : sepDeg;
+          const clampedDeg = displayDeg !== null ? Math.max(0, Math.min(180, displayDeg)) : 0;
           const rad = (clampedDeg * Math.PI) / 180;
           const cx = 148, cy = 86, r = 64;
           const halfRad = rad * 0.5;
@@ -4382,9 +4414,11 @@ async function main() {
           const aBx = cx + Math.sin(halfRad) * arcR;
           const aBy = cy - Math.cos(halfRad) * arcR;
           const largeArc = clampedDeg > 180 ? 1 : 0;
-          const badgeShort = isAstroMode && evalRes?.aspectMatch
-            ? `${clampedDeg.toFixed(1)}\u00b0 ${evalRes.aspectMatch.name.toUpperCase()}`
-            : `${clampedDeg.toFixed(1)}\u00b0 ARC`;
+          const badgeShort = displayDeg === null
+            ? "MEASURE"
+            : (isAstroMode && evalRes?.aspectMatch
+                ? `${clampedDeg.toFixed(1)}\u00b0 ${evalRes.aspectMatch.name.toUpperCase()}`
+                : `${clampedDeg.toFixed(1)}\u00b0 ARC`);
 
           const lonA = isAstroMode ? toFiniteNumberOrNull(liveA.eclLonDeg) : null;
           const lonB = isAstroMode ? toFiniteNumberOrNull(liveB.eclLonDeg) : null;
@@ -4496,7 +4530,6 @@ async function main() {
               const findNextLon = (pt) => {
                 if (pt.isNatal) return toFiniteNumberOrNull(pt.eclLonDeg);
                 const bName = String(pt.bodyName || "").trim();
-                if (bName === "Pluto") return toFiniteNumberOrNull(computePluto(nextTime, currentSkyState.latDeg)?.eclLonDeg);
                 const found = (nextSol || []).find((p) => p.name === bName);
                 return toFiniteNumberOrNull(found?.eclLonDeg);
               };
@@ -4671,6 +4704,7 @@ async function main() {
     });
   }
 
+  let lastCompassArcLabelSig = "";
   function syncCompassArcLabel() {
     if (!skyCompassArcLabelEl) return;
     if (
@@ -4681,17 +4715,11 @@ async function main() {
       isFsPureSky ||
       currentView !== "zenith"
     ) {
-      skyCompassArcLabelEl.hidden = true;
-      if (!compassState.active) {
+      if (!skyCompassArcLabelEl.hidden) skyCompassArcLabelEl.hidden = true;
+      if (!compassState.active && skyCompassArcLabelEl.textContent !== "") {
         skyCompassArcLabelEl.textContent = "";
-        stateBus.markSurfaceSynced("brassCompass", {
-          active: false,
-          domain: null,
-          readout: "",
-        });
-      } else {
-        stateBus.markSurfaceSynced("brassCompass", { active: true });
       }
+      lastCompassArcLabelSig = "";
       return;
     }
     const demoState = engine.getSkyDemoState?.() ?? null;
@@ -4707,16 +4735,21 @@ async function main() {
           ? `\u0394\u03bb ${eclDeg.toFixed(1)}\u00b0 \u00b7 ${gcDeg.toFixed(1)}\u00b0 sky`
           : `${degVal.toFixed(1)}\u00b0`;
         skyCompassArcLabelEl.hidden = false;
-        skyCompassArcLabelEl.textContent = labelText;
+        if (skyCompassArcLabelEl.textContent !== labelText) {
+          skyCompassArcLabelEl.textContent = labelText;
+        }
         skyCompassArcLabelEl.style.transform = `translate3d(${Math.round(proj.clientX)}px, ${Math.round(proj.clientY)}px, 0) translate(-50%, -120%)`;
-        stateBus.markSurfaceSynced("brassCompass", {
-          active: true,
-          readout: labelText,
-        });
+        if (labelText !== lastCompassArcLabelSig) {
+          lastCompassArcLabelSig = labelText;
+          stateBus.markSurfaceSynced("brassCompass", {
+            active: true,
+            readout: labelText,
+          });
+        }
         return;
       }
     }
-    skyCompassArcLabelEl.hidden = true;
+    if (!skyCompassArcLabelEl.hidden) skyCompassArcLabelEl.hidden = true;
   }
 
   function syncCompassBearingMirrors() {
@@ -4885,7 +4918,8 @@ async function main() {
     if (lower === "descendant" || lower === "dsc") return "Descendant";
     if (lower === "mc" || lower === "midheaven" || lower === "medium coeli") return "Midheaven";
     if (lower === "ic" || lower === "imum coeli" || lower === "imumcoeli") return "IC";
-    if (lower === "north node" || lower === "northnode" || lower === "true node" || lower === "mean node") return "North Node";
+    if (lower === "mean node" || lower === "meannode" || lower === "mean north node" || lower === "meannorthnode") return "Mean North Node";
+    if (lower === "north node" || lower === "northnode" || lower === "true node" || lower === "truenode" || lower === "true north node") return "North Node";
     if (lower === "south node" || lower === "southnode") return "South Node";
     return stripped || "Natal";
   }
@@ -4897,6 +4931,7 @@ async function main() {
     if (canonical === "Descendant") return natalChart.descendantSign || null;
     if (canonical === "Midheaven") return natalChart.mcSign || null;
     if (canonical === "IC") return natalChart.icSign || null;
+    if (canonical === "Mean North Node") return natalChart.meanNorthNodeSign || null;
     if (canonical === "North Node") return natalChart.northNodeSign || null;
     if (canonical === "South Node") return natalChart.southNodeSign || null;
     const lowerC = canonical.toLowerCase();
@@ -4915,9 +4950,10 @@ async function main() {
     const validLon = toFiniteNumberOrNull(fallbackLonDeg ?? entry?.eclLonDeg);
     if (validLon === null) return null;
     const birthJdUtc = toFiniteNumberOrNull(natalChart?.timeState?.jdUtc) ?? currentSkyState?.timeState?.jdUtc;
+    const birthJdTt = toFiniteNumberOrNull(natalChart?.timeState?.jdTt)
+      ?? (toFiniteNumberOrNull(birthJdUtc) !== null ? birthJdUtc + computeDeltaTSec(birthJdUtc) / 86400.0 : null);
     const birthOblDeg = toFiniteNumberOrNull(natalChart?.timeState?.obliquityDeg)
-      ?? toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg)
-      ?? 23.43929111;
+      ?? resolveActiveObliquityDeg(birthJdTt);
     return eclipticLonLatToJ2000Vec(validLon, 0, birthJdUtc, birthOblDeg);
   }
 
@@ -5284,11 +5320,13 @@ async function main() {
     // Sample target J2000 unit vector at current JD, then precess J2000 -> of-date before computing enuZ
     let uVec = Array.isArray(vec) && vec.length >= 3 ? vec : null;
     if (!uVec && Number.isFinite(lonDeg)) {
-      uVec = eclipticLonLatToJ2000Vec(lonDeg, 0, baseJd + curMin / 1440.0, currentSkyState?.timeState?.obliquityDeg ?? 23.4393);
+      const targetJdUtc = baseJd + curMin / 1440.0;
+      const targetJdTt = targetJdUtc + computeDeltaTSec(targetJdUtc) / 86400.0;
+      uVec = eclipticLonLatToJ2000Vec(lonDeg, 0, targetJdUtc, trueObliquityDeg(targetJdTt));
     }
     if (!uVec) return false;
 
-    const P = buildPrecessionMatrix(baseJd + curMin / 1440.0);
+    const P = buildPrecessionNutationMatrix(baseJd + curMin / 1440.0);
     const px = P[0] * uVec[0] + P[3] * uVec[1] + P[6] * uVec[2];
     const py = P[1] * uVec[0] + P[4] * uVec[1] + P[7] * uVec[2];
     const pz = P[2] * uVec[0] + P[5] * uVec[1] + P[8] * uVec[2];
@@ -5439,6 +5477,12 @@ async function main() {
     desktopInstruments?.syncSkyContext?.(snap);
     mobileInstruments?.syncViewState?.(snap);
     stearnsMargins?.renderEphemerisGrid?.();
+    stateBus.dispatch(ACTION_TYPES.SET_LAYERS, {
+      showGoldMarkers: Boolean(showGoldMarkers),
+      showCyanMarkers: Boolean(showCyanMarkers),
+      showAspectBeams: Boolean(showAspectBeams),
+      showMyAspectsOnSky: Boolean(showMyAspectsOnSky),
+    });
   }
 
   function toggleSkyOverlayLayer(layerKey) {
@@ -5659,6 +5703,12 @@ async function main() {
     return new Date(ms).toISOString().slice(0, 10) === clean;
   }
 
+  function formatLocalDateIso(date = new Date()) {
+    const d = date instanceof Date ? date : new Date(date);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
   function resolveGuidedPickedDateStr() {
     if (isValidGuidedIsoDate(guidedState.pickedDateStr)) {
       return guidedState.pickedDateStr;
@@ -5673,7 +5723,7 @@ async function main() {
     if (isValidGuidedIsoDate(localProfile?.dateStr)) {
       return localProfile.dateStr;
     }
-    return new Date().toISOString().slice(0, 10);
+    return formatLocalDateIso(new Date());
   }
 
   function syncGuidedDateInput(overrideDateStr = null) {
@@ -6506,7 +6556,7 @@ async function main() {
     const phi = (latDeg * Math.PI) / 180;
     const sinP = Math.sin(phi);
     const cosP = Math.cos(phi);
-    const oblDeg = currentSkyState?.timeState?.obliquityDeg ?? 23.439291;
+    const oblDeg = resolveActiveObliquityDeg();
     const eq = eclipticLonToEqOfDate(lonDeg, oblDeg);
     const lstDeg = lstDegOverride != null ? lstDegOverride : (currentSkyState?.timeState?.lstDeg ?? localBaseTime.lstDeg);
     const ha = ((lstDeg - eq.raDeg) * Math.PI) / 180;
@@ -6538,7 +6588,7 @@ async function main() {
     const phi = (latDeg * Math.PI) / 180;
     const sinP = Math.sin(phi);
     const cosP = Math.cos(phi);
-    const oblDeg = currentSkyState?.timeState?.obliquityDeg ?? 23.439291;
+    const oblDeg = resolveActiveObliquityDeg();
     const lstDeg = lstDegOverride != null ? lstDegOverride : (currentSkyState?.timeState?.lstDeg ?? localBaseTime.lstDeg);
     // North Ecliptic Pole in epoch-of-date equatorial coords: RA = 270°, Dec = 90° - oblDeg
     const ha = ((lstDeg - 270.0) * Math.PI) / 180;
@@ -6582,7 +6632,7 @@ async function main() {
       enuZ = M[2] * vx + M[5] * vy + M[8] * vz;
     } else {
       const jdRef = currentSkyState?.timeState?.jdUtc ?? localBaseTime?.jdUtc;
-      const P = buildPrecessionMatrix(jdRef);
+      const P = buildPrecessionNutationMatrix(jdRef);
       const dx = P[0] * vx + P[3] * vy + P[6] * vz;
       const dy = P[1] * vx + P[4] * vy + P[7] * vz;
       const dz = P[2] * vx + P[5] * vy + P[8] * vz;
@@ -7549,6 +7599,9 @@ async function main() {
     if (mode === "houses_dial") {
       const isNoon = Boolean(birthProfile?.timeUnknown || !natalChart?.risingSign);
       const ascLon = isNoon ? null : toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg);
+      const mcLonDeg = isNoon ? null : toFiniteNumberOrNull(natalChart?.mcSign?.eclLonDeg);
+      const mcHouse = isNoon ? null : (natalChart?.mcSign?.house ?? null);
+      const icHouse = isNoon ? null : (natalChart?.icSign?.house ?? null);
       const ascPt = ascLon !== null ? evalEclipticDiscUv(ascLon) : { clockDeg: 270 };
       const latDeg = toFiniteNumberOrNull(collarCfg.latDeg)
         ?? toFiniteNumberOrNull(birthProfile?.latDeg)
@@ -7561,10 +7614,15 @@ async function main() {
             ? Math.round(directiveHouse)
             : (guidedState.activeHouseHighlight != null
                 ? guidedState.activeHouseHighlight
-                : (collarCfg.activeHouse ?? (beat?.legendKey === "asc" ? 1 : beat?.legendKey === "ic" ? 4 : beat?.legendKey === "dsc" ? 7 : beat?.legendKey === "mc" ? 10 : null))));
+                : (collarCfg.activeHouse ?? (beat?.legendKey === "asc" ? 1 : beat?.legendKey === "ic" ? (natalChart?.icSign?.house ?? 4) : beat?.legendKey === "dsc" ? 7 : beat?.legendKey === "mc" ? (natalChart?.mcSign?.house ?? 10) : null))));
       return {
         ...base,
         ascAngleDeg: ascPt.clockDeg,
+        ascLonDeg: ascLon,
+        mcLonDeg,
+        mcHouse,
+        icHouse,
+        natalChart,
         latDeg,
         activeHouse,
         houseHighlightBodies: isNoon ? [] : (Array.isArray(directive?.spotlight?.houseHighlightBodies) ? directive.spotlight.houseHighlightBodies : []),
@@ -7697,14 +7755,14 @@ async function main() {
       ctx.driveModifier || "",
       ctx.eclLonDeg ?? "",
       ctx.activeHouse ?? "",
-      Math.round((ctx.ascAngleDeg ?? 0) / 2),
+      toFiniteNumberOrNull(ctx.ascAngleDeg) !== null ? Math.round(ctx.ascAngleDeg / 2) : "",
       toFiniteNumberOrNull(ctx.latDeg) !== null ? Math.round(ctx.latDeg * 10) : "",
       ctx.angleDeg ?? "",
-      Math.round((ctx.sweepFrac ?? 1) * 24),
+      Math.round((toFiniteNumberOrNull(ctx.sweepFrac) ?? 1) * 24),
       ctx.activeFocus || "",
-      Math.round((ctx.pointerAngleDeg ?? 0) / 2),
-      Math.round((ctx.jupiterAngleDeg ?? 0) / 2),
-      Math.round((ctx.saturnAngleDeg ?? 0) / 2),
+      toFiniteNumberOrNull(ctx.pointerAngleDeg) !== null ? Math.round(ctx.pointerAngleDeg / 2) : "",
+      toFiniteNumberOrNull(ctx.jupiterAngleDeg) !== null ? Math.round(ctx.jupiterAngleDeg / 2) : "",
+      toFiniteNumberOrNull(ctx.saturnAngleDeg) !== null ? Math.round(ctx.saturnAngleDeg / 2) : "",
       ctx.year ?? "",
       ctx.activeSign || "",
       Boolean(ctx.rotating),
@@ -7837,7 +7895,8 @@ async function main() {
       }
       return step.audioSource.audioUrl || null;
     }
-    return `./assets/audio/guide/${step.clipId || `${lesson.id}_${stepIdx + 1}`}.mp3`;
+    // Legacy static owner-PII MP3 clips are purged; fall back cleanly to live Leda TTS / captioned mode.
+    return null;
   }
 
   function clearGuidedTimers() {
@@ -7964,7 +8023,7 @@ async function main() {
   // ---------------------------------------------------------------------------
   // Optimal Sky Rotation Solver (Astronomy Researcher 4-case exact LST solver)
   // ---------------------------------------------------------------------------
-  function eclipticLonToEqOfDate(lonDeg, oblDeg = 23.439291) {
+  function eclipticLonToEqOfDate(lonDeg, oblDeg = resolveActiveObliquityDeg()) {
     const lam = (mod360(lonDeg) * Math.PI) / 180;
     const eps = (oblDeg * Math.PI) / 180;
     const sl = Math.sin(lam);
@@ -7981,7 +8040,7 @@ async function main() {
     const phi = (latDeg * Math.PI) / 180;
     const sinP = Math.sin(phi);
     const cosP = Math.cos(phi);
-    const oblDeg = currentSkyState?.timeState?.obliquityDeg ?? 23.439291;
+    const oblDeg = resolveActiveObliquityDeg();
     const eqs = lonsDeg.map((l) => eclipticLonToEqOfDate(l, oblDeg));
 
     const evalPoint = (eq, lstDeg) => {
@@ -8218,7 +8277,7 @@ async function main() {
     if (!guidedState.moonTimelapseActive || guidedState.moonBaseJd == null) {
       guidedState.moonBaseJd = localBaseTime.jdUtc + renderedOffset / 1440.0;
       const moonNow = (currentSkyState?.planets || []).find((b) => b.name === "Moon" && Number.isFinite(b.eclLonDeg));
-      const oblDeg = currentSkyState?.timeState?.obliquityDeg ?? 23.439291;
+      const oblDeg = resolveActiveObliquityDeg();
       const moonEq = moonNow ? eclipticLonToEqOfDate(moonNow.eclLonDeg, oblDeg) : null;
       guidedState.moonBaseLst = moonEq ? mod360(moonEq.raDeg + 6.6) : (currentSkyState?.timeState?.lstDeg ?? localBaseTime.lstDeg);
       guidedState.moonTimelapseActive = true;
@@ -8352,7 +8411,7 @@ async function main() {
   // Continuous Strictly-Forward 3-Sign Elemental Triad Sweep (Lesson VI)
   // ---------------------------------------------------------------------------
   function buildElementSweepOffsets(signIndices) {
-    const oblDeg = currentSkyState?.timeState?.obliquityDeg ?? 23.439291;
+    const oblDeg = resolveActiveObliquityDeg();
     const curLst = currentSkyState?.timeState?.lstDeg ?? localBaseTime.lstDeg;
     const ras = (signIndices || [0, 4, 8]).map((si) => eclipticLonToEqOfDate(si * 30 + 15, oblDeg).raDeg);
     const unwrappedRas = [ras[0]];
@@ -9450,7 +9509,7 @@ async function main() {
           fromLonDeg: beamFromLon,
           toLonDeg: beamToLon,
           aspectName: dirBeam.aspectName || "Aspect",
-          angleDeg: toFiniteNumberOrNull(dirBeam.angleDeg) ?? 0,
+          angleDeg: toFiniteNumberOrNull(dirBeam.angleDeg) ?? undefined,
           tone: (dirBeam.angleDeg === 90 || dirBeam.angleDeg === 180) ? "tension" : "harmony",
         });
       } else if (beat?.realDate && rdRes?.liveObj && toFiniteNumberOrNull(beat.realDate.natalLon) !== null && Number.isFinite(rdRes.liveObj.eclLonDeg)) {
@@ -9458,7 +9517,7 @@ async function main() {
           fromLonDeg: rdRes.liveObj.eclLonDeg,
           toLonDeg: toFiniteNumberOrNull(beat.realDate.natalLon),
           aspectName: beat.realDate.aspectName || "Aspect",
-          angleDeg: toFiniteNumberOrNull(beat.realDate.aspectAngle) ?? 0,
+          angleDeg: toFiniteNumberOrNull(beat.realDate.aspectAngle) ?? undefined,
           tone: (beat.realDate.aspectAngle === 90 || beat.realDate.aspectAngle === 180) ? "tension" : "harmony",
         });
       }
@@ -10103,11 +10162,12 @@ async function main() {
 
       let stageBeams = [];
       if (rStage >= 3 && dailyBeamHit) {
+        const beamAngleDeg = toFiniteNumberOrNull(dailyBeamHit.angleDeg);
         stageBeams = [{
           fromLonDeg: dailyBeamHit.transitLonDeg,
           toLonDeg: dailyBeamHit.natalLonDeg,
           aspectName: dailyBeamHit.aspectName || "Aspect",
-          angleDeg: dailyBeamHit.angleDeg ?? 0,
+          ...(beamAngleDeg !== null ? { angleDeg: beamAngleDeg } : {}),
           tone: dailyBeamHit.tone || "harmony",
         }];
       }
@@ -11344,6 +11404,8 @@ async function main() {
       ? templateOverride
       : defaultTemplate;
     const pickedDate = IS_FIRST_SKY_ENTRY ? syncGuidedDateInput() : null;
+    const liveNowDateStr = pickedDate || currentSkyState?.dateStr || resolveGuidedPickedDateStr();
+    const liveNowTimeStr = currentSkyState?.timeStr || localProfile?.timeStr || null;
     const compiledTour = targetTemplate === "intro_astrology_course"
       ? compileGuidedCourse({
           displayName: cleanName,
@@ -11352,7 +11414,10 @@ async function main() {
           observerLocation: localProfile,
           natalChart,
           dailyBrief: currentDailyBrief,
-          ...(pickedDate ? { nowDateStr: pickedDate, catalogs } : {}),
+          skyState: currentSkyState,
+          nowDateStr: liveNowDateStr,
+          ...(liveNowTimeStr ? { nowTimeStr: liveNowTimeStr } : {}),
+          catalogs,
         })
       : compileEpisode(targetTemplate, {
           displayName: cleanName,
@@ -11361,7 +11426,9 @@ async function main() {
           observerLocation: localProfile,
           natalChart,
           dailyBrief: currentDailyBrief,
-          nowDateStr: pickedDate || resolveGuidedPickedDateStr(),
+          skyState: currentSkyState,
+          nowDateStr: liveNowDateStr,
+          ...(liveNowTimeStr ? { nowTimeStr: liveNowTimeStr } : {}),
           catalogs,
         });
     guidedState.activePersonalTour = compiledTour;
@@ -11679,6 +11746,7 @@ async function main() {
         applyBirthProfileUpdate({ ...c, isSample: false }, { isSample: false, persistLocal: true, skipServerSync: true });
         if (birthFirstNameInput) birthFirstNameInput.value = c.firstName || "";
         syncShowcaseAndClientPills("");
+        dispatchTarotSurfaceSync();
         soundEngine.play("tapSoft");
       });
       chipWrap.appendChild(pill);
@@ -11702,16 +11770,23 @@ async function main() {
 
   function selectShowcasePersona(personaId, { launchGuide = false } = {}) {
     const p = SHOWCASE_PERSONAS[personaId] || SHOWCASE_PERSONAS.rowan;
-    applyBirthProfileUpdate({ ...p, isSample: true }, { isSample: true, persistLocal: false, skipServerSync: true });
+    applyBirthProfileUpdate(
+      { ...p, isSample: true },
+      { isSample: true, persistLocal: false, skipServerSync: true, skipBusDispatch: true }
+    );
     if (birthFirstNameInput) birthFirstNameInput.value = p.firstName || "";
     syncShowcaseAndClientPills(p.id);
     const truthSnap = getOrComputeVerifiedTruthSnapshot({ force: true });
     stateBus.dispatch(ACTION_TYPES.SELECT_PERSONA, {
       personaId: p.id,
       profile: birthProfile,
+      natalChart,
+      skyState: currentSkyState,
+      atlasStack: [...atlasStack],
       observationDate: getCurrentObservationIso(),
       truthSnapshot: truthSnap,
     });
+    syncCompassBearingMirrors();
     dispatchTarotSurfaceSync();
     soundEngine.play("tapSoft");
     if (launchGuide) {
@@ -11732,20 +11807,11 @@ async function main() {
   birthFirstNameInput?.addEventListener("change", () => {
     const clean = String(birthFirstNameInput.value || "").trim();
     if (birthProfile) {
-      birthProfile.firstName = clean;
-      if (!isSampleBirthProfile) {
-        const upRes = upsertSavedBirthChart(birthProfile, {
-          maxCharts: getMaxSavedBirthCharts(heavensEntitlements),
-          activeChartId: birthProfile.chartId || null,
-        });
-        if (upRes.ok && upRes.chart) {
-          birthProfile.chartId = upRes.chart.chartId;
-        } else {
-          saveLocalBirthProfile(birthProfile);
-        }
-        syncBirthRibbonText();
-        syncShowcaseAndClientPills("");
-      }
+      applyBirthProfileUpdate(
+        { firstName: clean },
+        { isSample: isSampleBirthProfile, persistLocal: !isSampleBirthProfile, skipServerSync: true }
+      );
+      dispatchTarotSurfaceSync();
     }
   });
   btnSaveClientChart?.addEventListener("click", () => {
@@ -11928,7 +11994,9 @@ async function main() {
         observerLocation: localProfile,
         natalChart,
         dailyBrief: currentDailyBrief,
-        ...(IS_FIRST_SKY_ENTRY ? { nowDateStr: resolveGuidedPickedDateStr() } : {}),
+        skyState: currentSkyState,
+        nowDateStr: IS_FIRST_SKY_ENTRY ? resolveGuidedPickedDateStr() : (currentSkyState?.dateStr || resolveGuidedPickedDateStr()),
+        ...(currentSkyState?.timeStr ? { nowTimeStr: currentSkyState.timeStr } : {}),
         catalogs,
       });
       guidedState.activePersonalTour = recompiled;
@@ -11987,7 +12055,11 @@ async function main() {
       observerLocation: localProfile,
       natalChart,
       dailyBrief: currentDailyBrief,
-      ...(IS_FIRST_SKY_ENTRY || guidedState.pickedDateStr ? { nowDateStr: resolveGuidedPickedDateStr() } : {}),
+      skyState: currentSkyState,
+      nowDateStr: (IS_FIRST_SKY_ENTRY || guidedState.pickedDateStr)
+        ? resolveGuidedPickedDateStr()
+        : (currentSkyState?.dateStr || resolveGuidedPickedDateStr()),
+      ...(currentSkyState?.timeStr ? { nowTimeStr: currentSkyState.timeStr } : {}),
       catalogs,
     });
     guidedState.activePersonalTour = ep;
@@ -12027,7 +12099,9 @@ async function main() {
       observerLocation: localProfile,
       natalChart,
       dailyBrief: currentDailyBrief,
-      nowDateStr: resolveGuidedPickedDateStr(),
+      skyState: currentSkyState,
+      nowDateStr: currentSkyState?.dateStr || resolveGuidedPickedDateStr(),
+      ...(currentSkyState?.timeStr ? { nowTimeStr: currentSkyState.timeStr } : {}),
       catalogs,
       ...overrides,
     }),
@@ -12042,7 +12116,9 @@ async function main() {
         observerLocation: localProfile,
         natalChart,
         dailyBrief: currentDailyBrief,
-        nowDateStr: resolveGuidedPickedDateStr(),
+        skyState: currentSkyState,
+        nowDateStr: currentSkyState?.dateStr || resolveGuidedPickedDateStr(),
+        ...(currentSkyState?.timeStr ? { nowTimeStr: currentSkyState.timeStr } : {}),
         catalogs,
         ...overrides,
       });
@@ -12183,26 +12259,7 @@ async function main() {
     } else {
       syncGuidedVoiceUi();
       if (guidedState.completed) {
-        const audioEl = ensureGuidedAudio();
-        if (audioEl) {
-          const outroUrl = `./assets/audio/guide/${GUIDED_OUTRO.clipId}.mp3`;
-          audioEl.onended = null;
-          audioEl.onerror = null;
-          if (guidedLoadedClipUrl !== outroUrl) {
-            guidedLoadedClipUrl = outroUrl;
-            audioEl.src = outroUrl;
-          }
-          if (!isBrowserAudioInactive()) {
-            const p = audioEl.play();
-            if (p && typeof p.then === "function") {
-              p.then(() => {
-                if (isBrowserAudioInactive() || !isGuidedTourOpen || !guidedState.voiceEnabled) {
-                  try { audioEl.pause(); } catch {}
-                }
-              }).catch(() => {});
-            }
-          }
-        }
+        // Legacy static outro MP3 removed; keep completed state captioned cleanly without fetching deleted audio.
       } else if (guidedState.playing) {
         startOrResumeGuidedAudio({ isResume: true });
       }
@@ -12415,8 +12472,8 @@ async function main() {
     if (!Array.isArray(vec) || vec.length < 3) return null;
     const [x, y, z] = vec.map(Number);
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return null;
-    // Rotate J2000 equatorial unit vector into ecliptic coordinates (ε ≈ 23.439291°)
-    const eps = (23.439291 * Math.PI) / 180;
+    // Rotate J2000 equatorial unit vector into J2000 ecliptic coordinates via exact IAU J2000 obliquity
+    const eps = (meanObliquityDeg(2451545.0) * Math.PI) / 180;
     const ye = y * Math.cos(eps) + z * Math.sin(eps);
     return mod360((Math.atan2(ye, x) * 180) / Math.PI);
   }
@@ -12798,7 +12855,7 @@ async function main() {
 
       // Of-date ecliptic -> of-date equatorial vector MUST use eqToEnuMatrix (E only, NOT E*P skyMatrix!)
       const M = currentSkyState?.eqToEnuMatrix || currentSkyState?.skyMatrix;
-      const epsRad = ((currentSkyState?.timeState?.obliquityDeg ?? 23.439291) * Math.PI) / 180;
+      const epsRad = (resolveActiveObliquityDeg() * Math.PI) / 180;
       const visSignNames = [];
       const belowSignNames = [];
       if (M) {
@@ -12850,7 +12907,7 @@ async function main() {
 
       // Of-date ecliptic -> of-date equatorial vector MUST use eqToEnuMatrix (E only, NOT E*P skyMatrix!)
       const M = currentSkyState?.eqToEnuMatrix || currentSkyState?.skyMatrix;
-      const epsRad = ((currentSkyState?.timeState?.obliquityDeg ?? 23.439291) * Math.PI) / 180;
+      const epsRad = (resolveActiveObliquityDeg() * Math.PI) / 180;
       const isLonVis = (deg) => {
         if (!M || !Number.isFinite(deg)) return true;
         const r = (deg * Math.PI) / 180;
@@ -13034,7 +13091,7 @@ async function main() {
         } else {
           const liveLst = toFiniteNumberOrNull(currentSkyState?.timeState?.lstDeg ?? localBaseTime?.lstDeg);
           const liveLat = toFiniteNumberOrNull(localProfile?.latDeg);
-          const liveObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.43929111;
+          const liveObl = resolveActiveObliquityDeg();
           const liveAngles = (liveLst !== null && liveLat !== null)
             ? astrologyApi.computeAscendantAndMc(liveLst, liveLat, liveObl)
             : null;
@@ -13113,7 +13170,7 @@ async function main() {
     // Of-date ecliptic -> of-date equatorial vector MUST use eqToEnuMatrix (E only, NOT E*P skyMatrix!)
     const M = currentSkyState?.eqToEnuMatrix || currentSkyState?.skyMatrix;
     if (!M) return 0;
-    const epsRad = ((currentSkyState?.timeState?.obliquityDeg ?? 23.439291) * Math.PI) / 180;
+    const epsRad = (resolveActiveObliquityDeg() * Math.PI) / 180;
     let bestIdx = 0;
     let bestCount = -1;
     let bestAltSum = -999;
@@ -13276,6 +13333,10 @@ async function main() {
     } else if (demoWedges.length > 0) {
       stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_WEDGES, { activeWedges: demoWedges });
     }
+    stateBus.dispatch(ACTION_TYPES.SET_ACTIVE_DEMO, {
+      activeDemo: activeDemo ? { kind: activeDemo.kind, stepIdx: activeDemo.stepIdx, tourPlaying: activeDemo.tourPlaying, meta: activeDemo.meta } : null,
+      activeWedges: demoWedges,
+    });
     if (typeof syncFullScreenHud === "function") syncFullScreenHud();
   }
 
@@ -13308,6 +13369,7 @@ async function main() {
   });
 
   let veilPreviewMode = null;
+  let previousVeilBeforePreview = null;
   let veilPreviewTimer = null;
   let veilPreviewCount = 0;
   const VEIL_TAP_PREVIEW_MS = 3600;
@@ -13318,10 +13380,14 @@ async function main() {
       veilPreviewTimer = null;
     }
     const wasActive = Boolean(veilPreviewMode);
+    const restoreVeil = previousVeilBeforePreview && SKY_VEIL_ORDER.includes(previousVeilBeforePreview)
+      ? previousVeilBeforePreview
+      : "figures";
     veilPreviewMode = null;
+    previousVeilBeforePreview = null;
     if (wasActive) {
       heavensMembershipVeils?.hideThemePreviewWhisper?.();
-      setSkyVeilMode("figures", { bypassGate: true });
+      setSkyVeilMode(restoreVeil, { bypassGate: true });
       if (playRevertCue) soundEngine.play("tapSoft");
     }
   }
@@ -13336,6 +13402,9 @@ async function main() {
     if (veilPreviewTimer) {
       clearTimeout(veilPreviewTimer);
       veilPreviewTimer = null;
+    }
+    if (!veilPreviewMode) {
+      previousVeilBeforePreview = skyVeilMode;
     }
     veilPreviewCount += 1;
     veilPreviewMode = norm;
@@ -13401,6 +13470,7 @@ async function main() {
     if (changed) recordMobileUndoSnapshot();
     syncMyAspectsButtons();
     syncFullScreenHud();
+    stateBus.dispatch(ACTION_TYPES.SET_VEIL, { veil: norm });
     return true;
   }
   for (const btn of skyVeilBtns) {
@@ -13874,10 +13944,10 @@ async function main() {
   }
 
   function resolveCurrentStorePrintTier() {
+    if (compassState?.active) return "work";
     if (skyVeilMode === "stars") return "clean";
     if (skyVeilMode === "focus") return "spotlight";
-    if (compassState?.active || showMyAspectsOnSky) return "work";
-    return "spotlight";
+    return "saved";
   }
 
   function buildCelestialStorefrontUrl({ product = null } = {}) {
@@ -13913,9 +13983,19 @@ async function main() {
     const label = prof?.label || currentSkyState?.locationName || "";
     if (label) out.searchParams.set("label", label);
     if (prof?.ianaTz) out.searchParams.set("ianaTz", prof.ianaTz);
+    const tzOffset = prof?.tzOffsetStr || currentSkyState?.tzOffsetStr || "";
+    if (tzOffset) out.searchParams.set("tzOffset", tzOffset);
     if (activePresetId) out.searchParams.set("preset", activePresetId);
     if (skyVeilMode) out.searchParams.set("veil", skyVeilMode);
     out.searchParams.set("tier", resolveCurrentStorePrintTier());
+    out.searchParams.set("gold", showGoldMarkers && showMyAspectsOnSky ? "1" : "0");
+    out.searchParams.set("cyan", isLivePlanetsLayerOn() ? "1" : "0");
+    out.searchParams.set("beams", showAspectBeams && showMyAspectsOnSky ? "1" : "0");
+    if (activeDuneShowing && typeof activeDuneShowing === "object") {
+      if (activeDuneShowing.theaterName) out.searchParams.set("duneTheater", String(activeDuneShowing.theaterName).slice(0, 64));
+      if (activeDuneShowing.dateStr) out.searchParams.set("duneDate", activeDuneShowing.dateStr);
+      if (activeDuneShowing.timeStr) out.searchParams.set("duneTime", String(activeDuneShowing.timeStr).slice(0, 5));
+    }
     if (isBirth && birthProfile?.firstName) {
       out.searchParams.set("name", String(birthProfile.firstName).trim().slice(0, 28));
     }
@@ -14050,6 +14130,7 @@ async function main() {
     backdropEl: document.getElementById("heavens-order-backdrop"),
     closeBtn: document.getElementById("btn-order-drawer-close"),
     entitlements: heavensEntitlements,
+    stateBus,
     capturePlate: () => {
       if (typeof engine.capturePosterDataUrl === "function") {
         return engine.capturePosterDataUrl({
@@ -14087,16 +14168,34 @@ async function main() {
       let activeChart = isBirth ? (natalChart || null) : null;
       if (!isBirth && currentSkyState) {
         try {
+          const ts = currentSkyState.timeState || null;
+          const tzOff = activeProf?.tzOffsetStr || currentSkyState?.tzOffsetStr || "+00:00";
+          const derivedTimeStr = (() => {
+            if (activeTime && /^\d{2}:\d{2}/.test(activeTime)) {
+              return activeTime.length === 5 ? `${activeTime}:00` : activeTime;
+            }
+            if (ts && toFiniteNumberOrNull(ts.jdUtc) !== null) {
+              const tzMin = toFiniteNumberOrNull(ts.tzOffsetMin) ?? 0;
+              const localMs = (ts.jdUtc - 2440587.5) * 86400000.0 + tzMin * 60000.0;
+              const d = new Date(localMs);
+              if (Number.isFinite(d.getTime())) {
+                return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}:${String(d.getUTCSeconds()).padStart(2, "0")}`;
+              }
+            }
+            return "12:00:00";
+          })();
           activeChart = computeBirthChart({
             dateStr: activeDate,
-            timeStr: activeTime ? `${activeTime}:00` : "21:00:00",
+            timeStr: derivedTimeStr,
             latDeg: toFiniteNumberOrNull(activeProf?.latDeg) ?? MAUI_BENCHMARK.latDeg,
             lonDeg: toFiniteNumberOrNull(activeProf?.lonDeg) ?? MAUI_BENCHMARK.lonDeg,
-            tzOffsetStr: activeProf?.tzOffsetStr || currentSkyState?.tzOffsetStr || "+00:00",
+            tzOffsetStr: tzOff,
+            ianaTz: activeProf?.ianaTz || null,
             timeUnknown: false,
-          });
+          }, catalogs);
         } catch {
-          activeChart = natalChart || null;
+          // Never silently substitute the user's natal birth chart for Tonight's sky!
+          activeChart = null;
         }
       }
       return {
@@ -14118,12 +14217,24 @@ async function main() {
         birthTime: activeTimeUnknown ? "" : activeTime,
         timeUnknown: Boolean(activeTimeUnknown),
         ianaTz: activeProf?.ianaTz || "",
+        tzOffset: activeProf?.tzOffsetStr || currentSkyState?.tzOffsetStr || "",
         birthLocation: loc,
         titleLocation: activeProf?.titleLocation || loc,
         sunSign: activeChart?.sunSign?.name || "",
         moonSign: activeChart?.moonSign?.name || "",
         risingSign: activeTimeUnknown ? "" : (activeChart?.risingSign?.name || ""),
         natalChart: activeChart || null,
+        showGoldMarkers: Boolean(showGoldMarkers && showMyAspectsOnSky),
+        showCyanMarkers: Boolean(isLivePlanetsLayerOn()),
+        showAspectBeams: Boolean(showAspectBeams && showMyAspectsOnSky),
+        duneShowing: activeDuneShowing && typeof activeDuneShowing === "object"
+          ? {
+              theaterName: activeDuneShowing.theaterName || "",
+              dateStr: activeDuneShowing.dateStr || "",
+              timeStr: activeDuneShowing.timeStr || "",
+            }
+          : null,
+        buildStorefrontUrl: (product) => buildCelestialStorefrontUrl({ product }),
       };
     },
   });
@@ -14397,6 +14508,10 @@ async function main() {
   window.addEventListener("afterprint", cleanupPrintSnapshot);
   btnPrintPlate?.addEventListener("click", () => openCelestialStorefront());
   document.getElementById("btn-fs-print-shop")?.addEventListener("click", () => openCelestialStorefront());
+  document.getElementById("order-full-store-link")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    openCelestialStorefront();
+  });
   btnMobilePrintPlate?.addEventListener("click", () => openCelestialStorefront());
   document.getElementById("btn-mobile-crown-print")?.addEventListener("click", () => openCelestialStorefront());
   btnPlacePrintPlate?.addEventListener("click", () => openCelestialStorefront());
@@ -14502,18 +14617,26 @@ async function main() {
     return dirs[Math.round(norm / 22.5) % 16];
   }
 
+  let lastFocusPinBusSig = "";
   function syncSkyFocusPin() {
     if (!skyFocusPinEl || !skyFocusPinLabelEl || !skyFocusPinGlyphEl) return;
-    const hideFocusPin = () => {
-      skyFocusPinEl.hidden = true;
-      skyFocusPinLabelEl.textContent = "";
+    const syncFocusPinBusIfChanged = (visible, label) => {
       const pinWedges = extractActiveWedgesForBus();
+      const wedgeSigns = pinWedges.map((w) => w.signName).filter(Boolean);
+      const sig = `${visible ? 1 : 0}|${label}|${pinWedges.length}|${wedgeSigns.join(",")}`;
+      if (sig === lastFocusPinBusSig) return;
+      lastFocusPinBusSig = sig;
       stateBus.markSurfaceSynced("focusPin", {
-        visible: false,
-        label: "",
+        visible,
+        label,
         wedgeCount: pinWedges.length,
-        wedgeSigns: pinWedges.map((w) => w.signName).filter(Boolean),
+        wedgeSigns,
       });
+    };
+    const hideFocusPin = () => {
+      if (!skyFocusPinEl.hidden) skyFocusPinEl.hidden = true;
+      skyFocusPinLabelEl.textContent = "";
+      syncFocusPinBusIfChanged(false, "");
     };
     if (
       isTarotIntro ||
@@ -14594,13 +14717,20 @@ async function main() {
       return;
     }
 
-    const M = currentSkyState.skyMatrix;
-    const ex = M[0] * targetVec[0] + M[3] * targetVec[1] + M[6] * targetVec[2];
-    const ey = M[1] * targetVec[0] + M[4] * targetVec[1] + M[7] * targetVec[2];
-    const ez = M[2] * targetVec[0] + M[5] * targetVec[1] + M[8] * targetVec[2];
-    const azDeg = ((Math.atan2(ex, ey) * 180) / Math.PI + 360) % 360;
-    const compass = formatCompassFromAz(azDeg);
-    const liveAltDeg = Math.asin(Math.max(-1, Math.min(1, ez))) * (180 / Math.PI);
+    const horiz = projectJ2000ToLiveAltAz(targetVec, currentSkyState.skyMatrix);
+    if (!horiz) {
+      hideFocusPin();
+      return;
+    }
+    const azDeg = horiz.azDeg;
+    const compass = horiz.compassDir || formatCompassFromAz(azDeg);
+    const liveAltDeg = horiz.altDeg;
+    const altRad = (liveAltDeg * Math.PI) / 180;
+    const azRad = (azDeg * Math.PI) / 180;
+    const cosAlt = Math.cos(altRad);
+    const ex = cosAlt * Math.sin(azRad);
+    const ey = cosAlt * Math.cos(azRad);
+    const ez = Math.sin(altRad);
     const dipDeg = Math.round(Math.abs(liveAltDeg));
 
     // Keep #sky-target-status text 100% locked to the SAME 60fps ENU dip/compass math as the rim pin (0° lag!)
@@ -14632,7 +14762,7 @@ async function main() {
             domain: activeDemo?.kind === "natal_placement" ? "natal" : "tonight",
             title: pinText,
             belowHorizonText: mobileBelowTxt,
-          });
+          }, { merge: true });
         }
         return;
       }
@@ -14699,13 +14829,7 @@ async function main() {
       px = Math.min(px - 6, Math.round(rightSafeX));
     }
     skyFocusPinEl.style.transform = `translate3d(${px}px, ${py}px, 0) translate(${txPct}%, ${tyPct}%)`;
-    const pinWedges = extractActiveWedgesForBus();
-    stateBus.markSurfaceSynced("focusPin", {
-      visible: !skyFocusPinEl.hidden,
-      label: pinText,
-      wedgeCount: pinWedges.length,
-      wedgeSigns: pinWedges.map((w) => w.signName).filter(Boolean),
-    });
+    syncFocusPinBusIfChanged(!skyFocusPinEl.hidden, pinText);
   }
 
   function syncTargetStatusBanner() {
@@ -14727,19 +14851,15 @@ async function main() {
       if (targetLon !== null && currentSkyState?.skyMatrix) {
         const vec = resolveNatalJ2000Vec(activeDemo.meta?.bodyName, targetLon)
           || eclipticLonLatToJ2000Vec(targetLon, 0, currentSkyState.timeState?.jdUtc, currentSkyState.timeState?.obliquityDeg);
-        const M = currentSkyState.skyMatrix;
-        const enuX = M[0] * vec[0] + M[3] * vec[1] + M[6] * vec[2];
-        const enuY = M[1] * vec[0] + M[4] * vec[1] + M[7] * vec[2];
-        const enuZ = M[2] * vec[0] + M[5] * vec[1] + M[8] * vec[2];
+        const horiz = projectJ2000ToLiveAltAz(vec, currentSkyState.skyMatrix);
         const lbl = activeDemo.meta?.label || `${activeDemo.meta?.signName || "Placement"}`;
-        if (enuZ < 0.012 || pullSt?.active) {
-          const azDeg = ((Math.atan2(enuX, enuY) * 180) / Math.PI + 360) % 360;
-          const compass = formatCompassFromAz(azDeg);
+        if (horiz && (Math.sin((horiz.altDeg * Math.PI) / 180) < 0.012 || pullSt?.active)) {
+          const compass = horiz.compassDir || formatCompassFromAz(horiz.azDeg);
           skyTargetStatusEl.hidden = false;
           skyTargetStatusEl.classList.add("is-below");
           skyTargetStatusEl.classList.remove("is-visible-body");
           skyTargetIconEl.innerHTML = svgUiGlyph("belowHorizon", { size: 14 });
-          const dipDeg = Math.round(Math.abs(Math.asin(Math.max(-1, Math.min(1, enuZ))) * (180 / Math.PI)));
+          const dipDeg = Math.round(Math.abs(horiz.altDeg));
           skyTargetTextEl.textContent = isMobileViewport()
             ? `${lbl} \u00b7 ${dipDeg}\u00b0 below ${compass}`
             : `${lbl} \u00b7 ${dipDeg}\u00b0 below ${compass} horizon (marked on rim)`;
@@ -14786,16 +14906,15 @@ async function main() {
     const isAboveHorizon = Boolean(body.visible);
     const isHiddenDaytimeSun = body.name === "Sun" && isAboveHorizon && !currentSkyState?.showSun;
     const isVis = isAboveHorizon && !isHiddenDaytimeSun;
-    // Project live ENU from skyMatrix when available so status & rim pin ALWAYS match to 0°!
+    // Project live ENU from skyMatrix via canonical compass-engine so status & rim pin ALWAYS match to 0°!
     let liveAltDeg = toFiniteNumberOrNull(body.altDeg);
     let liveAzDeg = toFiniteNumberOrNull(body.azDeg);
     if (currentSkyState?.skyMatrix && Array.isArray(body.j2000Vec) && body.j2000Vec.length >= 3) {
-      const M = currentSkyState.skyMatrix;
-      const ex = M[0] * body.j2000Vec[0] + M[3] * body.j2000Vec[1] + M[6] * body.j2000Vec[2];
-      const ey = M[1] * body.j2000Vec[0] + M[4] * body.j2000Vec[1] + M[7] * body.j2000Vec[2];
-      const ez = M[2] * body.j2000Vec[0] + M[5] * body.j2000Vec[1] + M[8] * body.j2000Vec[2];
-      liveAltDeg = Math.asin(Math.max(-1, Math.min(1, ez))) * (180 / Math.PI);
-      liveAzDeg = ((Math.atan2(ex, ey) * 180) / Math.PI + 360) % 360;
+      const horiz = projectJ2000ToLiveAltAz(body.j2000Vec, currentSkyState.skyMatrix);
+      if (horiz) {
+        liveAltDeg = horiz.altDeg;
+        liveAzDeg = horiz.azDeg;
+      }
     }
     const compass = formatCompassFromAz(liveAzDeg);
     const altAbs = liveAltDeg !== null ? Math.abs(Math.round(liveAltDeg)) : null;
@@ -15004,6 +15123,7 @@ async function main() {
       if (tgt) {
         stateBus.dispatch(ACTION_TYPES.SELECT_TARGET, {
           selectedTarget: tgt,
+          atlasStack: [...atlasStack],
           activeWedges: extractActiveWedgesForBus(),
           truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
         });
@@ -15011,6 +15131,55 @@ async function main() {
     } else if (!opts.preserveReadingContext) {
       stateBus.dispatch(ACTION_TYPES.CLEAR_SELECTION, { clearWedges: false });
     }
+  }
+
+  // Canonical target selection shared by 3D globe clicks, search bar commits, and AR Sky-Sight inspection
+  function selectCanonicalTarget(entityIndex, { toggle = false, openDetails = false, silent = false } = {}) {
+    if (entityIndex == null) return false;
+    if (compassState.active) {
+      setCompassMeasureActive(false, { silent: true });
+    }
+    const body = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === entityIndex) || null;
+    if (body) {
+      if (!silent) soundEngine.play("planetTap", { planetName: body.name, isBelowHorizon: !body.visible });
+      if (activeDemo) {
+        clearSkyDemo();
+        refreshMarkerLayerOverlay();
+      }
+      if (toggle && atlasStack.length >= 1 && atlasStack[0] === entityIndex && inspectedEntityIndex === entityIndex) {
+        clearAllIsolation();
+        return true;
+      }
+      resetFilterFlags();
+      const dualIds = resolvePlanetWithHostStack(entityIndex);
+      replaceAtlasStack(dualIds, entityIndex);
+    } else {
+      if (activeDemo) {
+        clearSkyDemo({ preservePersonalOverlay: true });
+        stearnsMargins.clearReadingContext?.();
+        refreshMarkerLayerOverlay();
+      }
+      if (!silent) soundEngine.play("tapSoft");
+      if (toggle) {
+        toggleAtlasTarget(entityIndex);
+      } else {
+        resetFilterFlags();
+        replaceAtlasStack([entityIndex], entityIndex);
+      }
+    }
+    if (openDetails && atlasStack.includes(entityIndex)) {
+      if (isMobileViewport()) {
+        openMobileSheet("reading", { toggle: false, detent: "half" });
+      } else if (isFullScreenMode) {
+        if (!isFsPureSky) openFsFloatingPanel("reading", { toggle: false });
+      } else if (isDrawerMode()) {
+        constellationInspector.openOverlay();
+      } else {
+        stearnsMargins.setLeftExpanded?.(true);
+        leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+    return true;
   }
 
   function replaceAtlasStack(indices, primaryIdx = null, opts = {}) {
@@ -15168,6 +15337,18 @@ async function main() {
     skyLocPicker.setValue(localProfile.label);
     syncTopLocationLabel();
     lastBriefKey = "";
+    desktopInstruments?.syncSkyContext?.({
+      locationLabel: localProfile.label || localProfile.locationName || "",
+    });
+    if (activeMode !== "birth") {
+      mobileInstruments?.syncSkyContext?.({
+        locationLabel: localProfile.label || localProfile.locationName || "Local Horizon",
+      });
+    }
+    skySight?.handleLocationChange?.(localProfile);
+    stateBus.dispatch(ACTION_TYPES.SET_OBSERVER, {
+      observer: localProfile,
+    });
     if (activeMode !== "birth") {
       targetOffset = isMultiDayMode()
         ? 0
@@ -15175,6 +15356,13 @@ async function main() {
       syncScrubberBounds();
       applySkyAtContinuousOffset(targetOffset, false, true);
       engine.snapLabelMotion();
+    } else if (currentSkyState) {
+      // Refresh skySight magnetic declination even while viewing Birth Sky
+      skySight?.handleSkyStateUpdate?.({
+        ...currentSkyState,
+        latDeg: toFiniteNumberOrNull(localProfile.latDeg) ?? currentSkyState.latDeg,
+        lonDeg: toFiniteNumberOrNull(localProfile.lonDeg) ?? currentSkyState.lonDeg,
+      });
     }
   }
 
@@ -15244,7 +15432,7 @@ async function main() {
 
   function applyBirthProfileUpdate(
     overrides = {},
-    { fromServer = false, isSample = false, persistLocal = true, skipServerSync = true } = {}
+    { fromServer = false, isSample = false, persistLocal = true, skipServerSync = true, skipBusDispatch = false } = {}
   ) {
     const nextDate = overrides.dateStr ?? (birthDateInput.value || birthProfile.dateStr);
     const rawTime = overrides.timeStr ?? (birthTimeInput.value || "12:00");
@@ -15338,6 +15526,8 @@ async function main() {
       engine.focus.clear();
       engine.setSelectionReticle?.(null);
       engine.setHorizonPull?.(null);
+      constellationInspector.setStack([], null);
+      syncAllStackViews();
     }
 
     let preservedManualCompass = false;
@@ -15368,10 +15558,10 @@ async function main() {
     if (activeMode === "birth") {
       targetOffset = 0;
       syncScrubberBounds();
-      applySkyAtContinuousOffset(0, false, true);
+      applySkyAtContinuousOffset(0, false, true, { skipTruthBusDispatch: true });
       engine.snapLabelMotion();
     } else if (currentSkyState) {
-      applySkyAtContinuousOffset(renderedOffset, false, false);
+      applySkyAtContinuousOffset(renderedOffset, false, false, { skipTruthBusDispatch: true });
       if (showMyAspectsOnSky && !activeDemo && !isGuidedTourOpen) {
         applyAmbientPersonalAspects();
       }
@@ -15381,24 +15571,29 @@ async function main() {
     syncShowcaseAndClientPills(resolveActivePersonaId(birthProfile));
     heavensAccountRef?.sync?.();
 
-    const freshTruthSnap = getOrComputeVerifiedTruthSnapshot({ force: true });
-    stateBus.dispatch(ACTION_TYPES.SET_PROFILE, {
-      activeProfile: birthProfile,
-      activePersonaId: resolveActivePersonaId(birthProfile),
-      observationDate: getCurrentObservationIso(),
-      truthSnapshot: freshTruthSnap,
-      preserveCompass: preservedManualCompass,
-      ...(preservedManualCompass
-        ? {
-            compassState: {
-              active: true,
-              anchorA: compassState.pointA,
-              anchorB: compassState.pointB,
-            },
-          }
-        : {}),
-    });
-    syncCompassBearingMirrors();
+    if (!skipBusDispatch) {
+      const freshTruthSnap = getOrComputeVerifiedTruthSnapshot({ force: true });
+      stateBus.dispatch(ACTION_TYPES.SET_PROFILE, {
+        activeProfile: birthProfile,
+        activePersonaId: resolveActivePersonaId(birthProfile),
+        natalChart,
+        skyState: currentSkyState,
+        atlasStack: [...atlasStack],
+        observationDate: getCurrentObservationIso(),
+        truthSnapshot: freshTruthSnap,
+        preserveCompass: preservedManualCompass,
+        ...(preservedManualCompass
+          ? {
+              compassState: {
+                active: true,
+                anchorA: compassState.pointA,
+                anchorB: compassState.pointB,
+              },
+            }
+          : {}),
+      });
+      syncCompassBearingMirrors();
+    }
 
     if (
       !fromServer &&
@@ -15799,7 +15994,7 @@ async function main() {
     });
   }
 
-  function applySkyAtContinuousOffset(offsetVal, scrubbing = false, forceTrails = false) {
+  function applySkyAtContinuousOffset(offsetVal, scrubbing = false, forceTrails = false, { skipTruthBusDispatch = false } = {}) {
     renderedOffset = offsetVal;
     let skyParams;
     let profile;
@@ -15933,7 +16128,21 @@ async function main() {
     updateTransitTrailsForSky(skyState, forceTrails || !scrubbing);
 
     const curJdUtc = skyState.timeState?.jdUtc ?? NaN;
-    const briefKey = `${activeMode}|${birthProfile.dateStr}|${birthProfile.timeStr}|${birthProfile.latDeg.toFixed(2)}`;
+    const bLat = toFiniteNumberOrNull(birthProfile?.latDeg);
+    const bLon = toFiniteNumberOrNull(birthProfile?.lonDeg);
+    const lLat = toFiniteNumberOrNull(localProfile?.latDeg);
+    const lLon = toFiniteNumberOrNull(localProfile?.lonDeg);
+    const briefKey = [
+      activeMode,
+      birthProfile?.dateStr || "",
+      birthProfile?.timeStr || "",
+      birthProfile?.tzOffsetStr || "",
+      birthProfile?.timeUnknown ? "noon" : "exact",
+      bLat !== null ? bLat.toFixed(2) : "na",
+      bLon !== null ? bLon.toFixed(2) : "na",
+      lLat !== null ? lLat.toFixed(2) : "na",
+      lLon !== null ? lLon.toFixed(2) : "na",
+    ].join("|");
     const jdDelta = Number.isFinite(curJdUtc) && Number.isFinite(lastBriefJd) ? Math.abs(curJdUtc - lastBriefJd) : Infinity;
     const needBriefRefresh = briefKey !== lastBriefKey || !currentDailyBrief || jdDelta >= (isMultiDayMode() ? 0.02 : 0.04);
 
@@ -16065,6 +16274,8 @@ async function main() {
         mode: activeMode,
         selectedEntityIndices: Array.from(selectedSkyKeyEntities),
         birthDateStr: birthProfile.dateStr,
+        birthTimeStr: birthProfile.timeStr || "",
+        birthTimeUnknown: Boolean(birthProfile.timeUnknown),
         birthLocationLabel: birthProfile.label || birthProfile.locationName,
         birthFirstName: birthProfile.firstName || "",
         isSampleBirthProfile: Boolean(isSampleBirthProfile && !isBenchmarkMode),
@@ -16099,15 +16310,21 @@ async function main() {
         moonSign: liveMoonSignForMobile,
         hasRetrograde: anyLiveRetrograde,
       });
-      if (atlasStack.length > 0 && !(scrubbing || isPlaying)) {
+      if (atlasStack.length > 0 && (!(scrubbing || isPlaying) || visChanged)) {
         syncAllStackViews({ preserveReadingContext: true });
       } else {
         syncTargetStatusBanner();
+        if (constellationInspector.isOpen() && (!scrubbing || visChanged)) {
+          constellationInspector.refresh();
+        }
       }
-      stateBus.dispatch(ACTION_TYPES.SET_OBSERVATION, {
-        observationDate: getCurrentObservationIso(),
-        truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
-      });
+      if (!skipTruthBusDispatch) {
+        stateBus.dispatch(ACTION_TYPES.SET_OBSERVATION, {
+          observationDate: getCurrentObservationIso(),
+          skyState,
+          truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
+        });
+      }
     }
 
     syncFsFloatingClock(readoutText);
@@ -16536,8 +16753,7 @@ async function main() {
 
     function commitItem(item) {
       if (!item) return;
-      resetFilterFlags();
-      addToAtlasStack(item.entityIndex);
+      selectCanonicalTarget(item.entityIndex, { toggle: false, openDetails: true });
       if (isMobileBroadsheet() && mobileActiveTab !== "now") {
         setMobileActiveTab("now");
       }
@@ -17049,6 +17265,7 @@ async function main() {
     engine.setPreset(presetId);
     syncPresetButtons(presetId);
     syncFullScreenHud();
+    stateBus.dispatch(ACTION_TYPES.SET_THEME, { theme: presetId });
     if (prevPreset && prevPreset !== presetId) {
       recordMobileUndoSnapshot();
       trackHeavensEvent("heavens_theme_changed", {
@@ -17197,6 +17414,14 @@ async function main() {
     syncMarginBounds();
     syncAppViewButtons();
     syncFullScreenHud();
+    stateBus.dispatch(ACTION_TYPES.SET_VIEW, { activeView: isTarotIntro ? "tarot" : appView });
+    stateBus.dispatch(ACTION_TYPES.SET_VIEW_TRANSFORM, {
+      zoom: zenithZoom,
+      panX: zenithPanX,
+      panY: zenithPanY,
+      bearingDeg: engine.getCompassBearing?.() ?? 0,
+    });
+    dispatchTarotSurfaceSync();
     if (snap.wasPlaying && !isPlaying) {
       setPlaying(true);
     }
@@ -17248,6 +17473,7 @@ async function main() {
         (target?.entityIndex != null && target.entityIndex < 140 ? target.entityIndex : null);
       const validIdx = toFiniteNumberOrNull(idx);
       if (validIdx === null || validIdx <= 0) return;
+      selectCanonicalTarget(validIdx, { toggle: false, openDetails: false, silent: true });
       const detail = constellationInspector.showPreview(validIdx, catalogs, currentSkyState, natalChart);
       if (detail) {
         constellationInspector.openOverlay();
@@ -17297,6 +17523,16 @@ async function main() {
         if (snap) {
           restoreAppFromSkySight(snap);
         } else {
+          if (appView === "skysight") {
+            appView = isTarotIntro ? "tarot" : (currentView === "macro3q" ? "relief3d" : "sky");
+          }
+          stateBus.dispatch(ACTION_TYPES.SET_VIEW, { activeView: isTarotIntro ? "tarot" : appView });
+          stateBus.dispatch(ACTION_TYPES.SET_VIEW_TRANSFORM, {
+            zoom: zenithZoom,
+            panX: zenithPanX,
+            panY: zenithPanY,
+            bearingDeg: engine.getCompassBearing?.() ?? 0,
+          });
           syncAppViewButtons();
           syncFullScreenHud();
         }
@@ -18219,7 +18455,7 @@ async function main() {
           signName = natalChart.mcSign?.name || signName;
           degFormatted = natalChart.mcSign?.degFormatted || "";
           eclLonDeg = natalChart.mcSign?.eclLonDeg ?? eclLonDeg;
-          houseNum = birthProfile?.timeUnknown ? null : 10;
+          houseNum = birthProfile?.timeUnknown ? null : (natalChart.mcSign?.house ?? 10);
         } else {
           const pl = (natalChart.placements || []).find((p) => String(p.name || "").toLowerCase() === bKey);
           if (pl) {
@@ -18247,47 +18483,8 @@ async function main() {
         });
       } else if (hit && hit.entityIndex != null) {
         const body = getAllLivePlanets(currentSkyState).find((p) => p.entityIndex === hit.entityIndex);
-        if (body) {
-          soundEngine.play("planetTap", { planetName: body.name, isBelowHorizon: !body.visible });
-          if (activeDemo?.kind === "natal_placement" || activeDemo?.kind === "transit_aspect" || activeDemo?.kind === "retrograde") {
-            clearSkyDemo();
-            refreshMarkerLayerOverlay();
-          }
-          spawnTapRipple(e, { variant: body?.isRetrograde ? "rx" : "cyan" });
-          // Dual-focus BOTH the planet AND its real IAU host constellation (enters Focus Mode automatically in Figures!)
-          if (atlasStack.length >= 1 && atlasStack[0] === hit.entityIndex && inspectedEntityIndex === hit.entityIndex) {
-            clearAllIsolation();
-          } else {
-            resetFilterFlags();
-            const dualIds = resolvePlanetWithHostStack(hit.entityIndex);
-            replaceAtlasStack(dualIds, hit.entityIndex);
-          }
-        } else {
-          if (activeDemo?.kind === "natal_placement" || activeDemo?.kind === "transit_aspect" || activeDemo?.kind === "retrograde") {
-            clearSkyDemo({ preservePersonalOverlay: true });
-            stearnsMargins.clearReadingContext?.();
-            refreshMarkerLayerOverlay();
-          }
-          soundEngine.play("tapSoft");
-          spawnTapRipple(e, { variant: "cyan" });
-          toggleAtlasTarget(hit.entityIndex);
-        }
-        // When clicking ANY target directly on the map (planet, constellation like Andromeda,
-        // star, or celestial feature), surface its details right on the chalkboard underneath!
-        if (atlasStack.includes(hit.entityIndex)) {
-          if (isMobileViewport()) {
-            openMobileSheet("reading", { toggle: false, detent: "half" });
-          } else if (isFullScreenMode) {
-            if (!isFsPureSky) {
-              openFsFloatingPanel("reading", { toggle: false });
-            }
-          } else if (isDrawerMode()) {
-            constellationInspector.openOverlay();
-          } else {
-            stearnsMargins.setLeftExpanded?.(true);
-            leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
-          }
-        }
+        spawnTapRipple(e, { variant: body?.isRetrograde ? "rx" : "cyan" });
+        selectCanonicalTarget(hit.entityIndex, { toggle: true, openDetails: true });
       } else if (isMobileViewport() && activeMobileSheet) {
         // Step down detents smoothly (full -> half -> peek -> close) without abruptly nuking your reading!
         if (sheetDetent === "full") setMobileSheetDetent("half");
@@ -18583,6 +18780,8 @@ async function main() {
     getDisplayName: () => birthProfile?.firstName || "",
     getNatalChart: () => natalChart,
     getDailyBrief: () => currentDailyBrief,
+    getSkyState: () => currentSkyState,
+    getCatalogs: () => catalogs,
     getMonthlyOutlook: () => {
       const jdNow = currentSkyState?.timeState?.jdUtc ?? localBaseTime.jdUtc;
       const alerts = scanOutlookAlerts(jdNow, 30, catalogs, natalChart);
@@ -19209,6 +19408,8 @@ async function main() {
       if (entityIds.length) {
         replaceAtlasStack(entityIds, entityIds[0]);
       }
+    } else if (Array.isArray(moment.focusedConstellations)) {
+      replaceAtlasStack([], null);
     }
     if (!silent) soundEngine.play("viewSwitch");
   }
@@ -19298,6 +19499,7 @@ async function main() {
       exactTime: activeMode === "birth" ? !Boolean(birthProfile?.timeUnknown) : true,
       focusedConstellations: getFocusedIauCodes(),
       printTier: resolveCurrentStorePrintTier(),
+      hasFullFolio: Boolean(heavensEntitlements?.getSnapshot?.()?.fullFolio),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
         : (localProfile.label || localProfile.locationName || "Today's Sky"),
@@ -19325,7 +19527,7 @@ async function main() {
       openUpgradeDrawer(info || { featureKey: "all_finishes" });
     },
     onSelectVeil: (veilId, meta) => {
-      setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
+      return setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
     },
     onToggleLayer: (layerKey) => {
       if (layerKey === "rx") {
@@ -19490,6 +19692,7 @@ async function main() {
       exactTime: activeMode === "birth" ? !Boolean(birthProfile?.timeUnknown) : true,
       focusedConstellations: getFocusedIauCodes(),
       printTier: resolveCurrentStorePrintTier(),
+      hasFullFolio: Boolean(heavensEntitlements?.getSnapshot?.()?.fullFolio),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
         : (localProfile.label || localProfile.locationName || "Today's Sky"),
@@ -19519,7 +19722,7 @@ async function main() {
       openUpgradeDrawer(info || { featureKey: "all_finishes" });
     },
     onSelectVeil: (veilId, meta) => {
-      setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
+      return setSkyVeilMode(meta?.canonicalVeil || (veilId === "all" ? "figures" : veilId));
     },
     onToggleLayer: (layerKey) => {
       toggleSkyOverlayLayer(layerKey);
@@ -19916,6 +20119,7 @@ async function main() {
     },
     onScrubEnd: () => {
       mobileInstruments._isEdgeScrubbing = false;
+      applySkyAtContinuousOffset(targetOffset, false, true);
       if (mobileInstruments._wasPlayingBeforeScrub) {
         mobileInstruments._wasPlayingBeforeScrub = false;
         setPlaying(true);
@@ -19960,7 +20164,7 @@ async function main() {
             userManuallyPickedLocation = true;
             let resolvedProfile = null;
             try {
-              const todayIso = new Date().toISOString().slice(0, 10);
+              const todayIso = formatLocalDateIso(new Date());
               resolvedProfile = await reverseGeocodeLocation(lat, lon, { dateStr: todayIso });
             } catch {}
             const fallbackLabel = `${Math.abs(lat).toFixed(2)}\u00B0${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}\u00B0${lon >= 0 ? "E" : "W"}`;
@@ -20451,17 +20655,23 @@ async function main() {
 
     const diff = targetOffset - renderedOffset;
     const eps = isMultiDayMode() ? 0.002 : 0.02;
-    if (Math.abs(diff) > eps) {
-      const dampRate = mobileInstruments?._isEdgeScrubbing ? 9.5 : 8.5;
-      const alpha = 1.0 - Math.exp(-dampRate * dt);
-      const rawStep = diff * alpha;
-      // Clamp per-frame step cleanly during rapid jumps so sky motion stays silky smooth with zero wild spinning
-      const maxStep = isMultiDayMode() ? Math.max(0.25, dt * 18.0) : Math.max(12.0, dt * 720.0);
-      const clampedStep = Math.sign(rawStep) * Math.min(Math.abs(rawStep), maxStep);
-      const nextVal = Math.abs(diff) < eps * 2 ? targetOffset : renderedOffset + clampedStep;
-      applySkyAtContinuousOffset(nextVal, true, false);
-    } else if (diff !== 0) {
-      applySkyAtContinuousOffset(targetOffset, false, true);
+    if (diff !== 0) {
+      if (Math.abs(diff) <= eps * 2) {
+        applySkyAtContinuousOffset(targetOffset, false, true);
+      } else {
+        const dampRate = mobileInstruments?._isEdgeScrubbing ? 9.5 : 8.5;
+        const alpha = 1.0 - Math.exp(-dampRate * dt);
+        const rawStep = diff * alpha;
+        // Clamp per-frame step cleanly during rapid jumps so sky motion stays silky smooth with zero wild spinning
+        const maxStep = isMultiDayMode() ? Math.max(0.25, dt * 18.0) : Math.max(12.0, dt * 720.0);
+        const clampedStep = Math.sign(rawStep) * Math.min(Math.abs(rawStep), maxStep);
+        const nextVal = renderedOffset + clampedStep;
+        if (Math.abs(targetOffset - nextVal) <= eps * 2) {
+          applySkyAtContinuousOffset(targetOffset, false, true);
+        } else {
+          applySkyAtContinuousOffset(nextVal, true, false);
+        }
+      }
     }
 
     syncLiveReadingInstruments(performance.now() * 0.001);
@@ -20621,6 +20831,7 @@ async function main() {
       engine.setPreset(norm, { immediate });
       syncPresetButtons(norm);
       skySight?.handlePresetChange?.(norm);
+      stateBus.dispatch(ACTION_TYPES.SET_THEME, { theme: norm });
       engine.renderOnce(0);
     },
     setCameraMode: (mode, immediate = true) => {
@@ -20647,6 +20858,42 @@ async function main() {
       targetOffset = min;
       applySkyAtContinuousOffset(min, scrubbing, !scrubbing);
       engine.renderOnce(0);
+    },
+    setObservationDateTime: (isoOrDate) => {
+      const ms = isoOrDate instanceof Date ? isoOrDate.getTime() : Date.parse(String(isoOrDate || ""));
+      if (!Number.isFinite(ms)) return false;
+      if (isPlaying) setPlaying(false);
+      if (activeMode !== "local") setMode("local", { immediate: true, bypassGate: true });
+      if (timelineSpan !== "24h") setTimelineSpan("24h");
+      const tzMin = localProfile?.ianaTz
+        ? getIanaOffsetMinAtUtc(localProfile.ianaTz, ms)
+        : (toFiniteNumberOrNull(localBaseTime?.tzOffsetMin) ?? 0);
+      const effTzMin = toFiniteNumberOrNull(tzMin) ?? 0;
+      const sign = effTzMin < 0 ? "-" : "+";
+      const absM = Math.abs(Math.round(effTzMin));
+      const tzOffsetStr = `${sign}${String(Math.floor(absM / 60)).padStart(2, "0")}:${String(absM % 60).padStart(2, "0")}`;
+      const localDate = new Date(ms + effTzMin * 60000);
+      const dateStr = `${localDate.getUTCFullYear()}-${String(localDate.getUTCMonth() + 1).padStart(2, "0")}-${String(localDate.getUTCDate()).padStart(2, "0")}`;
+      const minuteOfDay = localDate.getUTCHours() * 60 + localDate.getUTCMinutes() + localDate.getUTCSeconds() / 60;
+      localProfile = {
+        ...localProfile,
+        dateStr,
+        timeStr: "00:00:00",
+        tzOffsetStr,
+      };
+      localBaseTime = computeTimeState(localProfile.dateStr, localProfile.timeStr, localProfile.tzOffsetStr, localProfile.lonDeg);
+      lastLocalMinuteOfDay = minuteOfDay;
+      targetOffset = minuteOfDay;
+      lastBriefKey = "";
+      applySkyAtContinuousOffset(minuteOfDay, false, true);
+      engine.snapLabelMotion();
+      engine.renderOnce(0);
+      stateBus.dispatch(ACTION_TYPES.SET_SKY_STATE, {
+        skyState: currentSkyState,
+        observationDate: getCurrentObservationIso(),
+        truthSnapshot: getOrComputeVerifiedTruthSnapshot({ force: true }),
+      });
+      return true;
     },
     openDossier: () => constellationInspector.openOverlay(),
     closeDossier: () => constellationInspector.closeOverlay(),
@@ -20731,13 +20978,18 @@ async function main() {
     stateBus,
   };
 
-  // Synchronous 6-Surface StateBus Subscriptions (1: Side Panel, 2: Outer Collar,
+  // Synchronous 6-Surface Push-Down StateBus Subscriptions (1: Side Panel, 2: Outer Collar,
   // 3: Map Legend, 4: Focus Pin & Wedges, 5: Brass Compass, 6: Daily Leda)
   let isBusFanoutActive = false;
-  stateBus.subscribeSurface("sidePanel", (surfState) => {
+  stateBus.subscribeSurface("sidePanel", (surfState, fullState) => {
     if (isBusFanoutActive) return;
     isBusFanoutActive = true;
     try {
+      if (leftMarginEl) {
+        leftMarginEl.dataset.syncedRevision = String(fullState.revision);
+        leftMarginEl.dataset.targetKey = String(surfState.targetKey || "");
+        leftMarginEl.dataset.timeUnknown = String(Boolean(surfState.timeUnknown));
+      }
       const liveSummary = stearnsMargins.getSurfaceSummary?.();
       if (liveSummary) {
         stateBus.markSurfaceSynced("sidePanel", {
@@ -20752,13 +21004,19 @@ async function main() {
     }
   });
 
-  stateBus.subscribeSurface("outerCollar", (surfState) => {
+  stateBus.subscribeSurface("outerCollar", (surfState, fullState) => {
     const isNoon = Boolean(birthProfile?.timeUnknown || natalChart?.timeUnknown);
+    const activeHouse = isNoon ? null : toFiniteNumberOrNull(surfState.activeHouse);
+    if (guidedCollarHostEl) {
+      guidedCollarHostEl.dataset.syncedRevision = String(fullState.revision);
+      guidedCollarHostEl.dataset.activeSign = String(surfState.activeSign || "");
+      guidedCollarHostEl.dataset.activeHouse = activeHouse !== null ? String(activeHouse) : "";
+    }
     stateBus.markSurfaceSynced("outerCollar", {
       mode: guidedState.lastCollarMode || surfState.mode || activeMode,
       activeSign: surfState.activeSign,
       activeBody: surfState.activeBody,
-      activeHouse: isNoon ? null : toFiniteNumberOrNull(surfState.activeHouse),
+      activeHouse,
     });
   });
 
@@ -20768,6 +21026,8 @@ async function main() {
       skyMapLegendEl.dataset.activeLayer = String(surfState.activeLayer || "both");
       skyMapLegendEl.dataset.activeEntityKey = String(surfState.activeEntityKey || "");
       skyMapLegendEl.dataset.highlightedBody = String(surfState.highlightedBody || "");
+      skyMapLegendEl.dataset.theme = String(fullState.theme || "");
+      skyMapLegendEl.dataset.veil = String(fullState.veil || "figures");
     }
     stateBus.markSurfaceSynced("mapLegend", {
       activeLayer: surfState.activeLayer,
@@ -20776,12 +21036,19 @@ async function main() {
     });
   });
 
-  stateBus.subscribeSurface("focusPin", (surfState) => {
+  stateBus.subscribeSurface("focusPin", (surfState, fullState) => {
+    if (!surfState.visible && !activeDemo && inspectedEntityIndex == null && skyFocusPinEl) {
+      skyFocusPinEl.hidden = true;
+      if (skyFocusPinLabelEl) skyFocusPinLabelEl.textContent = "";
+    }
     const liveWedges = extractActiveWedgesForBus();
     const domVisible = Boolean(skyFocusPinEl && !skyFocusPinEl.hidden);
     const domLabel = domVisible && skyFocusPinLabelEl
       ? String(skyFocusPinLabelEl.textContent || "").trim()
       : "";
+    if (skyFocusPinEl) {
+      skyFocusPinEl.dataset.syncedRevision = String(fullState.revision);
+    }
     stateBus.markSurfaceSynced("focusPin", {
       visible: domVisible,
       label: domVisible ? domLabel : "",
@@ -20792,14 +21059,21 @@ async function main() {
     });
   });
 
-  stateBus.subscribeSurface("brassCompass", (surfState) => {
+  stateBus.subscribeSurface("brassCompass", (surfState, fullState) => {
     const isActive = Boolean(compassState.active);
+    if (!isActive && skyCompassArcLabelEl) {
+      skyCompassArcLabelEl.hidden = true;
+      skyCompassArcLabelEl.textContent = "";
+    }
     const domReadout = isActive
       ? [compassSepDegEl?.textContent, compassAspectValEl?.textContent]
           .map((s) => String(s || "").trim())
           .filter(Boolean)
           .join(" \u00b7 ")
       : "";
+    if (compassDrawerEl) {
+      compassDrawerEl.dataset.syncedRevision = String(fullState.revision);
+    }
     stateBus.markSurfaceSynced("brassCompass", {
       active: isActive,
       domain: isActive ? surfState.domain : null,
@@ -20807,8 +21081,13 @@ async function main() {
     });
   });
 
-  stateBus.subscribeSurface("dailyLeda", (surfState) => {
+  stateBus.subscribeSurface("dailyLeda", (surfState, fullState) => {
     const domCaption = guidedCaptionTextEl ? String(guidedCaptionTextEl.textContent || "").trim() : "";
+    if (guidedCaptionTextEl) {
+      guidedCaptionTextEl.dataset.syncedRevision = String(fullState.revision);
+      guidedCaptionTextEl.dataset.beatId = String(guidedState.activeBeatId || surfState.beatId || "");
+      guidedCaptionTextEl.dataset.personaId = String(resolveActivePersonaId() || "");
+    }
     stateBus.markSurfaceSynced("dailyLeda", {
       beatId: guidedState.activeBeatId || surfState.beatId,
       caption: domCaption || surfState.caption,
@@ -20833,12 +21112,24 @@ async function main() {
     }
   });
 
-  // Initial synchronized boot snapshot across all 6 surfaces
+  // Initial synchronized boot snapshot across all 6 surfaces & canonical push-down slices
   stateBus.dispatch(ACTION_TYPES.SYNC_ALL, {
     activeProfile: birthProfile,
     activePersonaId: resolveActivePersonaId(birthProfile),
     observationDate: getCurrentObservationIso(),
     truthSnapshot: getOrComputeVerifiedTruthSnapshot(),
+    skyState: currentSkyState,
+    natalChart,
+    theme: activePresetId,
+    veil: skyVeilMode,
+    layers: {
+      showGoldMarkers: Boolean(showGoldMarkers),
+      showCyanMarkers: Boolean(showCyanMarkers),
+      showAspectBeams: Boolean(showAspectBeams),
+      showMyAspectsOnSky: Boolean(showMyAspectsOnSky),
+    },
+    observer: localProfile,
+    atlasStack: [...atlasStack],
     activeMode,
     activeView: appView,
   });

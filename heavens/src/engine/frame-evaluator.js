@@ -200,16 +200,19 @@ function buildEsotericDiagramSpec({ beat, step, mentions, visualMode, compass, r
     };
   }
   if (compass.visible) {
+    const safeAngleDeg = toFiniteNumberOrNull(compass.angleDeg);
     return {
       kind: "aspect_arcana",
       data: {
-        angleDeg: compass.angleDeg,
-        fromAngleDeg: compass.fromAngleDeg,
+        angleDeg: safeAngleDeg,
+        fromAngleDeg: toFiniteNumberOrNull(compass.fromAngleDeg),
         aspectName: compass.aspectName,
-        orbDeg: compass.orbDeg,
+        orbDeg: toFiniteNumberOrNull(compass.orbDeg),
         fromBody: compass.liveBody,
         toNatalBody: compass.natalBody,
-        title: `${Math.round(compass.angleDeg ?? 0)}° ${compass.aspectName || "Aspect"}`,
+        title: safeAngleDeg !== null
+          ? `${Math.round(safeAngleDeg)}° ${compass.aspectName || "Aspect"}`
+          : (compass.aspectName || "Aspect"),
       },
     };
   }

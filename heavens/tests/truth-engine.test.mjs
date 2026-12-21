@@ -499,3 +499,46 @@ test("Static Law 2 guardrail: Module 1A files contain zero unguarded Number.isFi
     assert.equal(/Number\s*\(\s*eclLonDeg\s*\)\s*\|\|\s*0/.test(src), false, `Null-to-zero coercion on eclLonDeg in ${fp}`);
   }
 });
+
+test("QA #1 Blocker 3: contrast-conjunction clause split + present-tense anchor never exempt live sign hallucinations", () => {
+  const rowanSnap = computeVerifiedTruthSnapshot({
+    birthProfile: SHOWCASE_PERSONAS.rowan,
+    observationDate: OBS_DATE_ISO,
+    catalogs,
+  });
+  // Verify live Sun on OBS_DATE_ISO (2026-12-19) is Sagittarius (not Leo)
+  assert.equal(rowanSnap.liveByName.Sun.tropical.signName, "Sagittarius");
+
+  const adversarialCopies = [
+    "By March 15, 2028 Mars enters Aries, while tonight's Leo Sun blazes overhead.",
+    "On March 15, 2028 Mars enters Aries while tonight live Sun is in Leo.",
+    "On March 15, 2028 Mars enters Aries, but currently Sun is in Leo.",
+  ];
+  for (const text of adversarialCopies) {
+    const audit = auditTruthClaims([{ kind: "copy", text }], rowanSnap);
+    assert.equal(audit.passed, false, `Expected COPY_SIGN_MISMATCH failure for: "${text}"`);
+    assert.ok(
+      audit.defects.some(
+        (d) =>
+          d.code === "COPY_SIGN_MISMATCH" &&
+          d.body === "Sun" &&
+          d.actual === "Leo" &&
+          /Sagittarius/.test(String(d.expected || ""))
+      ),
+      `Expected COPY_SIGN_MISMATCH(Sun=Leo, expected Sagittarius) for "${text}", got ${JSON.stringify(audit.defects)}`
+    );
+    const veto = enforceTruthVeto(audit);
+    assert.equal(veto.verdict, "VETO");
+  }
+
+  // Legitimate multi-clause future forecast WITHOUT a present-tense anchor must remain exempt
+  const legitFuture = auditTruthClaims(
+    [{ kind: "copy", text: "On March 15, 2028 Mars is in Aries, while Jupiter is in Cancer." }],
+    rowanSnap
+  );
+  assert.equal(
+    legitFuture.passed,
+    true,
+    `Legitimate future-dated multi-clause copy should pass, got ${JSON.stringify(legitFuture.defects)}`
+  );
+});

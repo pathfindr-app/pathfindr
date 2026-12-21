@@ -27,7 +27,7 @@ const PROJECT_ID = 'prj_pfRpovzCrM4HQZ7OmZqPmIa1z7he';
 const PROJECT_NAME = 'pathfindralpha';
 const POSITIONAL_ARGS = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const RAW_DEPLOYMENT_ARG = POSITIONAL_ARGS[0] || 'auto';
-const OUT_DIR = path.resolve(POSITIONAL_ARGS[1] || '/tmp/pathfindr-heavens-release');
+const OUT_DIR = path.resolve(POSITIONAL_ARGS[1] || path.join(os.tmpdir(), 'pathfindr-heavens-release'));
 
 function sha1Buf(buf) {
   return crypto.createHash('sha1').update(buf).digest('hex');
@@ -39,10 +39,14 @@ function sha1File(p) {
 
 function readAuthJsonToken() {
   const candidates = [
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'com.vercel.cli', 'Data', 'auth.json') : null,
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'com.vercel.cli', 'auth.json') : null,
+    path.join(os.homedir(), 'AppData', 'Roaming', 'com.vercel.cli', 'Data', 'auth.json'),
+    path.join(os.homedir(), 'AppData', 'Local', 'com.vercel.cli', 'Data', 'auth.json'),
     path.join(os.homedir(), 'Library/Application Support/com.vercel.cli/auth.json'),
     path.join(os.homedir(), '.local/share/com.vercel.cli/auth.json'),
     path.join(os.homedir(), '.config/com.vercel.cli/auth.json'),
-  ];
+  ].filter(Boolean);
   for (const p of candidates) {
     if (fs.existsSync(p)) {
       const data = JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -52,12 +56,20 @@ function readAuthJsonToken() {
   return '';
 }
 
+function refreshVercelCliAuth() {
+  const bin = process.platform === 'win32' ? 'vercel.cmd' : 'vercel';
+  require('node:child_process').execFileSync(bin, ['whoami'], {
+    stdio: 'ignore',
+    shell: process.platform === 'win32',
+  });
+}
+
 function getVercelToken() {
   if (process.env.VERCEL_TOKEN) return process.env.VERCEL_TOKEN.trim();
   const tok = readAuthJsonToken();
   if (tok) return tok;
   try {
-    require('node:child_process').execFileSync('vercel', ['whoami'], { stdio: 'ignore' });
+    refreshVercelCliAuth();
   } catch {}
   const refreshed = readAuthJsonToken();
   if (refreshed) return refreshed;
@@ -97,6 +109,39 @@ function patchPermissionsPolicyInVercelConfig(prodCfg) {
       });
       updated = true;
     }
+
+    // Ensure Heavens HTML/JS/MJS/CSS/JSON + sw.js always revalidate on every deploy
+    const revalidateHeader = { 'Cache-Control': 'public, max-age=0, must-revalidate' };
+    const revalidateRoutes = [
+      { src: '^/heavens/?$', headers: revalidateHeader, continue: true },
+      { src: '^/heavens/sw\\.js$', headers: revalidateHeader, continue: true },
+      { src: '^/heavens/(.*\\.(?:html|js|mjs|css|json))$', headers: revalidateHeader, continue: true },
+    ];
+    for (let i = revalidateRoutes.length - 1; i >= 0; i--) {
+      const rr = revalidateRoutes[i];
+      const existing = cfg.routes.find((r) => r && r.src === rr.src && r.continue);
+      if (existing) {
+        existing.headers = { ...(existing.headers || {}), ...revalidateHeader };
+      } else {
+        cfg.routes.splice(1, 0, { src: rr.src, headers: { ...revalidateHeader }, continue: true });
+      }
+    }
+    const rootRoute = cfg.routes.find((r) => r && r.src === '^/$');
+    if (rootRoute) {
+      rootRoute.headers = { ...(rootRoute.headers || {}), ...revalidateHeader };
+    }
+
+    // Retire stale /heavens1/ duplicate with clean 308 redirects to /heavens/
+    cfg.routes = cfg.routes.filter((r) => !['^/heaven1/?$', '^/heavens1$', '^/heavens1/?$', '^/heavens1/$', '^/heavens1/(.+)$'].includes(r?.src));
+    const heavenRedirectIdx = cfg.routes.findIndex((r) => r && r.src === '^/heaven/?$');
+    const insertAt = heavenRedirectIdx >= 0 ? heavenRedirectIdx + 1 : 1;
+    cfg.routes.splice(
+      insertAt,
+      0,
+      { src: '^/heaven1/?$', status: 308, headers: { Location: '/heavens/' } },
+      { src: '^/heavens1/?$', status: 308, headers: { Location: '/heavens/' } },
+      { src: '^/heavens1/(.+)$', status: 308, headers: { Location: '/heavens/$1' } }
+    );
   } else {
     if (!Array.isArray(cfg.headers)) cfg.headers = [];
     const rootRule = cfg.headers.find((h) => h && (h.source === '/(.*)' || h.source === '/:path*') && Array.isArray(h.headers));
@@ -136,7 +181,7 @@ async function vercelGetJson(urlPath, token) {
 }
 
 async function downloadDeploymentFile(deploymentId, uid, token) {
-  const cacheDir = '/tmp/pathfindr-vercel-cache';
+  const cacheDir = path.join(os.tmpdir(), 'pathfindr-vercel-cache');
   fs.mkdirSync(cacheDir, { recursive: true });
   const cachePath = path.join(cacheDir, uid);
   if (fs.existsSync(cachePath)) {
@@ -229,15 +274,18 @@ function buildLocalShaIndex() {
     }
   }
   for (const r of scanRoots) walk(path.join(ROOT, r));
-  // Also scan existing /tmp/pathfindr-* baseline/stage folders (excluding OUT_DIR)
-  try {
-    for (const ent of fs.readdirSync('/tmp', { withFileTypes: true })) {
-      if (ent.isDirectory() && ent.name.startsWith('pathfindr-')) {
-        const full = path.join('/tmp', ent.name);
-        if (path.resolve(full) !== OUT_DIR) walk(full);
+  // Also scan existing temp pathfindr-* baseline/stage folders (excluding OUT_DIR)
+  const tmpRoots = Array.from(new Set([os.tmpdir(), process.platform !== 'win32' ? '/tmp' : null].filter(Boolean)));
+  for (const tmpRoot of tmpRoots) {
+    try {
+      for (const ent of fs.readdirSync(tmpRoot, { withFileTypes: true })) {
+        if (ent.isDirectory() && ent.name.startsWith('pathfindr-')) {
+          const full = path.join(tmpRoot, ent.name);
+          if (path.resolve(full) !== OUT_DIR) walk(full);
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
   // Also root-level files
   for (const ent of fs.readdirSync(ROOT, { withFileTypes: true })) {
     if (ent.isFile()) {
@@ -282,6 +330,7 @@ function copyHeavensPublic(destHeavensDir, publicSubPrefix = 'heavens/') {
   }
 
   copyFileRel('index.html');
+  if (fs.existsSync(path.join(srcRoot, 'heavens1.html'))) copyFileRel('heavens1.html');
   copyFileRel('styles.css');
   for (const ent of fs.readdirSync(srcRoot, { withFileTypes: true })) {
     if (ent.isFile() && ent.name.endsWith('.css') && ent.name !== 'styles.css') {
@@ -304,7 +353,7 @@ async function main() {
       deploymentId = await resolveLatestProdDeploymentId(token);
     } catch (err) {
       if (/403|401|invalidToken/i.test(String(err?.message || ''))) {
-        require('node:child_process').execFileSync('vercel', ['whoami'], { stdio: 'ignore' });
+        refreshVercelCliAuth();
         token = getVercelToken();
         deploymentId = await resolveLatestProdDeploymentId(token);
       } else {
@@ -319,7 +368,7 @@ async function main() {
     tree = await vercelGetJson(`/v6/deployments/${DEPLOYMENT_ID}/files`, token);
   } catch (err) {
     if (/403|401|invalidToken/i.test(String(err?.message || ''))) {
-      require('node:child_process').execFileSync('vercel', ['whoami'], { stdio: 'ignore' });
+      refreshVercelCliAuth();
       token = getVercelToken();
       tree = await vercelGetJson(`/v6/deployments/${DEPLOYMENT_ID}/files`, token);
     } else {

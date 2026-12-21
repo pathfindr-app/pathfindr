@@ -18,8 +18,8 @@
  *   - Law 4: Single deterministic engine & fail-closed Truth VETO on every beat.
  */
 
-import { SHOWCASE_PERSONAS, computeBirthChart } from "../ephemeris/astrology.js";
-import { computeTimeState, dateToJdUtc } from "../ephemeris/ephemeris.js";
+import { SHOWCASE_PERSONAS, computeBirthChart, eclipticLonToZodiac } from "../ephemeris/astrology.js";
+import { computeBodyEclipticLonDeg, computeDeltaTSec, computeTimeState, dateToJdUtc } from "../ephemeris/ephemeris.js";
 import { getIanaOffsetMinAtUtc, resolveTimezoneForDate } from "../ui/world-location-picker.js";
 import {
   COMPASS_ASPECTS,
@@ -111,21 +111,24 @@ function formatIsoShort(isoStr) {
   return `${MONTH_TITLE[idx]} ${d}`;
 }
 
-function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallbackTzOffsetStr = "+00:00" } = {}) {
+function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallbackTzOffsetStr = "+00:00", nowTimeStr = null, skyState = null } = {}) {
   const fallbackDate = "2026-12-19";
-  const buildLocalEveningForDate = (d) => {
-    const tzResolved = resolveTimezoneForDate(obsIanaTz, d, obsLonDeg, "21:00:00");
+  const buildLocalTimeForDate = (d, timeOverride = null) => {
+    const cleanTime = typeof timeOverride === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(timeOverride.trim())
+      ? (timeOverride.trim().length === 5 ? `${timeOverride.trim()}:00` : timeOverride.trim())
+      : "21:00:00";
+    const tzResolved = resolveTimezoneForDate(obsIanaTz, d, obsLonDeg, cleanTime);
     const tzOff = tzResolved?.tzOffsetStr || fallbackTzOffsetStr || "+00:00";
-    const jdEvening = dateToJdUtc(d, "21:00:00", tzOff);
-    const msEvening = (jdEvening - 2440587.5) * 86400000.0;
-    const isoUtc = Number.isFinite(msEvening)
-      ? new Date(msEvening).toISOString().replace(/\.\d{3}Z$/, "Z")
-      : `${d}T21:00:00Z`;
+    const jdTarget = dateToJdUtc(d, cleanTime, tzOff);
+    const msTarget = (jdTarget - 2440587.5) * 86400000.0;
+    const isoUtc = Number.isFinite(msTarget)
+      ? new Date(msTarget).toISOString().replace(/\.\d{3}Z$/, "Z")
+      : `${d}T${cleanTime}Z`;
     const jdNoon = dateToJdUtc(d, "12:00:00", tzOff);
     return {
       dateOnly: d,
       isoUtc,
-      dayNoonJdUtc: Number.isFinite(jdNoon) ? jdNoon : jdEvening,
+      dayNoonJdUtc: Number.isFinite(jdNoon) ? jdNoon : jdTarget,
       tzOffsetStr: tzOff,
       tzLabel: tzResolved?.tzLabel || "UTC",
       year: parseInt(d.slice(0, 4), 10),
@@ -133,11 +136,17 @@ function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallba
       dateShort: formatIsoShort(d),
     };
   };
-  if (typeof nowDateStr === "string" && nowDateStr.trim()) {
-    const trimmed = nowDateStr.trim();
+  const skyJdUtc = toFiniteNumberOrNull(skyState?.timeState?.jdUtc);
+  let effectiveInput = nowDateStr;
+  if ((!effectiveInput || (typeof effectiveInput === "string" && !effectiveInput.trim())) && skyJdUtc !== null) {
+    effectiveInput = skyState?.timeState?.datetimeUtc
+      || new Date((skyJdUtc - 2440587.5) * 86400000.0).toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
+  if (typeof effectiveInput === "string" && effectiveInput.trim()) {
+    const trimmed = effectiveInput.trim();
     const dateOnlyMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})$/);
     if (dateOnlyMatch) {
-      return buildLocalEveningForDate(dateOnlyMatch[1]);
+      return buildLocalTimeForDate(dateOnlyMatch[1], nowTimeStr);
     }
     const ms = toFiniteNumberOrNull(Date.parse(trimmed));
     if (ms !== null) {
@@ -173,7 +182,7 @@ function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallba
       };
     }
   }
-  return buildLocalEveningForDate(fallbackDate);
+  return buildLocalTimeForDate(fallbackDate, nowTimeStr);
 }
 
 function normalizeNatalBodyName(rawName) {
@@ -442,6 +451,8 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     birthProfile = null,
     natalChart: providedChart = null,
     nowDateStr = null,
+    nowTimeStr = null,
+    skyState = null,
     observerLocation = null,
     catalogs = null,
     signedOut = false,
@@ -462,23 +473,29 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   const rowanSignature = computeAnonymousChartSignature(SHOWCASE_PERSONAS.rowan);
   const isRowanShowcase = signature === rowanSignature;
 
-  // Prefer optional live observerLocation, falling back to birthProfile coordinates only if omitted.
+  // Prefer optional live observerLocation / live skyState, falling back to birthProfile coordinates only if omitted.
   // Always resolve observation-date DST via resolveTimezoneForDate (never birth-season tzOffsetStr).
   const obsLatDeg = toFiniteNumberOrNull(observerLocation?.latDeg)
+    ?? toFiniteNumberOrNull(skyState?.latDeg)
     ?? toFiniteNumberOrNull(prof.latDeg)
     ?? DEFAULT_NEUTRAL_PROFILE.latDeg;
   const obsLonDeg = toFiniteNumberOrNull(observerLocation?.lonDeg)
+    ?? toFiniteNumberOrNull(skyState?.lonDeg)
     ?? toFiniteNumberOrNull(prof.lonDeg)
     ?? DEFAULT_NEUTRAL_PROFILE.lonDeg;
-  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const obsIanaTz = observerLocation?.ianaTz || skyState?.ianaTz || prof.ianaTz || null;
   const fallbackTzOff = typeof observerLocation?.tzOffsetStr === "string" && observerLocation.tzOffsetStr.trim()
     ? observerLocation.tzOffsetStr.trim()
-    : (typeof prof.tzOffsetStr === "string" && prof.tzOffsetStr.trim() ? prof.tzOffsetStr.trim() : "+00:00");
+    : (typeof skyState?.tzOffsetStr === "string" && skyState.tzOffsetStr.trim()
+        ? skyState.tzOffsetStr.trim()
+        : (typeof prof.tzOffsetStr === "string" && prof.tzOffsetStr.trim() ? prof.tzOffsetStr.trim() : "+00:00"));
 
   const picked = resolvePickedDate(nowDateStr, {
     obsIanaTz,
     obsLonDeg,
     fallbackTzOffsetStr: fallbackTzOff,
+    nowTimeStr,
+    skyState,
   });
   const obsTzOffsetStr = picked.tzOffsetStr || fallbackTzOff;
   const dateBucket = picked.dateOnly;
@@ -546,6 +563,8 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     natalChart,
     observationDate: picked.isoUtc,
     horizon: "24h",
+    latDeg: obsLatDeg,
+    lonDeg: obsLonDeg,
     tzOffsetStr: obsTzOffsetStr,
     catalogs,
   });
@@ -555,6 +574,8 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     natalChart,
     observationDate: picked.isoUtc,
     horizon: "7d",
+    latDeg: obsLatDeg,
+    lonDeg: obsLonDeg,
     tzOffsetStr: obsTzOffsetStr,
     catalogs,
   });
@@ -564,6 +585,8 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     natalChart,
     observationDate: picked.isoUtc,
     horizon: "30d",
+    latDeg: obsLatDeg,
+    lonDeg: obsLonDeg,
     tzOffsetStr: obsTzOffsetStr,
     catalogs,
   });
@@ -1747,9 +1770,32 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
             ? b.realDate.aspectName.trim()
             : null;
           const isStationEvent = Boolean(b.realDate.isStationEvent === true || !aspName);
+          let transitSign = b.sceneDirective?.aspectBeam?.fromSign || null;
+          let transitDeg = null;
+          const beamFromLon = strictMod360(b.sceneDirective?.aspectBeam?.fromLonDeg);
+          if (beamFromLon !== null) {
+            const bz = eclipticLonToZodiac(beamFromLon);
+            if (!transitSign && bz?.name) transitSign = bz.name;
+            if (bz && Number.isFinite(bz.degInSign)) transitDeg = Math.floor(bz.degInSign);
+          }
+          if (!transitSign || transitDeg === null) {
+            const isoMs = toFiniteNumberOrNull(Date.parse(String(b.realDate.iso)));
+            if (isoMs !== null) {
+              const jdU = isoMs / 86400000.0 + 2440587.5;
+              const dtS = toFiniteNumberOrNull(computeDeltaTSec(jdU)) ?? 69.2;
+              const tLon = strictMod360(computeBodyEclipticLonDeg(b.realDate.liveBody, jdU + dtS / 86400.0));
+              if (tLon !== null) {
+                const tz = eclipticLonToZodiac(tLon);
+                if (!transitSign && tz?.name) transitSign = tz.name;
+                if (transitDeg === null && tz && Number.isFinite(tz.degInSign)) transitDeg = Math.floor(tz.degInSign);
+              }
+            }
+          }
           verifiedDates.push({
             isoDate: String(b.realDate.iso).slice(0, 10),
             transitPlanet: b.realDate.liveBody,
+            transitSign,
+            transitDeg,
             natalBodyName: isStationEvent ? null : (b.sceneDirective?.aspectBeam?.toNatalBody || toNatalBody || null),
             aspectName: aspName,
             angleDeg: toFiniteNumberOrNull(b.realDate.aspectAngle),
@@ -1761,16 +1807,68 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
       }
     }
   }
+  const natalBodies = {};
+  const natalRetrogrades = [];
+  const planetSignFields = {};
+  for (const bodyName of PLANET_NAMES) {
+    const p = placements.find((pl) => pl?.name === bodyName);
+    const snap = truthSnapshot?.natalByName?.[bodyName];
+    const signName = p?.sign || snap?.tropical?.signName || null;
+    const degVal = toFiniteNumberOrNull(p?.degInSign ?? snap?.tropical?.degInSign);
+    const houseVal = !isNoon ? toFiniteNumberOrNull(p?.house) : null;
+    const isRx = Boolean(p?.isRetrograde);
+    if (signName) {
+      natalBodies[bodyName] = {
+        sign: signName,
+        deg: degVal !== null ? `${Math.floor(degVal)}\u00b0` : null,
+        house: houseVal !== null ? Math.round(houseVal) : null,
+        isRetrograde: isRx,
+      };
+      const lower = bodyName.toLowerCase();
+      planetSignFields[`${lower}Sign`] = signName;
+      planetSignFields[`${lower}Deg`] = degVal !== null ? `${Math.floor(degVal)}\u00b0` : null;
+      if (isRx) natalRetrogrades.push(bodyName);
+    }
+  }
+  const mcPlacement = !isNoon ? (natalChart?.midheaven || natalChart?.mcSign || null) : null;
+  const mcDegVal = !isNoon && mcPlacement ? toFiniteNumberOrNull(mcPlacement.degInSign) : null;
+  const liveSky = {};
+  const liveRetrogrades = [];
+  for (const bodyName of PLANET_NAMES) {
+    const ls = truthSnapshot?.liveByName?.[bodyName];
+    if (ls?.tropical?.signName) {
+      const ld = toFiniteNumberOrNull(ls.tropical.degInSign);
+      const lRx = Boolean(ls.isRetrograde);
+      liveSky[bodyName] = {
+        sign: ls.tropical.signName,
+        deg: ld !== null ? `${Math.floor(ld)}\u00b0` : null,
+        isRetrograde: lRx,
+      };
+      if (lRx) liveRetrogrades.push(bodyName);
+    }
+  }
+  const moonHouse = !isNoon
+    ? toFiniteNumberOrNull(moon?.house ?? placements.find((p) => p.name === "Moon")?.house)
+    : null;
   const chartFacts = {
     displayName: effectiveName,
+    ...planetSignFields,
     sunSign: sun.name,
     sunDeg: sunDegVal !== null ? `${Math.floor(sunDegVal)}\u00b0` : null,
+    sunHouse: !isNoon && sunHouse !== null ? Math.round(sunHouse) : null,
     sunIauHost: sunIauName || sun?.iauHostName || null,
     moonSign: moon.name,
     moonDeg: moonDegVal !== null ? `${Math.floor(moonDegVal)}\u00b0` : null,
+    moonHouse: !isNoon && moonHouse !== null ? Math.round(moonHouse) : null,
     moonIauHost: moonIauName,
     risingSign: !isNoon && rising ? rising.name : null,
     risingDeg: risingDegVal !== null ? `${Math.floor(risingDegVal)}\u00b0` : null,
+    mcSign: !isNoon && mcPlacement?.name ? mcPlacement.name : null,
+    mcDeg: mcDegVal !== null ? `${Math.floor(mcDegVal)}\u00b0` : null,
+    natalBodies,
+    natalRetrogrades,
+    liveSky,
+    liveRetrogrades,
     timeUnknown: isNoon,
     elementTally,
     verifiedDates,

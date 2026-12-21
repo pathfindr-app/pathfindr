@@ -23,6 +23,7 @@ const {
   synthesizeLedaSpeech,
   transcribeWordTimings,
   polishPersonalizedScript,
+  hasVerifiableChartFacts,
   validateScriptAgainstChartFacts,
 } = require('../heavens/server/gemini-audio.cjs');
 const { alignBeatsToWordTimings } = require('../heavens/server/beat-aligner.cjs');
@@ -369,22 +370,28 @@ function createNarrationHandler(deps = {}) {
           (authCtx?.entitlement?.hasDailyOracle && process.env.HEAVENS_ENABLE_PUBLIC_POLISH === 'true')
         )
       );
-      const polishContextFingerprint = allowPolish
+      const hasChartFacts = hasVerifiableChartFacts(body.chartFacts);
+      const isAstroOrPersonalized = Boolean(
+        ALLOWED_NARRATION_MODES.has(resolvedMode) ||
+        /\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Rising|Ascendant|Midheaven|House\s+\d+|Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces|retrograde|conjunction|sextile|square|trine|opposition)\b/i.test(rawScript)
+      );
+      const canRunPolish = Boolean(allowPolish && (hasChartFacts || !isAstroOrPersonalized));
+      const polishContextFingerprint = canRunPolish
         ? stableStringify({
             cacheKey,
             mode: resolvedMode,
             clipId,
-            chartFacts: body.chartFacts && typeof body.chartFacts === 'object' ? body.chartFacts : null,
+            chartFacts: hasChartFacts ? body.chartFacts : null,
             anchors: beatAnchors.map((b) => String(b?.anchorPhrase || '')),
           })
         : '';
-      const polishInputHash = allowPolish
+      const polishInputHash = canRunPolish
         ? sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\npolish:v2\n${polishContextFingerprint}\n${rawScript}`)
         : null;
       const polishScriptCacheKey = polishInputHash ? `${cacheKey}|${polishInputHash}|${voiceId}` : null;
 
       // 1. Check ephemeral zero-PII audio cache BEFORE running/billing polish or cold TTS
-      if (allowPolish && polishInputHash) {
+      if (canRunPolish && polishInputHash) {
         const polishedInputCached = await store.lookupAudioCache({
           cacheKey,
           scriptHash: polishInputHash,
@@ -416,7 +423,7 @@ function createNarrationHandler(deps = {}) {
         }
       }
 
-      if (!allowPolish) {
+      if (!canRunPolish) {
         const rawCached = await store.lookupAudioCache({
           cacheKey,
           scriptHash: rawScriptHash,
@@ -446,25 +453,29 @@ function createNarrationHandler(deps = {}) {
 
       // Optional fact-locked warm conversational polish via Gemini 4 Hydrogen
       // Strictly restricted to owner preview key or Daily Oracle tier with explicit server opt-in.
+      // Fail-closed: NEVER pass unverified AI rewrite when verifiable chartFacts are missing on a personalized/astrological script!
       // Only consumes polish allowance if polish actually runs, succeeds, and passes QA fact-lock.
       let finalScript = rawScript;
       let polishMeta = { polished: false, reason: 'disabled' };
       if (allowPolish) {
-        const anchorPhraseList = beatAnchors.map((b) => b.anchorPhrase).filter(Boolean);
-        polishMeta = await polishFn({
-          script: rawScript,
-          chartFacts: body.chartFacts || null,
-          anchorPhrases: anchorPhraseList,
-          apiKey: deps.apiKey,
-          fetchImpl: deps.fetchImpl,
-        });
-        const candidateScript = String(polishMeta?.script || '').trim() || rawScript;
-        if (polishMeta?.polished && candidateScript !== rawScript) {
-          // Server-side QA fact-lock enforcement on polished output when chartFacts is provided
-          if (body.chartFacts && typeof body.chartFacts === 'object') {
+        if (!hasChartFacts && isAstroOrPersonalized) {
+          // Close QA bypass: skip AI rewrite and return deterministic canonical script directly!
+          finalScript = rawScript;
+          polishMeta = { polished: false, reason: 'missing_chart_facts_skipped' };
+        } else {
+          const anchorPhraseList = beatAnchors.map((b) => b.anchorPhrase).filter(Boolean);
+          polishMeta = await polishFn({
+            script: rawScript,
+            chartFacts: hasChartFacts ? body.chartFacts : null,
+            anchorPhrases: anchorPhraseList,
+            apiKey: deps.apiKey,
+            fetchImpl: deps.fetchImpl,
+          });
+          const candidateScript = String(polishMeta?.script || '').trim() || rawScript;
+          if (polishMeta?.polished && candidateScript !== rawScript) {
             const qaCheck = validateScriptAgainstChartFacts(candidateScript, {
               original: rawScript,
-              chartFacts: body.chartFacts,
+              chartFacts: hasChartFacts ? body.chartFacts : null,
               anchorPhrases: anchorPhraseList,
               checkLengthDrift: true,
             });
@@ -475,21 +486,19 @@ function createNarrationHandler(deps = {}) {
               finalScript = candidateScript;
             }
           } else {
-            finalScript = candidateScript;
+            finalScript = rawScript;
+            polishMeta = { polished: false, reason: polishMeta?.reason || 'unmodified' };
           }
-        } else {
-          finalScript = rawScript;
-          polishMeta = { polished: false, reason: polishMeta?.reason || 'unmodified' };
-        }
 
-        if (polishMeta.polished && !authCtx?.isPreviewKey && consumeAllowanceFn) {
-          await consumeAllowanceFn({
-            authCtx,
-            endpoint: 'heavens-leda-narration',
-            mode: `${resolvedMode}_polish`,
-            units: 1,
-            costMicrocents: 5000,
-          });
+          if (polishMeta.polished && !authCtx?.isPreviewKey && consumeAllowanceFn) {
+            await consumeAllowanceFn({
+              authCtx,
+              endpoint: 'heavens-leda-narration',
+              mode: `${resolvedMode}_polish`,
+              units: 1,
+              costMicrocents: 5000,
+            });
+          }
         }
       }
 

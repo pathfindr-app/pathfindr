@@ -815,3 +815,58 @@ test("Industry-parity ranking: zero Moon spam in 7d, tight outer-planet orbs in 
     assert.ok(PAIR_DYNAMICS[key], `Missing bespoke pair ${key}`);
   }
 });
+
+test("QA #1 Blocker 4: unified dignity matches classicalDignity for classical seven planets and modernRulership for outer planets", () => {
+  const CLASSICAL_SEVEN_SET = new Set(["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"]);
+  const OUTER_SET = new Set(["Uranus", "Neptune", "Pluto"]);
+  let classicalChecked = 0;
+  let minorClassicalDignityChecked = 0;
+  let outerChecked = 0;
+
+  for (const bp of [SHOWCASE_PERSONAS.rowan, SHOWCASE_PERSONAS.elena, SHOWCASE_PERSONAS.amara]) {
+    const rd = computePersonalReadingForHorizon({
+      birthProfile: bp,
+      observationDate: "2026-12-19T08:50:00Z",
+      horizon: "30d",
+    });
+    const transits = rd.items.filter((it) => it.kind === "transit_peak" || it.kind === "transit_active");
+    for (const it of transits) {
+      if (CLASSICAL_SEVEN_SET.has(it.transitPlanet) && it.classicalDignity) {
+        classicalChecked += 1;
+        assert.equal(
+          it.dignity?.system,
+          "classical_hellenistic",
+          `${it.transitPlanet} transit must emit classical_hellenistic unified dignity`
+        );
+        assert.equal(
+          it.dignity?.kind,
+          it.classicalDignity.primaryStatus,
+          `${it.transitPlanet} dignity.kind (${it.dignity?.kind}) contradicted classicalDignity.primaryStatus (${it.classicalDignity.primaryStatus})`
+        );
+        assert.equal(it.dignity?.primaryStatus, it.classicalDignity.primaryStatus);
+        assert.equal(it.dignity?.score, it.classicalDignity.score);
+        assert.equal(it.dignity?.isPeregrine, it.classicalDignity.isPeregrine);
+        if (["Triplicity", "Bound", "Face", "Triplicity (Sect Unknown)"].includes(it.classicalDignity.primaryStatus)) {
+          minorClassicalDignityChecked += 1;
+          assert.notEqual(
+            it.dignity?.kind,
+            "Peregrine",
+            `${it.transitPlanet} in ${it.classicalDignity.primaryStatus} must NEVER emit dignity.kind === "Peregrine"`
+          );
+        }
+      } else if (OUTER_SET.has(it.transitPlanet)) {
+        outerChecked += 1;
+        assert.equal(it.classicalDignity, null);
+        assert.equal(it.dignity?.system, "modern_psychological");
+        assert.equal(it.dignity?.kind, it.modernRulership?.kind);
+      }
+    }
+  }
+
+  assert.ok(classicalChecked >= 5, `Expected >= 5 classical transits verified, got ${classicalChecked}`);
+  assert.ok(
+    minorClassicalDignityChecked >= 1,
+    `Expected >= 1 classical planet in Triplicity/Bound/Face verified (non-vacuous), got ${minorClassicalDignityChecked}`
+  );
+  assert.ok(outerChecked >= 1, `Expected >= 1 outer planet transit verified, got ${outerChecked}`);
+});

@@ -50,6 +50,13 @@ export const ACTION_TYPES = Object.freeze({
   SET_ACTIVE_ASPECT: "SET_ACTIVE_ASPECT",
   SET_MODE: "SET_MODE",
   SET_VIEW: "SET_VIEW",
+  SET_THEME: "SET_THEME",
+  SET_VEIL: "SET_VEIL",
+  SET_LAYERS: "SET_LAYERS",
+  SET_OBSERVER: "SET_OBSERVER",
+  SET_SKY_STATE: "SET_SKY_STATE",
+  SET_ACTIVE_DEMO: "SET_ACTIVE_DEMO",
+  SET_ATLAS_STACK: "SET_ATLAS_STACK",
   SET_ACTIVE_WEDGES: "SET_ACTIVE_WEDGES",
   UPDATE_COMPASS: "UPDATE_COMPASS",
   SET_GUIDED_BEAT: "SET_GUIDED_BEAT",
@@ -62,6 +69,7 @@ export const ACTION_TYPES = Object.freeze({
 
 const VALID_MODES = new Set(["local", "birth", "outlook", "guided", "compass"]);
 const VALID_VIEWS = new Set(["tarot", "sky", "relief3d", "skysight"]);
+const VALID_VEILS = new Set(["figures", "veiled", "stars", "planets", "focus"]);
 const VALID_TARGET_KINDS = new Set(["planet", "star", "constellation", "natal", "aspect"]);
 
 const MONTHS_SHORT = Object.freeze([
@@ -622,6 +630,72 @@ function sanitizeViewTransform(raw, prev = null) {
   };
 }
 
+function sanitizeVeil(raw, fallback = "figures") {
+  const s = cleanString(raw || "").toLowerCase();
+  if (s === "all" || s === "figures") return "figures";
+  if (VALID_VEILS.has(s)) return s;
+  return VALID_VEILS.has(fallback) ? fallback : "figures";
+}
+
+function sanitizeLayers(raw, prev = null) {
+  const base = prev && typeof prev === "object"
+    ? prev
+    : {
+        showGoldMarkers: true,
+        showCyanMarkers: true,
+        showAspectBeams: false,
+        showMyAspectsOnSky: true,
+      };
+  if (!raw || typeof raw !== "object") return { ...base };
+  return {
+    showGoldMarkers: raw.showGoldMarkers !== undefined ? Boolean(raw.showGoldMarkers) : base.showGoldMarkers,
+    showCyanMarkers: raw.showCyanMarkers !== undefined ? Boolean(raw.showCyanMarkers) : base.showCyanMarkers,
+    showAspectBeams: raw.showAspectBeams !== undefined ? Boolean(raw.showAspectBeams) : base.showAspectBeams,
+    showMyAspectsOnSky: raw.showMyAspectsOnSky !== undefined ? Boolean(raw.showMyAspectsOnSky) : base.showMyAspectsOnSky,
+  };
+}
+
+function sanitizeObserver(raw, prev = null) {
+  if (!raw || typeof raw !== "object") {
+    return prev && typeof prev === "object" ? { ...prev } : null;
+  }
+  const base = prev && typeof prev === "object" ? prev : {};
+  return {
+    label: raw.label !== undefined ? cleanString(raw.label) : cleanString(base.label || raw.locationName || ""),
+    locationName: raw.locationName !== undefined ? cleanString(raw.locationName) : cleanString(base.locationName || raw.label || ""),
+    titleLocation: raw.titleLocation !== undefined ? cleanString(raw.titleLocation) : cleanString(base.titleLocation || ""),
+    latDeg: raw.latDeg !== undefined ? toFiniteNumberOrNull(raw.latDeg) : toFiniteNumberOrNull(base.latDeg),
+    lonDeg: raw.lonDeg !== undefined ? toFiniteNumberOrNull(raw.lonDeg) : toFiniteNumberOrNull(base.lonDeg),
+    tzOffsetStr: raw.tzOffsetStr !== undefined ? cleanString(raw.tzOffsetStr) : cleanString(base.tzOffsetStr || ""),
+    tzLabel: raw.tzLabel !== undefined ? cleanString(raw.tzLabel) : cleanString(base.tzLabel || ""),
+    ianaTz: raw.ianaTz !== undefined ? cleanNullableString(raw.ianaTz) : cleanNullableString(base.ianaTz),
+  };
+}
+
+function sanitizeActiveDemo(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const kind = cleanNullableString(raw.kind);
+  if (!kind) return null;
+  return {
+    kind,
+    stepIdx: toFiniteNumberOrNull(raw.stepIdx) ?? 0,
+    tourPlaying: Boolean(raw.tourPlaying),
+    label: cleanString(raw.meta?.label || raw.label || ""),
+  };
+}
+
+function sanitizeAtlasStack(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    const n = toFiniteNumberOrNull(item);
+    if (n !== null && Number.isInteger(n) && !out.includes(n)) {
+      out.push(n);
+    }
+  }
+  return out;
+}
+
 export function createHeavensStateBus(initialState = {}) {
   const init = initialState && typeof initialState === "object" ? initialState : {};
 
@@ -632,6 +706,14 @@ export function createHeavensStateBus(initialState = {}) {
     observationDate: sanitizeObservationDate(init.observationDate),
     truthSnapshot: init.truthSnapshot && typeof init.truthSnapshot === "object" ? init.truthSnapshot : null,
     truthSnapshotStale: false,
+    skyState: init.skyState && typeof init.skyState === "object" ? init.skyState : null,
+    natalChart: init.natalChart && typeof init.natalChart === "object" ? init.natalChart : null,
+    theme: cleanString(init.theme || "ASA_SMITH_1850") || "ASA_SMITH_1850",
+    veil: sanitizeVeil(init.veil, "figures"),
+    layers: sanitizeLayers(init.layers),
+    observer: sanitizeObserver(init.observer),
+    activeDemo: sanitizeActiveDemo(init.activeDemo),
+    atlasStack: sanitizeAtlasStack(init.atlasStack),
     selectedTarget: sanitizeSelectedTarget(init.selectedTarget),
     activeAspect: sanitizeActiveAspect(init.activeAspect),
     activeMode: VALID_MODES.has(init.activeMode) ? init.activeMode : "local",
@@ -913,6 +995,15 @@ export function createHeavensStateBus(initialState = {}) {
         } else {
           state.truthSnapshotStale = Boolean(state.truthSnapshot);
         }
+        if (p.natalChart !== undefined) {
+          state.natalChart = p.natalChart && typeof p.natalChart === "object" ? p.natalChart : null;
+        }
+        if (p.skyState !== undefined) {
+          state.skyState = p.skyState && typeof p.skyState === "object" ? p.skyState : null;
+        }
+        if (p.atlasStack !== undefined) {
+          state.atlasStack = sanitizeAtlasStack(p.atlasStack);
+        }
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
           state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
@@ -941,6 +1032,15 @@ export function createHeavensStateBus(initialState = {}) {
         } else {
           state.truthSnapshotStale = Boolean(state.truthSnapshot);
         }
+        if (p.natalChart !== undefined) {
+          state.natalChart = p.natalChart && typeof p.natalChart === "object" ? p.natalChart : null;
+        }
+        if (p.skyState !== undefined) {
+          state.skyState = p.skyState && typeof p.skyState === "object" ? p.skyState : null;
+        }
+        if (p.atlasStack !== undefined) {
+          state.atlasStack = sanitizeAtlasStack(p.atlasStack);
+        }
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
           state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
@@ -956,6 +1056,9 @@ export function createHeavensStateBus(initialState = {}) {
         const prevObs = state.observationDate;
         state.observationDate = sanitizeObservationDate(p.observationDate ?? p.iso ?? p.timestamp);
         state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
+        if (p.skyState !== undefined) {
+          state.skyState = p.skyState && typeof p.skyState === "object" ? p.skyState : null;
+        }
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
           state.truthSnapshotStale = false;
@@ -980,6 +1083,9 @@ export function createHeavensStateBus(initialState = {}) {
 
       case ACTION_TYPES.SELECT_TARGET: {
         state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget ?? p.target ?? p);
+        if (p.atlasStack !== undefined) {
+          state.atlasStack = sanitizeAtlasStack(p.atlasStack);
+        }
         if (p.activeWedges !== undefined) {
           state.activeWedges = sanitizeWedges(p.activeWedges);
         }
@@ -995,6 +1101,7 @@ export function createHeavensStateBus(initialState = {}) {
       case ACTION_TYPES.CLEAR_SELECTION: {
         state.selectedTarget = null;
         state.activeAspect = null;
+        state.atlasStack = [];
         if (p.clearWedges !== false) {
           state.activeWedges = [];
         }
@@ -1032,6 +1139,65 @@ export function createHeavensStateBus(initialState = {}) {
         const nextView = cleanString(p.activeView ?? p.view ?? "");
         if (VALID_VIEWS.has(nextView)) {
           state.activeView = nextView;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_THEME: {
+        const nextTheme = cleanString(p.theme ?? p.presetId ?? p.activePresetId ?? "");
+        if (nextTheme) {
+          state.theme = nextTheme;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_VEIL: {
+        const rawVeil = p.veil ?? p.skyVeilMode ?? p.skyVeil;
+        if (rawVeil !== undefined) {
+          state.veil = sanitizeVeil(rawVeil, state.veil);
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_LAYERS: {
+        state.layers = sanitizeLayers(p.layers ?? p, state.layers);
+        break;
+      }
+
+      case ACTION_TYPES.SET_OBSERVER: {
+        state.observer = sanitizeObserver(p.observer ?? p.localProfile ?? p, state.observer);
+        break;
+      }
+
+      case ACTION_TYPES.SET_SKY_STATE: {
+        const nextSky = p.skyState !== undefined ? p.skyState : (p.timeState ? p : null);
+        state.skyState = nextSky && typeof nextSky === "object" ? nextSky : null;
+        if (p.observationDate !== undefined) {
+          state.observationDate = sanitizeObservationDate(p.observationDate);
+          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+          state.truthSnapshotStale = false;
+        }
+        if (p.natalChart !== undefined) {
+          state.natalChart = p.natalChart && typeof p.natalChart === "object" ? p.natalChart : null;
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_ACTIVE_DEMO: {
+        state.activeDemo = sanitizeActiveDemo(p.activeDemo !== undefined ? p.activeDemo : p);
+        if (p.activeWedges !== undefined) {
+          state.activeWedges = sanitizeWedges(p.activeWedges);
+        }
+        break;
+      }
+
+      case ACTION_TYPES.SET_ATLAS_STACK: {
+        state.atlasStack = sanitizeAtlasStack(p.atlasStack ?? p.stack ?? []);
+        if (p.selectedTarget !== undefined) {
+          state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget);
         }
         break;
       }
@@ -1142,6 +1308,19 @@ export function createHeavensStateBus(initialState = {}) {
         if (p.activeAspect !== undefined) state.activeAspect = sanitizeActiveAspect(p.activeAspect);
         if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode)) state.activeMode = p.activeMode;
         if (p.activeView !== undefined && VALID_VIEWS.has(p.activeView)) state.activeView = p.activeView;
+        if (p.theme !== undefined || p.presetId !== undefined) {
+          const nextTheme = cleanString(p.theme ?? p.presetId ?? "");
+          if (nextTheme) state.theme = nextTheme;
+        }
+        if (p.veil !== undefined || p.skyVeilMode !== undefined) {
+          state.veil = sanitizeVeil(p.veil ?? p.skyVeilMode, state.veil);
+        }
+        if (p.layers !== undefined) state.layers = sanitizeLayers(p.layers, state.layers);
+        if (p.observer !== undefined) state.observer = sanitizeObserver(p.observer, state.observer);
+        if (p.skyState !== undefined) state.skyState = p.skyState && typeof p.skyState === "object" ? p.skyState : null;
+        if (p.natalChart !== undefined) state.natalChart = p.natalChart && typeof p.natalChart === "object" ? p.natalChart : null;
+        if (p.activeDemo !== undefined) state.activeDemo = sanitizeActiveDemo(p.activeDemo);
+        if (p.atlasStack !== undefined) state.atlasStack = sanitizeAtlasStack(p.atlasStack);
         if (p.activeBeatId !== undefined) state.activeBeatId = cleanNullableString(p.activeBeatId);
         if (p.activeWedges !== undefined) state.activeWedges = sanitizeWedges(p.activeWedges);
         if (p.compassState !== undefined) state.compassState = sanitizeCompassState(p.compassState, state.compassState);
@@ -1255,6 +1434,14 @@ export function createHeavensStateBus(initialState = {}) {
       activeAspect: state.activeAspect,
       activeMode: state.activeMode,
       activeView: state.activeView,
+      theme: state.theme,
+      veil: state.veil,
+      layers: state.layers,
+      observer: state.observer,
+      hasSkyState: Boolean(state.skyState),
+      hasNatalChart: Boolean(state.natalChart),
+      activeDemo: state.activeDemo,
+      atlasStack: state.atlasStack,
       activeBeatId: state.activeBeatId,
       activeWedges: state.activeWedges,
       compassState: state.compassState,

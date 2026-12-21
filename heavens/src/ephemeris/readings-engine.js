@@ -54,6 +54,7 @@ import {
   computeEclipticDeltaDeg,
   evaluateCompassMeasurement,
   findCompassAspectForDelta,
+  getCanonicalAspectOrb,
   mod360,
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
@@ -919,6 +920,64 @@ function buildClassicalCondition({
   };
 }
 
+const CLASSICAL_DIGNITY_LABELS = Object.freeze({
+  "Domicile & Exaltation": "Domicile & Exaltation \u00b7 classical ruler",
+  Domicile: "Domicile \u00b7 classical ruler",
+  Exaltation: "Exaltation \u00b7 honored guest",
+  "Detriment & Fall": "Detriment & Fall \u00b7 contrasting terrain",
+  Detriment: "Detriment \u00b7 opposite domicile",
+  Fall: "Fall \u00b7 opposite exaltation",
+  Triplicity: "Triplicity \u00b7 elemental ally",
+  Bound: "Egyptian Bound \u00b7 term dignity",
+  Face: "Chaldean Face \u00b7 decan dignity",
+  "Triplicity (Sect Unknown)": "Triplicity (sect unknown)",
+  Peregrine: "Peregrine \u00b7 no essential dignity",
+});
+
+const CLASSICAL_DIGNITY_NOTES = Object.freeze({
+  "Domicile & Exaltation": "governs its own sign and stands exalted in classical essential dignity",
+  Domicile: "governs its own sign with direct classical authority",
+  Exaltation: "stands exalted as an honored guest in classical dignity",
+  "Detriment & Fall": "operates opposite both domicile and exaltation, requiring deliberate craft",
+  Detriment: "operates opposite its classical domicile sign",
+  Fall: "operates opposite its classical exaltation sign",
+  Triplicity: "holds classical triplicity dignity within its elemental team",
+  Bound: "holds Egyptian bound (term) dignity at this degree",
+  Face: "holds Chaldean face (decan) dignity at this degree",
+  "Triplicity (Sect Unknown)": "is a triplicity ruler of this element (exact triplicity weight requires birth time for sect)",
+  Peregrine: "holds no classical essential dignity at this degree and takes cues from the sign ruler",
+});
+
+/**
+ * Derive unified `dignity` metadata without contradicting `classicalDignity`:
+ * - Classical seven planets (when `classicalDignity` is evaluated) inherit `classical_hellenistic`
+ *   status (`kind`, `primaryStatus`, `score`, `isPeregrine`, `components`).
+ * - Outer planets (Uranus, Neptune, Pluto) fall back cleanly to `modernRulership` (`modern_psychological`).
+ */
+function deriveUnifiedDignity(classicalDignity, modernRulership) {
+  if (!classicalDignity) return modernRulership || null;
+  const primaryStatus = classicalDignity.primaryStatus || "Peregrine";
+  const score = toFiniteNumberOrNull(classicalDignity.score);
+  const scoreLabel = score !== null ? ` (${score >= 0 ? "+" : ""}${score})` : "";
+  const compKinds = new Set(
+    Array.isArray(classicalDignity.components) ? classicalDignity.components.map((c) => c?.kind) : []
+  );
+  return {
+    system: classicalDignity.system || "classical_hellenistic",
+    kind: primaryStatus,
+    primaryStatus,
+    score,
+    isPeregrine: Boolean(classicalDignity.isPeregrine),
+    isDomicile: compKinds.has("domicile"),
+    isExaltation: compKinds.has("exaltation"),
+    isDetriment: compKinds.has("detriment"),
+    isFall: compKinds.has("fall"),
+    components: Array.isArray(classicalDignity.components) ? classicalDignity.components : [],
+    label: `${CLASSICAL_DIGNITY_LABELS[primaryStatus] || primaryStatus}${scoreLabel}`,
+    note: CLASSICAL_DIGNITY_NOTES[primaryStatus] || modernRulership?.note || "",
+  };
+}
+
 // =============================================================================
 // 3. HELLENISTIC SECT (Strict Honest `timeUnknown` Handling)
 // =============================================================================
@@ -1080,9 +1139,10 @@ function getBodySpeedDegPerDay(bodyName, jdTt) {
     return prev !== null && next !== null ? wrapSigned180(next - prev) : null;
   }
   if (bodyName === "North Node" || bodyName === "South Node") {
-    const prev = toFiniteNumberOrNull(computeLunarNodes(t - 0.5)?.trueNorthLonDeg);
-    const next = toFiniteNumberOrNull(computeLunarNodes(t + 0.5)?.trueNorthLonDeg);
-    return prev !== null && next !== null ? wrapSigned180(next - prev) : null;
+    const dt = 0.05;
+    const prev = toFiniteNumberOrNull(computeLunarNodes(t - dt)?.trueNorthLonDeg);
+    const next = toFiniteNumberOrNull(computeLunarNodes(t + dt)?.trueNorthLonDeg);
+    return prev !== null && next !== null ? wrapSigned180(next - prev) / (2.0 * dt) : null;
   }
   return toFiniteNumberOrNull(computePlanetRetrogradeState(bodyName, t)?.dLonDegPerDay);
 }
@@ -1107,13 +1167,13 @@ function getBodyJ2000VecAtJdTt(bodyName, jdTt, lonDeg = null) {
       mState.moonLonDeg,
       mState.moonLatDeg,
       jdUtc,
-      meanObliquityDeg(t)
+      trueObliquityDeg(t)
     );
   }
   if (bodyName === "North Node" || bodyName === "South Node") {
     const useLon = toFiniteNumberOrNull(lonDeg) ?? getBodyLonAtJdTt(bodyName, t);
     if (useLon === null) return null;
-    return eclipticLonLatToJ2000Vec(useLon, 0, jdUtc, meanObliquityDeg(t));
+    return eclipticLonLatToJ2000Vec(useLon, 0, jdUtc, trueObliquityDeg(t));
   }
   return computeBodyJ2000UnitVec(bodyName, t);
 }
@@ -1209,8 +1269,9 @@ function buildMoonGrid(startJdTt, rangeDays, stepDays) {
 function isPlanetRetrogradeAt(bodyName, jdTt) {
   if (bodyName === "Sun" || bodyName === "Moon") return false;
   if (bodyName === "North Node" || bodyName === "South Node") {
-    const prev = toFiniteNumberOrNull(computeLunarNodes(jdTt - 0.5)?.trueNorthLonDeg);
-    const next = toFiniteNumberOrNull(computeLunarNodes(jdTt + 0.5)?.trueNorthLonDeg);
+    const dt = 0.05;
+    const prev = toFiniteNumberOrNull(computeLunarNodes(jdTt - dt)?.trueNorthLonDeg);
+    const next = toFiniteNumberOrNull(computeLunarNodes(jdTt + dt)?.trueNorthLonDeg);
     const d = prev !== null && next !== null ? wrapSigned180(next - prev) : null;
     return d !== null ? d < 0 : true;
   }
@@ -2361,17 +2422,17 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
         }
       }
 
-      // 2) Active in-orb transit right now at `startJdUtc`
+      // 2) Active in-orb transit right now at `startJdUtc` (single canonical orb contract from compass-engine.js)
       const startDelta = computeEclipticDeltaDeg(startLon, nLon);
       if (startDelta === null) continue;
       const aspInfo = findCompassAspectForDelta(startDelta);
       if (aspInfo.match && aspInfo.match.major) {
-        const bodyOrbCap = OUTER_TRANSIT_BODIES.has(tBody)
-          ? Math.min(maxActiveOrbCap, 2.5)
-          : (PERSONAL_SLOWER_BODIES.has(tBody) && horizon === "24h")
-            ? Math.min(maxActiveOrbCap, 4.0)
-            : maxActiveOrbCap;
-        const effMaxOrb = Math.min(aspInfo.match.maxOrb, bodyOrbCap);
+        const orbContract = getCanonicalAspectOrb(aspInfo.match, {
+          context: "transit",
+          horizon,
+          transitBody: tBody,
+        });
+        const effMaxOrb = orbContract ? orbContract.maxOrb : aspInfo.match.maxOrb;
         if (aspInfo.match.orb <= effMaxOrb) {
           const pairKey = `${tBody}|${nTarget.name}|${aspInfo.match.name}`;
           if (!peaksByKey.has(pairKey)) {
@@ -2379,6 +2440,9 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
               tBody,
               nTarget,
               aspect: aspInfo.match,
+              orbTier: orbContract?.orbTier || "compass_full",
+              effectiveMaxOrb: effMaxOrb,
+              compassMaxOrb: orbContract?.compassMaxOrb ?? aspInfo.match.maxOrb,
               peakJdTt: startJdTt,
               peakJdUtc: sUtc,
               lonAtPeak: startLon,
@@ -2428,7 +2492,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
     const natalHouse = timeUnknown ? null : toFiniteNumberOrNull(nTarget.house);
     const isRx = isPlanetRetrogradeAt(tBody, peakJdTt);
     const dLonDegPerDay = getBodySpeedDegPerDay(tBody, peakJdTt);
-    const dignity = getPlanetaryFluency(tBody, transitZodiac?.name || null);
+    const modernRulership = getPlanetaryFluency(tBody, transitZodiac?.name || null);
     const sunLonAtPeak = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", peakJdTt));
     let mercuryOrientHint = null;
     if (tBody === "Mercury" && sunLonAtPeak !== null && toFiniteNumberOrNull(lonAtPeak) !== null) {
@@ -2455,6 +2519,10 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       timeUnknown,
       peakJdTt,
     });
+    const classicalDignity = classicalPack.classicalCondition?.dignity || null;
+    // Keep `dignity` unified cleanly: classical seven planets inherit classical essential dignity
+    // status when evaluated (never contradicting classicalDignity); outer planets use modernRulership.
+    const dignity = deriveUnifiedDignity(classicalDignity, modernRulership);
     const isPersonal = true;
 
     const curDir = computeAspectDirectionality({
@@ -2603,6 +2671,11 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       isRetrograde: isRx,
       dLonDegPerDay,
       dignity,
+      modernRulership,
+      classicalDignity,
+      orbTier: cand.orbTier || (isExactPeakInWindow ? "exact_peak" : "compass_full"),
+      effectiveMaxOrb: cand.effectiveMaxOrb ?? aspect.maxOrb,
+      compassMaxOrb: cand.compassMaxOrb ?? aspect.maxOrb,
       sectRelation,
       isYearLordActivated,
       classicalCondition: classicalPack.classicalCondition,
@@ -2785,7 +2858,11 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       if (startDelta === null) continue;
       const aspInfo = findCompassAspectForDelta(startDelta);
       if (aspInfo.match && aspInfo.match.major) {
-        const effCap = Math.min(aspInfo.match.maxOrb, maxActiveOrbCap);
+        const orbContract = getCanonicalAspectOrb(aspInfo.match, {
+          context: "global_transit",
+          horizon,
+        });
+        const effCap = orbContract ? orbContract.maxOrb : aspInfo.match.maxOrb;
         if (aspInfo.match.orb <= effCap) {
           const pairKey = `${bodyA}|${bodyB}|${aspInfo.match.name}`;
           if (!peaksByKey.has(pairKey)) {
@@ -2793,6 +2870,9 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
               bodyA,
               bodyB,
               aspect: aspInfo.match,
+              orbTier: orbContract?.orbTier || "compass_full",
+              effectiveMaxOrb: effCap,
+              compassMaxOrb: orbContract?.compassMaxOrb ?? aspInfo.match.maxOrb,
               peakJdTt: startJdTt,
               peakJdUtc: sUtc,
               lonAPeak: startLonA,
@@ -3322,14 +3402,14 @@ function buildLiveMomentPayload({
   const moonNow = computeMoonStateAtJdTt(startJdTt);
   const moonHourlySpeed = computeMoonHourlySpeedDeg(startJdTt);
   const moonVec = (moonNow && moonNow.moonLatDeg !== null)
-    ? eclipticLonLatToJ2000Vec(moonNow.moonLonDeg, moonNow.moonLatDeg, startJdUtc, meanObliquityDeg(startJdTt))
+    ? eclipticLonLatToJ2000Vec(moonNow.moonLonDeg, moonNow.moonLatDeg, startJdUtc, trueObliquityDeg(startJdTt))
     : null;
   const moonZodiac = moonNow ? eclipticLonToZodiac(moonNow.moonLonDeg, catalogs, { j2000Vec: moonVec }) : null;
   // Prefer topocentric Moon vector from skyState so liveMoment.moon.altDeg matches visiblePlanets to 0.00°
   const skyMoonBody = Array.isArray(skyState?.planets)
     ? skyState.planets.find((b) => b && b.name === "Moon")
     : null;
-  const topoMoonVec = skyMoonBody?.j2000Vec || moonVec;
+  const topoMoonVec = skyMoonBody?.j2000TopoVec || skyMoonBody?.j2000Vec || moonVec;
   const moonHz = (topoMoonVec && skyState?.skyMatrix) ? projectJ2000ToLiveAltAz(topoMoonVec, skyState.skyMatrix) : null;
 
   let observerAsc = null;
@@ -3628,6 +3708,11 @@ function toUnifiedReadingItem(raw, auditBucket = null) {
     isRetrograde: raw.isRetrograde ?? null,
     dLonDegPerDay: toFiniteNumberOrNull(raw.dLonDegPerDay),
     dignity: raw.dignity || null,
+    modernRulership: raw.modernRulership || (raw.dignity?.system === "modern_psychological" ? raw.dignity : null),
+    classicalDignity: raw.classicalDignity || raw.classicalCondition?.dignity || null,
+    orbTier: raw.orbTier || null,
+    effectiveMaxOrb: toFiniteNumberOrNull(raw.effectiveMaxOrb),
+    compassMaxOrb: toFiniteNumberOrNull(raw.compassMaxOrb),
     sectRelation: raw.sectRelation ?? null,
     isYearLordActivated: Boolean(raw.isYearLordActivated),
     classicalCondition: raw.classicalCondition || null,
@@ -4407,8 +4492,16 @@ export function explainReadingItem(item) {
     if (interp.practicalFocus || interp.focusNote) {
       traditionParts.push(interp.practicalFocus || interp.focusNote);
     }
-    if (item.dignity?.label) {
-      traditionParts.push(`Essential fluency: ${item.dignity.label}.`);
+    const cc = item.classicalCondition || null;
+    const classicalDig = item.classicalDignity || cc?.dignity || null;
+    const modernDig = item.modernRulership || (item.dignity?.system === "modern_psychological" ? item.dignity : null);
+    if (classicalDig && toFiniteNumberOrNull(classicalDig.score) !== null) {
+      const status = classicalDig.primaryStatus || (classicalDig.isPeregrine ? "Peregrine" : "");
+      traditionParts.push(
+        `Classical dignity${status ? ` (${status})` : ""}: score ${classicalDig.score >= 0 ? "+" : ""}${classicalDig.score}.`
+      );
+    } else if (modernDig?.label) {
+      traditionParts.push(`Modern rulership fluency: ${modernDig.label}.`);
     }
     if (item.sectRelation === "in_sect") {
       traditionParts.push("Hellenistic sect: in-sect planet (supports smoother expression).");
@@ -4417,13 +4510,6 @@ export function explainReadingItem(item) {
     }
     if (item.isYearLordActivated) {
       traditionParts.push("Annual profection: activates the current Year Lord (heightened focus for this solar year).");
-    }
-    const cc = item.classicalCondition || null;
-    if (cc?.dignity && toFiniteNumberOrNull(cc.dignity.score) !== null) {
-      const status = cc.dignity.primaryStatus || (cc.dignity.isPeregrine ? "Peregrine" : "");
-      traditionParts.push(
-        `Classical dignity${status ? ` (${status})` : ""}: score ${cc.dignity.score >= 0 ? "+" : ""}${cc.dignity.score}.`
-      );
     }
     if (cc?.solarCondition?.isNotable && cc.solarCondition.note) {
       traditionParts.push(`${cc.solarCondition.label || "Solar condition"}: ${cc.solarCondition.note}`);

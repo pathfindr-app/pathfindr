@@ -730,12 +730,26 @@ const HOUSE_LABELS = Object.freeze([
   "XII REST",
 ]);
 
-const CARDINAL_AXIS_TAGS = Object.freeze({
-  1: "ASC",
-  4: "IC",
-  7: "DSC",
-  10: "MC",
-});
+function resolveWholeSignCardinalTags(ctx) {
+  const tags = { 1: "ASC", 7: "DSC" };
+  let mcHouse = toFiniteNumberOrNull(ctx?.mcHouse ?? ctx?.natalChart?.mcSign?.house);
+  let icHouse = toFiniteNumberOrNull(ctx?.icHouse ?? ctx?.natalChart?.icSign?.house);
+  const ascLon = toFiniteNumberOrNull(ctx?.ascLonDeg ?? ctx?.natalChart?.risingSign?.eclLonDeg);
+  const mcLon = toFiniteNumberOrNull(ctx?.mcLonDeg ?? ctx?.natalChart?.mcSign?.eclLonDeg);
+  if (mcHouse === null && ascLon !== null && mcLon !== null) {
+    const ascSignIdx = Math.floor((((ascLon % 360) + 360) % 360) / 30) % 12;
+    const mcSignIdx = Math.floor((((mcLon % 360) + 360) % 360) / 30) % 12;
+    mcHouse = ((mcSignIdx - ascSignIdx + 12) % 12) + 1;
+  }
+  if (icHouse === null && mcHouse !== null) {
+    icHouse = ((Math.round(mcHouse) - 1 + 6) % 12) + 1;
+  }
+  const finalMc = mcHouse !== null && mcHouse >= 1 && mcHouse <= 12 ? Math.round(mcHouse) : 10;
+  const finalIc = icHouse !== null && icHouse >= 1 && icHouse <= 12 ? Math.round(icHouse) : 4;
+  tags[finalMc] = tags[finalMc] ? `${tags[finalMc]}/MC` : "MC";
+  tags[finalIc] = tags[finalIc] ? `${tags[finalIc]}/IC` : "IC";
+  return { tags, mcHouse: finalMc, icHouse: finalIc };
+}
 
 function buildHousesDialMode(ctx, pal, defs, texts) {
   if (ctx.timeUnknown) {
@@ -776,12 +790,13 @@ function buildHousesDialMode(ctx, pal, defs, texts) {
     texts.push(lAsc.textEl);
     return g;
   }
+  const { tags: cardinalTags, mcHouse, icHouse } = resolveWholeSignCardinalTags(ctx);
   const activeSet = new Set();
   if (ctx.activeHouse === "cardinals" || ctx.highlightCardinals) {
     activeSet.add(1);
-    activeSet.add(4);
+    activeSet.add(icHouse);
     activeSet.add(7);
-    activeSet.add(10);
+    activeSet.add(mcHouse);
   } else if (Array.isArray(ctx.activeHouse)) {
     for (const h of ctx.activeHouse) {
       const n = toFiniteNumberOrNull(h);
@@ -803,7 +818,7 @@ function buildHousesDialMode(ctx, pal, defs, texts) {
     // from DSC (West=90°) through MC (South=180° in N-hemi, North=0° in S-hemi) to ASC (East=270°).
     const cuspStart = normDeg(ascDeg + houseStepDir * i * 30);
     const centerDeg = normDeg(cuspStart + houseStepDir * 15);
-    const isCardinal = hNum === 1 || hNum === 4 || hNum === 7 || hNum === 10;
+    const isCardinal = Boolean(cardinalTags[hNum]);
     const isActive = activeSet.has(hNum);
 
     // Highlighted annular band for active house(s) — subtle, hugging existing brass rim
@@ -830,7 +845,7 @@ function buildHousesDialMode(ctx, pal, defs, texts) {
         fill: hNum === 1 ? pal.cyan : pal.goldBright,
         stroke: pal.halo,
       });
-      const tag = CARDINAL_AXIS_TAGS[hNum];
+      const tag = cardinalTags[hNum];
       const tagPt = polar(CX, CY, R_BAND_IN + 5, cuspStart);
       geom += `<text x="${fmt(tagPt.x)}" y="${fmt(tagPt.y + 3)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="8.0" font-weight="700" letter-spacing="0.7" fill="${hNum === 1 ? pal.cyan : pal.goldBright}" paint-order="stroke" stroke="${pal.halo}" stroke-width="2.8" stroke-linejoin="round">${tag}</text>`;
     }

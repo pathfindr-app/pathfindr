@@ -34,6 +34,7 @@ import {
   computeTimeState,
   eclipticLonLatToJ2000Vec,
   raDecToAltAz,
+  resolveIanaTzOffsetStr,
   samplePlanetTransitPathsFast,
 } from "./ephemeris.js";
 
@@ -142,7 +143,6 @@ export const DEFAULT_BIRTH_PROFILE = SHOWCASE_PERSONAS.rowan;
 
 export const KNOWN_LOCATIONS = Object.freeze([
   Object.freeze({ id: "maui", label: "Maui, Hawai\u02BBi", locationName: "MAUI, HAWAI\u02BBI", titleLocation: "MAUI", latDeg: 20.7984, lonDeg: -156.3319, tzOffsetStr: "-10:00", tzLabel: "HST", ianaTz: "Pacific/Honolulu" }),
-  Object.freeze({ id: "winchester-va", label: "Winchester, Virginia", locationName: "WINCHESTER, VIRGINIA", titleLocation: "WINCHESTER", latDeg: 39.1857, lonDeg: -78.1633, tzOffsetStr: "-04:00", tzLabel: "EDT", ianaTz: "America/New_York" }),
   Object.freeze({ id: "honolulu", label: "Honolulu, Hawai\u02BBi", locationName: "HONOLULU, HAWAI\u02BBI", titleLocation: "HONOLULU", latDeg: 21.3069, lonDeg: -157.8583, tzOffsetStr: "-10:00", tzLabel: "HST", ianaTz: "Pacific/Honolulu" }),
   Object.freeze({ id: "nyc", label: "New York, NY", locationName: "NEW YORK, NY", titleLocation: "NEW YORK", latDeg: 40.7128, lonDeg: -74.0060, tzOffsetStr: "-05:00", tzLabel: "EST", ianaTz: "America/New_York" }),
   Object.freeze({ id: "la", label: "Los Angeles, CA", locationName: "LOS ANGELES, CA", titleLocation: "LOS ANGELES", latDeg: 34.0522, lonDeg: -118.2437, tzOffsetStr: "-08:00", tzLabel: "PST", ianaTz: "America/Los_Angeles" }),
@@ -336,16 +336,27 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
   const latDeg = toFiniteNumberOrNull(safeProfile.latDeg) ?? DEFAULT_BIRTH_PROFILE.latDeg;
   const lonDeg = toFiniteNumberOrNull(safeProfile.lonDeg) ?? DEFAULT_BIRTH_PROFILE.lonDeg;
   const timeUnknown = Boolean(safeProfile.timeUnknown);
+  const dateStr = safeProfile.dateStr || DEFAULT_BIRTH_PROFILE.dateStr;
   const effectiveTimeStr = timeUnknown ? "12:00:00" : (safeProfile.timeStr || "12:00:00");
+  const useAutoDst =
+    typeof safeProfile.ianaTz === "string" &&
+    safeProfile.ianaTz.trim() !== "" &&
+    (!safeProfile.tzOffsetStr || safeProfile.autoResolveDst !== false);
+  const resolvedTzOffsetStr = useAutoDst
+    ? resolveIanaTzOffsetStr(
+        safeProfile.ianaTz,
+        dateStr,
+        effectiveTimeStr,
+        safeProfile.tzOffsetStr || "+00:00"
+      )
+    : (safeProfile.tzOffsetStr || "+00:00");
   const timeState = computeTimeState(
-    safeProfile.dateStr || DEFAULT_BIRTH_PROFILE.dateStr,
+    dateStr,
     effectiveTimeStr,
-    safeProfile.tzOffsetStr || "+00:00",
+    resolvedTzOffsetStr,
     lonDeg
   );
-  const baseBodies = computeSolarSystem(timeState, latDeg);
-  const plutoBody = computePluto(timeState, latDeg);
-  const bodies = [...baseBodies, plutoBody];
+  const bodies = computeSolarSystem(timeState, latDeg);
 
   const nodes = computeLunarNodes(timeState.jdTt);
   const nodeDt = 0.05;
@@ -441,12 +452,13 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
   );
 
   const sunSign = tagSignWithHouse(
-    eclipticLonToZodiac(sunBody?.eclLonDeg, catalogs, { j2000Vec: sunBody?.j2000Vec }),
-    sunBody?.j2000Vec
+    eclipticLonToZodiac(sunBody?.eclLonDeg, catalogs, { j2000Vec: sunBody?.j2000GeoVec || sunBody?.j2000Vec }),
+    sunBody?.j2000GeoVec || sunBody?.j2000Vec
   );
+  const moonGeoVec = moonBody?.j2000GeoVec || moonBody?.j2000Vec;
   const moonSign = tagSignWithHouse(
-    eclipticLonToZodiac(moonBody?.eclLonDeg, catalogs, { j2000Vec: moonBody?.j2000Vec }),
-    moonBody?.j2000Vec
+    eclipticLonToZodiac(moonBody?.eclLonDeg, catalogs, { j2000Vec: moonGeoVec }),
+    moonGeoVec
   );
 
   const trueNorthVec = eclVecAt(nodes.trueNorthLonDeg);
@@ -482,13 +494,15 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
   };
 
   const placements = bodies.map((b) => {
-    const z = eclipticLonToZodiac(b.eclLonDeg, catalogs, { j2000Vec: b.j2000Vec });
+    const bodyGeoVec = b.j2000GeoVec || b.j2000Vec || null;
+    const z = eclipticLonToZodiac(b.eclLonDeg, catalogs, { j2000Vec: bodyGeoVec });
     return {
       name: b.name,
       symbol: b.symbol,
       entityIndex: b.entityIndex,
       eclLonDeg: z ? z.eclLonDeg : null,
-      j2000Vec: b.j2000Vec || null,
+      j2000Vec: bodyGeoVec,
+      j2000TopoVec: b.j2000TopoVec || null,
       sign: z ? z.name : null,
       signIndex: z ? z.index : null,
       degInSign: z ? z.degInSign : null,
@@ -581,7 +595,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     if (pt.modality in modalityTally) modalityTally[pt.modality] += 1;
   }
 
-  // Major Natal Aspects across 10 natal bodies (+ Ascendant & Midheaven ONLY when birth time is known)
+  // Major Natal Aspects across 10 natal bodies + True Lunar Nodes (+ Ascendant & Midheaven ONLY when birth time is known)
   const aspectPoints = [
     ...placements.map((p) => ({
       name: p.name,
@@ -593,6 +607,30 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
       conEntityIndex: p.constellationEntityIndex,
       isRetrograde: Boolean(p.isRetrograde),
     })),
+    ...(northNodeSign && toFiniteNumberOrNull(northNodeSign.eclLonDeg) !== null
+      ? [{
+          name: "North Node",
+          symbol: "\u260A",
+          sign: northNodeSign.name,
+          degFormatted: northNodeSign.degFormatted,
+          lon: northNodeSign.eclLonDeg,
+          entityIndex: ENTITY_SLOTS.NORTH_NODE,
+          conEntityIndex: northNodeSign.entityIndex,
+          isRetrograde: trueNodeIsRx,
+        }]
+      : []),
+    ...(southNodeSign && toFiniteNumberOrNull(southNodeSign.eclLonDeg) !== null
+      ? [{
+          name: "South Node",
+          symbol: "\u260B",
+          sign: southNodeSign.name,
+          degFormatted: southNodeSign.degFormatted,
+          lon: southNodeSign.eclLonDeg,
+          entityIndex: ENTITY_SLOTS.SOUTH_NODE,
+          conEntityIndex: southNodeSign.entityIndex,
+          isRetrograde: trueNodeIsRx,
+        }]
+      : []),
     ...(risingSign
       ? [{
           name: "Ascendant",
@@ -624,6 +662,13 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     for (let j = i + 1; j < aspectPoints.length; j++) {
       const a = aspectPoints[i];
       const b = aspectPoints[j];
+      // Skip trivial 180° axis self-opposition between North Node & South Node
+      if (
+        (a.name === "North Node" && b.name === "South Node") ||
+        (a.name === "South Node" && b.name === "North Node")
+      ) {
+        continue;
+      }
       if (toFiniteNumberOrNull(a.lon) === null || toFiniteNumberOrNull(b.lon) === null) continue;
       const sep = shortestArcDeg(a.lon, b.lon);
       if (sep === null) continue;
@@ -1120,12 +1165,12 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
 
   const skyJd = toFiniteNumberOrNull(skyState.timeState?.jdUtc ?? skyState.jdUtc);
   const natalJd = toFiniteNumberOrNull(natalChart.timeState?.jdUtc);
-  const isBirthEpoch = skyJd !== null && natalJd !== null && Math.abs(skyJd - natalJd) < 1.0;
+  const isBirthEpoch = skyJd !== null && natalJd !== null && Math.abs(skyJd - natalJd) < (1.0 / 1440.0);
 
   // 1. Active retrograde planet (at birth: any natal retrograde; in live sky: Rx inside Big Three signs)
   for (const tb of transitBodies) {
     if (!tb.isRetrograde) continue;
-    const z = eclipticLonToZodiac(tb.eclLonDeg, catalogs, { j2000Vec: tb.j2000Vec });
+    const z = eclipticLonToZodiac(tb.eclLonDeg, catalogs, { j2000Vec: tb.j2000GeoVec || tb.j2000Vec });
     if (!z) continue;
     const tHouse = wholeSignHouse(z.index);
     if (isBirthEpoch || bigThreeSigns.has(z.name)) {
@@ -1170,7 +1215,7 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
   // 2. Tight geometric transit aspects to natal chart points (skip absurd self-conjunctions in Birth mode!)
   const seenBirthPairs = new Set();
   for (const tb of transitBodies) {
-    const tZod = eclipticLonToZodiac(tb.eclLonDeg, catalogs, { j2000Vec: tb.j2000Vec });
+    const tZod = eclipticLonToZodiac(tb.eclLonDeg, catalogs, { j2000Vec: tb.j2000GeoVec || tb.j2000Vec });
     if (!tZod) continue;
     const tHouse = wholeSignHouse(tZod.index);
     for (const nt of natalTargets) {

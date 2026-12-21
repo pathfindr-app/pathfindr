@@ -423,13 +423,17 @@ def draw_dashed_curve(d: ImageDraw.ImageDraw, pts: list, fill, width: int = 3, d
         cur_dist += sl
 
 
-def draw_sun_turnaround_hud(canvas: Image.Image, local_t: float, b_dur: float):
+def draw_sun_turnaround_hud(canvas: Image.Image, local_t: float, b_dur: float, truth_receipt: dict = None):
     """
     Animated astronomical horizon geometry composited cleanly over Haleakala lookout (y=615..1025, x=96..910):
-      - Never overlaps the 88% Waxing Gibbous Moon (y~395), top HUD (y<320), stargazer (y>1090), or captions (y>1420).
+      - Dynamically reads exact solstice noon altitude from truth_receipt.json (fallback 45.85 deg S).
+      - Never overlaps the Waxing Gibbous Moon (y~395), top HUD (y<320), stargazer (y>1090), or captions (y>1420).
       - Shows the Solstice Sun gliding to its southernmost standstill point, PAUSING visibly with brass reticle,
         then REVERSING NORTHWARD along animated glowing dashed elevation arcs with exact angle callouts!
     """
+    hg = (truth_receipt or {}).get("haleakalaSolsticeGeometry") or {}
+    dec_noon_alt = float(((hg.get("decSolsticeGeometric") or {}).get("solarNoon") or {}).get("altDeg", 45.853))
+    dec_noon_int = int(round(dec_noon_alt))
     u = max(0.0, min(1.0, local_t / max(0.1, b_dur)))
     fade_in = ease_out_cubic(min(1.0, local_t / 0.55))
 
@@ -526,20 +530,20 @@ def draw_sun_turnaround_hud(canvas: Image.Image, local_t: float, b_dur: float):
         draw_dashed_curve(d, low_arc, fill=(24, 30, 42, a_sh), width=6, dash_px=15, gap_px=10, progress=low_prog)
         draw_dashed_curve(d, low_arc, fill=(248, 188, 104, a_base), width=3, dash_px=15, gap_px=10, progress=low_prog)
 
-        # Geometric 46 deg elevation sightline + brass angle protractor arc anchored at standstill point!
+        # Geometric solstice elevation sightline + brass angle protractor arc anchored at standstill point!
         ray_len = 248.0 * low_prog
-        ang_46 = math.radians(46.0)
-        rx1 = standstill_x + math.cos(ang_46) * ray_len
-        ry1 = standstill_y - math.sin(ang_46) * ray_len
+        ang_sol = math.radians(dec_noon_alt)
+        rx1 = standstill_x + math.cos(ang_sol) * ray_len
+        ry1 = standstill_y - math.sin(ang_sol) * ray_len
         draw_dashed_curve(d, [(standstill_x, standstill_y), (rx1, ry1)], fill=(20, 28, 40, a_sh), width=5, dash_px=10, gap_px=8, progress=1.0)
         draw_dashed_curve(d, [(standstill_x, standstill_y), (rx1, ry1)], fill=(255, 228, 144, a_base), width=2, dash_px=10, gap_px=8, progress=1.0)
         if low_prog > 0.35:
             ar_r = 82
             d.arc([standstill_x - ar_r, standstill_y - ar_r, standstill_x + ar_r, standstill_y + ar_r],
-                  start=-46, end=0, fill=(20, 28, 40, a_sh), width=5)
+                  start=-dec_noon_int, end=0, fill=(20, 28, 40, a_sh), width=5)
             d.arc([standstill_x - ar_r, standstill_y - ar_r, standstill_x + ar_r, standstill_y + ar_r],
-                  start=-46, end=0, fill=(255, 218, 114, a_base), width=2)
-            draw_mini_tag(standstill_x + 88, standstill_y - 46, "46° S", f_sm, a_base)
+                  start=-dec_noon_int, end=0, fill=(255, 218, 114, a_base), width=2)
+            draw_mini_tag(standstill_x + 88, standstill_y - 46, f"{dec_noon_int}° S", f_sm, a_base)
 
         # Standstill pause pin & pulsing golden reticle at DEC 21 turnaround vertex
         d.ellipse([standstill_x - 10, 948 - 10, standstill_x + 10, 948 + 10], fill=(18, 26, 38, int(a_base * 0.72)), outline=(255, 224, 134, a_base), width=2)
@@ -592,7 +596,40 @@ def draw_sun_turnaround_hud(canvas: Image.Image, local_t: float, b_dur: float):
     draw_rgba(canvas, _paint_geom)
 
 
-def draw_top_hud(canvas: Image.Image, beat: dict, local_t: float, light_hud: bool, stickers: dict):
+def _resolve_truth_az(beat: dict, truth_receipt: dict, fallback_az: float = 180.0) -> float:
+    md = beat.get("map_directive") or {}
+    if md.get("target_az_deg") is not None:
+        return float(md["target_az_deg"])
+    target = md.get("target_entity")
+    if target and truth_receipt:
+        maui = (truth_receipt.get("observers") or {}).get("maui") or {}
+        for lst in (maui.get("planets20Local") or [], maui.get("constellations20Local") or [], maui.get("stars20Local") or []):
+            for item in lst:
+                if item.get("name") == target and item.get("azDeg") is not None:
+                    return float(item["azDeg"])
+    return fallback_az
+
+
+def _format_dispatch_timestamp_label(beat: dict, dispatch: dict) -> str:
+    ref = (dispatch or {}).get("observer_reference") or {}
+    raw_lbl = str(ref.get("label") or "Haleakala, Maui").replace("Summit, ", "").replace(", HI", "").strip()
+    tz_lbl = str(ref.get("tz_label") or "HST").strip()
+    dt_loc = str((beat.get("map_directive") or {}).get("datetime_local") or ref.get("local_time_iso") or "")
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})", dt_loc)
+    if m:
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        mo = months[max(0, min(11, int(m.group(2)) - 1))]
+        day = int(m.group(3))
+        hr24, mn = int(m.group(4)), int(m.group(5))
+        ampm = "AM" if hr24 < 12 else "PM"
+        hr12 = 12 if (hr24 % 12 == 0) else (hr24 % 12)
+        if hr24 == 12 and 15 <= mn <= 35:
+            return f"{raw_lbl} · {mo} {day}, {hr12}:{mn:02d} {ampm} {tz_lbl} (Solar Noon)"
+        return f"{raw_lbl} · {mo} {day}, {hr12}:{mn:02d} {ampm} {tz_lbl}"
+    return f"{raw_lbl} · Solstice Eve, 8:00 PM {tz_lbl}"
+
+
+def draw_top_hud(canvas: Image.Image, beat: dict, local_t: float, light_hud: bool, stickers: dict, dispatch: dict = None, truth_receipt: dict = None):
     ov = beat.get("hud_overlay", {})
     top_badge = sanitize_display_text(ov.get("top_badge", ""))
     compass_txt = sanitize_display_text(ov.get("compass_callout", ""))
@@ -631,10 +668,10 @@ def draw_top_hud(canvas: Image.Image, beat: dict, local_t: float, light_hud: boo
             upper_c = compass_txt.upper()
             az = None
             if any(k in upper_c for k in ("SOUTH", "EAST", "WEST", "NORTH", "E-ESE", "SW")):
-                az = float(beat.get("map_directive", {}).get("target_az_deg", 180.0))
-                if "SOUTH" in upper_c and "SW" not in upper_c:
+                az = _resolve_truth_az(beat, truth_receipt, fallback_az=180.0)
+                if "SOUTH" in upper_c and "SW" not in upper_c and beat.get("map_directive", {}).get("target_az_deg") is None:
                     az = 180.0
-                elif "E-ESE" in upper_c:
+                elif "E-ESE" in upper_c and beat.get("map_directive", {}).get("target_az_deg") is None:
                     az = 102.0
                 az = az + math.sin(local_t * 2.2) * 3.5
 
@@ -646,11 +683,7 @@ def draw_top_hud(canvas: Image.Image, beat: dict, local_t: float, light_hud: boo
 
         if not is_cutaway:
             f_m = load_font(FONT_SERIF_ITALIC, 24)
-            dt_loc = beat.get("map_directive", {}).get("datetime_local", "")
-            if "2026-12-21T12:25" in dt_loc:
-                ts_lbl = "Haleakala, Maui · Dec 21, 12:25 PM HST (Solar Noon)"
-            else:
-                ts_lbl = "Haleakala, Maui · Solstice Eve, 8:00 PM HST"
+            ts_lbl = _format_dispatch_timestamp_label(beat, dispatch)
             sub_txt = f"Leda Sky Dispatch · {ts_lbl}"
             sw = d.textlength(sub_txt, font=f_m)
             sx1 = min(SAFE_X_MAX - 8, 76 + sw + 28)
@@ -715,6 +748,8 @@ def build_contact_sheet_8f(items: list, out_png: Path):
 def main():
     ep_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO_ROOT / "video-studio/leda-sky-dispatches/episodes/2026-12-20_winter-solstice-tonight"
     dispatch = json.loads((ep_dir / "dispatch.json").read_text(encoding="utf-8"))
+    truth_path = ep_dir / str(dispatch.get("truth_receipt_path") or "truth_receipt.json")
+    truth_receipt = json.loads(truth_path.read_text(encoding="utf-8")) if truth_path.exists() else None
     words_data = json.loads((ep_dir / "audio/word_timestamps.json").read_text(encoding="utf-8"))
     cap_manifest = json.loads((ep_dir / "captures/capture_manifest.json").read_text(encoding="utf-8"))
     cap_by_id = {b["beat_id"]: b for b in cap_manifest.get("beats", [])}
@@ -826,7 +861,7 @@ def main():
                     y0 = int((H - ch) * (0.15 + 0.65 * eu)) if bid == "b02_tilt_meaning" else (H - ch) // 2
                     frame = src_img.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.Resampling.LANCZOS).convert("RGBA")
                 if beat.get("hud_overlay", {}).get("sun_turnaround_hud"):
-                    draw_sun_turnaround_hud(frame, local_t, b_dur)
+                    draw_sun_turnaround_hud(frame, local_t, b_dur, truth_receipt=truth_receipt)
             else:
                 bg_im = backdrops.get(backdrop_key, backdrops["sunlit_workbench"])
                 frame = bg_im.copy().convert("RGBA")
@@ -873,7 +908,7 @@ def main():
                             cur["norm_x"], cur["norm_y"] = s_tr["normX"], s_tr["normY"]
                     draw_glow_indicator(frame, cur, local_t)
 
-            draw_top_hud(frame, beat, local_t, light_hud, stickers)
+            draw_top_hud(frame, beat, local_t, light_hud, stickers, dispatch=dispatch, truth_receipt=truth_receipt)
 
             active_chunk = None
             for t0, t1, ch in scheduled_chunks:

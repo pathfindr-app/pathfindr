@@ -340,7 +340,7 @@ export const CONSTELLATION_LORE = Object.freeze({
       { culture: "Greek", name: "Ophiouchos (Asclepius)" },
       { culture: "Arabic", name: "Al-Haww\u0101\u02BC" },
     ],
-    note: "Astronomically crossed by the Sun each December, making it the unofficial '13th' ecliptic constellation.",
+    note: "Astronomically crossed by the Sun each year from Nov 29 to Dec 18 (~19 days), making it the unofficial '13th' ecliptic constellation.",
   },
   Her: {
     meaning: "The Kneeling Hero",
@@ -421,12 +421,15 @@ export const CONSTELLATION_LORE = Object.freeze({
   },
 });
 
+// Ptolemy's 47 intact Almagest constellations (the 48th, Argo Navis, was subdivided by Lacaille in 1756
+// into Carina [Car], Puppis [Pup], and Vela [Vel], tracked explicitly below).
 const PTOLEMAIC_CODES = new Set([
   "And","Aql","Aqr","Ara","Ari","Aur","Boo","Cap","Cas","Cen","Cep","Cet","CMa","CMi","Cnc",
   "CrA","CrB","Crt","Crv","Cyg","Del","Dra","Equ","Eri","Gem","Her","Hya","Leo","Lep","Lib",
   "Lup","Lyr","Oph","Ori","Peg","Per","PsA","Psc","Sco","Ser","Sge","Sgr","Tau","Tri","UMa",
-  "UMi","Vel","Vir",
+  "UMi","Vir",
 ]);
+const ARGO_NAVIS_SUBDIVISION_CODES = new Set(["Car", "Pup", "Vel"]);
 
 /**
  * Retrieve historical & cross-cultural names + lore for any of the 88 IAU constellations.
@@ -434,7 +437,8 @@ const PTOLEMAIC_CODES = new Set([
 export function getConstellationLore(iauCode, name = "") {
   const exact = CONSTELLATION_LORE[iauCode];
   if (exact) return exact;
-  const isPtolemaic = PTOLEMAIC_CODES.has(iauCode);
+  const isArgoSubdivision = ARGO_NAVIS_SUBDIVISION_CODES.has(iauCode);
+  const isPtolemaic = PTOLEMAIC_CODES.has(iauCode) || isArgoSubdivision;
   return {
     meaning: name || iauCode,
     era: isPtolemaic ? "Classical Ptolemaic (2nd c. CE)" : "Early Modern Star Atlas (17th–18th c.)",

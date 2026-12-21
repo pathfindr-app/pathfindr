@@ -20,8 +20,59 @@
  */
 
 import { computeAscendantAndMc, lonToTropicalSignParts } from "../ephemeris/astrology.js";
-import { computeLunarNodes, computePluto } from "../ephemeris/ephemeris.js";
+import {
+  computeBodyEclipticLonDeg,
+  computeLunarNodes,
+  computePlanetRetrogradeState,
+  computePluto,
+  trueObliquityDeg,
+} from "../ephemeris/ephemeris.js";
 import { COMPASS_ASPECTS, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+
+// Bounded memoization caches for 60fps SVG sync loop (avoids redundant 3x ELP/angle trig per frame)
+const _memoLunarNodesCache = new Map();
+const _memoAnglesCache = new Map();
+const MEMO_CACHE_MAX = 32;
+
+function getMemoizedLunarNodesWithRx(jdTt) {
+  const key = Math.round(jdTt * 100000); // ~0.86s quantization
+  let cached = _memoLunarNodesCache.get(key);
+  if (cached) return cached;
+  const ln = computeLunarNodes(jdTt);
+  if (!ln) return null;
+  const dt = 0.05;
+  const lnPrev = computeLunarNodes(jdTt - dt);
+  const lnNext = computeLunarNodes(jdTt + dt);
+  const trueDelta =
+    lnPrev && lnNext
+      ? (((lnNext.trueNorthLonDeg - lnPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0)
+      : -1;
+  const meanDelta =
+    lnPrev && lnNext
+      ? (((lnNext.meanNorthLonDeg - lnPrev.meanNorthLonDeg + 540.0) % 360.0) - 180.0)
+      : -1;
+  cached = {
+    trueNorthLonDeg: toFiniteNumberOrNull(ln.trueNorthLonDeg),
+    trueSouthLonDeg: toFiniteNumberOrNull(ln.trueSouthLonDeg),
+    meanNorthLonDeg: toFiniteNumberOrNull(ln.meanNorthLonDeg),
+    trueIsRetrograde: trueDelta < 0,
+    meanIsRetrograde: meanDelta < 0,
+  };
+  if (_memoLunarNodesCache.size >= MEMO_CACHE_MAX) _memoLunarNodesCache.clear();
+  _memoLunarNodesCache.set(key, cached);
+  return cached;
+}
+
+function getMemoizedAscendantAndMc(lstDeg, latDeg, oblDeg) {
+  const key = `${Math.round(lstDeg * 10000)}|${Math.round(latDeg * 10000)}|${Math.round(oblDeg * 10000)}`;
+  let cached = _memoAnglesCache.get(key);
+  if (cached) return cached;
+  const angles = computeAscendantAndMc(lstDeg, latDeg, oblDeg);
+  if (!angles) return null;
+  if (_memoAnglesCache.size >= MEMO_CACHE_MAX) _memoAnglesCache.clear();
+  _memoAnglesCache.set(key, angles);
+  return angles;
+}
 
 let _insetUidCounter = 0;
 function uid(prefix) {
@@ -2171,9 +2222,12 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
     if (!isAsc && !isDsc && !isMc && !isIc) return null;
     const lstDeg = toFiniteNumberOrNull(skyState?.timeState?.lstDeg);
     const latDeg = toFiniteNumberOrNull(skyState?.latDeg ?? skyState?.timeState?.latDeg);
-    const oblDeg = toFiniteNumberOrNull(skyState?.timeState?.obliquityDeg) ?? 23.43929111;
+    const jdTt = toFiniteNumberOrNull(skyState?.timeState?.jdTt);
+    const oblDeg =
+      toFiniteNumberOrNull(skyState?.timeState?.obliquityDeg) ??
+      trueObliquityDeg(jdTt ?? 2451545.0);
     if (lstDeg === null || latDeg === null) return null;
-    const angles = computeAscendantAndMc(lstDeg, latDeg, oblDeg);
+    const angles = getMemoizedAscendantAndMc(lstDeg, latDeg, oblDeg);
     if (!angles) return null;
     if (isAsc) return toFiniteNumberOrNull(angles.ascendantLonDeg);
     if (isDsc) return toFiniteNumberOrNull(angles.descendantLonDeg);
@@ -2196,39 +2250,49 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         isRetrograde: typeof found.isRetrograde === "boolean" ? found.isRetrograde : null,
       };
     }
-    // Defense-in-depth Pluto fallback if caller passed subset skyState without Pluto
+    // Defense-in-depth Pluto fallback if caller passed subset skyState without Pluto (strict Law 2: never coerce latDeg to 0)
     if (nk === "pluto") {
       const ts = skyState.timeState;
-      const latDeg = toFiniteNumberOrNull(skyState.latDeg ?? ts?.latDeg) ?? 0;
-      if (ts && toFiniteNumberOrNull(ts.jdTt) !== null && toFiniteNumberOrNull(ts.lstDeg) !== null) {
-        const pl = computePluto(ts, latDeg);
-        const pLon = toFiniteNumberOrNull(pl?.eclLonDeg);
-        if (pLon !== null) {
-          return {
-            eclLonDeg: pLon,
-            isRetrograde: typeof pl.isRetrograde === "boolean" ? pl.isRetrograde : null,
-          };
+      const jdTt = toFiniteNumberOrNull(ts?.jdTt);
+      const latDeg = toFiniteNumberOrNull(skyState.latDeg ?? ts?.latDeg);
+      if (ts && jdTt !== null) {
+        if (latDeg !== null && toFiniteNumberOrNull(ts.lstDeg) !== null) {
+          const pl = computePluto(ts, latDeg);
+          const pLon = toFiniteNumberOrNull(pl?.eclLonDeg);
+          if (pLon !== null) {
+            return {
+              eclLonDeg: pLon,
+              isRetrograde: typeof pl.isRetrograde === "boolean" ? pl.isRetrograde : null,
+            };
+          }
+        } else {
+          const pLon = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Pluto", jdTt));
+          if (pLon !== null) {
+            const rx = computePlanetRetrogradeState("Pluto", jdTt);
+            return {
+              eclLonDeg: pLon,
+              isRetrograde: typeof rx?.isRetrograde === "boolean" ? rx.isRetrograde : null,
+            };
+          }
         }
       }
     }
-    // Defense-in-depth Lunar Nodes fallback (True Node default; Mean Node if explicitly named)
-    if (nk === "northnode" || nk === "truenode" || nk === "meannode" || nk === "southnode") {
+    // Defense-in-depth Lunar Nodes fallback (memoized by quantized jdTt; True Node default, Mean Node if explicitly named)
+    if (nk === "northnode" || nk === "truenode" || nk === "meannode" || nk === "meannorthnode" || nk === "southnode") {
       const jdTt = toFiniteNumberOrNull(skyState.timeState?.jdTt);
       if (jdTt !== null) {
-        const ln = computeLunarNodes(jdTt);
-        const nodeLon = nk === "southnode"
-          ? toFiniteNumberOrNull(ln?.trueSouthLonDeg)
-          : (nk === "meannode" ? toFiniteNumberOrNull(ln?.meanNorthLonDeg) : toFiniteNumberOrNull(ln?.trueNorthLonDeg));
-        if (nodeLon !== null) {
-          const dt = 0.05;
-          const lnPrev = computeLunarNodes(jdTt - dt);
-          const lnNext = computeLunarNodes(jdTt + dt);
-          const prevLon = nk === "meannode" ? lnPrev.meanNorthLonDeg : lnPrev.trueNorthLonDeg;
-          const nextLon = nk === "meannode" ? lnNext.meanNorthLonDeg : lnNext.trueNorthLonDeg;
-          return {
-            eclLonDeg: nodeLon,
-            isRetrograde: shortestSignedDeltaDeg(prevLon, nextLon) < 0,
-          };
+        const ln = getMemoizedLunarNodesWithRx(jdTt);
+        if (ln) {
+          const isMean = nk === "meannode" || nk === "meannorthnode";
+          const nodeLon = nk === "southnode"
+            ? ln.trueSouthLonDeg
+            : (isMean ? ln.meanNorthLonDeg : ln.trueNorthLonDeg);
+          if (nodeLon !== null) {
+            return {
+              eclLonDeg: nodeLon,
+              isRetrograde: isMean ? ln.meanIsRetrograde : ln.trueIsRetrograde,
+            };
+          }
         }
       }
     }

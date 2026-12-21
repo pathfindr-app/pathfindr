@@ -138,7 +138,7 @@ export const ICONIC_SKY_LOCATIONS = Object.freeze([
     lonDeg: 131.0369,
     ianaTz: "Australia/Darwin",
     titleLocation: "ULURU",
-    blurb: "Red Centre monolith beneath pristine southern skies where the Milky Way core and Magellanic Clouds wheel directly overhead.",
+    blurb: "Red Centre monolith beneath pristine southern skies where the Milky Way core arches overhead and the Magellanic Clouds culminate ~45° above the southern horizon.",
   }),
 ]);
 

@@ -36,6 +36,7 @@ import {
 import {
   computeBodyEclipticLonDeg,
   computeDeltaTSec,
+  computePluto,
   computeSolarSystem,
   computeTimeState,
   dateToJdUtc,
@@ -188,19 +189,133 @@ function deltaTDaysAt(jdUtc) {
   return (sec !== null ? sec : 69.2) / 86400.0;
 }
 
-function normalizeIsoDateStr(dateInput) {
+function formatLocalCalendarDateStr(dateObj = new Date()) {
+  const d = dateObj instanceof Date && Number.isFinite(dateObj.getTime()) ? dateObj : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function resolveDateStrForObserver(dateObj, observerLocation = null, skyState = null) {
+  const d = dateObj instanceof Date && Number.isFinite(dateObj.getTime()) ? dateObj : new Date();
+  const ianaTz = observerLocation?.ianaTz || skyState?.ianaTz || null;
+  if (ianaTz && typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function") {
+    try {
+      const formatted = new Intl.DateTimeFormat("en-CA", {
+        timeZone: ianaTz,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(d);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(formatted)) return formatted;
+    } catch { /* fall through */ }
+  }
+  const tzOffStr = observerLocation?.tzOffsetStr || skyState?.tzOffsetStr || null;
+  if (typeof tzOffStr === "string") {
+    const m = tzOffStr.trim().match(/^([+-])(\d{2}):(\d{2})$/);
+    if (m) {
+      const offMin = (m[1] === "-" ? -1 : 1) * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+      const shifted = new Date(d.getTime() + offMin * 60000);
+      if (Number.isFinite(shifted.getTime())) return shifted.toISOString().slice(0, 10);
+    }
+  }
+  return formatLocalCalendarDateStr(d);
+}
+
+function normalizeIsoDateStr(dateInput, { observerLocation = null, skyState = null } = {}) {
   if (typeof dateInput === "string") {
     const m = dateInput.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (m) return `${m[1]}-${m[2]}-${m[3]}`;
     const parsed = Date.parse(dateInput);
     if (Number.isFinite(parsed)) {
-      return new Date(parsed).toISOString().slice(0, 10);
+      return resolveDateStrForObserver(new Date(parsed), observerLocation, skyState);
     }
   }
   if (dateInput instanceof Date && Number.isFinite(dateInput.getTime())) {
-    return dateInput.toISOString().slice(0, 10);
+    return resolveDateStrForObserver(dateInput, observerLocation, skyState);
   }
-  return new Date().toISOString().slice(0, 10);
+  const skyDateStr = typeof skyState?.dateStr === "string" ? skyState.dateStr.trim() : "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(skyDateStr)) return skyDateStr;
+  const skyLocal = typeof skyState?.timeState?.datetimeLocal === "string" ? skyState.timeState.datetimeLocal.trim() : "";
+  const lm = skyLocal.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (lm) return `${lm[1]}-${lm[2]}-${lm[3]}`;
+  const skyJdUtc = toFiniteNumberOrNull(skyState?.timeState?.jdUtc);
+  if (skyJdUtc !== null) {
+    const ms = (skyJdUtc - 2440587.5) * 86400000.0;
+    if (Number.isFinite(ms)) {
+      return resolveDateStrForObserver(new Date(ms), observerLocation, skyState);
+    }
+  }
+  return resolveDateStrForObserver(new Date(), observerLocation, skyState);
+}
+
+function ensureTenPlanetList(planets, timeState = null, latDeg = 0) {
+  const seen = new Set();
+  const deduped = [];
+  for (const p of Array.isArray(planets) ? planets : []) {
+    if (!p || typeof p.name !== "string" || seen.has(p.name)) continue;
+    seen.add(p.name);
+    deduped.push(p);
+  }
+  if (!seen.has("Pluto") && timeState) {
+    try {
+      const pluto = computePluto(timeState, toFiniteNumberOrNull(latDeg) ?? 0);
+      if (pluto && pluto.name === "Pluto") {
+        seen.add("Pluto");
+        deduped.push(pluto);
+      }
+    } catch { /* ignore if timeState incomplete */ }
+  }
+  return deduped;
+}
+
+function resolveObservationContext({
+  nowDateStr = null,
+  nowTimeStr = null,
+  observerLocation = null,
+  skyState = null,
+  birthProfile,
+  defaultLocalTime = "12:00:00",
+}) {
+  const dateBucket = normalizeIsoDateStr(nowDateStr, { observerLocation, skyState });
+  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg)
+    ?? toFiniteNumberOrNull(skyState?.latDeg)
+    ?? birthProfile.latDeg;
+  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg)
+    ?? toFiniteNumberOrNull(skyState?.lonDeg)
+    ?? birthProfile.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || skyState?.ianaTz || birthProfile.ianaTz || null;
+  const cleanTimeStr = typeof nowTimeStr === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(nowTimeStr.trim())
+    ? (nowTimeStr.trim().length === 5 ? `${nowTimeStr.trim()}:00` : nowTimeStr.trim())
+    : (typeof skyState?.timeStr === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(skyState.timeStr.trim())
+        ? skyState.timeStr.trim()
+        : null);
+  const obsTimeForTz = typeof nowDateStr === "string" && nowDateStr.includes("T")
+    ? nowDateStr.trim().slice(11, 19)
+    : (cleanTimeStr || defaultLocalTime);
+  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, obsTimeForTz);
+  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || skyState?.tzOffsetStr || birthProfile.tzOffsetStr;
+  const skyJdUtc = toFiniteNumberOrNull(skyState?.timeState?.jdUtc);
+  let obsInput;
+  if (typeof nowDateStr === "string" && nowDateStr.includes("T")) {
+    obsInput = nowDateStr.trim();
+  } else if (!nowDateStr && skyJdUtc !== null) {
+    obsInput = skyState?.timeState?.datetimeUtc || jdUtcToIsoTimestamp(skyJdUtc);
+  } else if (cleanTimeStr && obsTzOffsetStr) {
+    obsInput = `${dateBucket}T${cleanTimeStr}${obsTzOffsetStr}`;
+  } else {
+    obsInput = dateBucket;
+  }
+  return {
+    dateBucket,
+    obsInput,
+    obsLat,
+    obsLon,
+    obsIanaTz,
+    obsTzOffsetStr,
+    skyPlanets: skyState?.planets ? ensureTenPlanetList(skyState.planets, skyState.timeState, obsLat) : null,
+  };
 }
 
 function jdUtcToIsoDateStr(jdUtc) {
@@ -409,12 +524,12 @@ function resolveBirthProfile(birthProfile, natalChart) {
   };
 }
 
-function ensureNatalChart(birthProfile, natalChart) {
+function ensureNatalChart(birthProfile, natalChart, catalogs = null) {
   if (natalChart && natalChart.sunSign && natalChart.moonSign) {
     return natalChart;
   }
   const prof = resolveBirthProfile(birthProfile, null);
-  return computeBirthChart(prof);
+  return computeBirthChart(prof, catalogs);
 }
 
 // ---------------------------------------------------------------------------
@@ -479,7 +594,21 @@ function computeMoonEclipticLonDeg(jdUtc) {
   return toFiniteNumberOrNull(moon?.eclLonDeg);
 }
 
-function buildLessonChartFacts({ natalChart, timeUnknown, displayName = "", steps = [] }) {
+const ALL_TEN_PLANETS = Object.freeze([
+  "Sun", "Moon", "Mercury", "Venus", "Mars",
+  "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+]);
+
+function buildLessonChartFacts({
+  natalChart,
+  timeUnknown,
+  displayName = "",
+  steps = [],
+  truthSnapshot = null,
+  skyState = null,
+  dateStr = null,
+  observationIso = null,
+}) {
   const isNoon = Boolean(timeUnknown || natalChart?.timeUnknown || !natalChart?.risingSign);
   const placements = Array.isArray(natalChart?.placements) ? natalChart.placements : [];
   const elementTally = isNoon
@@ -507,9 +636,31 @@ function buildLessonChartFacts({ natalChart, timeUnknown, displayName = "", step
         );
         const orbDeg = toFiniteNumberOrNull(b.realDate.orbDeg ?? b.sceneDirective?.aspectBeam?.orbDeg);
         const angleDeg = toFiniteNumberOrNull(b.realDate.aspectAngle ?? b.sceneDirective?.aspectBeam?.angleDeg);
+        let transitSign = b.sceneDirective?.aspectBeam?.fromSign || b.collar?.signName || b.stage?.signName || null;
+        let transitDeg = null;
+        const beamFromLon = strictMod360(b.sceneDirective?.aspectBeam?.fromLonDeg ?? b.collar?.eclLonDeg);
+        if (beamFromLon !== null) {
+          const bz = eclipticLonToZodiac(beamFromLon);
+          if (!transitSign && bz?.name) transitSign = bz.name;
+          if (bz && Number.isFinite(bz.degInSign)) transitDeg = Math.floor(bz.degInSign);
+        }
+        if (!transitSign || transitDeg === null) {
+          const isoMs = toFiniteNumberOrNull(Date.parse(String(b.realDate.iso)));
+          if (isoMs !== null) {
+            const jdU = isoMs / 86400000.0 + 2440587.5;
+            const tLon = strictMod360(computeBodyEclipticLonDeg(b.realDate.liveBody, jdU + deltaTDaysAt(jdU)));
+            if (tLon !== null) {
+              const tz = eclipticLonToZodiac(tLon);
+              if (!transitSign && tz?.name) transitSign = tz.name;
+              if (transitDeg === null && tz && Number.isFinite(tz.degInSign)) transitDeg = Math.floor(tz.degInSign);
+            }
+          }
+        }
         verifiedDates.push({
           isoDate: String(b.realDate.iso).slice(0, 10),
           transitPlanet: b.realDate.liveBody,
+          transitSign,
+          transitDeg,
           natalBodyName: isStationEvent ? null : (b.sceneDirective?.aspectBeam?.toNatalBody || null),
           aspectName,
           angleDeg,
@@ -520,23 +671,123 @@ function buildLessonChartFacts({ natalChart, timeUnknown, displayName = "", step
       }
     }
   }
+  const natalBodies = {};
+  const natalRetrogrades = [];
+  const planetFields = {};
+  for (const bodyName of ALL_TEN_PLANETS) {
+    const p = placements.find((pl) => pl?.name === bodyName);
+    const snap = truthSnapshot?.natalByName?.[bodyName];
+    const signName = p?.sign || snap?.tropical?.signName || null;
+    const degVal = toFiniteNumberOrNull(p?.degInSign ?? snap?.tropical?.degInSign);
+    const houseVal = !isNoon ? toFiniteNumberOrNull(p?.house) : null;
+    const isRx = Boolean(p?.isRetrograde);
+    if (signName) {
+      natalBodies[bodyName] = {
+        sign: signName,
+        deg: degVal !== null ? `${Math.floor(degVal)}\u00b0` : null,
+        house: houseVal !== null ? Math.round(houseVal) : null,
+        isRetrograde: isRx,
+      };
+      const lower = bodyName.toLowerCase();
+      planetFields[`${lower}Sign`] = signName;
+      planetFields[`${lower}Deg`] = degVal !== null ? `${Math.floor(degVal)}\u00b0` : null;
+      if (isRx) natalRetrogrades.push(bodyName);
+    }
+  }
   const sunDegVal = toFiniteNumberOrNull(natalChart?.sunSign?.degInSign);
   const moonDegVal = toFiniteNumberOrNull(natalChart?.moonSign?.degInSign);
   const risingDegVal = !isNoon ? toFiniteNumberOrNull(natalChart?.risingSign?.degInSign) : null;
+  const mcObj = !isNoon ? (natalChart?.midheaven || natalChart?.mcSign || null) : null;
+  const mcDegVal = !isNoon && mcObj ? toFiniteNumberOrNull(mcObj.degInSign) : null;
+  const sunHouseVal = !isNoon ? toFiniteNumberOrNull(natalChart?.sunSign?.house ?? natalBodies.Sun?.house) : null;
+  const moonHouseVal = !isNoon ? toFiniteNumberOrNull(natalChart?.moonSign?.house ?? natalBodies.Moon?.house) : null;
+
+  const liveSky = {};
+  const liveRetrogrades = [];
+  const skyPlanets = skyState?.planets
+    ? ensureTenPlanetList(skyState.planets, skyState.timeState, skyState.latDeg)
+    : null;
+  for (const bodyName of ALL_TEN_PLANETS) {
+    const ls = truthSnapshot?.liveByName?.[bodyName];
+    const sp = skyPlanets ? skyPlanets.find((b) => b?.name === bodyName) : null;
+    const lon = strictMod360(ls?.tropical?.eclLonDeg ?? sp?.eclLonDeg);
+    const z = lon !== null ? eclipticLonToZodiac(lon) : null;
+    const signName = ls?.tropical?.signName || z?.name || null;
+    const degVal = toFiniteNumberOrNull(ls?.tropical?.degInSign ?? z?.degInSign);
+    const isRx = Boolean(ls?.isRetrograde ?? sp?.isRetrograde);
+    if (signName) {
+      liveSky[bodyName] = {
+        sign: signName,
+        deg: degVal !== null ? `${Math.floor(degVal)}\u00b0` : null,
+        isRetrograde: isRx,
+      };
+      if (isRx) liveRetrogrades.push(bodyName);
+    }
+  }
+
+  const explicitDateStr = typeof dateStr === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim())
+    ? dateStr.trim()
+    : null;
+  const snapDateStr = typeof truthSnapshot?.observation?.dateStr === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(truthSnapshot.observation.dateStr.trim())
+    ? truthSnapshot.observation.dateStr.trim()
+    : null;
+  const skyJdUtc = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc ?? skyState?.timeState?.jdUtc);
+  const skyIsoFromJd = skyJdUtc !== null
+    ? `${new Date((skyJdUtc - 2440587.5) * 86400000.0).toISOString().slice(0, 19)}Z`
+    : null;
+  const resolvedObservationIso =
+    (typeof observationIso === "string" && /^\d{4}-\d{2}-\d{2}T/.test(observationIso.trim()) ? observationIso.trim() : null) ||
+    (typeof truthSnapshot?.observation?.isoUtc === "string" && /^\d{4}-\d{2}-\d{2}T/.test(truthSnapshot.observation.isoUtc.trim())
+      ? truthSnapshot.observation.isoUtc.trim()
+      : null) ||
+    skyIsoFromJd ||
+    (explicitDateStr ? `${explicitDateStr}T18:00:00Z` : null) ||
+    (snapDateStr ? `${snapDateStr}T18:00:00Z` : null) ||
+    `${new Date().toISOString().slice(0, 19)}Z`;
+  const resolvedDateStr =
+    explicitDateStr ||
+    snapDateStr ||
+    (/^\d{4}-\d{2}-\d{2}/.test(resolvedObservationIso) ? resolvedObservationIso.slice(0, 10) : new Date().toISOString().slice(0, 10));
+
   return {
     displayName: String(displayName || "").trim(),
+    dateStr: resolvedDateStr,
+    observationIso: resolvedObservationIso,
+    ...planetFields,
     sunSign: natalChart?.sunSign?.name || "Aries",
     sunDeg: sunDegVal !== null ? `${Math.floor(sunDegVal)}\u00b0` : null,
+    sunHouse: sunHouseVal !== null ? Math.round(sunHouseVal) : null,
     sunIauHost: natalChart?.sunSign?.iauHostName || null,
     moonSign: natalChart?.moonSign?.name || "Taurus",
     moonDeg: moonDegVal !== null ? `${Math.floor(moonDegVal)}\u00b0` : null,
+    moonHouse: moonHouseVal !== null ? Math.round(moonHouseVal) : null,
     moonIauHost: natalChart?.moonSign?.iauHostName || null,
     risingSign: isNoon ? null : (natalChart?.risingSign?.name || null),
     risingDeg: risingDegVal !== null ? `${Math.floor(risingDegVal)}\u00b0` : null,
+    mcSign: !isNoon && mcObj?.name ? mcObj.name : null,
+    mcDeg: mcDegVal !== null ? `${Math.floor(mcDegVal)}\u00b0` : null,
+    natalBodies,
+    natalRetrogrades,
+    liveSky,
+    liveRetrogrades,
     timeUnknown: isNoon,
     elementTally,
     verifiedDates,
   };
+}
+
+function attachChartFactsToSteps(steps, chartFacts) {
+  for (const st of Array.isArray(steps) ? steps : []) {
+    if (st && typeof st === "object") {
+      Object.defineProperty(st, "_chartFacts", {
+        value: chartFacts,
+        enumerable: false,
+        configurable: true,
+        writable: true,
+      });
+    }
+  }
 }
 
 function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, truthSnapshot, nowDateStr }) {
@@ -640,6 +891,30 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     ? (highlights[0] || toHitFromReadingTransit(readingTransits[0]) || toHitFromSnapshotTransit(activeTransits[0]) || null)
     : (toHitFromReadingTransit(readingTransits[0]) || toHitFromSnapshotTransit(activeTransits[0]) || null);
 
+  const reconcileHitWithTruthSnapshot = (hit) => {
+    if (!hit || typeof hit !== "object") return hit;
+    const liveRec = truthSnapshot?.liveByName?.[hit.transitPlanet] || null;
+    const natalRec = truthSnapshot?.natalByName?.[hit.natalBodyName] || null;
+    if (!liveRec && !natalRec) return hit;
+    return {
+      ...hit,
+      ...(liveRec?.tropical?.signName
+        ? {
+            transitSign: liveRec.tropical.signName,
+            transitLonDeg: toFiniteNumberOrNull(liveRec.tropical.eclLonDeg) ?? hit.transitLonDeg,
+            transitDegFormatted: liveRec.tropical.degFormatted || hit.transitDegFormatted,
+          }
+        : {}),
+      ...(natalRec?.tropical?.signName
+        ? {
+            natalSign: natalRec.tropical.signName,
+            natalLonDeg: toFiniteNumberOrNull(natalRec.tropical.eclLonDeg) ?? hit.natalLonDeg,
+            natalDegFormatted: natalRec.tropical.degFormatted || hit.natalDegFormatted,
+          }
+        : {}),
+    };
+  };
+
   if (topHit && !topHit.fromTruthSnapshot && !topHit.fromReadingsEngine && topHit.kind !== "natal_retrograde") {
     const matched = activeTransits.find(
       (t) =>
@@ -657,6 +932,7 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
         fromTruthSnapshot: true,
       };
     }
+    topHit = reconcileHitWithTruthSnapshot(topHit);
   }
 
   // Honest quiet-sky fallback ONLY when neither dailyBrief, readings-engine, nor truthSnapshot has an active transit within COMPASS_ASPECTS orb
@@ -664,7 +940,7 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     const liveSun = truthSnapshot?.liveByName?.Sun || null;
     const sunLon = liveSun?.tropical?.eclLonDeg ?? computeBodyEclipticLonDeg("Sun", jdTt);
     const sunZod = eclipticLonToZodiac(sunLon);
-    const sep = shortestArcDeg(sunLon, natalChart.sunSign.eclLonDeg) ?? 0;
+    const rawSep = shortestArcDeg(sunLon, natalChart.sunSign.eclLonDeg);
     topHit = {
       kind: "quiet_sky",
       hasActiveAspect: false,
@@ -682,7 +958,7 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
       aspectName: null,
       angleDeg: null,
       orbDeg: null,
-      separationDeg: Number(sep.toFixed(1)),
+      separationDeg: rawSep !== null ? Number(rawSep.toFixed(1)) : null,
       directionality: "Open Sky",
       isRetrograde: false,
       isGentleWeather: true,
@@ -694,6 +970,9 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     idx > 0 &&
     (h.transitPlanet !== topHit.transitPlanet || h.natalBodyName !== topHit.natalBodyName)
   ) || null;
+  if (secondHighlight) {
+    secondHighlight = reconcileHitWithTruthSnapshot(secondHighlight);
+  }
   if (!secondHighlight && readingTransits.length > 0) {
     const secRd = readingTransits.find(
       (t) => t.transitPlanet !== topHit.transitPlanet || (t.natalBodyName || t.natalBody) !== topHit.natalBodyName
@@ -877,25 +1156,28 @@ export function buildDailyLedaLesson({
   dailyBrief,
   personalReading: providedReading = null,
   nowDateStr,
+  nowTimeStr = null,
+  skyState = null,
   observerLocation = null,
   displayName,
   catalogs = null,
 } = {}) {
   const prof = resolveBirthProfile(birthProfile, providedChart);
-  const natalChart = ensureNatalChart(prof, providedChart);
-  const dateBucket = normalizeIsoDateStr(nowDateStr);
-  const obsInput =
-    typeof nowDateStr === "string" && nowDateStr.includes("T")
-      ? nowDateStr.trim()
-      : dateBucket;
-  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
-  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
-  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
-  const obsTimeForTz = typeof nowDateStr === "string" && nowDateStr.includes("T")
-    ? obsInput.slice(11, 19)
-    : "12:00:00";
-  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, obsTimeForTz);
-  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
+  const natalChart = ensureNatalChart(prof, providedChart, catalogs);
+  const {
+    dateBucket,
+    obsInput,
+    obsLat,
+    obsLon,
+    obsTzOffsetStr,
+  } = resolveObservationContext({
+    nowDateStr,
+    nowTimeStr,
+    observerLocation,
+    skyState,
+    birthProfile: prof,
+    defaultLocalTime: "12:00:00",
+  });
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
     observationDate: obsInput,
@@ -1341,7 +1623,7 @@ export function buildDailyLedaLesson({
   ], step2Sec, step2Script);
 
   const s2SkipLiveAudit = !topHit.fromTruthSnapshot;
-  const s2ObsIso = topHit.peakIso || obsIso;
+  const s2ObsIso = topHit.fromTruthSnapshot ? obsIso : (topHit.peakIso || obsIso);
   const s2RxStage = isTopRx
     ? { mode: "retrograde", planetName: topPlanet, signName: topTransitSign, clampPhase: "retrograde", veilMode: "zodiac_belt", dimBackground: true }
     : null;
@@ -1681,7 +1963,7 @@ export function buildDailyLedaLesson({
   s4BeatsRaw[1].sceneDirective = makeBeatDirective("daily_leda_4_b1", s4BeatsRaw[1], {
     checkpoint: null,
     layerMode: isTopRx ? "retrograde" : (topAspectBeam ? "dual_transit" : "birth"),
-    observationIso: s2ObsIso,
+    observationIso: obsIso,
     rotateToLons: topAspectBeam ? [topTransitLon, topNatalLon] : [sunSign.eclLonDeg, moonSign.eclLonDeg],
     clutterDim: isTopRx
       ? { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.35 }
@@ -1731,6 +2013,10 @@ export function buildDailyLedaLesson({
       timeUnknown: prof.timeUnknown,
       displayName: owner.name,
       steps: dailySteps,
+      truthSnapshot,
+      skyState,
+      dateStr: dateBucket,
+      observationIso: truthSnapshot?.observation?.isoUtc || null,
     }),
     headlineTransit: {
       transitPlanet: topPlanet,
@@ -1745,6 +2031,7 @@ export function buildDailyLedaLesson({
     steps: dailySteps,
   };
 
+  attachChartFactsToSteps(dailySteps, dailyLesson.chartFacts);
   verifyLessonDirectives(dailyLesson, truthSnapshot, { displayName: owner.name, catalogs });
   return dailyLesson;
 }
@@ -1764,28 +2051,38 @@ export function buildMonthlyLedaLesson({
   natalChart: providedChart,
   outlook,
   nowDateStr,
+  nowTimeStr = null,
+  skyState = null,
   observerLocation = null,
   displayName,
   catalogs = null,
 } = {}) {
   const prof = resolveBirthProfile(birthProfile, providedChart);
-  const natalChart = ensureNatalChart(prof, providedChart);
-  const dateBucket = normalizeIsoDateStr(nowDateStr);
+  const natalChart = ensureNatalChart(prof, providedChart, catalogs);
+  const {
+    dateBucket,
+    obsInput,
+    obsLat,
+    obsLon,
+    obsIanaTz,
+    obsTzOffsetStr,
+  } = resolveObservationContext({
+    nowDateStr,
+    nowTimeStr,
+    observerLocation,
+    skyState,
+    birthProfile: prof,
+    defaultLocalTime: "18:00:00",
+  });
   const startJdUtc = dateToJdUtc(dateBucket, "18:00:00", "+00:00");
   const rangeDays = Number(outlook?.rangeDays) > 7 ? Math.min(45, Number(outlook.rangeDays)) : 30;
   const endDateStr = jdUtcToIsoDateStr(startJdUtc + rangeDays);
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
 
-  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
-  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
-  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
-  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, "18:00:00");
-  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
-
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
-    observationDate: dateBucket,
+    observationDate: obsInput,
     latDeg: obsLat,
     lonDeg: obsLon,
     tzOffsetStr: obsTzOffsetStr,
@@ -1871,7 +2168,8 @@ export function buildMonthlyLedaLesson({
   ].join(" ");
   const m1Sec = estimateNarrationSec(m1Script);
 
-  const startSunArcDeg = Number((shortestArcDeg(startSunLon, sunSign.eclLonDeg) ?? 0).toFixed(1));
+  const startSunArcRaw = shortestArcDeg(startSunLon, sunSign.eclLonDeg);
+  const startSunArcDeg = startSunArcRaw !== null ? Number(startSunArcRaw.toFixed(1)) : null;
   const m1BeatsRaw = buildTimedBeats([
     {
       _weight: 1.0,
@@ -2126,7 +2424,10 @@ export function buildMonthlyLedaLesson({
         natalLon: m2NatalLon,
         aspectAngle: hasPeakTransit
           ? peakAspect.angleDeg
-          : Number((shortestArcDeg(midSunLon, sunSign.eclLonDeg) ?? 0).toFixed(1)),
+          : (() => {
+              const rawArc = shortestArcDeg(midSunLon, sunSign.eclLonDeg);
+              return rawArc !== null ? Number(rawArc.toFixed(1)) : null;
+            })(),
         aspectName: hasPeakTransit ? peakAspect.name : "Quiet Sky",
         orbDeg: hasPeakTransit ? peakOrbVal : null,
         isExactPeak: Boolean(hasPeakTransit && peakTransit?.isExactPeak),
@@ -2245,7 +2546,8 @@ export function buildMonthlyLedaLesson({
           ].join(" ");
   const m3Sec = estimateNarrationSec(m3Script);
   const alertIso = `${alertIsoDate}T18:00:00Z`;
-  const alertArcDeg = Number((shortestArcDeg(alertLon, sunSign.eclLonDeg) ?? 0).toFixed(1));
+  const alertArcRaw = shortestArcDeg(alertLon, sunSign.eclLonDeg);
+  const alertArcDeg = alertArcRaw !== null ? Number(alertArcRaw.toFixed(1)) : null;
   const m3RxStage = hasRxEvent
     ? {
         mode: "retrograde",
@@ -2547,10 +2849,15 @@ export function buildMonthlyLedaLesson({
       timeUnknown: prof.timeUnknown,
       displayName: owner.name,
       steps: monthlySteps,
+      truthSnapshot,
+      skyState,
+      dateStr: dateBucket,
+      observationIso: truthSnapshot?.observation?.isoUtc || null,
     }),
     steps: monthlySteps,
   };
 
+  attachChartFactsToSteps(monthlySteps, monthlyLesson.chartFacts);
   verifyLessonDirectives(monthlyLesson, truthSnapshot, { displayName: owner.name, catalogs });
   return monthlyLesson;
 }
@@ -2567,25 +2874,34 @@ export function buildNatalIntroLesson({
   birthProfile,
   natalChart: providedChart,
   nowDateStr,
+  nowTimeStr = null,
+  skyState = null,
   observerLocation = null,
   displayName,
   catalogs = null,
 } = {}) {
   const prof = resolveBirthProfile(birthProfile, providedChart);
-  const natalChart = ensureNatalChart(prof, providedChart);
-  const dateBucket = normalizeIsoDateStr(nowDateStr);
+  const natalChart = ensureNatalChart(prof, providedChart, catalogs);
+  const {
+    dateBucket,
+    obsInput,
+    obsLat,
+    obsLon,
+    obsTzOffsetStr,
+  } = resolveObservationContext({
+    nowDateStr,
+    nowTimeStr,
+    observerLocation,
+    skyState,
+    birthProfile: prof,
+    defaultLocalTime: "12:00:00",
+  });
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
 
-  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
-  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
-  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
-  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, "12:00:00");
-  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
-
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
-    observationDate: dateBucket,
+    observationDate: obsInput,
     latDeg: obsLat,
     lonDeg: obsLon,
     tzOffsetStr: obsTzOffsetStr,
@@ -2914,10 +3230,15 @@ export function buildNatalIntroLesson({
       timeUnknown: prof.timeUnknown,
       displayName: owner.name,
       steps: natalSteps,
+      truthSnapshot,
+      skyState,
+      dateStr: dateBucket,
+      observationIso: truthSnapshot?.observation?.isoUtc || null,
     }),
     steps: natalSteps,
   };
 
+  attachChartFactsToSteps(natalSteps, natalLesson.chartFacts);
   verifyLessonDirectives(natalLesson, truthSnapshot, { displayName: owner.name, catalogs });
   return natalLesson;
 }
@@ -3065,6 +3386,8 @@ export function createPersonalizedLedaAdapter({
   getMonthlyOutlook = () => null,
   getObserverLocation = () => null,
   getDisplayName = () => "",
+  getSkyState = () => null,
+  getCatalogs = () => null,
   previewUnlocked = false,
   fetchImpl = typeof globalThis !== "undefined" ? globalThis.fetch : null,
 } = {}) {
@@ -3165,14 +3488,23 @@ export function createPersonalizedLedaAdapter({
   }
 
   function resolveContext(opts = {}) {
+    const catalogs = opts.catalogs !== undefined
+      ? opts.catalogs
+      : (typeof getCatalogs === "function" ? getCatalogs() : null);
+    const skyState = opts.skyState !== undefined
+      ? opts.skyState
+      : (typeof getSkyState === "function" ? getSkyState() : null);
     const birthProfile = opts.birthProfile || getBirthProfile() || null;
-    const natalChart = ensureNatalChart(birthProfile, opts.natalChart || getNatalChart() || null);
+    const natalChart = ensureNatalChart(birthProfile, opts.natalChart || getNatalChart() || null, catalogs);
     const prof = resolveBirthProfile(birthProfile, natalChart);
-    const nowDateStr = normalizeIsoDateStr(opts.nowDateStr);
-    const displayName = opts.displayName !== undefined ? opts.displayName : getDisplayName();
     const observerLocation = opts.observerLocation !== undefined
       ? opts.observerLocation
       : (typeof getObserverLocation === "function" ? getObserverLocation() : null);
+    const nowDateStr = normalizeIsoDateStr(opts.nowDateStr, { observerLocation, skyState });
+    const nowTimeStr = opts.nowTimeStr !== undefined
+      ? opts.nowTimeStr
+      : (typeof skyState?.timeStr === "string" ? skyState.timeStr : null);
+    const displayName = opts.displayName !== undefined ? opts.displayName : getDisplayName();
     const chartSignature = computeAnonymousChartSignature(prof);
     const chartSummary = prof.timeUnknown
       ? `${natalChart.sunSign.name} Sun · ${natalChart.moonSign.name} Moon (Noon Chart)`
@@ -3182,6 +3514,9 @@ export function createPersonalizedLedaAdapter({
       birthProfile: prof,
       natalChart,
       nowDateStr,
+      nowTimeStr,
+      skyState,
+      catalogs,
       observerLocation,
       displayName,
       chartSignature,
@@ -3206,8 +3541,11 @@ export function createPersonalizedLedaAdapter({
       natalChart: ctx.natalChart,
       dailyBrief: opts.dailyBrief || getDailyBrief() || null,
       nowDateStr: ctx.nowDateStr,
+      nowTimeStr: ctx.nowTimeStr,
+      skyState: ctx.skyState,
       observerLocation: ctx.observerLocation,
       displayName: ctx.displayName,
+      catalogs: ctx.catalogs,
     });
     const dailySec = Math.round(dailyPreview.steps.reduce((s, st) => s + st.estSec, 0));
 
@@ -3216,8 +3554,11 @@ export function createPersonalizedLedaAdapter({
       natalChart: ctx.natalChart,
       outlook: opts.outlook || getMonthlyOutlook() || null,
       nowDateStr: ctx.nowDateStr,
+      nowTimeStr: ctx.nowTimeStr,
+      skyState: ctx.skyState,
       observerLocation: ctx.observerLocation,
       displayName: ctx.displayName,
+      catalogs: ctx.catalogs,
     });
     const monthlySec = Math.round(monthlyPreview.steps.reduce((s, st) => s + st.estSec, 0));
 
@@ -3225,8 +3566,11 @@ export function createPersonalizedLedaAdapter({
       birthProfile: ctx.birthProfile,
       natalChart: ctx.natalChart,
       nowDateStr: ctx.nowDateStr,
+      nowTimeStr: ctx.nowTimeStr,
+      skyState: ctx.skyState,
       observerLocation: ctx.observerLocation,
       displayName: ctx.displayName,
+      catalogs: ctx.catalogs,
     });
     const natalSec = Math.round(natalPreview.steps.reduce((s, st) => s + st.estSec, 0));
 
@@ -3321,7 +3665,8 @@ export function createPersonalizedLedaAdapter({
     }
 
     if (mode === LEDA_SESSION_MODES.COURSE_V1) {
-      const courseLesson = buildShowcaseCourseBasicsLesson(normalizeIsoDateStr(opts.nowDateStr));
+      const ctxForCourse = resolveContext(opts);
+      const courseLesson = buildShowcaseCourseBasicsLesson(ctxForCourse.nowDateStr);
       return {
         ...courseLesson,
         id: "basics",
@@ -3338,8 +3683,11 @@ export function createPersonalizedLedaAdapter({
         natalChart: ctx.natalChart,
         dailyBrief: opts.dailyBrief || getDailyBrief() || null,
         nowDateStr: ctx.nowDateStr,
+        nowTimeStr: ctx.nowTimeStr,
+        skyState: ctx.skyState,
         observerLocation: ctx.observerLocation,
         displayName: ctx.displayName,
+        catalogs: ctx.catalogs,
       });
     } else if (mode === LEDA_SESSION_MODES.MONTHLY_LEDA) {
       lesson = buildMonthlyLedaLesson({
@@ -3347,16 +3695,22 @@ export function createPersonalizedLedaAdapter({
         natalChart: ctx.natalChart,
         outlook: opts.outlook || getMonthlyOutlook() || null,
         nowDateStr: ctx.nowDateStr,
+        nowTimeStr: ctx.nowTimeStr,
+        skyState: ctx.skyState,
         observerLocation: ctx.observerLocation,
         displayName: ctx.displayName,
+        catalogs: ctx.catalogs,
       });
     } else if (mode === LEDA_SESSION_MODES.NATAL_INTRO) {
       lesson = buildNatalIntroLesson({
         birthProfile: ctx.birthProfile,
         natalChart: ctx.natalChart,
         nowDateStr: ctx.nowDateStr,
+        nowTimeStr: ctx.nowTimeStr,
+        skyState: ctx.skyState,
         observerLocation: ctx.observerLocation,
         displayName: ctx.displayName,
+        catalogs: ctx.catalogs,
       });
     } else {
       throw new Error(`Unsupported Leda session mode: "${mode}"`);
@@ -3379,7 +3733,7 @@ export function createPersonalizedLedaAdapter({
    * Gracefully falls back to `{ ok: false, mode: "captioned_instrument" }` when
    * the backend endpoint is unavailable so the live animated instrument ALWAYS works.
    */
-  async function requestNarrationAudio(step, { signal, fetchImpl: overrideFetch } = {}) {
+  async function requestNarrationAudio(step, { signal, fetchImpl: overrideFetch, chartFacts: providedChartFacts = null } = {}) {
     const audioCfg = step?.audioSource || null;
     const cacheKey = audioCfg?.cacheKey || "";
     const endpoint = audioCfg?.endpoint || LEDA_AUDIO_DEFAULTS.endpoint;
@@ -3404,7 +3758,7 @@ export function createPersonalizedLedaAdapter({
       return fallback("fetch_unavailable");
     }
 
-    // Zero-PII request body: ONLY narration text + beat anchors + voiceId + anonymous cacheKey!
+    // Zero-PII request body: narration text + beat anchors + structured Zero-PII chartFacts + voiceId + anonymous cacheKey!
     const beatAnchors = Array.isArray(step.beats)
       ? step.beats.map((b, idx) => ({
           index: idx,
@@ -3412,6 +3766,22 @@ export function createPersonalizedLedaAdapter({
           fallbackAtFrac: b.atFrac,
         }))
       : [];
+    let chartFacts = providedChartFacts || step.chartFacts || step._chartFacts || null;
+    if (!chartFacts) {
+      try {
+        const ctx = resolveContext();
+        chartFacts = buildLessonChartFacts({
+          natalChart: ctx.natalChart,
+          timeUnknown: ctx.birthProfile.timeUnknown,
+          displayName: ctx.displayName,
+          steps: [step],
+          skyState: ctx.skyState,
+          dateStr: ctx.nowDateStr || null,
+        });
+      } catch {
+        chartFacts = null;
+      }
+    }
     const payload = {
       voiceId: audioCfg?.voiceId || LEDA_AUDIO_DEFAULTS.voiceId,
       cacheKey,
@@ -3420,6 +3790,7 @@ export function createPersonalizedLedaAdapter({
       wpm: LEDA_AUDIO_DEFAULTS.wpm,
       alignBeats: beatAnchors.length > 0,
       beatAnchors,
+      ...(chartFacts ? { chartFacts } : {}),
     };
 
     try {

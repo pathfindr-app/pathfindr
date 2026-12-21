@@ -165,6 +165,10 @@ const PURE_MAP_CSS = `
   body.is-studio-render #btn-fs-reveal-ui,
   body.is-studio-render #btn-menu,
   body.is-studio-render #desktop-veil-toolbar,
+  body.is-studio-render #desktop-theme-dropdown,
+  body.is-studio-render #btn-fs-print-shop,
+  body.is-studio-render #studio-rail,
+  body.is-studio-render #sky-live-clock,
   body.is-studio-render #view-orb-instrument,
   body.is-studio-render #desktop-compass-orb,
   body.is-studio-render #saved-moments-trigger,
@@ -242,21 +246,39 @@ const PAGE_HELPERS = `
     const catCons = (h.catalogs && h.catalogs.meta && h.catalogs.meta.constellations) || [];
     const wantedSet = new Set(names);
 
+    // Exact precessed skyMatrix projection (matching compass-engine.js projectJ2000ToLiveAltAz
+    // bit-for-bit, eliminating ~22' raw-J2000 star/constellation reticle drift!)
+    const skyMatrixRaw = st.skyMatrix || null;
+    const skyMatrixEl = skyMatrixRaw
+      ? ((ArrayBuffer.isView(skyMatrixRaw) || Array.isArray(skyMatrixRaw)) ? skyMatrixRaw : skyMatrixRaw.elements)
+      : null;
     const projectVecToAltAz = (vec, lstDeg, latDeg) => {
       if (!vec || vec.length < 3) return null;
-      const ra = Math.atan2(vec[1], vec[0]) * 180 / Math.PI;
-      const dec = Math.asin(Math.max(-1, Math.min(1, vec[2]))) * 180 / Math.PI;
-      const ha = ((lstDeg - ra) % 360 + 540) % 360 - 180;
-      const haR = ha * Math.PI / 180;
-      const decR = dec * Math.PI / 180;
-      const latR = latDeg * Math.PI / 180;
-      const sinAlt = Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(haR);
-      const altR = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
-      const cosAlt = Math.max(1e-7, Math.cos(altR));
-      const sinAz = -Math.cos(decR) * Math.sin(haR) / cosAlt;
-      const cosAz = (Math.sin(decR) - Math.sin(latR) * sinAlt) / (Math.cos(latR) * cosAlt);
-      const azDeg = ((Math.atan2(sinAz, cosAz) * 180 / Math.PI) + 360) % 360;
-      const altDeg = altR * 180 / Math.PI;
+      const n = Math.hypot(vec[0], vec[1], vec[2]);
+      if (!Number.isFinite(n) || n < 1e-12) return null;
+      const ux = vec[0] / n, uy = vec[1] / n, uz = vec[2] / n;
+      let altDeg, azDeg;
+      if (skyMatrixEl && skyMatrixEl.length >= 9) {
+        const enuX = skyMatrixEl[0] * ux + skyMatrixEl[3] * uy + skyMatrixEl[6] * uz;
+        const enuY = skyMatrixEl[1] * ux + skyMatrixEl[4] * uy + skyMatrixEl[7] * uz;
+        const enuZ = skyMatrixEl[2] * ux + skyMatrixEl[5] * uy + skyMatrixEl[8] * uz;
+        altDeg = Math.atan2(enuZ, Math.hypot(enuX, enuY)) * 180 / Math.PI;
+        azDeg = ((Math.atan2(enuX, enuY) * 180 / Math.PI) % 360 + 360) % 360;
+      } else {
+        const ra = Math.atan2(uy, ux) * 180 / Math.PI;
+        const dec = Math.asin(Math.max(-1, Math.min(1, uz))) * 180 / Math.PI;
+        const ha = ((lstDeg - ra) % 360 + 540) % 360 - 180;
+        const haR = ha * Math.PI / 180;
+        const decR = dec * Math.PI / 180;
+        const latR = latDeg * Math.PI / 180;
+        const sinAlt = Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(haR);
+        const altR = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+        const cosAlt = Math.max(1e-7, Math.cos(altR));
+        const sinAz = -Math.cos(decR) * Math.sin(haR) / cosAlt;
+        const cosAz = (Math.sin(decR) - Math.sin(latR) * sinAlt) / (Math.cos(latR) * cosAlt);
+        azDeg = ((Math.atan2(sinAz, cosAz) * 180 / Math.PI) + 360) % 360;
+        altDeg = altR * 180 / Math.PI;
+      }
       const r = Math.tan(((90 - altDeg) * Math.PI / 180) * 0.5);
       const azR = azDeg * Math.PI / 180;
       const u = -r * Math.sin(azR);
@@ -361,7 +383,7 @@ const PAGE_HELPERS = `
   };
 
   window.__auditStudioDom = function() {
-    const ids = ['#dune-showing-bar', '#sample-birth-banner', '#loading-veil', '#onboarding-overlay', '#heavens-onboarding-overlay', '#guided-tour-overlay', '#top-bar', '#bottom-bar', '#fs-control-bar', '#fs-tools-dock', '#desktop-veil-toolbar', '#view-orb-instrument', '#desktop-compass-orb', '#saved-moments-trigger', '#sky-zoom-pill', '#sky-map-legend', '#mobile-crown', '.pf-consent-root'];
+    const ids = ['#dune-showing-bar', '#sample-birth-banner', '#loading-veil', '#onboarding-overlay', '#heavens-onboarding-overlay', '#guided-tour-overlay', '#top-bar', '#bottom-bar', '#fs-control-bar', '#fs-tools-dock', '#desktop-veil-toolbar', '#desktop-theme-dropdown', '#btn-fs-print-shop', '#studio-rail', '#sky-live-clock', '#view-orb-instrument', '#desktop-compass-orb', '#saved-moments-trigger', '#sky-zoom-pill', '#sky-map-legend', '#mobile-crown', '.pf-consent-root'];
     const visibleModals = [];
     for (const sel of ids) {
       document.querySelectorAll(sel).forEach(el => {

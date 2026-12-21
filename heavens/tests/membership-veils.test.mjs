@@ -105,3 +105,81 @@ test("styles.css keeps upgrade veil, birth gate veil, and preview whisper strict
   assert.equal(section.includes("border-radius: 999px"), false, "Veil styles must not contain pills");
   assert.ok(section.includes(".theme-preview-whisper"));
 });
+
+test("Track 4 release hardening: Owner IP rule, ES module identity, SW/HTTP revalidation, /heavens1/ retirement & studio-render CSS", () => {
+  const repoRoot = path.resolve(HEAVENS_ROOT, "..");
+
+  // 1. Owner Hard IP Rule: zero clean_png_export on any tier or veil copy
+  for (const tier of Object.values(HEAVENS_PRICING.tiers)) {
+    assert.equal(tier.features.includes("clean_png_export"), false, `${tier.id} must not expose clean_png_export`);
+  }
+  const veilsSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/membership-veils.js"), "utf8");
+  assert.equal(veilsSrc.includes("clean_png_export"), false);
+  const indexHtml = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  assert.equal(/clean png export/i.test(indexHtml), false, "index.html must not advertise Clean PNG Export");
+
+  // 2. Single ES module registry identity for tarot-card-view.js
+  assert.ok(
+    indexHtml.includes('from "./src/ui/tarot-card-view.js";'),
+    "index.html must import unversioned ./src/ui/tarot-card-view.js to share WeakMaps with onboarding-tour.js"
+  );
+  assert.equal(/tarot-card-view\.js\?v=/.test(indexHtml), false, "index.html must not version-fork tarot-card-view.js");
+
+  // 3. vercel.json HTTP revalidation + /heavens1/ 308 retirement
+  const vercel = JSON.parse(fs.readFileSync(path.join(repoRoot, "vercel.json"), "utf8"));
+  const routes = vercel.routes || [];
+  const mustRevalidate = "public, max-age=0, must-revalidate";
+  for (const src of ["^/heavens/?$", "^/heavens/sw\\.js$", "^/heavens/(.*\\.(?:html|js|mjs|css|json))$", "^/$"]) {
+    const r = routes.find((item) => item.src === src);
+    assert.ok(r && r.headers?.["Cache-Control"] === mustRevalidate, `vercel.json missing must-revalidate header on ${src}`);
+  }
+  for (const src of ["^/heaven1/?$", "^/heavens1/?$"]) {
+    const r = routes.find((item) => item.src === src);
+    assert.ok(r && r.status === 308 && r.headers?.Location === "/heavens/", `vercel.json must 308 redirect ${src} to /heavens/`);
+  }
+
+  // 4. Service worker network-first no-cache + full live src/ precache + updateViaCache: "none"
+  const swSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "sw.js"), "utf8");
+  assert.ok(swSrc.includes('CACHE_NAME = "heavens-v20261221-ssot"'));
+  assert.ok(swSrc.includes('cache: "no-cache"'));
+  const entSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/entitlements.js"), "utf8");
+  assert.ok(entSrc.includes('updateViaCache: "none"'));
+
+  const liveSrcFiles = [];
+  function walkSrc(dir) {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walkSrc(full);
+      else if (ent.isFile() && ent.name.endsWith(".js") && ent.name !== "planisphere-spandrels.js") {
+        liveSrcFiles.push("./" + path.relative(HEAVENS_ROOT, full).replace(/\\/g, "/"));
+      }
+    }
+  }
+  walkSrc(path.join(HEAVENS_ROOT, "src"));
+  for (const rel of liveSrcFiles) {
+    const expected = rel === "./src/app.js" ? "./src/app.js?v=20261220b11" : rel;
+    assert.ok(swSrc.includes(`"${expected}"`), `sw.js PRECACHE_URLS missing live module: ${expected}`);
+  }
+
+  // 5. body.is-clean and body.is-studio-render hide all 13 desktop HUD elements
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "styles.css"), "utf8");
+  const hudIds = [
+    "#fs-control-bar",
+    "#fs-tools-dock",
+    "#fs-floating-panel",
+    "#desktop-veil-toolbar",
+    "#desktop-theme-dropdown",
+    "#btn-fs-print-shop",
+    "#view-orb-instrument",
+    "#desktop-compass-orb",
+    "#saved-moments-trigger",
+    "#sky-zoom-pill",
+    "#sky-map-legend",
+    "#sky-live-clock",
+    "#studio-rail",
+  ];
+  for (const id of hudIds) {
+    assert.ok(css.includes(`body.is-clean ${id}`), `styles.css missing body.is-clean ${id}`);
+    assert.ok(css.includes(`body.is-studio-render ${id}`), `styles.css missing body.is-studio-render ${id}`);
+  }
+});

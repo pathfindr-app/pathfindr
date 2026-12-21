@@ -718,9 +718,9 @@ export const APP_TOUR_STEPS = Object.freeze([
     audioUrl: "./assets/audio/onboarding/step_1_your_sky.mp3",
     kicker: "01 \u00b7 YOUR BIRTH SKY",
     title: "Your Natal Chart & Living Sky",
-    body: "Hey, I\u2019m Leda \u2014 I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Switch between Tonight\u2019s Sky and Birth Sky anytime, or tap any star, planet, or constellation right on the map for its astronomical stats and lore.",
-    desktopBody: "Hey, I\u2019m Leda \u2014 I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Toggle between Tonight\u2019s Sky and your Birth Sky anytime, or click any star, planet, or constellation directly on the live map.",
-    mobileBody: "Hey, I\u2019m Leda \u2014 your natal chart is inscribed on the live folio. Switch between Tonight and Birth anytime, tap Chart in the dock for your full placements, or tap any star or constellation on the map.",
+    body: "Hey, I\u2019m Leda \u2014 I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Switch between Today\u2019s Sky and Birth Sky anytime, or tap any star, planet, or constellation right on the map for its astronomical stats and lore.",
+    desktopBody: "Hey, I\u2019m Leda \u2014 I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Toggle between Today\u2019s Sky and your Birth Sky anytime, or click any star, planet, or constellation directly on the live map.",
+    mobileBody: "Hey, I\u2019m Leda \u2014 your natal chart is inscribed on the live folio. Switch between Today and Birth anytime, tap Chart in the dock for your full placements, or tap any star or constellation on the map.",
     desktopSelectors: ["#fs-control-bar", "#st-natal-plate", "#top-mode-nav"],
     desktopSecondarySelectors: ["#fs-control-bar", "#top-mode-nav"],
     mobileSelectors: ['#mobile-glyph-dock [data-dock-panel="chart"]', "#mobile-glyph-dock"],
@@ -795,8 +795,8 @@ export const APP_TOUR_STEPS = Object.freeze([
     audioUrl: "./assets/audio/onboarding/step_5_themes_veils.mp3",
     kicker: "05 \u00b7 ENGRAVED PLATES & 3D",
     title: "10 Plate Themes, Sky Veils & 3D",
-    body: "Reshape the entire folio in one tap: try all 10 antique & cosmic plate themes, adjust the Sky Veil (Figures \u00b7 Veiled \u00b7 Pure Stars), or flip into Tarot Poster and 3D Gold-Foil Relief.",
-    desktopBody: "Open the Orbital View dial to reshape the entire sky in one click: move effortlessly across 10 archival & cosmic plate themes, shift the Sky Veil (Figures \u00b7 Veiled \u00b7 Pure Stars), or enter Tarot Poster and 3D Gold-Foil Relief.",
+    body: "Reshape the entire folio in one tap: try all 10 antique & cosmic plate themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or flip into Tarot Poster and 3D Gold-Foil Relief.",
+    desktopBody: "Open the Orbital View dial to reshape the entire sky in one click: move effortlessly across 10 archival & cosmic plate themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or enter Tarot Poster and 3D Gold-Foil Relief.",
     mobileBody: "Tap the Mini-Globe Orbital View dial up top to glide across Archival, Rose, Gilded, Ahsoka, and all 10 antique & cosmic plates, or orbit through sky layers, Tarot Card, and 3D Relief.",
     desktopSelectors: ["#view-orb-instrument", "#fs-control-bar", "#top-theme-strip", "#top-bar"],
     desktopSecondarySelectors: ["#top-veil-strip", "#top-view-nav"],
@@ -818,7 +818,7 @@ export const APP_TOUR_STEPS = Object.freeze([
     title: "Sky Sight Finder & Archival Prints",
     desktopTitle: "Save Moments & Keepsake Drawer",
     mobileTitle: "Sky Sight Live Finder",
-    body: "Use Sky Sight to aim at the real sky overhead and identify stars, planets, and constellations live. Open Print Studio anytime to turn your exact birth sky or tonight\u2019s folio into a framed fine-art print or tee.",
+    body: "Use Sky Sight to aim at the real sky overhead and identify stars, planets, and constellations live. Open Print Studio anytime to turn your exact birth sky or today\u2019s folio into a framed fine-art print or tee.",
     desktopBody: "Whenever you pause on a meaningful date, alignment, or sky you\u2019ve styled, save it into your minimal Keepsake Drawer. Revisit any saved sky in one click, or turn it into a framed fine-art print whenever you\u2019re ready.",
     desktopTryLabel: "Open Keepsake Drawer",
     mobileBody: "Tap the Sky Sight reticle up top to hold your phone toward the real night sky and identify stars, planets, and constellations live. Use Calibrate inside Sky Sight to lock South (or any cardinal) at the top of the circle.",
@@ -868,7 +868,7 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     estSec: 10,
     kicker: "01 \u00b7 YOUR LIVING SKY",
     title: "Welcome to Your Living Sky",
-    body: "Here is tonight\u2019s live sky wheel. Switch between Tonight\u2019s Sky and your Birth Sky up top, or click any star, planet, or constellation right on the map to inspect it.",
+    body: "Here is today\u2019s live sky wheel. Switch between Today\u2019s Sky and your Birth Sky up top, or click any star, planet, or constellation right on the map to inspect it.",
     desktopSelectors: ["#fs-control-bar"],
     desktopSecondarySelectors: ["#desktop-veil-toolbar"],
     desktopPreferSide: "left",
@@ -933,7 +933,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     estSec: 10,
     kicker: "01 \u00b7 YOUR LIVING SKY",
     title: "Welcome to Your Living Sky",
-    body: "Pinch to zoom, drag to explore, or tap any star, planet, or constellation on the wheel. Use the stage bar above the sky to toggle Tonight vs Birth, Views, and Overhead or Natal planets.",
+    body: "Pinch to zoom, drag to explore, or tap any star, planet, or constellation on the wheel. Use the stage bar above the sky to toggle Today vs Birth, Views, and Overhead or Natal planets.",
     mobileSelectors: ["#mobile-chalk-stage-bar", "#mobile-crown"],
     mobileSecondarySelectors: ["#mobile-crown"],
     mobileOpensPanel: null,
@@ -1773,7 +1773,7 @@ export function createOnboardingTourController(options = {}) {
               <span class="ob-btn-arrow" aria-hidden="true">&rarr;</span>
             </button>
             <button type="button" id="ob-sample-jump-sky" class="ob-btn ob-btn--secondary">
-              Just Explore Tonight&#x2019;s Sky
+              Just Explore Today&#x2019;s Sky
             </button>
             <button type="button" id="ob-sample-back-birth" class="ob-link-btn">
               &larr; Enter My Birth Details Instead
@@ -3170,7 +3170,7 @@ export function createOnboardingTourController(options = {}) {
       tourInteractiveEl.innerHTML = `
         <span class="ob-tour-try-label">Try live on the sky</span>
         <div class="ob-tour-try-row" role="group" aria-label="Switch sky mode">
-          <button type="button" class="ob-try-chip ${mode === "local" ? "is-active" : ""}" data-try-mode="local" aria-pressed="${mode === "local"}">Tonight&#x2019;s Sky</button>
+          <button type="button" class="ob-try-chip ${mode === "local" ? "is-active" : ""}" data-try-mode="local" aria-pressed="${mode === "local"}">Today&#x2019;s Sky</button>
           <button type="button" class="ob-try-chip ${mode === "birth" ? "is-active" : ""}" data-try-mode="birth" aria-pressed="${mode === "birth"}">Birth Sky</button>
         </div>
       `;
@@ -3318,9 +3318,11 @@ export function createOnboardingTourController(options = {}) {
         </div>
         <div class="ob-tour-try-row ob-tour-try-row--spaced">
           ${typeof onSetSkyVeil === "function" ? `
-            <button type="button" class="ob-try-chip ${activeVeil === "figures" ? "is-active" : ""}" data-try-veil="figures" aria-pressed="${activeVeil === "figures"}">Figures</button>
+            <button type="button" class="ob-try-chip ${activeVeil === "figures" ? "is-active" : ""}" data-try-veil="figures" aria-pressed="${activeVeil === "figures"}">All</button>
             <button type="button" class="ob-try-chip ${activeVeil === "veiled" ? "is-active" : ""}" data-try-veil="veiled" aria-pressed="${activeVeil === "veiled"}">Veiled</button>
-            <button type="button" class="ob-try-chip ${activeVeil === "stars" ? "is-active" : ""}" data-try-veil="stars" aria-pressed="${activeVeil === "stars"}">Pure Stars</button>
+            <button type="button" class="ob-try-chip ${activeVeil === "stars" ? "is-active" : ""}" data-try-veil="stars" aria-pressed="${activeVeil === "stars"}">Stars</button>
+            <button type="button" class="ob-try-chip ${activeVeil === "planets" ? "is-active" : ""}" data-try-veil="planets" aria-pressed="${activeVeil === "planets"}">Planets</button>
+            <button type="button" class="ob-try-chip ${activeVeil === "focus" ? "is-active" : ""}" data-try-veil="focus" aria-pressed="${activeVeil === "focus"}">Focus</button>
           ` : ""}
           ${typeof onSetAppView === "function" ? `
             <button type="button" class="ob-try-chip ob-try-chip--accent ${is3d ? "is-active" : ""}" data-try-3d="true" aria-pressed="${is3d}">${is3d ? "Exit 3D Relief" : "Preview 3D"}</button>
