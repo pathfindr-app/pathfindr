@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#12110e" />
   <title>Pathfindr · Follow Us for Daily Content</title>
-  <meta name="description" content="Check us out here. Follow Pathfindr on Threads, Instagram, TikTok, YouTube, and Facebook for daily astrology, real astronomy, and sky readings." />
+  <meta name="description" content="Check us out here. Follow Pathfindr on Threads, Instagram, TikTok, YouTube, and Facebook. Loads free in your browser, no download required." />
   <link rel="canonical" href="https://www.pathfindr.world/follow" />
 
   <meta property="og:title" content="Pathfindr · Follow Us for Daily Content" />
-  <meta property="og:description" content="Check us out here. Follow Pathfindr on Threads, Instagram, TikTok, YouTube, and Facebook for daily astrology, astronomy, and sky readings." />
+  <meta property="og:description" content="Loads free in your browser, no download required. Follow Pathfindr on Threads, Instagram, TikTok, YouTube, and Facebook." />
   <meta property="og:image" content="https://www.pathfindr.world/follow/share-og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -18,10 +18,15 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Pathfindr · Follow Us for Daily Content" />
-  <meta name="twitter:description" content="Check us out here. Follow Pathfindr on Threads, Instagram, TikTok, YouTube, and Facebook for daily content." />
+  <meta name="twitter:description" content="Loads free in your browser, no download required. Follow Pathfindr on Threads, Instagram, TikTok, YouTube, and Facebook." />
   <meta name="twitter:image" content="https://www.pathfindr.world/follow/share-og.jpg" />
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312110e'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=eye1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=eye1" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=eye1" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=eye1" />
+  <link rel="shortcut icon" href="/favicon.ico?v=eye1" />
+
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
   <script defer src="/config.js?v=58"></script>
@@ -29,6 +34,7 @@
   <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="/prints/telemetry.js"></script>
   <script defer src="/analytics-providers.js"></script>
+
   <style>
     @font-face {
       font-family: "EB Garamond";
@@ -47,17 +53,13 @@
 
     :root {
       --bg: #12110e;
-      --bg-card: rgba(26, 24, 20, 0.88);
-      --bg-card-hover: rgba(38, 34, 27, 0.98);
       --ink: #f5efe2;
-      --ink-muted: #c2b8a4;
-      --ink-dim: #8a8171;
+      --ink-muted: #c9bfab;
+      --ink-dim: #928876;
       --gold: #f4d27e;
       --gold-deep: #c99d4a;
-      --line: rgba(244, 210, 126, 0.2);
-      --line-strong: rgba(244, 210, 126, 0.5);
-      --serif: "EB Garamond", Georgia, "Times New Roman", serif;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      --rule: rgba(244, 210, 126, 0.18);
+      --font: "EB Garamond", Georgia, "Times New Roman", serif;
     }
 
     *, *::before, *::after {
@@ -70,18 +72,22 @@
       min-height: 100%;
       background: var(--bg);
       color: var(--ink);
-      font-family: var(--sans);
+      font-family: var(--font);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
+    }
+
+    button, input, textarea, select, a {
+      font-family: var(--font);
     }
 
     body {
       position: relative;
       overflow-x: hidden;
       background-image:
-        radial-gradient(ellipse 85% 42% at 50% 0%, rgba(244, 210, 126, 0.14), transparent 68%),
-        radial-gradient(circle at 16% 24%, rgba(126, 154, 244, 0.06), transparent 44%),
-        radial-gradient(circle at 86% 76%, rgba(201, 157, 74, 0.09), transparent 46%);
+        radial-gradient(ellipse 85% 38% at 50% 0%, rgba(244, 210, 126, 0.11), transparent 68%),
+        radial-gradient(circle at 18% 30%, rgba(126, 154, 244, 0.045), transparent 45%),
+        radial-gradient(circle at 84% 78%, rgba(201, 157, 74, 0.07), transparent 48%);
     }
 
     .starfield {
@@ -89,187 +95,173 @@
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.55;
+      opacity: 0.45;
       background-image:
         radial-gradient(1px 1px at 14% 16%, rgba(244, 210, 126, 0.85), transparent),
-        radial-gradient(1.5px 1.5px at 80% 11%, rgba(245, 239, 226, 0.8), transparent),
-        radial-gradient(1px 1px at 28% 42%, rgba(245, 239, 226, 0.6), transparent),
-        radial-gradient(1.3px 1.3px at 89% 38%, rgba(244, 210, 126, 0.72), transparent),
-        radial-gradient(1px 1px at 10% 70%, rgba(245, 239, 226, 0.55), transparent),
-        radial-gradient(1.5px 1.5px at 66% 84%, rgba(244, 210, 126, 0.75), transparent),
-        radial-gradient(1px 1px at 44% 92%, rgba(245, 239, 226, 0.5), transparent),
-        radial-gradient(1px 1px at 93% 66%, rgba(245, 239, 226, 0.6), transparent);
+        radial-gradient(1.4px 1.4px at 80% 11%, rgba(245, 239, 226, 0.78), transparent),
+        radial-gradient(1px 1px at 28% 42%, rgba(245, 239, 226, 0.55), transparent),
+        radial-gradient(1.2px 1.2px at 89% 38%, rgba(244, 210, 126, 0.68), transparent),
+        radial-gradient(1px 1px at 10% 70%, rgba(245, 239, 226, 0.5), transparent),
+        radial-gradient(1.4px 1.4px at 66% 84%, rgba(244, 210, 126, 0.7), transparent),
+        radial-gradient(1px 1px at 44% 92%, rgba(245, 239, 226, 0.46), transparent),
+        radial-gradient(1px 1px at 93% 66%, rgba(245, 239, 226, 0.55), transparent);
     }
 
-    .shell {
+    /* Open, containerless column directly on the starfield */
+    .page {
       position: relative;
       z-index: 1;
-      max-width: 500px;
+      max-width: 560px;
       margin: 0 auto;
-      padding: max(22px, env(safe-area-inset-top)) 14px max(36px, env(safe-area-inset-bottom));
-    }
-
-    .folio-frame {
-      position: relative;
-      border: 1px solid var(--line-strong);
-      border-radius: 20px;
-      padding: 26px 18px 22px;
-      background: linear-gradient(180deg, rgba(23, 21, 17, 0.94), rgba(15, 14, 11, 0.97));
-      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(244, 210, 126, 0.18);
-    }
-
-    .folio-frame::before {
-      content: "";
-      position: absolute;
-      inset: 6px;
-      border: 1px solid rgba(244, 210, 126, 0.09);
-      border-radius: 14px;
-      pointer-events: none;
+      padding: max(36px, env(safe-area-inset-top)) 20px max(48px, env(safe-area-inset-bottom));
     }
 
     /* Header */
     .brand-head {
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 30px;
     }
 
-    .star-seal {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 1px solid var(--line-strong);
-      background: radial-gradient(circle at 50% 38%, rgba(244, 210, 126, 0.22), rgba(18, 17, 14, 0.92));
-      box-shadow: 0 0 24px rgba(244, 210, 126, 0.18);
-      margin-bottom: 10px;
-    }
-
-    .star-seal svg {
-      width: 22px;
-      height: 22px;
-      fill: var(--gold);
+    .third-eye-mark {
+      display: block;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(244, 210, 126, 0.28));
     }
 
     .brand-kicker {
       margin: 0;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.26em;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.28em;
       text-transform: uppercase;
       color: var(--gold);
     }
 
     .brand-title {
-      margin: 6px 0 8px;
-      font-family: var(--serif);
-      font-size: 35px;
-      font-weight: 500;
+      margin: 8px 0 8px;
+      font-size: 40px;
+      font-weight: 400;
       line-height: 1.06;
-      letter-spacing: 0.005em;
+      letter-spacing: 0.01em;
       color: var(--ink);
     }
 
     .brand-sub {
-      margin: 0 auto;
-      max-width: 370px;
-      font-family: var(--serif);
+      margin: 0 auto 18px;
+      max-width: 420px;
       font-style: italic;
-      font-size: 17.5px;
-      line-height: 1.36;
+      font-size: 19px;
+      line-height: 1.38;
       color: var(--ink-muted);
     }
 
-    /* Dual Visual Showcase: Phone App Render + Gold-Foil Tarot Card */
-    .showcase-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-
-    .showcase-plate {
-      position: relative;
-      display: block;
+    .app-cta-link {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
       text-decoration: none;
-      color: inherit;
-      aspect-ratio: 3 / 4.25;
-      border-radius: 13px;
-      overflow: hidden;
-      border: 1px solid rgba(244, 210, 126, 0.36);
-      background: #1b1814;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      color: var(--gold);
+      transition: opacity 0.16s ease, transform 0.16s ease;
     }
 
-    .showcase-plate:hover,
-    .showcase-plate:focus-visible {
-      transform: translateY(-2px);
-      border-color: var(--gold);
-      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.58), 0 0 18px rgba(244, 210, 126, 0.16);
+    .app-cta-link:hover,
+    .app-cta-link:focus-visible {
+      opacity: 0.88;
+      transform: translateY(-1px);
       outline: none;
     }
 
-    .showcase-media {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: cover;
+    .app-cta-primary {
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(244, 210, 126, 0.55);
+      padding-bottom: 2px;
     }
 
-    .showcase-media--phone {
+    .app-cta-note {
+      font-size: 16px;
+      font-style: italic;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    /* Clean unboxed gallery */
+    .gallery-section {
+      margin-bottom: 34px;
+    }
+
+    .gallery-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .gallery-item {
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .gallery-item:hover,
+    .gallery-item:focus-visible {
+      transform: translateY(-2px);
+      opacity: 0.96;
+      outline: none;
+    }
+
+    .gallery-media {
+      width: 100%;
+      display: block;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+
+    .gallery-media--tall {
+      aspect-ratio: 3 / 4.25;
       object-position: 50% 48%;
     }
 
-    .showcase-media--tarot {
-      object-position: 48% 50%;
+    .gallery-media--wide {
+      aspect-ratio: 4 / 3;
+      object-position: 50% 50%;
     }
 
-    .showcase-vignette {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(18, 17, 14, 0.16) 0%, transparent 28%, transparent 66%, rgba(16, 14, 11, 0.82) 100%);
-    }
-
-    .showcase-caption {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 8px;
+    .gallery-caption {
+      margin: 8px 0 0;
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 6px;
-      padding: 5px 9px;
-      border-radius: 999px;
-      background: rgba(18, 17, 14, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(244, 210, 126, 0.34);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
+      gap: 8px;
+      font-size: 15px;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--gold);
     }
 
-    .showcase-caption-arrow {
-      font-size: 11px;
-      color: var(--ink);
-      opacity: 0.85;
+    .gallery-sub {
+      margin: 2px 0 0;
+      font-size: 15px;
+      font-style: italic;
+      line-height: 1.3;
+      color: var(--ink-muted);
     }
 
-    /* Section Divider */
+    /* Section divider */
     .section-label {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin: 4px 0 12px;
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
+      gap: 14px;
+      margin: 6px 0 10px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
       color: var(--gold-deep);
     }
@@ -279,50 +271,49 @@
       content: "";
       flex: 1;
       height: 1px;
-      background: var(--line);
+      background: var(--rule);
     }
 
-    /* Social Channel Cards */
-    .channel-stack {
+    /* Containerless social list */
+    .channel-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
     }
 
-    .channel-card {
+    .channel-row {
       display: grid;
-      grid-template-columns: 46px 1fr auto;
+      grid-template-columns: 28px 1fr auto;
       align-items: center;
-      gap: 12px;
-      padding: 11px 12px;
-      border-radius: 13px;
-      border: 1px solid var(--line);
-      background: var(--bg-card);
+      gap: 16px;
+      padding: 15px 4px;
+      border-bottom: 1px solid var(--rule);
       color: inherit;
       text-decoration: none;
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      transition: color 0.16s ease, transform 0.16s ease;
     }
 
-    .channel-card:hover,
-    .channel-card:focus-visible {
-      transform: translateY(-1px);
-      border-color: var(--gold);
-      background: var(--bg-card-hover);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 0 16px rgba(244, 210, 126, 0.1);
+    .channel-row:last-child {
+      border-bottom: none;
+    }
+
+    .channel-row:hover,
+    .channel-row:focus-visible {
+      transform: translateX(3px);
       outline: none;
     }
 
+    .channel-row:hover .channel-name,
+    .channel-row:hover .channel-action {
+      color: var(--gold);
+    }
+
     .channel-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 11px;
-      border: 1px solid rgba(244, 210, 126, 0.28);
-      background: radial-gradient(circle at 50% 25%, rgba(244, 210, 126, 0.16), rgba(18, 17, 14, 0.92));
+      width: 24px;
+      height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--gold);
-      flex-shrink: 0;
     }
 
     .channel-icon svg {
@@ -338,17 +329,17 @@
 
     .channel-name {
       margin: 0;
-      font-family: var(--serif);
-      font-size: 21px;
-      font-weight: 600;
-      line-height: 1.12;
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1.1;
       color: var(--ink);
+      transition: color 0.16s ease;
     }
 
     .channel-meta {
       margin: 2px 0 0;
-      font-size: 12.5px;
-      line-height: 1.3;
+      font-size: 16px;
+      line-height: 1.25;
       color: var(--ink-muted);
       white-space: nowrap;
       overflow: hidden;
@@ -357,134 +348,98 @@
 
     .channel-handle {
       color: var(--gold);
-      font-weight: 600;
     }
 
-    .follow-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(244, 210, 126, 0.42);
-      background: rgba(244, 210, 126, 0.1);
-      color: var(--gold);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
+    .channel-desc {
+      font-style: italic;
+    }
+
+    .channel-action {
+      font-size: 15px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
       white-space: nowrap;
-      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      transition: color 0.16s ease;
     }
 
-    .channel-card:hover .follow-pill,
-    .channel-card:focus-visible .follow-pill {
-      background: linear-gradient(180deg, #f7db90, #d8ab54);
-      color: #16140f;
-      border-color: #f7db90;
-    }
-
-    /* Share Box for Forwarding to Family & Friends */
-    .share-panel {
-      margin-top: 18px;
-      padding: 14px;
-      border-radius: 14px;
-      border: 1px solid rgba(244, 210, 126, 0.26);
-      background: radial-gradient(120% 100% at 50% 0%, rgba(244, 210, 126, 0.1), rgba(20, 18, 14, 0.85));
+    /* Share section — completely open, no panel box */
+    .share-block {
+      margin-top: 30px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule);
       text-align: center;
     }
 
     .share-note {
-      margin: 0 0 10px;
-      font-size: 12.5px;
+      margin: 0 auto 14px;
+      max-width: 420px;
+      font-size: 17px;
+      font-style: italic;
       line-height: 1.4;
       color: var(--ink-muted);
     }
 
     .share-actions {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      flex-wrap: wrap;
     }
 
-    .share-btn {
+    .text-action {
       appearance: none;
+      background: transparent;
       border: 0;
+      border-bottom: 1px solid rgba(244, 210, 126, 0.5);
+      padding: 4px 2px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 8px;
-      padding: 11px 16px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #f7db90, #d8ab54);
-      color: #16140f;
-      font-family: var(--sans);
-      font-size: 13.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      box-shadow: 0 6px 18px rgba(216, 171, 84, 0.26);
-      transition: transform 0.15s ease, filter 0.15s ease;
+      color: var(--gold);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
     }
 
-    .share-btn:hover,
-    .share-btn:focus-visible {
-      transform: translateY(-1px);
-      filter: brightness(1.04);
+    .text-action:hover,
+    .text-action:focus-visible {
+      opacity: 0.85;
+      border-bottom-color: var(--gold);
       outline: none;
     }
 
-    .share-btn svg,
-    .copy-btn svg {
+    .text-action svg {
       width: 15px;
       height: 15px;
       fill: currentColor;
       flex-shrink: 0;
     }
 
-    .copy-btn {
-      appearance: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid rgba(244, 210, 126, 0.36);
-      background: rgba(18, 17, 14, 0.9);
-      color: var(--gold);
-      font-family: var(--sans);
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      transition: border-color 0.15s ease, background 0.15s ease;
-    }
-
-    .copy-btn:hover,
-    .copy-btn:focus-visible {
-      border-color: var(--gold);
-      background: rgba(34, 30, 22, 0.95);
-      outline: none;
-    }
-
     .share-status {
-      min-height: 18px;
-      margin: 8px 0 0;
-      font-size: 12px;
-      font-weight: 600;
+      min-height: 22px;
+      margin: 10px 0 0;
+      font-size: 15.5px;
+      font-style: italic;
       color: var(--gold);
     }
 
     /* Footer */
     .foot-links {
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 8px 16px;
-      font-size: 12px;
+      gap: 10px 24px;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     .foot-links a {
@@ -495,43 +450,33 @@
 
     .foot-links a:hover {
       color: var(--gold);
-      text-decoration: underline;
     }
 
-    @media (max-width: 420px) {
-      .channel-desc {
-        display: none;
-      }
-    }
-
-    @media (max-width: 390px) {
-      .folio-frame {
-        padding: 22px 13px 18px;
+    @media (max-width: 440px) {
+      .page {
+        padding: max(28px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
       }
       .brand-title {
-        font-size: 31px;
+        font-size: 34px;
       }
       .brand-sub {
-        font-size: 16px;
+        font-size: 17.5px;
       }
-      .channel-card {
-        grid-template-columns: 42px 1fr auto;
+      .gallery-pair {
         gap: 10px;
-        padding: 10px;
       }
-      .channel-icon {
-        width: 42px;
-        height: 42px;
+      .gallery-caption {
+        font-size: 13.5px;
+        letter-spacing: 0.04em;
+      }
+      .gallery-sub {
+        font-size: 14px;
       }
       .channel-name {
-        font-size: 19px;
+        font-size: 22px;
       }
-      .follow-pill {
-        padding: 6px 10px;
-        font-size: 11.5px;
-      }
-      .share-actions {
-        grid-template-columns: 1fr;
+      .channel-desc {
+        display: none;
       }
     }
   </style>
@@ -539,27 +484,39 @@
 <body>
   <div class="starfield" aria-hidden="true"></div>
 
-  <main class="shell">
-    <div class="folio-frame">
-      <header class="brand-head">
-        <div class="star-seal" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><path d="M16 2l2.9 11.1L30 16l-11.1 2.9L16 30l-2.9-11.1L2 16l11.1-2.9z"/></svg>
-        </div>
-        <p class="brand-kicker">Pathfindr</p>
-        <h1 class="brand-title">Follow Us for Daily Content</h1>
-        <p class="brand-sub">Check us out here. Follow us on these channels for daily astrology, real astronomy, and sky readings.</p>
-      </header>
+  <main class="page">
+    <header class="brand-head">
+      <img
+        class="third-eye-mark"
+        src="/heavens/assets/icons/mobile-third-eye.png"
+        alt="Pathfindr third eye"
+        width="68"
+        height="68"
+      />
+      <p class="brand-kicker">Pathfindr</p>
+      <h1 class="brand-title">Follow Us for Daily Content</h1>
+      <p class="brand-sub">Daily astrology, real astronomy, and sky readings crafted under the stars of Haleakalā.</p>
+      <a
+        class="app-cta-link"
+        href="/heavens/?utm_source=follow_card&amp;utm_medium=share&amp;utm_campaign=follow_channels&amp;utm_content=hero_cta"
+        data-showcase-id="hero_app_cta"
+      >
+        <span class="app-cta-primary">Open the App &rarr;</span>
+        <span class="app-cta-note">Loads free in your browser, no download required.</span>
+      </a>
+    </header>
 
-      <!-- BRANDED VISUAL SHOWCASE: APP ON PHONE + 22K GOLD-FOIL TAROT CARD -->
-      <section class="showcase-grid" aria-label="Pathfindr app and celestial tarot card preview">
+    <!-- CLEAN UNBOXED SCREENSHOTS: THE APP, HALEAKALĀ SOLSTICE ARC, 3D RELIEF MAP & LIVE STAR MAP -->
+    <section class="gallery-section" aria-label="Pathfindr app, Haleakalā sundial arc, and 3D relief map">
+      <div class="gallery-pair">
         <a
-          class="showcase-plate"
+          class="gallery-item"
           href="/heavens/?utm_source=follow_card&amp;utm_medium=share&amp;utm_campaign=follow_channels&amp;utm_content=phone_render"
           data-showcase-id="phone_app_render"
         >
           <video
             id="pf-follow-phone-video"
-            class="showcase-media showcase-media--phone"
+            class="gallery-media gallery-media--tall"
             src="/links/solstice-phone-demo.mp4"
             poster="/links/solstice-phone-demo-poster.jpg"
             autoplay
@@ -568,145 +525,172 @@
             playsinline
             webkit-playsinline
             preload="auto"
-            aria-label="Render of the Pathfindr app being used on a phone"
+            aria-label="Pathfindr app on a phone showing the Haleakalā Summit sky"
           ></video>
-          <div class="showcase-vignette" aria-hidden="true"></div>
-          <span class="showcase-caption">
-            <span>The App</span>
-            <span class="showcase-caption-arrow" aria-hidden="true">&rarr;</span>
-          </span>
+          <p class="gallery-caption"><span>The App</span><span>&rarr;</span></p>
+          <p class="gallery-sub">Loads free in your browser, no download required.</p>
         </a>
 
         <a
-          class="showcase-plate"
-          href="/prints/?product=tarot&amp;utm_source=follow_card&amp;utm_medium=share&amp;utm_campaign=follow_channels&amp;utm_content=tarot_card"
-          data-showcase-id="tarot_card_render"
+          class="gallery-item"
+          href="/heavens/?utm_source=follow_card&amp;utm_medium=share&amp;utm_campaign=follow_channels&amp;utm_content=haleakala_arc"
+          data-showcase-id="haleakala_solstice_arc"
         >
           <img
-            class="showcase-media showcase-media--tarot"
-            src="/prints/assets/mockups/tarot-altar-hero-v3.jpg"
-            alt="Pathfindr 22k gold-foil celestial tarot card"
+            class="gallery-media gallery-media--tall"
+            src="/follow/haleakala-solstice-arc.jpg"
+            alt="Solstice sun arc over Haleakalā"
             loading="eager"
           />
-          <div class="showcase-vignette" aria-hidden="true"></div>
-          <span class="showcase-caption">
-            <span>Tarot Card</span>
-            <span class="showcase-caption-arrow" aria-hidden="true">&rarr;</span>
-          </span>
+          <p class="gallery-caption"><span>Haleakalā</span><span>&rarr;</span></p>
+          <p class="gallery-sub">Solstice sun arc &amp; summit sky</p>
         </a>
-      </section>
+      </div>
 
-      <!-- FIVE SOCIAL CHANNELS (THREADS, INSTAGRAM, TIKTOK, YOUTUBE, FACEBOOK) -->
-      <div class="section-label">Follow Us on These Channels</div>
-      <nav class="channel-stack" aria-label="Pathfindr social channels">
+      <div class="gallery-pair">
         <a
-          class="channel-card"
-          href="https://www.threads.com/@pathfindrmaps"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-follow-channel="threads"
+          class="gallery-item"
+          href="/prints/?utm_source=follow_card&amp;utm_medium=share&amp;utm_campaign=follow_channels&amp;utm_content=haleakala_relief"
+          data-showcase-id="haleakala_relief_detail"
         >
-          <span class="channel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.028.196c-.11-.886-.39-1.573-.833-2.048-.52-.556-1.326-.846-2.394-.862h-.03c-.86 0-1.922.256-2.55 1.175l-1.716-1.177c.946-1.384 2.478-2.084 4.286-2.084h.06c3.21.044 5.146 1.988 5.298 5.31.773.344 1.454.79 2.019 1.337 1.14 1.106 1.793 2.555 1.842 4.082.066 2.053-.758 4.132-2.318 5.66-1.855 1.816-4.104 2.642-7.287 2.662zm.184-9.152c-1.036.06-2.616.433-2.52 1.958.055.893.896 1.664 2.288 1.59 1.563-.085 2.633-1.016 2.86-2.997a11.028 11.028 0 0 0-2.628-.551z"/></svg>
-          </span>
-          <div class="channel-body">
-            <h2 class="channel-name">Threads</h2>
-            <p class="channel-meta"><span class="channel-handle">@pathfindrmaps</span><span class="channel-desc"> &middot; Daily sky notes</span></p>
-          </div>
-          <span class="follow-pill">Follow &rarr;</span>
+          <img
+            class="gallery-media gallery-media--wide"
+            src="/prints/assets/studio/gallery/haleakala-geology/02-detail-1.jpg"
+            alt="Haleakalā Crater 3D geologic relief map detail"
+            loading="lazy"
+          />
+          <p class="gallery-caption"><span>Relief Map</span><span>&rarr;</span></p>
+          <p class="gallery-sub">Haleakalā Crater geology in 3D</p>
         </a>
 
         <a
-          class="channel-card"
-          href="https://www.instagram.com/pathfindrmaps/"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-follow-channel="instagram"
+          class="gallery-item"
+          href="/heavens/?utm_source=follow_card&amp;utm_medium=share&amp;utm_campaign=follow_channels&amp;utm_content=star_map_ui"
+          data-showcase-id="heavens_ui_screenshot"
         >
-          <span class="channel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
-          </span>
-          <div class="channel-body">
-            <h2 class="channel-name">Instagram</h2>
-            <p class="channel-meta"><span class="channel-handle">@pathfindrmaps</span><span class="channel-desc"> &middot; Daily reels &amp; art</span></p>
-          </div>
-          <span class="follow-pill">Follow &rarr;</span>
+          <img
+            class="gallery-media gallery-media--wide"
+            src="/prints/assets/media/heavens-ui-hero.jpg"
+            alt="Screenshot of the Pathfindr Map of the Heavens star map app"
+            loading="lazy"
+          />
+          <p class="gallery-caption"><span>Star Map</span><span>&rarr;</span></p>
+          <p class="gallery-sub">Live constellations &amp; birth charts</p>
         </a>
+      </div>
+    </section>
 
-        <a
-          class="channel-card"
-          href="https://www.tiktok.com/@pathfindrmaps"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-follow-channel="tiktok"
-        >
-          <span class="channel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
-          </span>
-          <div class="channel-body">
-            <h2 class="channel-name">TikTok</h2>
-            <p class="channel-meta"><span class="channel-handle">@pathfindrmaps</span><span class="channel-desc"> &middot; Daily videos &amp; requests</span></p>
-          </div>
-          <span class="follow-pill">Follow &rarr;</span>
-        </a>
-
-        <a
-          class="channel-card"
-          href="https://www.youtube.com/@PathfindrMaps"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-follow-channel="youtube"
-        >
-          <span class="channel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-          </span>
-          <div class="channel-body">
-            <h2 class="channel-name">YouTube</h2>
-            <p class="channel-meta"><span class="channel-handle">@PathfindrMaps</span><span class="channel-desc"> &middot; Shorts &amp; deep dives</span></p>
-          </div>
-          <span class="follow-pill">Follow &rarr;</span>
-        </a>
-
-        <a
-          class="channel-card"
-          href="https://www.facebook.com/profile.php?id=61594419441786"
-          target="_blank"
-          rel="noopener noreferrer"
-          data-follow-channel="facebook"
-        >
-          <span class="channel-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-          </span>
-          <div class="channel-body">
-            <h2 class="channel-name">Facebook</h2>
-            <p class="channel-meta"><span class="channel-handle">Pathfindr Maps</span><span class="channel-desc"> &middot; Daily posts &amp; reels</span></p>
-          </div>
-          <span class="follow-pill">Follow &rarr;</span>
-        </a>
-      </nav>
-
-      <!-- EASY ONE-TAP FORWARDING -->
-      <section class="share-panel" aria-label="Share this page">
-        <p class="share-note">Want to pass this along? Send this one link so anyone can follow on the app they already use.</p>
-        <div class="share-actions">
-          <button type="button" class="share-btn" id="pf-share-page-btn">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
-            <span>Share This Page</span>
-          </button>
-          <button type="button" class="copy-btn" id="pf-copy-link-btn">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            <span>Copy Link</span>
-          </button>
+    <!-- FIVE SOCIAL CHANNELS -->
+    <div class="section-label">Follow Us on These Channels</div>
+    <nav class="channel-list" aria-label="Pathfindr social channels">
+      <a
+        class="channel-row"
+        href="https://www.threads.com/@pathfindrmaps"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-follow-channel="threads"
+      >
+        <span class="channel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.028.196c-.11-.886-.39-1.573-.833-2.048-.52-.556-1.326-.846-2.394-.862h-.03c-.86 0-1.922.256-2.55 1.175l-1.716-1.177c.946-1.384 2.478-2.084 4.286-2.084h.06c3.21.044 5.146 1.988 5.298 5.31.773.344 1.454.79 2.019 1.337 1.14 1.106 1.793 2.555 1.842 4.082.066 2.053-.758 4.132-2.318 5.66-1.855 1.816-4.104 2.642-7.287 2.662zm.184-9.152c-1.036.06-2.616.433-2.52 1.958.055.893.896 1.664 2.288 1.59 1.563-.085 2.633-1.016 2.86-2.997a11.028 11.028 0 0 0-2.628-.551z"/></svg>
+        </span>
+        <div class="channel-body">
+          <h2 class="channel-name">Threads</h2>
+          <p class="channel-meta"><span class="channel-handle">@pathfindrmaps</span><span class="channel-desc"> &middot; Daily sky notes</span></p>
         </div>
-        <p class="share-status" id="pf-share-status" role="status" aria-live="polite"></p>
-      </section>
+        <span class="channel-action">Follow &rarr;</span>
+      </a>
 
-      <footer class="foot-links">
-        <a href="/heavens/">Try Pathfindr Free</a>
-        <a href="/prints/?product=tarot">Custom Tarot Cards</a>
-        <a href="/links">All Links</a>
-      </footer>
-    </div>
+      <a
+        class="channel-row"
+        href="https://www.instagram.com/pathfindrmaps/"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-follow-channel="instagram"
+      >
+        <span class="channel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+        </span>
+        <div class="channel-body">
+          <h2 class="channel-name">Instagram</h2>
+          <p class="channel-meta"><span class="channel-handle">@pathfindrmaps</span><span class="channel-desc"> &middot; Daily reels &amp; art</span></p>
+        </div>
+        <span class="channel-action">Follow &rarr;</span>
+      </a>
+
+      <a
+        class="channel-row"
+        href="https://www.tiktok.com/@pathfindrmaps"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-follow-channel="tiktok"
+      >
+        <span class="channel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+        </span>
+        <div class="channel-body">
+          <h2 class="channel-name">TikTok</h2>
+          <p class="channel-meta"><span class="channel-handle">@pathfindrmaps</span><span class="channel-desc"> &middot; Daily videos &amp; requests</span></p>
+        </div>
+        <span class="channel-action">Follow &rarr;</span>
+      </a>
+
+      <a
+        class="channel-row"
+        href="https://www.youtube.com/@PathfindrMaps"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-follow-channel="youtube"
+      >
+        <span class="channel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+        </span>
+        <div class="channel-body">
+          <h2 class="channel-name">YouTube</h2>
+          <p class="channel-meta"><span class="channel-handle">@PathfindrMaps</span><span class="channel-desc"> &middot; Shorts &amp; deep dives</span></p>
+        </div>
+        <span class="channel-action">Follow &rarr;</span>
+      </a>
+
+      <a
+        class="channel-row"
+        href="https://www.facebook.com/profile.php?id=61594419441786"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-follow-channel="facebook"
+      >
+        <span class="channel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </span>
+        <div class="channel-body">
+          <h2 class="channel-name">Facebook</h2>
+          <p class="channel-meta"><span class="channel-handle">Pathfindr Maps</span><span class="channel-desc"> &middot; Daily posts &amp; reels</span></p>
+        </div>
+        <span class="channel-action">Follow &rarr;</span>
+      </a>
+    </nav>
+
+    <!-- OPEN SHARE ACTIONS -->
+    <section class="share-block" aria-label="Share this page">
+      <p class="share-note">Send this one link so anyone can follow on the app they already use.</p>
+      <div class="share-actions">
+        <button type="button" class="text-action" id="pf-share-page-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+          <span>Share This Page</span>
+        </button>
+        <button type="button" class="text-action" id="pf-copy-link-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <span>Copy Link</span>
+        </button>
+      </div>
+      <p class="share-status" id="pf-share-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <footer class="foot-links">
+      <a href="/heavens/">Open the App</a>
+      <a href="/prints/">Relief Maps &amp; Prints</a>
+      <a href="/prints/?product=tarot">Tarot Cards</a>
+      <a href="/links">All Links</a>
+    </footer>
   </main>
 
   <script>
@@ -715,7 +699,7 @@
 
       const SHARE_URL = 'https://www.pathfindr.world/follow';
       const SHARE_TITLE = 'Pathfindr · Follow Us for Daily Content';
-      const SHARE_TEXT = 'Check out Pathfindr and follow us on your favorite channel for daily astrology, astronomy, and sky readings:';
+      const SHARE_TEXT = 'Check out Pathfindr (loads free in your browser, no download required) and follow us for daily astrology, astronomy, and sky readings:';
 
       const demoVideo = document.getElementById('pf-follow-phone-video');
       if (demoVideo) {
