@@ -21,6 +21,7 @@ import {
   attachCelestialTimePicker,
 } from "./celestial-date-picker.js";
 import { normalizeLocationSearchText } from "../data/world-cities.js";
+import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 export const DUNE_RELEASE_SHOWTIMES = Object.freeze([
   { id: "dec17_preview", label: "Dec 17 · 7:00 PM", sub: "Preview", dateStr: "2026-12-17", timeStr: "19:00:00" },
@@ -139,8 +140,8 @@ export function parseDuneShowingFromUrl(params) {
   const theater = String(params.get("theater") || "").trim();
   if (!theater) return null;
   const city = String(params.get("city") || "").trim();
-  const lat = Number(params.get("lat"));
-  const lon = Number(params.get("lon"));
+  const lat = toFiniteNumberOrNull(params.get("lat"));
+  const lon = toFiniteNumberOrNull(params.get("lon"));
   const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(String(params.get("date") || ""))
     ? params.get("date")
     : "2026-12-18";
@@ -150,7 +151,7 @@ export function parseDuneShowingFromUrl(params) {
     : "19:00:00";
   const ianaTz = String(params.get("ianaTz") || "").trim() || null;
 
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+  if (lat === null || lon === null) {
     // Try matching a featured theater by name
     const match = searchFeaturedTheaters(theater)[0];
     if (match) {

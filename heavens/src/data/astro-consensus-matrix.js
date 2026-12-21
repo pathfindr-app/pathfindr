@@ -600,6 +600,12 @@ const SYNODIC_SPEED_RANK = Object.freeze({
   Uranus: 3,
   Neptune: 2,
   Pluto: 1,
+  Ascendant: 0,
+  Descendant: 0,
+  Midheaven: 0,
+  IC: 0,
+  "North Node": 0,
+  "South Node": 0,
 });
 
 export function computeAspectDirectionality({
@@ -612,6 +618,7 @@ export function computeAspectDirectionality({
   bodyBName = "",
   bothNatal = false,
   fixedB = false,
+  dtDays = 1 / 24,
 }) {
   const a0 = toFiniteNumberOrNull(lonA);
   const b0 = toFiniteNumberOrNull(lonB);
@@ -659,7 +666,10 @@ export function computeAspectDirectionality({
     if (delta1 !== null) {
       const orb1 = Math.abs(delta1 - target);
       const dOrb = orb1 - orb0;
-      if (Math.abs(dOrb) < 0.0005) {
+      const parsedDt = toFiniteNumberOrNull(dtDays);
+      const effDtDays = parsedDt !== null && parsedDt > 0 ? parsedDt : (1 / 24);
+      const rateDegPerDay = Math.abs(dOrb) / effDtDays;
+      if (rateDegPerDay < 0.002) {
         motionState = "Stationary";
         motionArrow = "◇";
         motionCue = "lingering nearly still near station";

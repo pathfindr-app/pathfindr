@@ -790,7 +790,9 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
 
   const fmtAltBadge = (altDeg) => {
     if (altDeg === null) return "";
-    return `${altDeg >= 0 ? "+" : ""}${altDeg.toFixed(0)}\u00B0`;
+    const rounded = Math.round(altDeg);
+    const clean = Object.is(rounded, -0) || rounded === 0 ? 0 : rounded;
+    return `${clean >= 0 ? "+" : ""}${clean}\u00B0`;
   };
 
   // Position endpoint labels strictly clear of horizon line (y=122), right-edge horizon labels (ABOVE y=46, BELOW y=158),
@@ -958,7 +960,22 @@ function normalizeVeilId(veil) {
   return v;
 }
 
-function formatShortMomentDate(isoStr, ianaTz = null) {
+function resolveTzOffsetMinFallback(isoStr, tzOffsetMin = null, lonDeg = null) {
+  const explicit = toFiniteNumberOrNull(tzOffsetMin);
+  if (explicit !== null) return Math.round(explicit);
+  const s = String(isoStr || "").trim();
+  const m = /([+-])(\d{2}):?(\d{2})$/.exec(s);
+  if (m) {
+    const sign = m[1] === "-" ? -1 : 1;
+    return sign * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+  }
+  if (/Z$/i.test(s)) return 0;
+  const lon = toFiniteNumberOrNull(lonDeg);
+  if (lon !== null) return Math.round(lon / 15) * 60;
+  return 0;
+}
+
+function formatShortMomentDate(isoStr, ianaTz = null, tzOffsetMin = null, lonDeg = null) {
   try {
     const dt = new Date(isoStr);
     if (!Number.isFinite(dt.getTime())) return "";
@@ -969,8 +986,14 @@ function formatShortMomentDate(isoStr, ianaTz = null) {
       hour: "numeric",
       minute: "2-digit",
     };
-    if (ianaTz) opts.timeZone = ianaTz;
-    return new Intl.DateTimeFormat("en-US", opts).format(dt);
+    if (ianaTz) {
+      opts.timeZone = ianaTz;
+      return new Intl.DateTimeFormat("en-US", opts).format(dt);
+    }
+    const offMin = resolveTzOffsetMinFallback(isoStr, tzOffsetMin, lonDeg);
+    const shifted = new Date(dt.getTime() + offMin * 60000);
+    opts.timeZone = "UTC";
+    return new Intl.DateTimeFormat("en-US", opts).format(shifted);
   } catch {
     return String(isoStr || "").slice(0, 16).replace("T", " ");
   }
@@ -1718,14 +1741,20 @@ export function createDesktopInstruments(deps = {}) {
     return typeof text === "string" && /\b\d{1,2}:\d{2}\b/.test(text);
   }
 
-  function formatShortTimeHm(isoStr, ianaTz = null) {
+  function formatShortTimeHm(isoStr, ianaTz = null, tzOffsetMin = null, lonDeg = null) {
     if (!isoStr) return "";
     try {
       const dt = new Date(isoStr);
       if (!Number.isFinite(dt.getTime())) return "";
       const opts = { hour: "numeric", minute: "2-digit" };
-      if (ianaTz) opts.timeZone = ianaTz;
-      return new Intl.DateTimeFormat("en-US", opts).format(dt);
+      if (ianaTz) {
+        opts.timeZone = ianaTz;
+        return new Intl.DateTimeFormat("en-US", opts).format(dt);
+      }
+      const offMin = resolveTzOffsetMinFallback(isoStr, tzOffsetMin, lonDeg);
+      const shifted = new Date(dt.getTime() + offMin * 60000);
+      opts.timeZone = "UTC";
+      return new Intl.DateTimeFormat("en-US", opts).format(shifted);
     } catch {
       return "";
     }
@@ -1735,14 +1764,14 @@ export function createDesktopInstruments(deps = {}) {
     const clean = String(rawText || "").trim();
     if (clean) {
       // Preserve explicit caller clockText verbatim when already concise; strip redundant 4-digit year for tight header fit
-      const compact = clean.replace(/,\s*(?:19|20)\d{2}\b/, "");
+      const compact = clean.replace(/,\s*\b\d{4}\b/, "");
       if (hasExactMinuteTime(compact)) return compact;
-      const hm = formatShortTimeHm(snap.timestampIso, snap.ianaTz);
+      const hm = formatShortTimeHm(snap.timestampIso, snap.ianaTz, snap.tzOffsetMin, snap.lonDeg);
       if (hm) return `${compact} \u00B7 ${hm}`;
       return compact;
     }
     if (snap.timestampIso) {
-      const formatted = formatShortMomentDate(snap.timestampIso, snap.ianaTz).replace(/,\s*(?:19|20)\d{2}\b/, "");
+      const formatted = formatShortMomentDate(snap.timestampIso, snap.ianaTz, snap.tzOffsetMin, snap.lonDeg).replace(/,\s*\b\d{4}\b/, "");
       if (formatted) return mode === "birth" ? `Birth \u00B7 ${formatted}` : formatted;
     }
     return "";
@@ -2825,7 +2854,7 @@ export function createDesktopInstruments(deps = {}) {
       mainBtn.type = "button";
       mainBtn.className = "sm-row-restore";
       mainBtn.title = `Restore ${moment.title}`;
-      const formattedDate = formatShortMomentDate(moment.timestampIso, moment.ianaTz);
+      const formattedDate = formatShortMomentDate(moment.timestampIso, moment.ianaTz, moment.tzOffsetMin, moment.lonDeg);
       const modeTag = moment.mode === "birth" ? "Birth" : "Tonight";
       mainBtn.innerHTML = `
         <span class="sm-swatch theme-seal ${theme.sealClass}" aria-hidden="true"></span>
@@ -3062,7 +3091,7 @@ export function createDesktopInstruments(deps = {}) {
       const rawClock = String(uiState.context.clockText || uiState.context.dateTimeLabel || "").trim();
       const ensureExactHm = (baseText) => {
         if (hasExactMinuteTime(baseText)) return baseText;
-        const hm = formatShortTimeHm(snap.timestampIso, snap.ianaTz);
+        const hm = formatShortTimeHm(snap.timestampIso, snap.ianaTz, snap.tzOffsetMin, snap.lonDeg);
         if (hm) return baseText ? `${baseText} \u00B7 ${hm}` : hm;
         return baseText;
       };
@@ -3277,8 +3306,8 @@ export function createDesktopInstruments(deps = {}) {
   if (stateBus && typeof stateBus.subscribe === "function") {
     const unsub = stateBus.subscribe((busState) => {
       if (!busState) return;
-      if (busState.mode) {
-        syncSkyContext({ mode: busState.mode === "birth" ? "birth" : "local" });
+      if (busState.activeMode) {
+        syncSkyContext({ mode: busState.activeMode === "birth" ? "birth" : "local" });
       }
       if (!uiState.hasActiveCompassLock) {
         syncCompassMirrorFromSnapshot();

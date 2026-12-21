@@ -44,6 +44,7 @@ import {
   COMPASS_ASPECTS,
   computeEclipticDeltaDeg,
   findCompassAspectForDelta,
+  findIauConstellationForJ2000Vec,
   mod360,
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
@@ -54,7 +55,7 @@ import {
   explainReadingItem,
   normalizeReadingHorizon,
 } from "../ephemeris/readings-engine.js";
-import { computePluto } from "../ephemeris/ephemeris.js";
+import { classifyLunarPhase, computePluto } from "../ephemeris/ephemeris.js";
 import {
   svgAspectAngleBadge,
   svgAspectGeometryWheel,
@@ -161,16 +162,11 @@ function writeStoredReadingMode(mode) {
 }
 
 function classifyLunarPhaseFromElongation(elongDeg) {
-  const e = mod360(elongDeg);
-  if (e === null) return null;
-  if (e < 11.25 || e >= 348.75) return "New Moon";
-  if (e < 78.75) return "Waxing Crescent";
-  if (e < 101.25) return "First Quarter";
-  if (e < 168.75) return "Waxing Gibbous";
-  if (e < 191.25) return "Full Moon";
-  if (e < 258.75) return "Waning Gibbous";
-  if (e < 281.25) return "Last Quarter";
-  return "Waning Crescent";
+  const validElong = toFiniteNumberOrNull(elongDeg);
+  if (validElong === null) return null;
+  const elongNorm = mod360(validElong);
+  if (elongNorm === null) return null;
+  return classifyLunarPhase(0.5 * (1 - Math.cos((elongNorm * Math.PI) / 180)), elongNorm < 180);
 }
 
 function formatAzBearing(azDeg) {
@@ -1812,7 +1808,7 @@ export function createStearnsMargins({
     const p = currentNatalChart?.profile || {};
     const profileKey = mode === "global"
       ? "global"
-      : `${p.dateStr || ""}|${p.timeStr || ""}|${p.timeUnknown ? 1 : 0}|${toFiniteNumberOrNull(p.latDeg) ?? ""}|${toFiniteNumberOrNull(p.lonDeg) ?? ""}`;
+      : `${p.dateStr || ""}|${p.timeStr || ""}|${p.timeUnknown ? 1 : 0}|${p.ianaTz || ""}|${p.tzOffsetStr || ""}|${toFiniteNumberOrNull(p.latDeg) ?? ""}|${toFiniteNumberOrNull(p.lonDeg) ?? ""}`;
     return `${mode}|${horizon}|${jdBucket}|${lat !== null ? lat.toFixed(2) : "na"}|${lon !== null ? lon.toFixed(2) : "na"}|${tz}|${profileKey}`;
   }
 
@@ -2364,7 +2360,7 @@ export function createStearnsMargins({
       const lon = resolvePlacementLonDeg(p.sign, p.degFormatted, p.eclLonDeg);
       if (lon != null) pts.push({ bodyKey: normalizeBodyKey(p.name), lonDeg: lon });
     }
-    if (currentNatalChart.risingSign) {
+    if (!currentNatalChart.timeUnknown && currentNatalChart.risingSign) {
       const lon = resolvePlacementLonDeg(
         currentNatalChart.risingSign.name,
         currentNatalChart.risingSign.degFormatted,
@@ -2372,7 +2368,7 @@ export function createStearnsMargins({
       );
       if (lon != null) pts.push({ bodyKey: "Ascendant", lonDeg: lon });
     }
-    if (currentNatalChart.mcSign) {
+    if (!currentNatalChart.timeUnknown && currentNatalChart.mcSign) {
       const lon = resolvePlacementLonDeg(
         currentNatalChart.mcSign.name,
         currentNatalChart.mcSign.degFormatted,
@@ -4106,9 +4102,9 @@ export function createStearnsMargins({
       });
     }
 
-    // 4. Visible Naked-Eye & Telescopic Planets Overhead Right Now (altDeg >= 0, respecting daytime Sun glare)
+    // 4. Visible Naked-Eye & Telescopic Planets Overhead Right Now (altDeg >= 0, respecting solar twilight/daytime glare)
     const sunAltDegForVis = toFiniteNumberOrNull(sunBody?.altDeg);
-    const isDaytimeSky = sunAltDegForVis !== null && sunAltDegForVis > -2.0;
+    const isDaytimeSky = sunAltDegForVis !== null && sunAltDegForVis > -6.0;
     const visibleNakedEye = [];
     const visibleTelescopic = [];
     for (const name of SKY_WEATHER_PLANET_ORDER) {
@@ -4129,9 +4125,16 @@ export function createStearnsMargins({
         daytimeGlare: Boolean(isDaytimeSky && NAKED_EYE_PLANET_SET.has(name)),
       };
       if (NAKED_EYE_PLANET_SET.has(name)) {
-        if (!isDaytimeSky || (name === "Venus" && altDeg >= 10)) visibleNakedEye.push(entry);
+        // Venus pierces early civil twilight (sunAlt < -1°), Jupiter in civil twilight (< -3°), fainter planets below -6°
+        const sunLimit = name === "Venus" ? -1.0 : (name === "Jupiter" ? -3.0 : -6.0);
+        if (sunAltDegForVis === null || sunAltDegForVis < sunLimit) {
+          visibleNakedEye.push(entry);
+        }
       } else if (TELESCOPIC_PLANET_SET.has(name)) {
-        visibleTelescopic.push(entry);
+        // Suppress Uranus/Neptune/Pluto in broad daylight & civil twilight (sunAlt > -6°)
+        if (sunAltDegForVis === null || sunAltDegForVis <= -6.0) {
+          visibleTelescopic.push(entry);
+        }
       }
     }
     visibleNakedEye.sort((a, b) => b.altDeg - a.altDeg);
@@ -4630,7 +4633,9 @@ export function createStearnsMargins({
       if (activeDetail.kind === "body") {
         const pName = activeDetail.body?.name || activeDetail.shortTitle;
         const liveBody = (currentSkyState?.planets || []).find((b) => b.name === pName) || activeDetail.body;
-        if (liveBody && Number.isFinite(liveBody.raDeg) && Number.isFinite(liveBody.decDeg)) {
+        const hasJ2000 = Array.isArray(liveBody?.j2000Vec) && liveBody.j2000Vec.length >= 3;
+        const hasEq = toFiniteNumberOrNull(liveBody?.raDeg) !== null && toFiniteNumberOrNull(liveBody?.decDeg) !== null;
+        if (liveBody && (hasJ2000 || hasEq)) {
           return {
             mode: "body_plate",
             plate: null,
@@ -4638,9 +4643,12 @@ export function createStearnsMargins({
             bodyTarget: liveBody,
           };
         }
-        // Fallback if body lacks ra/dec: render its current zodiac constellation!
-        const zodCode = liveBody?.zodiac?.iauCode;
-        const conMeta = zodCode ? currentCatalogs?.constellationByCode?.get(zodCode.toLowerCase()) : null;
+        // Strict Law 3 fallback: resolve real astronomical IAU host constellation ONLY (never Tropical Zodiac sign!)
+        const iauHit = hasJ2000 && currentCatalogs
+          ? findIauConstellationForJ2000Vec(liveBody.j2000Vec, currentCatalogs)
+          : null;
+        const iauHostCode = liveBody?.iauHostCode || iauHit?.iauCode || null;
+        const conMeta = iauHostCode ? currentCatalogs?.constellationByCode?.get(String(iauHostCode).toLowerCase()) : null;
         if (conMeta) {
           const plate = CLUSTER_PLATES[conMeta.iauCode] || null;
           return { mode: plate ? "active_cluster" : "con_plate", plate, fallbackConMeta: conMeta, bodyTarget: null };
@@ -5621,13 +5629,13 @@ export function createStearnsMargins({
   function formatConsistentMoonPhase(moonBody) {
     if (!moonBody) return currentMode === "birth" ? "Natal Sky" : "Live Sky";
     const pct = toFiniteNumberOrNull(moonBody.phasePct);
-    const waxing = moonBody.phaseWaxing !== false;
-    if (pct === null) return moonBody.phaseName || "Live Sky";
-    if (pct < 4) return `New Moon ${Math.round(pct)}%`;
-    if (pct > 96) return `Full Moon ${Math.round(pct)}%`;
-    if (pct >= 42 && pct <= 58) return `${waxing ? "First Quarter" : "Last Quarter"} ${Math.round(pct)}%`;
-    if (pct < 42) return `${waxing ? "Waxing Crescent" : "Waning Crescent"} ${Math.round(pct)}%`;
-    return `${waxing ? "Waxing Gibbous" : "Waning Gibbous"} ${Math.round(pct)}%`;
+    const frac = toFiniteNumberOrNull(moonBody.phaseFrac);
+    const effFrac = frac !== null ? frac : (pct !== null ? pct / 100.0 : null);
+    const waxing = (moonBody.phaseWaxing ?? moonBody.waxing) !== false;
+    if (effFrac === null) return moonBody.phaseName || "Live Sky";
+    const phaseLabel = classifyLunarPhase(effFrac, waxing);
+    const pctRounded = Math.round(pct !== null ? pct : effFrac * 100.0);
+    return phaseLabel ? `${phaseLabel} ${pctRounded}%` : (moonBody.phaseName || "Live Sky");
   }
 
   // -------------------------------------------------------------------------

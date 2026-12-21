@@ -427,6 +427,16 @@ function jdToCalendarDateUtc(jdUtc) {
   };
 }
 
+function isProlepticGregorianLeapYear(year) {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+function daysInCalendarMonth(year, month) {
+  if (month === 2) return isProlepticGregorianLeapYear(year) ? 29 : 28;
+  if (month === 4 || month === 6 || month === 9 || month === 11) return 30;
+  return 31;
+}
+
 function parseIsoDateString(dateStr) {
   if (typeof dateStr !== "string") return null;
   const m = /^(-?\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(dateStr.trim());
@@ -441,7 +451,7 @@ function parseIsoDateString(dateStr) {
     month < 1 ||
     month > 12 ||
     day < 1 ||
-    day > 31
+    day > daysInCalendarMonth(year, month)
   ) {
     return null;
   }
@@ -566,22 +576,46 @@ export function getTriplicityRulers(signName) {
 /**
  * Evaluate classical solar-proximity condition (Cazimi, Combust, Under the Beams,
  * Free of Beams) for the five non-luminary classical planets.
+ * Optional `planetLatDeg` (or `{ planetLatDeg, sepDeg }`) prevents false Cazimi
+ * when a planet's ecliptic latitude places it >1° north/south of the Sun.
  */
-export function evaluateSolarCondition(bodyName, planetLonDeg, sunLonDeg) {
+export function evaluateSolarCondition(bodyName, planetLonDeg, sunLonDeg, planetLatDeg = null) {
   if (typeof bodyName !== "string" || !SOLAR_CONDITION_BODIES.has(bodyName)) {
     return null;
   }
   const sunDeltaDeg = computeEclipticDeltaDeg(planetLonDeg, sunLonDeg);
   if (sunDeltaDeg === null) return null;
 
+  const optLat =
+    planetLatDeg !== null && typeof planetLatDeg === "object"
+      ? toFiniteNumberOrNull(planetLatDeg.planetLatDeg ?? planetLatDeg.eclLatDeg)
+      : toFiniteNumberOrNull(planetLatDeg);
+  const optSep =
+    planetLatDeg !== null && typeof planetLatDeg === "object"
+      ? toFiniteNumberOrNull(planetLatDeg.sepDeg)
+      : null;
+
   let state;
   let label;
   let note;
   if (sunDeltaDeg <= CAZIMI_MAX_DEG) {
-    state = "Cazimi";
-    label = `${bodyName} Cazimi (${(sunDeltaDeg * 60.0).toFixed(1)}' from Sun)`;
-    note =
-      "Classical tradition treats a planet within 17 arcminutes of the solar center as protected and strengthened in the heart of the Sun.";
+    const outOfSolarDisk =
+      (optLat !== null && Math.abs(optLat) > 1.0) ||
+      (optSep !== null && optSep > 1.0);
+    if (outOfSolarDisk) {
+      state = "Combust";
+      const latSuffix = optLat !== null
+        ? `, ${Math.abs(optLat).toFixed(1)}\u00b0 ecl. lat`
+        : `, ${optSep.toFixed(1)}\u00b0 sep`;
+      label = `${bodyName} Combust (${(sunDeltaDeg * 60.0).toFixed(1)}' lon${latSuffix} from Sun)`;
+      note =
+        "Within 17 arcminutes in ecliptic longitude, but ecliptic latitude (>1\u00b0) places the planet outside the solar disk; classically treated as Combust rather than Cazimi.";
+    } else {
+      state = "Cazimi";
+      label = `${bodyName} Cazimi (${(sunDeltaDeg * 60.0).toFixed(1)}' from Sun)`;
+      note =
+        "Classical tradition treats a planet within 17 arcminutes of the solar center as protected and strengthened in the heart of the Sun.";
+    }
   } else if (sunDeltaDeg <= COMBUST_MAX_DEG) {
     state = "Combust";
     label = `${bodyName} Combust (${sunDeltaDeg.toFixed(2)}\u00b0 from Sun)`;
@@ -692,6 +726,8 @@ export function evaluateClassicalDignity(bodyName, eclLonDeg, chartSect = "unkno
     primaryStatus = "Domicile";
   } else if (hasExaltation) {
     primaryStatus = "Exaltation";
+  } else if (hasDetriment && hasFall) {
+    primaryStatus = "Detriment & Fall";
   } else if (hasDetriment) {
     primaryStatus = "Detriment";
   } else if (hasFall) {
@@ -716,7 +752,7 @@ export function evaluateClassicalDignity(bodyName, eclLonDeg, chartSect = "unkno
     score,
     components,
     primaryStatus,
-    isPeregrine: positiveCount === 0 && negativeCount === 0,
+    isPeregrine: positiveCount === 0,
     sectUsed,
     passageId: "essential_dignity",
     citations: [
@@ -842,10 +878,11 @@ export function checkPlanetaryJoy(bodyName, houseNum, timeUnknown = false) {
 
 /**
  * Compute Hellenistic Annual Profection (Whole-Sign house & Year Lord) for a
- * verified timed natal chart and target UTC Julian Day.
+ * verified timed natal chart and target UTC Julian Day (or optional local date /
+ * timezone offset so birthday rollovers follow local civil dates).
  * Never fabricates Rising/house profections when birth time is unknown.
  */
-export function computeAnnualProfection(natalChart, targetJdUtc) {
+export function computeAnnualProfection(natalChart, targetJdUtc, options = null) {
   const unavailableCitations = ["valens_anthologies", "brennan_hellenistic"];
   const isTimeUnknown =
     !natalChart ||
@@ -880,7 +917,22 @@ export function computeAnnualProfection(natalChart, targetJdUtc) {
     };
   }
 
-  const targetDate = jdToCalendarDateUtc(targetJdUtc);
+  const optObj = options !== null && typeof options === "object" ? options : null;
+  const optLocalDateStr = optObj && typeof optObj.targetLocalDateStr === "string"
+    ? optObj.targetLocalDateStr
+    : null;
+  const optTzOffsetMin = optObj
+    ? toFiniteNumberOrNull(optObj.tzOffsetMin)
+    : toFiniteNumberOrNull(options);
+  const safeTargetJdUtc = toFiniteNumberOrNull(targetJdUtc);
+
+  let targetDate = optLocalDateStr ? parseIsoDateString(optLocalDateStr) : null;
+  if (!targetDate && safeTargetJdUtc !== null) {
+    const shiftedJd = optTzOffsetMin !== null
+      ? safeTargetJdUtc + optTzOffsetMin / 1440.0
+      : safeTargetJdUtc;
+    targetDate = jdToCalendarDateUtc(shiftedJd);
+  }
   if (!targetDate) {
     return {
       available: false,

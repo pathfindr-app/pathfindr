@@ -26,6 +26,7 @@
 
 import { ENTITY_SLOTS } from "../contracts.js";
 import { PLANET_GLYPHS, resolvePlanetToken } from "../data/celestial-tokens.js";
+import * as ephemerisApi from "./ephemeris.js";
 import {
   computeBodyEclipticLonDeg,
   computeBodyJ2000UnitVec,
@@ -108,7 +109,16 @@ import {
 
 export const READINGS_ENGINE_VERSION = "1.1.0";
 
-const TT_MINUS_UTC_DAYS = 69.2 / 86400.0;
+const FALLBACK_DELTA_T_DAYS = 69.2 / 86400.0;
+
+function getDeltaTDays(jdUtc) {
+  const fn = ephemerisApi?.computeDeltaTSec;
+  if (typeof fn === "function") {
+    const sec = toFiniteNumberOrNull(fn(jdUtc));
+    if (sec !== null) return sec / 86400.0;
+  }
+  return FALLBACK_DELTA_T_DAYS;
+}
 const UNIX_EPOCH_JD = 2440587.5;
 const MS_PER_DAY = 86400000.0;
 const MEAN_SOLAR_DEG_PER_DAY = 0.98564736;
@@ -310,11 +320,23 @@ function jdUtcToIsoUtc(jdUtc) {
   return d.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+function formatAstroYearLabel(year) {
+  if (!Number.isInteger(year)) return String(year);
+  return year <= 0 ? `${1 - year} BCE` : String(year);
+}
+
+function formatIsoYearField(year) {
+  if (!Number.isInteger(year)) return String(year);
+  return year < 0
+    ? `-${String(Math.abs(year)).padStart(4, "0")}`
+    : String(year).padStart(4, "0");
+}
+
 function formatIsoLocalParts(isoLocal, tzOffsetStr = "+00:00") {
   if (typeof isoLocal !== "string") {
     return { dateLabel: null, timeLabel: null, dateTimeLabel: null, tzOffsetStr };
   }
-  const m = /^(-?\d{1,4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(isoLocal);
+  const m = /^([+-]?\d{1,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(isoLocal);
   if (!m) {
     return { dateLabel: isoLocal, timeLabel: null, dateTimeLabel: isoLocal, tzOffsetStr };
   }
@@ -324,7 +346,7 @@ function formatIsoLocalParts(isoLocal, tzOffsetStr = "+00:00") {
   const hh = m[4];
   const mm = m[5];
   const monthName = MONTHS_SHORT[monthIdx] || m[2];
-  const dateLabel = `${monthName} ${day}, ${year}`;
+  const dateLabel = `${monthName} ${day}, ${formatAstroYearLabel(year)}`;
   const timeLabel = `${hh}:${mm}`;
   const dateTimeLabel = `${monthName} ${day} \u00b7 ${timeLabel}`;
   return { dateLabel, timeLabel, dateTimeLabel, tzOffsetStr };
@@ -343,7 +365,7 @@ function formatTzOffsetFromMin(min) {
 
 function sanitizeTzOffsetStr(raw) {
   if (typeof raw !== "string" || !raw.trim()) return "+00:00";
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/\u2212/g, "-");
   try {
     computeTimeState({ jdUtc: 2451545.0, tzOffsetStr: trimmed, lonDeg: 0 });
     return trimmed;
@@ -352,12 +374,29 @@ function sanitizeTzOffsetStr(raw) {
   }
 }
 
+function normalizeIanaOffsetToken(rawTzName) {
+  const cleaned = String(rawTzName || "")
+    .replace(/\u2212/g, "-")
+    .replace(/^GMT/i, "")
+    .replace(/^UTC/i, "")
+    .trim();
+  if (!cleaned) return "+00:00";
+  const m = /^([+-])(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?$/.exec(cleaned);
+  if (!m) return sanitizeTzOffsetStr(cleaned);
+  const sign = m[1] === "-" ? -1 : 1;
+  const hh = parseInt(m[2], 10);
+  const mm = parseInt(m[3] || "0", 10);
+  const ss = parseInt(m[4] || "0", 10);
+  return formatTzOffsetFromMin(sign * (hh * 60 + mm + Math.round(ss / 60))) || "+00:00";
+}
+
 function formatWithIanaTz(jdUtc, ianaTz) {
   if (typeof ianaTz !== "string" || !ianaTz.trim()) return null;
   const dateObj = new Date((jdUtc - UNIX_EPOCH_JD) * MS_PER_DAY);
   if (!Number.isFinite(dateObj.getTime())) return null;
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const isAncient = dateObj.getUTCFullYear() <= 0;
+    const fmtOpts = {
       timeZone: ianaTz.trim(),
       year: "numeric",
       month: "short",
@@ -367,24 +406,32 @@ function formatWithIanaTz(jdUtc, ianaTz) {
       second: "2-digit",
       hourCycle: "h23",
       timeZoneName: "longOffset",
-    }).formatToParts(dateObj);
+    };
+    if (isAncient) fmtOpts.era = "short";
+    const parts = new Intl.DateTimeFormat("en-US", fmtOpts).formatToParts(dateObj);
     const get = (type) => parts.find((p) => p.type === type)?.value || "";
     const monthName = get("month");
     const day = get("day");
-    const year = get("year");
-    const hh = get("hour");
-    const mm = get("minute");
-    const ss = get("second") || "00";
-    const tzNameRaw = get("timeZoneName").replace(/^GMT/i, "").trim();
-    const resolvedOffset = tzNameRaw === "" ? "+00:00" : sanitizeTzOffsetStr(tzNameRaw);
+    const rawYearNum = parseInt(get("year"), 10);
+    const eraRaw = get("era").toUpperCase();
+    const isBce = eraRaw === "BC" || eraRaw === "BCE" || (isAncient && !eraRaw && dateObj.getUTCFullYear() <= 0);
+    const astroYear = Number.isInteger(rawYearNum)
+      ? (isBce ? 1 - Math.abs(rawYearNum) : rawYearNum)
+      : dateObj.getUTCFullYear();
+    const hhRaw = get("hour");
+    const hh = hhRaw === "24" ? "00" : hhRaw.padStart(2, "0");
+    const mm = get("minute").padStart(2, "0");
+    const ss = (get("second") || "00").padStart(2, "0");
+    const resolvedOffset = normalizeIanaOffsetToken(get("timeZoneName"));
     const monthIdx = MONTHS_SHORT.findIndex((m) => m.toLowerCase() === monthName.slice(0, 3).toLowerCase());
     const monthNum = monthIdx >= 0 ? String(monthIdx + 1).padStart(2, "0") : "01";
-    const isoLocal = `${year}-${monthNum}-${String(day).padStart(2, "0")}T${hh}:${mm}:${ss}${resolvedOffset}`;
+    const isoLocal = `${formatIsoYearField(astroYear)}-${monthNum}-${String(day).padStart(2, "0")}T${hh}:${mm}:${ss}${resolvedOffset}`;
+    const dayInt = parseInt(day, 10);
     return {
       isoLocal,
-      dateLabel: `${monthName.slice(0, 3)} ${parseInt(day, 10)}, ${year}`,
+      dateLabel: `${monthName.slice(0, 3)} ${dayInt}, ${formatAstroYearLabel(astroYear)}`,
       timeLabel: `${hh}:${mm}`,
-      dateTimeLabel: `${monthName.slice(0, 3)} ${parseInt(day, 10)} \u00b7 ${hh}:${mm}`,
+      dateTimeLabel: `${monthName.slice(0, 3)} ${dayInt} \u00b7 ${hh}:${mm}`,
       tzOffsetStr: resolvedOffset,
       ianaTz: ianaTz.trim(),
     };
@@ -808,6 +855,16 @@ function classifyLunarDistance(phaseName, distKmRaw) {
   };
 }
 
+function computeBodyEclLatDegAtJdTt(bodyName, jdTt) {
+  const t = toFiniteNumberOrNull(jdTt);
+  if (t === null || typeof bodyName !== "string") return null;
+  const vec = computeBodyJ2000UnitVec(bodyName, t);
+  if (!Array.isArray(vec) || vec.length < 3) return null;
+  const eps0 = (23.4392911 * Math.PI) / 180.0;
+  const sinBeta = Math.max(-1, Math.min(1, -vec[1] * Math.sin(eps0) + vec[2] * Math.cos(eps0)));
+  return (Math.asin(sinBeta) * 180.0) / Math.PI;
+}
+
 function buildClassicalCondition({
   tBody,
   transitLonDeg,
@@ -818,9 +875,14 @@ function buildClassicalCondition({
   transitHouse,
   isPersonal,
   timeUnknown,
+  peakJdTt = null,
 }) {
   const dignity = evaluateClassicalDignity(tBody, transitLonDeg, chartSect || "unknown") || null;
-  const solarCondition = evaluateSolarCondition(tBody, transitLonDeg, sunLonDeg) || null;
+  const sunDeltaCheck = computeEclipticDeltaDeg(transitLonDeg, sunLonDeg);
+  const planetLatDeg = sunDeltaCheck !== null && sunDeltaCheck <= 0.3 && peakJdTt !== null
+    ? computeBodyEclLatDegAtJdTt(tBody, peakJdTt)
+    : null;
+  const solarCondition = evaluateSolarCondition(tBody, transitLonDeg, sunLonDeg, planetLatDeg) || null;
   const receptionRaw = targetBody && toFiniteNumberOrNull(targetLonDeg) !== null
     ? detectMutualReception(tBody, transitLonDeg, targetBody, targetLonDeg)
     : null;
@@ -956,7 +1018,7 @@ function computeMoonStateAtJdTt(jdTt) {
   const cached = _moonStateCache.get(key);
   if (cached) return cached;
 
-  const jdUtc = t - TT_MINUS_UTC_DAYS;
+  const jdUtc = t - getDeltaTDays(t);
   const sys = computeSolarSystem(
     { jdUtc, jdTt: t, lstDeg: 0, obliquityDeg: meanObliquityDeg(t) },
     0
@@ -1041,7 +1103,7 @@ function getBodyLonAtJdTt(bodyName, jdTt) {
 function getBodyJ2000VecAtJdTt(bodyName, jdTt, lonDeg = null) {
   const t = toFiniteNumberOrNull(jdTt);
   if (t === null) return null;
-  const jdUtc = t - TT_MINUS_UTC_DAYS;
+  const jdUtc = t - getDeltaTDays(t);
   if (bodyName === "Moon") {
     const mState = computeMoonStateAtJdTt(t);
     if (!mState || mState.moonLatDeg === null) return null;
@@ -1173,7 +1235,7 @@ export function scanLunationEvents(startJdUtc, rangeDays = 30, natalChart = null
   const horizon = normalizeReadingHorizon(opts.horizon || (span <= 1.2 ? "24h" : span <= 8 ? "7d" : "30d"));
   const hasNatal = Boolean(natalChart);
   const timeUnknown = hasNatal ? Boolean(natalChart.timeUnknown || !natalChart.risingSign) : false;
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = sUtc + getDeltaTDays(sUtc);
   const grid = opts.moonGrid || buildMoonGrid(startJdTt, span, 0.25);
 
   const events = [];
@@ -1206,7 +1268,7 @@ export function scanLunationEvents(startJdUtc, rangeDays = 30, natalChart = null
 
       const peakState = computeMoonStateAtJdTt(peakJdTt);
       if (!peakState) continue;
-      const peakJdUtc = peakJdTt - TT_MINUS_UTC_DAYS;
+      const peakJdUtc = peakJdTt - getDeltaTDays(peakJdTt);
       const moonVec = peakState.moonLatDeg !== null
         ? eclipticLonLatToJ2000Vec(
             peakState.moonLonDeg,
@@ -1349,7 +1411,7 @@ export function scanSeasonalIngresses(startJdUtc, rangeDays = 30, opts = {}) {
   const tzOffsetStr = opts.tzOffsetStr || "+00:00";
   const ianaTz = opts.ianaTz || null;
   const hemisphere = opts.hemisphere === "southern" ? "southern" : "northern";
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = sUtc + getDeltaTDays(sUtc);
   const stepDays = span <= 2 ? 0.5 : 1.0;
   const steps = Math.max(1, Math.ceil(span / stepDays));
 
@@ -1389,7 +1451,7 @@ export function scanSeasonalIngresses(startJdUtc, rangeDays = 30, opts = {}) {
           );
       if (peakJdTt === null) continue;
 
-      const peakJdUtc = peakJdTt - TT_MINUS_UTC_DAYS;
+      const peakJdUtc = peakJdTt - getDeltaTDays(peakJdTt);
       const timestamp = buildTimestamp(peakJdUtc, sUtc, tzOffsetStr, ianaTz);
       const rawNote = lookupSeasonalMarkerNote({ marker, hemisphere });
       const note = extractInterpretationFields(rawNote, {
@@ -1451,7 +1513,7 @@ export function scanMeteorShowers(startJdUtc, rangeDays = 30, observerLatDeg = n
 
   const tzOffsetStr = opts.tzOffsetStr || "+00:00";
   const ianaTz = opts.ianaTz || null;
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = sUtc + getDeltaTDays(sUtc);
   const stepDays = span <= 2 ? 0.5 : 1.0;
   const steps = Math.max(1, Math.ceil(span / stepDays));
 
@@ -1504,7 +1566,7 @@ export function scanMeteorShowers(startJdUtc, rangeDays = 30, observerLatDeg = n
               14
             );
         if (peakJdTt !== null) {
-          peakJdUtc = peakJdTt - TT_MINUS_UTC_DAYS;
+          peakJdUtc = peakJdTt - getDeltaTDays(peakJdTt);
           break;
         }
       }
@@ -1522,7 +1584,7 @@ export function scanMeteorShowers(startJdUtc, rangeDays = 30, observerLatDeg = n
     const isPeak = daysFromPeak !== null && Math.abs(daysFromPeak) <= 1.5;
     const isPeakNight = daysFromPeak !== null && Math.abs(daysFromPeak) <= 0.5;
 
-    const refJdTt = peakJdUtc !== null ? peakJdUtc + TT_MINUS_UTC_DAYS : startJdTt;
+    const refJdTt = peakJdUtc !== null ? peakJdUtc + getDeltaTDays(peakJdUtc) : startJdTt;
     const moonAtRef = computeMoonStateAtJdTt(refJdTt);
     const moonIllumPct = moonAtRef ? toFiniteNumberOrNull(moonAtRef.phasePct) : null;
 
@@ -1625,7 +1687,7 @@ export function scanSignIngresses(startJdUtc, rangeDays = 30, natalChart = null,
   const includeMoon = opts.includeMoon === true || (opts.includeMoon !== false && span <= 7);
   const hasNatal = Boolean(natalChart);
   const timeUnknown = hasNatal ? Boolean(natalChart.timeUnknown || !natalChart.risingSign) : false;
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = sUtc + getDeltaTDays(sUtc);
 
   const bodies = includeMoon ? ["Moon", ...INGRESS_BODIES] : [...INGRESS_BODIES];
   const events = [];
@@ -1679,7 +1741,7 @@ export function scanSignIngresses(startJdUtc, rangeDays = 30, natalChart = null,
         : bisectEventJd(crossingFn, jds[s - 1], jds[s], 16);
       if (peakJdTt === null) continue;
 
-      const peakJdUtc = peakJdTt - TT_MINUS_UTC_DAYS;
+      const peakJdUtc = peakJdTt - getDeltaTDays(peakJdTt);
       const fromSignObj = getSignObjectByIndex(prevSignIdx);
       const toSignObj = getSignObjectByIndex(curSignIdx);
       if (!fromSignObj || !toSignObj) continue;
@@ -1779,7 +1841,7 @@ export function scanStationEvents(startJdUtc, rangeDays = 30, natalChart = null,
   const horizon = normalizeReadingHorizon(opts.horizon || (span <= 1.2 ? "24h" : span <= 8 ? "7d" : "30d"));
   const hasNatal = Boolean(natalChart);
   const timeUnknown = hasNatal ? Boolean(natalChart.timeUnknown || !natalChart.risingSign) : false;
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = sUtc + getDeltaTDays(sUtc);
   const stepDays = span <= 7 ? 0.5 : (span <= 35 ? 1.0 : 2.0);
   const steps = Math.max(1, Math.ceil(span / stepDays));
 
@@ -1888,7 +1950,7 @@ export function scanStationEvents(startJdUtc, rangeDays = 30, natalChart = null,
           16
         );
         if (stationJdTt !== null) {
-          const stationJdUtc = stationJdTt - TT_MINUS_UTC_DAYS;
+          const stationJdUtc = stationJdTt - getDeltaTDays(stationJdTt);
           const stLon = toFiniteNumberOrNull(computeBodyEclipticLonDeg(planet, stationJdTt));
           const stVec = catalogs ? computeBodyJ2000UnitVec(planet, stationJdTt) : null;
           const stZodiac = stLon !== null ? eclipticLonToZodiac(stLon, catalogs, { j2000Vec: stVec }) : null;
@@ -2217,7 +2279,8 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
   );
   const catalogs = opts.catalogs || null;
   const sectObj = opts.sectObj || computeHellenisticSect(natalChart);
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const dtDaysTt = getDeltaTDays(sUtc);
+  const startJdTt = sUtc + dtDaysTt;
   const dirDtDays = horizon === "now" ? LIVE_LOOKAHEAD_DAYS : 0.25;
 
   const includeMoon = opts.includeMoon === true || (opts.includeMoon !== false && span <= 7.5);
@@ -2240,7 +2303,10 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
     const grid = precomputeBodyGrid(tBody, startJdTt, span, stepDays, opts.moonGrid || null);
     const startLon = grid.lons[0];
     if (startLon === null) continue;
-    const nextLon = getBodyLonAtJdTt(tBody, startJdTt + (isMoon ? LIVE_LOOKAHEAD_DAYS : dirDtDays));
+    const lookaheadDtDays = isMoon
+      ? LIVE_LOOKAHEAD_DAYS
+      : (OUTER_TRANSIT_BODIES.has(tBody) ? 0.25 : dirDtDays);
+    const nextLon = getBodyLonAtJdTt(tBody, startJdTt + lookaheadDtDays);
 
     for (const nTarget of natalTargets) {
       const nLon = nTarget.eclLonDeg;
@@ -2274,7 +2340,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
             const verifiedDelta = computeEclipticDeltaDeg(lonAtPeak, nLon);
             if (verifiedDelta === null || Math.abs(verifiedDelta - aspect.angle) > 0.08) continue;
 
-            const peakJdUtc = peakJdTt - TT_MINUS_UTC_DAYS;
+            const peakJdUtc = peakJdTt - dtDaysTt;
             const pairKey = `${tBody}|${nTarget.name}|${aspect.name}`;
             const existingArr = peaksByKey.get(pairKey) || [];
             // Preserve retrograde double/triple hits separated by >= 0.5 days.
@@ -2291,6 +2357,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
               orbAtPeak: Math.abs(verifiedDelta - aspect.angle),
               startLon,
               nextLon,
+              lookaheadDtDays,
               isExactPeakInWindow: true,
             });
             peaksByKey.set(pairKey, existingArr);
@@ -2322,6 +2389,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
               orbAtPeak: aspInfo.match.orb,
               startLon,
               nextLon,
+              lookaheadDtDays,
               isExactPeakInWindow: false,
             });
           }
@@ -2348,6 +2416,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       orbAtPeak,
       startLon,
       nextLon,
+      lookaheadDtDays,
       isExactPeakInWindow,
     } = cand;
 
@@ -2358,8 +2427,17 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
     const isRx = isPlanetRetrogradeAt(tBody, peakJdTt);
     const dLonDegPerDay = getBodySpeedDegPerDay(tBody, peakJdTt);
     const dignity = getPlanetaryFluency(tBody, transitZodiac?.name || null);
-    const sectRelation = computeSectRelation(tBody, sectObj.sect);
     const sunLonAtPeak = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", peakJdTt));
+    let mercuryOrientHint = null;
+    if (tBody === "Mercury" && sunLonAtPeak !== null && toFiniteNumberOrNull(lonAtPeak) !== null) {
+      const relLon = mod360(lonAtPeak - sunLonAtPeak);
+      if (relLon !== null) {
+        // Oriental (morning star / diurnal): behind Sun in zodiacal order -> relLon > 180°
+        // Occidental (evening star / nocturnal): ahead of Sun in zodiacal order -> relLon <= 180°
+        mercuryOrientHint = relLon > 180.0 ? "oriental" : "occidental";
+      }
+    }
+    const sectRelation = computeSectRelation(tBody, sectObj.sect, mercuryOrientHint);
     const isYearLordActivated = Boolean(
       yearLord && (tBody === yearLord || nTarget.name === yearLord)
     );
@@ -2373,6 +2451,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       transitHouse,
       isPersonal: true,
       timeUnknown,
+      peakJdTt,
     });
     const isPersonal = true;
 
@@ -2386,10 +2465,18 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       bodyBName: nTarget.name,
       bothNatal: false,
       fixedB: true,
+      dtDays: lookaheadDtDays,
     });
+    const isFutureExactPeak = isExactPeakInWindow && peakJdUtc > sUtc + 0.05;
+    const rawCurOrb = toFiniteNumberOrNull(curDir?.orbDeg);
+    const isCurOutOfOrb = rawCurOrb !== null && rawCurOrb > aspect.maxOrb;
+    const isStaleFutureMotion = isFutureExactPeak && (curDir?.motionState === "Separating" || isCurOutOfOrb);
     const motionState = isExactPeakInWindow
       ? "Exact Peak"
       : (curDir?.motionState || "Active");
+    const effectiveCurrentMotionState = isFutureExactPeak
+      ? (isStaleFutureMotion ? "Upcoming Peak" : (curDir?.motionState === "Exact Peak" ? "Exact Peak" : "Applying"))
+      : (curDir?.motionState || motionState);
     const cyclePhase = curDir?.cyclePhase || null;
 
     // Law 4 validation through single compass engine
@@ -2414,7 +2501,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       natalSign: nTarget.sign || null,
       transitHouse,
       natalHouse,
-      motionState: curDir?.motionState || motionState,
+      motionState: effectiveCurrentMotionState,
       cyclePhase,
       isRetrograde: isRx,
       dignityKind: dignity?.kind || null,
@@ -2423,7 +2510,7 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       timeUnknown,
       horizon,
       orbDeg: isExactPeakInWindow ? orbAtPeak : (curDir?.orbDeg ?? orbAtPeak),
-      currentOrbDeg: curDir?.orbDeg ?? null,
+      currentOrbDeg: isStaleFutureMotion ? null : (curDir?.orbDeg ?? null),
     });
 
     const fallbackHeadline = `${tBody}${isRx ? " \u211E" : ""} ${aspect.symbol} ${nTarget.label}`;
@@ -2514,10 +2601,19 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       classicalCondition: classicalPack.classicalCondition,
       isPersonal,
       motionState,
-      currentMotionState: curDir?.motionState || motionState,
-      motionArrow: curDir?.motionArrow || "\u00b7",
+      currentMotionState: effectiveCurrentMotionState,
+      motionArrow: isStaleFutureMotion ? "\u2197" : (curDir?.motionArrow || "\u00b7"),
       cyclePhase,
-      directionality: curDir,
+      directionality: curDir
+        ? (isStaleFutureMotion
+            ? {
+                ...curDir,
+                motionState: effectiveCurrentMotionState,
+                motionArrow: "\u2197",
+                motionCue: "upcoming exact peak within this forecast window",
+              }
+            : curDir)
+        : null,
       arena: arenaInfo.arena,
       arenaLabel: arenaInfo.arenaLabel,
       arenaSource: arenaInfo.arenaSource,
@@ -2575,7 +2671,8 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
     opts.horizon || (span <= 0.3 ? "now" : span <= 1.2 ? "24h" : span <= 8 ? "7d" : "30d")
   );
   const catalogs = opts.catalogs || null;
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const dtDaysTt = getDeltaTDays(sUtc);
+  const startJdTt = sUtc + dtDaysTt;
   const dirDtDays = horizon === "now" ? LIVE_LOOKAHEAD_DAYS : 0.25;
   const includeMoon = opts.includeMoon === true || (opts.includeMoon !== false && span <= 2.0);
   const bodies = includeMoon ? ["Moon", ...INGRESS_BODIES] : [...INGRESS_BODIES];
@@ -2612,8 +2709,11 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       const startLonA = pairLonsA[0];
       const startLonB = pairLonsB[0];
       if (startLonA === null || startLonB === null) continue;
-      const nextLonA = getBodyLonAtJdTt(bodyA, startJdTt + (isMoonPair ? LIVE_LOOKAHEAD_DAYS : dirDtDays));
-      const nextLonB = getBodyLonAtJdTt(bodyB, startJdTt + (isMoonPair ? LIVE_LOOKAHEAD_DAYS : dirDtDays));
+      const pairLookaheadDtDays = isMoonPair
+        ? LIVE_LOOKAHEAD_DAYS
+        : ((OUTER_TRANSIT_BODIES.has(bodyA) && OUTER_TRANSIT_BODIES.has(bodyB)) ? 0.25 : dirDtDays);
+      const nextLonA = getBodyLonAtJdTt(bodyA, startJdTt + pairLookaheadDtDays);
+      const nextLonB = getBodyLonAtJdTt(bodyB, startJdTt + pairLookaheadDtDays);
 
       for (const entry of MAJOR_ASPECT_SIGNED_TARGETS) {
         const aspect = entry.aspect;
@@ -2648,7 +2748,7 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
             const delta = computeEclipticDeltaDeg(lonAPeak, lonBPeak);
             if (delta === null || Math.abs(delta - aspect.angle) > 0.08) continue;
 
-            const peakJdUtc = peakJdTt - TT_MINUS_UTC_DAYS;
+            const peakJdUtc = peakJdTt - dtDaysTt;
             const pairKey = `${bodyA}|${bodyB}|${aspect.name}`;
             const existingArr = peaksByKey.get(pairKey) || [];
             // Preserve retrograde double/triple hits separated by >= 0.5 days.
@@ -2666,6 +2766,7 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
               startLonB,
               nextLonA,
               nextLonB,
+              pairLookaheadDtDays,
               isExactPeakInWindow: true,
             });
             peaksByKey.set(pairKey, existingArr);
@@ -2694,6 +2795,7 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
               startLonB,
               nextLonA,
               nextLonB,
+              pairLookaheadDtDays,
               isExactPeakInWindow: false,
             });
           }
@@ -2723,6 +2825,7 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       startLonB,
       nextLonA,
       nextLonB,
+      pairLookaheadDtDays,
       isExactPeakInWindow,
     } = cand;
 
@@ -2734,16 +2837,18 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
     const rxB = isPlanetRetrogradeAt(bodyB, peakJdTt);
     const dLonDegPerDay = getBodySpeedDegPerDay(bodyA, peakJdTt);
     const sunLonAtPeak = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", peakJdTt));
+    const sunIsA = bodyA === "Sun" && bodyB !== "Sun";
     const classicalPack = buildClassicalCondition({
-      tBody: bodyA,
-      transitLonDeg: lonAPeak,
-      targetBody: bodyB,
-      targetLonDeg: lonBPeak,
-      sunLonDeg: sunLonAtPeak,
+      tBody: sunIsA ? bodyB : bodyA,
+      transitLonDeg: sunIsA ? lonBPeak : lonAPeak,
+      targetBody: sunIsA ? "Sun" : bodyB,
+      targetLonDeg: sunIsA ? lonAPeak : lonBPeak,
+      sunLonDeg: sunIsA ? lonAPeak : (bodyB === "Sun" ? lonBPeak : sunLonAtPeak),
       chartSect: "unknown",
       transitHouse: null,
       isPersonal: false,
       timeUnknown: false,
+      peakJdTt,
     });
     const curDir = computeAspectDirectionality({
       lonA: startLonA,
@@ -2754,8 +2859,16 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       bodyAName: bodyA,
       bodyBName: bodyB,
       bothNatal: false,
+      dtDays: pairLookaheadDtDays,
     });
+    const isFutureExactPeak = isExactPeakInWindow && peakJdUtc > sUtc + 0.05;
+    const rawCurOrb = toFiniteNumberOrNull(curDir?.orbDeg);
+    const isCurOutOfOrb = rawCurOrb !== null && rawCurOrb > aspect.maxOrb;
+    const isStaleFutureMotion = isFutureExactPeak && (curDir?.motionState === "Separating" || isCurOutOfOrb);
     const motionState = isExactPeakInWindow ? "Exact Peak" : (curDir?.motionState || "Active");
+    const effectiveCurrentMotionState = isFutureExactPeak
+      ? (isStaleFutureMotion ? "Upcoming Peak" : (curDir?.motionState === "Exact Peak" ? "Exact Peak" : "Applying"))
+      : (curDir?.motionState || motionState);
     const cyclePhase = curDir?.cyclePhase || null;
     const compassEval = evaluateCompassMeasurement(
       { kind: "sky", label: bodyA, eclLonDeg: lonAPeak, vec: vecA },
@@ -2772,11 +2885,11 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       aspectName: aspect.name,
       signA: signObjA?.name || null,
       signB: signObjB?.name || null,
-      motionState: curDir?.motionState || motionState,
+      motionState: effectiveCurrentMotionState,
       cyclePhase,
       isRetrogradeA: rxA,
       isRetrogradeB: rxB,
-      orbDeg: displayOrb,
+      orbDeg: isStaleFutureMotion ? orbAtPeak : displayOrb,
       horizon,
     });
     const fallbackHeadline = `${bodyA}${rxA ? " \u211E" : ""} ${aspect.symbol} ${bodyB}${rxB ? " \u211E" : ""}`;
@@ -2845,10 +2958,19 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       classicalCondition: classicalPack.classicalCondition,
       isYearLordActivated: false,
       motionState,
-      currentMotionState: curDir?.motionState || motionState,
-      motionArrow: curDir?.motionArrow || "\u00b7",
+      currentMotionState: effectiveCurrentMotionState,
+      motionArrow: isStaleFutureMotion ? "\u2197" : (curDir?.motionArrow || "\u00b7"),
       cyclePhase,
-      directionality: curDir,
+      directionality: curDir
+        ? (isStaleFutureMotion
+            ? {
+                ...curDir,
+                motionState: effectiveCurrentMotionState,
+                motionArrow: "\u2197",
+                motionCue: "upcoming exact peak within this forecast window",
+              }
+            : curDir)
+        : null,
       compassMode: compassEval?.mode || "astrological_aspect",
       interpretation: interp,
       title: fallbackHeadline,
@@ -2981,7 +3103,7 @@ export function scanTemporalEvents({
   );
   const lat = toFiniteNumberOrNull(latDeg);
   const hemisphere = lat !== null && lat < 0 ? "southern" : "northern";
-  const startJdTt = sUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = sUtc + getDeltaTDays(sUtc);
   const moonGrid = buildMoonGrid(startJdTt, span, 0.25);
 
   const lunations = scanLunationEvents(sUtc, span, normMode === "personal" ? natalChart : null, catalogs, {
@@ -3160,14 +3282,19 @@ function buildLiveMomentPayload({
   globalAspectPeaks,
   catalogs,
 }) {
-  const startJdTt = startJdUtc + TT_MINUS_UTC_DAYS;
+  const startJdTt = startJdUtc + getDeltaTDays(startJdUtc);
   const moonNow = computeMoonStateAtJdTt(startJdTt);
   const moonHourlySpeed = computeMoonHourlySpeedDeg(startJdTt);
   const moonVec = (moonNow && moonNow.moonLatDeg !== null)
     ? eclipticLonLatToJ2000Vec(moonNow.moonLonDeg, moonNow.moonLatDeg, startJdUtc, meanObliquityDeg(startJdTt))
     : null;
   const moonZodiac = moonNow ? eclipticLonToZodiac(moonNow.moonLonDeg, catalogs, { j2000Vec: moonVec }) : null;
-  const moonHz = (moonVec && skyState?.skyMatrix) ? projectJ2000ToLiveAltAz(moonVec, skyState.skyMatrix) : null;
+  // Prefer topocentric Moon vector from skyState so liveMoment.moon.altDeg matches visiblePlanets to 0.00°
+  const skyMoonBody = Array.isArray(skyState?.planets)
+    ? skyState.planets.find((b) => b && b.name === "Moon")
+    : null;
+  const topoMoonVec = skyMoonBody?.j2000Vec || moonVec;
+  const moonHz = (topoMoonVec && skyState?.skyMatrix) ? projectJ2000ToLiveAltAz(topoMoonVec, skyState.skyMatrix) : null;
 
   let observerAsc = null;
   let observerMc = null;
@@ -3373,6 +3500,12 @@ function toUnifiedReadingItem(raw, auditBucket = null) {
 
   const curOrb = toFiniteNumberOrNull(raw.currentOrbDeg ?? raw.orbDeg);
   const peakOrb = toFiniteNumberOrNull(raw.peakOrbDeg);
+  const rawOffDays = toFiniteNumberOrNull(raw.offsetDays);
+  const isStaleUpcomingSep = Boolean(
+    raw.isExactPeakInWindow &&
+    raw.currentMotionState === "Separating" &&
+    (rawOffDays === null || rawOffDays > 0.05)
+  );
 
   return {
     id: raw.id,
@@ -3409,7 +3542,9 @@ function toUnifiedReadingItem(raw, auditBucket = null) {
     peakOrbDeg: peakOrb,
     exactOrbDeg: peakOrb,
     currentOrbDeg: toFiniteNumberOrNull(raw.currentOrbDeg),
-    motionState: raw.currentMotionState || raw.motionState || null,
+    motionState: isStaleUpcomingSep
+      ? (raw.motionState || "Upcoming Peak")
+      : (raw.currentMotionState || raw.motionState || null),
     cyclePhase: raw.cyclePhase || null,
     transitLonDeg: toFiniteNumberOrNull(raw.transitLonDeg ?? raw.eclLonDeg ?? raw.moonLonDeg),
     natalLonDeg: toFiniteNumberOrNull(raw.natalLonDeg),
@@ -3884,8 +4019,13 @@ export function computeMultiHorizonReading({
   };
 
   const sect = normMode === "personal" ? computeHellenisticSect(resolvedNatalChart) : null;
+  const localDateMatch = typeof asOfTs.isoLocal === "string"
+    ? /^(-?\d{1,4}-\d{2}-\d{2})/.exec(asOfTs.isoLocal)
+    : null;
   const profection = normMode === "personal"
-    ? (computeAnnualProfection(resolvedNatalChart, startJdUtc) || null)
+    ? (computeAnnualProfection(resolvedNatalChart, startJdUtc, {
+        targetLocalDateStr: localDateMatch ? localDateMatch[1] : null,
+      }) || null)
     : null;
   const yearLord = profection?.available && profection.yearLord ? profection.yearLord : null;
   const scanSpanDays = normHorizon === "now" ? 0.25 : horizonMeta.days;

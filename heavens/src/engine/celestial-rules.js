@@ -427,8 +427,12 @@ export function buildBeatMentionLedger(beat = {}, step = {}, natalChart = null, 
   const beatText = [beat.chalk, beat.spokenText, beat.formula].filter(Boolean).join(" ");
   if (beatText) {
     const isTransitContext = Boolean(beam || rd || dir.layerMode === "live" || dir.layerMode === "dual_transit" || st.mode === "retrograde");
+    const rawFirstName = String(natalChart?.profile?.firstName || "").trim();
+    const escapedFirstName = rawFirstName
+      ? rawFirstName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      : "___";
     for (const p of PLANET_NAMES) {
-      if (new RegExp(`\\b(?:birth|natal|your|${natalChart?.profile?.firstName || "___"}[’']s)\\s+${p}\\b`, "i").test(beatText)) {
+      if (new RegExp(`\\b(?:birth|natal|your|${escapedFirstName}[’']s)\\s+${p}\\b`, "i").test(beatText)) {
         addNatal(p);
       } else if (new RegExp(`\\blive\\s+${p}\\b`, "i").test(beatText)) {
         addLive(p);

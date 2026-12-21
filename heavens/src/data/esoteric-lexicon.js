@@ -66,7 +66,7 @@ export const BODY_MEANINGS = Object.freeze({
     plainIntro:
       "Your Midheaven points to public craft, long-range vocation, and the visible work you build in full view of the world.",
     astronomicalNote:
-      "The highest degree of the ecliptic crossing your local meridian at the exact minute of birth.",
+      "The upper intersection of the ecliptic with your local celestial meridian at the exact minute of birth (distinct from the Nonagesimal, the highest-altitude point of the ecliptic).",
     readingLead: "Your public calling and long-range craft rise",
     domainFocus: "In vocation and public standing",
     aspectNoun: "public calling",
@@ -96,7 +96,7 @@ export const BODY_MEANINGS = Object.freeze({
     plainIntro:
       "Your Imum Coeli anchors family lineage, private shelter, and the quiet foundation you return to in order to mend.",
     astronomicalNote:
-      "The lowest point of the ecliptic beneath the horizon at birth, directly opposite the Midheaven.",
+      "The lower intersection of the ecliptic with your local celestial meridian beneath the horizon at birth, directly opposite the Midheaven.",
     readingLead: "Your private sanctuary and ancestral roots hold steady",
     domainFocus: "At the quiet root of your life",
     aspectNoun: "private foundation",
@@ -994,8 +994,8 @@ export function getSignMeaning(signName) {
 }
 
 export function getHouseMeaning(houseNum) {
-  const n = Number(houseNum);
-  if (!Number.isInteger(n) || n < 1 || n > 12) return null;
+  const n = toFiniteNumberOrNull(houseNum);
+  if (n === null || !Number.isInteger(n) || n < 1 || n > 12) return null;
   return HOUSE_MEANINGS[n] || null;
 }
 
@@ -1184,10 +1184,11 @@ export function describeElementBalance(placementsInput) {
     if (placementsInput.moonSign && !seenKeys.has("Moon")) {
       list.push({ name: "Moon", sign: placementsInput.moonSign.name });
     }
-    if (placementsInput.risingSign && !seenKeys.has("Ascendant")) {
+    const isTimeUnknown = Boolean(placementsInput.timeUnknown || placementsInput.profile?.timeUnknown);
+    if (!isTimeUnknown && placementsInput.risingSign && !seenKeys.has("Ascendant")) {
       list.push({ name: "Ascendant", sign: placementsInput.risingSign.name });
     }
-    if (placementsInput.mcSign && !seenKeys.has("Midheaven")) {
+    if (!isTimeUnknown && placementsInput.mcSign && !seenKeys.has("Midheaven")) {
       list.push({ name: "Midheaven", sign: placementsInput.mcSign.name });
     }
   }
@@ -1274,6 +1275,8 @@ export function formatPosterNatalCopy(natalChart) {
     return String(signName || "").slice(0, 3);
   };
 
+  const isTimeUnknown = Boolean(natalChart.timeUnknown || natalChart.profile?.timeUnknown);
+
   // Optional formatted birth epoch line if profile metadata is attached
   let birthLine = "";
   if (natalChart.profile?.dateStr) {
@@ -1283,10 +1286,11 @@ export function formatPosterNatalCopy(natalChart) {
     const dayNum = parseInt(dStr, 10) || 1;
     const hhmm = String(natalChart.profile.timeStr || "12:00").slice(0, 5);
     const tz = natalChart.profile.tzLabel || "UTC";
+    const timePart = isTimeUnknown ? "Noon Chart" : `${hhmm} ${tz}`;
     const cityShort = String(natalChart.profile.label || natalChart.profile.locationName || "")
       .split(",")[0]
       .trim();
-    birthLine = `${months[mIdx]} ${dayNum}, ${yStr} \u00b7 ${hhmm} ${tz}${cityShort ? ` \u00b7 ${cityShort}` : ""}`;
+    birthLine = `${months[mIdx]} ${dayNum}, ${yStr} \u00b7 ${timePart}${cityShort ? ` \u00b7 ${cityShort}` : ""}`;
   }
 
   // Primary Triad line (Sun, Moon, Rising — concise so it stays >= 10.1 pt / 3.55 mm inside 196 mm!)
@@ -1301,7 +1305,7 @@ export function formatPosterNatalCopy(natalChart) {
       `${BODY_MEANINGS.Moon.glyph} ${BODY_MEANINGS.Moon.posterKey} ${natalChart.moonSign.name} ${fmtDegShort(natalChart.moonSign)}`
     );
   }
-  if (natalChart.risingSign) {
+  if (!isTimeUnknown && natalChart.risingSign) {
     triadItems.push(
       `${BODY_MEANINGS.Ascendant.glyph} ${BODY_MEANINGS.Ascendant.posterKey} ${natalChart.risingSign.name} ${fmtDegShort(natalChart.risingSign)}`
     );
@@ -1348,7 +1352,7 @@ export function formatPosterNatalCopy(natalChart) {
       `${BODY_MEANINGS.NorthNode.glyph} ${BODY_MEANINGS.NorthNode.posterKey} ${fmtSignShort(northNode.name)}`
     );
   }
-  if (natalChart.mcSign?.name) {
+  if (!isTimeUnknown && natalChart.mcSign?.name) {
     outerItems.push(
       `${BODY_MEANINGS.Midheaven.glyph} ${BODY_MEANINGS.Midheaven.posterKey} ${natalChart.mcSign.name}`
     );
@@ -1356,7 +1360,7 @@ export function formatPosterNatalCopy(natalChart) {
   const outerLine = outerItems.join(" \u00b7 ");
 
   const elem = describeElementBalance(natalChart);
-  const firstHouseSign = natalChart.houses?.[0]?.sign || natalChart.risingSign?.name || "";
+  const firstHouseSign = isTimeUnknown ? "" : (natalChart.houses?.[0]?.sign || natalChart.risingSign?.name || "");
   const elementLine = `Fire ${elem.counts.Fire} \u00b7 Earth ${elem.counts.Earth} \u00b7 Air ${elem.counts.Air} \u00b7 Water ${elem.counts.Water}`;
   const housesParts = [];
   if (firstHouseSign) housesParts.push(`1st House ${firstHouseSign}`);
@@ -1378,7 +1382,7 @@ export function formatPosterNatalCopy(natalChart) {
     housesLine,
     elementLine,
     southNodeSign: natalChart.southNodeSign?.name || "",
-    descendantSign: natalChart.descendantSign?.name || "",
-    icSign: natalChart.icSign?.name || "",
+    descendantSign: isTimeUnknown ? "" : (natalChart.descendantSign?.name || ""),
+    icSign: isTimeUnknown ? "" : (natalChart.icSign?.name || ""),
   };
 }

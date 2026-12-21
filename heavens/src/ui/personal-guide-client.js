@@ -114,14 +114,17 @@ export function createPersonalGuideClient({
     });
 
     const buildPrebakedSampleResult = () => {
-      if (!audioCfg?.sampleAudioUrl) return null;
+      const url = typeof audioCfg?.sampleAudioUrl === "string" ? audioCfg.sampleAudioUrl.trim() : "";
+      if (!url || audioCfg?.sampleAudioScriptMismatch === true) return null;
+      // Never claim word-level exact alignment when wordTimings are absent (honest estimated fractions only)
       const alignedBeats = Array.isArray(step.beats)
         ? step.beats.map((b, idx) => ({
             index: idx,
             atFrac: Number(b.atFrac ?? 0),
             estSec: Number(b.estSec ?? 0),
-            matched: true,
-            exact: true,
+            matched: false,
+            exact: false,
+            estimated: true,
             anchorPhrase: b.anchorPhrase || "",
           }))
         : null;
@@ -129,7 +132,7 @@ export function createPersonalGuideClient({
         ok: true,
         mode: "voiced_instrument",
         prebakedSample: true,
-        audioUrl: audioCfg.sampleAudioUrl,
+        audioUrl: url,
         mimeType: "audio/mpeg",
         durationSec: step.estSec,
         wordTimings: null,
@@ -238,6 +241,10 @@ export function createPersonalGuideClient({
               : step.estSec,
             wordTimings: Array.isArray(data.wordTimings) ? data.wordTimings : null,
             alignedBeats: Array.isArray(data.alignedBeats) ? data.alignedBeats : null,
+            finalScript: typeof data.finalScript === "string" && data.finalScript.trim()
+              ? data.finalScript
+              : null,
+            polished: Boolean(data.polished),
             cacheHit: Boolean(data.cacheHit),
             cacheKey: data.cacheKey || cacheKey,
             expiresAt: data.expiresAt || null,
@@ -266,8 +273,17 @@ export function createPersonalGuideClient({
         })
       : sharedPromise);
 
-    if (result?.ok && result.alignedBeats) {
-      applyAlignedBeatsToStep(step, result.alignedBeats, result.durationSec);
+    if (result?.ok) {
+      if (result.finalScript && step && typeof step === "object") {
+        const prevScript = step.narrationScript;
+        if (!step.caption || step.caption === prevScript) {
+          step.caption = result.finalScript;
+        }
+        step.narrationScript = result.finalScript;
+      }
+      if (result.alignedBeats) {
+        applyAlignedBeatsToStep(step, result.alignedBeats, result.durationSec);
+      }
     }
     return result;
   }

@@ -98,6 +98,83 @@ def mean_obliquity_deg(jd: float) -> float:
     return 23.0 + (26.0 + sec / 60.0) / 60.0
 
 
+def compute_delta_t_sec(jd_utc: float) -> float:
+    """
+    NASA Espenak & Meeus (2006) piecewise polynomial Delta-T = TT - UT1 in seconds.
+    Matches heavens/src/ephemeris/ephemeris.js SSOT across historical & modern epochs.
+    """
+    y = 2000.0 + (jd_utc - 2451545.0) / 365.25
+    if y < -500.0:
+        u = (y - 1820.0) / 100.0
+        return -20.0 + 32.0 * u * u
+    if y < 500.0:
+        u = y / 100.0
+        return (
+            10583.6
+            - 1014.41 * u
+            + 33.78311 * u**2
+            - 5.952053 * u**3
+            - 0.1798452 * u**4
+            + 0.022174192 * u**5
+            + 0.0090316521 * u**6
+        )
+    if y < 1600.0:
+        u = (y - 1000.0) / 100.0
+        return (
+            1574.2
+            - 556.01 * u
+            + 71.23472 * u**2
+            + 0.319781 * u**3
+            - 0.8503463 * u**4
+            - 0.005050998 * u**5
+            + 0.0083572073 * u**6
+        )
+    if y < 1700.0:
+        t = y - 1600.0
+        return 120.0 - 0.9808 * t - 0.01532 * t**2 + (t**3) / 7129.0
+    if y < 1800.0:
+        t = y - 1700.0
+        return 8.83 + 0.1603 * t - 0.0059285 * t**2 + 0.00013336 * t**3 - (t**4) / 1174000.0
+    if y < 1860.0:
+        t = y - 1800.0
+        return (
+            13.72
+            - 0.332447 * t
+            + 0.0068612 * t**2
+            + 0.0041116 * t**3
+            - 0.00037436 * t**4
+            + 0.0000121272 * t**5
+            - 0.0000001699 * t**6
+            + 0.000000000875 * t**7
+        )
+    if y < 1900.0:
+        t = y - 1860.0
+        return 7.62 + 0.5737 * t - 0.251754 * t**2 + 0.01680668 * t**3 - 0.0004473624 * t**4 + (t**5) / 233174.0
+    if y < 1920.0:
+        t = y - 1900.0
+        return -2.79 + 1.494119 * t - 0.0598939 * t**2 + 0.0061966 * t**3 - 0.000197 * t**4
+    if y < 1941.0:
+        t = y - 1920.0
+        return 21.20 + 0.84493 * t - 0.076100 * t**2 + 0.0020936 * t**3
+    if y < 1961.0:
+        t = y - 1950.0
+        return 29.07 + 0.407 * t - (t**2) / 233.0 + (t**3) / 2547.0
+    if y < 1986.0:
+        t = y - 1975.0
+        return 45.45 + 1.067 * t - (t**2) / 260.0 - (t**3) / 718.0
+    if y < 2005.0:
+        t = y - 2000.0
+        return 63.86 + 0.3345 * t - 0.060374 * t**2 + 0.0017275 * t**3 + 0.000651814 * t**4 + 0.00002373599 * t**5
+    if y < 2050.0:
+        t = y - 2000.0
+        return 62.92 + 0.32217 * t + 0.005589 * t**2
+    if y < 2150.0:
+        u = (y - 1820.0) / 100.0
+        return -20.0 + 32.0 * u * u - 0.5628 * (2150.0 - y)
+    u = (y - 1820.0) / 100.0
+    return -20.0 + 32.0 * u * u
+
+
 def compute_time_state(
     date_str: str,
     time_str: str,
@@ -111,8 +188,8 @@ def compute_time_state(
     dt_local = dt_naive.replace(tzinfo=tz_info)
     dt_utc = dt_local.astimezone(timezone.utc)
     jd_utc = datetime_to_jd(dt_utc)
-    # Approximate TT = UT + 69.2s for 2026
-    jd_tt = jd_utc + 69.2 / 86400.0
+    delta_t_sec = compute_delta_t_sec(jd_utc)
+    jd_tt = jd_utc + delta_t_sec / 86400.0
     gmst_deg = jd_to_gmst_deg(jd_utc)
     lst_deg = (gmst_deg + lon_deg) % 360.0
     return {
@@ -120,6 +197,7 @@ def compute_time_state(
         "datetime_utc": dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "jd_utc": jd_utc,
         "jd_tt": jd_tt,
+        "delta_t_sec": delta_t_sec,
         "gmst_deg": gmst_deg,
         "lst_deg": lst_deg,
         "obliquity_deg": mean_obliquity_deg(jd_tt),
@@ -547,6 +625,31 @@ def _compute_moon_topocentric(
     }
 
 
+def compute_sun_apparent_ecl_lon_deg(jd_tt: float) -> float:
+    """
+    Meeus Ch. 25 apparent geocentric solar ecliptic longitude of-date (deg [0, 360)),
+    including equation of center, geocentric Earth-Moon barycenter reflex shift
+    (+0.00179° * sin(D)), light-time aberration (-20.49"), and nutation in longitude.
+    Matches heavens/src/ephemeris/ephemeris.js SSOT.
+    """
+    T = (jd_tt - 2451545.0) / 36525.0
+    T2 = T * T
+    L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T2) % 360.0
+    M = (357.52911 + 35999.05029 * T - 0.0001537 * T2) % 360.0
+    Mr = math.radians(M)
+    C = (
+        (1.914602 - 0.004817 * T - 0.000014 * T2) * math.sin(Mr)
+        + (0.019993 - 0.000101 * T) * math.sin(2.0 * Mr)
+        + 0.000289 * math.sin(3.0 * Mr)
+    )
+    true_lon = L0 + C
+    omega = math.radians(125.04 - 1934.136 * T)
+    # Geocentric Earth-Moon barycenter reflex shift (+6.44" * sin(D), D = Moon-Sun elongation)
+    moon_D = math.radians((297.8501921 + 445267.1114034 * T) % 360.0)
+    bary_shift_deg = 0.00179 * math.sin(moon_D)
+    return (true_lon + bary_shift_deg - 0.00569 - 0.00478 * math.sin(omega)) % 360.0
+
+
 def compute_solar_system(time_state: Dict[str, Any], lat_deg: float) -> List[Dict[str, Any]]:
     """Compute Sun, Moon, and major planets for the given time_state & latitude."""
     jd_tt = time_state["jd_tt"]
@@ -556,11 +659,9 @@ def compute_solar_system(time_state: Dict[str, Any], lat_deg: float) -> List[Dic
 
     xe, ye, ze = _heliocentric_ecliptic_xyz("Earth", t_c)
 
-    # Sun (geocentric = -Earth)
+    # Sun (geocentric = -Earth; apparent ecliptic longitude via Meeus Ch. 25 SSOT)
     xs, ys, zs = -xe, -ye, -ze
-    sun_ecl_lon = math.degrees(math.atan2(ys, xs)) % 360.0
-    # Precess Sun ecliptic lon roughly to of-date for Moon elongation
-    sun_ecl_lon_date = (sun_ecl_lon + 1.396971 * t_c) % 360.0
+    sun_ecl_lon_date = compute_sun_apparent_ecl_lon_deg(jd_tt)
     sun_ra_j2000, sun_dec_j2000, sun_dist = _ecliptic_j2000_to_eq_j2000(xs, ys, zs)
     sun_ra, sun_dec = precess_j2000_to_date(sun_ra_j2000, sun_dec_j2000, jd_utc)
     sun_alt, sun_az = ra_dec_to_alt_az(sun_ra, sun_dec, lst_deg, lat_deg)
@@ -572,6 +673,7 @@ def compute_solar_system(time_state: Dict[str, Any], lat_deg: float) -> List[Dic
             "symbol": _PLANET_SYMBOLS["Sun"],
             "ra_deg": round(sun_ra, 5),
             "dec_deg": round(sun_dec, 5),
+            "ecl_lon_deg": round(sun_ecl_lon_date, 5),
             "alt_deg": round(sun_alt, 4),
             "az_deg": round(sun_az, 4),
             "u": round(sun_u, 6),
@@ -954,29 +1056,45 @@ def build_great_circles_and_graticule(
             )
 
     # Local Meridian: straight vertical line u=0 from South (v=-1.0) to North (v=+1.0)
+    # Valid in BOTH hemispheres: South horizon dec = |lat| - 90°, North horizon dec = 90° - |lat|
     meridian_segs = [[[0.0, round(-1.0 + i * 0.02, 5)] for i in range(101)]]
-    south_dec_exact = round(lat_deg - 90.0, 4)
-    north_dec_exact = round(90.0 - lat_deg, 4)
+    south_dec_exact = round(abs(lat_deg) - 90.0, 4)
+    north_dec_exact = round(90.0 - abs(lat_deg), 4)
     meridian_pts_deg: List[List[float]] = [[0.0, -1.0, south_dec_exact]]
-    for dec in range(-90, 91, 1):
-        u, v, alt, _ = ra_dec_to_disc(lst_deg, float(dec), lst_deg, lat_deg)
-        if alt > 0.01 and abs(v) < 0.9999:
-            meridian_pts_deg.append([round(u, 6), round(v, 6), dec])
-    for dec in range(89, 0, -1):
-        u, v, alt, _ = ra_dec_to_disc((lst_deg + 180.0) % 360.0, float(dec), lst_deg, lat_deg)
-        if alt > 0.01 and abs(v) < 0.9999:
-            meridian_pts_deg.append([round(u, 6), round(v, 6), dec])
+    if lat_deg < 0.0:
+        # Southern Hemisphere: South horizon -> SCP (-90°) via lower culmination (RA = LST + 180°),
+        # then SCP (-90°) -> Zenith -> North horizon via upper culmination (RA = LST)
+        for dec in range(-1, -90, -1):
+            u, v, alt, _ = ra_dec_to_disc((lst_deg + 180.0) % 360.0, float(dec), lst_deg, lat_deg)
+            if alt > 0.01 and abs(v) < 0.9999:
+                meridian_pts_deg.append([round(u, 6), round(v, 6), dec])
+        for dec in range(-90, 91, 1):
+            u, v, alt, _ = ra_dec_to_disc(lst_deg, float(dec), lst_deg, lat_deg)
+            if alt > 0.01 and abs(v) < 0.9999:
+                meridian_pts_deg.append([round(u, 6), round(v, 6), dec])
+    else:
+        # Northern Hemisphere: South horizon -> Zenith -> NCP (+90°) via upper culmination (RA = LST),
+        # then NCP (+90°) -> North horizon via lower culmination (RA = LST + 180°)
+        for dec in range(-90, 91, 1):
+            u, v, alt, _ = ra_dec_to_disc(lst_deg, float(dec), lst_deg, lat_deg)
+            if alt > 0.01 and abs(v) < 0.9999:
+                meridian_pts_deg.append([round(u, 6), round(v, 6), dec])
+        for dec in range(89, 0, -1):
+            u, v, alt, _ = ra_dec_to_disc((lst_deg + 180.0) % 360.0, float(dec), lst_deg, lat_deg)
+            if alt > 0.01 and abs(v) < 0.9999:
+                meridian_pts_deg.append([round(u, 6), round(v, 6), dec])
     meridian_pts_deg.append([0.0, 1.0, north_dec_exact])
     meridian_ticks: List[Dict[str, Any]] = []
-    # Upper culmination (RA = LST) for dec from lat-90 to +90
-    for dec in range(-75, 91, 15):
+    # Upper culmination (RA = LST) for dec from -90 to +90
+    for dec in range(-90, 91, 15):
         u, v, alt, _ = ra_dec_to_disc(lst_deg, float(dec), lst_deg, lat_deg)
         if alt >= 0.5 and math.hypot(u, v) <= 0.992:
             meridian_ticks.append(
                 {"deg": dec, "branch": "upper", "u": round(u, 5), "v": round(v, 5), "tangent_deg": 90.0}
             )
-    # Lower culmination (RA = LST + 180) between Pole and North Horizon (circumpolar!)
-    for dec in range(75, 0, -15):
+    # Lower culmination (RA = LST + 180) between elevated Celestial Pole and poleward horizon (circumpolar!)
+    lower_decs = range(-75, 0, 15) if lat_deg < 0.0 else range(75, 0, -15)
+    for dec in lower_decs:
         u, v, alt, _ = ra_dec_to_disc((lst_deg + 180.0) % 360.0, float(dec), lst_deg, lat_deg)
         if alt >= 0.5 and math.hypot(u, v) <= 0.992:
             meridian_ticks.append(
@@ -1061,31 +1179,28 @@ def _clip_spherical_multipolygon_to_disc(
     for poly_rings in mp_coords:
         if not poly_rings:
             continue
-        ext_dens = densify_spherical_ring(poly_rings[0], max_deg=1.5)
-        # Skip polygons completely below -25° altitude (never touch horizon)
-        ext_proj = [ra_dec_to_disc(ra, dec, lst_deg, lat_deg, jd_utc=jd_utc) for ra, dec in ext_dens]
-        if all(p[2] < -25.0 for p in ext_proj):
-            continue
-        ext_2d = [(p[0], p[1]) for p in ext_proj]
-        if len(ext_2d) < 4:
-            continue
-
-        holes_2d = []
-        for hole_ring in poly_rings[1:]:
-            h_dens = densify_spherical_ring(hole_ring, max_deg=1.5)
-            h_proj = [ra_dec_to_disc(ra, dec, lst_deg, lat_deg, jd_utc=jd_utc) for ra, dec in h_dens]
-            if len(h_proj) >= 4:
-                holes_2d.append([(p[0], p[1]) for p in h_proj])
-
-        try:
-            g = Polygon(ext_2d, holes_2d)
-            if not g.is_valid:
-                g = g.buffer(0)
-            clipped = g.intersection(disc_poly)
-            if not clipped.is_empty:
-                polys.append(clipped)
-        except Exception:
-            continue
+        # d3-celestial mw.json stores detached Milky Way islands as sibling rings in poly_rings
+        # (not polygon holes), so treat each ring as its own exterior island ring.
+        for ring in poly_rings:
+            if not ring:
+                continue
+            ext_dens = densify_spherical_ring(ring, max_deg=1.5)
+            # Skip rings completely below -25° altitude (never touch horizon)
+            ext_proj = [ra_dec_to_disc(ra, dec, lst_deg, lat_deg, jd_utc=jd_utc) for ra, dec in ext_dens]
+            if all(p[2] < -25.0 for p in ext_proj):
+                continue
+            ext_2d = [(p[0], p[1]) for p in ext_proj]
+            if len(ext_2d) < 4:
+                continue
+            try:
+                g = Polygon(ext_2d)
+                if not g.is_valid:
+                    g = g.buffer(0)
+                clipped = g.intersection(disc_poly)
+                if not clipped.is_empty:
+                    polys.append(clipped)
+            except Exception:
+                continue
 
     if not polys:
         return Polygon()

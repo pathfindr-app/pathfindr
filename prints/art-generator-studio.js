@@ -20,10 +20,23 @@ import { toFiniteNumberOrNull } from "/heavens/src/ephemeris/compass-engine.js";
 import { formatPosterNatalCopy } from "/heavens/src/data/esoteric-lexicon.js";
 import { createLayoutRenderer } from "/heavens/src/layout/layout-renderer.js";
 import { createHeavensEngine } from "/heavens/src/render/engine.js";
-import {
+import * as worldLocationPicker from "/heavens/src/ui/world-location-picker.js";
+const {
   attachWorldLocationPicker,
   resolveTimezoneForDate,
-} from "/heavens/src/ui/world-location-picker.js";
+  parseDirectCoordinates,
+} = worldLocationPicker;
+
+function inferIanaTzForCoords(latDeg, lonDeg) {
+  if (typeof worldLocationPicker.inferNearestIanaTz === "function") {
+    return worldLocationPicker.inferNearestIanaTz(latDeg, lonDeg);
+  }
+  if (typeof parseDirectCoordinates === "function") {
+    const direct = parseDirectCoordinates(`${latDeg}, ${lonDeg}`);
+    if (direct?.ianaTz) return direct.ianaTz;
+  }
+  return null;
+}
 
 import {
   buildCheckoutArtworkBundle,
@@ -285,13 +298,15 @@ function parseUrlHydration() {
     const rawLabel = String(p.get("label") || p.get("city") || "").trim().slice(0, 72);
     const label = rawLabel || `${latDeg.toFixed(2)}°, ${lonDeg.toFixed(2)}°`;
     const shortTitle = label.split(",")[0].trim().toUpperCase().slice(0, 32) || "CUSTOM SKY";
+    const rawIanaTz = String(p.get("ianaTz") || "").trim();
+    const ianaTz = rawIanaTz || inferIanaTzForCoords(latDeg, lonDeg);
     out.location = {
       label,
       locationName: label.toUpperCase(),
       titleLocation: shortTitle,
       latDeg,
       lonDeg,
-      ianaTz: p.get("ianaTz") || null,
+      ianaTz,
       tzOffsetStr: "+00:00",
       tzLabel: "UTC",
     };
@@ -323,52 +338,94 @@ function parseUrlHydration() {
 function buildNatalMagicSquareSummary(birthChart, state) {
   if (!birthChart) return null;
   const asText = (g) => (g ? String(g).replace(/\uFE0F/g, "").replace(/([\u2600-\u27BF])/g, "$1\uFE0E") : "");
+  const exactTime = Boolean(state.useExactTime) && !birthChart.timeUnknown;
   const cells = [];
   const placements = Array.isArray(birthChart.placements) ? birthChart.placements : [];
-  for (const p of placements) {
-    const degVal = toFiniteNumberOrNull(p.degInSign);
+  const byName = new Map(placements.map((p) => [p.name, p]));
+
+  const fmtWholeDeg = (obj, isRx = false) => {
+    const degVal = toFiniteNumberOrNull(obj?.degInSign);
+    return degVal !== null ? `${Math.floor(Math.max(0, degVal))}°${isRx ? "℞" : ""}` : "";
+  };
+
+  // Slots 0–2 MUST be Sun, Moon, and Ascendant (or South Node on Noon Chart) to match
+  // renderEsotericMagicSquareCanvas luminary/angle dashed frame (slots 0..2)!
+  const sunP = byName.get("Sun");
+  if (birthChart.sunSign || sunP) {
     cells.push({
-      glyph: asText(p.symbol || "✦"),
-      signGlyph: asText(p.glyph || ""),
-      degLabel: degVal !== null ? `${Math.floor(degVal)}°${p.isRetrograde ? "℞" : ""}` : "",
+      body: "Sun",
+      glyph: asText("☉"),
+      signGlyph: asText(birthChart.sunSign?.glyph || sunP?.glyph || ""),
+      degLabel: fmtWholeDeg(birthChart.sunSign || sunP),
     });
   }
-
-  // Slot 11: True North Node
-  if (birthChart.northNodeSign) {
-    const nnDeg = toFiniteNumberOrNull(birthChart.northNodeSign.degInSign);
+  const moonP = byName.get("Moon");
+  if (birthChart.moonSign || moonP) {
     cells.push({
-      glyph: asText("☊"),
-      signGlyph: asText(birthChart.northNodeSign.glyph || ""),
-      degLabel: nnDeg !== null ? `${Math.floor(nnDeg)}°` : "",
+      body: "Moon",
+      glyph: asText("☽"),
+      signGlyph: asText(birthChart.moonSign?.glyph || moonP?.glyph || ""),
+      degLabel: fmtWholeDeg(birthChart.moonSign || moonP),
     });
   }
-
-  // Slot 12: Ascendant ONLY when exact birth time is known (Law 3); otherwise South Node
-  if (state.useExactTime && birthChart.risingSign) {
-    const ascDeg = toFiniteNumberOrNull(birthChart.risingSign.degInSign);
+  // Slot 2: Ascendant ONLY when exact birth time is known (Law 3); otherwise True South Node
+  if (exactTime && birthChart.risingSign) {
     cells.push({
+      body: "Ascendant",
       glyph: "ASC",
       signGlyph: asText(birthChart.risingSign.glyph || ""),
-      degLabel: ascDeg !== null ? `${Math.floor(ascDeg)}°` : "",
+      degLabel: fmtWholeDeg(birthChart.risingSign),
     });
   } else if (birthChart.southNodeSign) {
-    const snDeg = toFiniteNumberOrNull(birthChart.southNodeSign.degInSign);
     cells.push({
+      body: "South Node",
       glyph: asText("☋"),
       signGlyph: asText(birthChart.southNodeSign.glyph || ""),
-      degLabel: snDeg !== null ? `${Math.floor(snDeg)}°` : "",
+      degLabel: fmtWholeDeg(birthChart.southNodeSign),
     });
+  }
+  // Slot 3: True North Node
+  if (birthChart.northNodeSign) {
+    cells.push({
+      body: "North Node",
+      glyph: asText("☊"),
+      signGlyph: asText(birthChart.northNodeSign.glyph || ""),
+      degLabel: fmtWholeDeg(birthChart.northNodeSign),
+    });
+  }
+  // Slots 4–11: Mercury through Pluto
+  for (const bodyName of ["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
+    const p = byName.get(bodyName);
+    if (!p) continue;
+    cells.push({
+      body: bodyName,
+      glyph: asText(p.symbol || "✦"),
+      signGlyph: asText(p.glyph || ""),
+      degLabel: fmtWholeDeg(p, p.isRetrograde),
+      isRetrograde: Boolean(p.isRetrograde),
+    });
+  }
+
+  // Element Tally SSOT from astrology.js (10 planets + Rising + MC = 12 exact / 10 Noon)
+  const elementTally = { Fire: 0, Air: 0, Earth: 0, Water: 0 };
+  if (birthChart.elementTally && typeof birthChart.elementTally === "object") {
+    for (const el of ["Fire", "Air", "Earth", "Water"]) {
+      const v = toFiniteNumberOrNull(birthChart.elementTally[el]);
+      elementTally[el] = v !== null ? Math.round(v) : 0;
+    }
   }
 
   return {
-    epochLabel: formatRomanEpoch(state.dateStr),
+    romanEpoch: formatRomanEpoch(state.dateStr),
+    useExactTime: exactTime,
+    timeUnknown: !exactTime,
     sunGlyph: asText(birthChart.sunSign?.glyph || "☉"),
     sunSign: birthChart.sunSign?.name || "SOL",
     moonSign: birthChart.moonSign?.name || "",
-    risingSign: state.useExactTime && birthChart.risingSign ? birthChart.risingSign.name : "",
+    risingSign: exactTime && birthChart.risingSign ? birthChart.risingSign.name : "",
     footerLabel: `${state.location.titleLocation || "EARTH"} · PATHFINDR`,
     cells: cells.slice(0, 12),
+    elementTally,
   };
 }
 
@@ -537,6 +594,17 @@ export async function mountCelestialArtStudio({
   function resolveConstellation(token) {
     if (!token) return null;
     if (token === "__SUN_SIGN__") {
+      // Law 3: Prefer the verified astronomical IAU host constellation of the Sun
+      // (which can differ from the tropical Zodiac sign due to ~24° axial precession)
+      const sunHostEntity = state.birthChart?.sunSign?.iauHostEntityIndex;
+      if (Number.isInteger(sunHostEntity) && conByEntity.has(sunHostEntity)) {
+        return conByEntity.get(sunHostEntity);
+      }
+      const sunHostCode = state.birthChart?.sunSign?.iauHostCode;
+      if (sunHostCode) {
+        const hostCon = conByToken.get(String(sunHostCode).toLowerCase());
+        if (hostCon) return hostCon;
+      }
       const signMeta = ZODIAC_SIGNS.find((z) => z.name === state.sunSign);
       if (signMeta?.iauCode) {
         return conByToken.get(signMeta.iauCode.toLowerCase()) || null;
@@ -1189,6 +1257,7 @@ export async function mountCelestialArtStudio({
         city: state.location.label,
         preset: state.presetId,
       });
+      if (state.location.ianaTz) params.set("ianaTz", state.location.ianaTz);
       if (state.useExactTime) params.set("time", state.timeStr);
       ctaLink.setAttribute("href", `/heavens/?${params.toString()}`);
     }
@@ -1327,10 +1396,12 @@ export async function mountCelestialArtStudio({
     const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(state.dateStr)
       ? state.dateStr
       : getLocalTodayDateStr();
+    // Noon-Chart consistency: when exact birth time is unknown, both the sky plate AND
+    // natal ephemeris use 12:00:00 (matching /heavens Noon Chart — zero 135°/5° Moon split!)
     const safeHm = state.useExactTime && /^\d{2}:\d{2}/.test(state.timeStr)
       ? state.timeStr.slice(0, 5)
-      : "21:00";
-    const plateFullTime = `${safeHm}:00`;
+      : "12:00";
+    const plateFullTime = state.useExactTime ? `${safeHm}:00` : "12:00:00";
     const chartFullTime = state.useExactTime ? plateFullTime : "12:00:00";
 
     const tz = resolveTimezoneForDate(loc.ianaTz, safeDate, loc.lonDeg, plateFullTime);
@@ -1402,6 +1473,7 @@ export async function mountCelestialArtStudio({
       dateStr: safeDate,
       timeStr: safeHm,
       useExactTime: state.useExactTime,
+      timeUnknown: !state.useExactTime,
       location: loc,
       customName: state.customName,
       customTitle: state.customTitle,

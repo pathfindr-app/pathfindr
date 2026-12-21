@@ -6,7 +6,7 @@
  *   - `GET`    — List all personalized guides delivered to the signed-in user's
  *                Map of the Heavens account (re-signing all audio URLs fresh!).
  *   - `POST`   — Validate via 4-Level Runtime QA Gate, synthesize requested
- *                steps (deduplicated, max 3 per call), re-verify Tier 3 & 4
+ *                steps (deduplicated, max 1 per call), re-verify Tier 3 & 4
  *                post-audio QA, and persist to `public.personalized_guides`
  *                (preview-key requests return an ephemeral receipt without
  *                touching FK-bound `auth.users` rows).
@@ -23,7 +23,7 @@ const {
   transcribeWordTimings,
 } = require('../heavens/server/gemini-audio.cjs');
 const { alignBeatsToWordTimings } = require('../heavens/server/beat-aligner.cjs');
-const { runFourLevelGuideQA } = require('../heavens/server/guide-qa-gate.cjs');
+const { runFourLevelGuideQA, toFiniteNumberOrNull } = require('../heavens/server/guide-qa-gate.cjs');
 const {
   isValidCacheKey,
   isValidChartSignature,
@@ -43,6 +43,83 @@ const ALLOWED_GUIDE_MODES = new Set([
   'monthly_leda',
   'natal_intro',
 ]);
+const CANONICAL_ZODIAC_SIGNS = new Set([
+  'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
+  'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
+]);
+
+function parseSignDegreeInRange(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw >= 0 && raw < 30 ? raw : NaN;
+  }
+  const s = String(raw).trim();
+  if (!s) return NaN;
+  const m = s.match(/^(-?\d+(?:\.\d+)?)\s*(?:\u00b0(?:\s*\d{1,2}['\u2032]?)?|deg(?:ree)?s?)?$/i);
+  if (!m) return NaN;
+  const n = toFiniteNumberOrNull(m[1]);
+  if (n === null || n < 0 || n >= 30) return NaN;
+  return n;
+}
+
+function isValidIsoCalendarDate(str) {
+  const m = String(str || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+/**
+ * Lightweight server-side astronomical sanity validation on `tour.chartFacts`
+ * before spending Gemini TTS/STT quota.
+ */
+function validateChartFactsSanity(chartFacts) {
+  const errors = [];
+  if (!chartFacts || typeof chartFacts !== 'object') {
+    return { valid: true, errors };
+  }
+
+  if (chartFacts.birthDate != null && !isValidIsoCalendarDate(chartFacts.birthDate)) {
+    errors.push(`Invalid chartFacts.birthDate "${chartFacts.birthDate}" (expected valid YYYY-MM-DD).`);
+  }
+  if (chartFacts.sunSign != null && !CANONICAL_ZODIAC_SIGNS.has(chartFacts.sunSign)) {
+    errors.push(`Invalid chartFacts.sunSign "${chartFacts.sunSign}".`);
+  }
+  if (chartFacts.moonSign != null && !CANONICAL_ZODIAC_SIGNS.has(chartFacts.moonSign)) {
+    errors.push(`Invalid chartFacts.moonSign "${chartFacts.moonSign}".`);
+  }
+  if (chartFacts.sunDeg != null && Number.isNaN(parseSignDegreeInRange(chartFacts.sunDeg))) {
+    errors.push(`Invalid chartFacts.sunDeg "${chartFacts.sunDeg}" (expected 0..29\u00b0).`);
+  }
+  if (chartFacts.moonDeg != null && Number.isNaN(parseSignDegreeInRange(chartFacts.moonDeg))) {
+    errors.push(`Invalid chartFacts.moonDeg "${chartFacts.moonDeg}" (expected 0..29\u00b0).`);
+  }
+
+  if (chartFacts.timeUnknown === false) {
+    if (chartFacts.birthDate != null && !CANONICAL_ZODIAC_SIGNS.has(chartFacts.risingSign)) {
+      errors.push(`Exact-time chart with birthDate requires a valid canonical chartFacts.risingSign (found "${chartFacts.risingSign}").`);
+    } else if (chartFacts.risingSign != null && !CANONICAL_ZODIAC_SIGNS.has(chartFacts.risingSign)) {
+      errors.push(`Invalid chartFacts.risingSign "${chartFacts.risingSign}".`);
+    }
+    if (chartFacts.risingDeg != null && Number.isNaN(parseSignDegreeInRange(chartFacts.risingDeg))) {
+      errors.push(`Invalid chartFacts.risingDeg "${chartFacts.risingDeg}" (expected 0..29\u00b0).`);
+    }
+    for (const hKey of ['sunHouse', 'moonHouse']) {
+      if (chartFacts[hKey] != null) {
+        const hVal = toFiniteNumberOrNull(chartFacts[hKey]);
+        if (hVal === null || !Number.isInteger(hVal) || hVal < 1 || hVal > 12) {
+          errors.push(`Invalid chartFacts.${hKey} "${chartFacts[hKey]}" (expected integer 1..12).`);
+        }
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
 
 function isOriginAllowed(origin) {
   if (!origin) return true;
@@ -195,6 +272,17 @@ function createPersonalGuideHandler(deps = {}) {
       }
 
       store.assertCanGenerate(authCtx, tourMode);
+
+      // 0. Server-side astronomical sanity cross-check on chartFacts BEFORE running QA / spending TTS quota
+      const factsSanity = validateChartFactsSanity(tour.chartFacts);
+      if (!factsSanity.valid) {
+        return reply(400, {
+          ok: false,
+          code: 'INVALID_CHART_FACTS',
+          error: `Malformed or impossible astronomical chartFacts: ${factsSanity.errors[0]}`,
+          details: factsSanity.errors,
+        });
+      }
 
       // 1. Pre-synthesis 4-Level QA Gate (blocks malformed, leaked, PII-containing, or inaccurate tours)
       const preQA = runFourLevelGuideQA(tour);
@@ -463,3 +551,4 @@ function createPersonalGuideHandler(deps = {}) {
 const handler = createPersonalGuideHandler();
 module.exports = handler;
 module.exports.createPersonalGuideHandler = createPersonalGuideHandler;
+module.exports.validateChartFactsSanity = validateChartFactsSanity;

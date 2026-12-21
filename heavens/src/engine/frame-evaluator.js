@@ -27,7 +27,11 @@ import {
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
-import { eclipticLonLatToJ2000Vec } from "../ephemeris/ephemeris.js";
+import {
+  computeBodyJ2000UnitVec,
+  computeDeltaTSec,
+  eclipticLonLatToJ2000Vec,
+} from "../ephemeris/ephemeris.js";
 import {
   FULL_DISC_LOCKED_MODES,
   MAX_GUIDED_APERTURE_ZOOM,
@@ -45,12 +49,48 @@ function clamp01(v) {
   return Math.max(0, Math.min(1, n));
 }
 
-function projectLonToHorizon(lonDeg, skyState) {
-  const safeLon = mod360(lonDeg);
-  if (safeLon === null || !skyState?.skyMatrix) return null;
-  const jdUtc = toFiniteNumberOrNull(skyState.jdUtc) ?? 2461392.5;
-  const obl = toFiniteNumberOrNull(skyState.obliquityDeg) ?? 23.43929111;
-  const vec = eclipticLonLatToJ2000Vec(safeLon, 0.0, jdUtc, obl);
+const EPHEMERIS_3D_BODIES = new Set([
+  "Sun", "Moon", "Mercury", "Venus", "Mars",
+  "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+]);
+
+function isValidJ2000Vec(v) {
+  return Boolean(
+    v &&
+    v.length >= 3 &&
+    toFiniteNumberOrNull(v[0]) !== null &&
+    toFiniteNumberOrNull(v[1]) !== null &&
+    toFiniteNumberOrNull(v[2]) !== null
+  );
+}
+
+/**
+ * Project a celestial body onto the observer's live horizon using its true 3D
+ * `j2000Vec` (preserving ecliptic latitude β — e.g. Pluto's 17.1° and Moon's
+ * 5.1° inclination) before falling back to `eclipticLonLatToJ2000Vec(..., 0)`
+ * only for ecliptic chart angles (Ascendant/MC) where β === 0° by definition.
+ */
+function projectBodyToHorizon({
+  bodyName = null,
+  lonDeg = null,
+  j2000Vec = null,
+  jdUtcOverride = null,
+  skyState = null,
+} = {}) {
+  if (!skyState?.skyMatrix) return null;
+  let vec = isValidJ2000Vec(j2000Vec) ? j2000Vec : null;
+  const jdRef = toFiniteNumberOrNull(jdUtcOverride) ?? toFiniteNumberOrNull(skyState.jdUtc) ?? 2461392.5;
+  if (!vec && bodyName && EPHEMERIS_3D_BODIES.has(bodyName)) {
+    const dtSec = toFiniteNumberOrNull(computeDeltaTSec(jdRef)) ?? 69.2;
+    const computed = computeBodyJ2000UnitVec(bodyName, jdRef + dtSec / 86400.0);
+    if (isValidJ2000Vec(computed)) vec = computed;
+  }
+  if (!vec) {
+    const safeLon = mod360(lonDeg);
+    if (safeLon === null) return null;
+    const obl = toFiniteNumberOrNull(skyState.obliquityDeg) ?? 23.43929111;
+    vec = eclipticLonLatToJ2000Vec(safeLon, 0.0, jdRef, obl);
+  }
   const hz = projectJ2000ToLiveAltAz(vec, skyState.skyMatrix);
   if (!hz) return null;
   const altDeg = toFiniteNumberOrNull(hz.altDeg);
@@ -326,7 +366,11 @@ export function evaluateEngineFrame({
   const effSweepT = endYear !== startYear
     ? Math.max(0, Math.min(1, (currentYear - startYear) / (endYear - startYear)))
     : (isTimeTravel ? frac : 1.0);
-  const yearLabel = currentYear <= 0 ? `${Math.abs(currentYear)} BCE` : `${currentYear} CE`;
+  const yearLabel = currentYear === 0
+    ? "1 BCE"
+    : currentYear < 0
+      ? `${Math.abs(currentYear)} BCE`
+      : `${currentYear} CE`;
   const driftDeg = Number(((isTimeTravel || overrideYr !== null) ? effSweepT * 30.4 : 30.4).toFixed(1));
   const precession = {
     active: isPrecBeat,
@@ -358,9 +402,16 @@ export function evaluateEngineFrame({
   // 8. Law B — Automatic Below-Horizon Planet-Colored Emissive Rim Beacons
   const rawBeacons = [];
   const seenBeaconBody = new Set();
-  const maybeAddRimBeacon = (bodyName, lonDeg, signName, role = "live") => {
+  const birthEpochJdUtc = toFiniteNumberOrNull(natalChart?.timeState?.jdUtc);
+  const maybeAddRimBeacon = (bodyName, lonDeg, signName, role = "live", j2000Vec = null, jdUtcOverride = null) => {
     if (!bodyName || seenBeaconBody.has(`${role}:${bodyName}`)) return;
-    const proj = projectLonToHorizon(lonDeg, skyState);
+    const proj = projectBodyToHorizon({
+      bodyName,
+      lonDeg,
+      j2000Vec,
+      jdUtcOverride: jdUtcOverride ?? (role === "natal" ? birthEpochJdUtc : null),
+      skyState,
+    });
     if (!proj || proj.visible) return;
     seenBeaconBody.add(`${role}:${bodyName}`);
     rawBeacons.push({
@@ -398,40 +449,62 @@ export function evaluateEngineFrame({
     });
   }
 
-  // Automatically check ALL active live bodies against skyState
+  // Automatically check ALL active live bodies against skyState using true 3D j2000Vec
   if (skyState?.skyMatrix) {
     const livePlanets = Array.isArray(skyState.planets) ? skyState.planets : [];
     for (const lb of mentions.liveBodies) {
       const pObj = livePlanets.find((p) => p?.name === lb);
       const lon = mod360(pObj?.eclLonDeg ?? (dir.aspectBeam?.fromBody === lb ? dir.aspectBeam.fromLonDeg : null));
-      if (lon !== null) maybeAddRimBeacon(lb, lon, pObj?.sign || dir.aspectBeam?.fromSign || "", "live");
+      if (lon !== null || isValidJ2000Vec(pObj?.j2000Vec)) {
+        maybeAddRimBeacon(lb, lon, pObj?.sign || dir.aspectBeam?.fromSign || "", "live", pObj?.j2000Vec || null, skyState.jdUtc);
+      }
     }
-    // Check ALL mentioned natal bodies (Sun, Moon, Rising, MC, placements) for below-horizon rim beacons!
+    // Check ALL mentioned natal bodies (Sun, Moon, Rising, MC, placements) using true birth-epoch 3D j2000Vec!
     const resolveNatalLonAndSign = (nb) => {
       if (!natalChart) return null;
-      if (nb === "Sun" && natalChart.sunSign) return { lon: natalChart.sunSign.eclLonDeg, sign: natalChart.sunSign.name };
-      if (nb === "Moon" && natalChart.moonSign) return { lon: natalChart.moonSign.eclLonDeg, sign: natalChart.moonSign.name };
-      if (nb === "Rising" && !isNoon && natalChart.risingSign) return { lon: natalChart.risingSign.eclLonDeg, sign: natalChart.risingSign.name };
-      if (nb === "MC" && !isNoon && natalChart.mcSign) return { lon: natalChart.mcSign.eclLonDeg, sign: natalChart.mcSign.name };
       const p = (natalChart.placements || []).find((x) => x?.name === nb);
-      return p ? { lon: p.eclLonDeg, sign: p.sign } : null;
+      if (nb === "Sun" && natalChart.sunSign) {
+        return { lon: natalChart.sunSign.eclLonDeg, sign: natalChart.sunSign.name, j2000Vec: p?.j2000Vec || natalChart.sunSign.j2000Vec || null };
+      }
+      if (nb === "Moon" && natalChart.moonSign) {
+        return { lon: natalChart.moonSign.eclLonDeg, sign: natalChart.moonSign.name, j2000Vec: p?.j2000Vec || natalChart.moonSign.j2000Vec || null };
+      }
+      if (nb === "Rising" && !isNoon && natalChart.risingSign) {
+        return { lon: natalChart.risingSign.eclLonDeg, sign: natalChart.risingSign.name, j2000Vec: natalChart.risingSign.j2000Vec || null };
+      }
+      if (nb === "MC" && !isNoon && natalChart.mcSign) {
+        return { lon: natalChart.mcSign.eclLonDeg, sign: natalChart.mcSign.name, j2000Vec: natalChart.mcSign.j2000Vec || null };
+      }
+      return p ? { lon: p.eclLonDeg, sign: p.sign, j2000Vec: p.j2000Vec || null } : null;
     };
     if (dir.aspectBeam?.toNatalBody && dir.aspectBeam?.toLonDeg != null) {
-      maybeAddRimBeacon(dir.aspectBeam.toNatalBody, dir.aspectBeam.toLonDeg, dir.aspectBeam.toSign || "", "natal");
+      const beamNatal = resolveNatalLonAndSign(dir.aspectBeam.toNatalBody);
+      maybeAddRimBeacon(
+        dir.aspectBeam.toNatalBody,
+        dir.aspectBeam.toLonDeg,
+        dir.aspectBeam.toSign || beamNatal?.sign || "",
+        "natal",
+        beamNatal?.j2000Vec || null,
+        birthEpochJdUtc
+      );
     }
     for (const nb of mentions.natalBodies) {
       const info = resolveNatalLonAndSign(nb);
-      if (info && info.lon != null) maybeAddRimBeacon(nb, info.lon, info.sign || "", "natal");
+      if (info && (info.lon != null || isValidJ2000Vec(info.j2000Vec))) {
+        maybeAddRimBeacon(nb, info.lon, info.sign || "", "natal", info.j2000Vec || null, birthEpochJdUtc);
+      }
     }
     // Check all element natal placements in Elements mode
     if (isElemBeat) {
       for (const ep of elPlacements) {
-        maybeAddRimBeacon(ep.name, ep.lonDeg, ep.sign, "natal");
+        const info = resolveNatalLonAndSign(ep.name);
+        maybeAddRimBeacon(ep.name, ep.lonDeg, ep.sign, "natal", info?.j2000Vec || null, birthEpochJdUtc);
       }
     }
     // Check cusp placement in Cusp Gate mode
     if (visualMode === "cusp_gate" && mentions.cusp?.eclLonDeg != null) {
-      maybeAddRimBeacon(mentions.cusp.body, mentions.cusp.eclLonDeg, mentions.cusp.sign, "natal");
+      const info = resolveNatalLonAndSign(mentions.cusp.body);
+      maybeAddRimBeacon(mentions.cusp.body, mentions.cusp.eclLonDeg, mentions.cusp.sign, "natal", info?.j2000Vec || null, birthEpochJdUtc);
     }
   }
   const rimBeacons = deconflictRimBeacons(rawBeacons);
@@ -510,11 +583,20 @@ export function evaluateEngineFrame({
     };
   }
 
+  const birthIsoUtc = natalChart?.timeState?.isoUtc
+    || (birthProfile?.dateStr
+      ? `${String(birthProfile.dateStr).slice(0, 10)}T${String(birthProfile.timeStr || "12:00:00").slice(0, 8)}Z`
+      : null);
+  const liveIsoUtc = beat?.realDate?.iso
+    || dir.observationIso
+    || (skyState?.dateStr ? `${skyState.dateStr}T${skyState.timeStr || "20:00"}:00Z` : null);
+  const isBirthEpoch = epochKind === "birth_natal";
   const epoch = {
     kind: epochKind,
-    isoUtc: beat?.realDate?.iso || dir.observationIso || (skyState?.dateStr ? `${skyState.dateStr}T${skyState.timeStr || "20:00"}:00Z` : null),
-    jdUtc: toFiniteNumberOrNull(skyState?.jdUtc),
-    dateIso: snapDateIso,
+    isoUtc: isBirthEpoch ? (birthIsoUtc || liveIsoUtc) : liveIsoUtc,
+    birthIsoUtc,
+    jdUtc: isBirthEpoch ? (birthEpochJdUtc ?? toFiniteNumberOrNull(skyState?.jdUtc)) : toFiniteNumberOrNull(skyState?.jdUtc),
+    dateIso: isBirthEpoch && birthProfile?.dateStr ? String(birthProfile.dateStr).slice(0, 10) : snapDateIso,
     dateUpper: clock.dateLabel,
     kicker: clock.kicker,
     subLabel: clock.subLabel,

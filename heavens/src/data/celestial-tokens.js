@@ -128,7 +128,7 @@ export const ENGRAVING_TOKENS = Object.freeze({
 });
 
 // ---------------------------------------------------------------------------
-// 2. Hex -> Linear RGB Converter (for Three.js WebGL Materials & Vertex Buffers)
+// 2. Hex -> Normalized sRGB [0..1] Converter (for Three.js WebGL Materials & Vertex Buffers)
 // ---------------------------------------------------------------------------
 export function hexToRgb01(hex) {
   const clean = String(hex || "").replace(/^#/, "");
@@ -226,7 +226,7 @@ export function resolvePlanetToken(bodyName, { isLightPaper = false, role = "liv
 // ---------------------------------------------------------------------------
 export const CANONICAL_SIGIL_PATHS_24 = Object.freeze({
   Sun: `<circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.55"/><circle cx="12" cy="12" r="1.55" fill="currentColor"/><line x1="12" y1="3.2" x2="12" y2="5.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><line x1="12" y1="18.9" x2="12" y2="20.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><line x1="3.2" y1="12" x2="5.1" y2="12" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/><line x1="18.9" y1="12" x2="20.8" y2="12" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>`,
-  Moon: `<path d="M14.8 4.8 A7.2 7.2 0 1 0 14.8 19.2 A5.5 5.5 0 1 1 14.8 4.8 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`,
+  Moon: `<path d="M9.2 4.8 A7.2 7.2 0 1 1 9.2 19.2 A5.5 7.2 0 1 0 9.2 4.8 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`,
   Mercury: `<path d="M8.3 4.2 C8.5 6.8 10.1 7.6 12 7.6 C13.9 7.6 15.5 6.8 15.7 4.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="11.4" r="3.75" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="15.2" x2="12" y2="20.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8.6" y1="18.0" x2="15.4" y2="18.0" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>`,
   Venus: `<circle cx="12" cy="9.2" r="4.4" fill="none" stroke="currentColor" stroke-width="1.55"/><line x1="12" y1="13.6" x2="12" y2="20.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><line x1="8.3" y1="17.3" x2="15.7" y2="17.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
   Mars: `<circle cx="9.8" cy="14.2" r="4.5" fill="none" stroke="currentColor" stroke-width="1.55"/><line x1="13.0" y1="11.0" x2="19.1" y2="4.9" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><polyline points="14.4,4.9 19.1,4.9 19.1,9.6" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>`,

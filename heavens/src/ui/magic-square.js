@@ -6,7 +6,7 @@
  *   1. `renderNatalMagicSquareHtml(natalChart, opts)`:
  *      Shirt-style esoteric 4×3 Natal Chart Matrix displaying all real placements
  *      (Sun, Moon, Rising, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune,
- *      Pluto, North Node) with canonical planet glyphs, zodiac signs, whole degrees,
+ *      Pluto, MC) with canonical planet glyphs, zodiac signs, whole degrees,
  *      and element indicators — illuminating synchronously when narration mentions
  *      any planet, sign, constellation, or element!
  *   2. `renderInstrumentClockHtml(clockState)`:
@@ -148,7 +148,13 @@ export function renderNatalMagicSquareHtml(natalChart, opts = {}) {
     }
   } else {
     for (const c of cells) {
-      if (c.element && c.body !== "NorthNode" && c.body !== "Rising" && Object.hasOwn(elemCounts, c.element)) {
+      // Match astrology.js SSOT: 10 planets + Rising + MC (12 exact / 10 Noon)
+      if (
+        c.element &&
+        c.body !== "NorthNode" &&
+        (!isNoon || (c.body !== "Rising" && c.body !== "MC")) &&
+        Object.hasOwn(elemCounts, c.element)
+      ) {
         elemCounts[c.element] += 1;
       }
     }

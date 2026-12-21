@@ -10,7 +10,16 @@
  */
 
 import { computeBirthChart } from "../ephemeris/astrology.js";
-import { buildSkyMatrix, computePluto, computeSolarSystem, computeTimeState, dateToJdUtc, eclipticLonLatToJ2000Vec } from "../ephemeris/ephemeris.js";
+import {
+  buildSkyMatrix,
+  computeBodyJ2000UnitVec,
+  computeDeltaTSec,
+  computePluto,
+  computeSolarSystem,
+  computeTimeState,
+  dateToJdUtc,
+  eclipticLonLatToJ2000Vec,
+} from "../ephemeris/ephemeris.js";
 import { projectJ2000ToLiveAltAz, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 import { compileEpisode } from "./story-engine.js";
 import { evaluateEngineFrame } from "./frame-evaluator.js";
@@ -96,9 +105,10 @@ function buildHeadlessSkyState({ isoDateStr, latDeg, lonDeg, tzOffsetStr = "+00:
   const ms = Date.parse(safeIso);
   const jdUtc = Number.isFinite(ms) ? (ms / 86400000.0 + 2440587.5) : dateToJdUtc("2026-12-18", "20:00:00", "+00:00");
   const ts = computeTimeState({ jdUtc, lonDeg: toFiniteNumberOrNull(lonDeg) ?? 0, tzOffsetStr });
-  const skyMatrix = buildSkyMatrix(ts.lstDeg, toFiniteNumberOrNull(latDeg) ?? 0, jdUtc);
-  const planets = computeSolarSystem(ts, toFiniteNumberOrNull(latDeg) ?? 0);
-  const pluto = computePluto(ts);
+  const safeLat = toFiniteNumberOrNull(latDeg) ?? 0;
+  const skyMatrix = buildSkyMatrix(ts.lstDeg, safeLat, jdUtc);
+  const planets = computeSolarSystem(ts, safeLat);
+  const pluto = computePluto(ts, safeLat);
   if (pluto && !planets.some((p) => p.name === "Pluto")) planets.push(pluto);
   return {
     jdUtc,
@@ -147,11 +157,17 @@ export function verifyCompiledStoryEndToEnd({
     const lesson = course.lessons[lIdx];
     for (let sIdx = 0; sIdx < lesson.steps.length; sIdx++) {
       const step = lesson.steps[sIdx];
-      // Check pronoun discipline on step narration
+      // Check pronoun discipline on step narration across BOTH "self" and "other" modes
       if (readingFor === "self" && displayName) {
         const possRe = new RegExp(`\\b${displayName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[’']s\\b`, "i");
         if (possRe.test(step.narrationScript || "")) {
           pushViolation("PRONOUN_LEAK", step.clipId, `Self mode leaked third-person possessive "${displayName}'s" in narration.`);
+        }
+      } else if (readingFor === "other" && displayName) {
+        const leakedSelfChartRe = /\byour\s+(?:natal|birth(?:\s+(?:sky|chart|horizon|time|moment))?|Sun\s+sign|Moon\s+sign|Rising\s+sign|Ascendant|Midheaven)\b/i;
+        const mLeak = (step.narrationScript || "").match(leakedSelfChartRe);
+        if (mLeak) {
+          pushViolation("PRONOUN_LEAK", step.clipId, `Other mode ("${displayName}") leaked second-person chart possessive "${mLeak[0]}" in narration.`);
         }
       }
 
@@ -278,12 +294,24 @@ export function verifyCompiledStoryEndToEnd({
         // Law 9: Non-Vacuous Automatic Below-Horizon Rim Beacon Proof!
         // Independently project EVERY active live AND natal body (aspectBeam, elements, cusp, AND mentions)
         // through skyMatrix: if enuZ <= 0.02, a planet-colored rim beacon MUST exist with valid colorHex & glyph!
-        const resolveNatalLon = (nb) => {
-          if (nb === "Sun") return toFiniteNumberOrNull(natalChart?.sunSign?.eclLonDeg);
-          if (nb === "Moon") return toFiniteNumberOrNull(natalChart?.moonSign?.eclLonDeg);
-          if (nb === "Rising" && !isNoon) return toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg);
-          if (nb === "MC" && !isNoon) return toFiniteNumberOrNull(natalChart?.mcSign?.eclLonDeg);
-          return toFiniteNumberOrNull((natalChart?.placements || []).find((p) => p?.name === nb)?.eclLonDeg);
+        const EPHEMERIS_3D_BODIES = new Set([
+          "Sun", "Moon", "Mercury", "Venus", "Mars",
+          "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+        ]);
+        const isValidVec3 = (v) => Boolean(
+          v && v.length >= 3 &&
+          toFiniteNumberOrNull(v[0]) !== null &&
+          toFiniteNumberOrNull(v[1]) !== null &&
+          toFiniteNumberOrNull(v[2]) !== null
+        );
+        const birthEpochJdUtc = toFiniteNumberOrNull(natalChart?.timeState?.jdUtc);
+        const resolveNatalInfo = (nb) => {
+          const p = (natalChart?.placements || []).find((x) => x?.name === nb);
+          if (nb === "Sun") return { lon: toFiniteNumberOrNull(natalChart?.sunSign?.eclLonDeg), vec: p?.j2000Vec || natalChart?.sunSign?.j2000Vec || null };
+          if (nb === "Moon") return { lon: toFiniteNumberOrNull(natalChart?.moonSign?.eclLonDeg), vec: p?.j2000Vec || natalChart?.moonSign?.j2000Vec || null };
+          if (nb === "Rising" && !isNoon) return { lon: toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg), vec: natalChart?.risingSign?.j2000Vec || null };
+          if (nb === "MC" && !isNoon) return { lon: toFiniteNumberOrNull(natalChart?.mcSign?.eclLonDeg), vec: natalChart?.mcSign?.j2000Vec || null };
+          return { lon: toFiniteNumberOrNull(p?.eclLonDeg), vec: p?.j2000Vec || null };
         };
         const activeBodiesToCheck = [
           ...(beat.sceneDirective?.aspectBeam ? [
@@ -293,14 +321,26 @@ export function verifyCompiledStoryEndToEnd({
           ...(fMid.visualMode === "elements" ? fMid.elements.placements.map((ep) => ({ name: ep.name, role: "natal", lonDeg: ep.lonDeg })) : []),
           ...(fMid.visualMode === "cusp_gate" && fMid.mentions.cusp ? [{ name: fMid.mentions.cusp.body, role: "natal", lonDeg: fMid.mentions.cusp.eclLonDeg }] : []),
           ...fMid.mentions.liveBodies.map((lb) => ({ name: lb, role: "live", lonDeg: null })),
-          ...fMid.mentions.natalBodies.map((nb) => ({ name: nb, role: "natal", lonDeg: resolveNatalLon(nb) })),
+          ...fMid.mentions.natalBodies.map((nb) => ({ name: nb, role: "natal", lonDeg: resolveNatalInfo(nb).lon })),
         ];
         for (const item of activeBodiesToCheck) {
           if (!item.name) continue;
           const pObj = item.role === "live" ? skyState.planets.find((p) => p.name === item.name) : null;
-          const lon = toFiniteNumberOrNull(item.lonDeg ?? pObj?.eclLonDeg);
-          if (lon === null) continue;
-          const vec = eclipticLonLatToJ2000Vec(lon, 0.0, skyState.jdUtc, skyState.obliquityDeg);
+          const natalInfo = item.role === "natal" ? resolveNatalInfo(item.name) : null;
+          const lon = toFiniteNumberOrNull(item.lonDeg ?? pObj?.eclLonDeg ?? natalInfo?.lon);
+          const jdRef = item.role === "natal" && birthEpochJdUtc !== null ? birthEpochJdUtc : skyState.jdUtc;
+          let vec = item.role === "live"
+            ? (isValidVec3(pObj?.j2000Vec) ? pObj.j2000Vec : null)
+            : (isValidVec3(natalInfo?.vec) ? natalInfo.vec : null);
+          if (!vec && EPHEMERIS_3D_BODIES.has(item.name)) {
+            const dtSec = toFiniteNumberOrNull(computeDeltaTSec(jdRef)) ?? 69.2;
+            const computed = computeBodyJ2000UnitVec(item.name, jdRef + dtSec / 86400.0);
+            if (isValidVec3(computed)) vec = computed;
+          }
+          if (!vec) {
+            if (lon === null) continue;
+            vec = eclipticLonLatToJ2000Vec(lon, 0.0, jdRef, skyState.obliquityDeg);
+          }
           const hz = projectJ2000ToLiveAltAz(vec, skyState.skyMatrix);
           const enuZ = hz && toFiniteNumberOrNull(hz.altDeg) !== null ? Math.sin((hz.altDeg * Math.PI) / 180) : 1.0;
           if (enuZ <= 0.02) {
@@ -331,6 +371,8 @@ export function verifyCompiledStoryEndToEnd({
         stepBeatVisuals.push({
           beatId,
           anchorPhrase: String(beat.anchorPhrase || "").trim(),
+          visualMode: fMid.visualMode,
+          collarMode: beat?.collar?.mode || "",
           backing,
         });
 
@@ -372,7 +414,7 @@ export function verifyCompiledStoryEndToEnd({
             }
           }
           const span = fullNarration.slice(startPos, endPos);
-          const { beatId, backing } = stepBeatVisuals[i];
+          const { beatId, visualMode: sbVisualMode, collarMode: sbCollarMode, backing } = stepBeatVisuals[i];
           if (/\b(?:slow\s+)?outer\s+planets?\b/i.test(span)) {
             const hasOuter = ["Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"].some((p) => backing.planets.has(p));
             if (!hasOuter) {
@@ -383,15 +425,22 @@ export function verifyCompiledStoryEndToEnd({
               );
             }
           }
-          if (!isNoon) {
-            const hMatch = span.match(/\bHouse\s+(1[0-2]|[1-9])\b/i);
-            if (hMatch && step.clipId !== "personal_m7_1" && step.clipId !== "personal_m7_2") {
-              const hNum = parseInt(hMatch[1], 10);
-              if (backing.houses.size > 0 && !backing.houses.has(hNum)) {
+          const hMatch = span.match(/\bHouse\s+(1[0-2]|[1-9])\b/i);
+          if (hMatch) {
+            const hNum = parseInt(hMatch[1], 10);
+            if (isNoon) {
+              pushViolation(
+                "NOON_CHART_HOUSE_CLAIM",
+                beatId,
+                `Time-unknown (Noon) chart narration claims "House ${hNum}" on beat "${beatId}".`
+              );
+            } else if (step.clipId !== "personal_m7_1" && step.clipId !== "personal_m7_2") {
+              const isHousesVisualBeat = sbVisualMode === "houses" || sbCollarMode === "houses_dial";
+              if ((backing.houses.size > 0 || isHousesVisualBeat) && !backing.houses.has(hNum)) {
                 pushViolation(
                   "CLAUSE_UNCOVERED_VISUAL",
                   beatId,
-                  `Narration clause names House ${hNum} while beat "${beatId}" highlights houses [${[...backing.houses].join(", ")}].`
+                  `Narration clause names House ${hNum} while beat "${beatId}" highlights houses [${[...backing.houses].join(", ") || "none"}].`
                 );
               }
             }

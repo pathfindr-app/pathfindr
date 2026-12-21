@@ -9,6 +9,7 @@
  * telescopic brightness, retrograde orbital geometry, and axial precession).
  */
 
+import { mod360, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 import {
   ASPECT_MEANINGS,
   BODY_MEANINGS,
@@ -66,8 +67,8 @@ export const CHART_PRIMER_LESSONS = Object.freeze([
     subtitle: "Why a tropical sign sits roughly one constellation west in the real sky",
     motif: "precession",
     body:
-      "Western astrology uses the Tropical Zodiac, which divides the Sun's annual path into twelve exact 30-degree seasonal slices anchored to the March equinox (0 degrees Aries). Earth's rotational axis slowly wobbles like a spinning top, shifting the equinoxes westward by about 24 degrees over the past two thousand years (axial precession). Because of that drift, the seasonal Tropical signs sit roughly one sign west of the astronomical star constellations carrying the same names. When Uranus stands in tropical Gemini, you will look toward the stars of Taurus to find its real position in the sky.",
-    formulaHint: "Tropical Zodiac = 30-degree seasonal calendar  |  IAU Constellations = real star patterns (~24 deg shifted)",
+      "Western astrology uses the Tropical Zodiac, which divides the Sun's annual path into twelve exact 30-degree seasonal slices anchored to the March equinox (0 degrees Aries). Earth's rotational axis slowly wobbles like a spinning top, shifting the equinoxes westward by about 28 degrees over the past two thousand years (roughly 24° since late antiquity) via axial precession. Because of that drift, the seasonal Tropical signs sit roughly one sign west of the astronomical star constellations carrying the same names. When Uranus stands in tropical Gemini, you will look toward the stars of Taurus to find its real position in the sky.",
+    formulaHint: "Tropical Zodiac = 30-degree seasonal calendar  |  IAU Constellations = real star patterns (~24–28 deg shifted)",
   }),
   Object.freeze({
     id: "daily-transits",
@@ -380,7 +381,7 @@ const DEFAULT_WESTWARD_CONSTELLATION = Object.freeze({
 });
 
 function isFiniteNum(val) {
-  return val != null && val !== "" && Number.isFinite(Number(val));
+  return toFiniteNumberOrNull(val) !== null;
 }
 
 function withArticle(bodyKey, fallbackTitle = "") {
@@ -412,13 +413,9 @@ function isGeometricPointKey(bodyKey) {
   );
 }
 
-function mod360(deg) {
-  const r = Number(deg) % 360;
-  return r < 0 ? r + 360 : r;
-}
-
 function lonToTropicalSign(eclLonDeg) {
   const lon = mod360(eclLonDeg);
+  if (lon === null) return null;
   const idx = Math.floor(lon / 30) % 12;
   const degInSign = lon - idx * 30;
   const wholeDeg = Math.floor(degInSign);
@@ -435,9 +432,12 @@ function lonToTropicalSign(eclLonDeg) {
   };
 }
 
-function getAstronomicalConstellationForLon(eclLonDeg, fallbackSignName = null) {
-  if (isFiniteNum(eclLonDeg)) {
-    const lon = mod360(eclLonDeg);
+function getAstronomicalConstellationForLon(eclLonDeg, fallbackSignName = null, iauHostName = null) {
+  if (typeof iauHostName === "string" && iauHostName.trim()) {
+    return iauHostName.trim();
+  }
+  const lon = mod360(eclLonDeg);
+  if (lon !== null) {
     for (const span of ECLIPTIC_IAU_SPANS) {
       if (lon >= span.start && lon < span.end) {
         return span.name;
@@ -449,7 +449,8 @@ function getAstronomicalConstellationForLon(eclLonDeg, fallbackSignName = null) 
 }
 
 function azimuthToCompass(azDeg) {
-  if (!isFiniteNum(azDeg)) return "the sky";
+  const az = mod360(azDeg);
+  if (az === null) return "the sky";
   const dirs = [
     "north",
     "northeast",
@@ -460,7 +461,7 @@ function azimuthToCompass(azDeg) {
     "west",
     "northwest",
   ];
-  const idx = Math.round(mod360(azDeg) / 45) % 8;
+  const idx = Math.round(az / 45) % 8;
   return `the ${dirs[idx]}`;
 }
 
@@ -485,8 +486,9 @@ function parseSignAndDegFromText(text) {
 }
 
 function formatWholeDeg(degInSign, degFormatted) {
-  if (isFiniteNum(degInSign)) {
-    return `${Math.floor(Number(degInSign))}\u00b0`;
+  const val = toFiniteNumberOrNull(degInSign);
+  if (val !== null) {
+    return `${Math.floor(val)}\u00b0`;
   }
   if (degFormatted) {
     const m = String(degFormatted).match(/(?<![.\d])(\d{1,2})\u00b0/);
@@ -521,27 +523,28 @@ function findNatalPointMeta(bodyKey, natalChart) {
     return {
       bodyKey,
       sign: z.name || placementMatch?.sign || null,
-      houseNum: z.house ?? placementMatch?.house ?? null,
-      eclLonDeg: isFiniteNum(z.eclLonDeg)
-        ? Number(z.eclLonDeg)
-        : (isFiniteNum(placementMatch?.eclLonDeg) ? Number(placementMatch.eclLonDeg) : null),
+      houseNum: natalChart.timeUnknown ? null : (z.house ?? placementMatch?.house ?? null),
+      eclLonDeg: toFiniteNumberOrNull(z.eclLonDeg) ?? toFiniteNumberOrNull(placementMatch?.eclLonDeg),
       degInSign: z.degInSign ?? null,
       degFormatted: z.degFormatted || placementMatch?.degFormatted || "",
       isRetrograde: Boolean(placementMatch?.isRetrograde),
+      iauHostName: z.iauHostName || placementMatch?.iauHostName || null,
     };
   }
   if (Array.isArray(natalChart.placements)) {
     const p = natalChart.placements.find((item) => normalizeBodyKey(item.name) === bodyKey);
     if (p) {
-      const z = isFiniteNum(p.eclLonDeg) ? lonToTropicalSign(p.eclLonDeg) : null;
+      const pLon = toFiniteNumberOrNull(p.eclLonDeg);
+      const z = pLon !== null ? lonToTropicalSign(pLon) : null;
       return {
         bodyKey,
         sign: p.sign || z?.name || null,
-        houseNum: p.house ?? null,
-        eclLonDeg: isFiniteNum(p.eclLonDeg) ? Number(p.eclLonDeg) : null,
+        houseNum: natalChart.timeUnknown ? null : (p.house ?? null),
+        eclLonDeg: pLon,
         degInSign: z?.degInSign ?? null,
         degFormatted: p.degFormatted || z?.degFormatted || "",
         isRetrograde: Boolean(p.isRetrograde),
+        iauHostName: p.iauHostName || null,
       };
     }
   }
@@ -550,7 +553,9 @@ function findNatalPointMeta(bodyKey, natalChart) {
 
 function findHouseForSign(signName, natalChart) {
   const cleanSign = normalizeSignKey(signName);
-  if (!cleanSign || !natalChart) return null;
+  if (!cleanSign || !natalChart || natalChart.timeUnknown === true || natalChart.profile?.timeUnknown === true) {
+    return null;
+  }
   if (Array.isArray(natalChart.houses)) {
     const found = natalChart.houses.find((h) => normalizeSignKey(h.sign) === cleanSign);
     if (found) return found.house;
@@ -571,16 +576,16 @@ function findSkyPlanet(bodyKey, skyState) {
 }
 
 function isBirthEpochSky(skyState, natalChart) {
-  const rawSky = skyState?.timeState?.jdUtc ?? skyState?.jdUtc;
-  const rawNatal = natalChart?.timeState?.jdUtc;
-  if (!isFiniteNum(rawSky) || !isFiniteNum(rawNatal)) return false;
-  return Math.abs(Number(rawSky) - Number(rawNatal)) < 1.0;
+  const rawSky = toFiniteNumberOrNull(skyState?.timeState?.jdUtc ?? skyState?.jdUtc);
+  const rawNatal = toFiniteNumberOrNull(natalChart?.timeState?.jdUtc);
+  if (rawSky === null || rawNatal === null) return false;
+  return Math.abs(rawSky - rawNatal) < 1.0;
 }
 
-function buildPrecessionSentence(bodyKey, bodyTitle, tropicalSignName, eclLonDeg) {
+function buildPrecessionSentence(bodyKey, bodyTitle, tropicalSignName, eclLonDeg, iauHostName = null) {
   const cleanSign = normalizeSignKey(tropicalSignName);
   if (!cleanSign) return "";
-  const starCon = getAstronomicalConstellationForLon(eclLonDeg, cleanSign);
+  const starCon = getAstronomicalConstellationForLon(eclLonDeg, cleanSign, iauHostName);
   if (!starCon) return "";
 
   const subject = withArticle(bodyKey, bodyTitle);
@@ -594,10 +599,10 @@ function buildPrecessionSentence(bodyKey, bodyTitle, tropicalSignName, eclLonDeg
   if (sameStarName) {
     return `Because Earth's axis wobbles slowly over millennia (precession), seasonal tropical signs usually sit roughly one sign west of the star patterns, though at this degree ${subject} currently aligns near the actual stars of ${starCon}.`;
   }
-  return `In the real sky, ${subject} ${verb} the stars of ${starCon} rather than ${cleanSign}, because Earth's 24-degree axial precession over the past two millennia has shifted seasonal tropical signs roughly one sign west of the astronomical star constellations.`;
+  return `In the real sky, ${subject} ${verb} the stars of ${starCon} rather than ${cleanSign}, because Earth's axial precession (~28 degrees over the past two thousand years, roughly 24\u00b0 since late antiquity) has shifted seasonal tropical signs roughly one sign west of the astronomical star constellations.`;
 }
 
-function buildSkyVisibilityNote(bodyKey, tropicalSignName, eclLonDeg, skyState) {
+function buildSkyVisibilityNote(bodyKey, tropicalSignName, eclLonDeg, skyState, iauHostName = null) {
   const body = getBodyMeaning(bodyKey);
   const profile = BODY_TEACHING_PROFILE[bodyKey] || null;
   const title = body?.title || bodyKey || "This body";
@@ -605,10 +610,11 @@ function buildSkyVisibilityNote(bodyKey, tropicalSignName, eclLonDeg, skyState) 
   const skyPlanet = findSkyPlanet(bodyKey, skyState);
 
   const parts = [];
-  if (skyPlanet && isFiniteNum(skyPlanet.altDeg)) {
-    const alt = Math.round(Number(skyPlanet.altDeg));
+  const altVal = toFiniteNumberOrNull(skyPlanet?.altDeg);
+  if (skyPlanet && altVal !== null) {
+    const alt = Math.round(altVal);
     const compass = azimuthToCompass(skyPlanet.azDeg);
-    const isUp = Number(skyPlanet.altDeg) >= 0;
+    const isUp = altVal >= 0;
     if (isUp) {
       if (bodyKey === "Uranus" || bodyKey === "Neptune" || bodyKey === "Pluto") {
         parts.push(
@@ -635,7 +641,8 @@ function buildSkyVisibilityNote(bodyKey, tropicalSignName, eclLonDeg, skyState) 
     parts.push(profile.visibilityNote);
   }
 
-  const precession = buildPrecessionSentence(bodyKey, title, tropicalSignName, eclLonDeg);
+  const resolvedIauHost = iauHostName || skyPlanet?.iauHostName || null;
+  const precession = buildPrecessionSentence(bodyKey, title, tropicalSignName, eclLonDeg, resolvedIauHost);
   if (precession) parts.push(precession);
 
   return parts.join(" ");
@@ -814,13 +821,15 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
     const parsedFromDetail = parseSignAndDegFromText(hit.detail);
 
     let eclLonDeg = null;
-    if (birthEpoch && isFiniteNum(natalActorMeta?.eclLonDeg)) {
-      eclLonDeg = Number(natalActorMeta.eclLonDeg);
-    } else if (isFiniteNum(skyPlanet?.eclLonDeg)) {
-      eclLonDeg = Number(skyPlanet.eclLonDeg);
+    const natalLonVal = toFiniteNumberOrNull(natalActorMeta?.eclLonDeg);
+    const skyLonVal = toFiniteNumberOrNull(skyPlanet?.eclLonDeg);
+    if (birthEpoch && natalLonVal !== null) {
+      eclLonDeg = natalLonVal;
+    } else if (skyLonVal !== null) {
+      eclLonDeg = skyLonVal;
     }
 
-    const tropFromLon = isFiniteNum(eclLonDeg) ? lonToTropicalSign(eclLonDeg) : null;
+    const tropFromLon = eclLonDeg !== null ? lonToTropicalSign(eclLonDeg) : null;
     const signName =
       tropFromLon?.name ||
       parsedFromDetail.signName ||
@@ -840,7 +849,9 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
     if (natalChart && signName) {
       if (normalizeSignKey(natalChart.sunSign?.name) === signName) matchingBigThree.push("Sun");
       if (normalizeSignKey(natalChart.moonSign?.name) === signName) matchingBigThree.push("Moon");
-      if (normalizeSignKey(natalChart.risingSign?.name) === signName) matchingBigThree.push("Ascendant");
+      if (!natalChart.timeUnknown && !natalChart.profile?.timeUnknown && normalizeSignKey(natalChart.risingSign?.name) === signName) {
+        matchingBigThree.push("Ascendant");
+      }
     }
 
     const primaryTargetKey = birthEpoch
@@ -894,8 +905,9 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
       ? `Astrologers read natal ${actorName} retrograde in ${signName} as turning themes of ${actorProfile?.governs || "this planet"} inward first${houseClause}. Rather than rushing for outer approval, this ${stylePhrase} signature matures through private reflection, self-testing, and deliberate craft.`
       : `Astrologers read ${actorName} moving retrograde through your ${signName} sector as a steady window for ${actorProfile?.retrogradeTheme || "inward review and reconsideration"}${houseClause}. Rather than pushing for rapid outer change, this ${stylePhrase} passage favors revisiting assumptions and refining plans at a measured pace.`;
 
-    const speedNote = isFiniteNum(skyPlanet?.dLonDegPerDay)
-      ? ` (${Number(skyPlanet.dLonDegPerDay).toFixed(2)}\u00b0 per day along the ecliptic)`
+    const dLonVal = toFiniteNumberOrNull(skyPlanet?.dLonDegPerDay);
+    const speedNote = dLonVal !== null
+      ? ` (${dLonVal.toFixed(2)}\u00b0 per day along the ecliptic)`
       : "";
     const bigThreeClause =
       !birthEpoch && matchingBigThree.length > 0
@@ -909,7 +921,8 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
       : `Today ${actorName} stands near ${degLabel || "this degree in"} ${signName} while moving in apparent retrograde motion${speedNote}.${bigThreeClause}`;
 
     const retrogradeNote = buildRetrogradeNoteForBody(actorKey, birthEpoch);
-    const skyNote = buildSkyVisibilityNote(actorKey, signName, eclLonDeg, skyState);
+    const rxIauHost = birthEpoch ? natalActorMeta?.iauHostName : (skyPlanet?.iauHostName || null);
+    const skyNote = buildSkyVisibilityNote(actorKey, signName, eclLonDeg, skyState, rxIauHost);
 
     return {
       headline,
@@ -940,7 +953,8 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
   const aspectName = getAspectMeaning(hit.aspectName || hit.name)?.name || hit.aspectName || "Conjunction";
   const aspectExplainer = ASPECT_EXPLAINERS[aspectName] || ASPECT_EXPLAINERS.Conjunction;
   const angleDeg = aspectExplainer.angleDeg;
-  const orbDeg = isFiniteNum(hit.orbDeg) ? Number(Number(hit.orbDeg).toFixed(1)) : null;
+  const rawOrbVal = toFiniteNumberOrNull(hit.orbDeg);
+  const orbDeg = rawOrbVal !== null ? Number(rawOrbVal.toFixed(1)) : null;
 
   const skyPlanet = findSkyPlanet(actorKey, skyState);
   const natalActorMeta = findNatalPointMeta(actorKey, natalChart);
@@ -955,12 +969,14 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
 
   // Resolve actor sign & degree accurately
   let actorLonDeg = null;
-  if (birthEpoch && isFiniteNum(natalActorMeta?.eclLonDeg)) {
-    actorLonDeg = Number(natalActorMeta.eclLonDeg);
-  } else if (isFiniteNum(skyPlanet?.eclLonDeg)) {
-    actorLonDeg = Number(skyPlanet.eclLonDeg);
+  const natalActorLon = toFiniteNumberOrNull(natalActorMeta?.eclLonDeg);
+  const skyActorLon = toFiniteNumberOrNull(skyPlanet?.eclLonDeg);
+  if (birthEpoch && natalActorLon !== null) {
+    actorLonDeg = natalActorLon;
+  } else if (skyActorLon !== null) {
+    actorLonDeg = skyActorLon;
   }
-  const actorTrop = isFiniteNum(actorLonDeg) ? lonToTropicalSign(actorLonDeg) : null;
+  const actorTrop = actorLonDeg !== null ? lonToTropicalSign(actorLonDeg) : null;
   const actorSignName =
     actorTrop?.name ||
     parsedDetail.signName ||
@@ -1031,7 +1047,8 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
 
   const howDerived = `${leadSubject} ${angleSentence}`;
   const retrogradeNote = isRetrograde ? buildRetrogradeNoteForBody(actorKey, birthEpoch) : null;
-  const skyNote = buildSkyVisibilityNote(actorKey, actorSignName, actorLonDeg, skyState);
+  const actorIauHost = birthEpoch ? natalActorMeta?.iauHostName : (skyPlanet?.iauHostName || null);
+  const skyNote = buildSkyVisibilityNote(actorKey, actorSignName, actorLonDeg, skyState, actorIauHost);
 
   return {
     headline,
@@ -1064,10 +1081,13 @@ export function buildTransparentPlacementReading(
   const resolvedSign = normalizeSignKey(signName) || normalizeSignKey(natalMeta?.sign) || "";
   const signMeta = getSignMeaning(resolvedSign);
   const resolvedDeg = degFormatted || natalMeta?.degFormatted || "";
-  const resolvedHouseNum =
-    houseNum != null
-      ? Number(houseNum)
-      : (natalMeta?.houseNum ?? findHouseForSign(resolvedSign, natalChart));
+  const isTimeUnknown = Boolean(natalChart?.timeUnknown || natalChart?.profile?.timeUnknown);
+  const parsedHouse = toFiniteNumberOrNull(houseNum);
+  const resolvedHouseNum = isTimeUnknown
+    ? null
+    : (parsedHouse !== null
+        ? Math.trunc(parsedHouse)
+        : (natalMeta?.houseNum ?? findHouseForSign(resolvedSign, natalChart)));
   const houseMeta = getHouseMeaning(resolvedHouseNum);
   const resolvedRx = Boolean(isRetrograde || natalMeta?.isRetrograde);
 
@@ -1176,7 +1196,13 @@ export function buildTransparentPlacementReading(
   if (resolvedRx) {
     skyParts.push(RETROGRADE_GUIDE.astronomy);
   }
-  const precessionNote = buildPrecessionSentence(bodyKey, displayBody, resolvedSign, natalMeta?.eclLonDeg);
+  const precessionNote = buildPrecessionSentence(
+    bodyKey,
+    displayBody,
+    resolvedSign,
+    natalMeta?.eclLonDeg,
+    natalMeta?.iauHostName || null
+  );
   if (precessionNote) {
     skyParts.push(precessionNote);
   }
@@ -1231,9 +1257,21 @@ export function buildDailySkySynthesis(dailyBrief, skyState = null, natalChart =
       });
     }
 
-    const triadNote = natalChart?.sunSign
-      ? `your baseline ${natalChart.sunSign.name} Sun, ${natalChart.moonSign?.name || ""} Moon, and ${natalChart.risingSign?.name || ""} Rising rhythm`
-      : "your steady baseline rhythm";
+    const isTimeUnknown = Boolean(natalChart?.timeUnknown || natalChart?.profile?.timeUnknown);
+    let triadNote = "your steady baseline rhythm";
+    if (natalChart?.sunSign?.name) {
+      const triadParts = [`${natalChart.sunSign.name} Sun`];
+      if (natalChart.moonSign?.name) triadParts.push(`${natalChart.moonSign.name} Moon`);
+      if (!isTimeUnknown && natalChart.risingSign?.name) {
+        triadParts.push(`${natalChart.risingSign.name} Rising`);
+      }
+      const triadJoined = triadParts.length === 1
+        ? triadParts[0]
+        : triadParts.length === 2
+          ? `${triadParts[0]} and ${triadParts[1]}`
+          : `${triadParts[0]}, ${triadParts[1]}, and ${triadParts[2]}`;
+      triadNote = `your baseline ${triadJoined} rhythm`;
+    }
 
     return {
       headline: birthEpoch ? "Uncluttered Birth Geometry" : "Steady Background Sky",

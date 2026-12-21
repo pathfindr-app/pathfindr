@@ -1914,7 +1914,7 @@ export function solveSkyLabels({
   //   - Deterministic radial-angle staggering + stepped leader spacing for tight clusters!
   // ------------------------------------------------------------------
   const clusterHints = computeClusterHints(allAstroMarkers);
-  const PLANET_EXTRA_RADII = [0.0, 0.0024, 0.0054, 0.0092, 0.0138, 0.0192, 0.0255, 0.0325, 0.0420];
+  const PLANET_EXTRA_RADII = [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155];
   const PLANET_ANG_OFFSETS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105, 120, -120, 135, -135, 150, -150, 165, -165, 180];
 
   const isPlanetsVeilSolve = Boolean(skyState.isPlanetsVeil);
@@ -1975,7 +1975,7 @@ export function solveSkyLabels({
             if (dA > 180) dA = 360 - dA;
             angPen = dA * 0.08;
           }
-          const cost = soft * 3.0 + dist * 110.0 + angPen;
+          const cost = soft * 3.0 + dist * 650.0 + angPen;
           if (!best || cost < best.cost) best = { cost, cx, cy, angDeg: ang, rOff: reqDist };
           if (soft === 0 && ri === 0 && ai <= 2) break;
         }
@@ -3433,7 +3433,8 @@ function solveSkyLabelsRigid({
   };
 
   const ANG_STEPS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105, 120, -120, 135, -135, 150, -150, 165, -165, 180];
-  const RAD_STEPS = [0.0, 0.0028, 0.0062, 0.0105, 0.0155, 0.0215, 0.0285, 0.0360, 0.0440];
+  // Tight radial search keeps planet labels (incl. Moon) anchored close to their actual rendered disc
+  const RAD_STEPS = [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155];
   const placedPlanetObbs = [];
 
   const isPlanetsVeilRigid = Boolean(skyState.isPlanetsVeil);
@@ -3531,7 +3532,7 @@ function solveSkyLabelsRigid({
           }
         }
 
-        const score = penalty + ri * 0.12 + Math.abs(ANG_STEPS[ai]) * 0.0005;
+        const score = penalty + ri * 75.0 + Math.abs(ANG_STEPS[ai]) * 0.0005;
         if (!best || score < best.score) {
           best = { cx, cy, angDeg: angTry, rOff: rTry, score, penalty };
         }

@@ -34,10 +34,12 @@ function formatLatLon(latDeg, lonDeg) {
   const lonH = lonVal >= 0 ? "E" : "W";
   const aLat = Math.abs(latVal);
   const aLon = Math.abs(lonVal);
-  const latD = Math.floor(aLat);
-  const latM = Math.round((aLat - latD) * 60);
-  const lonD = Math.floor(aLon);
-  const lonM = Math.round((aLon - lonD) * 60);
+  const latTotalMin = Math.round(aLat * 60);
+  const latD = Math.floor(latTotalMin / 60);
+  const latM = latTotalMin % 60;
+  const lonTotalMin = Math.round(aLon * 60);
+  const lonD = Math.floor(lonTotalMin / 60);
+  const lonM = lonTotalMin % 60;
   return `${latD}\u00b0${String(latM).padStart(2, "0")}\u2032${latH} \u00b7 ${lonD}\u00b0${String(lonM).padStart(2, "0")}\u2032${lonH}`;
 }
 
@@ -576,7 +578,7 @@ export function createPlanisphereSpandrels({
       }
     }
 
-    renderClusterInsetCanvas(clusterCanvasEl, {
+    const insetMetrics = renderClusterInsetCanvas(clusterCanvasEl, {
       plate: sel.plate,
       fallbackConMeta: sel.fallbackConMeta,
       catalogs: currentCatalogs,
@@ -592,10 +594,12 @@ export function createPlanisphereSpandrels({
           <p class="cluster-plate-note">${p.note}</p>
         `;
       } else if (sel.fallbackConMeta) {
+        const dynScaleDeg = toFiniteNumberOrNull(insetMetrics?.scaleBarDeg ?? clusterCanvasEl?.dataset?.scaleBarDeg) ?? 5;
+        const scaleLabel = Number.isInteger(dynScaleDeg) ? String(dynScaleDeg) : String(Number(dynScaleDeg.toFixed(2)));
         clusterMetaEl.innerHTML = `
           <div class="cluster-plate-title">${sel.fallbackConMeta.name} Survey Plate</div>
           <div class="cluster-plate-sub">IAU ${sel.fallbackConMeta.iauCode} &middot; Tangent Field</div>
-          <p class="cluster-plate-note">Real J2000 HYG projection with asterism alignment and 5\u00b0 angular scale bar.</p>
+          <p class="cluster-plate-note">Real J2000 HYG projection with asterism alignment and ${scaleLabel}\u00b0 angular scale bar.</p>
         `;
       }
     }
@@ -722,6 +726,7 @@ export function createPlanisphereSpandrels({
     if (!natalBig3El || !currentNatalChart) return;
     natalBig3El.textContent = "";
 
+    const isTimeUnknown = Boolean(currentNatalChart.timeUnknown || currentNatalChart.profile?.timeUnknown);
     const triad = [
       {
         key: "big3-sun",
@@ -739,26 +744,38 @@ export function createPlanisphereSpandrels({
         key: "big3-rising",
         role: "Rising",
         planetId: null,
-        data: currentNatalChart.risingSign,
+        data: isTimeUnknown ? null : currentNatalChart.risingSign,
       },
     ];
 
     for (const item of triad) {
+      const wrap = document.createElement("div");
+      wrap.className = "sp-row-wrap";
+      if (!item.data) {
+        const row = document.createElement("div");
+        row.className = "sp-triad-row sp-triad-row--unknown";
+        row.innerHTML = `
+          <span class="sp-triad-role">${item.role}</span>
+          <span class="sp-triad-sign">Noon Chart &middot; Time Unknown</span>
+          <span class="sp-triad-deg">&mdash;</span>
+        `;
+        wrap.appendChild(row);
+        natalBig3El.appendChild(wrap);
+        continue;
+      }
       const conId = item.data.entityIndex;
       const ids = [conId, item.planetId].filter((x) => x != null);
       const isLit = ids.some((id) => currentSelectedSet.has(id));
-      const wrap = document.createElement("div");
-      wrap.className = "sp-row-wrap";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sp-triad-row";
       if (isLit) btn.classList.add("is-active");
       btn.innerHTML = `
         <span class="sp-triad-role">${item.role}</span>
-        <span class="sp-triad-sign">${item.data.glyph}\uFE0E ${item.data.name}</span>
-        <span class="sp-triad-deg">${item.data.degFormatted}</span>
+        <span class="sp-triad-sign">${item.data.glyph || ""}\uFE0E ${item.data.name || ""}</span>
+        <span class="sp-triad-deg">${item.data.degFormatted || ""}</span>
       `;
-      btn.title = `Click to highlight ${item.role} (${item.data.name}) on sky; click again for full dossier`;
+      btn.title = `Click to highlight ${item.role} (${item.data.name || ""}) on sky; click again for full dossier`;
       btn.addEventListener("click", () => {
         handleAstroRowInteraction(item.key, ids, conId ?? item.planetId);
       });
@@ -875,22 +892,32 @@ export function createPlanisphereSpandrels({
 
   function renderNatalCoordinates() {
     if (!natalCoordsEl || !currentNatalChart) return;
-    const prof = currentNatalChart.profile;
+    const prof = currentNatalChart.profile || {};
     const coords = formatLatLon(prof.latDeg, prof.lonDeg);
-    const asc = currentNatalChart.risingSign;
-    const mc = currentNatalChart.mcSign;
+    const isTimeUnknown = Boolean(currentNatalChart.timeUnknown || prof.timeUnknown);
+    const asc = isTimeUnknown ? null : currentNatalChart.risingSign;
+    const mc = isTimeUnknown ? null : currentNatalChart.mcSign;
     const timeShort = (prof.timeStr || "08:30").slice(0, 5);
+    const epochHtml = isTimeUnknown
+      ? `${prof.dateStr || ""} &middot; Noon Chart &middot; Time Unknown`
+      : `${prof.dateStr || ""} &middot; ${timeShort} ${prof.tzLabel || ""}`;
+    const ascHtml = asc
+      ? `${asc.glyph || ""}\uFE0E ${asc.name || ""} ${asc.degFormatted || ""}`
+      : "Noon Chart &middot; Time Unknown";
+    const mcHtml = mc
+      ? `${mc.glyph || ""}\uFE0E ${mc.name || ""} ${mc.degFormatted || ""}`
+      : "Noon Chart &middot; Time Unknown";
 
     natalCoordsEl.innerHTML = `
       <div class="sp-section-head">
         <span class="sp-kicker">Natal Birth Coordinates</span>
       </div>
-      <div class="sp-plate-loc">${prof.locationName || prof.label}</div>
+      <div class="sp-plate-loc">${prof.locationName || prof.label || ""}</div>
       <div class="sp-meta-grid">
         <div class="sp-meta-row"><span class="sp-meta-k">Coords</span><span class="sp-meta-v">${coords}</span></div>
-        <div class="sp-meta-row"><span class="sp-meta-k">Epoch</span><span class="sp-meta-v">${prof.dateStr} &middot; ${timeShort} ${prof.tzLabel || ""}</span></div>
-        <div class="sp-meta-row"><span class="sp-meta-k">Ascendant</span><span class="sp-meta-v">${asc.glyph}\uFE0E ${asc.name} ${asc.degFormatted}</span></div>
-        <div class="sp-meta-row"><span class="sp-meta-k">Midheaven</span><span class="sp-meta-v">${mc.glyph}\uFE0E ${mc.name} ${mc.degFormatted}</span></div>
+        <div class="sp-meta-row"><span class="sp-meta-k">Epoch</span><span class="sp-meta-v">${epochHtml}</span></div>
+        <div class="sp-meta-row"><span class="sp-meta-k">Ascendant</span><span class="sp-meta-v">${ascHtml}</span></div>
+        <div class="sp-meta-row"><span class="sp-meta-k">Midheaven</span><span class="sp-meta-v">${mcHtml}</span></div>
       </div>
       <div class="sp-astro-actions">
         <button id="sp-btn-birth-sky" type="button" class="sp-detail-link">View Birth Sky &rarr;</button>

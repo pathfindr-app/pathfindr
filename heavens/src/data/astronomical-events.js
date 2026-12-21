@@ -17,8 +17,12 @@
  */
 
 import { mod360, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import * as ephemerisApi from "../ephemeris/ephemeris.js";
 import { computeBodyEclipticLonDeg, dateToJdUtc } from "../ephemeris/ephemeris.js";
-import { METEOR_SHOWERS as CANONICAL_METEOR_SHOWERS } from "./sky-events-catalog.js";
+import {
+  METEOR_SHOWERS as CANONICAL_METEOR_SHOWERS,
+  isSolarLonInSpan,
+} from "./sky-events-catalog.js";
 
 const CANONICAL_BY_ID = new Map(
   CANONICAL_METEOR_SHOWERS.map((s) => [s.id.replace(/_/g, "-"), s])
@@ -44,6 +48,8 @@ function syncFromCanonical(entry) {
     actualPolygonIau: c.actualPolygonIau || c.radiantConstellationIau,
     parentBody: c.parentBody,
     peakSolarLonDeg: c.peakSolarLonDeg,
+    activeStartSolarLonDeg: c.activeStartSolarLonDeg,
+    activeEndSolarLonDeg: c.activeEndSolarLonDeg,
     note: `${entry.note}${boundaryNote}`,
   });
 }
@@ -388,8 +394,87 @@ export function getActiveAndUpcomingAstronomicalEvents(
   const obsDayMs = Date.UTC(year, obsDate.getUTCMonth(), obsDate.getUTCDate());
   const events = [];
 
-  // 1. Evaluate all 10 major annual meteor showers across adjacent calendar years (handles Dec/Jan wrap cleanly)
+  // Compute true solar ecliptic longitude once so BOTH meteor showers and seasonal markers
+  // evaluate against orbital solar longitude (preventing centuries of Gregorian calendar drift).
+  let effSunLon = toFiniteNumberOrNull(sunLonDeg);
+  if (effSunLon === null) {
+    try {
+      const jdUtc = dateToJdUtc(obsDate);
+      const deltaTSec = typeof ephemerisApi?.computeDeltaTSec === "function"
+        ? (toFiniteNumberOrNull(ephemerisApi.computeDeltaTSec(jdUtc)) ?? 69.2)
+        : 69.2;
+      const jdTt = jdUtc + deltaTSec / 86400.0;
+      effSunLon = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", jdTt));
+    } catch {
+      effSunLon = null;
+    }
+  }
+  const normSunLon = effSunLon !== null ? mod360(effSunLon) : null;
+  // Sun moves ~0.9856°/day on average (~1.019°/day near Dec perihelion, ~0.953°/day near Jul aphelion)
+  const approxSolarRateDegPerDay = normSunLon !== null
+    ? 0.985647 + 0.033 * Math.cos(((normSunLon - 283) * Math.PI) / 180)
+    : 0.985647;
+
+  // 1. Evaluate all 10 major annual meteor showers via solar longitude spans (matching sky-events-catalog.js)
   for (const shower of MAJOR_METEOR_SHOWERS) {
+    const peakSolLon = toFiniteNumberOrNull(shower.peakSolarLonDeg);
+    const startSolLon = toFiniteNumberOrNull(shower.activeStartSolarLonDeg);
+    const endSolLon = toFiniteNumberOrNull(shower.activeEndSolarLonDeg);
+
+    if (normSunLon !== null && peakSolLon !== null && startSolLon !== null && endSolLon !== null) {
+      const deltaToPeakDeg = signedSolarDeltaDeg(normSunLon, peakSolLon);
+      if (deltaToPeakDeg === null) continue;
+      const approxDaysUntil = deltaToPeakDeg / approxSolarRateDegPerDay;
+      const isPeak = Math.abs(deltaToPeakDeg) <= 1.0;
+      const isActive = isSolarLonInSpan(normSunLon, startSolLon, endSolLon);
+      const daysUntilPeak = isPeak ? 0 : Math.round(approxDaysUntil);
+
+      let status = null;
+      if (isPeak) {
+        status = "peak";
+      } else if (isActive) {
+        status = "active";
+      } else if (approxDaysUntil > 0 && approxDaysUntil <= effWindowDays + 0.5) {
+        status = "upcoming";
+      }
+
+      if (!status) continue;
+
+      let statusLabel;
+      if (status === "peak") {
+        statusLabel = "Peak Tonight";
+      } else if (status === "active") {
+        if (daysUntilPeak > 0) {
+          statusLabel = `Active \u00b7 Peak in ${daysUntilPeak}d`;
+        } else {
+          statusLabel = "Active";
+        }
+      } else {
+        const upDays = Math.max(1, daysUntilPeak);
+        statusLabel = upDays === 1 ? "Peak tomorrow" : `Peak in ${upDays}d`;
+      }
+
+      events.push({
+        id: shower.id,
+        category: "meteor_shower",
+        name: shower.name,
+        status,
+        statusLabel,
+        peakLabel: shower.peakLabel,
+        activeLabel: shower.activeLabel,
+        daysUntilPeak: status === "upcoming" ? Math.max(1, daysUntilPeak) : daysUntilPeak,
+        zhr: shower.zhr,
+        zhrLabel: shower.zhrLabel,
+        radiantName: shower.radiantName,
+        iauCode: shower.iauCode,
+        parentBody: shower.parentBody,
+        source: shower.source,
+        summary: shower.note,
+      });
+      continue;
+    }
+
+    // Fallback when solar longitude is unavailable
     let bestMatch = null;
     for (const startYear of [year - 1, year, year + 1]) {
       const wrapsYear = shower.activeStartMonth > shower.activeEndMonth;
@@ -464,21 +549,7 @@ export function getActiveAndUpcomingAstronomicalEvents(
   }
 
   // 2. Evaluate Solstices & Equinoxes via true ephemeris solar ecliptic longitude
-  let effSunLon = toFiniteNumberOrNull(sunLonDeg);
-  if (effSunLon === null) {
-    try {
-      const jdUtc = dateToJdUtc(obsDate);
-      const jdTt = jdUtc + 69.2 / 86400.0;
-      effSunLon = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", jdTt));
-    } catch {
-      effSunLon = null;
-    }
-  }
-
-  if (effSunLon !== null) {
-    const normSunLon = mod360(effSunLon);
-    // Sun moves ~0.9856°/day on average (~1.019°/day near Dec perihelion, ~0.953°/day near Jul aphelion)
-    const approxSolarRateDegPerDay = 0.985647 + 0.033 * Math.cos(((normSunLon - 283) * Math.PI) / 180);
+  if (normSunLon !== null) {
     const seasonalWindowDays = 7;
 
     for (const marker of SOLSTICES_EQUINOXES) {
@@ -486,23 +557,28 @@ export function getActiveAndUpcomingAstronomicalEvents(
       if (deltaDeg === null) continue;
       const approxDaysUntil = deltaDeg / approxSolarRateDegPerDay;
 
-      let status = null;
-      if (Math.abs(deltaDeg) <= 0.65) {
-        status = "peak";
-      } else if (deltaDeg > 0.65 && approxDaysUntil <= seasonalWindowDays + 0.4) {
-        status = "upcoming";
-      } else if (deltaDeg < -0.65 && approxDaysUntil >= -1.25) {
-        status = "active";
-      }
-
-      if (!status) continue;
-
       const exactEstDate = new Date(obsDate.getTime() + approxDaysUntil * DAY_MS);
       const exactDayMs = Date.UTC(
         exactEstDate.getUTCFullYear(),
         exactEstDate.getUTCMonth(),
         exactEstDate.getUTCDate()
       );
+      const isSameUtcDay = exactDayMs === obsDayMs;
+      const isExactToday =
+        Math.abs(deltaDeg) <= 0.35 ||
+        (isSameUtcDay && Math.abs(deltaDeg) <= 1.05);
+
+      let status = null;
+      if (isExactToday) {
+        status = "peak";
+      } else if (deltaDeg > 0 && approxDaysUntil <= seasonalWindowDays + 0.4) {
+        status = "upcoming";
+      } else if (deltaDeg < 0 && approxDaysUntil >= -1.25) {
+        status = "active";
+      }
+
+      if (!status) continue;
+
       const daysUntilPeak = status === "peak"
         ? 0
         : (status === "upcoming"

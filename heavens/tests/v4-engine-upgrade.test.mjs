@@ -199,22 +199,23 @@ test("V4 StateBus Chronometer & ViewTransform + Compass Planet Medallions (Law 3
       mode: "astrological_aspect",
       sepDeg: 60.1,
       eclDelta: 60.0,
-      altAzA: { altDeg: 35, azDeg: 140 },
-      altAzB: { altDeg: 48, azDeg: 210 },
+      astroA: { horizontal: { altDeg: 35, azDeg: 140 } },
+      astroB: { horizontal: { altDeg: 48, azDeg: 210 } },
       aspectMatch: { name: "Sextile", orbDeg: 0.2 },
     },
     { labelA: "Natal Sun", labelB: "Jupiter" }
   );
   assert.ok(planetSvg.includes("planet-medallion--natal") && planetSvg.includes('data-planet="Sun"'), "Compass SVG must render color-coded Natal Sun medallion");
   assert.ok(planetSvg.includes("planet-medallion--live") && planetSvg.includes('data-planet="Jupiter"'), "Compass SVG must render color-coded Live Jupiter medallion");
+  assert.ok(planetSvg.includes("cds-zenith-inset") && planetSvg.includes("cds-marker-dot"), "Compass SVG must plot real horizontal alt/az coordinates into zenith inset");
 
   const conSvg = renderCompassCrossSectionSvg(
     {
       mode: "constellation_pair",
       sepDeg: 102.9,
       eclDelta: null,
-      altAzA: { altDeg: 22, azDeg: 95 },
-      altAzB: { altDeg: 18, azDeg: 240 },
+      astroA: { horizontal: { altDeg: 22, azDeg: 95 } },
+      astroB: { horizontal: { altDeg: 18, azDeg: 240 } },
       aspectMatch: null,
     },
     { labelA: "Hercules", labelB: "Sextans" }

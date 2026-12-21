@@ -60,6 +60,7 @@ import {
   selectBelowHorizonPlanet,
   verifyLessonDirectives,
 } from "./scene-directive.js";
+import { resolveTimezoneForDate } from "./world-location-picker.js";
 
 export const PERSONAL_TOUR_MODE = "personal_chart_and_app_tour";
 export const PERSONAL_TOUR_SCHEMA_VERSION = "4.0.0";
@@ -659,6 +660,7 @@ export function buildPersonalizedChartAndAppTour({
   natalChart: providedChart = null,
   dailyBrief = null,
   nowDateStr = null,
+  observerLocation = null,
   catalogs = null,
 } = {}) {
   const prof = resolveBirthProfile(birthProfile, providedChart);
@@ -669,17 +671,29 @@ export function buildPersonalizedChartAndAppTour({
   const monthBucket = dateBucket.slice(0, 7); // Monthly cache bucket for evergreen chapters
   const todayUpper = formatDateUpper(dateBucket);
   const todaySpoken = formatDateSpoken(dateBucket);
-  const snapshotYear = toFiniteNumberOrNull(dateBucket.slice(0, 4)) ?? 2026;
+  const snapshotYear = toFiniteNumberOrNull(dateBucket.slice(0, 4)) ?? new Date().getUTCFullYear();
   const owner = makeNameTokens(displayName, birthProfile, readingFor);
   const signature = computeAnonymousChartSignature(prof);
+
+  // Use optional observerLocation (falling back to birthProfile coordinates only if omitted)
+  // AND resolve current-date DST via resolveTimezoneForDate instead of birth-season tzOffsetStr!
+  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
+  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const nowTimeStr = typeof nowDateStr === "string" && nowDateStr.includes("T")
+    ? nowDateStr.trim().slice(11, 19)
+    : "12:00:00";
+  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, nowTimeStr);
+  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
+  const isSouthHemi = (toFiniteNumberOrNull(obsLat) ?? 0) < 0;
 
   // Code-First: compile single verified 5-Tier Truth Snapshot ONCE per tour compilation
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
     observationDate: dateBucket,
-    latDeg: prof.latDeg,
-    lonDeg: prof.lonDeg,
-    tzOffsetStr: prof.tzOffsetStr,
+    latDeg: obsLat,
+    lonDeg: obsLon,
+    tzOffsetStr: obsTzOffsetStr,
     catalogs,
     majorOnly: true,
   });
@@ -689,6 +703,50 @@ export function buildPersonalizedChartAndAppTour({
   const hasRising = !prof.timeUnknown && Boolean(natalChart.risingSign?.name);
   const effectiveTimeUnknown = !hasRising;
   const rising = hasRising ? natalChart.risingSign : sun;
+
+  // Law 3 Strict Separation: resolve real background IAU host constellations (NEVER invalid names "Scorpio"/"Capricorn"!)
+  const NON_IAU_SIGN_TO_CONSTELLATION = Object.freeze({
+    Scorpio: "Scorpius",
+    Capricorn: "Capricornus",
+  });
+  const toCanonicalIauName = (name) => {
+    if (typeof name !== "string" || !name.trim()) return null;
+    const t = name.trim();
+    return NON_IAU_SIGN_TO_CONSTELLATION[t] || t;
+  };
+  const resolveBodyIauHost = (bodyName, signObj = null, isNatal = true) => {
+    const snapRec = isNatal
+      ? truthSnapshot?.natalByName?.[bodyName]
+      : truthSnapshot?.liveByName?.[bodyName];
+    const verifiedHost = snapRec?.astronomical?.iauName || signObj?.iauHostName || null;
+    if (typeof verifiedHost === "string" && verifiedHost.trim()) {
+      return toCanonicalIauName(verifiedHost);
+    }
+    // When catalogs are absent in headless tests, fall back to canonical IAU spelling
+    // (Scorpius/Capricornus — never invalid "Scorpio"/"Capricorn"!).
+    return signObj?.name ? toCanonicalIauName(signObj.name) : null;
+  };
+  const uniqueIauHosts = (...names) => {
+    const out = [];
+    for (const n of names) {
+      if (typeof n === "string" && n.trim() && !out.includes(n.trim())) out.push(n.trim());
+    }
+    return out;
+  };
+  const sunIauHostVerified = truthSnapshot?.natalByName?.Sun?.astronomical?.iauName || sun?.iauHostName || null;
+  const moonIauHostVerified = truthSnapshot?.natalByName?.Moon?.astronomical?.iauName || moon?.iauHostName || null;
+  const sunIauHost = resolveBodyIauHost("Sun", sun, true);
+  const moonIauHost = resolveBodyIauHost("Moon", moon, true);
+  const risingIauHost = hasRising ? resolveBodyIauHost("Ascendant", rising, true) : null;
+  const elemIauHosts = (elemObj) => {
+    const names = [];
+    for (const p of elemObj?.placementObjs || []) {
+      const lookupName = p.name === "Rising" ? "Ascendant" : p.name === "MC" ? "Midheaven" : p.name;
+      const host = resolveBodyIauHost(lookupName, p.sign ? { name: p.sign } : null, true);
+      if (host && !names.includes(host)) names.push(host);
+    }
+    return names;
+  };
   const sunStyle = getConsensusSign(sun.name);
   const moonStyle = getConsensusSign(moon.name);
   const risingStyle = getConsensusSign(rising.name);
@@ -877,7 +935,7 @@ export function buildPersonalizedChartAndAppTour({
     `${owner.hello} Ever wonder why a daily ${sun.name} horoscope hits spot-on one day and totally misses the next?`,
     `Because ${owner.possessive} ${sun.name} Sun is only one player in ${owner.possessive} real sky.`,
     `Pathfindr maps ${owner.possessive} chart in two clear layers: gold diamonds freeze a permanent snapshot of ${owner.possessive} Gold Birth Spots — ${formatWholeDeg(sun)} ${sun.name} Sun and ${formatWholeDeg(moon)} ${moon.name} Moon — each framed inside its golden thirty-degree zodiac band spanning the ecliptic.`,
-    `Luminous rings track the blue live planets gliding overhead on ${todaySpoken} as the distant background stars softly dim so every moving planet stands out clearly.`,
+    `Glowing blue rings track the blue live planets gliding overhead on ${todaySpoken} as the distant background stars softly dim so every moving planet stands out clearly.`,
     liveAlignSentence,
   ].join(" ");
   const m1s1Sec = estimateNarrationSec(m1s1Script);
@@ -906,7 +964,8 @@ export function buildPersonalizedChartAndAppTour({
         portal: { kind: "off" },
         stage: {
           revealStage: 0,
-          highlightConstellations: [sun.name],
+          signName: sun.name,
+          highlightConstellations: uniqueIauHosts(sunIauHost),
           rotateToLons: [sun.eclLonDeg],
           dimBackground: true,
         },
@@ -950,7 +1009,8 @@ export function buildPersonalizedChartAndAppTour({
           natalIgnitePulse: true,
           natalAlpha: 1.0,
           natalBodies: ["Sun", "Moon"],
-          highlightConstellations: [sun.name, moon.name],
+          signName: sun.name,
+          highlightConstellations: uniqueIauHosts(sunIauHost, moonIauHost),
           rotateToLons: [sun.eclLonDeg, moon.eclLonDeg],
           dimBackground: true,
         },
@@ -1180,7 +1240,7 @@ export function buildPersonalizedChartAndAppTour({
       ...m1s2PlanetBeats,
       {
         _weight: 0.95,
-        anchorPhrase: "Now add the twelve zodiac signs",
+        anchorPhrase: "Now add the twelve thirty-degree",
         legendKey: null,
         chalk: "All 12 zodiac sign divisions illuminate around the outer collar: Planet = What · Sign = How",
         formula: "12 ZODIAC DIVISIONS · PLANET = WHAT · SIGN = HOW",
@@ -1219,7 +1279,9 @@ export function buildPersonalizedChartAndAppTour({
         collar: {
           mode: "degree_tracker",
           activeBody: "Sun",
+          signName: sun.name,
           activeSign: sun.name,
+          eclLonDeg: Number(sun.eclLonDeg.toFixed(2)),
           degEcl: Number(sun.eclLonDeg.toFixed(2)),
           driveLabel: "CORE SELF",
           styleLabel: sunStyle.style,
@@ -1230,7 +1292,8 @@ export function buildPersonalizedChartAndAppTour({
           revealStage: 1,
           natalIgnitePulse: true,
           natalAlpha: 1.0,
-          highlightConstellations: [sun.name],
+          signName: sun.name,
+          highlightConstellations: uniqueIauHosts(sunIauHost),
           rotateToLons: [sun.eclLonDeg],
           focusNatalLon: sun.eclLonDeg,
           focusNatalLabel: `${sun.name} Sun`,
@@ -1261,7 +1324,9 @@ export function buildPersonalizedChartAndAppTour({
         collar: {
           mode: "degree_tracker",
           activeBody: "Sun",
+          signName: contrastSign,
           activeSign: contrastSign,
+          eclLonDeg: Number(contrastLon.toFixed(2)),
           degEcl: Number(contrastLon.toFixed(2)),
           driveLabel: "CORE SELF",
           styleLabel: contrastStyle.style,
@@ -1273,7 +1338,8 @@ export function buildPersonalizedChartAndAppTour({
           spotlight: true,
           forceCyanRings: true,
           natalAlpha: 0.0,
-          highlightConstellations: [contrastSign],
+          signName: contrastSign,
+          highlightConstellations: [],
           rotateToLons: [contrastLon],
           focusContrastLon: contrastLon,
           focusContrastLabel: `If ${contrastSign}`,
@@ -1298,7 +1364,9 @@ export function buildPersonalizedChartAndAppTour({
         collar: {
           mode: "degree_tracker",
           activeBody: "Sun",
+          signName: sun.name,
           activeSign: sun.name,
+          eclLonDeg: Number(sun.eclLonDeg.toFixed(2)),
           degEcl: Number(sun.eclLonDeg.toFixed(2)),
           driveLabel: "CORE SELF",
           styleLabel: sunStyle.style,
@@ -1309,7 +1377,8 @@ export function buildPersonalizedChartAndAppTour({
           revealStage: 1,
           natalIgnitePulse: true,
           natalAlpha: 1.0,
-          highlightConstellations: [sun.name],
+          signName: sun.name,
+          highlightConstellations: uniqueIauHosts(sunIauHost),
           rotateToLons: [sun.eclLonDeg],
           focusNatalLon: sun.eclLonDeg,
           focusNatalLabel: `${sun.name} Sun`,
@@ -1368,7 +1437,8 @@ export function buildPersonalizedChartAndAppTour({
             revealStage: 1,
             natalIgnitePulse: true,
             natalAlpha: 1.0,
-            highlightConstellations: [sun.name, moon.name],
+            signName: sun.name,
+            highlightConstellations: uniqueIauHosts(sunIauHost, moonIauHost),
             rotateToLons: [sun.eclLonDeg, moon.eclLonDeg],
             dimBackground: true,
           },
@@ -1396,7 +1466,8 @@ export function buildPersonalizedChartAndAppTour({
             natalIgnitePulse: true,
             natalAlpha: 1.0,
             natalBodies: ["Sun", "Moon"],
-            highlightConstellations: [sun.name, moon.name],
+            signName: sun.name,
+            highlightConstellations: uniqueIauHosts(sunIauHost, moonIauHost),
             rotateToLons: [sun.eclLonDeg, moon.eclLonDeg],
             dimBackground: true,
           },
@@ -1419,7 +1490,7 @@ export function buildPersonalizedChartAndAppTour({
           chalk: `Eastern Horizon locked ${formatWholeDeg(rising)} ${rising.name} Rising (House 1)`,
           formula: `EAST HORIZON · ${formatWholeDeg(rising)} ${rising.name.toUpperCase()} RISING`,
           camera: { zoom: 1.38, focus: "horizon:east", easeSec: 1.3 },
-          collar: { mode: "houses_dial", activeHouse: 1, rotating: true, badge: `EAST HORIZON · ${rising.name.toUpperCase()} RISING` },
+          collar: { mode: "houses_dial", activeHouse: 1, rotating: true, latDeg: obsLat, badge: `EAST HORIZON · ${rising.name.toUpperCase()} RISING` },
           portal: { kind: "off" },
           stage: {
             mode: "houses",
@@ -1428,7 +1499,8 @@ export function buildPersonalizedChartAndAppTour({
             revealStage: 1,
             natalIgnitePulse: true,
             natalAlpha: 1.0,
-            highlightConstellations: [rising.name],
+            signName: rising.name,
+            highlightConstellations: uniqueIauHosts(risingIauHost),
             rotateToLons: [rising.eclLonDeg],
             focusNatalLon: rising.eclLonDeg,
             focusNatalLabel: `${rising.name} Rising`,
@@ -1456,7 +1528,7 @@ export function buildPersonalizedChartAndAppTour({
           chalk: `${owner.possessiveCap} ${sun.name} Sun lands in House ${sun.house} — ${sunHouseTheme}`,
           formula: `SUN (WHAT) · ${sun.name.toUpperCase()} (HOW) · HOUSE ${sun.house} (WHERE)`,
           camera: { zoom: 1.0, focus: "center", easeSec: 1.15 },
-          collar: { mode: "houses_dial", activeHouse: sun.house, rotating: false, badge: `HOUSE ${sun.house} · ${sunHouseTheme.toUpperCase()}` },
+          collar: { mode: "houses_dial", activeHouse: sun.house, rotating: false, latDeg: obsLat, badge: `HOUSE ${sun.house} · ${sunHouseTheme.toUpperCase()}` },
           portal: { kind: "off" },
           stage: {
             mode: "houses",
@@ -1466,7 +1538,8 @@ export function buildPersonalizedChartAndAppTour({
             natalIgnitePulse: true,
             natalAlpha: 1.0,
             natalBodies: ["Sun"],
-            highlightConstellations: [sun.name],
+            signName: sun.name,
+            highlightConstellations: uniqueIauHosts(sunIauHost),
             rotateToLons: [rising.eclLonDeg],
             dimBackground: true,
           },
@@ -1495,7 +1568,7 @@ export function buildPersonalizedChartAndAppTour({
           chalk: `${owner.possessiveCap} ${moon.name} Moon rests in House ${moon.house} — ${moonHouseTheme}`,
           formula: `MOON (WHAT) · ${moon.name.toUpperCase()} (HOW) · HOUSE ${moon.house} (WHERE)`,
           camera: { zoom: 1.0, focus: "center", easeSec: 1.15 },
-          collar: { mode: "houses_dial", activeHouse: moon.house, rotating: false, badge: `HOUSE ${moon.house} · ${moonHouseTheme.toUpperCase()}` },
+          collar: { mode: "houses_dial", activeHouse: moon.house, rotating: false, latDeg: obsLat, badge: `HOUSE ${moon.house} · ${moonHouseTheme.toUpperCase()}` },
           portal: { kind: "off" },
           stage: {
             mode: "houses",
@@ -1505,7 +1578,8 @@ export function buildPersonalizedChartAndAppTour({
             natalIgnitePulse: true,
             natalAlpha: 1.0,
             natalBodies: ["Moon"],
-            highlightConstellations: [moon.name],
+            signName: moon.name,
+            highlightConstellations: uniqueIauHosts(moonIauHost),
             rotateToLons: [rising.eclLonDeg],
             dimBackground: true,
           },
@@ -1730,12 +1804,12 @@ export function buildPersonalizedChartAndAppTour({
   // CHAPTER II — YOUR SKY ON SNAPSHOT DATE (2 Steps · Collective Weather + Moon Return & Slow Outer Planets)
   // =========================================================================
   const m2FallbackHit = !liveAlign.hasActiveAspect
-    ? (showcaseTransits?.sextile || showcaseTransits?.conjunction || showcaseTransits?.trine || null)
+    ? (showcase?.aspects?.Sextile || showcase?.aspects?.Conjunction || showcase?.aspects?.Trine || null)
     : null;
   const m2BeamClause = liveAlign.hasActiveAspect
     ? `Whenever a live planet ring hits a clean angle with one of ${owner.possessive} gold spots on ${todaySpoken}, a glowing aspect beam lights up between live ${liveAlign.liveBody} and ${owner.possessive} birth ${liveAlign.natalBody}.`
     : (m2FallbackHit
-        ? `On ${todaySpoken} ${owner.possessive} sky rests in a quiet pause between tight angles — jump forward to ${m2FallbackHit.dateSpoken}, when live ${m2FallbackHit.transitPlanet} locks a ${m2FallbackHit.aspectMeta?.angleDeg || 60}-degree ${m2FallbackHit.aspectMeta?.name || "aspect"} to ${owner.possessive} birth ${m2FallbackHit.natalBodyName} and a glowing aspect beam lights up!`
+        ? `On ${todaySpoken} ${owner.possessive} sky rests in a quiet pause between tight angles — jump forward to ${m2FallbackHit.dateSpoken}, when live ${m2FallbackHit.transitPlanet} locks a ${m2FallbackHit.aspectMeta?.angleDeg ?? 60}-degree ${m2FallbackHit.aspectMeta?.name || "aspect"} to ${owner.possessive} birth ${m2FallbackHit.natalBodyName} and a glowing aspect beam lights up!`
         : `Whenever a live planet ring reaches a clean geometric angle with one of ${owner.possessive} gold spots, a glowing aspect beam lights up to mark which part of life is activated.`);
   const m2s1Script = [
     `Now let's put ${owner.possessive} chart into live action on ${todaySpoken}.`,
@@ -1805,7 +1879,8 @@ export function buildPersonalizedChartAndAppTour({
           natalIgnitePulse: true,
           natalAlpha: 1.0,
           natalBodies: ["Sun", "Moon"],
-          highlightConstellations: [sun.name, moon.name],
+          signName: sun.name,
+          highlightConstellations: uniqueIauHosts(sunIauHost, moonIauHost),
           rotateToLons: [sun.eclLonDeg, moon.eclLonDeg],
           dimBackground: true,
         },
@@ -1856,7 +1931,8 @@ export function buildPersonalizedChartAndAppTour({
               ? {
                   layerMode: "dual_transit",
                   observationIso: m2FallbackHit.iso,
-                  rotateToLons: [m2FallbackHit.liveLonDeg, m2FallbackHit.natalLonDeg],
+                  isFutureRealDate: true,
+                  rotateToLons: [m2FallbackHit.transitLonDeg ?? m2FallbackHit.liveLonDeg, m2FallbackHit.natalLonDeg],
                   clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.34 },
                   spotlight: {
                     focusedTransitName: m2FallbackHit.transitPlanet,
@@ -1866,7 +1942,7 @@ export function buildPersonalizedChartAndAppTour({
                   aspectBeam: {
                     fromBody: m2FallbackHit.transitPlanet,
                     fromSign: m2FallbackHit.transitSign,
-                    fromLonDeg: m2FallbackHit.liveLonDeg,
+                    fromLonDeg: m2FallbackHit.transitLonDeg ?? m2FallbackHit.liveLonDeg,
                     toNatalBody: m2FallbackHit.natalBodyName,
                     toSign: m2FallbackHit.natalSign,
                     toLonDeg: m2FallbackHit.natalLonDeg,
@@ -1957,12 +2033,12 @@ export function buildPersonalizedChartAndAppTour({
           natalAlpha: 1.0,
           veilMode: "zodiac_belt",
           dimBackground: true,
-          rotateToLons: [moonRet.liveLonDeg, moon.eclLonDeg],
+          rotateToLons: [moonRet.transitLonDeg ?? moonRet.liveLonDeg, moon.eclLonDeg],
         },
         _directiveMeta: {
           layerMode: "dual_transit",
           observationIso: moonRet.iso,
-          rotateToLons: [moonRet.liveLonDeg, moon.eclLonDeg],
+          rotateToLons: [moonRet.transitLonDeg ?? moonRet.liveLonDeg, moon.eclLonDeg],
           clutterDim: { dimBackgroundStars: true, veilMode: "zodiac_belt", starDimFactor: 0.34 },
           spotlight: {
             focusedTransitName: "Moon",
@@ -2014,15 +2090,135 @@ export function buildPersonalizedChartAndAppTour({
   // =========================================================================
   // CHAPTER III — ALL 5 MAJOR ASPECTS (5 Modular Steps · Compass -> Real Dates!)
   // =========================================================================
-  const buildRealTransitStep = (clipId, transit, introLead, stepLabel, closingBridge = "", prevAngleDeg = 0) => {
-    const role = getConsensusPlanet(transit.transitPlanet);
-    const asp = transit.aspectMeta || ASPECT_DEFS[0];
-    const houseClause = transit.natalHouse
-      ? ` inside ${owner.possessive} House ${transit.natalHouse}, ${getConsensusHouseTheme(transit.natalHouse)}`
-      : "";
+  const buildRealTransitStep = (clipId, transit, introLead, stepLabel, closingBridge = "", prevAngleDeg = 0, fallbackAspIdx = 0) => {
     const bestMoveLead = owner.readingFor === "self" || !owner.hasName
       ? "When that window arrives, your best move is to"
       : `When that window arrives, ${owner.possessive} best move is to`;
+
+    // Law 1 & 4: NEVER fabricate an aspect by overwriting a 0° Moon Return with 60°/90°/120°/180°!
+    // If no exact hit of this aspect type occurred in the 365-day scan, honestly teach its geometric principle.
+    if (!transit) {
+      const asp = ASPECT_DEFS[fallbackAspIdx] || ASPECT_DEFS[0];
+      const script = [
+        `${introLead} ${asp.fractionSpoken}: it ${asp.meaningSpoken}.`,
+        `${owner.possessiveCap} year ahead has no exact ${asp.angleDeg}-degree ${asp.name} on this scan, so let's trace the ${asp.angleDeg}-degree geometry cleanly on the Brass Compass.`,
+        `Whenever a live planet reaches ${asp.angleDeg} degrees from ${owner.possessive} ${sun.name} Sun or another natal placement, ${bestMoveLead.toLowerCase()} ${asp.actionCue}.`,
+        closingBridge,
+      ].filter(Boolean).join(" ");
+      const sec = estimateNarrationSec(script);
+      return {
+        clipId,
+        estSec: sec,
+        aspectAngle: asp.angleDeg,
+        aspectName: asp.name,
+        hasExactScanHit: false,
+        title: `${stepLabel} · GEOMETRY PRINCIPLE (NO EXACT HIT IN 365D)`,
+        caption: script,
+        narrationScript: script,
+        diagramKind: "aspect_protractor",
+        focusHint: "aspect_geometry",
+        legend: [
+          {
+            key: "asp",
+            icon: `aspect_${asp.name}`,
+            label: `${asp.angleDeg}\u00b0 ${asp.name}`,
+            meaning: `360\u00b0 \u00F7 ${asp.divisor} · ${asp.shortVibe}`,
+            color: asp.accent === "cinnabar" ? "ember" : "gold",
+          },
+          {
+            key: "Sun",
+            icon: "Sun",
+            label: `${sun.name} Sun`,
+            meaning: "No exact hit in 365-day scan",
+            color: "cyan",
+          },
+        ],
+        beats: buildTimedBeats([
+          {
+            _weight: 1.0,
+            anchorPhrase: asp.name,
+            legendKey: "asp",
+            chalk: `${asp.angleDeg}\u00b0 ${asp.name} (${asp.shortVibe}) — pure Brass Compass geometry`,
+            formula: `360\u00b0 \u00F7 ${asp.divisor} = ${asp.angleDeg}\u00b0 · ${asp.name.toUpperCase()}`,
+            aspectAngle: asp.angleDeg,
+            aspectName: asp.name,
+            camera: { zoom: 1.0, focus: "center", easeSec: 1.05 },
+            collar: {
+              mode: "aspect_vernier",
+              angleDeg: asp.angleDeg,
+              divisor: asp.divisor,
+              aspectName: asp.name,
+              orbDeg: null,
+              badge: `${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()} · ${asp.shortVibe.toUpperCase()}`,
+            },
+            portal: {
+              kind: "aspect_hinge",
+              storyStage: asp.storyStage,
+              fromAngleDeg: toFiniteNumberOrNull(prevAngleDeg) ?? 0,
+              angleDeg: asp.angleDeg,
+              glideSec: 1.85,
+              goldLabel: `\u25C6 ${owner.possessiveUpper} ${sun.name.toUpperCase()} SUN`,
+              blueLabel: `\u25CE ${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()} GEOMETRY`,
+              footTitle: `${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()} · ${asp.shortVibe.toUpperCase()}`,
+              footSub: "No exact hit in 365-day scan — geometric demonstration",
+            },
+            clockSpec: {
+              mode: "live",
+              kicker: "ASPECT COMPASS",
+              dateLabel: `${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()}`,
+              subLabel: `360\u00b0 \u00F7 ${asp.divisor} = ${asp.angleDeg}\u00b0`,
+            },
+            realDate: null,
+            _directiveMeta: {
+              layerMode: "portal",
+              aspectBeam: null,
+            },
+          },
+          {
+            _weight: 1.25,
+            anchorPhrase: "trace the",
+            legendKey: "Sun",
+            chalk: `GEOMETRIC PRINCIPLE · ${asp.angleDeg}\u00b0 ${asp.name} (no exact hit in ${owner.possessive} 365-day scan)`,
+            formula: `${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()} · GEOMETRIC REFERENCE`,
+            aspectAngle: asp.angleDeg,
+            aspectName: asp.name,
+            camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
+            collar: {
+              mode: "aspect_vernier",
+              angleDeg: asp.angleDeg,
+              divisor: asp.divisor,
+              aspectName: asp.name,
+              orbDeg: null,
+              badge: `${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()} · GEOMETRY`,
+            },
+            portal: { kind: "off" },
+            stage: {
+              drawLiveCompass: true,
+              veilMode: "zodiac_belt",
+              dimBackground: true,
+            },
+            clockSpec: {
+              mode: "live",
+              kicker: "GEOMETRIC PRINCIPLE",
+              dateLabel: `${asp.angleDeg}\u00b0 ${asp.name.toUpperCase()}`,
+              subLabel: "No exact hit in 365-day scan",
+            },
+            realDate: null,
+            _directiveMeta: {
+              layerMode: "live",
+              aspectBeam: null,
+            },
+          },
+        ], sec, script),
+        audioSource: makeAudioSource({ signature, cacheBucket: monthBucket, mode: PERSONAL_TOUR_MODE, clipId }),
+      };
+    }
+
+    const role = getConsensusPlanet(transit.transitPlanet);
+    const asp = transit.aspectMeta || ASPECT_DEFS[fallbackAspIdx] || ASPECT_DEFS[0];
+    const houseClause = transit.natalHouse
+      ? ` inside ${owner.possessive} House ${transit.natalHouse}, ${getConsensusHouseTheme(transit.natalHouse)}`
+      : "";
     const script = [
       `${introLead} ${asp.fractionSpoken}: it ${asp.meaningSpoken}.`,
       `Now jump straight onto ${owner.possessive} real sky on ${transit.dateSpoken}!`,
@@ -2037,6 +2233,7 @@ export function buildPersonalizedChartAndAppTour({
       estSec: sec,
       aspectAngle: asp.angleDeg,
       aspectName: asp.name,
+      hasExactScanHit: true,
       title: `${stepLabel} · ${transit.dateUpper} (${transit.transitPlanet.toUpperCase()} ${asp.symbol} ${transit.natalBodyName.toUpperCase()})`,
       caption: script,
       narrationScript: script,
@@ -2132,48 +2329,51 @@ export function buildPersonalizedChartAndAppTour({
     };
   };
 
-  const fallbackAspectTransit = (candidate, aspIdx) =>
-    candidate || { ...moonRet, aspectMeta: ASPECT_DEFS[aspIdx] || ASPECT_DEFS[0] };
-
+  // Pass ONLY genuine matching aspect hits (or null for honest geometric fallback — NEVER fabricate!).
   const m3s1 = buildRealTransitStep(
     "personal_m3_1",
-    fallbackAspectTransit(conj || ch2Transit1, 0),
+    conj,
     `Let's walk through all five major angles using this Sky Compass and real dates on ${owner.possessive} star map. First,`,
     "0\u00b0 CONJUNCTION",
     "",
+    0,
     0
   );
   const m3s2 = buildRealTransitStep(
     "personal_m3_2",
-    fallbackAspectTransit(sext || ch2Transit2, 1),
+    sext,
     `Second, look at an easy opportunity window —`,
     "60\u00b0 SEXTILE",
     "",
-    0
+    0,
+    1
   );
   const m3s3 = buildRealTransitStep(
     "personal_m3_3",
-    fallbackAspectTransit(sq || ch2Transit3, 2),
+    sq,
     `Third, look at a productive tension corner —`,
     "90\u00b0 SQUARE",
     "",
-    60
+    60,
+    2
   );
   const m3s4 = buildRealTransitStep(
     "personal_m3_4",
-    fallbackAspectTransit(tri || ch2Transit2, 3),
+    tri,
     `Fourth, watch a natural tailwind open up —`,
     "120\u00b0 TRINE",
     "",
-    90
+    90,
+    3
   );
   const m3s5 = buildRealTransitStep(
     "personal_m3_5",
-    fallbackAspectTransit(opp || ch2Transit3, 4),
+    opp,
     `Fifth, look directly across the zodiac —`,
     "180\u00b0 OPPOSITION",
     `And we're going to pick up what retrograde motion actually is in the next lesson. Follow along.`,
-    120
+    120,
+    4
   );
 
   // =========================================================================
@@ -2216,12 +2416,14 @@ export function buildPersonalizedChartAndAppTour({
         chalk: rxEv.isInferiorPlanet
           ? `${rxEv.planet} overtakes Earth on the inner lane -> apparent backward S-loop`
           : "Earth overtakes in the inner lane -> sightline paints an apparent backward S-loop",
-        formula: "PASSING-LANE ILLUSION · NOT SPINNING BACKWARD",
+        formula: "PASSING-LANE ILLUSION · NOT ORBITING BACKWARD",
         camera: { zoom: 1.0, focus: "center", easeSec: 1.1 },
         collar: {
           mode: "degree_tracker",
           activeBody: rxEv.planet,
+          signName: rxEv.sign,
           activeSign: rxEv.sign,
+          eclLonDeg: Number(rxEv.eclLonDeg.toFixed(2)),
           degEcl: Number(rxEv.eclLonDeg.toFixed(2)),
           isRetrograde: rxEv.isRetrograde,
           motionDir: rxEv.isRetrograde ? "retrograde" : "prograde",
@@ -2245,7 +2447,9 @@ export function buildPersonalizedChartAndAppTour({
         collar: {
           mode: "degree_tracker",
           activeBody: rxEv.planet,
+          signName: rxEv.sign,
           activeSign: rxEv.sign,
+          eclLonDeg: Number(rxEv.eclLonDeg.toFixed(2)),
           degEcl: Number(rxEv.eclLonDeg.toFixed(2)),
           isRetrograde: rxEv.isRetrograde,
           motionDir: rxEv.isRetrograde ? "retrograde" : "prograde",
@@ -2320,7 +2524,9 @@ export function buildPersonalizedChartAndAppTour({
         collar: {
           mode: "degree_tracker",
           activeBody: rxEv.planet,
+          signName: rxEv.sign,
           activeSign: rxEv.sign,
+          eclLonDeg: Number(rxEv.eclLonDeg.toFixed(2)),
           degEcl: Number(rxEv.eclLonDeg.toFixed(2)),
           isRetrograde: false,
           motionDir: "prograde",
@@ -2356,7 +2562,9 @@ export function buildPersonalizedChartAndAppTour({
         collar: {
           mode: "degree_tracker",
           activeBody: rxEv.planet,
+          signName: rxEv.sign,
           activeSign: rxEv.sign,
+          eclLonDeg: Number(rxEv.eclLonDeg.toFixed(2)),
           degEcl: Number(rxEv.eclLonDeg.toFixed(2)),
           isRetrograde: false,
           motionDir: "prograde",
@@ -2388,9 +2596,18 @@ export function buildPersonalizedChartAndAppTour({
   // =========================================================================
   // CHAPTER V — SIGNS VS. STARS / PRECESSION (2 Steps · Seasonal vs. Real Sky!)
   // =========================================================================
+  const equinoxSeasonSpoken = isSouthHemi
+    ? "the March Equinox — first day of Autumn in the Southern Hemisphere"
+    : "the March Equinox — first day of Spring in the Northern Hemisphere";
+  const equinoxSeasonShort = isSouthHemi
+    ? "March Equinox · Southern Autumn"
+    : "March Equinox · Northern Spring";
+  const equinoxSeasonUpper = isSouthHemi
+    ? "MARCH EQUINOX · AUTUMN"
+    : "MARCH EQUINOX · SPRING";
   const m5s1Script = [
     `Ever notice ${owner.possessive} ${sun.name} zodiac sign doesn't line up perfectly with the star constellation behind it? Here is the simple reason!`,
-    `Western astrology ties the twelve zodiac slices directly to Earth's four seasons — anchoring zero degrees Aries to the very first day of Spring.`,
+    `Western astrology ties the twelve zodiac slices directly to Earth's four seasons — anchoring zero degrees Aries to ${equinoxSeasonSpoken}.`,
     `That keeps ${owner.possessive} ${sun.name} Sun locked cleanly to its seasonal slice, even as the distant background stars slowly drift over thousands of years.`,
   ].join(" ");
   const m5s1Sec = estimateNarrationSec(m5s1Script);
@@ -2405,7 +2622,7 @@ export function buildPersonalizedChartAndAppTour({
     diagramKind: "precession_wobble",
     focusHint: "precession_equinox",
     legend: [
-      { key: "equinox", icon: "bracket_30", label: "Seasonal Slices", meaning: "0\u00b0 Aries = First day of Spring", color: "cyan" },
+      { key: "equinox", icon: "bracket_30", label: "Seasonal Slices", meaning: `0\u00b0 Aries = ${equinoxSeasonShort}`, color: "cyan" },
       { key: "sun_slice", icon: "Sun", label: `${sun.name} Sun`, meaning: "Locked to Earth's seasons", color: "gold" },
     ],
     beats: buildTimedBeats([
@@ -2413,10 +2630,16 @@ export function buildPersonalizedChartAndAppTour({
         _weight: 1.0,
         anchorPhrase: "four seasons",
         legendKey: "equinox",
-        chalk: "Western astrology ties 12 equal zodiac slices to Earth's 4 seasons (0\u00b0 Aries = Spring)",
-        formula: "SEASONAL ZODIAC · 0\u00b0 ARIES = FIRST DAY OF SPRING",
+        chalk: `Western astrology ties 12 equal zodiac slices to Earth's 4 seasons (0\u00b0 Aries = ${equinoxSeasonShort})`,
+        formula: `SEASONAL ZODIAC · 0\u00b0 ARIES = ${equinoxSeasonUpper}`,
         camera: { zoom: 1.0, focus: "center", easeSec: 1.15 },
-        collar: { mode: "precession_dial", phase: "equinox", epochYear: 2026, badge: "SEASONAL ZODIAC · 0\u00b0 ARIES = SPRING" },
+        collar: {
+          mode: "precession_dial",
+          phase: "equinox",
+          year: snapshotYear,
+          epochYear: snapshotYear,
+          badge: `SEASONAL ZODIAC · 0\u00b0 ARIES = ${equinoxSeasonUpper}`,
+        },
         portal: { kind: "off" },
         stage: {
           mode: "precession",
@@ -2433,8 +2656,9 @@ export function buildPersonalizedChartAndAppTour({
         },
         clockSpec: {
           mode: "precession",
-          kicker: "VERNAL EQUINOX ANCHOR",
-          dateLabel: "0\u00b0 ARIES · SPRING",
+          endYear: snapshotYear,
+          kicker: "MARCH EQUINOX ANCHOR",
+          dateLabel: `0\u00b0 ARIES · ${isSouthHemi ? "MAR EQUINOX" : "SPRING"}`,
           subLabel: "12 equal 30\u00b0 seasonal slices",
         },
       },
@@ -2445,7 +2669,13 @@ export function buildPersonalizedChartAndAppTour({
         chalk: `${owner.possessiveCap} ${sun.name} Sun stays anchored to its seasonal slice while stars sit right behind it`,
         formula: `${owner.possessiveUpper} ${sun.name.toUpperCase()} SUN · SEASONAL SLICE`,
         camera: { zoom: 1.0, focus: "center", easeSec: 1.15 },
-        collar: { mode: "precession_dial", phase: "compare", epochYear: 2026, badge: `${sun.name.toUpperCase()} · SEASONAL SLICE` },
+        collar: {
+          mode: "precession_dial",
+          phase: "compare",
+          year: snapshotYear,
+          epochYear: snapshotYear,
+          badge: `${sun.name.toUpperCase()} · SEASONAL SLICE`,
+        },
         portal: { kind: "off" },
         stage: {
           mode: "precession",
@@ -2456,14 +2686,15 @@ export function buildPersonalizedChartAndAppTour({
           showRimHighlight: true,
           animateSweep: true,
           veilMode: "zodiac_belt",
-          highlightConstellations: [sun.name, "Aries", "Pisces"],
+          highlightConstellations: uniqueIauHosts(sunIauHost, "Aries", "Pisces"),
           rotateToLons: [sun.eclLonDeg],
           dimBackground: true,
         },
         clockSpec: {
           mode: "precession",
+          endYear: snapshotYear,
           kicker: "SEASONAL SUN SLICE",
-          dateLabel: "2026 CE · TODAY",
+          dateLabel: `${snapshotYear} CE · TODAY`,
           subLabel: `${sun.name} Sun anchored to season`,
         },
       },
@@ -2472,7 +2703,7 @@ export function buildPersonalizedChartAndAppTour({
   };
 
   const m5s2Script = [
-    `Two thousand years ago, those seasonal slices matched the star constellations behind them almost perfectly. Watch time roll forward from ancient Greece to today: because Earth wobbles slowly like a spinning top over twenty-six thousand years, the background stars have drifted about one full slice sideways.`,
+    `Two thousand years ago, those seasonal slices matched the star constellations behind them almost perfectly. Watch time roll forward from ancient Greece to today: because Earth wobbles slowly like a spinning top over roughly twenty-five thousand seven hundred seventy-two years — about twenty-six thousand years — the background stars have drifted about one full slice sideways.`,
     `That's why Pathfindr shows both honestly side by side: the twelve clean seasonal slices along the golden track for ${owner.possessive} ${sun.name} chart, and the exact real night sky overhead.`,
     `And we're going to pick up what these four elements mean in your chart in the next lesson. Follow along.`,
   ].join(" ");
@@ -2482,13 +2713,13 @@ export function buildPersonalizedChartAndAppTour({
     clipId: "personal_m5_2",
     estSec: m5s2Sec,
     precessionPhase: "time_travel",
-    title: `EARTH’S 26,000-YEAR WOBBLE · HONEST REAL STARS`,
+    title: `EARTH’S ~25,772-YEAR WOBBLE · HONEST REAL STARS`,
     caption: m5s2Script,
     narrationScript: m5s2Script,
     diagramKind: "precession_wobble",
     focusHint: "precession_wobble",
     legend: [
-      { key: "wobble", icon: "bracket_30", label: "26,000-Yr Wobble", meaning: "~1 full sign drift since Greece", color: "gold" },
+      { key: "wobble", icon: "bracket_30", label: "~25,772-Yr Wobble", meaning: "~1 full sign drift since Greece", color: "gold" },
       { key: "honest", icon: "diamond_gold", label: "Side by Side", meaning: "Seasonal signs + real stars", color: "cyan" },
     ],
     beats: buildTimedBeats([
@@ -2496,10 +2727,17 @@ export function buildPersonalizedChartAndAppTour({
         _weight: 1.35,
         anchorPhrase: "Watch time roll forward",
         legendKey: "wobble",
-        chalk: "150 BCE -> 2026 CE: Earth's 26,000-year top wobble shifts background stars ~30\u00b0 sideways",
-        formula: "150 BCE \u2192 2026 CE · ~30\u00b0 PRECESSION DRIFT",
+        chalk: `150 BCE -> ${snapshotYear} CE: Earth's ~25,772-year (~26,000 yr) axial wobble shifts background stars ~30\u00b0 sideways`,
+        formula: `150 BCE \u2192 ${snapshotYear} CE · ~30\u00b0 PRECESSION DRIFT`,
         camera: { zoom: 1.0, focus: "center", easeSec: 1.15 },
-        collar: { mode: "precession_dial", phase: "time_travel", badge: "150 BCE \u2192 2026 · ~30\u00b0 DRIFT" },
+        collar: {
+          mode: "precession_dial",
+          phase: "time_travel",
+          year: snapshotYear,
+          epochYear: snapshotYear,
+          endYear: snapshotYear,
+          badge: `150 BCE \u2192 ${snapshotYear} · ~30\u00b0 DRIFT`,
+        },
         portal: { kind: "off" },
         stage: {
           mode: "precession",
@@ -2518,9 +2756,9 @@ export function buildPersonalizedChartAndAppTour({
           mode: "precession",
           kicker: "EPOCH DRIFT CLOCK",
           startYear: -150,
-          endYear: 2026,
-          dateLabel: "150 BCE \u2192 2026 CE",
-          subLabel: "26,000-yr axial wobble (~30\u00b0)",
+          endYear: snapshotYear,
+          dateLabel: `150 BCE \u2192 ${snapshotYear} CE`,
+          subLabel: "~25,772-yr (~26k) axial wobble (~30\u00b0)",
         },
       },
       {
@@ -2530,7 +2768,13 @@ export function buildPersonalizedChartAndAppTour({
         chalk: `Pathfindr honors both: ${owner.possessive} seasonal ${sun.name} chart + exact real constellations overhead`,
         formula: "SEASONAL ASTROLOGY + HONEST REAL STARS",
         camera: { zoom: 1.0, focus: "center", easeSec: 1.15 },
-        collar: { mode: "precession_dial", phase: "compare", epochYear: 2026, badge: "SEASONAL SLICES + REAL STARS" },
+        collar: {
+          mode: "precession_dial",
+          phase: "compare",
+          year: snapshotYear,
+          epochYear: snapshotYear,
+          badge: "SEASONAL SLICES + REAL STARS",
+        },
         portal: { kind: "off" },
         stage: {
           mode: "precession",
@@ -2546,8 +2790,9 @@ export function buildPersonalizedChartAndAppTour({
         },
         clockSpec: {
           mode: "precession",
-          kicker: "DUAL TRUTH · 2026 CE",
-          dateLabel: "2026 CE",
+          endYear: snapshotYear,
+          kicker: `DUAL TRUTH · ${snapshotYear} CE`,
+          dateLabel: `${snapshotYear} CE`,
           subLabel: "Seasonal slices + real zodiac stars",
         },
       },
@@ -2603,6 +2848,7 @@ export function buildPersonalizedChartAndAppTour({
           mode: "element_triad",
           element: topElem.element,
           signIndices: topElem.indices,
+          signName: topElem.signs[0],
           activeSign: topElem.signs[0],
           badge: `${topElem.element.toUpperCase()} LEAD · ${topElem.count} PLACEMENTS`,
         },
@@ -2617,7 +2863,7 @@ export function buildPersonalizedChartAndAppTour({
           revealStage: 1,
           natalIgnitePulse: true,
           natalAlpha: 1.0,
-          highlightConstellations: topElem.signs,
+          highlightConstellations: elemIauHosts(topElem),
           dimBackground: true,
         },
       },
@@ -2632,6 +2878,7 @@ export function buildPersonalizedChartAndAppTour({
           mode: "element_triad",
           element: secondElem.element,
           signIndices: secondElem.indices,
+          signName: secondElem.signs[0],
           activeSign: secondElem.signs[0],
           badge: `${secondElem.element.toUpperCase()} SUPPORT · ${secondElem.count} PLACEMENTS`,
         },
@@ -2646,7 +2893,7 @@ export function buildPersonalizedChartAndAppTour({
           revealStage: 1,
           natalIgnitePulse: false,
           natalAlpha: 0.9,
-          highlightConstellations: secondElem.signs,
+          highlightConstellations: elemIauHosts(secondElem),
           dimBackground: true,
         },
       },
@@ -2694,6 +2941,7 @@ export function buildPersonalizedChartAndAppTour({
           mode: "element_triad",
           element: thirdElem.element,
           signIndices: thirdElem.indices,
+          signName: thirdElem.signs[0],
           activeSign: thirdElem.signs[0],
           badge: `${thirdElem.element.toUpperCase()} (${thirdElem.count})`,
         },
@@ -2707,7 +2955,7 @@ export function buildPersonalizedChartAndAppTour({
           veilMode: "zodiac_belt",
           revealStage: 1,
           natalAlpha: 0.9,
-          highlightConstellations: thirdElem.signs,
+          highlightConstellations: elemIauHosts(thirdElem),
           dimBackground: true,
         },
       },
@@ -2722,6 +2970,7 @@ export function buildPersonalizedChartAndAppTour({
           mode: "element_triad",
           element: fourthElem.element,
           signIndices: fourthElem.indices,
+          signName: fourthElem.signs[0],
           activeSign: fourthElem.signs[0],
           badge: `${fourthElem.element.toUpperCase()} (${fourthElem.count})`,
         },
@@ -2735,7 +2984,7 @@ export function buildPersonalizedChartAndAppTour({
           veilMode: "zodiac_belt",
           revealStage: 1,
           natalAlpha: 0.9,
-          highlightConstellations: fourthElem.signs,
+          highlightConstellations: elemIauHosts(fourthElem),
           dimBackground: true,
         },
       },
@@ -2750,6 +2999,7 @@ export function buildPersonalizedChartAndAppTour({
           mode: "element_triad",
           element: fourthElem.element,
           signIndices: fourthElem.indices,
+          signName: fourthElem.signs[0],
           activeSign: fourthElem.signs[0],
           badge: "ALL 4 ELEMENTS · COMPLETE SYNTHESIS",
         },
@@ -2764,7 +3014,7 @@ export function buildPersonalizedChartAndAppTour({
           veilMode: "zodiac_belt",
           revealStage: 1,
           natalAlpha: 1.0,
-          highlightConstellations: [sun.name, moon.name],
+          highlightConstellations: uniqueIauHosts(sunIauHost, moonIauHost),
           dimBackground: true,
         },
       },
@@ -2821,7 +3071,8 @@ export function buildPersonalizedChartAndAppTour({
           spotlight: true,
           forceCyanRings: true,
           natalAlpha: 1.0,
-          highlightConstellations: [sun.name],
+          signName: sun.name,
+          highlightConstellations: uniqueIauHosts(sunIauHost),
           rotateToLons: [sun.eclLonDeg],
           dimBackground: true,
         },
@@ -2877,7 +3128,7 @@ export function buildPersonalizedChartAndAppTour({
           natalAlpha: 1.0,
           veilMode: "zodiac_belt",
           dimBackground: true,
-          rotateToLons: [moonRet.liveLonDeg, moon.eclLonDeg],
+          rotateToLons: [moonRet.transitLonDeg ?? moonRet.liveLonDeg, moon.eclLonDeg],
         },
       },
     ], m7s1Sec, m7s1Script),
@@ -3172,7 +3423,7 @@ export function buildPersonalizedChartAndAppTour({
     }
 
     let aspectBeam = meta?.aspectBeam ?? null;
-    let isFutureRealDate = false;
+    let isFutureRealDate = Boolean(meta?.isFutureRealDate);
     if (!aspectBeam && beat.realDate && beat.realDate.natalLon != null) {
       const aspName = beat.realDate.aspectName;
       if (CONSENSUS_ASPECTS[aspName]) {
@@ -3293,9 +3544,11 @@ export function buildPersonalizedChartAndAppTour({
     dateStr: dateBucket,
     timeUnknown: effectiveTimeUnknown,
     sunSign: sun.name,
+    sunIauHost: sunIauHostVerified ? toCanonicalIauName(sunIauHostVerified) : null,
     sunDeg: formatWholeDeg(sun),
     sunHouse: effectiveTimeUnknown ? null : sun.house,
     moonSign: moon.name,
+    moonIauHost: moonIauHostVerified ? toCanonicalIauName(moonIauHostVerified) : null,
     moonDeg: formatWholeDeg(moon),
     moonHouse: effectiveTimeUnknown ? null : moon.house,
     risingSign: effectiveTimeUnknown ? null : rising.name,

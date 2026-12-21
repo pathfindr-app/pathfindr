@@ -183,6 +183,152 @@ export function meanObliquityDeg(jd) {
 }
 
 /**
+ * Dynamic Delta-T = TT - UT1 in seconds using NASA Five Millennium Canon of Solar
+ * Eclipses (Espenak & Meeus, 2006) piecewise polynomials from y < -500 through y > 2150,
+ * anchored to observed IERS Bulletin A/C values across 2005–2027 (~69.2s in 2020–2026)
+ * so both ancient historical epochs and modern benchmarks are accurate.
+ */
+export function computeDeltaTSec(jdUtc) {
+  const jd = toFiniteNumberOrNull(jdUtc);
+  if (jd === null) return 69.2;
+  const y = 2000.0 + (jd - J2000_JD) / 365.25;
+
+  if (y < -500.0) {
+    const u = (y - 1820.0) / 100.0;
+    return -20.0 + 32.0 * u * u;
+  }
+  if (y < 500.0) {
+    const u = y / 100.0;
+    return (
+      10583.6 -
+      1014.41 * u +
+      33.78311 * u * u -
+      5.952053 * u * u * u -
+      0.1798452 * u * u * u * u +
+      0.022174192 * u * u * u * u * u +
+      0.0090316521 * u * u * u * u * u * u
+    );
+  }
+  if (y < 1600.0) {
+    const u = (y - 1000.0) / 100.0;
+    return (
+      1574.2 -
+      556.01 * u +
+      71.23472 * u * u +
+      0.319781 * u * u * u -
+      0.8503463 * u * u * u * u -
+      0.005050998 * u * u * u * u * u +
+      0.0083572073 * u * u * u * u * u * u
+    );
+  }
+  if (y < 1700.0) {
+    const t = y - 1600.0;
+    return 120.0 - 0.9808 * t - 0.01532 * t * t + (t * t * t) / 7129.0;
+  }
+  if (y < 1800.0) {
+    const t = y - 1700.0;
+    return (
+      8.83 +
+      0.1603 * t -
+      0.0059285 * t * t +
+      0.00013336 * t * t * t -
+      (t * t * t * t) / 1174000.0
+    );
+  }
+  if (y < 1860.0) {
+    const t = y - 1800.0;
+    return (
+      13.72 -
+      0.332447 * t +
+      0.0068612 * t * t +
+      0.0041116 * t * t * t -
+      0.00037436 * t * t * t * t +
+      0.0000121272 * t * t * t * t * t -
+      0.0000001699 * t * t * t * t * t * t +
+      0.000000000875 * t * t * t * t * t * t * t
+    );
+  }
+  if (y < 1900.0) {
+    const t = y - 1860.0;
+    return (
+      7.62 +
+      0.5737 * t -
+      0.251754 * t * t +
+      0.01680668 * t * t * t -
+      0.0004473624 * t * t * t * t +
+      (t * t * t * t * t) / 233174.0
+    );
+  }
+  if (y < 1920.0) {
+    const t = y - 1900.0;
+    return (
+      -2.79 +
+      1.494119 * t -
+      0.0598939 * t * t +
+      0.0061966 * t * t * t -
+      0.000197 * t * t * t * t
+    );
+  }
+  if (y < 1941.0) {
+    const t = y - 1920.0;
+    return 21.20 + 0.84493 * t - 0.076100 * t * t + 0.0020936 * t * t * t;
+  }
+  if (y < 1961.0) {
+    const t = y - 1950.0;
+    return 29.07 + 0.407 * t - (t * t) / 233.0 + (t * t * t) / 2547.0;
+  }
+  if (y < 1986.0) {
+    const t = y - 1975.0;
+    return 45.45 + 1.067 * t - (t * t) / 260.0 - (t * t * t) / 718.0;
+  }
+  if (y < 2005.0) {
+    const t = y - 2000.0;
+    return (
+      63.86 +
+      0.3345 * t -
+      0.060374 * t * t +
+      0.0017275 * t * t * t +
+      0.000651814 * t * t * t * t +
+      0.00002373599 * t * t * t * t * t
+    );
+  }
+  if (y < 2027.0) {
+    // Observed IERS Bulletin A/C plateau (~69.2s across 2020–2026)
+    const iersNodes = [
+      [2005.0, 64.69],
+      [2010.0, 66.07],
+      [2015.0, 67.64],
+      [2017.0, 68.59],
+      [2020.0, 69.36],
+      [2022.0, 69.23],
+      [2024.0, 69.18],
+      [2025.0, 69.20],
+      [2027.0, 69.20],
+    ];
+    for (let i = 0; i < iersNodes.length - 1; i++) {
+      const [y0, dt0] = iersNodes[i];
+      const [y1, dt1] = iersNodes[i + 1];
+      if (y <= y1) {
+        const f = (y - y0) / (y1 - y0);
+        return dt0 + f * (dt1 - dt0);
+      }
+    }
+    return 69.20;
+  }
+  if (y < 2050.0) {
+    // Smooth bridge from IERS 2027 (69.20s) to Espenak & Meeus 2050 (93.00s)
+    const t = y - 2027.0;
+    return 69.20 + 0.32217 * t + 0.030985 * t * t;
+  }
+  if (y < 2150.0) {
+    const u = (y - 1820.0) / 100.0;
+    return -20.0 + 32.0 * u * u - 0.5628 * (2150.0 - y);
+  }
+  const u = (y - 1820.0) / 100.0;
+  return -20.0 + 32.0 * u * u;
+}
+
+/**
  * Compute UTC/local timestamps, JD(UTC), JD(TT), GMST, LST, and obliquity.
  * Supports:
  *   - computeTimeState(dateStr, timeStr, tzOffsetStr, lonDeg)
@@ -234,8 +380,9 @@ export function computeTimeState(dateStrOrOpts, timeStr, tzOffsetStr, lonDeg) {
     datetimeLocal = `${String(dateStrOrOpts).trim()}T${paddedTime}${formatTzOffset(tzMin)}`;
   }
 
-  // Approximate TT = UT + 69.2s (matches celestial_ephemeris.py)
-  const jdTt = jdUtc + 69.2 / 86400.0;
+  // Dynamic TT = UT + DeltaT(jdUtc) via Espenak & Meeus (2006) + IERS observed plateau
+  const deltaTSec = computeDeltaTSec(jdUtc);
+  const jdTt = jdUtc + deltaTSec / 86400.0;
   const gmstDeg = jdToGmstDeg(jdUtc);
   const lstDeg = mod360(gmstDeg + lon);
   const obliquityDeg = meanObliquityDeg(jdTt);
@@ -245,6 +392,7 @@ export function computeTimeState(dateStrOrOpts, timeStr, tzOffsetStr, lonDeg) {
     datetimeUtc,
     tzOffsetMin: tzMin,
     tzOffsetStr: formatTzOffset(tzMin),
+    deltaTSec,
     jdUtc,
     jdTt,
     gmstDeg,
@@ -556,7 +704,7 @@ const MOON_B_TERMS = [
 function heliocentricEclipticXyz(name, tCenturies) {
   const [a0, ad, e0, ed, i0, idot, l0, ldot, wb0, wbdot, om0, omdot] = PLANET_ELEMENTS[name];
   const a = a0 + ad * tCenturies;
-  const e = e0 + ed * tCenturies;
+  const e = clamp(e0 + ed * tCenturies, 0.0, 0.99);
   const inc = (i0 + idot * tCenturies) * DEG2RAD;
   const L = l0 + ldot * tCenturies;
   const wbar = wb0 + wbdot * tCenturies;
@@ -626,7 +774,35 @@ function planetVisualMag(name, rAu, deltaAu, phaseDeg) {
   }
 }
 
-function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
+/**
+ * Canonical lunar phase classifier SSOT (Law 4).
+ * Boundaries:
+ *   - phasePct < 2            -> "New Moon"
+ *   - phasePct > 98           -> "Full Moon"
+ *   - 46 <= phasePct <= 54    -> "First Quarter" (waxing) / "Last Quarter" (waning)
+ *   - phasePct < 50           -> "Waxing Crescent" / "Waning Crescent"
+ *   - else                    -> "Waxing Gibbous" / "Waning Gibbous"
+ * Strictly obeys Law 2: returns `null` when `phaseFrac` is nullish/non-finite.
+ */
+export function classifyLunarPhase(phaseFrac, waxing = true) {
+  const frac = toFiniteNumberOrNull(phaseFrac);
+  if (frac === null) return null;
+  const phasePct = clamp(frac, 0.0, 1.0) * 100.0;
+  if (phasePct < 2.0) return "New Moon";
+  if (phasePct > 98.0) return "Full Moon";
+  if (phasePct >= 46.0 && phasePct <= 54.0) {
+    return waxing ? "First Quarter" : "Last Quarter";
+  }
+  if (phasePct < 50.0) {
+    return waxing ? "Waxing Crescent" : "Waning Crescent";
+  }
+  return waxing ? "Waxing Gibbous" : "Waning Gibbous";
+}
+
+/**
+ * Geocentric ELP-2000/82 lunar ecliptic longitude, latitude (deg of-date), and distance (km).
+ */
+function computeMoonGeocentricEcliptic(jdTt) {
   const T = (jdTt - J2000_JD) / 36525.0;
   const T2 = T * T;
   const T3 = T2 * T;
@@ -672,9 +848,15 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
     127.0 * Math.sin((Lp - Mp) * DEG2RAD) -
     115.0 * Math.sin((Lp + Mp) * DEG2RAD);
 
-  const lonDeg = mod360(Lp + sumL / 1e6);
-  const latEclDeg = sumB / 1e6;
-  const distKm = 385000.56 + sumR / 1000.0;
+  return {
+    lonDeg: mod360(Lp + sumL / 1e6),
+    latEclDeg: sumB / 1e6,
+    distKm: 385000.56 + sumR / 1000.0,
+  };
+}
+
+function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
+  const { lonDeg, latEclDeg, distKm } = computeMoonGeocentricEcliptic(jdTt);
 
   // Ecliptic of-date -> equatorial of-date
   const eps = meanObliquityDeg(jdTt) * DEG2RAD;
@@ -709,26 +891,14 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
       Math.cos(decR) - rhoCosPhi * sinPi * Math.cos(H)
     ) * RAD2DEG;
 
-  // Illuminated fraction & phase name (Meeus Ch. 48)
+  // Illuminated fraction & canonical phase name (Meeus Ch. 48)
   const elongDeg = mod360(lonDeg - sunEclLonDeg);
   const cosPsi = Math.cos(latEclDeg * DEG2RAD) * Math.cos(elongDeg * DEG2RAD);
   const psi = Math.acos(clamp(cosPsi, -1.0, 1.0));
   const iRad = Math.PI - psi;
   const phaseFrac = 0.5 * (1.0 + Math.cos(iRad));
   const waxing = elongDeg < 180.0;
-
-  let phaseName;
-  if (phaseFrac < 0.02) {
-    phaseName = "New Moon";
-  } else if (phaseFrac > 0.98) {
-    phaseName = "Full Moon";
-  } else if (Math.abs(phaseFrac - 0.5) < 0.04) {
-    phaseName = waxing ? "First Quarter" : "Last Quarter";
-  } else if (phaseFrac < 0.5) {
-    phaseName = waxing ? "Waxing Crescent" : "Waning Crescent";
-  } else {
-    phaseName = waxing ? "Waxing Gibbous" : "Waning Gibbous";
-  }
+  const phaseName = classifyLunarPhase(phaseFrac, waxing);
 
   const pDeg = iRad * RAD2DEG;
   const mag = -12.73 + 0.026 * pDeg + 4e-9 * Math.pow(pDeg, 4);
@@ -764,36 +934,70 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
 }
 
 /**
+ * Meeus Ch. 25 apparent geocentric solar ecliptic longitude of-date (degrees [0, 360)),
+ * including equation of center, Earth-Moon barycenter reflex (+6.44" * sin(D)),
+ * light-time aberration (-20.49"), and nutation in longitude.
+ * Matches USNO / JPL solstice & equinox timestamps to within ~15-30 seconds.
+ */
+function computeSunApparentEclLonDeg(jdTt) {
+  const T = (jdTt - J2000_JD) / 36525.0;
+  const T2 = T * T;
+  const L0 = mod360(280.46646 + 36000.76983 * T + 0.0003032 * T2);
+  const M = mod360(357.52911 + 35999.05029 * T - 0.0001537 * T2);
+  const Mr = M * DEG2RAD;
+  const C =
+    (1.914602 - 0.004817 * T - 0.000014 * T2) * Math.sin(Mr) +
+    (0.019993 - 0.000101 * T) * Math.sin(2.0 * Mr) +
+    0.000289 * Math.sin(3.0 * Mr);
+  const trueLon = L0 + C;
+  const omega = (125.04 - 1934.136 * T) * DEG2RAD;
+  // Geocentric Earth-Moon barycenter reflex shift (+6.44" * sin(D), since r_Sun_geo = -r_EMB + mu * r_EM)
+  const moonD = mod360(297.8501921 + 445267.1114034 * T) * DEG2RAD;
+  const baryShiftDeg = +0.00179 * Math.sin(moonD);
+  return mod360(trueLon + baryShiftDeg - 0.00569 - 0.00478 * Math.sin(omega));
+}
+
+/**
  * Compute geocentric apparent ecliptic longitude of-date (degrees [0, 360)) for any
- * planet (or Sun) at `jdTt`. Used for fast retrograde velocity & long-term transit scanning.
+ * planet, Sun, or Moon at `jdTt`. Used for fast retrograde velocity & long-term transit scanning.
  */
 export function computeBodyEclipticLonDeg(name, jdTt) {
+  if (name === "Sun") {
+    return computeSunApparentEclLonDeg(jdTt);
+  }
+  if (name === "Moon") {
+    return computeMoonGeocentricEcliptic(jdTt).lonDeg;
+  }
+  if (!PLANET_ELEMENTS[name]) return null;
   const tC = (jdTt - J2000_JD) / 36525.0;
   const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
-  if (name === "Sun") {
-    const sunLonJ2000 = mod360(Math.atan2(-ye, -xe) * RAD2DEG);
-    return mod360(sunLonJ2000 + 1.396971 * tC);
-  }
   let [xp, yp, zp] = heliocentricEclipticXyz(name, tC);
   const delta0 = Math.hypot(xp - xe, yp - ye, zp - ze);
   const tLt = tC - (0.0057755183 * delta0) / 36525.0;
   [xp, yp, zp] = heliocentricEclipticXyz(name, tLt);
   const lonJ2000 = mod360(Math.atan2(yp - ye, xp - xe) * RAD2DEG);
-  return mod360(lonJ2000 + 1.396971 * tC);
+  return mod360(lonJ2000 + 1.396971 * tC + 0.000307 * tC * tC);
 }
 
 /**
- * Compute apparent geocentric J2000.0 equatorial unit vector `[ex, ey, ez]` for any planet (Mercury..Pluto)
- * or Sun at `jdTt`, using exact light-time correction. Used for real-sky retrograde S-loop paths!
+ * Compute apparent geocentric J2000.0 equatorial unit vector `[ex, ey, ez]` for Sun, Moon,
+ * or any planet (Mercury..Pluto) at `jdTt`, using exact light-time correction.
+ * Returns `null` for unknown body names (Law 1 & Law 2 — never fabricates `[1, 0, 0]`).
  */
 export function computeBodyJ2000UnitVec(name, jdTt) {
+  if (name === "Sun") {
+    const sunLon = computeSunApparentEclLonDeg(jdTt);
+    const jdUtc = jdTt - computeDeltaTSec(jdTt) / 86400.0;
+    return eclipticLonLatToJ2000Vec(sunLon, 0.0, jdUtc, meanObliquityDeg(jdTt));
+  }
+  if (name === "Moon") {
+    const { lonDeg, latEclDeg } = computeMoonGeocentricEcliptic(jdTt);
+    const jdUtc = jdTt - computeDeltaTSec(jdTt) / 86400.0;
+    return eclipticLonLatToJ2000Vec(lonDeg, latEclDeg, jdUtc, meanObliquityDeg(jdTt));
+  }
+  if (!PLANET_ELEMENTS[name]) return null;
   const tC = (jdTt - J2000_JD) / 36525.0;
   const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
-  if (name === "Sun") {
-    const eq = eclipticJ2000ToEqJ2000(-xe, -ye, -ze);
-    return radecToUnitVec(eq.raDeg, eq.decDeg);
-  }
-  if (!PLANET_ELEMENTS[name]) return [1, 0, 0];
   let [xp, yp, zp] = heliocentricEclipticXyz(name, tC);
   const delta0 = Math.hypot(xp - xe, yp - ye, zp - ze);
   const tLt = tC - (0.0057755183 * delta0) / 36525.0;
@@ -891,7 +1095,7 @@ export function samplePlanetTransitPathsFast(planetNames, centerSkyState, spanDa
   for (let i = 0; i <= samples; i++) {
     const dOff = -halfSpan + (spanDays * i) / samples;
     const sampleJdUtc = jdUtc + dOff;
-    const sampleJdTt = sampleJdUtc + 69.2 / 86400.0;
+    const sampleJdTt = sampleJdUtc + computeDeltaTSec(sampleJdUtc) / 86400.0;
     const tC = (sampleJdTt - J2000_JD) / 36525.0;
     const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
 
@@ -914,7 +1118,7 @@ export function samplePlanetTransitPathsFast(planetNames, centerSkyState, spanDa
       const eqD = precessJ2000ToDate(eqJ2000.raDeg, eqJ2000.decDeg, sampleJdUtc);
       const hz = raDecToAltAz(eqD.raDeg, eqD.decDeg, lstDeg, latDeg);
       const disc = altAzToDisc(hz.altDeg, hz.azDeg);
-      const lonNow = mod360(Math.atan2(dy, dx) * RAD2DEG + 1.396971 * tC);
+      const lonNow = mod360(Math.atan2(dy, dx) * RAD2DEG + 1.396971 * tC + 0.000307 * tC * tC);
       let isRx = false;
       if (i > 0 && prevLonByPlanet[name] != null) {
         isRx = wrapSigned180(lonNow - prevLonByPlanet[name]) < 0.0;
@@ -950,13 +1154,16 @@ export function computeSolarSystem(timeState, latDeg) {
 
   const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
 
-  // Sun (geocentric = -Earth)
-  const xs = -xe, ys = -ye, zs = -ze;
-  const sunEclLon = mod360(Math.atan2(ys, xs) * RAD2DEG);
-  const sunEclLonDate = mod360(sunEclLon + 1.396971 * tC);
-  const sunEqJ2000 = eclipticJ2000ToEqJ2000(xs, ys, zs);
-  const sunJ2000Vec = radecToUnitVec(sunEqJ2000.raDeg, sunEqJ2000.decDeg);
-  const sunEq = precessJ2000ToDate(sunEqJ2000.raDeg, sunEqJ2000.decDeg, jdUtc);
+  // Sun: apparent ecliptic longitude via Meeus Ch. 25 (with barycenter reflex, aberration & nutation),
+  // aligned 1:1 with equatorial-of-date (raDeg, decDeg) and inverse-precessed sunJ2000Vec (zero frame split!).
+  const sunEclLonDate = computeSunApparentEclLonDeg(jdTt);
+  const sunLamRad = sunEclLonDate * DEG2RAD;
+  const sunEpsRad = timeState.obliquityDeg * DEG2RAD;
+  const sunEq = {
+    raDeg: mod360(Math.atan2(Math.sin(sunLamRad) * Math.cos(sunEpsRad), Math.cos(sunLamRad)) * RAD2DEG),
+    decDeg: Math.asin(clamp(Math.sin(sunEpsRad) * Math.sin(sunLamRad), -1.0, 1.0)) * RAD2DEG,
+  };
+  const sunJ2000Vec = eclipticLonLatToJ2000Vec(sunEclLonDate, 0.0, jdUtc, timeState.obliquityDeg);
   const sunHz = raDecToAltAz(sunEq.raDeg, sunEq.decDeg, lstDeg, latDeg);
   const sunDisc = altAzToDisc(sunHz.altDeg, sunHz.azDeg);
 
@@ -1429,32 +1636,68 @@ export function buildGreatCircles(lstDeg, latDeg, obliquityDeg) {
   }
   const meridian = [meridianSeg];
 
-  const meridianPtsDeg = [[0.0, -1.0, latDeg - 90.0]];
-  for (let dec = -90; dec <= 90; dec++) {
-    const p = raDecToDisc(lstDeg, dec, lstDeg, latDeg);
-    if (p.altDeg > 0.01 && Math.abs(p.v) < 0.9999) {
-      meridianPtsDeg.push([p.u, p.v, dec]);
+  const southDec = latDeg >= 0.0 ? latDeg - 90.0 : -(90.0 + latDeg);
+  const northDec = latDeg >= 0.0 ? 90.0 - latDeg : 90.0 + latDeg;
+  const meridianPtsDeg = [[0.0, -1.0, southDec]];
+  if (latDeg >= 0.0) {
+    // Northern Hemisphere: South horizon (lat - 90) -> Zenith (lat) -> NCP (+90) via upper culmination (RA = LST)
+    for (let dec = -90; dec <= 90; dec++) {
+      const p = raDecToDisc(lstDeg, dec, lstDeg, latDeg);
+      if (p.altDeg > 0.01 && Math.abs(p.v) < 0.9999) {
+        meridianPtsDeg.push([p.u, p.v, dec]);
+      }
+    }
+    // Past NCP -> North horizon (90 - lat) via lower culmination (RA = LST + 180°)
+    for (let dec = 89; dec >= 1; dec--) {
+      const p = raDecToDisc(mod360(lstDeg + 180.0), dec, lstDeg, latDeg);
+      if (p.altDeg > 0.01 && Math.abs(p.v) < 0.9999) {
+        meridianPtsDeg.push([p.u, p.v, dec]);
+      }
+    }
+  } else {
+    // Southern Hemisphere: South horizon (-(90 + lat)) -> SCP (-90) via lower culmination (RA = LST + 180°)
+    for (let dec = -1; dec >= -89; dec--) {
+      const p = raDecToDisc(mod360(lstDeg + 180.0), dec, lstDeg, latDeg);
+      if (p.altDeg > 0.01 && Math.abs(p.v) < 0.9999) {
+        meridianPtsDeg.push([p.u, p.v, dec]);
+      }
+    }
+    // SCP (-90) -> Zenith (lat) -> North horizon (90 + lat) via upper culmination (RA = LST)
+    for (let dec = -90; dec <= 90; dec++) {
+      const p = raDecToDisc(lstDeg, dec, lstDeg, latDeg);
+      if (p.altDeg > 0.01 && Math.abs(p.v) < 0.9999) {
+        meridianPtsDeg.push([p.u, p.v, dec]);
+      }
     }
   }
-  for (let dec = 89; dec >= 1; dec--) {
-    const p = raDecToDisc(mod360(lstDeg + 180.0), dec, lstDeg, latDeg);
-    if (p.altDeg > 0.01 && Math.abs(p.v) < 0.9999) {
-      meridianPtsDeg.push([p.u, p.v, dec]);
-    }
-  }
-  meridianPtsDeg.push([0.0, 1.0, 90.0 - latDeg]);
+  meridianPtsDeg.push([0.0, 1.0, northDec]);
 
   const meridianTicks = [];
-  for (let dec = -75; dec <= 90; dec += 15) {
-    const p = raDecToDisc(lstDeg, dec, lstDeg, latDeg);
-    if (p.altDeg >= 0.5 && Math.hypot(p.u, p.v) <= 0.992) {
-      meridianTicks.push({ deg: dec, branch: "upper", u: p.u, v: p.v, tangentDeg: 90.0 });
+  if (latDeg >= 0.0) {
+    for (let dec = -75; dec <= 90; dec += 15) {
+      const p = raDecToDisc(lstDeg, dec, lstDeg, latDeg);
+      if (p.altDeg >= 0.5 && Math.hypot(p.u, p.v) <= 0.992) {
+        meridianTicks.push({ deg: dec, branch: "upper", u: p.u, v: p.v, tangentDeg: 90.0 });
+      }
     }
-  }
-  for (let dec = 75; dec >= 15; dec -= 15) {
-    const p = raDecToDisc(mod360(lstDeg + 180.0), dec, lstDeg, latDeg);
-    if (p.altDeg >= 0.5 && Math.hypot(p.u, p.v) <= 0.992) {
-      meridianTicks.push({ deg: dec, branch: "lower", u: p.u, v: p.v, tangentDeg: 90.0 });
+    for (let dec = 75; dec >= 15; dec -= 15) {
+      const p = raDecToDisc(mod360(lstDeg + 180.0), dec, lstDeg, latDeg);
+      if (p.altDeg >= 0.5 && Math.hypot(p.u, p.v) <= 0.992) {
+        meridianTicks.push({ deg: dec, branch: "lower", u: p.u, v: p.v, tangentDeg: 90.0 });
+      }
+    }
+  } else {
+    for (let dec = -15; dec >= -75; dec -= 15) {
+      const p = raDecToDisc(mod360(lstDeg + 180.0), dec, lstDeg, latDeg);
+      if (p.altDeg >= 0.5 && Math.hypot(p.u, p.v) <= 0.992) {
+        meridianTicks.push({ deg: dec, branch: "lower", u: p.u, v: p.v, tangentDeg: 90.0 });
+      }
+    }
+    for (let dec = -90; dec <= 75; dec += 15) {
+      const p = raDecToDisc(lstDeg, dec, lstDeg, latDeg);
+      if (p.altDeg >= 0.5 && Math.hypot(p.u, p.v) <= 0.992) {
+        meridianTicks.push({ deg: dec, branch: "upper", u: p.u, v: p.v, tangentDeg: 90.0 });
+      }
     }
   }
 

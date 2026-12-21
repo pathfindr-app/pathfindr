@@ -19,7 +19,8 @@
  */
 
 import { SHOWCASE_PERSONAS, computeBirthChart } from "../ephemeris/astrology.js";
-import { computeTimeState } from "../ephemeris/ephemeris.js";
+import { computeTimeState, dateToJdUtc } from "../ephemeris/ephemeris.js";
+import { resolveTimezoneForDate } from "../ui/world-location-picker.js";
 import {
   COMPASS_ASPECTS,
   computeEclipticDeltaDeg,
@@ -31,6 +32,7 @@ import {
   computeGlobalSkyWeatherForHorizon,
   computePersonalReadingForHorizon,
   explainReadingItem,
+  scanLunationEvents,
 } from "../ephemeris/readings-engine.js";
 import {
   buildSceneDirectiveBeat,
@@ -55,12 +57,15 @@ export const FIRST_SKY_TEMPLATE_ID = "first_sky_interactive";
 export const FIRST_SKY_SCHEMA_VERSION = "4.0.0";
 export const FIRST_SKY_ENGINE_VERSION = "2.1.0";
 
+// Dynamic `first_sky_interactive` astronomy scripts must NEVER play mismatched
+// UI button-tour onboarding MP3s (`./assets/audio/onboarding/step_*.mp3`).
+// Keep sampleAudioUrl null unless script-matched audio is generated for this template.
 export const FIRST_SKY_ROWAN_SAMPLE_AUDIO = Object.freeze({
-  fs_ch1: "./assets/audio/onboarding/step_1_your_sky.mp3",
-  fs_ch2: "./assets/audio/onboarding/step_4_compass_astronomy.mp3",
-  fs_ch3: "./assets/audio/onboarding/step_2_daily_reading.mp3",
-  fs_ch4: "./assets/audio/onboarding/step_3_monthly_outlook.mp3",
-  fs_ch5: "./assets/audio/onboarding/step_7_leda_guide.mp3",
+  fs_ch1: null,
+  fs_ch2: null,
+  fs_ch3: null,
+  fs_ch4: null,
+  fs_ch5: null,
 });
 
 const MONTH_UPPER = Object.freeze([
@@ -106,42 +111,53 @@ function formatIsoShort(isoStr) {
   return `${MONTH_TITLE[idx]} ${d}`;
 }
 
-function resolvePickedDate(nowDateStr) {
+function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallbackTzOffsetStr = "+00:00" } = {}) {
   const fallbackDate = "2026-12-19";
+  const buildLocalEveningForDate = (d) => {
+    const tzResolved = resolveTimezoneForDate(obsIanaTz, d, obsLonDeg, "21:00:00");
+    const tzOff = tzResolved?.tzOffsetStr || fallbackTzOffsetStr || "+00:00";
+    const jdEvening = dateToJdUtc(d, "21:00:00", tzOff);
+    const msEvening = (jdEvening - 2440587.5) * 86400000.0;
+    const isoUtc = Number.isFinite(msEvening)
+      ? new Date(msEvening).toISOString().replace(/\.\d{3}Z$/, "Z")
+      : `${d}T21:00:00Z`;
+    const jdNoon = dateToJdUtc(d, "12:00:00", tzOff);
+    return {
+      dateOnly: d,
+      isoUtc,
+      dayNoonJdUtc: Number.isFinite(jdNoon) ? jdNoon : jdEvening,
+      tzOffsetStr: tzOff,
+      tzLabel: tzResolved?.tzLabel || "UTC",
+      year: parseInt(d.slice(0, 4), 10),
+      dateUpper: formatIsoUpper(d),
+      dateShort: formatIsoShort(d),
+    };
+  };
   if (typeof nowDateStr === "string" && nowDateStr.trim()) {
     const trimmed = nowDateStr.trim();
     const dateOnlyMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})$/);
     if (dateOnlyMatch) {
-      const d = dateOnlyMatch[1];
-      const isoUtc = `${d}T20:00:00Z`;
-      return {
-        dateOnly: d,
-        isoUtc,
-        year: parseInt(d.slice(0, 4), 10),
-        dateUpper: formatIsoUpper(d),
-        dateShort: formatIsoShort(d),
-      };
+      return buildLocalEveningForDate(dateOnlyMatch[1]);
     }
     const ms = toFiniteNumberOrNull(Date.parse(trimmed));
     if (ms !== null) {
       const isoUtc = new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
       const dateOnly = isoUtc.slice(0, 10);
+      const timeOnly = isoUtc.slice(11, 19);
+      const tzResolved = resolveTimezoneForDate(obsIanaTz, dateOnly, obsLonDeg, timeOnly);
       return {
         dateOnly,
         isoUtc,
+        dayNoonJdUtc: ms / 86400000.0 + 2440587.5,
+        tzOffsetStr: tzResolved?.tzOffsetStr || fallbackTzOffsetStr || "+00:00",
+        tzLabel: tzResolved?.tzLabel || "UTC",
         year: parseInt(dateOnly.slice(0, 4), 10),
         dateUpper: formatIsoUpper(dateOnly),
         dateShort: formatIsoShort(dateOnly),
       };
     }
   }
-  return {
-    dateOnly: fallbackDate,
-    isoUtc: `${fallbackDate}T20:00:00Z`,
-    year: 2026,
-    dateUpper: formatIsoUpper(fallbackDate),
-    dateShort: formatIsoShort(fallbackDate),
-  };
+  return buildLocalEveningForDate(fallbackDate);
 }
 
 function normalizeNatalBodyName(rawName) {
@@ -217,9 +233,23 @@ function selectVisibleSkySpotlight(globalNow, truthSnapshot) {
   const visList = Array.isArray(globalNow?.sections?.visiblePlanets)
     ? globalNow.sections.visiblePlanets
     : [];
-  const nakedPlanets = visList.filter(
-    (p) => p && p.aboveHorizon && p.nakedEye && p.name !== "Moon" && PLANET_NAMES.includes(p.name)
+  const sunAltDeg = toFiniteNumberOrNull(
+    globalNow?.liveMoment?.sun?.altDeg ?? truthSnapshot?.liveByName?.Sun?.astronomical?.altDeg
   );
+  const skyDarkEnough = sunAltDeg === null || sunAltDeg < -3.0;
+  const isNotDaytimeGlare = (p) =>
+    !p.daytimeGlare && !/daytime\s+glare/i.test(String(p.observingStatus || ""));
+  const nakedPlanets = skyDarkEnough
+    ? visList.filter(
+        (p) =>
+          p &&
+          p.aboveHorizon &&
+          p.nakedEye &&
+          p.name !== "Moon" &&
+          PLANET_NAMES.includes(p.name) &&
+          isNotDaytimeGlare(p)
+      )
+    : [];
   const moonVis = visList.find((p) => p && p.name === "Moon" && p.aboveHorizon) || null;
   const moonNow = globalNow?.liveMoment?.moon || null;
 
@@ -237,14 +267,19 @@ function selectVisibleSkySpotlight(globalNow, truthSnapshot) {
       mag,
       observingStatus: p.observingStatus || "Above horizon",
       eclLonDeg,
-      aboveNakedCount: visList.filter((x) => x && x.aboveHorizon && x.nakedEye).length,
-      visibleNames: visList.filter((x) => x && x.aboveHorizon && x.nakedEye).map((x) => x.name),
+      sunAltDeg,
+      aboveNakedCount: nakedPlanets.length,
+      visibleNames: nakedPlanets.map((x) => x.name),
       moonPhaseName: moonNow?.phaseName || null,
       moonIllumPct: toFiniteNumberOrNull(moonNow?.illumPct),
+      moonAboveHorizon: Boolean(moonVis),
     };
   }
 
-  const moonAlt = toFiniteNumberOrNull(moonVis?.altDeg ?? moonNow?.altDeg);
+  const moonAlt = toFiniteNumberOrNull(
+    moonVis?.altDeg ?? moonNow?.altDeg ?? truthSnapshot?.liveByName?.Moon?.astronomical?.altDeg
+  );
+  const moonAboveHorizon = moonAlt !== null ? moonAlt >= 0 : Boolean(moonVis);
   const moonLon = strictMod360(moonNow?.eclLonDeg ?? truthSnapshot?.liveByName?.Moon?.tropical?.eclLonDeg);
   return {
     kind: "lunar_phase",
@@ -252,12 +287,16 @@ function selectVisibleSkySpotlight(globalNow, truthSnapshot) {
     altDeg: moonAlt,
     compassDir: moonVis?.compassDir || moonNow?.compassDir || null,
     mag: null,
-    observingStatus: moonVis?.observingStatus || "Lunar phase tracker",
+    observingStatus: moonAboveHorizon
+      ? (moonVis?.observingStatus || "Above horizon")
+      : "Below horizon right now",
     eclLonDeg: moonLon,
-    aboveNakedCount: visList.filter((x) => x && x.aboveHorizon && x.nakedEye).length,
-    visibleNames: visList.filter((x) => x && x.aboveHorizon && x.nakedEye).map((x) => x.name),
+    sunAltDeg,
+    aboveNakedCount: nakedPlanets.length,
+    visibleNames: nakedPlanets.map((x) => x.name),
     moonPhaseName: moonNow?.phaseName || "Moon",
     moonIllumPct: toFiniteNumberOrNull(moonNow?.illumPct),
+    moonAboveHorizon,
   };
 }
 
@@ -385,6 +424,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     birthProfile = null,
     natalChart: providedChart = null,
     nowDateStr = null,
+    observerLocation = null,
     catalogs = null,
     signedOut = false,
     usePrebakedSample = false,
@@ -403,7 +443,26 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   const signature = computeAnonymousChartSignature(prof);
   const rowanSignature = computeAnonymousChartSignature(SHOWCASE_PERSONAS.rowan);
   const isRowanShowcase = signature === rowanSignature;
-  const picked = resolvePickedDate(nowDateStr);
+
+  // Prefer optional live observerLocation, falling back to birthProfile coordinates only if omitted.
+  // Always resolve observation-date DST via resolveTimezoneForDate (never birth-season tzOffsetStr).
+  const obsLatDeg = toFiniteNumberOrNull(observerLocation?.latDeg)
+    ?? toFiniteNumberOrNull(prof.latDeg)
+    ?? DEFAULT_NEUTRAL_PROFILE.latDeg;
+  const obsLonDeg = toFiniteNumberOrNull(observerLocation?.lonDeg)
+    ?? toFiniteNumberOrNull(prof.lonDeg)
+    ?? DEFAULT_NEUTRAL_PROFILE.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const fallbackTzOff = typeof observerLocation?.tzOffsetStr === "string" && observerLocation.tzOffsetStr.trim()
+    ? observerLocation.tzOffsetStr.trim()
+    : (typeof prof.tzOffsetStr === "string" && prof.tzOffsetStr.trim() ? prof.tzOffsetStr.trim() : "+00:00");
+
+  const picked = resolvePickedDate(nowDateStr, {
+    obsIanaTz,
+    obsLonDeg,
+    fallbackTzOffsetStr: fallbackTzOff,
+  });
+  const obsTzOffsetStr = picked.tzOffsetStr || fallbackTzOff;
   const dateBucket = picked.dateOnly;
   const monthBucket = dateBucket.slice(0, 7);
 
@@ -417,9 +476,9 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
       voiceId: LEDA_AUDIO_DEFAULTS.voiceId,
       cacheKey: `${signature}:${bucket}:${FIRST_SKY_TEMPLATE_ID}:${clipId}`,
       fallbackMode: LEDA_AUDIO_DEFAULTS.fallbackMode,
+      sampleAudioUrl: sampleUrl,
       ...(sampleUrl
         ? {
-            sampleAudioUrl: sampleUrl,
             sampleAudioKind: "prebaked_sample",
             ...(attachPrebakedNow ? { audioUrl: sampleUrl } : {}),
           }
@@ -434,12 +493,6 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     ? `${new Date(birthUtcMs).toISOString().slice(0, 19)}Z`
     : `${prof.dateStr}T12:00:00Z`;
   const voice = buildPronounVoice(effectiveName, readingFor);
-
-  const obsLatDeg = toFiniteNumberOrNull(prof.latDeg) ?? DEFAULT_NEUTRAL_PROFILE.latDeg;
-  const obsLonDeg = toFiniteNumberOrNull(prof.lonDeg) ?? DEFAULT_NEUTRAL_PROFILE.lonDeg;
-  const obsTzOffsetStr = typeof prof.tzOffsetStr === "string" && prof.tzOffsetStr.trim()
-    ? prof.tzOffsetStr.trim()
-    : "+00:00";
 
   // 1. Code-First Astronomical Truth & Multi-Horizon Readings
   const truthSnapshot = computeVerifiedTruthSnapshot({
@@ -588,13 +641,18 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   // CHAPTER 1 — `1 · YOUR SKY` (`fs_ch1`, 2 beats, ~34s)
   // ===========================================================================
   const skySpot = selectVisibleSkySpotlight(globalNow, truthSnapshot);
+  const spotDir = skySpot.compassDir || "local";
   const spotAltText = skySpot.altDeg !== null
-    ? `${Math.round(skySpot.altDeg)}\u00b0 above the ${skySpot.compassDir || "local"} horizon`
+    ? (skySpot.altDeg >= 0
+        ? `${Math.round(skySpot.altDeg)}\u00b0 high in the ${spotDir}`
+        : `below the ${spotDir} horizon right now`)
     : "tracked in the live sky";
 
   const ch1b0Spoken = skySpot.kind === "visible_planet"
     ? `Welcome to the real sky on ${picked.dateShort}. Right now, live ${skySpot.bodyName} sits ${spotAltText}, calculated directly from analytical planetary ephemerides for this exact moment.`
-    : `Welcome to the real sky on ${picked.dateShort}. Tonight’s ${skySpot.moonPhaseName || "Moon"}${skySpot.moonIllumPct !== null ? ` (${Math.round(skySpot.moonIllumPct)}% illuminated)` : ""} anchors the live dome, calculated directly from analytical ephemerides.`;
+    : (skySpot.moonAboveHorizon
+        ? `Welcome to the real sky on ${picked.dateShort}. Right now the ${skySpot.moonPhaseName || "Moon"}${skySpot.moonIllumPct !== null ? ` (${Math.round(skySpot.moonIllumPct)}% illuminated)` : ""} sits ${spotAltText}, calculated directly from analytical ephemerides.`
+        : `Welcome to the real sky on ${picked.dateShort}. Right now the ${skySpot.moonPhaseName || "Moon"}${skySpot.moonIllumPct !== null ? ` (${Math.round(skySpot.moonIllumPct)}% illuminated)` : ""} is below the ${spotDir} horizon right now, tracked directly from analytical ephemerides.`);
 
   const sect = !isNoon && (r24.sect?.sect === "day" || r24.sect?.sect === "night") ? r24.sect : null;
   const profection = !isNoon && r24.profection?.available && r24.profection?.yearLord ? r24.profection : null;
@@ -644,8 +702,12 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
         anchorPhrase: "Welcome to the real sky",
         stepTitle: "Live Real Sky",
         chalk: skySpot.kind === "visible_planet"
-          ? `${picked.dateShort} Live Sky: ${skySpot.bodyName} overhead (${spotAltText})`
-          : `${picked.dateShort} Live Sky: ${skySpot.moonPhaseName || "Moon"} (${skySpot.observingStatus})`,
+          ? (skySpot.altDeg !== null && skySpot.altDeg >= 35
+              ? `${picked.dateShort} Live Sky: ${skySpot.bodyName} overhead (${spotAltText})`
+              : `${picked.dateShort} Live Sky: ${skySpot.bodyName} (${spotAltText})`)
+          : (skySpot.moonAboveHorizon
+              ? `${picked.dateShort} Live Sky: ${skySpot.moonPhaseName || "Moon"} (${spotAltText})`
+              : `${picked.dateShort} Live Sky: ${skySpot.moonPhaseName || "Moon"} (below the ${spotDir} horizon)`),
         formula: skySpot.kind === "visible_planet"
           ? `LIVE SKY \u00b7 ${skySpot.bodyName.toUpperCase()} (${skySpot.compassDir || "SKY"})`
           : `LIVE SKY \u00b7 ${(skySpot.moonPhaseName || "MOON").toUpperCase()}`,
@@ -777,8 +839,10 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   // CHAPTER 2 — `2 · STARS VS SIGNS` (`fs_ch2`, 2 beats, ~34s)
   // ===========================================================================
   const ch2b0Spoken = sunIauName && !sunIauMatchesSign
-    ? `Here is the discovery that surprises almost everyone: zoom inside the locked rim on ${voice.poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}. The golden thirty-degree ${sun.name} seasonal sign sits roughly twenty-four degrees west of the real deep-space constellation ${sunIauName} glowing behind it — Earth’s slow axial wobble separates seasonal signs from fixed star boundaries.`
-    : `Here is the discovery that surprises almost everyone: zoom inside the locked rim on ${voice.poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}. The twelve golden thirty-degree Tropical Signs measure Earth’s seasonal cycle from the March Equinox, sitting roughly twenty-four degrees west of the uneven deep-space star constellations mapped by astronomers.`;
+    ? `Here is the discovery that surprises almost everyone: zoom inside the locked rim on ${voice.poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}. Because Earth\u2019s axis slowly wobbles, the golden thirty-degree ${sun.name} seasonal sign has shifted roughly twenty-four degrees west of its ancient namesake star group \u2014 placing ${voice.poss} Sun right in front of the real deep-space constellation ${sunIauName} today.`
+    : (sunIauName && sunIauMatchesSign
+        ? `Here is the discovery that surprises almost everyone: zoom inside the locked rim on ${voice.poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}. Because Earth\u2019s axis slowly wobbles, the twelve golden thirty-degree Tropical Signs have shifted roughly twenty-four degrees west of their ancient namesake star groups \u2014 yet because real constellations have uneven borders, ${voice.poss} Sun still glows in front of ${sunIauName} today.`
+        : `Here is the discovery that surprises almost everyone: zoom inside the locked rim on ${voice.poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}. Because Earth\u2019s axis slowly wobbles, the twelve golden thirty-degree Tropical Signs anchored to the March Equinox have shifted roughly twenty-four degrees west of the uneven deep-space star constellations mapped by astronomers.`);
 
   const ch2b1Spoken = !isNoon && rising
     ? `Now add Earth’s twenty-four-hour spin: at ${voice.poss} exact birth minute, ${rising.name} stood on the eastern horizon as House 1, locking ${voice.poss} ${sun.name} Sun inside Whole-Sign House ${sunHouse || 1}.`
@@ -896,6 +960,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           activeHouse: sunHouse || 1,
           rotating: false,
           timeUnknown: false,
+          latDeg: toFiniteNumberOrNull(prof.latDeg),
           badge: `${rising.name.toUpperCase()} RISING \u00b7 HOUSE ${sunHouse || 1}`,
         },
         clockSpec: {
@@ -947,8 +1012,12 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
         observationIso: birthIsoUtc,
         rotateToLons: [sun.eclLonDeg],
         collar: {
-          mode: "houses_dial",
-          rotating: false,
+          mode: "degree_tracker",
+          activeBody: "Sun",
+          activeSign: sun.name,
+          signName: sun.name,
+          eclLonDeg: sun.eclLonDeg,
+          degEcl: sun.eclLonDeg,
           timeUnknown: true,
           badge: "NOON CHART \u00b7 HOUSES VEILED",
         },
@@ -1018,6 +1087,9 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   const transitObsIso = leadTransit.isoUtc || leadTransit.timestamp?.isoUtc || picked.isoUtc;
   const transitDateUpper = formatIsoUpper(transitObsIso);
   const isFutureTransitJump = transitObsIso !== picked.isoUtc;
+  // Beat 0 & Beat 1 both display the sky AT `transitObsIso` (the exact peak date when jumped),
+  // so narrate and display `beamOrbDeg` (orb AT `transitObsIso`), never a stale orb from days earlier!
+  const displayedOrbDeg = isFutureTransitJump ? beamOrbDeg : curOrbVal;
   const hingeFromDeg = leadAngleDeg === 0 ? 18 : 0;
 
   const rawFocus = String(
@@ -1035,7 +1107,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
 
   const ch3b0Spoken = `Instead of memorizing dozens of abstract rules, inspect the single strongest transit active for ${picked.dateShort}: watch the Brass Compass measure ${Math.round(leadAngleDeg)} degrees between live ${fromBody} and ${voice.poss} birth ${toNatalBody}, forming a ${leadTransit.aspectName}.`;
   const ch3b1Spoken = neutralizeLiveBodyPossessive(
-    `Now see that live beam directly on the sky at ${curOrbVal.toFixed(1)} degrees orb (${motionLabel.toLowerCase()}). ${safeFocusSentence} Open “Why This?” anytime to verify the exact ephemeris geometry and classical source passages behind every line.`,
+    `Now see that live beam directly on the sky at ${displayedOrbDeg.toFixed(1)} degrees separation (${motionLabel.toLowerCase()}). ${safeFocusSentence} Open “Why This?” anytime to verify the exact sky geometry and classical source passages behind every line.`,
     fromBody,
     toNatalBody,
     voice.cleanFirst
@@ -1096,7 +1168,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           goldLabel: `\u25C6 ${voice.possUp} BIRTH ${toNatalBody.toUpperCase()}${leadTransit.natalSign ? ` \u00b7 ${leadTransit.natalSign.toUpperCase()}` : ""}`,
           blueLabel: `\u25CE LIVE ${fromBody.toUpperCase()}${leadTransit.transitSign ? ` \u00b7 ${leadTransit.transitSign.toUpperCase()}` : ""}`,
           footTitle: `${Math.round(leadAngleDeg)}\u00b0 ${leadTransit.aspectName.toUpperCase()}`,
-          footSub: `${motionLabel} \u00b7 ${curOrbVal.toFixed(1)}\u00b0 orb`,
+          footSub: `${motionLabel} \u00b7 ${displayedOrbDeg.toFixed(1)}\u00b0 orb`,
         },
         clockSpec: {
           mode: "live",
@@ -1122,7 +1194,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
             angleDeg: leadAngleDeg,
             fromAngleDeg: hingeFromDeg,
             aspectName: leadTransit.aspectName,
-            orbDeg: curOrbVal,
+            orbDeg: displayedOrbDeg,
             fromBody,
             toNatalBody,
             title: `${Math.round(leadAngleDeg)}\u00b0 ${leadTransit.aspectName}`,
@@ -1137,12 +1209,12 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
         anchorPhrase: "Now see that live beam",
         stepTitle: "Live Transit Beam & Sources",
         chalk: neutralizeLiveBodyPossessive(
-          `${transitDateUpper}: Live ${fromBody} (${leadTransit.transitSign || ""}) ${leadTransit.aspectName} ${voice.poss} birth ${toNatalBody} (${curOrbVal.toFixed(1)}\u00b0 orb \u00b7 ${motionLabel})`,
+          `${transitDateUpper}: Live ${fromBody} (${leadTransit.transitSign || ""}) ${leadTransit.aspectName} ${voice.poss} birth ${toNatalBody} (${displayedOrbDeg.toFixed(1)}\u00b0 orb \u00b7 ${motionLabel})`,
           fromBody,
           toNatalBody,
           voice.cleanFirst
         ),
-        formula: `LIVE ${fromBody.toUpperCase()} ${leadTransit.aspectSymbol || ""} BIRTH ${toNatalBody.toUpperCase()} \u00b7 ${curOrbVal.toFixed(1)}\u00b0 ORB`,
+        formula: `LIVE ${fromBody.toUpperCase()} ${leadTransit.aspectSymbol || ""} BIRTH ${toNatalBody.toUpperCase()} \u00b7 ${displayedOrbDeg.toFixed(1)}\u00b0 ORB`,
         spokenText: ch3b1Spoken,
         aspectName: leadTransit.aspectName,
         aspectAngle: leadAngleDeg,
@@ -1156,7 +1228,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
         realDate: {
           iso: transitObsIso,
           dateLabel: transitDateUpper,
-          subline: `${fromBody} ${leadTransit.aspectName} ${toNatalBody} (${curOrbVal.toFixed(1)}\u00b0 orb)`,
+          subline: `${fromBody} ${leadTransit.aspectName} ${toNatalBody} (${displayedOrbDeg.toFixed(1)}\u00b0 orb)`,
           liveBody: fromBody,
           natalShort: `${toNatalBody}${leadTransit.natalSign ? ` ${leadTransit.natalSign}` : ""}`,
           aspectName: leadTransit.aspectName,
@@ -1175,7 +1247,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           mode: "real_date",
           kicker: "LIVE TRANSIT PROOF",
           dateLabel: transitDateUpper,
-          subLabel: `${motionLabel} \u00b7 ${curOrbVal.toFixed(1)}\u00b0 orb \u00b7 ${whyData.citations.length} citations`,
+          subLabel: `${motionLabel} \u00b7 ${displayedOrbDeg.toFixed(1)}\u00b0 orb \u00b7 ${whyData.citations.length} citations`,
         },
         stage: {
           mode: "aspect",
@@ -1232,7 +1304,13 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
   // ===========================================================================
   // CHAPTER 4 — `4 · TIME HORIZONS` (`fs_ch4`, 2 beats, ~34s)
   // ===========================================================================
-  const nextLunation = r30.sections?.lunations?.[0] || r7.sections?.lunations?.[0] || null;
+  const sameDayLunations = picked.dayNoonJdUtc
+    ? scanLunationEvents(picked.dayNoonJdUtc, 30, natalChart, catalogs, {
+        tzOffsetStr: obsTzOffsetStr,
+        ianaTz: obsIanaTz,
+      })
+    : [];
+  const nextLunation = sameDayLunations[0] || r30.sections?.lunations?.[0] || r7.sections?.lunations?.[0] || null;
   const lunationIso = nextLunation?.timestamp?.isoUtc || nextLunation?.isoUtc || picked.isoUtc;
   const lunationDateUpper = formatIsoUpper(lunationIso);
   const lunationDateShort = formatIsoShort(lunationIso);
@@ -1350,6 +1428,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           liveBody: "Moon",
           aspectName: null,
           aspectAngle: null,
+          isStationEvent: true,
         },
         collar: {
           mode: "pace_compare",
@@ -1491,7 +1570,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           data: {
             beacon: rimBeacon
               ? { bodyName: rimBeacon.bodyName, altDeg: rimBeacon.altDeg, role: "live" }
-              : { bodyName: skySpot.bodyName, altDeg: -14, role: "live" },
+              : null,
           },
         },
         interactiveAction: ch5Interactive,
@@ -1618,6 +1697,58 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     verifyLessonDirectives(lesson, truthSnapshot, { displayName: effectiveName, catalogs });
   }
 
+  // Build structured chartFacts matching guide-qa-gate.cjs schema
+  const moonIauName = truthSnapshot?.natalByName?.Moon?.astronomical?.iauName || moon?.iauHostName || null;
+  const sunDegVal = toFiniteNumberOrNull(sun?.degInSign);
+  const moonDegVal = toFiniteNumberOrNull(moon?.degInSign);
+  const risingDegVal = !isNoon && rising ? toFiniteNumberOrNull(rising?.degInSign) : null;
+  const placements = Array.isArray(natalChart?.placements) ? natalChart.placements : [];
+  const elementTally = isNoon
+    ? placements.reduce(
+        (acc, p) => {
+          if (p?.element && Object.hasOwn(acc, p.element)) acc[p.element] += 1;
+          return acc;
+        },
+        { Fire: 0, Earth: 0, Air: 0, Water: 0 }
+      )
+    : { ...(natalChart?.elementTally || { Fire: 3, Earth: 3, Air: 3, Water: 3 }) };
+  const verifiedDates = [];
+  for (const l of lessons) {
+    for (const s of l.steps || []) {
+      for (const b of s.beats || []) {
+        if (b?.realDate?.iso && b?.realDate?.liveBody) {
+          const aspName = typeof b.realDate.aspectName === "string" && b.realDate.aspectName.trim()
+            ? b.realDate.aspectName.trim()
+            : null;
+          const isStationEvent = Boolean(b.realDate.isStationEvent === true || !aspName);
+          verifiedDates.push({
+            isoDate: String(b.realDate.iso).slice(0, 10),
+            transitPlanet: b.realDate.liveBody,
+            natalBodyName: isStationEvent ? null : (b.sceneDirective?.aspectBeam?.toNatalBody || toNatalBody || null),
+            aspectName: aspName,
+            angleDeg: toFiniteNumberOrNull(b.realDate.aspectAngle),
+            orbDeg: isStationEvent ? null : toFiniteNumberOrNull(b.realDate.orbDeg ?? b.sceneDirective?.aspectBeam?.orbDeg),
+            isStationEvent,
+          });
+        }
+      }
+    }
+  }
+  const chartFacts = {
+    displayName: effectiveName,
+    sunSign: sun.name,
+    sunDeg: sunDegVal !== null ? `${Math.floor(sunDegVal)}\u00b0` : null,
+    sunIauHost: sunIauName || sun?.iauHostName || null,
+    moonSign: moon.name,
+    moonDeg: moonDegVal !== null ? `${Math.floor(moonDegVal)}\u00b0` : null,
+    moonIauHost: moonIauName,
+    risingSign: !isNoon && rising ? rising.name : null,
+    risingDeg: risingDegVal !== null ? `${Math.floor(risingDegVal)}\u00b0` : null,
+    timeUnknown: isNoon,
+    elementTally,
+    verifiedDates,
+  };
+
   const rawCourse = {
     schemaVersion: FIRST_SKY_SCHEMA_VERSION,
     engineVersion: FIRST_SKY_ENGINE_VERSION,
@@ -1629,6 +1760,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
     dateStr: picked.dateOnly,
     observationIso: picked.isoUtc,
     timeUnknown: isNoon,
+    chartFacts,
     cusps,
     sect: isNoon ? null : sect,
     profection: isNoon ? null : profection,

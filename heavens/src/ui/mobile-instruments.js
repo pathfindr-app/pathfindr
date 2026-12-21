@@ -20,6 +20,7 @@ import {
   projectJ2000ToLiveAltAz,
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
+import { classifyLunarPhase } from "../ephemeris/ephemeris.js";
 
 import {
   SAVED_MOMENTS_KEY,
@@ -169,7 +170,22 @@ function resolveDefaultStorage() {
   return null;
 }
 
-function formatShortMomentDate(isoStr, ianaTz = null) {
+function resolveTzOffsetMinFallback(isoStr, tzOffsetMin = null, lonDeg = null) {
+  const explicit = toFiniteNumberOrNull(tzOffsetMin);
+  if (explicit !== null) return Math.round(explicit);
+  const s = String(isoStr || "").trim();
+  const m = /([+-])(\d{2}):?(\d{2})$/.exec(s);
+  if (m) {
+    const sign = m[1] === "-" ? -1 : 1;
+    return sign * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+  }
+  if (/Z$/i.test(s)) return 0;
+  const lon = toFiniteNumberOrNull(lonDeg);
+  if (lon !== null) return Math.round(lon / 15) * 60;
+  return 0;
+}
+
+function formatShortMomentDate(isoStr, ianaTz = null, tzOffsetMin = null, lonDeg = null) {
   try {
     const dt = new Date(isoStr);
     if (!Number.isFinite(dt.getTime())) return "";
@@ -180,8 +196,14 @@ function formatShortMomentDate(isoStr, ianaTz = null) {
       hour: "numeric",
       minute: "2-digit",
     };
-    if (ianaTz) opts.timeZone = ianaTz;
-    return new Intl.DateTimeFormat("en-US", opts).format(dt);
+    if (ianaTz) {
+      opts.timeZone = ianaTz;
+      return new Intl.DateTimeFormat("en-US", opts).format(dt);
+    }
+    const offMin = resolveTzOffsetMinFallback(isoStr, tzOffsetMin, lonDeg);
+    const shifted = new Date(dt.getTime() + offMin * 60000);
+    opts.timeZone = "UTC";
+    return new Intl.DateTimeFormat("en-US", opts).format(shifted);
   } catch {
     return String(isoStr || "").slice(0, 16).replace("T", " ");
   }
@@ -425,27 +447,20 @@ export function formatLunarPhaseGlyph(elongDegOrMoon) {
 
   const illumPct = Math.round(illumFrac * 100);
   const isWax = waxing !== false;
-  let glyph = "\u263D";
-  let label = "Moon";
-  let isNew = false;
-
-  if (illumPct <= 2) {
-    glyph = "\uD83C\uDF11";
-    label = "New Moon";
-    isNew = true;
-  } else if (illumPct >= 98) {
-    glyph = "\uD83C\uDF15";
-    label = "Full Moon";
-  } else if (illumPct >= 44 && illumPct <= 56) {
-    glyph = isWax ? "\uD83C\uDF13" : "\uD83C\uDF17";
-    label = isWax ? "First Quarter" : "Last Quarter";
-  } else if (illumPct < 44) {
-    glyph = isWax ? "\uD83C\uDF12" : "\uD83C\uDF18";
-    label = isWax ? "Waxing Crescent" : "Waning Crescent";
-  } else {
-    glyph = isWax ? "\uD83C\uDF14" : "\uD83C\uDF16";
-    label = isWax ? "Waxing Gibbous" : "Waning Gibbous";
-  }
+  const ssotPhase = classifyLunarPhase(illumFrac, isWax) || "Moon";
+  const label = ssotPhase;
+  const isNew = ssotPhase === "New Moon";
+  const PHASE_GLYPH_MAP = {
+    "New Moon": "\uD83C\uDF11",
+    "Waxing Crescent": "\uD83C\uDF12",
+    "First Quarter": "\uD83C\uDF13",
+    "Waxing Gibbous": "\uD83C\uDF14",
+    "Full Moon": "\uD83C\uDF15",
+    "Waning Gibbous": "\uD83C\uDF16",
+    "Last Quarter": "\uD83C\uDF17",
+    "Waning Crescent": "\uD83C\uDF18",
+  };
+  const glyph = PHASE_GLYPH_MAP[ssotPhase] || "\u263D";
 
   const svgPath = buildMoonTerminatorPath(illumFrac, isWax);
   const svg = buildMoonPhaseSvg(svgPath, isNew, `${label} ${illumPct}%`);
@@ -657,7 +672,8 @@ function formatHorizonDetailLine(astroInfo) {
     const alt = toFiniteNumberOrNull(horiz.altDeg);
     const az = toFiniteNumberOrNull(horiz.azDeg);
     if (alt !== null) {
-      parts.push(`${horiz.aboveHorizon ? "Above" : "Below"} Horizon (${alt >= 0 ? "+" : ""}${alt.toFixed(1)}\u00B0)`);
+      const cleanAlt = Math.abs(alt) < 0.05 ? 0 : alt;
+      parts.push(`${horiz.aboveHorizon ? "Above" : "Below"} Horizon (${cleanAlt >= 0 ? "+" : ""}${cleanAlt.toFixed(1)}\u00B0)`);
     }
     if (az !== null) {
       parts.push(`Az ${az.toFixed(0)}\u00B0 ${horiz.compassDir || ""}`.trim());
@@ -691,6 +707,7 @@ export const GEO_PROMPT_STORAGE_KEY = "pathfindr.heavens.geoPrompted.v1";
  */
 export function createMobileInstruments(deps = {}) {
   const storage = deps.storage || resolveDefaultStorage();
+  const stateBus = deps.stateBus || null;
   const undoStack = createMobileUndoStack({ maxSteps: deps.maxUndoSteps ?? 10 });
 
   const uiState = {
@@ -2314,7 +2331,7 @@ export function createMobileInstruments(deps = {}) {
       const item = document.createElement("article");
       item.className = "m-moment-row";
 
-      const dateText = formatShortMomentDate(m.timestampIso, m.ianaTz);
+      const dateText = formatShortMomentDate(m.timestampIso, m.ianaTz, m.tzOffsetMin, m.lonDeg);
       const modeTag = m.mode === "birth" ? "Birth" : "Tonight";
 
       item.innerHTML = `
@@ -4239,6 +4256,31 @@ export function createMobileInstruments(deps = {}) {
       });
     }
     return { maybeShowGeoPrompt, dismissGeoPrompt };
+  }
+
+  // State-Bus integration: mirror mode, persona & compass updates to mobile instruments just like desktop!
+  if (stateBus && typeof stateBus.subscribe === "function") {
+    const unsubBus = stateBus.subscribe((busState) => {
+      if (!busState) return;
+      if (busState.activeMode) {
+        const nextMode = busState.activeMode === "birth" ? "birth" : "local";
+        if (uiState.mode !== nextMode) {
+          syncSkyContext({ mode: nextMode });
+        }
+      }
+      if (busState.activeProfile && typeof busState.activeProfile === "object") {
+        const birthLabel = busState.activeProfile.label || busState.activeProfile.locationName || "";
+        if (birthLabel && uiState.skyContext.birthLabel !== birthLabel) {
+          syncSkyContext({ birthLabel });
+        }
+      }
+      if (busState.compassState && typeof busState.compassState.active === "boolean") {
+        if (uiState.compassActive !== busState.compassState.active) {
+          setCompassActive(busState.compassState.active);
+        }
+      }
+    });
+    cleanupFns.push(unsubBus);
   }
 
   function destroy() {

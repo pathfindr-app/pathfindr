@@ -43,9 +43,9 @@ export const SOURCE_CITATIONS = deepFreeze({
     copyrightStatus: "copyrighted_reference_formulas_only",
     openAccessUrl: null,
     principlesSummary:
-      "Standard practical reference for computational positional astronomy: continuous Julian Day counting, mean and apparent sidereal time, IAU precession matrix rotations, mean/true obliquity of the ecliptic, topocentric lunar parallax correction, abridged ELP-2000/82 lunar coordinates, illuminated fraction geometry, and principal lunar phase instants.",
+      "Standard practical reference for computational positional astronomy: continuous Julian Day counting, Greenwich Mean Sidereal Time (GMST), IAU 1976 precession rotations, mean obliquity of the ecliptic (Eq. 22.2), apparent solar longitude (Ch. 25), topocentric lunar parallax correction, abridged 36/24-term ELP-2000/82 lunar coordinates, illuminated fraction geometry, and principal lunar phase & eclipse limits.",
     verifiedScope:
-      "Ch. 7 (Julian Day), Ch. 12 (Sidereal Time), Ch. 21 (Precession), Ch. 22 (Obliquity/Nutation), Ch. 40 (Parallax Correction), Ch. 47 (Position of the Moon), Ch. 48 (Illuminated Fraction), and Ch. 49 (Phases of the Moon).",
+      "Ch. 7 (Julian Day), Ch. 12 (GMST / Mean Sidereal Time), Ch. 21 (Precession), Ch. 22 (Mean Obliquity Eq. 22.2), Ch. 25 (Apparent Sun), Ch. 40 (Parallax Correction), Ch. 47 (Position of the Moon, 36/24-term subset), Ch. 48 (Illuminated Fraction), Ch. 49 (Phases of the Moon), and Ch. 54 (Eclipse Limits).",
   },
   jpl_standish: {
     id: "jpl_standish",
@@ -89,7 +89,7 @@ export const SOURCE_CITATIONS = deepFreeze({
     principlesSummary:
       "Semi-analytical trigonometric series modeling periodic gravitational perturbations in the Moon's geocentric longitude, latitude, and distance from the Earth–Sun–Moon system and major planets; its truncated main terms yield arcminute-level or better lunar coordinates in compact offline code.",
     verifiedScope:
-      "Truncated periodic longitude, latitude, and distance series summarized in Meeus Ch. 47 and implemented in heavens/src/ephemeris/ephemeris.js.",
+      "Abridged 36-term longitude/distance and 24-term latitude periodic series subset from Meeus Ch. 47 implemented in heavens/src/ephemeris/ephemeris.js.",
   },
   imo_meteor_showers: {
     id: "imo_meteor_showers",

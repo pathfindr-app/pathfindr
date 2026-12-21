@@ -46,7 +46,11 @@ import {
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
 import { computeVerifiedTruthSnapshot } from "../ephemeris/truth-engine.js";
-import { computePersonalReadingForHorizon } from "../ephemeris/readings-engine.js";
+import {
+  computePersonalReadingForHorizon,
+  scanLunationEvents,
+} from "../ephemeris/readings-engine.js";
+import { resolveTimezoneForDate } from "./world-location-picker.js";
 import {
   buildSceneDirectiveBeat,
   verifyLessonDirectives,
@@ -590,11 +594,9 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     const sunLon = liveSun?.tropical?.eclLonDeg ?? computeBodyEclipticLonDeg("Sun", jdTt);
     const sunZod = eclipticLonToZodiac(sunLon);
     const sep = shortestArcDeg(sunLon, natalChart.sunSign.eclLonDeg);
-    const nearest = COMPASS_ASPECTS.filter((a) => a.major).reduce((best, cur) =>
-      Math.abs(sep - cur.angle) < Math.abs(sep - best.angle) ? cur : best
-    );
     topHit = {
-      kind: "aspect",
+      kind: "quiet_sky",
+      hasActiveAspect: false,
       transitPlanet: "Sun",
       transitBodyName: "Sun",
       transitLonDeg: sunLon,
@@ -606,10 +608,11 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
       natalSign: natalChart.sunSign.name,
       natalDegFormatted: natalChart.sunSign.degFormatted,
       natalHouse: timeUnknown ? null : natalChart.sunSign.house,
-      aspectName: nearest.name,
-      angleDeg: nearest.angle,
-      orbDeg: Math.abs(sep - nearest.angle),
-      directionality: "Applying",
+      aspectName: null,
+      angleDeg: null,
+      orbDeg: null,
+      separationDeg: Number(sep.toFixed(1)),
+      directionality: "Open Sky",
       isRetrograde: false,
       isGentleWeather: true,
     };
@@ -736,65 +739,43 @@ function findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, timeUnknown) 
     }
   }
 
-  // Fallback if somehow no major aspect within 4° across 30 days: pick tightest Venus/Sun approach
-  if (!best) {
-    const jdUtc = startJdUtc + 12;
-    const jdTt = jdUtc + 69.2 / 86400.0;
-    const lon = computeBodyEclipticLonDeg("Venus", jdTt);
-    const z = eclipticLonToZodiac(lon);
-    best = {
-      score: 1,
-      jdUtc,
-      isoDate: jdUtcToIsoDateStr(jdUtc),
-      iso: `${jdUtcToIsoDateStr(jdUtc)}T18:00:00Z`,
-      transitPlanet: "Venus",
-      transitLonDeg: lon,
-      transitSign: z.name,
-      transitDegFormatted: z.degFormatted,
-      natalBodyName: "Sun",
-      natalLabel: "Natal Sun",
-      natalLonDeg: natalChart.sunSign.eclLonDeg,
-      natalSign: natalChart.sunSign.name,
-      natalDegFormatted: natalChart.sunSign.degFormatted,
-      natalHouse: timeUnknown ? null : natalChart.sunSign.house,
-      aspectName: "Trine",
-      angleDeg: 120,
-      orbDeg: Math.abs(shortestArcDeg(lon, natalChart.sunSign.eclLonDeg) - 120),
-    };
-  }
+  // Honest quiet-month state: return null when NO major aspect falls within orb across 30 days
+  // (NEVER fabricate a fake 120° Trine with an 87° orb!).
   return best;
 }
 
-function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, timeUnknown = false) {
-  let bestNew = null;
-  let bestFull = null;
-  for (let d = 1; d <= rangeDays; d++) {
-    const jdUtc = startJdUtc + d;
-    const jdTt = jdUtc + 69.2 / 86400.0;
-    const sunLon = computeBodyEclipticLonDeg("Sun", jdTt);
-    const moonLon = computeMoonEclipticLonDeg(jdUtc);
-    const sep = shortestArcDeg(sunLon, moonLon);
-    const newErr = sep;
-    const fullErr = Math.abs(180 - sep);
-    if (!bestNew || newErr < bestNew.err) {
-      bestNew = { kind: "New Moon", err: newErr, jdUtc, moonLon };
-    }
-    if (!bestFull || fullErr < bestFull.err) {
-      bestFull = { kind: "Full Moon", err: fullErr, jdUtc, moonLon };
-    }
+function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, timeUnknown = false, opts = {}) {
+  const events = scanLunationEvents(startJdUtc, rangeDays, natalChart, opts.catalogs || null, {
+    tzOffsetStr: opts.tzOffsetStr || "+00:00",
+    ianaTz: opts.ianaTz || null,
+  });
+  const majorSyzygy = events.find((e) => e && (e.phaseName === "New Moon" || e.phaseName === "Full Moon")) || events[0] || null;
+  if (majorSyzygy) {
+    const iso = majorSyzygy.isoUtc || majorSyzygy.timestamp?.isoUtc || `${jdUtcToIsoDateStr(majorSyzygy.jdUtc)}T18:00:00Z`;
+    const moonLon = toFiniteNumberOrNull(majorSyzygy.moonLonDeg ?? majorSyzygy.transitLonDeg) ?? 0;
+    return {
+      kind: majorSyzygy.phaseName || "Full Moon",
+      jdUtc: majorSyzygy.jdUtc,
+      isoDate: iso.slice(0, 10),
+      iso,
+      moonLon,
+      sign: majorSyzygy.sign || eclipticLonToZodiac(moonLon).name,
+      degFormatted: majorSyzygy.degFormatted || eclipticLonToZodiac(moonLon).degFormatted,
+      house: timeUnknown ? null : (toFiniteNumberOrNull(majorSyzygy.house) ?? null),
+    };
   }
-  // Pick whichever lunation is tighter (prefer whichever falls cleanly in the 30-day window)
-  const chosen = bestFull.err < bestNew.err ? bestFull : bestNew;
-  const zod = eclipticLonToZodiac(chosen.moonLon);
+  const fallbackJd = startJdUtc + Math.min(14, Math.max(1, rangeDays / 2));
+  const fallbackMoonLon = computeMoonEclipticLonDeg(fallbackJd);
+  const zod = eclipticLonToZodiac(fallbackMoonLon);
   const risingIdx = !timeUnknown ? toFiniteNumberOrNull(natalChart.risingSign?.index) : null;
   const house = risingIdx !== null ? ((zod.index - risingIdx + 12) % 12) + 1 : null;
-  const isoDate = jdUtcToIsoDateStr(chosen.jdUtc);
+  const isoDate = jdUtcToIsoDateStr(fallbackJd);
   return {
-    kind: chosen.kind,
-    jdUtc: chosen.jdUtc,
+    kind: "Lunar Quarter",
+    jdUtc: fallbackJd,
     isoDate,
     iso: `${isoDate}T18:00:00Z`,
-    moonLon: chosen.moonLon,
+    moonLon: fallbackMoonLon,
     sign: zod.name,
     degFormatted: zod.degFormatted,
     house,
@@ -847,6 +828,7 @@ export function buildDailyLedaLesson({
   dailyBrief,
   personalReading: providedReading = null,
   nowDateStr,
+  observerLocation = null,
   displayName,
   catalogs = null,
 } = {}) {
@@ -857,12 +839,20 @@ export function buildDailyLedaLesson({
     typeof nowDateStr === "string" && nowDateStr.includes("T")
       ? nowDateStr.trim()
       : dateBucket;
+  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
+  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const obsTimeForTz = typeof nowDateStr === "string" && nowDateStr.includes("T")
+    ? obsInput.slice(11, 19)
+    : "12:00:00";
+  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, obsTimeForTz);
+  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
     observationDate: obsInput,
-    latDeg: prof.latDeg,
-    lonDeg: prof.lonDeg,
-    tzOffsetStr: prof.tzOffsetStr,
+    latDeg: obsLat,
+    lonDeg: obsLon,
+    tzOffsetStr: obsTzOffsetStr,
     catalogs,
     majorOnly: true,
   });
@@ -874,9 +864,9 @@ export function buildDailyLedaLesson({
         birthProfile: prof,
         natalChart,
         observationDate: obsInput,
-        latDeg: prof.latDeg,
-        lonDeg: prof.lonDeg,
-        tzOffsetStr: prof.tzOffsetStr,
+        latDeg: obsLat,
+        lonDeg: obsLon,
+        tzOffsetStr: obsTzOffsetStr,
         horizon: "24h",
         catalogs,
       })
@@ -940,11 +930,15 @@ export function buildDailyLedaLesson({
     ? `${sunDeg} ${sunSign.name} Sun · ${moonDeg} ${moonSign.name} Moon · Noon Chart`
     : `${sunDeg} ${sunSign.name} Sun · ${moonDeg} ${moonSign.name} Moon · ${risingDeg} ${risingSign.name} Rising`;
 
+  const liveSunAlt = toFiniteNumberOrNull(truthSnapshot?.liveByName?.Sun?.astronomical?.altDeg);
+  const isDaytimeObs = liveSunAlt !== null && liveSunAlt >= -3;
+  const liveSkyPhrase = isDaytimeObs ? "today’s live sky" : "this moment’s live sky";
+
   const step1Script = [
     `${owner.greeting} for ${todaySpoken}.`,
     `Those gold diamonds lock your personal birth snapshot: ${/^[AEIOU]/i.test(sunSign.name) ? "an" : "a"} ${sunSign.name} Sun that keeps your core self ${sunStyle.phrase}, paired with ${/^[AEIOU]/i.test(moonSign.name) ? "an" : "a"} ${moonSign.name} Moon that feels ${moonStyle.phrase}.`,
     risingSentence,
-    `The glowing blue rings mark tonight’s live planets moving overhead right now — and wherever a blue ring lines up with one of your gold spots, your day comes into focus.`,
+    `The glowing blue rings mark ${liveSkyPhrase} moving across the zodiac right now — and wherever a blue ring lines up with one of your gold spots, your day comes into focus.`,
   ].join(" ");
   const step1Sec = estimateNarrationSec(step1Script);
 
@@ -1006,8 +1000,8 @@ export function buildDailyLedaLesson({
       _weight: 1.15,
       anchorPhrase: "glowing blue rings",
       legendKey: "live_planet",
-      chalk: `Glowing blue rings track tonight’s live planets over ${owner.possessive} frozen birth spots`,
-      formula: `◎ LIVE PLANETS TONIGHT · ${todayUpper}`,
+      chalk: `Glowing blue rings track today’s live planets over ${owner.possessive} frozen birth spots`,
+      formula: `◎ LIVE PLANETS · ${todayUpper}`,
       camera: { zoom: 1.15, focus: "live_planets", easeSec: 1.3 },
       collar: {
         mode: "dual_layer",
@@ -1074,13 +1068,10 @@ export function buildDailyLedaLesson({
     }),
   };
 
-  // ---- STEP 2: Today's Tightest Live Transit ----
+  // ---- STEP 2: Today's Tightest Live Transit (or Honest Quiet Transit Sky) ----
   const topPlanet = VALID_PLANET_NAMES.has(topHit.transitPlanet) ? topHit.transitPlanet : "Sun";
   const topRole = getPlanetRole(topPlanet);
-  const topAspect = getAspectMeta(topHit.aspectName);
-  const topAngle = toFiniteNumberOrNull(topHit.angleDeg) ?? topAspect.angleDeg;
-  const topOrb = toFiniteNumberOrNull(topHit.orbDeg);
-  const topOrbText = topOrb !== null ? `${topOrb.toFixed(1)}\u00b0` : "—";
+  const isTopRx = topHit.kind === "natal_retrograde";
   const topLiveRec = truthSnapshot.liveByName?.[topPlanet] || null;
   const topTransitLon = toFiniteNumberOrNull(topHit.transitLonDeg) ?? topLiveRec?.tropical?.eclLonDeg ?? sunSign.eclLonDeg;
   const topTransitSign = topHit.transitSign || topLiveRec?.tropical?.signName || sunSign.name;
@@ -1094,22 +1085,32 @@ export function buildDailyLedaLesson({
     ? ` inside your House ${topHouse} zone of ${getHouseTheme(topHouse)}`
     : "";
 
-  const isTopRx = topHit.kind === "natal_retrograde";
-  const isTopGentle = Boolean(topHit.isGentleWeather);
+  const topAspect = topHit.aspectName ? getAspectMeta(topHit.aspectName) : null;
+  const topAngle = topAspect ? (toFiniteNumberOrNull(topHit.angleDeg) ?? topAspect.angleDeg) : null;
+  const topOrb = toFiniteNumberOrNull(topHit.orbDeg);
+  const topOrbText = topOrb !== null ? `${topOrb.toFixed(1)}\u00b0` : "—";
 
-  // Verify whether topHit is an exact live aspect within COMPASS_ASPECTS orb for aspectBeam
+  // Verify whether topHit is an exact live aspect within COMPASS_ASPECTS orb (Law 1 & 4)
   const topDelta = computeEclipticDeltaDeg(topTransitLon, topNatalLon);
-  const topCompassAsp = COMPASS_ASPECTS.find(
-    (a) => a.name.toLowerCase() === topAspect.name.toLowerCase()
-  );
+  const topCompassAsp = topAspect
+    ? COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === topAspect.name.toLowerCase())
+    : null;
   const topWithinOrb =
     !isTopRx &&
-    !isTopGentle &&
+    topHit.hasActiveAspect !== false &&
+    !topHit.isGentleWeather &&
     topCompassAsp != null &&
     topDelta !== null &&
     Math.abs(topDelta - topCompassAsp.angle) <= topCompassAsp.maxOrb + 0.05;
 
-  const topAspectBeam = topWithinOrb
+  const hasActiveAspect = Boolean(topWithinOrb);
+  const isTopGentle = !isTopRx && !hasActiveAspect;
+  const quietSepDeg = topDelta !== null
+    ? Number(topDelta.toFixed(1))
+    : (toFiniteNumberOrNull(topHit.separationDeg) ?? 0);
+  const quietActionCue = "move at your own steady rhythm and focus on what matters most";
+
+  const topAspectBeam = hasActiveAspect
     ? {
         fromBody: topPlanet,
         fromLonDeg: topTransitLon,
@@ -1127,14 +1128,14 @@ export function buildDailyLedaLesson({
   const step2Script = isTopRx
     ? [
         `Today’s headline transit for you is live ${topPlanet} moving retrograde through ${topTransitSign}${topHouseClause}.`,
-        `${topPlanet} governs ${topRole.domain}, and while it pauses in its passing-lane loop, ${topAspect.plainMeaning}.`,
-        `Instead of forcing a quick answer today, ${topAspect.actionCue}.`,
+        `${topPlanet} governs ${topRole.domain}, and while it pauses in its passing-lane loop, ${topAspect?.plainMeaning || "it invites thoughtful review and refinement"}.`,
+        `Instead of forcing a quick answer today, ${topAspect?.actionCue || quietActionCue}.`,
       ].join(" ")
     : isTopGentle
       ? [
-          `Today’s sky moves through a calm, open stretch with live ${topPlanet} gliding through ${topTransitSign} alongside your natal ${topNatalBody} in ${topNatalSign}${topHouseClause}.`,
+          `Today’s sky moves through a calm, open stretch with no tight major aspect in orb — live ${topPlanet} glides through ${topTransitSign} at ${quietSepDeg.toFixed(1)} degrees separation from your natal ${topNatalBody} in ${topNatalSign}${topHouseClause}.`,
           `Live ${topPlanet} brings ${topRole.domain} without a tight pressure angle, giving you clear space to set your own pace.`,
-          `For you today, the clearest move is to ${topAspect.actionCue}.`,
+          `For you today, the clearest move is to ${quietActionCue}.`,
         ].join(" ")
       : [
           `Today’s tightest live alignment on your chart is ${topPlanet} in ${topTransitSign} forming a ${topAngle}-degree ${topAspect.name} to your natal ${topNatalBody} in ${topNatalSign}, just ${topOrbText} from exact${topHouseClause}.`,
@@ -1145,21 +1146,25 @@ export function buildDailyLedaLesson({
 
   const topFormula = isTopRx
     ? `${topPlanet.toUpperCase()} \u211E IN ${topTransitSign.toUpperCase()} · PIT-STOP`
-    : `${topPlanet.toUpperCase()} ${topAspect.symbol} NATAL ${topNatalBody.toUpperCase()} · ${topAngle}\u00b0 (${topOrbText} ORB)`;
+    : isTopGentle
+      ? `QUIET TRANSIT SKY · NEAREST SEPARATION ${quietSepDeg.toFixed(1)}\u00b0`
+      : `${topPlanet.toUpperCase()} ${topAspect.symbol} NATAL ${topNatalBody.toUpperCase()} · ${topAngle}\u00b0 (${topOrbText} ORB)`;
 
   const step2Portal = isTopRx
     ? { kind: "retrograde", stepMode: "overtake" }
-    : {
-        kind: "aspect_hinge",
-        storyStage: topAspect.storyStage,
-        fromAngleDeg: topAngle === 0 ? 28 : Math.max(0, topAngle - 24),
-        angleDeg: topAngle,
-        glideSec: 2.0,
-        goldLabel: `◆ NATAL ${topNatalBody.toUpperCase()} · ${topNatalSign.toUpperCase()}`,
-        blueLabel: `◎ LIVE ${topPlanet.toUpperCase()} · ${topTransitSign.toUpperCase()}`,
-        footTitle: `${topAngle}\u00b0 ${topAspect.name.toUpperCase()} · ${topAspect.shortVibe.toUpperCase()}`,
-        footSub: `${topOrbText} orb · Live ${topPlanet} meets ${owner.possessive} natal ${topNatalBody}`,
-      };
+    : isTopGentle
+      ? { kind: "off" }
+      : {
+          kind: "aspect_hinge",
+          storyStage: topAspect.storyStage,
+          fromAngleDeg: topAngle === 0 ? 28 : Math.max(0, topAngle - 24),
+          angleDeg: topAngle,
+          glideSec: 2.0,
+          goldLabel: `◆ NATAL ${topNatalBody.toUpperCase()} · ${topNatalSign.toUpperCase()}`,
+          blueLabel: `◎ LIVE ${topPlanet.toUpperCase()} · ${topTransitSign.toUpperCase()}`,
+          footTitle: `${topAngle}\u00b0 ${topAspect.name.toUpperCase()} · ${topAspect.shortVibe.toUpperCase()}`,
+          footSub: `${topOrbText} orb · Live ${topPlanet} meets ${owner.possessive} natal ${topNatalBody}`,
+        };
 
   const topWedges = [
     { eclLonDeg: topTransitLon, signName: topTransitSign, tone: "cyan", alpha: 0.45 },
@@ -1173,20 +1178,34 @@ export function buildDailyLedaLesson({
       legendKey: "top_aspect",
       chalk: isTopRx
         ? `Headline transit: ${topPlanet} Retrograde in ${topTransitSign}${topHouse ? ` (House ${topHouse})` : ""}`
-        : `Tightest hit (${topOrbText} orb): Live ${topPlanet} (${topTransitSign}) ${topAngle}\u00b0 ${topAspect.name} Natal ${topNatalBody} (${topNatalSign})`,
+        : isTopGentle
+          ? `Quiet Transit Sky · Nearest separation ${quietSepDeg.toFixed(1)}\u00b0 (Live ${topPlanet} in ${topTransitSign}, Natal ${topNatalBody} in ${topNatalSign})`
+          : `Tightest hit (${topOrbText} orb): Live ${topPlanet} (${topTransitSign}) ${topAngle}\u00b0 ${topAspect.name} Natal ${topNatalBody} (${topNatalSign})`,
       formula: topFormula,
-      aspectAngle: topAngle,
-      aspectName: topAspect.name,
+      aspectAngle: hasActiveAspect ? topAngle : null,
+      aspectName: hasActiveAspect ? topAspect.name : null,
       camera: { zoom: 1.0, focus: "center", easeSec: 1.05 },
-      collar: {
-        mode: "aspect_vernier",
-        angleDeg: topAngle,
-        divisor: topAspect.divisor,
-        aspectName: topAspect.name,
-        orbDeg: topOrb !== null ? Number(topOrb.toFixed(2)) : null,
-        activeBody: topPlanet,
-        badge: `${topAngle}\u00b0 ${topAspect.name.toUpperCase()} · ${topOrbText} ORB`,
-      },
+      collar: hasActiveAspect
+        ? {
+            mode: "aspect_vernier",
+            angleDeg: topAngle,
+            divisor: topAspect.divisor,
+            aspectName: topAspect.name,
+            orbDeg: topOrb !== null ? Number(topOrb.toFixed(2)) : null,
+            activeBody: topPlanet,
+            badge: `${topAngle}\u00b0 ${topAspect.name.toUpperCase()} · ${topOrbText} ORB`,
+          }
+        : {
+            mode: "degree_tracker",
+            activeBody: topPlanet,
+            signName: topTransitSign,
+            activeSign: topTransitSign,
+            eclLonDeg: Number(topTransitLon.toFixed(2)),
+            degEcl: Number(topTransitLon.toFixed(2)),
+            badge: isTopRx
+              ? `${topPlanet.toUpperCase()} \u211E IN ${topTransitSign.toUpperCase()}`
+              : `QUIET TRANSIT SKY · ${quietSepDeg.toFixed(1)}\u00b0 SEP`,
+          },
       portal: step2Portal,
     },
     {
@@ -1195,30 +1214,44 @@ export function buildDailyLedaLesson({
       legendKey: topPlanet,
       chalk: `Zooming onto Live ${topPlanet} in ${topTransitSign} — ${topRole.domain}`,
       formula: `◎ LIVE ${topPlanet.toUpperCase()} · ${topTransitSign.toUpperCase()} (${topRole.drive})`,
-      aspectAngle: topAngle,
-      aspectName: topAspect.name,
+      aspectAngle: hasActiveAspect ? topAngle : null,
+      aspectName: hasActiveAspect ? topAspect.name : null,
       camera: { zoom: 1.52, focus: `planet:${topPlanet}`, easeSec: 1.3 },
-      collar: {
-        mode: "aspect_vernier",
-        angleDeg: topAngle,
-        divisor: topAspect.divisor,
-        aspectName: topAspect.name,
-        orbDeg: topOrb !== null ? Number(topOrb.toFixed(2)) : null,
-        activeBody: topPlanet,
-        badge: `LIVE ${topPlanet.toUpperCase()} · ${topOrbText} ORB`,
-      },
+      collar: hasActiveAspect
+        ? {
+            mode: "aspect_vernier",
+            angleDeg: topAngle,
+            divisor: topAspect.divisor,
+            aspectName: topAspect.name,
+            orbDeg: topOrb !== null ? Number(topOrb.toFixed(2)) : null,
+            activeBody: topPlanet,
+            badge: `LIVE ${topPlanet.toUpperCase()} · ${topOrbText} ORB`,
+          }
+        : {
+            mode: "degree_tracker",
+            activeBody: topPlanet,
+            signName: topTransitSign,
+            activeSign: topTransitSign,
+            eclLonDeg: Number(topTransitLon.toFixed(2)),
+            degEcl: Number(topTransitLon.toFixed(2)),
+            badge: `LIVE ${topPlanet.toUpperCase()} · ${quietSepDeg.toFixed(1)}\u00b0 SEP`,
+          },
       portal: { kind: "off" },
       realDate: {
         iso: obsIso,
         dateLabel: todayUpper,
         liveBody: topPlanet,
         natalLon: topNatalLon,
-        aspectAngle: topAngle,
-        aspectName: topAspect.name,
-        accent: topAspect.accent,
+        aspectAngle: hasActiveAspect ? topAngle : quietSepDeg,
+        aspectName: hasActiveAspect ? topAspect.name : "Quiet Sky",
+        accent: hasActiveAspect ? topAspect.accent : "gold",
         chartOwnerLabel: owner.ownerHeader,
-        headline: `${todayUpper} · ${topPlanet.toUpperCase()} ${topAspect.symbol} ${topNatalBody.toUpperCase()}`,
-        subline: `${topOrbText} orb · ${topAspect.shortVibe}${topHouse ? ` · House ${topHouse}` : ""}`,
+        headline: hasActiveAspect
+          ? `${todayUpper} · ${topPlanet.toUpperCase()} ${topAspect.symbol} ${topNatalBody.toUpperCase()}`
+          : `${todayUpper} · QUIET TRANSIT SKY (${quietSepDeg.toFixed(1)}\u00b0)`,
+        subline: hasActiveAspect
+          ? `${topOrbText} orb · ${topAspect.shortVibe}${topHouse ? ` · House ${topHouse}` : ""}`
+          : `Nearest separation ${quietSepDeg.toFixed(1)}\u00b0 · Open sky${topHouse ? ` · House ${topHouse}` : ""}`,
         natalLabel: `◆ NATAL ${topNatalBody.toUpperCase()} · ${topNatalSign.toUpperCase()}`,
         natalShort: `${topNatalSign} ${topNatalBody}`,
         natalSub: `Birth Sky${topHouse ? ` · House ${topHouse}` : ""}`,
@@ -1230,18 +1263,20 @@ export function buildDailyLedaLesson({
       _weight: 1.05,
       anchorPhrase: isTopRx ? "Instead of forcing a quick answer" : "the clearest move is",
       legendKey: "top_aspect",
-      chalk: `Action cue: ${topAspect.actionCue}`,
-      formula: `ACTIVE BEAM · ${topPlanet.toUpperCase()} → NATAL ${topNatalBody.toUpperCase()}`,
-      aspectAngle: topAngle,
-      aspectName: topAspect.name,
-      camera: { zoom: 1.26, focus: "transit_beam", easeSec: 1.25 },
+      chalk: `Action cue: ${hasActiveAspect ? topAspect.actionCue : (isTopRx && topAspect ? topAspect.actionCue : quietActionCue)}`,
+      formula: hasActiveAspect
+        ? `ACTIVE BEAM · ${topPlanet.toUpperCase()} → NATAL ${topNatalBody.toUpperCase()}`
+        : `QUIET TRANSIT SKY · NEAREST SEPARATION ${quietSepDeg.toFixed(1)}\u00b0`,
+      aspectAngle: hasActiveAspect ? topAngle : null,
+      aspectName: hasActiveAspect ? topAspect.name : null,
+      camera: { zoom: 1.26, focus: hasActiveAspect ? "transit_beam" : `planet:${topPlanet}`, easeSec: 1.25 },
       collar: {
         mode: "dual_layer",
         phase: "beam",
         activeLayer: "transit",
         birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ LIVE SKY · ${todayUpper}`,
-        badge: `ACTIVE BEAM · ${topOrbText} ORB`,
+        badge: hasActiveAspect ? `ACTIVE BEAM · ${topOrbText} ORB` : `QUIET SKY · ${quietSepDeg.toFixed(1)}\u00b0 SEP`,
       },
       portal: { kind: "off" },
     },
@@ -1259,7 +1294,7 @@ export function buildDailyLedaLesson({
   }
   s2BeatsRaw[0].sceneDirective = makeBeatDirective("daily_leda_2_b0", s2BeatsRaw[0], {
     checkpoint: "step",
-    layerMode: isTopRx ? "retrograde" : "portal",
+    layerMode: isTopRx ? "retrograde" : (hasActiveAspect ? "portal" : "live"),
     observationIso: s2ObsIso,
     rotateToLons: [topTransitLon, topNatalLon],
     clutterDim: isTopRx
@@ -1273,7 +1308,7 @@ export function buildDailyLedaLesson({
   });
   s2BeatsRaw[1].sceneDirective = makeBeatDirective("daily_leda_2_b1", s2BeatsRaw[1], {
     checkpoint: "midpoint",
-    layerMode: isTopRx ? "retrograde" : "dual_transit",
+    layerMode: isTopRx ? "retrograde" : (hasActiveAspect ? "dual_transit" : "live"),
     observationIso: s2ObsIso,
     rotateToLons: [topTransitLon, topNatalLon],
     clutterDim: { dimBackgroundStars: true, veilMode: isTopRx ? "zodiac_belt" : "spotlight", starDimFactor: 0.35 },
@@ -1290,7 +1325,7 @@ export function buildDailyLedaLesson({
   });
   s2BeatsRaw[2].sceneDirective = makeBeatDirective("daily_leda_2_b2", s2BeatsRaw[2], {
     checkpoint: null,
-    layerMode: isTopRx ? "retrograde" : "dual_transit",
+    layerMode: isTopRx ? "retrograde" : (hasActiveAspect ? "dual_transit" : "live"),
     observationIso: s2ObsIso,
     rotateToLons: [topTransitLon, topNatalLon],
     clutterDim: { dimBackgroundStars: true, veilMode: isTopRx ? "zodiac_belt" : "spotlight", starDimFactor: 0.4 },
@@ -1308,22 +1343,27 @@ export function buildDailyLedaLesson({
   const step2 = {
     clipId: "daily_leda_2",
     estSec: step2Sec,
-    aspectAngle: topAngle,
-    aspectName: topAspect.name,
+    hasActiveAspect,
+    aspectAngle: hasActiveAspect ? topAngle : null,
+    aspectName: hasActiveAspect ? topAspect.name : null,
     title: isTopRx
       ? `TODAY’S HEADLINE · ${topPlanet.toUpperCase()} RETROGRADE IN ${topTransitSign.toUpperCase()}`
-      : `TODAY’S TIGHTEST TRANSIT · ${topPlanet.toUpperCase()} ${topAspect.symbol} ${topNatalBody.toUpperCase()}`,
+      : isTopGentle
+        ? `QUIET TRANSIT SKY · NEAREST SEPARATION ${quietSepDeg.toFixed(1)}\u00b0`
+        : `TODAY’S TIGHTEST TRANSIT · ${topPlanet.toUpperCase()} ${topAspect.symbol} ${topNatalBody.toUpperCase()}`,
     caption: step2Script,
     narrationScript: step2Script,
-    diagramKind: isTopRx ? "retrograde_orbit" : "active_transit",
-    focusHint: "closest_beam",
+    diagramKind: isTopRx ? "retrograde_orbit" : (hasActiveAspect ? "active_transit" : "planet_key"),
+    focusHint: hasActiveAspect ? "closest_beam" : "live_planets",
     legend: [
       {
         key: "top_aspect",
-        icon: isTopRx ? "rx_loop" : `aspect_${topAspect.name}`,
-        label: isTopRx ? `${topPlanet} \u211E` : `${topAngle}\u00b0 ${topAspect.name}`,
-        meaning: isTopRx ? "Review & polish" : `${topOrbText} orb · ${topAspect.shortVibe}`,
-        color: topAspect.accent === "cinnabar" ? "ember" : "gold",
+        icon: isTopRx ? "rx_loop" : (hasActiveAspect ? `aspect_${topAspect.name}` : "compass_brass"),
+        label: isTopRx ? `${topPlanet} \u211E` : (hasActiveAspect ? `${topAngle}\u00b0 ${topAspect.name}` : "Quiet Transit Sky"),
+        meaning: isTopRx
+          ? "Review & polish"
+          : (hasActiveAspect ? `${topOrbText} orb · ${topAspect.shortVibe}` : `Nearest separation ${quietSepDeg.toFixed(1)}\u00b0`),
+        color: hasActiveAspect && topAspect.accent === "cinnabar" ? "ember" : "gold",
       },
       {
         key: topPlanet,
@@ -1347,26 +1387,28 @@ export function buildDailyLedaLesson({
   const secBody = useSecondaryAspect ? secondHighlight.transitPlanet : "Moon";
   const secRole = getPlanetRole(secBody);
   const secLiveRec = truthSnapshot.liveByName?.[secBody] || null;
-  const secSign = useSecondaryAspect ? (secondHighlight.transitSign || secLiveRec?.tropical?.signName || liveMoon.sign) : liveMoon.sign;
-  const secTransitLon = useSecondaryAspect ? toFiniteNumberOrNull(secondHighlight.transitLonDeg) : null;
-  const secLon = secTransitLon !== null ? secTransitLon : (secLiveRec?.tropical?.eclLonDeg ?? liveMoon.eclLonDeg);
+  // Always anchor live planet sign/lon to verified truthSnapshot at obsIso so copy never contradicts ephemeris!
+  const secSign = secLiveRec?.tropical?.signName
+    || (useSecondaryAspect ? (secondHighlight.transitSign || liveMoon.sign) : liveMoon.sign);
+  const secLon = toFiniteNumberOrNull(secLiveRec?.tropical?.eclLonDeg)
+    ?? (useSecondaryAspect ? toFiniteNumberOrNull(secondHighlight.transitLonDeg) : null)
+    ?? liveMoon.eclLonDeg;
   const secStyle = getSignStyle(secSign);
   const secAspect = useSecondaryAspect ? getAspectMeta(secondHighlight.aspectName) : null;
   const secNatalTarget = useSecondaryAspect ? (secondHighlight.natalBodyName || "Moon") : "Moon";
-  const secHouseVal = !prof.timeUnknown
-    ? toFiniteNumberOrNull(useSecondaryAspect ? secondHighlight.natalHouse : liveMoon.house)
-    : null;
-  const secHouse = secHouseVal !== null ? Math.round(secHouseVal) : null;
+  // Always attribute the Moon's own live Whole-Sign house (`liveMoon.house`), NEVER `secondHighlight.natalHouse`!
+  const moonHouseVal = !prof.timeUnknown ? toFiniteNumberOrNull(liveMoon.house) : null;
+  const moonHouse = moonHouseVal !== null ? Math.round(moonHouseVal) : null;
 
   const step3Script = useSecondaryAspect
     ? [
         `Right underneath your main transit, live ${secBody} in ${secSign} forms ${/^[AEIOU]/i.test(secAspect.name) ? "an" : "a"} ${secAspect.name} to your natal ${secNatalTarget}, coloring today’s pace with ${/^[AEIOU]/i.test(secStyle.phrase) ? "an" : "a"} ${secStyle.phrase} tone.`,
         `Because ${secBody} moves at ${secRole.pace}, this window stays strongest for roughly ${secRole.windowLabel}.`,
-        `Meanwhile, the fast Moon gliding through ${liveMoon.sign} shifts your hour-to-hour mood over the next 6 to 24 hours${secHouse ? `, spotlighting your House ${secHouse} area of ${getHouseTheme(secHouse)}` : ""}.`,
+        `Meanwhile, the fast Moon gliding through ${liveMoon.sign} shifts your hour-to-hour mood over the next 6 to 24 hours${moonHouse ? `, spotlighting your House ${moonHouse} area of ${getHouseTheme(moonHouse)}` : ""}.`,
       ].join(" ")
     : [
         `To set your hour-to-hour rhythm today, watch the fast Moon gliding through ${liveMoon.sign}.`,
-        `${/^[AEIOU]/i.test(liveMoon.sign) ? "An" : "A"} ${liveMoon.sign} Moon colors the emotional backdrop as ${secStyle.phrase}${secHouse ? `, moving right through your House ${secHouse} zone of ${getHouseTheme(secHouse)}` : ""}.`,
+        `${/^[AEIOU]/i.test(liveMoon.sign) ? "An" : "A"} ${liveMoon.sign} Moon colors the emotional backdrop as ${secStyle.phrase}${moonHouse ? `, moving right through your House ${moonHouse} zone of ${getHouseTheme(moonHouse)}` : ""}.`,
         `Because the Moon races around the wheel at over thirteen degrees a day, this lunar mood peaks across a crisp 6 to 24 hour window while slower outer planets hold the deeper chapter underneath.`,
       ].join(" ");
   const step3Sec = estimateNarrationSec(step3Script);
@@ -1401,7 +1443,9 @@ export function buildDailyLedaLesson({
       collar: {
         mode: "degree_tracker",
         activeBody: secBody,
+        signName: secSign,
         activeSign: secSign,
+        eclLonDeg: Number(secLon.toFixed(2)),
         degEcl: Number(secLon.toFixed(2)),
         driveLabel: secRole.drive,
         styleLabel: secStyle.style,
@@ -1465,7 +1509,7 @@ export function buildDailyLedaLesson({
     estSec: step3Sec,
     title: useSecondaryAspect
       ? `SECONDARY PULSE · ${secBody.toUpperCase()} IN ${secSign.toUpperCase()} (${secRole.shortWindow.toUpperCase()})`
-      : `TONIGHT’S LUNAR MOOD · MOON IN ${liveMoon.sign.toUpperCase()} (6–24 HR)`,
+      : `TODAY’S LUNAR MOOD · MOON IN ${liveMoon.sign.toUpperCase()} (6–24 HR)`,
     caption: step3Script,
     narrationScript: step3Script,
     diagramKind: "rhythm_compare",
@@ -1485,14 +1529,23 @@ export function buildDailyLedaLesson({
 
   // ---- STEP 4: Your Actionable Daily Takeaway ----
   const domElem = getDominantElement(natalChart, prof.timeUnknown);
+  const topVibeSafe = hasActiveAspect && topAspect?.shortVibe
+    ? topAspect.shortVibe
+    : (isTopRx ? "Retrograde Review" : "Open Sky");
+  const topActionSafe = hasActiveAspect && topAspect?.actionCue
+    ? topAspect.actionCue
+    : (isTopRx && topAspect?.actionCue ? topAspect.actionCue : quietActionCue);
+  const topAspectNameSafe = hasActiveAspect && topAspect?.name
+    ? topAspect.name
+    : (isTopRx ? "Retrograde" : "Quiet Sky");
   const step4Script = [
     `Bringing your whole sky together for ${todaySpoken}: your chart leads with ${domElem.element} energy — ${domElem.trait}.`,
     isTopRx
       ? `With ${topPlanet} retrograde in ${topTransitSign} and the Moon moving through ${liveMoon.sign}, treat today as a calm checkpoint to polish what matters most.`
       : isTopGentle
-        ? `With live ${topPlanet} moving steadily through ${topTransitSign} and the Moon in ${liveMoon.sign}, ${topAspect.actionCue}.`
-        : `With live ${topPlanet} forming ${/^[AEIOU]/i.test(topAspect.name) ? "an" : "a"} ${topAspect.name} to your natal ${topNatalBody} and the Moon in ${liveMoon.sign}, ${topAspect.actionCue}.`,
-    `Tap outside the circle anytime to explore tonight’s stars freely, or check back tomorrow as the sky keeps turning for you.`,
+        ? `With live ${topPlanet} moving steadily through ${topTransitSign} and the Moon in ${liveMoon.sign}, ${quietActionCue}.`
+        : `With live ${topPlanet} forming ${/^[AEIOU]/i.test(topAspectNameSafe) ? "an" : "a"} ${topAspectNameSafe} to your natal ${topNatalBody} and the Moon in ${liveMoon.sign}, ${topActionSafe}.`,
+    `Tap outside the circle anytime to explore the live sky freely, or check back tomorrow as the sky keeps turning for you.`,
   ].join(" ");
   const step4Sec = estimateNarrationSec(step4Script);
 
@@ -1501,7 +1554,7 @@ export function buildDailyLedaLesson({
       _weight: 1.15,
       anchorPhrase: "Bringing your whole sky together",
       legendKey: "beam",
-      chalk: `${owner.possessiveTitle} ${domElem.element}-led chart meets ${topPlanet} (${topAspect.shortVibe}) + ${liveMoon.sign} Moon`,
+      chalk: `${owner.possessiveTitle} ${domElem.element}-led chart meets ${topPlanet} (${topVibeSafe}) + ${liveMoon.sign} Moon`,
       formula: `${todayUpper} · ${topPlanet.toUpperCase()} × ${sunSign.name.toUpperCase()} SUN`,
       camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
       collar: {
@@ -1518,7 +1571,7 @@ export function buildDailyLedaLesson({
       _weight: 1.0,
       anchorPhrase: isTopRx ? `With ${topPlanet} retrograde` : `With live ${topPlanet}`,
       legendKey: "natal_diamond",
-      chalk: `Action cue: ${topAspect.actionCue}`,
+      chalk: `Action cue: ${topActionSafe}`,
       formula: `YOUR SKY IS READY · ${todayUpper}`,
       camera: { zoom: 1.12, focus: "natal_core", easeSec: 1.25 },
       collar: {
@@ -1537,7 +1590,7 @@ export function buildDailyLedaLesson({
           dx: 0,
           dy: 0,
           title: `${owner.possessiveTitle} DAILY FOCUS · ${todayUpper}`,
-          sub: `${topPlanet} (${topAspect.shortVibe}) · ${liveMoon.sign} Moon`,
+          sub: `${topPlanet} (${topVibeSafe}) · ${liveMoon.sign} Moon`,
           accent: "cyan",
           fixedPos: true,
         },
@@ -1593,7 +1646,7 @@ export function buildDailyLedaLesson({
     focusHint: "daily_takeaway",
     legend: [
       { key: "natal_diamond", icon: "diamond_gold", label: `${domElem.element} Lead`, meaning: `${domElem.count} placements · ${sunSign.name} Sun`, color: "gold" },
-      { key: "beam", icon: "transit_beam", label: "Today’s Focus", meaning: `${topPlanet} · ${topAspect.shortVibe}`, color: "cyan" },
+      { key: "beam", icon: "transit_beam", label: "Today’s Focus", meaning: `${topPlanet} · ${topVibeSafe}`, color: "cyan" },
     ],
     beats: s4BeatsRaw,
     audioSource: makeAudioSource({
@@ -1617,7 +1670,7 @@ export function buildDailyLedaLesson({
     headlineTransit: {
       transitPlanet: topPlanet,
       natalBodyName: topNatalBody,
-      aspectName: topAspect.name,
+      aspectName: topAspectNameSafe,
       angleDeg: topAngle,
       orbDeg: topOrb,
       source: topHit.fromReadingsEngine
@@ -1646,6 +1699,7 @@ export function buildMonthlyLedaLesson({
   natalChart: providedChart,
   outlook,
   nowDateStr,
+  observerLocation = null,
   displayName,
   catalogs = null,
 } = {}) {
@@ -1658,12 +1712,18 @@ export function buildMonthlyLedaLesson({
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
 
+  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
+  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, "18:00:00");
+  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
+
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
     observationDate: dateBucket,
-    latDeg: prof.latDeg,
-    lonDeg: prof.lonDeg,
-    tzOffsetStr: prof.tzOffsetStr,
+    latDeg: obsLat,
+    lonDeg: obsLon,
+    tzOffsetStr: obsTzOffsetStr,
     catalogs,
     majorOnly: true,
   });
@@ -1708,8 +1768,16 @@ export function buildMonthlyLedaLesson({
       ? outlook.alerts
       : scanOutlookAlerts(startJdUtc, rangeDays, null, natalChart);
 
-  const peakTransit = outlook?.peakTransits?.[0] || findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, prof.timeUnknown);
-  const lunation = outlook?.lunations?.[0] || findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, prof.timeUnknown);
+  const hasExplicitPeakTransits = Array.isArray(outlook?.peakTransits);
+  const peakTransit = hasExplicitPeakTransits
+    ? (outlook.peakTransits[0] || null)
+    : (findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, prof.timeUnknown) || null);
+  const hasPeakTransit = Boolean(peakTransit);
+  const lunation = outlook?.lunations?.[0] || findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, prof.timeUnknown, {
+    catalogs,
+    tzOffsetStr: obsTzOffsetStr,
+    ianaTz: obsIanaTz,
+  });
 
   // Choose most significant retrograde/station alert in the 30-day window (prefer station_retrograde/station_direct over active)
   const stationAlert = alerts.find((a) => a.type === "station_retrograde" || a.type === "station_direct") || null;
@@ -1725,7 +1793,9 @@ export function buildMonthlyLedaLesson({
 
   const m1Script = [
     `${owner.greeting} — here is your 30-day Monthly Leda Outlook starting ${startSpoken}, ${horizonChartNote}.`,
-    `Over the next month, the Sun glides through ${startSunZod.name} while we jump your live star map forward to three key dates: your peak personal transit on ${formatDateSpoken(peakTransit.isoDate)}, ${chosenAlert ? `${chosenAlert.planet} shifting gears on ${formatDateSpoken(jdUtcToIsoDateStr(chosenAlert.jdUtc))}` : "the slower outer-planet tide shaping your chapter"}, and the ${lunation.kind} in ${lunation.sign} on ${formatDateSpoken(lunation.isoDate)}.`,
+    hasPeakTransit
+      ? `Over the next month, the Sun glides through ${startSunZod.name} while we jump your live star map forward to three key dates: your peak personal transit on ${formatDateSpoken(peakTransit.isoDate)}, ${chosenAlert ? `${chosenAlert.planet} shifting gears on ${formatDateSpoken(jdUtcToIsoDateStr(chosenAlert.jdUtc))}` : "the slower outer-planet tide shaping your chapter"}, and the ${lunation.kind} in ${lunation.sign} on ${formatDateSpoken(lunation.isoDate)}.`
+      : `Over the next month, the Sun glides through ${startSunZod.name} across a calm, wide-open personal transit window with no exact major hits on this 30-day scan — letting us spotlight ${chosenAlert ? `${chosenAlert.planet} shifting gears on ${formatDateSpoken(jdUtcToIsoDateStr(chosenAlert.jdUtc))}` : "the slower outer-planet tide shaping your chapter"} and the ${lunation.kind} in ${lunation.sign} on ${formatDateSpoken(lunation.isoDate)}.`,
   ].join(" ");
   const m1Sec = estimateNarrationSec(m1Script);
 
@@ -1769,8 +1839,12 @@ export function buildMonthlyLedaLesson({
       _weight: 1.25,
       anchorPhrase: "Over the next month",
       legendKey: "live_planet",
-      chalk: `Key dates ahead: ${formatDateUpper(peakTransit.isoDate)} (${peakTransit.transitPlanet}) · ${formatDateUpper(lunation.isoDate)} (${lunation.kind})`,
-      formula: `KEY DATES · ${formatDateUpper(peakTransit.isoDate)} & ${formatDateUpper(lunation.isoDate)}`,
+      chalk: hasPeakTransit
+        ? `Key dates ahead: ${formatDateUpper(peakTransit.isoDate)} (${peakTransit.transitPlanet}) · ${formatDateUpper(lunation.isoDate)} (${lunation.kind})`
+        : `Key dates ahead: Calm transit window · ${formatDateUpper(lunation.isoDate)} (${lunation.kind})`,
+      formula: hasPeakTransit
+        ? `KEY DATES · ${formatDateUpper(peakTransit.isoDate)} & ${formatDateUpper(lunation.isoDate)}`
+        : `KEY DATES · QUIET TRANSIT MONTH & ${formatDateUpper(lunation.isoDate)}`,
       camera: { zoom: 1.15, focus: "live_planets", easeSec: 1.25 },
       collar: {
         mode: "dual_layer",
@@ -1800,8 +1874,10 @@ export function buildMonthlyLedaLesson({
     checkpoint: null,
     layerMode: "live",
     clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
-    spotlight: { focusedTransitNames: [peakTransit.transitPlanet, "Moon", "Sun"], showEclipticTrack: true },
-    tropicalWedges: [{ eclLonDeg: peakTransit.transitLonDeg, signName: peakTransit.transitSign, tone: "cyan", alpha: 0.4 }],
+    spotlight: { focusedTransitNames: [hasPeakTransit ? peakTransit.transitPlanet : "Sun", "Moon", "Sun"], showEclipticTrack: true },
+    tropicalWedges: hasPeakTransit
+      ? [{ eclLonDeg: peakTransit.transitLonDeg, signName: peakTransit.transitSign, tone: "cyan", alpha: 0.4 }]
+      : [{ eclLonDeg: startSunLon, signName: startSunZod.name, tone: "cyan", alpha: 0.4 }],
   });
 
   const step1 = {
@@ -1825,27 +1901,42 @@ export function buildMonthlyLedaLesson({
     }),
   };
 
-  // ---- STEP 2: Peak Personal Transit Window (Real-Date Jump!) ----
-  const peakAspect = getAspectMeta(peakTransit.aspectName);
-  const peakRole = getPlanetRole(peakTransit.transitPlanet);
-  const peakDateUpper = formatDateUpper(peakTransit.isoDate);
-  const peakDateSpoken = formatDateSpoken(peakTransit.isoDate);
-  const peakOrbVal = toFiniteNumberOrNull(peakTransit.orbDeg);
+  // ---- STEP 2: Peak Personal Transit Window (Real-Date Jump!) OR Honest Quiet-Month Summary ----
+  const midMonthJdUtc = startJdUtc + 12;
+  const midMonthIsoDate = jdUtcToIsoDateStr(midMonthJdUtc);
+  const midSunLon = computeBodyEclipticLonDeg("Sun", midMonthJdUtc + 69.2 / 86400.0);
+  const midSunZod = eclipticLonToZodiac(midSunLon);
+  const peakAspect = hasPeakTransit ? getAspectMeta(peakTransit.aspectName) : null;
+  const peakRole = getPlanetRole(hasPeakTransit ? peakTransit.transitPlanet : "Sun");
+  const peakDateUpper = formatDateUpper(hasPeakTransit ? peakTransit.isoDate : midMonthIsoDate);
+  const peakDateSpoken = formatDateSpoken(hasPeakTransit ? peakTransit.isoDate : midMonthIsoDate);
+  const peakOrbVal = hasPeakTransit ? toFiniteNumberOrNull(peakTransit.orbDeg) : null;
   const peakOrbStr = peakOrbVal !== null ? `${peakOrbVal.toFixed(1)}\u00b0` : "—";
-  const peakHouseClause = !prof.timeUnknown && peakTransit.natalHouse
+  const peakHouseClause = hasPeakTransit && !prof.timeUnknown && peakTransit.natalHouse
     ? ` in your House ${peakTransit.natalHouse} zone of ${getHouseTheme(peakTransit.natalHouse)}`
     : "";
 
-  const m2Script = [
-    `Jump your star map forward to ${peakDateSpoken} — your standout personal transit of the month.`,
-    `Live ${peakTransit.transitPlanet} in ${peakTransit.transitSign} locks into a ${peakAspect.angleDeg}-degree ${peakAspect.name} with your natal ${peakTransit.natalBodyName} in ${peakTransit.natalSign}${peakHouseClause}, tightening to ${peakOrbStr}.`,
-    `Because ${peakTransit.transitPlanet} carries ${peakRole.domain}, this ${peakAspect.name} ${peakAspect.plainMeaning}. Mark that week to ${peakAspect.actionCue}.`,
-  ].join(" ");
+  const m2Script = hasPeakTransit
+    ? [
+        `Jump your star map forward to ${peakDateSpoken} — your standout personal transit of the month.`,
+        `Live ${peakTransit.transitPlanet} in ${peakTransit.transitSign} locks into a ${peakAspect.angleDeg}-degree ${peakAspect.name} with your natal ${peakTransit.natalBodyName} in ${peakTransit.natalSign}${peakHouseClause}, tightening to ${peakOrbStr}.`,
+        `Because ${peakTransit.transitPlanet} carries ${peakRole.domain}, this ${peakAspect.name} ${peakAspect.plainMeaning}. Mark that week to ${peakAspect.actionCue}.`,
+      ].join(" ")
+    : [
+        `Jump your star map forward to ${peakDateSpoken} — this 30-day scan brings a genuinely quiet personal transit sky with no exact major aspects locking onto your natal chart.`,
+        `Live Sun glides smoothly through ${midSunZod.name} without heavy aspect pressure, giving you open space to steer your own priorities.`,
+        `Use this clear stretch to consolidate ongoing projects at your own steady rhythm before the next major alignment arrives.`,
+      ].join(" ");
   const m2Sec = estimateNarrationSec(m2Script);
 
-  const peakCompassAsp = COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === peakAspect.name.toLowerCase());
-  const peakDelta = computeEclipticDeltaDeg(peakTransit.transitLonDeg, peakTransit.natalLonDeg);
+  const peakCompassAsp = hasPeakTransit
+    ? COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === peakAspect.name.toLowerCase())
+    : null;
+  const peakDelta = hasPeakTransit
+    ? computeEclipticDeltaDeg(peakTransit.transitLonDeg, peakTransit.natalLonDeg)
+    : null;
   const peakWithinOrb = Boolean(
+    hasPeakTransit &&
     peakCompassAsp &&
     peakDelta !== null &&
     Math.abs(peakDelta - peakCompassAsp.angle) <= peakCompassAsp.maxOrb + 0.05
@@ -1864,99 +1955,142 @@ export function buildMonthlyLedaLesson({
         directionality: "Exact",
       }
     : null;
-  const peakObsIso = peakTransit.iso || `${peakTransit.isoDate}T18:00:00Z`;
-  const peakWedges = [
-    { eclLonDeg: peakTransit.transitLonDeg, signName: peakTransit.transitSign, tone: "cyan", alpha: 0.45 },
-    { eclLonDeg: peakTransit.natalLonDeg, signName: peakTransit.natalSign, tone: "gold", alpha: 0.45 },
-  ];
+  const peakObsIso = hasPeakTransit
+    ? (peakTransit.iso || `${peakTransit.isoDate}T18:00:00Z`)
+    : `${midMonthIsoDate}T18:00:00Z`;
+  const peakWedges = hasPeakTransit
+    ? [
+        { eclLonDeg: peakTransit.transitLonDeg, signName: peakTransit.transitSign, tone: "cyan", alpha: 0.45 },
+        { eclLonDeg: peakTransit.natalLonDeg, signName: peakTransit.natalSign, tone: "gold", alpha: 0.45 },
+      ]
+    : [
+        { eclLonDeg: midSunLon, signName: midSunZod.name, tone: "cyan", alpha: 0.42 },
+        { eclLonDeg: sunSign.eclLonDeg, signName: sunSign.name, tone: "gold", alpha: 0.42 },
+      ];
+  const m2Planet = hasPeakTransit ? peakTransit.transitPlanet : "Sun";
+  const m2Sign = hasPeakTransit ? peakTransit.transitSign : midSunZod.name;
+  const m2Lon = hasPeakTransit ? peakTransit.transitLonDeg : midSunLon;
+  const m2NatalBody = hasPeakTransit ? peakTransit.natalBodyName : "Sun";
+  const m2NatalSign = hasPeakTransit ? peakTransit.natalSign : sunSign.name;
+  const m2NatalLon = hasPeakTransit ? peakTransit.natalLonDeg : sunSign.eclLonDeg;
 
   const m2BeatsRaw = buildTimedBeats([
     {
       _weight: 1.0,
       anchorPhrase: "Jump your star map forward",
       legendKey: "peak_aspect",
-      chalk: `${peakDateUpper}: Live ${peakTransit.transitPlanet} (${peakTransit.transitSign}) ${peakAspect.angleDeg}\u00b0 ${peakAspect.name} Natal ${peakTransit.natalBodyName}`,
-      formula: `${peakDateUpper} · ${peakTransit.transitPlanet.toUpperCase()} ${peakAspect.symbol} ${peakTransit.natalBodyName.toUpperCase()}`,
-      aspectAngle: peakAspect.angleDeg,
-      aspectName: peakAspect.name,
+      chalk: hasPeakTransit
+        ? `${peakDateUpper}: Live ${peakTransit.transitPlanet} (${peakTransit.transitSign}) ${peakAspect.angleDeg}\u00b0 ${peakAspect.name} Natal ${peakTransit.natalBodyName}`
+        : `${peakDateUpper}: Quiet Transit Month · No exact major aspect in orb on this 30-day scan`,
+      formula: hasPeakTransit
+        ? `${peakDateUpper} · ${peakTransit.transitPlanet.toUpperCase()} ${peakAspect.symbol} ${peakTransit.natalBodyName.toUpperCase()}`
+        : `${peakDateUpper} · QUIET TRANSIT MONTH · OPEN SKY`,
+      aspectAngle: hasPeakTransit ? peakAspect.angleDeg : null,
+      aspectName: hasPeakTransit ? peakAspect.name : null,
       camera: { zoom: 1.0, focus: "center", easeSec: 1.05 },
-      collar: {
-        mode: "aspect_vernier",
-        angleDeg: peakAspect.angleDeg,
-        divisor: peakAspect.divisor,
-        aspectName: peakAspect.name,
-        orbDeg: peakOrbVal !== null ? Number(peakOrbVal.toFixed(2)) : null,
-        badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
-      },
-      portal: {
-        kind: "aspect_hinge",
-        storyStage: peakAspect.storyStage,
-        fromAngleDeg: peakAspect.angleDeg === 0 ? 30 : Math.max(0, peakAspect.angleDeg - 26),
-        angleDeg: peakAspect.angleDeg,
-        glideSec: 2.0,
-        goldLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
-        blueLabel: `◎ ${peakTransit.transitPlanet.toUpperCase()} · ${peakDateUpper}`,
-        footTitle: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
-        footSub: `${peakOrbStr} orb · ${peakAspect.shortVibe}`,
-      },
+      collar: hasPeakTransit
+        ? {
+            mode: "aspect_vernier",
+            angleDeg: peakAspect.angleDeg,
+            divisor: peakAspect.divisor,
+            aspectName: peakAspect.name,
+            orbDeg: peakOrbVal !== null ? Number(peakOrbVal.toFixed(2)) : null,
+            badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
+          }
+        : {
+            mode: "degree_tracker",
+            activeBody: "Sun",
+            signName: midSunZod.name,
+            activeSign: midSunZod.name,
+            eclLonDeg: Number(midSunLon.toFixed(2)),
+            degEcl: Number(midSunLon.toFixed(2)),
+            badge: `${peakDateUpper} · QUIET TRANSIT MONTH`,
+          },
+      portal: hasPeakTransit
+        ? {
+            kind: "aspect_hinge",
+            storyStage: peakAspect.storyStage,
+            fromAngleDeg: peakAspect.angleDeg === 0 ? 30 : Math.max(0, peakAspect.angleDeg - 26),
+            angleDeg: peakAspect.angleDeg,
+            glideSec: 2.0,
+            goldLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
+            blueLabel: `◎ ${peakTransit.transitPlanet.toUpperCase()} · ${peakDateUpper}`,
+            footTitle: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
+            footSub: `${peakOrbStr} orb · ${peakAspect.shortVibe}`,
+          }
+        : { kind: "off" },
     },
     {
       _weight: 1.35,
-      anchorPhrase: `Live ${peakTransit.transitPlanet} in ${peakTransit.transitSign}`,
-      legendKey: peakTransit.transitPlanet,
-      chalk: `REAL SKY · ${peakDateUpper}: Live ${peakTransit.transitPlanet} hits ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}`,
-      formula: `REAL SKY · ${peakDateUpper} (${peakOrbStr} ORB)`,
-      aspectAngle: peakAspect.angleDeg,
-      aspectName: peakAspect.name,
-      camera: { zoom: 1.45, focus: `planet:${peakTransit.transitPlanet}`, easeSec: 1.3 },
+      anchorPhrase: hasPeakTransit
+        ? `Live ${peakTransit.transitPlanet} in ${peakTransit.transitSign}`
+        : `Live Sun glides smoothly through ${midSunZod.name}`,
+      legendKey: m2Planet,
+      chalk: hasPeakTransit
+        ? `REAL SKY · ${peakDateUpper}: Live ${peakTransit.transitPlanet} hits ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}`
+        : `REAL SKY · ${peakDateUpper}: Live Sun in ${midSunZod.name} — calm open sky without tight major pressure`,
+      formula: hasPeakTransit
+        ? `REAL SKY · ${peakDateUpper} (${peakOrbStr} ORB)`
+        : `REAL SKY · ${peakDateUpper} · QUIET SKY`,
+      aspectAngle: hasPeakTransit ? peakAspect.angleDeg : null,
+      aspectName: hasPeakTransit ? peakAspect.name : null,
+      camera: { zoom: 1.45, focus: `planet:${m2Planet}`, easeSec: 1.3 },
       collar: {
         mode: "dual_layer",
         phase: "both",
         activeLayer: "both",
         birthLabel: `◆ GOLD · ${owner.chartLabel}`,
         liveLabel: `◎ REAL SKY · ${peakDateUpper}`,
-        badge: `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`,
+        badge: hasPeakTransit
+          ? `${peakDateUpper} · ${peakAspect.angleDeg}\u00b0 ${peakAspect.name.toUpperCase()}`
+          : `${peakDateUpper} · QUIET TRANSIT SKY`,
       },
       portal: { kind: "off" },
       realDate: {
         iso: peakObsIso,
         dateLabel: peakDateUpper,
-        liveBody: peakTransit.transitPlanet,
-        natalLon: peakTransit.natalLonDeg,
-        aspectAngle: peakAspect.angleDeg,
-        aspectName: peakAspect.name,
-        accent: peakAspect.accent,
+        liveBody: m2Planet,
+        natalLon: m2NatalLon,
+        aspectAngle: hasPeakTransit
+          ? peakAspect.angleDeg
+          : Number(shortestArcDeg(midSunLon, sunSign.eclLonDeg).toFixed(1)),
+        aspectName: hasPeakTransit ? peakAspect.name : "Quiet Sky",
+        accent: hasPeakTransit ? peakAspect.accent : "gold",
         chartOwnerLabel: owner.ownerHeader,
-        headline: `${peakDateUpper} · PEAK ${peakAspect.name.toUpperCase()}`,
-        subline: `Live ${peakTransit.transitPlanet} → ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}${!prof.timeUnknown && peakTransit.natalHouse ? ` (House ${peakTransit.natalHouse})` : ""}`,
-        natalLabel: `◆ NATAL ${peakTransit.natalBodyName.toUpperCase()} · ${peakTransit.natalSign.toUpperCase()}`,
-        natalShort: `${peakTransit.natalSign} ${peakTransit.natalBodyName}`,
-        natalSub: `Birth Sky${!prof.timeUnknown && peakTransit.natalHouse ? ` · House ${peakTransit.natalHouse}` : ""}`,
-        liveLabel: `◎ LIVE ${peakTransit.transitPlanet.toUpperCase()} · ${peakTransit.transitSign.toUpperCase()}`,
-        liveSub: `${peakOrbStr} orb · ${peakDateUpper}`,
+        headline: hasPeakTransit
+          ? `${peakDateUpper} · PEAK ${peakAspect.name.toUpperCase()}`
+          : `${peakDateUpper} · QUIET TRANSIT MONTH`,
+        subline: hasPeakTransit
+          ? `Live ${peakTransit.transitPlanet} → ${owner.possessive} ${peakTransit.natalSign} ${peakTransit.natalBodyName}${!prof.timeUnknown && peakTransit.natalHouse ? ` (House ${peakTransit.natalHouse})` : ""}`
+          : `No exact major transits in orb · Open pace for ${owner.possessive} chart`,
+        natalLabel: `◆ NATAL ${m2NatalBody.toUpperCase()} · ${m2NatalSign.toUpperCase()}`,
+        natalShort: `${m2NatalSign} ${m2NatalBody}`,
+        natalSub: `Birth Sky${hasPeakTransit && !prof.timeUnknown && peakTransit.natalHouse ? ` · House ${peakTransit.natalHouse}` : ""}`,
+        liveLabel: `◎ LIVE ${m2Planet.toUpperCase()} · ${m2Sign.toUpperCase()}`,
+        liveSub: hasPeakTransit ? `${peakOrbStr} orb · ${peakDateUpper}` : `Open Sky · ${peakDateUpper}`,
       },
     },
   ], m2Sec, m2Script);
 
   m2BeatsRaw[0].sceneDirective = makeMonthlyDirective("monthly_leda_2_b0", m2BeatsRaw[0], {
     checkpoint: "step",
-    layerMode: "portal",
+    layerMode: hasPeakTransit ? "portal" : "live",
     observationIso: peakObsIso,
-    rotateToLons: [peakTransit.transitLonDeg, peakTransit.natalLonDeg],
-    spotlight: { focusedTransitName: peakTransit.transitPlanet, focusedNatalLabel: `Natal ${peakTransit.natalBodyName}` },
+    rotateToLons: [m2Lon, m2NatalLon],
+    spotlight: { focusedTransitName: m2Planet, focusedNatalLabel: `Natal ${m2NatalBody}` },
     tropicalWedges: peakWedges,
     aspectBeam: peakAspectBeam,
   });
   m2BeatsRaw[1].sceneDirective = makeMonthlyDirective("monthly_leda_2_b1", m2BeatsRaw[1], {
     checkpoint: "midpoint",
-    layerMode: "dual_transit",
+    layerMode: hasPeakTransit ? "dual_transit" : "live",
     observationIso: peakObsIso,
-    rotateToLons: [peakTransit.transitLonDeg, peakTransit.natalLonDeg],
+    rotateToLons: [m2Lon, m2NatalLon],
     clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.35 },
     spotlight: {
-      focusedTransitName: peakTransit.transitPlanet,
-      focusedNatalLabel: `Natal ${peakTransit.natalBodyName}`,
-      focusedNatalBodies: [peakTransit.natalBodyName],
+      focusedTransitName: m2Planet,
+      focusedNatalLabel: `Natal ${m2NatalBody}`,
+      focusedNatalBodies: [m2NatalBody],
       showEclipticTrack: true,
     },
     tropicalWedges: peakWedges,
@@ -1966,16 +2100,25 @@ export function buildMonthlyLedaLesson({
   const step2 = {
     clipId: "monthly_leda_2",
     estSec: m2Sec,
-    aspectAngle: peakAspect.angleDeg,
-    aspectName: peakAspect.name,
-    title: `PEAK TRANSIT · ${peakDateUpper} (${peakTransit.transitPlanet.toUpperCase()} ${peakAspect.symbol} ${peakTransit.natalBodyName.toUpperCase()})`,
+    hasPeakTransit,
+    aspectAngle: hasPeakTransit ? peakAspect.angleDeg : null,
+    aspectName: hasPeakTransit ? peakAspect.name : null,
+    title: hasPeakTransit
+      ? `PEAK TRANSIT · ${peakDateUpper} (${peakTransit.transitPlanet.toUpperCase()} ${peakAspect.symbol} ${peakTransit.natalBodyName.toUpperCase()})`
+      : `QUIET TRANSIT MONTH · ${peakDateUpper} (OPEN SKY)`,
     caption: m2Script,
     narrationScript: m2Script,
-    diagramKind: "active_transit",
-    focusHint: "closest_beam",
+    diagramKind: hasPeakTransit ? "active_transit" : "planet_key",
+    focusHint: hasPeakTransit ? "closest_beam" : "live_planets",
     legend: [
-      { key: "peak_aspect", icon: `aspect_${peakAspect.name}`, label: `${peakAspect.angleDeg}\u00b0 ${peakAspect.name}`, meaning: `${peakDateUpper} · ${peakOrbStr} orb`, color: peakAspect.accent === "cinnabar" ? "ember" : "gold" },
-      { key: peakTransit.transitPlanet, icon: peakTransit.transitPlanet, label: `Live ${peakTransit.transitPlanet}`, meaning: `${peakTransit.transitSign} · ${peakRole.shortWindow}`, color: "cyan" },
+      {
+        key: "peak_aspect",
+        icon: hasPeakTransit ? `aspect_${peakAspect.name}` : "compass_brass",
+        label: hasPeakTransit ? `${peakAspect.angleDeg}\u00b0 ${peakAspect.name}` : "Quiet Transit Sky",
+        meaning: hasPeakTransit ? `${peakDateUpper} · ${peakOrbStr} orb` : "No exact major aspect in 30d",
+        color: hasPeakTransit && peakAspect.accent === "cinnabar" ? "ember" : "gold",
+      },
+      { key: m2Planet, icon: m2Planet, label: `Live ${m2Planet}`, meaning: `${m2Sign} · ${peakRole.shortWindow}`, color: "cyan" },
     ],
     beats: m2BeatsRaw,
     audioSource: makeAudioSource({
@@ -2058,7 +2201,9 @@ export function buildMonthlyLedaLesson({
         ? {
             mode: "degree_tracker",
             activeBody: alertBody,
+            signName: alertSign,
             activeSign: alertSign,
+            eclLonDeg: Number(alertLon.toFixed(2)),
             degEcl: Number(alertLon.toFixed(2)),
             isRetrograde: !alertIsStationDir,
             motionDir: alertIsStationDir ? "prograde" : "retrograde",
@@ -2091,7 +2236,9 @@ export function buildMonthlyLedaLesson({
       collar: {
         mode: "degree_tracker",
         activeBody: alertBody,
+        signName: alertSign,
         activeSign: alertSign,
+        eclLonDeg: Number(alertLon.toFixed(2)),
         degEcl: Number(alertLon.toFixed(2)),
         isRetrograde: hasRxEvent && !alertIsStationDir,
         motionDir: (hasRxEvent && !alertIsStationDir) ? "retrograde" : "prograde",
@@ -2185,13 +2332,16 @@ export function buildMonthlyLedaLesson({
     ? ` inside your House ${lunation.house} zone of ${getHouseTheme(lunation.house)}`
     : "";
   const isFullMoon = lunation.kind === "Full Moon";
+  const lunPhaseLabel = lunation.kind || "Monthly";
 
   const m4Script = [
     `Finally, jump to ${lunDateSpoken} for the month’s headline ${lunation.kind} in ${lunation.sign}${lunHouseClause}.`,
     isFullMoon
       ? `A Full Moon brings clarity and culmination, lighting up ${lunation.sign}’s ${lunStyle.phrase} style so you can celebrate progress and release what feels heavy.`
       : `A New Moon resets the monthly slate in ${lunation.sign}’s ${lunStyle.phrase} style — a clean moment to plant one fresh intention.`,
-    `Keep these dates in your pocket: ${peakDateUpper} for your peak transit, and ${lunDateUpper} for your lunar reset. Your sky is ready whenever you want to time-travel ahead.`,
+    hasPeakTransit
+      ? `Keep these dates in your pocket: ${peakDateUpper} for your peak transit, and ${lunDateUpper} for your lunar reset. Your sky is ready whenever you want to time-travel ahead.`
+      : `Keep ${lunDateUpper} in your pocket for your ${lunPhaseLabel} lunar reset. Your sky is ready whenever you want to time-travel ahead.`,
   ].join(" ");
   const m4Sec = estimateNarrationSec(m4Script);
 
@@ -2235,9 +2385,11 @@ export function buildMonthlyLedaLesson({
     },
     {
       _weight: 1.0,
-      anchorPhrase: "Keep these dates in your pocket",
+      anchorPhrase: hasPeakTransit ? "Keep these dates in your pocket" : `Keep ${lunDateUpper} in your pocket`,
       legendKey: "natal_diamond",
-      chalk: `Monthly takeaway: ${peakDateUpper} (${peakTransit.transitPlanet}) + ${lunDateUpper} (${lunation.kind})`,
+      chalk: hasPeakTransit
+        ? `Monthly takeaway: ${peakDateUpper} (${peakTransit.transitPlanet}) + ${lunDateUpper} (${lunation.kind})`
+        : `Monthly takeaway: Quiet transit month + ${lunDateUpper} (${lunation.kind})`,
       formula: `30-DAY COMPASS COMPLETE · ${startUpper}–${endUpper}`,
       camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
       collar: {
@@ -2303,6 +2455,7 @@ export function buildMonthlyLedaLesson({
     chartSignature: signature,
     dateStr: dateBucket,
     rangeDays,
+    hasPeakTransit,
     timeUnknown: prof.timeUnknown,
     steps: [step1, step2, step3, step4],
   };
@@ -2323,6 +2476,7 @@ export function buildNatalIntroLesson({
   birthProfile,
   natalChart: providedChart,
   nowDateStr,
+  observerLocation = null,
   displayName,
   catalogs = null,
 } = {}) {
@@ -2332,12 +2486,18 @@ export function buildNatalIntroLesson({
   const owner = makeOwnerTokens(displayName);
   const signature = computeAnonymousChartSignature(prof);
 
+  const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
+  const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
+  const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
+  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, "12:00:00");
+  const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
+
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
     observationDate: dateBucket,
-    latDeg: prof.latDeg,
-    lonDeg: prof.lonDeg,
-    tzOffsetStr: prof.tzOffsetStr,
+    latDeg: obsLat,
+    lonDeg: obsLon,
+    tzOffsetStr: obsTzOffsetStr,
     catalogs,
     majorOnly: true,
   });
@@ -2393,7 +2553,7 @@ export function buildNatalIntroLesson({
 
   const n3Script = [
     `Zooming out across your full birth wheel, ${domElem.element} is your strongest element with ${domElem.count} placements — fueling ${domElem.trait}.`,
-    `Whenever live planets move overhead tonight, they light up this exact personal blueprint.`,
+    `Whenever live planets glide overhead in today’s live sky, they light up this exact personal blueprint.`,
   ].join(" ");
   const n3Sec = estimateNarrationSec(n3Script);
 
@@ -2411,7 +2571,9 @@ export function buildNatalIntroLesson({
       collar: {
         mode: "degree_tracker",
         activeBody: "Sun",
+        signName: sunSign.name,
         activeSign: sunSign.name,
+        eclLonDeg: Number(sunSign.eclLonDeg.toFixed(2)),
         degEcl: Number(sunSign.eclLonDeg.toFixed(2)),
         badge: `NATAL SUN · ${formatWholeDeg(sunSign)} ${sunSign.name.toUpperCase()}`,
       },
@@ -2427,7 +2589,9 @@ export function buildNatalIntroLesson({
       collar: {
         mode: "degree_tracker",
         activeBody: "Moon",
+        signName: moonSign.name,
         activeSign: moonSign.name,
+        eclLonDeg: Number(moonSign.eclLonDeg.toFixed(2)),
         degEcl: Number(moonSign.eclLonDeg.toFixed(2)),
         badge: `NATAL MOON · ${formatWholeDeg(moonSign)} ${moonSign.name.toUpperCase()}`,
       },
@@ -2489,7 +2653,7 @@ export function buildNatalIntroLesson({
       camera: { zoom: prof.timeUnknown ? 1.12 : 1.35, focus: prof.timeUnknown ? "natal_core" : "horizon:east", easeSec: 1.25 },
       collar: prof.timeUnknown
         ? { mode: "dual_layer", phase: "birth", activeLayer: "birth", badge: `NOON CHART · BIRTH SKY` }
-        : { mode: "houses_dial", activeHouse: 1, rotating: false, badge: `${risingSign.name.toUpperCase()} RISING · HOUSE 1` },
+        : { mode: "houses_dial", activeHouse: 1, rotating: false, latDeg: toFiniteNumberOrNull(prof.latDeg), badge: `${risingSign.name.toUpperCase()} RISING · HOUSE 1` },
       portal: { kind: "off" },
     },
     {
@@ -2505,7 +2669,7 @@ export function buildNatalIntroLesson({
       camera: { zoom: 1.0, focus: "center", easeSec: 1.2 },
       collar: prof.timeUnknown
         ? { mode: "dual_layer", phase: "birth", activeLayer: "birth", badge: `${sunSign.name.toUpperCase()} · ${moonSign.name.toUpperCase()}` }
-        : { mode: "houses_dial", activeHouse: sunSign.house, badge: `HOUSE ${sunSign.house} · ${getHouseTheme(sunSign.house).toUpperCase()}` },
+        : { mode: "houses_dial", activeHouse: sunSign.house, latDeg: toFiniteNumberOrNull(prof.latDeg), badge: `HOUSE ${sunSign.house} · ${getHouseTheme(sunSign.house).toUpperCase()}` },
       portal: { kind: "off" },
     },
   ], n2Sec, n2Script);
@@ -2580,6 +2744,7 @@ export function buildNatalIntroLesson({
         mode: "element_triad",
         element: domElem.element,
         signIndices: domElem.indices,
+        signName: domElem.signs[0],
         activeSign: domElem.signs[0],
         badge: `${domElem.element.toUpperCase()} LEAD · ${domElem.count} PLACEMENTS`,
       },
@@ -2588,15 +2753,16 @@ export function buildNatalIntroLesson({
     },
     {
       _weight: 1.0,
-      anchorPhrase: "Whenever live planets move overhead",
+      anchorPhrase: "Whenever live planets glide overhead",
       legendKey: domElem.signs[1],
-      chalk: `Personal blueprint ready — tonight’s live sky connects straight to your chart`,
+      chalk: `Personal blueprint ready — today’s live sky connects straight to your chart`,
       formula: `${owner.chartLabel} · READY`,
       camera: { zoom: 1.0, focus: "center", easeSec: 1.25 },
       collar: {
         mode: "element_triad",
         element: domElem.element,
         signIndices: domElem.indices,
+        signName: domElem.signs[1],
         activeSign: domElem.signs[1],
         badge: `${owner.possessiveTitle} BLUEPRINT · COMPLETE`,
       },
@@ -2662,10 +2828,24 @@ export function buildNatalIntroLesson({
 // 6. Declarative Engine Schema Validator
 // ---------------------------------------------------------------------------
 
+const VALID_NATAL_FOCUS_BODIES = new Set([
+  ...VALID_PLANET_NAMES,
+  "Rising",
+  "Ascendant",
+  "Descendant",
+  "MC",
+  "Midheaven",
+  "IC",
+  "North Node",
+  "South Node",
+]);
+
 export function isValidCameraFocus(focus) {
   if (typeof focus !== "string" || !focus.trim()) return false;
   if (VALID_STATIC_FOCUS_TOKENS.has(focus)) return true;
   if (focus.startsWith("planet:")) return VALID_PLANET_NAMES.has(focus.slice(7));
+  if (focus.startsWith("natal:")) return VALID_NATAL_FOCUS_BODIES.has(focus.slice(6));
+  if (focus.startsWith("constellation:")) return focus.slice(14).trim().length > 0;
   if (focus.startsWith("sign:")) return VALID_SIGN_NAMES.has(focus.slice(5));
   if (focus.startsWith("sign_slice:")) return VALID_SIGN_NAMES.has(focus.slice(11));
   return false;
@@ -2785,6 +2965,7 @@ export function createPersonalizedLedaAdapter({
   getNatalChart = () => null,
   getDailyBrief = () => null,
   getMonthlyOutlook = () => null,
+  getObserverLocation = () => null,
   getDisplayName = () => "",
   previewUnlocked = false,
   fetchImpl = typeof globalThis !== "undefined" ? globalThis.fetch : null,
@@ -2891,6 +3072,9 @@ export function createPersonalizedLedaAdapter({
     const prof = resolveBirthProfile(birthProfile, natalChart);
     const nowDateStr = normalizeIsoDateStr(opts.nowDateStr);
     const displayName = opts.displayName !== undefined ? opts.displayName : getDisplayName();
+    const observerLocation = opts.observerLocation !== undefined
+      ? opts.observerLocation
+      : (typeof getObserverLocation === "function" ? getObserverLocation() : null);
     const chartSignature = computeAnonymousChartSignature(prof);
     const chartSummary = prof.timeUnknown
       ? `${natalChart.sunSign.name} Sun · ${natalChart.moonSign.name} Moon (Noon Chart)`
@@ -2900,6 +3084,7 @@ export function createPersonalizedLedaAdapter({
       birthProfile: prof,
       natalChart,
       nowDateStr,
+      observerLocation,
       displayName,
       chartSignature,
       chartSummary,
@@ -2923,6 +3108,7 @@ export function createPersonalizedLedaAdapter({
       natalChart: ctx.natalChart,
       dailyBrief: opts.dailyBrief || getDailyBrief() || null,
       nowDateStr: ctx.nowDateStr,
+      observerLocation: ctx.observerLocation,
       displayName: ctx.displayName,
     });
     const dailySec = Math.round(dailyPreview.steps.reduce((s, st) => s + st.estSec, 0));
@@ -2932,6 +3118,7 @@ export function createPersonalizedLedaAdapter({
       natalChart: ctx.natalChart,
       outlook: opts.outlook || getMonthlyOutlook() || null,
       nowDateStr: ctx.nowDateStr,
+      observerLocation: ctx.observerLocation,
       displayName: ctx.displayName,
     });
     const monthlySec = Math.round(monthlyPreview.steps.reduce((s, st) => s + st.estSec, 0));
@@ -2940,6 +3127,7 @@ export function createPersonalizedLedaAdapter({
       birthProfile: ctx.birthProfile,
       natalChart: ctx.natalChart,
       nowDateStr: ctx.nowDateStr,
+      observerLocation: ctx.observerLocation,
       displayName: ctx.displayName,
     });
     const natalSec = Math.round(natalPreview.steps.reduce((s, st) => s + st.estSec, 0));
@@ -3052,6 +3240,7 @@ export function createPersonalizedLedaAdapter({
         natalChart: ctx.natalChart,
         dailyBrief: opts.dailyBrief || getDailyBrief() || null,
         nowDateStr: ctx.nowDateStr,
+        observerLocation: ctx.observerLocation,
         displayName: ctx.displayName,
       });
     } else if (mode === LEDA_SESSION_MODES.MONTHLY_LEDA) {
@@ -3060,6 +3249,7 @@ export function createPersonalizedLedaAdapter({
         natalChart: ctx.natalChart,
         outlook: opts.outlook || getMonthlyOutlook() || null,
         nowDateStr: ctx.nowDateStr,
+        observerLocation: ctx.observerLocation,
         displayName: ctx.displayName,
       });
     } else if (mode === LEDA_SESSION_MODES.NATAL_INTRO) {
@@ -3067,6 +3257,7 @@ export function createPersonalizedLedaAdapter({
         birthProfile: ctx.birthProfile,
         natalChart: ctx.natalChart,
         nowDateStr: ctx.nowDateStr,
+        observerLocation: ctx.observerLocation,
         displayName: ctx.displayName,
       });
     } else {
@@ -3154,6 +3345,16 @@ export function createPersonalizedLedaAdapter({
       }
 
       const parsedDurationSec = toFiniteNumberOrNull(data.durationSec);
+      const finalScript = typeof data.finalScript === "string" && data.finalScript.trim()
+        ? data.finalScript
+        : null;
+      if (finalScript && step && typeof step === "object") {
+        const prevScript = step.narrationScript;
+        if (!step.caption || step.caption === prevScript) {
+          step.caption = finalScript;
+        }
+        step.narrationScript = finalScript;
+      }
       return {
         ok: true,
         mode: "voiced_instrument",
@@ -3163,6 +3364,8 @@ export function createPersonalizedLedaAdapter({
           : step.estSec,
         wordTimings: Array.isArray(data.wordTimings) ? data.wordTimings : null,
         alignedBeats: Array.isArray(data.alignedBeats) ? data.alignedBeats : null,
+        finalScript,
+        polished: Boolean(data.polished),
         cacheHit: Boolean(data.cacheHit),
         cacheKey: data.cacheKey || cacheKey,
       };

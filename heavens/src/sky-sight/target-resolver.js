@@ -663,13 +663,16 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
         }
 
         let candidateCos = -2;
+        let hitVisibleStrokeAboveHorizon = false;
         const segs = c.segments;
         if (segs && segs.length >= SEG_STRIDE) {
           let strokeMaxCos = -2;
+          let bestSegOffset = -1;
           for (let k = 0; k < segs.length; k += SEG_STRIDE) {
             const segCos = pointToSegmentCos(jx, jy, jz, segs, k);
             if (segCos > strokeMaxCos) {
               strokeMaxCos = segCos;
+              bestSegOffset = k;
               if (strokeMaxCos > 0.999998) break;
             }
           }
@@ -677,6 +680,27 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
           const cosCenThresh = Math.cos(cenThreshDeg * DEG2RAD);
           if (strokeMaxCos >= cosStrokeMax || cenDot >= cosCenThresh) {
             candidateCos = strokeMaxCos > cenDot ? strokeMaxCos : cenDot;
+            if (strokeMaxCos >= cosStrokeMax && bestSegOffset >= 0) {
+              const ax = segs[bestSegOffset];
+              const ay = segs[bestSegOffset + 1];
+              const segAz = segs[bestSegOffset + 2];
+              const bx = segs[bestSegOffset + 3];
+              const by = segs[bestSegOffset + 4];
+              const segBz = segs[bestSegOffset + 5];
+              const enuA = mulMat3Vec3(mat, ax, ay, segAz);
+              const enuB = mulMat3Vec3(mat, bx, by, segBz);
+              const mx = ax + bx;
+              const my = ay + by;
+              const mz = segAz + segBz;
+              const enuM = Math.hypot(mx, my, mz) > 1e-9 ? mulMat3Vec3(mat, mx, my, mz) : null;
+              if (
+                enuToAzAlt(enuA).altDeg >= 0 ||
+                enuToAzAlt(enuB).altDeg >= 0 ||
+                (enuM !== null && enuToAzAlt(enuM).altDeg >= 0)
+              ) {
+                hitVisibleStrokeAboveHorizon = true;
+              }
+            }
           }
         } else {
           // Synthetic / stroke-less catalog fallback via angularRadiusDeg
@@ -690,7 +714,7 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
 
         const conEnu = mulMat3Vec3(mat, cx, cy, cz);
         const hz = enuToAzAlt(conEnu);
-        if (aboveHorizonOnly && alt < 0) continue;
+        if (aboveHorizonOnly && hz.altDeg < 0 && !hitVisibleStrokeAboveHorizon) continue;
 
         bestMatchCos = candidateCos;
         bestCon = c;

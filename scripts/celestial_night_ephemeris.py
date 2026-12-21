@@ -45,6 +45,7 @@ from celestial_ephemeris import (  # noqa: E402
     _radec_to_unit_vec,
     _unit_vec_to_radec,
     alt_az_to_disc,
+    compute_delta_t_sec,
     compute_solar_system,
     datetime_to_jd,
     densify_spherical_ring,
@@ -95,7 +96,7 @@ def _make_time_state_from_utc(dt_utc: datetime, tz_delta: timedelta, lon_deg: fl
     dt_utc = dt_utc.astimezone(timezone.utc)
     dt_local = dt_utc.astimezone(timezone(tz_delta))
     jd_utc = datetime_to_jd(dt_utc)
-    jd_tt = jd_utc + 69.2 / 86400.0
+    jd_tt = jd_utc + compute_delta_t_sec(jd_utc) / 86400.0
     gmst_deg = jd_to_gmst_deg(jd_utc)
     lst_deg = (gmst_deg + lon_deg) % 360.0
     return {
@@ -226,12 +227,13 @@ def solve_sunset_sunrise_and_events(
 
     for b in event_bodies:
         series = body_series[b]
-        # Rise / set crossings at alt = 0.0°
+        # Moon rise/set uses -0.833° (upper limb + 34' standard refraction, matching Sun rise/set)
+        alt_thr = -0.833 if b == "Moon" else 0.0
         for i in range(len(series) - 1):
             t0, a0, _ = series[i]
             t1, a1, _ = series[i + 1]
-            if a0 < 0.0 <= a1:
-                tc = _bisect_altitude_crossing(b, t0, t1, 0.0, tz_delta, lat_deg, lon_deg, rising=True)
+            if a0 < alt_thr <= a1:
+                tc = _bisect_altitude_crossing(b, t0, t1, alt_thr, tz_delta, lat_deg, lon_deg, rising=True)
                 ts_c = _make_time_state_from_utc(tc, tz_delta, lon_deg)
                 p_c = next(p for p in compute_solar_system(ts_c, lat_deg) if p["name"] == b)
                 events.append({
@@ -240,11 +242,11 @@ def solve_sunset_sunrise_and_events(
                     "utc_iso": tc.strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "hst_label": _format_hst_label(tc.astimezone(tz_info), tz_name),
                     "az_deg": round(p_c["az_deg"], 2),
-                    "alt_deg": 0.0,
+                    "alt_deg": alt_thr,
                     "mag": p_c["mag"],
                 })
-            elif a0 >= 0.0 > a1:
-                tc = _bisect_altitude_crossing(b, t0, t1, 0.0, tz_delta, lat_deg, lon_deg, rising=False)
+            elif a0 >= alt_thr > a1:
+                tc = _bisect_altitude_crossing(b, t0, t1, alt_thr, tz_delta, lat_deg, lon_deg, rising=False)
                 ts_c = _make_time_state_from_utc(tc, tz_delta, lon_deg)
                 p_c = next(p for p in compute_solar_system(ts_c, lat_deg) if p["name"] == b)
                 events.append({
@@ -253,7 +255,7 @@ def solve_sunset_sunrise_and_events(
                     "utc_iso": tc.strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "hst_label": _format_hst_label(tc.astimezone(tz_info), tz_name),
                     "az_deg": round(p_c["az_deg"], 2),
-                    "alt_deg": 0.0,
+                    "alt_deg": alt_thr,
                     "mag": p_c["mag"],
                 })
 
@@ -285,14 +287,33 @@ def solve_sunset_sunrise_and_events(
 
     events.sort(key=lambda e: e["utc_iso"])
 
-    # Also compute twilight transition timestamps (civil -6°, nautical -12°, astronomical -18°)
-    twilight: Dict[str, str] = {}
+    # Also compute twilight transition timestamps (civil -6°, nautical -12°, astronomical -18°).
+    # Verify actual crossing across [sunset_utc, sunrise_utc] so high-latitude summers where
+    # twilight persists all night return None cleanly instead of fabricating sunset + 2h!
+    sun_night_series: List[Tuple[datetime, float]] = [
+        (t, _body_alt_at("Sun", t, tz_delta, lat_deg, lon_deg)) for t in scan_times
+    ]
+    twilight: Dict[str, Optional[str]] = {}
     for label, alt_thr in [("civil_dusk", -6.0), ("nautical_dusk", -12.0), ("astronomical_dusk", -18.0)]:
-        t_c = _bisect_altitude_crossing("Sun", sunset_utc, sunset_utc + timedelta(hours=2), alt_thr, tz_delta, lat_deg, lon_deg, rising=False)
-        twilight[label] = t_c.strftime("%Y-%m-%dT%H:%M:%SZ")
+        crossed: Optional[str] = None
+        for i in range(len(sun_night_series) - 1):
+            t0, a0 = sun_night_series[i]
+            t1, a1 = sun_night_series[i + 1]
+            if a0 >= alt_thr > a1:
+                t_c = _bisect_altitude_crossing("Sun", t0, t1, alt_thr, tz_delta, lat_deg, lon_deg, rising=False)
+                crossed = t_c.strftime("%Y-%m-%dT%H:%M:%SZ")
+                break
+        twilight[label] = crossed
     for label, alt_thr in [("astronomical_dawn", -18.0), ("nautical_dawn", -12.0), ("civil_dawn", -6.0)]:
-        t_c = _bisect_altitude_crossing("Sun", sunrise_utc - timedelta(hours=2), sunrise_utc, alt_thr, tz_delta, lat_deg, lon_deg, rising=True)
-        twilight[label] = t_c.strftime("%Y-%m-%dT%H:%M:%SZ")
+        crossed = None
+        for i in range(len(sun_night_series) - 2, -1, -1):
+            t0, a0 = sun_night_series[i]
+            t1, a1 = sun_night_series[i + 1]
+            if a0 <= alt_thr < a1:
+                t_c = _bisect_altitude_crossing("Sun", t0, t1, alt_thr, tz_delta, lat_deg, lon_deg, rising=True)
+                crossed = t_c.strftime("%Y-%m-%dT%H:%M:%SZ")
+                break
+        twilight[label] = crossed
 
     return sunset_utc, sunrise_utc, {"planetary_events": events, "twilight_utc": twilight}
 
@@ -566,24 +587,21 @@ def build_sphere_milky_way_stipples(
         for poly_rings in feat["geometry"]["coordinates"]:
             if not poly_rings:
                 continue
-            ext = [(float(p[0]), float(p[1])) for p in poly_rings[0]]
-            if len(ext) < 4:
-                continue
-            raw_rings.append(ext)
-            holes = []
-            for hr in poly_rings[1:]:
-                hpts = [(float(p[0]), float(p[1])) for p in hr]
-                if len(hpts) >= 4:
-                    holes.append(hpts)
-                    raw_rings.append(hpts)
-            try:
-                g = Polygon(ext, holes)
-                if not g.is_valid:
-                    g = g.buffer(0)
-                if not g.is_empty:
-                    polys_lonlat.append(g)
-            except Exception:
-                continue
+            # d3-celestial mw.json stores detached Milky Way islands as sibling rings in poly_rings
+            # (not polygon holes), so treat each ring as its own exterior island ring.
+            for ring in poly_rings:
+                pts = [(float(p[0]), float(p[1])) for p in ring]
+                if len(pts) < 4:
+                    continue
+                raw_rings.append(pts)
+                try:
+                    g = Polygon(pts)
+                    if not g.is_valid:
+                        g = g.buffer(0)
+                    if not g.is_empty:
+                        polys_lonlat.append(g)
+                except Exception:
+                    continue
         if polys_lonlat:
             merged = unary_union(polys_lonlat)
             if not merged.is_valid:

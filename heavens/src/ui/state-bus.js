@@ -631,6 +631,7 @@ export function createHeavensStateBus(initialState = {}) {
     activePersonaId: cleanString(init.activePersonaId || init.activeProfile?.id || "rowan") || "rowan",
     observationDate: sanitizeObservationDate(init.observationDate),
     truthSnapshot: init.truthSnapshot && typeof init.truthSnapshot === "object" ? init.truthSnapshot : null,
+    truthSnapshotStale: false,
     selectedTarget: sanitizeSelectedTarget(init.selectedTarget),
     activeAspect: sanitizeActiveAspect(init.activeAspect),
     activeMode: VALID_MODES.has(init.activeMode) ? init.activeMode : "local",
@@ -828,11 +829,22 @@ export function createHeavensStateBus(initialState = {}) {
         } else {
           state.activePersonaId = "custom";
         }
+        // Clear stale cross-persona aspect, wedges & Leda caption so profiles never bleed into each other
+        state.activeAspect = p.activeAspect !== undefined ? sanitizeActiveAspect(p.activeAspect) : null;
+        state.activeWedges = p.activeWedges !== undefined ? sanitizeWedges(p.activeWedges) : [];
+        state.ledaState = sanitizeLedaState(
+          { ...state.ledaState, caption: p.caption !== undefined ? p.caption : "" },
+          state.ledaState
+        );
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+          state.truthSnapshotStale = false;
+        } else {
+          state.truthSnapshotStale = Boolean(state.truthSnapshot);
         }
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
+          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
         break;
       }
@@ -841,27 +853,45 @@ export function createHeavensStateBus(initialState = {}) {
         const personaProfile = p.profile ?? p.activeProfile ?? null;
         state.activeProfile = sanitizeProfile(personaProfile);
         state.activePersonaId = cleanString(p.personaId ?? p.activePersonaId ?? state.activeProfile?.id ?? "rowan") || "rowan";
+        // Clear stale cross-persona aspect, wedges & Leda caption so Rowan's narration never bleeds into Kenji!
+        state.activeAspect = p.activeAspect !== undefined ? sanitizeActiveAspect(p.activeAspect) : null;
+        state.activeWedges = p.activeWedges !== undefined ? sanitizeWedges(p.activeWedges) : [];
+        state.ledaState = sanitizeLedaState(
+          { ...state.ledaState, caption: p.caption !== undefined ? p.caption : "" },
+          state.ledaState
+        );
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+          state.truthSnapshotStale = false;
+        } else {
+          state.truthSnapshotStale = Boolean(state.truthSnapshot);
         }
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
+          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
         break;
       }
 
       case ACTION_TYPES.SET_OBSERVATION: {
+        const prevObs = state.observationDate;
         state.observationDate = sanitizeObservationDate(p.observationDate ?? p.iso ?? p.timestamp);
+        state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+          state.truthSnapshotStale = false;
+        } else if (state.observationDate !== prevObs) {
+          state.truthSnapshotStale = true;
         }
         break;
       }
 
       case ACTION_TYPES.SET_TRUTH_SNAPSHOT: {
         state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : (p.schemaVersion ? p : null);
+        state.truthSnapshotStale = false;
         if (p.observationDate !== undefined) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
+          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
         if (p.activeProfile !== undefined) {
           state.activeProfile = sanitizeProfile(p.activeProfile);
@@ -907,9 +937,14 @@ export function createHeavensStateBus(initialState = {}) {
         const nextMode = cleanString(p.activeMode ?? p.mode ?? "");
         if (VALID_MODES.has(nextMode)) {
           state.activeMode = nextMode;
+          state.chronometer = {
+            ...state.chronometer,
+            mode: state.activeMode === "birth" ? "birth" : "live",
+          };
         }
         if (p.truthSnapshot !== undefined) {
           state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
+          state.truthSnapshotStale = false;
         }
         break;
       }
@@ -985,9 +1020,16 @@ export function createHeavensStateBus(initialState = {}) {
       }
 
       case ACTION_TYPES.SET_CHRONOMETER: {
+        const prevIso = state.observationDate;
         state.chronometer = sanitizeChronometer(p.chronometer ?? p, state.chronometer);
         if (state.chronometer.isoUtc) {
           state.observationDate = state.chronometer.isoUtc;
+        }
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : state.truthSnapshot;
+          state.truthSnapshotStale = false;
+        } else if (state.observationDate && state.observationDate !== prevIso) {
+          state.truthSnapshotStale = true;
         }
         break;
       }
@@ -1009,10 +1051,14 @@ export function createHeavensStateBus(initialState = {}) {
       }
 
       case ACTION_TYPES.SYNC_ALL: {
+        const prevObs = state.observationDate;
         if (p.activeProfile !== undefined) state.activeProfile = sanitizeProfile(p.activeProfile);
         if (p.activePersonaId !== undefined) state.activePersonaId = cleanString(p.activePersonaId || "custom") || "custom";
         if (p.observationDate !== undefined) state.observationDate = sanitizeObservationDate(p.observationDate);
-        if (p.truthSnapshot !== undefined) state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+        if (p.truthSnapshot !== undefined) {
+          state.truthSnapshot = p.truthSnapshot && typeof p.truthSnapshot === "object" ? p.truthSnapshot : null;
+          state.truthSnapshotStale = false;
+        }
         if (p.selectedTarget !== undefined) state.selectedTarget = sanitizeSelectedTarget(p.selectedTarget);
         if (p.activeAspect !== undefined) state.activeAspect = sanitizeActiveAspect(p.activeAspect);
         if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode)) state.activeMode = p.activeMode;
@@ -1022,6 +1068,17 @@ export function createHeavensStateBus(initialState = {}) {
         if (p.compassState !== undefined) state.compassState = sanitizeCompassState(p.compassState, state.compassState);
         if (p.ledaState !== undefined) state.ledaState = sanitizeLedaState(p.ledaState, state.ledaState);
         if (p.chronometer !== undefined) state.chronometer = sanitizeChronometer(p.chronometer, state.chronometer);
+        if (p.activeMode !== undefined && VALID_MODES.has(p.activeMode) && p.chronometer?.mode === undefined) {
+          state.chronometer = { ...state.chronometer, mode: state.activeMode === "birth" ? "birth" : "live" };
+        }
+        if (p.observationDate !== undefined && p.chronometer?.isoUtc === undefined) {
+          state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
+        } else if (p.chronometer?.isoUtc !== undefined && p.observationDate === undefined) {
+          state.observationDate = state.chronometer.isoUtc;
+        }
+        if (p.truthSnapshot === undefined && state.observationDate !== prevObs) {
+          state.truthSnapshotStale = true;
+        }
         if (p.viewTransform !== undefined) state.viewTransform = sanitizeViewTransform(p.viewTransform, state.viewTransform);
         if (p.collar && typeof p.collar === "object") surfaceOverrides.outerCollar = p.collar;
         break;
@@ -1040,23 +1097,34 @@ export function createHeavensStateBus(initialState = {}) {
 
     const actionMeta = Object.freeze({ type: actionType, revision: state.revision });
 
-    // Fan out synchronously to all 6 surface subscribers in deterministic order
+    // Fan out synchronously to all 6 surface subscribers in deterministic order.
+    // Honest subscriber tracking: if any surface listener throws, mark that surface out-of-sync
+    // instead of falsely claiming allSurfacesSynced === true!
     for (const surfaceName of SURFACE_NAMES) {
       const listeners = surfaceListeners[surfaceName];
       if (!listeners || listeners.size === 0) continue;
       for (const fn of listeners) {
-        fn(state.surfaces[surfaceName], state, actionMeta);
+        try {
+          fn(state.surfaces[surfaceName], state, actionMeta);
+        } catch {
+          state.surfaces[surfaceName].syncedRevision = Math.max(0, state.revision - 1);
+        }
       }
     }
 
     if (
       actionType === ACTION_TYPES.SET_CHRONOMETER ||
       actionType === ACTION_TYPES.SET_OBSERVATION ||
+      actionType === ACTION_TYPES.SET_MODE ||
       actionType === ACTION_TYPES.SET_GUIDED_BEAT ||
       actionType === ACTION_TYPES.SYNC_ALL
     ) {
       for (const fn of chronometerListeners) {
-        fn(state.chronometer, state, actionMeta);
+        try {
+          fn(state.chronometer, state, actionMeta);
+        } catch {
+          state.chronometer.syncedRevision = Math.max(0, state.revision - 1);
+        }
       }
     }
 
@@ -1066,7 +1134,11 @@ export function createHeavensStateBus(initialState = {}) {
       actionType === ACTION_TYPES.SYNC_ALL
     ) {
       for (const fn of viewTransformListeners) {
-        fn(state.viewTransform, state, actionMeta);
+        try {
+          fn(state.viewTransform, state, actionMeta);
+        } catch {
+          state.viewTransform.syncedRevision = Math.max(0, state.revision - 1);
+        }
       }
     }
 
@@ -1075,7 +1147,11 @@ export function createHeavensStateBus(initialState = {}) {
 
     // Notify global listeners synchronously
     for (const fn of globalListeners) {
-      fn(state, actionMeta);
+      try {
+        fn(state, actionMeta);
+      } catch {
+        // Isolate subscriber errors so remaining listeners still receive updates
+      }
     }
 
     return state;
@@ -1091,6 +1167,7 @@ export function createHeavensStateBus(initialState = {}) {
       busVersion: STATE_BUS_VERSION,
       revision: state.revision,
       allSurfacesSynced,
+      truthSnapshotStale: Boolean(state.truthSnapshotStale),
       activePersonaId: state.activePersonaId,
       activeProfile: state.activeProfile,
       observationDate: state.observationDate,

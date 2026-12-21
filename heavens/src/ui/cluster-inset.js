@@ -7,7 +7,7 @@
  * graphical degree scale bar (`0  2.5°  5°`).
  */
 
-import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { j2000VecToEquatorial, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 const DEG2RAD = Math.PI / 180.0;
 
@@ -818,13 +818,30 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   let explicitCenterRa = null;
   let explicitCenterDec = null;
 
+  const rawJ2000 = Array.isArray(bodyTarget?.j2000Vec) && bodyTarget.j2000Vec.length >= 3
+    ? [
+        toFiniteNumberOrNull(bodyTarget.j2000Vec[0]),
+        toFiniteNumberOrNull(bodyTarget.j2000Vec[1]),
+        toFiniteNumberOrNull(bodyTarget.j2000Vec[2]),
+      ]
+    : null;
+  const hasBodyJ2000 = Boolean(rawJ2000 && rawJ2000[0] !== null && rawJ2000[1] !== null && rawJ2000[2] !== null);
   const bodyRaDeg = toFiniteNumberOrNull(bodyTarget?.raDeg);
   const bodyDecDeg = toFiniteNumberOrNull(bodyTarget?.decDeg);
-  if (bodyTarget && bodyRaDeg !== null && bodyDecDeg !== null) {
-    explicitCenterRa = bodyRaDeg;
-    explicitCenterDec = bodyDecDeg;
-    centerVec = raDecToUnitVec(explicitCenterRa, explicitCenterDec);
-    fovDeg = Number(bodyTarget.fovDeg) || 16.0;
+  if (bodyTarget && (hasBodyJ2000 || (bodyRaDeg !== null && bodyDecDeg !== null))) {
+    if (hasBodyJ2000) {
+      // Canonical J2000 frame matches HYG stars & asterisms to < 0.001° (eliminates of-date ~0.38° shift!)
+      const bLen = Math.hypot(rawJ2000[0], rawJ2000[1], rawJ2000[2]) || 1.0;
+      centerVec = [rawJ2000[0] / bLen, rawJ2000[1] / bLen, rawJ2000[2] / bLen];
+      const eqJ2000 = j2000VecToEquatorial(centerVec);
+      explicitCenterRa = eqJ2000 ? eqJ2000.raDeg : bodyRaDeg;
+      explicitCenterDec = eqJ2000 ? eqJ2000.decDeg : bodyDecDeg;
+    } else {
+      explicitCenterRa = bodyRaDeg;
+      explicitCenterDec = bodyDecDeg;
+      centerVec = raDecToUnitVec(explicitCenterRa, explicitCenterDec);
+    }
+    fovDeg = toFiniteNumberOrNull(bodyTarget.fovDeg) ?? 16.0;
     scaleBarDeg = fovDeg <= 14 ? 2 : 3;
     targetIau = null;
     rings = [];
@@ -1326,9 +1343,10 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   }
 
   // Perimeter RA/Dec coordinate ticks & genuine Stearns coordinate labels along top & left neatlines!
-  const centerRaDeg = explicitCenterRa ?? (Math.atan2(basis.c[1], basis.c[0]) * 180 / Math.PI + 360) % 360;
+  const centerRaDeg = explicitCenterRa ?? (((Math.atan2(basis.c[1], basis.c[0]) * 180) / Math.PI) % 360 + 360) % 360;
   const centerDecDeg = explicitCenterDec ?? (Math.asin(Math.max(-1, Math.min(1, basis.c[2]))) * 180 / Math.PI);
-  const cosDecSafe = Math.max(0.25, Math.cos(centerDecDeg * DEG2RAD));
+  const isHighDec = Math.abs(centerDecDeg) > 75.0;
+  const cosDec = Math.cos(centerDecDeg * DEG2RAD);
 
   ctx.strokeStyle = pal.rimOuter;
   ctx.lineWidth = isLarge ? 0.85 : 0.65;
@@ -1336,30 +1354,52 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   ctx.fillStyle = pal.scaleInk;
   ctx.beginPath();
   const raTickCount = isMini ? 2 : 3;
+  const dyTopDeg = (cy - boxY) / pxPerDeg;
   for (let i = 1; i <= raTickCount; i++) {
     const frac = i / (raTickCount + 1);
     const tx = boxX + boxW * frac;
+    const dxDeg = (tx - cx) / pxPerDeg;
+
+    let raDegTick = null;
+    if (isHighDec) {
+      // Exact inverse gnomonic projection avoids cos(dec) polar distortion for |dec| > 75°
+      const xe = -dxDeg * DEG2RAD;
+      const yn = dyTopDeg * DEG2RAD;
+      const vx = basis.c[0] + xe * basis.e[0] + yn * basis.n[0];
+      const vy = basis.c[1] + xe * basis.e[1] + yn * basis.n[1];
+      const vz = basis.c[2] + xe * basis.e[2] + yn * basis.n[2];
+      const eqTick = j2000VecToEquatorial([vx, vy, vz]);
+      if (eqTick && Math.abs(eqTick.decDeg) < 89.2) {
+        raDegTick = ((eqTick.raDeg % 360) + 360) % 360;
+      }
+    } else if (cosDec > 1e-4) {
+      raDegTick = (((centerRaDeg - dxDeg / cosDec) % 360) + 360) % 360;
+    }
+
     ctx.moveTo(tx, boxY); ctx.lineTo(tx, boxY + (isLarge ? 5 : 3));
     ctx.moveTo(tx, boxY + boxH); ctx.lineTo(tx, boxY + boxH - (isLarge ? 5 : 3));
 
-    const dxDeg = (tx - cx) / pxPerDeg;
-    const raDegTick = (centerRaDeg - dxDeg / cosDecSafe + 360) % 360;
-    const raTotalMin = Math.round((raDegTick / 15) * 60);
-    const rh = Math.floor(raTotalMin / 60) % 24;
-    const rm = raTotalMin % 60;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(`${rh}h${String(rm).padStart(2, "0")}`, tx, boxY - (isLarge ? 4 : 2));
+    if (raDegTick !== null) {
+      const raTotalMin = Math.round((raDegTick / 15) * 60) % 1440;
+      const rh = Math.floor(raTotalMin / 60) % 24;
+      const rm = raTotalMin % 60;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`${rh}h${String(rm).padStart(2, "0")}`, tx, boxY - (isLarge ? 4 : 2));
+    }
   }
   const decTickCount = isLarge ? 3 : 2;
   for (let j = 1; j <= decTickCount; j++) {
     const frac = j / (decTickCount + 1);
     const ty = boxY + boxH * frac;
+    const dyDeg = (cy - ty) / pxPerDeg;
+    const rawDec = centerDecDeg + dyDeg;
+    if (rawDec < -90.0 || rawDec > 90.0) continue; // Never print impossible declinations past ±90° pole
+
     ctx.moveTo(boxX, ty); ctx.lineTo(boxX + (isLarge ? 5 : 3), ty);
     ctx.moveTo(boxX + boxW, ty); ctx.lineTo(boxX + boxW - (isLarge ? 5 : 3), ty);
 
-    const dyDeg = (cy - ty) / pxPerDeg;
-    const decTick = Math.round(centerDecDeg + dyDeg);
+    const decTick = Math.max(-90, Math.min(90, Math.round(rawDec)));
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.fillText(`${decTick >= 0 ? "+" : ""}${decTick}\u00b0`, boxX - (isLarge ? 5 : 2.5), ty);
@@ -1367,7 +1407,27 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   ctx.stroke();
 
   // Authentic Stearns Alternating Graphical Degree Scale Bar (`0  ½  scaleBarDeg°`) below frame
-  const barW = Math.max(isMini ? 38 : 48, Math.min(boxW * 0.56, scaleBarDeg * pxPerDeg));
+  // Adjust scaleBarDeg to a clean round degree value so `barW === scaleBarDeg * pxPerDeg` is ALWAYS cartographically true!
+  const minBarW = isMini ? 38 : 48;
+  const maxBarW = boxW * 0.56;
+  const NICE_SCALE_DEGS = [0.5, 1, 2, 3, 5, 10, 15, 20];
+  if (scaleBarDeg * pxPerDeg < minBarW || scaleBarDeg * pxPerDeg > maxBarW) {
+    const inRange = NICE_SCALE_DEGS.filter((d) => d * pxPerDeg >= minBarW && d * pxPerDeg <= maxBarW);
+    if (inRange.length > 0) {
+      scaleBarDeg = inRange.reduce((best, d) =>
+        Math.abs(d - scaleBarDeg) < Math.abs(best - scaleBarDeg) ? d : best
+      , inRange[0]);
+    } else {
+      const targetW = (minBarW + maxBarW) * 0.5;
+      scaleBarDeg = NICE_SCALE_DEGS.reduce((best, d) =>
+        Math.abs(d * pxPerDeg - targetW) < Math.abs(best * pxPerDeg - targetW) ? d : best
+      , NICE_SCALE_DEGS[0]);
+    }
+  }
+  const barW = scaleBarDeg * pxPerDeg;
+  if (canvas?.dataset) {
+    canvas.dataset.scaleBarDeg = String(scaleBarDeg);
+  }
   const barH = isLarge ? 4.5 : 3.0;
   const barX0 = cx - barW * 0.5;
   const barY = boxY + boxH + (isLarge ? 10 : 5);
@@ -1388,9 +1448,11 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   ctx.fillStyle = pal.scaleInk;
   ctx.textBaseline = "top";
   ctx.textAlign = "center";
+  const fmtBarDeg = (v) => (Number.isInteger(v) ? String(v) : String(Number(v.toFixed(2))));
   ctx.fillText("0", barX0, barY + barH + (isLarge ? 3.5 : 2));
-  ctx.fillText(`${scaleBarDeg / 2}\u00b0`, barX0 + barW * 0.5, barY + barH + (isLarge ? 3.5 : 2));
-  ctx.fillText(`${scaleBarDeg}\u00b0`, barX0 + barW, barY + barH + (isLarge ? 3.5 : 2));
+  ctx.fillText(`${fmtBarDeg(scaleBarDeg / 2)}\u00b0`, barX0 + barW * 0.5, barY + barH + (isLarge ? 3.5 : 2));
+  ctx.fillText(`${fmtBarDeg(scaleBarDeg)}\u00b0`, barX0 + barW, barY + barH + (isLarge ? 3.5 : 2));
 
   ctx.restore();
+  return { scaleBarDeg, fovDeg };
 }

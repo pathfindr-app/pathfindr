@@ -26,6 +26,8 @@ import {
 } from "./data/esoteric-lexicon.js";
 import { loadCatalogs } from "./ephemeris/catalog-loader.js";
 import {
+  buildPrecessionMatrix,
+  classifyLunarPhase,
   computePluto,
   computeSkyState,
   computeSolarSystem,
@@ -258,8 +260,9 @@ function computeLiveLocalClock(ianaTz, lonDeg = 0) {
   }
 
   const dateStr = `${yyyy}-${pad2(mm)}-${pad2(dd)}`;
+  const timeStr = `${pad2(hh)}:${pad2(mi)}:${pad2(ss)}`;
   const minuteOfDay = Math.max(0, Math.min(1439.5, hh * 60 + mi + ss / 60));
-  const tz = resolveTimezoneForDate(ianaTz, dateStr, lonDeg);
+  const tz = resolveTimezoneForDate(ianaTz, dateStr, lonDeg, timeStr);
   return {
     dateStr,
     minuteOfDay,
@@ -322,15 +325,14 @@ function moonPhaseNameFromState(moonBody) {
   if (!moonBody) return "Lunar Phase";
   const pctRaw = toFiniteNumberOrNull(moonBody.phasePct);
   const fracRaw = toFiniteNumberOrNull(moonBody.phaseFrac);
-  const pctVal = pctRaw !== null ? pctRaw : (fracRaw !== null ? fracRaw * 100 : null);
-  if (pctVal === null) return "Lunar Phase";
-  const pct = Math.round(pctVal);
-  if (pct <= 3) return "New Moon";
-  if (pct >= 97) return "Full Moon";
-  const waxing = (moonBody.waxing ?? moonBody.isWaxing) !== false;
-  if (pct < 45) return waxing ? `Waxing Crescent ${pct}%` : `Waning Crescent ${pct}%`;
-  if (pct <= 55) return waxing ? `First Quarter ${pct}%` : `Last Quarter ${pct}%`;
-  return waxing ? `Waxing Gibbous ${pct}%` : `Waning Gibbous ${pct}%`;
+  const effFrac = fracRaw !== null ? fracRaw : (pctRaw !== null ? pctRaw / 100.0 : null);
+  if (effFrac === null) return "Lunar Phase";
+  const waxing = (moonBody.phaseWaxing ?? moonBody.waxing ?? moonBody.isWaxing) !== false;
+  const phaseLabel = classifyLunarPhase(effFrac, waxing);
+  if (!phaseLabel) return "Lunar Phase";
+  if (phaseLabel === "New Moon" || phaseLabel === "Full Moon") return phaseLabel;
+  const pct = Math.round(pctRaw !== null ? pctRaw : effFrac * 100.0);
+  return `${phaseLabel} ${pct}%`;
 }
 
 function buildPlateTonightSummary(skyState, profile) {
@@ -3619,15 +3621,30 @@ async function main() {
       };
       const bodies = computeSolarSystem(sampleTime, localProfile.latDeg);
       const b = bodies.find((x) => x.name === planetName);
-      if (!b || !Number.isFinite(b.raDeg) || !Number.isFinite(b.decDeg)) continue;
-      const ra = b.raDeg * Math.PI / 180;
-      const dec = b.decDeg * Math.PI / 180;
-      const ex = Math.cos(dec) * Math.cos(ra);
-      const ey = Math.cos(dec) * Math.sin(ra);
-      const ez = Math.sin(dec);
+      if (!b) continue;
+      // Use canonical J2000 unit vector directly (zero double-precession vs of-date raDeg/decDeg!)
+      const hasJ2000 = Array.isArray(b.j2000Vec) && b.j2000Vec.length >= 3
+        && Number.isFinite(b.j2000Vec[0]) && Number.isFinite(b.j2000Vec[1]) && Number.isFinite(b.j2000Vec[2]);
+      let ex, ey, ez;
+      if (hasJ2000) {
+        [ex, ey, ez] = b.j2000Vec;
+      } else if (Number.isFinite(b.raDeg) && Number.isFinite(b.decDeg)) {
+        const ra = b.raDeg * Math.PI / 180;
+        const dec = b.decDeg * Math.PI / 180;
+        ex = Math.cos(dec) * Math.cos(ra);
+        ey = Math.cos(dec) * Math.sin(ra);
+        ez = Math.sin(dec);
+      } else {
+        continue;
+      }
       rawPts.push([ex, ey, ez]);
-      const lonRad = Math.atan2(ey * cosOb + ez * sinOb, ex);
-      lons.push(mod360(lonRad * 180 / Math.PI));
+      const eclLon = toFiniteNumberOrNull(b.eclLonDeg);
+      if (eclLon !== null) {
+        lons.push(mod360(eclLon));
+      } else {
+        const lonRad = Math.atan2(ey * cosOb + ez * sinOb, ex);
+        lons.push(mod360(lonRad * 180 / Math.PI));
+      }
     }
 
     let stationRxIdx = Math.floor(rawPts.length * 0.30);
@@ -5092,7 +5109,26 @@ async function main() {
     skySpinAnim = null;
     if (activeMode !== "local") setMode("local");
     if (timelineSpan !== "24h") setTimelineSpan("24h");
-    const nowMin = isBenchmarkMode ? 0 : getLiveLocalMinuteOfDay();
+    let nowMin = 0;
+    if (!isBenchmarkMode) {
+      // Refresh today's real local date, clock, and DST offset (critical after Saved Moments, Dune Showings, or midnight rollover!)
+      const liveClock = computeLiveLocalClock(localProfile.ianaTz, localProfile.lonDeg);
+      localProfile = {
+        ...localProfile,
+        dateStr: liveClock.dateStr,
+        timeStr: "00:00:00",
+        tzOffsetStr: liveClock.tzOffsetStr,
+        tzLabel: liveClock.tzLabel,
+      };
+      localBaseTime = computeTimeState(
+        localProfile.dateStr,
+        localProfile.timeStr,
+        localProfile.tzOffsetStr,
+        localProfile.lonDeg
+      );
+      nowMin = liveClock.minuteOfDay;
+      lastLocalMinuteOfDay = nowMin;
+    }
     targetOffset = nowMin;
     applySkyAtContinuousOffset(nowMin, false, true);
     soundEngine.play("tapSoft");
@@ -5107,19 +5143,24 @@ async function main() {
     const cosLat = Math.cos(latRad);
     const curMin = Number.isFinite(renderedOffset) ? renderedOffset : 0;
 
-    // Sample target unit vector at current JD
+    // Sample target J2000 unit vector at current JD, then precess J2000 -> of-date before computing enuZ
     let uVec = Array.isArray(vec) && vec.length >= 3 ? vec : null;
     if (!uVec && Number.isFinite(lonDeg)) {
       uVec = eclipticLonLatToJ2000Vec(lonDeg, 0, baseJd + curMin / 1440.0, currentSkyState?.timeState?.obliquityDeg ?? 23.4393);
     }
     if (!uVec) return false;
 
+    const P = buildPrecessionMatrix(baseJd + curMin / 1440.0);
+    const px = P[0] * uVec[0] + P[3] * uVec[1] + P[6] * uVec[2];
+    const py = P[1] * uVec[0] + P[4] * uVec[1] + P[7] * uVec[2];
+    const pz = P[2] * uVec[0] + P[5] * uVec[1] + P[8] * uVec[2];
+
     const evalEnuZ = (minOff) => {
       const ts = computeTimeState({ jdUtc: baseJd + minOff / 1440.0, lonDeg: localProfile.lonDeg });
       const lstRad = (ts.lstDeg * Math.PI) / 180.0;
       const cL = Math.cos(lstRad);
       const sL = Math.sin(lstRad);
-      return (cosLat * cL) * uVec[0] + (cosLat * sL) * uVec[1] + sinLat * uVec[2];
+      return (cosLat * cL) * px + (cosLat * sL) * py + sinLat * pz;
     };
 
     if (evalEnuZ(curMin) >= 0.14) return false; // Already nicely visible above horizon
@@ -5344,7 +5385,7 @@ async function main() {
   // ---------------------------------------------------------------------------
   const PRECESSION_START_JD = 1666700.5; // Mar 20, 150 BCE (Hipparchus epoch, IAU 1976 error < 0.08°)
   const PRECESSION_START_YR = -150;
-  const PRECESSION_END_YR = 2026;
+  const PRECESSION_END_YR = Math.max(2026, new Date().getUTCFullYear());
   const SIDEREAL_DEG_PER_SOLAR_MIN = 360.98564736629 / 1440.0;
 
   let guidedState = {
@@ -5690,34 +5731,44 @@ async function main() {
         });
       } else {
         const picked = resolveGuidedPickedDateStr();
-        const pLon = toFiniteNumberOrNull(birthProfile?.lonDeg) ?? toFiniteNumberOrNull(localProfile?.lonDeg);
-        const pLat = toFiniteNumberOrNull(birthProfile?.latDeg) ?? toFiniteNumberOrNull(localProfile?.latDeg);
+        const pLon = toFiniteNumberOrNull(localProfile?.lonDeg) ?? toFiniteNumberOrNull(birthProfile?.lonDeg);
+        const pLat = toFiniteNumberOrNull(localProfile?.latDeg) ?? toFiniteNumberOrNull(birthProfile?.latDeg);
         if (pLat === null || pLon === null) return;
-        const pTs = computeTimeState(picked, "20:00:00", "+00:00", pLon);
+        const pLocalTime = "21:00:00";
+        const pIanaTz = localProfile?.ianaTz || birthProfile?.ianaTz || null;
+        const pTz = pIanaTz
+          ? resolveTimezoneForDate(pIanaTz, picked, pLon, pLocalTime)
+          : (localProfile?.tzOffsetStr
+              ? { tzOffsetStr: localProfile.tzOffsetStr, tzLabel: localProfile.tzLabel || "LOC" }
+              : resolveTimezoneForDate(null, picked, pLon, pLocalTime));
+        const pTzOffsetStr = pTz.tzOffsetStr || "+00:00";
+        const pTzLabel = pTz.tzLabel || "UTC";
+        const pTs = computeTimeState(picked, pLocalTime, pTzOffsetStr, pLon);
         const skyState = computeSkyState(
           {
             latDeg: pLat,
             lonDeg: pLon,
             jdUtc: pTs.jdUtc,
-            tzOffsetStr: "+00:00",
+            tzOffsetStr: pTzOffsetStr,
             skipStarCounts: true,
             cachedStarCounts: currentSkyState?.starCounts || null,
           },
           catalogs
         );
-        skyState.locationName = birthProfile?.label || localProfile.locationName;
-        skyState.titleLocation = birthProfile?.titleLocation || localProfile.titleLocation;
+        skyState.locationName = localProfile?.locationName || birthProfile?.label || "Observer Sky";
+        skyState.titleLocation = localProfile?.titleLocation || birthProfile?.titleLocation || "OBSERVER";
         skyState.dateStr = picked;
-        skyState.timeStr = "20:00 UTC";
-        skyState.tzLabel = "UTC";
+        skyState.timeStr = `21:00 ${pTzLabel}`;
+        skyState.tzLabel = pTzLabel;
         skyState.showSun = true;
         engine.setSkyState(skyState, { isScrubbing: false });
         currentSkyState = skyState;
         guidedState.realDateActive = true;
-        guidedState.realDateIso = `${picked}T20:00:00Z`;
+        const pUtcMs = (pTs.jdUtc - 2440587.5) * 86400000.0;
+        guidedState.realDateIso = Number.isFinite(pUtcMs) ? `${new Date(pUtcMs).toISOString().slice(0, 19)}Z` : null;
         engine.renderOnce?.(0);
         setGuidedInteractiveFeedback({
-          headline: `Picked Sky \u00b7 ${picked} (20:00 UTC)`,
+          headline: `Picked Sky \u00b7 ${picked} (21:00 ${pTzLabel})`,
           body: `${skyState.locationName || "Observer Sky"} \u2014 live ephemeris sky for the selected date.`,
         });
       }
@@ -6372,8 +6423,14 @@ async function main() {
     return { u: cx, v: cy, maxSafeZoom };
   }
 
-  function resolveGuidedCameraFocusUv(focusSpec, lstOverride = null) {
+  function resolveGuidedCameraFocusUv(focusSpec, lstOverrideOrBeat = null, opts = null) {
     if (!focusSpec || focusSpec === "center") return { u: 0, v: 0, maxSafeZoom: null };
+    const rawLst = (opts && typeof opts === "object" && opts.lstOverride !== undefined)
+      ? opts.lstOverride
+      : (lstOverrideOrBeat && typeof lstOverrideOrBeat === "object" && lstOverrideOrBeat.lstOverride !== undefined
+        ? lstOverrideOrBeat.lstOverride
+        : lstOverrideOrBeat);
+    const lstOverride = toFiniteNumberOrNull(rawLst);
     const planets = currentSkyState?.planets || [];
     if (focusSpec.startsWith("planet:")) {
       const name = focusSpec.slice(7);
@@ -6675,7 +6732,7 @@ async function main() {
     const rawZoom = toFiniteNumberOrNull(cam.zoom);
     const targetZoom = rawZoom !== null ? Math.max(1.0, Math.min(2.1, rawZoom)) : 1.0;
     const uv = targetZoom > 1.02
-      ? resolveGuidedCameraFocusUv(cam.focus || "center", beat, { lstOverride })
+      ? resolveGuidedCameraFocusUv(cam.focus || "center", lstOverride)
       : { u: 0, v: 0, maxSafeZoom: null };
     const zoom = uv.maxSafeZoom != null ? Math.min(targetZoom, uv.maxSafeZoom) : targetZoom;
     guidedCamera.setApertureTarget({
@@ -6833,7 +6890,8 @@ async function main() {
       let clockState;
       if (guidedState.precessionActive || (cs && cs.mode === "precession")) {
         const yr = guidedState.precessionActive ? guidedState.precessionYear : (cs?.endYear ?? PRECESSION_END_YR);
-        const yrTxt = yr <= 0 ? `${Math.abs(yr)} BCE` : `${yr} CE`;
+        const y = Math.round(yr);
+        const yrTxt = y <= 0 ? `${y === 0 ? 1 : Math.abs(y)} BCE` : `${y} CE`;
         const sweepT = guidedState.precessionActive
           ? Math.max(0, Math.min(1, (yr - PRECESSION_START_YR) / (PRECESSION_END_YR - PRECESSION_START_YR)))
           : engineFrame.clock.progressFrac;
@@ -7210,7 +7268,7 @@ async function main() {
     }
 
     if (mode === "degree_tracker") {
-      const explicitSign = collarCfg.activeSign || collarCfg.signName || null;
+      const explicitSign = (collarCfg.signName ?? collarCfg.activeSign) || null;
       const explicitBody = collarCfg.activeBody !== undefined
         ? collarCfg.activeBody
         : (["Mercury", "Venus", "Jupiter", "Saturn", "Moon"].includes(beat?.legendKey) ? beat.legendKey : null);
@@ -7230,7 +7288,7 @@ async function main() {
       const demoSignIdx = explicitSign
         ? ZODIAC_SIGNS.findIndex((z) => z.name.toLowerCase() === explicitSign.toLowerCase())
         : -1;
-      const collarDegEcl = toFiniteNumberOrNull(collarCfg.lonDeg ?? collarCfg.degEcl);
+      const collarDegEcl = toFiniteNumberOrNull(collarCfg.eclLonDeg ?? collarCfg.lonDeg ?? collarCfg.degEcl);
       const lonDeg = collarDegEcl !== null
         ? mod360(collarDegEcl)
         : (demoSignIdx >= 0
@@ -7274,6 +7332,10 @@ async function main() {
       const isNoon = Boolean(birthProfile?.timeUnknown || !natalChart?.risingSign);
       const ascLon = isNoon ? null : toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg);
       const ascPt = ascLon !== null ? evalEclipticDiscUv(ascLon) : { clockDeg: 270 };
+      const latDeg = toFiniteNumberOrNull(collarCfg.latDeg)
+        ?? toFiniteNumberOrNull(birthProfile?.latDeg)
+        ?? toFiniteNumberOrNull(localProfile?.latDeg)
+        ?? 20.8;
       const directiveHouse = toFiniteNumberOrNull(directive?.spotlight?.activeHouse);
       const activeHouse = isNoon
         ? null
@@ -7285,6 +7347,7 @@ async function main() {
       return {
         ...base,
         ascAngleDeg: ascPt.clockDeg,
+        latDeg,
         activeHouse,
         houseHighlightBodies: isNoon ? [] : (Array.isArray(directive?.spotlight?.houseHighlightBodies) ? directive.spotlight.houseHighlightBodies : []),
         rotating: Boolean(collarCfg.rotating),
@@ -7358,7 +7421,7 @@ async function main() {
       return {
         ...base,
         offHorizonBeacons: guidedState.autoOffHorizonBeacons,
-        year: guidedState.precessionActive ? guidedState.precessionYear : (collarCfg.epochYear ?? 2026),
+        year: guidedState.precessionActive ? guidedState.precessionYear : (collarCfg.year ?? collarCfg.epochYear ?? PRECESSION_END_YR),
         driftDeg: (precPhase === "time_travel" || guidedState.precessionActive) ? 30.4 : (collarCfg.driftDeg ?? 30.4),
         driftFrac: sweepT,
         phase: precPhase,
@@ -7414,6 +7477,7 @@ async function main() {
       ctx.eclLonDeg ?? "",
       ctx.activeHouse ?? "",
       Math.round((ctx.ascAngleDeg ?? 0) / 2),
+      toFiniteNumberOrNull(ctx.latDeg) !== null ? Math.round(ctx.latDeg * 10) : "",
       ctx.angleDeg ?? "",
       Math.round((ctx.sweepFrac ?? 1) * 24),
       ctx.activeFocus || "",
@@ -7845,7 +7909,8 @@ async function main() {
     }
     skyState.locationName = localProfile.locationName;
     skyState.titleLocation = localProfile.titleLocation;
-    skyState.dateStr = year <= 0 ? `${Math.abs(year)} BCE` : `${year} CE`;
+    const yDisp = Math.round(year);
+    skyState.dateStr = yDisp <= 0 ? `${yDisp === 0 ? 1 : Math.abs(yDisp)} BCE` : `${yDisp} CE`;
     skyState.timeStr = "PRECESSION";
     skyState.tzLabel = "";
     skyState.showSun = false;
@@ -8319,7 +8384,7 @@ async function main() {
       aspectName: beat?.aspectName ?? directiveBeam?.aspectName ?? step.aspectName ?? "Sextile",
       rxPhase,
       rxFrac: Math.max(0.05, Math.min(0.95, rxBase + (frac - 0.5) * 0.22)),
-      precessionYear: 2026,
+      precessionYear: guidedState.precessionActive ? guidedState.precessionYear : PRECESSION_END_YR,
       precessionDriftDeg: 30.4,
       precessionPhase: step.precessionPhase || "equinox",
       natalChart,
@@ -9199,7 +9264,14 @@ async function main() {
       guidedState.autoOffHorizonBeacons = collectAutoOffHorizonBeacons(beat, directive, freshPlanets, rdRes);
       if (!hasRimBeacon && guidedState.autoOffHorizonBeacons.length > 0) {
         const primaryOff = guidedState.autoOffHorizonBeacons[0];
-        const offVec = primaryOff?.lonDeg != null ? eclipticLonLatToJ2000Vec(primaryOff.lonDeg, 0) : null;
+        const offVec = primaryOff?.lonDeg != null
+          ? eclipticLonLatToJ2000Vec(
+              primaryOff.lonDeg,
+              0,
+              currentSkyState?.timeState?.jdUtc,
+              currentSkyState?.timeState?.obliquityDeg
+            )
+          : null;
         if (offVec) {
           engine.setHorizonPull?.({ vec: offVec, tone: "cyan", label: primaryOff.bodyName });
         }
@@ -10275,6 +10347,15 @@ async function main() {
           if (guidedChalkLineEl && curBeatObj?.chalk) {
             guidedChalkLineEl.textContent = curBeatObj.chalk;
           }
+          if (res?.ok && typeof res.finalScript === "string" && res.finalScript.trim()) {
+            const syncedScript = res.finalScript.trim();
+            step.narrationScript = syncedScript;
+            step.caption = syncedScript;
+            const activeStepNow = activeGuidedLessons[guidedState.lessonIdx]?.steps?.[guidedState.stepIdx];
+            if (activeStepNow === step && guidedCaptionTextEl) {
+              guidedCaptionTextEl.textContent = syncedScript;
+            }
+          }
           if (res?.ok && res.audioUrl) {
             const key = getStepAudioMemoryKey(step);
             if (key) {
@@ -10982,6 +11063,7 @@ async function main() {
           displayName: cleanName,
           readingFor: guidedState.readingFor || "other",
           birthProfile: cleanName ? { ...birthProfile, firstName: cleanName } : birthProfile,
+          observerLocation: localProfile,
           natalChart,
           dailyBrief: currentDailyBrief,
           ...(pickedDate ? { nowDateStr: pickedDate, catalogs } : {}),
@@ -10990,6 +11072,7 @@ async function main() {
           displayName: cleanName,
           readingFor: guidedState.readingFor || "other",
           birthProfile: cleanName ? { ...birthProfile, firstName: cleanName } : birthProfile,
+          observerLocation: localProfile,
           natalChart,
           dailyBrief: currentDailyBrief,
           nowDateStr: pickedDate || resolveGuidedPickedDateStr(),
@@ -11556,6 +11639,7 @@ async function main() {
         displayName: cleanName,
         readingFor: mode,
         birthProfile: cleanName ? { ...birthProfile, firstName: cleanName } : birthProfile,
+        observerLocation: localProfile,
         natalChart,
         dailyBrief: currentDailyBrief,
         ...(IS_FIRST_SKY_ENTRY ? { nowDateStr: resolveGuidedPickedDateStr() } : {}),
@@ -11614,6 +11698,7 @@ async function main() {
       displayName: cleanName,
       readingFor: guidedState.readingFor || "other",
       birthProfile: cleanName ? { ...birthProfile, firstName: cleanName } : birthProfile,
+      observerLocation: localProfile,
       natalChart,
       dailyBrief: currentDailyBrief,
       ...(IS_FIRST_SKY_ENTRY || guidedState.pickedDateStr ? { nowDateStr: resolveGuidedPickedDateStr() } : {}),
@@ -11653,6 +11738,7 @@ async function main() {
       displayName: String(birthProfile?.firstName || ""),
       readingFor: guidedState.readingFor || "other",
       birthProfile,
+      observerLocation: localProfile,
       natalChart,
       dailyBrief: currentDailyBrief,
       nowDateStr: resolveGuidedPickedDateStr(),
@@ -11667,6 +11753,7 @@ async function main() {
         displayName: String(birthProfile?.firstName || ""),
         readingFor: guidedState.readingFor || "other",
         birthProfile,
+        observerLocation: localProfile,
         natalChart,
         dailyBrief: currentDailyBrief,
         nowDateStr: resolveGuidedPickedDateStr(),
@@ -11689,6 +11776,7 @@ async function main() {
       displayName: String(birthProfile?.firstName || ""),
       readingFor: guidedState.readingFor || "other",
       birthProfile,
+      observerLocation: localProfile,
       natalChart,
       isLightPaper: activePresetId === "ARCHIVAL_SUN",
     }),
@@ -12339,7 +12427,8 @@ async function main() {
       activeDemo.lastSpec = spec;
       engine.setSkyDemo?.(spec);
 
-      const M = currentSkyState?.skyMatrix;
+      // Of-date ecliptic -> of-date equatorial vector MUST use eqToEnuMatrix (E only, NOT E*P skyMatrix!)
+      const M = currentSkyState?.eqToEnuMatrix || currentSkyState?.skyMatrix;
       const epsRad = ((currentSkyState?.timeState?.obliquityDeg ?? 23.439291) * Math.PI) / 180;
       const visSignNames = [];
       const belowSignNames = [];
@@ -12390,7 +12479,8 @@ async function main() {
         .filter((b) => Number.isFinite(b.eclLonDeg))
         .map((b) => ({ label: b.name, lonDeg: b.eclLonDeg, isRetrograde: Boolean(b.isRetrograde) }));
 
-      const M = currentSkyState?.skyMatrix;
+      // Of-date ecliptic -> of-date equatorial vector MUST use eqToEnuMatrix (E only, NOT E*P skyMatrix!)
+      const M = currentSkyState?.eqToEnuMatrix || currentSkyState?.skyMatrix;
       const epsRad = ((currentSkyState?.timeState?.obliquityDeg ?? 23.439291) * Math.PI) / 180;
       const isLonVis = (deg) => {
         if (!M || !Number.isFinite(deg)) return true;
@@ -12630,7 +12720,8 @@ async function main() {
   }
 
   function pickBestVisibleElementIdx() {
-    const M = currentSkyState?.skyMatrix;
+    // Of-date ecliptic -> of-date equatorial vector MUST use eqToEnuMatrix (E only, NOT E*P skyMatrix!)
+    const M = currentSkyState?.eqToEnuMatrix || currentSkyState?.skyMatrix;
     if (!M) return 0;
     const epsRad = ((currentSkyState?.timeState?.obliquityDeg ?? 23.439291) * Math.PI) / 180;
     let bestIdx = 0;
@@ -14503,7 +14594,7 @@ async function main() {
     if (!locProfile) return;
     if (isBenchmarkMode) {
       const tz = locProfile.ianaTz
-        ? resolveTimezoneForDate(locProfile.ianaTz, localProfile.dateStr, locProfile.lonDeg)
+        ? resolveTimezoneForDate(locProfile.ianaTz, localProfile.dateStr, locProfile.lonDeg, localProfile.timeStr || "12:00:00")
         : { tzOffsetStr: locProfile.tzOffsetStr, tzLabel: locProfile.tzLabel };
       localProfile = {
         ...localProfile,
@@ -15129,9 +15220,21 @@ async function main() {
     if (isMultiDayMode()) {
       profile = activeMode === "birth" ? birthProfile : localProfile;
       baseTime = activeMode === "birth" ? birthBaseTime : localBaseTime;
-      const jdUtc = baseTime.jdUtc + offsetVal;
-      const lstDegOverride = baseTime.lstDeg + SIDEREAL_DRIFT_DEG_PER_SOLAR_DAY * offsetVal;
-      const parts = jdUtcToLocalParts(jdUtc, baseTime.tzOffsetMin);
+      // Anchor multi-day playback to the user's real local observation hour (never stuck at 00:00 midnight!),
+      // advance ephemeris smoothly across days, drift LST only by true sidereal daily drift (~0.9856°/day,
+      // zero wild spinning!), and keep the displayed clock time-of-day locked to that honest fixed hour
+      // so the clock NEVER displays "12:00 PM Noon" over a Midnight sky!
+      const anchorMin = activeMode === "birth" || isBenchmarkMode
+        ? 0
+        : Math.max(0, Math.min(1439.5, toFiniteNumberOrNull(lastLocalMinuteOfDay) ?? 1260));
+      const anchorJdUtc = baseTime.jdUtc + anchorMin / 1440.0;
+      const anchorTs = anchorMin > 0
+        ? computeTimeState({ jdUtc: anchorJdUtc, lonDeg: profile.lonDeg })
+        : baseTime;
+      const jdUtc = anchorJdUtc + offsetVal;
+      const lstDegOverride = anchorTs.lstDeg + SIDEREAL_DRIFT_DEG_PER_SOLAR_DAY * offsetVal;
+      const displayDayOffset = Math.floor(offsetVal + 1e-6);
+      const parts = jdUtcToLocalParts(anchorJdUtc + displayDayOffset, baseTime.tzOffsetMin);
       showSun = activeMode === "birth";
       skyParams = {
         latDeg: profile.latDeg,
@@ -17785,6 +17888,7 @@ async function main() {
   const ledaPersonalizer = createPersonalizedLedaAdapter({
     entitlements: heavensEntitlements,
     getBirthProfile: () => birthProfile,
+    getObserverLocation: () => localProfile,
     getDisplayName: () => birthProfile?.firstName || "",
     getNatalChart: () => natalChart,
     getDailyBrief: () => currentDailyBrief,
@@ -18341,8 +18445,9 @@ async function main() {
         }
         const ianaTz = moment.ianaTz || localProfile.ianaTz || null;
         let targetDateStr = dt.toISOString().slice(0, 10);
-        let tzInfo = resolveTimezoneForDate(ianaTz, targetDateStr, localProfile.lonDeg);
-        // Derive exact local calendar date in the observer's timezone when Intl supports ianaTz
+        let targetTimeStr = dt.toISOString().slice(11, 19);
+        let tzInfo = resolveTimezoneForDate(ianaTz, targetDateStr, localProfile.lonDeg, targetTimeStr);
+        // Derive exact local calendar date & time in the observer's timezone when Intl supports ianaTz
         if (ianaTz && typeof Intl !== "undefined" && typeof Intl.DateTimeFormat === "function") {
           try {
             const parts = new Intl.DateTimeFormat("en-CA", {
@@ -18350,13 +18455,24 @@ async function main() {
               year: "numeric",
               month: "2-digit",
               day: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hour12: false,
             }).formatToParts(dt);
             const y = parts.find((p) => p.type === "year")?.value;
             const m = parts.find((p) => p.type === "month")?.value;
             const d = parts.find((p) => p.type === "day")?.value;
+            const hhRaw = parts.find((p) => p.type === "hour")?.value;
+            const miRaw = parts.find((p) => p.type === "minute")?.value;
+            const ssRaw = parts.find((p) => p.type === "second")?.value;
             if (y && m && d) {
               targetDateStr = `${y}-${m}-${d}`;
-              tzInfo = resolveTimezoneForDate(ianaTz, targetDateStr, localProfile.lonDeg);
+              const hh = hhRaw != null ? String(Number(hhRaw) % 24).padStart(2, "0") : "00";
+              const mi = miRaw != null ? String(Number(miRaw) % 60).padStart(2, "0") : "00";
+              const ss = ssRaw != null ? String(Number(ssRaw) % 60).padStart(2, "0") : "00";
+              targetTimeStr = `${hh}:${mi}:${ss}`;
+              tzInfo = resolveTimezoneForDate(ianaTz, targetDateStr, localProfile.lonDeg, targetTimeStr);
             }
           } catch {
             // Fall back to UTC date string + resolved offset
@@ -18475,6 +18591,7 @@ async function main() {
       latDeg: activeMode === "birth" ? birthProfile.latDeg : localProfile.latDeg,
       lonDeg: activeMode === "birth" ? birthProfile.lonDeg : localProfile.lonDeg,
       ianaTz: activeMode === "birth" ? birthProfile.ianaTz : localProfile.ianaTz,
+      tzOffsetMin: activeMode === "birth" ? birthBaseTime.tzOffsetMin : localBaseTime.tzOffsetMin,
       summary: timeReadout?.textContent || "",
       clockText: timeReadout?.textContent || "",
       bearingDeg: toFiniteNumberOrNull(engine.getCompassBearing?.()) ?? 0,
@@ -18656,6 +18773,7 @@ async function main() {
       latDeg: activeMode === "birth" ? birthProfile.latDeg : localProfile.latDeg,
       lonDeg: activeMode === "birth" ? birthProfile.lonDeg : localProfile.lonDeg,
       ianaTz: activeMode === "birth" ? birthProfile.ianaTz : localProfile.ianaTz,
+      tzOffsetMin: activeMode === "birth" ? birthBaseTime.tzOffsetMin : localBaseTime.tzOffsetMin,
       summary: timeReadout?.textContent || "",
       zoom: toFiniteNumberOrNull(zenithZoom) ?? 1.0,
       bearingDeg: toFiniteNumberOrNull(engine.getCompassBearing?.()) ?? 0,
@@ -19607,7 +19725,11 @@ async function main() {
     if (Math.abs(diff) > eps) {
       const dampRate = mobileInstruments?._isEdgeScrubbing ? 9.5 : 8.5;
       const alpha = 1.0 - Math.exp(-dampRate * dt);
-      const nextVal = Math.abs(diff) < eps * 2 ? targetOffset : renderedOffset + diff * alpha;
+      const rawStep = diff * alpha;
+      // Clamp per-frame step cleanly during rapid jumps so sky motion stays silky smooth with zero wild spinning
+      const maxStep = isMultiDayMode() ? Math.max(0.25, dt * 18.0) : Math.max(12.0, dt * 720.0);
+      const clampedStep = Math.sign(rawStep) * Math.min(Math.abs(rawStep), maxStep);
+      const nextVal = Math.abs(diff) < eps * 2 ? targetOffset : renderedOffset + clampedStep;
       applySkyAtContinuousOffset(nextVal, true, false);
     } else if (diff !== 0) {
       applySkyAtContinuousOffset(targetOffset, false, true);

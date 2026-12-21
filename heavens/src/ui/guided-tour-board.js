@@ -220,11 +220,22 @@ function svgTrueCenterProtractor({
       <circle cx="${fmt(p1.x)}" cy="${fmt(p1.y)}" r="3.1" fill="${gold}"/>
     `;
   } else {
-    const div = ang === 60 ? 6 : ang === 90 ? 4 : 3;
+    const isCleanDivisor = ang > 0 && 360 % ang === 0;
+    const div = isCleanDivisor ? Math.round(360 / ang) : null;
     const signs = ang / 30;
-    eqTop = `360° ÷ ${div} = ${ang}°`;
-    eqSub = `${String(aspectName || "").toUpperCase()} · 1/${div} WHEEL`;
-    spanNote = `${signs} signs · True central angle`;
+    const signLabel = Number.isInteger(signs) ? `${signs} signs` : `${signs.toFixed(1)} signs`;
+    if (isCleanDivisor) {
+      eqTop = `360° ÷ ${div} = ${ang}°`;
+      eqSub = `${String(aspectName || "ASPECT").toUpperCase()} · 1/${div} WHEEL`;
+    } else {
+      const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+      const g = gcd(Math.max(1, ang), 360);
+      const numFrac = Math.round(ang / g);
+      const denFrac = Math.round(360 / g);
+      eqTop = denFrac <= 12 ? `${numFrac}/${denFrac} × 360° = ${ang}°` : `∠ ${ang}°`;
+      eqSub = `${String(aspectName || "ASPECT").toUpperCase()} · ${ang}° ARC`;
+    }
+    spanNote = `${signLabel} · True central angle`;
     const rArc = 16;
     const q0 = { x: cx + Math.cos(a0) * rArc, y: cy + Math.sin(a0) * rArc };
     const q1 = { x: cx + Math.cos(a1) * rArc, y: cy + Math.sin(a1) * rArc };
@@ -260,52 +271,85 @@ function svgTrueCenterProtractor({
   </svg>`;
 }
 
-function svgAnimatedRetrogradeOrbit({ phaseFrac = 0.5, phaseId = "retrograde" } = {}) {
+function svgAnimatedRetrogradeOrbit({
+  phaseFrac = 0.5,
+  phaseId = "retrograde",
+  isInferiorPlanet = false,
+  planetName = "",
+} = {}) {
   // Smooth continuous parameter u in [0, 1] synced to audio/scrubber!
   const u = clamp(toFiniteNumberOrNull(phaseFrac) ?? 0.5, 0, 1);
-  const sunX = 110, sunY = 90;
-  const rEarth = 34;
-  const rOuter = 54;
-
-  // Sweep Earth (faster inner track) across [-56°..+56°] around top, Outer planet slower across [-22°..+22°]
-  const degE = -58 + u * 116;
-  const degP = -21 + u * 42;
-  const radE = (degE - 90) * (Math.PI / 180);
-  const radP = (degP - 90) * (Math.PI / 180);
-
-  const ex = sunX + Math.cos(radE) * rEarth;
-  const ey = sunY + Math.sin(radE) * rEarth;
-  const px = sunX + Math.cos(radP) * rOuter;
-  const py = sunY + Math.sin(radP) * rOuter;
-
-  // Project exact collinear ray from Earth -> Planet up to distant star band y = 18
+  const pUpper = String(planetName || "").trim().toUpperCase();
+  const isInferior = Boolean(isInferiorPlanet || pUpper === "MERCURY" || pUpper === "VENUS");
   const skyY = 18;
-  const dy = py - ey;
-  const tRay = dy < -1e-3 ? (skyY - ey) / dy : 1.0;
-  const sx = clamp(ex + (px - ex) * tRay, 14, 206);
-  const isRx = u >= 0.27 && u <= 0.73;
+  const sunX = 110;
+  const sunY = isInferior ? 46 : 90;
+  const rInner = isInferior ? 16 : 34;
+  const rOuter = isInferior ? 40 : 54;
+
+  const sampleMini = (f) => {
+    if (isInferior) {
+      // Earth on outer track at bottom looking UP through faster inner planet toward top star band.
+      const aE = (-42 + f * 84) * (Math.PI / 180);
+      const aP = (-155 + f * 310) * (Math.PI / 180);
+      const ox = sunX - Math.sin(aE) * rOuter;
+      const oy = sunY + Math.cos(aE) * rOuter;
+      const tx = sunX - Math.sin(aP) * rInner;
+      const ty = sunY + Math.cos(aP) * rInner;
+      const dy = ty - oy;
+      const tRay = dy < -1e-3 ? (skyY - oy) / dy : 1.0;
+      const sx = clamp(ox + (tx - ox) * tRay, 14, 206);
+      const sy = skyY - Math.sin((f - 0.5) * Math.PI * 2) * 3.4;
+      return { ex: ox, ey: oy, px: tx, py: ty, ox, oy, sx, sy };
+    }
+    // Superior planet: Earth faster on inner track at top looking UP through slower outer planet.
+    const radE = (-58 + f * 116 - 90) * (Math.PI / 180);
+    const radP = (-21 + f * 42 - 90) * (Math.PI / 180);
+    const ex = sunX + Math.cos(radE) * rInner;
+    const ey = sunY + Math.sin(radE) * rInner;
+    const px = sunX + Math.cos(radP) * rOuter;
+    const py = sunY + Math.sin(radP) * rOuter;
+    const dy = py - ey;
+    const tRay = dy < -1e-3 ? (skyY - ey) / dy : 1.0;
+    const sx = clamp(ex + (px - ex) * tRay, 14, 206);
+    const sy = skyY - Math.sin((f - 0.5) * Math.PI * 2) * 3.6;
+    return { ex, ey, px, py, ox: ex, oy: ey, sx, sy };
+  };
+
+  // Numerically locate exact stationary turning points uRx & uDir where d(sx)/df flips sign.
+  let uRx = 0.27;
+  let uDir = 0.73;
+  const grid = [];
+  for (let i = 0; i <= 48; i++) {
+    const f = i / 48;
+    grid.push({ f, ...sampleMini(f) });
+  }
+  let maxSx = -Infinity;
+  let minSx = Infinity;
+  for (let i = 1; i < grid.length - 1; i++) {
+    if (grid[i].f < 0.5 && grid[i].sx > maxSx) {
+      maxSx = grid[i].sx;
+      uRx = grid[i].f;
+    }
+    if (grid[i].f > 0.5 && grid[i].sx < minSx) {
+      minSx = grid[i].sx;
+      uDir = grid[i].f;
+    }
+  }
+
+  const cur = sampleMini(u);
+  const isRx = u >= uRx && u <= uDir;
 
   // Precompute the exact S-loop trace along top star band for honest optical geometry
   let forwardInPath = "";
   let rxPath = "";
   let forwardOutPath = "";
-  for (let i = 0; i <= 48; i++) {
-    const f = i / 48;
-    const de = (-58 + f * 116 - 90) * (Math.PI / 180);
-    const dp = (-21 + f * 42 - 90) * (Math.PI / 180);
-    const xE = sunX + Math.cos(de) * rEarth;
-    const yE = sunY + Math.sin(de) * rEarth;
-    const xP = sunX + Math.cos(dp) * rOuter;
-    const yP = sunY + Math.sin(dp) * rOuter;
-    const tr = (skyY - yE) / (yP - yE);
-    const xS = clamp(xE + (xP - xE) * tr, 14, 206);
-    const yS = skyY - Math.sin((f - 0.5) * Math.PI * 2) * 3.6;
-    const cmd = `${fmt(xS)} ${fmt(yS)}`;
-    if (f <= 0.27) forwardInPath += (forwardInPath ? " L" : "M") + cmd;
-    if (f >= 0.27 && f <= 0.73) rxPath += (rxPath ? " L" : "M") + cmd;
-    if (f >= 0.73) forwardOutPath += (forwardOutPath ? " L" : "M") + cmd;
+  for (const pt of grid) {
+    const cmd = `${fmt(pt.sx)} ${fmt(pt.sy)}`;
+    if (pt.f <= uRx + 1e-4) forwardInPath += (forwardInPath ? " L" : "M") + cmd;
+    if (pt.f >= uRx - 1e-4 && pt.f <= uDir + 1e-4) rxPath += (rxPath ? " L" : "M") + cmd;
+    if (pt.f >= uDir - 1e-4) forwardOutPath += (forwardOutPath ? " L" : "M") + cmd;
   }
-  const curSkyY = skyY - Math.sin((u - 0.5) * Math.PI * 2) * 3.6;
   const phaseLabel = phaseId === "station_rx"
     ? "STATION RX · PAUSE"
     : phaseId === "retrograde"
@@ -313,6 +357,14 @@ function svgAnimatedRetrogradeOrbit({ phaseFrac = 0.5, phaseId = "retrograde" } 
       : phaseId === "station_dir"
         ? "STATION DIRECT"
         : "EASTWARD GLIDE";
+
+  const orbitArcs = isInferior
+    ? `<circle cx="${sunX}" cy="${sunY}" r="${rInner}" fill="none" stroke="#7ceeff" stroke-width="0.85" opacity="0.72"/>
+       <path d="M74 72 A${rOuter} ${rOuter} 0 0 0 146 72" fill="none" stroke="#e8c468" stroke-width="0.85" opacity="0.62"/>`
+    : `<path d="M58 74 A54 54 0 0 1 162 74" fill="none" stroke="#e8c468" stroke-width="0.75" opacity="0.55"/>
+       <path d="M77 81 A34 34 0 0 1 143 81" fill="none" stroke="#7ceeff" stroke-width="0.95" opacity="0.75"/>`;
+  const innerCaption = isInferior ? `${planetName ? planetName : "Inner Planet"} (faster)` : "Earth (faster)";
+  const outerCaption = isInferior ? "Earth (outer)" : (planetName || "Outer Planet");
 
   return `<svg class="guided-mini-svg" viewBox="0 0 220 96" role="img" aria-label="Top-down orbital overtaking retrograde diagram">
     <!-- Distant starfield band -->
@@ -332,40 +384,50 @@ function svgAnimatedRetrogradeOrbit({ phaseFrac = 0.5, phaseId = "retrograde" } 
     <path d="${rxPath}" fill="none" stroke="#e86b58" stroke-width="1.7" opacity="0.96" stroke-linecap="round"/>
 
     <!-- Concentric orbital arcs around Sun -->
-    <path d="M58 74 A54 54 0 0 1 162 74" fill="none" stroke="#e8c468" stroke-width="0.75" opacity="0.55"/>
-    <path d="M77 81 A34 34 0 0 1 143 81" fill="none" stroke="#7ceeff" stroke-width="0.95" opacity="0.75"/>
+    ${orbitArcs}
 
     <!-- Live collinear sightline Earth -> Planet -> Distant Stars -->
-    <line x1="${fmt(ex)}" y1="${fmt(ey)}" x2="${fmt(sx)}" y2="${fmt(curSkyY)}" stroke="${isRx ? "#e86b58" : "#7ceeff"}" stroke-width="0.95" stroke-dasharray="2.4 2.0" opacity="0.88"/>
+    <line x1="${fmt(cur.ox)}" y1="${fmt(cur.oy)}" x2="${fmt(cur.sx)}" y2="${fmt(cur.sy)}" stroke="${isRx ? "#e86b58" : "#7ceeff"}" stroke-width="0.95" stroke-dasharray="2.4 2.0" opacity="0.88"/>
 
     <!-- Apparent star position beacon -->
-    <circle cx="${fmt(sx)}" cy="${fmt(curSkyY)}" r="3.2" fill="${isRx ? "#e86b58" : "#7ceeff"}" opacity="0.28"/>
-    <circle cx="${fmt(sx)}" cy="${fmt(curSkyY)}" r="1.8" fill="${isRx ? "#e86b58" : "#f6d479"}"/>
+    <circle cx="${fmt(cur.sx)}" cy="${fmt(cur.sy)}" r="3.2" fill="${isRx ? "#e86b58" : "#7ceeff"}" opacity="0.28"/>
+    <circle cx="${fmt(cur.sx)}" cy="${fmt(cur.sy)}" r="1.8" fill="${isRx ? "#e86b58" : "#f6d479"}"/>
 
     <!-- Moving Planet & Earth markers -->
-    <circle cx="${fmt(px)}" cy="${fmt(py)}" r="2.7" fill="#f6d479" stroke="#040b11" stroke-width="0.6"/>
-    <circle cx="${fmt(ex)}" cy="${fmt(ey)}" r="2.9" fill="#7ceeff" stroke="#ffffff" stroke-width="0.6"/>
+    <circle cx="${fmt(cur.px)}" cy="${fmt(cur.py)}" r="2.7" fill="${isInferior ? "#7ceeff" : "#f6d479"}" stroke="#040b11" stroke-width="0.6"/>
+    <circle cx="${fmt(cur.ex)}" cy="${fmt(cur.ey)}" r="2.9" fill="${isInferior ? "#f6d479" : "#7ceeff"}" stroke="#ffffff" stroke-width="0.6"/>
 
     <!-- Radiant mini Sun & orbit captions -->
     <circle cx="${sunX}" cy="${sunY}" r="3.6" fill="#f6d479"/>
-    <text x="12" y="72" font-family="${FONT_SERIF}" font-size="7.6" fill="#e8c468">Outer Planet</text>
-    <text x="12" y="88" font-family="${FONT_SERIF}" font-size="7.6" fill="#7ceeff">Earth (faster)</text>
+    <text x="12" y="72" font-family="${FONT_SERIF}" font-size="7.6" fill="#e8c468">${esc(outerCaption)}</text>
+    <text x="12" y="88" font-family="${FONT_SERIF}" font-size="7.6" fill="#7ceeff">${esc(innerCaption)}</text>
     <text x="208" y="88" text-anchor="end" font-family="${FONT_SERIF}" font-size="7.2" fill="#b8a378">SUN</text>
   </svg>`;
 }
 
-function svgPrecessionWobble({ year = 2026, driftDeg = 30.4, phase = "time_travel" } = {}) {
-  const yNum = Math.round(toFiniteNumberOrNull(year) ?? 2026);
-  const yearLabel = yNum <= 0 ? `${Math.abs(yNum)} BCE` : `${yNum} CE`;
-  const frac = clamp((yNum - -150) / (2026 - -150), 0, 1);
+function svgPrecessionWobble({ year = null, driftDeg = null, phase = "time_travel" } = {}) {
+  const defaultEndYear = Math.max(2026, new Date().getUTCFullYear());
+  const yNum = Math.round(toFiniteNumberOrNull(year) ?? defaultEndYear);
+  const endYr = Math.max(defaultEndYear, yNum);
+  const yearLabel = yNum === 0
+    ? "1 BCE"
+    : yNum < 0
+      ? `${Math.abs(yNum)} BCE`
+      : `${yNum} CE`;
+  const spanYears = Math.max(1, endYr - -150);
+  const frac = clamp((yNum - -150) / spanYears, 0, 1);
   const needleX = 104 + frac * 102;
   const coneAng = (frac * Math.PI * 1.15) - 0.6;
   const tipX = 44 + Math.cos(coneAng) * 16;
   const tipY = 21 + Math.sin(coneAng) * 4.8;
-  const curDrift = Math.max(0, Math.round(driftDeg * frac));
+  // Honor explicit `driftDeg` directly without double-multiplying by `frac`.
+  const explicitDrift = toFiniteNumberOrNull(driftDeg);
+  const curDrift = explicitDrift !== null
+    ? Math.max(0, Math.round(explicitDrift))
+    : Math.max(0, Math.round((spanYears / 71.6) * frac));
   const driftTxt = curDrift > 0 ? `−${curDrift}°` : "0°";
 
-  // Step 1 ("equinox") shows the clean 30° Tropical March Equinox anchor without contradicting Step 2's 2026 CE = -30°!
+  // Step 1 ("equinox") shows the clean 30° Tropical March Equinox anchor without contradicting Step 2's modern drift!
   if (phase === "equinox") {
     return `<svg class="guided-mini-svg" viewBox="0 0 220 96" role="img" aria-label="March Equinox 0 to 30 degree Aries anchor">
       <circle cx="44" cy="48" r="32" fill="none" stroke="#e8c468" stroke-width="0.95" opacity="0.72"/>
@@ -379,12 +441,13 @@ function svgPrecessionWobble({ year = 2026, driftDeg = 30.4, phase = "time_trave
     </svg>`;
   }
 
+  // Equinox crossed from Aries into Pisces near 68 BCE (astronomical year -68).
   const subTxt = phase === "both_layers"
     ? "TROPICAL 30° + IAU STARS"
-    : (frac < 0.25 ? "EQUINOX IN ARIES STARS" : "EQUINOX NOW IN PISCES");
+    : (yNum < -68 ? "EQUINOX IN ARIES STARS" : "EQUINOX NOW IN PISCES");
 
   return `<svg class="guided-mini-svg" viewBox="0 0 220 96" role="img" aria-label="Earth axial precession wobble and 2200 year epoch timeline">
-    <!-- Left: Tilted spinning Earth & 26,000-yr precession cone -->
+    <!-- Left: Tilted spinning Earth & 25,772-yr precession cone -->
     <ellipse cx="44" cy="21" rx="16" ry="4.8" fill="none" stroke="#7ceeff" stroke-width="0.9" stroke-dasharray="2.4 1.8" opacity="0.82"/>
     <line x1="44" y1="62" x2="${fmt(tipX)}" y2="${fmt(tipY)}" stroke="#f6d479" stroke-width="1.25"/>
     <circle cx="${fmt(tipX)}" cy="${fmt(tipY)}" r="2.2" fill="#7ceeff"/>
@@ -392,7 +455,7 @@ function svgPrecessionWobble({ year = 2026, driftDeg = 30.4, phase = "time_trave
     <ellipse cx="44" cy="62" rx="15.5" ry="4.6" fill="none" stroke="#7ceeff" stroke-width="0.65" opacity="0.58" transform="rotate(-18 44 62)"/>
     <text x="44" y="89" text-anchor="middle" font-family="${FONT_SERIF}" font-size="8.2" fill="#b8a378" letter-spacing="0.5">23.4° WOBBLE</text>
 
-    <!-- Right: Live 150 BCE -> 2026 CE Epoch Timeline -->
+    <!-- Right: Live 150 BCE -> ${endYr} CE Epoch Timeline -->
     <line x1="92" y1="14" x2="92" y2="82" stroke="#e8c468" stroke-width="0.55" opacity="0.34"/>
     <text x="102" y="29" font-family="${FONT_SERIF}" font-size="14.5" font-weight="600" fill="#f6d479" letter-spacing="0.3">${esc(yearLabel)}</text>
     <text x="206" y="29" text-anchor="end" font-family="${FONT_SERIF}" font-size="11.5" font-weight="600" fill="#7ceeff">${driftTxt}</text>
@@ -403,7 +466,7 @@ function svgPrecessionWobble({ year = 2026, driftDeg = 30.4, phase = "time_trave
     <line x1="104" y1="62" x2="${fmt(needleX)}" y2="62" stroke="#7ceeff" stroke-width="1.5"/>
     <polygon points="${fmt(needleX)},56 ${fmt(needleX + 3.5)},62 ${fmt(needleX)},68 ${fmt(needleX - 3.5)},62" fill="#f6d479"/>
     <text x="104" y="80" font-family="${FONT_SERIF}" font-size="8.2" fill="#b8a378">150 BCE</text>
-    <text x="206" y="80" text-anchor="end" font-family="${FONT_SERIF}" font-size="8.2" fill="#b8a378">2026 CE</text>
+    <text x="206" y="80" text-anchor="end" font-family="${FONT_SERIF}" font-size="8.2" fill="#b8a378">${endYr} CE</text>
   </svg>`;
 }
 
@@ -766,11 +829,13 @@ export function renderGuidedMiniDiagram(kind, ctx = {}) {
       return svgAnimatedRetrogradeOrbit({
         phaseFrac: ctx.rxFrac ?? 0.5,
         phaseId: ctx.rxPhase || "retrograde",
+        isInferiorPlanet: Boolean(ctx.isInferiorPlanet),
+        planetName: ctx.planetName || "",
       });
     case "precession_wobble":
       return svgPrecessionWobble({
-        year: ctx.precessionYear ?? 2026,
-        driftDeg: ctx.precessionDriftDeg ?? 30.4,
+        year: ctx.precessionYear ?? null,
+        driftDeg: ctx.precessionDriftDeg ?? null,
         phase: ctx.precessionPhase || "time_travel",
       });
     case "natal_card":
@@ -869,24 +934,28 @@ export function renderInCircleRetrogradeOrrery(
   const RE = 56;
   const RP = 104;
   const RS = 172;
-  const KAPPA = 0.12;
-  const U_RX = 0.357;
-  const U_DIR = 0.643;
+  const KAPPA = isInferior ? 0.24 : 0.12;
   const bgId = uid("orr-bg");
   const sunGlowId = uid("orr-sun");
 
+  // For superior planets: Earth (inner) & Planet (outer) meet at TOP (-PI/2), looking UP to the top zodiac arc.
+  // For inferior planets (Mercury/Venus): Earth (outer) sits at BOTTOM (+PI/2) looking UP through inner Mercury/Venus
+  // and past the Sun onto the TOP zodiac arc (y=58..88), so the retrograde S-loop draws cleanly across the labeled zodiac backdrop!
+  const baseAngle = isInferior ? Math.PI * 0.5 : -Math.PI * 0.5;
+  const sweepMaxDeg = isInferior ? 145 : 150;
+
   const sampleOrrery = (t) => {
-    const sRad = ((2 * t - 1) * 150 * Math.PI) / 180;
-    const thE = -Math.PI * 0.5 + sRad;
-    const thP = -Math.PI * 0.5 + KAPPA * sRad;
-    const ex = RE * Math.cos(thE);
-    const ey = RE * Math.sin(thE);
-    const px = RP * Math.cos(thP);
-    const py = RP * Math.sin(thP);
-    const ox = isInferior ? px : ex;
-    const oy = isInferior ? py : ey;
-    const tx = isInferior ? ex : px;
-    const ty = isInferior ? ey : py;
+    const sRad = ((2 * t - 1) * sweepMaxDeg * Math.PI) / 180;
+    const thInner = baseAngle + sRad;
+    const thOuter = baseAngle + KAPPA * sRad;
+    const ix = RE * Math.cos(thInner);
+    const iy = RE * Math.sin(thInner);
+    const px = RP * Math.cos(thOuter);
+    const py = RP * Math.sin(thOuter);
+    const ox = isInferior ? px : ix;
+    const oy = isInferior ? py : iy;
+    const tx = isInferior ? ix : px;
+    const ty = isInferior ? iy : py;
     const dx = tx - ox;
     const dy = ty - oy;
     const dLen = Math.hypot(dx, dy) || 1;
@@ -901,8 +970,8 @@ export function renderInCircleRetrogradeOrrery(
     const qAng = Math.atan2(qy, qx);
     const rLoop = RS + 6.0 * Math.sin((t - 0.5) * 2.2 * Math.PI);
     return {
-      ex: CX + ex,
-      ey: CY + ey,
+      ex: CX + ix,
+      ey: CY + iy,
       px: CX + px,
       py: CY + py,
       ox: CX + ox,
@@ -915,15 +984,40 @@ export function renderInCircleRetrogradeOrrery(
     };
   };
 
-  // Pre-build 3 colored trail paths up to current `u`: prograde entry (gold), retrograde S-loop (cinnabar), prograde exit (gold)
+  // Precompute grid and locate exact stationary points (U_RX, U_DIR) where apparent sky longitude reverses
   const N = 84;
+  const sampledGrid = [];
+  for (let i = 0; i <= N; i++) {
+    const t = 0.04 + (i / N) * 0.92;
+    sampledGrid.push({ t, ...sampleOrrery(t) });
+  }
+  // Unwrap qAng smoothly around -PI/2 (top of circle) so prograde = increasing qAng, retrograde = decreasing qAng
+  let U_RX = isInferior ? 0.28 : 0.357;
+  let U_DIR = isInferior ? 0.72 : 0.643;
+  if (isInferior) {
+    let maxAng = -Infinity;
+    let minAng = Infinity;
+    for (const pt of sampledGrid) {
+      let a = pt.qAng;
+      if (a > Math.PI * 0.5) a -= Math.PI * 2;
+      if (pt.t < 0.5 && a > maxAng) {
+        maxAng = a;
+        U_RX = pt.t;
+      }
+      if (pt.t > 0.5 && a < minAng) {
+        minAng = a;
+        U_DIR = pt.t;
+      }
+    }
+  }
+
+  // Pre-build 3 colored trail paths up to current `u`: prograde entry (gold), retrograde S-loop (cinnabar), prograde exit (gold)
   const fwdIn = [];
   const rxPts = [];
   const fwdOut = [];
   const fullGhost = [];
-  for (let i = 0; i <= N; i++) {
-    const t = 0.04 + (i / N) * 0.92;
-    const pt = sampleOrrery(t);
+  for (const pt of sampledGrid) {
+    const t = pt.t;
     fullGhost.push(`${fmt(pt.lx)},${fmt(pt.ly)}`);
     if (t <= u + 0.002) {
       if (t <= U_RX + 0.008) fwdIn.push(`${fmt(pt.lx)},${fmt(pt.ly)}`);
@@ -964,7 +1058,9 @@ export function renderInCircleRetrogradeOrrery(
   const earthLabelX = clamp(cur.ex + (cur.ex < CX ? -18 : 18), 76, 324);
   const earthLabelY = clamp(cur.ey + (cur.ey < CY ? -14 : 19), 116, 326);
   const jupLabelX = clamp(cur.px + (cur.px < CX ? -36 : 36), 74, 326);
-  const jupLabelY = clamp(cur.py + 16, 98, 326);
+  const jupLabelY = cur.py > 290
+    ? clamp(cur.py - 16, 98, 320)
+    : clamp(cur.py + 16, 98, 320);
 
   return `<svg class="guided-orrery-svg" viewBox="0 0 400 400" role="img" aria-label="Heliocentric Retrograde Orbital Orrery showing faster cyan ${esc(innerLabel)} overtaking slower gold ${esc(outerLabel)}">
     <defs>

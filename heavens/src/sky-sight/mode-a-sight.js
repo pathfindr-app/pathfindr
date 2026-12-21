@@ -234,10 +234,15 @@ export function createModeASight({
     const altDeg = clamp(rawAlt !== null ? rawAlt : 45, -88, 90);
     const headingDeg = mod360(rawHeading !== null ? rawHeading : azDeg);
     const mode = raw.mode || "desktop";
-    return { azDeg, altDeg, headingDeg, mode };
+    const screenNormalZ = toFiniteNumberOrNull(raw.screenNormalZ);
+    const isFlatHold =
+      typeof raw.isFlatHold === "boolean"
+        ? raw.isFlatHold
+        : (screenNormalZ !== null ? screenNormalZ >= Math.SQRT1_2 : altDeg <= -45);
+    return { azDeg, altDeg, headingDeg, mode, screenNormalZ, isFlatHold };
   }
 
-  function computeDirectionalGuidance(headingDeg, altDeg) {
+  function computeDirectionalGuidance(headingDeg, altDeg, isFlatHold = false) {
     if (calGuidanceActive) {
       const target = mod360(calTargetCardinalDeg);
       const deltaDeg = shortestAngleDeltaDeg(headingDeg, target);
@@ -259,6 +264,16 @@ export function createModeASight({
         deltaDeg,
         direction: dir,
         cueText: dir === "right" ? "Turn Right \u21BB" : "Turn Left \u21BA",
+      };
+    }
+    if (isFlatHold) {
+      return {
+        active: true,
+        kind: "flat_hold",
+        targetCardinalDeg: null,
+        deltaDeg: null,
+        direction: "up",
+        cueText: "Hold Overhead \u2191",
       };
     }
     if (altDeg < 0) {
@@ -300,6 +315,8 @@ export function createModeASight({
         altDeg: localAim.altDeg,
         headingDeg: localAim.headingDeg,
         mode: "manual",
+        screenNormalZ: -Math.sin(localAim.altDeg * DEG2RAD),
+        isFlatHold: localAim.altDeg <= -45,
       };
     }
     return sensorState;
@@ -458,6 +475,7 @@ export function createModeASight({
     azDeg,
     altDeg,
     belowHorizon,
+    isFlatHold = false,
     target,
   }) {
     if (!reticleEl || !hostEl) return;
@@ -505,6 +523,9 @@ export function createModeASight({
         parts.push(`Az ${azRounded}° ${azCard}`);
         parts.push(`Alt ${altSign}${altRounded}°`);
         tagMetaEl.textContent = parts.join(" · ");
+      } else if (belowHorizon && isFlatHold) {
+        tagNameEl.textContent = "Hold Overhead";
+        tagMetaEl.textContent = `Sky view (E left / W right) \u00b7 ${azRounded}\u00b0 ${azCard}`;
       } else if (belowHorizon) {
         tagNameEl.textContent = "Below Horizon";
         tagMetaEl.textContent = `Az ${azRounded}° ${azCard} · Alt ${altSign}${altRounded}°`;
@@ -739,16 +760,22 @@ export function createModeASight({
 
     syncFocusIsolation();
 
+    const isFlatHold = Boolean(orient.isFlatHold);
+
     updateReticleDom({
       clientX,
       clientY,
       azDeg: smoothAzDeg,
       altDeg: smoothAltDeg,
       belowHorizon,
+      isFlatHold,
       target: activeTarget,
     });
 
-    const directionalGuidance = computeDirectionalGuidance(smoothHeadingDeg, smoothAltDeg);
+    const directionalGuidance = computeDirectionalGuidance(smoothHeadingDeg, smoothAltDeg, isFlatHold);
+    const chiralityHint = isFlatHold
+      ? "Flat hold (sky view: E left / W right) \u00b7 Hold overhead for direct sky alignment"
+      : "Overhead sky chart (E left / W right)";
 
     lastTelemetry = {
       azDeg: smoothAzDeg,
@@ -758,6 +785,8 @@ export function createModeASight({
       azCardinal: getCardinalDirection(smoothAzDeg),
       target: activeTarget,
       belowHorizon,
+      isFlatHold,
+      chiralityHint,
       apertureZoom: currentZoom,
       apertureZoomEnabled,
       tracedIds: Array.from(tracedSet),

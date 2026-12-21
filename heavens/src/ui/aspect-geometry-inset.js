@@ -328,15 +328,54 @@ const RX_ORBIT = Object.freeze({
   uDirGeom: 0.661,
 });
 
+// Inferior planet (Mercury / Venus) overtaking Earth at inferior conjunction:
+// Planet travels on the FASTER INNER orbit between Earth and the Sun;
+// Earth travels on the SLOWER OUTER orbit; collinear sightline Earth -> Planet -> Distant Stars
+// traces the exact apparent retrograde S-loop between Station Rx (0.298) and Station Direct (0.702).
+const RX_ORBIT_INFERIOR = Object.freeze({
+  sunX: 130,
+  sunY: 64,
+  skyY: 24,
+  rxInner: 54,
+  ryInner: 16,
+  spanInner: 152,
+  rxOuter: 114,
+  ryOuter: 38,
+  spanOuter: 54,
+  uRxGeom: 0.2977,
+  uDirGeom: 0.7023,
+});
+
+function isInferiorPlanetName(planetName) {
+  const n = String(planetName || "").trim().toLowerCase();
+  return n === "mercury" || n === "venus";
+}
+
 /**
  * Exact Keplerian oblique-ellipse overtaking geometry for `svgRetrogradeLoopDiagram`:
- *   - Earth glides left-to-right along its faster inner cyan orbit.
- *   - Outer planet glides left-to-right along its slower gold orbit.
+ *   - Superior planets (Mars..Pluto): Earth glides on the faster inner cyan orbit overtaking
+ *     the slower outer gold planet near opposition.
+ *   - Inferior planets (Mercury, Venus): Planet glides on the faster inner gold orbit overtaking
+ *     Earth on the slower outer cyan orbit near inferior conjunction.
  *   - Exact collinear ray E(u) -> P(u) projects onto the distant star band at S(u),
- *     reversing strictly backward between exact Station Rx (u = 0.339) and Station Direct (u = 0.661).
+ *     reversing strictly backward between exact Station Rx and Station Direct.
  */
-function evalRetrogradeOrbitAt(uRaw) {
+function evalRetrogradeOrbitAt(uRaw, isInferior = false) {
   const u = clamp(toFiniteNumberOrNull(uRaw) ?? 0, 0, 1);
+  if (isInferior) {
+    const { sunX, sunY, skyY, rxInner, ryInner, spanInner, rxOuter, ryOuter, spanOuter } = RX_ORBIT_INFERIOR;
+    const aP = ((90 - spanInner + u * 2 * spanInner) * Math.PI) / 180;
+    const aE = ((90 - spanOuter + u * 2 * spanOuter) * Math.PI) / 180;
+    const px = sunX + rxInner * Math.cos(aP);
+    const py = sunY + ryInner * Math.sin(aP);
+    const ex = sunX + rxOuter * Math.cos(aE);
+    const ey = sunY + ryOuter * Math.sin(aE);
+    const dy = py - ey;
+    const tRay = dy < -1e-3 ? (skyY - ey) / dy : 1.0;
+    const sx = clamp(ex + (px - ex) * tRay, 14, 246);
+    const sy = skyY - Math.sin((u - 0.5) * Math.PI * 2) * 3.8;
+    return { ex, ey, px, py, sx, sy, u };
+  }
   const { sunX, sunY, skyY, rxE, ryE, spanE, rxP, ryP, spanP } = RX_ORBIT;
   const aE = ((-90 - spanE + u * 2 * spanE) * Math.PI) / 180;
   const aP = ((-90 - spanP + u * 2 * spanP) * Math.PI) / 180;
@@ -353,14 +392,14 @@ function evalRetrogradeOrbitAt(uRaw) {
 
 /**
  * Piecewise-monotonically map Greater Map `rxProgress` (with arbitrary planet stations
- * `rxU` & `dirU`) onto `evalRetrogradeOrbitAt` geometric stations `(0.339, 0.661)` so
+ * `rxU` & `dirU`) onto `evalRetrogradeOrbitAt` geometric stations so
  * Station Rx and Station Direct align to the exact millisecond across both instruments.
  */
-function mapProgressToOrbitU(prog, rxU = 0.30, dirU = 0.70) {
+function mapProgressToOrbitU(prog, rxU = 0.30, dirU = 0.70, isInferior = false) {
   const p = clamp(toFiniteNumberOrNull(prog) ?? 0, 0, 1);
   const rU = clamp(toFiniteNumberOrNull(rxU) ?? 0.30, 0.08, 0.48);
   const dU = clamp(toFiniteNumberOrNull(dirU) ?? 0.70, rU + 0.08, 0.92);
-  const { uRxGeom, uDirGeom } = RX_ORBIT;
+  const { uRxGeom, uDirGeom } = isInferior ? RX_ORBIT_INFERIOR : RX_ORBIT;
   if (p <= rU) {
     return (p / rU) * uRxGeom;
   }
@@ -741,7 +780,9 @@ export function svgAspectGeometryWheel({
   orbDeg = null,
   isRetrograde = false,
   allNatalPoints = [],
-  ascLonDeg = 0,
+  ascLonDeg = null,
+  timeUnknown = false,
+  anchorLocked = null,
   size = 250,
   className = "",
 } = {}) {
@@ -757,7 +798,8 @@ export function svgAspectGeometryWheel({
   const R_CHORD = 59.5;
 
   const validAscLon = toFiniteNumberOrNull(ascLonDeg);
-  const anchorLon = validAscLon !== null ? mod360(validAscLon) : 0;
+  const isNoonOrUnknownAsc = Boolean(timeUnknown) || validAscLon === null;
+  const anchorLon = isNoonOrUnknownAsc ? 0 : mod360(validAscLon);
   const validTransitLon = toFiniteNumberOrNull(transitLonDeg);
   const validNatalLon = toFiniteNumberOrNull(natalLonDeg);
   const hasTransit = validTransitLon !== null;
@@ -863,8 +905,15 @@ export function svgAspectGeometryWheel({
     );
   }
 
-  // Horizon axis markers (ASC at 9 o'clock East, DSC at 3 o'clock West)
-  const horizonMarkup = `
+  // Horizon axis markers (ASC at 9 o'clock East, DSC at 3 o'clock West) — omitted honestly on Noon / time-unknown charts!
+  const horizonMarkup = isNoonOrUnknownAsc
+    ? `
+    <g class="agi-horizon-axis agi-horizon-axis--noon">
+      <line x1="${fmt(CX - R_RIM_OUT - 3.5)}" y1="${CY}" x2="${fmt(CX - R_RIM_OUT)}" y2="${CY}" stroke="${PALETTE.gold}" stroke-width="0.75" opacity="0.65"/>
+      <text x="${fmt(CX - R_RIM_OUT - 6.5)}" y="${fmt(CY + 2.6)}" text-anchor="end" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}" letter-spacing="0.4" opacity="0.82">0° ♈</text>
+    </g>
+  `
+    : `
     <g class="agi-horizon-axis">
       <line x1="${fmt(CX - R_RIM_OUT - 3.5)}" y1="${CY}" x2="${fmt(CX - R_RIM_OUT)}" y2="${CY}" stroke="${PALETTE.goldBright}" stroke-width="0.9"/>
       <polygon points="${fmt(CX - R_RIM_OUT - 1)},${CY} ${fmt(CX - R_RIM_OUT - 5.2)},${fmt(CY - 2.3)} ${fmt(CX - R_RIM_OUT - 5.2)},${fmt(CY + 2.3)}" fill="${PALETTE.gold}" opacity="0.88"/>
@@ -1229,9 +1278,12 @@ export function svgAspectGeometryWheel({
       ${centerRose}
       ${planetMarkersMarkup}
     `;
+    const natalFooterLabel = isNoonOrUnknownAsc
+      ? `0° ♈ Ecliptic Anchor · Noon Chart · ${natalPts.length} Placements`
+      : `${escText(ascSign.deg)}° ${escText(ascSign.key)} Rising · ${natalPts.length} Placements`;
     calloutMarkup = `
       <text x="${CX}" y="16" text-anchor="middle" font-family="${FONT_SERIF}" font-size="8.6" font-weight="600" fill="${PALETTE.parchment}" letter-spacing="1.15" opacity="0.86">NATAL RADIX WHEEL</text>
-      <text x="${CX}" y="250" text-anchor="middle" font-family="${FONT_SERIF}" font-size="8.0" fill="${PALETTE.muted}" letter-spacing="0.45">${escText(ascSign.deg)}° ${escText(ascSign.key)} Rising · ${natalPts.length} Placements</text>
+      <text x="${CX}" y="250" text-anchor="middle" font-family="${FONT_SERIF}" font-size="8.0" fill="${PALETTE.muted}" letter-spacing="0.45">${natalFooterLabel}</text>
     `;
   }
 
@@ -1242,9 +1294,12 @@ export function svgAspectGeometryWheel({
       : (isRetrograde ? PALETTE.cinnabar : PALETTE.goldBright);
 
   const isLiveSecondary = Boolean(natalIsLive || /^live\s+/i.test(String(natalLabel || "").trim()));
+  const effectiveAnchorLocked = anchorLocked != null
+    ? String(anchorLocked)
+    : ((mode === "natal" || (mode === "aspect" && !isLiveSecondary)) && !isNoonOrUnknownAsc ? "natal" : "");
   const cls = joinClasses("agi-svg", "agi-aspect-wheel", `agi-aspect-wheel--${mode}`, className);
 
-  return `<svg class="${escAttr(cls)}" viewBox="0 0 260 260" width="${size}" height="${size}" role="img" aria-label="Celestial zodiac aspect geometry wheel" focusable="false" data-agi-mode="${escAttr(mode)}" data-agi-anchor-lon="${anchorLon.toFixed(4)}" data-agi-transit-lon="${tLon != null ? tLon.toFixed(4) : ""}" data-agi-natal-lon="${nLon != null ? nLon.toFixed(4) : ""}" data-agi-natal-body="${escAttr(natalBodyKey || "")}" data-agi-natal-is-live="${isLiveSecondary ? "1" : "0"}" data-agi-aspect-key="${aspectMeta ? escAttr(aspectMeta.key) : ""}" data-agi-aspect-tone="${aspectMeta ? escAttr(aspectMeta.tone) : ""}" data-agi-is-rx="${isRetrograde ? "1" : "0"}" data-agi-transit-body="${escAttr(transitBody || "")}" data-agi-sign-start="${tZod ? String(tZod.index * 30) : ""}" data-agi-sign-name="${tZod ? escAttr(tZod.key.toUpperCase()) : ""}">
+  return `<svg class="${escAttr(cls)}" viewBox="0 0 260 260" width="${size}" height="${size}" role="img" aria-label="Celestial zodiac aspect geometry wheel" focusable="false" data-agi-mode="${escAttr(mode)}" data-agi-anchor-lon="${anchorLon.toFixed(4)}" data-agi-anchor-locked="${escAttr(effectiveAnchorLocked)}" data-agi-time-unknown="${isNoonOrUnknownAsc ? "1" : "0"}" data-agi-transit-lon="${tLon != null ? tLon.toFixed(4) : ""}" data-agi-natal-lon="${nLon != null ? nLon.toFixed(4) : ""}" data-agi-natal-body="${escAttr(natalBodyKey || "")}" data-agi-natal-is-live="${isLiveSecondary ? "1" : "0"}" data-agi-aspect-key="${aspectMeta ? escAttr(aspectMeta.key) : ""}" data-agi-aspect-tone="${aspectMeta ? escAttr(aspectMeta.tone) : ""}" data-agi-is-rx="${isRetrograde ? "1" : "0"}" data-agi-transit-body="${escAttr(transitBody || "")}" data-agi-sign-start="${tZod ? String(tZod.index * 30) : ""}" data-agi-sign-name="${tZod ? escAttr(tZod.key.toUpperCase()) : ""}">
   <defs>
     <radialGradient id="${dialGradId}" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R_RIM_OUT}">
       <stop offset="0%" stop-color="${PALETTE.dialInner}" stop-opacity="0.98"/>
@@ -1343,6 +1398,8 @@ export function svgRetrogradeLoopDiagram({
   const glowFilterId = uid("rx-glow");
 
   const cleanPlanet = String(planetName || "Mercury").trim();
+  const isInferior = isInferiorPlanetName(cleanPlanet);
+  const orbitCfg = isInferior ? RX_ORBIT_INFERIOR : RX_ORBIT;
   const signPart = signName ? ` in ${String(signName).trim()}` : "";
   const degPart = degFormatted ? ` · ${String(degFormatted).trim()}` : "";
   const headerRight = `${cleanPlanet}${signPart}${degPart}`;
@@ -1356,13 +1413,13 @@ export function svgRetrogradeLoopDiagram({
   const steps = 64;
   for (let i = 0; i <= steps; i += 1) {
     const u = i / steps;
-    const st = evalRetrogradeOrbitAt(u);
+    const st = evalRetrogradeOrbitAt(u, isInferior);
     earthArcPts.push(`${fmt(st.ex)} ${fmt(st.ey)}`);
     planetArcPts.push(`${fmt(st.px)} ${fmt(st.py)}`);
     const skyCmd = `${fmt(st.sx)} ${fmt(st.sy)}`;
-    if (u <= RX_ORBIT.uRxGeom + 0.008) fwdInPts.push(skyCmd);
-    if (u >= RX_ORBIT.uRxGeom - 0.008 && u <= RX_ORBIT.uDirGeom + 0.008) rxBackPts.push(skyCmd);
-    if (u >= RX_ORBIT.uDirGeom - 0.008) fwdOutPts.push(skyCmd);
+    if (u <= orbitCfg.uRxGeom + 0.008) fwdInPts.push(skyCmd);
+    if (u >= orbitCfg.uRxGeom - 0.008 && u <= orbitCfg.uDirGeom + 0.008) rxBackPts.push(skyCmd);
+    if (u >= orbitCfg.uDirGeom - 0.008) fwdOutPts.push(skyCmd);
   }
   const earthOrbitD = `M${earthArcPts.join(" L")}`;
   const planetOrbitD = `M${planetArcPts.join(" L")}`;
@@ -1370,16 +1427,38 @@ export function svgRetrogradeLoopDiagram({
   const rxBackD = `M${rxBackPts.join(" L")}`;
   const fwdOutD = `M${fwdOutPts.join(" L")}`;
 
-  const stRx = evalRetrogradeOrbitAt(RX_ORBIT.uRxGeom);
-  const stMid = evalRetrogradeOrbitAt(0.5);
-  const stDir = evalRetrogradeOrbitAt(RX_ORBIT.uDirGeom);
+  const stRx = evalRetrogradeOrbitAt(orbitCfg.uRxGeom, isInferior);
+  const stMid = evalRetrogradeOrbitAt(0.5, isInferior);
+  const stDir = evalRetrogradeOrbitAt(orbitCfg.uDirGeom, isInferior);
 
-  // Directional micro-chevrons along orbit curves & S-loop
-  const pFwdArr = evalRetrogradeOrbitAt(0.18);
-  const pRxArr = evalRetrogradeOrbitAt(0.50);
-  const pOutArr = evalRetrogradeOrbitAt(0.92);
-  const pPlanArr = evalRetrogradeOrbitAt(0.76);
-  const pEarthArr = evalRetrogradeOrbitAt(0.78);
+  // Directional micro-chevrons along orbit curves & S-loop (tangent-aligned for both superior & inferior orbits!)
+  const pFwdArr = evalRetrogradeOrbitAt(isInferior ? 0.14 : 0.18, isInferior);
+  const pRxArr = evalRetrogradeOrbitAt(0.50, isInferior);
+  const pOutArr = evalRetrogradeOrbitAt(isInferior ? 0.88 : 0.92, isInferior);
+  const buildArrowPts = (x0, y0, x1, y1, len = 3.6, wing = 2.0) => {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d;
+    const uy = dy / d;
+    const nx = -uy;
+    const ny = ux;
+    const tipX = x1;
+    const tipY = y1;
+    const w1x = tipX - ux * len + nx * wing;
+    const w1y = tipY - uy * len + ny * wing;
+    const w2x = tipX - ux * len - nx * wing;
+    const w2y = tipY - uy * len - ny * wing;
+    return `${fmt(w1x)},${fmt(w1y)} ${fmt(tipX)},${fmt(tipY)} ${fmt(w2x)},${fmt(w2y)}`;
+  };
+  const pPlanA = evalRetrogradeOrbitAt(0.74, isInferior);
+  const pPlanB = evalRetrogradeOrbitAt(0.77, isInferior);
+  const pEarthA = evalRetrogradeOrbitAt(0.76, isInferior);
+  const pEarthB = evalRetrogradeOrbitAt(0.79, isInferior);
+  const planetArrowPts = buildArrowPts(pPlanA.px, pPlanA.py, pPlanB.px, pPlanB.py, 3.8, 1.9);
+  const earthArrowPts = buildArrowPts(pEarthA.ex, pEarthA.ey, pEarthB.ex, pEarthB.ey, 4.0, 2.0);
+  const sunX = orbitCfg.sunX;
+  const sunY = orbitCfg.sunY;
 
   // Starfield pinpoints along the distant sky band
   const starDots = [
@@ -1404,7 +1483,13 @@ export function svgRetrogradeLoopDiagram({
 
   const cls = joinClasses("agi-svg", "agi-retrograde-diagram", className);
 
-  return `<svg class="${escAttr(cls)}" viewBox="0 0 260 118" width="${width}" height="${height}" role="img" aria-label="Apparent retrograde loop astronomical diagram" focusable="false" data-agi-rx-planet="${escAttr(cleanPlanet)}">
+  const leftTopLabel = isInferior ? `${escText(cleanPlanet)} overtakes Earth` : escText(cleanPlanet);
+  const leftTopColor = isInferior ? PALETTE.gold : PALETTE.gold;
+  const leftBotLabel = isInferior ? "Earth · Outer orbit" : "Earth overtakes";
+  const rightTopLabel = isInferior ? "Faster inner orbit" : "Slower orbit";
+  const rightBotLabel = isInferior ? "Slower outer orbit" : "Faster orbit";
+
+  return `<svg class="${escAttr(cls)}" viewBox="0 0 260 118" width="${width}" height="${height}" role="img" aria-label="Apparent retrograde loop astronomical diagram" focusable="false" data-agi-rx-planet="${escAttr(cleanPlanet)}" data-agi-rx-inferior="${isInferior ? "1" : "0"}">
   <defs>
     <linearGradient id="${bgGradId}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="118">
       <stop offset="0%" stop-color="var(--agi-rx-top, #07131e)"/>
@@ -1421,7 +1506,7 @@ export function svgRetrogradeLoopDiagram({
       <stop offset="50%" stop-color="${PALETTE.cinnabar}"/>
       <stop offset="100%" stop-color="${PALETTE.cinnabarLight}"/>
     </linearGradient>
-    <radialGradient id="${sunHaloId}" gradientUnits="userSpaceOnUse" cx="${RX_ORBIT.sunX}" cy="${RX_ORBIT.sunY}" r="16">
+    <radialGradient id="${sunHaloId}" gradientUnits="userSpaceOnUse" cx="${sunX}" cy="${sunY}" r="16">
       <stop offset="0%" stop-color="${PALETTE.sunHaloInner}" stop-opacity="0.72"/>
       <stop offset="40%" stop-color="${PALETTE.goldBright}" stop-opacity="0.32"/>
       <stop offset="100%" stop-color="${PALETTE.gold}" stop-opacity="0"/>
@@ -1448,7 +1533,7 @@ export function svgRetrogradeLoopDiagram({
   <text x="11" y="15.2" font-family="${FONT_SERIF}" font-size="6.8" font-weight="600" fill="${PALETTE.muted}" letter-spacing="0.85" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.6" stroke-linejoin="round">DISTANT STARS</text>
   <text x="249" y="15.2" text-anchor="end" font-family="${FONT_SERIF}" font-size="7.2" fill="${PALETTE.parchment}" opacity="0.92" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.6" stroke-linejoin="round">${escText(headerRight)}</text>
 
-  <!-- Subtle Engraved Reference Sightlines at Station Rx, Opposition, & Station Direct -->
+  <!-- Subtle Engraved Reference Sightlines at Station Rx, Conjunction/Opposition, & Station Direct -->
   <g stroke="${PALETTE.parchment}" stroke-width="0.55" stroke-dasharray="1.6 2.4" stroke-opacity="0.22">
     <line x1="${fmt(stRx.ex)}" y1="${fmt(stRx.ey)}" x2="${fmt(stRx.sx)}" y2="${fmt(stRx.sy)}"/>
     <line x1="${fmt(stMid.ex)}" y1="${fmt(stMid.ey)}" x2="${fmt(stMid.sx)}" y2="${fmt(stMid.sy)}"/>
@@ -1489,18 +1574,18 @@ export function svgRetrogradeLoopDiagram({
   <rect class="agi-rx-pill-bg" x="92" y="34.2" width="76" height="11.2" rx="5.5" fill="${PALETTE.void}" fill-opacity="0.92" stroke="${PALETTE.cinnabar}" stroke-width="0.5" stroke-opacity="0.62"/>
   <text class="agi-rx-pill-text" x="130" y="42.1" text-anchor="middle" font-family="${FONT_SERIF}" font-size="7.5" font-style="italic" font-weight="600" fill="${PALETTE.cinnabarLight}">Apparent Rx loop</text>
 
-  <!-- Planet Orbit Arc (slower) -->
-  <path d="${planetOrbitD}" fill="none" stroke="${PALETTE.gold}" stroke-width="0.82" stroke-opacity="0.56"/>
-  <polyline points="${fmt(pPlanArr.px - 3.0)},${fmt(pPlanArr.py - 1.9)} ${fmt(pPlanArr.px + 1.2)},${fmt(pPlanArr.py + 0.4)} ${fmt(pPlanArr.px - 3.4)},${fmt(pPlanArr.py + 1.7)}" fill="none" stroke="${PALETTE.gold}" stroke-width="0.78" stroke-opacity="0.68" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Live Outer Planet Node -->
+  <!-- Planet Orbit Arc (faster inner for Mercury/Venus, slower outer for Mars..Pluto) -->
+  <path d="${planetOrbitD}" fill="none" stroke="${PALETTE.gold}" stroke-width="${isInferior ? "0.95" : "0.82"}" stroke-opacity="${isInferior ? "0.74" : "0.56"}"/>
+  <polyline points="${planetArrowPts}" fill="none" stroke="${PALETTE.gold}" stroke-width="0.82" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Live Planet Node -->
   <g class="agi-rx-planet-node">
     <circle class="agi-rx-planet-halo" cx="${fmt(stMid.px)}" cy="${fmt(stMid.py)}" r="5.8" fill="${PALETTE.goldBright}" fill-opacity="0.22"/>
     <circle class="agi-rx-planet" cx="${fmt(stMid.px)}" cy="${fmt(stMid.py)}" r="2.9" fill="${PALETTE.goldBright}" stroke="${PALETTE.parchment}" stroke-width="0.65"/>
   </g>
 
-  <!-- Earth's Faster Inner Orbit Arc -->
-  <path d="${earthOrbitD}" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.95" stroke-opacity="0.72"/>
-  <polyline points="${fmt(pEarthArr.ex - 3.2)},${fmt(pEarthArr.ey - 2.0)} ${fmt(pEarthArr.ex + 1.3)},${fmt(pEarthArr.ey + 0.7)} ${fmt(pEarthArr.ex - 3.6)},${fmt(pEarthArr.ey + 1.6)}" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.85" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Earth Orbit Arc (slower outer for Mercury/Venus, faster inner for Mars..Pluto) -->
+  <path d="${earthOrbitD}" fill="none" stroke="${PALETTE.cyan}" stroke-width="${isInferior ? "0.85" : "0.95"}" stroke-opacity="${isInferior ? "0.62" : "0.72"}"/>
+  <polyline points="${earthArrowPts}" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.85" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Live Earth Node -->
   <g class="agi-rx-earth-node">
     <circle class="agi-rx-earth-wave" cx="${fmt(stMid.ex)}" cy="${fmt(stMid.ey)}" r="4.6" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.75" stroke-opacity="0"/>
@@ -1508,29 +1593,29 @@ export function svgRetrogradeLoopDiagram({
     <circle class="agi-rx-earth" cx="${fmt(stMid.ex)}" cy="${fmt(stMid.ey)}" r="2.95" fill="${PALETTE.cyan}" stroke="${PALETTE.strokeWhite}" stroke-width="0.65"/>
   </g>
 
-  <!-- Mini Radiant Sun at bottom center -->
+  <!-- Mini Radiant Sun -->
   <g class="agi-mini-sun">
-    <circle class="agi-rx-sun-halo" cx="${RX_ORBIT.sunX}" cy="${RX_ORBIT.sunY}" r="14.5" fill="url(#${sunHaloId})"/>
+    <circle class="agi-rx-sun-halo" cx="${sunX}" cy="${sunY}" r="14.5" fill="url(#${sunHaloId})"/>
     <g stroke="${PALETTE.goldBright}" stroke-width="0.65" stroke-linecap="round" opacity="0.84">
-      <line x1="130" y1="91.4" x2="130" y2="93.8"/>
-      <line x1="130" y1="104.2" x2="130" y2="106.6"/>
-      <line x1="122.4" y1="99" x2="124.8" y2="99"/>
-      <line x1="135.2" y1="99" x2="137.6" y2="99"/>
-      <line x1="124.8" y1="93.8" x2="126.4" y2="95.4"/>
-      <line x1="133.6" y1="102.6" x2="135.2" y2="104.2"/>
-      <line x1="135.2" y1="93.8" x2="133.6" y2="95.4"/>
-      <line x1="126.4" y1="102.6" x2="124.8" y2="104.2"/>
+      <line x1="${sunX}" y1="${fmt(sunY - 7.6)}" x2="${sunX}" y2="${fmt(sunY - 5.2)}"/>
+      <line x1="${sunX}" y1="${fmt(sunY + 5.2)}" x2="${sunX}" y2="${fmt(sunY + 7.6)}"/>
+      <line x1="${fmt(sunX - 7.6)}" y1="${sunY}" x2="${fmt(sunX - 5.2)}" y2="${sunY}"/>
+      <line x1="${fmt(sunX + 5.2)}" y1="${sunY}" x2="${fmt(sunX + 7.6)}" y2="${sunY}"/>
+      <line x1="${fmt(sunX - 5.2)}" y1="${fmt(sunY - 5.2)}" x2="${fmt(sunX - 3.6)}" y2="${fmt(sunY - 3.6)}"/>
+      <line x1="${fmt(sunX + 3.6)}" y1="${fmt(sunY + 3.6)}" x2="${fmt(sunX + 5.2)}" y2="${fmt(sunY + 5.2)}"/>
+      <line x1="${fmt(sunX + 5.2)}" y1="${fmt(sunY - 5.2)}" x2="${fmt(sunX + 3.6)}" y2="${fmt(sunY - 3.6)}"/>
+      <line x1="${fmt(sunX - 3.6)}" y1="${fmt(sunY + 3.6)}" x2="${fmt(sunX - 5.2)}" y2="${fmt(sunY + 5.2)}"/>
     </g>
-    <circle cx="${RX_ORBIT.sunX}" cy="${RX_ORBIT.sunY}" r="3.7" fill="${PALETTE.goldBright}" stroke="${PALETTE.sunHaloInner}" stroke-width="0.55"/>
-    <circle cx="${RX_ORBIT.sunX}" cy="${RX_ORBIT.sunY}" r="1.0" fill="${PALETTE.sunCore}"/>
-    <text x="142.5" y="101.5" font-family="${FONT_SERIF}" font-size="6.4" font-weight="600" fill="${PALETTE.gold}" letter-spacing="0.65">SUN</text>
+    <circle cx="${sunX}" cy="${sunY}" r="3.7" fill="${PALETTE.goldBright}" stroke="${PALETTE.sunHaloInner}" stroke-width="0.55"/>
+    <circle cx="${sunX}" cy="${sunY}" r="1.0" fill="${PALETTE.sunCore}"/>
+    <text x="${fmt(sunX + 12.5)}" y="${fmt(sunY + 2.5)}" font-family="${FONT_SERIF}" font-size="6.4" font-weight="600" fill="${PALETTE.gold}" letter-spacing="0.65">SUN</text>
   </g>
 
   <!-- Concise beginner-friendly orbit captions (placed cleanly clear of orbit curves with dark halo) -->
-  <text x="11" y="64.5" font-family="${FONT_SERIF}" font-size="7.6" font-weight="600" fill="${PALETTE.gold}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.6" stroke-linejoin="round">${escText(cleanPlanet)}</text>
-  <text x="11" y="111.5" font-family="${FONT_SERIF}" font-size="7.3" font-weight="600" fill="${PALETTE.cyan}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.6" stroke-linejoin="round">Earth overtakes</text>
-  <text x="249" y="64.5" text-anchor="end" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.4" stroke-linejoin="round">Slower orbit</text>
-  <text x="249" y="111.5" text-anchor="end" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.4" stroke-linejoin="round">Faster orbit</text>
+  <text x="11" y="64.5" font-family="${FONT_SERIF}" font-size="7.4" font-weight="600" fill="${leftTopColor}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.6" stroke-linejoin="round">${leftTopLabel}</text>
+  <text x="11" y="111.5" font-family="${FONT_SERIF}" font-size="7.2" font-weight="600" fill="${PALETTE.cyan}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.6" stroke-linejoin="round">${leftBotLabel}</text>
+  <text x="249" y="64.5" text-anchor="end" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.4" stroke-linejoin="round">${rightTopLabel}</text>
+  <text x="249" y="111.5" text-anchor="end" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}" paint-order="stroke" stroke="${PALETTE.void}" stroke-width="2.4" stroke-linejoin="round">${rightBotLabel}</text>
 </svg>`;
 }
 
@@ -1838,12 +1923,18 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
 
   const demo = syncCtx.demoState || null;
   const nowSec = toFiniteNumberOrNull(syncCtx.nowSec) ?? 0;
-  const isLiveSync = syncCtx.liveTransitSync !== false && syncCtx.mode !== "birth";
+  const anchorLockedAttr = svgEl.dataset?.anchorLocked || svgEl.dataset?.agiAnchorLocked || svgEl.getAttribute("data-agi-anchor-locked") || "";
+  const isAnchorLockedNatal = anchorLockedAttr === "natal" || syncCtx.mode === "natal-transit" || mode === "natal";
+  const isNoonChart = svgEl.getAttribute("data-agi-time-unknown") === "1" || svgEl.dataset?.agiTimeUnknown === "1";
+  const isLiveMode = syncCtx.liveTransitSync !== false && syncCtx.mode !== "birth";
+  const shouldRotateAnchor = isLiveMode && !isAnchorLockedNatal && !isNoonChart;
+  const shouldSyncLivePlanets = isLiveMode;
 
   // Real-time map-speed rotation: compute live observer Ascendant from LST + observer latitude
-  // so the zodiac wheel turns at the exact same angular velocity as the main sky disc!
+  // so live sky zodiac wheels turn at the exact same angular velocity as the main sky disc,
+  // while Noon Charts stay anchored at 0° ♈ and locked natal-transit wheels stay anchored on Natal Ascendant!
   let effAnchorLon = baseAnchorLon;
-  if (isLiveSync && syncCtx.skyState?.timeState) {
+  if (shouldRotateAnchor && syncCtx.skyState?.timeState) {
     const lstDeg = toFiniteNumberOrNull(syncCtx.skyState.timeState.lstDeg);
     const latDeg = toFiniteNumberOrNull(
       syncCtx.skyState.timeState.latDeg ?? syncCtx.skyState.latDeg ?? syncCtx.latDeg
@@ -1893,7 +1984,7 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
   let hasLiveTransitPlanet = false;
   let hasLiveNatalPlanet = false;
 
-  if (isLiveSync && Array.isArray(syncCtx.skyState?.planets)) {
+  if (shouldSyncLivePlanets && Array.isArray(syncCtx.skyState?.planets)) {
     if (transitBody) {
       const liveBody = syncCtx.skyState.planets.find(
         (b) => String(b?.name || "").toLowerCase() === transitBody.toLowerCase()
@@ -2316,8 +2407,10 @@ export function syncRetrogradeLoopDiagram(svgEl, syncCtx = {}) {
 
   const rx = resolveRetrogradeSyncParams(syncCtx);
   const tSec = rx.tSec;
-  const uGeom = mapProgressToOrbitU(rx.progress, rx.rxU, rx.dirU);
-  const pt = evalRetrogradeOrbitAt(uGeom);
+  const isInferior = svgEl.getAttribute("data-agi-rx-inferior") === "1"
+    || isInferiorPlanetName(svgEl.getAttribute("data-agi-rx-planet"));
+  const uGeom = mapProgressToOrbitU(rx.progress, rx.rxU, rx.dirU, isInferior);
+  const pt = evalRetrogradeOrbitAt(uGeom, isInferior);
 
   const pulse = 0.78 + 0.22 * Math.sin(tSec * 2.6);
   const wave = (tSec * 0.56) % 1.0;

@@ -214,21 +214,83 @@ function formatCoordPair(latDeg, lonDeg) {
   return `${latS}, ${lonS}`;
 }
 
+function makeUtcMs(year, month1To12, day, hh = 0, mm = 0, ss = 0) {
+  const d = new Date(0);
+  d.setUTCFullYear(year, month1To12 - 1, day);
+  d.setUTCHours(hh, mm, ss, 0);
+  return d.getTime();
+}
+
+/**
+ * Exact IANA timezone UTC offset in minutes at a given UTC `Date`, computed via
+ * numeric wall-clock parts minus UTC epoch. Handles non-GMT labels, pre-1883
+ * LMT offsets (e.g. GMT-4:56:02), half/quarter-hour zones, and BCE/ancient dates
+ * without ever silently snapping unknown offset labels to UTC+0.
+ */
+export function getIanaOffsetMinAtUtc(ianaTz, utcDate) {
+  if (!ianaTz || !(utcDate instanceof Date) || !Number.isFinite(utcDate.getTime())) {
+    return null;
+  }
+  if (typeof Intl === "undefined" || typeof Intl.DateTimeFormat !== "function") {
+    return null;
+  }
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: ianaTz,
+      era: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(utcDate);
+    const get = (type) => parts.find((p) => p.type === type)?.value || "";
+    const rawYear = parseInt(get("year"), 10);
+    const eraRaw = get("era").toUpperCase();
+    const isBce = eraRaw === "BC" || eraRaw === "BCE";
+    const astroYear = isBce ? 1 - Math.abs(rawYear) : rawYear;
+    const mo = parseInt(get("month"), 10);
+    const da = parseInt(get("day"), 10);
+    const hrRaw = parseInt(get("hour"), 10);
+    const hr = hrRaw === 24 ? 0 : hrRaw;
+    const mi = parseInt(get("minute"), 10);
+    const se = parseInt(get("second"), 10);
+    if (
+      !Number.isInteger(astroYear) ||
+      !Number.isInteger(mo) ||
+      !Number.isInteger(da) ||
+      !Number.isInteger(hr) ||
+      !Number.isInteger(mi) ||
+      !Number.isInteger(se)
+    ) {
+      return null;
+    }
+    const wallAsUtcMs = makeUtcMs(astroYear, mo, da, hr, mi, se);
+    const refUtcSecMs = Math.floor(utcDate.getTime() / 1000) * 1000;
+    const diffMin = Math.round((wallAsUtcMs - refUtcSecMs) / 60000);
+    return Number.isFinite(diffMin) ? diffMin : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolve exact UTC offset string (`-04:00`) and short timezone label (`EDT`, `HST`, `JST`)
- * for any IANA timezone on a given date (`YYYY-MM-DD`).
+ * for any IANA timezone on a given date (`YYYY-MM-DD`, including ancient/BCE dates) and local time.
  */
 export function resolveTimezoneForDate(ianaTz, dateStr = "2026-12-13", lonDeg = 0, timeStr = "12:00:00") {
-  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))
-    ? dateStr
-    : "2026-12-13";
-  const [y, m, d] = safeDate.split("-").map(Number);
+  const dMatch = /^([+-]?\d{1,6})-(\d{1,2})-(\d{1,2})$/.exec(String(dateStr || "").trim());
+  const y = dMatch ? parseInt(dMatch[1], 10) : 2026;
+  const m = dMatch ? Math.max(1, Math.min(12, parseInt(dMatch[2], 10))) : 12;
+  const d = dMatch ? Math.max(1, Math.min(31, parseInt(dMatch[3], 10))) : 13;
   const tMatch = String(timeStr || "12:00:00").trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-  const hh = tMatch ? Math.min(23, Math.max(0, Number(tMatch[1]))) : 12;
-  const mm = tMatch ? Math.min(59, Math.max(0, Number(tMatch[2]))) : 0;
-  const ss = tMatch && tMatch[3] != null ? Math.min(59, Math.max(0, Number(tMatch[3]))) : 0;
+  const hh = tMatch ? Math.min(23, Math.max(0, parseInt(tMatch[1], 10))) : 12;
+  const mm = tMatch ? Math.min(59, Math.max(0, parseInt(tMatch[2], 10))) : 0;
+  const ss = tMatch && tMatch[3] != null ? Math.min(59, Math.max(0, parseInt(tMatch[3], 10))) : 0;
 
-  const localAsUtcMs = Date.UTC(y || 2026, (m || 12) - 1, d || 13, hh, mm, ss);
+  const localAsUtcMs = makeUtcMs(y, m, d, hh, mm, ss);
   const lonVal = toFiniteNumberOrNull(lonDeg);
   const approxOffMin = lonVal !== null
     ? Math.max(-720, Math.min(840, Math.round(lonVal / 15) * 60))
@@ -241,27 +303,38 @@ export function resolveTimezoneForDate(ianaTz, dateStr = "2026-12-13", lonDeg = 
         timeZoneName: "shortOffset",
       });
       const parseOffsetMins = (dt) => {
-        const offsetPart = offsetFmt.formatToParts(dt).find((p) => p.type === "timeZoneName")?.value || "";
-        const mOff = offsetPart.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-        if (!mOff) return 0;
-        const sign = mOff[1] === "-" ? -1 : 1;
-        return sign * (Number(mOff[2]) * 60 + Number(mOff[3] || 0));
+        const offsetPart = (offsetFmt.formatToParts(dt).find((p) => p.type === "timeZoneName")?.value || "")
+          .replace(/\u2212/g, "-")
+          .trim();
+        const mOff = /^(?:GMT|UTC)([+-])(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?$/.exec(offsetPart);
+        if (mOff) {
+          const sign = mOff[1] === "-" ? -1 : 1;
+          const secs = mOff[4] ? parseInt(mOff[4], 10) : 0;
+          return sign * (parseInt(mOff[2], 10) * 60 + parseInt(mOff[3] || "0", 10) + Math.round(secs / 60));
+        }
+        const numericFallback = getIanaOffsetMinAtUtc(ianaTz, dt);
+        if (numericFallback !== null) return numericFallback;
+        return null;
       };
       const pass1Date = new Date(localAsUtcMs - approxOffMin * 60000);
       const pass1Mins = parseOffsetMins(pass1Date);
-      const probeDate = new Date(localAsUtcMs - pass1Mins * 60000);
-      const exactMins = parseOffsetMins(probeDate);
-      const tzOffsetStr = formatOffsetStr(exactMins);
+      if (pass1Mins !== null) {
+        const probeDate = new Date(localAsUtcMs - pass1Mins * 60000);
+        const exactMins = parseOffsetMins(probeDate);
+        if (exactMins !== null) {
+          const tzOffsetStr = formatOffsetStr(exactMins);
 
-      const shortFmt = new Intl.DateTimeFormat("en-US", {
-        timeZone: ianaTz,
-        timeZoneName: "short",
-      });
-      let tzLabel = shortFmt.formatToParts(probeDate).find((p) => p.type === "timeZoneName")?.value || "";
-      if (!tzLabel || tzLabel.startsWith("GMT")) {
-        tzLabel = tzOffsetStr === "+00:00" ? "UTC" : `UTC${tzOffsetStr.replace(":00", "")}`;
+          const shortFmt = new Intl.DateTimeFormat("en-US", {
+            timeZone: ianaTz,
+            timeZoneName: "short",
+          });
+          let tzLabel = shortFmt.formatToParts(probeDate).find((p) => p.type === "timeZoneName")?.value || "";
+          if (!tzLabel || tzLabel.startsWith("GMT")) {
+            tzLabel = tzOffsetStr === "+00:00" ? "UTC" : `UTC${tzOffsetStr.replace(":00", "")}`;
+          }
+          return { tzOffsetStr, tzLabel };
+        }
       }
-      return { tzOffsetStr, tzLabel };
     } catch {
       // Fall through to longitude estimate
     }
@@ -301,7 +374,7 @@ function findNearestKnownCity(latDeg, lonDeg, maxDeg = 2.3) {
   return best && bestD2 <= maxDeg * maxDeg ? best : null;
 }
 
-function inferNearestIanaTz(latDeg, lonDeg) {
+export function inferNearestIanaTz(latDeg, lonDeg) {
   const nearest = findNearestKnownCity(latDeg, lonDeg, 3.0);
   return nearest ? nearest.ianaTz : null;
 }
@@ -309,7 +382,7 @@ function inferNearestIanaTz(latDeg, lonDeg) {
 /**
  * Normalize a geocoded city or coordinate entry into a complete Pathfindr Sky/Birth location profile.
  */
-export function buildLocationProfile(raw, dateStr = "2026-12-13") {
+export function buildLocationProfile(raw, dateStr = "2026-12-13", timeStr = "12:00:00") {
   const latDeg = toFiniteNumberOrNull(raw?.latDeg ?? raw?.latitude);
   const lonDeg = toFiniteNumberOrNull(raw?.lonDeg ?? raw?.longitude);
   const name = String(raw?.name || "Custom Location").trim();
@@ -324,7 +397,7 @@ export function buildLocationProfile(raw, dateStr = "2026-12-13") {
 
   const tz = raw?.tzOffsetStr && raw?.tzLabel && !ianaTz
     ? { tzOffsetStr: raw.tzOffsetStr, tzLabel: raw.tzLabel }
-    : resolveTimezoneForDate(ianaTz, dateStr, lonDeg);
+    : resolveTimezoneForDate(ianaTz, dateStr, lonDeg, timeStr);
 
   return {
     label,
@@ -349,8 +422,12 @@ export function parseDirectCoordinates(query) {
   let lat = toFiniteNumberOrNull(m[1]);
   let lon = toFiniteNumberOrNull(m[3]);
   if (lat === null || lon === null) return null;
-  if (m[2] && m[2].toUpperCase() === "S") lat = -Math.abs(lat);
-  if (m[4] && m[4].toUpperCase() === "W") lon = -Math.abs(lon);
+  if (m[2]) {
+    lat = m[2].toUpperCase() === "S" ? -Math.abs(lat) : Math.abs(lat);
+  }
+  if (m[4]) {
+    lon = m[4].toUpperCase() === "W" ? -Math.abs(lon) : Math.abs(lon);
+  }
   if (Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return null;
   }

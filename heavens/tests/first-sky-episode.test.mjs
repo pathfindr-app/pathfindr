@@ -340,7 +340,7 @@ test("Static Guardrails: Zero Legacy PII & Zero Law 2 Coercion in first-sky-epis
   }
 });
 
-test("P0-3: first_sky_interactive emits on_demand_tts, Rowan signed-out pre-baked sample audio on disk, and 10/10 verified word alignment", async () => {
+test("P0-3: first_sky_interactive emits on_demand_tts, keeps Rowan sampleAudioUrl null (no mismatched UI MP3s), falls back to captioned_instrument on 401, and achieves 10/10 verified word alignment", async () => {
   // 1. All 5 showcase personas emit valid on_demand_tts + strict cacheKey + 100% word alignment
   for (const key of PERSONA_KEYS) {
     const profile = SHOWCASE_PERSONAS[key];
@@ -353,6 +353,10 @@ test("P0-3: first_sky_interactive emits on_demand_tts, Rowan signed-out pre-bake
     });
 
     assert.equal(course.lessons.length, 5);
+    assert.ok(course.chartFacts, `${key}: first_sky_interactive must emit structured chartFacts`);
+    assert.equal(course.chartFacts.displayName, profile.firstName);
+    assert.equal(course.chartFacts.timeUnknown, Boolean(profile.timeUnknown));
+    assert.ok(Array.isArray(course.chartFacts.verifiedDates) && course.chartFacts.verifiedDates.length >= 2);
     let totalMatched = 0;
     let totalBeats = 0;
     for (const lesson of course.lessons) {
@@ -385,21 +389,18 @@ test("P0-3: first_sky_interactive emits on_demand_tts, Rowan signed-out pre-bake
       totalMatched += aligned.matchedBeats;
       totalBeats += aligned.totalBeats;
 
+      // Dynamic live astronomy narration must NEVER play mismatched generic onboarding UI MP3s
+      assert.equal(step.audioSource.sampleAudioUrl, null, `${key}/${step.clipId} must set sampleAudioUrl: null`);
+      assert.equal(step.audioSource.sampleAudioKind, undefined, `${key}/${step.clipId} must not attach mismatched prebaked_sample`);
       if (key === "rowan") {
-        assert.equal(step.audioSource.sampleAudioUrl, FIRST_SKY_ROWAN_SAMPLE_AUDIO[step.clipId]);
-        assert.equal(step.audioSource.sampleAudioKind, "prebaked_sample");
-        const absFile = path.resolve(HEAVENS_ROOT, step.audioSource.sampleAudioUrl.replace(/^\.\//, ""));
-        assert.equal(fs.existsSync(absFile), true, `Missing Rowan pre-baked sample MP3 on disk: ${absFile}`);
-        assert.ok(fs.statSync(absFile).size > 50000, `Rowan pre-baked sample MP3 too small: ${absFile}`);
-      } else {
-        assert.equal(step.audioSource.sampleAudioUrl, undefined, "Non-Rowan personal charts should not attach Rowan sampleAudioUrl");
+        assert.equal(FIRST_SKY_ROWAN_SAMPLE_AUDIO[step.clipId], null);
       }
     }
     assert.equal(totalBeats, 10);
     assert.equal(totalMatched, 10);
   }
 
-  // 2. Signed-out Rowan preview directly populates audioUrl AND client falls back cleanly on 401
+  // 2. Signed-out Rowan preview does NOT attach mismatched MP3s AND client falls back cleanly to captioned_instrument on 401
   const rowanSignedOut = compileEpisode(FIRST_SKY_TEMPLATE_ID, {
     displayName: SHOWCASE_PERSONAS.rowan.firstName,
     readingFor: "self",
@@ -411,7 +412,8 @@ test("P0-3: first_sky_interactive emits on_demand_tts, Rowan signed-out pre-bake
   for (const lesson of rowanSignedOut.lessons) {
     const step = lesson.steps[0];
     assert.equal(step.audioSource.kind, "on_demand_tts");
-    assert.equal(step.audioSource.audioUrl, FIRST_SKY_ROWAN_SAMPLE_AUDIO[step.clipId]);
+    assert.equal(step.audioSource.sampleAudioUrl, null);
+    assert.equal(step.audioSource.audioUrl, undefined);
   }
 
   const rowanOnline = compileEpisode(FIRST_SKY_TEMPLATE_ID, {
@@ -427,8 +429,8 @@ test("P0-3: first_sky_interactive emits on_demand_tts, Rowan signed-out pre-bake
     fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ code: "UNAUTHORIZED" }) }),
   });
   const guestRes = await guestClient.requestStepNarration(rowanOnline.lessons[0].steps[0]);
-  assert.equal(guestRes.ok, true, "Signed-out Rowan preview must resolve pre-baked sample audio on 401");
-  assert.equal(guestRes.prebakedSample, true);
-  assert.equal(guestRes.audioUrl, FIRST_SKY_ROWAN_SAMPLE_AUDIO.fs_ch1);
-  assert.equal(guestRes.alignedBeats.length, 2);
+  assert.equal(guestRes.ok, false, "Signed-out Rowan preview must fall back cleanly on 401 instead of playing mismatched MP3");
+  assert.equal(guestRes.mode, "captioned_instrument");
+  assert.equal(guestRes.status, 401);
+  assert.equal(guestRes.code, "UNAUTHORIZED");
 });

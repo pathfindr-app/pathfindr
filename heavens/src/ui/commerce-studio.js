@@ -52,7 +52,7 @@ function asMonochromeGlyph(g) {
   return g ? String(g).replace(/\uFE0F/g, "").replace(/([\u2600-\u27BF])/g, "$1\uFE0E") : "";
 }
 
-function buildDrawerMerchModel(ctx, fallbackSunSign) {
+function buildDrawerMerchModel(ctx, overrideSunSign = null) {
   const birthChart = ctx?.natalChart || null;
   const presetId = ctx?.preset || "ASA_SMITH_1850";
   const model = buildUnifiedMerchModel({
@@ -61,6 +61,7 @@ function buildDrawerMerchModel(ctx, fallbackSunSign) {
     dateStr: ctx?.birthDate || "",
     timeStr: ctx?.birthTime || "12:00",
     useExactTime: !ctx?.timeUnknown && Boolean(ctx?.birthTime),
+    timeUnknown: Boolean(ctx?.timeUnknown),
     location: {
       label: ctx?.birthLocation || ctx?.titleLocation || "Maui, Hawaiʻi",
       titleLocation: ctx?.titleLocation || ctx?.birthLocation || "MAUI",
@@ -72,11 +73,40 @@ function buildDrawerMerchModel(ctx, fallbackSunSign) {
     customTitle: ctx?.customTitle || "",
     presetId,
   });
-  if (!birthChart && fallbackSunSign) {
+  const cleanOverride = overrideSunSign && Object.hasOwn(ZODIAC_GLYPHS, overrideSunSign)
+    ? overrideSunSign
+    : null;
+  if (cleanOverride) {
+    const overrideGlyph = asMonochromeGlyph(ZODIAC_GLYPHS[cleanOverride]);
+    const signChanged = String(model.sunSign || "").toLowerCase() !== cleanOverride.toLowerCase();
+    let updatedCells = model.cells;
+    if (Array.isArray(model.cells) && model.cells[0] && /sun/i.test(model.cells[0].body || model.cells[0].label || "")) {
+      const sunCell = model.cells[0];
+      updatedCells = [
+        {
+          ...sunCell,
+          sign: cleanOverride,
+          signName: cleanOverride,
+          signGlyph: overrideGlyph,
+          degLabel: signChanged ? "" : (sunCell.degLabel || ""),
+        },
+        ...model.cells.slice(1),
+      ];
+    }
     return {
       ...model,
-      sunSign: ctx?.sunSign || fallbackSunSign,
-      sunGlyph: asMonochromeGlyph(ZODIAC_GLYPHS[ctx?.sunSign || fallbackSunSign] || "\u2609"),
+      sunSign: cleanOverride,
+      sunGlyph: overrideGlyph,
+      cells: updatedCells,
+      moonSign: birthChart ? model.moonSign : (ctx?.moonSign || model.moonSign),
+      risingSign: birthChart ? model.risingSign : (!ctx?.timeUnknown ? (ctx?.risingSign || model.risingSign) : ""),
+    };
+  }
+  if (!birthChart && ctx?.sunSign && Object.hasOwn(ZODIAC_GLYPHS, ctx.sunSign)) {
+    return {
+      ...model,
+      sunSign: ctx.sunSign,
+      sunGlyph: asMonochromeGlyph(ZODIAC_GLYPHS[ctx.sunSign]),
       moonSign: ctx?.moonSign || model.moonSign,
       risingSign: !ctx?.timeUnknown ? (ctx?.risingSign || model.risingSign) : "",
     };
@@ -607,7 +637,10 @@ export function createHeavensCommerceStudio({
       const rawUrl = capturedDataUrl || (typeof capturePlate === "function" ? capturePlate() : null);
       if (!rawUrl) throw Error("Could not capture the sky plate canvas.");
       const ctx = typeof getContext === "function" ? getContext() : {};
-      const merchModel = buildDrawerMerchModel(ctx, selection.sunSign);
+      const sunSignOverride = activeTab === "tee"
+        ? selection.sunSign
+        : (ctx?.natalChart ? null : selection.sunSign);
+      const merchModel = buildDrawerMerchModel(ctx, sunSignOverride);
       const productKind = activeTab === "tarot"
         ? "heavens_tarot"
         : activeTab === "tee"

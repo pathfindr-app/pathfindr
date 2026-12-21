@@ -283,11 +283,15 @@ export function buildUnifiedMerchModel({
   dateStr = "",
   timeStr = "12:00",
   useExactTime = false,
+  timeUnknown = undefined,
   location = {},
   customName = "",
   customTitle = "",
   presetId = DEFAULT_PLATE_THEME,
 } = {}) {
+  const isTimeUnknown = Boolean(timeUnknown ?? birthChart?.timeUnknown ?? !useExactTime);
+  const exactTimeActive = Boolean(useExactTime) && !isTimeUnknown;
+
   const cityRaw = String(location?.label || location?.locationName || "Maui, Hawaiʻi").trim();
   const cityShort = String(location?.titleLocation || cityRaw.split(",")[0] || "MAUI").trim().toUpperCase();
   const tzLabel = String(skyState?.tzLabel || location?.tzLabel || "UTC").toUpperCase();
@@ -301,27 +305,40 @@ export function buildUnifiedMerchModel({
       ? `${cleanName.toUpperCase()}  ·  THE CELESTIAL SKY OVER ${cityShort}`
       : `THE CELESTIAL SKY OVER ${cityRaw.toUpperCase()}`;
 
-  const dateTimeLine = formatDateTimeLine(dateStr, timeStr, tzLabel, useExactTime);
+  const dateTimeLine = formatDateTimeLine(dateStr, timeStr, tzLabel, exactTimeActive);
   const coordsLine = formatDmsCoordPair(location?.latDeg, location?.lonDeg);
-  const lstLine = formatLstLabel(skyState?.lstDeg);
+  const lstLine = exactTimeActive ? formatLstLabel(skyState?.lstDeg) : "";
   const romanEpoch = formatRomanEpochDate(dateStr);
 
   // Build 12 canonical natal cells (Sun, Moon, Asc/South Node, North Node, Mercury..Pluto)
   const cells = [];
+  const hasSsotTally = Boolean(
+    birthChart?.elementTally &&
+    typeof birthChart.elementTally === "object" &&
+    ["Fire", "Air", "Earth", "Water"].some((el) => toFiniteNumberOrNull(birthChart.elementTally[el]) !== null)
+  );
   const tally = { Fire: 0, Air: 0, Earth: 0, Water: 0 };
+  if (hasSsotTally) {
+    for (const el of ["Fire", "Air", "Earth", "Water"]) {
+      const v = toFiniteNumberOrNull(birthChart.elementTally[el]);
+      tally[el] = v !== null ? Math.round(v) : 0;
+    }
+  }
 
   const fmtDegMin = (obj) => {
     if (!obj) return "";
     if (obj.degFormatted) return String(obj.degFormatted);
     const degVal = toFiniteNumberOrNull(obj.degInSign);
     if (degVal === null) return "";
-    const d = Math.floor(degVal);
-    const m = Math.round((degVal - d) * 60);
-    return `${String(d).padStart(2, "0")}°${String(m === 60 ? 0 : m).padStart(2, "0")}′`;
+    // Match astrology.js / truth-engine.js SSOT floor semantics (never rolls 14°59.7′ to 14°00′)
+    const clamped = Math.max(0, degVal);
+    const d = Math.floor(clamped);
+    const m = Math.min(59, Math.floor((clamped - d) * 60));
+    return `${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}′`;
   };
 
   const pushCell = ({ body, glyph, signName, signGlyph, degLabel, houseNum = null, isRetrograde = false, isBig = false }) => {
-    if (signName && SIGN_ELEMENTS[signName]) {
+    if (!hasSsotTally && body !== "North Node" && body !== "South Node" && signName && SIGN_ELEMENTS[signName]) {
       tally[SIGN_ELEMENTS[signName]] += 1;
     }
     const hNum = toFiniteNumberOrNull(houseNum);
@@ -349,7 +366,7 @@ export function buildUnifiedMerchModel({
         signName: birthChart.sunSign?.name || sunP?.sign,
         signGlyph: birthChart.sunSign?.glyph || sunP?.glyph,
         degLabel: fmtDegMin(birthChart.sunSign || sunP),
-        houseNum: useExactTime ? sunP?.house : null,
+        houseNum: exactTimeActive ? sunP?.house : null,
         isBig: true,
       });
     }
@@ -361,12 +378,12 @@ export function buildUnifiedMerchModel({
         signName: birthChart.moonSign?.name || moonP?.sign,
         signGlyph: birthChart.moonSign?.glyph || moonP?.glyph,
         degLabel: fmtDegMin(birthChart.moonSign || moonP),
-        houseNum: useExactTime ? moonP?.house : null,
+        houseNum: exactTimeActive ? moonP?.house : null,
         isBig: true,
       });
     }
     // Slot 3: Ascendant ONLY when exact birth time is provided (Law 3); otherwise True South Node
-    if (useExactTime && birthChart.risingSign) {
+    if (exactTimeActive && birthChart.risingSign) {
       pushCell({
         body: "Ascendant",
         glyph: "ASC",
@@ -393,7 +410,7 @@ export function buildUnifiedMerchModel({
         signName: birthChart.northNodeSign.name,
         signGlyph: birthChart.northNodeSign.glyph,
         degLabel: fmtDegMin(birthChart.northNodeSign),
-        houseNum: useExactTime ? birthChart.northNodeSign.house : null,
+        houseNum: exactTimeActive ? birthChart.northNodeSign.house : null,
         isBig: true,
       });
     }
@@ -407,9 +424,14 @@ export function buildUnifiedMerchModel({
         signName: p.sign,
         signGlyph: p.glyph,
         degLabel: fmtDegMin(p),
-        houseNum: useExactTime ? p.house : null,
+        houseNum: exactTimeActive ? p.house : null,
         isRetrograde: p.isRetrograde,
       });
+    }
+
+    // Fallback element tally includes Midheaven on exact-time charts to match astrology.js SSOT (12 exact / 10 Noon)
+    if (!hasSsotTally && exactTimeActive && birthChart.mcSign?.name && SIGN_ELEMENTS[birthChart.mcSign.name]) {
+      tally[SIGN_ELEMENTS[birthChart.mcSign.name]] += 1;
     }
   }
 
@@ -424,7 +446,8 @@ export function buildUnifiedMerchModel({
     dateStr,
     timeStr,
     tzLabel,
-    useExactTime: Boolean(useExactTime),
+    useExactTime: exactTimeActive,
+    timeUnknown: isTimeUnknown,
     dateTimeLine,
     coordsLine,
     lstLine,
@@ -433,8 +456,8 @@ export function buildUnifiedMerchModel({
     sunGlyph: asTextGlyph(birthChart?.sunSign?.glyph || "☉"),
     moonSign: birthChart?.moonSign?.name || "",
     moonGlyph: asTextGlyph(birthChart?.moonSign?.glyph || "☽"),
-    risingSign: useExactTime && birthChart?.risingSign ? birthChart.risingSign.name : "",
-    risingGlyph: useExactTime && birthChart?.risingSign ? asTextGlyph(birthChart.risingSign.glyph || "") : "",
+    risingSign: exactTimeActive && birthChart?.risingSign ? birthChart.risingSign.name : "",
+    risingGlyph: exactTimeActive && birthChart?.risingSign ? asTextGlyph(birthChart.risingSign.glyph || "") : "",
     footerLabel: cleanName
       ? `${cleanName.toUpperCase()}  ·  ${cityShort}`
       : `${cityShort}  ·  PATHFINDR`,
@@ -546,18 +569,17 @@ export async function trimCapturedPlateSafe(rawDataUrl) {
   const h = img.naturalHeight || img.height;
   if (!w || !h) return rawDataUrl;
 
-  // Exact `engine.js` `updateCameras()` constants for `fullScreenFraming = true`
-  const isPortraitSmall = w < h && w <= 1039;
-  const margin = isPortraitSmall ? 1.075 : 1.115;
-  const baseCyM = isPortraitSmall ? -0.042 : -0.010;
+  // Always use canonical desktop poster sheet geometry (matches engine.js capturePosterDataUrl at any DPR)
+  const margin = 1.115;
+  const baseCyM = -0.010;
 
   const frustumH = SHEET.heightM * margin;
   const topWorldY = baseCyM + frustumH * 0.5;
   const sheetTopWorldY = SHEET.heightM * 0.5;
 
-  const cw = Math.max(32, Math.round(w / margin));
-  const ch = Math.max(32, Math.round(h / margin));
-  const sx = Math.max(0, Math.round((w - cw) / 2));
+  const cw = Math.min(w, Math.max(32, Math.round(w / margin)));
+  const ch = Math.min(h, Math.max(32, Math.round(h / margin)));
+  const sx = Math.max(0, Math.min(w - cw, Math.round((w - cw) / 2)));
   const syRaw = Math.round(((topWorldY - sheetTopWorldY) / frustumH) * h);
   const sy = Math.max(0, Math.min(h - ch, syRaw));
 
@@ -1036,7 +1058,10 @@ function drawBorderlessEphemerisBlock(ctx, model, {
   ctx.textAlign = "right";
   ctx.fillStyle = colors.rule;
   ctx.font = `500 ${Math.round((compact ? 23 : 30) * s)}px "EB Garamond", Georgia, serif`;
-  ctx.fillText(model.lstLine || model.cityShort, x1 - 6 * s, headY);
+  const rightHeader = model.useExactTime && !model.timeUnknown
+    ? (model.lstLine || model.cityShort)
+    : "NOON CHART · TIME UNKNOWN";
+  ctx.fillText(rightHeader, x1 - 6 * s, headY, w * 0.34);
 
   // Rule below header
   const subRuleY = headY + (compact ? 28 : 34) * s;
@@ -1109,7 +1134,8 @@ function drawBorderlessEphemerisBlock(ctx, model, {
   ctx.textAlign = "left";
   ctx.fillStyle = colors.hi;
   ctx.font = `500 ${Math.round((compact ? 25 : 38) * s)}px "EB Garamond", Georgia, serif`;
-  ctx.fillText(`△ ${t.Fire}   ▲ ${t.Air}   ▽ ${t.Earth}   ▼ ${t.Water}`, x0 + 8 * s, footY);
+  // Classical alchemical triangles (matches celestial-tokens.js): Fire △, Air ▲, Earth ▼, Water ▽
+  ctx.fillText(`△ ${t.Fire}   ▲ ${t.Air}   ▼ ${t.Earth}   ▽ ${t.Water}`, x0 + 8 * s, footY);
 
   ctx.textAlign = "right";
   ctx.fillStyle = colors.main;
@@ -1280,10 +1306,13 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   ctx.font = `500 ${Math.round((isTarot ? 34 : 31) * s)}px "EB Garamond", Georgia, serif`;
   ctx.fillText(model?.dateTimeLine || "", width / 2, footStart + Math.round(44 * s), width - mInner * 2 - 44 * s);
 
-  // Coordinates & City
+  // Coordinates & City (Noon-chart honesty: never print fabricated LST when time is unknown)
   ctx.fillStyle = inkAccent;
   ctx.font = `400 ${Math.round((isTarot ? 23 : 21) * s)}px "EB Garamond", Georgia, serif`;
-  const locMeta = [model?.coordsLine, model?.lstLine].filter(Boolean).join("   ·   ");
+  const lstOrNoon = model?.useExactTime && !model?.timeUnknown
+    ? model?.lstLine
+    : "NOON CHART · TIME UNKNOWN";
+  const locMeta = [model?.coordsLine, lstOrNoon].filter(Boolean).join("   ·   ");
   ctx.fillText(locMeta, width / 2, footStart + Math.round(84 * s), width - mInner * 2 - 44 * s);
 
   // Live Centered Ephemeris Triad + Planetary Strip (ALWAYS present & live-updated!)
@@ -1695,7 +1724,7 @@ export async function buildCheckoutArtworkBundle({
       maxChars: backBudget,
     });
     const msqCanvas = renderEsotericMagicSquareCanvas(merchModel, {
-      lightGarment,
+      lightGround: lightGarment,
       width: 1600,
       height: 1860,
       includeHeaderFooter: true,

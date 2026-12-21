@@ -18,6 +18,164 @@
  */
 
 const { parseDurationSec } = require('./beat-aligner.cjs');
+const { toFiniteNumberOrNull, extractNatalBodySignClaims } = require('./guide-qa-gate.cjs');
+
+const BANNED_POLISH_JARGON = Object.freeze([
+  /\bIAU\b/,
+  /\bJ2000\b/,
+  /\bephemeris\b/i,
+  /\bFOV\b/,
+  /\borb\b/i,
+]);
+
+const TIME_UNKNOWN_HOUSE_RE = /\b(?:House\s+(?:1[0-2]|[1-9])|(?:1st|2nd|3rd|[4-9]th|1[0-2]th|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house)\b/i;
+
+function parseWholeDegOrNull(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? Math.floor(raw) : null;
+  const m = String(raw).trim().match(/^(\d{1,2})\s*(?:\u00b0|deg(?:ree)?s?)?/i);
+  if (!m) return null;
+  return toFiniteNumberOrNull(m[1]);
+}
+
+/**
+ * Collect all locked fact tokens present in `original` from `chartFacts` + `anchorPhrases`.
+ */
+function buildLockedFactTokens({ original, chartFacts = null, anchorPhrases = [] } = {}) {
+  const origLower = String(original || '').toLowerCase();
+  const candidates = [
+    ...(Array.isArray(anchorPhrases) ? anchorPhrases : []),
+    chartFacts?.displayName,
+    chartFacts?.sunSign,
+    chartFacts?.sunDeg,
+    toFiniteNumberOrNull(chartFacts?.sunHouse) !== null ? `House ${Math.round(Number(chartFacts.sunHouse))}` : null,
+    chartFacts?.moonSign,
+    chartFacts?.moonDeg,
+    toFiniteNumberOrNull(chartFacts?.moonHouse) !== null ? `House ${Math.round(Number(chartFacts.moonHouse))}` : null,
+    chartFacts?.risingSign,
+    chartFacts?.risingDeg,
+    chartFacts?.mercurySign,
+    chartFacts?.venusSign,
+    chartFacts?.marsSign,
+    chartFacts?.jupiterSign,
+    chartFacts?.saturnSign,
+    chartFacts?.dominantElement,
+  ];
+
+  if (Array.isArray(chartFacts?.verifiedDates)) {
+    for (const d of chartFacts.verifiedDates) {
+      if (!d || typeof d !== 'object') continue;
+      candidates.push(d.dateSpoken, d.transitPlanet, d.natalBodyName, d.aspectName);
+      const ang = toFiniteNumberOrNull(d.angleDeg);
+      if (ang !== null) {
+        candidates.push(`${ang}-degree`, `${ang}\u00b0`);
+      }
+    }
+  }
+
+  const seen = new Set();
+  const locked = [];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const tok = raw.trim();
+    if (!tok) continue;
+    const lower = tok.toLowerCase();
+    if (seen.has(lower)) continue;
+    if (origLower && !origLower.includes(lower)) continue;
+    seen.add(lower);
+    locked.push(tok);
+  }
+  return locked;
+}
+
+/**
+ * Verify a candidate narration script (polished or externally supplied) against
+ * `chartFacts`, locked `factTokens`, word-count drift (±20%), zero sample leakage,
+ * banned astro-jargon, body-to-sign swaps, spoken degrees, and timeUnknown honesty.
+ */
+function validateScriptAgainstChartFacts(
+  candidate,
+  { original = '', chartFacts = null, anchorPhrases = [], factTokens = null, checkLengthDrift = true } = {}
+) {
+  const cand = String(candidate || '').trim();
+  if (!cand) return { ok: false, reason: 'empty_model_output' };
+
+  const orig = String(original || '').trim();
+  if (checkLengthDrift && orig) {
+    const origWords = orig.split(/\s+/).length;
+    const candWords = cand.split(/\s+/).length;
+    if (candWords < origWords * 0.8 || candWords > origWords * 1.2) {
+      return { ok: false, reason: 'length_drift_reverted' };
+    }
+  }
+
+  const isKyleUser = /^kyle\b/i.test(String(chartFacts?.displayName || '').trim());
+  if (!isKyleUser && /\bkyle\b|\bwinchester\b|\bjune 20(?:th)?,?\s*1991\b/i.test(cand)) {
+    return { ok: false, reason: 'sample_leak_reverted' };
+  }
+
+  for (const jargonRe of BANNED_POLISH_JARGON) {
+    if (jargonRe.test(cand) && (!orig || !jargonRe.test(orig))) {
+      return { ok: false, reason: 'banned_jargon_reverted' };
+    }
+  }
+
+  if (/\b(?:spin|spinning)\s+backward\b/i.test(cand) && (!orig || !/\b(?:spin|spinning)\s+backward\b/i.test(orig))) {
+    return { ok: false, reason: 'orbital_mechanics_error_reverted' };
+  }
+
+  const lockedTokens = Array.isArray(factTokens)
+    ? factTokens
+    : buildLockedFactTokens({ original: orig, chartFacts, anchorPhrases });
+
+  const candLower = cand.toLowerCase();
+  for (const phrase of lockedTokens) {
+    if (!candLower.includes(phrase.toLowerCase())) {
+      return { ok: false, reason: `missing_locked_phrase:${phrase}` };
+    }
+  }
+
+  if (chartFacts && typeof chartFacts === 'object') {
+    const claims = extractNatalBodySignClaims(cand);
+    const expectedSunDeg = parseWholeDegOrNull(chartFacts.sunDeg);
+    const expectedMoonDeg = parseWholeDegOrNull(chartFacts.moonDeg);
+    const expectedRisingDeg = parseWholeDegOrNull(chartFacts.risingDeg);
+
+    for (const c of claims) {
+      if (c.body === 'Sun') {
+        if (chartFacts.sunSign && c.sign !== chartFacts.sunSign) {
+          return { ok: false, reason: `body_sign_mismatch_reverted:Sun:${c.sign}` };
+        }
+        if (c.deg !== null && expectedSunDeg !== null && c.deg !== expectedSunDeg) {
+          return { ok: false, reason: `body_degree_mismatch_reverted:Sun:${c.deg}` };
+        }
+      } else if (c.body === 'Moon') {
+        if (chartFacts.moonSign && c.sign !== chartFacts.moonSign) {
+          return { ok: false, reason: `body_sign_mismatch_reverted:Moon:${c.sign}` };
+        }
+        if (c.deg !== null && expectedMoonDeg !== null && c.deg !== expectedMoonDeg) {
+          return { ok: false, reason: `body_degree_mismatch_reverted:Moon:${c.deg}` };
+        }
+      } else if (c.body === 'Rising') {
+        if (chartFacts.timeUnknown === true) {
+          return { ok: false, reason: 'time_unknown_fabrication_reverted:Rising' };
+        }
+        if (chartFacts.risingSign && c.sign !== chartFacts.risingSign) {
+          return { ok: false, reason: `body_sign_mismatch_reverted:Rising:${c.sign}` };
+        }
+        if (c.deg !== null && expectedRisingDeg !== null && c.deg !== expectedRisingDeg) {
+          return { ok: false, reason: `body_degree_mismatch_reverted:Rising:${c.deg}` };
+        }
+      }
+    }
+
+    if (chartFacts.timeUnknown === true && TIME_UNKNOWN_HOUSE_RE.test(cand)) {
+      return { ok: false, reason: 'time_unknown_fabrication_reverted:House' };
+    }
+  }
+
+  return { ok: true, reason: 'ok' };
+}
 
 const GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const GEMINI_API_REVISION = '2026-05-20';
@@ -454,25 +612,17 @@ async function polishPersonalizedScript({
   const original = String(script || '').trim();
   if (!original) return { script: original, polished: false, reason: 'empty' };
 
-  const factTokens = [
-    ...(Array.isArray(anchorPhrases) ? anchorPhrases.filter(Boolean) : []),
-    chartFacts?.displayName,
-    chartFacts?.sunSign,
-    chartFacts?.sunDeg,
-    chartFacts?.moonSign,
-    chartFacts?.moonDeg,
-    chartFacts?.risingSign,
-    chartFacts?.venusSign,
-    chartFacts?.dominantElement,
-    ...(Array.isArray(chartFacts?.verifiedDates) ? chartFacts.verifiedDates.map((d) => d.dateSpoken) : []),
-  ].filter((t) => typeof t === 'string' && t.trim() && original.toLowerCase().includes(t.toLowerCase()));
+  const factTokens = buildLockedFactTokens({ original, chartFacts, anchorPhrases });
 
   const systemInstruction =
     'You are Leda, the warm, human, conversational narrator of Pathfindr Map of the Heavens. ' +
     'Lightly smooth the phrasing of the narration script so it sounds natural spoken aloud. ' +
-    'HARD RULES: (1) NEVER alter any planet name, zodiac sign, degree, house number, or calendar date. ' +
-    '(2) Keep EVERY exact cue phrase listed under REQUIRED_PHRASES verbatim so animations stay locked to your voice. ' +
-    '(3) Keep length within +/-15% of the input. Output ONLY the final spoken narration text.';
+    'HARD RULES: ' +
+    '(1) NEVER alter any planet name, zodiac sign, degree, house number, aspect name/angle, or calendar date. ' +
+    '(2) NEVER invent planet positions, degrees, constellations, horizon directions, retrograde states, or Rising/House claims not present in the source script. ' +
+    '(3) Keep EVERY exact cue phrase listed under REQUIRED_PHRASES verbatim so animations stay locked to your voice. ' +
+    '(4) Never introduce technical jargon (IAU, J2000, ephemeris, FOV, orb). ' +
+    '(5) Keep length within +/-20% of the input. Output ONLY the final spoken narration text.';
 
   const reqBody = {
     model,
@@ -495,22 +645,15 @@ async function polishPersonalizedScript({
       if (texts.length) candidate = texts.join(' ');
     }
     candidate = String(candidate || '').trim().replace(/^["']|["']$/g, '');
-    if (!candidate) return { script: original, polished: false, reason: 'empty_model_output' };
-
-    const origWords = original.split(/\s+/).length;
-    const candWords = candidate.split(/\s+/).length;
-    if (candWords < origWords * 0.75 || candWords > origWords * 1.25) {
-      return { script: original, polished: false, reason: 'length_drift_reverted' };
-    }
-    const candLower = candidate.toLowerCase();
-    const isKyleUser = /^kyle\b/i.test(String(chartFacts?.displayName || '').trim());
-    if (!isKyleUser && /\bkyle\b|\bwinchester\b|\bjune 20(?:th)?,?\s*1991\b/i.test(candidate)) {
-      return { script: original, polished: false, reason: 'sample_leak_reverted' };
-    }
-    for (const phrase of factTokens) {
-      if (!candLower.includes(phrase.toLowerCase())) {
-        return { script: original, polished: false, reason: `missing_locked_phrase:${phrase}` };
-      }
+    const check = validateScriptAgainstChartFacts(candidate, {
+      original,
+      chartFacts,
+      anchorPhrases,
+      factTokens,
+      checkLengthDrift: true,
+    });
+    if (!check.ok) {
+      return { script: original, polished: false, reason: check.reason };
     }
     return { script: candidate, polished: true, reason: 'ok' };
   } catch (err) {
@@ -532,6 +675,8 @@ module.exports = {
   parseWavMetrics,
   extractAudioFromInteraction,
   extractWordTimingsFromInteraction,
+  buildLockedFactTokens,
+  validateScriptAgainstChartFacts,
   synthesizeLedaSpeech,
   transcribeWordTimings,
   polishPersonalizedScript,

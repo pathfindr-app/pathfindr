@@ -342,7 +342,7 @@ const BODY_PROFILES = Object.freeze({
   Sun: Object.freeze({
     faculty: "conscious aim and stamina",
     archetype: "conscious purpose",
-    dailyPace: "roughly 1° per day across a 365.25-day tropical year",
+    dailyPace: "roughly 1° per day across a 365.2422-day tropical year",
     mundaneDomain: "public leadership, central policy, and collective focus",
     retrogradeCapable: false,
     traditional: true,
@@ -627,6 +627,9 @@ const SECT_MODIFIERS = Object.freeze({
 function motionClause(motionState, orbVal) {
   const m = typeof motionState === "string" ? motionState.trim().toLowerCase() : "";
   const orbText = orbVal !== null ? ` (${orbVal.toFixed(1)}° orb)` : "";
+  if (m.includes("upcoming")) {
+    return "This contact builds toward an exact peak within the selected horizon, gathering focus as the geometry closes.";
+  }
   if (m.includes("exact")) {
     return `The geometry is at its exact peak${orbText}, concentrating signal clarity right now rather than deferring it.`;
   }

@@ -95,11 +95,11 @@ CLIPS = [
     # Lesson IV — Retrograde (4 steps: Highway Passing-Lane Illusion + Kyle's Real Dec 2026 Jupiter Rx)
     (
         "retrograde_1",
-        "You've probably heard people panic about Retrograde — but planets never actually spin backward in space! Watch tonight's sky: normally, a planet like Jupiter drifts steadily forward along that golden track night after night. So why does it suddenly look like it reverses?",
+        "You've probably heard people panic about Retrograde — but planets never actually reverse their orbits in space! Watch tonight's sky: normally, a planet like Jupiter drifts steadily forward along that golden track night after night. So why does it suddenly look like it reverses?",
     ),
     (
         "retrograde_2",
-        "Step above the solar system! Think of Earth and Jupiter as two cars on a circular track. Earth drives in the faster inner lane, while Jupiter cruises slower outside. Right as Earth catches up in the passing lane, Jupiter appears to hit the brakes and pause against the distant stars.",
+        "Step above the solar system! Inner planets like Mercury and Venus lap Earth on the faster inner lane, while Earth laps outer planets from Mars through Pluto on the inner lane. Think of Earth and Jupiter as two cars on a circular track: Earth drives in the faster inner lane, while Jupiter cruises slower outside. Right as Earth catches up in the passing lane, Jupiter appears to hit the brakes and pause against the distant stars.",
     ),
     (
         "retrograde_3",
@@ -116,7 +116,7 @@ CLIPS = [
     ),
     (
         "precession_2",
-        "Two thousand years ago, those seasonal slices matched the star constellations behind them almost perfectly. Watch time roll forward from ancient Greece to today: because Earth wobbles slowly like a spinning top over twenty-six thousand years, the background stars have drifted about one full slice sideways!",
+        "Two thousand years ago, the vernal equinox sat in Aries, and Earth's slow twenty-six-thousand-year axial wobble like a spinning top has shifted that seasonal equinox point westward across the background stars ever since. Watch time roll forward from ancient Greece to today as the seasonal signs and real star constellations drift about one full slice apart!",
     ),
     (
         "precession_3",

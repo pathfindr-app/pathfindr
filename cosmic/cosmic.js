@@ -25,6 +25,7 @@
     ['Vir', 'Virgo'],
     ['Lib', 'Libra'],
     ['Sco', 'Scorpius'],
+    ['Oph', 'Ophiuchus'],
     ['Sgr', 'Sagittarius'],
     ['Cap', 'Capricornus'],
     ['Aqr', 'Aquarius'],
@@ -306,11 +307,36 @@
     return normDeg(gmst);
   }
 
+  function buildPrecessionMatrix(jdUtc) {
+    // IAU 1976 / Meeus Ch. 21 J2000.0 -> of-date precession matrix (row-major 3x3)
+    const t = (jdUtc - 2451545.0) / 36525.0;
+    if (Math.abs(t) < 1e-12) {
+      return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    }
+    const zeta = ((2306.2181 * t + 0.30188 * t * t + 0.017998 * t * t * t) / 3600.0) * DEG;
+    const z = ((2306.2181 * t + 1.09468 * t * t + 0.018203 * t * t * t) / 3600.0) * DEG;
+    const theta = ((2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t) / 3600.0) * DEG;
+
+    const cz = Math.cos(z);
+    const sz = Math.sin(z);
+    const ct = Math.cos(theta);
+    const st = Math.sin(theta);
+    const cza = Math.cos(zeta);
+    const sza = Math.sin(zeta);
+
+    return [
+      cz * ct * cza - sz * sza, -cz * ct * sza - sz * cza, -cz * st,
+      sz * ct * cza + cz * sza, -sz * ct * sza + cz * cza, -sz * st,
+      st * cza,                 -st * sza,                  ct,
+    ];
+  }
+
   function computeSkyMatrix() {
     const lat = clamp(state.observer.lat, -89, 89) * DEG;
     const sinLat = Math.sin(lat);
     const cosLat = Math.cos(lat);
 
+    const jdUtc = state.observer.simUtcMs / 86400000 + 2440587.5;
     const lstDeg = normDeg(gmstDeg(state.observer.simUtcMs) + state.observer.lon);
     state.observer.lstDeg = lstDeg;
 
@@ -318,21 +344,30 @@
     const sinL = Math.sin(lst);
     const cosL = Math.cos(lst);
 
-    // Equatorial xyz -> local ENU (east,north,up)
-    // east = [-sinL, cosL, 0] dot eq
-    // north = [-sinLat*cosL, -sinLat*sinL, cosLat] dot eq
-    // up = [cosLat*cosL, cosLat*sinL, sinLat] dot eq
-    state.skyMatrix.e11 = -sinL;
-    state.skyMatrix.e12 = cosL;
-    state.skyMatrix.e13 = 0;
+    // Compose M = R_eq_to_enu(lst, lat) * P_precess(J2000 -> jdUtc)
+    // so both J2000 stars (starEq) and constellation segments (segEq) precess accurately to date.
+    const p = buildPrecessionMatrix(jdUtc);
+    const e0 = -sinL;
+    const e1 = cosL;
+    const e2 = 0;
+    const n0 = -sinLat * cosL;
+    const n1 = -sinLat * sinL;
+    const n2 = cosLat;
+    const u0 = cosLat * cosL;
+    const u1 = cosLat * sinL;
+    const u2 = sinLat;
 
-    state.skyMatrix.n11 = -sinLat * cosL;
-    state.skyMatrix.n12 = -sinLat * sinL;
-    state.skyMatrix.n13 = cosLat;
+    state.skyMatrix.e11 = e0 * p[0] + e1 * p[3] + e2 * p[6];
+    state.skyMatrix.e12 = e0 * p[1] + e1 * p[4] + e2 * p[7];
+    state.skyMatrix.e13 = e0 * p[2] + e1 * p[5] + e2 * p[8];
 
-    state.skyMatrix.u11 = cosLat * cosL;
-    state.skyMatrix.u12 = cosLat * sinL;
-    state.skyMatrix.u13 = sinLat;
+    state.skyMatrix.n11 = n0 * p[0] + n1 * p[3] + n2 * p[6];
+    state.skyMatrix.n12 = n0 * p[1] + n1 * p[4] + n2 * p[7];
+    state.skyMatrix.n13 = n0 * p[2] + n1 * p[5] + n2 * p[8];
+
+    state.skyMatrix.u11 = u0 * p[0] + u1 * p[3] + u2 * p[6];
+    state.skyMatrix.u12 = u0 * p[1] + u1 * p[4] + u2 * p[7];
+    state.skyMatrix.u13 = u0 * p[2] + u1 * p[5] + u2 * p[8];
   }
 
   function updateHorizonVectors() {
@@ -642,7 +677,7 @@
     const visibility = mag <= 2
       ? 'very bright to the naked eye'
       : mag <= 4
-        ? 'visible from dark skies'
+        ? 'visible from suburban skies'
         : 'faint without ideal dark-sky conditions';
 
     const distanceLine = ly == null
@@ -650,7 +685,7 @@
       : `It is roughly ${formatDistance(star)} from Earth.`;
 
     const zodiacLine = zodiac
-      ? `${zodiac} is one of the 12 zodiac constellations.`
+      ? `${zodiac} is one of the 13 ecliptic (zodiac) constellations.`
       : `${constellationName(star[STAR.CON])} is outside the zodiac belt.`;
 
     return `${info.label} star (${info.temp}), ${visibility}. ${distanceLine} ${zodiacLine}`;
@@ -1254,6 +1289,10 @@
     const h = state.starHzn;
 
     for (let i = 0; i < state.stars.length; i++) {
+      if (!state.aboveHorizon[i]) {
+        state.starVisible[i] = 0;
+        continue;
+      }
       const p = i * 3;
       const proj = projectENU(h[p + 0], h[p + 1], h[p + 2]);
       if (!proj) {
@@ -1292,7 +1331,7 @@
     projectStarsForFrame();
 
     const ctx = state.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
     ctx.clearRect(0, 0, state.width, state.height);
 
     drawBackdrop();

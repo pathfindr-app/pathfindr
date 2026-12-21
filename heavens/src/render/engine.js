@@ -1435,9 +1435,11 @@ export function createHeavensEngine({
     return { halfW: scaledHalfW, halfH: scaledHalfH, bottomBreathY };
   }
 
-  function updateCameras(viewportW, viewportH) {
+  let isPosterCapture = false;
+
+  function updateCameras(viewportW, viewportH, { forceDesktopSheet = false } = {}) {
     const aspect = Math.max(0.2, viewportW / Math.max(1, viewportH));
-    const isPortraitMobile = viewportW < viewportH && viewportW <= 1039;
+    const isPortraitMobile = !isPosterCapture && !forceDesktopSheet && viewportW < viewportH && viewportW <= 1039;
 
     let halfH;
     let halfW;
@@ -2282,6 +2284,7 @@ export function createHeavensEngine({
       const targetCssH = Math.max(500, Math.round(reqH / pr));
 
       // Keep archival print plate 100% pure: zero cyan overlays, zero tracking rings, zero focus dim
+      isPosterCapture = true;
       cleanPrintActive = true;
       cleanPrintShowPlanets = effPlanets;
       cleanPrintShowNatal = effNatal;
@@ -2319,11 +2322,12 @@ export function createHeavensEngine({
       applyCurrentVisualState();
       bloomPipeline.resize(targetCssW, targetCssH, quality);
       const capSt = bloomPipeline.getStatus();
-      updateCameras(capSt.width, capSt.height);
+      updateCameras(capSt.width, capSt.height, { forceDesktopSheet: true });
       applyVeilMultipliers(false);
       bloomPipeline.render();
       dataUrl = canvas.toDataURL("image/png");
     } finally {
+      isPosterCapture = false;
       cleanPrintActive = prevCleanActive;
       cleanPrintShowPlanets = prevCleanPlanets;
       cleanPrintShowNatal = prevCleanNatal;

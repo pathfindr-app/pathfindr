@@ -282,27 +282,139 @@ async function fetchPhotonSearch(query, limit = 12) {
   return { ok: true, results: [...settlements, ...others] };
 }
 
-async function resolveTimezoneViaOpenMeteo(name, latDeg, lonDeg, countryCode = null) {
-  if (!name || latDeg === null || lonDeg === null) return null;
-  try {
-    const om = await fetchOpenMeteo(name, { count: 12, countryCode });
-    if (!om.ok || !om.results.length) return null;
-    let best = null;
-    let bestDist = Infinity;
-    for (const item of om.results) {
-      const iLat = toFiniteCoordOrNull(item.latitude, 90);
-      const iLon = toFiniteCoordOrNull(item.longitude, 180);
-      const tz = typeof item.timezone === 'string' && item.timezone.trim() ? item.timezone.trim() : null;
-      if (iLat === null || iLon === null || !tz) continue;
-      const d = Math.hypot(iLat - latDeg, iLon - lonDeg);
-      if (d < bestDist) {
-        bestDist = d;
-        best = tz;
-      }
+/**
+ * Great-circle spherical angular distance in degrees (exact Haversine with
+ * cos(lat) foreshortening and ±180° antimeridian wrap).
+ */
+function sphericalDistanceDeg(lat1, lon1, lat2, lon2) {
+  const D2R = Math.PI / 180;
+  const dLat = (lat2 - lat1) * D2R;
+  let dLonDeg = lon2 - lon1;
+  if (dLonDeg > 180) dLonDeg -= 360;
+  if (dLonDeg < -180) dLonDeg += 360;
+  const dLon = dLonDeg * D2R;
+  const sinHalfLat = Math.sin(dLat * 0.5);
+  const sinHalfLon = Math.sin(dLon * 0.5);
+  const a =
+    sinHalfLat * sinHalfLat +
+    Math.cos(lat1 * D2R) * Math.cos(lat2 * D2R) * sinHalfLon * sinHalfLon;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  return c * (180 / Math.PI);
+}
+
+let cachedWorldCitiesPromise = null;
+async function loadWorldCities() {
+  if (!cachedWorldCitiesPromise) {
+    cachedWorldCitiesPromise = import('../heavens/src/data/world-cities.js')
+      .then((mod) => (Array.isArray(mod?.WORLD_CITIES) ? mod.WORLD_CITIES : []))
+      .catch(() => []);
+  }
+  return cachedWorldCitiesPromise;
+}
+
+async function findNearestWorldCityTz(latDeg, lonDeg, { maxDistDeg = 2.5, country = '', admin1 = '' } = {}) {
+  const cities = await loadWorldCities();
+  if (!cities.length) return null;
+  const normCountry = normalizeToken(country);
+  const normAdmin = normalizeToken(admin1);
+
+  let bestAny = null;
+  let bestAnyDist = Infinity;
+  let bestSameRegion = null;
+  let bestSameRegionDist = Infinity;
+
+  for (const city of cities) {
+    if (!city || !city.ianaTz) continue;
+    const cLat = toFiniteCoordOrNull(city.latDeg, 90);
+    const cLon = toFiniteCoordOrNull(city.lonDeg, 180);
+    if (cLat === null || cLon === null) continue;
+    const d = sphericalDistanceDeg(latDeg, lonDeg, cLat, cLon);
+    if (d < bestAnyDist) {
+      bestAnyDist = d;
+      bestAny = city.ianaTz;
     }
-    return bestDist <= 1.2 ? best : null;
+    const countryMatches = normCountry && normalizeToken(city.country) === normCountry;
+    const adminMatches = normAdmin && normalizeToken(city.admin1).includes(normAdmin);
+    if ((countryMatches || adminMatches) && d < bestSameRegionDist) {
+      bestSameRegionDist = d;
+      bestSameRegion = city.ianaTz;
+    }
+  }
+
+  if (bestSameRegion && bestSameRegionDist <= Math.max(maxDistDeg, 3.5)) {
+    return bestSameRegion;
+  }
+  return bestAnyDist <= maxDistDeg ? bestAny : null;
+}
+
+async function resolveTimezoneViaOpenMeteoCoords(latDeg, lonDeg) {
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(latDeg.toFixed(4))}` +
+    `&longitude=${encodeURIComponent(lonDeg.toFixed(4))}&timezone=auto&forecast_days=1`;
+  const res = await fetchJsonWithTimeout(url, 3200);
+  if (!res.ok || !res.data) return null;
+  const tz = typeof res.data.timezone === 'string' ? res.data.timezone.trim() : '';
+  if (!tz) return null;
+  // Open-Meteo returns "GMT" over deep ocean; avoid returning GMT for non-prime-meridian land points
+  if ((tz === 'GMT' || tz === 'UTC') && Math.abs(lonDeg) > 15) return null;
+  return tz;
+}
+
+async function pickClosestOpenMeteoTz(queryName, latDeg, lonDeg, { countryCode = null, maxDistDeg = 1.5 } = {}) {
+  if (!queryName) return null;
+  const om = await fetchOpenMeteo(queryName, { count: 25, countryCode });
+  if (!om.ok || !om.results.length) return null;
+  let best = null;
+  let bestDist = Infinity;
+  for (const item of om.results) {
+    const iLat = toFiniteCoordOrNull(item.latitude, 90);
+    const iLon = toFiniteCoordOrNull(item.longitude, 180);
+    const tz = typeof item.timezone === 'string' && item.timezone.trim() ? item.timezone.trim() : null;
+    if (iLat === null || iLon === null || !tz) continue;
+    const d = sphericalDistanceDeg(latDeg, lonDeg, iLat, iLon);
+    if (d < bestDist) {
+      bestDist = d;
+      best = tz;
+    }
+  }
+  return bestDist <= maxDistDeg ? best : null;
+}
+
+async function resolveTimezoneViaOpenMeteo(
+  name,
+  latDeg,
+  lonDeg,
+  countryCode = null,
+  { admin1 = '', admin2 = '', country = '' } = {}
+) {
+  if (latDeg === null || lonDeg === null) return null;
+  try {
+    // 1. Primary: Open-Meteo place-name search using cos(lat)-corrected spherical distance across all hits
+    if (name) {
+      const byName = await pickClosestOpenMeteoTz(name, latDeg, lonDeg, { countryCode, maxDistDeg: 1.5 });
+      if (byName) return byName;
+    }
+    // 2. Secondary: Open-Meteo lookup by county/admin2 or state/admin1 for tiny rural hamlets
+    const regionFallback = (admin2 && normalizeToken(admin2) !== normalizeToken(name) ? admin2 : '') ||
+      (admin1 && normalizeToken(admin1) !== normalizeToken(name) ? admin1 : '');
+    if (regionFallback) {
+      const byRegion = await pickClosestOpenMeteoTz(regionFallback, latDeg, lonDeg, {
+        countryCode,
+        maxDistDeg: 2.2,
+      });
+      if (byRegion) return byRegion;
+    }
+    // 3. Tertiary: Open-Meteo coordinate-based polygon timezone lookup
+    const byCoords = await resolveTimezoneViaOpenMeteoCoords(latDeg, lonDeg);
+    if (byCoords) return byCoords;
+    // 4. Quaternary: Offline nearest-city fallback from world-cities gazetteer
+    return await findNearestWorldCityTz(latDeg, lonDeg, { maxDistDeg: 2.5, country, admin1 });
   } catch (_) {
-    return null;
+    try {
+      return await findNearestWorldCityTz(latDeg, lonDeg, { maxDistDeg: 2.5, country, admin1 });
+    } catch (__) {
+      return null;
+    }
   }
 }
 
@@ -490,7 +602,8 @@ async function handleReverseGeocode(latDeg, lonDeg, res) {
     candidate.name,
     latDeg,
     lonDeg,
-    candidate.country_code || null
+    candidate.country_code || null,
+    { admin1: candidate.admin1, admin2: candidate.admin2, country: candidate.country }
   );
 
   const result = {
@@ -595,15 +708,16 @@ module.exports = async function handler(req, res) {
           const filt = filterByQualifiers(pList, split.qualifiers);
           if (filt.length > 0) pList = filt;
         }
-        // Enrich top 3 Photon hits with exact IANA timezone via Open-Meteo when available
-        const topHits = pList.slice(0, 6);
+        // Enrich ALL returned Photon hits (up to 8) with exact IANA timezone via Open-Meteo + world-cities fallback
+        const topHits = pList.slice(0, 8);
         await Promise.all(
-          topHits.slice(0, 3).map(async (item) => {
+          topHits.map(async (item) => {
             const tz = await resolveTimezoneViaOpenMeteo(
               item.name,
               item.latDeg,
               item.lonDeg,
-              item.country_code || split?.countryCode || null
+              item.country_code || split?.countryCode || null,
+              { admin1: item.admin1, admin2: item.admin2, country: item.country }
             );
             if (tz) item.ianaTz = tz;
           })
@@ -631,3 +745,7 @@ module.exports = async function handler(req, res) {
     res.end(JSON.stringify({ ok: false, results: [] }));
   }
 };
+
+module.exports.sphericalDistanceDeg = sphericalDistanceDeg;
+module.exports.resolveTimezoneViaOpenMeteo = resolveTimezoneViaOpenMeteo;
+module.exports.findNearestWorldCityTz = findNearestWorldCityTz;

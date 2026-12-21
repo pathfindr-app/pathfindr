@@ -22,10 +22,12 @@
  *     blocking factual defect.
  */
 
+import { ENTITY_SLOTS } from "../contracts.js";
 import {
   DEFAULT_BIRTH_PROFILE,
   ZODIAC_SIGNS,
   computeBirthChart,
+  lonToTropicalSignParts,
 } from "./astrology.js";
 import {
   ASTROLOGICAL_BODY_NAMES,
@@ -152,6 +154,284 @@ const NON_ZODIAC_CONSTELLATION_NAMES_RE = new RegExp(
 const ASPECT_WORDS_RE =
   /\b(Conjunction|Sextile|Square|Trine|Opposition|Semi-Sextile|Semi-Square|Quintile|Sesquiquadrate|Quincunx)\b/i;
 
+const NON_ZODIAC_CONSTELLATION_NAMES_GLOBAL_RE = new RegExp(
+  `\\b(${[...NON_ZODIAC_IAU_AND_STARS]
+    .sort((a, b) => b.length - a.length)
+    .map((s) => s.replace(/\s+/g, "\\s+"))
+    .join("|")})\\b`,
+  "gi"
+);
+
+const ASPECT_WORDS_GLOBAL_RE =
+  /\b(Conjunction|Sextile|Square|Trine|Opposition|Semi-Sextile|Semi-Square|Quintile|Sesquiquadrate|Quincunx)\b/gi;
+
+const ASTRO_BODY_WORD_RE =
+  /\b(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Rising|Midheaven|MC|Descendant|DSC|IC|North\s+Node|South\s+Node)\b/i;
+
+const CLAUSE_SPLIT_RE = /[.!?;]|\b(?:while|whereas|meanwhile|although|though)\b/i;
+
+const SLOW_OUTER_BODIES = new Set(["Saturn", "Uranus", "Neptune", "Pluto"]);
+
+const COPY_SCOPED_NATAL_SIGN_RE = new RegExp(
+  `\\b(?:your|my|natal|birth)\\s+(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|Ascendant|Rising|Midheaven|MC|Descendant|IC|North\\s+Node|South\\s+Node)\\s+(?:is\\s+|sits\\s+)?in\\s+(${SIGN_NAMES_PATTERN})\\b`,
+  "gi"
+);
+
+const COPY_SCOPED_LIVE_SIGN_RE = new RegExp(
+  `\\b(?:live|transiting|transit|tonight'?s|current)\\s+(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|North\\s+Node|South\\s+Node)\\s+(?:is\\s+|sits\\s+)?in\\s+(${SIGN_NAMES_PATTERN})\\b`,
+  "gi"
+);
+
+const COPY_BARE_SIGN_RE = new RegExp(
+  `\\b(Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto|North\\s+Node|South\\s+Node)\\s+(?:is\\s+)?in\\s+(${SIGN_NAMES_PATTERN})\\b`,
+  "gi"
+);
+
+const COPY_SIGN_EXEMPT_PREFIX_RE =
+  /\b(?:your|my|natal|birth|live|transiting|transit|tonight'?s|current|new|full|crescent|gibbous|quarter|eclipse|super|blood|blue|harvest|compare|contrast|versus|vs\.?|same|hypothetically|example|e\.g\.|such\s+as|like|imagine|suppose|if|when|whether|next|upcoming|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|until|through|by|between|around|becomes?|turns?|in\s+\d{4})[\s\u00b7:\-\u2013\u2014]*$/i;
+
+const COPY_SIGN_EXEMPT_SUFFIX_RE = /^\s+(?:would|could|might)\b/i;
+
+const MONTH_NAME_INDEX = Object.freeze({
+  jan: 0, january: 0,
+  feb: 1, february: 1,
+  mar: 2, march: 2,
+  apr: 3, april: 3,
+  may: 4,
+  jun: 5, june: 5,
+  jul: 6, july: 6,
+  aug: 7, august: 7,
+  sep: 8, sept: 8, september: 8,
+  oct: 9, october: 9,
+  nov: 10, november: 10,
+  dec: 11, december: 11,
+});
+
+const CITED_CALENDAR_DATE_RE =
+  /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:(?:st|nd|rd|th)?,?\s*(\d{4}))?\b/gi;
+
+function resolveBirthDateBounds(truthSnapshot) {
+  const rawDateStr =
+    truthSnapshot?.profile?.dateStr ||
+    truthSnapshot?.birthProfile?.dateStr ||
+    truthSnapshot?.natalChart?.profile?.dateStr ||
+    null;
+  if (typeof rawDateStr === "string") {
+    const bm = rawDateStr.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (bm) {
+      const y = parseInt(bm[1], 10);
+      const mo = parseInt(bm[2], 10) - 1;
+      const d = parseInt(bm[3], 10);
+      if (Number.isFinite(y) && mo >= 0 && mo <= 11 && d >= 1 && d <= 31) {
+        return {
+          year: y,
+          month: mo,
+          day: d,
+          ms: Date.UTC(y, mo, d, 12, 0, 0),
+        };
+      }
+    }
+  }
+  const birthJd = toFiniteNumberOrNull(truthSnapshot?.natalChart?.timeState?.jdUtc);
+  if (birthJd !== null) {
+    const bd = new Date((birthJd - 2440587.5) * 86400000.0);
+    return {
+      year: bd.getUTCFullYear(),
+      month: bd.getUTCMonth(),
+      day: bd.getUTCDate(),
+      ms: bd.getTime(),
+    };
+  }
+  return null;
+}
+
+function textCitesDifferentObservationDate(text, truthSnapshot) {
+  const obsJd = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc);
+  if (obsJd === null || typeof text !== "string" || !text) return false;
+  const obsDate = new Date((obsJd - 2440587.5) * 86400000.0);
+  const obsYear = obsDate.getUTCFullYear();
+  const obsMs = obsDate.getTime();
+  const birthInfo = resolveBirthDateBounds(truthSnapshot);
+  for (const m of text.matchAll(CITED_CALENDAR_DATE_RE)) {
+    const monIdx = MONTH_NAME_INDEX[m[1].toLowerCase()];
+    const dayNum = parseInt(m[2], 10);
+    const hasYear = Boolean(m[3]);
+    const yrNum = hasYear ? parseInt(m[3], 10) : obsYear;
+    if (monIdx === undefined || !Number.isFinite(dayNum) || dayNum < 1 || dayNum > 31) continue;
+    const citedMs = Date.UTC(yrNum, monIdx, dayNum, 12, 0, 0);
+    const diffObsDays = Math.abs(citedMs - obsMs) / 86400000.0;
+    if (diffObsDays <= 2.0) continue;
+    // Do not treat the user's own birth date as an external future/past observation date
+    if (birthInfo) {
+      const diffBirthDays = Math.abs(citedMs - birthInfo.ms) / 86400000.0;
+      if (diffBirthDays <= 2.0) continue;
+      if (!hasYear && monIdx === birthInfo.month && dayNum === birthInfo.day) {
+        const prefix = text.slice(Math.max(0, m.index - 24), m.index);
+        if (/\b(?:born|birth(?:day|date)?|natal)\b/i.test(prefix)) continue;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Determine whether prose copy grammatically attaches an astrological aspect term
+ * to a fixed non-zodiac IAU constellation or fixed star (Law 3 violation), while
+ * allowing honest compound sentences that mention a sky landmark alongside a real
+ * planetary aspect (e.g. "Orion rises in the east while Live Venus forms a Trine to your Natal Sun").
+ */
+function hasLaw3ConstellationAspectCopy(text) {
+  if (typeof text !== "string" || !text) return false;
+  if (!NON_ZODIAC_CONSTELLATION_NAMES_RE.test(text) || !ASPECT_WORDS_RE.test(text)) {
+    return false;
+  }
+
+  const conMatches = [];
+  for (const m of text.matchAll(NON_ZODIAC_CONSTELLATION_NAMES_GLOBAL_RE)) {
+    conMatches.push({ start: m.index, end: m.index + m[0].length, text: m[0] });
+  }
+  const aspMatches = [];
+  for (const m of text.matchAll(ASPECT_WORDS_GLOBAL_RE)) {
+    aspMatches.push({ start: m.index, end: m.index + m[0].length, text: m[0] });
+  }
+
+  for (const cm of conMatches) {
+    for (const am of aspMatches) {
+      if (am.end <= cm.start) {
+        // Aspect precedes constellation: e.g. "Square with Puppis", "Conjunction to Sirius"
+        const between = text.slice(am.end, cm.start);
+        if (CLAUSE_SPLIT_RE.test(between)) continue;
+        if (between.length > 40) continue;
+        // Direct prepositional link from aspect to constellation/star
+        if (
+          /^\s*(?:aspect\s+)?(?:to|with|of|against|from|across|into|on|by|involving|linking|connecting)\s+(?:the\s+)?(?:constellation\s+|bright\s+|fixed\s+|star\s+)*$/i.test(
+            between
+          )
+        ) {
+          return true;
+        }
+        // "Trine between Venus and Orion"
+        if (/^\s*between\b[^.!?;,]{0,28}\band\s+(?:the\s+)?(?:constellation\s+|star\s+)?$/i.test(between)) {
+          return true;
+        }
+        // Short proximity without an intervening astrological body completing the aspect
+        if (between.length <= 28 && !/[,.!?;]/.test(between) && !ASTRO_BODY_WORD_RE.test(between)) {
+          return true;
+        }
+      } else if (cm.end <= am.start) {
+        // Constellation precedes aspect: e.g. "Orion forms a Trine", "Orion Square Mars", "Orion and Mars form a Square"
+        const between = text.slice(cm.end, am.start);
+        if (CLAUSE_SPLIT_RE.test(between)) continue;
+        if (between.length > 40) continue;
+        if (/[,.!?;]/.test(between)) continue;
+        // Direct compound subject: "Orion and Mars form a Square"
+        if (
+          /^\s*(?:and|with|\u2194|to)\s+(?:live\s+|natal\s+|your\s+)?(?:Sun|Moon|Mercury|Venus|Mars|Jupiter|Saturn|Uranus|Neptune|Pluto)\b/i.test(
+            between
+          )
+        ) {
+          return true;
+        }
+        // No intervening astrological body taking over as subject of the aspect
+        if (!ASTRO_BODY_WORD_RE.test(between)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Audit explicit planetary sign assertions in prose copy against `truthSnapshot`
+ * (`natalByName` / `liveByName`), returning an array of mismatch objects.
+ */
+function findCopySignMismatches(text, truthSnapshot) {
+  const mismatches = [];
+  if (typeof text !== "string" || !text || !truthSnapshot) return mismatches;
+  const citesOtherDate = textCitesDifferentObservationDate(text, truthSnapshot);
+  const seenSpans = new Set();
+
+  const checkMatch = (rawBody, claimedSign, scope, spanKey) => {
+    if (seenSpans.has(spanKey)) return;
+    seenSpans.add(spanKey);
+    const bodyKey = canonicalBodyName(rawBody);
+    if (!bodyKey) return;
+    const claimedLower = claimedSign.trim().toLowerCase();
+
+    if (scope === "natal") {
+      const actual = truthSnapshot.natalByName?.[bodyKey];
+      if (!actual?.tropical?.signName) return;
+      if (actual.tropical.signName.toLowerCase() !== claimedLower) {
+        mismatches.push({
+          scope: "natal",
+          body: bodyKey,
+          claimedSign,
+          expectedSign: actual.tropical.signName,
+          degFormatted: actual.tropical.degFormatted,
+        });
+      }
+      return;
+    }
+
+    if (scope === "live") {
+      if (citesOtherDate) return;
+      const actual = truthSnapshot.liveByName?.[bodyKey];
+      if (!actual?.tropical?.signName) return;
+      if (actual.tropical.signName.toLowerCase() !== claimedLower) {
+        mismatches.push({
+          scope: "live",
+          body: bodyKey,
+          claimedSign,
+          expectedSign: actual.tropical.signName,
+          degFormatted: actual.tropical.degFormatted,
+        });
+      }
+      return;
+    }
+
+    // Bare "<Body> (is )?in <Sign>": passes if it matches EITHER natal OR live snapshot
+    if (citesOtherDate) return;
+    const natalActual = truthSnapshot.natalByName?.[bodyKey];
+    const liveActual = truthSnapshot.liveByName?.[bodyKey];
+    if (!natalActual && !liveActual) return;
+    const matchesNatal = natalActual?.tropical?.signName?.toLowerCase() === claimedLower;
+    const matchesLive = liveActual?.tropical?.signName?.toLowerCase() === claimedLower;
+    if (!matchesNatal && !matchesLive) {
+      const expectedParts = [];
+      if (natalActual?.tropical?.signName) expectedParts.push(`Natal ${natalActual.tropical.signName}`);
+      if (liveActual?.tropical?.signName) expectedParts.push(`Live ${liveActual.tropical.signName}`);
+      mismatches.push({
+        scope: "any",
+        body: bodyKey,
+        claimedSign,
+        expectedSign: expectedParts.join(" / "),
+        degFormatted: natalActual?.tropical?.degFormatted ?? liveActual?.tropical?.degFormatted ?? "",
+      });
+    }
+  };
+
+  for (const m of text.matchAll(COPY_SCOPED_NATAL_SIGN_RE)) {
+    const bodyStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
+    checkMatch(m[1], m[2], "natal", `${bodyStart}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`);
+  }
+  for (const m of text.matchAll(COPY_SCOPED_LIVE_SIGN_RE)) {
+    const bodyStart = m.index + m[0].toLowerCase().indexOf(m[1].toLowerCase());
+    checkMatch(m[1], m[2], "live", `${bodyStart}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`);
+  }
+  for (const m of text.matchAll(COPY_BARE_SIGN_RE)) {
+    const spanKey = `${m.index}:${m[1].toLowerCase()}:${m[2].toLowerCase()}`;
+    if (seenSpans.has(spanKey)) continue;
+    const prefix = text.slice(Math.max(0, m.index - 45), m.index);
+    const suffix = text.slice(m.index + m[0].length, m.index + m[0].length + 24);
+    if (COPY_SIGN_EXEMPT_PREFIX_RE.test(prefix) || COPY_SIGN_EXEMPT_SUFFIX_RE.test(suffix)) continue;
+    checkMatch(m[1], m[2], "any", spanKey);
+  }
+
+  return mismatches;
+}
+
 export const LEGACY_PII_PATTERNS = Object.freeze([
   /\bKyle\b/i,
   /1991-06-20/i,
@@ -243,7 +523,7 @@ function resolveObservationParams(observationDate, latDeg, lonDeg, tzOffsetStr) 
 
   if (typeof observationDate === "string" && observationDate.trim()) {
     const trimmed = observationDate.trim();
-    const dateOnlyMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})$/);
+    const dateOnlyMatch = trimmed.match(/^(-?\d{1,4}-\d{1,2}-\d{1,2})$/);
     if (dateOnlyMatch) {
       return {
         latDeg,
@@ -254,14 +534,34 @@ function resolveObservationParams(observationDate, latDeg, lonDeg, tzOffsetStr) 
         skipStarCounts: true,
       };
     }
-    const localDateTimeMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?$/);
+    const localDateTimeMatch = trimmed.match(
+      /^(-?\d{1,4}-\d{1,2}-\d{1,2})[T ](\d{1,2}:\d{2})(?::(\d{2})(?:\.(\d+))?)?$/
+    );
     if (localDateTimeMatch) {
+      const secPart = localDateTimeMatch[3] || "00";
+      const fracPart = localDateTimeMatch[4] ? `.${localDateTimeMatch[4]}` : "";
       return {
         latDeg,
         lonDeg,
         dateStr: localDateTimeMatch[1],
-        timeStr: `${localDateTimeMatch[2]}:${localDateTimeMatch[3] || "00"}`,
+        timeStr: `${localDateTimeMatch[2]}:${secPart}${fracPart}`,
         tzOffsetStr: fallbackTz,
+        skipStarCounts: true,
+      };
+    }
+    const zonedIsoMatch = trimmed.match(
+      /^(-?\d{1,4}-\d{1,2}-\d{1,2})[T ](\d{1,2}:\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2})$/i
+    );
+    if (zonedIsoMatch) {
+      const secPart = zonedIsoMatch[3] || "00";
+      const fracPart = zonedIsoMatch[4] ? `.${zonedIsoMatch[4]}` : "";
+      const explicitTz = zonedIsoMatch[5].toUpperCase() === "Z" ? "+00:00" : zonedIsoMatch[5];
+      return {
+        latDeg,
+        lonDeg,
+        dateStr: zonedIsoMatch[1],
+        timeStr: `${zonedIsoMatch[2]}:${secPart}${fracPart}`,
+        tzOffsetStr: explicitTz,
         skipStarCounts: true,
       };
     }
@@ -310,15 +610,9 @@ export function reconcileTropicalAndIau({
   obliquityDeg = null,
   catalogs = null,
 } = {}) {
-  const lon = strictMod360(eclLonDeg);
-  if (lon === null) return null;
-
-  const signIdx = Math.floor(lon / 30.0) % 12;
-  const sign = ZODIAC_SIGNS[signIdx];
-  const degInSign = lon - signIdx * 30.0;
-  const wholeDeg = Math.floor(degInSign);
-  const arcMin = Math.floor((degInSign - wholeDeg) * 60.0);
-  const degFormatted = `${wholeDeg}\u00b0${String(arcMin).padStart(2, "0")}'`;
+  const parts = lonToTropicalSignParts(eclLonDeg);
+  if (!parts) return null;
+  const { lon, sign, degInSign, degFormatted } = parts;
 
   const tropical = {
     signName: sign.name,
@@ -352,9 +646,14 @@ export function reconcileTropicalAndIau({
     equatorial,
   };
 
-  // Approximate cumulative axial precession since classical antiquity (~130 BCE)
+  // Approximate cumulative axial precession relative to classical antiquity reference (~130 BCE..290 CE)
   const tCenturies = (effectiveJdUtc - J2000_JD) / 36525.0;
-  const offsetDegApprox = Number((23.853 + 1.396971 * tCenturies).toFixed(2));
+  const rawOffsetDeg = 23.853 + 1.396971 * tCenturies;
+  const offsetDegApprox = Number(rawOffsetDeg.toFixed(2));
+  const absOffsetDeg = Math.abs(offsetDegApprox);
+  const precPhrase = offsetDegApprox >= 0
+    ? `~${absOffsetDeg.toFixed(1)}\u00b0 of axial precession since antiquity`
+    : `~${absOffsetDeg.toFixed(1)}\u00b0 of axial precession prior to the classical antiquity reference epoch (signed ${offsetDegApprox.toFixed(1)}\u00b0)`;
 
   const isOffset =
     astronomical.iauCode !== null
@@ -363,9 +662,9 @@ export function reconcileTropicalAndIau({
 
   let explanation;
   if (isOffset === true) {
-    explanation = `Tropical ${sign.name} (${degFormatted}, seasonal ecliptic wedge ${tropical.startDeg}\u00b0\u2013${tropical.endDeg}\u00b0) currently sits against the background IAU star constellation ${astronomical.iauName} (${astronomical.iauCode}) due to ~${offsetDegApprox.toFixed(1)}\u00b0 of axial precession since antiquity.`;
+    explanation = `Tropical ${sign.name} (${degFormatted}, seasonal ecliptic wedge ${tropical.startDeg}\u00b0\u2013${tropical.endDeg}\u00b0) currently sits against the background IAU star constellation ${astronomical.iauName} (${astronomical.iauCode}) due to ${precPhrase}.`;
   } else if (isOffset === false) {
-    explanation = `Tropical ${sign.name} (${degFormatted}, seasonal ecliptic wedge ${tropical.startDeg}\u00b0\u2013${tropical.endDeg}\u00b0) currently overlaps the background IAU star constellation ${astronomical.iauName} (${astronomical.iauCode}) within the ~${offsetDegApprox.toFixed(1)}\u00b0 precession frame.`;
+    explanation = `Tropical ${sign.name} (${degFormatted}, seasonal ecliptic wedge ${tropical.startDeg}\u00b0\u2013${tropical.endDeg}\u00b0) currently overlaps the background IAU star constellation ${astronomical.iauName} (${astronomical.iauCode}) within the ~${absOffsetDeg.toFixed(1)}\u00b0 precession frame.`;
   } else {
     explanation = `Tropical ${sign.name} (${degFormatted}, seasonal ecliptic wedge ${tropical.startDeg}\u00b0\u2013${tropical.endDeg}\u00b0); supply IAU boundary catalog to verify background star constellation.`;
   }
@@ -430,7 +729,22 @@ export function computeVerifiedTruthSnapshot({
     ? [...skyState.planets]
     : [...skyState.planets, computePluto(skyState.timeState, obsLatDeg)];
 
-  const liveNodes = computeLunarNodes(skyState.timeState.jdTt);
+  const liveNodesRaw = computeLunarNodes(skyState.timeState.jdTt);
+  const liveNodesPrev = computeLunarNodes(skyState.timeState.jdTt - 0.5);
+  const liveNodesNext = computeLunarNodes(skyState.timeState.jdTt + 0.5);
+  const liveNodeDlon = ((liveNodesNext.trueNorthLonDeg - liveNodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0;
+  const liveNodeIsRx = liveNodeDlon < 0.0;
+  const liveNodes = {
+    ...liveNodesRaw,
+    isRetrograde: liveNodeIsRx,
+    dLonDegPerDay: liveNodeDlon,
+  };
+
+  // Dynamic True Lunar Node velocity at birth epoch (matches astrology.js)
+  const natalNodesPrev = computeLunarNodes(natalChart.timeState.jdTt - 0.5);
+  const natalNodesNext = computeLunarNodes(natalChart.timeState.jdTt + 0.5);
+  const natalNodeDlon = ((natalNodesNext.trueNorthLonDeg - natalNodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0;
+  const natalNodeIsRx = natalNodeDlon < 0.0;
 
   // Reconcile Natal placements (10 planets + Lunar Nodes + Angles ONLY when !timeUnknown)
   const natalPlacements = [];
@@ -499,7 +813,8 @@ export function computeVerifiedTruthSnapshot({
       eclLonDeg: natalChart.northNodeSign.eclLonDeg,
       j2000Vec: natalChart.northNodeSign.j2000Vec,
       house: natalChart.northNodeSign.house,
-      isRetrograde: true,
+      isRetrograde: natalNodeIsRx,
+      dLonDegPerDay: natalNodeDlon,
     });
   }
   if (natalChart.southNodeSign) {
@@ -511,7 +826,8 @@ export function computeVerifiedTruthSnapshot({
       eclLonDeg: natalChart.southNodeSign.eclLonDeg,
       j2000Vec: natalChart.southNodeSign.j2000Vec,
       house: natalChart.southNodeSign.house,
-      isRetrograde: true,
+      isRetrograde: natalNodeIsRx,
+      dLonDegPerDay: natalNodeDlon,
     });
   }
 
@@ -557,7 +873,8 @@ export function computeVerifiedTruthSnapshot({
   }
 
   // Reconcile Live placements (Sun..Pluto) + exact Alt/Az + stereographic disc (u, v, r)
-  // Compute exact +1h ephemeris once for Applying vs Separating directionality (includes Moon!)
+  // Compute exact +1h ephemeris for fast bodies (incl. Moon) and +12h (0.5d) for slow outer
+  // planets (Saturn..Pluto) so slow bodies are NOT falsely marked "Stationary" in directionality!
   const nextHourTimeState = computeTimeState({
     jdUtc: skyState.timeState.jdUtc + 1.0 / 24.0,
     tzOffsetStr: obsTzOffsetStr,
@@ -571,7 +888,21 @@ export function computeVerifiedTruthSnapshot({
     nextHourBodies.map((nb) => [nb.name, toFiniteNumberOrNull(nb.eclLonDeg)])
   );
 
+  const next12hTimeState = computeTimeState({
+    jdUtc: skyState.timeState.jdUtc + 0.5,
+    tzOffsetStr: obsTzOffsetStr,
+    lonDeg: obsLonDeg,
+  });
+  const next12hBodies = [
+    ...computeSolarSystem(next12hTimeState, obsLatDeg),
+    computePluto(next12hTimeState, obsLatDeg),
+  ];
+  const next12hLonByName = new Map(
+    next12hBodies.map((nb) => [nb.name, toFiniteNumberOrNull(nb.eclLonDeg)])
+  );
+
   const livePlacements = [];
+  const liveNodePlacements = [];
   const liveByName = Object.create(null);
 
   for (const b of liveRawBodies) {
@@ -596,6 +927,11 @@ export function computeVerifiedTruthSnapshot({
       : null;
 
     const nextHourEclLonDeg = nextHourLonByName.get(b.name) ?? null;
+    const isSlowOuter = SLOW_OUTER_BODIES.has(b.name);
+    const directionDtDays = isSlowOuter ? 0.5 : 1.0 / 24.0;
+    const nextDirectionEclLonDeg = isSlowOuter
+      ? (next12hLonByName.get(b.name) ?? nextHourEclLonDeg)
+      : nextHourEclLonDeg;
     const transitHouse =
       !timeUnknown && natalChart.risingSign
         ? ((rec.tropical.signIndex - natalChart.risingSign.index + 12) % 12) + 1
@@ -610,6 +946,8 @@ export function computeVerifiedTruthSnapshot({
       isRetrograde: Boolean(b.isRetrograde),
       dLonDegPerDay: toFiniteNumberOrNull(b.dLonDegPerDay),
       nextHourEclLonDeg,
+      nextDirectionEclLonDeg,
+      directionDtDays,
       transitHouse,
       horizontal,
       disc,
@@ -622,6 +960,75 @@ export function computeVerifiedTruthSnapshot({
     };
     livePlacements.push(entry);
     liveByName[b.name] = entry;
+  }
+
+  // Reconcile Live True Lunar Nodes into `liveByName` & `liveNodePlacements`
+  // (keeping `livePlacements` strictly the 10 live bodies Sun..Pluto for backward compatibility)
+  const liveNodesNextHour = computeLunarNodes(skyState.timeState.jdTt + 1.0 / 24.0);
+  const liveNodesNext12h = computeLunarNodes(skyState.timeState.jdTt + 0.5);
+  const liveNodeSpecs = [
+    {
+      name: "North Node",
+      symbol: "\u260A",
+      entityIndex: ENTITY_SLOTS.NORTH_NODE,
+      eclLonDeg: liveNodes.trueNorthLonDeg,
+      nextHourEclLonDeg: liveNodesNextHour.trueNorthLonDeg,
+      nextDirectionEclLonDeg: liveNodesNext12h.trueNorthLonDeg,
+    },
+    {
+      name: "South Node",
+      symbol: "\u260B",
+      entityIndex: ENTITY_SLOTS.SOUTH_NODE,
+      eclLonDeg: liveNodes.trueSouthLonDeg,
+      nextHourEclLonDeg: liveNodesNextHour.trueSouthLonDeg,
+      nextDirectionEclLonDeg: liveNodesNext12h.trueSouthLonDeg,
+    },
+  ];
+  for (const ns of liveNodeSpecs) {
+    const rec = reconcileTropicalAndIau({
+      eclLonDeg: ns.eclLonDeg,
+      jdUtc: skyState.timeState.jdUtc,
+      obliquityDeg: skyState.timeState.obliquityDeg,
+      catalogs,
+    });
+    if (!rec) continue;
+    const horizontal = projectJ2000ToLiveAltAz(rec.astronomical.j2000Vec, skyState.skyMatrix);
+    const discProj = horizontal ? altAzToDisc(horizontal.altDeg, horizontal.azDeg) : null;
+    const disc = discProj
+      ? {
+          discU: discProj.u,
+          discV: discProj.v,
+          discR: discProj.r,
+          aboveHorizon: horizontal.aboveHorizon,
+        }
+      : null;
+    const transitHouse =
+      !timeUnknown && natalChart.risingSign
+        ? ((rec.tropical.signIndex - natalChart.risingSign.index + 12) % 12) + 1
+        : null;
+    const nodeEntry = {
+      name: ns.name,
+      symbol: ns.symbol,
+      category: "node",
+      isNatal: false,
+      entityIndex: ns.entityIndex,
+      isRetrograde: liveNodeIsRx,
+      dLonDegPerDay: liveNodeDlon,
+      nextHourEclLonDeg: toFiniteNumberOrNull(ns.nextHourEclLonDeg),
+      nextDirectionEclLonDeg: toFiniteNumberOrNull(ns.nextDirectionEclLonDeg),
+      directionDtDays: 0.5,
+      transitHouse,
+      horizontal,
+      disc,
+      ...rec,
+      consensusBody: CONSENSUS_BODIES[ns.name] || null,
+      consensusSign: CONSENSUS_SIGNS[rec.tropical.signName] || null,
+      consensusTransitHouse: transitHouse !== null ? (CONSENSUS_HOUSES[transitHouse] || null) : null,
+      fluency: null,
+      retrogradeContext: null,
+    };
+    liveNodePlacements.push(nodeEntry);
+    liveByName[ns.name] = nodeEntry;
   }
 
   // Evaluate active Live-to-Natal Aspects via single Compass Engine + Directionality + Tier 3
@@ -663,12 +1070,14 @@ export function computeVerifiedTruthSnapshot({
       const directionality = computeAspectDirectionality({
         lonA: liveP.tropical.eclLonDeg,
         lonB: natalP.tropical.eclLonDeg,
-        nextLonA: liveP.nextHourEclLonDeg,
+        nextLonA: liveP.nextDirectionEclLonDeg ?? liveP.nextHourEclLonDeg,
         nextLonB: natalP.tropical.eclLonDeg,
         exactAngleDeg: match.angle,
         bodyAName: liveP.name,
         bodyBName: natalP.name,
         bothNatal: false,
+        fixedB: true,
+        dtDays: liveP.directionDtDays ?? (1.0 / 24.0),
       });
 
       const consensusAspect = CONSENSUS_ASPECTS[match.name] || null;
@@ -793,6 +1202,7 @@ export function computeVerifiedTruthSnapshot({
     natalPlacements,
     natalByName,
     livePlacements,
+    liveNodePlacements,
     liveByName,
     activeTransits,
     natalAspects,
@@ -1231,13 +1641,26 @@ export function auditTruthClaims(claims, truthSnapshot, opts = {}) {
       }
     } else if (kind === "copy") {
       if (typeof claim.text === "string") {
-        // Law 3 copy check: applying astrological aspect words to any non-zodiac IAU constellation or fixed star
-        if (NON_ZODIAC_CONSTELLATION_NAMES_RE.test(claim.text) && ASPECT_WORDS_RE.test(claim.text)) {
+        // Law 3 copy check: applying astrological aspect words in direct grammatical association
+        // with any non-zodiac IAU constellation or fixed star (without false-positiving on sky landmarks)
+        if (hasLaw3ConstellationAspectCopy(claim.text)) {
           recordDefect(
             i,
             "LAW3_CONSTELLATION_OR_STAR_ASPECT",
             `Claim #${i} copy attaches an astrological aspect term to a fixed IAU constellation or star (Law 3 violation).`,
             claim
+          );
+        }
+
+        // Explicit planetary sign verification in prose copy against verified truthSnapshot
+        const signMismatches = findCopySignMismatches(claim.text, truthSnapshot);
+        for (const mm of signMismatches) {
+          recordDefect(
+            i,
+            "COPY_SIGN_MISMATCH",
+            `Claim #${i} copy asserts ${mm.scope === "live" ? "Live " : (mm.scope === "natal" ? "Natal " : "")}${mm.body} in ${mm.claimedSign}, but verified ephemeris is ${mm.expectedSign}${mm.degFormatted ? ` (${mm.degFormatted})` : ""}.`,
+            claim,
+            { expected: mm.expectedSign, actual: mm.claimedSign, body: mm.body }
           );
         }
       }

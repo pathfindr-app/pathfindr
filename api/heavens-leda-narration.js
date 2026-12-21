@@ -23,6 +23,7 @@ const {
   synthesizeLedaSpeech,
   transcribeWordTimings,
   polishPersonalizedScript,
+  validateScriptAgainstChartFacts,
 } = require('../heavens/server/gemini-audio.cjs');
 const { alignBeatsToWordTimings } = require('../heavens/server/beat-aligner.cjs');
 const {
@@ -339,8 +340,39 @@ function createNarrationHandler(deps = {}) {
         throw err;
       }
 
+      const requireAlignedBeats = Boolean(alignBeats && beatAnchors.length > 0);
+      const rawScriptHash = sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\n${rawScript}`);
+
+      // 1. Check ephemeral zero-PII audio cache BEFORE running/billing polish or cold TTS
+      const rawCached = await store.lookupAudioCache({
+        cacheKey,
+        scriptHash: rawScriptHash,
+        voiceId,
+        requireAlignedBeats,
+      });
+      if (rawCached) {
+        return reply(200, {
+          ok: true,
+          mode: 'voiced_instrument',
+          cacheHit: true,
+          coalesced: false,
+          cacheKey: rawCached.cacheKey,
+          clipId,
+          voice: LOCKED_VOICE_NAME,
+          polished: false,
+          finalScript: rawScript,
+          audioUrl: rawCached.audioUrl,
+          mimeType: rawCached.mimeType,
+          durationSec: rawCached.durationSec,
+          wordTimings: rawCached.wordTimings,
+          alignedBeats: rawCached.alignedBeats,
+          expiresAt: rawCached.expiresAt,
+        });
+      }
+
       // Optional fact-locked warm conversational polish via Gemini 4 Hydrogen
-      // Strictly restricted to owner preview key or Daily Oracle tier with explicit server opt-in
+      // Strictly restricted to owner preview key or Daily Oracle tier with explicit server opt-in.
+      // Only consumes polish allowance if polish actually runs, succeeds, and passes QA fact-lock.
       let finalScript = rawScript;
       let polishMeta = { polished: false, reason: 'disabled' };
       const allowPolish = Boolean(
@@ -350,7 +382,39 @@ function createNarrationHandler(deps = {}) {
         )
       );
       if (allowPolish) {
-        if (!authCtx?.isPreviewKey) {
+        const anchorPhraseList = beatAnchors.map((b) => b.anchorPhrase).filter(Boolean);
+        polishMeta = await polishFn({
+          script: rawScript,
+          chartFacts: body.chartFacts || null,
+          anchorPhrases: anchorPhraseList,
+          apiKey: deps.apiKey,
+          fetchImpl: deps.fetchImpl,
+        });
+        const candidateScript = String(polishMeta?.script || '').trim() || rawScript;
+        if (polishMeta?.polished && candidateScript !== rawScript) {
+          // Server-side QA fact-lock enforcement on polished output when chartFacts is provided
+          if (body.chartFacts && typeof body.chartFacts === 'object') {
+            const qaCheck = validateScriptAgainstChartFacts(candidateScript, {
+              original: rawScript,
+              chartFacts: body.chartFacts,
+              anchorPhrases: anchorPhraseList,
+              checkLengthDrift: true,
+            });
+            if (!qaCheck.ok) {
+              finalScript = rawScript;
+              polishMeta = { polished: false, reason: `qa_fact_lock_reverted:${qaCheck.reason}` };
+            } else {
+              finalScript = candidateScript;
+            }
+          } else {
+            finalScript = candidateScript;
+          }
+        } else {
+          finalScript = rawScript;
+          polishMeta = { polished: false, reason: polishMeta?.reason || 'unmodified' };
+        }
+
+        if (polishMeta.polished && !authCtx?.isPreviewKey && consumeAllowanceFn) {
           await consumeAllowanceFn({
             authCtx,
             endpoint: 'heavens-leda-narration',
@@ -359,43 +423,40 @@ function createNarrationHandler(deps = {}) {
             costMicrocents: 5000,
           });
         }
-        polishMeta = await polishFn({
-          script: rawScript,
-          chartFacts: body.chartFacts || null,
-          anchorPhrases: beatAnchors.map((b) => b.anchorPhrase).filter(Boolean),
-          apiKey: deps.apiKey,
-          fetchImpl: deps.fetchImpl,
-        });
-        finalScript = polishMeta.script || rawScript;
       }
 
-      const scriptHash = sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\n${finalScript}`);
-      const requireAlignedBeats = Boolean(alignBeats && beatAnchors.length > 0);
+      const scriptHash = finalScript === rawScript
+        ? rawScriptHash
+        : sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\n${finalScript}`);
       const flightKey = `${cacheKey}|${scriptHash}|${voiceId}|${requireAlignedBeats ? 'aligned' : 'raw'}`;
 
-      // 1. Check ephemeral zero-PII audio cache (prevents unaligned cache poisoning)
-      const cached = await store.lookupAudioCache({
-        cacheKey,
-        scriptHash,
-        voiceId,
-        requireAlignedBeats,
-      });
-      if (cached) {
-        return reply(200, {
-          ok: true,
-          mode: 'voiced_instrument',
-          cacheHit: true,
-          coalesced: false,
-          cacheKey: cached.cacheKey,
-          clipId,
-          voice: LOCKED_VOICE_NAME,
-          audioUrl: cached.audioUrl,
-          mimeType: cached.mimeType,
-          durationSec: cached.durationSec,
-          wordTimings: cached.wordTimings,
-          alignedBeats: cached.alignedBeats,
-          expiresAt: cached.expiresAt,
+      // If polish produced a distinct script, check cache for that polished scriptHash as well
+      if (scriptHash !== rawScriptHash) {
+        const polishedCached = await store.lookupAudioCache({
+          cacheKey,
+          scriptHash,
+          voiceId,
+          requireAlignedBeats,
         });
+        if (polishedCached) {
+          return reply(200, {
+            ok: true,
+            mode: 'voiced_instrument',
+            cacheHit: true,
+            coalesced: false,
+            cacheKey: polishedCached.cacheKey,
+            clipId,
+            voice: LOCKED_VOICE_NAME,
+            polished: polishMeta.polished,
+            finalScript,
+            audioUrl: polishedCached.audioUrl,
+            mimeType: polishedCached.mimeType,
+            durationSec: polishedCached.durationSec,
+            wordTimings: polishedCached.wordTimings,
+            alignedBeats: polishedCached.alignedBeats,
+            expiresAt: polishedCached.expiresAt,
+          });
+        }
       }
 
       // 2. Single-flight coalesce concurrent cold synthesis for the exact same key (<45s budget)
@@ -487,29 +548,47 @@ function createNarrationHandler(deps = {}) {
           (wordTimings.length ? Number((wordTimings[wordTimings.length - 1].endSec + 0.35).toFixed(2)) : null);
 
         // 4. Upload to anonymous ephemeral Storage path & return fresh signed URL
-        // Guard T3-B1: never persist 0%-matched/failed alignment into cache when beatAnchors were requested!
-        const cacheableAlignedBeats =
-          alignmentStats && alignmentStats.alignmentRatio < 0.6 ? [] : alignedBeats;
-        const delivery = await store.storeAudioAndCache({
-          cacheKey,
-          scriptHash,
-          voiceId,
-          audioBuffer: synth.audioBuffer,
-          mimeType: synth.mimeType,
-          durationSec: finalDurationSec,
-          wordTimings,
-          alignedBeats: cacheableAlignedBeats,
-        });
+        // Guard T3-B1: when beatAnchors were requested and alignmentRatio < 0.6,
+        // skip persistent Storage upload & DB cache write (zero orphaned WAV blobs or
+        // unusable cache rows), while still returning the audio cleanly for playback!
+        const alignmentHealthy =
+          !requireAlignedBeats || !alignmentStats || alignmentStats.alignmentRatio >= 0.6;
+        if (alignmentHealthy) {
+          const delivery = await store.storeAudioAndCache({
+            cacheKey,
+            scriptHash,
+            voiceId,
+            audioBuffer: synth.audioBuffer,
+            mimeType: synth.mimeType,
+            durationSec: finalDurationSec,
+            wordTimings,
+            alignedBeats,
+          });
 
+          return {
+            cacheHit: false,
+            cacheSkipped: false,
+            audioUrl: delivery.audioUrl,
+            mimeType: delivery.mimeType,
+            durationSec: finalDurationSec,
+            wordTimings,
+            alignedBeats,
+            alignmentStats,
+            expiresAt: delivery.expiresAt,
+          };
+        }
+
+        const inlineAudioUrl = `data:${synth.mimeType || 'audio/wav'};base64,${synth.audioBuffer.toString('base64')}`;
         return {
           cacheHit: false,
-          audioUrl: delivery.audioUrl,
-          mimeType: delivery.mimeType,
+          cacheSkipped: true,
+          audioUrl: inlineAudioUrl,
+          mimeType: synth.mimeType || 'audio/wav',
           durationSec: finalDurationSec,
           wordTimings,
           alignedBeats,
           alignmentStats,
-          expiresAt: delivery.expiresAt,
+          expiresAt: null,
         };
       });
 
@@ -517,11 +596,13 @@ function createNarrationHandler(deps = {}) {
         ok: true,
         mode: 'voiced_instrument',
         cacheHit: Boolean(synthResult.cacheHit),
+        cacheSkipped: Boolean(synthResult.cacheSkipped),
         coalesced: Boolean(coalesced),
         cacheKey,
         clipId,
         voice: LOCKED_VOICE_NAME,
         polished: polishMeta.polished,
+        finalScript,
         audioUrl: synthResult.audioUrl,
         mimeType: synthResult.mimeType,
         durationSec: synthResult.durationSec,

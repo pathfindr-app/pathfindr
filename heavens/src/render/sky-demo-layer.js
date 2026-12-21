@@ -1796,55 +1796,13 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       rxPhase = "forward_out";
     }
 
-    // Compute a horizon-independent 3D J2000 perpendicular S-wave axis once on the unit sphere so
-    // rotating the sky NEVER flips or snaps the retrograde S-loop when stations cross the horizon!
-    const vA3 = path[sRx] || path[0];
-    const vB3 = path[sDir] || path[n - 1];
-    const chord3 = [vB3[0] - vA3[0], vB3[1] - vA3[1], vB3[2] - vA3[2]];
-    const chordLen3 = Math.hypot(chord3[0], chord3[1], chord3[2]);
-    let perp3 = null;
-    let boostRad = 0.0;
-    if (chordLen3 > 1e-4) {
-      const mid3 = [0.5 * (vA3[0] + vB3[0]), 0.5 * (vA3[1] + vB3[1]), 0.5 * (vA3[2] + vB3[2])];
-      const cx = mid3[1] * chord3[2] - mid3[2] * chord3[1];
-      const cy = mid3[2] * chord3[0] - mid3[0] * chord3[2];
-      const cz = mid3[0] * chord3[1] - mid3[1] * chord3[0];
-      const cLen = Math.hypot(cx, cy, cz);
-      if (cLen > 1e-5) {
-        perp3 = [cx / cLen, cy / cLen, cz / cLen];
-        let maxPerp3 = 0.0;
-        for (let i = 0; i < n; i++) {
-          const pi = path[i];
-          const dp = Math.abs(
-            (pi[0] - vA3[0]) * perp3[0] +
-            (pi[1] - vA3[1]) * perp3[1] +
-            (pi[2] - vA3[2]) * perp3[2]
-          );
-          if (dp > maxPerp3) maxPerp3 = dp;
-        }
-        // Boost 3D S-wave legibility on the full 1.0x unclipped instrument disc so backward loop vs
-        // Station Direct forward resumption is unmistakable at a glance!
-        const targetPerp3 = Math.min(0.105, Math.max(0.052, chordLen3 * 0.44));
-        if (maxPerp3 < targetPerp3) boostRad = targetPerp3 - maxPerp3;
-      }
-    }
-
-    // Project all 90 J2000 orbital samples (with horizon-invariant 3D S-ribbon offset) through live skyMatrix
+    // Project all J2000 orbital samples directly through live skyMatrix at their TRUE
+    // astronomical sky coordinates (zero synthetic perpendicular S-wave detour away from stars!).
     const projPts = new Array(n);
     for (let i = 0; i < n; i++) {
       const p = path[i];
-      let vx = p[0], vy = p[1], vz = p[2];
-      if (perp3 && boostRad > 1e-5) {
-        const u = i / (n - 1);
-        const sWave = Math.sin((u - 0.5) * Math.PI * 2.0) * boostRad;
-        vx += perp3[0] * sWave;
-        vy += perp3[1] * sWave;
-        vz += perp3[2] * sWave;
-        const len = Math.hypot(vx, vy, vz) || 1.0;
-        vx /= len; vy /= len; vz /= len;
-      }
       projPts[i] = {
-        ...projectVecThroughSky([vx, vy, vz], M),
+        ...projectVecThroughSky([p[0], p[1], p[2]], M),
         isRx: Boolean(p[3]),
       };
     }
@@ -2070,65 +2028,264 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     }
   }
 
+  const HOUSE_ROMAN_LABELS = Object.freeze([
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
+  ]);
+
+  const VECTOR_GLYPH_STROKES = Object.freeze({
+    I: [
+      [[0.0, -0.5], [0.0, 0.5]],
+      [[-0.24, 0.5], [0.24, 0.5]],
+      [[-0.24, -0.5], [0.24, -0.5]],
+    ],
+    V: [
+      [[-0.38, 0.5], [0.0, -0.5]],
+      [[0.0, -0.5], [0.38, 0.5]],
+    ],
+    X: [
+      [[-0.36, 0.5], [0.36, -0.5]],
+      [[-0.36, -0.5], [0.36, 0.5]],
+    ],
+    A: [
+      [[-0.38, -0.5], [0.0, 0.5]],
+      [[0.0, 0.5], [0.38, -0.5]],
+      [[-0.22, -0.1], [0.22, -0.1]],
+    ],
+    S: [
+      [[0.34, 0.36], [0.08, 0.5]],
+      [[0.08, 0.5], [-0.26, 0.38]],
+      [[-0.26, 0.38], [-0.32, 0.16]],
+      [[-0.32, 0.16], [0.32, -0.14]],
+      [[0.32, -0.14], [0.26, -0.40]],
+      [[0.26, -0.40], [-0.08, -0.5]],
+      [[-0.08, -0.5], [-0.34, -0.36]],
+    ],
+    C: [
+      [[0.36, 0.34], [0.08, 0.5]],
+      [[0.08, 0.5], [-0.26, 0.36]],
+      [[-0.26, 0.36], [-0.36, 0.0]],
+      [[-0.36, 0.0], [-0.26, -0.36]],
+      [[-0.26, -0.36], [0.08, -0.5]],
+      [[0.08, -0.5], [0.36, -0.34]],
+    ],
+    D: [
+      [[-0.34, -0.5], [-0.34, 0.5]],
+      [[-0.34, 0.5], [0.10, 0.5]],
+      [[0.10, 0.5], [0.36, 0.22]],
+      [[0.36, 0.22], [0.36, -0.22]],
+      [[0.36, -0.22], [0.10, -0.5]],
+      [[0.10, -0.5], [-0.34, -0.5]],
+    ],
+    M: [
+      [[-0.40, -0.5], [-0.40, 0.5]],
+      [[-0.40, 0.5], [0.0, -0.04]],
+      [[0.0, -0.04], [0.40, 0.5]],
+      [[0.40, 0.5], [0.40, -0.5]],
+    ],
+  });
+
+  function drawVectorTag(text, xM, yM, charH, rgb, alpha) {
+    if (!text || alpha < 0.04) return;
+    const str = String(text).toUpperCase();
+    const charW = charH * 0.78;
+    const gap = charH * 0.26;
+    const totalW = str.length * charW + Math.max(0, str.length - 1) * gap;
+    const xStart = xM - totalW * 0.5 + charW * 0.5;
+    const hw = Math.max(0.00014, charH * 0.055);
+    for (let i = 0; i < str.length; i++) {
+      const strokes = VECTOR_GLYPH_STROKES[str[i]];
+      if (!strokes) continue;
+      const cxChar = xStart + i * (charW + gap);
+      for (let s = 0; s < strokes.length; s++) {
+        const [a, b] = strokes[s];
+        buf.addSegment(
+          cxChar + a[0] * charW, yM + a[1] * charH,
+          cxChar + b[0] * charW, yM + b[1] * charH,
+          hw,
+          rgb,
+          alpha
+        );
+      }
+    }
+  }
+
   /**
-   * Animated 12-House Horizon & Wheel overlay (Lesson I Step 4: local horizon dividing the sky into 12 Houses).
+   * Animated 12-House Ecliptic Horizon & Meridian overlay (Lesson I Step 4):
+   * Projects true Whole-Sign / Equal House ecliptic cusp longitudes (`ascLonDeg + h * 30`)
+   * onto the live precessed above-horizon Ecliptic for BOTH Northern & Southern Hemispheres,
+   * marks exact ASC (East horizon), DSC (West horizon), and MC (Local Meridian using `spec.mcLonDeg`),
+   * labels visible houses (VII..XII) cleanly along the ecliptic arc, and indicates underground
+   * houses (I..VI) subtly along the lower horizon rim without drawing fake spokes across the sky dome!
    */
   function renderHousesMode(spec, M, tSec) {
     const pulse = 0.84 + 0.16 * Math.sin(tSec * 2.1);
     const cx = SHEET.discCxM;
     const cy = SHEET.discCyM;
     const R = SHEET.discRM * 0.982;
+    const cyanCol = resolveLiveCyanRgb(currentPresetId);
 
     // 1. High-visibility gold local horizon ring
     buf.addRing(cx, cy, R, 0.00046, COL_GOLD, 0.88 * pulse, 96);
     buf.addRing(cx, cy, R * 0.972, 0.00020, COL_GOLD, 0.42, 96);
 
-    // Resolve exact Ascendant rim azimuth so 3D House spokes lock 1:1 with the Exterior Brass 12-House Collar!
-    let baseAng = Math.PI;
-    let pAsc = null;
     const ascLonDeg = toFiniteNumberOrNull(spec.ascLonDeg);
-    if (ascLonDeg !== null) {
-      const vAsc = eclipticLonToUnitVec(ascLonDeg);
-      pAsc = vAsc ? projectVecThroughSky(vAsc, M) : null;
-      if (pAsc) {
-        const dx = (pAsc.visible ? pAsc.xM : pAsc.rimXM) - cx;
-        const dy = (pAsc.visible ? pAsc.yM : pAsc.rimYM) - cy;
-        if (Math.hypot(dx, dy) > 0.015) {
-          baseAng = Math.atan2(dy, dx);
+    if (ascLonDeg === null) {
+      // Noon-chart / time-unknown honesty: draw local horizon ring only; never fabricate house cusps.
+      return;
+    }
+
+    const dscLonDeg = mod360(ascLonDeg + 180.0);
+    const mcLonDeg = toFiniteNumberOrNull(spec.mcLonDeg);
+
+    const vAsc = eclipticLonToUnitVec(ascLonDeg);
+    const vDsc = eclipticLonToUnitVec(dscLonDeg);
+    const vMc = mcLonDeg !== null ? eclipticLonToUnitVec(mcLonDeg) : null;
+    const pAsc = vAsc ? projectVecThroughSky(vAsc, M) : null;
+    const pDsc = vDsc ? projectVecThroughSky(vDsc, M) : null;
+    const pMc = vMc ? projectVecThroughSky(vMc, M) : null;
+
+    // 2. Project all 12 ecliptic house cusps (`ascLonDeg + h * 30`) along the real Ecliptic.
+    //    Above-horizon houses (typically VII..XII in both hemispheres) draw curved ecliptic house arcs,
+    //    transverse caliper cusp gates, and engraved Roman numerals; underground houses (I..VI) render
+    //    only as subtle horizon-rim azimuth ticks so underground sectors never cut across the sky dome!
+    const revealCount = Math.min(12, Math.max(1, Math.floor(1 + (tSec / 0.22))));
+    let visibleHouseSeq = 0;
+
+    for (let h = 0; h < 12; h++) {
+      const cuspLon = mod360(ascLonDeg + h * 30.0);
+      const midLon = mod360(cuspLon + 15.0);
+      const vCusp = eclipticLonToUnitVec(cuspLon);
+      const vMid = eclipticLonToUnitVec(midLon);
+      const vMidNext = eclipticLonToUnitVec(mod360(midLon + 1.0));
+      const pCusp = vCusp ? projectVecThroughSky(vCusp, M) : null;
+      const pMid = vMid ? projectVecThroughSky(vMid, M) : null;
+      const pMidNext = vMidNext ? projectVecThroughSky(vMidNext, M) : null;
+
+      const isAboveHorizon = Boolean(pMid && pMid.visible && pMid.enuZ > 0.005);
+
+      if (isAboveHorizon) {
+        const orderIdx = visibleHouseSeq++;
+        if (orderIdx >= revealCount) continue;
+        const arcT = easeOutCubic(Math.min(1.0, Math.max(0.0, (tSec - orderIdx * 0.18) / 0.48)));
+        const isAngular = (h % 3 === 0);
+        const arcCol = isAngular ? COL_GOLD : cyanCol;
+
+        // Curved ecliptic house arc + soft luminous band along the true precessed Ecliptic
+        if (arcT > 0.04) {
+          const spanDeg = 30.0 * arcT;
+          drawEclipticArcSigned(cuspLon, spanDeg, M, 0.00145, arcCol, (isAngular ? 0.20 : 0.14) * pulse, 24);
+          drawEclipticArcSigned(cuspLon, spanDeg, M, isAngular ? 0.00044 : 0.00032, arcCol, (isAngular ? 0.94 : 0.80), 24);
+          drawEclipticDegreeTicks(cuspLon, spanDeg, M, arcCol, 10, 30, 0.72, COL_GOLD);
+        }
+
+        // Transverse caliper boundary gate at visible house cusp along true ecliptic normal
+        if (pCusp && pCusp.visible && pCusp.enuZ > 0.01) {
+          const vCuspNext = eclipticLonToUnitVec(mod360(cuspLon + 1.0));
+          const pCuspNext = vCuspNext ? projectVecThroughSky(vCuspNext, M) : null;
+          if (pCuspNext && pCuspNext.visible) {
+            const dx = pCuspNext.xM - pCusp.xM;
+            const dy = pCuspNext.yM - pCusp.yM;
+            const dLen = Math.hypot(dx, dy);
+            if (dLen > 1e-6) {
+              const nx = -dy / dLen;
+              const ny = dx / dLen;
+              const gateHalf = isAngular ? 0.0072 : 0.0052;
+              buf.addGlowSegment(
+                pCusp.xM - nx * gateHalf, pCusp.yM - ny * gateHalf,
+                pCusp.xM + nx * gateHalf, pCusp.yM + ny * gateHalf,
+                isAngular ? 0.00036 : 0.00024,
+                isAngular ? COL_GOLD : cyanCol,
+                0.92 * arcT
+              );
+              buf.addDiamond(pCusp.xM, pCusp.yM, isAngular ? 0.0032 : 0.0022, 0.00024, COL_GOLD, 0.94 * arcT, true);
+            }
+          }
+        }
+
+        // Engraved Roman numeral (`VII`..`XII`) offset cleanly from the ecliptic rail toward disc interior
+        if (arcT > 0.55 && pMid && pMidNext && pMidNext.visible) {
+          const dx = pMidNext.xM - pMid.xM;
+          const dy = pMidNext.yM - pMid.yM;
+          const dLen = Math.hypot(dx, dy) || 1.0;
+          let nx = -dy / dLen;
+          let ny = dx / dLen;
+          // Orient normal toward zenith/disc center so labels never clip off the horizon rim in either hemisphere
+          const toCenterX = cx - pMid.xM;
+          const toCenterY = cy - pMid.yM;
+          if (nx * toCenterX + ny * toCenterY < 0) {
+            nx = -nx;
+            ny = -ny;
+          }
+          const lblOff = 0.0115;
+          const lx = pMid.xM + nx * lblOff;
+          const ly = pMid.yM + ny * lblOff;
+          if (Math.hypot(lx - cx, ly - cy) < R * 0.93) {
+            drawVectorTag(HOUSE_ROMAN_LABELS[h], lx, ly, 0.0052, isAngular ? COL_GOLD : COL_WHITE_HOT, 0.90 * arcT);
+          }
+        }
+      } else if (pCusp) {
+        // Underground houses (I..VI): subtle short horizon-rim tick only — NEVER draw lines across the visible sky dome!
+        const rx = pCusp.rimXM - cx;
+        const ry = pCusp.rimYM - cy;
+        const rLen = Math.hypot(rx, ry);
+        if (rLen > 0.01) {
+          const ux = rx / rLen;
+          const uy = ry / rLen;
+          const tickIn = R * 0.962;
+          const tickOut = R * 0.996;
+          buf.addSegment(
+            cx + ux * tickIn, cy + uy * tickIn,
+            cx + ux * tickOut, cy + uy * tickOut,
+            0.00020,
+            COL_GOLD_SOFT,
+            0.42
+          );
         }
       }
     }
 
-    // 2. Twelve 30° House divisions sweeping sequentially counter-clockwise from Eastern Horizon (1st -> 4th -> 7th -> 10th)!
-    const revealCount = Math.min(12, Math.max(1, Math.floor(1 + (tSec / 0.24))));
-    for (let h = 0; h < revealCount; h++) {
-      const ang = baseAng + (h * Math.PI) / 6;
-      const ca = Math.cos(ang);
-      const sa = Math.sin(ang);
-      const isCardinal = h % 3 === 0;
-      const spokeT = Math.min(1.0, Math.max(0.0, (tSec - h * 0.20) / 0.42));
-      const lenFrac = easeOutCubic(spokeT);
-      const rIn = isCardinal ? 0.014 : 0.026;
-      const rOut = rIn + (R - rIn) * lenFrac;
-      const x0 = cx + ca * rIn;
-      const y0 = cy + sa * rIn;
-      const x1 = cx + ca * rOut;
-      const y1 = cy + sa * rOut;
-      if (isCardinal) {
-        buf.addGlowSegment(x0, y0, x1, y1, 0.00040, COL_GOLD, 0.92 * pulse);
-        if (lenFrac > 0.85) buf.addDiamond(cx + ca * R, cy + sa * R, 0.0038, 0.00030, COL_GOLD, 0.98, true);
-      } else {
-        buf.addDashedSegment(x0, y0, x1, y1, 0.0046, 0.0030, 0.00028, COL_CYAN, 0.78, true);
-        if (lenFrac > 0.85) buf.addDiamond(cx + ca * R, cy + sa * R, 0.0022, 0.00024, COL_GOLD, 0.82, true);
+    // 3. True Eastern Horizon Ascendant (ASC) marker & spotlight reticle
+    if (pAsc) {
+      const ax = pAsc.visible ? pAsc.xM : pAsc.rimXM;
+      const ay = pAsc.visible ? pAsc.yM : pAsc.rimYM;
+      buf.addSpotlightReticle(ax, ay, COL_GOLD, tSec, 0.98);
+      buf.addDiamond(ax, ay, 0.0040, 0.00032, COL_GOLD, 0.98, true);
+      if (pAsc.visible) {
+        buf.addPulsingBeacon(ax, ay, cyanCol, tSec, 0.0, 0.92);
       }
+      const inX = cx - ax;
+      const inY = cy - ay;
+      const inL = Math.hypot(inX, inY) || 1.0;
+      drawVectorTag("ASC", ax + (inX / inL) * 0.0145, ay + (inY / inL) * 0.0145, 0.0050, COL_GOLD, 0.95);
     }
 
-    // 3. Eastern Horizon (Ascendant / 1st House) spotlight reticle locked to exact Ascendant azimuth!
-    buf.addSpotlightReticle(cx + Math.cos(baseAng) * R, cy + Math.sin(baseAng) * R, COL_GOLD, tSec, 0.98);
+    // 4. True Western Horizon Descendant (DSC) marker
+    if (pDsc) {
+      const dxM = pDsc.visible ? pDsc.xM : pDsc.rimXM;
+      const dyM = pDsc.visible ? pDsc.yM : pDsc.rimYM;
+      buf.addDiamond(dxM, dyM, 0.0038, 0.00030, COL_GOLD, 0.94, true);
+      buf.addRing(dxM, dyM, 0.0064, 0.00024, COL_GOLD, 0.72 * pulse, 28);
+      const inX = cx - dxM;
+      const inY = cy - dyM;
+      const inL = Math.hypot(inX, inY) || 1.0;
+      drawVectorTag("DSC", dxM + (inX / inL) * 0.0145, dyM + (inY / inL) * 0.0145, 0.0050, COL_GOLD, 0.88);
+    }
 
-    // 4. Optional natal Ascendant degree marker on the live Ecliptic
-    if (pAsc && pAsc.visible) {
-      buf.addPulsingBeacon(pAsc.xM, pAsc.yM, resolveLiveCyanRgb(currentPresetId), tSec, 1.0, 0.96);
+    // 5. True Midheaven (MC) on the Local Meridian (`spec.mcLonDeg` — NEVER ignored!)
+    if (pMc) {
+      const mx = pMc.visible ? pMc.xM : pMc.rimXM;
+      const my = pMc.visible ? pMc.yM : pMc.rimYM;
+      // Subtle local meridian vertical tick anchoring MC onto the observer's N-S meridian (`x = cx`)
+      if (pMc.visible) {
+        const meridHalf = 0.012;
+        buf.addGlowSegment(mx, my - meridHalf, mx, my + meridHalf, 0.00030, COL_GOLD, 0.78 * pulse);
+        buf.addSpotlightReticle(mx, my, COL_GOLD, tSec, 0.96);
+        buf.addDiamond(mx, my, 0.0040, 0.00032, COL_WHITE_HOT, 0.96, true);
+        const mcOffY = my >= cy ? -0.013 : 0.013;
+        drawVectorTag("MC", mx, my + mcOffY, 0.0052, COL_GOLD, 0.96);
+      } else {
+        buf.addDiamond(mx, my, 0.0034, 0.00028, COL_GOLD, 0.82, true);
+      }
     }
   }
 

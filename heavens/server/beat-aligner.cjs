@@ -22,6 +22,38 @@ const SPOKEN_ORDINALS = Object.freeze({
   thirtyfirst: '31',
 });
 
+const SPOKEN_CARDINALS = Object.freeze({
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
+  six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+  eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15',
+  sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+  twenty: '20', thirty: '30', forty: '40', fifty: '50',
+  sixty: '60', seventy: '70', eighty: '80', ninety: '90',
+});
+
+const COMPOUND_TENS = Object.freeze({
+  twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+});
+
+const COMPOUND_ONES = Object.freeze({
+  one: 1, two: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9,
+});
+
+// Astronomical keywords that must NEVER fuzzy-prefix-match distinct words
+// (e.g. "plan" != "planet", "libra" != "library", "station" != "static",
+// "star" != "start", "sun" != "sunday").
+const STRICT_ASTRO_KEYWORDS = new Set([
+  'sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'earth',
+  'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'scorpius',
+  'sagittarius', 'capricorn', 'capricornus', 'aquarius', 'pisces', 'ophiuchus',
+  'star', 'stars', 'planet', 'planets', 'station', 'stations', 'retrograde', 'direct',
+  'conjunction', 'sextile', 'square', 'trine', 'opposition', 'aspect', 'aspects',
+  'house', 'houses', 'rising', 'ascendant', 'midheaven', 'ecliptic', 'horizon', 'zodiac',
+  'degree', 'degrees', 'north', 'south', 'east', 'west',
+]);
+
 /**
  * Parse a protobuf duration string ("12.345s"), clock string ("00:19.24" or
  * "01:02:03.5"), or numeric seconds value into finite seconds.
@@ -60,8 +92,10 @@ function parseDurationSec(raw) {
 }
 
 /**
- * Normalize a single token: strip accents for resilient matching, fold numeric
- * ordinals ("14th" -> "14", "1st" -> "1") and spelled ordinals ("fourteenth" -> "14").
+ * Normalize a single token: strip accents for resilient matching, fold plural
+ * "degrees" -> "degree", fold numeric ordinals ("14th" -> "14", "1st" -> "1"),
+ * spelled ordinals ("fourteenth" -> "14"), and common spoken cardinals
+ * ("sixty" -> "60", "ninety" -> "90", etc.).
  */
 function normalizeToken(tok) {
   let t = String(tok || '')
@@ -70,21 +104,30 @@ function normalizeToken(tok) {
     .toLowerCase()
     .trim();
   if (!t) return '';
+  if (t === 'degrees') return 'degree';
   const ordNum = t.match(/^(\d{1,2})(?:st|nd|rd|th)$/);
   if (ordNum) return ordNum[1];
   if (SPOKEN_ORDINALS[t]) return SPOKEN_ORDINALS[t];
+  if (SPOKEN_CARDINALS[t]) return SPOKEN_CARDINALS[t];
   return t;
 }
 
 /**
- * Unicode-safe word tokenizer supporting accented Latin, CJK, degrees,
- * contractions, possessives, and ordinal date forms ("April 14th" <-> "April 14").
+ * Unicode-safe word tokenizer supporting accented Latin, CJK, degrees/degree,
+ * contractions, possessives, ordinal date forms ("April 14th" <-> "April 14"),
+ * and spoken aspect/degree cardinals ("one hundred twenty degrees" <-> "120°").
  */
 function tokenizeWords(text) {
   const cleaned = String(text || '')
     .replace(/\u00b0/g, ' degree ')
     .replace(/[\u2018\u2019']/g, '')
+    .replace(/\b(?:one|a)\s+hundred(?:\s+and)?\s+twenty\b/gi, ' 120 ')
+    .replace(/\b(?:one|a)\s+hundred(?:\s+and)?\s+eighty\b/gi, ' 180 ')
     .replace(/\b(twenty|thirty)[\s-]+(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth)\b/gi, '$1$2')
+    .replace(
+      /\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/gi,
+      (_, tens, ones) => String((COMPOUND_TENS[tens.toLowerCase()] || 0) + (COMPOUND_ONES[ones.toLowerCase()] || 0))
+    )
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
   if (!cleaned) return [];
@@ -132,9 +175,14 @@ function normalizeWordTimings(rawTimings) {
 function softEq(a, b) {
   if (a === b) return true;
   if (!a || !b) return false;
-  if (a.length >= 4 && b.length >= 4) {
-    if (a.startsWith(b.slice(0, 4)) && Math.abs(a.length - b.length) <= 3) return true;
-    if (b.startsWith(a.slice(0, 4)) && Math.abs(a.length - b.length) <= 3) return true;
+  // Never fuzzy-match distinct numbers (e.g. "2026" != "2027", "120" != "12")
+  if (/^\d+$/.test(a) || /^\d+$/.test(b)) return false;
+  // Allow simple plural inflection ("star" <-> "stars", "planet" <-> "planets")
+  if (a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a) return true;
+  // Never fuzzy-prefix-match distinct words onto astronomical keywords
+  if (STRICT_ASTRO_KEYWORDS.has(a) || STRICT_ASTRO_KEYWORDS.has(b)) return false;
+  if (a.length >= 5 && b.length >= 5 && Math.abs(a.length - b.length) <= 2) {
+    if (a.startsWith(b.slice(0, 5)) || b.startsWith(a.slice(0, 5))) return true;
   }
   return false;
 }
@@ -289,5 +337,6 @@ module.exports = {
   normalizeToken,
   tokenizeWords,
   normalizeWordTimings,
+  softEq,
   alignBeatsToWordTimings,
 };

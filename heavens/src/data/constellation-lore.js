@@ -118,7 +118,7 @@ export const CONSTELLATION_LORE = Object.freeze({
       { culture: "Arabic", name: "Al-Jady" },
       { culture: "Vedic", name: "Makara" },
     ],
-    note: "Marked the southern winter solstice in classical times, lending its name to the Tropic of Capricorn.",
+    note: "Marked the Northern winter (Southern summer) solstice in classical times, lending its name to the Tropic of Capricorn.",
   },
   Aqr: {
     meaning: "The Water-Bearer",
@@ -194,7 +194,6 @@ export const CONSTELLATION_LORE = Object.freeze({
     names: [
       { culture: "Greek", name: "Ornis (The Bird) / Kyknos" },
       { culture: "Arabic", name: "Al-Daj\u0101ja (The Hen)" },
-      { culture: "Hawaiian", name: "Ke Ka o Makali\u02BBi (Canoe Bailer region)" },
       { culture: "Chinese", name: "Ti\u0101nj\u012bn (The Celestial Ford)" },
     ],
     note: "Soars down the Great Rift of the Milky Way with supergiant Deneb at its tail.",
@@ -219,7 +218,7 @@ export const CONSTELLATION_LORE = Object.freeze({
       { culture: "Hawaiian", name: "Keoe (Vega)" },
       { culture: "Chinese", name: "Zh\u012bn\u01dc (The Weaver Girl)" },
     ],
-    note: "Home to Vega, which served as Earth's North Pole Star 12,000 years ago and will again around 13,700 CE.",
+    note: "Home to Vega, which served as Earth's North Pole Star about 14,000 years ago and will again around 13,700 CE.",
   },
   Aql: {
     meaning: "The Eagle",
@@ -250,7 +249,7 @@ export const CONSTELLATION_LORE = Object.freeze({
       { culture: "Greek", name: "Andromeda" },
       { culture: "Arabic", name: "Al-Mar\u02BCa al-Musalsala" },
     ],
-    note: "Hosts M31, the Andromeda Galaxy — at 2.5 million light-years, the farthest object visible to the naked eye.",
+    note: "Hosts M31, the Andromeda Galaxy — at 2.5 million light-years, the most distant object easily visible to the naked eye.",
   },
   Peg: {
     meaning: "The Winged Horse",
@@ -350,7 +349,7 @@ export const CONSTELLATION_LORE = Object.freeze({
       { culture: "Greek", name: "Engonasin (The Kneeler)" },
       { culture: "Arabic", name: "Al-J\u0101th\u012b (The Kneeling One)" },
     ],
-    note: "Contains the Solar Apex — the direction toward which our entire Solar System is moving through the Milky Way.",
+    note: "Contains the Solar Apex — the direction toward which our Solar System is moving relative to nearby stars in the Milky Way.",
   },
   Car: {
     meaning: "The Keel (of Argo Navis)",
@@ -370,6 +369,16 @@ export const CONSTELLATION_LORE = Object.freeze({
       { culture: "Latin", name: "Puppis" },
     ],
     note: "Largest of the three constellations carved from the ancient vessel Argo Navis; rich with Milky Way clusters.",
+  },
+  Vel: {
+    meaning: "The Sails (of Argo Navis)",
+    era: "Ptolemaic / Lacaille (1756)",
+    names: [
+      { culture: "Classical", name: "Argo Navis (Sails of the Ship)" },
+      { culture: "Latin", name: "Vela" },
+      { culture: "Arabic", name: "Al-Suhayl al-Mu\u1E25lif (Suhail / \u03BB Velorum)" },
+    ],
+    note: "Carved from the ancient vessel Argo Navis by Nicolas-Louis de Lacaille in 1756; home to Suhail, the luminous Wolf-Rayet multiple system Gamma Velorum (Regor), and the vast Gum Nebula.",
   },
   Tri: {
     meaning: "The Triangle",
@@ -416,7 +425,7 @@ const PTOLEMAIC_CODES = new Set([
   "And","Aql","Aqr","Ara","Ari","Aur","Boo","Cap","Cas","Cen","Cep","Cet","CMa","CMi","Cnc",
   "CrA","CrB","Crt","Crv","Cyg","Del","Dra","Equ","Eri","Gem","Her","Hya","Leo","Lep","Lib",
   "Lup","Lyr","Oph","Ori","Peg","Per","PsA","Psc","Sco","Ser","Sge","Sgr","Tau","Tri","UMa",
-  "UMi","Vir",
+  "UMi","Vel","Vir",
 ]);
 
 /**

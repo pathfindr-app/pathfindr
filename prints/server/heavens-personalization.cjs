@@ -65,39 +65,88 @@ const MONTH_PATTERN =
 const TZ_TOKEN_RE =
   /^(?:UTC|GMT|EST|EDT|CST|CDT|MST|MDT|PST|PDT|HST|HAST|HADT|AKST|AKDT|BST|CET|CEST|EET|EEST|JST|KST|IST|SGT|HKT|AEST|AEDT|ACST|ACDT|AWST|NZST|NZDT)$/i;
 
+const EXPLICIT_TZ_OFFSETS = Object.freeze({
+  UTC: '+00:00', GMT: '+00:00',
+  EST: '-05:00', EDT: '-04:00',
+  CST: '-06:00', CDT: '-05:00',
+  MST: '-07:00', MDT: '-06:00',
+  PST: '-08:00', PDT: '-07:00',
+  HST: '-10:00', HAST: '-10:00', HADT: '-09:00',
+  AKST: '-09:00', AKDT: '-08:00',
+  BST: '+01:00',
+  CET: '+01:00', CEST: '+02:00',
+  EET: '+02:00', EEST: '+03:00',
+  JST: '+09:00', KST: '+09:00',
+  IST: '+05:30',
+  SGT: '+08:00', HKT: '+08:00',
+  AEST: '+10:00', AEDT: '+11:00',
+  ACST: '+09:30', ACDT: '+10:30',
+  AWST: '+08:00',
+  NZST: '+12:00', NZDT: '+13:00',
+});
+
+function resolveExplicitTzHint(tzHint, ianaTz = null) {
+  if (!tzHint) return null;
+  const code = String(tzHint).trim().toUpperCase();
+  if (!Object.hasOwn(EXPLICIT_TZ_OFFSETS, code)) return null;
+  if (code === 'CST' && (ianaTz === 'Asia/Shanghai' || ianaTz === 'Asia/Taipei')) {
+    return { tzOffsetStr: '+08:00', tzLabel: 'CST' };
+  }
+  if (code === 'IST' && ianaTz === 'Europe/Dublin') {
+    return { tzOffsetStr: '+01:00', tzLabel: 'IST' };
+  }
+  return { tzOffsetStr: EXPLICIT_TZ_OFFSETS[code], tzLabel: code };
+}
+
+/**
+ * Strict Law 2 numeric validator — rejects null, undefined, empty strings, booleans,
+ * objects, arrays, NaN, and Infinity so missing coords NEVER coerce to Null Island (0, 0).
+ */
+function toFiniteNumberOrNull(value) {
+  if (value === null || value === undefined || typeof value === 'boolean' || typeof value === 'object') {
+    return null;
+  }
+  if (typeof value === 'string' && value.trim() === '') {
+    return null;
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Object.is(n, -0) ? 0 : n;
+}
+
 const KNOWN_IANA_LABELS = Object.freeze({
-  'Asia/Tokyo': { std: 'JST', dst: 'JST' },
-  'Asia/Seoul': { std: 'KST', dst: 'KST' },
-  'Asia/Singapore': { std: 'SGT', dst: 'SGT' },
-  'Asia/Hong_Kong': { std: 'HKT', dst: 'HKT' },
-  'Asia/Shanghai': { std: 'CST', dst: 'CST' },
-  'Asia/Taipei': { std: 'CST', dst: 'CST' },
-  'Asia/Kolkata': { std: 'IST', dst: 'IST' },
-  'Asia/Dubai': { std: 'GST', dst: 'GST' },
-  'Europe/London': { std: 'GMT', dst: 'BST' },
-  'Europe/Dublin': { std: 'GMT', dst: 'IST' },
-  'Europe/Paris': { std: 'CET', dst: 'CEST' },
-  'Europe/Berlin': { std: 'CET', dst: 'CEST' },
-  'Europe/Rome': { std: 'CET', dst: 'CEST' },
-  'Europe/Madrid': { std: 'CET', dst: 'CEST' },
-  'Europe/Amsterdam': { std: 'CET', dst: 'CEST' },
-  'Europe/Brussels': { std: 'CET', dst: 'CEST' },
-  'Europe/Zurich': { std: 'CET', dst: 'CEST' },
-  'Europe/Vienna': { std: 'CET', dst: 'CEST' },
-  'Europe/Stockholm': { std: 'CET', dst: 'CEST' },
-  'Europe/Oslo': { std: 'CET', dst: 'CEST' },
-  'Europe/Copenhagen': { std: 'CET', dst: 'CEST' },
-  'Europe/Prague': { std: 'CET', dst: 'CEST' },
-  'Europe/Warsaw': { std: 'CET', dst: 'CEST' },
-  'Europe/Athens': { std: 'EET', dst: 'EEST' },
-  'Europe/Lisbon': { std: 'WET', dst: 'WEST' },
-  'Australia/Sydney': { std: 'AEST', dst: 'AEDT' },
-  'Australia/Melbourne': { std: 'AEST', dst: 'AEDT' },
-  'Australia/Brisbane': { std: 'AEST', dst: 'AEST' },
-  'Australia/Perth': { std: 'AWST', dst: 'AWST' },
-  'Pacific/Auckland': { std: 'NZST', dst: 'NZDT' },
-  'Pacific/Honolulu': { std: 'HST', dst: 'HST' },
-  'America/Phoenix': { std: 'MST', dst: 'MST' },
+  'Asia/Tokyo': { std: 'JST', dst: 'JST', stdOffsetMin: 540, dstOffsetMin: 540 },
+  'Asia/Seoul': { std: 'KST', dst: 'KST', stdOffsetMin: 540, dstOffsetMin: 540 },
+  'Asia/Singapore': { std: 'SGT', dst: 'SGT', stdOffsetMin: 480, dstOffsetMin: 480 },
+  'Asia/Hong_Kong': { std: 'HKT', dst: 'HKT', stdOffsetMin: 480, dstOffsetMin: 480 },
+  'Asia/Shanghai': { std: 'CST', dst: 'CST', stdOffsetMin: 480, dstOffsetMin: 480 },
+  'Asia/Taipei': { std: 'CST', dst: 'CST', stdOffsetMin: 480, dstOffsetMin: 480 },
+  'Asia/Kolkata': { std: 'IST', dst: 'IST', stdOffsetMin: 330, dstOffsetMin: 330 },
+  'Asia/Dubai': { std: 'GST', dst: 'GST', stdOffsetMin: 240, dstOffsetMin: 240 },
+  'Europe/London': { std: 'GMT', dst: 'BST', stdOffsetMin: 0, dstOffsetMin: 60 },
+  'Europe/Dublin': { std: 'GMT', dst: 'IST', stdOffsetMin: 0, dstOffsetMin: 60 },
+  'Europe/Paris': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Berlin': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Rome': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Madrid': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Amsterdam': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Brussels': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Zurich': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Vienna': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Stockholm': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Oslo': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Copenhagen': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Prague': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Warsaw': { std: 'CET', dst: 'CEST', stdOffsetMin: 60, dstOffsetMin: 120 },
+  'Europe/Athens': { std: 'EET', dst: 'EEST', stdOffsetMin: 120, dstOffsetMin: 180 },
+  'Europe/Lisbon': { std: 'WET', dst: 'WEST', stdOffsetMin: 0, dstOffsetMin: 60 },
+  'Australia/Sydney': { std: 'AEST', dst: 'AEDT', stdOffsetMin: 600, dstOffsetMin: 660 },
+  'Australia/Melbourne': { std: 'AEST', dst: 'AEDT', stdOffsetMin: 600, dstOffsetMin: 660 },
+  'Australia/Brisbane': { std: 'AEST', dst: 'AEST', stdOffsetMin: 600, dstOffsetMin: 600 },
+  'Australia/Perth': { std: 'AWST', dst: 'AWST', stdOffsetMin: 480, dstOffsetMin: 480 },
+  'Pacific/Auckland': { std: 'NZST', dst: 'NZDT', stdOffsetMin: 720, dstOffsetMin: 780 },
+  'Pacific/Honolulu': { std: 'HST', dst: 'HST', stdOffsetMin: -600, dstOffsetMin: -600 },
+  'America/Phoenix': { std: 'MST', dst: 'MST', stdOffsetMin: -420, dstOffsetMin: -420 },
 });
 
 function pad2(n) {
@@ -142,8 +191,6 @@ function normalizeTzDisplayLabel(ianaTz, dateStr, tzOffsetStr, rawLabel) {
       const julFmt = new Intl.DateTimeFormat('en-US', { timeZone: ianaTz, timeZoneName: 'shortOffset' });
       const janOff = janFmt.formatToParts(new Date(Date.UTC(y, 0, 15, 12))).find((p) => p.type === 'timeZoneName')?.value || '';
       const julOff = julFmt.formatToParts(new Date(Date.UTC(y, 6, 15, 12))).find((p) => p.type === 'timeZoneName')?.value || '';
-      if (janOff === julOff) return entry.std;
-      // Compare current offset minutes vs Jan & Jul offsets to determine DST vs Standard
       const parseGmt = (s) => {
         const m = s.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
         if (!m) return 0;
@@ -153,6 +200,17 @@ function normalizeTzDisplayLabel(ianaTz, dateStr, tzOffsetStr, rawLabel) {
       const curMin = curMatch
         ? (curMatch[1] === '-' ? -1 : 1) * (Number(curMatch[2]) * 60 + Number(curMatch[3]))
         : 0;
+      if (janOff === julOff) {
+        // Handle historical year-round DST (e.g. UK 1968–1971 British Standard Time at +01:00)
+        if (entry.dst !== entry.std && Number.isFinite(entry.dstOffsetMin) && curMin === entry.dstOffsetMin) {
+          return entry.dst;
+        }
+        if (Number.isFinite(entry.stdOffsetMin) && curMin > entry.stdOffsetMin) {
+          return entry.dst;
+        }
+        return entry.std;
+      }
+      // Compare current offset minutes vs Jan & Jul offsets to determine DST vs Standard
       const stdMin = Math.min(parseGmt(janOff), parseGmt(julOff));
       return curMin > stdMin ? entry.dst : entry.std;
     } catch {
@@ -491,7 +549,7 @@ function buildLocationCandidateQueries(rawLoc, normalizeFn) {
     } else if (t === 'dc' && (i === 0 || tokens[i - 1] === 'washington')) {
       if (i === 0) expanded.push('washington');
       expanded.push('district', 'of', 'columbia');
-    } else if (t === 'la' && (tokens.length === 1 || tokens[i + 1] === 'ca' || tokens[i + 1] === 'california' || tokens[i + 1] === 'usa')) {
+    } else if (t === 'la' && i === 0 && (tokens.length === 1 || tokens[i + 1] === 'ca' || tokens[i + 1] === 'california' || tokens[i + 1] === 'usa')) {
       expanded.push('los', 'angeles');
     } else if (t === 'uk' && i > 0) {
       expanded.push('united', 'kingdom');
@@ -602,6 +660,7 @@ async function resolveBirthLocation(locationQuery, dateStr = '2026-12-13', optio
   }
 
   const mods = await loadHeavensModules();
+  const timeStr = options.timeStr || '12:00:00';
   const candidates = buildLocationCandidateQueries(q, mods.normalizeLocationSearchText);
 
   let resolved = null;
@@ -609,12 +668,12 @@ async function resolveBirthLocation(locationQuery, dateStr = '2026-12-13', optio
     // Direct coordinates first
     const direct = mods.parseDirectCoordinates(cand);
     if (direct) {
-      resolved = mods.buildLocationProfile(direct, dateStr);
+      resolved = mods.buildLocationProfile(direct, dateStr, timeStr);
       resolved.source = 'direct_coordinates';
       break;
     }
 
-    const matches = await mods.searchWorldwideLocations(cand, { dateStr });
+    const matches = await mods.searchWorldwideLocations(cand, { dateStr, timeStr });
     if (matches && matches.length > 0) {
       resolved = { ...matches[0], source: 'world_cities_gazetteer' };
       break;
@@ -624,8 +683,10 @@ async function resolveBirthLocation(locationQuery, dateStr = '2026-12-13', optio
   // Optional external geocoding fallback (injected in tests or configured via Geoapify/Google key)
   if (!resolved && typeof options.geocodeFallback === 'function') {
     const ext = await options.geocodeFallback(q, dateStr);
-    if (ext && Number.isFinite(Number(ext.latDeg)) && Number.isFinite(Number(ext.lonDeg))) {
-      resolved = mods.buildLocationProfile(ext, dateStr);
+    const extLat = toFiniteNumberOrNull(ext?.latDeg);
+    const extLon = toFiniteNumberOrNull(ext?.lonDeg);
+    if (ext && extLat !== null && extLon !== null) {
+      resolved = mods.buildLocationProfile({ ...ext, latDeg: extLat, lonDeg: extLon }, dateStr, timeStr);
       resolved.source = ext.source || 'external_geocode_fallback';
     }
   }
@@ -640,17 +701,20 @@ async function resolveBirthLocation(locationQuery, dateStr = '2026-12-13', optio
         if (res && res.ok) {
           const data = await res.json();
           const props = data?.features?.[0]?.properties;
-          if (props && Number.isFinite(Number(props.lat)) && Number.isFinite(Number(props.lon))) {
+          const gLat = toFiniteNumberOrNull(props?.lat);
+          const gLon = toFiniteNumberOrNull(props?.lon);
+          if (props && gLat !== null && gLon !== null) {
             resolved = mods.buildLocationProfile(
               {
                 name: props.city || props.town || props.village || props.name || q,
                 admin1: props.state || props.county || '',
                 country: props.country || '',
-                latDeg: Number(props.lat),
-                lonDeg: Number(props.lon),
+                latDeg: gLat,
+                lonDeg: gLon,
                 ianaTz: props.timezone?.name || null,
               },
-              dateStr
+              dateStr,
+              timeStr
             );
             resolved.source = 'geoapify_geocode';
           }
@@ -669,6 +733,11 @@ async function resolveBirthLocation(locationQuery, dateStr = '2026-12-13', optio
       message: `Could not match birth location "${q}". Ask buyer for closest major city + state/country or lat, lon coordinates.`,
     };
   }
+
+  // Always resolve exact historical offset at (dateStr, timeStr) so pre-2AM DST transitions are exact
+  const tzAtTime = mods.resolveTimezoneForDate(resolved.ianaTz || null, dateStr, resolved.lonDeg, timeStr);
+  resolved.tzOffsetStr = tzAtTime.tzOffsetStr;
+  resolved.tzLabel = tzAtTime.tzLabel;
 
   // Normalize display timezone label (e.g. Asia/Tokyo -> JST, Europe/London -> GMT/BST)
   const tzLabel = normalizeTzDisplayLabel(
@@ -698,38 +767,40 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
     const timeInput = rawInput.birthTime != null ? String(rawInput.birthTime).trim() : (rawInput.timeStr != null ? String(rawInput.timeStr).trim() : '');
     const locInput = String(rawInput.birthLocation || rawInput.location || rawInput.locationName || rawInput.label || '').trim();
 
-    // Direct lat/lon supplied in structured payload
-    if (
-      dateInput &&
-      Number.isFinite(Number(rawInput.latDeg)) &&
-      Number.isFinite(Number(rawInput.lonDeg))
-    ) {
+    // Direct lat/lon supplied in structured payload (Law 2: strict toFiniteNumberOrNull — never coerce null -> 0!)
+    const rawLat = toFiniteNumberOrNull(rawInput.latDeg);
+    const rawLon = toFiniteNumberOrNull(rawInput.lonDeg);
+    if (dateInput && rawLat !== null && rawLon !== null) {
       const dateCheck = extractDatePart(dateInput, options);
       if (dateCheck.error) return dateCheck.error;
       const timeKnownExplicit = rawInput.timeKnown !== undefined ? Boolean(rawInput.timeKnown) : Boolean(timeInput);
-      const timeCheck = timeInput ? extractTimePart(timeInput) : { timeStr: '12:00:00', timeKnown: false, timeSource: 'solar_noon_fallback' };
+      const timeCheck = timeInput ? extractTimePart(timeInput) : { timeStr: '12:00:00', timeKnown: false, timeSource: 'solar_noon_fallback', tzHint: null };
       if (timeCheck.error) return timeCheck.error;
+      const effectiveTimeStr = timeKnownExplicit ? timeCheck.timeStr : '12:00:00';
       const mods = await loadHeavensModules();
-      const tz = mods.resolveTimezoneForDate(rawInput.ianaTz || null, dateCheck.dateStr, Number(rawInput.lonDeg));
-      const tzLabel = normalizeTzDisplayLabel(rawInput.ianaTz || null, dateCheck.dateStr, tz.tzOffsetStr, tz.tzLabel);
-      const label = locInput || `${Math.abs(Number(rawInput.latDeg)).toFixed(2)}°${Number(rawInput.latDeg) >= 0 ? 'N' : 'S'}, ${Math.abs(Number(rawInput.lonDeg)).toFixed(2)}°${Number(rawInput.lonDeg) >= 0 ? 'E' : 'W'}`;
+      const tz = mods.resolveTimezoneForDate(rawInput.ianaTz || null, dateCheck.dateStr, rawLon, effectiveTimeStr);
+      const explicitTz = resolveExplicitTzHint(timeCheck.tzHint, rawInput.ianaTz || null);
+      const tzOffsetStr = rawInput.tzOffsetStr || explicitTz?.tzOffsetStr || tz.tzOffsetStr;
+      const tzLabel = rawInput.tzLabel || explicitTz?.tzLabel || normalizeTzDisplayLabel(rawInput.ianaTz || null, dateCheck.dateStr, tz.tzOffsetStr, tz.tzLabel);
+      const label = locInput || `${Math.abs(rawLat).toFixed(2)}°${rawLat >= 0 ? 'N' : 'S'}, ${Math.abs(rawLon).toFixed(2)}°${rawLon >= 0 ? 'E' : 'W'}`;
       return {
         ok: true,
         needsClarification: false,
         rawInput: JSON.stringify(rawInput),
         dateStr: dateCheck.dateStr,
-        timeStr: timeKnownExplicit ? timeCheck.timeStr : '12:00:00',
+        timeStr: effectiveTimeStr,
         timeKnown: timeKnownExplicit && timeCheck.timeKnown !== false,
         timeSource: timeCheck.timeSource,
+        tzHint: timeCheck.tzHint || null,
         assumedDateOrder: dateCheck.assumedDateOrder,
         label,
         locationName: label.toUpperCase(),
         titleLocation: String(rawInput.titleLocation || label.split(',')[0]).trim().toUpperCase().slice(0, 26),
-        latDeg: Number(rawInput.latDeg),
-        lonDeg: Number(rawInput.lonDeg),
+        latDeg: rawLat,
+        lonDeg: rawLon,
         ianaTz: rawInput.ianaTz || null,
-        tzOffsetStr: rawInput.tzOffsetStr || tz.tzOffsetStr,
-        tzLabel: rawInput.tzLabel || tzLabel,
+        tzOffsetStr,
+        tzLabel,
         locationSource: 'structured_coordinates',
       };
     }
@@ -750,7 +821,10 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
     return parsedText;
   }
 
-  const loc = await resolveBirthLocation(parsedText.locationQuery, parsedText.dateStr, options);
+  const loc = await resolveBirthLocation(parsedText.locationQuery, parsedText.dateStr, {
+    ...options,
+    timeStr: parsedText.timeStr,
+  });
   if (!loc.ok) {
     return {
       ...loc,
@@ -762,6 +836,11 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
       },
     };
   }
+
+  // Honor explicit buyer timezone abbreviation (e.g. "12:30 UTC", "01:30 CDT", "EST")
+  const explicitTz = resolveExplicitTzHint(parsedText.tzHint, loc.ianaTz);
+  const finalTzOffsetStr = explicitTz ? explicitTz.tzOffsetStr : loc.tzOffsetStr;
+  const finalTzLabel = explicitTz ? explicitTz.tzLabel : loc.tzLabel;
 
   return {
     ok: true,
@@ -780,8 +859,8 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
     latDeg: loc.latDeg,
     lonDeg: loc.lonDeg,
     ianaTz: loc.ianaTz,
-    tzOffsetStr: loc.tzOffsetStr,
-    tzLabel: loc.tzLabel,
+    tzOffsetStr: finalTzOffsetStr,
+    tzLabel: finalTzLabel,
     locationSource: loc.source,
   };
 }

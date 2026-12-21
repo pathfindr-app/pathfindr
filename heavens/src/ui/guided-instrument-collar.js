@@ -594,7 +594,10 @@ function buildDegreeTrackerMode(ctx, pal, defs, texts) {
     return geom;
   }
 
-  const eclLon = normDeg(ctx.eclLonDeg ?? 75);
+  const rawEclLon = toFiniteNumberOrNull(ctx.eclLonDeg)
+    ?? toFiniteNumberOrNull(ctx.degEcl)
+    ?? toFiniteNumberOrNull(ctx.lonDeg);
+  const eclLon = normDeg(rawEclLon ?? 75);
   const rawDegInSign = toFiniteNumberOrNull(ctx.degInSign);
   const degInSign = rawDegInSign !== null
     ? clamp(rawDegInSign, 0, 29.99)
@@ -606,7 +609,7 @@ function buildDegreeTrackerMode(ctx, pal, defs, texts) {
   const sliceEnd = normDeg(sliceStart + sliceSpan);
 
   const bodyName = String(ctx.bodyName || ctx.activeBody || "Mercury").toUpperCase();
-  const signName = String(ctx.signName || ZODIAC_FULL_UPPER[Math.floor(eclLon / 30) % 12] || "ARIES").toUpperCase();
+  const signName = String(ctx.signName || ctx.activeSign || ZODIAC_FULL_UPPER[Math.floor(eclLon / 30) % 12] || "ARIES").toUpperCase();
   const isRetro = Boolean(ctx.isRetrograde) || String(ctx.motionDir || "prograde").toLowerCase() === "retrograde";
   const accentCol = ctx.accent === "gold" ? pal.goldBright : pal.cyan;
 
@@ -748,8 +751,16 @@ function buildHousesDialMode(ctx, pal, defs, texts) {
     texts.push(lNoon.textEl);
     return g;
   }
-  // Default East Horizon (Ascendant) at 9 o'clock = 270°
+  // Default East Horizon (Ascendant) at 9 o'clock = 270°.
+  // Hemisphere-aware orientation:
+  //   Northern Hemisphere (latDeg >= 0): MC/House 10 culminates South (180°, 6 o'clock),
+  //     IC/House 4 is North (0°, 12 o'clock), ASC=East (270°), DSC=West (90°) -> clockwise (+30°).
+  //   Southern Hemisphere (latDeg < 0): MC/House 10 culminates North (0°, 12 o'clock),
+  //     IC/House 4 is South (180°, 6 o'clock), ASC=East (270°), DSC=West (90°) -> counter-clockwise (-30°).
   const ascDeg = normDeg(ctx.ascAngleDeg ?? 270);
+  const obsLat = toFiniteNumberOrNull(ctx.latDeg);
+  const isNorthern = obsLat === null ? true : obsLat >= 0;
+  const houseStepDir = isNorthern ? 1 : -1;
   // Beat 1 of L1S4 (East Horizon Rising zoom): show ONLY a crisp Eastern Horizon Rising marker so the 12-house wheel unveils cleanly at 1.0x on Beat 2!
   if (ctx.singleAscOnly || ctx.rotating) {
     let g = "";
@@ -788,16 +799,17 @@ function buildHousesDialMode(ctx, pal, defs, texts) {
 
   for (let i = 0; i < 12; i++) {
     const hNum = i + 1;
-    // Counter-clockwise house order from Ascendant (East=270° -> IC=180° -> DSC=90° -> MC=0°)
-    const cuspStart = normDeg(ascDeg - i * 30);
-    const centerDeg = normDeg(cuspStart - 15);
+    // Hemisphere-aware house progression so Houses 7-12 ALWAYS trace the visible sky side
+    // from DSC (West=90°) through MC (South=180° in N-hemi, North=0° in S-hemi) to ASC (East=270°).
+    const cuspStart = normDeg(ascDeg + houseStepDir * i * 30);
+    const centerDeg = normDeg(cuspStart + houseStepDir * 15);
     const isCardinal = hNum === 1 || hNum === 4 || hNum === 7 || hNum === 10;
     const isActive = activeSet.has(hNum);
 
     // Highlighted annular band for active house(s) — subtle, hugging existing brass rim
     if (isActive) {
       const bandCol = hNum === 1 ? pal.cyan : pal.goldBright;
-      geom += `<path d="${describeAnnularSector(CX, CY, R_BAND_IN, R_LABEL + 10, cuspStart, -30)}" fill="${bandCol}" fill-opacity="0.13" stroke="${bandCol}" stroke-width="1.0"/>`;
+      geom += `<path d="${describeAnnularSector(CX, CY, R_BAND_IN, R_LABEL + 10, cuspStart, houseStepDir * 30)}" fill="${bandCol}" fill-opacity="0.13" stroke="${bandCol}" stroke-width="1.0"/>`;
       geom += renderInwardNeedle(centerDeg, {
         rTip: COLLAR_DISC_R + 0.5,
         rBase: R_BAND_OUT + 1,
@@ -1059,13 +1071,27 @@ function buildPaceCompareMode(ctx, pal, defs, texts) {
 }
 
 function buildPrecessionDialMode(ctx, pal, defs, texts) {
-  const year = Math.round(clamp(num(ctx.year, 2026), -150, 2026));
-  const maxDrift = clamp(num(ctx.driftDeg, 30.4), 1, 60);
-  const frac = clamp((year - -150) / (2026 - -150), 0, 1);
-  const curDrift = maxDrift * frac;
+  const defaultEndYear = Math.max(2026, new Date().getUTCFullYear());
+  const rawYear = toFiniteNumberOrNull(ctx.year) ?? toFiniteNumberOrNull(ctx.epochYear) ?? defaultEndYear;
+  const endYear = Math.max(defaultEndYear, Math.round(num(ctx.endYear, Math.max(defaultEndYear, rawYear))));
+  const year = Math.round(clamp(rawYear, -150, endYear));
+  const spanYears = Math.max(1, endYear - -150);
+  const frac = clamp((year - -150) / spanYears, 0, 1);
+  // Honor explicit `ctx.driftDeg` directly without multiplying by `frac` a second time (prevents frac^2 double-drift).
+  const explicitDrift = toFiniteNumberOrNull(ctx.driftDeg);
+  const curDrift = explicitDrift !== null
+    ? clamp(explicitDrift, 0, 60)
+    : clamp((spanYears / 71.6) * frac, 0, 60);
   const anchorDeg = normDeg(ctx.equinoxAngleDeg ?? 0);
-  const driftedDeg = normDeg(anchorDeg - curDrift);
-  const yearLabel = year <= 0 ? `${Math.abs(year)} BCE` : `${year} CE`;
+  // Precession drifts the equinox WESTWARD (+angle toward West=90° on our N=0°, W=90°, S=180°, E=270° collar).
+  const driftedDeg = normDeg(anchorDeg + curDrift);
+  // Skip non-existent historical year 0 (0 -> 1 BCE).
+  const yearLabel = year === 0
+    ? "1 BCE"
+    : year < 0
+      ? `${Math.abs(year)} BCE`
+      : `${year} CE`;
+  const endLabel = `${endYear} CE`;
 
   if (String(ctx.phase || "").toLowerCase() === "equinox") {
     let g = "";
@@ -1093,12 +1119,12 @@ function buildPrecessionDialMode(ctx, pal, defs, texts) {
 
   let geom = "";
 
-  // Top rim drift arc bracket (Aries 150 BCE -> Pisces 2026 CE)
+  // Top rim westward drift arc bracket (Aries 150 BCE -> Pisces modern epoch)
   if (curDrift > 0.5) {
-    geom += `<path d="${describeAnnularSector(CX, CY, R_BAND_IN, R_BAND_OUT, driftedDeg, curDrift)}" fill="${pal.cyan}" fill-opacity="0.18" stroke="${pal.cyan}" stroke-width="1.05"/>`;
+    geom += `<path d="${describeAnnularSector(CX, CY, R_BAND_IN, R_BAND_OUT, anchorDeg, curDrift)}" fill="${pal.cyan}" fill-opacity="0.18" stroke="${pal.cyan}" stroke-width="1.05"/>`;
     for (let off = 0; off <= curDrift + 0.01; off += 5) {
-      const p0 = polar(CX, CY, R_BAND_IN, driftedDeg + off);
-      const p1 = polar(CX, CY, R_BAND_OUT - 1, driftedDeg + off);
+      const p0 = polar(CX, CY, R_BAND_IN, anchorDeg + off);
+      const p1 = polar(CX, CY, R_BAND_OUT - 1, anchorDeg + off);
       geom += `<line x1="${fmt(p0.x)}" y1="${fmt(p0.y)}" x2="${fmt(p1.x)}" y2="${fmt(p1.y)}" stroke="${pal.goldBright}" stroke-width="0.7" opacity="0.7"/>`;
     }
   }
@@ -1107,20 +1133,22 @@ function buildPrecessionDialMode(ctx, pal, defs, texts) {
     geom += renderInwardNeedle(driftedDeg, { rTip: COLLAR_DISC_R + 0.5, rBase: R_BAND_OUT + 4, halfWidth: 3.6, fill: pal.cyan, stroke: pal.halo });
   }
 
-  const topStr = frac < 0.22
-    ? "150 BCE · EQUINOX IN ARIES · 0°"
+  // Vernal equinox crossed from Aries into Pisces around 68 BCE (astronomical year -68).
+  const inAries = year < -68;
+  const topStr = inAries
+    ? `${yearLabel} · EQUINOX IN ARIES · ${curDrift > 0.1 ? `−${curDrift.toFixed(1)}°` : "0°"}`
     : `EQUINOX IN PISCES · −${curDrift.toFixed(1)}°`;
-  const topLabelDeg = avoidBottomWhisperZone(normDeg(anchorDeg - curDrift * 0.5), -1);
+  const topLabelDeg = avoidBottomWhisperZone(normDeg(anchorDeg + curDrift * 0.5), -1);
   const lblTop = addCurvedRimLabel(uid("pr-top"), R_LABEL, topLabelDeg, topStr, {
     fontSize: 10.8,
     letterSpacing: 0.95,
-    fill: frac < 0.22 ? pal.goldBright : pal.cyan,
+    fill: inAries ? pal.goldBright : pal.cyan,
     haloColor: pal.halo,
   });
   defs.push(lblTop.defPath);
   texts.push(lblTop.textEl);
 
-  // Subtle side-flank timeline rail (150 BCE -> 2026 CE) cleanly off 6 o'clock so `#guided-whisper-cue` never overlaps!
+  // Subtle side-flank timeline rail (150 BCE -> modern epoch) cleanly off 6 o'clock so `#guided-whisper-cue` never overlaps!
   const railStartDeg = 68;
   const railEndDeg = 124;
   const cursorDeg = railStartDeg + (railEndDeg - railStartDeg) * frac;
@@ -1132,11 +1160,11 @@ function buildPrecessionDialMode(ctx, pal, defs, texts) {
   geom += renderDiamondFinial(railEndDeg, R_BAND_IN + 5, { size: 2.5, fill: pal.brass, stroke: pal.halo });
   geom += renderDiamondFinial(cursorDeg, R_BAND_IN + 5, { size: 3.6, fill: pal.goldBright, stroke: pal.halo });
 
-  const botRangeStr = yearLabel === "2026 CE"
-    ? "150 BCE → 2026 CE · 2,176 YRS"
+  const botRangeStr = yearLabel === endLabel
+    ? `150 BCE → ${endLabel} · ${spanYears.toLocaleString("en-US")} YRS`
     : yearLabel === "150 BCE"
-      ? "150 BCE → 2026 CE"
-      : `150 BCE → ${yearLabel} → 2026 CE`;
+      ? `150 BCE → ${endLabel}`
+      : `150 BCE → ${yearLabel} → ${endLabel}`;
   const lblBot = addCurvedRimLabel(uid("pr-bot"), R_LABEL, 96, botRangeStr, {
     fontSize: 10.4,
     letterSpacing: 0.95,
@@ -1613,6 +1641,18 @@ function renderPinnedSkyCallouts(callouts, pal) {
 
 const COLLAR_PLANET_GLYPHS = PLANET_GLYPHS;
 
+function isLightHexColor(hex) {
+  const raw = String(hex || "").trim().replace(/^#/, "");
+  const norm = raw.length === 3
+    ? raw.split("").map((c) => c + c).join("")
+    : raw.slice(0, 6);
+  if (!/^[0-9a-f]{6}$/i.test(norm)) return false;
+  const r = parseInt(norm.slice(0, 2), 16);
+  const g = parseInt(norm.slice(2, 4), 16);
+  const b = parseInt(norm.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 140;
+}
+
 /**
  * Render broad planet-colored emissive rim glow arcs + canonical color-coded planet medallions
  * on the exterior instrument bezel whenever any spoken/spotlighted planet sits below the horizon!
@@ -1621,7 +1661,7 @@ function renderOffHorizonRimBeacons(beacons, pal, defs, texts, collarMode = "") 
   let g = '<g class="guided-offhorizon-beacons">';
   const seen = new Set();
   const usedLabelDegs = [];
-  const isLightPaper = Boolean(pal && pal.halo && String(pal.halo).toLowerCase().includes("f"));
+  const isLightPaper = Boolean(pal && pal.halo && isLightHexColor(pal.halo));
   for (const b of beacons) {
     if (!b) continue;
     const deg = toFiniteNumberOrNull(b.clockDeg);

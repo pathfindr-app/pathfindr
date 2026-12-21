@@ -42,6 +42,11 @@ const VALID_SIGNS = new Set([
   'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
   'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces',
 ]);
+const NON_IAU_ZODIAC_MAP = Object.freeze({
+  Scorpio: 'Scorpius',
+  Capricorn: 'Capricornus',
+});
+const SIGN_ALT = [...VALID_SIGNS].join('|');
 const STATIC_FOCUS_TOKENS = new Set([
   'center', 'natal_core', 'live_planets', 'transit_beam', 'moon',
   'outer_pair', 'horizon:east', 'aspect_hinge', 'aspect_pair', 'precession_wedge',
@@ -49,6 +54,87 @@ const STATIC_FOCUS_TOKENS = new Set([
 
 const STRICT_CACHE_KEY_RE = /^leda_[a-f0-9]{8,32}:[a-zA-Z0-9_-]{2,40}:[a-zA-Z0-9_-]{2,40}:[a-zA-Z0-9_-]{2,64}$/;
 const STRICT_SIGNATURE_RE = /^leda_[a-f0-9]{8,32}$/;
+
+/**
+ * Law 2 strict numeric parser: never coerces null, undefined, booleans,
+ * empty strings, or objects to 0.
+ */
+function toFiniteNumberOrNull(value) {
+  if (value === null || value === undefined || typeof value === 'boolean' || typeof value === 'object') {
+    return null;
+  }
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? (Object.is(n, -0) ? 0 : n) : null;
+}
+
+function parseWholeDegOrNull(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? Math.floor(raw) : null;
+  }
+  const m = String(raw).trim().match(/^(\d{1,2})\s*(?:\u00b0|deg(?:ree)?s?)?/i);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+
+function isTransitOrHypotheticalPrefix(text, matchIndex) {
+  const prefix = text.slice(Math.max(0, matchIndex - 36), matchIndex);
+  return /\b(?:live|transiting|tonight['\u2019]s(?:\s+live)?|today['\u2019]s(?:\s+live)?|current|upcoming|new|full|hypothetical|same|exact\s+same|imagine(?:\s+sliding|\s+moving)?|sliding|moving|move|if)\s+(?:the\s+|a\s+|an\s+|that\s+|exact\s+|same\s+)*$/i.test(prefix);
+}
+
+/**
+ * Extract natal body-to-sign (and optional explicit degree) claims from spoken
+ * narration while ignoring live transit / lunation / hypothetical comparisons.
+ */
+function extractNatalBodySignClaims(text) {
+  const src = String(text || '');
+  const claims = [];
+  const signCanon = new Map([...VALID_SIGNS].map((s) => [s.toLowerCase(), s]));
+
+  // Pattern A: "[23°] <Sign> <Sun|Moon|Rising|Ascendant>"
+  const reBefore = new RegExp(`(?:(\\d{1,2})\\s*\\u00b0\\s+)?\\b(${SIGN_ALT})\\s+(Sun|Moon|Rising|Ascendant)\\b`, 'gi');
+  let m;
+  while ((m = reBefore.exec(src)) !== null) {
+    if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
+    const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
+    const sign = signCanon.get(m[2].toLowerCase());
+    const rawBody = m[3].toLowerCase();
+    const body = rawBody === 'ascendant' ? 'Rising' : rawBody[0].toUpperCase() + rawBody.slice(1);
+    claims.push({ body, sign, deg, snippet: m[0] });
+  }
+
+  // Pattern B: "<Sun|Moon|Rising|Ascendant> [sits|lands|rests|stands|is] in [23°] <Sign>"
+  const reAfter = new RegExp(`\\b(Sun|Moon|Rising|Ascendant)(?:\\s+sign)?\\s+(?:(?:sits|lands|rests|stands|is)\\s+)?in\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`, 'gi');
+  while ((m = reAfter.exec(src)) !== null) {
+    if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
+    const rawBody = m[1].toLowerCase();
+    const body = rawBody === 'ascendant' ? 'Rising' : rawBody[0].toUpperCase() + rawBody.slice(1);
+    const deg = m[2] != null ? toFiniteNumberOrNull(m[2]) : null;
+    const sign = signCanon.get(m[3].toLowerCase());
+    claims.push({ body, sign, deg, snippet: m[0] });
+  }
+
+  // Pattern C: "Rising sign is [11°] <Sign>" / "Ascendant is [11°] <Sign>"
+  const reRisingIs = new RegExp(`\\b(?:Rising\\s+sign|Ascendant)\\s+is\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`, 'gi');
+  while ((m = reRisingIs.exec(src)) !== null) {
+    if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
+    const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
+    const sign = signCanon.get(m[2].toLowerCase());
+    claims.push({ body: 'Rising', sign, deg, snippet: m[0] });
+  }
+
+  // Pattern D: "locked 11° <Sign> on the Eastern horizon"
+  const reHorizon = new RegExp(`\\blocked\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\s+on\\s+the\\s+Eastern\\s+horizon\\b`, 'gi');
+  while ((m = reHorizon.exec(src)) !== null) {
+    const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
+    const sign = signCanon.get(m[2].toLowerCase());
+    claims.push({ body: 'Rising', sign, deg, snippet: m[0] });
+  }
+
+  return claims;
+}
 
 function isValidFocus(focus) {
   if (typeof focus !== 'string' || !focus.trim()) return false;
@@ -110,8 +196,13 @@ function runTier1SchemaAndLeakAudit(tour) {
   const isActuallyKyle = /^kyle\b/i.test(userName);
 
   // Reference session year to catch raw historical birthdates accidentally embedded in manifest (Zero-DB-PII)
-  const sessionYear = Number(String(tour?.dateStr || new Date().toISOString().slice(0, 4)).slice(0, 4)) || 2026;
-  const historicalYearRe = /\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?,\s*(19\d{2}|20[01]\d|202[0-4])\b/i;
+  const sessionYear = toFiniteNumberOrNull(String(tour?.dateStr || new Date().toISOString().slice(0, 4)).slice(0, 4)) || 2026;
+  const monthAlt = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|January|February|March|April|May|June|July|August|September|October|November|December';
+  const historicalDatePatterns = [
+    new RegExp(`\\b(?:${monthAlt})\\s+\\d{1,2}(?:st|nd|rd|th)?,\\s*(19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
+    new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthAlt}),?\\s+(19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
+    /\b(19\d{2}|20[01]\d|202[0-4])-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/,
+  ];
 
   let stepCount = 0;
   let beatCount = 0;
@@ -137,7 +228,8 @@ function runTier1SchemaAndLeakAudit(tour) {
       if (!step?.narrationScript || String(step.narrationScript).trim().length < 25) {
         defects.push(`${tag}: narrationScript missing or too short.`);
       }
-      if (!Number.isFinite(Number(step?.estSec)) || Number(step.estSec) < 5) {
+      const estSecNum = toFiniteNumberOrNull(step?.estSec);
+      if (estSecNum === null || estSecNum < 5) {
         defects.push(`${tag}: invalid estSec (${step?.estSec}).`);
       }
 
@@ -158,9 +250,13 @@ function runTier1SchemaAndLeakAudit(tour) {
       if (/\bwinchester\b|\bjune 20(?:th)?,?\s*1991\b/i.test(combinedText)) {
         defects.push(`${tag}: Hardcoded Kyle sample birth data leaked into personalized tour.`);
       }
-      const birthLeak = combinedText.match(historicalYearRe);
-      if (birthLeak && Number(birthLeak[1]) < sessionYear - 1) {
-        defects.push(`${tag}: Zero-DB-PII violation — raw historical birth date "${birthLeak[0]}" embedded in manifest.`);
+      for (const histRe of historicalDatePatterns) {
+        const birthLeak = combinedText.match(histRe);
+        const leakedYear = birthLeak ? toFiniteNumberOrNull(birthLeak[1]) : null;
+        if (birthLeak && leakedYear !== null && leakedYear < sessionYear - 1) {
+          defects.push(`${tag}: Zero-DB-PII violation — raw historical birth date "${birthLeak[0]}" embedded in manifest.`);
+          break;
+        }
       }
 
       const beats = Array.isArray(step?.beats) ? step.beats : [];
@@ -174,18 +270,19 @@ function runTier1SchemaAndLeakAudit(tour) {
         beatCount++;
         const beat = beats[bIdx];
         const bTag = `${tag}.beat[${bIdx}]`;
-        if (!Number.isFinite(Number(beat?.atFrac)) || beat.atFrac < 0 || beat.atFrac > 0.96) {
+        const atFracNum = toFiniteNumberOrNull(beat?.atFrac);
+        if (atFracNum === null || atFracNum < 0 || atFracNum > 0.96) {
           defects.push(`${bTag}: atFrac out of [0, 0.96] (${beat?.atFrac}).`);
-        } else if (beat.atFrac <= prevFrac) {
+        } else if (atFracNum <= prevFrac) {
           defects.push(`${bTag}: atFrac not strictly increasing (${beat.atFrac} <= ${prevFrac}).`);
         }
-        prevFrac = Number(beat?.atFrac);
+        if (atFracNum !== null) prevFrac = atFracNum;
 
         if (!beat?.camera || !isValidFocus(beat.camera.focus)) {
           defects.push(`${bTag}: invalid camera.focus "${beat?.camera?.focus}".`);
         }
-        const zoom = Number(beat?.camera?.zoom);
-        if (!Number.isFinite(zoom) || zoom < 1.0 || zoom > 2.6) {
+        const zoom = toFiniteNumberOrNull(beat?.camera?.zoom);
+        if (zoom === null || zoom < 1.0 || zoom > 2.6) {
           defects.push(`${bTag}: camera.zoom out of [1.0, 2.6] (${beat?.camera?.zoom}).`);
         }
         if (!beat?.collar || !SUPPORTED_COLLAR_MODES.has(beat.collar.mode)) {
@@ -227,23 +324,50 @@ function runTier2AstronomicalFactLockAudit(tour) {
     return { tier: 2, name: 'Astronomical Ephemeris & Fact-Lock Meta-Auditor', pass: false, defects };
   }
 
-  if (!new RegExp(`\\b${facts.sunSign}\\b`, 'i').test(fullNarration)) {
-    defects.push(`Narration never references user's verified Sun sign (${facts.sunSign}).`);
+  const natalClaims = extractNatalBodySignClaims(fullNarration);
+  const sunClaims = natalClaims.filter((c) => c.body === 'Sun');
+  const moonClaims = natalClaims.filter((c) => c.body === 'Moon');
+  const risingClaims = natalClaims.filter((c) => c.body === 'Rising');
+
+  const expectedSunDeg = parseWholeDegOrNull(facts.sunDeg);
+  const expectedMoonDeg = parseWholeDegOrNull(facts.moonDeg);
+  const expectedRisingDeg = parseWholeDegOrNull(facts.risingDeg);
+
+  // Paired body-to-sign presence & swap/contradiction verification
+  if (!sunClaims.some((c) => c.sign === facts.sunSign)) {
+    defects.push(`Narration never pairs user's Sun with verified Sun sign (${facts.sunSign}).`);
   }
-  if (!new RegExp(`\\b${facts.moonSign}\\b`, 'i').test(fullNarration)) {
-    defects.push(`Narration never references user's verified Moon sign (${facts.moonSign}).`);
+  for (const sc of sunClaims) {
+    if (sc.sign !== facts.sunSign) {
+      defects.push(`Narration contradicted verified Sun sign (${facts.sunSign}) with "${sc.snippet}".`);
+    }
+    if (sc.deg !== null && expectedSunDeg !== null && sc.deg !== expectedSunDeg) {
+      defects.push(`Narration stated wrong Sun degree (${sc.deg}\u00b0 vs verified ${expectedSunDeg}\u00b0) in "${sc.snippet}".`);
+    }
+  }
+
+  if (!moonClaims.some((c) => c.sign === facts.moonSign)) {
+    defects.push(`Narration never pairs user's Moon with verified Moon sign (${facts.moonSign}).`);
+  }
+  for (const mc of moonClaims) {
+    if (mc.sign !== facts.moonSign) {
+      defects.push(`Narration contradicted verified Moon sign (${facts.moonSign}) with "${mc.snippet}".`);
+    }
+    if (mc.deg !== null && expectedMoonDeg !== null && mc.deg !== expectedMoonDeg) {
+      defects.push(`Narration stated wrong Moon degree (${mc.deg}\u00b0 vs verified ${expectedMoonDeg}\u00b0) in "${mc.snippet}".`);
+    }
   }
 
   // Noon-chart honesty: if timeUnknown === true, must NEVER assert a Rising sign, Sun/Moon house, or houses_dial
   if (facts.timeUnknown) {
-    const signAlt = [...VALID_SIGNS].join('|');
     const namePat = escapeRegExp(String(tour?.displayName || '').trim());
     const ownerAlt = namePat ? `your|${namePat}['\u2019]?s?` : 'your';
-    const falseRisingRe = new RegExp(`\\b(?:${ownerAlt})\\s+(?:\\d+\u00b0\\s+)?(?:${signAlt})\\s+Rising\\b`, 'i');
-    const falseHorizonRe = new RegExp(`\\blocked\\s+\\d+\u00b0\\s+(?:${signAlt})\\s+on the Eastern horizon`, 'i');
-    const falseHouseClaimRe = /\b(?:lands|rests|sits|inside your)\s+(?:in\s+)?House\s+(?:[1-9]|1[0-2])\b/i;
+    const falseRisingRe = new RegExp(`\\b(?:(?:${ownerAlt})\\s+(?:\\d+\\u00b0\\s+)?)?(?:${SIGN_ALT})\\s+(?:Rising|Ascendant)\\b`, 'i');
+    const falseRisingAfterRe = new RegExp(`\\b(?:Ascendant|Rising(?:\\s+sign)?)\\s+(?:is|in)\\s+(?:\\d+\\u00b0\\s+)?(?:${SIGN_ALT})\\b`, 'i');
+    const falseHorizonRe = new RegExp(`\\blocked\\s+(?:\\d+\\u00b0\\s+)?(?:${SIGN_ALT})\\s+on\\s+the\\s+Eastern\\s+horizon`, 'i');
+    const falseHouseClaimRe = /\b(?:House\s+(?:1[0-2]|[1-9])|(?:1st|2nd|3rd|[4-9]th|1[0-2]th|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)\s+house)\b/i;
 
-    if (falseRisingRe.test(fullNarration) || falseHorizonRe.test(fullNarration)) {
+    if (falseRisingRe.test(fullNarration) || falseRisingAfterRe.test(fullNarration) || falseHorizonRe.test(fullNarration) || risingClaims.length > 0) {
       defects.push('timeUnknown=true chart falsely claimed a specific Rising sign on the Eastern horizon.');
     }
     if (falseHouseClaimRe.test(fullNarration)) {
@@ -261,19 +385,36 @@ function runTier2AstronomicalFactLockAudit(tour) {
     }
     // Check elementTally sums to 10 real planets (not 12 with fabricated Noon ASC/MC)
     if (facts.elementTally) {
-      const sum = Object.values(facts.elementTally).reduce((a, b) => a + (Number(b) || 0), 0);
+      const sum = Object.values(facts.elementTally).reduce((a, b) => a + (toFiniteNumberOrNull(b) ?? 0), 0);
       if (sum > 10) {
         defects.push(`timeUnknown=true elementTally sums to ${sum} (> 10 planets), indicating fabricated Noon ASC/MC inclusion.`);
       }
     }
   } else if (facts.risingSign && VALID_SIGNS.has(facts.risingSign)) {
-    if (!new RegExp(`\\b${facts.risingSign}\\b`, 'i').test(fullNarration)) {
-      defects.push(`Exact birth-time chart never mentions user's verified Rising sign (${facts.risingSign}).`);
+    if (!risingClaims.some((c) => c.sign === facts.risingSign)) {
+      defects.push(`Exact birth-time chart never pairs user's Rising/Ascendant with verified Rising sign (${facts.risingSign}).`);
+    }
+    for (const rc of risingClaims) {
+      if (rc.sign !== facts.risingSign) {
+        defects.push(`Narration contradicted verified Rising sign (${facts.risingSign}) with "${rc.snippet}".`);
+      }
+      if (rc.deg !== null && expectedRisingDeg !== null && rc.deg !== expectedRisingDeg) {
+        defects.push(`Narration stated wrong Rising degree (${rc.deg}\u00b0 vs verified ${expectedRisingDeg}\u00b0) in "${rc.snippet}".`);
+      }
     }
   }
 
-  // Orbital mechanics fact-lock: Earth is NOT on the inner lane relative to Mercury or Venus
-  if (/Earth and (?:Mercury|Venus)[\s\S]{0,120}Earth zips past in the faster inner lane/i.test(fullNarration)) {
+  // Orbital mechanics fact-lock:
+  // 1) Venus & Uranus DO spin backward (retrograde rotation) — never claim planets never "spin backward"!
+  if (/\b(?:never|don['\u2019]t|do\s+not)\s+(?:actually\s+)?(?:spin|spinning)\s+backward\b|\b(?:spin|spinning)\s+backward\b/i.test(fullNarration)) {
+    defects.push('Orbital mechanics error: narration used "spin/spinning backward" instead of orbital reversal (Venus & Uranus genuinely rotate retrograde).');
+  }
+  // 2) Earth is NOT on the inner lane relative to inferior planets (Mercury or Venus)
+  if (
+    /(?:Earth\s+and\s+(?:Mercury|Venus)|(?:Mercury|Venus)\s+and\s+Earth)[\s\S]{0,140}Earth\s+(?:zips\s+past|drives|moves|orbits|races)\s+in\s+the\s+(?:faster\s+)?inner\s+lane/i.test(fullNarration) ||
+    /(?:Mercury|Venus)[\s\S]{0,100}(?:slower\s+outside|outer\s+lane\s+outside\s+Earth|outside\s+Earth['\u2019]s\s+orbit)/i.test(fullNarration) ||
+    /Earth[\s\S]{0,80}(?:faster\s+inner\s+lane|overtakes?|zips\s+past)[\s\S]{0,60}(?:Mercury|Venus)/i.test(fullNarration)
+  ) {
     defects.push('Orbital mechanics error: claimed Earth overtakes inferior planet (Mercury/Venus) on the inner lane.');
   }
 
@@ -285,11 +426,43 @@ function runTier2AstronomicalFactLockAudit(tour) {
       if (b?.realDate) {
         realDateBeatCount++;
         const isoDate = String(b.realDate.iso || '').slice(0, 10);
-        const match = verifiedDates.find((vd) => vd.isoDate === isoDate && vd.transitPlanet === b.realDate.liveBody);
+        const candidates = verifiedDates.filter((vd) => vd.isoDate === isoDate && vd.transitPlanet === b.realDate.liveBody);
+        const beatAspectLower = typeof b.realDate.aspectName === 'string' ? b.realDate.aspectName.trim().toLowerCase() : '';
+        const match =
+          (beatAspectLower && candidates.find((vd) => String(vd.aspectName || '').trim().toLowerCase() === beatAspectLower)) ||
+          candidates[0] ||
+          null;
         if (!match) {
           defects.push(`${s.clipId}: realDate (${isoDate} / ${b.realDate.liveBody}) is not backed by chartFacts.verifiedDates.`);
-        } else if (Number(match.orbDeg) > 0.65) {
-          defects.push(`${s.clipId}: transit orb too loose (${match.orbDeg} deg > 0.65 deg) on ${isoDate}.`);
+        } else {
+          const matchAspectLower = String(match.aspectName || '').trim().toLowerCase();
+          if (beatAspectLower && matchAspectLower && beatAspectLower !== matchAspectLower) {
+            defects.push(`${s.clipId}: realDate aspectName ("${b.realDate.aspectName}") does not match verifiedDates ("${match.aspectName}") on ${isoDate}.`);
+          }
+          const isStationEvent = Boolean(
+            match.isStationEvent === true ||
+            b.realDate.isStationEvent === true ||
+            ((matchAspectLower === 'retrograde' || matchAspectLower === 'direct') && match.natalBodyName == null)
+          );
+          const beatAngle = toFiniteNumberOrNull(b.realDate.aspectAngle);
+          const matchAngle = toFiniteNumberOrNull(match.angleDeg);
+          if (!isStationEvent && beatAngle !== null && matchAngle !== null && beatAngle !== matchAngle) {
+            defects.push(`${s.clipId}: realDate aspectAngle (${beatAngle}\u00b0) does not match verifiedDates (${matchAngle}\u00b0) on ${isoDate}.`);
+          }
+          if (!isStationEvent) {
+            const matchOrb = toFiniteNumberOrNull(match.orbDeg);
+            if (matchOrb === null) {
+              defects.push(`${s.clipId}: INVALID_OR_NULL_ORB — transit orb is missing or non-finite (${match.orbDeg}) on ${isoDate}.`);
+            } else if (matchOrb < 0 || matchOrb > 0.65) {
+              defects.push(`${s.clipId}: transit orb too loose (${matchOrb} deg > 0.65 deg) on ${isoDate}.`);
+            }
+            if (b.realDate.orbDeg !== undefined && b.realDate.orbDeg !== null) {
+              const beatOrb = toFiniteNumberOrNull(b.realDate.orbDeg);
+              if (beatOrb === null || beatOrb < 0 || beatOrb > 0.65) {
+                defects.push(`${s.clipId}: INVALID_OR_NULL_ORB — realDate.orbDeg invalid or > 0.65 deg (${b.realDate.orbDeg}) on ${isoDate}.`);
+              }
+            }
+          }
         }
       }
     }
@@ -365,11 +538,18 @@ function runTier3AudioAndSyncAudit(tour, audioArtifacts = []) {
 
   for (const clip of clips) {
     const id = clip?.clipId || 'unknown';
-    // Strict voice lock: BOTH voice and voiceId (when present) MUST match Leda / leda-v1
-    if ((clip.voice && clip.voice !== 'Leda') || (clip.voiceId && clip.voiceId !== 'leda-v1')) {
+    // Strict voice lock: BOTH voice and voiceId (when present) MUST match Leda / leda-v1,
+    // and any synthesized clip carrying audioUrl MUST include at least one verified voice lock field.
+    const hasVoice = typeof clip?.voice === 'string' && clip.voice.trim().length > 0;
+    const hasVoiceId = typeof clip?.voiceId === 'string' && clip.voiceId.trim().length > 0;
+    if (clip?.audioUrl && !hasVoice && !hasVoiceId) {
+      defects.push(`${id}: synthesized clip with audioUrl is missing both voice and voiceId (must verify lock to Leda / leda-v1).`);
+    }
+    if ((hasVoice && clip.voice !== 'Leda') || (hasVoiceId && clip.voiceId !== 'leda-v1')) {
       defects.push(`${id}: voice drift detected (voice="${clip.voice}", voiceId="${clip.voiceId}"); must stay locked to Leda / leda-v1.`);
     }
-    if (!Number.isFinite(Number(clip.durationSec)) || Number(clip.durationSec) < 4.0) {
+    const durNum = toFiniteNumberOrNull(clip?.durationSec);
+    if (durNum === null || durNum < 4.0) {
       defects.push(`${id}: invalid or truncated audio duration (${clip.durationSec}s).`);
     }
     if (clip.wavMetrics && (clip.wavMetrics.isSilent || !clip.wavMetrics.valid)) {
@@ -386,11 +566,12 @@ function runTier3AudioAndSyncAudit(tour, audioArtifacts = []) {
       let prev = -1;
       let matched = 0;
       for (const ab of aligned) {
-        if (!Number.isFinite(Number(ab.atFrac)) || ab.atFrac <= prev || ab.atFrac > 0.95) {
+        const abFrac = toFiniteNumberOrNull(ab?.atFrac);
+        if (abFrac === null || abFrac <= prev || abFrac > 0.95) {
           defects.push(`${id}: alignedBeats monotonicity/range violation at beat ${ab.index} (${ab.atFrac}).`);
         }
         if (ab.matched) matched++;
-        prev = Number(ab.atFrac);
+        if (abFrac !== null) prev = abFrac;
       }
       const ratio = matched / aligned.length;
       if (ratio < 0.6) {
@@ -410,6 +591,7 @@ function runTier3AudioAndSyncAudit(tour, audioArtifacts = []) {
 
 function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
   const defects = [];
+  const warnings = [];
   const lessons = Array.isArray(tour?.lessons) ? tour.lessons : [];
   const allSteps = lessons.flatMap((l) => l.steps || []);
   const fullText = allSteps.map((s) => s.narrationScript || '').join('\n');
@@ -453,24 +635,68 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
   const appToolsStep = allSteps.find((s) => s.focusHint === 'app_walkthrough_tools');
   const sunSign = tour?.chartFacts?.sunSign;
   const moonSign = tour?.chartFacts?.moonSign;
+  const sunIauHost = typeof tour?.chartFacts?.sunIauHost === 'string' && tour.chartFacts.sunIauHost.trim()
+    ? tour.chartFacts.sunIauHost.trim()
+    : null;
+  const moonIauHost = typeof tour?.chartFacts?.moonIauHost === 'string' && tour.chartFacts.moonIauHost.trim()
+    ? tour.chartFacts.moonIauHost.trim()
+    : null;
+
+  // Law 3 audit: actively warn/flag invalid non-IAU constellation names ("Scorpio", "Capricorn")
+  // placed inside stage.highlightConstellations across any step/beat.
+  for (const s of allSteps) {
+    for (let bi = 0; bi < (s.beats || []).length; bi++) {
+      const hcs = s.beats[bi]?.stage?.highlightConstellations;
+      if (!Array.isArray(hcs)) continue;
+      for (const hc of hcs) {
+        if (Object.prototype.hasOwnProperty.call(NON_IAU_ZODIAC_MAP, hc)) {
+          warnings.push(
+            `${s.clipId} beat ${bi}: non-IAU constellation name "${hc}" in stage.highlightConstellations (prefer IAU "${NON_IAU_ZODIAC_MAP[hc]}" or verified IAU host constellation).`
+          );
+        }
+      }
+    }
+  }
+
   if (m1s1 && sunSign) {
     const b0 = m1s1.beats?.[0];
     const b1 = m1s1.beats?.[1];
     const b2 = m1s1.beats?.[2];
     const b3 = m1s1.beats?.[3];
-    if (!b0?.stage?.highlightConstellations?.includes(sunSign)) {
-      defects.push(`personal_m1_1 beat 0 fails to light up user's Sun constellation (${sunSign}) when narrating ${sunSign} horoscope.`);
+
+    // Law 3 compliant highlight check: accept EITHER the verified IAU host constellation
+    // (`sunIauHost`/`moonIauHost`) OR (if catalogs were not supplied and host is null)
+    // the sign's highlight token / canonical IAU spelling (Scorpius/Capricornus).
+    const sunHighlights = new Set([
+      ...(sunIauHost ? [sunIauHost] : [sunSign, NON_IAU_ZODIAC_MAP[sunSign]].filter(Boolean)),
+      ...(sunIauHost ? [sunSign, NON_IAU_ZODIAC_MAP[sunSign]].filter(Boolean) : []),
+    ]);
+    const moonHighlights = moonSign
+      ? new Set([
+          ...(moonIauHost ? [moonIauHost] : [moonSign, NON_IAU_ZODIAC_MAP[moonSign]].filter(Boolean)),
+          ...(moonIauHost ? [moonSign, NON_IAU_ZODIAC_MAP[moonSign]].filter(Boolean) : []),
+        ])
+      : null;
+
+    const b0List = Array.isArray(b0?.stage?.highlightConstellations) ? b0.stage.highlightConstellations : [];
+    const b1List = Array.isArray(b1?.stage?.highlightConstellations) ? b1.stage.highlightConstellations : [];
+    const hasSunB0 = b0List.some((h) => sunHighlights.has(h));
+    const hasSunB1 = b1List.some((h) => sunHighlights.has(h));
+    const hasMoonB1 = !moonHighlights || b1List.some((h) => moonHighlights.has(h));
+
+    if (!hasSunB0) {
+      defects.push(`personal_m1_1 beat 0 fails to light up user's Sun sky host / tropical wedge (${sunIauHost || sunSign}) when narrating ${sunSign} horoscope.`);
     }
-    if (!b1?.stage?.highlightConstellations?.includes(sunSign) || (moonSign && !b1?.stage?.highlightConstellations?.includes(moonSign))) {
-      defects.push(`personal_m1_1 beat 1 fails to light up Sun/Moon constellations (${sunSign}/${moonSign}) during gold-diamonds snapshot.`);
+    if (!hasSunB1 || !hasMoonB1) {
+      defects.push(`personal_m1_1 beat 1 fails to light up user's Sun/Moon sky host / tropical wedge (${sunIauHost || sunSign}/${moonIauHost || moonSign}) during gold-diamonds snapshot.`);
     }
     if (b1?.stage?.revealStage !== 1 || !b1?.stage?.natalIgnitePulse) {
       defects.push(`personal_m1_1 beat 1 must isolate pulsing gold diamonds only (revealStage=1, natalIgnitePulse=true).`);
     }
-    if (!b2?.stage?.forceCyanRings || !b2?.stage?.rotateToLivePlanets || Number(b2?.stage?.revealStage) < 2) {
+    if (!b2?.stage?.forceCyanRings || !b2?.stage?.rotateToLivePlanets || (toFiniteNumberOrNull(b2?.stage?.revealStage) ?? 0) < 2) {
       defects.push(`personal_m1_1 beat 2 must rotate live planets above horizon and force glowing cyan rings (forceCyanRings=true, rotateToLivePlanets=true, revealStage>=2).`);
     }
-    if (!b3?.stage?.useDailyTransitBeam || Number(b3?.stage?.revealStage) < 3) {
+    if (!b3?.stage?.useDailyTransitBeam || (toFiniteNumberOrNull(b3?.stage?.revealStage) ?? 0) < 3) {
       defects.push(`personal_m1_1 beat 3 must animate a real live transit beam (useDailyTransitBeam=true, revealStage>=3).`);
     }
   }
@@ -525,6 +751,7 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
     pass: defects.length === 0,
     verdict: defects.length === 0 ? 'PASS' : 'VETO',
     defects,
+    warnings,
   };
 }
 
@@ -535,18 +762,22 @@ function runFourLevelGuideQA(tour, { audioArtifacts = [] } = {}) {
   const tier4 = runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3);
 
   const allPassed = tier1.pass && tier2.pass && tier3.pass && tier4.pass;
+  const warnings = Array.isArray(tier4.warnings) ? tier4.warnings : [];
   return {
     verdict: allPassed ? 'PASS' : 'VETO',
     passed: allPassed,
     auditedAt: new Date().toISOString(),
     tiers: [tier1, tier2, tier3, tier4],
     totalDefects: tier1.defects.length + tier2.defects.length + tier3.defects.length + tier4.defects.length,
+    warnings,
   };
 }
 
 module.exports = {
   STRICT_CACHE_KEY_RE,
   STRICT_SIGNATURE_RE,
+  toFiniteNumberOrNull,
+  extractNatalBodySignClaims,
   runTier1SchemaAndLeakAudit,
   runTier2AstronomicalFactLockAudit,
   runTier3AudioAndSyncAudit,

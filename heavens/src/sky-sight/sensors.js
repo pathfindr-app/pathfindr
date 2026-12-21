@@ -313,6 +313,7 @@ export function extractSightFromQuaternion(qEnuFromCam) {
 
   const hLen = Math.hypot(hx, hy);
   const headingDeg = hLen >= 1e-9 ? mod360(Math.atan2(hx, hy) * RAD2DEG) : azDeg;
+  const isFlatHold = screenNormalZ >= Math.SQRT1_2;
 
   return {
     sightEnu,
@@ -322,7 +323,178 @@ export function extractSightFromQuaternion(qEnuFromCam) {
     altDeg,
     headingDeg,
     rollDeg,
+    screenNormalZ,
+    isFlatHold,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Offline World Magnetic Model (NOAA / BGS WMM-2025, Epoch 2025.0, N = 8)
+// ---------------------------------------------------------------------------
+// Official WMM-2025 spherical harmonic Gauss coefficients [n, m, g_nm, h_nm, dg_nm, dh_nm]
+// in nT and nT/yr (released 11/13/2024, valid 2025.0-2030.0). Degree/order 8 achieves
+// < 0.5 deg worldwide declination accuracy with zero network calls.
+
+const WMM2025_EPOCH = 2025.0;
+const WMM2025_MAX_N = 8;
+const WMM2025_COEFFS = Object.freeze([
+  [1, 0, -29351.8, 0.0, 12.0, 0.0],
+  [1, 1, -1410.8, 4545.4, 9.7, -21.5],
+  [2, 0, -2556.6, 0.0, -11.6, 0.0],
+  [2, 1, 2951.1, -3133.6, -5.2, -27.7],
+  [2, 2, 1649.3, -815.1, -8.0, -12.1],
+  [3, 0, 1361.0, 0.0, -1.3, 0.0],
+  [3, 1, -2404.1, -56.6, -4.2, 4.0],
+  [3, 2, 1243.8, 237.5, 0.4, -0.3],
+  [3, 3, 453.6, -549.5, -15.6, -4.1],
+  [4, 0, 895.0, 0.0, -1.6, 0.0],
+  [4, 1, 799.5, 278.6, -2.4, -1.1],
+  [4, 2, 55.7, -133.9, -6.0, 4.1],
+  [4, 3, -281.1, 212.0, 5.6, 1.6],
+  [4, 4, 12.1, -375.6, -7.0, -4.4],
+  [5, 0, -233.2, 0.0, 0.6, 0.0],
+  [5, 1, 368.9, 45.4, 1.4, -0.5],
+  [5, 2, 187.2, 220.2, 0.0, 2.2],
+  [5, 3, -138.7, -122.9, 0.6, 0.4],
+  [5, 4, -142.0, 43.0, 2.2, 1.7],
+  [5, 5, 20.9, 106.1, 0.9, 1.9],
+  [6, 0, 64.4, 0.0, -0.2, 0.0],
+  [6, 1, 63.8, -18.4, -0.4, 0.3],
+  [6, 2, 76.9, 16.8, 0.9, -1.6],
+  [6, 3, -115.7, 48.8, 1.2, -0.4],
+  [6, 4, -40.9, -59.8, -0.9, 0.9],
+  [6, 5, 14.9, 10.9, 0.3, 0.7],
+  [6, 6, -60.7, 72.7, 0.9, 0.9],
+  [7, 0, 79.5, 0.0, 0.0, 0.0],
+  [7, 1, -77.0, -48.9, -0.1, 0.6],
+  [7, 2, -8.8, -14.4, -0.1, 0.5],
+  [7, 3, 59.3, -1.0, 0.5, -0.8],
+  [7, 4, 15.8, 23.4, -0.1, 0.0],
+  [7, 5, 2.5, -7.4, -0.8, -1.0],
+  [7, 6, -11.1, -25.1, -0.8, 0.6],
+  [7, 7, 14.2, -2.3, 0.8, -0.2],
+  [8, 0, 23.2, 0.0, -0.1, 0.0],
+  [8, 1, 10.8, 7.1, 0.2, -0.2],
+  [8, 2, -17.5, -12.6, 0.0, 0.5],
+  [8, 3, 2.0, 11.4, 0.5, -0.4],
+  [8, 4, -21.7, -9.7, -0.1, 0.4],
+  [8, 5, 16.9, 12.7, 0.3, -0.5],
+  [8, 6, 15.0, 0.7, 0.2, -0.6],
+  [8, 7, -16.8, -5.2, 0.0, 0.3],
+  [8, 8, 0.9, 3.9, 0.2, 0.2],
+]);
+
+/**
+ * Compute offline geomagnetic declination in degrees (East positive, West negative)
+ * using NOAA/BGS WMM-2025 spherical harmonic Gauss coefficients (degree/order 8)
+ * on the WGS-84 reference ellipsoid at mean sea level.
+ * Returns `null` if `latDeg` or `lonDeg` is non-finite.
+ */
+export function computeMagneticDeclinationDeg(latDeg, lonDeg, year = 2026.9) {
+  const latRaw = toFiniteNumberOrNull(latDeg);
+  const lonRaw = toFiniteNumberOrNull(lonDeg);
+  if (latRaw === null || lonRaw === null) return null;
+
+  let yr = 2026.9;
+  if (year instanceof Date && Number.isFinite(year.getTime())) {
+    const y0 = year.getUTCFullYear();
+    const startMs = Date.UTC(y0, 0, 1);
+    const endMs = Date.UTC(y0 + 1, 0, 1);
+    yr = y0 + (year.getTime() - startMs) / (endMs - startMs);
+  } else {
+    const parsedYear = toFiniteNumberOrNull(year);
+    if (parsedYear !== null) yr = parsedYear;
+  }
+
+  const N = WMM2025_MAX_N;
+  const lat = clamp(latRaw, -89.99, 89.99);
+  const phi = lat * DEG2RAD;
+  const lam = lonRaw * DEG2RAD;
+  const dt = yr - WMM2025_EPOCH;
+
+  // WGS-84 geodetic (h = 0 km) -> geocentric spherical coordinates
+  const aWgs = 6378.137;
+  const bWgs = 6356.7523142;
+  const e2 = 1.0 - (bWgs * bWgs) / (aWgs * aWgs);
+  const sinPhi = Math.sin(phi);
+  const cosPhi = Math.cos(phi);
+  const rc = aWgs / Math.sqrt(1.0 - e2 * sinPhi * sinPhi);
+  const p = rc * cosPhi;
+  const z = rc * (1.0 - e2) * sinPhi;
+  const r = Math.hypot(p, z);
+  const sinPhiGc = z / r;
+  const cosPhiGc = p / r;
+  const phiGc = Math.atan2(z, p);
+
+  // Schmidt quasi-normalized associated Legendre functions P[n][m] and dP[n][m]/d(phiGc)
+  const P = Array.from({ length: N + 1 }, () => new Float64Array(N + 1));
+  const dP = Array.from({ length: N + 1 }, () => new Float64Array(N + 1));
+  P[0][0] = 1.0;
+  dP[0][0] = 0.0;
+
+  for (let n = 1; n <= N; n++) {
+    for (let m = 0; m <= n; m++) {
+      if (n === m) {
+        if (n === 1) {
+          P[1][1] = cosPhiGc;
+          dP[1][1] = -sinPhiGc;
+        } else {
+          const k = Math.sqrt((2 * n - 1) / (2 * n));
+          P[n][n] = k * cosPhiGc * P[n - 1][n - 1];
+          dP[n][n] = k * (cosPhiGc * dP[n - 1][n - 1] - sinPhiGc * P[n - 1][n - 1]);
+        }
+      } else {
+        const denom = Math.sqrt(n * n - m * m);
+        const c1 = (2 * n - 1) / denom;
+        const c2 = n - 1 >= m ? Math.sqrt((n - 1) * (n - 1) - m * m) / denom : 0.0;
+        const pPrev2 = n - 2 >= m ? P[n - 2][m] : 0.0;
+        const dpPrev2 = n - 2 >= m ? dP[n - 2][m] : 0.0;
+        P[n][m] = c1 * sinPhiGc * P[n - 1][m] - c2 * pPrev2;
+        dP[n][m] = c1 * (cosPhiGc * P[n - 1][m] + sinPhiGc * dP[n - 1][m]) - c2 * dpPrev2;
+      }
+    }
+  }
+
+  const cosM = new Float64Array(N + 1);
+  const sinM = new Float64Array(N + 1);
+  cosM[0] = 1.0;
+  sinM[0] = 0.0;
+  for (let m = 1; m <= N; m++) {
+    cosM[m] = Math.cos(m * lam);
+    sinM[m] = Math.sin(m * lam);
+  }
+
+  const aRef = 6371.2;
+  const ar = aRef / r;
+  const arPow = new Float64Array(N + 3);
+  arPow[0] = 1.0;
+  for (let k = 1; k <= N + 2; k++) {
+    arPow[k] = arPow[k - 1] * ar;
+  }
+
+  let xGc = 0.0;
+  let yGc = 0.0;
+  let zGc = 0.0;
+  for (let i = 0; i < WMM2025_COEFFS.length; i++) {
+    const [n, m, g0, h0, dg, dh] = WMM2025_COEFFS[i];
+    const g = g0 + dt * dg;
+    const h = h0 + dt * dh;
+    const scale = arPow[n + 2];
+    const gCosHSin = g * cosM[m] + h * sinM[m];
+    const gSinHCos = g * sinM[m] - h * cosM[m];
+
+    xGc -= scale * gCosHSin * dP[n][m];
+    yGc += scale * m * gSinHCos * P[n][m];
+    zGc -= scale * (n + 1) * gCosHSin * P[n][m];
+  }
+  yGc /= cosPhiGc;
+
+  // Rotate geocentric (North, East, Down) -> geodetic (North, East, Down)
+  const psi = phiGc - phi;
+  const xGd = xGc * Math.cos(psi) - zGc * Math.sin(psi);
+  const yGd = yGc;
+  const decl = Math.atan2(yGd, xGd) * RAD2DEG;
+  return Number.isFinite(decl) ? decl : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -506,6 +678,7 @@ export function createSkySightSensors(options = {}) {
   let lastOrientationTs = 0;
   let lastAbsoluteTs = 0;
   let iosYawOffsetDeg = null;
+  let iosYawLockedInCleanBand = false;
   let orientationPermissionState =
     typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"
       ? "prompt"
@@ -554,6 +727,7 @@ export function createSkySightSensors(options = {}) {
     return {
       manualOffsetDeg: manualHeadingOffsetDeg,
       hasManualLock,
+      declinationDeg,
       compassAccuracyDeg: acc,
       accuracyQuality: classifyCompassAccuracy(acc),
       source: simulated ? "simulated" : orientationSource,
@@ -668,6 +842,7 @@ export function createSkySightSensors(options = {}) {
         ? e.webkitCompassAccuracy
         : null;
     const q = w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, screenAngleDeg);
+    if (!q) return;
     ingestHardwareQuaternion(q, "deviceorientationabsolute", acc);
   }
 
@@ -683,6 +858,7 @@ export function createSkySightSensors(options = {}) {
     if (e.absolute === true) {
       lastAbsoluteTs = now;
       const q = w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, screenAngleDeg);
+      if (!q) return;
       ingestHardwareQuaternion(q, "deviceorientationabsolute", null);
       return;
     }
@@ -690,6 +866,7 @@ export function createSkySightSensors(options = {}) {
     // iOS Safari: anchor relative gyro `alpha` seamlessly to `webkitCompassHeading`
     const hasCompass = typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0;
     const qUnanchored = w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, screenAngleDeg);
+    if (!qUnanchored) return;
 
     if (hasCompass) {
       // Ignore negative iOS compass accuracy sentinels (-1 = uncalibrated/invalid)
@@ -697,20 +874,36 @@ export function createSkySightSensors(options = {}) {
         typeof e.webkitCompassAccuracy === "number" && Number.isFinite(e.webkitCompassAccuracy) && e.webkitCompassAccuracy >= 0
           ? e.webkitCompassAccuracy
           : null;
-      // Compute un-anchored heading in raw portrait device frame to keep screen-angle decoupling exact
-      const qDev = screenAngleDeg === 0 ? qUnanchored : w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, 0);
-      const devSight = extractSightFromQuaternion(qDev);
-      const targetOffsetDeg = wrapSigned180(devSight.headingDeg - e.webkitCompassHeading);
+      // High-pitch / flat gimbal guard: only slew `iosYawOffsetDeg` while device pitch (`beta`)
+      // is in the clean non-gimbal-locked band [15 deg, 72 deg]. Above 72 deg (tilted upright or
+      // overhead toward stars) freeze `iosYawOffsetDeg` so gyro maintains rock-steady yaw lock
+      // without mid-observation +/-180 deg compass jumps.
+      const betaVal = toFiniteNumberOrNull(e.beta);
+      const inCleanCompassBand = betaVal !== null && betaVal >= 15 && betaVal <= 72;
 
-      if (iosYawOffsetDeg == null) {
-        iosYawOffsetDeg = targetOffsetDeg;
-      } else {
-        const err = wrapSigned180(targetOffsetDeg - iosYawOffsetDeg);
-        const gain = Math.abs(err) > 35 ? 0.18 : (acc != null && acc > 25 ? 0.015 : 0.045);
-        iosYawOffsetDeg = wrapSigned180(iosYawOffsetDeg + err * gain);
+      if (iosYawOffsetDeg == null || inCleanCompassBand) {
+        // Compute un-anchored heading in raw portrait device frame to keep screen-angle decoupling exact
+        const qDev = screenAngleDeg === 0 ? qUnanchored : w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, 0);
+        if (qDev) {
+          const devSight = extractSightFromQuaternion(qDev);
+          const targetOffsetDeg = wrapSigned180(devSight.headingDeg - e.webkitCompassHeading);
+
+          if (iosYawOffsetDeg == null) {
+            iosYawOffsetDeg = targetOffsetDeg;
+            iosYawLockedInCleanBand = inCleanCompassBand;
+          } else if (!iosYawLockedInCleanBand) {
+            // First clean-band sample after cold-starting at flat or high pitch: lock cleanly
+            iosYawOffsetDeg = targetOffsetDeg;
+            iosYawLockedInCleanBand = true;
+          } else {
+            const err = wrapSigned180(targetOffsetDeg - iosYawOffsetDeg);
+            const gain = Math.abs(err) > 35 ? 0.18 : (acc != null && acc > 25 ? 0.015 : 0.045);
+            iosYawOffsetDeg = wrapSigned180(iosYawOffsetDeg + err * gain);
+          }
+        }
       }
 
-      const qYaw = quatZ(iosYawOffsetDeg * DEG2RAD);
+      const qYaw = quatZ((iosYawOffsetDeg ?? 0) * DEG2RAD);
       const anchored = mulQuatTuple(qYaw, [qUnanchored.x, qUnanchored.y, qUnanchored.z, qUnanchored.w]);
       ingestHardwareQuaternion(
         { x: anchored[0], y: anchored[1], z: anchored[2], w: anchored[3] },
@@ -955,6 +1148,7 @@ export function createSkySightSensors(options = {}) {
     orientationGen += 1;
     orientationActive = false;
     iosYawOffsetDeg = null;
+    iosYawLockedInCleanBand = false;
     stopRafLoop();
 
     if (typeof window !== "undefined" && webListenersAttached) {
@@ -1073,6 +1267,124 @@ export function createSkySightSensors(options = {}) {
       calibratedHeadingDeg: target,
       targetCardinalDeg: target,
       hasManualLock: true,
+    };
+  }
+
+  function evaluateCalibration({
+    targetAzDeg,
+    targetAltDeg = null,
+    targetName = "Target",
+    maxAltDiffDeg = 22,
+    maxYawJumpDeg = 60,
+  } = {}) {
+    const parsedAz = toFiniteNumberOrNull(targetAzDeg);
+    if (parsedAz === null) {
+      return {
+        valid: false,
+        needsConfirmation: false,
+        warnings: [{ code: "INVALID_BEARING", message: "Enter a valid bearing between 0\u00b0 and 360\u00b0." }],
+        targetAzDeg: null,
+        targetAltDeg: null,
+        sightAltDeg: null,
+        baseHeadingDeg: null,
+        proposedOffsetDeg: null,
+      };
+    }
+
+    const targetAz = mod360(parsedAz);
+    const parsedAlt = toFiniteNumberOrNull(targetAltDeg);
+    const liveCompass = hasLiveSensor && !useSimulatedAim;
+
+    let baseHeadingDeg;
+    let sightAltDeg;
+    if (liveCompass) {
+      const qBase = applyDeclinationOnlyToEnu(qHardwareRaw);
+      const baseSight = extractSightFromQuaternion(qBase);
+      baseHeadingDeg = baseSight.headingDeg;
+      sightAltDeg = baseSight.altDeg;
+    } else {
+      const simOrient = buildOrientationState();
+      baseHeadingDeg =
+        toFiniteNumberOrNull(simAim.headingOverrideDeg) ??
+        toFiniteNumberOrNull(simOrient.headingDeg) ??
+        180;
+      sightAltDeg = toFiniteNumberOrNull(simOrient.altDeg) ?? simAim.altDeg;
+    }
+
+    const proposedOffsetDeg = wrapSigned180(targetAz - baseHeadingDeg);
+    const warnings = [];
+    const safeName = targetName || "Target";
+
+    // Fail-safe 1: Altitude sanity check for celestial targets (Moon / Planet / Star)
+    const altTol = toFiniteNumberOrNull(maxAltDiffDeg) ?? 22;
+    if (parsedAlt !== null && sightAltDeg !== null) {
+      const altDiffDeg = Math.abs(sightAltDeg - parsedAlt);
+      if (altDiffDeg > altTol) {
+        const roundedTargetAlt = Math.round(parsedAlt);
+        const roundedSightAlt = Math.round(sightAltDeg);
+        const capName = safeName.charAt(0).toUpperCase() + safeName.slice(1);
+        warnings.push({
+          code: "ALTITUDE_MISMATCH",
+          altDiffDeg,
+          sightAltDeg,
+          targetAltDeg: parsedAlt,
+          message: `${capName} is at ${roundedTargetAlt}\u00b0 above the horizon, but your phone is aimed at ${roundedSightAlt}\u00b0 \u2014 double-check you\u2019re aiming at ${safeName}.`,
+        });
+      }
+    }
+
+    // Fail-safe 2: Massive yaw-jump sanity check relative to WMM-corrected magnetic north
+    const yawTol = toFiniteNumberOrNull(maxYawJumpDeg) ?? 60;
+    const acc = toFiniteNumberOrNull(compassAccuracyDeg);
+    const compassReliable = liveCompass && (acc === null || acc >= 0);
+    if (compassReliable && Math.abs(proposedOffsetDeg) > yawTol) {
+      const roundedOffset = Math.round(proposedOffsetDeg);
+      const sign = roundedOffset >= 0 ? "+" : "";
+      warnings.push({
+        code: "LARGE_YAW_JUMP",
+        proposedOffsetDeg,
+        message: `Large compass offset (${sign}${roundedOffset}\u00b0) detected \u2014 nearby metal/magnets can interfere. Confirm or try again.`,
+      });
+    }
+
+    return {
+      valid: true,
+      needsConfirmation: warnings.length > 0,
+      warnings,
+      targetAzDeg: targetAz,
+      targetAltDeg: parsedAlt,
+      sightAltDeg,
+      baseHeadingDeg,
+      proposedOffsetDeg,
+    };
+  }
+
+  function calibrateToTarget({
+    targetAzDeg,
+    targetAltDeg = null,
+    targetName = "Target",
+    force = false,
+    maxAltDiffDeg = 22,
+    maxYawJumpDeg = 60,
+  } = {}) {
+    const check = evaluateCalibration({
+      targetAzDeg,
+      targetAltDeg,
+      targetName,
+      maxAltDiffDeg,
+      maxYawJumpDeg,
+    });
+    if (!check.valid) {
+      return { applied: false, ...check };
+    }
+    if (check.needsConfirmation && !force) {
+      return { applied: false, ...check };
+    }
+    const calRes = calibrateToCardinal(check.targetAzDeg);
+    return {
+      applied: true,
+      ...check,
+      ...calRes,
     };
   }
 
@@ -1349,6 +1661,8 @@ export function createSkySightSensors(options = {}) {
     setManualHeadingOffsetDeg,
     getManualHeadingOffsetDeg: () => manualHeadingOffsetDeg,
     calibrateToCardinal,
+    evaluateCalibration,
+    calibrateToTarget,
     clearManualHeadingOffset,
     getCalibrationState,
     setSimulatedAim,

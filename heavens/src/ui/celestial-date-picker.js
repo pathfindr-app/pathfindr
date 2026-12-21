@@ -19,28 +19,55 @@ const MONTHS_FULL = Object.freeze([
   "July", "August", "September", "October", "November", "December",
 ]);
 
-export function daysInMonth(year, month1To12) {
-  const y = Number(year) || 2000;
-  const m = Math.max(1, Math.min(12, Math.trunc(Number(month1To12) || 1)));
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+function parseFiniteIntOrDefault(val, fallback) {
+  if (val === null || val === undefined || val === "" || typeof val === "boolean") {
+    return fallback;
+  }
+  const n = Number(val);
+  return Number.isFinite(n) ? Math.trunc(n) : fallback;
 }
 
-export function parseIsoDate(dateStr, fallback = { year: 1995, month: 6, day: 15 }) {
-  const m = String(dateStr || "").trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+function resolveYearBounds(options = {}) {
+  const rawMin = parseFiniteIntOrDefault(options?.minYear, 1800);
+  const rawMax = parseFiniteIntOrDefault(options?.maxYear, 2100);
+  return rawMin <= rawMax
+    ? { minYear: rawMin, maxYear: rawMax }
+    : { minYear: rawMax, maxYear: rawMin };
+}
+
+export function daysInMonth(year, month1To12) {
+  const y = parseFiniteIntOrDefault(year, 2000);
+  const m = Math.max(1, Math.min(12, parseFiniteIntOrDefault(month1To12, 1)));
+  const d = new Date(0);
+  d.setUTCFullYear(y, m, 0);
+  return d.getUTCDate();
+}
+
+export function parseIsoDate(
+  dateStr,
+  fallback = { year: 1995, month: 6, day: 15 },
+  bounds = {}
+) {
+  const { minYear, maxYear } = resolveYearBounds(bounds);
+  const m = String(dateStr || "").trim().match(/^(-?\d{1,6})-(\d{1,2})-(\d{1,2})$/);
   if (!m) return { ...fallback };
-  const year = Math.max(1800, Math.min(2100, Number(m[1])));
-  const month = Math.max(1, Math.min(12, Number(m[2])));
+  const year = Math.max(minYear, Math.min(maxYear, parseInt(m[1], 10)));
+  const month = Math.max(1, Math.min(12, parseInt(m[2], 10)));
   const maxDay = daysInMonth(year, month);
-  const day = Math.max(1, Math.min(maxDay, Number(m[3])));
+  const day = Math.max(1, Math.min(maxDay, parseInt(m[3], 10)));
   return { year, month, day };
 }
 
-export function formatIsoDate({ year, month, day }) {
-  const y = Math.max(1800, Math.min(2100, Math.trunc(Number(year) || 2000)));
-  const m = Math.max(1, Math.min(12, Math.trunc(Number(month) || 1)));
+export function formatIsoDate({ year, month, day }, bounds = {}) {
+  const { minYear, maxYear } = resolveYearBounds(bounds);
+  const y = Math.max(minYear, Math.min(maxYear, parseFiniteIntOrDefault(year, 2000)));
+  const m = Math.max(1, Math.min(12, parseFiniteIntOrDefault(month, 1)));
   const maxD = daysInMonth(y, m);
-  const d = Math.max(1, Math.min(maxD, Math.trunc(Number(day) || 1)));
-  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const d = Math.max(1, Math.min(maxD, parseFiniteIntOrDefault(day, 1)));
+  const yStr = y < 0
+    ? `-${String(Math.abs(y)).padStart(4, "0")}`
+    : String(y).padStart(4, "0");
+  return `${yStr}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
 export function parseTime24(timeStr, fallback = { hour24: 12, minute: 0 }) {
@@ -104,17 +131,21 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
 
   const compact = Boolean(options.compact);
   const requireExplicitTouch = Boolean(options.requireExplicitTouch || options.startBlank);
+  const yearBounds = resolveYearBounds(options);
+  const { minYear, maxYear } = yearBounds;
+  const yearMaxLen = Math.max(4, String(minYear).length, String(maxYear).length);
+  const allowNegativeYear = minYear < 0;
   const fallback = options.defaultDate
-    ? parseIsoDate(options.defaultDate)
-    : { year: 1995, month: 6, day: 15 };
+    ? parseIsoDate(options.defaultDate, { year: 1995, month: 6, day: 15 }, yearBounds)
+    : { year: Math.max(minYear, Math.min(maxYear, 1995)), month: 6, day: 15 };
 
   let isUnset = requireExplicitTouch && !String(inputEl.value || "").trim();
-  let state = parseIsoDate(inputEl.value, fallback);
+  let state = parseIsoDate(inputEl.value, fallback, yearBounds);
 
   // Convert native date input to hidden text carrier (eliminates OS calendar popup!)
   inputEl.type = "hidden";
   if (!String(inputEl.value || "").trim() && !requireExplicitTouch) {
-    setInputValueSilently(inputEl, formatIsoDate(state), { dispatch: false });
+    setInputValueSilently(inputEl, formatIsoDate(state, yearBounds), { dispatch: false });
   }
 
   const root = document.createElement("div");
@@ -135,7 +166,7 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
       </div>
       <span class="cdp-seg-sep" aria-hidden="true">,</span>
       <div class="cdp-seg cdp-seg--year">
-        <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="text" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="YYYY" aria-label="Birth year" />
+        <input class="cdp-num cdp-num--year" data-cdp-direct="year" type="text" maxlength="${yearMaxLen}" inputmode="${allowNegativeYear ? "text" : "numeric"}" pattern="${allowNegativeYear ? "-?[0-9]*" : "[0-9]*"}" autocomplete="off" placeholder="YYYY" aria-label="Birth year" />
       </div>
     </div>
   `;
@@ -164,7 +195,7 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
     const maxD = daysInMonth(state.year, state.month);
     state.day = Math.max(1, Math.min(maxD, state.day));
     renderUi({ skipDirectField });
-    setInputValueSilently(inputEl, formatIsoDate(state), { dispatch });
+    setInputValueSilently(inputEl, formatIsoDate(state, yearBounds), { dispatch });
   }
 
   monthDirect.addEventListener("change", () => {
@@ -196,22 +227,34 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
   });
   dayDirect.addEventListener("blur", () => renderUi());
 
+  const sanitizeYearInput = (rawVal) => {
+    const raw = String(rawVal || "");
+    if (allowNegativeYear) {
+      const leadMinus = raw.startsWith("-") ? "-" : "";
+      const digits = raw.replace(/\D+/g, "").slice(0, yearMaxLen - (leadMinus ? 1 : 0));
+      return `${leadMinus}${digits}`;
+    }
+    return raw.replace(/\D+/g, "").slice(0, yearMaxLen);
+  };
+
   yearDirect.addEventListener("focus", () => yearDirect.select());
   yearDirect.addEventListener("input", () => {
-    const digits = String(yearDirect.value || "").replace(/\D+/g, "").slice(0, 4);
-    if (yearDirect.value !== digits) yearDirect.value = digits;
-    if (digits.length !== 4) return;
-    const v = Number(digits);
-    if (Number.isFinite(v) && v >= 1800 && v <= 2100) {
-      state.year = Math.trunc(v);
+    const cleaned = sanitizeYearInput(yearDirect.value);
+    if (yearDirect.value !== cleaned) yearDirect.value = cleaned;
+    const digitCount = cleaned.replace("-", "").length;
+    if (digitCount < 4) return;
+    const v = parseInt(cleaned, 10);
+    if (Number.isInteger(v) && v >= minYear && v <= maxYear) {
+      state.year = v;
       commit({ skipDirectField: "year" });
     }
   });
   yearDirect.addEventListener("change", () => {
-    const digits = String(yearDirect.value || "").replace(/\D+/g, "").slice(0, 4);
-    const v = Number(digits);
-    if (digits.length === 4 && Number.isFinite(v) && v >= 1800 && v <= 2100) {
-      state.year = Math.trunc(v);
+    const cleaned = sanitizeYearInput(yearDirect.value);
+    const v = parseInt(cleaned, 10);
+    const hasDigits = /\d/.test(cleaned);
+    if (hasDigits && Number.isInteger(v) && v >= minYear && v <= maxYear) {
+      state.year = v;
       commit();
     } else {
       renderUi();
@@ -228,12 +271,12 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
       } else {
         isUnset = false;
         renderUi();
-        setInputValueSilently(inputEl, formatIsoDate(state), { dispatch: false });
+        setInputValueSilently(inputEl, formatIsoDate(state, yearBounds), { dispatch: false });
       }
       return;
     }
     isUnset = false;
-    state = parseIsoDate(raw, state);
+    state = parseIsoDate(raw, state, yearBounds);
     renderUi();
   });
 
@@ -242,21 +285,21 @@ export function attachCelestialDatePicker(inputEl, options = {}) {
   const controller = {
     root,
     getEffectiveIsoDate() {
-      return formatIsoDate(state);
+      return formatIsoDate(state, yearBounds);
     },
     getIsoDate() {
-      return formatIsoDate(state);
+      return formatIsoDate(state, yearBounds);
     },
     commitCurrent({ dispatch = false } = {}) {
       commit({ dispatch });
-      return formatIsoDate(state);
+      return formatIsoDate(state, yearBounds);
     },
     syncFromInput() {
       const raw = String(inputEl.value || "").trim();
-      state = parseIsoDate(raw, state);
+      state = parseIsoDate(raw, state, yearBounds);
       if (!raw && !requireExplicitTouch) {
         isUnset = false;
-        setInputValueSilently(inputEl, formatIsoDate(state), { dispatch: false });
+        setInputValueSilently(inputEl, formatIsoDate(state, yearBounds), { dispatch: false });
       } else {
         isUnset = requireExplicitTouch && !raw;
       }

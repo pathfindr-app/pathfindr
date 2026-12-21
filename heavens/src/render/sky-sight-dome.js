@@ -43,6 +43,7 @@ import {
   uploadFocusWeights,
 } from "./shaders/foil-ink.glsl.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { buildEqToEnuMatrix } from "../ephemeris/ephemeris.js";
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
@@ -2954,8 +2955,16 @@ export function createSkySightDome({
       } else {
         sharedUniforms.uEqToEnuMatrix.value.fromArray(skyState.eqToEnuMatrix);
       }
-    } else if (skyState.skyMatrix) {
-      sharedUniforms.uEqToEnuMatrix.value.copy(sharedUniforms.uSkyMatrix.value);
+    } else {
+      // Defensive fallback: compute pure Equatorial-of-Date -> ENU directly so Ecliptic/Equator
+      // arcs are never double-precessed by falling back to skyMatrix (E * P).
+      const lstDeg = toFiniteNumberOrNull(skyState.timeState?.lstDeg ?? skyState.lstDeg);
+      const latDeg = toFiniteNumberOrNull(skyState.latDeg);
+      if (lstDeg !== null && latDeg !== null) {
+        sharedUniforms.uEqToEnuMatrix.value.fromArray(buildEqToEnuMatrix(lstDeg, latDeg));
+      } else if (skyState.skyMatrix) {
+        sharedUniforms.uEqToEnuMatrix.value.copy(sharedUniforms.uSkyMatrix.value);
+      }
     }
 
     const oblDeg = toFiniteNumberOrNull(skyState.timeState?.obliquityDeg);

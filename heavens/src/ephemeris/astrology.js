@@ -26,6 +26,7 @@ import {
 import {
   computeBodyEclipticLonDeg,
   computeBodyJ2000UnitVec,
+  computeDeltaTSec,
   computeLunarNodes,
   computePlanetRetrogradeState,
   computePluto,
@@ -145,22 +146,22 @@ export const SHOWCASE_PERSONAS = Object.freeze({
 export const DEFAULT_BIRTH_PROFILE = SHOWCASE_PERSONAS.rowan;
 
 export const KNOWN_LOCATIONS = Object.freeze([
-  Object.freeze({ id: "maui", label: "Maui, Hawai\u02BBi", locationName: "MAUI, HAWAI\u02BBI", titleLocation: "MAUI", latDeg: 20.7984, lonDeg: -156.3319, tzOffsetStr: "-10:00", tzLabel: "HST" }),
-  Object.freeze({ id: "winchester-va", label: "Winchester, Virginia", locationName: "WINCHESTER, VIRGINIA", titleLocation: "WINCHESTER", latDeg: 39.1857, lonDeg: -78.1633, tzOffsetStr: "-04:00", tzLabel: "EDT" }),
-  Object.freeze({ id: "honolulu", label: "Honolulu, Hawai\u02BBi", locationName: "HONOLULU, HAWAI\u02BBI", titleLocation: "HONOLULU", latDeg: 21.3069, lonDeg: -157.8583, tzOffsetStr: "-10:00", tzLabel: "HST" }),
-  Object.freeze({ id: "nyc", label: "New York, NY", locationName: "NEW YORK, NY", titleLocation: "NEW YORK", latDeg: 40.7128, lonDeg: -74.0060, tzOffsetStr: "-05:00", tzLabel: "EST" }),
-  Object.freeze({ id: "la", label: "Los Angeles, CA", locationName: "LOS ANGELES, CA", titleLocation: "LOS ANGELES", latDeg: 34.0522, lonDeg: -118.2437, tzOffsetStr: "-08:00", tzLabel: "PST" }),
-  Object.freeze({ id: "sf", label: "San Francisco, CA", locationName: "SAN FRANCISCO, CA", titleLocation: "SAN FRANCISCO", latDeg: 37.7749, lonDeg: -122.4194, tzOffsetStr: "-08:00", tzLabel: "PST" }),
-  Object.freeze({ id: "dc", label: "Washington, DC", locationName: "WASHINGTON, DC", titleLocation: "WASHINGTON", latDeg: 38.9072, lonDeg: -77.0369, tzOffsetStr: "-05:00", tzLabel: "EST" }),
-  Object.freeze({ id: "chicago", label: "Chicago, IL", locationName: "CHICAGO, IL", titleLocation: "CHICAGO", latDeg: 41.8781, lonDeg: -87.6298, tzOffsetStr: "-06:00", tzLabel: "CST" }),
-  Object.freeze({ id: "denver", label: "Denver, CO", locationName: "DENVER, CO", titleLocation: "DENVER", latDeg: 39.7392, lonDeg: -104.9903, tzOffsetStr: "-07:00", tzLabel: "MST" }),
-  Object.freeze({ id: "seattle", label: "Seattle, WA", locationName: "SEATTLE, WA", titleLocation: "SEATTLE", latDeg: 47.6062, lonDeg: -122.3321, tzOffsetStr: "-08:00", tzLabel: "PST" }),
-  Object.freeze({ id: "austin", label: "Austin, TX", locationName: "AUSTIN, TX", titleLocation: "AUSTIN", latDeg: 30.2672, lonDeg: -97.7431, tzOffsetStr: "-06:00", tzLabel: "CST" }),
-  Object.freeze({ id: "miami", label: "Miami, FL", locationName: "MIAMI, FL", titleLocation: "MIAMI", latDeg: 25.7617, lonDeg: -80.1918, tzOffsetStr: "-05:00", tzLabel: "EST" }),
-  Object.freeze({ id: "london", label: "London, UK", locationName: "LONDON, UK", titleLocation: "LONDON", latDeg: 51.5074, lonDeg: -0.1278, tzOffsetStr: "+00:00", tzLabel: "GMT" }),
-  Object.freeze({ id: "paris", label: "Paris, France", locationName: "PARIS, FRANCE", titleLocation: "PARIS", latDeg: 48.8566, lonDeg: 2.3522, tzOffsetStr: "+01:00", tzLabel: "CET" }),
-  Object.freeze({ id: "tokyo", label: "Tokyo, Japan", locationName: "TOKYO, JAPAN", titleLocation: "TOKYO", latDeg: 35.6762, lonDeg: 139.6503, tzOffsetStr: "+09:00", tzLabel: "JST" }),
-  Object.freeze({ id: "sydney", label: "Sydney, Australia", locationName: "SYDNEY, AUSTRALIA", titleLocation: "SYDNEY", latDeg: -33.8688, lonDeg: 151.2093, tzOffsetStr: "+11:00", tzLabel: "AEDT" }),
+  Object.freeze({ id: "maui", label: "Maui, Hawai\u02BBi", locationName: "MAUI, HAWAI\u02BBI", titleLocation: "MAUI", latDeg: 20.7984, lonDeg: -156.3319, tzOffsetStr: "-10:00", tzLabel: "HST", ianaTz: "Pacific/Honolulu" }),
+  Object.freeze({ id: "winchester-va", label: "Winchester, Virginia", locationName: "WINCHESTER, VIRGINIA", titleLocation: "WINCHESTER", latDeg: 39.1857, lonDeg: -78.1633, tzOffsetStr: "-04:00", tzLabel: "EDT", ianaTz: "America/New_York" }),
+  Object.freeze({ id: "honolulu", label: "Honolulu, Hawai\u02BBi", locationName: "HONOLULU, HAWAI\u02BBI", titleLocation: "HONOLULU", latDeg: 21.3069, lonDeg: -157.8583, tzOffsetStr: "-10:00", tzLabel: "HST", ianaTz: "Pacific/Honolulu" }),
+  Object.freeze({ id: "nyc", label: "New York, NY", locationName: "NEW YORK, NY", titleLocation: "NEW YORK", latDeg: 40.7128, lonDeg: -74.0060, tzOffsetStr: "-05:00", tzLabel: "EST", ianaTz: "America/New_York" }),
+  Object.freeze({ id: "la", label: "Los Angeles, CA", locationName: "LOS ANGELES, CA", titleLocation: "LOS ANGELES", latDeg: 34.0522, lonDeg: -118.2437, tzOffsetStr: "-08:00", tzLabel: "PST", ianaTz: "America/Los_Angeles" }),
+  Object.freeze({ id: "sf", label: "San Francisco, CA", locationName: "SAN FRANCISCO, CA", titleLocation: "SAN FRANCISCO", latDeg: 37.7749, lonDeg: -122.4194, tzOffsetStr: "-08:00", tzLabel: "PST", ianaTz: "America/Los_Angeles" }),
+  Object.freeze({ id: "dc", label: "Washington, DC", locationName: "WASHINGTON, DC", titleLocation: "WASHINGTON", latDeg: 38.9072, lonDeg: -77.0369, tzOffsetStr: "-05:00", tzLabel: "EST", ianaTz: "America/New_York" }),
+  Object.freeze({ id: "chicago", label: "Chicago, IL", locationName: "CHICAGO, IL", titleLocation: "CHICAGO", latDeg: 41.8781, lonDeg: -87.6298, tzOffsetStr: "-06:00", tzLabel: "CST", ianaTz: "America/Chicago" }),
+  Object.freeze({ id: "denver", label: "Denver, CO", locationName: "DENVER, CO", titleLocation: "DENVER", latDeg: 39.7392, lonDeg: -104.9903, tzOffsetStr: "-07:00", tzLabel: "MST", ianaTz: "America/Denver" }),
+  Object.freeze({ id: "seattle", label: "Seattle, WA", locationName: "SEATTLE, WA", titleLocation: "SEATTLE", latDeg: 47.6062, lonDeg: -122.3321, tzOffsetStr: "-08:00", tzLabel: "PST", ianaTz: "America/Los_Angeles" }),
+  Object.freeze({ id: "austin", label: "Austin, TX", locationName: "AUSTIN, TX", titleLocation: "AUSTIN", latDeg: 30.2672, lonDeg: -97.7431, tzOffsetStr: "-06:00", tzLabel: "CST", ianaTz: "America/Chicago" }),
+  Object.freeze({ id: "miami", label: "Miami, FL", locationName: "MIAMI, FL", titleLocation: "MIAMI", latDeg: 25.7617, lonDeg: -80.1918, tzOffsetStr: "-05:00", tzLabel: "EST", ianaTz: "America/New_York" }),
+  Object.freeze({ id: "london", label: "London, UK", locationName: "LONDON, UK", titleLocation: "LONDON", latDeg: 51.5074, lonDeg: -0.1278, tzOffsetStr: "+00:00", tzLabel: "GMT", ianaTz: "Europe/London" }),
+  Object.freeze({ id: "paris", label: "Paris, France", locationName: "PARIS, FRANCE", titleLocation: "PARIS", latDeg: 48.8566, lonDeg: 2.3522, tzOffsetStr: "+01:00", tzLabel: "CET", ianaTz: "Europe/Paris" }),
+  Object.freeze({ id: "tokyo", label: "Tokyo, Japan", locationName: "TOKYO, JAPAN", titleLocation: "TOKYO", latDeg: 35.6762, lonDeg: 139.6503, tzOffsetStr: "+09:00", tzLabel: "JST", ianaTz: "Asia/Tokyo" }),
+  Object.freeze({ id: "sydney", label: "Sydney, Australia", locationName: "SYDNEY, AUSTRALIA", titleLocation: "SYDNEY", latDeg: -33.8688, lonDeg: 151.2093, tzOffsetStr: "+11:00", tzLabel: "AEDT", ianaTz: "Australia/Sydney" }),
 ]);
 
 export const OUTLOOK_RANGES = Object.freeze({
@@ -170,14 +171,36 @@ export const OUTLOOK_RANGES = Object.freeze({
   yearly: Object.freeze({ id: "yearly", label: "Yearly", days: 365, stepLabel: "1 Year", playDaysPerSec: 28.0 }),
 });
 
-export function eclipticLonToZodiac(eclLonDeg, catalogs = null, opts = {}) {
+/**
+ * Canonical SSOT tropical sign & degree-in-sign breakdown (Law 4) using strict
+ * half-open `[signIdx * 30, (signIdx + 1) * 30)` intervals and floor arcminutes
+ * so cusp longitudes (e.g. 29.995° -> Aries 29°59') never round across a sign boundary.
+ * Strictly obeys Law 2: returns `null` for nullish/non-finite inputs.
+ */
+export function lonToTropicalSignParts(eclLonDeg) {
   const lon = strictMod360(eclLonDeg);
   if (lon === null) return null;
   const signIdx = Math.floor(lon / 30.0) % 12;
   const sign = ZODIAC_SIGNS[signIdx];
   const degInSign = lon - signIdx * 30.0;
-  const wholeDeg = Math.floor(degInSign);
-  const arcMin = Math.floor((degInSign - wholeDeg) * 60.0);
+  const wholeDeg = Math.min(29, Math.floor(degInSign));
+  const arcMin = Math.min(59, Math.floor((degInSign - wholeDeg) * 60.0));
+  const degFormatted = `${wholeDeg}\u00b0${String(arcMin).padStart(2, "0")}'`;
+  return {
+    lon,
+    signIdx,
+    sign,
+    degInSign,
+    wholeDeg,
+    arcMin,
+    degFormatted,
+  };
+}
+
+export function eclipticLonToZodiac(eclLonDeg, catalogs = null, opts = {}) {
+  const parts = lonToTropicalSignParts(eclLonDeg);
+  if (!parts) return null;
+  const { lon, sign, degInSign, degFormatted } = parts;
 
   const iauHost = (opts?.j2000Vec && catalogs)
     ? findIauConstellationForJ2000Vec(opts.j2000Vec, catalogs)
@@ -193,7 +216,7 @@ export function eclipticLonToZodiac(eclLonDeg, catalogs = null, opts = {}) {
     ...sign,
     eclLonDeg: lon,
     degInSign,
-    degFormatted: `${wholeDeg}\u00b0${String(arcMin).padStart(2, "0")}'`,
+    degFormatted,
     tropicalCode: sign.iauCode,
     tropicalWedge: { startDeg: sign.startDeg, endDeg: sign.startDeg + 30 },
     iauHostCode,
@@ -208,11 +231,16 @@ export function eclipticLonToZodiac(eclLonDeg, catalogs = null, opts = {}) {
 /**
  * Compute exact eastern-horizon Ascendant (Rising) ecliptic longitude (degrees [0, 360))
  * and upper-meridian Midheaven (MC) ecliptic longitude.
- * Verified to always choose the rising (East, az in (0°, 180°)) intersection!
+ * Verified to always choose the rising (East, az in (0°, 180°)) intersection, and guards
+ * polar singularities (`|lat| >= 89.99°`) and polar circles (`|lat| > 90° - obliquity`).
  */
 export function computeAscendantAndMc(lstDeg, latDeg, obliquityDeg) {
+  const polarSingular = Math.abs(latDeg) >= 89.99;
+  const latSafe = polarSingular ? Math.sign(latDeg || 1) * 89.95 : latDeg;
+  const polarLatitude = Math.abs(latSafe) > 90.0 - obliquityDeg;
+
   const theta = lstDeg * DEG2RAD;
-  const phi = latDeg * DEG2RAD;
+  const phi = latSafe * DEG2RAD;
   const eps = obliquityDeg * DEG2RAD;
   const cosEps = Math.cos(eps);
   const sinEps = Math.sin(eps);
@@ -234,7 +262,7 @@ export function computeAscendantAndMc(lstDeg, latDeg, obliquityDeg) {
     const lam = lamDeg * DEG2RAD;
     const ra = mod360(Math.atan2(Math.sin(lam) * cosEps, Math.cos(lam)) * RAD2DEG);
     const dec = Math.asin(Math.max(-1, Math.min(1, sinEps * Math.sin(lam)))) * RAD2DEG;
-    return raDecToAltAz(ra, dec, lstDeg, latDeg);
+    return raDecToAltAz(ra, dec, lstDeg, latSafe);
   }
 
   const candA = rawAsc;
@@ -247,11 +275,21 @@ export function computeAscendantAndMc(lstDeg, latDeg, obliquityDeg) {
   const eastScoreB = Math.sin(hzB.azDeg * DEG2RAD);
   const ascLon = eastScoreA >= eastScoreB ? candA : candB;
 
+  const icLon = mod360(mcLon + 180.0);
+  const mcAltDeg = eclToAz(mcLon).altDeg;
+  const icAltDeg = eclToAz(icLon).altDeg;
+  const mcBelowHorizon = mcAltDeg < 0.0;
+
   return {
     ascendantLonDeg: ascLon,
     mcLonDeg: mcLon,
     descendantLonDeg: mod360(ascLon + 180.0),
-    icLonDeg: mod360(mcLon + 180.0),
+    icLonDeg: icLon,
+    mcAltDeg,
+    icAltDeg,
+    polarLatitude,
+    polarSingular,
+    mcBelowHorizon,
   };
 }
 
@@ -515,7 +553,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           symbol: "ASC",
           sign: risingSign.name,
           lon: risingSign.eclLonDeg,
-          entityIndex: risingSign.entityIndex,
+          entityIndex: null,
           conEntityIndex: risingSign.entityIndex,
         }]
       : []),
@@ -525,7 +563,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           symbol: "MC",
           sign: mcSign.name,
           lon: mcSign.eclLonDeg,
-          entityIndex: mcSign.entityIndex,
+          entityIndex: null,
           conEntityIndex: mcSign.entityIndex,
         }]
       : []),
@@ -643,7 +681,7 @@ function bisectStationJd(planetName, jdA, jdB, wasRx) {
  */
 export function scanOutlookAlerts(startJdUtc, rangeDays = 7, catalogs = null, natalChart = null) {
   const tracked = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
-  const startJdTt = startJdUtc + 69.2 / 86400.0;
+  const startJdTt = startJdUtc + computeDeltaTSec(startJdUtc) / 86400.0;
   const alerts = [];
 
   // Adaptive step size keeps full 365-day scan < 2 ms!
@@ -684,7 +722,7 @@ export function scanOutlookAlerts(startJdUtc, rangeDays = 7, catalogs = null, na
 
       if (curRx !== prevRx) {
         const stationJdTt = bisectStationJd(name, prevJd, curJd, prevRx);
-        const stationJdUtc = stationJdTt - 69.2 / 86400.0;
+        const stationJdUtc = stationJdTt - computeDeltaTSec(stationJdTt) / 86400.0;
         const stationLon = computeBodyEclipticLonDeg(name, stationJdTt);
         const stationVec = catalogs ? computeBodyJ2000UnitVec(name, stationJdTt) : null;
         const stationSign = eclipticLonToZodiac(stationLon, catalogs, { j2000Vec: stationVec });
@@ -767,7 +805,7 @@ export function buildRetrogradeJ2000Loop(planetName = "Mars", centerJdUtc = 2461
   const validPlanets = new Set(["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]);
   const name = validPlanets.has(planetName) ? planetName : "Mars";
   const safeCenterJd = toFiniteNumberOrNull(centerJdUtc) ?? 2461388.8;
-  const centerJdTt = safeCenterJd + 69.2 / 86400.0;
+  const centerJdTt = safeCenterJd + computeDeltaTSec(safeCenterJd) / 86400.0;
   const stepDays = name === "Mercury" ? 1.0 : (name === "Venus" ? 1.5 : 3.0);
   const maxSearchDays = name === "Mars" ? 460 : (name === "Venus" ? 360 : 260);
 
@@ -839,8 +877,8 @@ export function buildRetrogradeJ2000Loop(planetName = "Mars", centerJdUtc = 2461
   }
 
   const midPt = pathJ2000[Math.floor((stationRxIdx + stationDirIdx) * 0.5)];
-  const stationRxJdUtc = stationRxJdTt - 69.2 / 86400.0;
-  const stationDirJdUtc = stationDirJdTt - 69.2 / 86400.0;
+  const stationRxJdUtc = stationRxJdTt - computeDeltaTSec(stationRxJdTt) / 86400.0;
+  const stationDirJdUtc = stationDirJdTt - computeDeltaTSec(stationDirJdTt) / 86400.0;
 
   return {
     planetName: name,

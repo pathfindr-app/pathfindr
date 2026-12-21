@@ -264,12 +264,14 @@ function buildStableChartId(chart, usedIds = null) {
   if (existingId && (!usedIds || !usedIds.has(existingId))) {
     return existingId;
   }
+  const latNum = toFiniteNumberOrNull(chart?.latDeg);
+  const lonNum = toFiniteNumberOrNull(chart?.lonDeg);
   const seed = [
     String(chart?.firstName || "").trim().toLowerCase(),
     String(chart?.dateStr || "").trim(),
     String(chart?.timeStr || "12:00:00").slice(0, 8),
-    Number.isFinite(Number(chart?.latDeg)) ? Number(chart.latDeg).toFixed(3) : "",
-    Number.isFinite(Number(chart?.lonDeg)) ? Number(chart.lonDeg).toFixed(3) : "",
+    latNum !== null ? latNum.toFixed(3) : "",
+    lonNum !== null ? lonNum.toFixed(3) : "",
     String(chart?.label || "").trim().toLowerCase(),
   ].join("|");
   const base = `chart_${fnv1aHex(seed)}`;
@@ -1626,7 +1628,7 @@ export function createOnboardingTourController(options = {}) {
             <div class="ob-welcome-constellation-cue" aria-hidden="true">${svgWelcomeConstellationCue()}</div>
             <span class="ob-kicker ob-kicker--leda">LEDA &middot; SKY GUIDE</span>
             <h2 id="ob-welcome-heading" class="ob-modal-title ob-modal-title--welcome">Hey, I&#x2019;m Leda.</h2>
-            <p class="ob-modal-sub ob-modal-sub--welcome">Welcome to Pathfindr &mdash; this is tonight&#x2019;s sky above <strong id="ob-welcome-location" class="ob-welcome-location">${escapeHtml(getLiveObserverLocationLabel())}</strong>. Would you like a personal daily reading?</p>
+            <p class="ob-modal-sub ob-modal-sub--welcome">Welcome to Pathfindr &mdash; this is the live sky above <strong id="ob-welcome-location" class="ob-welcome-location">${escapeHtml(getLiveObserverLocationLabel())}</strong>. Would you like a personal daily reading?</p>
           </header>
 
           <div class="ob-welcome-actions">
@@ -1874,7 +1876,7 @@ export function createOnboardingTourController(options = {}) {
     timeInputEl = modalBackdropEl.querySelector("#ob-birth-time");
     attachCelestialDatePicker(dateInputEl, {
       minYear: 1920,
-      maxYear: 2026,
+      maxYear: Math.max(2026, new Date().getUTCFullYear()),
       defaultDate: "1995-06-15",
       ariaLabel: "Date of birth sliders and direct selectors",
     });
@@ -2535,7 +2537,11 @@ export function createOnboardingTourController(options = {}) {
             return;
           }
         } catch {
-          resolvedLoc = getFallbackLocationProfile(dateStr, timeStr);
+          showFormError(
+            "Could not look up that city \u2014 please pick from the list or enter coordinates like \"34.05, -118.24\"."
+          );
+          placeInputEl?.focus();
+          return;
         }
       } else if (!resolvedLoc) {
         resolvedLoc = getFallbackLocationProfile(dateStr, timeStr);

@@ -130,6 +130,9 @@ function renderAspectTarot(data = {}, frac = 0.5, isLightPaper = false) {
     : `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="5.5" fill="${pal.bgInner}" stroke="${liveCol}" stroke-width="1.4"/>`;
 
   const safeOrb = toFiniteNumberOrNull(data.orbDeg);
+  const orbFooterText = safeOrb !== null
+    ? (safeOrb <= 0.5 ? `ORB ${safeOrb.toFixed(2)}° · EXACT` : `ORB ${safeOrb.toFixed(2)}°`)
+    : `360° ÷ ${targetAng > 0 ? Math.round(360 / targetAng) : 1} = ${Math.round(curAng)}°`;
   const bodySvg = `
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${pal.frame}" stroke-width="1.05"/>
     <circle cx="${cx}" cy="${cy}" r="${r - 7}" fill="none" stroke="${pal.hair}" stroke-width="0.65" stroke-dasharray="2 3" transform="rotate(${vernierRot} ${cx} ${cy})"/>
@@ -143,7 +146,7 @@ function renderAspectTarot(data = {}, frac = 0.5, isLightPaper = false) {
     <circle cx="${cx}" cy="${cy}" r="1.4" fill="${pal.gold}"/>
     ${natalMedallion}
     ${liveMedallion}
-    <text x="${cx}" y="${cy + r + 15}" text-anchor="middle" fill="${tone}" font-family="'EB Garamond', Georgia, serif" font-size="9.4" letter-spacing="1.2">${safeOrb !== null ? `ORB ${safeOrb.toFixed(2)}° · EXACT` : `360° ÷ ${targetAng > 0 ? Math.round(360 / targetAng) : 1} = ${Math.round(curAng)}°`}</text>
+    <text x="${cx}" y="${cy + r + 15}" text-anchor="middle" fill="${tone}" font-family="'EB Garamond', Georgia, serif" font-size="9.4" letter-spacing="1.2">${orbFooterText}</text>
   `;
 
   return tarotFrameSvg({
@@ -209,28 +212,35 @@ function renderRetrogradeTarot(data = {}, frac = 0.5, isLightPaper = false) {
 function renderPrecessionTarot(data = {}, frac = 0.5, isLightPaper = false) {
   const pal = palette(isLightPaper);
   const driftDeg = toFiniteNumberOrNull(data.driftDeg) ?? (clamp01(frac) * 30.4);
-  const yearVal = toFiniteNumberOrNull(data.currentYear) ?? Math.round(-150 + clamp01(frac) * 2176);
+  const rawYear = toFiniteNumberOrNull(data.currentYear) ?? Math.round(-150 + clamp01(frac) * 2176);
+  // Historical BCE/CE skips year 0 (1 BCE -> 1 CE, never "0 CE")
+  const roundedYear = Math.round(rawYear);
+  const yearVal = roundedYear === 0 ? 1 : roundedYear;
   const yearLabel = yearVal < 0 ? `${Math.abs(yearVal)} BCE` : `${yearVal} CE`;
   const cx = 130, cy = 102, r = 52;
   const radEq = -Math.PI / 2;
+  // Relative to the westward-precessing vernal equinox (0° Aries), the fixed stars of Aries sit ~driftDeg eastward
   const radStar = radEq - (driftDeg * Math.PI) / 180;
   const sx = cx + Math.cos(radStar) * r;
   const sy = cy + Math.sin(radStar) * r;
   const ringSpin = (clamp01(frac) * 24).toFixed(1);
   const wobbleTilt = (-23.4 + Math.sin(clamp01(frac) * Math.PI * 2) * 3.5).toFixed(1);
+  const equinoxLabel = driftDeg >= 10
+    ? "0° \u2648\uFE0E EQUINOX (\u2653\uFE0E)"
+    : "0° \u2648\uFE0E EQUINOX";
 
   const bodySvg = `
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${pal.frame}" stroke-width="1.1"/>
     <circle cx="${cx}" cy="${cy}" r="${r - 12}" fill="none" stroke="${pal.hair}" stroke-width="0.7" stroke-dasharray="2 3" transform="rotate(${ringSpin} ${cx} ${cy})"/>
     <line x1="${cx}" y1="${cy - r - 6}" x2="${cx}" y2="${cy}" stroke="${pal.gold}" stroke-width="1.4"/>
-    <text x="${cx + 6}" y="${cy - r - 6}" fill="${pal.gold}" font-family="'EB Garamond', 'Apple Symbols', Georgia, serif" font-size="8.6" letter-spacing="0.8">0° \u2648\uFE0E EQUINOX</text>
+    <text x="${cx + 6}" y="${cy - r - 6}" fill="${pal.gold}" font-family="'EB Garamond', 'Apple Symbols', Georgia, serif" font-size="8.4" letter-spacing="0.6">${equinoxLabel}</text>
     <line x1="${cx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${pal.cyan}" stroke-width="1.5"/>
     <path d="M${cx} ${cy - r} A${r} ${r} 0 0 0 ${sx.toFixed(1)} ${sy.toFixed(1)}" fill="none" stroke="${pal.cyan}" stroke-width="2.4"/>
     <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="4.5" fill="${pal.bgInner}" stroke="${pal.cyan}" stroke-width="1.4"/>
-    <text x="${(sx - 10).toFixed(1)}" y="${(sy - 8).toFixed(1)}" text-anchor="end" fill="${pal.cyan}" font-family="'EB Garamond', 'Apple Symbols', Georgia, serif" font-size="8.6">\u2653\uFE0E STARS</text>
+    <text x="${(sx - 10).toFixed(1)}" y="${(sy - 8).toFixed(1)}" text-anchor="end" fill="${pal.cyan}" font-family="'EB Garamond', 'Apple Symbols', Georgia, serif" font-size="8.6">\u2648\uFE0E STARS</text>
     <ellipse cx="${cx}" cy="${cy + 4}" rx="16" ry="7" fill="none" stroke="${pal.gold}" stroke-width="0.9" transform="rotate(${wobbleTilt} ${cx} ${cy + 4})"/>
     <circle cx="${cx}" cy="${cy + 4}" r="3.2" fill="${pal.gold}"/>
-    <text x="${cx}" y="${cy + r + 15}" text-anchor="middle" fill="${pal.cyan}" font-family="'EB Garamond', Georgia, serif" font-size="9.5" letter-spacing="1.2">${esc(yearLabel)} · DRIFT −${driftDeg.toFixed(1)}°</text>
+    <text x="${cx}" y="${cy + r + 15}" text-anchor="middle" fill="${pal.cyan}" font-family="'EB Garamond', Georgia, serif" font-size="9.5" letter-spacing="1.2">${esc(yearLabel)} · DRIFT +${driftDeg.toFixed(1)}°</text>
   `;
 
   return tarotFrameSvg({

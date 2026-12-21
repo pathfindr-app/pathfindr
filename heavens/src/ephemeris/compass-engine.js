@@ -292,8 +292,8 @@ export function formatRaDec(raDeg, decDeg) {
   const raM = totalRaMin % 60;
   const raFormatted = `${String(raH).padStart(2, "0")}h ${String(raM).padStart(2, "0")}m`;
 
-  const decSign = dec < 0 ? "-" : "+";
   const totalDecMin = Math.round(Math.abs(dec) * 60.0);
+  const decSign = totalDecMin === 0 ? "+" : (dec < 0 ? "-" : "+");
   const decD = Math.floor(totalDecMin / 60);
   const decM = totalDecMin % 60;
   const decFormatted = `${decSign}${String(decD).padStart(2, "0")}\u00b0 ${String(decM).padStart(2, "0")}'`;

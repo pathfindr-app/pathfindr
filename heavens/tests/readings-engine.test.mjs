@@ -425,7 +425,8 @@ test("readings-engine.js temporal scanners, retrograde multi-hits, lunar speed, 
 
   const lun30 = scanLunationEvents(jdDec19, 30, rowanChart);
   assert.equal(lun30.length, 4);
-  assert.match(lun30[0].isoUtc, /^2026-12-24T01:3/);
+  // USNO Dec 24, 2026 Full Moon is ~01:28 UTC; Meeus Ch. 25 + barycenter lands at 01:29:57Z
+  assert.match(lun30[0].isoUtc, /^2026-12-24T01:[23]/);
   const lq = lun30.find((l) => l.phaseName === "Last Quarter");
   assert.equal(lq.angleDeg, 90);
   assert.equal(lq.elongTargetDeg, 270);

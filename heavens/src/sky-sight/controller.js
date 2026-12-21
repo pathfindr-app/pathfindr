@@ -19,20 +19,219 @@ import { DEFAULT_PRESET_ID } from "../render/presets.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 import { createSkySightDome } from "../render/sky-sight-dome.js";
 import { createModeASight, getCardinalDirection, mod360, shortestAngleDeltaDeg } from "./mode-a-sight.js";
-import { createSkySightSensors } from "./sensors.js";
-import { createSkyTargetResolver, formatAzAlt } from "./target-resolver.js";
+import { createSkySightSensors, computeMagneticDeclinationDeg } from "./sensors.js";
+import { createSkyTargetResolver, formatAzAlt, formatCompassCardinal } from "./target-resolver.js";
 
 const CARDINAL_CALIBRATION_DEFS = Object.freeze([
-  { key: "N", label: "North", deg: 0 },
+  { key: "N", label: "True North", deg: 0 },
   { key: "E", label: "East", deg: 90 },
   { key: "S", label: "South", deg: 180 },
   { key: "W", label: "West", deg: 270 },
 ]);
 
+const BRIGHT_PLANET_ANCHORS = new Set(["Venus", "Jupiter", "Mars", "Saturn"]);
+const BRIGHT_STAR_ANCHOR_MAP = Object.freeze({
+  sirius: "Sirius",
+  canopus: "Canopus",
+  arcturus: "Arcturus",
+  "rigil kentaurus": "Alpha Centauri",
+  "alpha centauri": "Alpha Centauri",
+  vega: "Vega",
+  capella: "Capella",
+  rigel: "Rigel",
+  betelgeuse: "Betelgeuse",
+});
+
+function currentWmmYear() {
+  const now = new Date();
+  const y0 = now.getUTCFullYear();
+  const start = Date.UTC(y0, 0, 1);
+  const end = Date.UTC(y0 + 1, 0, 1);
+  const decYear = y0 + (now.getTime() - start) / (end - start);
+  // Clamp to WMM-2025 epoch window [2025.0, 2030.0] so linear secular variation never extrapolates wildly
+  return Math.max(2025.0, Math.min(2030.0, decYear));
+}
+
+function projectJ2000WithMat3(mat, vx, vy, vz) {
+  const arr = mat?.elements || mat;
+  if (!arr || arr.length < 9) return null;
+  const ex = arr[0] * vx + arr[3] * vy + arr[6] * vz;
+  const ey = arr[1] * vx + arr[4] * vy + arr[7] * vz;
+  const ez = arr[2] * vx + arr[5] * vy + arr[8] * vz;
+  const len = Math.hypot(ex, ey, ez);
+  if (len < 1e-12) return null;
+  const nx = ex / len;
+  const ny = ey / len;
+  const nz = Math.max(-1, Math.min(1, ez / len));
+  const altDeg = (Math.asin(nz) * 180.0) / Math.PI;
+  const azDeg = Math.hypot(nx, ny) >= 1e-9 ? mod360((Math.atan2(nx, ny) * 180.0) / Math.PI) : 0;
+  return { azDeg, altDeg };
+}
+
+function formatAnchorPrompt(displayName, altDeg, azDeg) {
+  const altR = Math.round(altDeg);
+  const azR = Math.round(mod360(azDeg)) % 360;
+  const card = formatCompassCardinal(azDeg);
+  return `Point your phone at ${displayName} right now (Alt ${altR}\u00b0, Az ${azR}\u00b0 ${card})`;
+}
+
+/**
+ * Select the best visible real-sky calibration anchor right now from live `skyState`
+ * (and `catalogs` for 1st-magnitude fixed stars):
+ *   Priority 1: The Moon (alt >= 8 deg, illuminated phase >= 5%)
+ *   Priority 2: Brightest visible planet (Venus, Jupiter, Mars, Saturn; alt >= 10 deg, sunAlt < -3 deg)
+ *   Priority 3: Brightest high-altitude 1st-mag star (alt >= 15 deg) or Polaris (lat >= 15 deg, alt >= 15 deg)
+ *   Fallback:   True North (0 deg)
+ */
+export function selectBestCalibrationAnchor(skyState, catalogs = null) {
+  const candidates = [];
+
+  if (skyState) {
+    // Priority 1: The Moon
+    const moon = skyState.moon || (Array.isArray(skyState.planets) ? skyState.planets.find((p) => p?.name === "Moon") : null);
+    const moonAlt = toFiniteNumberOrNull(moon?.altDeg);
+    const moonAz = toFiniteNumberOrNull(moon?.azDeg);
+    const moonPhasePct =
+      toFiniteNumberOrNull(moon?.phasePct) ??
+      (toFiniteNumberOrNull(moon?.phaseFrac) !== null ? toFiniteNumberOrNull(moon?.phaseFrac) * 100 : null);
+
+    if (moonAlt !== null && moonAz !== null && moonAlt >= 8 && (moonPhasePct === null || moonPhasePct >= 5)) {
+      const azNorm = mod360(moonAz);
+      candidates.push({
+        priority: 1,
+        kind: "moon",
+        id: "moon",
+        name: "the Moon",
+        shortName: "Moon",
+        azDeg: azNorm,
+        altDeg: moonAlt,
+        phasePct: moonPhasePct,
+        prompt: formatAnchorPrompt("the Moon", moonAlt, azNorm),
+      });
+    }
+
+    const sunAlt = toFiniteNumberOrNull(skyState.sun?.altDeg);
+    const darkEnoughForStars = sunAlt === null || sunAlt < -3;
+
+    // Priority 2: Brightest visible planet (Venus, Jupiter, Mars, Saturn)
+    if (darkEnoughForStars && Array.isArray(skyState.planets)) {
+      const visiblePlanets = [];
+      for (const p of skyState.planets) {
+        if (!p || !BRIGHT_PLANET_ANCHORS.has(p.name)) continue;
+        const pAlt = toFiniteNumberOrNull(p.altDeg);
+        const pAz = toFiniteNumberOrNull(p.azDeg);
+        if (pAlt === null || pAz === null || pAlt < 10) continue;
+        visiblePlanets.push({
+          name: p.name,
+          azDeg: mod360(pAz),
+          altDeg: pAlt,
+          mag: toFiniteNumberOrNull(p.mag) ?? 99,
+        });
+      }
+      visiblePlanets.sort((a, b) => (a.mag !== b.mag ? a.mag - b.mag : b.altDeg - a.altDeg));
+      if (visiblePlanets.length > 0) {
+        const best = visiblePlanets[0];
+        candidates.push({
+          priority: 2,
+          kind: "planet",
+          id: `planet:${best.name.toLowerCase()}`,
+          name: best.name,
+          shortName: best.name,
+          azDeg: best.azDeg,
+          altDeg: best.altDeg,
+          mag: best.mag,
+          prompt: formatAnchorPrompt(best.name, best.altDeg, best.azDeg),
+        });
+      }
+    }
+
+    // Priority 3: Brightest high-altitude 1st-mag star OR Polaris (Northern Hemisphere lat >= 15 deg)
+    if (darkEnoughForStars) {
+      const brightStars = [];
+      const starsPos = catalogs?.stars?.positions;
+      const starCount = catalogs?.stars?.count || 0;
+      const namedStars = catalogs?.meta?.namedStars;
+
+      if (skyState.skyMatrix && starsPos && starCount > 0 && Array.isArray(namedStars)) {
+        for (const ns of namedStars) {
+          const key = String(ns?.name || "").trim().toLowerCase();
+          const displayName = BRIGHT_STAR_ANCHOR_MAP[key];
+          if (!displayName) continue;
+          const idx = toFiniteNumberOrNull(ns.starIndex);
+          if (idx === null || !Number.isInteger(idx) || idx < 0 || idx >= starCount) continue;
+          const i3 = idx * 3;
+          const hz = projectJ2000WithMat3(skyState.skyMatrix, starsPos[i3], starsPos[i3 + 1], starsPos[i3 + 2]);
+          if (!hz || hz.altDeg < 15) continue;
+          const mag = toFiniteNumberOrNull(ns.mag) ?? toFiniteNumberOrNull(catalogs.stars.mags?.[idx]) ?? 1.5;
+          brightStars.push({
+            displayName,
+            azDeg: hz.azDeg,
+            altDeg: hz.altDeg,
+            mag,
+          });
+        }
+        brightStars.sort((a, b) => (a.mag !== b.mag ? a.mag - b.mag : b.altDeg - a.altDeg));
+      }
+
+      if (brightStars.length > 0) {
+        const s = brightStars[0];
+        candidates.push({
+          priority: 3,
+          kind: "star",
+          id: `star:${s.displayName.toLowerCase().replace(/\s+/g, "_")}`,
+          name: s.displayName,
+          shortName: s.displayName,
+          azDeg: s.azDeg,
+          altDeg: s.altDeg,
+          mag: s.mag,
+          prompt: formatAnchorPrompt(s.displayName, s.altDeg, s.azDeg),
+        });
+      }
+
+      const latDeg = toFiniteNumberOrNull(skyState.latDeg);
+      const polaris = skyState.specialPoints?.polaris;
+      const polAlt = toFiniteNumberOrNull(polaris?.altDeg);
+      const polAz = toFiniteNumberOrNull(polaris?.azDeg);
+      if (latDeg !== null && latDeg >= 15 && polAlt !== null && polAz !== null && polAlt >= 15) {
+        const azNorm = mod360(polAz);
+        candidates.push({
+          priority: 3.5,
+          kind: "star",
+          id: "star:polaris",
+          name: "Polaris",
+          shortName: "Polaris",
+          azDeg: azNorm,
+          altDeg: polAlt,
+          mag: 1.97,
+          prompt: formatAnchorPrompt("Polaris", polAlt, azNorm),
+        });
+      }
+    }
+  }
+
+  candidates.sort((a, b) => a.priority - b.priority);
+
+  const fallback = {
+    priority: 4,
+    kind: "cardinal",
+    id: "cardinal:north",
+    name: "True North",
+    shortName: "True North",
+    azDeg: 0,
+    altDeg: null,
+    prompt: "Face True North (0\u00b0), then lock heading",
+  };
+
+  return {
+    recommended: candidates[0] || fallback,
+    candidates,
+  };
+}
+
 function getCardinalDef(deg) {
-  const d = mod360(toFiniteNumberOrNull(deg) ?? 180);
+  const d = mod360(toFiniteNumberOrNull(deg) ?? 0);
   return CARDINAL_CALIBRATION_DEFS.find((c) => Math.abs(shortestAngleDeltaDeg(c.deg, d)) < 45)
-    || CARDINAL_CALIBRATION_DEFS[2];
+    || CARDINAL_CALIBRATION_DEFS[0];
 }
 
 function buildCenterReticleMarkup() {
@@ -143,9 +342,33 @@ export function createSkySightController({
 
   // Calibration UI & directional edge-glow guidance state
   let calibrationOpen = false;
-  let selectedCardinalDeg = 180; // Default: South (front = top of circle)
+  let selectedCardinalDeg = 0; // Default: True North (0 deg)
   let calStatusFeedback = "";
   let calFeedbackTimer = null;
+  let pendingCalConfirmation = null;
+  let lastDeclKey = "";
+
+  function syncMagneticDeclination(latDeg, lonDeg) {
+    const lat = toFiniteNumberOrNull(latDeg);
+    const lon = toFiniteNumberOrNull(lonDeg);
+    if (lat === null || lon === null) return null;
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+    if (key === lastDeclKey) return sensors.getDeclinationDeg();
+    const decl = computeMagneticDeclinationDeg(lat, lon, currentWmmYear());
+    if (decl !== null) {
+      lastDeclKey = key;
+      sensors.setDeclinationDeg(decl);
+    }
+    return decl;
+  }
+
+  function syncMagneticDeclinationFromSkyState(skyState) {
+    if (!skyState) return null;
+    return syncMagneticDeclination(skyState.latDeg, skyState.lonDeg);
+  }
+
+  // Initialize WMM-2025 geomagnetic declination immediately from current observer location
+  syncMagneticDeclinationFromSkyState(getSkyState?.());
 
   // Drag / pinch interaction state for Mode B (and Mode A fallback)
   let domePointerId = null;
@@ -229,28 +452,44 @@ export function createSkySightController({
             <span id="skysight-cal-badge" class="skysight-cal-badge">Checking</span>
             <button id="btn-skysight-cal-close" class="skysight-cal-close" type="button" aria-label="Close calibration">&times;</button>
           </div>
+          <div id="skysight-cal-anchor-box" class="skysight-cal-anchor-box" hidden style="display:flex;flex-direction:column;gap:5px;padding:6px 8px;border:1px solid var(--line-mid);background:color-mix(in srgb, var(--ink-gold) 8%, transparent);">
+            <p id="skysight-cal-anchor-prompt" class="skysight-cal-instruction" style="text-align:left;font-size:12px;"></p>
+            <button id="btn-skysight-cal-anchor" class="sky-sight-ctrl-btn skysight-cal-lock-btn" type="button">Lock onto Moon</button>
+          </div>
+          <div id="skysight-cal-warning" class="skysight-cal-warning" hidden role="alert" style="display:flex;flex-direction:column;gap:5px;padding:6px 8px;border:1px solid var(--ink-rx, #e07a5f);background:color-mix(in srgb, var(--ink-rx, #e07a5f) 12%, transparent);">
+            <p id="skysight-cal-warning-text" class="skysight-cal-instruction" style="text-align:left;font-size:11.5px;color:var(--ink-cream);"></p>
+            <div class="skysight-cal-actions">
+              <button id="btn-skysight-cal-confirm" class="sky-sight-ctrl-btn skysight-cal-lock-btn" type="button">Confirm Anyway</button>
+              <button id="btn-skysight-cal-retry" class="sky-sight-ctrl-btn skysight-cal-reset-btn" type="button">Try Again</button>
+            </div>
+          </div>
           <div class="skysight-cal-fig8">
             <svg class="skysight-fig8-svg" viewBox="0 0 40 18" width="32" height="14" aria-hidden="true" focusable="false">
               <path d="M20 9 C15 2 5 2 5 9 C5 16 15 16 20 9 C25 2 35 2 35 9 C35 16 25 16 20 9 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>
             </svg>
-            <span id="skysight-cal-hint" class="skysight-cal-hint">Trace a gentle figure-8, or lock a cardinal below.</span>
+            <span id="skysight-cal-hint" class="skysight-cal-hint">Trace a gentle figure-8, or lock True North below.</span>
           </div>
           <div class="skysight-cal-cardinals" role="group" aria-label="Select cardinal at top of circle">
-            <button class="skysight-cardinal-btn" type="button" data-cal-cardinal="0" aria-pressed="false">N</button>
-            <button class="skysight-cardinal-btn" type="button" data-cal-cardinal="90" aria-pressed="false">E</button>
-            <button class="skysight-cardinal-btn is-active" type="button" data-cal-cardinal="180" aria-pressed="true">S</button>
-            <button class="skysight-cardinal-btn" type="button" data-cal-cardinal="270" aria-pressed="false">W</button>
+            <button class="skysight-cardinal-btn is-active" type="button" data-cal-cardinal="0" aria-pressed="true" title="Face True North (0°)">N</button>
+            <button class="skysight-cardinal-btn" type="button" data-cal-cardinal="90" aria-pressed="false" title="Face East (90°)">E</button>
+            <button class="skysight-cardinal-btn" type="button" data-cal-cardinal="180" aria-pressed="false" title="Face South (180°)">S</button>
+            <button class="skysight-cardinal-btn" type="button" data-cal-cardinal="270" aria-pressed="false" title="Face West (270°)">W</button>
           </div>
-          <p id="skysight-cal-instruction" class="skysight-cal-instruction">Face South (top of circle), then lock heading</p>
+          <p id="skysight-cal-instruction" class="skysight-cal-instruction">Face True North (0\u00b0), then lock heading</p>
+          <div id="skysight-cal-manual-row" class="skysight-cal-actions" style="gap:6px;">
+            <input id="skysight-cal-bearing-input" type="number" min="0" max="360" step="1" inputmode="decimal" placeholder="True bearing 0\u2013360\u00b0" aria-label="Enter True North or bearing in degrees (0 to 360)" style="flex:1 1 auto;min-width:0;min-height:32px;padding:4px 8px;border:1px solid var(--line-faint);background:transparent;color:inherit;font-family:inherit;font-size:12px;" />
+            <button id="btn-skysight-cal-bearing" class="sky-sight-ctrl-btn" type="button" title="Calibrate current facing to this exact True bearing">Set Bearing</button>
+          </div>
           <div class="skysight-cal-actions">
-            <button id="btn-skysight-cal-lock" class="sky-sight-ctrl-btn skysight-cal-lock-btn" type="button">Lock South Here</button>
-            <button id="btn-skysight-cal-reset" class="sky-sight-ctrl-btn skysight-cal-reset-btn" type="button">Reset Lock</button>
+            <button id="btn-skysight-cal-lock" class="sky-sight-ctrl-btn skysight-cal-lock-btn" type="button">Lock True North</button>
+            <button id="btn-skysight-cal-reset" class="sky-sight-ctrl-btn skysight-cal-reset-btn" type="button" title="Reset to Auto (True North)">Reset to Auto</button>
           </div>
         </section>
 
         <div id="skysight-telemetry" class="sky-sight-telemetry-badge" aria-live="polite">
           <span id="skysight-telemetry-name" class="sky-sight-telemetry-name">Sweep the Heavens</span>
           <span id="skysight-telemetry-meta" class="sky-sight-telemetry-meta">0\u00b0 N \u00b7 +45.0\u00b0</span>
+          <span id="skysight-chirality-hint" class="sky-sight-chirality-hint" hidden style="display:block;font-size:10.5px;opacity:0.78;font-style:italic;letter-spacing:0.03em;margin-top:1px;"></span>
         </div>
 
         <nav class="sky-sight-bottombar" aria-label="Sky Sight actions">
@@ -283,12 +522,22 @@ export function createSkySightController({
       telemetryEl: hudEl.querySelector("#skysight-telemetry"),
       telemetryNameEl: hudEl.querySelector("#skysight-telemetry-name"),
       telemetryMetaEl: hudEl.querySelector("#skysight-telemetry-meta"),
+      chiralityHintEl: hudEl.querySelector("#skysight-chirality-hint"),
       btnAperture: hudEl.querySelector("#btn-skysight-aperture"),
       btnAr: hudEl.querySelector("#btn-skysight-ar"),
       btnCalibrate: hudEl.querySelector("#btn-skysight-calibrate"),
       calGlowRingEl: hudEl.querySelector("#skysight-cal-glow-ring"),
       calGlowCueEl: hudEl.querySelector("#skysight-cal-glow-cue"),
       calPanelEl: hudEl.querySelector("#skysight-cal-panel"),
+      calAnchorBoxEl: hudEl.querySelector("#skysight-cal-anchor-box"),
+      calAnchorPromptEl: hudEl.querySelector("#skysight-cal-anchor-prompt"),
+      btnCalAnchor: hudEl.querySelector("#btn-skysight-cal-anchor"),
+      calWarningEl: hudEl.querySelector("#skysight-cal-warning"),
+      calWarningTextEl: hudEl.querySelector("#skysight-cal-warning-text"),
+      btnCalConfirm: hudEl.querySelector("#btn-skysight-cal-confirm"),
+      btnCalRetry: hudEl.querySelector("#btn-skysight-cal-retry"),
+      calBearingInputEl: hudEl.querySelector("#skysight-cal-bearing-input"),
+      btnCalBearing: hudEl.querySelector("#btn-skysight-cal-bearing"),
       calBadgeEl: hudEl.querySelector("#skysight-cal-badge"),
       calHintEl: hudEl.querySelector("#skysight-cal-hint"),
       calInstructionEl: hudEl.querySelector("#skysight-cal-instruction"),
@@ -358,6 +607,7 @@ export function createSkySightController({
         const deg = toFiniteNumberOrNull(btn.dataset.calCardinal);
         if (deg !== null) {
           selectedCardinalDeg = mod360(deg);
+          pendingCalConfirmation = null;
           modeA?.setCalibrationGuidance?.({ active: calibrationOpen, targetCardinalDeg: selectedCardinalDeg });
           sensors.triggerHaptic("tick");
           syncUiState();
@@ -365,9 +615,64 @@ export function createSkySightController({
         }
       });
     });
+    hudRefs.btnCalAnchor?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const { recommended } = getSuggestedCalibrationAnchor();
+      if (recommended && recommended.kind !== "cardinal") {
+        calibrateToTarget({
+          azDeg: recommended.azDeg,
+          altDeg: recommended.altDeg,
+          name: recommended.name,
+          shortName: recommended.shortName,
+          force: false,
+        });
+      }
+    });
+    hudRefs.btnCalConfirm?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (pendingCalConfirmation) {
+        const pending = pendingCalConfirmation;
+        pendingCalConfirmation = null;
+        calibrateToTarget({
+          azDeg: pending.targetAzDeg,
+          altDeg: pending.targetAltDeg,
+          name: pending.targetName,
+          shortName: pending.shortName,
+          force: true,
+        });
+      }
+    });
+    hudRefs.btnCalRetry?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      pendingCalConfirmation = null;
+      flashCalFeedback("Re-aim carefully and try locking again.");
+      sensors.triggerHaptic("tick");
+      syncCalibrationUi();
+    });
+    hudRefs.calBearingInputEl?.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    });
+    hudRefs.calBearingInputEl?.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        calibrateToManualBearing(hudRefs.calBearingInputEl.value, { force: false });
+      }
+    });
+    hudRefs.btnCalBearing?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      calibrateToManualBearing(hudRefs.calBearingInputEl?.value, { force: false });
+    });
     hudRefs.btnCalLock?.addEventListener("click", (e) => {
       e.stopPropagation();
-      calibrateToCardinal(selectedCardinalDeg);
+      const def = getCardinalDef(selectedCardinalDeg);
+      calibrateToTarget({
+        azDeg: def.deg,
+        altDeg: null,
+        name: def.label,
+        shortName: def.label,
+        force: false,
+      });
     });
     hudRefs.btnCalReset?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -573,6 +878,17 @@ export function createSkySightController({
     if (hudRefs.btnInspect) {
       hudRefs.btnInspect.hidden = !(target && (target.constellationEntityIdx || target.entityIndex));
     }
+    if (hudRefs.chiralityHintEl) {
+      if (currentMode === "a") {
+        const isFlat = Boolean(t.isFlatHold);
+        hudRefs.chiralityHintEl.textContent = isFlat
+          ? "Flat hold (sky view: E left / W right) \u00b7 Hold overhead for direct sky alignment"
+          : "Sky chart (E left / W right) \u00b7 Hold overhead for direct sky alignment";
+        hudRefs.chiralityHintEl.hidden = false;
+      } else {
+        hudRefs.chiralityHintEl.hidden = true;
+      }
+    }
     syncGlowRing();
   }
 
@@ -600,6 +916,9 @@ export function createSkySightController({
         direction = "left";
         cueText = "Turn Left \u21BA";
       }
+    } else if (currentMode === "a" && lastTelemetry?.isFlatHold) {
+      direction = "up";
+      cueText = "Hold Overhead \u2191";
     } else if (alt !== null && alt < 0) {
       direction = "up";
       cueText = "Tilt Up \u2191";
@@ -634,10 +953,16 @@ export function createSkySightController({
     }
   }
 
+  function getSuggestedCalibrationAnchor() {
+    return selectBestCalibrationAnchor(getSkyState?.(), catalogs);
+  }
+
   function syncCalibrationUi() {
     if (!hudRefs) return;
     const cal = sensors.getCalibrationState();
     const def = getCardinalDef(selectedCardinalDeg);
+    const anchorInfo = calibrationOpen ? getSuggestedCalibrationAnchor() : null;
+    const rec = anchorInfo?.recommended || null;
 
     if (hudRefs.btnCalibrate) {
       hudRefs.btnCalibrate.classList.toggle("is-active", calibrationOpen);
@@ -648,6 +973,29 @@ export function createSkySightController({
 
     if (hudRefs.calPanelEl) {
       hudRefs.calPanelEl.hidden = !calibrationOpen;
+    }
+
+    if (hudRefs.calAnchorBoxEl) {
+      const hasSkyAnchor = Boolean(calibrationOpen && rec && rec.kind !== "cardinal");
+      hudRefs.calAnchorBoxEl.hidden = !hasSkyAnchor;
+      hudRefs.calAnchorBoxEl.style.display = hasSkyAnchor ? "flex" : "none";
+      if (hasSkyAnchor) {
+        if (hudRefs.calAnchorPromptEl) {
+          hudRefs.calAnchorPromptEl.textContent = rec.prompt;
+        }
+        if (hudRefs.btnCalAnchor) {
+          hudRefs.btnCalAnchor.textContent = `Lock onto ${rec.shortName}`;
+        }
+      }
+    }
+
+    if (hudRefs.calWarningEl) {
+      const hasWarn = Boolean(calibrationOpen && pendingCalConfirmation && pendingCalConfirmation.warnings?.length > 0);
+      hudRefs.calWarningEl.hidden = !hasWarn;
+      hudRefs.calWarningEl.style.display = hasWarn ? "flex" : "none";
+      if (hasWarn && hudRefs.calWarningTextEl) {
+        hudRefs.calWarningTextEl.textContent = pendingCalConfirmation.warnings.map((w) => w.message).join(" ");
+      }
     }
 
     if (hudRefs.calBadgeEl) {
@@ -676,8 +1024,13 @@ export function createSkySightController({
     }
 
     if (hudRefs.calHintEl) {
+      const declNum = toFiniteNumberOrNull(cal.declinationDeg);
+      const declText =
+        declNum !== null && Math.abs(declNum) >= 0.05
+          ? `WMM True North (${declNum >= 0 ? "+" : ""}${declNum.toFixed(1)}\u00b0 ${declNum >= 0 ? "E" : "W"}) active`
+          : "WMM True North active";
       hudRefs.calHintEl.textContent =
-        calStatusFeedback || "Trace a gentle figure-8, or lock a cardinal below.";
+        calStatusFeedback || `${declText} \u00b7 Trace a figure-8, point at a sky anchor, or lock True North.`;
     }
 
     if (hudRefs.cardinalBtns) {
@@ -690,11 +1043,11 @@ export function createSkySightController({
     }
 
     if (hudRefs.calInstructionEl) {
-      hudRefs.calInstructionEl.textContent = `Face ${def.label} (top of circle), then lock heading`;
+      hudRefs.calInstructionEl.textContent = `Face ${def.label} (${def.deg}\u00b0), then lock heading`;
     }
 
     if (hudRefs.btnCalLock) {
-      hudRefs.btnCalLock.textContent = `Lock ${def.label} Here`;
+      hudRefs.btnCalLock.textContent = def.deg === 0 ? "Lock True North" : `Lock ${def.label} Here`;
     }
 
     if (hudRefs.btnCalReset) {
@@ -704,6 +1057,9 @@ export function createSkySightController({
 
   function toggleCalibrationPanel(forceOpen = null) {
     calibrationOpen = typeof forceOpen === "boolean" ? forceOpen : !calibrationOpen;
+    if (!calibrationOpen) {
+      pendingCalConfirmation = null;
+    }
     modeA?.setCalibrationGuidance?.({
       active: calibrationOpen,
       targetCardinalDeg: selectedCardinalDeg,
@@ -721,41 +1077,106 @@ export function createSkySightController({
       calStatusFeedback = "";
       calFeedbackTimer = null;
       syncCalibrationUi();
-    }, 3200);
+    }, 3600);
+  }
+
+  function refreshAfterCalibration() {
+    if (active && currentMode === "a") {
+      const t = modeA?.update?.({ skyState: getSkyState?.(), dtSec: 0.016, immediate: true });
+      if (t) lastTelemetry = { mode: "a", ...t };
+    } else if (active && currentMode === "b") {
+      stepModeB(0.016);
+    }
+    syncUiState();
+    syncGlowRing();
+  }
+
+  function calibrateToTarget({
+    azDeg,
+    altDeg = null,
+    name = "Target",
+    shortName = null,
+    force = false,
+  } = {}) {
+    const label = shortName || name || "Target";
+    const res = sensors.calibrateToTarget({
+      targetAzDeg: azDeg,
+      targetAltDeg: altDeg,
+      targetName: name || label,
+      force: Boolean(force),
+    });
+
+    if (!res.valid) {
+      flashCalFeedback(res.warnings?.[0]?.message || "Enter a valid bearing between 0\u00b0 and 360\u00b0.");
+      syncCalibrationUi();
+      return res;
+    }
+
+    if (res.needsConfirmation && !res.applied) {
+      pendingCalConfirmation = {
+        targetAzDeg: res.targetAzDeg,
+        targetAltDeg: res.targetAltDeg,
+        targetName: name || label,
+        shortName: label,
+        warnings: res.warnings,
+      };
+      sensors.triggerHaptic("horizon");
+      syncCalibrationUi();
+      return res;
+    }
+
+    pendingCalConfirmation = null;
+    const rounded = Math.round(res.offsetDeg);
+    const sign = rounded >= 0 ? "+" : "";
+    flashCalFeedback(`Calibrated to ${label} (${sign}${rounded}\u00b0 True North offset).`);
+    sensors.triggerHaptic("lock");
+    soundEngine?.play?.("tapSoft");
+    refreshAfterCalibration();
+    return res;
+  }
+
+  function calibrateToManualBearing(rawBearingDeg, { force = false } = {}) {
+    const parsed = toFiniteNumberOrNull(rawBearingDeg);
+    if (parsed === null || parsed < 0 || parsed > 360) {
+      const warn = {
+        code: "INVALID_BEARING",
+        message: "Enter a True bearing between 0\u00b0 and 360\u00b0.",
+      };
+      flashCalFeedback(warn.message);
+      syncCalibrationUi();
+      return { applied: false, valid: false, needsConfirmation: false, warnings: [warn] };
+    }
+    const azNorm = mod360(parsed);
+    const card = formatCompassCardinal(azNorm);
+    return calibrateToTarget({
+      azDeg: azNorm,
+      altDeg: null,
+      name: `True Bearing ${Math.round(azNorm)}\u00b0 ${card}`,
+      shortName: `${Math.round(azNorm)}\u00b0 ${card}`,
+      force,
+    });
   }
 
   function calibrateToCardinal(targetCardinalDeg = selectedCardinalDeg) {
     const def = getCardinalDef(targetCardinalDeg);
     selectedCardinalDeg = def.deg;
+    pendingCalConfirmation = null;
     const res = sensors.calibrateToCardinal(def.deg);
     const rounded = Math.round(res.offsetDeg);
     const sign = rounded >= 0 ? "+" : "";
     flashCalFeedback(`Locked ${def.label} at top of circle (${sign}${rounded}\u00b0).`);
     sensors.triggerHaptic("lock");
     soundEngine?.play?.("tapSoft");
-    if (active && currentMode === "a") {
-      const t = modeA?.update?.({ skyState: getSkyState?.(), dtSec: 0.016, immediate: true });
-      if (t) lastTelemetry = { mode: "a", ...t };
-    } else if (active && currentMode === "b") {
-      stepModeB(0.016);
-    }
-    syncUiState();
-    syncGlowRing();
+    refreshAfterCalibration();
     return res;
   }
 
   function clearManualHeadingOffset() {
+    pendingCalConfirmation = null;
     const res = sensors.clearManualHeadingOffset();
-    flashCalFeedback("Manual heading lock cleared.");
+    flashCalFeedback("Reset to Auto (True North).");
     sensors.triggerHaptic("tick");
-    if (active && currentMode === "a") {
-      const t = modeA?.update?.({ skyState: getSkyState?.(), dtSec: 0.016, immediate: true });
-      if (t) lastTelemetry = { mode: "a", ...t };
-    } else if (active && currentMode === "b") {
-      stepModeB(0.016);
-    }
-    syncUiState();
-    syncGlowRing();
+    refreshAfterCalibration();
     return res;
   }
 
@@ -994,6 +1415,7 @@ export function createSkySightController({
       gpsLocked = true;
       gpsStatusHint = "";
       gpsLabelText = `${loc.shortLabel || loc.label} (${formatLatLonCompact(loc.latDeg, loc.lonDeg)})`;
+      syncMagneticDeclination(loc.latDeg, loc.lonDeg);
       if (typeof applyLocationProfile === "function") {
         const withinRegion = Boolean(loc.nearestCity && (loc.distanceKm == null || loc.distanceKm <= 250));
         const safeName = withinRegion
@@ -1119,6 +1541,7 @@ export function createSkySightController({
     const mode = String(initialMode).toLowerCase() === "b" ? "b" : "a";
     onCloseTransientUi?.();
     ensureHud();
+    syncMagneticDeclinationFromSkyState(getSkyState?.());
 
     if (!active) {
       const snap = getCurrentViewState?.() || {};
@@ -1177,6 +1600,7 @@ export function createSkySightController({
     if (!active) return { active: false };
     active = false;
     calibrationOpen = false;
+    pendingCalConfirmation = null;
     if (calFeedbackTimer) {
       clearTimeout(calFeedbackTimer);
       calFeedbackTimer = null;
@@ -1289,7 +1713,9 @@ export function createSkySightController({
   }
 
   function handleSkyStateUpdate(skyState) {
+    syncMagneticDeclinationFromSkyState(skyState);
     if (dome && skyState) dome.setSkyState(skyState);
+    if (calibrationOpen) syncCalibrationUi();
   }
 
   function handleResize() {
@@ -1338,6 +1764,9 @@ export function createSkySightController({
     toggleAr,
     toggleApertureZoom,
     toggleCalibrationPanel,
+    getSuggestedCalibrationAnchor,
+    calibrateToTarget,
+    calibrateToManualBearing,
     calibrateToCardinal,
     clearManualHeadingOffset,
     setManualHeadingOffsetDeg: (deg) => {

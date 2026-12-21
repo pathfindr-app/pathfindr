@@ -20,6 +20,7 @@ import { SHEET, uvToMeters } from "../contracts.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 export const MIN_APERTURE_ZOOM = 1.0;
+export const MAX_GUIDED_ZOOM = 2.1;
 export const MAX_APERTURE_ZOOM = 2.6;
 export const DEFAULT_APERTURE_DURATION_SEC = 1.35;
 export const DEFAULT_SKY_SLEW_DURATION_SEC = 1.65;
@@ -231,6 +232,7 @@ export function createGuidedCameraController(deps = {}) {
   let skyEasing = "cubic";
   let skyManual = false;
   let skyDriftRate = toFiniteNumberOrNull(deps.driftRateMinPerSec) ?? DEFAULT_DRIFT_RATE_MIN_PER_SEC;
+  let timestampLocked = Boolean(deps.lockToTimestamp);
 
   let paused = false;
 
@@ -247,10 +249,13 @@ export function createGuidedCameraController(deps = {}) {
   }
 
   function setApertureTarget(opts = {}) {
+    const zoomCeiling = (opts.guided === true || opts.enforceGuidedCeiling === true)
+      ? MAX_GUIDED_ZOOM
+      : MAX_APERTURE_ZOOM;
     const nextZoom = clamp(
       opts.zoom !== undefined ? opts.zoom : targetZoom,
       MIN_APERTURE_ZOOM,
-      MAX_APERTURE_ZOOM
+      zoomCeiling
     );
 
     let rawPanX = targetPanX;
@@ -378,13 +383,19 @@ export function createGuidedCameraController(deps = {}) {
       immediate = false,
       easing = "cubic",
       manual = false,
+      lockToTimestamp = undefined,
     } = {}
   ) {
     const start = toFiniteNumberOrNull(fromOffsetMin) ?? skyOffset;
     const dest = toFiniteNumberOrNull(toOffsetMin) ?? start;
     const delta = shortestModularDelta(start, dest, 1440);
 
-    skyDriftRate = toFiniteNumberOrNull(driftRateMinPerSec) ?? DEFAULT_DRIFT_RATE_MIN_PER_SEC;
+    if (lockToTimestamp !== undefined) {
+      timestampLocked = Boolean(lockToTimestamp);
+    }
+    skyDriftRate = timestampLocked
+      ? 0
+      : (toFiniteNumberOrNull(driftRateMinPerSec) ?? DEFAULT_DRIFT_RATE_MIN_PER_SEC);
     skyFromOffset = start;
     skyDelta = delta;
     skyTargetOffset = start + delta;
@@ -428,6 +439,14 @@ export function createGuidedCameraController(deps = {}) {
     skyDriftRate = val;
   }
 
+  /**
+   * Pause ambient sidereal LST drift while a beat displays static altitude/azimuth
+   * telemetry so the sky dome stays locked to the narrated `observationIso`.
+   */
+  function setTimestampLock(locked) {
+    timestampLocked = Boolean(locked);
+  }
+
   function reset({ immediate = false, durationSec = 0.9 } = {}) {
     pulse.active = false;
     pulse.manual = false;
@@ -460,6 +479,7 @@ export function createGuidedCameraController(deps = {}) {
       skyOffset,
       skyTargetOffset,
       isSkySlewing: skySlewActive,
+      timestampLocked,
       paused,
       manualAnimActive: isManualAnimActive(),
     };
@@ -469,8 +489,10 @@ export function createGuidedCameraController(deps = {}) {
    * Advance camera aperture & sky slew by `dtSec`.
    * Freezes cleanly when `playing === false` (or `paused === true`) UNLESS a
    * manual interactive click-to-retrigger animation is running.
+   * When `lockToTimestamp` / `staticTelemetry` is active, ambient LST drift pauses
+   * so static narrated altitude/azimuth telemetry remains exact.
    */
-  function step(dtSec, { playing = true, paceRate = 1.0 } = {}) {
+  function step(dtSec, { playing = true, paceRate = 1.0, lockToTimestamp = false, staticTelemetry = false } = {}) {
     const rawDt = clamp(Number(dtSec) || 0, 0, maxDtSec);
     const rate = clamp(Number(paceRate) || 1.0, 0.25, 4.0);
     const effDt = rawDt * rate;
@@ -579,7 +601,7 @@ export function createGuidedCameraController(deps = {}) {
         skySlewActive = false;
         skyManual = false;
       }
-    } else if (!skySlewActive && isPlaying && Math.abs(skyDriftRate) > 1e-6) {
+    } else if (!skySlewActive && isPlaying && !timestampLocked && !lockToTimestamp && !staticTelemetry && Math.abs(skyDriftRate) > 1e-6) {
       skyOffset += skyDriftRate * effDt;
     }
 
@@ -613,6 +635,7 @@ export function createGuidedCameraController(deps = {}) {
     setSkySlewTarget,
     setSkyOffset,
     setSkyDriftRate,
+    setTimestampLock,
     reset,
     setPaused,
     getState,

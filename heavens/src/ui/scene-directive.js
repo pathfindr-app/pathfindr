@@ -39,6 +39,9 @@ import {
 } from "../ephemeris/compass-engine.js";
 import {
   buildSkyMatrix,
+  computeBodyEclipticLonDeg,
+  computeBodyJ2000UnitVec,
+  computeDeltaTSec,
   computeTimeState,
   eclipticLonLatToJ2000Vec,
 } from "../ephemeris/ephemeris.js";
@@ -77,6 +80,30 @@ const HARD_PII_PATTERNS_ALWAYS_BLOCKED = Object.freeze([
   /Jun\s+20,?\s*1991/i,
   /\bWinchester\b/i,
 ]);
+
+const EPHEMERIS_3D_BODIES = new Set([
+  "Sun", "Moon", "Mercury", "Venus", "Mars",
+  "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+]);
+
+const VALID_IAU_88_NAMES = new Set([
+  "Andromeda", "Antlia", "Apus", "Aquarius", "Aquila", "Ara", "Aries", "Auriga",
+  "Bootes", "Bo\u00f6tes", "Caelum", "Camelopardalis", "Cancer", "Canes Venatici",
+  "Canis Major", "Canis Minor", "Capricornus", "Carina", "Cassiopeia", "Centaurus",
+  "Cepheus", "Cetus", "Chamaeleon", "Circinus", "Columba", "Coma Berenices",
+  "Corona Australis", "Corona Borealis", "Corvus", "Crater", "Crux", "Cygnus",
+  "Delphinus", "Dorado", "Draco", "Equuleus", "Eridanus", "Fornax", "Gemini",
+  "Grus", "Hercules", "Horologium", "Hydra", "Hydrus", "Indus", "Lacerta", "Leo",
+  "Leo Minor", "Lepus", "Libra", "Lupus", "Lynx", "Lyra", "Mensa", "Microscopium",
+  "Monoceros", "Musca", "Norma", "Octans", "Ophiuchus", "Orion", "Pavo", "Pegasus",
+  "Perseus", "Phoenix", "Pictor", "Pisces", "Piscis Austrinus", "Puppis", "Pyxis",
+  "Reticulum", "Sagitta", "Sagittarius", "Scorpius", "Sculptor", "Scutum", "Serpens",
+  "Sextans", "Taurus", "Telescopium", "Triangulum", "Triangulum Australe", "Tucana",
+  "Ursa Major", "Ursa Minor", "Vela", "Virgo", "Volans", "Vulpecula",
+]);
+const VALID_IAU_LOWER_MAP = new Map(
+  Array.from(VALID_IAU_88_NAMES).map((n) => [n.toLowerCase(), n])
+);
 
 const PREFERRED_RIM_BEACON_ORDER = Object.freeze([
   "Mars",
@@ -258,6 +285,7 @@ export function selectBelowHorizonPlanet(
  */
 export function resolveInFrameObservationTimestamp({
   targetLons = [],
+  targetBodies = [],
   baseJdUtc = null,
   baseIso = null,
   latDeg = 47.6062,
@@ -266,10 +294,6 @@ export function resolveInFrameObservationTimestamp({
   obliquityDeg = 23.43929111,
   minPreferredAltDeg = 14.0,
 } = {}) {
-  const validLons = (Array.isArray(targetLons) ? targetLons : [targetLons])
-    .map((l) => strictMod360(l))
-    .filter((l) => l !== null);
-
   let startJd = toFiniteNumberOrNull(baseJdUtc);
   if (startJd === null && typeof baseIso === "string" && baseIso.trim()) {
     const ms = toFiniteNumberOrNull(Date.parse(baseIso.trim()));
@@ -282,8 +306,45 @@ export function resolveInFrameObservationTimestamp({
   const safeLat = toFiniteNumberOrNull(latDeg) ?? 0;
   const safeLon = toFiniteNumberOrNull(lonDeg) ?? 0;
   const safeObl = toFiniteNumberOrNull(obliquityDeg) ?? 23.43929111;
+  const startDtDays = (toFiniteNumberOrNull(computeDeltaTSec(startJd)) ?? 69.2) / 86400.0;
+  const startJdTt = startJd + startDtDays;
 
-  if (!validLons.length) {
+  const rawTargets = Array.isArray(targetLons) ? targetLons : [targetLons];
+  const bodyList = Array.isArray(targetBodies) ? targetBodies : [];
+  const targetVecs = [];
+  for (let i = 0; i < rawTargets.length; i++) {
+    const entry = rawTargets[i];
+    const obj = entry && typeof entry === "object" ? entry : null;
+    const bodyName = obj?.bodyName || (typeof bodyList[i] === "string" ? bodyList[i] : null);
+    const lon = strictMod360(obj ? obj.eclLonDeg : entry);
+    let vec = obj && isValidUnitVec3(obj.j2000Vec) ? obj.j2000Vec : null;
+    if (!vec && bodyName && EPHEMERIS_3D_BODIES.has(bodyName)) {
+      const computed = computeBodyJ2000UnitVec(bodyName, startJdTt);
+      if (isValidUnitVec3(computed)) vec = computed;
+    }
+    if (!vec && lon !== null) {
+      vec = eclipticLonLatToJ2000Vec(lon, 0.0, startJd, safeObl);
+    }
+    if (vec) {
+      targetVecs.push({
+        eclLonDeg: lon,
+        bodyName: bodyName || null,
+        vec,
+      });
+    }
+  }
+  // Also allow body-only targets passed via targetBodies beyond targetLons
+  for (let i = rawTargets.length; i < bodyList.length; i++) {
+    const bodyName = typeof bodyList[i] === "string" ? bodyList[i] : null;
+    if (bodyName && EPHEMERIS_3D_BODIES.has(bodyName)) {
+      const vec = computeBodyJ2000UnitVec(bodyName, startJdTt);
+      if (isValidUnitVec3(vec)) {
+        targetVecs.push({ eclLonDeg: strictMod360(computeBodyEclipticLonDeg(bodyName, startJdTt)), bodyName, vec });
+      }
+    }
+  }
+
+  if (!targetVecs.length) {
     return {
       jdUtc: startJd,
       iso: jdUtcToIsoUtc(startJd),
@@ -292,11 +353,6 @@ export function resolveInFrameObservationTimestamp({
       targetPositions: [],
     };
   }
-
-  const targetVecs = validLons.map((lon) => ({
-    eclLonDeg: lon,
-    vec: eclipticLonLatToJ2000Vec(lon, 0.0, startJd, safeObl),
-  }));
 
   const evalAtJd = (jd) => {
     const ts = computeTimeState({ jdUtc: jd, lonDeg: safeLon, tzOffsetStr });
@@ -386,13 +442,19 @@ function buildValidatedWedges(wedgeInputs = []) {
 
 function resolveTruthfulIauConstellations(explicitNames, truthSnapshot, bodyRefs = []) {
   const out = [];
-  const pushUnique = (name) => {
-    if (typeof name === "string" && name.trim() && !out.includes(name.trim())) {
-      out.push(name.trim());
+  const pushValidIau = (name) => {
+    if (typeof name !== "string") return;
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    // Reject non-IAU tropical names like "Scorpio" or "Capricorn" (Law 3)
+    const canonical = VALID_IAU_LOWER_MAP.get(trimmed.toLowerCase());
+    if (!canonical) return;
+    if (!out.includes(canonical)) {
+      out.push(canonical);
     }
   };
   for (const n of Array.isArray(explicitNames) ? explicitNames : []) {
-    pushUnique(n);
+    pushValidIau(n);
   }
   if (!out.length && truthSnapshot) {
     for (const ref of Array.isArray(bodyRefs) ? bodyRefs : []) {
@@ -400,7 +462,7 @@ function resolveTruthfulIauConstellations(explicitNames, truthSnapshot, bodyRefs
         ? truthSnapshot.natalByName?.[ref.body]
         : truthSnapshot.liveByName?.[ref.body];
       if (rec?.astronomical?.iauName) {
-        pushUnique(rec.astronomical.iauName);
+        pushValidIau(rec.astronomical.iauName);
       }
     }
   }
@@ -429,9 +491,9 @@ export function buildSceneDirectiveBeat(spec = {}, truthSnapshot, opts = {}) {
   const displayName = opts.displayName ?? spec.displayName ?? "";
   const isNamedKyle = isExplicitUserNamedKyle(displayName, truthSnapshot);
 
-  // 1. Camera (clamped strictly within [1.0, 2.4] and easeSec [1.0, 1.4])
+  // 1. Camera (clamped strictly within [1.0, 2.1] and easeSec [1.0, 1.4])
   const rawZoom = toFiniteNumberOrNull(spec.camera?.zoom);
-  const zoom = Number(clamp(rawZoom ?? 1.0, 1.0, 2.4).toFixed(2));
+  const zoom = Number(clamp(rawZoom ?? 1.0, 1.0, 2.1).toFixed(2));
   const rawEase = toFiniteNumberOrNull(spec.camera?.easeSec);
   const easeSec = Number(clamp(rawEase ?? 1.2, 1.0, 1.4).toFixed(2));
   const camera = {
@@ -603,16 +665,54 @@ export function buildSceneDirectiveBeat(spec = {}, truthSnapshot, opts = {}) {
     });
   }
 
-  // Live aspectBeam at current observation instant -> audit via Tier 4 aspect check
-  if (aspectBeam && !spec.isFutureRealDate && !spec.skipLiveAspectAudit) {
-    truthClaims.push({
-      kind: "aspect",
-      body: aspectBeam.fromBody,
-      isNatal: false,
-      bodyB: aspectBeam.toNatalBody,
-      isNatalB: true,
-      claimedAspect: aspectBeam.aspectName,
-    });
+  // Live OR future-date aspectBeam -> ALWAYS verify against true ephemeris (NO unverified bypass!)
+  if (aspectBeam) {
+    const usesFutureOrAlternateDate = Boolean(spec.isFutureRealDate || spec.skipLiveAspectAudit);
+    const futureObsIso = observationIso || (typeof spec.realDate?.iso === "string" ? spec.realDate.iso.trim() : null);
+    if (!usesFutureOrAlternateDate || !futureObsIso) {
+      truthClaims.push({
+        kind: "aspect",
+        body: aspectBeam.fromBody,
+        isNatal: false,
+        bodyB: aspectBeam.toNatalBody,
+        isNatalB: true,
+        claimedAspect: aspectBeam.aspectName,
+      });
+    } else if (EPHEMERIS_3D_BODIES.has(aspectBeam.fromBody)) {
+      const obsMs = toFiniteNumberOrNull(Date.parse(futureObsIso));
+      if (obsMs === null) {
+        extraDefects.push({
+          index: -1,
+          code: "INVALID_FUTURE_ASPECT_ISO",
+          severity: "blocking",
+          message: `Beat "${beatId}" future aspectBeam supplied unparseable observationIso "${futureObsIso}".`,
+        });
+      } else {
+        const obsJdUtc = obsMs / 86400000.0 + 2440587.5;
+        const obsJdTt = obsJdUtc + (toFiniteNumberOrNull(computeDeltaTSec(obsJdUtc)) ?? 69.2) / 86400.0;
+        const trueFromLon = strictMod360(computeBodyEclipticLonDeg(aspectBeam.fromBody, obsJdTt));
+        const lonErr = computeEclipticDeltaDeg(trueFromLon, aspectBeam.fromLonDeg);
+        const targetAsp = COMPASS_ASPECTS.find(
+          (a) => a.name.toLowerCase() === String(aspectBeam.aspectName || "").trim().toLowerCase()
+        );
+        const trueDelta = computeEclipticDeltaDeg(trueFromLon, aspectBeam.toLonDeg);
+        if (trueFromLon === null || lonErr === null || lonErr > 0.5) {
+          extraDefects.push({
+            index: -1,
+            code: "FUTURE_ASPECT_EPHEMERIS_MISMATCH",
+            severity: "blocking",
+            message: `Beat "${beatId}" future aspectBeam claims ${aspectBeam.fromBody} at ${aspectBeam.fromLonDeg.toFixed(2)}° on ${futureObsIso}, but verified ephemeris is ${trueFromLon !== null ? trueFromLon.toFixed(2) : "?"}° (Δ=${lonErr !== null ? lonErr.toFixed(2) : "?"}° > 0.5°).`,
+          });
+        } else if (!targetAsp || trueDelta === null || Math.abs(trueDelta - targetAsp.angle) > targetAsp.maxOrb + 0.05) {
+          extraDefects.push({
+            index: -1,
+            code: "FUTURE_ASPECT_OUT_OF_ORB",
+            severity: "blocking",
+            message: `Beat "${beatId}" future aspectBeam claims ${aspectBeam.fromBody} ${aspectBeam.aspectName} ${aspectBeam.toNatalBody} on ${futureObsIso}, but true ephemeris Δλ=${trueDelta !== null ? trueDelta.toFixed(2) : "?"}° exceeds maxOrb.`,
+          });
+        }
+      }
+    }
   }
 
   // Copy claims (chalk, formula, spokenText)

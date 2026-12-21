@@ -365,8 +365,25 @@ function wrapEngraved24(innerMarkup, { size = 20, glowing = false, isRetrograde 
 </svg>`;
 }
 
+const NEUTRAL_STAR_DOT_24 = `
+  <circle cx="12" cy="12" r="2.1" fill="none" stroke="currentColor" stroke-width="1.15" opacity="0.65"/>
+  <circle cx="12" cy="12" r="0.65" fill="currentColor" opacity="0.75"/>
+`;
+
 export function svgBodyGlyph(bodyName, { size = 20, glowing, isRetrograde = false, className = "" } = {}) {
-  const key = BODY_ALIASES[normalizeKey(bodyName)] || "Sun";
+  if (bodyName == null || String(bodyName).trim() === "") {
+    return "";
+  }
+  const key = BODY_ALIASES[normalizeKey(bodyName)] || null;
+  if (!key) {
+    return wrapEngraved24(NEUTRAL_STAR_DOT_24, {
+      size,
+      glowing: false,
+      isRetrograde: false,
+      kindClass: "eso-glyph--body eso-glyph--unknown",
+      className,
+    });
+  }
 
   if (key === "Sun") {
     return svgRadiantSun({ size, glowing: glowing ?? true, className });
@@ -375,7 +392,7 @@ export function svgBodyGlyph(bodyName, { size = 20, glowing, isRetrograde = fals
     return svgLuminousMoon({ size, glowing: glowing ?? true, className });
   }
 
-  const paths = BODY_PATHS_24[key] || BODY_PATHS_24.Mercury;
+  const paths = BODY_PATHS_24[key] || NEUTRAL_STAR_DOT_24;
   const applyRx = isRetrograde && key !== "Retrograde";
   return wrapEngraved24(paths, {
     size,
@@ -472,8 +489,20 @@ const ZODIAC_PATHS_24 = Object.freeze({
 });
 
 export function svgZodiacGlyph(signName, { size = 18, glowing = false, className = "" } = {}) {
-  const key = ZODIAC_ALIASES[normalizeKey(signName)] || "Aries";
-  const paths = ZODIAC_PATHS_24[key] || ZODIAC_PATHS_24.Aries;
+  if (signName == null || String(signName).trim() === "") {
+    return "";
+  }
+  const key = ZODIAC_ALIASES[normalizeKey(signName)] || null;
+  if (!key) {
+    return wrapEngraved24(NEUTRAL_STAR_DOT_24, {
+      size,
+      glowing: false,
+      isRetrograde: false,
+      kindClass: "eso-glyph--zodiac eso-glyph--unknown",
+      className,
+    });
+  }
+  const paths = ZODIAC_PATHS_24[key] || NEUTRAL_STAR_DOT_24;
   return wrapEngraved24(paths, {
     size,
     glowing: Boolean(glowing),
