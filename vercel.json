@@ -117,6 +117,10 @@
       "dest": "/links/index.html"
     },
     {
+      "src": "^/(?:follow|social|socials)/?$",
+      "dest": "/follow/index.html"
+    },
+    {
       "src": "^/heaven/?$",
       "status": 308,
       "headers": {
