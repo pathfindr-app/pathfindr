@@ -1065,6 +1065,7 @@ export function createDesktopInstruments(deps = {}) {
       dateTimeLabel: "Live Sky",
       locationLabel: "Local Horizon",
       birthLabel: "Birth Chart",
+      timeUnknown: false,
       showLivePlanets: true,
       showNatalGold: true,
       showAspects: true,
@@ -2486,37 +2487,51 @@ export function createDesktopInstruments(deps = {}) {
     return null;
   }
 
-  function syncCompassMirrorFromSnapshot() {
-    if (uiState.hasActiveCompassLock) return;
-    const snap = typeof deps.getSnapshot === "function" ? (deps.getSnapshot() || {}) : {};
-    const bearingDeg = resolveSnapshotBearingDeg({}, snap);
+  function syncCompassMirrorFromSnapshot(explicitSnap) {
+    if (uiState.hasActiveCompassLock) return null;
+    if (explicitSnap === null) {
+      return updateCompassMirror(null);
+    }
+    const baseSnap = typeof deps.getSnapshot === "function" ? (deps.getSnapshot() || {}) : {};
+    const snap = (explicitSnap && typeof explicitSnap === "object")
+      ? { ...baseSnap, ...explicitSnap }
+      : baseSnap;
+    if (explicitSnap && typeof explicitSnap === "object" && explicitSnap.active === false) {
+      return updateCompassMirror(null);
+    }
+    const bearingDeg = resolveSnapshotBearingDeg(explicitSnap || {}, snap);
     const clockText = snap.clockText ?? null;
-    if (snap.activeTransitPair?.ptA && snap.activeTransitPair?.ptB) {
-      updateCompassMirror({
-        ptA: snap.activeTransitPair.ptA,
-        ptB: snap.activeTransitPair.ptB,
-        caption: "LIVE ARC",
+    const timestampMs = resolveSnapshotTimestampMs(explicitSnap || {}, snap);
+    const pairA = snap.activeTransitPair?.ptA || snap.ptA || snap.anchorA || null;
+    const pairB = snap.activeTransitPair?.ptB || snap.ptB || snap.anchorB || null;
+    if (pairA && pairB) {
+      return updateCompassMirror({
+        ptA: pairA,
+        ptB: pairB,
+        caption: snap.activeTransitPair?.caption || snap.caption || "LIVE ARC",
         skyMatrix: snap.skyMatrix,
         catalogs: snap.catalogs,
         skyMeta: snap.skyMeta,
         bearingDeg,
         clockText,
+        timestampMs,
       });
-      return;
     }
-    if (snap.activeTarget) {
-      updateCompassMirror({
-        ptA: snap.activeTarget,
-        caption: "LIVE ARC",
+    const singleTarget = snap.activeTarget || pairA || pairB || null;
+    if (singleTarget) {
+      return updateCompassMirror({
+        ptA: pairA || (!pairB ? singleTarget : null),
+        ptB: !pairA && pairB ? pairB : null,
+        caption: snap.caption || "LIVE ARC",
         skyMatrix: snap.skyMatrix,
         catalogs: snap.catalogs,
         skyMeta: snap.skyMeta,
         bearingDeg,
         clockText,
+        timestampMs,
       });
-      return;
     }
-    updateCompassMirror(null);
+    return updateCompassMirror(null);
   }
 
   function setCompassActive(isOpen) {
@@ -3015,7 +3030,29 @@ export function createDesktopInstruments(deps = {}) {
 
       if (isBirth) {
         const rawBirth = String(uiState.context.birthLabel || "").trim();
-        if (hasExactMinuteTime(rawBirth)) {
+        const busProfile = stateBus?.getState?.()?.activeProfile || null;
+        const isTimeUnknownBirth = Boolean(
+          uiState.context.timeUnknown ||
+          snap.timeUnknown ||
+          busProfile?.timeUnknown ||
+          /\bnoon(?:\s+chart)?\b/i.test(rawBirth)
+        );
+        if (isTimeUnknownBirth) {
+          // Honest Noon Chart disclosure: never fabricate an exact HH:MM clock or duplicate the birth date
+          if (rawBirth) {
+            const cleanedNoon = rawBirth
+              .replace(/(\b\d{4}-\d{2}-\d{2})\s+Noon\b/i, "$1 \u00B7 Noon Chart")
+              .replace(/\bNoon\b(?!\s+Chart)/i, "Noon Chart");
+            modeDetail.textContent = /\bNoon\s+Chart\b/i.test(cleanedNoon)
+              ? cleanedNoon
+              : `${cleanedNoon} \u00B7 Noon Chart`;
+          } else {
+            const birthDateOnly = String(rawClock || "")
+              .replace(/\s*\u00B7\s*\d{1,2}:\d{2}(?:\s*[AP]M)?(?:\s+[A-Z]{2,5})?/gi, "")
+              .trim();
+            modeDetail.textContent = birthDateOnly ? `${birthDateOnly} \u00B7 Noon Chart` : "Noon Chart";
+          }
+        } else if (hasExactMinuteTime(rawBirth)) {
           modeDetail.textContent = rawBirth;
         } else {
           const timePart = ensureExactHm(rawClock);
@@ -3244,7 +3281,10 @@ export function createDesktopInstruments(deps = {}) {
     const unsub = stateBus.subscribe((busState) => {
       if (!busState) return;
       if (busState.activeMode) {
-        syncSkyContext({ mode: busState.activeMode === "birth" ? "birth" : "local" });
+        syncSkyContext({
+          mode: busState.activeMode === "birth" ? "birth" : "local",
+          timeUnknown: Boolean(busState.activeProfile?.timeUnknown),
+        });
       }
       if (!uiState.hasActiveCompassLock) {
         syncCompassMirrorFromSnapshot();
@@ -3388,6 +3428,7 @@ export function createDesktopInstruments(deps = {}) {
     // Compass Stage API
     updateCompassMeasurement,
     updateCompassMirror,
+    syncCompassMirrorFromSnapshot,
     setCompassActive,
     startTraversalPlayback,
     stopTraversalPlayback,
