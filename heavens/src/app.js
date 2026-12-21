@@ -15246,6 +15246,7 @@ async function main() {
         applyAmbientPersonalAspects();
       }
     }
+    syncCompassBearingMirrors();
 
     onboardingController?.syncSampleBanner?.();
     syncShowcaseAndClientPills(resolveActivePersonaId(birthProfile));
