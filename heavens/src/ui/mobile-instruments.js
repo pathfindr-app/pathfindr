@@ -98,9 +98,8 @@ const ORBITAL_VEIL_ITEMS = Object.freeze([
 ]);
 
 const ORBITAL_LAYER_ITEMS = Object.freeze([
-  Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Live", title: "Show or hide Cyan live planets on the sky" }),
+  Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets on the sky" }),
   Object.freeze({ key: "birth", glyph: "\u2609", label: "Natal", title: "Show or hide Gold natal birth icons on the sky" }),
-  Object.freeze({ key: "arcs", glyph: "\u2505", label: "Arcs", title: "Toggle active ecliptic aspect arcs" }),
 ]);
 
 const ORBITAL_VIEW_ITEMS = Object.freeze([
@@ -744,6 +743,7 @@ export function createMobileInstruments(deps = {}) {
       locationLabel: "Local Horizon",
       dateTimeLabel: "Live Sky",
       birthLabel: "",
+      timeUnknown: false,
       moon: null,
       moonSign: "",
     },
@@ -1557,6 +1557,8 @@ export function createMobileInstruments(deps = {}) {
 
     el.hidden = true;
     el.dataset.state = "idle";
+    el.dataset.lastWhisperHtml = "";
+    if (el.innerHTML !== "") el.innerHTML = "";
     if (typeof document !== "undefined") {
       document.body.classList.remove("has-mobile-focus-whisper");
     }
@@ -1574,6 +1576,18 @@ export function createMobileInstruments(deps = {}) {
     const isBirth = ctx.mode === "birth";
     const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TONIGHT\u2019S SKY";
 
+    const busState = stateBus?.getState?.() || null;
+    const busProf = busState?.activeProfile || null;
+    const rawBirthLabel = String(ctx.birthLabel || ctx.locationLabel || "Edit Birth Details").trim();
+    const isNoonChart = Boolean(
+      isBirth && (
+        ctx.timeUnknown === true ||
+        busProf?.timeUnknown === true ||
+        busState?.surfaces?.sidePanel?.timeUnknown === true ||
+        /\bnoon(?:\s+chart)?\b/i.test(rawBirthLabel)
+      )
+    );
+
     const extractShortTime = (rawLabel) => {
       const s = String(rawLabel || "").trim();
       if (!s) return "";
@@ -1583,8 +1597,18 @@ export function createMobileInstruments(deps = {}) {
       return parts.length > 1 ? parts[parts.length - 1] : s;
     };
 
+    const sanitizeNoonBirthDetail = (raw) => {
+      // Strip redundant "Noon" / "Noon Chart" or accidental "12:00" tokens from the detail pill
+      // because the header renders an explicit "Noon Chart" badge right next to YOUR BIRTH CHART!
+      return String(raw || "")
+        .split(/\s*\u00B7\s*/)
+        .map((part) => part.replace(/\b12:00(?:\s*(?:AM|PM|[A-Z]{2,5}))?\b/gi, "").replace(/\bnoon(?:\s+chart)?\b/gi, "").trim())
+        .filter(Boolean)
+        .join(" \u00B7 ");
+    };
+
     const primaryDetail = isBirth
-      ? (ctx.birthLabel || ctx.locationLabel || "Edit Birth Details")
+      ? (isNoonChart ? (sanitizeNoonBirthDetail(rawBirthLabel) || "Noon Chart") : rawBirthLabel)
       : (extractShortTime(ctx.dateTimeLabel) || ctx.dateTimeLabel || "Live Sky");
 
     let moonChip = "";
@@ -1624,11 +1648,14 @@ export function createMobileInstruments(deps = {}) {
         </div>
       `;
     } else {
+      const noonBadgeHtml = isNoonChart
+        ? `<span class="m-chalk-dot" aria-hidden="true">&middot;</span><span class="m-chalk-noon-badge" title="Birth time unknown \u2014 Noon Chart (no Rising Sign or Houses)">Noon Chart</span>`
+        : "";
       const metaParts = [detailBtnHtml, moonChip].filter(Boolean);
       ctxHtml = `
         <div class="m-chalk-line m-chalk-line--context">
           <div class="m-chalk-kicker-row">
-            <span class="m-chalk-mode-btn m-chalk-mode-label is-birth">${escapeHtml(modeLabel)}</span>
+            <span class="m-chalk-mode-btn m-chalk-mode-label is-birth">${escapeHtml(modeLabel)}</span>${noonBadgeHtml}
           </div>
           ${metaParts.length > 0 ? `<div class="m-chalk-meta-row">${metaParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}</div>` : ""}
         </div>
@@ -1773,6 +1800,7 @@ export function createMobileInstruments(deps = {}) {
     if (typeof ctx.locationLabel === "string") uiState.skyContext.locationLabel = ctx.locationLabel;
     if (typeof ctx.dateTimeLabel === "string") uiState.skyContext.dateTimeLabel = ctx.dateTimeLabel;
     if (typeof ctx.birthLabel === "string") uiState.skyContext.birthLabel = ctx.birthLabel;
+    if (typeof ctx.timeUnknown === "boolean") uiState.skyContext.timeUnknown = ctx.timeUnknown;
     if (ctx.moon !== undefined) uiState.skyContext.moon = ctx.moon;
     if (typeof ctx.moonSign === "string") uiState.skyContext.moonSign = ctx.moonSign;
     renderTopChalkboardReadout();
@@ -1800,6 +1828,8 @@ export function createMobileInstruments(deps = {}) {
     if (!uiState.compassActive) {
       el.hidden = true;
       el.classList.remove("is-open");
+      el.dataset.lastStageSig = "";
+      if (el.innerHTML !== "") el.innerHTML = "";
       return;
     }
 
@@ -1857,9 +1887,18 @@ export function createMobileInstruments(deps = {}) {
         // STRICT LAW 3: Constellations, fixed stars, generic sky points — NEVER aspects or Δλ aspect copy!
         domainTag = measurement.mode === "body_to_constellation" ? "HOST CONSTELLATION" : "FIXED SKY ARC";
         primaryMetric = sepDeg !== null ? `${sepDeg.toFixed(1)}\u00B0 Fixed Sky Arc` : "Astronomical Sightline";
-        const hostName = measurement.hostConstellation?.name || measurement.astroA?.hostConstellation?.name || null;
+        const conTarget = measurement.astroA?.isConstellation
+          ? measurement.astroA
+          : (measurement.astroB?.isConstellation ? measurement.astroB : null);
+        const conA = measurement.astroA?.constellationName || null;
+        const conB = measurement.astroB?.constellationName || null;
+        const hostName = measurement.mode === "body_to_constellation"
+          ? (conTarget?.constellationName || conA || conB || measurement.constellationName || null)
+          : (conA && conB && conA !== conB ? `${conA} \u2194 ${conB}` : (conA || conB || measurement.constellationName || null));
         secondaryMetric = hostName
-          ? `Host Constellation: ${hostName}`
+          ? (measurement.mode === "body_to_constellation"
+              ? `Host Constellation: ${hostName}`
+              : (conA && conB && conA !== conB ? `IAU Fields: ${hostName}` : `Host Constellation: ${hostName}`))
           : "Exact J2000 great-circle angular separation";
       }
     } else if (anchorEval && singleLabel) {
@@ -1909,7 +1948,7 @@ export function createMobileInstruments(deps = {}) {
           </div>
         `);
       }
-      const loreCopy = measurement.loreSummary || measurement.copy?.detail || measurement.copy?.astronomyNote || "";
+      const loreCopy = measurement.meaningText || measurement.anglesText || "";
       if (loreCopy) {
         nerdRows.push(`<p class="m-compass-nerd-lore">${escapeHtml(loreCopy)}</p>`);
       }
@@ -1920,6 +1959,9 @@ export function createMobileInstruments(deps = {}) {
           <span class="m-compass-nerd-v">${escapeHtml(formatHorizonDetailLine(anchorEval.astroA))}</span>
         </div>
       `);
+      if (anchorEval.meaningText) {
+        nerdRows.push(`<p class="m-compass-nerd-lore">${escapeHtml(anchorEval.meaningText)}</p>`);
+      }
     }
 
     const nerdBlock = nerdRows.length > 0
@@ -2019,6 +2061,7 @@ export function createMobileInstruments(deps = {}) {
     if (!uiState.compassActive) {
       bar.hidden = true;
       bar.dataset.lastInlineSig = "";
+      if (bar.innerHTML !== "") bar.innerHTML = "";
       return;
     }
     bar.hidden = false;
@@ -4275,11 +4318,18 @@ export function createMobileInstruments(deps = {}) {
         const firstName = String(prof.firstName || "").trim();
         const dateStr = String(prof.dateStr || "").trim();
         const cityLabel = String(prof.label || prof.locationName || "").trim();
+        const isTimeUnknown = Boolean(prof.timeUnknown === true || busState.surfaces?.sidePanel?.timeUnknown === true);
         const stamp = String(busState.surfaces?.sidePanel?.birthStamp || "").trim();
-        const formattedLabel = `${firstName ? `${firstName} \u00b7 ` : ""}${dateStr ? `${dateStr} \u00b7 ` : ""}${cityLabel}`.replace(/\s*\u00b7\s*$/, "");
-        const birthLabel = (stamp && stamp !== "Birth Sky") ? stamp : formattedLabel;
-        if (birthLabel && uiState.skyContext.birthLabel !== birthLabel) {
-          syncSkyContext({ birthLabel });
+        const formattedLabel = [firstName, dateStr, isTimeUnknown ? "Noon Chart" : "", cityLabel].filter(Boolean).join(" \u00b7 ");
+        let birthLabel = (stamp && stamp !== "Birth Sky") ? stamp : formattedLabel;
+        if (isTimeUnknown && !/\bnoon\b/i.test(birthLabel)) {
+          birthLabel = birthLabel ? `${birthLabel} \u00b7 Noon Chart` : "Noon Chart";
+        }
+        if (
+          (birthLabel && uiState.skyContext.birthLabel !== birthLabel) ||
+          uiState.skyContext.timeUnknown !== isTimeUnknown
+        ) {
+          syncSkyContext({ birthLabel, timeUnknown: isTimeUnknown });
         }
       }
       if (busState.compassState && typeof busState.compassState.active === "boolean") {

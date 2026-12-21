@@ -239,9 +239,9 @@ function runTier1SchemaAndLeakAudit(tour) {
   const sessionYear = toFiniteNumberOrNull(String(tour?.dateStr || new Date().toISOString().slice(0, 4)).slice(0, 4)) || 2026;
   const monthAlt = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|January|February|March|April|May|June|July|August|September|October|November|December';
   const historicalDatePatterns = [
-    new RegExp(`\\b(?:${monthAlt})\\s+\\d{1,2}(?:st|nd|rd|th)?,\\s*(19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
-    new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthAlt}),?\\s+(19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
-    /\b(19\d{2}|20[01]\d|202[0-4])-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/,
+    new RegExp(`\\b(?:${monthAlt})\\s+\\d{1,2}(?:st|nd|rd|th)?,\\s*(18\\d{2}|19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
+    new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${monthAlt}),?\\s+(18\\d{2}|19\\d{2}|20[01]\\d|202[0-4])\\b`, 'i'),
+    /\b(18\d{2}|19\d{2}|20[01]\d|202[0-4])-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\b/,
   ];
 
   let stepCount = 0;
@@ -400,6 +400,12 @@ function runTier2AstronomicalFactLockAudit(tour) {
 
   // Noon-chart honesty: if timeUnknown === true, must NEVER assert a Rising sign, Sun/Moon house, or houses_dial
   if (facts.timeUnknown) {
+    for (const forbiddenKey of ['risingSign', 'risingDeg', 'mcSign', 'mcDeg', 'sunHouse', 'moonHouse']) {
+      const val = facts[forbiddenKey];
+      if (val !== null && val !== undefined && String(val).trim() !== '') {
+        defects.push(`timeUnknown=true chartFacts illegally contains ${forbiddenKey} ("${val}").`);
+      }
+    }
     const namePat = escapeRegExp(String(tour?.displayName || '').trim());
     const ownerAlt = namePat ? `your|${namePat}['\u2019]?s?` : 'your';
     const falseRisingRe = new RegExp(`\\b(?:(?:${ownerAlt})\\s+(?:\\d+\\u00b0\\s+)?)?(?:${SIGN_ALT})\\s+(?:Rising|Ascendant)\\b`, 'i');

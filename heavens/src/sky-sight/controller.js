@@ -322,6 +322,7 @@ export function createSkySightController({
   let hudRefs = null;
 
   let active = false;
+  let disposed = false;
   let currentMode = "a"; // "a" | "b"
   let arEnabled = false;
   let gpsLocked = false;
@@ -1449,8 +1450,10 @@ export function createSkySightController({
   }
 
   async function requestOrientationAccess() {
+    if (disposed) return { granted: false, status: "disposed", state: "disposed", source: "disposed" };
     try {
       const res = await sensors.requestOrientationPermission();
+      if (disposed) return { granted: false, status: "disposed", state: "disposed", source: "disposed" };
       const status = res?.status || res?.state || (res?.granted ? "granted" : "denied");
       sensorPermissionNeeded = status === "prompt" || status === "denied";
       if (res?.granted) {
@@ -1467,13 +1470,17 @@ export function createSkySightController({
   }
 
   async function requestGps() {
-    if (gpsAcquiring) return null;
+    if (disposed || gpsAcquiring) return null;
     gpsAcquiring = true;
     gpsStatusHint = "Acquiring GPS...";
     syncUiState();
 
     try {
       const loc = await sensors.requestGpsLocation();
+      if (disposed) {
+        gpsAcquiring = false;
+        return null;
+      }
       gpsAcquiring = false;
       gpsLocked = true;
       gpsStatusHint = "";
@@ -1523,7 +1530,7 @@ export function createSkySightController({
   }
 
   async function setArEnabled(enabled) {
-    if (!active || currentMode !== "b" || !dome) return { arEnabled: false };
+    if (disposed || !active || currentMode !== "b" || !dome) return { arEnabled: false };
     const want = Boolean(enabled);
     if (!want) {
       sensors.stopCamera();
@@ -1535,6 +1542,11 @@ export function createSkySightController({
 
     const videoEl = dome.getVideoElement();
     const camState = await sensors.startCamera(videoEl);
+    if (disposed || !active || currentMode !== "b" || !dome) {
+      sensors.stopCamera();
+      arEnabled = false;
+      return { arEnabled: false, camera: sensors.getCameraState() };
+    }
     if (camState.active) {
       arEnabled = true;
       dome.setArEnabled(true);
@@ -1552,6 +1564,7 @@ export function createSkySightController({
   }
 
   function setMode(nextMode = "a") {
+    if (disposed) return { active: false, disposed: true };
     const mode = String(nextMode).toLowerCase() === "b" ? "b" : "a";
     if (!active) {
       return enter(mode);
@@ -1603,6 +1616,7 @@ export function createSkySightController({
   }
 
   function enter(initialMode = "a") {
+    if (disposed) return { active: false, disposed: true };
     const mode = String(initialMode).toLowerCase() === "b" ? "b" : "a";
     onCloseTransientUi?.();
     ensureHud();
@@ -1813,6 +1827,8 @@ export function createSkySightController({
   }
 
   function dispose() {
+    if (disposed) return;
+    disposed = true;
     stopLiveSkyRefresh();
     exit({ restore: false });
     sensors.dispose();

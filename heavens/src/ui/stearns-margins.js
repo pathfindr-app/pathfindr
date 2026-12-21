@@ -2767,7 +2767,26 @@ export function createStearnsMargins({
       const reading = buildTransparentTransitReading(hit, currentNatalChart, currentSkyState, currentCatalogs);
       const actorKey = reading.formula.actor.bodyKey || hit.transitBodyName || hit.transitPlanet || "Sun";
       const targetKey = reading.formula.target.bodyKey || hit.natalBodyName || "Ascendant";
-      const isRx = Boolean(hit.isRetrograde || hit.kind === "natal_retrograde");
+      const isRx = Boolean(
+        hit.kind === "natal_retrograde" || (hit.bodyARx ?? hit.isRetrogradeA ?? hit.isRetrograde)
+      ) && actorKey !== "Sun" && actorKey !== "Moon";
+      const normalizeNatalLookupKey = (rawName) => String(rawName || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^(?:natal|your)\s+/i, "")
+        .replace(/[\s_-]+/g, "");
+      const lookupNatalPlacement = (rawName) => {
+        if (!rawName || !currentNatalChart) return null;
+        const k = normalizeNatalLookupKey(rawName);
+        if (!k) return null;
+        return (currentNatalChart.placements || []).find(
+          (p) => normalizeNatalLookupKey(p?.name) === k
+        ) || null;
+      };
+      const natalTargetPl = hit.kind === "natal_retrograde" ? null : lookupNatalPlacement(targetKey);
+      const natalRx = Boolean(
+        hit.bodyBRx ?? hit.isRetrogradeB ?? hit.natalIsRetrograde ?? natalTargetPl?.isRetrograde
+      ) && targetKey !== "Sun" && targetKey !== "Moon";
       const badgeKey = hit.kind === "natal_retrograde" ? "Retrograde" : (hit.aspectName || "Conjunction");
       const actorSvg = svgBodyGlyph(actorKey, {
         size: 22,
@@ -2779,6 +2798,7 @@ export function createStearnsMargins({
         : svgBodyGlyph(targetKey, {
             size: 20,
             glowing: targetKey === "Sun" || targetKey === "Moon",
+            isRetrograde: natalRx,
           });
       const angleBadgeSvg = svgAspectAngleBadge(badgeKey, { size: 30 });
       const connectorAngle = toFiniteNumberOrNull(reading.formula.connector.angleDeg);
@@ -2790,14 +2810,18 @@ export function createStearnsMargins({
       const ascLonDeg = getAscLonDeg();
       const lookupNatalLonFromChart = (rawName) => {
         if (!rawName || !currentNatalChart) return null;
-        const k = String(rawName).trim().toLowerCase().replace(/^(?:natal|your)\s+/i, "").trim();
+        const k = normalizeNatalLookupKey(rawName);
+        if (!k) return null;
         if (k === "ascendant" || k === "rising" || k === "asc") return toFiniteNumberOrNull(currentNatalChart.risingSign?.eclLonDeg);
-        if (k === "descendant" || k === "dsc") return toFiniteNumberOrNull(currentNatalChart.descendantSign?.eclLonDeg);
-        if (k === "midheaven" || k === "mc" || k === "medium coeli") return toFiniteNumberOrNull(currentNatalChart.mcSign?.eclLonDeg);
-        if (k === "ic" || k === "imum coeli") return toFiniteNumberOrNull(currentNatalChart.icSign?.eclLonDeg);
-        if (k === "north node" || k === "true node" || k === "mean node") return toFiniteNumberOrNull(currentNatalChart.northNodeSign?.eclLonDeg);
-        if (k === "south node") return toFiniteNumberOrNull(currentNatalChart.southNodeSign?.eclLonDeg);
-        const pl = (currentNatalChart.placements || []).find((p) => String(p?.name || "").toLowerCase() === k);
+        if (k === "descendant" || k === "dsc" || k === "desc") return toFiniteNumberOrNull(currentNatalChart.descendantSign?.eclLonDeg);
+        if (k === "midheaven" || k === "mc" || k === "mediumcoeli") return toFiniteNumberOrNull(currentNatalChart.mcSign?.eclLonDeg);
+        if (k === "ic" || k === "imumcoeli") return toFiniteNumberOrNull(currentNatalChart.icSign?.eclLonDeg);
+        if (k === "northnode" || k === "truenode" || k === "meannode" || k === "rahu") return toFiniteNumberOrNull(currentNatalChart.northNodeSign?.eclLonDeg);
+        if (k === "southnode" || k === "ketu") return toFiniteNumberOrNull(currentNatalChart.southNodeSign?.eclLonDeg);
+        if (k === "partoffortune" || k === "lotoffortune" || k === "fortune" || k === "pof") {
+          return toFiniteNumberOrNull(currentNatalChart.partOfFortune?.eclLonDeg ?? currentNatalChart.lotOfFortune?.eclLonDeg);
+        }
+        const pl = lookupNatalPlacement(rawName);
         return toFiniteNumberOrNull(pl?.eclLonDeg);
       };
       const isNatalAspectHit = hit.kind === "natal_aspect" || hit.isTransit === false;
@@ -2826,7 +2850,8 @@ export function createStearnsMargins({
             aspectName: hit.aspectName || "",
             angleDeg: toFiniteNumberOrNull(hit.angleDeg),
             orbDeg: toFiniteNumberOrNull(hit.orbDeg),
-            isRetrograde: isRx && actorKey !== "Sun" && actorKey !== "Moon",
+            isRetrograde: isRx,
+            natalIsRetrograde: natalRx,
             peakTransitLonDeg: toFiniteNumberOrNull(hit.peakTransitLonDeg),
             allNatalPoints: getNatalWheelPoints(),
             ascLonDeg,
@@ -4705,7 +4730,7 @@ export function createStearnsMargins({
 
       if (activeDetail.kind === "body") {
         const pName = activeDetail.body?.name || activeDetail.shortTitle;
-        const liveBody = (currentSkyState?.planets || []).find((b) => b.name === pName) || activeDetail.body;
+        const liveBody = getAllSkyPlanetsWithPluto(currentSkyState).find((b) => b.name === pName) || activeDetail.body;
         const hasJ2000 = Array.isArray(liveBody?.j2000Vec) && liveBody.j2000Vec.length >= 3;
         const hasEq = toFiniteNumberOrNull(liveBody?.raDeg) !== null && toFiniteNumberOrNull(liveBody?.decDeg) !== null;
         if (liveBody && (hasJ2000 || hasEq)) {
@@ -4800,11 +4825,15 @@ export function createStearnsMargins({
     }
 
     if (clusterCanvasEl) {
+      const allLivePlanets = getAllSkyPlanetsWithPluto(currentSkyState);
+      const insetLivePlanets = currentSkyState?.showSun === false
+        ? allLivePlanets.filter((p) => p?.name !== "Sun")
+        : allLivePlanets;
       renderClusterInsetCanvas(clusterCanvasEl, {
         plate: sel.plate,
         fallbackConMeta: sel.fallbackConMeta,
         bodyTarget: sel.bodyTarget,
-        livePlanets: getAllSkyPlanetsWithPluto(currentSkyState),
+        livePlanets: insetLivePlanets,
         catalogs: currentCatalogs,
         presetId: currentPresetId,
         zoomed: insetExpanded,
@@ -4904,11 +4933,15 @@ export function createStearnsMargins({
     }
 
     if (zoomClusterCanvasEl && !zoomClusterCanvasEl.closest("[hidden]")) {
+      const allZoomPlanets = getAllSkyPlanetsWithPluto(currentSkyState);
+      const zoomInsetPlanets = currentSkyState?.showSun === false
+        ? allZoomPlanets.filter((p) => p?.name !== "Sun")
+        : allZoomPlanets;
       renderClusterInsetCanvas(zoomClusterCanvasEl, {
         plate: sel.plate,
         fallbackConMeta: sel.fallbackConMeta,
         bodyTarget: sel.bodyTarget,
-        livePlanets: getAllSkyPlanetsWithPluto(currentSkyState),
+        livePlanets: zoomInsetPlanets,
         catalogs: currentCatalogs,
         presetId: currentPresetId,
         zoomed: true,
@@ -5016,10 +5049,11 @@ export function createStearnsMargins({
       )
     );
     if (isTwoBodyAspect) {
+      const deferSkyDemo = typeof onStartSkyDemo === "function";
       if ((isGlobalAspect || hit.kind === "global_aspect") && typeof onGlobalAspectClick === "function") {
-        onGlobalAspectClick(hit, { skipSkyDemo: true });
+        onGlobalAspectClick(hit, { skipSkyDemo: deferSkyDemo });
       } else if (typeof onTransitClick === "function") {
-        onTransitClick(hit);
+        onTransitClick(hit, { skipSkyDemo: deferSkyDemo });
       }
     }
 
@@ -6237,7 +6271,7 @@ export function createStearnsMargins({
         // unless a planet's visible status or integer zodiac degree actually changed!
         const jdNow = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc);
         const nowBucket = currentReadingHorizon === "now" && jdNow !== null ? Math.floor(jdNow * 288) : "";
-        const ephemSig = `${nowBucket}|` + (currentSkyState?.planets || [])
+        const ephemSig = `${nowBucket}|` + getAllSkyPlanetsWithPluto(currentSkyState)
           .map((p) => {
             const lonNum = toFiniteNumberOrNull(p.eclLonDeg);
             const degKey = lonNum !== null

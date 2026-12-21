@@ -252,8 +252,13 @@ export function extractSightFromQuaternion(qEnuFromCam) {
   let azDeg = 0;
   let rollDeg = 0;
 
+  const poleAzDeg =
+    sightEnu[2] >= 0
+      ? mod360(Math.atan2(-upEnu[0], -upEnu[1]) * RAD2DEG)
+      : mod360(Math.atan2(upEnu[0], upEnu[1]) * RAD2DEG);
+
   if (sHoriz >= 1e-6) {
-    azDeg = mod360(Math.atan2(sightEnu[0], sightEnu[1]) * RAD2DEG);
+    const rawAzDeg = mod360(Math.atan2(sightEnu[0], sightEnu[1]) * RAD2DEG);
     // Zero-roll horizontal right (+X_cam at roll=0) and vertical-plane up (+Y_cam at roll=0)
     const r0x = sightEnu[1] / sHoriz;
     const r0y = -sightEnu[0] / sHoriz;
@@ -263,13 +268,22 @@ export function extractSightFromQuaternion(qEnuFromCam) {
 
     const dotRight = upEnu[0] * r0x + upEnu[1] * r0y;
     const dotUp = upEnu[0] * u0x + upEnu[1] * u0y + upEnu[2] * u0z;
-    rollDeg = Math.atan2(dotRight, dotUp) * RAD2DEG;
+    const rawRollDeg = Math.atan2(dotRight, dotUp) * RAD2DEG;
+
+    // C¹ smoothstep transition into the zenith/nadir pole gauge (|alt| > 85°, sHoriz < 0.0872)
+    // so pitch smoothly traversing +89.9° -> +90.0° has zero roll/azimuth snap discontinuity.
+    if (sHoriz < 0.0872 && uHoriz >= 1e-6) {
+      const tPole = clamp((0.0872 - sHoriz) / 0.0872, 0, 1);
+      const wPole = tPole * tPole * (3 - 2 * tPole);
+      azDeg = mod360(rawAzDeg + wPole * wrapSigned180(poleAzDeg - rawAzDeg));
+      rollDeg = rawRollDeg * (1 - wPole);
+    } else {
+      azDeg = rawAzDeg;
+      rollDeg = rawRollDeg;
+    }
   } else {
-    // Zenith / Nadir gimbal fallback
-    azDeg =
-      sightEnu[2] >= 0
-        ? mod360(Math.atan2(-upEnu[0], -upEnu[1]) * RAD2DEG)
-        : mod360(Math.atan2(upEnu[0], upEnu[1]) * RAD2DEG);
+    // Exact Zenith / Nadir pole gauge (continuous limit of the smoothstep above)
+    azDeg = poleAzDeg;
     rollDeg = 0;
   }
 

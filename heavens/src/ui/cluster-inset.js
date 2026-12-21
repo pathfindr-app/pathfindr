@@ -1231,20 +1231,31 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
 
   // Project live Solar System planets falling inside the FOV (close planetary conjunctions & ecliptic visitors!)
   if (Array.isArray(livePlanets) && livePlanets.length > 0) {
-    const targetNameLow = String(bodyTarget?.name || "").trim().toLowerCase();
+    const normalizeBodyLabel = (raw) =>
+      String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^(?:natal|live|transit)\s+/i, "")
+        .trim();
+    const rawTargetName = String(bodyTarget?.name || "").trim();
+    const targetIsNatal = Boolean(bodyTarget?.isNatal || /^natal\s+/i.test(rawTargetName));
+    const targetNorm = normalizeBodyLabel(rawTargetName);
     const pFontPx = isLarge ? 11.5 : (isMini ? 8.2 : 9.5);
     const pDotR = isLarge ? 3.2 : (isMini ? 2.1 : 2.5);
     for (const lp of livePlanets) {
       if (!lp || !lp.name) continue;
-      if (targetNameLow && String(lp.name).trim().toLowerCase() === targetNameLow) continue;
+      const lpNorm = normalizeBodyLabel(lp.name);
+      if (!targetIsNatal && targetNorm && lpNorm === targetNorm) continue;
       let pVec = null;
       if (Array.isArray(lp.j2000Vec) && lp.j2000Vec.length >= 3) {
         const vx = toFiniteNumberOrNull(lp.j2000Vec[0]);
         const vy = toFiniteNumberOrNull(lp.j2000Vec[1]);
         const vz = toFiniteNumberOrNull(lp.j2000Vec[2]);
         if (vx !== null && vy !== null && vz !== null) {
-          const vl = Math.hypot(vx, vy, vz) || 1.0;
-          pVec = [vx / vl, vy / vl, vz / vl];
+          const vl = Math.hypot(vx, vy, vz);
+          if (vl > 1e-9) {
+            pVec = [vx / vl, vy / vl, vz / vl];
+          }
         }
       } else {
         const pra = toFiniteNumberOrNull(lp.raDeg);
@@ -1258,6 +1269,10 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
       if (!g) continue;
       const [px, py] = toPx(g[0], g[1]);
       if (px < boxX + 5 || px > boxX + boxW - 5 || py < boxY + 5 || py > boxY + boxH - 5) continue;
+      // Avoid overlapping center reticle when a natal target and its live counterpart share exact coordinates
+      if (targetIsNatal && targetNorm && lpNorm === targetNorm && Math.hypot(px - cx, py - cy) < (isLarge ? 10 : 7)) {
+        continue;
+      }
 
       const isRx = Boolean(lp.isRetrograde);
       const ringCol = isRx ? "#e86b58" : pal.clusterRing;
@@ -1275,7 +1290,10 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
       ctx.arc(px, py, pDotR, 0, Math.PI * 2);
       ctx.fill();
 
-      const pLabel = `${lp.name}${isRx ? " Rx" : ""}`;
+      const displayLpName = (targetIsNatal && lpNorm === targetNorm && !/^live\s+/i.test(String(lp.name)))
+        ? `Live ${lp.name}`
+        : lp.name;
+      const pLabel = `${displayLpName}${isRx ? " Rx" : ""}`;
       ctx.font = `italic ${pFontPx}px "EB Garamond", Georgia, serif`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";

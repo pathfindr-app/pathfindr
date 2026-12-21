@@ -39,6 +39,7 @@ import {
   eclipticLonLatToJ2000Vec,
   meanObliquityDeg,
   raDecToAltAz,
+  trueObliquityDeg,
 } from "./ephemeris.js";
 import {
   DEFAULT_BIRTH_PROFILE,
@@ -1269,7 +1270,7 @@ export function scanLunationEvents(startJdUtc, rangeDays = 30, natalChart = null
             peakState.moonLonDeg,
             peakState.moonLatDeg,
             peakJdUtc,
-            meanObliquityDeg(peakJdTt)
+            trueObliquityDeg(peakJdTt)
           )
         : null;
       const zodiac = eclipticLonToZodiac(peakState.moonLonDeg, catalogs, { j2000Vec: moonVec });

@@ -15,6 +15,7 @@ import {
   toFiniteNumberOrNull,
 } from "../ephemeris/compass-engine.js";
 import { lonToTropicalSignParts } from "../ephemeris/astrology.js";
+import { computePluto } from "../ephemeris/ephemeris.js";
 import {
   ASPECT_MEANINGS,
   BODY_MEANINGS,
@@ -585,8 +586,20 @@ function findHouseForSign(signName, natalChart) {
 }
 
 function findSkyPlanet(bodyKey, skyState) {
-  if (!bodyKey || !Array.isArray(skyState?.planets)) return null;
-  return skyState.planets.find((p) => normalizeBodyKey(p.name) === bodyKey) || null;
+  if (!bodyKey || !skyState) return null;
+  if (Array.isArray(skyState.planets)) {
+    const found = skyState.planets.find((p) => normalizeBodyKey(p?.name) === bodyKey);
+    if (found) return found;
+  }
+  // Defense-in-depth Pluto fallback when caller passes a subset skyState without Pluto
+  if (bodyKey === "Pluto") {
+    const ts = skyState.timeState;
+    const latDeg = toFiniteNumberOrNull(skyState.latDeg ?? ts?.latDeg) ?? 0;
+    if (ts && toFiniteNumberOrNull(ts.jdTt) !== null && toFiniteNumberOrNull(ts.lstDeg) !== null) {
+      return computePluto(ts, latDeg);
+    }
+  }
+  return null;
 }
 
 function isBirthEpochSky(skyState, natalChart) {
@@ -982,7 +995,7 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
   // CASE B: Geometric Aspect (`kind === "aspect"` or natal aspect hit)
   // ---------------------------------------------------------------------------
   const actorKey = normalizeBodyKey(hit.transitPlanet || hit.transitBodyName || hit.bodyA) || "Sun";
-  const rawTarget = hit.natalLabel || hit.bodyB || "";
+  const rawTarget = hit.natalLabel || hit.natalBodyName || hit.natalBody || hit.bodyB || "";
   const targetKey = normalizeBodyKey(rawTarget) || "Sun";
 
   const actorBody = getBodyMeaning(actorKey);

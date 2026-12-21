@@ -724,6 +724,9 @@ export function createConstellationInspector({
     const boundaryPolys = Array.isArray(detail.boundaryPolygons) ? detail.boundaryPolygons : [];
     if (boundaryPolys.length > 0) {
       ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx0, cy0, Math.max(4, ringR - 1), 0, Math.PI * 2);
+      ctx.clip();
       ctx.strokeStyle = pal.gridLine;
       ctx.lineWidth = 0.85;
       ctx.setLineDash([4, 3]);

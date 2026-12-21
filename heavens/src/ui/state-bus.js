@@ -693,11 +693,16 @@ export function createHeavensStateBus(initialState = {}) {
     return /\b(asc|ascendant|rising|dsc|descendant|mc|midheaven|medium\s+coeli|ic|imum\s+coeli)\b/.test(raw);
   }
 
-  function clearStaleNatalStateOnProfileChange() {
+  function clearStaleNatalStateOnProfileChange({ preserveCompass = false } = {}) {
     const tgt = state.selectedTarget;
     const timeUnknown = isTimeUnknownState(state);
+    const isBirthMode = state.activeMode === "birth";
     const shouldDropTarget = Boolean(
-      tgt && (tgt.kind === "natal" || (timeUnknown && isChartAngleTarget(tgt)))
+      tgt && (
+        tgt.kind === "natal" ||
+        (isBirthMode && (tgt.kind === "planet" || tgt.kind === "sky" || tgt.kind === "angle")) ||
+        (timeUnknown && isChartAngleTarget(tgt))
+      )
     );
     if (shouldDropTarget) {
       state.selectedTarget = null;
@@ -715,19 +720,25 @@ export function createHeavensStateBus(initialState = {}) {
       }
     } else if (state.surfaces?.outerCollar?.activeBody) {
       const rawBody = String(state.surfaces.outerCollar.activeBody).toLowerCase();
-      if (rawBody.includes("natal") || (timeUnknown && /\b(asc|ascendant|rising|dsc|descendant|mc|midheaven|medium\s+coeli|ic|imum\s+coeli)\b/.test(rawBody))) {
+      if (
+        rawBody.includes("natal") ||
+        isBirthMode ||
+        (timeUnknown && /\b(asc|ascendant|rising|dsc|descendant|mc|midheaven|medium\s+coeli|ic|imum\s+coeli)\b/.test(rawBody))
+      ) {
         state.surfaces.outerCollar.activeBody = null;
       }
     }
-    const cs = state.compassState;
-    const hasNatalCompassAnchor = Boolean(
-      cs?.anchorA?.isNatal ||
-      cs?.anchorB?.isNatal ||
-      cs?.anchorA?.kind === "natal" ||
-      cs?.anchorB?.kind === "natal"
-    );
-    if (hasNatalCompassAnchor) {
-      state.compassState = sanitizeCompassState({ active: false });
+    if (preserveCompass !== true) {
+      const cs = state.compassState;
+      const hasNatalCompassAnchor = Boolean(
+        cs?.anchorA?.isNatal ||
+        cs?.anchorB?.isNatal ||
+        cs?.anchorA?.kind === "natal" ||
+        cs?.anchorB?.kind === "natal"
+      );
+      if (hasNatalCompassAnchor) {
+        state.compassState = sanitizeCompassState({ active: false });
+      }
     }
   }
 
@@ -906,7 +917,10 @@ export function createHeavensStateBus(initialState = {}) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
           state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
-        clearStaleNatalStateOnProfileChange();
+        if (p.compassState && typeof p.compassState === "object") {
+          state.compassState = sanitizeCompassState(p.compassState);
+        }
+        clearStaleNatalStateOnProfileChange({ preserveCompass: p.preserveCompass === true });
         break;
       }
 
@@ -931,7 +945,10 @@ export function createHeavensStateBus(initialState = {}) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
           state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
-        clearStaleNatalStateOnProfileChange();
+        if (p.compassState && typeof p.compassState === "object") {
+          state.compassState = sanitizeCompassState(p.compassState);
+        }
+        clearStaleNatalStateOnProfileChange({ preserveCompass: p.preserveCompass === true });
         break;
       }
 

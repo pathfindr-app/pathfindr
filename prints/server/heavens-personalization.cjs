@@ -768,14 +768,25 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
     const timeInput = rawInput.birthTime != null ? String(rawInput.birthTime).trim() : (rawInput.timeStr != null ? String(rawInput.timeStr).trim() : '');
     const locInput = String(rawInput.birthLocation || rawInput.location || rawInput.locationName || rawInput.label || '').trim();
 
+    const explicitTimeUnknown = rawInput.timeUnknown === true || rawInput.timeKnown === false;
+
     // Direct lat/lon supplied in structured payload (Law 2: strict toFiniteNumberOrNull — never coerce null -> 0!)
     const rawLat = toFiniteNumberOrNull(rawInput.latDeg);
     const rawLon = toFiniteNumberOrNull(rawInput.lonDeg);
     if (dateInput && rawLat !== null && rawLon !== null) {
       const dateCheck = extractDatePart(dateInput, options);
       if (dateCheck.error) return dateCheck.error;
-      const timeKnownExplicit = rawInput.timeKnown !== undefined ? Boolean(rawInput.timeKnown) : Boolean(timeInput);
-      const timeCheck = timeInput ? extractTimePart(timeInput) : { timeStr: '12:00:00', timeKnown: false, timeSource: 'solar_noon_fallback', tzHint: null };
+      const timeKnownExplicit = explicitTimeUnknown
+        ? false
+        : (rawInput.timeKnown !== undefined ? Boolean(rawInput.timeKnown) : Boolean(timeInput));
+      const timeCheck = timeKnownExplicit && timeInput
+        ? extractTimePart(timeInput)
+        : {
+            timeStr: '12:00:00',
+            timeKnown: false,
+            timeSource: explicitTimeUnknown ? 'explicit_time_unknown' : 'solar_noon_fallback',
+            tzHint: null,
+          };
       if (timeCheck.error) return timeCheck.error;
       const effectiveTimeStr = timeKnownExplicit ? timeCheck.timeStr : '12:00:00';
       const mods = await loadHeavensModules();
@@ -810,12 +821,12 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
     }
 
     // Combined structured text fallback
-    const combined = [dateInput, timeInput, locInput].filter(Boolean).join(', ');
+    const combined = [dateInput, explicitTimeUnknown ? '' : timeInput, locInput].filter(Boolean).join(', ');
     parsedText = parsePersonalizationTextOnly(combined, options);
-    if (parsedText.ok && rawInput.timeKnown === false) {
+    if (parsedText.ok && explicitTimeUnknown) {
       parsedText.timeKnown = false;
       parsedText.timeStr = '12:00:00';
-      parsedText.timeSource = 'explicit_flag_false';
+      parsedText.timeSource = rawInput.timeUnknown === true ? 'explicit_time_unknown' : 'explicit_flag_false';
     }
   } else {
     parsedText = parsePersonalizationTextOnly(rawInput, options);
@@ -879,13 +890,18 @@ function extractPersonalizationFromOrder(orderPayload = {}) {
   // 1. Direct `heavens_tee` design object (from prints/server/commerce.cjs)
   const design = orderPayload.design;
   if (design && (design.birthDate || design.birthLocation)) {
+    const explicitUnknown = design.timeUnknown === true || design.timeKnown === false;
+    const timeKnown = explicitUnknown
+      ? false
+      : (design.timeKnown !== undefined ? Boolean(design.timeKnown) : Boolean(design.birthTime));
     return {
       source: 'pathfindr_commerce_design',
       structured: {
         birthDate: design.birthDate,
-        birthTime: design.birthTime || '',
+        birthTime: timeKnown ? (design.birthTime || '') : '',
         birthLocation: design.birthLocation,
-        timeKnown: design.timeKnown !== undefined ? Boolean(design.timeKnown) : Boolean(design.birthTime),
+        timeKnown,
+        timeUnknown: !timeKnown,
       },
     };
   }

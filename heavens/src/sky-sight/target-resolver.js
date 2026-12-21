@@ -520,7 +520,7 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
         let bAz = toFiniteNumberOrNull(body.azDeg);
         const rawAlt = toFiniteNumberOrNull(body.altDeg);
         const refrAlt = toFiniteNumberOrNull(body.refractedAltDeg);
-        let bAlt = rawAlt !== null && rawAlt > -2 ? (refrAlt ?? rawAlt) : (rawAlt ?? refrAlt);
+        let bAlt = refrAlt ?? rawAlt;
 
         if (bAz !== null && bAlt !== null) {
           bodyEnu = azAltToEnu(bAz, bAlt);

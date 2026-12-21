@@ -1991,10 +1991,7 @@ function createDomeSolarSystemLayer(sharedUniforms, presetState) {
   function resolveBodyAltDeg(pl) {
     const rawAlt = toFiniteNumberOrNull(pl?.altDeg);
     const refrAlt = toFiniteNumberOrNull(pl?.refractedAltDeg);
-    if (rawAlt !== null && rawAlt > -2) {
-      return refrAlt ?? rawAlt;
-    }
-    return rawAlt ?? refrAlt;
+    return refrAlt ?? rawAlt;
   }
 
   function resolveBodyEnu(pl, skyState, outVec) {

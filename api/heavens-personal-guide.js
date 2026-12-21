@@ -41,9 +41,17 @@ const MAX_SYNC_SYNTH_STEPS = 1;
 const ALLOWED_GUIDE_MODES = new Set([
   'personal_chart_and_app_tour',
   'first_sky_interactive',
+  'houses_vs_constellations',
   'daily_leda',
   'monthly_leda',
   'natal_intro',
+]);
+const VERIFIABLE_TRANSIT_PLANETS = new Set([
+  'Sun', 'Moon', 'Mercury', 'Venus', 'Mars',
+  'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto',
+]);
+const TIME_UNKNOWN_FORBIDDEN_FIELDS = Object.freeze([
+  'risingSign', 'risingDeg', 'mcSign', 'mcDeg', 'sunHouse', 'moonHouse',
 ]);
 const CANONICAL_ZODIAC_SIGNS = new Set([
   'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
@@ -79,7 +87,7 @@ function isValidIsoCalendarDate(str) {
  * Lightweight server-side astronomical sanity validation on `tour.chartFacts`
  * before spending Gemini TTS/STT quota.
  */
-function validateChartFactsSanity(chartFacts) {
+function validateChartFactsSanity(chartFacts, birthProfile = null) {
   const errors = [];
   if (!chartFacts || typeof chartFacts !== 'object') {
     return { valid: true, errors };
@@ -101,7 +109,17 @@ function validateChartFactsSanity(chartFacts) {
     errors.push(`Invalid chartFacts.moonDeg "${chartFacts.moonDeg}" (expected 0..29\u00b0).`);
   }
 
-  if (chartFacts.timeUnknown === false) {
+  const isTimeUnknown = chartFacts.timeUnknown === true || birthProfile?.timeUnknown === true;
+  if (isTimeUnknown) {
+    for (const forbiddenKey of TIME_UNKNOWN_FORBIDDEN_FIELDS) {
+      const val = chartFacts[forbiddenKey];
+      if (val !== null && val !== undefined && String(val).trim() !== '') {
+        errors.push(
+          `timeUnknown=true chart cannot include fabricated chartFacts.${forbiddenKey} ("${val}").`
+        );
+      }
+    }
+  } else if (chartFacts.timeUnknown === false) {
     if (chartFacts.birthDate != null && !CANONICAL_ZODIAC_SIGNS.has(chartFacts.risingSign)) {
       errors.push(`Exact-time chart with birthDate requires a valid canonical chartFacts.risingSign (found "${chartFacts.risingSign}").`);
     } else if (chartFacts.risingSign != null && !CANONICAL_ZODIAC_SIGNS.has(chartFacts.risingSign)) {
@@ -136,10 +154,21 @@ async function loadHeavensAstroModules() {
   return _heavensAstroModulesPromise;
 }
 
+function splitTimeAndInlineOffset(rawTimeStr) {
+  const s = String(rawTimeStr || '').trim();
+  if (!s) return { timeStr: '', inlineTz: null };
+  const zMatch = s.match(/^(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*Z$/i);
+  if (zMatch) return { timeStr: zMatch[1], inlineTz: '+00:00' };
+  const offMatch = s.match(/^(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*([+-]\d{1,2}(?::?\d{2})?)$/);
+  if (offMatch) return { timeStr: offMatch[1], inlineTz: offMatch[2] };
+  return { timeStr: s, inlineTz: null };
+}
+
 /**
  * Real server-side astronomical cross-verification of `tour.chartFacts` against
  * analytical ephemeris (`ephemeris.js` + `astrology.js`) before QA/TTS spend.
- * Fails closed (returns `{ valid: false, errors }`) on forged/contradictory birth charts.
+ * Fails closed (returns `{ valid: false, errors }`) on forged/contradictory birth charts
+ * and forged transit dates.
  */
 async function verifyChartFactsAstronomically(chartFacts, birthProfile = null) {
   const errors = [];
@@ -147,81 +176,194 @@ async function verifyChartFactsAstronomically(chartFacts, birthProfile = null) {
     return { valid: true, errors };
   }
 
-  const rawBirthDate = chartFacts.birthDate || birthProfile?.dateStr || null;
-  if (!rawBirthDate || !isValidIsoCalendarDate(rawBirthDate)) {
-    return { valid: true, errors };
+  const explicitTimeUnknown = chartFacts.timeUnknown === true || birthProfile?.timeUnknown === true;
+  if (explicitTimeUnknown) {
+    for (const forbiddenKey of TIME_UNKNOWN_FORBIDDEN_FIELDS) {
+      const val = chartFacts[forbiddenKey];
+      if (val !== null && val !== undefined && String(val).trim() !== '') {
+        errors.push(
+          `timeUnknown=true chart cannot include fabricated chartFacts.${forbiddenKey} ("${val}").`
+        );
+      }
+    }
   }
 
-  const mods = await loadHeavensAstroModules();
-  const dateStr = String(rawBirthDate).trim();
-  const timeStr = String(birthProfile?.timeStr || chartFacts.birthTime || '').trim();
-  const tzOffsetStr = String(birthProfile?.tzOffsetStr || chartFacts.tzOffsetStr || '+00:00').trim();
-  const latDeg = toFiniteNumberOrNull(birthProfile?.latDeg ?? chartFacts.latDeg);
-  const lonDeg = toFiniteNumberOrNull(birthProfile?.lonDeg ?? chartFacts.lonDeg);
-  const timeUnknown = Boolean(chartFacts.timeUnknown || birthProfile?.timeUnknown || !timeStr);
-
-  // Case A: Full birth timestamp + coordinates supplied -> exact birth chart verification
-  if (!timeUnknown && latDeg !== null && lonDeg !== null) {
-    const verifiedChart = mods.computeBirthChart({
-      dateStr,
-      timeStr,
-      tzOffsetStr,
-      latDeg,
-      lonDeg,
-      timeUnknown: false,
-    });
-    if (chartFacts.sunSign && verifiedChart?.sunSign?.name && chartFacts.sunSign !== verifiedChart.sunSign.name) {
-      errors.push(
-        `Forged or mismatched chartFacts.sunSign "${chartFacts.sunSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedChart.sunSign.name}).`
-      );
-    }
-    if (chartFacts.moonSign && verifiedChart?.moonSign?.name && chartFacts.moonSign !== verifiedChart.moonSign.name) {
-      errors.push(
-        `Forged or mismatched chartFacts.moonSign "${chartFacts.moonSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedChart.moonSign.name}).`
-      );
-    }
-    if (chartFacts.risingSign && verifiedChart?.risingSign?.name && chartFacts.risingSign !== verifiedChart.risingSign.name) {
-      errors.push(
-        `Forged or mismatched chartFacts.risingSign "${chartFacts.risingSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} at (${latDeg}, ${lonDeg}) (ephemeris verified: ${verifiedChart.risingSign.name}).`
-      );
-    }
+  const rawBirthDate = chartFacts.birthDate || birthProfile?.dateStr || null;
+  const hasValidBirthDate = Boolean(rawBirthDate && isValidIsoCalendarDate(rawBirthDate));
+  const verifiedDates = Array.isArray(chartFacts.verifiedDates) ? chartFacts.verifiedDates : [];
+  if (!hasValidBirthDate && verifiedDates.length === 0) {
     return { valid: errors.length === 0, errors };
   }
 
-  // Case B: Date-only birthDate (no exact time/timezone) -> check full ±1.5° global-timezone Sun span across the calendar date
-  if (chartFacts.sunSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.sunSign)) {
-    const jdNoon = mods.dateToJdUtc(dateStr, '12:00:00', '+00:00');
-    const validSunSigns = new Set();
-    // Sample UTC-14h..UTC+12h around the full 24h calendar date plus ±1.5° boundary tolerance
-    for (const dOff of [-1.25, -0.5, 0, 0.5, 1.25]) {
-      const jdUtc = jdNoon + dOff;
-      const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
-      const lon = mods.computeBodyEclipticLonDeg('Sun', jdUtc + dtSec / 86400.0);
-      for (const pad of [-1.5, 0, 1.5]) {
-        const z = mods.eclipticLonToZodiac(lon + pad);
-        if (z?.name) validSunSigns.add(z.name);
+  const mods = await loadHeavensAstroModules();
+
+  if (hasValidBirthDate) {
+    const dateStr = String(rawBirthDate).trim();
+    const rawTimeStr = String(birthProfile?.timeStr || chartFacts.birthTime || '').trim();
+    const { timeStr, inlineTz } = splitTimeAndInlineOffset(rawTimeStr);
+    const explicitTzRaw = String(birthProfile?.tzOffsetStr || chartFacts.tzOffsetStr || inlineTz || '').trim();
+    const hasExplicitTz = explicitTzRaw.length > 0;
+    const tzOffsetStr = hasExplicitTz ? explicitTzRaw : '+00:00';
+    const latDeg = toFiniteNumberOrNull(birthProfile?.latDeg ?? chartFacts.latDeg);
+    const lonDeg = toFiniteNumberOrNull(birthProfile?.lonDeg ?? chartFacts.lonDeg);
+    const timeUnknown = Boolean(explicitTimeUnknown || !timeStr);
+
+    // Case A: Full birth timestamp + coordinates supplied -> exact birth chart verification
+    if (!timeUnknown && latDeg !== null && lonDeg !== null) {
+      const verifiedChart = mods.computeBirthChart({
+        dateStr,
+        timeStr,
+        tzOffsetStr,
+        latDeg,
+        lonDeg,
+        timeUnknown: false,
+      });
+      if (chartFacts.sunSign && verifiedChart?.sunSign?.name && chartFacts.sunSign !== verifiedChart.sunSign.name) {
+        errors.push(
+          `Forged or mismatched chartFacts.sunSign "${chartFacts.sunSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedChart.sunSign.name}).`
+        );
       }
-    }
-    if (validSunSigns.size > 0 && !validSunSigns.has(chartFacts.sunSign)) {
-      errors.push(
-        `Forged or astronomically impossible chartFacts.sunSign "${chartFacts.sunSign}" for birthDate ${dateStr} (ephemeris valid Sun sign(s): ${[...validSunSigns].join('/')}).`
-      );
+      if (chartFacts.moonSign && verifiedChart?.moonSign?.name && chartFacts.moonSign !== verifiedChart.moonSign.name) {
+        errors.push(
+          `Forged or mismatched chartFacts.moonSign "${chartFacts.moonSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedChart.moonSign.name}).`
+        );
+      }
+      if (chartFacts.risingSign && verifiedChart?.risingSign?.name && chartFacts.risingSign !== verifiedChart.risingSign.name) {
+        errors.push(
+          `Forged or mismatched chartFacts.risingSign "${chartFacts.risingSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} at (${latDeg}, ${lonDeg}) (ephemeris verified: ${verifiedChart.risingSign.name}).`
+        );
+      }
+    } else if (!timeUnknown && timeStr) {
+      // Case B1: Exact birth time supplied WITHOUT lat/lon -> NEVER overwrite timeStr to 12:00:00!
+      if (hasExplicitTz) {
+        const jdUtc = mods.dateToJdUtc(dateStr, timeStr, tzOffsetStr);
+        const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
+        const jdTt = jdUtc + dtSec / 86400.0;
+        if (chartFacts.sunSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.sunSign)) {
+          const sunLon = mods.computeBodyEclipticLonDeg('Sun', jdTt);
+          const verifiedSun = mods.eclipticLonToZodiac(sunLon)?.name;
+          if (verifiedSun && chartFacts.sunSign !== verifiedSun) {
+            errors.push(
+              `Forged or mismatched chartFacts.sunSign "${chartFacts.sunSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedSun}).`
+            );
+          }
+        }
+        if (chartFacts.moonSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.moonSign)) {
+          const moonLon = mods.computeBodyEclipticLonDeg('Moon', jdTt);
+          const verifiedMoon = mods.eclipticLonToZodiac(moonLon)?.name;
+          if (verifiedMoon && chartFacts.moonSign !== verifiedMoon) {
+            errors.push(
+              `Forged or mismatched chartFacts.moonSign "${chartFacts.moonSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedMoon}).`
+            );
+          }
+        }
+      } else {
+        // Exact local time without timezone offset -> sweep UTC+14..-12 around that local time
+        const jdLocalAsUtc = mods.dateToJdUtc(dateStr, timeStr, '+00:00');
+        const validSunSigns = new Set();
+        const validMoonSigns = new Set();
+        for (let hrOff = -14; hrOff <= 14; hrOff += 1) {
+          const jdUtc = jdLocalAsUtc + hrOff / 24.0;
+          const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
+          const jdTt = jdUtc + dtSec / 86400.0;
+          const sunLon = mods.computeBodyEclipticLonDeg('Sun', jdTt);
+          const moonLon = mods.computeBodyEclipticLonDeg('Moon', jdTt);
+          for (const pad of [-0.1, 0, 0.1]) {
+            const zs = mods.eclipticLonToZodiac(sunLon + pad);
+            if (zs?.name) validSunSigns.add(zs.name);
+            const zm = mods.eclipticLonToZodiac(moonLon + pad);
+            if (zm?.name) validMoonSigns.add(zm.name);
+          }
+        }
+        if (chartFacts.sunSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.sunSign) && !validSunSigns.has(chartFacts.sunSign)) {
+          errors.push(
+            `Forged or mismatched chartFacts.sunSign "${chartFacts.sunSign}" for ${dateStr} ${timeStr} (ephemeris valid Sun sign(s): ${[...validSunSigns].join('/')}).`
+          );
+        }
+        if (chartFacts.moonSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.moonSign) && !validMoonSigns.has(chartFacts.moonSign)) {
+          errors.push(
+            `Forged or mismatched chartFacts.moonSign "${chartFacts.moonSign}" for ${dateStr} ${timeStr} (ephemeris valid Moon sign(s): ${[...validMoonSigns].join('/')}).`
+          );
+        }
+      }
+    } else {
+      // Case B2: Date-only birthDate (timeUnknown=true or no timeStr)
+      if (chartFacts.sunSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.sunSign)) {
+        const jdNoon = mods.dateToJdUtc(dateStr, '12:00:00', '+00:00');
+        const validSunSigns = new Set();
+        // Sample UTC-14h..UTC+12h around the full 24h calendar date plus ±1.5° boundary tolerance
+        for (const dOff of [-1.25, -0.5, 0, 0.5, 1.25]) {
+          const jdUtc = jdNoon + dOff;
+          const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
+          const lon = mods.computeBodyEclipticLonDeg('Sun', jdUtc + dtSec / 86400.0);
+          for (const pad of [-1.5, 0, 1.5]) {
+            const z = mods.eclipticLonToZodiac(lon + pad);
+            if (z?.name) validSunSigns.add(z.name);
+          }
+        }
+        if (validSunSigns.size > 0 && !validSunSigns.has(chartFacts.sunSign)) {
+          errors.push(
+            `Forged or astronomically impossible chartFacts.sunSign "${chartFacts.sunSign}" for birthDate ${dateStr} (ephemeris valid Sun sign(s): ${[...validSunSigns].join('/')}).`
+          );
+        }
+      }
+
+      // Sweep Moon longitude across the birth date (exact local midnight-to-midnight if tz is known,
+      // or 00:00Z..23:59Z with ±14h global timezone margin if tz is unknown)
+      if (chartFacts.moonSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.moonSign)) {
+        const validMoonSigns = new Set();
+        const jdStart = hasExplicitTz
+          ? mods.dateToJdUtc(dateStr, '00:00:00', tzOffsetStr)
+          : mods.dateToJdUtc(dateStr, '00:00:00', '+00:00');
+        const startHr = hasExplicitTz ? 0 : -14;
+        const endHr = hasExplicitTz ? 24 : 38;
+        for (let hr = startHr; hr <= endHr; hr += 2) {
+          const jdUtc = jdStart + hr / 24.0;
+          const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
+          const moonLon = mods.computeBodyEclipticLonDeg('Moon', jdUtc + dtSec / 86400.0);
+          for (const pad of [-0.25, 0, 0.25]) {
+            const zm = mods.eclipticLonToZodiac(moonLon + pad);
+            if (zm?.name) validMoonSigns.add(zm.name);
+          }
+        }
+        if (validMoonSigns.size > 0 && !validMoonSigns.has(chartFacts.moonSign)) {
+          errors.push(
+            `Forged or astronomically impossible chartFacts.moonSign "${chartFacts.moonSign}" for birthDate ${dateStr} (ephemeris valid Moon sign(s): ${[...validMoonSigns].join('/')}).`
+          );
+        }
+      }
     }
   }
 
-  // If exact UTC/local birth time + tzOffsetStr exist (even without lat/lon), also verify Moon sign!
-  if (!timeUnknown && timeStr && chartFacts.moonSign && CANONICAL_ZODIAC_SIGNS.has(chartFacts.moonSign)) {
-    const verifiedNoLoc = mods.computeBirthChart({
-      dateStr,
-      timeStr,
-      tzOffsetStr,
-      latDeg: 0,
-      lonDeg: 0,
-      timeUnknown: true,
-    });
-    if (verifiedNoLoc?.moonSign?.name && chartFacts.moonSign !== verifiedNoLoc.moonSign.name) {
+  // Always verify transit planet signs inside chartFacts.verifiedDates against live ephemeris
+  for (const vd of verifiedDates) {
+    if (!vd || typeof vd !== 'object') continue;
+    const isoDate = String(vd.isoDate || '').trim();
+    const transitPlanet = String(vd.transitPlanet || '').trim();
+    const transitSign = vd.transitSign != null ? String(vd.transitSign).trim() : '';
+    if (!isoDate || !isValidIsoCalendarDate(isoDate) || !VERIFIABLE_TRANSIT_PLANETS.has(transitPlanet)) {
+      continue;
+    }
+    if (!transitSign) continue;
+    if (!CANONICAL_ZODIAC_SIGNS.has(transitSign)) {
+      errors.push(`Invalid verifiedDates transitSign "${transitSign}" for ${transitPlanet} on ${isoDate}.`);
+      continue;
+    }
+    const jdStart = mods.dateToJdUtc(isoDate, '00:00:00', '+00:00');
+    const validSigns = new Set();
+    for (const hr of [-14, -6, 0, 6, 12, 18, 24, 30, 38]) {
+      const jdUtc = jdStart + hr / 24.0;
+      const dtSec = toFiniteNumberOrNull(mods.computeDeltaTSec(jdUtc)) ?? 69.2;
+      const lon = mods.computeBodyEclipticLonDeg(transitPlanet, jdUtc + dtSec / 86400.0);
+      if (lon === null) continue;
+      for (const pad of [-0.25, 0, 0.25]) {
+        const z = mods.eclipticLonToZodiac(lon + pad);
+        if (z?.name) validSigns.add(z.name);
+      }
+    }
+    if (validSigns.size > 0 && !validSigns.has(transitSign)) {
       errors.push(
-        `Forged or mismatched chartFacts.moonSign "${chartFacts.moonSign}" for ${dateStr} ${timeStr} ${tzOffsetStr} (ephemeris verified: ${verifiedNoLoc.moonSign.name}).`
+        `Forged or astronomically impossible verifiedDates transitSign "${transitSign}" for ${transitPlanet} on ${isoDate} (ephemeris verified: ${[...validSigns].join('/')}).`
       );
     }
   }
@@ -382,7 +524,8 @@ function createPersonalGuideHandler(deps = {}) {
       store.assertCanGenerate(authCtx, tourMode);
 
       // 0. Server-side astronomical sanity & ephemeris cross-check on chartFacts BEFORE running QA / spending TTS quota
-      const factsSanity = validateChartFactsSanity(tour.chartFacts);
+      const reqBirthProfile = body.birthProfile || tour.birthProfile || null;
+      const factsSanity = validateChartFactsSanity(tour.chartFacts, reqBirthProfile);
       if (!factsSanity.valid) {
         return reply(400, {
           ok: false,
@@ -391,7 +534,7 @@ function createPersonalGuideHandler(deps = {}) {
           details: factsSanity.errors,
         });
       }
-      const astroCheck = await verifyChartFactsAstronomically(tour.chartFacts, body.birthProfile || tour.birthProfile || null);
+      const astroCheck = await verifyChartFactsAstronomically(tour.chartFacts, reqBirthProfile);
       if (!astroCheck.valid) {
         return reply(422, {
           ok: false,

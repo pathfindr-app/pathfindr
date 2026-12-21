@@ -1710,6 +1710,13 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       const conjSweepDur = Number(spec.sweepDurationSec ?? 1.2);
       lastSweepFrac = spec.animateSweep === false ? 1.0 : easeOutCubic(tSec / Math.max(0.25, conjSweepDur));
       lastLockT = lastSweepFrac;
+      let conjDiff = mod360(lonB) - mod360(lonA);
+      if (conjDiff > 180.0) conjDiff -= 360.0;
+      if (conjDiff < -180.0) conjDiff += 360.0;
+      // Draw clipped ecliptic arc even when one endpoint sits below the horizon (matching all other aspect branches)
+      if (Math.abs(conjDiff) > 0.25) {
+        drawEclipticArcSigned(lonA, conjDiff * Math.max(0.02, lastSweepFrac), M, 0.00040, rgb, 0.94, 24);
+      }
       const pole = getVisibleEclipticPole(M);
       if (pole.proj && pole.proj.visible && pole.proj.enuZ >= 0.12 && (ptA.visible || ptB.visible)) {
         drawTaperedConformalCompassLeg(pole.vec, lonA, M, 0.00068, 0.00028, COL_GOLD, 0.86, 18);
@@ -3230,15 +3237,19 @@ export function createSkyDemoLayer({ sharedUniforms }) {
    */
   function renderCompassMeasureMode(spec, M, tSec, resolverCtx) {
     const pal = activePalette || PRESET_PALETTES.ASA_SMITH_1850;
+    const natalCol = currentPresetId === "ARCHIVAL_SUN" ? pal.primary : COL_GOLD;
+    const liveCol = resolveLiveCyanRgb(currentPresetId);
     const resA = resolveMeasureTarget(spec.targetA, resolverCtx, M);
     const resB = resolveMeasureTarget(spec.targetB, resolverCtx, M);
 
     if (resA && !resB) {
+      const colA = resA.isNatal ? natalCol : liveCol;
+      const toneA = resA.isNatal ? "gold" : "cyan";
       const ptA = projectVecThroughSky(resA.vec, M);
       if (ptA.visible) {
-        buf.addSpotlightReticle(ptA.xM, ptA.yM, pal.primary, tSec, 1.02);
+        buf.addSpotlightReticle(ptA.xM, ptA.yM, colA, tSec, 1.02);
       }
-      pushHorizonPullTarget({ vec: resA.vec, tone: "gold", label: resA.name, isBelow: !ptA.visible });
+      pushHorizonPullTarget({ vec: resA.vec, tone: toneA, label: resA.name, isBelow: !ptA.visible });
       lastMeasurement = {
         greatCircleDeg: null,
         eclipticDeltaDeg: null,
@@ -3365,11 +3376,17 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       && (ptA.visible || ptB.visible)
     );
 
+    const colA = resA.isNatal ? natalCol : liveCol;
+    const colB = resB.isNatal ? natalCol : liveCol;
+    const toneA = resA.isNatal ? "gold" : "cyan";
+    const toneB = resB.isNatal ? "gold" : "cyan";
+
     if (useConformalPoleDivider) {
       // True conformal Ecliptic-Pole divider for astrological aspects (exact conformal angles!)
+      // Universal Visual Legend: Gold = Natal, Cyan = Live (never assume slot A = Gold / slot B = Cyan)
       const curEclDiff = signedEclDiff * openFrac;
-      drawTaperedConformalCompassLeg(pole.vec, resA.eclLonDeg, M, 0.00068, 0.00026, pal.primary, 0.90, 18);
-      drawTaperedConformalCompassLeg(pole.vec, resA.eclLonDeg + curEclDiff, M, 0.00068, 0.00026, pal.accent, 0.94, 18);
+      drawTaperedConformalCompassLeg(pole.vec, resA.eclLonDeg, M, 0.00068, 0.00026, colA, 0.90, 18);
+      drawTaperedConformalCompassLeg(pole.vec, resA.eclLonDeg + curEclDiff, M, 0.00068, 0.00026, colB, 0.94, 18);
       drawConformalPoleProtractor(pole.vec, resA.eclLonDeg, curEclDiff, M, pal.primary, 0.88, 0.24, 28);
       drawConformalPoleProtractor(pole.vec, resA.eclLonDeg, curEclDiff, M, pal.accent, 0.70, 0.29, 28);
       const hx = pole.proj.xM;
@@ -3408,25 +3425,25 @@ export function createSkyDemoLayer({ sharedUniforms }) {
           hx = SHEET.discCxM + hdx * s;
           hy = SHEET.discCyM + hdy * s;
         }
-        buf.addDraftingCompass(hx, hy, ptA.xM, ptA.yM, tipProj.xM, tipProj.yM, pal.accent, 0.94, {
+        buf.addDraftingCompass(hx, hy, ptA.xM, ptA.yM, tipProj.xM, tipProj.yM, colB, 0.94, {
           machined: true,
           showProtractorArc: false,
           showDegreeTicks: false,
-          primaryRgb: pal.primary,
+          primaryRgb: colA,
           coreRgb: pal.core,
         });
       }
     }
 
-    // 3. Refined Endpoint Reticles + Below-Horizon / Off-Aperture Pull Handoff (both endpoints)
+    // 3. Refined Endpoint Reticles + Below-Horizon / Off-Aperture Pull Handoff (both endpoints colored by isNatal)
     if (ptA.visible) {
-      buf.addSpotlightReticle(ptA.xM, ptA.yM, pal.primary, tSec, 0.96);
+      buf.addSpotlightReticle(ptA.xM, ptA.yM, colA, tSec, 0.96);
     }
     if (ptB.visible) {
-      buf.addSpotlightReticle(ptB.xM, ptB.yM, pal.accent, tSec, 0.96);
+      buf.addSpotlightReticle(ptB.xM, ptB.yM, colB, tSec, 0.96);
     }
-    pushHorizonPullTarget({ vec: vA, tone: "gold", label: resA.name, isBelow: !ptA.visible });
-    pushHorizonPullTarget({ vec: vB, tone: "cyan", label: resB.name, isBelow: !ptB.visible });
+    pushHorizonPullTarget({ vec: vA, tone: toneA, label: resA.name, isBelow: !ptA.visible });
+    pushHorizonPullTarget({ vec: vB, tone: toneB, label: resB.name, isBelow: !ptB.visible });
 
     // 4. Interactive Constellations Traversed Traveler Bead along true J2000 SLERP arc
     const rawTravT = toFiniteNumberOrNull(spec.traversalProgress);

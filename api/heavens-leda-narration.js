@@ -42,12 +42,14 @@ const ALLOWED_NARRATION_MODES = Object.freeze(new Set([
   'monthly_leda',
   'personal_chart_and_app_tour',
   'first_sky_interactive',
+  'houses_vs_constellations',
   'natal_intro',
 ]));
 
 const FOLIO_TOUR_MODES = Object.freeze(new Set([
   'personal_chart_and_app_tour',
   'first_sky_interactive',
+  'houses_vs_constellations',
   'natal_intro',
 ]));
 
@@ -56,14 +58,24 @@ const MODE_CLIP_ID_PATTERNS = Object.freeze({
   monthly_leda: /^monthly_leda_[1-4]$/,
   natal_intro: /^natal_intro_[1-3]$/,
   first_sky_interactive: /^fs_ch[1-5]$/,
+  houses_vs_constellations: /^hvc_m1_[1-3]$/,
   personal_chart_and_app_tour: /^personal_m[1-7]_[1-5]$/,
 });
 
 const FOLIO_MAX_SCRIPT_CHARS_BY_MODE = Object.freeze({
   natal_intro: 900,
   first_sky_interactive: 1300,
+  houses_vs_constellations: 1900,
   personal_chart_and_app_tour: 1900,
 });
+
+function stableStringify(val) {
+  if (val === null || val === undefined) return 'null';
+  if (typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return `[${val.map(stableStringify).join(',')}]`;
+  const keys = Object.keys(val).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(val[k])}`).join(',')}}`;
+}
 
 // Detects Daily/Monthly Oracle brief payloads smuggled under a Full Folio tour cacheKey
 const ORACLE_BRIEF_SMUGGLING_RE = new RegExp([
@@ -214,6 +226,15 @@ function createNarrationHandler(deps = {}) {
   const polishFn = deps.polishPersonalizedScript || polishPersonalizedScript;
   const resolveStore = deps.getStore || getDefaultStore;
   const singleFlight = deps.singleFlight || createSingleFlightCoalescer();
+  const polishedScriptCache = new Map();
+  const rememberPolishedScript = (key, text) => {
+    if (!key || typeof text !== 'string' || !text.trim()) return;
+    if (polishedScriptCache.size >= 512) {
+      const oldestKey = polishedScriptCache.keys().next().value;
+      if (oldestKey !== undefined) polishedScriptCache.delete(oldestKey);
+    }
+    polishedScriptCache.set(key, text);
+  };
   const synthBudgetMs = Number.isFinite(Number(deps.synthBudgetMs))
     ? Math.max(5000, Math.min(MAX_STEP_SYNTH_BUDGET_MS, Number(deps.synthBudgetMs)))
     : MAX_STEP_SYNTH_BUDGET_MS;
@@ -348,9 +369,19 @@ function createNarrationHandler(deps = {}) {
           (authCtx?.entitlement?.hasDailyOracle && process.env.HEAVENS_ENABLE_PUBLIC_POLISH === 'true')
         )
       );
+      const polishContextFingerprint = allowPolish
+        ? stableStringify({
+            cacheKey,
+            mode: resolvedMode,
+            clipId,
+            chartFacts: body.chartFacts && typeof body.chartFacts === 'object' ? body.chartFacts : null,
+            anchors: beatAnchors.map((b) => String(b?.anchorPhrase || '')),
+          })
+        : '';
       const polishInputHash = allowPolish
-        ? sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\npolish:v1\n${rawScript}`)
+        ? sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\npolish:v2\n${polishContextFingerprint}\n${rawScript}`)
         : null;
+      const polishScriptCacheKey = polishInputHash ? `${cacheKey}|${polishInputHash}|${voiceId}` : null;
 
       // 1. Check ephemeral zero-PII audio cache BEFORE running/billing polish or cold TTS
       if (allowPolish && polishInputHash) {
@@ -361,6 +392,10 @@ function createNarrationHandler(deps = {}) {
           requireAlignedBeats,
         });
         if (polishedInputCached) {
+          const cachedPolishedScript =
+            (typeof polishedInputCached.finalScript === 'string' && polishedInputCached.finalScript.trim()) ||
+            (polishScriptCacheKey ? polishedScriptCache.get(polishScriptCacheKey) : null) ||
+            rawScript;
           return reply(200, {
             ok: true,
             mode: 'voiced_instrument',
@@ -370,7 +405,7 @@ function createNarrationHandler(deps = {}) {
             clipId,
             voice: LOCKED_VOICE_NAME,
             polished: true,
-            finalScript: rawScript,
+            finalScript: cachedPolishedScript,
             audioUrl: polishedInputCached.audioUrl,
             mimeType: polishedInputCached.mimeType,
             durationSec: polishedInputCached.durationSec,
@@ -598,8 +633,11 @@ function createNarrationHandler(deps = {}) {
             alignedBeats,
           });
           // Also index polished audio under polishInputHash so replays with allowPolish===true
-          // hit cache on first lookup with ZERO Gemini polish/TTS/STT calls!
+          // hit cache on first lookup with ZERO Gemini polish/TTS/STT calls and exact polished finalScript!
           if (allowPolish && polishMeta.polished && polishInputHash && polishInputHash !== scriptHash) {
+            if (polishScriptCacheKey) {
+              rememberPolishedScript(polishScriptCacheKey, finalScript);
+            }
             try {
               await store.storeAudioAndCache({
                 cacheKey,
@@ -610,6 +648,7 @@ function createNarrationHandler(deps = {}) {
                 durationSec: finalDurationSec,
                 wordTimings,
                 alignedBeats,
+                finalScript,
               });
             } catch {
               // Secondary index write failure must never fail primary audio delivery
