@@ -44,6 +44,7 @@
   #mobile-geo-prompt,
   #mobile-tarot-bokeh-wrap,
   #mobile-tarot-bokeh-bg,
+  .tarot-enter-fs-note,
   .mobile-sheet-context-note,
   .compass-guide-mobile {
     display: none !important;
@@ -517,11 +518,7 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    z-index: 34 !important;
-  }
-
-  body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky) #mobile-sheet.is-open:not([hidden]):not(.is-dragging) {
-    transform: translateY(0);
+    z-index: 31 !important;
   }
 
   body.is-fullscreen:not(.is-tarot-intro):not(.is-guided-tour):not(.is-sky-sight):not(.is-print-studio):not(.is-fs-pure-sky) #mobile-view-orb {
@@ -730,6 +727,32 @@
   }
 
   #btn-mobile-compass-orb.is-active,
+  #btn-mobile-compass-orb[aria-pressed="true"] {
+    color: var(--m-chalk-active-ink) !important;
+    border-bottom-color: var(--m-chalk-active-line) !important;
+    background: radial-gradient(circle at 50% 50%, rgba(124, 238, 255, 0.24) 0%, rgba(246, 212, 121, 0.10) 58%, transparent 74%) !important;
+    filter: drop-shadow(0 0 6px var(--m-chalk-active-ink));
+  }
+
+  #btn-mobile-compass-orb.is-active::after,
+  #btn-mobile-compass-orb[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--m-chalk-active-ink);
+    box-shadow: 0 0 7px var(--m-chalk-active-ink);
+  }
+
+  body.is-sun #btn-mobile-compass-orb.is-active,
+  body.is-sun #btn-mobile-compass-orb[aria-pressed="true"] {
+    background: radial-gradient(circle at 50% 50%, rgba(22, 93, 122, 0.18) 0%, rgba(146, 102, 28, 0.08) 60%, transparent 76%) !important;
+    filter: drop-shadow(0 0 4px rgba(22, 93, 122, 0.45));
+  }
+
   #btn-mobile-skysight-orb.is-active,
   #btn-mobile-moments-orb.is-active,
   #btn-mobile-log-menu.is-active {
@@ -2630,13 +2653,30 @@
     position: relative;
     z-index: 5;
     width: 100%;
-    padding: 4px 12px max(10px, env(safe-area-inset-bottom));
-    background: linear-gradient(to top, var(--m-chalk-surface-solid) 68%, transparent);
+    padding: 4px 12px max(12px, env(safe-area-inset-bottom));
+    background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    gap: 4px;
+    gap: 5px;
     flex-shrink: 0;
+  }
+
+  .tarot-enter-fs-note {
+    margin: 2px 0 0;
+    font-family: "EB Garamond", Georgia, serif;
+    font-style: italic;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--ink-cream);
+    opacity: 0.68;
+    text-align: center;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+  }
+
+  body.is-sun .tarot-enter-fs-note {
+    color: #2c2010;
+    text-shadow: none;
   }
 
   #tarot-intro-overlay .tarot-intro-primary-row {
@@ -2834,6 +2874,8 @@
    * ----------------------------------------------------------------------- */
   #mobile-sheet.mobile-sheet {
     bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+    min-height: 40px !important;
+    max-height: none !important;
     background: transparent !important;
     background-image: none !important;
     border: none !important;
@@ -2844,6 +2886,9 @@
     -webkit-backdrop-filter: none !important;
     color: var(--cmp-ink);
     text-shadow: 0 1px 4px var(--cmp-halo);
+    transform: translate3d(0, 0, 0);
+    transition: none !important;
+    will-change: transform;
   }
 
   /* Guarantee Sun theme stays 100% boxless directly on the sunlit cotton paper */
@@ -2862,18 +2907,17 @@
     background-image: none !important;
   }
 
-  /* When pulled up past resting `half`, the sky circle scales dynamically above the sheet
-     so the sheet stays cleanly boxless and can expand smoothly up to the scaled mini-map with zero clipping! */
+  /* When pulled up past resting `half`, the sky circle scales continuously above the sheet
+     so the sheet stays cleanly boxless and GPU-composited with zero CSS height/transition fights! */
   #mobile-sheet.mobile-sheet[data-detent="full"],
-  #mobile-sheet.mobile-sheet.is-dragging {
+  #mobile-sheet.mobile-sheet.is-dragging,
+  #mobile-sheet.mobile-sheet.is-animating {
     background: transparent !important;
     background-image: none !important;
-    max-height: calc(100dvh - 188px) !important;
   }
 
-  /* Persistent minimized grab bar (`peek`) right above bottom dock so users can explore the full-size sky
-     and drag or tap the bar right back up without losing their tab or replaying a push-out transition! */
-  #mobile-sheet.mobile-sheet[data-detent="peek"] {
+  /* Persistent minimized grab bar (`peek`) right above bottom dock (applied ONLY on spring settle!) */
+  #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) {
     min-height: 40px !important;
     height: 40px !important;
     max-height: 40px !important;
@@ -2881,23 +2925,23 @@
     border-top-color: var(--cmp-line) !important;
   }
 
-  #mobile-sheet.mobile-sheet[data-detent="peek"] .mobile-sheet-head {
+  #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) .mobile-sheet-head {
     padding: 0 14px 2px !important;
     min-height: 39px;
     border-bottom: none;
   }
 
-  #mobile-sheet.mobile-sheet[data-detent="peek"] .mobile-sheet-handle {
+  #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) .mobile-sheet-handle {
     padding: 5px 0 2px !important;
   }
 
-  #mobile-sheet.mobile-sheet[data-detent="peek"] .mobile-sheet-handle-bar {
+  #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) .mobile-sheet-handle-bar {
     width: 48px;
     opacity: 0.95;
   }
 
-  #mobile-sheet.mobile-sheet[data-detent="peek"] #mobile-sheet-body,
-  #mobile-sheet.mobile-sheet[data-detent="peek"] #mobile-sheet-scroll-cue {
+  #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) #mobile-sheet-body,
+  #mobile-sheet.mobile-sheet[data-detent="peek"]:not(.is-dragging):not(.is-animating) #mobile-sheet-scroll-cue {
     display: none !important;
   }
 
@@ -2991,6 +3035,15 @@
     line-height: 1.32;
     color: var(--cmp-ink-soft);
     opacity: 0.9;
+  }
+
+  #mobile-sheet-body .now-feed-lead-transit {
+    margin: 4px 0 0;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    letter-spacing: 0.03em;
+    color: var(--cmp-a);
+    opacity: 0.92;
   }
 
   #mobile-sheet-body .compass-guide-desktop {
@@ -5058,8 +5111,8 @@
     flex-shrink: 0;
   }
 
-  /* Hard Zero-Clip resting ceiling on #mobile-sheet (unclamped while dragging or expanded so map scales smoothly!) */
-  #mobile-sheet.mobile-sheet:not([data-detent="full"]):not(.is-dragging) {
+  /* Hard Zero-Clip resting ceiling on settled `half` #mobile-sheet (unclamped during drag, spring, or full!) */
+  #mobile-sheet.mobile-sheet[data-detent="half"]:not(.is-dragging):not(.is-animating) {
     max-height: var(--m-zero-clip-max-h, 210px) !important;
   }
 

@@ -883,6 +883,140 @@ export function createSoundEngine({
     return false;
   }
 
+  let ambientNodes = null;
+  let ambientChimeTimer = null;
+  let ambientDesired = false;
+
+  function scheduleAmbientBowlChime() {
+    if (!ambientNodes || !ambientDesired || muted || !ctx || ctx.state !== "running") return;
+    if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) return;
+    // Soft distant Tibetan singing-bowl harmonic in D Lydian/pentatonic (D4, E4, F#4, A4, B4, D5)
+    const scale = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33];
+    const baseFreq = scale[Math.floor(Math.random() * scale.length)];
+    const t = ctx.currentTime + 0.05;
+    scheduleTone(ctx, ambientNodes.bus, {
+      freq: baseFreq,
+      type: "sine",
+      start: t,
+      attack: 0.9,
+      hold: 0.6,
+      release: 5.2,
+      peak: 0.068,
+    });
+    scheduleTone(ctx, ambientNodes.bus, {
+      freq: baseFreq * 2.002,
+      type: "sine",
+      start: t + 0.08,
+      attack: 1.1,
+      hold: 0.3,
+      release: 4.4,
+      peak: 0.022,
+    });
+  }
+
+  function startAmbient() {
+    ambientDesired = true;
+    if (!ensureGraph() || !ctx || !warmthFilter || ctx.state === "closed") return false;
+    if (ambientNodes) return true;
+    try {
+      const t0 = ctx.currentTime;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(EPS, t0);
+      bus.gain.linearRampToValueAtTime(0.28, t0 + 2.4);
+
+      const padFilter = ctx.createBiquadFilter();
+      padFilter.type = "lowpass";
+      padFilter.frequency.setValueAtTime(440, t0);
+      padFilter.Q.setValueAtTime(0.65, t0);
+
+      // Slow breathing LFO (15s yoga breath cycle) gently opening & warming the celestial drone
+      const breathLfo = ctx.createOscillator();
+      const breathDepth = ctx.createGain();
+      breathLfo.type = "sine";
+      breathLfo.frequency.setValueAtTime(0.065, t0);
+      breathDepth.gain.setValueAtTime(145, t0);
+      breathLfo.connect(breathDepth);
+      breathDepth.connect(padFilter.frequency);
+      breathLfo.start(t0);
+
+      // Warm open-fifth D-major/Lydian celestial pad (D3, A3, D4, F#4) with subtle organic chorus detune
+      const voices = [
+        { freq: 146.83, type: "sine", gain: 0.24, detune: -3 },
+        { freq: 146.83, type: "triangle", gain: 0.09, detune: 4 },
+        { freq: 220.0, type: "sine", gain: 0.16, detune: -2 },
+        { freq: 293.66, type: "sine", gain: 0.11, detune: 5 },
+        { freq: 369.99, type: "sine", gain: 0.055, detune: -4 },
+      ];
+      const oscList = [breathLfo];
+      const allNodes = [bus, padFilter, breathLfo, breathDepth];
+      for (const v of voices) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = v.type;
+        osc.frequency.setValueAtTime(v.freq, t0);
+        osc.detune.setValueAtTime(v.detune, t0);
+        g.gain.setValueAtTime(v.gain, t0);
+        osc.connect(g);
+        g.connect(padFilter);
+        osc.start(t0);
+        oscList.push(osc);
+        allNodes.push(osc, g);
+      }
+
+      padFilter.connect(bus);
+      bus.connect(warmthFilter);
+      ambientNodes = { bus, oscList, allNodes };
+
+      const queueNextChime = () => {
+        if (!ambientNodes) return;
+        const delayMs = 8500 + Math.round(Math.random() * 5500);
+        ambientChimeTimer = setTimeout(() => {
+          scheduleAmbientBowlChime();
+          queueNextChime();
+        }, delayMs);
+      };
+      setTimeout(() => scheduleAmbientBowlChime(), 2800);
+      queueNextChime();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function stopAmbient() {
+    ambientDesired = false;
+    if (ambientChimeTimer) {
+      clearTimeout(ambientChimeTimer);
+      ambientChimeTimer = null;
+    }
+    if (!ambientNodes) return false;
+    const snap = ambientNodes;
+    ambientNodes = null;
+    try {
+      const t0 = ctx ? ctx.currentTime : 0;
+      if (ctx && ctx.state !== "closed") {
+        snap.bus.gain.cancelScheduledValues(t0);
+        snap.bus.gain.setValueAtTime(Math.max(EPS, snap.bus.gain.value), t0);
+        snap.bus.gain.linearRampToValueAtTime(0, t0 + 0.45);
+        setTimeout(() => {
+          for (const osc of snap.oscList) {
+            try { osc.stop(); } catch {}
+          }
+          safeDisconnect(snap.allNodes);
+        }, 520);
+      } else {
+        safeDisconnect(snap.allNodes);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function isAmbientRunning() {
+    return Boolean(ambientNodes && ambientDesired && !muted);
+  }
+
   return {
     unlock,
     isMuted,
@@ -891,6 +1025,9 @@ export function createSoundEngine({
     suspend,
     resume,
     play,
+    startAmbient,
+    stopAmbient,
+    isAmbientRunning,
   };
 }
 

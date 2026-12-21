@@ -1378,6 +1378,25 @@ export function createHeavensEngine({
     macroFocusY = SHEET.discCyM - 0.010;
   }
 
+  const MOBILE_HORIZON_LABEL_PAD_PX = 16;
+
+  function computeRestingMobileStageMetrics(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY) {
+    const normalHalfW = normalDiscVisualR;
+    const normalHalfH = normalHalfW / aspect;
+    const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
+    const normalOuterR = (SHEET.discOuterRimRM / (2.0 * normalHalfW)) * viewportW;
+    const normalBottomY = normalCenterY + normalOuterR;
+    const restingClearBottomY = normalBottomY + MOBILE_HORIZON_LABEL_PAD_PX;
+    return {
+      normalHalfW,
+      normalHalfH,
+      normalCenterY,
+      normalOuterR,
+      normalBottomY,
+      restingClearBottomY,
+    };
+  }
+
   function computeDynamicMobileStageFrustum(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY) {
     if (!mobileSheetDynamicBounds || layoutMode !== "stage" || !(viewportW < viewportH && viewportW <= 1039)) {
       return null;
@@ -1386,25 +1405,29 @@ export function createHeavensEngine({
     const rawBot = toFiniteNumberOrNull(mobileSheetDynamicBounds.bottomEdgePx);
     if (rawTop === null || rawBot === null) return null;
 
+    const rest = computeRestingMobileStageMetrics(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY);
     const topY = Math.max(72, Math.min(viewportH * 0.48, rawTop));
-    const botY = Math.max(topY + 138, Math.min(viewportH, rawBot));
-    const availH = botY - topY;
-    const desiredCenterY = topY + availH * 0.5;
-    const desiredOuterR = Math.max(46, Math.min(availH * 0.5 - 16, viewportW * 0.47));
+    const botY = Math.max(topY + 124, Math.min(viewportH, rawBot));
 
-    // Normal resting bottom edge of outer rim (do not scale or shift until sheet rises into the sky band)
-    const normalHalfW = normalDiscVisualR;
-    const normalHalfH = normalHalfW / aspect;
-    const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
-    const normalOuterR = (SHEET.discOuterRimRM / (2.0 * normalHalfW)) * viewportW;
-    const normalBottomY = normalCenterY + normalOuterR;
-    if (botY >= normalBottomY + 4 && desiredOuterR >= normalOuterR - 1) {
+    // Exact C0/C1 continuity: no shift or shrink until sheet top reaches restingClearBottomY.
+    if (botY >= rest.restingClearBottomY) {
       return null;
     }
 
+    const availH = Math.max(120, botY - topY);
+    // Max radius that fits cleanly inside [topY + PAD, botY - PAD], never exceeding normalOuterR.
+    const desiredOuterR = Math.max(46, Math.min(rest.normalOuterR, availH * 0.5 - MOBILE_HORIZON_LABEL_PAD_PX));
+    // Clamp normalCenterY into [minCenterY, maxCenterY]:
+    //   - At botY == restingClearBottomY: maxCenterY === normalCenterY (0.000px jump!)
+    //   - As sheet rises: disc glides up 1:1 until top rim meets topY + PAD, then scales down smoothly centered (0.000px jump!)
+    const minCenterY = topY + MOBILE_HORIZON_LABEL_PAD_PX + desiredOuterR;
+    const maxCenterY = botY - MOBILE_HORIZON_LABEL_PAD_PX - desiredOuterR;
+    const desiredCenterY = maxCenterY <= minCenterY
+      ? topY + availH * 0.5
+      : Math.max(minCenterY, Math.min(maxCenterY, rest.normalCenterY));
+
     const scaledHalfW = Math.max(normalDiscVisualR, (SHEET.discOuterRimRM * viewportW) / Math.max(20, 2.0 * desiredOuterR));
     const scaledHalfH = scaledHalfW / aspect;
-    // Solve toPxY(SHEET.discCyM) === desiredCenterY => baseCyM = discCyM + scaledHalfH * (2*(desiredCenterY/vh) - 1)
     const bottomBreathY = scaledHalfH * (2.0 * (desiredCenterY / Math.max(1, viewportH)) - 1.0);
     return { halfW: scaledHalfW, halfH: scaledHalfH, bottomBreathY };
   }
@@ -2541,6 +2564,32 @@ export function createHeavensEngine({
     return compassBearingDeg;
   }
 
+  function getRestingApertureState() {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || window.innerWidth || 390;
+    const h = rect.height || window.innerHeight || 844;
+    const aspect = Math.max(0.2, w / Math.max(1, h));
+    const discScale = SHEET.discRM / 0.1710;
+    const isPortraitMobile = w < h && w <= 1039;
+    const normalDiscVisualR = (
+      fullScreenFraming
+        ? (aspect >= 1.0 ? 0.212 : Math.max(0.196, 0.452 * aspect))
+        : (aspect >= 1.0 ? 0.216 : Math.max(0.198, 0.455 * aspect))
+    ) * discScale;
+    const normalBottomBreathY = isPortraitMobile ? 0.0 : (fullScreenFraming ? -0.008 : 0.0);
+    const rest = computeRestingMobileStageMetrics(w, h, aspect, normalDiscVisualR, normalBottomBreathY);
+    return {
+      viewportW: w,
+      viewportH: h,
+      discCenterX: rect.left + w * 0.5,
+      discCenterY: rect.top + rest.normalCenterY,
+      discOuterRadiusPx: rest.normalOuterR,
+      normalBottomY: rect.top + rest.normalBottomY,
+      restingClearBottomY: rect.top + rest.restingClearBottomY,
+      horizonLabelPadPx: MOBILE_HORIZON_LABEL_PAD_PX,
+    };
+  }
+
   function getApertureState() {
     const b = getPosterScreenBounds();
     const tracking = computeCollarTrackingState({
@@ -3454,6 +3503,7 @@ export function createHeavensEngine({
     setZoom,
     getZoom: () => zenithZoom,
     getApertureState,
+    getRestingApertureState,
     setPan,
     getPan: () => ({ x: zenithPanX, y: zenithPanY }),
     setCompassBearing,

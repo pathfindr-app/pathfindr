@@ -1850,7 +1850,7 @@ export function createMobileInstruments(deps = {}) {
         ? "Tap Point A in the sky to complete sightline"
         : "Tap Point B in the sky to complete sightline";
     } else {
-      domainTag = "BRASS COMPASS";
+      domainTag = "COMPASS";
       primaryMetric = "Pick any two targets in the sky.";
       secondaryMetric = "Measure true sky arcs between stars & constellations, or ecliptic aspects between planets";
     }
@@ -2042,8 +2042,8 @@ export function createMobileInstruments(deps = {}) {
         <div class="m-scmp-actions">
           ${measurement ? `<button type="button" class="m-scmp-btn" data-m-scmp="swap" title="Swap A and B">&#x21C4;</button>` : ""}
           ${(ptA || ptB) ? `<button type="button" class="m-scmp-btn" data-m-scmp="clear">Clear</button>` : ""}
-          ${measurement ? `<button type="button" class="m-scmp-btn m-scmp-btn--arc" data-m-scmp="arc" title="Open full Brass Compass cross-section">Arc</button>` : ""}
-          <button type="button" class="m-scmp-btn m-scmp-btn--exit" data-m-scmp="exit" aria-label="Exit Brass Compass">&times;</button>
+          ${measurement ? `<button type="button" class="m-scmp-btn m-scmp-btn--arc" data-m-scmp="arc" title="Open full Compass cross-section">Arc</button>` : ""}
+          <button type="button" class="m-scmp-btn m-scmp-btn--exit" data-m-scmp="exit" aria-label="Exit Compass">&times;</button>
         </div>
       </div>
     `;
@@ -3022,8 +3022,8 @@ export function createMobileInstruments(deps = {}) {
       cmpBtn.className = "m-sheet-inline-btn m-sheet-compass-btn";
       cmpBtn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5.5" r="2.1"/><path d="M10.9 7.4L5.5 20.5"/><path d="M13.1 7.4L18.5 20.5"/><path d="M8.4 14.2a6.4 6.4 0 0 0 7.2 0"/></svg><span>Compass</span>`;
       cmpBtn.setAttribute("aria-pressed", uiState.compassActive ? "true" : "false");
-      cmpBtn.setAttribute("aria-label", "Toggle Brass Compass measurement");
-      cmpBtn.title = "Measure distance or aspect with Brass Compass";
+      cmpBtn.setAttribute("aria-label", "Toggle Compass measurement");
+      cmpBtn.title = "Measure distance or aspect with Compass";
       actionsRow.insertBefore(cmpBtn, srcBtn);
     }
 
@@ -3333,25 +3333,19 @@ export function createMobileInstruments(deps = {}) {
         syncTextScale(uiState.textScale, uiState.textScaleLabel);
       }
 
-      // Observe sheet open/tab changes so content twinkles into existence on the chalkboard
+      // Observe ONLY panel swaps on #mobile-sheet (never subtree/class mutations!) so drag & spring frames have zero DOM thrash
       if (els.sheetEl && typeof MutationObserver !== "undefined") {
-        let wasHidden = els.sheetEl.hidden;
-        let lastTitle = document.getElementById("mobile-sheet-title")?.textContent || "";
+        let lastPanel = els.sheetEl.dataset?.panel || "";
         const sheetObs = new MutationObserver(() => {
-          const isHidden = els.sheetEl.hidden;
-          const titleNow = document.getElementById("mobile-sheet-title")?.textContent || "";
-          if ((wasHidden && !isHidden) || (!isHidden && titleNow && titleNow !== lastTitle)) {
-            triggerChalkboardTwinkle(els.sheetBody || els.sheetEl);
+          const panelNow = els.sheetEl.dataset?.panel || "";
+          if (!els.sheetEl.hidden && panelNow && panelNow !== lastPanel) {
             refreshScrollCue();
           }
-          wasHidden = isHidden;
-          lastTitle = titleNow;
+          lastPanel = panelNow;
         });
         sheetObs.observe(els.sheetEl, {
           attributes: true,
-          attributeFilter: ["hidden", "class"],
-          subtree: true,
-          characterData: true,
+          attributeFilter: ["data-panel"],
         });
         cleanupFns.push(() => sheetObs.disconnect());
       }
@@ -3400,12 +3394,24 @@ export function createMobileInstruments(deps = {}) {
       };
       addTrackedListener(sheetBodyEl, "scroll", handleSheetBodyScroll, { passive: true });
       if (typeof ResizeObserver !== "undefined") {
-        const ro = new ResizeObserver(refreshScrollCue);
+        const ro = new ResizeObserver(() => {
+          const sheetRoot = els.sheetEl || sheetBodyEl.closest?.("#mobile-sheet");
+          if (sheetRoot && (sheetRoot.classList.contains("is-dragging") || sheetRoot.classList.contains("is-animating"))) {
+            return;
+          }
+          refreshScrollCue();
+        });
         ro.observe(sheetBodyEl);
         cleanupFns.push(() => ro.disconnect());
       }
       if (typeof MutationObserver !== "undefined") {
-        const mo = new MutationObserver(refreshScrollCue);
+        const mo = new MutationObserver(() => {
+          const sheetRoot = els.sheetEl || sheetBodyEl.closest?.("#mobile-sheet");
+          if (sheetRoot && (sheetRoot.classList.contains("is-dragging") || sheetRoot.classList.contains("is-animating"))) {
+            return;
+          }
+          refreshScrollCue();
+        });
         mo.observe(sheetBodyEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
         cleanupFns.push(() => mo.disconnect());
       }
@@ -3523,26 +3529,7 @@ export function createMobileInstruments(deps = {}) {
       });
     }
 
-    if (!dockMounted && document.body && typeof MutationObserver !== "undefined") {
-      let hadSheet = document.body.classList.contains("has-mobile-sheet");
-      const bodyObs = new MutationObserver(() => {
-        const hasSheetNow = document.body.classList.contains("has-mobile-sheet");
-        if (!hadSheet && hasSheetNow) {
-          applyDockCollapsedState(false, { animate: false });
-        } else if (hadSheet && !hasSheetNow) {
-          applyDockCollapsedState(true, { animate: true });
-        }
-        hadSheet = hasSheetNow;
-      });
-      bodyObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-      cleanupFns.push(() => bodyObs.disconnect());
-    }
-
-    const sheetCurrentlyOpen = Boolean(
-      document.body?.classList?.contains("has-mobile-sheet")
-        || (document.getElementById("mobile-sheet") && !document.getElementById("mobile-sheet").hidden)
-    );
-    applyDockCollapsedState(!sheetCurrentlyOpen, { animate: false });
+    applyDockCollapsedState(false, { animate: false });
     dockMounted = true;
 
     return {

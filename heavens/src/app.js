@@ -1496,6 +1496,15 @@ async function main() {
   window.addEventListener("pointerdown", unlockAudioOnce, { once: true, passive: true });
   window.addEventListener("keydown", unlockAudioOnce, { once: true, passive: true });
 
+  // Pause ambient yoga soundscape & UI audio automatically when switching apps/tabs on mobile
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || document.visibilityState === "hidden") {
+      soundEngine.suspend();
+    } else {
+      soundEngine.resume();
+    }
+  });
+
   function syncSoundButtons() {
     const muted = soundEngine.isMuted();
     for (const btn of soundToggleBtns) {
@@ -1620,67 +1629,156 @@ async function main() {
   let mobileSheetCustomHeightPx = null;
   let mobileDynamicFrameActive = false;
   let mobileSheetAnimRaf = null;
-
+  let mobileSheetDragging = false;
+  let mobileSheetCurrentH = 0;
   let mobileSheetLastExpandedH = null;
+  let mobileSheetActiveMetrics = null;
 
   function cancelMobileSheetAnimation() {
     if (mobileSheetAnimRaf !== null) {
       cancelAnimationFrame(mobileSheetAnimRaf);
       mobileSheetAnimRaf = null;
     }
+    mobileSheetEl?.classList?.remove("is-animating");
   }
 
-  function animateMobileSheetToHeight(fromH, toH, { durationMs = 420, finalDetent = "full" } = {}) {
-    cancelMobileSheetAnimation();
-    if (!mobileSheetEl || !Number.isFinite(fromH) || !Number.isFinite(toH) || Math.abs(toH - fromH) < 4) {
-      if (finalDetent === "full" && Number.isFinite(toH)) {
-        mobileSheetLastExpandedH = Math.round(toH);
+  function snapshotMobileSheetMetrics() {
+    const vh = Math.max(480, Math.round(window.visualViewport?.height || window.innerHeight || 844));
+    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
+    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    const topSafePx = getMobileFixedTopSafePx();
+    // Always read pure unshrunk resting aperture bounds (ZERO feedback loop on URL-bar resize!)
+    const restAp = engine?.getRestingApertureState?.();
+    const restingClearBottomY = toFiniteNumberOrNull(restAp?.restingClearBottomY)
+      ?? Math.round(vh * 0.72);
+    const maxClearH = Math.max(76, Math.floor(vh - dockH - restingClearBottomY));
+    if (cachedMobileRestingHalfH !== maxClearH) {
+      cachedMobileRestingHalfH = maxClearH;
+      document.documentElement?.style?.setProperty("--m-zero-clip-max-h", `${maxClearH}px`);
+    }
+    const desiredHalf = activeMobileSheet === "time"
+      ? Math.min(184, maxClearH)
+      : maxClearH;
+    // Reserve >= 158px above the sheet for the dynamically scaled mini-map + NORTH/SOUTH HORIZON labels!
+    const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 158));
+    return {
+      vh,
+      dockH,
+      topSafePx,
+      restingClearBottomY,
+      peek: 40,
+      half: desiredHalf,
+      full: maxExpandedH,
+    };
+  }
+
+  function applyMobileSheetMotionFrame(visibleH, metrics, { isActiveMotion = true } = {}) {
+    if (!mobileSheetEl || !metrics) return;
+    const clampedH = Math.max(metrics.peek, Math.min(metrics.full, visibleH));
+    mobileSheetCurrentH = clampedH;
+    if (isActiveMotion) {
+      // 100% GPU-composited translate3d + clip-path during active drag & spring motion:
+      // ZERO height reflow, ZERO ResizeObserver fire, ZERO dock bleed!
+      const ty = Math.max(0, metrics.full - clampedH);
+      mobileSheetEl.style.setProperty("--sheet-h", `${metrics.full}px`);
+      mobileSheetEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
+      mobileSheetEl.style.clipPath = `inset(0px 0px ${ty.toFixed(2)}px 0px)`;
+      mobileSheetEl.style.webkitClipPath = `inset(0px 0px ${ty.toFixed(2)}px 0px)`;
+      if (mobileSheetBodyEl) {
+        const bodyFade = Math.max(0, Math.min(1, (clampedH - (metrics.peek + 6)) / 64));
+        mobileSheetBodyEl.style.opacity = bodyFade < 0.995 ? bodyFade.toFixed(3) : "";
       }
-      setMobileSheetDetent(finalDetent, { silent: true, customHeightPx: finalDetent === "full" ? toH : null });
+    }
+    syncMobileDynamicMapScale(clampedH, metrics);
+    syncMobileApertureCollar();
+  }
+
+  function commitMobileSheetSettled(finalDetent, finalH, metrics) {
+    const valid = finalDetent === "peek" || finalDetent === "full" ? finalDetent : "half";
+    const clampedH = Math.max(metrics.peek, Math.min(metrics.full, Math.round(finalH)));
+    sheetDetent = valid;
+    mobileSheetCurrentH = clampedH;
+    mobileSheetCustomHeightPx = valid === "full" ? clampedH : null;
+    if (valid === "full") mobileSheetLastExpandedH = clampedH;
+    mobileSheetActiveMetrics = null;
+    if (mobileSheetEl) {
+      mobileSheetEl.classList.remove("is-dragging", "is-animating");
+      mobileSheetEl.dataset.detent = valid;
+      mobileSheetEl.style.transform = "";
+      mobileSheetEl.style.clipPath = "";
+      mobileSheetEl.style.webkitClipPath = "";
+      mobileSheetEl.style.opacity = "";
+      mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
+    }
+    if (mobileSheetBodyEl) {
+      mobileSheetBodyEl.style.opacity = "";
+    }
+    syncMobileDynamicMapScale(clampedH, metrics);
+    syncMobileApertureCollar();
+    mobileInstruments?.refreshScrollCue?.();
+  }
+
+  function animateMobileSheetToHeight(fromH, toH, { durationMs = 380, finalDetent = "full", initialVelocityPxPerSec = 0 } = {}) {
+    cancelMobileSheetAnimation();
+    const metrics = mobileSheetActiveMetrics || snapshotMobileSheetMetrics();
+    const startH = Math.max(metrics.peek, Math.min(metrics.full, Number.isFinite(fromH) ? fromH : (mobileSheetCurrentH || metrics.peek)));
+    const targetH = Math.max(metrics.peek, Math.min(metrics.full, Number.isFinite(toH) ? toH : metrics[finalDetent] || metrics.half));
+    if (!mobileSheetEl || Math.abs(targetH - startH) < 2) {
+      commitMobileSheetSettled(finalDetent, targetH, metrics);
       return;
     }
-    const startT = performance.now();
-    sheetDetent = finalDetent;
-    mobileSheetCustomHeightPx = finalDetent === "full" ? Math.round(toH) : null;
-    if (finalDetent === "full") mobileSheetLastExpandedH = Math.round(toH);
-    mobileSheetEl.dataset.detent = finalDetent;
-    mobileSheetEl.classList.add("is-dragging");
+
+    // Never apply [data-detent="peek"] CSS on frame 0 — keep sheet body visible & fading smoothly until spring settles!
+    if (mobileSheetEl.dataset.detent === "peek") {
+      mobileSheetEl.dataset.detent = "half";
+    }
+    mobileSheetActiveMetrics = metrics;
+    mobileSheetEl.classList.add("is-animating");
+    if (finalDetent === "full") mobileSheetLastExpandedH = Math.round(targetH);
+
+    // Critically-damped spring (zero overshoot, native iOS sheet feel, honors initial flick velocity!)
+    const stiffness = durationMs >= 400 ? 210 : 280;
+    const damping = 2 * Math.sqrt(stiffness) * 1.02;
+    let pos = startH;
+    let vel = Number.isFinite(initialVelocityPxPerSec) ? Math.max(-2800, Math.min(2800, initialVelocityPxPerSec)) : 0;
+    let lastT = performance.now();
+
+    applyMobileSheetMotionFrame(pos, metrics, { isActiveMotion: true });
+
     const step = (now) => {
-      if (!activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
+      if (!activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden || mobileSheetDragging) {
         mobileSheetAnimRaf = null;
-        mobileSheetEl?.classList?.remove("is-dragging");
+        mobileSheetEl?.classList?.remove("is-animating");
         return;
       }
-      const p = Math.min(1, Math.max(0, (now - startT) / Math.max(110, durationMs)));
-      // Smooth optical camera-shutter S-curve: gentle acceleration into a silky damped settle
-      const eased = p < 0.5
-        ? 4 * p * p * p
-        : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      const curH = Math.round(fromH + (toH - fromH) * eased);
-      mobileSheetEl.style.setProperty("--sheet-h", `${curH}px`);
-      syncMobileDynamicMapScale(curH);
-      if (p < 1) {
-        mobileSheetAnimRaf = requestAnimationFrame(step);
-      } else {
+      const dt = Math.min(0.032, Math.max(0.004, (now - lastT) / 1000));
+      lastT = now;
+      const force = -stiffness * (pos - targetH) - damping * vel;
+      vel += force * dt;
+      pos += vel * dt;
+
+      if (Math.abs(targetH - pos) < 0.6 && Math.abs(vel) < 8) {
         mobileSheetAnimRaf = null;
-        mobileSheetEl.classList.remove("is-dragging");
-        setMobileSheetDetent(finalDetent, { silent: true, customHeightPx: finalDetent === "full" ? Math.round(toH) : null });
+        commitMobileSheetSettled(finalDetent, targetH, metrics);
+        return;
       }
+      applyMobileSheetMotionFrame(pos, metrics, { isActiveMotion: true });
+      mobileSheetAnimRaf = requestAnimationFrame(step);
     };
     mobileSheetAnimRaf = requestAnimationFrame(step);
   }
 
   function reclampExpandedMobileSheet() {
     if (!isMobileViewport() || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) return;
+    // NEVER overwrite height mid-drag or mid-spring!
+    if (mobileSheetDragging || mobileSheetAnimRaf !== null) return;
     if (sheetDetent !== "full") return;
-    const hMap = getMobileDetentHeights();
+    const metrics = snapshotMobileSheetMetrics();
     const curH = Number.isFinite(mobileSheetCustomHeightPx)
       ? mobileSheetCustomHeightPx
-      : mobileSheetEl.getBoundingClientRect().height;
-    const clampedH = Math.max(hMap.half, Math.min(hMap.full, Math.round(curH)));
-    mobileSheetCustomHeightPx = clampedH;
-    mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
-    syncMobileDynamicMapScale(clampedH);
+      : (mobileSheetCurrentH || mobileSheetEl.getBoundingClientRect().height);
+    const clampedH = Math.max(metrics.half, Math.min(metrics.full, Math.round(curH)));
+    commitMobileSheetSettled("full", clampedH, metrics);
   }
 
   function getMobileFixedTopSafePx() {
@@ -1699,49 +1797,33 @@ async function main() {
   }
 
   function computeMobileZeroClipHeightPx({ forceRemeasure = false } = {}) {
-    const vh = Math.max(480, window.innerHeight || 844);
-    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
-    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
-    if (!forceRemeasure && mobileDynamicFrameActive && Number.isFinite(cachedMobileRestingHalfH) && cachedMobileRestingHalfH >= 76) {
-      document.documentElement?.style?.setProperty("--m-zero-clip-max-h", `${cachedMobileRestingHalfH}px`);
+    if (!forceRemeasure && (mobileSheetDragging || mobileSheetAnimRaf !== null) && Number.isFinite(cachedMobileRestingHalfH) && cachedMobileRestingHalfH >= 76) {
       return cachedMobileRestingHalfH;
     }
-    const ap = engine?.getApertureState?.();
-    const cy = toFiniteNumberOrNull(ap?.discCenterY);
-    const r = toFiniteNumberOrNull(ap?.discOuterRadiusPx);
-    // Reserve >= 18px below the outer horizon rim so engraved SOUTH HORIZON letters NEVER clip
-    // while keeping the sky circle full-size at resting `half` height!
-    const discBottomPx = (cy !== null && r !== null && r > 40)
-      ? Math.ceil(cy + r + 18)
-      : Math.round(vh * 0.70);
-    const maxClearH = Math.max(76, Math.floor(vh - dockH - discBottomPx));
-    if (!mobileDynamicFrameActive) {
+    const vh = Math.max(480, Math.round(window.visualViewport?.height || window.innerHeight || 844));
+    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
+    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
+    const restAp = engine?.getRestingApertureState?.();
+    const restingClearBottomY = toFiniteNumberOrNull(restAp?.restingClearBottomY)
+      ?? Math.round(vh * 0.72);
+    const maxClearH = Math.max(76, Math.floor(vh - dockH - restingClearBottomY));
+    if (cachedMobileRestingHalfH !== maxClearH) {
       cachedMobileRestingHalfH = maxClearH;
+      document.documentElement?.style?.setProperty("--m-zero-clip-max-h", `${maxClearH}px`);
     }
-    document.documentElement?.style?.setProperty("--m-zero-clip-max-h", `${maxClearH}px`);
     return maxClearH;
   }
 
   function getMobileDetentHeights() {
-    const vh = Math.max(480, window.innerHeight || 844);
-    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
-    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
-    const maxClearH = computeMobileZeroClipHeightPx();
-    const desiredHalf = activeMobileSheet === "time"
-      ? Math.min(184, maxClearH)
-      : maxClearH;
-    // Hard ceiling leaves the entire fixed top bar + scrubber untouched AND >= 158px for the dynamically scaled mini-map
-    // so NORTH HORIZON / SOUTH HORIZON never touch either edge!
-    const topSafePx = getMobileFixedTopSafePx();
-    const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 158));
+    const metrics = mobileSheetActiveMetrics || snapshotMobileSheetMetrics();
     return {
-      peek: 40,
-      half: desiredHalf,
-      full: maxExpandedH,
+      peek: metrics.peek,
+      half: metrics.half,
+      full: metrics.full,
     };
   }
 
-  function syncMobileDynamicMapScale(currentSheetH = null) {
+  function syncMobileDynamicMapScale(currentSheetH = null, metricsOverride = null) {
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
       if (mobileDynamicFrameActive) {
         mobileDynamicFrameActive = false;
@@ -1749,53 +1831,33 @@ async function main() {
       }
       return;
     }
-    const vh = Math.max(480, window.innerHeight || 844);
-    const dockRect = mobileGlyphDockEl?.getBoundingClientRect?.();
-    const dockH = (dockRect && dockRect.height > 20) ? Math.ceil(dockRect.height) : 52;
-    const restingHalf = computeMobileZeroClipHeightPx();
-    const sheetH = toFiniteNumberOrNull(currentSheetH) ?? mobileSheetEl.getBoundingClientRect().height;
-    if (sheetH <= restingHalf + 2) {
+    const metrics = metricsOverride || mobileSheetActiveMetrics || snapshotMobileSheetMetrics();
+    const sheetH = toFiniteNumberOrNull(currentSheetH) ?? mobileSheetCurrentH ?? mobileSheetEl.getBoundingClientRect().height;
+    // Exact bottom edge available for sky disc: vh - dockH - sheetH (ZERO mismatched offsets!).
+    const botEdgePx = Math.max(metrics.topSafePx + 124, Math.floor(metrics.vh - metrics.dockH - sheetH));
+    if (botEdgePx >= metrics.restingClearBottomY) {
       if (mobileDynamicFrameActive) {
         mobileDynamicFrameActive = false;
         engine.setMobileSheetDynamicFrame?.(null);
       }
       return;
     }
-    const topSafePx = getMobileFixedTopSafePx();
-    const sheetTopPx = Math.max(topSafePx + 146, Math.floor(vh - dockH - sheetH - 12));
     mobileDynamicFrameActive = true;
-    engine.setMobileSheetDynamicFrame?.({ topSafePx, bottomEdgePx: sheetTopPx });
+    engine.setMobileSheetDynamicFrame?.({ topSafePx: metrics.topSafePx, bottomEdgePx: botEdgePx });
   }
 
   function setMobileSheetDetent(detent, { silent = false, customHeightPx = null } = {}) {
+    cancelMobileSheetAnimation();
     const valid = detent === "peek" || detent === "full" ? detent : "half";
-    sheetDetent = valid;
-    const hMap = getMobileDetentHeights();
+    const metrics = snapshotMobileSheetMetrics();
     const targetH = (valid === "full" && Number.isFinite(customHeightPx))
-      ? Math.max(hMap.half, Math.min(hMap.full, Math.round(customHeightPx)))
-      : hMap[valid];
-    mobileSheetCustomHeightPx = (valid === "full" && Number.isFinite(customHeightPx)) ? targetH : null;
-
+      ? Math.max(metrics.half, Math.min(metrics.full, Math.round(customHeightPx)))
+      : metrics[valid];
     syncMobileStageShift();
-    if (mobileSheetEl) {
-      mobileSheetEl.dataset.detent = valid;
-      mobileSheetEl.style.setProperty("--sheet-h", `${targetH}px`);
-      mobileSheetEl.style.transform = "";
-      mobileSheetEl.style.opacity = "";
-    }
-    syncMobileDynamicMapScale(targetH);
+    commitMobileSheetSettled(valid, targetH, metrics);
     if (activeMobileSheet !== "time" && studioRailEl && stageEl && studioRailEl.parentElement !== stageEl) {
       stageEl.appendChild(studioRailEl);
     }
-    requestAnimationFrame(() => {
-      if (mobileSheetEl && sheetDetent === "half") {
-        const refreshed = getMobileDetentHeights();
-        mobileSheetEl.style.setProperty("--sheet-h", `${refreshed.half}px`);
-        syncMobileDynamicMapScale(refreshed.half);
-      }
-      mobileInstruments?.refreshScrollCue?.();
-      syncMobileApertureCollar();
-    });
     if (!silent) soundEngine.play("tapSoft");
   }
 
@@ -1904,13 +1966,19 @@ async function main() {
       }
     }
     if (mobileSheetEl) {
-      mobileSheetEl.classList.remove("is-open", "is-dragging", "is-reading-scrolled");
+      mobileSheetEl.classList.remove("is-open", "is-dragging", "is-animating", "is-reading-scrolled");
       mobileSheetEl.hidden = true;
       mobileSheetEl.style.transform = "";
+      mobileSheetEl.style.clipPath = "";
+      mobileSheetEl.style.webkitClipPath = "";
       mobileSheetEl.style.opacity = "";
       delete mobileSheetEl.dataset.detent;
       delete mobileSheetEl.dataset.panel;
     }
+    if (mobileSheetBodyEl) mobileSheetBodyEl.style.opacity = "";
+    mobileSheetDragging = false;
+    mobileSheetCurrentH = 0;
+    mobileSheetActiveMetrics = null;
     mobileSheetCustomHeightPx = null;
     if (mobileDynamicFrameActive) {
       mobileDynamicFrameActive = false;
@@ -1977,28 +2045,10 @@ async function main() {
 
     document.body.classList.add("has-mobile-sheet");
     mobileSheetEl.hidden = false;
+    mobileSheetEl.classList.add("is-open");
     mobileSheetEl.classList.remove("is-reading-scrolled");
     mobileSheetEl.dataset.panel = panelId;
-    const resolvedDetent = panelId === "time"
-      ? "half"
-      : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
-    const shouldShutterOpen = (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
-    if (shouldShutterOpen) {
-      const hMap = getMobileDetentHeights();
-      const targetH = (wasAlreadyOpen && prevDetent === "peek" && Number.isFinite(mobileSheetLastExpandedH))
-        ? Math.max(hMap.half, Math.min(hMap.full, mobileSheetLastExpandedH))
-        : hMap.full;
-      mobileSheetEl.dataset.detent = "full";
-      mobileSheetEl.style.setProperty("--sheet-h", `${hMap.peek}px`);
-      animateMobileSheetToHeight(hMap.peek, targetH, { durationMs: 420, finalDetent: "full" });
-    } else {
-      setMobileSheetDetent(resolvedDetent, {
-        silent: true,
-        customHeightPx: resolvedDetent === "full" && wasAlreadyOpen ? prevCustomH : null,
-      });
-    }
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = false;
-    requestAnimationFrame(() => mobileSheetEl.classList.add("is-open"));
 
     for (const b of mobileDockBtns) {
       const active = b.dataset.dockPanel === panelId;
@@ -2039,6 +2089,7 @@ async function main() {
     if (mobileSheetTitleEl) mobileSheetTitleEl.textContent = titles[panelId] || "Heavens";
     stearnsMargins.setReadingBackLabel?.(getBackLabelForPanel(panelId));
 
+    // Render panel content BEFORE starting the GPU spring so frame 0 has zero layout stall!
     if (panelId === "reading") {
       if (skyDemoStageEl && !skyDemoStageEl.hidden) mobileSheetSlotEl.appendChild(skyDemoStageEl);
       if (stReadingPlateEl) { stReadingPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stReadingPlateEl); }
@@ -2082,17 +2133,26 @@ async function main() {
 
     if (mobileSheetBodyEl) {
       mobileSheetBodyEl.scrollTop = 0;
-      mobileInstruments?.triggerChalkboardTwinkle?.(mobileSheetBodyEl);
     }
+
+    const resolvedDetent = panelId === "time"
+      ? "half"
+      : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
+    const shouldSpringOpen = (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
     syncMobileStageShift();
-    requestAnimationFrame(() => {
-      if (mobileSheetEl && sheetDetent === "half") {
-        const hMap = getMobileDetentHeights();
-        mobileSheetEl.style.setProperty("--sheet-h", `${hMap.half}px`);
-      }
-      mobileInstruments?.refreshScrollCue?.();
-      syncMobileApertureCollar();
-    });
+    if (shouldSpringOpen) {
+      const metrics = snapshotMobileSheetMetrics();
+      const targetH = (wasAlreadyOpen && prevDetent === "peek" && Number.isFinite(mobileSheetLastExpandedH))
+        ? Math.max(metrics.half, Math.min(metrics.full, mobileSheetLastExpandedH))
+        : metrics.full;
+      mobileSheetActiveMetrics = metrics;
+      animateMobileSheetToHeight(metrics.peek, targetH, { durationMs: 420, finalDetent: "full" });
+    } else {
+      setMobileSheetDetent(resolvedDetent, {
+        silent: true,
+        customHeightPx: resolvedDetent === "full" && wasAlreadyOpen ? prevCustomH : null,
+      });
+    }
     soundEngine.play("panelOpen");
   }
 
@@ -2105,115 +2165,150 @@ async function main() {
     let lastDraggedH = 0;
     let lastY = 0;
     let lastT = 0;
-    let vy = 0;
+    let vyEma = 0; // px/ms (+ down, - up), EMA-smoothed
     let moved = false;
-    let pullDownPx = 0;
+    let dragMetrics = null;
+    let pendingMoveH = null;
+    let moveRafId = null;
+
+    const flushDragFrame = () => {
+      moveRafId = null;
+      if (!dragging || pendingMoveH === null || !dragMetrics) return;
+      applyMobileSheetMotionFrame(pendingMoveH, dragMetrics, { isActiveMotion: true });
+    };
 
     const beginDrag = (e) => {
-      if (!activeMobileSheet || !isMobileViewport()) return;
+      if (dragging || !activeMobileSheet || !isMobileViewport()) return;
+      const liveHBeforeCancel = mobileSheetAnimRaf !== null && mobileSheetCurrentH > 0
+        ? mobileSheetCurrentH
+        : (mobileSheetEl.getBoundingClientRect().height || mobileSheetCurrentH);
       cancelMobileSheetAnimation();
+
+      // Snapshot layout metrics ONCE at gesture start — ZERO getBoundingClientRect() during drag!
+      dragMetrics = snapshotMobileSheetMetrics();
+      mobileSheetActiveMetrics = dragMetrics;
+
       dragging = true;
+      mobileSheetDragging = true;
       dragPointerId = e.pointerId;
       startY = e.clientY;
       lastY = e.clientY;
       lastT = performance.now();
-      vy = 0;
+      vyEma = 0;
       moved = false;
-      pullDownPx = 0;
-      startH = mobileSheetEl.getBoundingClientRect().height;
+      startH = Math.max(dragMetrics.peek, Math.min(dragMetrics.full, Math.round(liveHBeforeCancel)));
       lastDraggedH = startH;
+      pendingMoveH = startH;
+
+      // Clear peek attribute before dragging up so body becomes visible & smoothly fades in as sheet rises!
+      if (mobileSheetEl.dataset.detent === "peek") {
+        mobileSheetEl.dataset.detent = "half";
+      }
       mobileSheetEl.classList.add("is-dragging");
+      applyMobileSheetMotionFrame(startH, dragMetrics, { isActiveMotion: true });
       try { mobileSheetHeadEl.setPointerCapture(e.pointerId); } catch {}
     };
 
     const moveDrag = (e) => {
-      if (!dragging || e.pointerId !== dragPointerId) return;
+      if (!dragging || e.pointerId !== dragPointerId || !dragMetrics) return;
+      if (e.cancelable) e.preventDefault();
       const now = performance.now();
       const dy = e.clientY - startY;
       if (Math.abs(dy) >= 6) moved = true;
-      const dt = Math.max(8, now - lastT);
-      vy = (e.clientY - lastY) / dt;
+      const dt = Math.max(4, now - lastT);
+      const instVy = (e.clientY - lastY) / dt;
+      // Exponential moving average filters finger jitter cleanly
+      vyEma = vyEma * 0.65 + instVy * 0.35;
       lastY = e.clientY;
       lastT = now;
 
-      const hMap = getMobileDetentHeights();
-      const maxH = hMap.full;
-      const rawNextH = startH - dy;
-      const clampedH = Math.max(hMap.peek, Math.min(maxH, Math.round(rawNextH)));
+      const clampedH = Math.max(dragMetrics.peek, Math.min(dragMetrics.full, startH - dy));
       lastDraggedH = clampedH;
-      pullDownPx = rawNextH < hMap.half ? Math.max(0, Math.round(hMap.half - rawNextH)) : 0;
-
-      // Never slide over the bottom dock bar or vanish — smoothly glide all the way down into the persistent `peek` bar!
-      mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
-      mobileSheetEl.style.transform = "translateY(0px)";
-      mobileSheetEl.style.opacity = "";
-      // Dynamically scale the circular sky map in real time as the sheet rises above resting `half` height!
-      syncMobileDynamicMapScale(clampedH);
+      pendingMoveH = clampedH;
+      if (moveRafId === null) {
+        moveRafId = requestAnimationFrame(flushDragFrame);
+      }
     };
 
-    const endDrag = (e) => {
+    const finishDrag = (e, { cancelled = false } = {}) => {
       if (!dragging || e.pointerId !== dragPointerId) return;
+      const metrics = dragMetrics || snapshotMobileSheetMetrics();
       dragging = false;
-      const hMap = getMobileDetentHeights();
+      mobileSheetDragging = false;
+      dragPointerId = null;
+      if (moveRafId !== null) {
+        cancelAnimationFrame(moveRafId);
+        moveRafId = null;
+      }
+      // Decay velocity to 0 if user paused their finger for > 60ms before lifting!
+      const idleMs = performance.now() - lastT;
+      const finalVy = idleMs > 60 ? 0 : vyEma;
+      const initialVelPxPerSec = -finalVy * 1000; // height velocity is opposite of pointer Y velocity
+
       // Capture dragged height BEFORE removing `is-dragging` so resting `half` max-height never snaps it back!
       const curH = moved ? lastDraggedH : mobileSheetEl.getBoundingClientRect().height;
       mobileSheetEl.classList.remove("is-dragging");
-      mobileSheetEl.style.transform = "";
-      mobileSheetEl.style.opacity = "";
       try { mobileSheetHeadEl.releasePointerCapture(e.pointerId); } catch {}
+
+      // On OS pointercancel (notification shade / edge swipe), safely restore startH instead of collapsing!
+      if (cancelled) {
+        const restoreDetent = startH <= metrics.peek + 6 ? "peek" : (startH > metrics.half + 14 ? "full" : "half");
+        animateMobileSheetToHeight(curH, startH, { durationMs: 260, finalDetent: restoreDetent });
+        return;
+      }
 
       if (!moved) {
         if (sheetDetent === "peek") {
           const restoreH = Number.isFinite(mobileSheetLastExpandedH)
-            ? Math.max(hMap.half, Math.min(hMap.full, mobileSheetLastExpandedH))
-            : hMap.full;
-          animateMobileSheetToHeight(hMap.peek, restoreH, { durationMs: 360, finalDetent: "full" });
+            ? Math.max(metrics.half, Math.min(metrics.full, mobileSheetLastExpandedH))
+            : metrics.full;
+          animateMobileSheetToHeight(metrics.peek, restoreH, { durationMs: 380, finalDetent: "full" });
         } else {
-          if (curH > hMap.half + 12) mobileSheetLastExpandedH = Math.round(curH);
-          animateMobileSheetToHeight(curH, hMap.peek, { durationMs: 320, finalDetent: "peek" });
+          if (curH > metrics.half + 12) mobileSheetLastExpandedH = Math.round(curH);
+          animateMobileSheetToHeight(curH, metrics.peek, { durationMs: 320, finalDetent: "peek" });
         }
         return;
       }
 
-      const peekThreshold = Math.max(82, Math.round(hMap.half * 0.56));
-      const startedExpanded = startH > hMap.half + 24;
+      const peekThreshold = Math.max(82, Math.round(metrics.half * 0.56));
+      const startedExpanded = startH > metrics.half + 24;
 
       // Dragging all the way to the bottom keeps the persistent minimized `peek` handle bar above the dock
-      // so the user can explore the full-size sky map and drag or tap right back up without a push-out transition!
-      if (curH <= peekThreshold || (!startedExpanded && curH < hMap.half - 8 && vy > 0.30)) {
-        animateMobileSheetToHeight(curH, hMap.peek, { durationMs: 240, finalDetent: "peek" });
+      // so the user can explore the full-size sky map and drag or tap right back up cleanly!
+      if (curH <= peekThreshold || (!startedExpanded && curH < metrics.half - 10 && finalVy > 0.35)) {
+        animateMobileSheetToHeight(curH, metrics.peek, { durationMs: 260, finalDetent: "peek", initialVelocityPxPerSec: initialVelPxPerSec });
         return;
       }
-      // Fast downward flick while expanded smoothly glides to minimized `peek` or resting `half`
-      if (startedExpanded && vy > 0.52) {
-        if (vy > 1.15) {
-          animateMobileSheetToHeight(curH, hMap.peek, { durationMs: 300, finalDetent: "peek" });
+      // Intentional fast downward flick while expanded smoothly glides to `peek` or resting `half`
+      if (startedExpanded && finalVy > 0.55) {
+        if (finalVy > 1.25) {
+          animateMobileSheetToHeight(curH, metrics.peek, { durationMs: 320, finalDetent: "peek", initialVelocityPxPerSec: initialVelPxPerSec });
         } else {
-          animateMobileSheetToHeight(curH, hMap.half, { durationMs: 280, finalDetent: "half" });
+          animateMobileSheetToHeight(curH, metrics.half, { durationMs: 280, finalDetent: "half", initialVelocityPxPerSec: initialVelPxPerSec });
         }
         return;
       }
-      // Upward flick smoothly glides to max expanded (keeping scaled mini-map visible below fixed top bar)
-      if (vy < -0.42 || curH >= hMap.full - 24) {
-        animateMobileSheetToHeight(curH, hMap.full, { durationMs: 280, finalDetent: "full" });
+      // Intentional upward flick smoothly glides to max expanded (keeping scaled mini-map visible below fixed top bar)
+      if (finalVy < -0.45 || curH >= metrics.full - 24) {
+        animateMobileSheetToHeight(curH, metrics.full, { durationMs: 280, finalDetent: "full", initialVelocityPxPerSec: initialVelPxPerSec });
         return;
       }
       // Free-rest anywhere above resting `half` so when the user lifts their finger, the sheet stays right where they left it!
-      if (curH > hMap.half + 14) {
-        mobileSheetLastExpandedH = Math.round(curH);
-        setMobileSheetDetent("full", { customHeightPx: curH });
+      if (curH > metrics.half + 14) {
+        commitMobileSheetSettled("full", curH, metrics);
         return;
       }
-      animateMobileSheetToHeight(curH, hMap.half, { durationMs: 220, finalDetent: "half" });
+      animateMobileSheetToHeight(curH, metrics.half, { durationMs: 240, finalDetent: "half", initialVelocityPxPerSec: initialVelPxPerSec });
     };
 
     mobileSheetHeadEl.addEventListener("pointerdown", (e) => {
       if (e.target.closest?.("button:not(#mobile-sheet-handle), .mobile-sheet-title-actions")) return;
       beginDrag(e);
     });
-    mobileSheetHeadEl.addEventListener("pointermove", moveDrag);
-    mobileSheetHeadEl.addEventListener("pointerup", endDrag);
-    mobileSheetHeadEl.addEventListener("pointercancel", endDrag);
+    // Bind move/up/cancel on window so dragging off the header bar or iOS capture loss NEVER breaks tracking!
+    window.addEventListener("pointermove", moveDrag, { passive: false });
+    window.addEventListener("pointerup", (e) => finishDrag(e, { cancelled: false }));
+    window.addEventListener("pointercancel", (e) => finishDrag(e, { cancelled: true }));
   }
   attachMobileSheetGestures();
 
@@ -2500,6 +2595,7 @@ async function main() {
     if (wasIntro) {
       soundEngine.unlock();
       soundEngine.play("tarotEnter");
+      soundEngine.startAmbient?.();
       if (mobileInstruments) {
         mobileInstruments.undoStack?.clear?.();
         mobileInstruments.recordUndoSnapshot?.(captureMobileUndoSnapshot());
@@ -19117,10 +19213,15 @@ async function main() {
     });
   }
   mobileInstruments.recordUndoSnapshot(captureMobileUndoSnapshot());
-  window.addEventListener("resize", () => {
+  const handleMobileViewportResize = () => {
+    if (mobileSheetDragging || mobileSheetAnimRaf !== null) return;
     cachedMobileRestingHalfH = null;
+    mobileSheetActiveMetrics = null;
+    reclampExpandedMobileSheet();
     syncMobileApertureCollar();
-  }, { passive: true });
+  };
+  window.addEventListener("resize", handleMobileViewportResize, { passive: true });
+  window.visualViewport?.addEventListener("resize", handleMobileViewportResize, { passive: true });
 
   // Prompt first-time mobile visitors / newly signed-in users once to align the sky to their real GPS location
   if (!isBenchmarkMode && !cleanMode && !params.has("lat") && !params.has("lon")) {

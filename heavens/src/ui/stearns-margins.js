@@ -3489,18 +3489,25 @@ export function createStearnsMargins({
         headP.className = "now-feed-headline";
         headP.textContent = isBirth
           ? `${currentNatalChart.sunSign?.name || ""} Sun \u00b7 ${currentNatalChart.moonSign?.name || ""} Moon${currentNatalChart.risingSign?.name && !currentNatalChart.timeUnknown ? ` \u00b7 ${currentNatalChart.risingSign.name} Rising` : ""}`
-          : (mhReading?.headline || synth?.headline || "Your Sky Right Now");
+          : (synth?.headline || mhReading?.headline || "Your Sky Right Now");
         leadWrap.appendChild(headP);
 
         const rawOverview = isBirth
           ? "This is the sky frozen at your exact birth minute. Select any placement in My Chart or any star above to explore its meaning."
-          : (mhReading?.overview || synth?.summary || "Live planetary angles measured against your exact birth chart.");
+          : (synth?.summary || mhReading?.overview || "Live planetary angles measured against your exact birth chart.");
         const { preview: calmOverview, overflow: overflowOverview } = trimToCalmSentences(rawOverview, 2);
 
         const sumP = document.createElement("p");
         sumP.className = "now-feed-summary";
         sumP.textContent = calmOverview;
         leadWrap.appendChild(sumP);
+
+        if (!isBirth && mhReading?.headline && mhReading.headline !== headP.textContent) {
+          const leadSpot = document.createElement("p");
+          leadSpot.className = "now-feed-lead-transit";
+          leadSpot.textContent = `Lead alignment: ${mhReading.headline.replace(/^Today:\s*/i, "")}`;
+          leadWrap.appendChild(leadSpot);
+        }
 
         // Compact quick actions (Show Aspects + Retrogrades)
         const rxSkyPlanets = getAllSkyPlanetsWithPluto(currentSkyState).filter((p) => p.isRetrograde);

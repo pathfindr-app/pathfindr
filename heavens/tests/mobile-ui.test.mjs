@@ -621,7 +621,7 @@ test("Mobile Round 10: Outer-clipped Tarot bokeh (zero card dim), butter-smooth 
 
   // 3. Persistent minimized peek handle bar right above dock
   assert.match(css, /#mobile-sheet\.mobile-sheet\[data-detent="peek"\]/, "mobile-ui.css must style persistent minimized peek bar");
-  assert.match(appSrc, /animateMobileSheetToHeight\(curH,\s*hMap\.peek/, "Pulling sheet to bottom must snap into persistent peek bar instead of vanishing");
+  assert.match(appSrc, /animateMobileSheetToHeight\(curH,\s*(?:hMap|metrics)\.peek/, "Pulling sheet to bottom must snap into persistent peek bar instead of vanishing");
 
   // 4. Plain-English context descriptions in Reading & Aspects (hidden on Desktop)
   assert.match(marginsSrc, /Your reading compares today\\u2019s moving sky against your fixed birth chart\./, "Reading must explain itself in plain English");
@@ -635,4 +635,42 @@ test("Mobile Round 10: Outer-clipped Tarot bokeh (zero card dim), butter-smooth 
   // 6. Simplified mobile Compass prompt copy
   assert.match(mobSrc, /Pick any two targets in the sky\./, "Mobile Compass prompt must say 'Pick any two targets in the sky.'");
   assert.match(html, /class="compass-guide-mobile">Pick any two targets in the sky\.</, "Sky Key Compass prompt must show simplified mobile copy");
+});
+
+test("Mobile Round 11: GPU-composited spring sheet physics + C1-continuous map scale, transparent Tarot footer + FS note, ambient yoga music, plain-English Reading summary, and lit Compass indicator", () => {
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const soundSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/sound-engine.js"), "utf8");
+  const marginsSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/stearns-margins.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+
+  // 1. C1-continuous frustum & decoupled resting aperture state in engine.js (zero resize feedback loop / zero cliff)
+  assert.match(engSrc, /function getRestingApertureState\(\)/, "engine.js must expose pure getRestingApertureState() decoupled from dynamic mini-map bounds");
+  assert.match(engSrc, /const restingClearBottomY = normalBottomY \+ MOBILE_HORIZON_LABEL_PAD_PX;/, "engine.js must align restingClearBottomY cleanly to eliminate scale/center cliffs");
+
+  // 2. GPU-composited translate3d spring physics & window-bound pointer tracking in app.js
+  assert.match(appSrc, /translate3d\(0, \$\{ty\.toFixed\(2\)\}px, 0\)/, "Mobile sheet drag/spring must animate via GPU translate3d instead of layout height thrash");
+  assert.match(appSrc, /window\.addEventListener\("pointermove",\s*moveDrag,\s*\{\s*passive:\s*false\s*\}\)/, "Sheet drag must track pointermove on window so dragging off the header never breaks");
+  assert.match(appSrc, /window\.visualViewport\?\.addEventListener\("resize",\s*handleMobileViewportResize/, "Mobile layout must sync cleanly with visualViewport resize");
+  assert.match(css, /#mobile-sheet\.mobile-sheet\[data-detent="peek"\]:not\(\.is-dragging\):not\(\.is-animating\)/, "Peek CSS height lock must never fire at frame 0 while spring is animating");
+
+  // 3. Transparent Tarot Intro footer (no gray band) + subtle full-screen caption
+  assert.match(css, /#tarot-intro-overlay \.tarot-intro-footer[\s\S]*?background:\s*transparent\s*!important/, "Tarot Intro footer must be transparent over outer bokeh margins");
+  assert.match(html, /class="tarot-enter-fs-note">Opens in full-screen sky mode<\/p>/, "Tarot Intro must include subtle full-screen mode caption");
+  assert.match(css, /\.tarot-enter-fs-note[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide mobile full-screen caption");
+
+  // 4. Procedural celestial yoga ambient soundscape starts on Enter the Sky & pauses on visibilitychange
+  assert.match(soundSrc, /function startAmbient\(\)/, "sound-engine.js must expose procedural celestial yoga ambient soundscape");
+  assert.match(appSrc, /soundEngine\.startAmbient\?\.\(\)/, "Entering the Sky must start ambient celestial yoga music on first gesture");
+  assert.match(appSrc, /document\.addEventListener\("visibilitychange"/, "Audio engine must suspend/resume automatically on tab/app visibilitychange");
+
+  // 5. Plain-English everyday Reading summary comes BEFORE technical transit glyphs
+  assert.match(marginsSrc, /synth\?\.headline \|\| mhReading\?\.headline/, "Personal Reading must lead with plain-English synth headline before transit notation");
+  assert.match(marginsSrc, /synth\?\.summary \|\| mhReading\?\.overview/, "Personal Reading must lead with plain-English synth summary");
+
+  // 6. Drop 'Brass Compass' label & illuminate top Compass indicator when active
+  assert.doesNotMatch(mobSrc, /domainTag = "BRASS COMPASS"/, "Mobile Compass stage must not show legacy 'BRASS COMPASS' label");
+  assert.match(css, /#btn-mobile-compass-orb\.is-active,[\s\S]*?radial-gradient/, "Top Compass crown icon must clearly light up with radial glow when active");
 });
