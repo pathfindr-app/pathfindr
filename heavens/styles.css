@@ -11903,12 +11903,12 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   color: var(--ink-gold-bright, #f4d27e);
 }
 
-/* Visual Capability Trio: Sky Veils Triptych · Time Travel Arc · 10% FOLIO10 Tarot Prints */
-.veil-visual-trio {
+/* Visual Capability Quartet: Full Tarot Sky Veils · Up to 10 Birth Charts · Time Travel · FOLIO10 Prints */
+.veil-visual-quartet {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .veil-feature-tile {
@@ -11927,7 +11927,7 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   aspect-ratio: 3 / 2;
   border: 1px solid rgba(232, 214, 174, 0.24);
   overflow: hidden;
-  background: rgba(8, 10, 14, 0.74);
+  background: rgba(8, 10, 14, 0.78);
 }
 
 .veil-tile-frame img {
@@ -11937,18 +11937,47 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   display: block;
 }
 
+.veil-tile-frame--veils img {
+  object-fit: contain;
+  object-position: center top;
+  background: #080a0e;
+}
+
 .veil-triptych-labels {
   position: absolute;
   inset: auto 0 0 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  padding: 3px 0 2px;
-  background: linear-gradient(180deg, transparent 0%, rgba(6, 7, 11, 0.88) 46%, rgba(6, 7, 11, 0.96) 100%);
-  font-size: 8.5px;
-  letter-spacing: 0.12em;
+  padding: 2px 0 2px;
+  background: linear-gradient(180deg, transparent 0%, rgba(6, 7, 11, 0.90) 40%, rgba(6, 7, 11, 0.98) 100%);
+  font-size: 8px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-gold-bright, #f4d27e);
   text-align: center;
+}
+
+.veil-mini-preview-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 2px 0;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.veil-mini-preview-btn:hover,
+.veil-mini-preview-btn:focus-visible,
+.veil-mini-preview-btn.is-active {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  outline: none;
 }
 
 .veil-tile-frame--diagram {
@@ -11961,7 +11990,8 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
     rgba(8, 10, 14, 0.82);
 }
 
-.veil-time-diagram {
+.veil-time-diagram,
+.veil-charts-diagram {
   width: 100%;
   height: 100%;
   display: block;
@@ -11973,27 +12003,43 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   align-items: center;
   gap: 1px;
   text-align: center;
-  line-height: 1.25;
+  line-height: 1.24;
 }
 
 .veil-feature-tile figcaption strong {
   font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-gold-bright, #f4d27e);
 }
 
 .veil-feature-tile figcaption span {
-  font-size: 11.5px;
+  font-size: 11px;
   color: rgba(244, 235, 212, 0.76);
 }
 
 .veil-feature-tile figcaption code {
   font-family: "EB Garamond", Georgia, serif;
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   color: var(--ink-gold-bright, #f4d27e);
+}
+
+.veil-feature-list strong {
+  font-weight: 400;
+  color: var(--ink-gold-bright, #f4d27e);
+}
+
+.archival-saved-charts-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-muted, rgba(226, 212, 180, 0.72));
 }
 
 .veil-perks-strip {
@@ -12165,18 +12211,18 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
     padding: 1px 3px;
   }
 
-  .veil-visual-trio {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
+  .veil-visual-quartet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 8px;
   }
 
   .veil-triptych-labels {
-    font-size: 7px;
+    font-size: 7.5px;
     letter-spacing: 0.06em;
   }
 
   .veil-feature-tile figcaption strong {
-    font-size: 9.5px;
+    font-size: 10px;
     letter-spacing: 0.06em;
   }
 
@@ -12916,6 +12962,14 @@ body.is-sun .veil-plate-free-tag {
 body.is-sun .veil-tile-frame--diagram {
   background: rgba(239, 229, 186, 0.84);
   color: #5c380a;
+}
+
+body.is-sun .veil-charts-diagram circle[fill^="rgba(6"] {
+  fill: rgba(246, 238, 206, 0.92);
+}
+
+body.is-sun .veil-feature-list strong {
+  color: #8c520a;
 }
 
 body.is-sun .veil-triptych-labels {

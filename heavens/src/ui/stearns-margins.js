@@ -5010,8 +5010,9 @@ export function createStearnsMargins({
       }
       const birthBaseStamp = formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel);
       const noonTag = currentNatalChart?.timeUnknown ? " \u00b7 Noon Chart" : "";
+      const firstPrefix = currentBirthFirstName ? `${currentBirthFirstName} \u00b7 ` : "";
       foundPill.innerHTML = `
-        <div class="natal-foundation-main">&#x25C6; YOUR FIXED BIRTH CHART &middot; ${escHtml(birthBaseStamp)}${escHtml(noonTag)}</div>
+        <div class="natal-foundation-main">&#x25C6; YOUR FIXED BIRTH CHART &middot; ${escHtml(firstPrefix)}${escHtml(birthBaseStamp)}${escHtml(noonTag)}</div>
         <div class="natal-foundation-note">Gold markers on the sky disc mark where the planets stood when you were born &middot; <span class="natal-foundation-cyan">&#x25CE; Cyan = Tonight&#x2019;s Live Sky</span></div>
       `;
     }

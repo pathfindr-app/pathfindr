@@ -71,6 +71,12 @@ test("index.html decouples Early Access & Birth Gate from the merch drawer with 
   assert.ok(html.includes("./assets/showcase/theme-cosmic-emerald.jpg"));
   assert.ok(html.includes("./assets/showcase/theme-sun.jpg"));
   assert.ok(html.includes("./assets/showcase/veils-triptych.jpg"));
+  assert.ok(html.includes("./assets/showcase/veil-veiled.jpg"));
+  assert.ok(html.includes("./assets/showcase/veil-stars.jpg"));
+  assert.ok(html.includes("More themes added regularly"));
+  assert.ok(html.includes("Up to 10 Birth Charts"));
+  assert.ok(html.includes('id="account-saved-charts-summary"'));
+  assert.ok(html.includes('id="btn-account-manage-charts"'));
   assert.ok(html.includes("../prints/assets/mockups/tarot-blender-duo-v2.jpg"));
   assert.ok(html.includes('id="upgrade-veil-scroll"'));
   assert.ok(html.includes('id="btn-upgrade-early-access-mobile"'));

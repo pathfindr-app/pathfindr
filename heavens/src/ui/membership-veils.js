@@ -18,13 +18,13 @@ export const PENDING_BIRTH_AUTH_STORAGE_KEY = "pathfindr_pending_birth_after_aut
 
 const FEATURE_LOCK_COPY = Object.freeze({
   all_finishes: {
-    context: "All 10 engraved antique & cosmic plate themes unlock with Early Access.",
+    context: "All 10 engraved antique & cosmic plate themes (with more added regularly) unlock with Early Access.",
   },
   all_veils: {
-    context: "All sky veils (Veiled, Stars, Planets & Focus) unlock with Early Access.",
+    context: "Full Tarot & sky veils (Veiled, Stars, Planets & Focus) unlock with Early Access.",
   },
   unlimited_profiles: {
-    context: "Your free account includes 1 personal birth chart. Save multiple birth charts with Early Access.",
+    context: "Your free account includes 1 personal birth chart. Save and track up to 10 birth charts for family & friends with Early Access.",
   },
   full_time_travel: {
     context: "Multi-day, 30-day & yearly time travel unlocks with Early Access.",
@@ -45,19 +45,19 @@ const FEATURE_LOCK_COPY = Object.freeze({
 
 export function describeLockedFeatureContext(lockInfo = null, getThemeMeta = null) {
   if (!lockInfo || typeof lockInfo !== "object") {
-    return "One quiet pass unlocks every engraved plate theme, multiple saved birth charts, and lifetime store savings.";
+    return "One quiet pass unlocks all 10 engraved plate themes (more added regularly), up to 10 saved birth charts, full Tarot veils, and 10% lifetime store savings.";
   }
   if (lockInfo.presetId) {
     const meta = typeof getThemeMeta === "function" ? getThemeMeta(lockInfo.presetId) : null;
     const themeName = lockInfo.label || meta?.fullLabel || meta?.name || "This plate theme";
-    return `${themeName} is part of Early Access — unlock all 10 engraved themes forever.`;
+    return `${themeName} is part of Early Access — unlock all 10 engraved themes (more added regularly) forever.`;
   }
   if (typeof lockInfo.reason === "string" && lockInfo.reason.trim()) {
     return lockInfo.reason.trim();
   }
   const presetCopy = FEATURE_LOCK_COPY[lockInfo.featureKey];
   if (presetCopy?.context) return presetCopy.context;
-  return "One quiet pass unlocks every engraved plate theme, multiple saved birth charts, and lifetime store savings.";
+  return "One quiet pass unlocks all 10 engraved plate themes (more added regularly), up to 10 saved birth charts, full Tarot veils, and 10% lifetime store savings.";
 }
 
 function getAuth() {
@@ -146,6 +146,7 @@ export function createHeavensMembershipVeils({
   const upgradeRestoreMobileBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore-mobile");
   const upgradeStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-status");
   const upgradePlateBtns = Array.from(upgradeVeilEl?.querySelectorAll("[data-veil-preset]") || []);
+  const upgradeVeilPreviewBtns = Array.from(upgradeVeilEl?.querySelectorAll("[data-veil-preview-src]") || []);
   const upgradeSpotlightImg = upgradeVeilEl?.querySelector("#upgrade-spotlight-img");
   const upgradeSpotlightName = upgradeVeilEl?.querySelector("#upgrade-spotlight-name");
   const upgradeSpotlightNote = upgradeVeilEl?.querySelector("#upgrade-spotlight-note");
@@ -210,6 +211,7 @@ export function createHeavensMembershipVeils({
 
   function selectShowcasePlate(presetId, { updateContext = false } = {}) {
     if (!upgradePlateBtns.length) return;
+    for (const vBtn of upgradeVeilPreviewBtns) vBtn.classList.remove("is-active");
     const match =
       upgradePlateBtns.find((btn) => btn.dataset.veilPreset === presetId) ||
       upgradePlateBtns.find((btn) => btn.dataset.veilPreset === "GILDED_OBSIDIAN") ||
@@ -232,13 +234,37 @@ export function createHeavensMembershipVeils({
     }
     if (upgradeSpotlightNote) {
       upgradeSpotlightNote.textContent = isFree
-        ? "Included free with every sky — unlock 9 more engraved finishes forever."
-        : "Unlocked with Early Access — switch freely across all 10 finishes forever.";
+        ? "Included free with every sky — unlock 9 more engraved finishes (more added regularly)."
+        : "Unlocked with Early Access — all 10 finishes forever, with more themes added regularly.";
     }
     if (updateContext && upgradeContextEl) {
       upgradeContextEl.textContent = isFree
-        ? `${label} is included free — unlock all 9 remaining engraved plate finishes forever.`
-        : `${label} is part of Early Access — unlock all 10 engraved themes forever.`;
+        ? `${label} is included free — unlock all 9 remaining engraved plate finishes (more added regularly).`
+        : `${label} is part of Early Access — unlock all 10 engraved themes (more added regularly) forever.`;
+    }
+  }
+
+  function selectTarotVeilPreview(btn) {
+    if (!btn) return;
+    for (const pBtn of upgradePlateBtns) {
+      pBtn.classList.remove("is-selected");
+      pBtn.setAttribute("aria-pressed", "false");
+    }
+    for (const vBtn of upgradeVeilPreviewBtns) {
+      vBtn.classList.toggle("is-active", vBtn === btn);
+    }
+    const src = btn.dataset.veilPreviewSrc || "";
+    const label = btn.dataset.veilPreviewLabel || "Tarot Sky Veil";
+    const note = btn.dataset.veilPreviewNote || "";
+    if (upgradeSpotlightImg && src) {
+      upgradeSpotlightImg.src = src;
+      upgradeSpotlightImg.alt = `${label} full engraved Tarot plate`;
+    }
+    if (upgradeSpotlightName) upgradeSpotlightName.textContent = label;
+    if (upgradeSpotlightNote && note) upgradeSpotlightNote.textContent = note;
+    if (upgradeContextEl && note) upgradeContextEl.textContent = `${label}: ${note}`;
+    if (upgradeScrollEl && typeof window !== "undefined" && window.innerWidth <= 1039) {
+      upgradeScrollEl.scrollTo?.({ top: 0, behavior: "smooth" });
     }
   }
 
@@ -460,6 +486,12 @@ export function createHeavensMembershipVeils({
     });
   }
 
+  for (const veilBtn of upgradeVeilPreviewBtns) {
+    veilBtn.addEventListener("click", () => {
+      selectTarotVeilPreview(veilBtn);
+    });
+  }
+
   upgradeEmailToggleBtn?.addEventListener("click", () => {
     const next = !upgradeEmailExpanded;
     setUpgradeEmailExpanded(next);
@@ -476,7 +508,7 @@ export function createHeavensMembershipVeils({
   birthUpgradeLinkBtn?.addEventListener("click", () => {
     openUpgrade({
       featureKey: "all_finishes",
-      reason: "Early Access unlocks all 10 plate themes, multiple saved birth charts, and 10% lifetime store savings.",
+      reason: "Early Access unlocks all 10 plate themes (more added regularly), up to 10 saved birth charts, and 10% lifetime store savings.",
     });
   });
 

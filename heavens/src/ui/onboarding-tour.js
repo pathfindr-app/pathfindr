@@ -43,8 +43,10 @@ import {
 // ===========================================================================
 
 export const BIRTH_PROFILE_STORAGE_KEY = "pathfindr_heavens_birth_profile_v1";
+export const SAVED_CLIENTS_STORAGE_KEY = "pathfindr.heavens.savedClients.v1";
 export const ONBOARDING_STATE_STORAGE_KEY = "pathfindr_heavens_onboarding_v1";
 export const ONBOARDING_STATE_VERSION = 2;
+const MAX_SAVED_BIRTH_CHARTS_CEILING = 10;
 
 const FALLBACK_DEFAULT_LOCATION = Object.freeze({
   label: "Maui, Hawai\u02BBi",
@@ -176,7 +178,12 @@ export function normalizeBirthProfile(raw) {
     .trim()
     .slice(0, 40);
 
+  const chartId = typeof raw.chartId === "string"
+    ? raw.chartId.replace(/[\u0000-\u001F\u007F<>]/g, "").trim().slice(0, 64)
+    : "";
+
   return {
+    ...(chartId ? { chartId } : {}),
     firstName,
     dateStr,
     timeStr,
@@ -225,14 +232,316 @@ export function saveLocalBirthProfile(profile, storage) {
   }
 }
 
+function isStorageLike(candidate) {
+  return Boolean(
+    candidate &&
+    typeof candidate.getItem === "function" &&
+    typeof candidate.setItem === "function" &&
+    typeof candidate.removeItem === "function"
+  );
+}
+
+function fnv1aHex(input) {
+  let h = 0x811c9dc5;
+  const s = String(input || "");
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+function legacyBirthChartKey(chart) {
+  if (!chart || !chart.dateStr) return "";
+  const name = String(chart.firstName || "").trim().toLowerCase();
+  const date = String(chart.dateStr || "").trim();
+  const time = String(chart.timeStr || "12:00:00").slice(0, 5);
+  return `${name}|${date}|${time}`;
+}
+
+function buildStableChartId(chart, usedIds = null) {
+  const existingId = typeof chart?.chartId === "string" ? chart.chartId.trim() : "";
+  if (existingId && (!usedIds || !usedIds.has(existingId))) {
+    return existingId;
+  }
+  const seed = [
+    String(chart?.firstName || "").trim().toLowerCase(),
+    String(chart?.dateStr || "").trim(),
+    String(chart?.timeStr || "12:00:00").slice(0, 8),
+    Number.isFinite(Number(chart?.latDeg)) ? Number(chart.latDeg).toFixed(3) : "",
+    Number.isFinite(Number(chart?.lonDeg)) ? Number(chart.lonDeg).toFixed(3) : "",
+    String(chart?.label || "").trim().toLowerCase(),
+  ].join("|");
+  const base = `chart_${fnv1aHex(seed)}`;
+  if (!usedIds || !usedIds.has(base)) return base;
+  let suffix = 2;
+  while (usedIds.has(`${base}_${suffix}`)) suffix += 1;
+  return `${base}_${suffix}`;
+}
+
+function writeSavedBirthChartsList(list, store) {
+  if (!store) return;
+  try {
+    if (Array.isArray(list) && list.length > 0) {
+      store.setItem(SAVED_CLIENTS_STORAGE_KEY, JSON.stringify(list));
+    } else {
+      store.removeItem(SAVED_CLIENTS_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 /**
- * Cleanly erase BOTH local birth profile and onboarding state from device storage.
+ * Load all saved on-device birth charts, auto-migrating & deduplicating
+ * `BIRTH_PROFILE_STORAGE_KEY` + `SAVED_CLIENTS_STORAGE_KEY`, assigning stable
+ * `chartId`s, ensuring the active personal local chart is included, and capping cleanly.
+ */
+export function loadSavedBirthCharts(storageOrOptions, maybeOptions = {}) {
+  const explicitStorage = isStorageLike(storageOrOptions)
+    ? storageOrOptions
+    : (storageOrOptions && typeof storageOrOptions === "object" ? storageOrOptions.storage : undefined);
+  const opts = isStorageLike(storageOrOptions)
+    ? (maybeOptions || {})
+    : (storageOrOptions && typeof storageOrOptions === "object" ? storageOrOptions : {});
+  const cap = Math.max(1, Number(opts.maxCharts) || MAX_SAVED_BIRTH_CHARTS_CEILING);
+  const store = resolveStorage(explicitStorage);
+  if (!store) return [];
+
+  let rawList = [];
+  let rawSerialized = null;
+  try {
+    rawSerialized = store.getItem(SAVED_CLIENTS_STORAGE_KEY);
+    const parsed = rawSerialized ? JSON.parse(rawSerialized) : [];
+    if (Array.isArray(parsed)) rawList = parsed;
+  } catch {
+    rawList = [];
+  }
+
+  const activeLocal = loadLocalBirthProfile(store);
+  const hasPersonalLocal = Boolean(activeLocal && !activeLocal.isSample);
+
+  const deduped = [];
+  const usedIds = new Set();
+  const seenLegacyKeys = new Set();
+  let needsPersistList = false;
+
+  const pushEntry = (rawEntry, { prepend = false } = {}) => {
+    const norm = normalizeBirthProfile(rawEntry);
+    if (!norm || norm.isSample) {
+      needsPersistList = true;
+      return null;
+    }
+    const legKey = legacyBirthChartKey(norm);
+    const existingById = norm.chartId ? deduped.find((c) => c.chartId === norm.chartId) : null;
+    if (existingById) {
+      needsPersistList = true;
+      return existingById;
+    }
+    if (legKey && seenLegacyKeys.has(legKey)) {
+      needsPersistList = true;
+      return deduped.find((c) => legacyBirthChartKey(c) === legKey) || null;
+    }
+    const stableId = buildStableChartId(norm, usedIds);
+    if (norm.chartId !== stableId) {
+      needsPersistList = true;
+    }
+    const canonical = {
+      ...norm,
+      chartId: stableId,
+      isSample: false,
+    };
+    usedIds.add(stableId);
+    if (legKey) seenLegacyKeys.add(legKey);
+    if (prepend) deduped.unshift(canonical);
+    else deduped.push(canonical);
+    return canonical;
+  };
+
+  for (const item of rawList) {
+    pushEntry(item);
+  }
+
+  if (hasPersonalLocal) {
+    const activeLegKey = legacyBirthChartKey(activeLocal);
+    const matched = deduped.find(
+      (c) => (activeLocal.chartId && c.chartId === activeLocal.chartId)
+        || (activeLegKey && legacyBirthChartKey(c) === activeLegKey)
+    );
+    if (matched) {
+      if (activeLocal.chartId !== matched.chartId) {
+        saveLocalBirthProfile({ ...activeLocal, chartId: matched.chartId, isSample: false }, store);
+      }
+    } else {
+      const migrated = pushEntry(activeLocal, { prepend: true });
+      needsPersistList = true;
+      if (migrated && activeLocal.chartId !== migrated.chartId) {
+        saveLocalBirthProfile(migrated, store);
+      }
+    }
+  }
+
+  if (deduped.length > cap) {
+    deduped.length = cap;
+    needsPersistList = true;
+  }
+
+  const nextSerialized = deduped.length > 0 ? JSON.stringify(deduped) : null;
+  if (needsPersistList || (nextSerialized !== rawSerialized && (deduped.length > 0 || rawSerialized != null))) {
+    writeSavedBirthChartsList(deduped, store);
+  }
+
+  return deduped;
+}
+
+/**
+ * Create or edit a saved birth chart in-place without duplicates, enforcing `maxCharts`.
+ * Returns `{ ok, reason, chart, charts }`.
+ */
+export function upsertSavedBirthChart(
+  chart,
+  { maxCharts = MAX_SAVED_BIRTH_CHARTS_CEILING, activeChartId = null, storage = undefined } = {}
+) {
+  const store = resolveStorage(storage);
+  const cap = Math.max(1, Number(maxCharts) || MAX_SAVED_BIRTH_CHARTS_CEILING);
+  const existing = loadSavedBirthCharts(store);
+  const normalized = normalizeBirthProfile(chart ? { ...chart, isSample: false } : null);
+  if (!normalized) {
+    return { ok: false, reason: "invalid_chart", chart: null, charts: existing };
+  }
+
+  const matchId = (typeof activeChartId === "string" && activeChartId.trim())
+    ? activeChartId.trim()
+    : (normalized.chartId || null);
+
+  let idx = -1;
+  if (matchId) {
+    idx = existing.findIndex((c) => c.chartId === matchId);
+  }
+  if (idx === -1 && !activeChartId) {
+    const legKey = legacyBirthChartKey(normalized);
+    if (legKey) {
+      idx = existing.findIndex((c) => legacyBirthChartKey(c) === legKey);
+    }
+  }
+
+  if (idx >= 0) {
+    const preservedId = existing[idx].chartId || buildStableChartId(normalized);
+    const updated = {
+      ...normalized,
+      chartId: preservedId,
+      isSample: false,
+    };
+    const nextList = [];
+    const seenKeys = new Set();
+    for (let i = 0; i < existing.length; i++) {
+      const entry = i === idx ? updated : existing[i];
+      const legKey = legacyBirthChartKey(entry);
+      if (i !== idx && legKey && legKey === legacyBirthChartKey(updated)) {
+        continue;
+      }
+      if (legKey && seenKeys.has(legKey)) continue;
+      if (legKey) seenKeys.add(legKey);
+      nextList.push(entry);
+    }
+    writeSavedBirthChartsList(nextList, store);
+    saveLocalBirthProfile(updated, store);
+    return { ok: true, reason: "updated", chart: updated, charts: nextList };
+  }
+
+  if (existing.length >= cap) {
+    return { ok: false, reason: "limit_reached", chart: null, charts: existing };
+  }
+
+  const usedIds = new Set(existing.map((c) => c.chartId).filter(Boolean));
+  const created = {
+    ...normalized,
+    chartId: buildStableChartId(normalized, usedIds),
+    isSample: false,
+  };
+  const nextList = [...existing, created];
+  writeSavedBirthChartsList(nextList, store);
+  saveLocalBirthProfile(created, store);
+  return { ok: true, reason: "created", chart: created, charts: nextList };
+}
+
+/**
+ * Remove a saved birth chart by `chartId` or legacy key/object.
+ * If the currently active local chart was deleted, falls back cleanly to the next remaining chart or `null`.
+ */
+export function deleteSavedBirthChart(chartIdOrChart, storage) {
+  const store = resolveStorage(storage);
+  const existing = loadSavedBirthCharts(store);
+  if (!chartIdOrChart) {
+    const active = loadLocalBirthProfile(store);
+    return { removed: false, charts: existing, nextActive: active && !active.isSample ? active : (existing[0] || null) };
+  }
+
+  const isMatch = (entry) => {
+    if (!entry) return false;
+    if (typeof chartIdOrChart === "string") {
+      const target = chartIdOrChart.trim();
+      return entry.chartId === target || legacyBirthChartKey(entry) === target;
+    }
+    if (typeof chartIdOrChart === "object") {
+      if (chartIdOrChart.chartId && entry.chartId) {
+        return entry.chartId === chartIdOrChart.chartId;
+      }
+      return legacyBirthChartKey(entry) === legacyBirthChartKey(chartIdOrChart);
+    }
+    return false;
+  };
+
+  const remaining = existing.filter((c) => !isMatch(c));
+  const removed = remaining.length !== existing.length;
+  writeSavedBirthChartsList(remaining, store);
+
+  const activeLocal = loadLocalBirthProfile(store);
+  const activeStillExists = activeLocal && !activeLocal.isSample
+    ? remaining.find(
+        (c) => (activeLocal.chartId && c.chartId === activeLocal.chartId)
+          || legacyBirthChartKey(c) === legacyBirthChartKey(activeLocal)
+      )
+    : null;
+
+  let nextActive = null;
+  if (activeStillExists && !isMatch(activeLocal)) {
+    nextActive = activeStillExists;
+  } else if (remaining.length > 0) {
+    nextActive = remaining[0];
+    saveLocalBirthProfile(nextActive, store);
+  } else {
+    nextActive = null;
+    try { store?.removeItem?.(BIRTH_PROFILE_STORAGE_KEY); } catch {}
+  }
+
+  return { removed, charts: remaining, nextActive };
+}
+
+/**
+ * Clear BOTH `BIRTH_PROFILE_STORAGE_KEY` and `SAVED_CLIENTS_STORAGE_KEY` from local storage.
+ */
+export function clearAllSavedBirthCharts(storage) {
+  const store = resolveStorage(storage);
+  if (!store) return false;
+  try {
+    store.removeItem(BIRTH_PROFILE_STORAGE_KEY);
+    store.removeItem(SAVED_CLIENTS_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Cleanly erase local birth profiles, saved charts, and onboarding state from device storage.
  */
 export function clearLocalBirthProfile(storage) {
   const store = resolveStorage(storage);
   if (!store) return false;
   try {
     store.removeItem(BIRTH_PROFILE_STORAGE_KEY);
+    store.removeItem(SAVED_CLIENTS_STORAGE_KEY);
     store.removeItem(ONBOARDING_STATE_STORAGE_KEY);
     return true;
   } catch {
@@ -849,6 +1158,8 @@ export function createOnboardingTourController(options = {}) {
     onClearLocalBirthProfile = null,
     getActiveBirthProfile = null,
     getSavedCharts = null,
+    getMaxSavedCharts = null,
+    onRequestAddChart = null,
     onSaveNewChart = null,
     onSelectSavedChart = null,
     onDeleteSavedChart = null,
@@ -900,6 +1211,7 @@ export function createOnboardingTourController(options = {}) {
   let replayTourAfterBirth = true;
   let launchPersonalGuideAfterBirth = false;
   let birthModalMode = "first"; // "first" | "edit" | "add"
+  let editingChartId = null;
   let openedFromWelcome = false;
   let samplePillDismissedSession = false;
   let selectedLocation = null;
@@ -1838,9 +2150,49 @@ export function createOnboardingTourController(options = {}) {
     placeMetaEl.classList.add("is-resolved");
   }
 
+  function ensureSavedChartsStripStyles() {
+    if (typeof document === "undefined" || !document.head) return;
+    if (document.getElementById("ob-saved-charts-styles")) return;
+    const style = document.createElement("style");
+    style.id = "ob-saved-charts-styles";
+    style.textContent = `
+      .ob-charts-counter {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-muted, rgba(226, 212, 180, 0.72));
+        padding-right: 8px;
+        margin-right: 2px;
+        border-right: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+        white-space: nowrap;
+      }
+      .ob-chart-add-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .ob-charts-limit-note {
+        flex-basis: 100%;
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 12px;
+        font-style: italic;
+        color: var(--ink-muted, rgba(226, 212, 180, 0.78));
+        margin-top: 2px;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   function renderSavedChartsStrip() {
     if (!birthChartsStripEl) return;
-    const savedCharts = typeof getSavedCharts === "function" ? (getSavedCharts() || []) : [];
+    ensureSavedChartsStripStyles();
+    const savedCharts = typeof getSavedCharts === "function"
+      ? (getSavedCharts() || [])
+      : loadSavedBirthCharts(storage);
+    const maxCharts = Math.max(
+      1,
+      typeof getMaxSavedCharts === "function" ? Number(getMaxSavedCharts()) || MAX_SAVED_BIRTH_CHARTS_CEILING : MAX_SAVED_BIRTH_CHARTS_CEILING
+    );
     const active = typeof getActiveBirthProfile === "function" ? getActiveBirthProfile() : loadLocalBirthProfile(storage);
     const hasPersonal = Boolean(active && !active.isSample);
     const showStrip = birthModalMode === "edit" || birthModalMode === "add" || savedCharts.length > 0 || hasPersonal;
@@ -1849,15 +2201,41 @@ export function createOnboardingTourController(options = {}) {
 
     birthChartsStripEl.innerHTML = "";
     const seenKeys = new Set();
-    const chartKey = (c) => `${String(c?.firstName || "").trim().toLowerCase()}|${c?.dateStr || ""}|${String(c?.timeStr || "").slice(0, 5)}`;
+    const chartIdentity = (c) => (c?.chartId ? `id:${c.chartId}` : `leg:${legacyBirthChartKey(c)}`);
 
-    const addChartItem = (chart, { isRemovable = false } = {}) => {
-      if (!chart || !chart.dateStr) return;
-      const k = chartKey(chart);
-      if (seenKeys.has(k)) return;
-      seenKeys.add(k);
+    // Build deduplicated display list (canonical savedCharts first, then active local if somehow missing)
+    const displayCharts = [];
+    const registerChart = (c) => {
+      if (!c || !c.dateStr || c.isSample) return;
+      const idKey = chartIdentity(c);
+      const legKey = legacyBirthChartKey(c);
+      if (seenKeys.has(idKey) || (legKey && seenKeys.has(`leg:${legKey}`))) return;
+      seenKeys.add(idKey);
+      if (legKey) seenKeys.add(`leg:${legKey}`);
+      displayCharts.push(c);
+    };
+    for (const c of savedCharts) registerChart(c);
+    const localSaved = loadLocalBirthProfile(storage);
+    if (localSaved && !localSaved.isSample) registerChart(localSaved);
 
-      const isActive = birthModalMode !== "add" && active && !active.isSample && chartKey(active) === k;
+    const savedCount = displayCharts.length;
+    const counterEl = document.createElement("span");
+    counterEl.className = "ob-charts-counter";
+    counterEl.textContent = maxCharts > 1
+      ? `${savedCount} / ${maxCharts} saved`
+      : `${Math.min(savedCount, 1)} / 1 saved`;
+    birthChartsStripEl.appendChild(counterEl);
+
+    const isChartSelected = (chart) => {
+      if (birthModalMode === "add") return false;
+      if (editingChartId && chart.chartId) return chart.chartId === editingChartId;
+      if (!active || active.isSample) return false;
+      if (active.chartId && chart.chartId) return active.chartId === chart.chartId;
+      return legacyBirthChartKey(active) === legacyBirthChartKey(chart);
+    };
+
+    for (const chart of displayCharts) {
+      const isActive = isChartSelected(chart);
       const itemWrap = document.createElement("span");
       itemWrap.className = `ob-chart-chip${isActive ? " is-active" : ""}`;
 
@@ -1869,6 +2247,7 @@ export function createOnboardingTourController(options = {}) {
       btn.setAttribute("aria-pressed", String(isActive));
       btn.addEventListener("click", () => {
         birthModalMode = "edit";
+        editingChartId = chart.chartId || null;
         if (typeof onSelectSavedChart === "function") {
           onSelectSavedChart(chart);
         }
@@ -1877,7 +2256,7 @@ export function createOnboardingTourController(options = {}) {
       });
       itemWrap.appendChild(btn);
 
-      if (isRemovable && typeof onDeleteSavedChart === "function") {
+      if (typeof onDeleteSavedChart === "function" || storage !== null) {
         const del = document.createElement("button");
         del.type = "button";
         del.className = "ob-chart-chip-del";
@@ -1886,35 +2265,73 @@ export function createOnboardingTourController(options = {}) {
         del.textContent = "\u00d7";
         del.addEventListener("click", (e) => {
           e.stopPropagation();
-          onDeleteSavedChart(chart);
-          renderSavedChartsStrip();
+          const delRes = typeof onDeleteSavedChart === "function"
+            ? onDeleteSavedChart(chart)
+            : deleteSavedBirthChart(chart.chartId || chart, storage);
+          const nextActive = delRes && typeof delRes === "object" ? delRes.nextActive : null;
+          const remainingCount = Array.isArray(delRes?.charts)
+            ? delRes.charts.length
+            : (typeof getSavedCharts === "function" ? (getSavedCharts() || []).length : loadSavedBirthCharts(storage).length);
+
+          if (isActive || (editingChartId && chart.chartId === editingChartId)) {
+            if (nextActive && !nextActive.isSample) {
+              birthModalMode = "edit";
+              editingChartId = nextActive.chartId || null;
+              populateBirthForm({ prefillSaved: true, profileOverride: nextActive });
+            } else if (remainingCount === 0) {
+              birthModalMode = "first";
+              editingChartId = null;
+              populateBirthForm({ prefillSaved: false });
+            }
+          }
+          syncBirthModalModeChrome();
         });
         itemWrap.appendChild(del);
       }
 
       birthChartsStripEl.appendChild(itemWrap);
-    };
-
-    const localSaved = loadLocalBirthProfile(storage);
-    if (localSaved && !localSaved.isSample) {
-      addChartItem(localSaved, { isRemovable: false });
-    }
-    for (const c of savedCharts) {
-      addChartItem(c, { isRemovable: true });
     }
 
+    const atTenCap = maxCharts === MAX_SAVED_BIRTH_CHARTS_CEILING && savedCount >= maxCharts;
     const addBtn = document.createElement("button");
     addBtn.type = "button";
     addBtn.className = `ob-chart-add-btn${birthModalMode === "add" ? " is-active" : ""}`;
     addBtn.textContent = "+ Add Chart";
-    addBtn.title = "Enter a new person\u2019s birth details";
+    addBtn.disabled = atTenCap;
+    addBtn.title = atTenCap
+      ? "10 / 10 saved \u2014 remove a chart to add another"
+      : "Enter a new person\u2019s birth details";
     addBtn.addEventListener("click", () => {
+      if (atTenCap) {
+        showFormError("10 / 10 saved \u2014 remove a chart to add another", { isNotice: true });
+        return;
+      }
+      if (typeof onRequestAddChart === "function") {
+        const allowed = onRequestAddChart({ count: savedCount, maxCharts });
+        if (allowed === false) return;
+      } else if (savedCount >= maxCharts) {
+        showFormError(
+          maxCharts === MAX_SAVED_BIRTH_CHARTS_CEILING
+            ? "10 / 10 saved \u2014 remove a chart to add another"
+            : `${savedCount} / ${maxCharts} saved \u2014 remove a chart or upgrade to add another.`,
+          { isNotice: true }
+        );
+        return;
+      }
       birthModalMode = "add";
+      editingChartId = null;
       syncBirthModalModeChrome();
       populateBirthForm({ prefillSaved: false });
       firstNameInputEl?.focus();
     });
     birthChartsStripEl.appendChild(addBtn);
+
+    if (atTenCap) {
+      const limitNote = document.createElement("span");
+      limitNote.className = "ob-charts-limit-note";
+      limitNote.textContent = "10 / 10 saved \u2014 remove a chart to add another";
+      birthChartsStripEl.appendChild(limitNote);
+    }
   }
 
   function syncBirthModalModeChrome() {
@@ -1971,6 +2388,7 @@ export function createOnboardingTourController(options = {}) {
     const hasPersonal = Boolean(saved && !saved.isSample);
 
     if (hasPersonal && birthModalMode !== "add") {
+      editingChartId = saved.chartId || null;
       if (firstNameInputEl) firstNameInputEl.value = String(saved.firstName || "");
       dateInputEl.value = saved.dateStr;
       dateInputEl._cdpController?.syncFromInput?.();
@@ -1991,6 +2409,7 @@ export function createOnboardingTourController(options = {}) {
       locationPicker?.setLocation?.(selectedLocation, { autoZoom: true });
       if (eraseDataBtnEl) eraseDataBtnEl.hidden = false;
     } else {
+      editingChartId = null;
       if (firstNameInputEl) firstNameInputEl.value = "";
       const defaultDate = "1995-06-15";
       dateInputEl.value = defaultDate;
@@ -2124,7 +2543,8 @@ export function createOnboardingTourController(options = {}) {
 
       const tz = resolveTimezoneForDate(resolvedLoc.ianaTz || null, dateStr, resolvedLoc.lonDeg, timeStr);
 
-      const profile = normalizeBirthProfile({
+      let profile = normalizeBirthProfile({
+        ...(birthModalMode === "edit" && editingChartId ? { chartId: editingChartId } : {}),
         firstName,
         dateStr,
         timeStr,
@@ -2145,10 +2565,69 @@ export function createOnboardingTourController(options = {}) {
         return;
       }
 
-      if (birthModalMode === "add" && typeof onSaveNewChart === "function") {
-        await onSaveNewChart(profile);
+      const maxCharts = Math.max(
+        1,
+        typeof getMaxSavedCharts === "function" ? Number(getMaxSavedCharts()) || MAX_SAVED_BIRTH_CHARTS_CEILING : MAX_SAVED_BIRTH_CHARTS_CEILING
+      );
+
+      if (birthModalMode === "add") {
+        if (typeof onSaveNewChart === "function") {
+          const saveRes = await onSaveNewChart(profile);
+          if (saveRes && saveRes.ok === false) {
+            if (saveRes.reason === "limit_reached") {
+              showFormError(
+                saveRes.message || "10 / 10 saved \u2014 remove a chart to add another",
+                { isNotice: true }
+              );
+              renderSavedChartsStrip();
+            }
+            return;
+          }
+          if (saveRes && saveRes.chart) {
+            profile = saveRes.chart;
+            editingChartId = profile.chartId || null;
+          }
+        } else {
+          const upRes = upsertSavedBirthChart(profile, { maxCharts, storage });
+          if (!upRes.ok) {
+            if (upRes.reason === "limit_reached") {
+              showFormError("10 / 10 saved \u2014 remove a chart to add another", { isNotice: true });
+              renderSavedChartsStrip();
+            }
+            return;
+          }
+          profile = upRes.chart;
+          editingChartId = profile.chartId || null;
+          if (typeof onApplyBirthProfile === "function") {
+            try { await onApplyBirthProfile(profile); } catch {}
+          }
+        }
       } else {
-        saveLocalBirthProfile(profile, storage);
+        const activeNow = typeof getActiveBirthProfile === "function"
+          ? getActiveBirthProfile()
+          : loadLocalBirthProfile(storage);
+        const fallbackEditId = birthModalMode === "edit"
+          ? (editingChartId || (activeNow && !activeNow.isSample ? activeNow.chartId : null))
+          : (activeNow && !activeNow.isSample ? activeNow.chartId : null);
+        let upRes = upsertSavedBirthChart(profile, {
+          maxCharts,
+          activeChartId: fallbackEditId,
+          storage,
+        });
+        if (!upRes.ok && upRes.reason === "limit_reached" && upRes.charts.length > 0) {
+          // Editing/casting personal chart when already at Free cap updates existing personal chart in-place
+          upRes = upsertSavedBirthChart(profile, {
+            maxCharts,
+            activeChartId: upRes.charts[0].chartId,
+            storage,
+          });
+        }
+        if (upRes.ok && upRes.chart) {
+          profile = upRes.chart;
+          editingChartId = profile.chartId || null;
+        } else {
+          saveLocalBirthProfile(profile, storage);
+        }
         saveOnboardingState(
           {
             completed: !replayTourAfterBirth,
@@ -2204,6 +2683,8 @@ export function createOnboardingTourController(options = {}) {
 
     clearLocalBirthProfile(storage);
     eraseConfirmPending = false;
+    editingChartId = null;
+    birthModalMode = "first";
     populateBirthForm({ prefillSaved: false });
     if (typeof onClearLocalBirthProfile === "function") {
       try {
@@ -2212,6 +2693,7 @@ export function createOnboardingTourController(options = {}) {
         // Non-fatal
       }
     }
+    syncBirthModalModeChrome();
     syncSampleBanner();
     showFormError("All local birth data has been erased from this device.", { isNotice: true });
   }
@@ -3560,9 +4042,11 @@ export function createOnboardingTourController(options = {}) {
     launchPersonalGuideAfterBirth = Boolean(launchPersonalGuide);
     openedFromWelcome = Boolean(startAtWelcome && !launchPersonalGuideAfterBirth);
 
-    const saved = loadLocalBirthProfile(storage);
+    const savedList = loadSavedBirthCharts(storage);
+    const saved = loadLocalBirthProfile(storage) || savedList[0] || null;
     const hasPersonal = Boolean(saved && !saved.isSample);
     birthModalMode = mode || (prefillSaved && hasPersonal ? "edit" : "first");
+    editingChartId = birthModalMode === "add" ? null : (hasPersonal ? (saved.chartId || null) : null);
 
     syncBirthModalModeChrome();
     populateBirthForm({ prefillSaved: birthModalMode !== "add" && (prefillSaved || birthModalMode === "edit") });
@@ -3692,6 +4176,7 @@ export function createOnboardingTourController(options = {}) {
     isOpen,
     isUsingSampleProfile,
     syncSampleBanner,
+    syncSavedCharts: renderSavedChartsStrip,
     destroy,
   };
 }

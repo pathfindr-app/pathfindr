@@ -15,7 +15,7 @@
  *     so offline / sandboxed WebGL sessions never throw errors.
  */
 
-import { HEAVENS_PRICING } from "./entitlements.js";
+import { HEAVENS_PRICING, getMaxSavedBirthCharts } from "./entitlements.js";
 
 /**
  * Render the minimalist archival geometric astrolabe & crescent emblem SVG
@@ -53,6 +53,8 @@ export function createHeavensAccountDrawer({
   onOpenTiers = null,
   onProfileLoaded = null,
   onAuthChange = null,
+  getSavedChartsCount = null,
+  onManageBirthCharts = null,
 } = {}) {
   if (!drawerEl) {
     return { open() {}, close() {}, isOpen: () => false, sync() {} };
@@ -73,6 +75,8 @@ export function createHeavensAccountDrawer({
 
   const userSummaryEl = drawerEl.querySelector("#account-user-summary");
   const tierSummaryEl = drawerEl.querySelector("#account-tier-summary");
+  const savedChartsSummaryEl = drawerEl.querySelector("#account-saved-charts-summary");
+  const btnManageCharts = drawerEl.querySelector("#btn-account-manage-charts");
   const signedOutBlock = drawerEl.querySelector("#account-signed-out-block");
   const signedInBlock = drawerEl.querySelector("#account-signed-in-block");
   const btnApple = drawerEl.querySelector("#btn-account-apple");
@@ -150,6 +154,13 @@ export function createHeavensAccountDrawer({
     }
     if (tierSummaryEl) {
       tierSummaryEl.textContent = `Membership: ${tierMeta.name} (${tierMeta.priceLabel || tierMeta.monthlyLabel})`;
+    }
+    if (savedChartsSummaryEl) {
+      const count = typeof getSavedChartsCount === "function" ? Math.max(0, Number(getSavedChartsCount()) || 0) : 0;
+      const maxCharts = getMaxSavedBirthCharts(entitlements);
+      savedChartsSummaryEl.textContent = maxCharts > 1
+        ? `Saved Birth Charts: ${count} / ${maxCharts} on this device`
+        : `Saved Birth Charts: ${count} / ${maxCharts} (Free)`;
     }
     if (signedOutBlock) signedOutBlock.hidden = Boolean(user);
     if (signedInBlock) signedInBlock.hidden = !user;
@@ -447,6 +458,11 @@ export function createHeavensAccountDrawer({
     if (typeof onOpenTiers === "function") onOpenTiers();
   });
 
+  btnManageCharts?.addEventListener("click", () => {
+    setOpen(false);
+    if (typeof onManageBirthCharts === "function") onManageBirthCharts();
+  });
+
   btnPrivacySettings?.addEventListener("click", () => {
     setOpen(false);
     if (typeof window !== "undefined" && typeof window.PathfindrConsent?.showPreferences === "function") {
@@ -537,12 +553,16 @@ export function createHeavensAccountDrawer({
           } else if (event === "AUTH_ERROR" && payload?.error) {
             setStatus(payload.error);
           } else if (event === "PROFILE_LOADED") {
-            const hasFull = Boolean(auth.hasHeavensFullFolio?.());
-            const hasOracle = Boolean(auth.hasHeavensDailyOracle?.());
-            if (hasFull || hasOracle) {
+            const loadedProfile = payload?.profile || auth.currentProfile || null;
+            if (typeof entitlements?.syncFromServerProfile === "function") {
+              entitlements.syncFromServerProfile(loadedProfile, { source: "profile_sync" });
+            } else {
+              const hasFull = Boolean(auth.hasHeavensFullFolio?.());
+              const hasOracle = Boolean(auth.hasHeavensDailyOracle?.());
               entitlements?.applyPaymentsEntitlementResult?.(
                 { hasFullFolio: hasFull, hasDailyOracle: hasOracle },
-                "profile_sync"
+                "profile_sync",
+                { authoritative: true }
               );
             }
             const consentState = window.PathfindrConsent?.getState?.();

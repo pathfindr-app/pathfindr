@@ -120,6 +120,7 @@ import {
 import {
   createEntitlementController,
   createPwaController,
+  getMaxSavedBirthCharts,
 } from "./ui/entitlements.js";
 import { createHeavensCommerceStudio } from "./ui/commerce-studio.js";
 import { createHeavensAccountDrawer } from "./ui/account-drawer.js";
@@ -151,11 +152,16 @@ import {
 } from "./ui/guided-instrument-collar.js";
 import { initHeavensAnalytics } from "./ui/analytics.js";
 import {
+  SAVED_CLIENTS_STORAGE_KEY,
+  clearAllSavedBirthCharts,
   clearLocalBirthProfile,
   createOnboardingTourController,
+  deleteSavedBirthChart,
   loadLocalBirthProfile,
+  loadSavedBirthCharts,
   saveLocalBirthProfile,
   shouldAutoLaunchOnboarding,
+  upsertSavedBirthChart,
 } from "./ui/onboarding-tour.js";
 import {
   LEDA_SESSION_MODES,
@@ -1184,6 +1190,9 @@ async function main() {
     : (hasOffsetParam ? Math.max(0, Math.min(1440, initialOffsetParam)) : initialLiveClock.minuteOfDay);
   let lastMultiDayOffset = 0;
 
+  if (!isBenchmarkMode) {
+    loadSavedBirthCharts();
+  }
   const savedLocalBirth = isBenchmarkMode ? null : loadLocalBirthProfile();
   let isSampleBirthProfile = !savedLocalBirth || Boolean(savedLocalBirth.isSample);
   let birthProfile = savedLocalBirth
@@ -10992,13 +11001,13 @@ async function main() {
     onboardingController?.openBirthSetup({ replayTour: false, prefillSaved: true, launchPersonalGuide: true });
   });
 
-  // Showcase & Decoupled Client Profile Switcher (All 5 Personas: Rowan · Elena · Soren · Maren · Kenji + Unlimited Local Client Charts)
-  const SAVED_CLIENTS_KEY = "pathfindr.heavens.savedClients.v1";
+  // Showcase & Decoupled Client Profile Switcher (All 5 Personas: Rowan · Elena · Soren · Maren · Kenji + Up to 10 On-Device Birth Charts)
   const birthFirstNameInput = document.getElementById("birth-first-name");
   const natalShowcaseStripEl = document.getElementById("natal-showcase-strip");
   const guidedShowcaseSwitcherEl = document.querySelector(".guided-showcase-switcher");
   const btnSaveClientChart = document.getElementById("btn-save-client-chart");
   const savedClientChartsStripEl = document.getElementById("saved-client-charts-strip");
+  let heavensAccountRef = null;
 
   function formatShowcaseButtonTitle(persona, isGuided = false) {
     if (isGuided) {
@@ -11042,21 +11051,114 @@ async function main() {
   const guidedShowcaseBtns = Array.from(document.querySelectorAll("[data-guided-showcase]"));
 
   function loadSavedClientCharts() {
-    try {
-      const raw = localStorage.getItem(SAVED_CLIENTS_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.filter((c) => c && c.dateStr && c.firstName) : [];
-    } catch {
-      return [];
-    }
+    return loadSavedBirthCharts();
   }
 
-  function persistSavedClientCharts(list) {
-    try {
-      localStorage.setItem(SAVED_CLIENTS_KEY, JSON.stringify(list.slice(0, 24)));
-    } catch {
-      // Ignore storage quota errors
+  function ensureSavedClientStripStyles() {
+    if (typeof document === "undefined" || !document.head) return;
+    if (document.getElementById("saved-client-charts-styles")) return;
+    const style = document.createElement("style");
+    style.id = "saved-client-charts-styles";
+    style.textContent = `
+      .saved-client-charts-count {
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-muted, rgba(226, 212, 180, 0.72));
+        padding-right: 7px;
+        margin-right: 2px;
+        border-right: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+        white-space: nowrap;
+        align-self: center;
+      }
+      .saved-client-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+      }
+      .saved-client-chip-del {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--ink-muted, rgba(226, 212, 180, 0.64));
+        font-family: "EB Garamond", Georgia, serif;
+        font-size: 13px;
+        line-height: 1;
+        padding: 2px 4px;
+        cursor: pointer;
+        opacity: 0.65;
+        transition: opacity 140ms ease, color 140ms ease;
+      }
+      .saved-client-chip-del:hover,
+      .saved-client-chip-del:focus-visible {
+        opacity: 1;
+        color: var(--ink-cream, #f4ead2);
+        outline: none;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function canAddAnotherBirthChart({ showUi = true, closeBirthModalOnUpgrade = false } = {}) {
+    const maxCharts = getMaxSavedBirthCharts(heavensEntitlements);
+    const existing = loadSavedBirthCharts();
+    if (!heavensEntitlements.hasFeature("unlimited_profiles") && existing.length >= maxCharts) {
+      if (showUi) {
+        if (closeBirthModalOnUpgrade) onboardingController?.close?.();
+        requirePaidFeature("unlimited_profiles", {
+          reason: "saved_charts_limit",
+          savedCount: existing.length,
+          maxCharts,
+        });
+      }
+      return { ok: false, reason: "upgrade_required", count: existing.length, maxCharts };
     }
+    if (existing.length >= maxCharts) {
+      const msg = `${existing.length} / ${maxCharts} saved \u2014 remove a chart to add another`;
+      if (showUi) {
+        showShareToast(msg);
+      }
+      return { ok: false, reason: "limit_reached", message: msg, count: existing.length, maxCharts };
+    }
+    return { ok: true, count: existing.length, maxCharts };
+  }
+
+  function handleDeleteSavedBirthChart(chartObj) {
+    if (!chartObj) return { removed: false, charts: loadSavedBirthCharts(), nextActive: null };
+    const wasActive = !isSampleBirthProfile && (
+      (chartObj.chartId && birthProfile?.chartId && chartObj.chartId === birthProfile.chartId) ||
+      (String(birthProfile?.firstName || "").trim().toLowerCase() === String(chartObj.firstName || "").trim().toLowerCase()
+        && birthProfile?.dateStr === chartObj.dateStr
+        && String(birthProfile?.timeStr || "").slice(0, 5) === String(chartObj.timeStr || "").slice(0, 5))
+    );
+    const res = deleteSavedBirthChart(chartObj.chartId || chartObj);
+    if (wasActive) {
+      if (res.nextActive) {
+        if (birthFirstNameInput) birthFirstNameInput.value = res.nextActive.firstName || "";
+        applyBirthProfileUpdate(
+          { ...res.nextActive, isSample: false },
+          { isSample: false, persistLocal: true, skipServerSync: true }
+        );
+      } else {
+        if (birthFirstNameInput) birthFirstNameInput.value = "";
+        applyBirthProfileUpdate(
+          {
+            ...DEFAULT_BIRTH_PROFILE,
+            firstName: DEFAULT_BIRTH_PROFILE.firstName,
+            ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz,
+            isSample: true,
+            timeUnknown: Boolean(DEFAULT_BIRTH_PROFILE.timeUnknown),
+          },
+          { isSample: true, persistLocal: false, skipServerSync: true }
+        );
+      }
+    } else {
+      syncShowcaseAndClientPills(isSampleBirthProfile ? resolveActivePersonaId(birthProfile) : "");
+      heavensAccountRef?.sync?.();
+    }
+    soundEngine.play("tapSoft");
+    return res;
   }
 
   function syncShowcaseAndClientPills(activeId = "") {
@@ -11073,24 +11175,64 @@ async function main() {
       btn.setAttribute("aria-pressed", String(on));
     }
     if (!savedClientChartsStripEl) return;
+    ensureSavedClientStripStyles();
     const clients = loadSavedClientCharts();
+    const maxCharts = getMaxSavedBirthCharts(heavensEntitlements);
     savedClientChartsStripEl.hidden = clients.length === 0;
     savedClientChartsStripEl.innerHTML = "";
+    if (clients.length === 0) {
+      heavensAccountRef?.sync?.();
+      return;
+    }
+
+    const counter = document.createElement("span");
+    counter.className = "saved-client-charts-count";
+    counter.textContent = maxCharts > 1 ? `${clients.length} / ${maxCharts}` : `${Math.min(clients.length, 1)} / 1`;
+    counter.title = maxCharts > 1
+      ? `${clients.length} of ${maxCharts} saved birth charts on this device`
+      : `${Math.min(clients.length, 1)} of 1 saved birth chart (Free)`;
+    savedClientChartsStripEl.appendChild(counter);
+
     for (const c of clients) {
+      const isCur = !isSampleBirthProfile && Boolean(
+        (c.chartId && birthProfile?.chartId && c.chartId === birthProfile.chartId) ||
+        (String(birthProfile?.firstName || "").trim().toLowerCase() === String(c.firstName || "").trim().toLowerCase()
+          && birthProfile?.dateStr === c.dateStr
+          && String(birthProfile?.timeStr || "").slice(0, 5) === String(c.timeStr || "").slice(0, 5))
+      );
+      const chipWrap = document.createElement("span");
+      chipWrap.className = "saved-client-chip";
+
+      const displayLabel = String(c.firstName || c.titleLocation || c.dateStr).trim();
       const pill = document.createElement("button");
       pill.type = "button";
-      const isCur = Boolean(birthProfile?.firstName === c.firstName && birthProfile?.dateStr === c.dateStr && birthProfile?.timeStr === c.timeStr);
       pill.className = `natal-showcase-pill${isCur ? " is-active" : ""}`;
-      pill.textContent = c.firstName;
-      pill.title = `${c.firstName} · ${c.dateStr} · ${c.label || ""}`;
+      pill.textContent = displayLabel;
+      pill.title = `${displayLabel} \u00b7 ${c.dateStr} \u00b7 ${c.label || ""}`;
+      pill.setAttribute("aria-pressed", String(isCur));
       pill.addEventListener("click", () => {
-        applyBirthProfileUpdate({ ...c }, { isSample: false, persistLocal: true, skipServerSync: true });
+        applyBirthProfileUpdate({ ...c, isSample: false }, { isSample: false, persistLocal: true, skipServerSync: true });
         if (birthFirstNameInput) birthFirstNameInput.value = c.firstName || "";
         syncShowcaseAndClientPills("");
         soundEngine.play("tapSoft");
       });
-      savedClientChartsStripEl.appendChild(pill);
+      chipWrap.appendChild(pill);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "saved-client-chip-del";
+      delBtn.textContent = "\u00d7";
+      delBtn.setAttribute("aria-label", `Remove ${displayLabel}`);
+      delBtn.title = `Remove ${displayLabel}`;
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleDeleteSavedBirthChart(c);
+      });
+      chipWrap.appendChild(delBtn);
+
+      savedClientChartsStripEl.appendChild(chipWrap);
     }
+    heavensAccountRef?.sync?.();
   }
 
   function selectShowcasePersona(personaId, { launchGuide = false } = {}) {
@@ -11126,11 +11268,29 @@ async function main() {
     const clean = String(birthFirstNameInput.value || "").trim();
     if (birthProfile) {
       birthProfile.firstName = clean;
-      if (!isSampleBirthProfile) saveLocalBirthProfile(birthProfile);
+      if (!isSampleBirthProfile) {
+        const upRes = upsertSavedBirthChart(birthProfile, {
+          maxCharts: getMaxSavedBirthCharts(heavensEntitlements),
+          activeChartId: birthProfile.chartId || null,
+        });
+        if (upRes.ok && upRes.chart) {
+          birthProfile.chartId = upRes.chart.chartId;
+        } else {
+          saveLocalBirthProfile(birthProfile);
+        }
+        syncBirthRibbonText();
+        syncShowcaseAndClientPills("");
+      }
     }
   });
   btnSaveClientChart?.addEventListener("click", () => {
     soundEngine.play("tapSoft");
+    if (requiresBirthAccountGate({ intent: "edit_birth" })) {
+      heavensMembershipVeils?.openBirthGate?.({ intent: "edit_birth" });
+      return;
+    }
+    const gate = canAddAnotherBirthChart({ showUi: true });
+    if (!gate.ok) return;
     if (isMobileViewport() && activeMobileSheet) {
       closeMobileSheet({ silent: true });
     }
@@ -11144,22 +11304,22 @@ async function main() {
     }
     const nameRaw = String(birthFirstNameInput?.value || birthProfile?.firstName || "").trim();
     const label = nameRaw || `Chart (${birthProfile?.dateStr || "Birth"})`;
-    const list = loadSavedClientCharts().filter((c) => !(c.firstName === label && c.dateStr === birthProfile?.dateStr));
-    list.unshift({
-      firstName: label,
-      label: birthProfile?.label || "Seattle, Washington",
-      locationName: birthProfile?.locationName || "SEATTLE, WASHINGTON",
-      titleLocation: birthProfile?.titleLocation || "SEATTLE",
-      latDeg: birthProfile?.latDeg,
-      lonDeg: birthProfile?.lonDeg,
-      dateStr: birthProfile?.dateStr,
-      timeStr: birthProfile?.timeStr,
-      tzOffsetStr: birthProfile?.tzOffsetStr,
-      tzLabel: birthProfile?.tzLabel,
-      ianaTz: birthProfile?.ianaTz || null,
-      timeUnknown: Boolean(birthProfile?.timeUnknown),
-    });
-    persistSavedClientCharts(list);
+    const upRes = upsertSavedBirthChart(
+      {
+        ...birthProfile,
+        chartId: undefined,
+        firstName: label,
+        isSample: false,
+      },
+      { maxCharts: gate.maxCharts }
+    );
+    if (!upRes.ok && upRes.reason === "limit_reached") {
+      showShareToast(`${upRes.charts.length} / ${gate.maxCharts} saved \u2014 remove a chart to add another`);
+      return;
+    }
+    if (upRes.ok && upRes.chart) {
+      applyBirthProfileUpdate(upRes.chart, { isSample: false, persistLocal: true, skipServerSync: true });
+    }
     syncShowcaseAndClientPills("");
   });
   syncShowcaseAndClientPills(isSampleBirthProfile ? resolveActivePersonaId(birthProfile) : "");
@@ -12935,6 +13095,10 @@ async function main() {
   });
 
   stMiniNatalStamp?.addEventListener("click", () => {
+    if (requiresBirthAccountGate({ intent: "edit_birth" })) {
+      heavensMembershipVeils?.openBirthGate?.({ intent: "edit_birth" });
+      return;
+    }
     if (!isBenchmarkMode && onboardingController?.openBirthSetup) {
       if (isMobileViewport() && activeMobileSheet) {
         closeMobileSheet({ silent: true });
@@ -12998,6 +13162,10 @@ async function main() {
   });
 
   btnRibbonEdit?.addEventListener("click", () => {
+    if (requiresBirthAccountGate({ intent: "edit_birth" })) {
+      heavensMembershipVeils?.openBirthGate?.({ intent: "edit_birth" });
+      return;
+    }
     if (!isBenchmarkMode && onboardingController?.openBirthSetup) {
       if (isMobileViewport() && activeMobileSheet) {
         closeMobileSheet({ silent: true });
@@ -13308,6 +13476,9 @@ async function main() {
     });
     desktopInstruments?.syncViewState?.({ themesLocked });
     mobileInstruments?.syncViewState?.({ themesLocked });
+    syncShowcaseAndClientPills(isSampleBirthProfile ? resolveActivePersonaId(birthProfile) : "");
+    onboardingController?.syncSavedCharts?.();
+    heavensAccountRef?.sync?.();
   }
   document.querySelectorAll("[data-theme-lock-cta]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -13361,6 +13532,21 @@ async function main() {
     onOpenTiers: () => {
       openUpgradeDrawer();
     },
+    getSavedChartsCount: () => loadSavedBirthCharts().length,
+    onManageBirthCharts: () => {
+      if (requiresBirthAccountGate({ intent: "edit_birth" })) {
+        heavensMembershipVeils?.openBirthGate?.({ intent: "edit_birth" });
+        return;
+      }
+      if (isMobileViewport() && activeMobileSheet) {
+        closeMobileSheet({ silent: true });
+      }
+      onboardingController?.openBirthSetup?.({
+        replayTour: false,
+        prefillSaved: !isSampleBirthProfile,
+        mode: isSampleBirthProfile ? "first" : "edit",
+      });
+    },
     onProfileLoaded: () => {
       // Strict on-device privacy invariant: birth date, time & birthplace stay strictly local on this device
       // and are NEVER overwritten from remote database profile rows.
@@ -13380,6 +13566,7 @@ async function main() {
       }
     },
   });
+  heavensAccountRef = heavensAccount;
 
   heavensMembershipVeils = createHeavensMembershipVeils({
     upgradeVeilEl: document.getElementById("heavens-upgrade-veil"),
@@ -14279,6 +14466,18 @@ async function main() {
     }
   }
 
+  function formatBirthContextLabel(profile, { includeTime = false } = {}) {
+    if (!profile) return "";
+    const first = String(profile.firstName || "").trim();
+    const datePart = profile.dateStr || "";
+    const timePart = includeTime && profile.timeStr
+      ? (profile.timeUnknown ? " Noon" : ` ${String(profile.timeStr).slice(0, 5)}`)
+      : "";
+    const locPart = profile.label ? ` \u00b7 ${profile.label}` : "";
+    const prefix = first ? `${first} \u00b7 ` : "";
+    return `${prefix}${datePart}${timePart}${locPart}`;
+  }
+
   function syncBirthRibbonText() {
     const noonSuffix = birthProfile?.timeUnknown ? " \u00b7 Noon Chart" : "";
     const first = String(birthProfile?.firstName || "").trim();
@@ -14291,9 +14490,10 @@ async function main() {
           : "Sample Birth Sky \u00b7 Enter Your Birthdate";
       } else {
         const hhmm = String(birthProfile.timeStr || "12:00:00").slice(0, 5);
+        const firstPrefix = first ? `${first} \u00b7 ` : "";
         birthRibbonMeta.textContent = birthProfile?.timeUnknown
-          ? `${formatBirthPlateDate(birthProfile.dateStr)} \u00b7 Noon Chart \u00b7 ${loc}`
-          : `${formatBirthPlateDate(birthProfile.dateStr)} \u00b7 ${hhmm} ${birthProfile.tzLabel || ""} \u00b7 ${loc}`;
+          ? `${firstPrefix}${formatBirthPlateDate(birthProfile.dateStr)} \u00b7 Noon Chart \u00b7 ${loc}`
+          : `${firstPrefix}${formatBirthPlateDate(birthProfile.dateStr)} \u00b7 ${hhmm} ${birthProfile.tzLabel || ""} \u00b7 ${loc}`;
       }
     }
     const hhmm = String(birthProfile.timeStr || "12:00:00").slice(0, 5);
@@ -14355,6 +14555,7 @@ async function main() {
       ...birthProfile,
       ...overrides,
       id: overrides.id !== undefined ? overrides.id : (isSampleBirthProfile ? birthProfile.id : null),
+      chartId: overrides.chartId !== undefined ? overrides.chartId : (isSampleBirthProfile ? null : (birthProfile.chartId || null)),
       dateStr: nextDate,
       timeStr: nextTime,
       ianaTz,
@@ -14371,7 +14572,15 @@ async function main() {
       if (birthTimeInput.value !== hhmm) birthTimeInput.value = hhmm;
     }
     if (persistLocal && !isSampleBirthProfile && !isBenchmarkMode) {
-      saveLocalBirthProfile(birthProfile);
+      const upRes = upsertSavedBirthChart(birthProfile, {
+        maxCharts: getMaxSavedBirthCharts(heavensEntitlements),
+        activeChartId: birthProfile.chartId || null,
+      });
+      if (upRes.ok && upRes.chart) {
+        birthProfile.chartId = upRes.chart.chartId;
+      } else {
+        saveLocalBirthProfile(birthProfile);
+      }
       // Show privacy/age consent prompt only when the user actually submits their personal birth info (fail-closed by default before then)
       if (!fromServer) {
         setTimeout(() => triggerConsentPromptIfNeeded(), 450);
@@ -14404,6 +14613,7 @@ async function main() {
 
     onboardingController?.syncSampleBanner?.();
     syncShowcaseAndClientPills(resolveActivePersonaId(birthProfile));
+    heavensAccountRef?.sync?.();
 
     const freshTruthSnap = getOrComputeVerifiedTruthSnapshot({ force: true });
     stateBus.dispatch(ACTION_TYPES.SET_PROFILE, {
@@ -15019,7 +15229,7 @@ async function main() {
         dateTimeLabel: readoutText || "",
         clockText: readoutText || "",
         locationLabel: localProfile.label || localProfile.locationName || "",
-        birthLabel: `${birthProfile.dateStr || ""}${birthProfile.timeStr ? ` ${String(birthProfile.timeStr).slice(0, 5)}` : ""}${birthProfile.label ? ` \u00b7 ${birthProfile.label}` : ""}`,
+        birthLabel: formatBirthContextLabel(birthProfile, { includeTime: true }),
         showLivePlanets: showMyAspectsOnSky && showCyanMarkers,
         showNatalGold: showMyAspectsOnSky && showGoldMarkers,
         showAspects: showMyAspectsOnSky && showAspectBeams,
@@ -15033,7 +15243,7 @@ async function main() {
         locationLabel: activeMode === "birth"
           ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
           : (localProfile.label || localProfile.locationName || "Local Horizon"),
-        birthLabel: `${birthProfile.dateStr || ""}${birthProfile.label ? ` · ${birthProfile.label}` : ""}`,
+        birthLabel: formatBirthContextLabel(birthProfile, { includeTime: false }),
         moon: liveMoonForMobile,
         moonSign: liveMoonSignForMobile,
         hasRetrograde: Boolean((skyState.planets || []).some((p) => p.isRetrograde)),
@@ -17582,42 +17792,43 @@ async function main() {
       isSample: Boolean(isSampleBirthProfile),
     }),
     getSavedCharts: () => loadSavedClientCharts(),
+    getMaxSavedCharts: () => getMaxSavedBirthCharts(heavensEntitlements),
+    onRequestAddChart: () => {
+      const gate = canAddAnotherBirthChart({ showUi: true, closeBirthModalOnUpgrade: true });
+      return gate.ok;
+    },
     onSaveNewChart: (profileObj) => {
-      if (!profileObj || !profileObj.dateStr) return;
+      if (!profileObj || !profileObj.dateStr) return { ok: false, reason: "invalid_chart" };
+      const gate = canAddAnotherBirthChart({ showUi: true, closeBirthModalOnUpgrade: true });
+      if (!gate.ok) return gate;
+
       const chartLabel = String(profileObj.firstName || "").trim()
         || String(profileObj.titleLocation || "").trim()
         || `Chart (${profileObj.dateStr})`;
       const entry = {
         ...profileObj,
+        chartId: undefined,
         firstName: chartLabel,
         isSample: false,
       };
-      let existing = loadSavedClientCharts();
-      // Preserve the current personal chart in saved charts before switching to the newly added chart!
-      if (birthProfile && !isSampleBirthProfile && birthProfile.dateStr) {
-        const curName = String(birthProfile.firstName || "").trim()
-          || String(birthProfile.titleLocation || "").trim()
-          || `My Chart (${birthProfile.dateStr})`;
-        const curAlreadySaved = existing.some(
-          (c) => String(c.firstName || "").toLowerCase() === curName.toLowerCase() && c.dateStr === birthProfile.dateStr
-        );
-        if (!curAlreadySaved) {
-          existing.unshift({ ...birthProfile, firstName: curName, isSample: false });
+      const upRes = upsertSavedBirthChart(entry, { maxCharts: gate.maxCharts });
+      if (!upRes.ok) {
+        if (upRes.reason === "limit_reached") {
+          const msg = `${upRes.charts.length} / ${gate.maxCharts} saved \u2014 remove a chart to add another`;
+          showShareToast(msg);
+          return { ok: false, reason: "limit_reached", message: msg };
         }
+        return upRes;
       }
-      existing = existing.filter(
-        (c) => !(String(c.firstName || "").toLowerCase() === chartLabel.toLowerCase() && c.dateStr === entry.dateStr)
-      );
-      existing.unshift(entry);
-      persistSavedClientCharts(existing);
-      if (birthFirstNameInput) birthFirstNameInput.value = chartLabel;
-      applyBirthProfileUpdate(entry, {
+      if (birthFirstNameInput) birthFirstNameInput.value = upRes.chart.firstName || chartLabel;
+      applyBirthProfileUpdate(upRes.chart, {
         isSample: false,
         persistLocal: true,
         skipServerSync: true,
       });
       syncShowcaseAndClientPills("");
       soundEngine.play("tapSoft");
+      return { ok: true, chart: upRes.chart };
     },
     onSelectSavedChart: (chartObj) => {
       if (!chartObj || !chartObj.dateStr) return;
@@ -17629,15 +17840,7 @@ async function main() {
       syncShowcaseAndClientPills("");
       soundEngine.play("tapSoft");
     },
-    onDeleteSavedChart: (chartObj) => {
-      if (!chartObj) return;
-      const next = loadSavedClientCharts().filter(
-        (c) => !(c.firstName === chartObj.firstName && c.dateStr === chartObj.dateStr && String(c.timeStr || "").slice(0, 5) === String(chartObj.timeStr || "").slice(0, 5))
-      );
-      persistSavedClientCharts(next);
-      syncShowcaseAndClientPills("");
-      soundEngine.play("tapSoft");
-    },
+    onDeleteSavedChart: (chartObj) => handleDeleteSavedBirthChart(chartObj),
     onModalClosedCleanly: ({ returnToTonight = false } = {}) => {
       if (activeMobileSheet) {
         closeMobileSheet({ silent: true });
@@ -18320,7 +18523,7 @@ async function main() {
     mode: activeMode === "birth" ? "birth" : "local",
     dateTimeLabel: timeReadout?.textContent || "",
     locationLabel: localProfile.label || localProfile.locationName || "",
-    birthLabel: `${birthProfile.dateStr || ""}${birthProfile.label ? ` · ${birthProfile.label}` : ""}`,
+    birthLabel: formatBirthContextLabel(birthProfile, { includeTime: true }),
     showLivePlanets: showMyAspectsOnSky && showCyanMarkers,
     showNatalGold: showMyAspectsOnSky && showGoldMarkers,
     showAspects: showMyAspectsOnSky && showAspectBeams,
@@ -18908,7 +19111,7 @@ async function main() {
       mode: activeMode === "birth" ? "birth" : "local",
       locationLabel: localProfile.label || localProfile.locationName || "Local Horizon",
       dateTimeLabel: timeReadout?.textContent?.trim() || "Live Sky",
-      birthLabel: `${birthProfile.dateStr || ""}${birthProfile.label ? ` · ${birthProfile.label}` : ""}`,
+      birthLabel: formatBirthContextLabel(birthProfile, { includeTime: false }),
       moon: initMoon,
       moonSign: initMoonSign,
     });

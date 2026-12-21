@@ -7,7 +7,7 @@
  *   - Free Account ($0): Everything in Guest + 1 personal Birth Sky chart (computed locally on-device)
  *     and saved sky syncing across devices.
  *   - Early Access Beta Pass / Full Folio ($3 one-time introductory rate): All 10 engraved plate themes,
- *     all sky veils, multiple saved birth charts & profiles, full time travel (24H-1Y), all 6 Leda
+ *     all sky veils, up to 10 saved birth charts, full time travel (24H-1Y), all 6 Leda
  *     guide lessons, clean PNG export, + 10% lifetime store savings (FOLIO10).
  *   - Daily Oracle (Monthly — Coming Soon): Everything in Early Access + brief 30–60s animated &
  *     narrated natal chart walkthrough and daily sky briefings + 15% off physical products (ORACLE15).
@@ -53,7 +53,7 @@ export const HEAVENS_PRICING = Object.freeze({
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
         "clean_png_export", "physical_discount_10",
       ],
-      summary: "All 10 engraved plate themes, multiple birth charts, Leda App Guide & Intro to Astrology 101, and 10% lifetime store savings.",
+      summary: "All 10 engraved plate themes, up to 10 saved birth charts, Leda App Guide & Intro to Astrology 101, and 10% lifetime store savings.",
     },
     daily_oracle: {
       id: "daily_oracle",
@@ -78,6 +78,28 @@ export const HEAVENS_PRICING = Object.freeze({
     },
   },
 });
+
+export const FREE_MAX_BIRTH_CHARTS = 1;
+export const EARLY_ACCESS_MAX_BIRTH_CHARTS = 10;
+
+/**
+ * Resolve the active user's maximum saved on-device birth charts.
+ * Free accounts get 1 editable personal chart; Early Access / Daily Oracle unlock up to 10.
+ */
+export function getMaxSavedBirthCharts(entitlementsOrHasFeature) {
+  let unlocked = false;
+  if (typeof entitlementsOrHasFeature === "function") {
+    unlocked = Boolean(entitlementsOrHasFeature("unlimited_profiles"));
+  } else if (entitlementsOrHasFeature && typeof entitlementsOrHasFeature.hasFeature === "function") {
+    unlocked = Boolean(entitlementsOrHasFeature.hasFeature("unlimited_profiles"));
+  } else if (typeof entitlementsOrHasFeature === "boolean") {
+    unlocked = entitlementsOrHasFeature;
+  } else if (entitlementsOrHasFeature && typeof entitlementsOrHasFeature === "object" && typeof entitlementsOrHasFeature.tier === "string") {
+    const tierDef = HEAVENS_PRICING.tiers[entitlementsOrHasFeature.tier];
+    unlocked = Boolean(tierDef?.features?.includes("unlimited_profiles"));
+  }
+  return unlocked ? EARLY_ACCESS_MAX_BIRTH_CHARTS : FREE_MAX_BIRTH_CHARTS;
+}
 
 const ENTITLEMENT_STORAGE_KEY = "pathfindr_heavens_entitlement_v1";
 const WAITLIST_STORAGE_KEY = "pathfindr_heavens_waitlist_v1";
