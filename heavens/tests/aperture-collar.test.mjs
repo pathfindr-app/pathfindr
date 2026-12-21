@@ -265,3 +265,54 @@ test("Static engine & plate-mode preservation guardrails (uApertureZoom, locked 
     );
   }
 });
+
+test("Rotation-locked stationary outer chalkboard: 1x twist engages aperture mask counter-rotation without spinning outer substrate", () => {
+  // At resting 1x with no bearing (or 0°), collar is unlocked and counter-rotation is 0
+  const restNull = computeCollarTrackingState({ zoom: 1.0, compassBearingDeg: null });
+  assert.equal(restNull.hasCompassRotation, false);
+  assert.equal(restNull.isApertureLocked, false);
+  assert.equal(restNull.maskCounterRotationRad, 0);
+
+  const restZero = computeCollarTrackingState({ zoom: 1.0, compassBearingDeg: 0 });
+  assert.equal(restZero.hasCompassRotation, false);
+  assert.equal(restZero.isApertureLocked, false);
+  assert.equal(restZero.maskCounterRotationRad, 0);
+
+  // At 1x zoom with non-zero compass rotation (e.g. 45°, 135°, 270°, 359°), aperture locks and mask counter-rotates by +bearingRad
+  for (const deg of [15, 45, 90, 135, 180, 270, 355]) {
+    const st = computeCollarTrackingState({ zoom: 1.0, compassBearingDeg: deg });
+    assert.equal(st.isZoomed, false, `deg=${deg} at 1x should not claim isZoomed`);
+    assert.equal(st.hasCompassRotation, true, `deg=${deg} must flag hasCompassRotation`);
+    assert.equal(st.isApertureLocked, true, `deg=${deg} at 1x must lock aperture collar & stationary chalkboard mask`);
+    assert.equal(st.hideWorldHorizonRim, true, `deg=${deg} at 1x must hide world rim under locked collar`);
+    const expectedRad = (deg * Math.PI) / 180.0;
+    assert.ok(
+      Math.abs(st.maskCounterRotationRad - expectedRad) < 1e-12,
+      `deg=${deg} maskCounterRotationRad=${st.maskCounterRotationRad} expected=${expectedRad}`
+    );
+    // Exact camera-roll cancellation check: camera up = (-sin b, cos b), right = (cos b, sin b);
+    // mask rotated by +maskCounterRotationRad maps local (1,0) -> (cos b, sin b) = camera right,
+    // and local (0,1) -> (-sin b, cos b) = camera up (0.000 screen-space rotation!)
+    const c = Math.cos(st.maskCounterRotationRad);
+    const s = Math.sin(st.maskCounterRotationRad);
+    const screenXofLocalX = c * Math.cos(expectedRad) + s * Math.sin(expectedRad);
+    const screenYofLocalX = -c * Math.sin(expectedRad) + s * Math.cos(expectedRad);
+    assert.ok(Math.abs(screenXofLocalX - 1.0) < 1e-12);
+    assert.ok(Math.abs(screenYofLocalX) < 1e-12);
+  }
+
+  // Combined zoom + twist preserves both exact scale invariance AND mask counter-rotation
+  const zoomedTwist = computeCollarTrackingState({ zoom: 2.0, panX: 0.03, panY: -0.02, compassBearingDeg: 120 });
+  assert.equal(zoomedTwist.isZoomed, true);
+  assert.equal(zoomedTwist.hasCompassRotation, true);
+  assert.equal(zoomedTwist.isApertureLocked, true);
+  assert.ok(Math.abs(zoomedTwist.collarScale - 0.5) < 1e-12);
+  assert.ok(Math.abs(zoomedTwist.maskCounterRotationRad - (120 * Math.PI) / 180.0) < 1e-12);
+
+  // Static engine & shader contracts
+  const engineSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const paperSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/shaders/paper.glsl.js"), "utf8");
+  assert.match(engineSrc, /tracking\.isApertureLocked/, "engine.js must lock collar on zoom OR compass rotation");
+  assert.match(engineSrc, /lockedApertureMaskMesh\.rotation\.z\s*=\s*tracking\.maskCounterRotationRad/, "engine.js must counter-rotate exterior chalkboard mask during rotation");
+  assert.match(paperSrc, /useLocalPaperSpace\s*\?\s*"vec3\(uDiscCenter, 1\.2\)"\s*:\s*"cameraPosition"/, "paper.glsl.js must keep local-space mask viewDir invariant to camera roll/pan");
+});

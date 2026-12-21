@@ -17039,7 +17039,7 @@ async function main() {
   let startMacroAz = 0, startMacroEl = 0;
   let pinchStartDist = 0, pinchStartMidX = 0, pinchStartMidY = 0;
   let pinchStartZoom = 1.0, pinchStartMacroDist = 1.0, pinchStartPanX = 0, pinchStartPanY = 0;
-  let pinchStartAngleRad = 0, pinchStartBearingDeg = 0, pinchTwistEngaged = false;
+  let pinchStartAngleRad = 0, pinchLastAngleRad = 0, pinchAccumDeg = 0, pinchStartBearingDeg = 0, pinchTwistEngaged = false;
   let lastHoverCheckAt = 0;
 
   function syncZoomUiState() {
@@ -17190,6 +17190,8 @@ async function main() {
     pinchStartPanX = zenithPanX;
     pinchStartPanY = zenithPanY;
     pinchStartAngleRad = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+    pinchLastAngleRad = pinchStartAngleRad;
+    pinchAccumDeg = 0;
     pinchStartBearingDeg = toFiniteNumberOrNull(engine.getCompassBearing?.()) ?? 0;
     pinchTwistEngaged = false;
   }
@@ -17262,24 +17264,28 @@ async function main() {
       const scale = dist / Math.max(12, pinchStartDist);
 
       if (currentView === "zenith") {
-        zenithZoom = Math.max(0.88, Math.min(10.0, pinchStartZoom * scale));
+        const minZenithZoom = engine.getLayoutMode?.() === "stage" ? 1.0 : 0.88;
+        zenithZoom = Math.max(minZenithZoom, Math.min(10.0, pinchStartZoom * scale));
         engine.setZoom(zenithZoom);
         const curMpp = engine.getOrthoFrustumHeight() / Math.max(1, rect.height);
         zenithPanX = pinchStartPanX - (midX - pinchStartMidX) * curMpp;
         zenithPanY = pinchStartPanY + (midY - pinchStartMidY) * curMpp;
         engine.setPan(zenithPanX, zenithPanY);
         clampZenithPanForZoom();
-        // Two-finger sky twist: smoothly rotate the zenith sky ring with live upright North Horizon HUD!
+        // Two-finger sky twist: smoothly rotate ONLY the sky inside the locked circular instrument
+        // (continuous across ±180° with upright labels and stationary outer chalkboard)!
         if (!skySight?.isActive?.()) {
           const curAngleRad = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
-          let deltaDeg = ((curAngleRad - pinchStartAngleRad) * 180) / Math.PI;
-          while (deltaDeg > 180) deltaDeg -= 360;
-          while (deltaDeg < -180) deltaDeg += 360;
-          if (!pinchTwistEngaged && Math.abs(deltaDeg) >= 4.5) {
+          let stepDeg = ((curAngleRad - pinchLastAngleRad) * 180) / Math.PI;
+          while (stepDeg > 180) stepDeg -= 360;
+          while (stepDeg < -180) stepDeg += 360;
+          pinchLastAngleRad = curAngleRad;
+          pinchAccumDeg += stepDeg;
+          if (!pinchTwistEngaged && Math.abs(pinchAccumDeg) >= 4.5) {
             pinchTwistEngaged = true;
           }
           if (pinchTwistEngaged) {
-            const effDelta = deltaDeg > 0 ? Math.max(0, deltaDeg - 4.5) : Math.min(0, deltaDeg + 4.5);
+            const effDelta = pinchAccumDeg > 0 ? Math.max(0, pinchAccumDeg - 4.5) : Math.min(0, pinchAccumDeg + 4.5);
             const nextBearing = (((pinchStartBearingDeg + effDelta) % 360) + 360) % 360;
             engine.setCompassBearing?.(nextBearing);
             syncMobileApertureCollar();
@@ -17570,7 +17576,8 @@ async function main() {
       e.preventDefault();
       const factor = Math.exp(-e.deltaY * 0.0014);
       if (currentView === "zenith") {
-        zenithZoom = Math.max(0.88, Math.min(10.0, zenithZoom * factor));
+        const minZenithZoom = engine.getLayoutMode?.() === "stage" ? 1.0 : 0.88;
+        zenithZoom = Math.max(minZenithZoom, Math.min(10.0, zenithZoom * factor));
         engine.setZoom(zenithZoom);
         clampZenithPanForZoom();
         if (isGuidedTourOpen) guidedState.userManualTapOverride = true;

@@ -1256,7 +1256,7 @@ export function createHeavensEngine({
     const stageCollarFrame = Boolean(
       layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05
     );
-    const stageZoomLocked = Boolean(stageCollarFrame && tracking.isZoomed);
+    const stageZoomLocked = Boolean(stageCollarFrame && tracking.isApertureLocked);
 
     const collarZ = (currentZStack?.typography?.zTop ?? 0.004) + 0.000030;
     const baseOrder = (currentZStack?.typography?.renderOrder ?? 19) + 2;
@@ -1265,6 +1265,9 @@ export function createHeavensEngine({
     lockedApertureCollarGroup.visible = stageZoomLocked;
     lockedApertureCollarGroup.position.set(ax, ay, collarZ);
     lockedApertureCollarGroup.scale.set(tracking.collarScale, tracking.collarScale, rimZScale);
+    // Counter-rotate exterior chalkboard mask so ONLY the sky inside the circular instrument rotates
+    // while the surrounding chalkboard stays 100% stationary on screen at any zoom or twist angle!
+    lockedApertureMaskMesh.rotation.z = tracking.maskCounterRotationRad;
     lockedApertureMaskMesh.renderOrder = baseOrder;
     lockedCollarRimMesh.renderOrder = baseOrder + 1;
     lockedCollarTicksMesh.renderOrder = baseOrder + 1;
@@ -1275,7 +1278,7 @@ export function createHeavensEngine({
     lockedCollarIndexMesh.rotation.z = tracking.indexStrokeWorldAngleRad;
     lockedCollarIndexMesh.visible = stageZoomLocked && (tracking.hasPanBearing || tracking.compassBearingDeg !== null);
 
-    // Hide world-space heavens_horizon_rim strictly while stage zoom > 1.002 (prevents double rims inside starfield)
+    // Hide world-space heavens_horizon_rim whenever the locked collar replaces it (zoom > 1.002 or rotated)
     const worldRim = layoutInstance?.root?.getObjectByName?.("heavens_horizon_rim") || null;
     if (worldRim) {
       worldRim.visible = !stageZoomLocked;
@@ -2600,7 +2603,7 @@ export function createHeavensEngine({
       discRM: SHEET.discRM,
     });
     const apertureLocked = Boolean(
-      layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05 && tracking.isZoomed
+      layoutMode === "stage" && !cleanPrintActive && cameraBlend <= 0.05 && tracking.isApertureLocked
     );
     const worldRim = layoutInstance?.root?.getObjectByName?.("heavens_horizon_rim") || null;
     return {
@@ -2613,6 +2616,7 @@ export function createHeavensEngine({
       collarScale: tracking.collarScale,
       collarWorldX: lockedApertureCollarGroup.position.x,
       collarWorldY: lockedApertureCollarGroup.position.y,
+      maskCounterRotationRad: lockedApertureMaskMesh.rotation.z,
       worldHorizonRimHidden: Boolean(worldRim && worldRim.visible === false),
       tracking,
       discCenterX: b.discCenterX,

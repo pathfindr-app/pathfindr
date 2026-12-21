@@ -8,7 +8,7 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_VERSION = "heavens-folio-v53";
+const CACHE_VERSION = "heavens-folio-v54";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",

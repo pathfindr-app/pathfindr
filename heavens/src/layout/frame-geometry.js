@@ -1298,7 +1298,13 @@ export function computeCollarTrackingState({
   const trackingAzimuthRad = (trackingAzimuthDeg * Math.PI) / 180.0;
 
   // Screen-space apparent rotation of the true-North collar dial (camera up rotates by +bearingRad)
+  const hasCompassRotation = normBearingDeg !== null
+    && Math.min(normBearingDeg, 360.0 - normBearingDeg) > 0.05;
+  const isApertureLocked = isZoomed || hasCompassRotation;
   const dialRotationRad = normBearingDeg !== null ? -bearingRad : 0.0;
+  // Counter-rotation applied to the exterior chalkboard aperture mask so it stays 100% stationary
+  // on screen while the sky inside the circular instrument rotates under camera roll `bearingRad`.
+  const maskCounterRotationRad = hasCompassRotation ? bearingRad : 0.0;
 
   // World-space XY angle of the subtle vernier bearing index stroke on the outer collar
   const indexStrokeWorldAngleRad = hasPanBearing
@@ -1312,11 +1318,14 @@ export function computeCollarTrackingState({
     zoom: effectiveZoom,
     collarScale,
     isZoomed,
-    hideWorldHorizonRim: isZoomed,
+    hasCompassRotation,
+    isApertureLocked,
+    hideWorldHorizonRim: isApertureLocked,
     compassBearingDeg: normBearingDeg,
     trackingAzimuthDeg,
     trackingAzimuthRad,
     dialRotationRad,
+    maskCounterRotationRad,
     panDistanceM,
     panFrac,
     hasPanBearing,

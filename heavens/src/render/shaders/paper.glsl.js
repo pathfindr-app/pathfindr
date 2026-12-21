@@ -576,7 +576,7 @@ void main() {
   }
   if (alpha < 0.01) discard;
 
-  vec3 viewDir = normalize(cameraPosition - vWorldPos);
+  vec3 viewDir = normalize(${useLocalPaperSpace ? "vec3(uDiscCenter, 1.2)" : "cameraPosition"} - vWorldPos);
   vec3 col = vec3(0.0);
   if (uHoloMode < 0.999) {
     col = shadeCottonRagPaper(
