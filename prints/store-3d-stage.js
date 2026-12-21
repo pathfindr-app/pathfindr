@@ -134,12 +134,17 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
     }
   });
   videoWrap.appendChild(videoEl);
+  const videoBadge = document.createElement("span");
+  videoBadge.className = "pf-video-sample-badge";
+  videoBadge.textContent = "22k Gold-Foil Finish Sample · Matched Theme";
+  videoWrap.appendChild(videoBadge);
   containerEl.appendChild(videoWrap);
 
+  const isCoarsePointer = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
   // Subtle top-right interaction cue
   const stageHint = document.createElement("span");
   stageHint.className = "pf-stage-orbit-hint";
-  stageHint.textContent = "Click or scroll to zoom · Drag to pan";
+  stageHint.textContent = isCoarsePointer ? "Pinch or tap to zoom · Drag to pan" : "Click or scroll to zoom · Drag to pan";
   containerEl.appendChild(stageHint);
 
   // =========================================================================
@@ -206,8 +211,8 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
     canvas2d.classList.toggle("is-zoomed", st.zoom > 1.02);
     canvas2d.classList.toggle("is-dragging", dragging);
     stageHint.textContent = st.zoom > 1.02
-      ? `${Math.round(st.zoom * 100)}% · Drag to pan · Click to reset`
-      : "Click or scroll to zoom";
+      ? `${Math.round(st.zoom * 100)}% · Drag to pan · ${isCoarsePointer ? "Tap" : "Click"} to reset`
+      : (isCoarsePointer ? "Pinch or tap to zoom" : "Click or scroll to zoom");
     if (typeof onZoomChange === "function") onZoomChange(st.zoom);
   }
 
@@ -398,6 +403,7 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
         deliveryFormat: st.poster.deliveryFormat,
         paperType: st.poster.paperType,
         frameColor: st.poster.frameColor,
+        paperHex: st.art.merchModel?.theme?.paperHex || "#181715",
         viewMode: st.poster.viewMode || "plate",
       });
       return;
@@ -511,7 +517,7 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
     panWrap.hidden = !show2D;
     videoWrap.hidden = !showVideo;
     canvas2d.classList.toggle("is-tee-hero", st.product === "tee");
-    canvas2d.classList.toggle("is-full-bleed", (st.product === "tarot" && st.tarotView !== "duo") || (st.product === "poster" && st.poster.viewMode === "wall"));
+    canvas2d.classList.toggle("is-full-bleed", st.product === "tarot" || (st.product === "poster" && st.poster.viewMode === "wall"));
     canvas2d.classList.toggle("is-plate-hero", st.product === "poster" && st.poster.viewMode !== "wall");
     stageHint.hidden = showVideo;
     resetZoom(false);
@@ -525,32 +531,43 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
     }
   }
 
-  async function rebuildTeeCanvasesIfNeeded() {
-    if (!st.art.merchModel) return;
-    const sw = TEE_COLOR_SWATCHES[st.teeColor] || TEE_COLOR_SWATCHES.pepper;
-    const lightGarment = sw.inkPolarity === "light";
+  let teeRebuildSeq = 0;
+  let pendingTeeRebuild = Promise.resolve();
 
-    st.art.teeFrontCanvas = renderEsotericMagicSquareCanvas(st.art.merchModel, {
-      lightGround: lightGarment,
-      inkColor: st.teeInkColor,
-      width: 1200,
-      height: 1395,
-      includeHeaderFooter: true,
-      ornateVernier: true,
-    });
-
-    if (st.art.trimmedPlateUrl) {
-      st.art.teeBackCanvas = await renderTeeBackArtworkCanvas(st.art.trimmedPlateUrl, st.art.merchModel, {
-        lightGarment,
+  function rebuildTeeCanvasesIfNeeded() {
+    if (!st.art.merchModel) return Promise.resolve();
+    const seq = ++teeRebuildSeq;
+    const run = (async () => {
+      const sw = TEE_COLOR_SWATCHES[st.teeColor] || TEE_COLOR_SWATCHES.pepper;
+      const lightGarment = sw.inkPolarity === "light";
+      const nextFront = renderEsotericMagicSquareCanvas(st.art.merchModel, {
+        lightGround: lightGarment,
         inkColor: st.teeInkColor,
-        width: 1536,
-        height: 2048,
+        width: 1200,
+        height: 1395,
+        includeHeaderFooter: true,
+        ornateVernier: true,
       });
-    }
 
-    if (st.product === "tee") {
-      await render2DActiveStage();
-    }
+      let nextBack = st.art.teeBackCanvas;
+      if (st.art.trimmedPlateUrl) {
+        nextBack = await renderTeeBackArtworkCanvas(st.art.trimmedPlateUrl, st.art.merchModel, {
+          lightGarment,
+          inkColor: st.teeInkColor,
+          width: 1536,
+          height: 2048,
+        });
+      }
+      if (seq !== teeRebuildSeq || st.destroyed) return;
+      st.art.teeFrontCanvas = nextFront;
+      st.art.teeBackCanvas = nextBack;
+
+      if (st.product === "tee") {
+        await render2DActiveStage();
+      }
+    })();
+    pendingTeeRebuild = run;
+    return run;
   }
 
   syncVisibleLayers();
@@ -596,6 +613,14 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
     setTeePresentation() {},
     setBreezeEnabled() {},
 
+    async setTeeAppearance({ shirtColor = null, inkColor = null } = {}) {
+      if (shirtColor) st.teeColor = String(shirtColor).toLowerCase();
+      if (inkColor && ["gold", "white", "black"].includes(String(inkColor).toLowerCase())) {
+        st.teeInkColor = String(inkColor).toLowerCase();
+      }
+      await rebuildTeeCanvasesIfNeeded();
+    },
+
     async setTeeColor(colorId) {
       const next = String(colorId || "pepper").toLowerCase();
       st.teeColor = next;
@@ -608,6 +633,10 @@ export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
         : "gold";
       st.teeInkColor = next;
       await rebuildTeeCanvasesIfNeeded();
+    },
+
+    waitForPendingTeeRebuild() {
+      return pendingTeeRebuild;
     },
 
     setTeeBlank(blankId) {

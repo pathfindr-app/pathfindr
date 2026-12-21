@@ -154,14 +154,14 @@ export const MERCH_SPECS = Object.freeze({
   tee_back: Object.freeze({
     id: "tee_back",
     supplier: "printify",
-    // Bigger shoulder-blade globe + borderless ephemeris underneath (~12.4" x 15.2" on Size L)
-    widthIn: 12.40,
-    heightIn: 15.20,
+    // Enlarged shoulder-blade globe + spaced borderless ephemeris underneath (~13.9" x 18.5" on Size L)
+    widthIn: 13.90,
+    heightIn: 18.50,
     dpi: 300,
     masterW: 2600,
-    masterH: 3188,
+    masterH: 3467,
     previewW: 900,
-    previewH: 1104,
+    previewH: 1200,
     printifyCanvasW: 4500,
     printifyCanvasH: 5400,
     strokeBoost: 1.35,
@@ -455,6 +455,7 @@ export function buildUnifiedMerchModel({
       const u = toFiniteNumberOrNull(pl?.u);
       const v = toFiniteNumberOrNull(pl?.v);
       if (u === null || v === null || !pl?.visible) continue;
+      if (pl.name === "Sun" && skyState.showSun === false) continue;
       if (Math.hypot(u, v) > 0.995) continue;
       const rec = {
         name: pl.name,
@@ -573,7 +574,7 @@ function drawDiamond(ctx, cx, cy, r, fillStyle) {
  * Compass Medallions & Live Ptolemaic Aspect/Conjunction Geometry directly onto any sky disc
  * (shared across Live Store Preview, Tarot Front, T-Shirt Back, and Archival Prints).
  */
-export function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model, { hi, main, rule, showOutsideRim = true } = {}) {
+export function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model, { hi, main, rule, showOutsideRim = true, innerScale = 0.9833 } = {}) {
   if (!model || model.printTier !== "work") return;
   const r = discRadius;
   const s = r / 420;
@@ -653,7 +654,7 @@ export function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model
   drawFourPointStar(ctx, discCx, discCy, 6.2 * s, 2.0 * s, hi);
 
   // 4. Live Ptolemaic Aspect & Conjunction Geometry Arcs from reading engine
-  const toDiscPx = (u, v) => [discCx + u * r * 0.96, discCy - v * r * 0.96];
+  const toDiscPx = (u, v) => [discCx + u * r * innerScale, discCy - v * r * innerScale];
   const aspects = Array.isArray(model.workAspects) ? model.workAspects.slice(0, 10) : [];
   for (const asp of aspects) {
     const [x1, y1] = toDiscPx(asp.u1, asp.v1);
@@ -1428,8 +1429,9 @@ export function renderEsotericMagicSquareCanvas(model, {
     }
 
     ctx.fillStyle = hi;
-    ctx.font = '500 92px "EB Garamond", Georgia, serif';
-    ctx.fillText(`${asTextGlyph(item.glyph)} · ${asTextGlyph(item.signGlyph)}`.trim(), cx, y + 146);
+    const isTextBody = String(item.glyph || "").length > 1;
+    ctx.font = `500 ${isTextBody ? 76 : 92}px "EB Garamond", Georgia, serif`;
+    ctx.fillText(`${asTextGlyph(item.glyph)} · ${asTextGlyph(item.signGlyph)}`.trim(), cx, y + 146, cell - 42);
 
     ctx.fillStyle = main;
     ctx.font = '500 62px "EB Garamond", Georgia, serif';
@@ -1503,8 +1505,8 @@ function drawBorderlessEphemerisBlock(ctx, model, {
   ctx.fillText(midEpoch, cx, headY, w * 0.46);
 
   ctx.textAlign = "right";
-  ctx.fillStyle = colors.rule;
-  ctx.font = `500 ${Math.round((compact ? 23 : 30) * s)}px "EB Garamond", Georgia, serif`;
+  ctx.fillStyle = colors.main;
+  ctx.font = `500 ${Math.round((compact ? 25 : 34) * s)}px "EB Garamond", Georgia, serif`;
   const rightHeader = model.useExactTime && !model.timeUnknown
     ? (model.lstLine || model.cityShort)
     : "NOON CHART · TIME UNKNOWN";
@@ -1519,11 +1521,12 @@ function drawBorderlessEphemerisBlock(ctx, model, {
   ctx.lineTo(x1, subRuleY);
   ctx.stroke();
 
-  // 3 rows × 4 columns planetary placements (generous bold font for print legibility!)
+  // 3 rows × 4 columns planetary placements (dynamic glyph width + clear column gutters, ZERO ASC collisions!)
   const cells = Array.isArray(model.cells) ? model.cells : [];
   const colW = w / 4;
   const rowStep = (compact ? 66 : 108) * s;
   const firstRowY = subRuleY + (compact ? 42 : 66) * s;
+  const colGutter = (compact ? 20 : 34) * s;
 
   for (let r = 0; r < 3; r++) {
     const ry = firstRowY + r * rowStep;
@@ -1531,24 +1534,41 @@ function drawBorderlessEphemerisBlock(ctx, model, {
       const idx = r * 4 + c;
       const item = cells[idx];
       if (!item) continue;
-      const cellX = x0 + c * colW + 10 * s;
-      const cellRight = x0 + (c + 1) * colW - 14 * s;
+      const cellX = x0 + c * colW + (compact ? 8 : 12) * s;
+      const cellRight = x0 + (c + 1) * colW - colGutter;
 
+      // Subtle vertical column separator hairlines so each column's house numeral NEVER bleeds into the next column!
+      if (c > 0) {
+        ctx.save();
+        ctx.strokeStyle = colors.ruleDim;
+        ctx.lineWidth = Math.max(0.8, 1.3 * s);
+        ctx.beginPath();
+        ctx.moveTo(x0 + c * colW - (compact ? 2 : 4) * s, ry - rowStep * 0.30);
+        ctx.lineTo(x0 + c * colW - (compact ? 2 : 4) * s, ry + rowStep * 0.30);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const isTextBody = String(item.glyph || "").length > 1;
+      const glyphStr = `${item.glyph} ${item.signGlyph}`;
       ctx.textAlign = "left";
       ctx.fillStyle = colors.hi;
-      ctx.font = `500 ${Math.round((compact ? 31 : 48) * s)}px "EB Garamond", Georgia, serif`;
-      ctx.fillText(`${item.glyph} ${item.signGlyph}`, cellX, ry);
+      ctx.font = `500 ${Math.round((compact ? (isTextBody ? 24 : 30) : (isTextBody ? 36 : 46)) * s)}px "EB Garamond", Georgia, serif`;
+      ctx.fillText(glyphStr, cellX, ry);
+      const glyphW = ctx.measureText(glyphStr).width;
 
+      const degX = cellX + Math.max((compact ? 74 : 118) * s, glyphW + (compact ? 10 : 16) * s);
+      const degText = `${item.degLabel || ""}${item.isRetrograde ? "℞" : ""}`;
       ctx.fillStyle = colors.main;
-      ctx.font = `500 ${Math.round((compact ? 28 : 44) * s)}px "EB Garamond", Georgia, serif`;
-      ctx.fillText(item.degLabel, cellX + (compact ? 84 : 138) * s, ry);
+      ctx.font = `500 ${Math.round((compact ? 25 : 40) * s)}px "EB Garamond", Georgia, serif`;
+      const availDegW = Math.max(40 * s, cellRight - degX - (item.house ? (compact ? 28 : 42) * s : 4 * s));
+      ctx.fillText(degText, degX, ry, availDegW);
 
-      const tag = item.isRetrograde ? "℞" : item.house;
-      if (tag) {
+      if (item.house) {
         ctx.textAlign = "right";
-        ctx.fillStyle = item.isRetrograde ? colors.hi : colors.rule;
-        ctx.font = `500 ${Math.round((compact ? 22 : 30) * s)}px "EB Garamond", Georgia, serif`;
-        ctx.fillText(tag, cellRight, ry);
+        ctx.fillStyle = colors.rule;
+        ctx.font = `500 ${Math.round((compact ? 20 : 28) * s)}px "EB Garamond", Georgia, serif`;
+        ctx.fillText(item.house, cellRight, ry);
       }
     }
 
@@ -1580,7 +1600,7 @@ function drawBorderlessEphemerisBlock(ctx, model, {
   const t = model.elementTally || { Fire: 0, Air: 0, Earth: 0, Water: 0 };
   ctx.textAlign = "left";
   ctx.fillStyle = colors.hi;
-  ctx.font = `500 ${Math.round((compact ? 25 : 38) * s)}px "EB Garamond", Georgia, serif`;
+  ctx.font = `500 ${Math.round((compact ? 27 : 42) * s)}px "EB Garamond", Georgia, serif`;
   // Classical alchemical triangles (matches celestial-tokens.js): Fire △, Air ▲, Earth ▼, Water ▽
   ctx.fillText(`△ ${t.Fire}   ▲ ${t.Air}   ▼ ${t.Earth}   ▽ ${t.Water}`, x0 + 8 * s, footY);
 
@@ -1634,10 +1654,10 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   const theme = model?.theme || PLATE_THEMES[DEFAULT_PLATE_THEME];
   const isLight = Boolean(theme.isLight);
   const paperHex = theme.paperHex || "#181715";
-  const inkHi = theme.inkHex || "#f8e4a8";
-  const inkAccent = theme.accentHex || "#dfcca2";
-  const borderHi = isLight ? "rgba(104, 64, 14, 0.92)" : "rgba(244, 212, 126, 0.92)";
-  const borderSoft = isLight ? "rgba(64, 42, 16, 0.48)" : "rgba(232, 198, 118, 0.48)";
+  const inkHi = isLight ? "#241608" : (theme.inkHex || "#f8e4a8");
+  const inkAccent = isLight ? "#4a3112" : (theme.accentHex || "#dfcca2");
+  const borderHi = isLight ? "rgba(74, 46, 12, 0.94)" : "rgba(244, 212, 126, 0.92)";
+  const borderSoft = isLight ? "rgba(74, 46, 12, 0.56)" : "rgba(232, 198, 118, 0.54)";
 
   const c = document.createElement("canvas");
   c.width = width;
@@ -1803,7 +1823,7 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
       .join("   ·   ");
 
     if (outerRow) {
-      ctx.fillStyle = borderSoft;
+      ctx.fillStyle = inkAccent;
       ctx.font = `400 ${Math.round(18 * s)}px "EB Garamond", Georgia, serif`;
       ctx.fillText(outerRow, width / 2, ephY1 + Math.round(72 * s), width - mInner * 2 - 40 * s);
     }
@@ -1957,9 +1977,9 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
 
   const s = width / 2600; // matches `V6_COMPOSITION_SPEC` 2600px reference width!
 
-  // 1. Enlarged Circular Sky Globe (+5% wider inside canvas + 7% larger on shirt -> spans past shoulder blades!)
-  //    Centered at y = 1470*s so the curved arch crown sits cleanly at y >= +85*s (ZERO top clipping!)
-  const discD = Math.round(2456 * s);
+  // 1. Enlarged Circular Sky Globe (2404*s keeps East/West Work compass diamonds 100% inside canvas!)
+  //    Centered at y = 1470*s so the curved arch crown sits cleanly at y >= +95*s (ZERO top or right clipping!)
+  const discD = Math.round(2404 * s);
   const discCx = width / 2;
   const discCy = Math.round(1470 * s);
 
@@ -1994,25 +2014,35 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
     rule: colors.rule,
   });
 
-  // 2. Curved Arched Crown around upper-left & upper-right shoulders of the globe (generous top clearance — ZERO clipping!)
+  // 2. Curved Arched Crown around upper-left & upper-right shoulders of the globe (auto-scaled so long dates NEVER clip right edge!)
   const archR = discD * 0.548;
-  const archFont = `500 ${Math.round(78 * s)}px "EB Garamond", Georgia, serif`;
   const leftArchText = model?.coordsLine || model?.cityShort || "20° 48′ N · 156° 20′ W";
   const rightArchText = model?.dateTimeLine || "CELESTIAL SKY";
 
-  // Canvas angles: -PI/2 is 12 o'clock. Upper-left shoulder ~ -128 deg, upper-right ~ -52 deg.
-  drawCurvedArcText(ctx, leftArchText, discCx, discCy, archR, (-128 * Math.PI) / 180, {
-    font: archFont,
-    fillStyle: colors.hi,
-    letterSpacing: 9 * s,
-    clockwise: true,
-  });
-  drawCurvedArcText(ctx, rightArchText, discCx, discCy, archR, (-52 * Math.PI) / 180, {
-    font: archFont,
-    fillStyle: colors.main,
-    letterSpacing: 8 * s,
-    clockwise: true,
-  });
+  const drawSafeArch = (txt, centerRad, fillStyle, baseTracking) => {
+    let fontSize = Math.round(76 * s);
+    let tracking = baseTracking;
+    ctx.save();
+    for (let tries = 0; tries < 5; tries++) {
+      ctx.font = `500 ${fontSize}px "EB Garamond", Georgia, serif`;
+      const chars = Array.from(String(txt || ""));
+      const totalPx = chars.reduce((acc, ch) => acc + ctx.measureText(ch).width, 0) + Math.max(0, chars.length - 1) * tracking;
+      const totalRad = totalPx / archR;
+      if (totalRad <= 0.84) break;
+      fontSize = Math.max(Math.round(52 * s), Math.round(fontSize * 0.90));
+      tracking *= 0.85;
+    }
+    ctx.restore();
+    drawCurvedArcText(ctx, txt, discCx, discCy, archR, centerRad, {
+      font: `500 ${fontSize}px "EB Garamond", Georgia, serif`,
+      fillStyle,
+      letterSpacing: tracking,
+      clockwise: true,
+    });
+  };
+
+  drawSafeArch(leftArchText, (-128 * Math.PI) / 180, colors.hi, 8 * s);
+  drawSafeArch(rightArchText, (-52 * Math.PI) / 180, colors.main, 7 * s);
 
   // 3. Borderless Open-Rule EPHEMERIS NATALIS sitting cleanly spaced underneath (generous breathing room below globe!)
   const ephTopY = discCy + discD / 2 + Math.round(148 * s);
@@ -2041,7 +2071,7 @@ export function encodeCanvasWithinBudget(canvas, {
   quality = 0.92,
   minQuality = 0.74,
   maxChars = 1_600_000,
-  maxDownscaleSteps = 4,
+  maxDownscaleSteps = 7,
 } = {}) {
   if (!canvas || typeof canvas.toDataURL !== "function") return null;
   let current = canvas;

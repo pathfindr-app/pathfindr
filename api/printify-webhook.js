@@ -29,24 +29,25 @@ function verifyPrintifySignature(rawBody, signatureHeader, secret) {
 }
 
 async function readRawBody(req) {
-  if (typeof req.rawBody === 'string' || Buffer.isBuffer(req.rawBody)) {
-    return Buffer.from(req.rawBody);
-  }
-  if (typeof req.body === 'string') return Buffer.from(req.body, 'utf8');
-  if (Buffer.isBuffer(req.body)) return req.body;
-  if (req.body && typeof req.body === 'object') return Buffer.from(JSON.stringify(req.body), 'utf8');
-  const chunks = [];
-  let length = 0;
-  for await (const chunk of req) {
-    length += chunk.length;
-    if (length > 1000000) {
-      const err = new Error('Webhook payload too large.');
-      err.status = 413;
-      throw err;
+  if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
+  if (typeof req.rawBody === 'string') return Buffer.from(req.rawBody, 'utf8');
+  if (req && typeof req[Symbol.asyncIterator] === 'function' && !req.readableEnded) {
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of req) {
+      length += chunk.length;
+      if (length > 1000000) {
+        const err = new Error('Webhook payload too large.');
+        err.status = 413;
+        throw err;
+      }
+      chunks.push(Buffer.from(chunk));
     }
-    chunks.push(Buffer.from(chunk));
+    if (chunks.length > 0) return Buffer.concat(chunks);
   }
-  return Buffer.concat(chunks);
+  if (Buffer.isBuffer(req.body)) return req.body;
+  if (typeof req.body === 'string') return Buffer.from(req.body, 'utf8');
+  return Buffer.alloc(0);
 }
 
 function createPrintifyWebhookHandler(deps = {}) {
@@ -135,7 +136,8 @@ function createPrintifyWebhookHandler(deps = {}) {
         },
       };
 
-      const saved = await db.from('print_orders').update({ design: nextDesign }).eq('id', order.id);
+      const nextOrderStatus = order.status === 'needs_attention' ? 'submitted' : order.status;
+      const saved = await db.from('print_orders').update({ status: nextOrderStatus, design: nextDesign }).eq('id', order.id);
       if (saved.error) {
         throw new Error('Could not save Printify tracking update.');
       }

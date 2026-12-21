@@ -437,8 +437,11 @@ test('$1.00 Custom Date Unlock: quote, embedded & hosted checkout (not blocked b
   sess.status = 'complete';
   sess.customer_details = { email: 'guest@example.com' };
 
-  // fulfill() webhook handler ignores heavens_custom_date cleanly (never throws Print order not found)
-  assert.deepEqual(await h.service.fulfill(sess), { skipped: true });
+  // fulfill() webhook handler fulfills heavens_custom_date cleanly (persists unlock & sends restore email)
+  const customFulfill = await h.service.fulfill(sess);
+  assert.equal(customFulfill.fulfilled, true);
+  assert.equal(customFulfill.customDateUnlock, true);
+  assert.ok(customFulfill.unlockId);
 
   const verified = await h.service.verifyCustomDateUnlock({ sessionId: embCheckout.sessionId });
   assert.equal(verified.unlocked, true);

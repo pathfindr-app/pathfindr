@@ -203,13 +203,18 @@ module.exports = async function handler(req, res) {
     if (!['quote', 'checkout', 'status', 'download', 'session_status', 'verify_date_unlock'].includes(action)) return send(404, { error: 'Unknown print action.' });
     const maxBytes = action === 'checkout' ? 4500000 : 750000;
     if (Number(req.headers['content-length']) > maxBytes) return send(413, { error: 'Design file is too large.' });
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const bodyLen = body && typeof body === 'object' ? JSON.stringify(body).length : 0;
-    const isHeavens = Boolean(body?.heavensProduct);
-    const bodyLimit = isHeavens && action === 'checkout' ? 4500000 : 750000;
-    if (!body || typeof body !== 'object') {
+    let body;
+    try {
+      body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    } catch {
+      return send(400, { error: 'Invalid JSON request body.' });
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return send(400, { error: 'Invalid print request.' });
     }
+    const bodyLen = JSON.stringify(body).length;
+    const isHeavens = Boolean(body?.heavensProduct);
+    const bodyLimit = isHeavens && action === 'checkout' ? 4500000 : 750000;
     if (bodyLen > bodyLimit) {
       return send(413, { error: 'Design file is too large.' });
     }
@@ -222,6 +227,9 @@ module.exports = async function handler(req, res) {
       if (isHeavens) {
         service.assertHeavensAvailable();
         return send(200, await service.heavensQuote(body, authContext));
+      }
+      if (!body.city && !body.studioEdition) {
+        return send(400, { error: 'Specify a valid product, studio edition, or city.' });
       }
       service.assertAvailable(body.studioEdition ? (StudioEditions.get(body.studioEdition)?.city || body.city) : body.city, { studioEdition: Boolean(body.studioEdition) });
       return send(200, await service.quote(body.size, body.country, body.deliveryFormat, body.frameColor, body.coupon, body.paperType, body.edition, body.studioEdition, authContext));

@@ -464,8 +464,10 @@ test('heavens_tee live Printify submission on owner approval + live Printify tra
   assert.equal(qCc.item, 4900);
   assert.equal(qCc.shipping, 0);
 
-  const qShaka = await h.service.heavensQuote({ heavensProduct: 'heavens_tee', blankId: 'SHAKA-SHMHSS', shirtColor: 'black', shirtSize: '2XL', sunSign: 'Leo', country: 'US' });
-  assert.equal(qShaka.item, 6100);
+  await assert.rejects(
+    () => h.service.heavensQuote({ heavensProduct: 'heavens_tee', blankId: 'SHAKA-SHMHSS', shirtColor: 'black', shirtSize: '2XL', sunSign: 'Leo', country: 'US' }),
+    (err) => err.status === 503
+  );
 
   const id = '22223333-4444-4555-8666-777788889999';
   const co = await h.service.checkout({

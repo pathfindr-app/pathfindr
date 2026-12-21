@@ -70,18 +70,21 @@ function verifyStripeSignature(rawBody, signatureHeader, secret, nowSec = Math.f
 async function readRawBody(req) {
   if (Buffer.isBuffer(req.rawBody)) return req.rawBody;
   if (typeof req.rawBody === 'string') return Buffer.from(req.rawBody, 'utf8');
+  if (req && typeof req[Symbol.asyncIterator] === 'function' && !req.readableEnded) {
+    const chunks = [];
+    let len = 0;
+    for await (const chunk of req) {
+      len += chunk.length;
+      if (len > MAX_WEBHOOK_BYTES) {
+        throw Object.assign(new Error('Webhook payload too large.'), { status: 413 });
+      }
+      chunks.push(Buffer.from(chunk));
+    }
+    if (chunks.length > 0) return Buffer.concat(chunks);
+  }
   if (Buffer.isBuffer(req.body)) return req.body;
   if (typeof req.body === 'string') return Buffer.from(req.body, 'utf8');
-  const chunks = [];
-  let len = 0;
-  for await (const chunk of req) {
-    len += chunk.length;
-    if (len > MAX_WEBHOOK_BYTES) {
-      throw Object.assign(new Error('Webhook payload too large.'), { status: 413 });
-    }
-    chunks.push(Buffer.from(chunk));
-  }
-  return Buffer.concat(chunks);
+  return Buffer.alloc(0);
 }
 
 let cachedDefaultHeavensDb = null;

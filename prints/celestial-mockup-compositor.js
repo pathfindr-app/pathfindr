@@ -515,7 +515,8 @@ export async function renderWallPrintMockup(
     deliveryFormat = "print",
     paperType = "fine-art",
     frameColor = "black",
-    viewMode = "plate", // "plate" (razor-sharp 1800×2100 hero closeup!) | "wall" (2.5× Hi-DPI over credenza)
+    paperHex = "#181715",
+    viewMode = "plate", // "plate" (razor-sharp 2200×2500 hero closeup!) | "wall" (2.5× Hi-DPI over credenza)
   } = {}
 ) {
   if (!canvasEl) return null;
@@ -529,18 +530,18 @@ export async function renderWallPrintMockup(
   ]);
   if (!art) return rect;
 
-  // MODE A: Razor-Sharp Gallery Print Close-Up (fills ~88% of viewport at 1800×2100 so every star & word is crystal-clear!)
+  // MODE A: Razor-Sharp Gallery Print Close-Up (fills ~89% of viewport at 2200×2500 so 3× zoom stays razor sharp!)
   if (viewMode !== "wall") {
-    const W = 1800;
-    const H = 2040;
+    const W = 2200;
+    const H = 2500;
     canvasEl.width = W;
     canvasEl.height = H;
     const ctx = canvasEl.getContext("2d");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // Subtle warm gallery plaster/soot backdrop matching Pathfindr's archival atmosphere
-    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.44, 120, W * 0.5, H * 0.5, H * 0.72);
+    // Subtle warm gallery backdrop matching Pathfindr's archival atmosphere
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.44, 140, W * 0.5, H * 0.5, H * 0.72);
     bgGrad.addColorStop(0, "#2b2823");
     bgGrad.addColorStop(0.58, "#1f1d1a");
     bgGrad.addColorStop(1, "#161512");
@@ -550,14 +551,14 @@ export async function renderWallPrintMockup(
     const dims = PRINT_SIZE_INCHES[size] || PRINT_SIZE_INCHES["16x20"];
     const aspect = dims.w / dims.h;
     const maxW = W * 0.86;
-    const maxH = H * 0.89;
+    const maxH = H * 0.90;
     let totalW = maxW;
     let totalH = totalW / aspect;
     if (totalH > maxH) {
       totalH = maxH;
       totalW = totalH * aspect;
     }
-    const framePx = framed ? Math.round(Math.max(24, Math.min(54, totalW * 0.036))) : 0;
+    const framePx = framed ? Math.round(Math.max(28, Math.min(62, totalW * 0.036))) : 0;
     const matPx = framed ? Math.round(framePx * 0.14) : 0;
     const x = Math.round((W - totalW) / 2);
     const y = Math.round((H - totalH) / 2);
@@ -568,9 +569,9 @@ export async function renderWallPrintMockup(
 
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.68)";
-    ctx.shadowBlur = framed ? 64 : 44;
+    ctx.shadowBlur = framed ? 72 : 48;
     ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = framed ? 28 : 18;
+    ctx.shadowOffsetY = framed ? 32 : 20;
 
     if (framed) {
       const pal = FRAME_PALETTE[frameColor] || FRAME_PALETTE.black;
@@ -579,13 +580,15 @@ export async function renderWallPrintMockup(
       ctx.shadowColor = "transparent";
 
       ctx.strokeStyle = pal.bevel;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.strokeRect(x + 2, y + 2, totalW - 4, totalH - 4);
       ctx.strokeStyle = pal.inner;
       ctx.lineWidth = Math.max(4, framePx * 0.28);
       ctx.strokeRect(artX - 3, artY - 3, artW + 6, artH + 6);
+      ctx.fillStyle = paperHex || "#181715";
+      ctx.fillRect(artX, artY, artW, artH);
     } else {
-      ctx.fillStyle = "#12110f";
+      ctx.fillStyle = paperHex || "#181715";
       ctx.fillRect(artX, artY, artW, artH);
       ctx.shadowColor = "transparent";
     }
@@ -663,8 +666,10 @@ export async function renderWallPrintMockup(
     ctx.strokeStyle = pal.inner;
     ctx.lineWidth = Math.max(2 * s, rf * 0.35);
     ctx.strokeRect(rax - s, ray - s, raw + 2 * s, rah + 2 * s);
+    ctx.fillStyle = paperHex || "#181715";
+    ctx.fillRect(rax, ray, raw, rah);
   } else {
-    ctx.fillStyle = "#11100e";
+    ctx.fillStyle = paperHex || "#181715";
     ctx.fillRect(rax, ray, raw, rah);
     ctx.shadowColor = "transparent";
   }
@@ -825,7 +830,7 @@ export async function renderHeavyweightTeeMockup(
   const resolvedInk = ["gold", "white", "black"].includes(String(inkColor || "").toLowerCase())
     ? String(inkColor).toLowerCase()
     : (lightGarment ? "black" : "gold");
-  const useMultiply = lightGarment && resolvedInk === "black";
+  const useMultiply = lightGarment && (resolvedInk === "black" || resolvedInk === "gold");
 
   if (side === "front") {
     const msqCanvas = renderMagicSquareCanvas(merchModel, {

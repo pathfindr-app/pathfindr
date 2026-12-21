@@ -147,6 +147,48 @@ function pad2(n) {
   return String(Math.abs(Math.trunc(n))).padStart(2, "0");
 }
 
+function isValidCalendarDate(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  if (!m) return false;
+  const y = parseInt(m[1], 10);
+  const mo = parseInt(m[2], 10);
+  const d = parseInt(m[3], 10);
+  if (y < 1000 || y > 2999 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+function localWallToUtcIso(dateStr, hmStr, tzOffsetStr) {
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  const tm = /^(\d{2}):(\d{2})/.exec(String(hmStr || "12:00"));
+  if (!dm || !tm) return new Date().toISOString();
+  const offM = /^([+-])(\d{2}):?(\d{2})$/.exec(String(tzOffsetStr || "+00:00").trim());
+  const offMins = offM ? (offM[1] === "-" ? -1 : 1) * (parseInt(offM[2], 10) * 60 + parseInt(offM[3], 10)) : 0;
+  const localMs = Date.UTC(
+    parseInt(dm[1], 10),
+    parseInt(dm[2], 10) - 1,
+    parseInt(dm[3], 10),
+    parseInt(tm[1], 10),
+    parseInt(tm[2], 10),
+    0
+  );
+  return new Date(localMs - offMins * 60000).toISOString();
+}
+
+function getPosterPreviewDims(sizeId) {
+  switch (String(sizeId || "16x20")) {
+    case "24x36":
+      return { width: 1400, height: 2100 };
+    case "12x16":
+    case "18x24":
+      return { width: 1500, height: 2000 };
+    case "8x10":
+    case "16x20":
+    default:
+      return { width: 1600, height: 2000 };
+  }
+}
+
 function getLocalTodayDateStr() {
   const now = new Date();
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
@@ -244,7 +286,7 @@ function parseUrlHydration() {
   }
 
   const rawDate = p.get("date");
-  if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+  if (rawDate && isValidCalendarDate(rawDate)) {
     out.dateStr = rawDate;
     if (!out.skySource) out.skySource = "birth";
   }
@@ -281,7 +323,7 @@ function parseUrlHydration() {
   if (p.has("preset")) out.presetId = normalizePlateTheme(p.get("preset"), DEFAULT_PLATE_THEME);
   if (p.has("veil")) out.skyVeil = normalizeSkyVeil(p.get("veil"), DEFAULT_SKY_VEIL);
   const rawTier = String(p.get("tier") || "").toLowerCase();
-  if (["clean", "spotlight", "work"].includes(rawTier)) out.printTier = rawTier;
+  if (["saved", "clean", "spotlight", "work"].includes(rawTier)) out.printTier = rawTier;
   if (p.has("name")) out.customName = String(p.get("name") || "").trim().slice(0, 28);
   if (p.has("title")) out.customTitle = String(p.get("title") || "").trim().slice(0, 38);
   if (p.has("focus")) {
@@ -426,20 +468,25 @@ export async function mountStorefrontV3() {
     customDateToken: initialCustomDateToken,
 
     dateStr: urlInit.dateStr || getLocalTodayDateStr(),
-    timeStr: urlInit.timeStr || "21:00",
+    timeStr: urlInit.timeStr || (urlInit.useExactTime === false ? "12:00" : "21:00"),
     useExactTime: typeof urlInit.useExactTime === "boolean" ? urlInit.useExactTime : true,
     location: urlInit.location ? { ...urlInit.location } : { ...DEFAULT_LOCATION },
     presetId: normalizePlateTheme(urlInit.presetId || DEFAULT_PLATE_THEME, DEFAULT_PLATE_THEME),
     printTier: urlInit.printTier || "spotlight", // "saved" | "clean" | "spotlight" | "work"
     skyVeil: urlInit.skyVeil || "stars",
     savedStyleSnapshot: (urlInit.skyVeil || urlInit.focusTokens?.length || urlInit.printTier)
-      ? {
-          label: "Imported from Atlas",
-          skyVeil: urlInit.skyVeil || (urlInit.printTier === "clean" ? "stars" : urlInit.printTier === "work" ? "veiled" : "stars"),
-          guidedVeil: urlInit.printTier === "spotlight" ? "spotlight" : "off",
-          focusedConstellations: Array.isArray(urlInit.focusTokens) ? [...urlInit.focusTokens] : [],
-          showCompass: urlInit.printTier === "work",
-        }
+      ? (() => {
+          const sv = urlInit.skyVeil || (urlInit.printTier === "clean" || urlInit.printTier === "spotlight" ? "stars" : urlInit.printTier === "work" ? "veiled" : "figures");
+          const ft = Array.isArray(urlInit.focusTokens) ? [...urlInit.focusTokens] : [];
+          return {
+            label: "Imported from Atlas",
+            skyVeil: sv,
+            guidedVeil: (sv === "focus" || (sv === "stars" && (ft.length > 0 || urlInit.printTier === "spotlight"))) ? "spotlight" : "off",
+            focusedConstellations: ft,
+            showCompass: urlInit.printTier === "work",
+            savedMode: urlInit.skySource === "birth" ? "birth" : "local",
+          };
+        })()
       : null,
     customName: urlInit.customName || "",
     customTitle: urlInit.customTitle || "",
@@ -496,8 +543,11 @@ export async function mountStorefrontV3() {
     if (detailModalEl) detailModalEl.hidden = true;
   }
 
-  function openDetailModal(focusProduct = state.activeProduct) {
+  async function openDetailModal(focusProduct = state.activeProduct) {
     if (!detailModalEl || !detailGridEl) return;
+    if (focusProduct === "tee") {
+      await stage.waitForPendingTeeRebuild?.();
+    }
     detailGridEl.textContent = "";
     const art = stage.getHiResArt?.() || {};
     const sw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
@@ -594,7 +644,7 @@ export async function mountStorefrontV3() {
     if (skyBackdropEl) skyBackdropEl.hidden = !skyExpanded;
     if (expandSkyBtn) {
       expandSkyBtn.setAttribute("aria-expanded", String(skyExpanded));
-      expandSkyBtn.textContent = skyExpanded ? "Done ×" : "Expand Map ↗";
+      expandSkyBtn.textContent = skyExpanded ? "Done ×" : "Expand ↗";
     }
     requestAnimationFrame(() => {
       engine?.resize?.();
@@ -662,12 +712,24 @@ export async function mountStorefrontV3() {
     ctx.clearRect(0, 0, pw, ph);
     if (!state.merchModel || state.merchModel.printTier !== "work") return;
 
-    // Align compass bezel accurately onto the 16×20 plate's circular sky disc
+    // Align compass bezel accurately onto the live sky disc geometry
     const bounds = engine.getPosterScreenBounds?.();
     let cx = pw * 0.5;
     let cy = ph * 0.464;
     let rad = Math.min(pw, ph) * 0.402;
-    if (bounds && Number.isFinite(bounds.width) && bounds.width > 10) {
+    let innerScale = 1.0;
+    if (
+      bounds &&
+      Number.isFinite(bounds.discCenterX) &&
+      Number.isFinite(bounds.discCenterY) &&
+      Number.isFinite(bounds.discRadiusPx) &&
+      bounds.discRadiusPx > 10
+    ) {
+      cx = (bounds.discCenterX - rect.left) * dpr;
+      cy = (bounds.discCenterY - rect.top) * dpr;
+      rad = bounds.discRadiusPx * dpr;
+      innerScale = 1.0;
+    } else if (bounds && Number.isFinite(bounds.width) && bounds.width > 10) {
       cx = (bounds.left - rect.left + bounds.width * 0.5) * dpr;
       cy = (bounds.top - rect.top + bounds.height * 0.464) * dpr;
       rad = bounds.width * 0.408 * dpr;
@@ -679,6 +741,7 @@ export async function mountStorefrontV3() {
       main: isLight ? "#5a3914" : "#e6c064",
       rule: isLight ? "rgba(90, 57, 20, 0.78)" : "rgba(218, 182, 100, 0.78)",
       showOutsideRim: true,
+      innerScale,
     });
   }
 
@@ -688,6 +751,9 @@ export async function mountStorefrontV3() {
   function getActiveSkyModeForMerch() {
     if (state.skySource === "tonight") return "tonight";
     if (state.skySource === "birth") return "birth";
+    if (state.skySource === "saved") {
+      return state.savedStyleSnapshot?.savedMode === "birth" ? "birth" : "preselected";
+    }
     if (state.skySource === "curated") return "preselected";
     return "custom";
   }
@@ -709,7 +775,7 @@ export async function mountStorefrontV3() {
         shipCents,
         totalCents: itemCents + shipCents,
         country: state.tarot.country,
-        unlocksFolio: (itemCents + shipCents) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+        unlocksFolio: itemCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
       };
     }
 
@@ -726,7 +792,7 @@ export async function mountStorefrontV3() {
         shipCents,
         totalCents: itemCents + shipCents,
         country: state.tee.country,
-        unlocksFolio: (itemCents + shipCents) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+        unlocksFolio: itemCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
       };
     }
 
@@ -742,7 +808,7 @@ export async function mountStorefrontV3() {
       shipCents,
       totalCents: itemCents + shipCents,
       country: state.poster.country,
-      unlocksFolio: (itemCents + shipCents) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+      unlocksFolio: itemCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
     };
   }
 
@@ -856,7 +922,8 @@ export async function mountStorefrontV3() {
 
     const tarotPlateUrl = state.trimmedTarotPlateUrl || state.trimmedPlateUrl;
 
-    // Generate high-resolution artwork (1400×1960 Tarot & 1600×2000 Wall Print for razor-sharp 3× zoom!)
+    const posterDims = getPosterPreviewDims(state.poster.size);
+    // Generate high-resolution artwork matching exact aspect ratio of selected poster size (zero letterboxing!)
     const [tarotFrontUrl, posterArtUrl, teeBackCanvas] = await Promise.all([
       renderUnifiedPlateArtwork(tarotPlateUrl, state.merchModel, {
         width: 1400,
@@ -864,8 +931,8 @@ export async function mountStorefrontV3() {
         variant: "tarot",
       }),
       renderUnifiedPlateArtwork(state.trimmedPlateUrl, state.merchModel, {
-        width: 1600,
-        height: 2000,
+        width: posterDims.width,
+        height: posterDims.height,
         variant: "poster",
       }),
       renderTeeBackArtworkCanvas(state.trimmedPlateUrl, state.merchModel, {
@@ -941,12 +1008,13 @@ export async function mountStorefrontV3() {
   }
 
   function syncScrubberDisplay() {
-    const mins = hmToMinutes(state.timeStr);
+    const shownHm = state.useExactTime ? state.timeStr : "12:00";
+    const mins = hmToMinutes(shownHm);
     if (scrubberEl && Number(scrubberEl.value) !== mins) {
       scrubberEl.value = String(mins);
     }
-    if (exactTimeInputEl && exactTimeInputEl.value !== state.timeStr) {
-      exactTimeInputEl.value = state.timeStr;
+    if (exactTimeInputEl && exactTimeInputEl.value !== shownHm) {
+      exactTimeInputEl.value = shownHm;
     }
     if (scrubberReadoutEl) {
       const tzLbl = state.skyState?.tzLabel || state.location.tzLabel || "UTC";
@@ -956,11 +1024,13 @@ export async function mountStorefrontV3() {
 
   function updateSky({ captureDelayMs = 110 } = {}) {
     const loc = state.location;
-    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(state.dateStr) ? state.dateStr : getLocalTodayDateStr();
+    const safeDate = isValidCalendarDate(state.dateStr) ? state.dateStr : getLocalTodayDateStr();
     const safeHm = state.useExactTime && /^\d{2}:\d{2}/.test(state.timeStr) ? state.timeStr.slice(0, 5) : "12:00";
     const fullTime = `${safeHm}:00`;
 
     const tz = resolveTimezoneForDate(loc.ianaTz, safeDate, loc.lonDeg, fullTime);
+    loc.tzOffsetStr = tz.tzOffsetStr;
+    loc.tzLabel = tz.tzLabel;
     const skyState = computeSkyState(
       {
         latDeg: loc.latDeg,
@@ -970,6 +1040,9 @@ export async function mountStorefrontV3() {
         tzOffsetStr: tz.tzOffsetStr,
       },
       catalogs
+    );
+    skyState.showSun = Boolean(
+      skyState.sun && Number.isFinite(skyState.sun.altDeg) && skyState.sun.altDeg > -2.0
     );
 
     const birthChart = computeBirthChart(
@@ -1186,6 +1259,9 @@ export async function mountStorefrontV3() {
     if (state.printTier === "clean") {
       state.printTier = "spotlight";
       state.skyVeil = "stars";
+      if (state.merchModel) {
+        state.merchModel = { ...state.merchModel, printTier: "spotlight" };
+      }
       engine.setSkyVeilMode?.("stars", { immediate: true });
       engine.setGuidedConstellationVeil?.("spotlight");
       syncTierUi();
@@ -1220,7 +1296,7 @@ export async function mountStorefrontV3() {
     work: {
       veil: "veiled",
       guided: "off",
-      hint: "Full Pathfindr app plate + Brass Celestial Compass, planetary rings & active aspect arcs.",
+      hint: "Full atlas plate + Brass Celestial Compass, planetary rings & aspect arcs.",
     },
   });
 
@@ -1477,8 +1553,11 @@ export async function mountStorefrontV3() {
 
     if (state.skySource === "saved" || state.skySource === "curated") {
       const saved = loadAppSavedSkies();
+      const maxSlots = hasLocalFolioEntitlement() ? 12 : MAX_FREE_SAVED_SKIES;
       if (saved.length > 0) {
-        for (const mom of saved.slice(0, MAX_FREE_SAVED_SKIES)) {
+        for (const mom of saved.slice(0, maxSlots)) {
+          const wrap = document.createElement("span");
+          wrap.className = "pf-saved-item-wrap";
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "pf-hairline-btn";
@@ -1486,31 +1565,58 @@ export async function mountStorefrontV3() {
           btn.textContent = mom.title || `${mom.locationLabel || "Saved Sky"}${shortDate ? ` · ${shortDate}` : ""}`;
           btn.title = "Load this exact saved view from the Map of the Heavens";
           btn.addEventListener("click", () => {
-            if (mom.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(mom.dateStr)) {
-              state.dateStr = mom.dateStr;
-            } else if (mom.timestampIso) {
-              const dt = new Date(mom.timestampIso);
-              if (!Number.isNaN(dt.getTime())) state.dateStr = dt.toISOString().slice(0, 10);
-            }
-            if (mom.timeStr && /^\d{2}:\d{2}/.test(mom.timeStr)) {
-              state.timeStr = mom.timeStr.slice(0, 5);
-              state.useExactTime = mom.exactTime !== false;
-            }
             const lat = toFiniteNumberOrNull(mom.latDeg);
             const lon = toFiniteNumberOrNull(mom.lonDeg);
+            let targetIanaTz = mom.ianaTz || state.location.ianaTz;
             if (lat !== null && lon !== null) {
               const lbl = mom.locationLabel || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+              targetIanaTz = mom.ianaTz || inferIanaTzForCoords(lat, lon);
               state.location = {
                 label: lbl,
                 locationName: lbl.toUpperCase(),
                 titleLocation: lbl.split(",")[0].trim().toUpperCase(),
                 latDeg: lat,
                 lonDeg: lon,
-                ianaTz: mom.ianaTz || inferIanaTzForCoords(lat, lon),
+                ianaTz: targetIanaTz,
                 tzOffsetStr: "+00:00",
                 tzLabel: "UTC",
               };
               if (locationInputEl) locationInputEl.value = state.location.label;
+            }
+            state.useExactTime = mom.exactTime !== false;
+            if (mom.dateStr && isValidCalendarDate(mom.dateStr)) {
+              state.dateStr = mom.dateStr;
+              if (mom.timeStr && /^\d{2}:\d{2}/.test(mom.timeStr)) {
+                state.timeStr = mom.timeStr.slice(0, 5);
+              } else if (!state.useExactTime) {
+                state.timeStr = "12:00";
+              }
+            } else if (mom.timestampIso) {
+              const dt = new Date(mom.timestampIso);
+              if (!Number.isNaN(dt.getTime())) {
+                try {
+                  const fmt = new Intl.DateTimeFormat("en-CA", {
+                    timeZone: targetIanaTz || "UTC",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  });
+                  const parts = Object.fromEntries(fmt.formatToParts(dt).map((p) => [p.type, p.value]));
+                  const hh = parts.hour === "24" ? "00" : parts.hour;
+                  const candidateDate = `${parts.year}-${parts.month}-${parts.day}`;
+                  if (isValidCalendarDate(candidateDate)) state.dateStr = candidateDate;
+                  if (state.useExactTime && /^\d{2}$/.test(hh) && /^\d{2}$/.test(parts.minute)) {
+                    state.timeStr = `${hh}:${parts.minute}`;
+                  } else if (!state.useExactTime) {
+                    state.timeStr = "12:00";
+                  }
+                } catch {
+                  state.dateStr = dt.toISOString().slice(0, 10);
+                }
+              }
             }
             if (mom.presetId) setPreset(mom.presetId);
             const savedVeilRaw = String(mom.skyVeil || "figures").toLowerCase();
@@ -1522,11 +1628,27 @@ export async function mountStorefrontV3() {
               guidedVeil: (savedVeil === "focus" || (savedVeil === "stars" && savedFocus.length > 0)) ? "spotlight" : "off",
               focusedConstellations: savedFocus,
               showCompass: mom.printTier === "work",
+              savedMode: mom.mode === "birth" ? "birth" : "local",
             };
             setPrintTier("saved", { skipCapture: true });
             updateSky({ captureDelayMs: 65 });
           });
-          sourceDetailEl.appendChild(btn);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "pf-saved-del-btn";
+          delBtn.textContent = "×";
+          delBtn.setAttribute("aria-label", `Remove ${mom.title || "saved sky"}`);
+          delBtn.title = "Remove saved sky";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const remaining = loadAppSavedSkies().filter((item) => item.id !== mom.id);
+            persistAppSavedSkies(remaining);
+            renderSourceDetail();
+          });
+
+          wrap.append(btn, delBtn);
+          sourceDetailEl.appendChild(wrap);
         }
       } else {
         const note = document.createElement("span");
@@ -1550,21 +1672,33 @@ export async function mountStorefrontV3() {
         }
       }
 
-      if (saved.length < MAX_FREE_SAVED_SKIES) {
+      if (saved.length < maxSlots) {
         const saveHereBtn = document.createElement("button");
         saveHereBtn.type = "button";
         saveHereBtn.className = "pf-hairline-btn is-active";
-        saveHereBtn.textContent = `+ Save Sky (${saved.length}/${MAX_FREE_SAVED_SKIES})`;
+        saveHereBtn.textContent = hasLocalFolioEntitlement()
+          ? `+ Save Sky (${saved.length})`
+          : `+ Save Sky (${saved.length}/${MAX_FREE_SAVED_SKIES})`;
         saveHereBtn.addEventListener("click", () => {
           const cur = loadAppSavedSkies();
-          if (cur.length >= MAX_FREE_SAVED_SKIES) return;
+          if (cur.length >= maxSlots) return;
+          const hmForSave = state.useExactTime ? state.timeStr : "12:00";
+          const tz = resolveTimezoneForDate(
+            state.location.ianaTz,
+            state.dateStr,
+            state.location.lonDeg,
+            `${hmForSave}:00`
+          );
+          const effectiveTier = state.printTier === "saved"
+            ? (state.savedStyleSnapshot?.showCompass ? "work" : "saved")
+            : state.printTier;
           const entry = {
             id: `moment_${Date.now()}`,
-            title: `${state.location.titleLocation} · ${formatPrettyDate(state.dateStr)} ${state.timeStr}`,
+            title: `${state.location.titleLocation} · ${formatPrettyDate(state.dateStr)} ${hmForSave}`,
             savedAtIso: new Date().toISOString(),
-            timestampIso: `${state.dateStr}T${state.timeStr}:00Z`,
+            timestampIso: localWallToUtcIso(state.dateStr, hmForSave, tz.tzOffsetStr),
             dateStr: state.dateStr,
-            timeStr: state.timeStr,
+            timeStr: hmForSave,
             exactTime: state.useExactTime,
             mode: state.skySource === "birth" ? "birth" : "local",
             locationLabel: state.location.label,
@@ -1573,13 +1707,20 @@ export async function mountStorefrontV3() {
             ianaTz: state.location.ianaTz,
             presetId: state.presetId,
             skyVeil: state.skyVeil,
-            printTier: state.printTier,
+            printTier: effectiveTier,
             focusedConstellations: [...state.focusedConstellations],
           };
           persistAppSavedSkies([entry, ...cur]);
           renderSourceDetail();
         });
         sourceDetailEl.appendChild(saveHereBtn);
+      } else {
+        const fullNote = document.createElement("span");
+        fullNote.className = "pf-source-note";
+        fullNote.textContent = hasLocalFolioEntitlement()
+          ? `${maxSlots}/${maxSlots} saved — tap × to free a slot.`
+          : `${MAX_FREE_SAVED_SKIES}/${MAX_FREE_SAVED_SKIES} free slots full — tap × to replace one.`;
+        sourceDetailEl.appendChild(fullNote);
       }
       return;
     }
@@ -1877,9 +2018,13 @@ export async function mountStorefrontV3() {
     }
 
     const msqMini = document.getElementById("pf-mini-msq-canvas");
+    const msqMiniBtn = document.getElementById("pf-mini-msq-btn");
     if (msqMini) {
       const sw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
       const isLightTheme = document.body.dataset.preset === "ARCHIVAL_SUN";
+      if (msqMiniBtn && state.activeProduct === "tee") {
+        msqMiniBtn.style.background = sw.bg || "#252422";
+      }
       const src = renderEsotericMagicSquareCanvas(m, {
         lightGround: state.activeProduct === "tee" ? (sw.inkPolarity === "light") : isLightTheme,
         inkColor: state.activeProduct === "tee" ? state.tee.inkColor : null,
@@ -1912,8 +2057,18 @@ export async function mountStorefrontV3() {
 
     if (state.activeProduct === "tarot") {
       const spec = resolveTarotEdition(state.tarot.editionId) || HEAVENS_TAROT_EDITIONS[HEAVENS_TAROT.defaultEdition];
-      if (buyKickerEl) buyKickerEl.textContent = "5×7\" Double-Sided Collector Card";
-      if (buyTitleEl) buyTitleEl.textContent = "Gold-Foil Celestial Tarot";
+      if (buyKickerEl) {
+        buyKickerEl.textContent = spec.id === "folio-3"
+          ? "3-Card 5×7\" Collector Folio"
+          : "5×7\" Double-Sided Collector Card";
+      }
+      if (buyTitleEl) {
+        buyTitleEl.textContent = spec.id === "matte-350"
+          ? "Archival Matte Celestial Tarot"
+          : spec.id === "folio-3"
+            ? "3-Card Gold-Foil Celestial Folio"
+            : "Gold-Foil Celestial Tarot";
+      }
       if (buySpecEl) buySpecEl.textContent = spec.finishSpec;
 
       const edSec = makeSection("Edition");
@@ -1927,8 +2082,10 @@ export async function mountStorefrontV3() {
         btn.innerHTML = `${ed.shortLabel} <span class="pf-opt-meta">${formatUsd(ed.retailCents)}</span>`;
         btn.addEventListener("click", () => {
           state.tarot.editionId = ed.id;
+          state.liveQuote = null;
           stage.setTarotEdition(ed.id);
           renderProductOptions();
+          renderPricingUi();
           scheduleLiveQuote();
         });
         edRow.appendChild(btn);
@@ -1991,10 +2148,12 @@ export async function mountStorefrontV3() {
           state.tee.shirtColor = cid;
           if (!state.tee.userPickedInk) {
             state.tee.inkColor = sw.inkPolarity === "light" ? "black" : "gold";
-            await stage.setTeeInkColor?.(state.tee.inkColor);
           }
           renderProductOptions();
-          await stage.setTeeColor(cid);
+          await stage.setTeeAppearance?.({
+            shirtColor: state.tee.shirtColor,
+            inkColor: state.tee.inkColor,
+          });
           renderMiniEphemerisAndSquare();
           scheduleLiveQuote();
         });
@@ -2018,12 +2177,25 @@ export async function mountStorefrontV3() {
           state.tee.inkColor = ink.id;
           state.tee.userPickedInk = true;
           renderProductOptions();
-          await stage.setTeeInkColor?.(ink.id);
+          await stage.setTeeAppearance?.({
+            shirtColor: state.tee.shirtColor,
+            inkColor: state.tee.inkColor,
+          });
           renderMiniEphemerisAndSquare();
         });
         inkRow.appendChild(btn);
       }
       inkSec.appendChild(inkRow);
+      const activeSw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
+      const isToneOnTone =
+        (activeSw.inkPolarity === "dark" && state.tee.inkColor === "black") ||
+        (activeSw.inkPolarity === "light" && state.tee.inkColor === "white");
+      if (isToneOnTone) {
+        const warn = document.createElement("span");
+        warn.className = "pf-contrast-warn";
+        warn.textContent = "Tone-on-tone low-contrast pairing (subtle stealth print on this shirt).";
+        inkSec.appendChild(warn);
+      }
       buyOptionsEl.appendChild(inkSec);
 
       // Sizes (S M L XL 2XL)
@@ -2145,8 +2317,13 @@ export async function mountStorefrontV3() {
       const active = sz.id === state.poster.size;
       btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
       btn.innerHTML = `${sz.shortLabel} <span class="pf-opt-meta">${formatUsd(cents)}</span>`;
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         state.poster.size = sz.id;
+        const nextAllowedFrames = getPosterFrameColors(sz.id);
+        if (!nextAllowedFrames.includes(state.poster.frameColor)) {
+          state.poster.frameColor = nextAllowedFrames[0] || HEAVENS_POSTER.defaultFrameColor;
+        }
+        state.liveQuote = null;
         stage.setPosterOptions({
           size: sz.id,
           deliveryFormat: fin.deliveryFormat,
@@ -2154,8 +2331,10 @@ export async function mountStorefrontV3() {
           frameColor: state.poster.frameColor,
         });
         renderProductOptions();
+        renderPricingUi();
         renderStageBar();
         scheduleLiveQuote();
+        await refreshStageArtwork();
       });
       szRow.appendChild(btn);
     }
@@ -2204,7 +2383,7 @@ export async function mountStorefrontV3() {
     printLedger.innerHTML = `
       <div class="pf-spec-ledger-row"><span class="pf-spec-ledger-key">Stock</span><span class="pf-spec-ledger-val">${fin.paperType === "cotton" ? "310gsm Hahnemühle Rag" : "200gsm Museum Matte"}</span></div>
       <div class="pf-spec-ledger-row"><span class="pf-spec-ledger-key">Resolution</span><span class="pf-spec-ledger-val">300 DPI Pigment Giclée</span></div>
-      <div class="pf-spec-ledger-row"><span class="pf-spec-ledger-key">Format</span><span class="pf-spec-ledger-val">${fin.deliveryFormat === "framed" ? "20 mm Wood Frame · Ready" : "Archival Unframed Sheet"}</span></div>
+      <div class="pf-spec-ledger-row"><span class="pf-spec-ledger-key">Format</span><span class="pf-spec-ledger-val">${fin.deliveryFormat === "framed" ? "20 mm Wood · Ready to Hang" : "Archival Unframed Sheet"}</span></div>
       <div class="pf-spec-ledger-row"><span class="pf-spec-ledger-key">Inspection</span><span class="pf-spec-ledger-val">Studio Verified Before Ship</span></div>
     `;
     buyOptionsEl.appendChild(printLedger);
@@ -2235,8 +2414,10 @@ export async function mountStorefrontV3() {
       stage.setTarotView(state.tarot.viewMode);
     } else {
       stage.setTeeView(state.tee.viewSide);
-      stage.setTeePresentation(state.tee.presentation);
-      stage.setBreezeEnabled(state.tee.breezeEnabled);
+      stage.setTeeAppearance?.({
+        shirtColor: state.tee.shirtColor,
+        inkColor: state.tee.inkColor,
+      });
     }
 
     renderStageBar();
@@ -2592,7 +2773,9 @@ export async function mountStorefrontV3() {
         returnPath: "/prints/",
         skyMode: getActiveSkyModeForMerch(),
         preset: state.presetId,
-        skyVeil: state.skyVeil,
+        printTier: state.printTier,
+        customName: state.customName,
+        skyVeil: state.printTier === "spotlight" ? "focus" : state.skyVeil,
         focusedConstellations: [...state.focusedConstellations],
         birthDate: state.dateStr,
         birthTime: state.useExactTime ? state.timeStr : "",
@@ -2671,12 +2854,20 @@ export async function mountStorefrontV3() {
       savedCountEl.textContent = savedList.length > 0 ? `(${savedList.length})` : "";
     }
           }
+          const fallbackReceiptUrl = orderId && token
+            ? `/prints/receipt?id=${encodeURIComponent(orderId)}&token=${encodeURIComponent(token)}&source=heavens`
+            : "";
+          const fulfillDesc = productKind === "heavens_poster"
+            ? "Your archival wall print is queued for Maui studio review"
+            : productKind === "heavens_tee"
+              ? "Your custom garment-dyed tee is queued for production"
+              : "Your custom 5×7\" tarot edition is queued for production";
           renderStripeFallbackCard({
             title: "Order Confirmed — Thank You",
-            message: `Your custom celestial piece is queued for Maui studio review${
+            message: `${fulfillDesc}${
               data?.customerEmail ? ` · Receipt sent to ${data.customerEmail}` : ""
             }.${data?.unlocksFullFolio ? " Full Folio access in Map of the Heavens is now unlocked." : ""}`,
-            redirectUrl: data?.receiptUrl || "",
+            redirectUrl: data?.receiptUrl || fallbackReceiptUrl,
             ctaText: "View Receipt →",
           });
         },
@@ -2792,11 +2983,6 @@ export async function mountStorefrontV3() {
     sky_source: state.skySource,
   }, { funnelStep: "viewed_product" });
   updateSky({ captureDelayMs: 60 });
-
-  if (urlInit.focusTokens?.length && !state.savedStyleSnapshot) {
-    state.userTouchedFocus = true;
-    applyFocusedTokens(urlInit.focusTokens);
-  }
 
   verifyPersistedOrReturnedUnlock();
 

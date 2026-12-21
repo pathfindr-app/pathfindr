@@ -533,16 +533,26 @@ class PrintifyClient {
     }
     const catalog = await this.getBlueprintVariants(blueprintId, printProviderId);
     const variants = Array.isArray(catalog?.variants) ? catalog.variants : [];
+    const COLOR_ALIASES = {
+      navy: ['navy', 'true navy', 'midnight'],
+      'true navy': ['true navy', 'navy'],
+      moss: ['moss', 'hemp', 'bay', 'khaki'],
+      hemp: ['hemp', 'moss'],
+      ivory: ['ivory', 'natural', 'white'],
+      blossom: ['blossom', 'peony', 'light pink'],
+      pepper: ['pepper', 'graphite'],
+    };
     const targetColor = String(colorName || 'Black').trim().toLowerCase();
+    const acceptedColors = COLOR_ALIASES[targetColor] || [targetColor];
     const targetSize = normalizeSize(size);
     const match = variants.find((v) => {
       const vColor = String(v?.options?.color || '').trim().toLowerCase();
       const vSize = normalizeSize(v?.options?.size || '');
       if (vColor && vSize) {
-        return vColor === targetColor && vSize === targetSize;
+        return acceptedColors.includes(vColor) && vSize === targetSize;
       }
       const title = String(v?.title || '').toLowerCase();
-      return title.includes(targetColor) && title.split(/[\s/]+/).includes(targetSize.toLowerCase());
+      return acceptedColors.some((c) => title.includes(c)) && title.split(/[\s/]+/).includes(targetSize.toLowerCase());
     });
     if (!match?.id) {
       throw new Error(
