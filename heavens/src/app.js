@@ -1121,6 +1121,9 @@ async function main() {
   let fsReturnPanelId = null; // Origin panel to return to when exiting a nested Reading detail in FS mode
   let activeMode = initialMode;
   let skyVeilMode = "figures";
+  let previousVeilBeforePreview = null;
+  let lastCompassArcLabelSig = "";
+  let lastFocusPinBusSig = "";
   let placePopoverOpen = false;
   let outlookRangeId = "weekly";
   let timelineSpan = initialMode === "birth" ? "6h" : (initialMode === "outlook" ? "7d" : "24h");
@@ -4704,7 +4707,6 @@ async function main() {
     });
   }
 
-  let lastCompassArcLabelSig = "";
   function syncCompassArcLabel() {
     if (!skyCompassArcLabelEl) return;
     if (
@@ -13369,7 +13371,6 @@ async function main() {
   });
 
   let veilPreviewMode = null;
-  let previousVeilBeforePreview = null;
   let veilPreviewTimer = null;
   let veilPreviewCount = 0;
   const VEIL_TAP_PREVIEW_MS = 3600;
@@ -14617,7 +14618,6 @@ async function main() {
     return dirs[Math.round(norm / 22.5) % 16];
   }
 
-  let lastFocusPinBusSig = "";
   function syncSkyFocusPin() {
     if (!skyFocusPinEl || !skyFocusPinLabelEl || !skyFocusPinGlyphEl) return;
     const syncFocusPinBusIfChanged = (visible, label) => {
