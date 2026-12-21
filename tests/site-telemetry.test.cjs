@@ -496,3 +496,32 @@ test('funnel-report computes social attribution, link hub CTR, and heavens funne
   assert.equal(report.heavensFunnelStats.find((f) => f.step === 'heavens_entered_sky').count, 1);
   assert.equal(report.heavensFunnelStats.find((f) => f.step === 'purchased').count, 1);
 });
+
+test('funnel-summary aggregates facebook/social sessions and rejects invalid x-report-key', async () => {
+  const { summarizeTelemetry } = require('../prints/server/funnel-summary.cjs');
+  const now = new Date().toISOString();
+  const out = summarizeTelemetry({
+    sessions: [
+      { id: 's_fb1', started_at: now, device_info: { utm_source: 'facebook', device_type: 'mobile', in_app_browser: 'facebook' } },
+      { id: 's_deploy_qa_1', started_at: now, device_info: { utm_source: 'qa' } }
+    ],
+    funnels: [
+      { session_id: 's_fb1', step: 'heavens_landed' },
+      { session_id: 's_fb1', step: 'heavens_entered_sky' }
+    ],
+    events: [
+      { session_id: 's_fb1', event_name: 'link_hub_view', created_at: now, event_data: { page_type: 'links', utm_source: 'facebook' } },
+      { session_id: 's_fb1', event_name: 'link_hub_click', created_at: now, event_data: { page_type: 'links', utm_source: 'facebook', link_id: 'try_free_browser' } },
+      { session_id: 's_fb1', event_name: 'page_view', created_at: now, event_data: { page_type: 'heavens', app_surface: 'heavens' } }
+    ]
+  });
+  assert.equal(out.totals.sessions, 1);
+  assert.equal(out.totals.heavens_landed, 1);
+  assert.equal(out.totals.heavens_entered_sky, 1);
+  assert.equal(out.by_source[0].source, 'facebook');
+  assert.equal(out.link_hub.by_button[0].link_id, 'try_free_browser');
+
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
+  await handler({ method: 'GET', headers: { 'x-report-key': 'wrong-key' }, url: '/api/print-campaign-event?hours=24' }, res);
+  assert.equal(res.statusCode, 403);
+});
