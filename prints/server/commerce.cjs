@@ -961,7 +961,7 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
         automatic_tax: { enabled: true },
         ...(uiMode === 'embedded'
           ? {
-              ui_mode: 'embedded',
+              ui_mode: 'embedded_page',
               redirect_on_completion: 'if_required',
               return_url: `${settings.origin}${returnBase}?date_unlock=success&session_id={CHECKOUT_SESSION_ID}`,
             }
@@ -1264,7 +1264,7 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
         automatic_tax: { enabled: true },
         ...(uiMode === 'embedded'
           ? {
-              ui_mode: 'embedded',
+              ui_mode: 'embedded_page',
               redirect_on_completion: 'if_required',
               return_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}&source=heavens&session_id={CHECKOUT_SESSION_ID}`,
             }

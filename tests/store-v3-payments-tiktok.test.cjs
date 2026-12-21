@@ -143,7 +143,7 @@ function createHarness({
             created: Math.floor(Date.now() / 1000),
             client_reference_id: config.client_reference_id,
             metadata: { ...(config.metadata || {}) },
-            ...(config.ui_mode === 'embedded'
+            ...(config.ui_mode === 'embedded_page'
               ? { client_secret: `${id}_secret_embedded_mock` }
               : { url: `https://checkout.stripe.com/c/pay/${id}` }),
           };
@@ -245,7 +245,7 @@ test('Stripe Embedded Checkout (uiMode: embedded) works for tarot, tee, poster w
   assert.equal(tarotEmb.url, undefined);
 
   const tarotCfg = h.stripeCreateCalls[0].config;
-  assert.equal(tarotCfg.ui_mode, 'embedded');
+  assert.equal(tarotCfg.ui_mode, 'embedded_page');
   assert.equal(tarotCfg.redirect_on_completion, 'if_required');
   assert.ok(tarotCfg.return_url.includes(`/prints/receipt?id=${tarotId}&token=${tarotEmb.token}&source=heavens&session_id={CHECKOUT_SESSION_ID}`));
   assert.equal(Object.hasOwn(tarotCfg, 'success_url'), false);
@@ -272,7 +272,7 @@ test('Stripe Embedded Checkout (uiMode: embedded) works for tarot, tee, poster w
   assert.equal(teeEmb.unlocksFullFolio, true);
   assert.ok(teeEmb.clientSecret);
   const teeCfg = h.stripeCreateCalls[1].config;
-  assert.equal(teeCfg.ui_mode, 'embedded');
+  assert.equal(teeCfg.ui_mode, 'embedded_page');
   assert.equal(teeCfg.redirect_on_completion, 'if_required');
   assert.equal(Object.hasOwn(teeCfg, 'payment_method_types'), false);
   assert.equal(Object.hasOwn(teeCfg, 'success_url'), false);
@@ -293,7 +293,7 @@ test('Stripe Embedded Checkout (uiMode: embedded) works for tarot, tee, poster w
   assert.equal(posterEmb.uiMode, 'embedded');
   assert.equal(posterEmb.unlocksFullFolio, true);
   const posterCfg = h.stripeCreateCalls[2].config;
-  assert.equal(posterCfg.ui_mode, 'embedded');
+  assert.equal(posterCfg.ui_mode, 'embedded_page');
   assert.equal(posterCfg.redirect_on_completion, 'if_required');
   assert.equal(Object.hasOwn(posterCfg, 'payment_method_types'), false);
 
@@ -404,7 +404,7 @@ test('$1.00 Custom Date Unlock: quote, embedded & hosted checkout (not blocked b
   assert.ok(embCheckout.publishableKey.startsWith('pk_live_'));
 
   const embCfg = h.stripeCreateCalls[0].config;
-  assert.equal(embCfg.ui_mode, 'embedded');
+  assert.equal(embCfg.ui_mode, 'embedded_page');
   assert.equal(embCfg.redirect_on_completion, 'if_required');
   assert.equal(embCfg.line_items[0].price_data.unit_amount, 100);
   assert.equal(embCfg.metadata.heavens_product, 'heavens_custom_date');
