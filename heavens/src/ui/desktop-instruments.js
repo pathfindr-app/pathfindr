@@ -142,9 +142,8 @@ const ORBITAL_VEIL_ITEMS = Object.freeze([
 ]);
 
 const ORBITAL_LAYER_ITEMS = Object.freeze([
-  Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Live", title: "Show or hide Cyan live planets on the sky" }),
+  Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets on the sky" }),
   Object.freeze({ key: "birth", glyph: "\u2609", label: "Natal", title: "Show or hide Gold natal birth icons on the sky" }),
-  Object.freeze({ key: "arcs", glyph: "\u2505", label: "Arcs", title: "Toggle active ecliptic aspect arcs" }),
 ]);
 
 const ORBITAL_VIEW_ITEMS = Object.freeze([
@@ -1042,6 +1041,7 @@ export function createDesktopInstruments(deps = {}) {
   let textScaleController = deps.textScaleController || null;
 
   const uiState = {
+    themeMenuOpen: false,
     viewOrbOpen: false,
     viewOrbExpanded: false,
     compactThemesOpen: false,
@@ -1052,7 +1052,7 @@ export function createDesktopInstruments(deps = {}) {
     skyVeil: "all",
     showLivePlanets: true,
     showNatalGold: true,
-    showAspects: true,
+    showAspects: false,
     rxActive: false,
     appView: "sky",
     mode: "local",
@@ -1068,12 +1068,15 @@ export function createDesktopInstruments(deps = {}) {
       timeUnknown: false,
       showLivePlanets: true,
       showNatalGold: true,
-      showAspects: true,
+      showAspects: false,
       hasRetrograde: false,
     },
   };
 
   const els = {
+    themeRoot: null,
+    themeTrigger: null,
+    themeMenu: null,
     viewOrbRoot: null,
     viewOrbHub: null,
     viewOrbStage: null,
@@ -1187,13 +1190,34 @@ export function createDesktopInstruments(deps = {}) {
 
     const activeTheme = THEME_BY_ID.get(uiState.presetId) || DESKTOP_THEME_CATALOG[0];
 
+    if (els.themeTrigger) {
+      const seal = els.themeTrigger.querySelector(".d-theme-current-seal");
+      const labelEl = els.themeTrigger.querySelector(".d-theme-current-label");
+      if (seal) seal.className = `d-theme-current-seal theme-seal ${activeTheme.sealClass}`;
+      if (labelEl) labelEl.textContent = activeTheme.label;
+      els.themeTrigger.setAttribute("title", `Sky Theme \u00B7 ${activeTheme.fullLabel}`);
+      els.themeTrigger.setAttribute("aria-label", `Sky Theme: ${activeTheme.fullLabel}`);
+    }
+
+    if (els.themeMenu) {
+      els.themeMenu.querySelectorAll("[data-desktop-theme]").forEach((btn) => {
+        const active = btn.dataset.desktopTheme === uiState.presetId;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      const lockNote = els.themeMenu.querySelector("[data-desktop-theme-lock-note]");
+      if (lockNote) {
+        lockNote.hidden = !uiState.themesLocked;
+      }
+    }
+
     if (els.viewOrbHub) {
       els.viewOrbHub.style.setProperty("--orb-swatch-a", activeTheme.swatch[0]);
       els.viewOrbHub.style.setProperty("--orb-swatch-b", activeTheme.swatch[1]);
       els.viewOrbHub.style.setProperty("--orb-swatch-c", activeTheme.swatch[2]);
       els.viewOrbHub.setAttribute(
         "title",
-        `Theme & View Instrument \u00B7 ${activeTheme.fullLabel}`
+        "View Options \u00B7 Veil, Planets, Plate & Text Size"
       );
       const swatchEl = els.viewOrbHub.querySelector(".view-orb-hub-swatch");
       if (swatchEl) {
@@ -1283,7 +1307,159 @@ export function createDesktopInstruments(deps = {}) {
     });
   }
 
+  function openThemeMenu() {
+    if (uiState.viewOrbOpen) closeViewOrb();
+    if (uiState.savedDrawerOpen) closeSavedMoments();
+    uiState.themeMenuOpen = true;
+    if (els.themeRoot) els.themeRoot.classList.add("is-open");
+    if (els.themeTrigger) els.themeTrigger.setAttribute("aria-expanded", "true");
+    if (els.themeMenu) {
+      els.themeMenu.hidden = false;
+      els.themeMenu.setAttribute("aria-hidden", "false");
+    }
+  }
+
+  function closeThemeMenu() {
+    if (!uiState.themeMenuOpen) return;
+    uiState.themeMenuOpen = false;
+    if (els.themeRoot) els.themeRoot.classList.remove("is-open");
+    if (els.themeTrigger) els.themeTrigger.setAttribute("aria-expanded", "false");
+    if (els.themeMenu) {
+      els.themeMenu.hidden = true;
+      els.themeMenu.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function toggleThemeMenu() {
+    if (uiState.themeMenuOpen) closeThemeMenu();
+    else openThemeMenu();
+  }
+
+  function mountThemeSelector(containerEl) {
+    if (!containerEl) return null;
+    els.themeRoot = containerEl;
+    containerEl.classList.add("desktop-theme-dropdown");
+    containerEl.innerHTML = "";
+
+    const activeTheme = THEME_BY_ID.get(uiState.presetId) || DESKTOP_THEME_CATALOG[0];
+
+    const triggerBtn = document.createElement("button");
+    triggerBtn.id = "btn-desktop-theme-picker";
+    triggerBtn.type = "button";
+    triggerBtn.className = "d-theme-trigger";
+    triggerBtn.setAttribute("aria-haspopup", "true");
+    triggerBtn.setAttribute("aria-expanded", "false");
+    triggerBtn.setAttribute("aria-controls", "desktop-theme-menu");
+    triggerBtn.setAttribute("title", `Sky Theme \u00B7 ${activeTheme.fullLabel}`);
+    triggerBtn.innerHTML = `
+      <span class="d-theme-current-seal theme-seal ${activeTheme.sealClass}" aria-hidden="true"></span>
+      <span class="d-theme-current-label">${escapeXml(activeTheme.label)}</span>
+      <span class="d-theme-caret" aria-hidden="true">&#x25BE;</span>
+    `;
+
+    const menu = document.createElement("div");
+    menu.id = "desktop-theme-menu";
+    menu.className = "d-theme-menu";
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", "Choose sky plate theme");
+    menu.setAttribute("aria-hidden", "true");
+    menu.hidden = true;
+    menu.addEventListener("click", (e) => e.stopPropagation());
+
+    const head = document.createElement("div");
+    head.className = "d-orb-section-head d-theme-menu-head";
+    head.innerHTML = `<span class="d-orb-kicker">Sky Theme</span>`;
+
+    const lockBtn = document.createElement("button");
+    lockBtn.type = "button";
+    lockBtn.className = "d-orb-lock-btn";
+    lockBtn.dataset.desktopThemeLockNote = "true";
+    lockBtn.hidden = !uiState.themesLocked;
+    lockBtn.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta">All 10 ($3) &rarr;</span>`;
+    lockBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeThemeMenu();
+      deps.onOpenUpgrade?.({ featureKey: "all_finishes" });
+    });
+    head.appendChild(lockBtn);
+    menu.appendChild(head);
+
+    const grid = document.createElement("div");
+    grid.className = "d-theme-grid";
+
+    for (const theme of DESKTOP_THEME_CATALOG) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "d-theme-option";
+      btn.dataset.desktopTheme = theme.id;
+      btn.setAttribute("aria-pressed", theme.id === uiState.presetId ? "true" : "false");
+      btn.setAttribute("title", `${theme.fullLabel} theme`);
+      btn.innerHTML = `
+        <span class="d-theme-swatch theme-seal ${theme.sealClass}" aria-hidden="true"></span>
+        <span class="d-theme-opt-label">${escapeXml(theme.label)}</span>
+      `;
+      btn.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetStart?.(theme.id);
+        }
+      });
+      btn.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse") {
+          deps.onPreviewPresetEnd?.(theme.id);
+        }
+      });
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const accepted = typeof deps.onSelectPreset === "function"
+          ? deps.onSelectPreset(theme.id)
+          : true;
+        if (accepted !== false) {
+          syncViewState({ presetId: theme.id });
+        }
+      });
+      grid.appendChild(btn);
+    }
+    menu.appendChild(grid);
+
+    triggerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleThemeMenu();
+    });
+
+    containerEl.appendChild(triggerBtn);
+    containerEl.appendChild(menu);
+
+    els.themeTrigger = triggerBtn;
+    els.themeMenu = menu;
+
+    if (typeof document !== "undefined") {
+      addTrackedListener(document, "pointerdown", (e) => {
+        if (e.target?.closest?.("#ob-app-tour, .ob-tour-card")) return;
+        if (uiState.themeMenuOpen && els.themeRoot && !els.themeRoot.contains(e.target)) {
+          closeThemeMenu();
+        }
+      });
+      addTrackedListener(document, "keydown", (e) => {
+        if (e.key === "Escape" && uiState.themeMenuOpen) {
+          closeThemeMenu();
+        }
+      });
+    }
+
+    syncViewState();
+
+    return {
+      openThemeMenu,
+      closeThemeMenu,
+      toggleThemeMenu,
+      syncViewState,
+    };
+  }
+
   function openViewOrb() {
+    if (uiState.themeMenuOpen) {
+      closeThemeMenu();
+    }
     if (uiState.savedDrawerOpen) {
       closeSavedMoments();
     }
@@ -1318,118 +1494,20 @@ export function createDesktopInstruments(deps = {}) {
     hubBtn.className = "view-orb-hub";
     hubBtn.setAttribute("aria-haspopup", "true");
     hubBtn.setAttribute("aria-expanded", "false");
-    hubBtn.setAttribute("aria-label", "Theme & View Instrument");
-    hubBtn.setAttribute("title", "Theme & View Instrument");
+    hubBtn.setAttribute("aria-label", "View Options");
+    hubBtn.setAttribute("title", "View Options \u00B7 Veil, Planets, Plate & Text Size");
     hubBtn.innerHTML = `
       <span class="d-orb-eye-wrap" aria-hidden="true">
-        <img class="d-orb-eye-img" src="./assets/icons/mobile-third-eye.png" width="26" height="26" alt="" decoding="async" />
+        <img class="d-orb-eye-img" src="./assets/icons/mobile-third-eye.png" width="22" height="22" alt="" decoding="async" />
       </span>
-      <span class="view-orb-hub-swatch theme-seal theme-seal--archival" aria-hidden="true"></span>
-      <span class="view-orb-hub-caption" aria-hidden="true">Theme &amp; View</span>
+      <span class="d-orb-hub-label">View</span>
     `;
 
     const stage = document.createElement("div");
     stage.className = "view-orb-stage d-orb-panel";
     stage.setAttribute("role", "group");
-    stage.setAttribute("aria-label", "Theme, sky layers, plate view, and text size");
+    stage.setAttribute("aria-label", "Sky veil, planetary layers, plate view, and text size");
     stage.addEventListener("click", (e) => e.stopPropagation());
-
-    // 1. Themes Section — 4 Curated Hero Themes + "All 10" unfold toggle
-    const themesSection = document.createElement("div");
-    themesSection.className = "d-orb-section d-orb-section--themes";
-
-    const themesHead = document.createElement("div");
-    themesHead.className = "d-orb-section-head";
-    themesHead.innerHTML = `<span class="d-orb-kicker">Theme</span>`;
-
-    const orbLockNote = document.createElement("button");
-    orbLockNote.type = "button";
-    orbLockNote.className = "view-orb-theme-lock-note d-orb-lock-btn";
-    orbLockNote.dataset.orbThemeLockNote = "true";
-    orbLockNote.hidden = !uiState.themesLocked;
-    orbLockNote.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta">All 10 ($3) &rarr;</span>`;
-    orbLockNote.addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeViewOrb();
-      deps.onOpenUpgrade?.({ featureKey: "all_finishes" });
-    });
-    themesHead.appendChild(orbLockNote);
-    themesSection.appendChild(themesHead);
-
-    const primaryThemeRow = document.createElement("div");
-    primaryThemeRow.className = "d-orb-theme-grid";
-
-    const buildThemeBtn = (theme, ringName, extraClass = "") => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `view-orb-node view-orb-node--theme${extraClass ? ` ${extraClass}` : ""}`;
-      btn.dataset.orbRing = ringName;
-      btn.dataset.orbPreset = theme.id;
-      btn.setAttribute("aria-pressed", theme.id === uiState.presetId ? "true" : "false");
-      btn.setAttribute("title", `${theme.fullLabel} theme`);
-      btn.innerHTML = `
-        <span class="orb-theme-medallion theme-seal ${theme.sealClass}" aria-hidden="true"></span>
-        <span class="orb-node-label">${escapeXml(theme.label)}</span>
-      `;
-      btn.addEventListener("pointerenter", (e) => {
-        if (e.pointerType === "mouse") {
-          deps.onPreviewPresetStart?.(theme.id);
-        }
-      });
-      btn.addEventListener("pointerleave", (e) => {
-        if (e.pointerType === "mouse") {
-          deps.onPreviewPresetEnd?.(theme.id);
-        }
-      });
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const accepted = typeof deps.onSelectPreset === "function"
-          ? deps.onSelectPreset(theme.id)
-          : true;
-        if (accepted !== false) {
-          syncViewState({ presetId: theme.id });
-        }
-      });
-      return btn;
-    };
-
-    const heroThemes = DESKTOP_THEME_CATALOG.filter((t) => t.hero);
-    for (const theme of heroThemes) {
-      primaryThemeRow.appendChild(buildThemeBtn(theme, "primary"));
-    }
-
-    const expandBtn = document.createElement("button");
-    expandBtn.type = "button";
-    expandBtn.className = "view-orb-node view-orb-node--expand";
-    expandBtn.dataset.orbRing = "primary";
-    expandBtn.dataset.orbAction = "toggle-all-themes";
-    expandBtn.setAttribute("aria-expanded", "false");
-    expandBtn.setAttribute("title", "Unfold all 10 antique & cosmic themes");
-    expandBtn.innerHTML = `
-      <span class="orb-expand-glyph" aria-hidden="true">\u2726</span>
-      <span class="orb-node-label">All 10</span>
-    `;
-    expandBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      uiState.viewOrbExpanded = !uiState.viewOrbExpanded;
-      updateViewOrbLayout();
-      syncViewState();
-    });
-    primaryThemeRow.appendChild(expandBtn);
-    themesSection.appendChild(primaryThemeRow);
-
-    // 2. Extra 6 Antique & Cosmic Plates (unfolded via "All 10")
-    const extraWrap = document.createElement("div");
-    extraWrap.className = "d-orb-extra-themes";
-    extraWrap.hidden = true;
-    const extraThemes = DESKTOP_THEME_CATALOG.filter((t) => !t.hero);
-    for (const theme of extraThemes) {
-      const btn = buildThemeBtn(theme, "extra-themes", "view-orb-node--extra");
-      btn.hidden = true;
-      extraWrap.appendChild(btn);
-    }
-    themesSection.appendChild(extraWrap);
-    stage.appendChild(themesSection);
 
     // Helper for clean stacked chalkboard rows (Veil, Layers, Plate, Text)
     const buildStackedRow = (kickerText, rowClass = "") => {
@@ -1445,7 +1523,7 @@ export function createDesktopInstruments(deps = {}) {
       return { row, group };
     };
 
-    // 3. Sky Veil Row (`Figures · Veiled · Stars`)
+    // 1. Sky Veil Row (`Figures · Veiled · Stars`)
     const veilRow = buildStackedRow("Veil");
     for (const veil of ORBITAL_VEIL_ITEMS) {
       const btn = document.createElement("button");
@@ -1467,12 +1545,11 @@ export function createDesktopInstruments(deps = {}) {
     }
     stage.appendChild(veilRow.row);
 
-    // 4. Planetary Layers Row (`Overhead · Natal · Arcs · Rx`)
+    // 2. Planetary Layers Row (`Planets · Natal · Rx`) — Arcs cleanly removed
     const layersRow = buildStackedRow("Layers");
     const desktopPanelLayers = [
-      { key: "tonight", glyph: "\u25CE", label: "Overhead", title: "Toggle Current Planets Overhead (cyan collar rings)" },
+      { key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets (including Uranus, Neptune & Pluto)" },
       { key: "birth", glyph: "\u25C6", label: "Natal", title: "Toggle Natal Birth Planets (gold medallions)" },
-      { key: "arcs", glyph: "\u2505", label: "Arcs", title: "Toggle active planetary aspect arcs" },
       { key: "rx", glyph: "\u211E", label: "Rx", title: "Highlight retrograde planets & orbital loop" },
     ];
     for (const layer of desktopPanelLayers) {
@@ -2843,6 +2920,9 @@ export function createDesktopInstruments(deps = {}) {
   }
 
   function openSavedMoments() {
+    if (uiState.themeMenuOpen) {
+      closeThemeMenu();
+    }
     if (uiState.viewOrbOpen) {
       closeViewOrb();
     }
@@ -3353,8 +3433,8 @@ export function createDesktopInstruments(deps = {}) {
     const layerDefs = [
       {
         key: "tonight",
-        label: "Overhead",
-        title: "Toggle Current Planets Overhead (cyan collar rings)",
+        label: "Planets",
+        title: "Show or hide all planets (including Uranus, Neptune & Pluto)",
         svg: `<svg class="dvt-glyph-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.35" /><circle cx="8" cy="8" r="2.2" fill="currentColor" /></svg>`,
       },
       {
@@ -3362,12 +3442,6 @@ export function createDesktopInstruments(deps = {}) {
         label: "Natal",
         title: "Toggle Natal Birth Planets (warm amber-gold medallions)",
         svg: `<svg class="dvt-glyph-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.82" /><path d="M8 3.2 L12.2 8 L8 12.8 L3.8 8 Z" fill="currentColor" /></svg>`,
-      },
-      {
-        key: "arcs",
-        label: "Arcs",
-        title: "Toggle Planetary Aspect Arcs",
-        svg: `<svg class="dvt-glyph-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 11.5 A6 6 0 0 1 13.5 11.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.4 1.8" /><circle cx="2.5" cy="11.5" r="1.4" fill="currentColor" /><circle cx="13.5" cy="11.5" r="1.4" fill="currentColor" /></svg>`,
       },
       {
         key: "rx",
@@ -3412,11 +3486,17 @@ export function createDesktopInstruments(deps = {}) {
 
   return {
     // Mount methods
+    mountThemeSelector,
     mountViewOrb,
     mountVeilToolbar,
     mountCompassInstrument,
     mountSavedMoments,
     mountSkyContextStrip,
+
+    // Theme Selector API
+    openThemeMenu,
+    closeThemeMenu,
+    toggleThemeMenu,
 
     // View Orb API
     openViewOrb,

@@ -18,12 +18,12 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a14'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f6d479'/%3E%3C/svg%3E" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261220b9" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261220b9" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b9" />
-  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b9" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b9" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b9" />
+  <link rel="stylesheet" href="./styles.css?v=20261220b10" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261220b10" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b10" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b10" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b10" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b10" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -713,7 +713,14 @@
           <button class="fs-ctrl-btn" type="button" data-fs-preset="COSMIC_EMERALD" title="Cosmic Emerald"><span class="theme-seal theme-seal--cosmic-emerald" aria-hidden="true"></span><span>Jade</span></button>
         </div>
       </div>
+      <!-- Desktop Center Top-Bar Veil & Layer Controls (clickable flex slot inside #fs-control-bar) -->
+      <div id="desktop-veil-toolbar" class="desktop-veil-toolbar" role="group" aria-label="Constellation visibility and planetary layers"></div>
       <div class="fs-control-actions">
+        <div id="desktop-theme-dropdown" class="desktop-theme-dropdown" aria-label="Sky theme selector"></div>
+        <div id="view-orb-instrument" class="view-orb-instrument" aria-label="View options instrument"></div>
+        <button id="desktop-compass-orb" class="desktop-compass-orb" type="button" aria-pressed="false" title="Open Brass Compass Instrument"></button>
+        <button id="saved-moments-trigger" class="saved-moments-trigger" type="button" aria-pressed="false" title="Saved Sky Moments &amp; Keepsakes"></button>
+        <span class="fs-sep fs-sep--instruments" aria-hidden="true">|</span>
         <button id="btn-fs-account" class="fs-ctrl-btn top-account-btn" type="button" title="Account &amp; Sign In">
           <span class="account-status-dot" aria-hidden="true"></span>
           <span class="account-btn-label">Sign In</span>
@@ -771,11 +778,7 @@
       <div id="fs-floating-body" class="fs-floating-body"></div>
     </aside>
 
-    <!-- Desktop-Only Chalkboard Instruments (cleanly hidden on Mobile <= 1039px via desktop-ui.css) -->
-    <div id="desktop-veil-toolbar" class="desktop-veil-toolbar" role="group" aria-label="Constellation visibility"></div>
-    <div id="view-orb-instrument" class="view-orb-instrument" aria-label="Orbital Theme and View Instrument"></div>
-    <button id="desktop-compass-orb" class="desktop-compass-orb" type="button" aria-pressed="false" title="Open Brass Compass Instrument"></button>
-    <button id="saved-moments-trigger" class="saved-moments-trigger" type="button" aria-pressed="false" title="Saved Sky Moments &amp; Keepsakes"></button>
+    <!-- Desktop-Only Saved Moments Drawer (top-bar triggers live inside #fs-control-bar) -->
     <aside id="saved-moments-drawer" class="saved-moments-drawer" hidden aria-label="Saved Sky Moments Drawer"></aside>
 
     <button id="btn-fs-reveal-ui" class="fs-reveal-ui-btn" type="button" hidden title="Show Full-Screen Controls (H or Esc)" aria-label="Show Full-Screen Controls">
@@ -2819,6 +2822,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261220b9";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261220b9"></script>
+  <script type="module" src="./src/app.js?v=20261220b10"></script>
 </body>
 </html>

@@ -234,7 +234,7 @@ export function createHeavensEngine({
 
   function augmentSkyStateForFocus(skyState) {
     if (!skyState) return skyState;
-    const showOuter = Boolean(skyState.showOuterPlanets || skyVeilMode === "planets");
+    const showOuter = skyState.showOuterPlanets !== false || skyVeilMode === "planets";
     const hasPlutoFocus = focus.selected.has(ENTITY_SLOTS.PLANET_IDS.Pluto);
     const safeLat = toFiniteNumberOrNull(skyState.latDeg);
     const needPluto = (showOuter || hasPlutoFocus)

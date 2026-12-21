@@ -164,7 +164,7 @@ test("Orbital View catalogs all 10 plates with Archival, Rose, Gilded, Ahsoka he
 
 test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or Pause Tour, and Desktop Keepsake Step 6", () => {
   // Desktop-only stylesheet linked in index.html & scopes layout rules to >= 1040px
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b9"));
+  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b10"));
   assert.match(DESKTOP_CSS, /@media\s*\(min-width:\s*1040px\)/);
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
@@ -175,6 +175,7 @@ test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or P
     "btn-fs-text-down",
     "btn-fs-text-up",
     "desktop-veil-toolbar",
+    "desktop-theme-dropdown",
     "view-orb-instrument",
     "desktop-compass-orb",
     "saved-moments-trigger",
@@ -188,8 +189,10 @@ test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or P
   assert.equal(INDEX_HTML.includes('id="btn-exit-fullscreen"'), false, "heavens/index.html must remove #btn-exit-fullscreen from #fs-control-bar");
   assert.equal(INDEX_HTML.includes('id="btn-fs-rx"'), false, "heavens/index.html must move #btn-fs-rx out of #fs-control-bar");
   const desktopInstrumentsCheck = fs.readFileSync(path.join(HEAVENS_DIR, "src/ui/desktop-instruments.js"), "utf8");
-  assert.ok(desktopInstrumentsCheck.includes("Theme &amp; View"), "desktop-instruments.js must label view orb 'Theme & View' instead of 'Plate'");
+  assert.ok(desktopInstrumentsCheck.includes("function mountThemeSelector"), "desktop-instruments.js must provide standalone Theme selector");
+  assert.ok(desktopInstrumentsCheck.includes('aria-label", "View Options"'), "desktop-instruments.js must label Third-Eye view instrument 'View Options'");
   assert.ok(desktopInstrumentsCheck.includes('key: "rx"'), "desktop-instruments.js must include Rx inside #desktop-veil-toolbar");
+  assert.equal(desktopInstrumentsCheck.includes('key: "arcs"'), false, "desktop-instruments.js must remove Arcs from top bar and View panel");
   assert.match(DESKTOP_CSS, /#top-bar,[\s\S]*?#btn-menu,[\s\S]*?#btn-fullscreen,[\s\S]*?display:\s*none\s*!important/);
 
   // Removed techy / confusing strings
@@ -418,10 +421,18 @@ test("Desktop Front Page, Root Heavens Routing, V3 Storefront Wiring & Mobile Pa
   assert.match(DESKTOP_CSS, /#desktop-compass-orb\.is-active\s+\.dco-dial::after/);
   assert.match(DESKTOP_CSS, /#fs-floating-body\s+\.now-feed-lead-transit/);
 
-  // Desktop Third-Eye stacked View panel (Themes + All 10 + Veil + Layers + Plate + Text Size) & Top-Bar Veil/Layers toolbar
+  // Consolidated clickable desktop top bar (standalone Theme + Third-Eye View + Compass + Saved + Figures/Veiled/Stars | Planets/Natal/Rx) & all 10 planets by default
   const desktopInstrumentsSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/ui/desktop-instruments.js"), "utf8");
+  const engineSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/render/engine.js"), "utf8");
+  const planetMeshesSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/render/planet-meshes.js"), "utf8");
+  const labelSolverSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/layout/label-solver.js"), "utf8");
   assert.ok(desktopInstrumentsSrc.includes("mobile-third-eye.png"), "Desktop View Orb must render the Third-Eye icon");
   assert.ok(desktopInstrumentsSrc.includes("d-orb-text-ruler"), "Desktop Third-Eye panel must include the Text Size scrubber");
-  assert.match(DESKTOP_CSS, /#desktop-veil-toolbar\.desktop-veil-toolbar[\s\S]*?top:\s*0;/, "Desktop Veil & Layer toolbar must sit up top in the header band");
+  assert.ok(desktopInstrumentsSrc.includes('label: "Planets"'), "Desktop layer controls must expose Planets toggle");
+  assert.match(DESKTOP_CSS, /#fs-control-bar #desktop-veil-toolbar\.desktop-veil-toolbar[\s\S]*?z-index:\s*62/, "Desktop Veil & Layer toolbar must sit cleanly clickable inside #fs-control-bar");
+  assert.match(DESKTOP_CSS, /\.d-theme-menu/, "Desktop standalone Theme selector must style .d-theme-menu");
   assert.match(DESKTOP_CSS, /\.d-orb-panel/, "Desktop Third-Eye must style the unified stacked panel");
+  assert.match(engineSrc, /showOuter\s*=\s*skyState\.showOuterPlanets\s*!==\s*false/, "Engine must render Uranus, Neptune & Pluto by default unless explicitly hidden");
+  assert.match(planetMeshesSrc, /showOuter\s*=\s*skyState\.showOuterPlanets\s*!==\s*false/, "Planet meshes must render outer planet glyphs by default");
+  assert.match(labelSolverSrc, /skyState\?\.showOuterPlanets\s*!==\s*false/, "Label solver must place outer planet symbol+name labels by default");
 });

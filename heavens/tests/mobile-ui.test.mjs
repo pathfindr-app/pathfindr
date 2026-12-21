@@ -423,7 +423,7 @@ test("Mobile Round 4: locked full-size sky circle, boxless 10-theme chalkboard, 
   const deskSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/desktop-instruments.js"), "utf8");
   assert.match(appSrc, /is-cosmic-rose.*COSMIC_ROSE/, "app.js must toggle is-cosmic-rose for COSMIC_ROSE preset");
   assert.match(appSrc, /is-cosmic-emerald.*COSMIC_EMERALD/, "app.js must toggle is-cosmic-emerald for COSMIC_EMERALD preset");
-  assert.match(deskSrc, /key:\s*"tonight"[\s\S]*label:\s*"Overhead"/, "Desktop veil toolbar must expose always-visible Overhead Planets key toggle");
+  assert.match(deskSrc, /key:\s*"tonight"[\s\S]*label:\s*"Planets"/, "Desktop veil toolbar must expose always-visible Planets key toggle");
   assert.match(deskSrc, /key:\s*"birth"[\s\S]*label:\s*"Natal"/, "Desktop veil toolbar must expose always-visible Natal Planets key toggle");
   assert.match(deskSrc, /dvt-btn--layer dvt-btn--\$\{layer\.key\}/, "Desktop veil toolbar must bind layer key styling classes");
 });
@@ -542,10 +542,11 @@ test("Mobile Round 7: 8m stage backdrop (zero black bar), Arcs off default stage
   // 1. Wide 8m x 8m stage backdrop eliminates black bar under dynamically scaled mini-map
   assert.match(paperSrc, /new THREE\.PlaneGeometry\(8\.0,\s*8\.0,\s*2,\s*2\)/, "buildStageBackdropMesh must span 8m x 8m to prevent black bar on expanded mobile sheets");
 
-  // 2. Arcs removed from default mobile stage bar & off by default on mobile (still in View Orb)
-  assert.match(appSrc, /let showAspectBeams = !isMobileViewport\(\);/, "Ambient aspect beams must default off on mobile for beginner clarity");
-  assert.doesNotMatch(mobSrc, /const stageLayers = \[[\s\S]*?key:\s*"arcs"/, "Mobile stage bar must not show Arcs toggle by default");
-  assert.match(mobSrc, /ORBITAL_LAYER_ITEMS[\s\S]*key:\s*"arcs"/, "Arcs toggle must remain accessible inside View Options Orb");
+  // 2. Arcs removed from desktop & mobile layer controls and off by default
+  assert.match(appSrc, /let showAspectBeams = false;/, "Ambient aspect beams must default off across desktop and mobile");
+  assert.doesNotMatch(mobSrc, /const stageLayers = \[[\s\S]*?key:\s*"arcs"/, "Mobile stage bar must not show Arcs toggle");
+  assert.doesNotMatch(mobSrc, /ORBITAL_LAYER_ITEMS[\s\S]*key:\s*"arcs"/, "Mobile orbital layer items must remove Arcs toggle");
+  assert.match(mobSrc, /ORBITAL_LAYER_ITEMS[\s\S]*key:\s*"tonight"[\s\S]*label:\s*"Planets"/, "Mobile orbital layer items must expose Planets toggle");
 
   // 3. Dragged height captured BEFORE removing `is-dragging` so sheet stays where user lifts finger
   assert.match(appSrc, /const curH = moved \? lastDraggedH : mobileSheetEl\.getBoundingClientRect\(\)\.height;\s*mobileSheetEl\.classList\.remove\("is-dragging"\);/, "endDrag must capture lastDraggedH before removing is-dragging");

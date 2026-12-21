@@ -1003,9 +1003,9 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
     Saturn: 0.00335,
     Mars: 0.00325,
     Mercury: 0.00305,
-    Uranus: 0.00295,
-    Neptune: 0.00295,
-    Pluto: 0.00290,
+    Uranus: 0.00315,
+    Neptune: 0.00315,
+    Pluto: 0.00310,
   };
 
   function makeBodyEntry(name) {
@@ -1156,7 +1156,7 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
 
     if (!skyState) return;
     const showSun = Boolean(skyState.showSun);
-    const showOuter = Boolean(skyState.showOuterPlanets || planetsBoostActive);
+    const showOuter = skyState.showOuterPlanets !== false || planetsBoostActive;
     const rawFocused = focusedEntityIds ?? skyState.focusedEntityIds ?? null;
     const focusedSet = rawFocused instanceof Set
       ? rawFocused
@@ -1184,7 +1184,7 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
       const isOuter = OUTER_PLANETS.has(pl.name);
       const entIdx = ENTITY_SLOTS.PLANET_IDS[pl.name];
       if (isOuter) {
-        // Keep naked-eye Tonight mode clean: show Uranus/Neptune/Pluto ONLY when focused or explicitly enabled!
+        // Show all 10 planets (including Uranus, Neptune, Pluto) with their engraved symbols by default
         const outerAllowed = showOuter || Boolean(focusedSet && focusedSet.has(entIdx));
         if (!outerAllowed) continue;
       } else {

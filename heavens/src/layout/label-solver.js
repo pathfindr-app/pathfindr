@@ -235,7 +235,7 @@ function isEntityInFocusSet(entityIndex, focusedEntityIds) {
 
 function isOuterPlanetLabelAllowed(pl, skyState) {
   if (!OUTER_PLANET_NAMES.has(pl.name)) return false;
-  if (skyState?.showOuterPlanets) return true;
+  if (skyState?.showOuterPlanets !== false) return true;
   if (pl.isHighlighted || pl.spotlight) return true;
   const entIdx = ENTITY_SLOTS.PLANET_IDS[pl.name];
   return isEntityInFocusSet(entIdx, skyState?.focusedEntityIds);
@@ -1914,7 +1914,7 @@ export function solveSkyLabels({
   //   - Deterministic radial-angle staggering + stepped leader spacing for tight clusters!
   // ------------------------------------------------------------------
   const clusterHints = computeClusterHints(allAstroMarkers);
-  const PLANET_EXTRA_RADII = [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155];
+  const PLANET_EXTRA_RADII = [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155, 0.0205, 0.0265];
   const PLANET_ANG_OFFSETS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105, 120, -120, 135, -135, 150, -150, 165, -165, 180];
 
   const isPlanetsVeilSolve = Boolean(skyState.isPlanetsVeil);
@@ -1982,10 +1982,9 @@ export function solveSkyLabels({
       }
     }
 
-    // Secondary guaranteed placement for crowded/outer/natal/rim markers near railroad intersections:
-    // STILL strictly enforces ALL outside-circle marker clearances, rim containment (<= 0.955),
-    // and ZERO pairwise OBB overlap with committed labels!
-    if (!best && (isNatalMk || isFocusedMk || hint.isCrowded || mk.r > 0.78 || isOuterPlanetLabelAllowed(mk, skyState))) {
+    // Secondary guaranteed placement ONLY for explicitly focused/natal/rim markers that couldn't clear
+    // tight intersections — unfocused ambient planets strictly obey the hard railroad/star collision gate above!
+    if (!best && (isNatalMk || isFocusedMk)) {
       const searchBaseAng = inwardAng !== null ? inwardAng : baseAng;
       for (let ri = 0; ri < PLANET_EXTRA_RADII.length && !best; ri++) {
         const reqDist = mk.reqClearanceM + PLANET_EXTRA_RADII[ri];
