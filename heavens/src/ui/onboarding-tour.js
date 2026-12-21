@@ -4104,42 +4104,32 @@ export function createOnboardingTourController(options = {}) {
     if (mobile) {
       const crownEl = document.getElementById("mobile-crown");
       const crownRect = crownEl && isElementVisuallyRendered(crownEl) ? crownEl.getBoundingClientRect() : null;
-      const edgeTimelineEl = document.getElementById("mobile-edge-timeline");
-      const edgeTimelineRect = edgeTimelineEl && isElementVisuallyRendered(edgeTimelineEl) ? edgeTimelineEl.getBoundingClientRect() : null;
-      const topChromeBottom = Math.max(
-        crownRect ? Math.ceil(crownRect.bottom) : 52,
-        edgeTimelineRect && edgeTimelineRect.top < 140 ? Math.ceil(edgeTimelineRect.bottom) : 0
-      );
+      const crownBottom = crownRect ? Math.ceil(crownRect.bottom) : 50;
       const dockEl = document.getElementById("mobile-glyph-dock");
       const dockRect = dockEl && isElementVisuallyRendered(dockEl) ? dockEl.getBoundingClientRect() : null;
-      const glyphEl = document.getElementById("btn-mobile-dock-glyph");
-      const glyphRect = glyphEl && isElementVisuallyRendered(glyphEl) ? glyphEl.getBoundingClientRect() : null;
-      const bottomChromeTop = Math.min(
-        dockRect ? Math.floor(dockRect.top) : vh - 58,
-        glyphRect ? Math.floor(glyphRect.top) : vh - 58
-      );
+      const bottomChromeTop = dockRect ? Math.floor(dockRect.top) : vh - 56;
 
-      // Opposite-zone placement so the circular sky in the center stays completely open:
-      // - Top-bar / timeline spotlight -> anchor dialogue cleanly in the bottom band
-      // - Bottom sheet spotlight (Reading / Chart / Sky Key) -> anchor cleanly below top chrome
+      // Strict opposite-zone placement on mobile with Leda's own solid overlay card:
+      // - Top-bar / top-timeline spotlight (Steps 1, 5, 6) -> solid card anchored at the BOTTOM above dock
+      // - Bottom sheet / dock spotlight (Steps 2, 3, 4) -> solid card anchored at the TOP right below crown
+      //   so the center sky wheel AND the bottom Reading/Chart/Sky Key sheet stay 100% open & readable!
       const targetInTopHalf = targetRect ? (targetRect.top + targetRect.bottom) * 0.5 < vh * 0.42 : false;
       const anchor = step.mobileCardAnchor === "top"
         ? "top"
         : (step.mobileCardAnchor === "bottom" || targetInTopHalf ? "bottom" : "top");
 
-      const left = Math.max(12, Math.round((vw - cardW) / 2));
+      const left = Math.max(10, Math.round((vw - cardW) / 2));
       tourCardEl.classList.toggle("is-mobile-anchor-top", anchor === "top");
       tourCardEl.classList.toggle("is-mobile-anchor-bottom", anchor === "bottom");
 
       if (anchor === "top") {
-        const topPx = Math.max(58, Math.min(166, topChromeBottom + 10));
+        const topPx = Math.max(50, Math.min(68, crownBottom + 4));
         tourCardEl.style.left = `${left}px`;
         tourCardEl.style.top = `${Math.round(topPx)}px`;
         tourCardEl.style.bottom = "";
         tourCardEl.style.maxHeight = "";
       } else {
-        // Compute from actual rendered bottom chrome top without double-counting env(safe-area-inset-bottom)
-        const measuredClearance = Math.max(68, Math.min(112, vh - bottomChromeTop + 12));
+        const measuredClearance = Math.max(64, Math.min(96, vh - bottomChromeTop + 10));
         tourCardEl.style.left = `${left}px`;
         tourCardEl.style.top = "";
         tourCardEl.style.bottom = `${Math.round(measuredClearance)}px`;

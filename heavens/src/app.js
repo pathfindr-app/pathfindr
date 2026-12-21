@@ -735,7 +735,7 @@ async function main() {
   let themePreviewMode = null; // "hover" | "tap"
   let themePreviewTimer = null;
   let themePreviewHoverPaused = false;
-  const THEME_TAP_PREVIEW_MS = 5500;
+  const THEME_TAP_PREVIEW_MS = 10000;
 
   function openUpgradeDrawer(lockInfo = null) {
     if (isStudioRender || isBenchmarkMode) return;
@@ -13372,14 +13372,15 @@ async function main() {
 
   let veilPreviewMode = null;
   let veilPreviewTimer = null;
-  let veilPreviewCount = 0;
-  const VEIL_TAP_PREVIEW_MS = 3600;
+  let veilPreviewHoverPaused = false;
+  const VEIL_TAP_PREVIEW_MS = 10000;
 
   function endLockedVeilPreview({ playRevertCue = false } = {}) {
     if (veilPreviewTimer) {
       clearTimeout(veilPreviewTimer);
       veilPreviewTimer = null;
     }
+    veilPreviewHoverPaused = false;
     const wasActive = Boolean(veilPreviewMode);
     const restoreVeil = previousVeilBeforePreview && SKY_VEIL_ORDER.includes(previousVeilBeforePreview)
       ? previousVeilBeforePreview
@@ -13394,12 +13395,8 @@ async function main() {
   }
 
   function startLockedVeilPreview(norm) {
-    // Repeat tap on the currently previewing veil OR 3rd preview tap opens the Unlock modal directly!
-    if (veilPreviewMode === norm || veilPreviewCount >= 2) {
-      endLockedVeilPreview();
-      openUpgradeDrawer({ featureKey: "all_veils", label: UI_LEXICON.skyVeils[norm]?.label || norm });
-      return false;
-    }
+    // Forgiving live preview: NEVER hijack into signup/upgrade modal after N clicks or repeat taps.
+    // Users can freely preview locked sky views; unlocking only opens when they click Unlock.
     if (veilPreviewTimer) {
       clearTimeout(veilPreviewTimer);
       veilPreviewTimer = null;
@@ -13407,7 +13404,7 @@ async function main() {
     if (!veilPreviewMode) {
       previousVeilBeforePreview = skyVeilMode;
     }
-    veilPreviewCount += 1;
+    veilPreviewHoverPaused = false;
     veilPreviewMode = norm;
     setSkyVeilMode(norm, { bypassGate: true });
     const label = `${UI_LEXICON.skyVeils[norm]?.label || norm} View`;
@@ -13422,7 +13419,9 @@ async function main() {
     });
     soundEngine.play("tapSoft");
     veilPreviewTimer = setTimeout(() => {
-      endLockedVeilPreview({ playRevertCue: true });
+      if (!veilPreviewHoverPaused) {
+        endLockedVeilPreview({ playRevertCue: true });
+      }
     }, VEIL_TAP_PREVIEW_MS);
     return true;
   }
@@ -14412,17 +14411,29 @@ async function main() {
     },
     onWhisperHoverChange: (hovering) => {
       themePreviewHoverPaused = Boolean(hovering);
-      if (themePreviewMode !== "tap" || !themePreviewPresetId) return;
-      if (themePreviewHoverPaused) {
-        clearTimeout(themePreviewTimer);
-        themePreviewTimer = null;
-      } else {
-        clearTimeout(themePreviewTimer);
-        themePreviewTimer = setTimeout(() => endLockedThemePreview(), 2200);
+      veilPreviewHoverPaused = Boolean(hovering);
+      if (themePreviewMode === "tap" && themePreviewPresetId) {
+        if (themePreviewHoverPaused) {
+          clearTimeout(themePreviewTimer);
+          themePreviewTimer = null;
+        } else {
+          clearTimeout(themePreviewTimer);
+          themePreviewTimer = setTimeout(() => endLockedThemePreview(), 3200);
+        }
+      }
+      if (veilPreviewMode) {
+        if (veilPreviewHoverPaused) {
+          clearTimeout(veilPreviewTimer);
+          veilPreviewTimer = null;
+        } else {
+          clearTimeout(veilPreviewTimer);
+          veilPreviewTimer = setTimeout(() => endLockedVeilPreview({ playRevertCue: true }), 3200);
+        }
       }
     },
     onDismissWhisper: () => {
       endLockedThemePreview();
+      endLockedVeilPreview();
     },
   });
 

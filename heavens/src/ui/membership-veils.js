@@ -430,8 +430,8 @@ export function createHeavensMembershipVeils({
     whisperEl.dataset.previewMode = mode;
     if (whisperTextEl) {
       whisperTextEl.textContent = mode === "tap"
-        ? `Previewing ${label} \u00b7 Keep all views & themes ($3)`
-        : `${label} \u00b7 Paid preview`;
+        ? `Previewing ${label} \u00b7 Reverts shortly`
+        : `Previewing ${label} \u00b7 Click to preview`;
     }
     if (whisperUnlockBtn) {
       whisperUnlockBtn.hidden = mode !== "tap";

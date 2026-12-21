@@ -12690,43 +12690,52 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   }
 }
 
-/* Feather-light box-free floating theme preview whisper */
+/* Solid archival preview notice bar — never glitches over top bar or bleeds into stars */
 .theme-preview-whisper {
   position: fixed;
   left: 50%;
-  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 10060;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 5px 16px 4px;
-  background: radial-gradient(ellipse at center, rgba(8, 10, 14, 0.74) 0%, rgba(8, 10, 14, 0.34) 70%, transparent 100%);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  gap: 5px;
+  padding: 7px 16px 6px;
+  background: color-mix(in srgb, var(--drawer-bg, #12110e) 96%, #080a0f);
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.42));
+  border-top: 1.5px solid var(--ink-gold-bright, #f4d27e);
+  border-radius: 2px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.68);
   color: var(--ink-cream, #f4ebd4);
   font-family: "EB Garamond", Georgia, serif;
   pointer-events: auto;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 24px);
 }
 
-/* Desktop: dock cleanly in the wide-open top-center bar space so it's unmistakable even with open panels */
+/* Mobile when bottom sheet is open: sit cleanly below top crown bar instead of behind the sheet */
+@media (max-width: 1039px) {
+  body.has-mobile-sheet .theme-preview-whisper {
+    top: calc(54px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+}
+
+/* Desktop: sit cleanly BELOW the top control bar (#fs-control-bar) with solid backdrop — ZERO overlap with top bar */
 @media (min-width: 1040px) {
   .theme-preview-whisper {
-    top: 10px;
+    top: 56px;
     bottom: auto;
-    padding: 3px 14px 3px;
-    background: radial-gradient(ellipse at center, rgba(8, 10, 14, 0.84) 0%, rgba(8, 10, 14, 0.44) 74%, transparent 100%);
+    padding: 6px 16px 5px;
+    background: color-mix(in srgb, var(--drawer-bg, #12110e) 96%, #080a0f);
   }
   .theme-preview-whisper-text,
   .theme-preview-whisper-cta {
-    font-size: 11.5px;
-    letter-spacing: 0.1em;
+    font-size: 12px;
+    letter-spacing: 0.08em;
   }
   .theme-preview-whisper-row {
-    gap: 10px;
+    gap: 12px;
   }
 }
 
@@ -13070,19 +13079,22 @@ body.is-sun .veil-input::placeholder {
 }
 
 body.is-sun .theme-preview-whisper {
-  background: radial-gradient(ellipse at center, rgba(246, 238, 206, 0.78) 0%, rgba(246, 238, 206, 0.32) 68%, transparent 100%);
+  background: rgba(251, 246, 232, 0.97);
+  border-color: rgba(46, 34, 16, 0.34);
+  border-top-color: #8c520a;
+  box-shadow: 0 10px 28px rgba(42, 30, 12, 0.22);
   color: #1f170c;
 }
 
 body.is-sun .theme-preview-whisper-text {
   color: #1f170c;
-  text-shadow: 0 1px 6px rgba(246, 238, 206, 0.85);
+  text-shadow: none;
 }
 
 body.is-sun .theme-preview-whisper-cta {
   color: #8c520a;
   border-bottom-color: #8c520a;
-  text-shadow: 0 1px 6px rgba(246, 238, 206, 0.85);
+  text-shadow: none;
 }
 
 body.is-sun .theme-preview-whisper-progress {
@@ -13091,8 +13103,8 @@ body.is-sun .theme-preview-whisper-progress {
 
 @media (max-width: 720px) {
   .theme-preview-whisper {
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-    padding: 6px 10px 4px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 7px 12px 6px;
   }
   .theme-preview-whisper-row {
     white-space: normal;

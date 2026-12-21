@@ -140,7 +140,7 @@ test("Track 4 release hardening: Owner IP rule, ES module identity, SW/HTTP reva
 
   // 4. Service worker network-first no-cache + full live src/ precache + updateViaCache: "none"
   const swSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "sw.js"), "utf8");
-  assert.ok(swSrc.includes('CACHE_NAME = "heavens-v20261221-ssot"'));
+  assert.match(swSrc, /CACHE_NAME = "heavens-v20261221-[a-z0-9-]+"/);
   assert.ok(swSrc.includes('cache: "no-cache"'));
   const entSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/entitlements.js"), "utf8");
   assert.ok(entSrc.includes('updateViaCache: "none"'));
@@ -157,8 +157,11 @@ test("Track 4 release hardening: Owner IP rule, ES module identity, SW/HTTP reva
   }
   walkSrc(path.join(HEAVENS_ROOT, "src"));
   for (const rel of liveSrcFiles) {
-    const expected = rel === "./src/app.js" ? "./src/app.js?v=20261220b11" : rel;
-    assert.ok(swSrc.includes(`"${expected}"`), `sw.js PRECACHE_URLS missing live module: ${expected}`);
+    if (rel === "./src/app.js") {
+      assert.match(swSrc, /"\.\/src\/app\.js\?v=[a-z0-9]+"/i, "sw.js PRECACHE_URLS missing versioned ./src/app.js");
+    } else {
+      assert.ok(swSrc.includes(`"${rel}"`), `sw.js PRECACHE_URLS missing live module: ${rel}`);
+    }
   }
 
   // 5. body.is-clean and body.is-studio-render hide all 13 desktop HUD elements

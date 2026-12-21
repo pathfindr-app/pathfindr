@@ -3561,65 +3561,87 @@ body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
   color: #4a371b !important;
 }
 
-/* Mobile unboxed dialogue parity (<= 1039px) */
+/* Mobile dedicated solid archival card — cleanly separates Leda from busy stars/UI underneath & sits strictly opposite highlighted controls (<= 1039px) */
 @media (max-width: 1039px) {
-  /* Keep mobile Welcome cleanly ABOVE the always-visible bottom dock (zero overlap!) */
   .ob-modal-backdrop.ob-modal-backdrop--welcome {
     padding:
       max(8px, env(safe-area-inset-top))
-      12px
-      calc(74px + env(safe-area-inset-bottom, 0px))
-      12px !important;
+      10px
+      calc(68px + env(safe-area-inset-bottom, 0px))
+      10px !important;
   }
 
   .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
     max-height: none !important;
-    width: min(344px, calc(100vw - 28px));
+    width: min(366px, calc(100vw - 20px));
+    padding: 12px 14px 10px !important;
+    border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.42)) !important;
+    border-left: 2.5px solid var(--ink-gold-bright) !important;
+    border-radius: 2px !important;
+    background: color-mix(in srgb, var(--drawer-bg, #12110e) 97%, #080a0f) !important;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.74) !important;
+    text-shadow: none !important;
+  }
+
+  .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome::before,
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card::before {
+    display: none !important;
+  }
+
+  body.is-sun .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome,
+  body.is-sun .ob-tour-card.ob-tour-card--unboxed.is-mobile-card {
+    background: rgba(251, 246, 232, 0.98) !important;
+    border-color: rgba(46, 34, 16, 0.34) !important;
+    border-left-color: #8c520a !important;
+    box-shadow: 0 12px 32px rgba(40, 28, 12, 0.24) !important;
+    text-shadow: none !important;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card {
-    width: min(348px, calc(100vw - 26px));
-    padding: 3px 2px 3px 12px !important;
-    border: none !important;
-    border-left: 2px solid var(--ink-gold-bright) !important;
-    background: transparent !important;
-    box-shadow: none !important;
+    width: min(366px, calc(100vw - 20px));
+    padding: 10px 14px 9px !important;
+    border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.42)) !important;
+    border-left: 2.5px solid var(--ink-gold-bright) !important;
+    border-radius: 2px !important;
+    background: color-mix(in srgb, var(--drawer-bg, #12110e) 97%, #080a0f) !important;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.74) !important;
+    text-shadow: none !important;
     overflow: visible !important;
     max-height: none !important;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-top {
-    padding-bottom: 3px;
-    margin-bottom: 3px;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-bar {
-    padding: 1px 0 2px !important;
-    margin-bottom: 3px !important;
+    padding: 1px 0 3px !important;
+    margin-bottom: 4px !important;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-title {
-    font-size: 16px;
-    margin: 0 0 3px;
+    font-size: 16.5px;
+    margin: 0 0 4px;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-body {
-    font-size: 13px;
-    line-height: 1.34;
+    font-size: 13.5px;
+    line-height: 1.38;
     margin: 0;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-try-wrap {
-    margin-top: 5px;
-    padding: 4px 0 1px;
+    margin-top: 6px;
+    padding: 5px 0 2px;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-auto-track {
-    margin-top: 6px;
+    margin-top: 7px;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-actions {
-    margin-top: 4px;
+    margin-top: 5px;
     padding-top: 3px;
   }
 
