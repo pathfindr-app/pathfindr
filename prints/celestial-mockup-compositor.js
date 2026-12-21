@@ -75,10 +75,11 @@ export const MOCKUP_CALIBRATION = Object.freeze({
     torsoMaxX: 664,
     collarY: 225,
     hemY: 966,
-    printWidthIn: 4.65,
-    printHeightIn: 5.40,
-    printCenterOffsetXIn: 4.95, // wearer's true Amazon chest-pocket zone (viewer right)
-    printCenterOffsetYFromCollarIn: 9.85, // vertically seated over left pectoral / chest pocket
+    // 15% larger Magic Square chest print (5.35 × 6.21 in) squarely seated over left chest pocket
+    printWidthIn: 5.35,
+    printHeightIn: 6.21,
+    printCenterOffsetXIn: 4.82,
+    printCenterOffsetYFromCollarIn: 10.05,
     cropBox: Object.freeze({ x: 24, y: 152, w: 816, h: 850 }),
   }),
   tee_back: Object.freeze({
@@ -94,10 +95,10 @@ export const MOCKUP_CALIBRATION = Object.freeze({
     torsoMaxX: 669,
     collarY: 258,
     hemY: 936,
-    // Enlarged shoulder-to-shoulder sky globe (+7% wider!) + borderless ephemeris underneath (13.9 × 17.8 in)
+    // Enlarged shoulder-to-shoulder sky globe + generously spaced borderless ephemeris underneath (13.9 × 18.5 in)
     printWidthIn: 13.9,
-    printHeightIn: 17.8,
-    printTopOffsetFromCollarIn: 0.90,
+    printHeightIn: 18.5,
+    printTopOffsetFromCollarIn: 0.85,
     cropBox: Object.freeze({ x: 24, y: 168, w: 816, h: 826 }),
   }),
 });
@@ -345,9 +346,10 @@ function getCleanGarmentAlpha(maskImg, w, h, cacheKey) {
 /**
  * Re-export Magic Square canvas helper (delegating to upgraded V5 esoteric renderer).
  */
-export function renderMagicSquareCanvas(natalSummary, { lightGarment = false, width = 520, height = 604 } = {}) {
+export function renderMagicSquareCanvas(natalSummary, { lightGarment = false, inkColor = null, width = 520, height = 604 } = {}) {
   return renderEsotericMagicSquareCanvas(natalSummary, {
     lightGround: lightGarment,
+    inkColor,
     width,
     height,
     includeHeaderFooter: true,
@@ -502,74 +504,192 @@ export async function renderBedsideTarotMockup(
 }
 
 // =========================================================================
-// 2. TRUE-SCALE GALLERY WALL PRINT MOCKUP (8×10" .. 24×36")
+// 2. TRUE-SCALE GALLERY WALL PRINT MOCKUP (HI-DPI CLOSE-UP PLATE + ON-WALL)
 // =========================================================================
 
 export async function renderWallPrintMockup(
   canvasEl,
   artDataUrl,
-  { size = "16x20", deliveryFormat = "print", paperType = "fine-art", frameColor = "black" } = {}
+  {
+    size = "16x20",
+    deliveryFormat = "print",
+    paperType = "fine-art",
+    frameColor = "black",
+    viewMode = "plate", // "plate" (razor-sharp 1800×2100 hero closeup!) | "wall" (2.5× Hi-DPI over credenza)
+  } = {}
 ) {
   if (!canvasEl) return null;
   const framed = deliveryFormat === "framed";
   const rect = computeWallPrintRect(size, { framed });
-  canvasEl.width = rect.sceneW;
-  canvasEl.height = rect.sceneH;
   if (canvasEl.style?.backgroundImage) canvasEl.style.backgroundImage = "none";
-  const ctx = canvasEl.getContext("2d");
 
   const [bg, art] = await Promise.all([
-    loadImage(MOCKUP_CALIBRATION.wall_print.src),
+    viewMode === "wall" ? loadImage(MOCKUP_CALIBRATION.wall_print.src) : Promise.resolve(null),
     loadImage(artDataUrl),
   ]);
-  if (bg) ctx.drawImage(bg, 0, 0, rect.sceneW, rect.sceneH);
   if (!art) return rect;
+
+  // MODE A: Razor-Sharp Gallery Print Close-Up (fills ~88% of viewport at 1800×2100 so every star & word is crystal-clear!)
+  if (viewMode !== "wall") {
+    const W = 1800;
+    const H = 2040;
+    canvasEl.width = W;
+    canvasEl.height = H;
+    const ctx = canvasEl.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    // Subtle warm gallery plaster/soot backdrop matching Pathfindr's archival atmosphere
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.44, 120, W * 0.5, H * 0.5, H * 0.72);
+    bgGrad.addColorStop(0, "#2b2823");
+    bgGrad.addColorStop(0.58, "#1f1d1a");
+    bgGrad.addColorStop(1, "#161512");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const dims = PRINT_SIZE_INCHES[size] || PRINT_SIZE_INCHES["16x20"];
+    const aspect = dims.w / dims.h;
+    const maxW = W * 0.86;
+    const maxH = H * 0.89;
+    let totalW = maxW;
+    let totalH = totalW / aspect;
+    if (totalH > maxH) {
+      totalH = maxH;
+      totalW = totalH * aspect;
+    }
+    const framePx = framed ? Math.round(Math.max(24, Math.min(54, totalW * 0.036))) : 0;
+    const matPx = framed ? Math.round(framePx * 0.14) : 0;
+    const x = Math.round((W - totalW) / 2);
+    const y = Math.round((H - totalH) / 2);
+    const artX = x + framePx + matPx;
+    const artY = y + framePx + matPx;
+    const artW = Math.round(totalW - (framePx + matPx) * 2);
+    const artH = Math.round(totalH - (framePx + matPx) * 2);
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.68)";
+    ctx.shadowBlur = framed ? 64 : 44;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = framed ? 28 : 18;
+
+    if (framed) {
+      const pal = FRAME_PALETTE[frameColor] || FRAME_PALETTE.black;
+      ctx.fillStyle = pal.outer;
+      ctx.fillRect(x, y, totalW, totalH);
+      ctx.shadowColor = "transparent";
+
+      ctx.strokeStyle = pal.bevel;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 2, y + 2, totalW - 4, totalH - 4);
+      ctx.strokeStyle = pal.inner;
+      ctx.lineWidth = Math.max(4, framePx * 0.28);
+      ctx.strokeRect(artX - 3, artY - 3, artW + 6, artH + 6);
+    } else {
+      ctx.fillStyle = "#12110f";
+      ctx.fillRect(artX, artY, artW, artH);
+      ctx.shadowColor = "transparent";
+    }
+
+    drawExactArtwork(ctx, art, artX, artY, artW, artH);
+
+    // Subtle tactile paper tooth / archival cotton or museum glass sheen
+    if (paperType === "gold-foil") {
+      const foilGrad = ctx.createLinearGradient(artX, artY, artX + artW, artY + artH);
+      foilGrad.addColorStop(0.0, "rgba(255, 240, 184, 0.00)");
+      foilGrad.addColorStop(0.36, "rgba(255, 232, 160, 0.14)");
+      foilGrad.addColorStop(0.54, "rgba(255, 246, 206, 0.04)");
+      foilGrad.addColorStop(1.0, "rgba(255, 224, 130, 0.00)");
+      ctx.fillStyle = foilGrad;
+      ctx.fillRect(artX, artY, artW, artH);
+    } else if (framed) {
+      const glassGrad = ctx.createLinearGradient(artX, artY, artX + artW * 0.85, artY + artH);
+      glassGrad.addColorStop(0.0, "rgba(255, 255, 255, 0.06)");
+      glassGrad.addColorStop(0.42, "rgba(255, 255, 255, 0.00)");
+      glassGrad.addColorStop(1.0, "rgba(0, 0, 0, 0.05)");
+      ctx.fillStyle = glassGrad;
+      ctx.fillRect(artX, artY, artW, artH);
+    } else {
+      // Crisp 1px physical paper edge highlight
+      ctx.strokeStyle = "rgba(255, 246, 224, 0.10)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(artX + 1, artY + 1, artW - 2, artH - 2);
+    }
+    ctx.restore();
+
+    return { ...rect, viewMode: "plate" };
+  }
+
+  // MODE B: 2.5× Hi-DPI True-Scale Gallery Room View (2880×2160 cropped tightly so print is sharp even at 3× zoom!)
+  const s = 2.5;
+  const cropX = 110;
+  const cropY = 48;
+  const cropW = rect.sceneW - 220;
+  const cropH = rect.sceneH - 86;
+  canvasEl.width = Math.round(cropW * s);
+  canvasEl.height = Math.round(cropH * s);
+  const ctx = canvasEl.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  if (bg) {
+    ctx.drawImage(bg, cropX, cropY, cropW, cropH, 0, 0, canvasEl.width, canvasEl.height);
+  }
+
+  const rx = (rect.x - cropX) * s;
+  const ry = (rect.y - cropY) * s;
+  const rtw = rect.totalW * s;
+  const rth = rect.totalH * s;
+  const rax = (rect.artX - cropX) * s;
+  const ray = (rect.artY - cropY) * s;
+  const raw = rect.artW * s;
+  const rah = rect.artH * s;
+  const rf = rect.framePx * s;
 
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.56)";
-  ctx.shadowBlur = framed ? 26 : 16;
-  ctx.shadowOffsetX = framed ? 9 : 4;
-  ctx.shadowOffsetY = framed ? 14 : 8;
+  ctx.shadowBlur = (framed ? 26 : 16) * s;
+  ctx.shadowOffsetX = (framed ? 9 : 4) * s;
+  ctx.shadowOffsetY = (framed ? 14 : 8) * s;
 
   if (framed) {
     const pal = FRAME_PALETTE[frameColor] || FRAME_PALETTE.black;
     ctx.fillStyle = pal.outer;
-    ctx.fillRect(rect.x, rect.y, rect.totalW, rect.totalH);
+    ctx.fillRect(rx, ry, rtw, rth);
     ctx.shadowColor = "transparent";
 
     ctx.strokeStyle = pal.bevel;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(rect.x + 1, rect.y + 1, rect.totalW - 2, rect.totalH - 2);
+    ctx.lineWidth = 1.5 * s;
+    ctx.strokeRect(rx + s, ry + s, rtw - 2 * s, rth - 2 * s);
     ctx.strokeStyle = pal.inner;
-    ctx.lineWidth = Math.max(2, rect.framePx * 0.35);
-    ctx.strokeRect(rect.artX - 1, rect.artY - 1, rect.artW + 2, rect.artH + 2);
+    ctx.lineWidth = Math.max(2 * s, rf * 0.35);
+    ctx.strokeRect(rax - s, ray - s, raw + 2 * s, rah + 2 * s);
   } else {
     ctx.fillStyle = "#11100e";
-    ctx.fillRect(rect.artX, rect.artY, rect.artW, rect.artH);
+    ctx.fillRect(rax, ray, raw, rah);
     ctx.shadowColor = "transparent";
   }
 
-  drawExactArtwork(ctx, art, rect.artX, rect.artY, rect.artW, rect.artH);
+  drawExactArtwork(ctx, art, rax, ray, raw, rah);
 
   if (paperType === "gold-foil") {
-    const foilGrad = ctx.createLinearGradient(rect.artX, rect.artY, rect.artX + rect.artW, rect.artY + rect.artH);
+    const foilGrad = ctx.createLinearGradient(rax, ray, rax + raw, ray + rah);
     foilGrad.addColorStop(0.0, "rgba(255, 240, 184, 0.00)");
     foilGrad.addColorStop(0.35, "rgba(255, 232, 160, 0.16)");
     foilGrad.addColorStop(0.55, "rgba(255, 246, 206, 0.04)");
     foilGrad.addColorStop(1.0, "rgba(255, 224, 130, 0.00)");
     ctx.fillStyle = foilGrad;
-    ctx.fillRect(rect.artX, rect.artY, rect.artW, rect.artH);
+    ctx.fillRect(rax, ray, raw, rah);
   } else if (framed) {
-    const glassGrad = ctx.createLinearGradient(rect.artX, rect.artY, rect.artX + rect.artW * 0.8, rect.artY + rect.artH);
+    const glassGrad = ctx.createLinearGradient(rax, ray, rax + raw * 0.8, ray + rah);
     glassGrad.addColorStop(0.0, "rgba(255, 255, 255, 0.08)");
     glassGrad.addColorStop(0.45, "rgba(255, 255, 255, 0.00)");
     glassGrad.addColorStop(1.0, "rgba(0, 0, 0, 0.06)");
     ctx.fillStyle = glassGrad;
-    ctx.fillRect(rect.artX, rect.artY, rect.artW, rect.artH);
+    ctx.fillRect(rax, ray, raw, rah);
   }
   ctx.restore();
 
-  return rect;
+  return { ...rect, viewMode: "wall" };
 }
 
 // =========================================================================
@@ -583,6 +703,7 @@ export async function renderHeavyweightTeeMockup(
     side = "back",
     blankId = "CC-1717",
     shirtColor = "pepper",
+    inkColor = null,
     merchModel = null,
     transparentBg = false,
     cropToGarment = false,
@@ -701,11 +822,21 @@ export async function renderHeavyweightTeeMockup(
   const ph = rect.h * hiScale;
 
   // 3. Composite full-resolution DTG artwork directly onto the 2× Hi-DPI garment canvas!
+  const resolvedInk = ["gold", "white", "black"].includes(String(inkColor || "").toLowerCase())
+    ? String(inkColor).toLowerCase()
+    : (lightGarment ? "black" : "gold");
+  const useMultiply = lightGarment && resolvedInk === "black";
+
   if (side === "front") {
-    const msqCanvas = renderMagicSquareCanvas(merchModel, { lightGarment, width: 1200, height: 1395 });
+    const msqCanvas = renderMagicSquareCanvas(merchModel, {
+      lightGarment,
+      inkColor: resolvedInk,
+      width: 1200,
+      height: 1395,
+    });
     ctx.save();
-    ctx.globalAlpha = lightGarment ? 0.90 : 0.96;
-    ctx.globalCompositeOperation = lightGarment ? "multiply" : "source-over";
+    ctx.globalAlpha = useMultiply ? 0.90 : 0.96;
+    ctx.globalCompositeOperation = useMultiply ? "multiply" : "source-over";
     ctx.drawImage(msqCanvas, px, py, pw, ph);
     ctx.restore();
   } else {
@@ -714,8 +845,8 @@ export async function renderHeavyweightTeeMockup(
       : backImg;
     if (artDrawable) {
       ctx.save();
-      ctx.globalAlpha = lightGarment ? 0.90 : 0.96;
-      ctx.globalCompositeOperation = lightGarment ? "multiply" : "source-over";
+      ctx.globalAlpha = useMultiply ? 0.90 : 0.96;
+      ctx.globalCompositeOperation = useMultiply ? "multiply" : "source-over";
       ctx.drawImage(artDrawable, px, py, pw, ph);
       ctx.restore();
     }

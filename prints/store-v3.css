@@ -27,6 +27,17 @@ body.pf-store-app {
 body.pf-store-app {
   font-size: 16px;
   line-height: 1.4;
+  background:
+    radial-gradient(ellipse 76% 64% at 50% 42%, rgba(232, 196, 104, 0.045) 0%, transparent 66%),
+    radial-gradient(circle at 50% 50%, var(--pf-bg) 0%, rgba(11, 10, 9, 0.96) 100%);
+  background-color: var(--pf-bg);
+}
+
+body[data-preset="ARCHIVAL_SUN"].pf-store-app,
+body.pf-theme-sun.pf-store-app {
+  background:
+    radial-gradient(ellipse 76% 64% at 50% 42%, rgba(255, 248, 224, 0.42) 0%, transparent 66%),
+    var(--pf-bg);
 }
 
 .pf-glyph-img {
@@ -254,7 +265,7 @@ body.pf-theme-sun .pf-buy-cta .pf-glyph-img {
  * ========================================================================= */
 .pf-s3-console {
   display: grid;
-  grid-template-columns: minmax(282px, 28%) minmax(460px, 48.5%) minmax(236px, 23.5%);
+  grid-template-columns: minmax(272px, 26.5%) minmax(480px, 49.5%) minmax(242px, 24%);
   gap: 0;
   width: 100%;
 }
@@ -290,22 +301,22 @@ body.pf-theme-sun .pf-buy-cta .pf-glyph-img {
 }
 
 .pf-s3-col--sky {
-  border-right: 1px solid var(--pf-line);
-  padding: 6px 12px 8px;
+  border-right: 1px solid rgba(218, 182, 100, 0.14);
+  padding: 6px 14px 8px;
   justify-content: space-between;
-  gap: 5px;
+  gap: 4px;
 }
 
 .pf-s3-col--stage {
-  border-right: 1px solid var(--pf-line);
-  padding: 2px 4px 6px;
+  border-right: 1px solid rgba(218, 182, 100, 0.14);
+  padding: 0 0 6px;
   align-items: center;
   justify-content: space-between;
   position: relative;
 }
 
 .pf-s3-col--buy {
-  padding: 10px 14px 10px;
+  padding: 10px 16px 10px;
   justify-content: space-between;
   gap: 6px;
 }
@@ -360,28 +371,25 @@ body.pf-theme-sun .pf-buy-cta .pf-glyph-img {
 }
 
 .pf-sky-design-cta {
-  font-size: 12.5px;
-  letter-spacing: 0.16em;
+  font-size: 11px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--pf-gold-bright);
-  text-shadow: 0 0 12px rgba(244, 212, 126, 0.45);
+  color: var(--pf-ink-muted);
 }
 
 .pf-expand-glow-btn {
   appearance: none;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--pf-gold);
+  border-bottom: 1px solid var(--pf-line-strong);
   padding: 1px 0 2px;
   cursor: pointer;
-  font-size: 11.5px;
-  letter-spacing: 0.13em;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--pf-gold-bright);
   white-space: nowrap;
-  text-shadow: 0 0 10px rgba(244, 212, 126, 0.42);
-  animation: pfSoftGoldGlow 3.2s ease-in-out infinite;
-  transition: color 180ms ease, border-color 180ms ease;
+  transition: color 160ms ease, border-color 160ms ease;
 }
 
 .pf-expand-glow-btn:hover {
@@ -403,7 +411,7 @@ body.pf-theme-sun .pf-buy-cta .pf-glyph-img {
 .pf-sky-viewport {
   position: relative;
   width: auto;
-  height: min(39dvh, 344px);
+  height: min(41.5dvh, 368px);
   aspect-ratio: 4 / 5;
   max-width: 100%;
   margin: 0 auto;
@@ -798,15 +806,26 @@ body[data-preset="ARCHIVAL_SUN"] .pf-exact-time-input::-webkit-calendar-picker-i
 }
 
 .pf-ledger-select {
-  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d8b86a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 2px center;
   border: 0;
   border-bottom: 1px solid var(--pf-line-strong);
   border-radius: 0;
-  padding: 2px 14px 3px 0;
+  padding: 2px 18px 3px 0;
   font-size: 13.5px;
   color: var(--pf-ink);
   font-family: var(--pf-serif);
   cursor: pointer;
+}
+
+body[data-preset="ARCHIVAL_SUN"] .pf-ledger-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235a3d16' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.pf-ledger-select:focus {
+  outline: none;
+  border-bottom-color: var(--pf-gold-bright);
 }
 
 .pf-ledger-select option {
@@ -907,9 +926,25 @@ body[data-preset="ARCHIVAL_SUN"] .pf-exact-time-input::-webkit-calendar-picker-i
 }
 
 .pf-stage-2d-canvas.is-tee-hero {
-  height: 98%;
+  height: 99%;
   width: auto;
   max-width: 100%;
+}
+
+.pf-stage-2d-canvas.is-plate-hero {
+  height: 99%;
+  width: auto;
+  max-width: 98%;
+}
+
+.pf-stage-2d-canvas.is-full-bleed {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
 }
 
 .pf-zoom-readout {
@@ -1015,9 +1050,41 @@ body[data-preset="ARCHIVAL_SUN"] .pf-exact-time-input::-webkit-calendar-picker-i
 .pf-buy-options {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+.pf-spec-ledger {
+  border-top: 1px solid var(--pf-line);
+  padding-top: 8px;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pf-spec-ledger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.pf-spec-ledger-key {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+  white-space: nowrap;
+}
+
+.pf-spec-ledger-val {
+  color: var(--pf-ink-soft);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Circular Fabric / Wood Swatches (Unboxed, Zero Pill Chrome) */

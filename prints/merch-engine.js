@@ -1001,6 +1001,56 @@ export async function trimCapturedPlateSafe(rawDataUrl) {
   return out.toDataURL("image/png") || rawDataUrl;
 }
 
+export function resolveTeeInkColors(inkColor = null, lightGarment = false) {
+  const mode = ["gold", "white", "black"].includes(String(inkColor || "").toLowerCase())
+    ? String(inkColor).toLowerCase()
+    : (lightGarment ? "black" : "gold");
+
+  if (mode === "white") {
+    return {
+      mode: "white",
+      hi: "#ffffff",
+      main: "#f3efe6",
+      rule: "#d7d1c5",
+      ruleDim: "rgba(215, 209, 197, 0.52)",
+      rgbLow: [216, 211, 202],
+      rgbHigh: [255, 255, 255],
+    };
+  }
+  if (mode === "black") {
+    return {
+      mode: "black",
+      hi: "#141210",
+      main: "#231f1b",
+      rule: "#443d35",
+      ruleDim: "rgba(68, 61, 53, 0.52)",
+      rgbLow: [68, 58, 48],
+      rgbHigh: [18, 16, 14],
+    };
+  }
+  // Gold ink: warm antique bronze-gold on light shirts, luminous 22k gold on dark shirts
+  if (lightGarment) {
+    return {
+      mode: "gold",
+      hi: "#8f6216",
+      main: "#b07d24",
+      rule: "#9a6c1d",
+      ruleDim: "rgba(154, 108, 29, 0.52)",
+      rgbLow: [188, 138, 46],
+      rgbHigh: [132, 88, 18],
+    };
+  }
+  return {
+    mode: "gold",
+    hi: "#fce290",
+    main: "#ecc66a",
+    rule: "#cca54f",
+    ruleDim: "rgba(218, 182, 100, 0.44)",
+    rgbLow: [212, 168, 84],
+    rgbHigh: [252, 230, 152],
+  };
+}
+
 /**
  * Extract ONLY the circular sky globe from a trimmed 4:5 canonical plate
  * with optional transparent ink extraction & small-format / DTG boldness thickening.
@@ -1009,6 +1059,7 @@ export function extractSkyDiscCanvas(plateImg, {
   diameter = 960,
   transparentBg = false,
   lightGarment = false,
+  inkColor = null,
   boldBoost = 1.0,
   includeOuterTicks = true,
 } = {}) {
@@ -1108,6 +1159,10 @@ export function extractSkyDiscCanvas(plateImg, {
           }
         }
 
+        const inkPal = resolveTeeInkColors(inkColor, lightGarment);
+        const [r0, g0, b0] = inkPal.rgbLow;
+        const [r1, g1, b1] = inkPal.rgbHigh;
+        const powExp = inkPal.mode === "black" ? 0.72 : 0.80;
         for (let i = 0; i < finalSig.length; i++) {
           const off = i * 4;
           const a = finalSig[i];
@@ -1115,21 +1170,11 @@ export function extractSkyDiscCanvas(plateImg, {
             d[off + 3] = 0;
             continue;
           }
-          if (lightGarment) {
-            // Deep antique iron-gall ink on light cotton (Ivory / Off-White / Blossom)
-            const t = Math.pow(a, 0.7);
-            d[off] = Math.round(92 * (1 - t) + 22 * t);
-            d[off + 1] = Math.round(66 * (1 - t) + 18 * t);
-            d[off + 2] = Math.round(34 * (1 - t) + 15 * t);
-            d[off + 3] = Math.min(255, Math.round(a * 250));
-          } else {
-            // Warm 22k antique-gold DTG ink on dark cotton (Pepper / Black / Navy / Moss / Espresso)
-            const t = Math.pow(a, 0.8);
-            d[off] = Math.round(212 * (1 - t) + 252 * t);
-            d[off + 1] = Math.round(168 * (1 - t) + 230 * t);
-            d[off + 2] = Math.round(84 * (1 - t) + 152 * t);
-            d[off + 3] = Math.min(255, Math.round(a * 252));
-          }
+          const t = Math.pow(a, powExp);
+          d[off] = Math.round(r0 * (1 - t) + r1 * t);
+          d[off + 1] = Math.round(g0 * (1 - t) + g1 * t);
+          d[off + 2] = Math.round(b0 * (1 - t) + b1 * t);
+          d[off + 3] = Math.min(255, Math.round(a * 252));
         }
         ctx.putImageData(imgData, 0, 0);
       } else if (boldBoost > 1.08) {
@@ -1179,6 +1224,7 @@ export function extractSkyDiscCanvas(plateImg, {
  */
 export function renderEsotericMagicSquareCanvas(model, {
   lightGround = false,
+  inkColor = null,
   width = 1200,
   height = 1395,
   includeHeaderFooter = true,
@@ -1190,10 +1236,11 @@ export function renderEsotericMagicSquareCanvas(model, {
   c.height = height;
   const ctx = c.getContext("2d");
 
-  const hi = themeColors?.hi || (lightGround ? "#171310" : "#fae08c");
-  const main = themeColors?.main || (lightGround ? "#2b2117" : "#e8c468");
-  const rule = themeColors?.rule || (lightGround ? "rgba(74, 52, 22, 0.82)" : "rgba(218, 182, 100, 0.80)");
-  const ruleDim = themeColors?.ruleDim || (lightGround ? "rgba(74, 52, 22, 0.44)" : "rgba(218, 182, 100, 0.42)");
+  const inkPal = resolveTeeInkColors(inkColor, lightGround);
+  const hi = themeColors?.hi || inkPal.hi;
+  const main = themeColors?.main || inkPal.main;
+  const rule = themeColors?.rule || inkPal.rule;
+  const ruleDim = themeColors?.ruleDim || inkPal.ruleDim;
 
   const s = width / 1600;
   ctx.scale(s, s);
@@ -1893,26 +1940,15 @@ export function renderTarotBackArtwork(model, {
  */
 export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   lightGarment = false,
+  inkColor = null,
   width = 900,
-  height = 1152,
+  height = 1200,
 } = {}) {
   if (!trimmedPlateUrl || typeof document === "undefined") return null;
   const plateImg = await loadImage(trimmedPlateUrl);
   if (!plateImg) return null;
 
-  const colors = lightGarment
-    ? {
-        hi: "#171310",
-        main: "#2a2016",
-        rule: "#573d1b",
-        ruleDim: "#836234",
-      }
-    : {
-        hi: "#fce290",
-        main: "#ecc66a",
-        rule: "#cca54f",
-        ruleDim: "#9a7c3a",
-      };
+  const colors = resolveTeeInkColors(inkColor, lightGarment);
 
   const c = document.createElement("canvas");
   c.width = width;
@@ -1931,6 +1967,7 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
     diameter: Math.max(760, discD),
     transparentBg: true,
     lightGarment,
+    inkColor: colors.mode,
     boldBoost: 1.38, // chunky DTG-safe stars, lines & constellation names
     includeOuterTicks: false,
   });
@@ -1977,8 +2014,8 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
     clockwise: true,
   });
 
-  // 3. Borderless Open-Rule EPHEMERIS NATALIS sitting directly underneath (zero box walls, zero bottom clip!)
-  const ephTopY = discCy + discD / 2 + Math.round(64 * s);
+  // 3. Borderless Open-Rule EPHEMERIS NATALIS sitting cleanly spaced underneath (generous breathing room below globe!)
+  const ephTopY = discCy + discD / 2 + Math.round(148 * s);
   drawBorderlessEphemerisBlock(ctx, model, {
     x0: Math.round(148 * s),
     x1: width - Math.round(148 * s),
@@ -2057,6 +2094,7 @@ export async function buildCheckoutArtworkBundle({
   size = "16x20",
   tarotEdition = "foil-400",
   lightGarment = false,
+  inkColor = null,
   maxPayloadBytes = MAX_CHECKOUT_PAYLOAD_BYTES,
 } = {}) {
   const trimmed = trimmedPlateUrl || (await trimCapturedPlateSafe(rawPlateUrl));
@@ -2135,8 +2173,9 @@ export async function buildCheckoutArtworkBundle({
   if (productKind === "heavens_tee") {
     const backCanvas = await renderTeeBackArtworkCanvas(trimmed, merchModel, {
       lightGarment,
+      inkColor,
       width: 1800,
-      height: 2306,
+      height: 2400,
     });
     if (!backCanvas) throw new Error("Could not render transparent heavyweight tee back sky globe.");
     const backBudget = Math.floor(artworkBudget * 0.65);
@@ -2147,6 +2186,7 @@ export async function buildCheckoutArtworkBundle({
     });
     const msqCanvas = renderEsotericMagicSquareCanvas(merchModel, {
       lightGround: lightGarment,
+      inkColor,
       width: 1600,
       height: 1860,
       includeHeaderFooter: true,

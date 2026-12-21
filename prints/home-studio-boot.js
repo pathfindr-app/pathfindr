@@ -43,7 +43,7 @@ function boot() {
 
   // Dedicated v3 Zero-Scroll Celestial Storefront (`/prints/`, `/shop/`)
   if (document.body.classList.contains("pf-store-app")) {
-    import("/prints/store-v3-controller.js")
+    import("/prints/store-v3-controller.js?v=20261221s8")
       .then(({ mountStorefrontV3 }) => mountStorefrontV3())
       .catch((err) => {
         console.error("Celestial storefront v3 failed to initialize:", err);
