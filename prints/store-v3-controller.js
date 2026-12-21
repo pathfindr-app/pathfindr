@@ -32,6 +32,7 @@ import {
   buildCheckoutArtworkBundle,
   buildUnifiedMerchModel,
   MAX_CHECKOUT_PAYLOAD_BYTES,
+  preloadZodiacSanctumVectors,
   trimCapturedPlateSafe,
   renderUnifiedPlateArtwork,
   renderTarotBackArtwork,
@@ -409,8 +410,7 @@ export async function mountStorefrontV3() {
       shirtColor: HEAVENS_TEE.defaultColor,
       shirtSize: HEAVENS_TEE.defaultSize,
       viewSide: "back", // "back" | "front"
-      presentation: "cloth3d", // "cloth3d" | "material"
-      breezeEnabled: true,
+      loupeEnabled: true,
       country: "US",
     },
     poster: {
@@ -433,14 +433,135 @@ export async function mountStorefrontV3() {
   };
 
   // =========================================================================
-  // INITIALIZE 3D / STUDIO STAGE & ASTRONOMICAL ENGINE
+  // INITIALIZE STUDIO STAGE, DETAIL INSPECTOR & ASTRONOMICAL ENGINE
   // =========================================================================
+  const detailModalEl = document.getElementById("pf-detail-modal");
+  const detailTitleEl = document.getElementById("pf-detail-title");
+  const detailGridEl = document.getElementById("pf-detail-grid");
+  const detailCloseBtn = document.getElementById("pf-detail-close");
+
+  function closeDetailModal() {
+    if (detailModalEl) detailModalEl.hidden = true;
+  }
+
+  function openDetailModal(focusProduct = state.activeProduct) {
+    if (!detailModalEl || !detailGridEl) return;
+    detailGridEl.textContent = "";
+    const art = stage.getHiResArt?.() || {};
+    const sw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
+    const clothBg = sw.bg || "#383533";
+
+    const addCanvasPanel = (srcCanvas, title, caption, bgHex = null) => {
+      if (!srcCanvas) return;
+      const panel = document.createElement("div");
+      panel.className = "pf-detail-panel";
+      const k = document.createElement("span");
+      k.className = "pf-kicker";
+      k.textContent = title;
+      const c = document.createElement("canvas");
+      c.width = srcCanvas.width;
+      c.height = srcCanvas.height;
+      const ctx = c.getContext("2d");
+      if (bgHex) {
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
+      ctx.drawImage(srcCanvas, 0, 0);
+      const cap = document.createElement("span");
+      cap.className = "pf-detail-panel-cap";
+      cap.textContent = caption;
+      panel.append(k, c, cap);
+      detailGridEl.appendChild(panel);
+    };
+
+    const addImgPanel = (srcUrl, title, caption) => {
+      if (!srcUrl) return;
+      const panel = document.createElement("div");
+      panel.className = "pf-detail-panel";
+      const k = document.createElement("span");
+      k.className = "pf-kicker";
+      k.textContent = title;
+      const im = document.createElement("img");
+      im.src = srcUrl;
+      im.alt = title;
+      const cap = document.createElement("span");
+      cap.className = "pf-detail-panel-cap";
+      cap.textContent = caption;
+      panel.append(k, im, cap);
+      detailGridEl.appendChild(panel);
+    };
+
+    if (focusProduct === "tee") {
+      if (detailTitleEl) detailTitleEl.textContent = `1:1 Garment Print Detail · ${sw.label}`;
+      addCanvasPanel(
+        art.teeFrontCanvas,
+        "Front Left Chest · 4×4 Arcane Magic Square",
+        "Engraved constellation vector sanctum & 12 planetary degrees",
+        clothBg
+      );
+      addCanvasPanel(
+        art.teeBackCanvas,
+        "Upper Back · Sky Globe & Borderless Ephemeris",
+        "Spans wide across the shoulders · 300 DPI DTG master",
+        clothBg
+      );
+    } else if (focusProduct === "tarot") {
+      if (detailTitleEl) detailTitleEl.textContent = "5×7\" 400gsm Tarot Card · Front & Reverse Detail";
+      addImgPanel(art.tarotFrontUrl || state.tarotFrontUrl, "Front · Sky Plate", "Date, time & geographic coordinates");
+      addImgPanel(art.tarotBackUrl || state.tarotBackUrl, "Reverse · 4×4 Magic Square", "Constellation vector sanctum & ephemeris");
+    } else {
+      if (detailTitleEl) detailTitleEl.textContent = "Museum Archival Sky Print · Full Detail";
+      addImgPanel(art.posterArtUrl || state.posterArtUrl, "Archival Wall Plate", "300 DPI custom celestial engraving");
+    }
+
+    detailModalEl.hidden = false;
+  }
+
+  detailCloseBtn?.addEventListener("click", closeDetailModal);
+  detailModalEl?.addEventListener("click", (e) => {
+    if (e.target === detailModalEl) closeDetailModal();
+  });
+
   const stage = createStore3DStage({
     containerEl: stageMountEl,
+    onInspectDetail: ({ product }) => openDetailModal(product),
+  });
+
+  // Expand Interactive Sky Map Composer
+  const skyDiscWrapEl = document.getElementById("pf-sky-disc-wrap");
+  const skyBackdropEl = document.getElementById("pf-sky-backdrop");
+  const expandSkyBtn = document.getElementById("pf-expand-sky-btn");
+  let skyExpanded = false;
+
+  function setSkyExpanded(next) {
+    skyExpanded = Boolean(next);
+    skyDiscWrapEl?.classList.toggle("is-sky-expanded", skyExpanded);
+    if (skyBackdropEl) skyBackdropEl.hidden = !skyExpanded;
+    if (expandSkyBtn) {
+      expandSkyBtn.setAttribute("aria-expanded", String(skyExpanded));
+      expandSkyBtn.textContent = skyExpanded ? "Done ×" : "Expand Map ↗";
+    }
+    requestAnimationFrame(() => {
+      engine?.resize?.();
+      engine?.renderOnce?.();
+      if (!skyExpanded) scheduleStageCapture(60);
+    });
+  }
+
+  expandSkyBtn?.addEventListener("click", () => setSkyExpanded(!skyExpanded));
+  skyBackdropEl?.addEventListener("click", () => setSkyExpanded(false));
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (skyExpanded) setSkyExpanded(false);
+      if (detailModalEl && !detailModalEl.hidden) closeDetailModal();
+    }
   });
 
   if (skyStatusEl) skyStatusEl.textContent = "Loading star catalog & ephemeris…";
-  const catalogs = await loadCatalogs("/heavens/data");
+  const [catalogs] = await Promise.all([
+    loadCatalogs("/heavens/data"),
+    preloadZodiacSanctumVectors("/prints/data/zodiac-sanctum-vectors.json"),
+  ]);
 
   const constellations = Array.isArray(catalogs?.meta?.constellations) ? catalogs.meta.constellations : [];
   const conByEntity = new Map();
@@ -634,8 +755,8 @@ export async function mountStorefrontV3() {
     });
     const teeFrontCanvas = renderEsotericMagicSquareCanvas(state.merchModel, {
       lightGround: lightGarment,
-      width: 768,
-      height: 892,
+      width: 1200,
+      height: 1395,
       includeHeaderFooter: true,
       ornateVernier: true,
     });
@@ -883,6 +1004,7 @@ export async function mountStorefrontV3() {
 
     engine.setPreset(state.presetId, { immediate: true });
     engine.renderOnce?.();
+    stage.setThemePreset?.(state.presetId);
     if (state.merchModel) {
       state.merchModel = {
         ...state.merchModel,
@@ -1246,24 +1368,12 @@ export async function mountStorefrontV3() {
         renderStageBar();
       });
       addSep();
-      addBtn("3D Cloth", state.tee.presentation === "cloth3d", () => {
-        state.tee.presentation = "cloth3d";
-        stage.setTeePresentation("cloth3d");
+      addBtn(state.tee.loupeEnabled ? "Loupe · On" : "Loupe · Off", state.tee.loupeEnabled, () => {
+        state.tee.loupeEnabled = !state.tee.loupeEnabled;
+        stage.setLoupeEnabled?.(state.tee.loupeEnabled);
         renderStageBar();
       });
-      addBtn("Real Material", state.tee.presentation === "material", () => {
-        state.tee.presentation = "material";
-        stage.setTeePresentation("material");
-        renderStageBar();
-      });
-      if (state.tee.presentation === "cloth3d") {
-        addSep();
-        addBtn(state.tee.breezeEnabled ? "Breeze · On" : "Breeze · Calm", state.tee.breezeEnabled, () => {
-          state.tee.breezeEnabled = !state.tee.breezeEnabled;
-          stage.setBreezeEnabled(state.tee.breezeEnabled);
-          renderStageBar();
-        });
-      }
+      addBtn("Inspect 1:1 Detail ↗", false, () => openDetailModal("tee"));
       return;
     }
 
@@ -1326,12 +1436,9 @@ export async function mountStorefrontV3() {
     const triadEl = document.getElementById("pf-mini-triad");
     const subEl = document.getElementById("pf-mini-sub");
     if (triadEl) {
-      const parts = [
-        m.sunSign ? `${m.sunGlyph} ${m.sunSign}` : "",
-        m.moonSign ? `${m.moonGlyph} ${m.moonSign}` : "",
-        m.risingSign ? `ASC ${m.risingSign}` : "",
-      ].filter(Boolean);
-      triadEl.textContent = parts.join("  ·  ") || "Live Planetary Ephemeris";
+      triadEl.textContent = state.activeProduct === "tee"
+        ? "Constellation Vector Sanctum"
+        : "4×4 Magic Square · Constellation Art";
     }
     if (subEl) {
       subEl.textContent = `${m.ephemerisTitle} · ${m.dateTimeLine}`;
@@ -1342,16 +1449,16 @@ export async function mountStorefrontV3() {
       const isLightTheme = document.body.dataset.preset === "ARCHIVAL_SUN";
       const src = renderEsotericMagicSquareCanvas(m, {
         lightGround: isLightTheme,
-        width: 240,
-        height: 280,
+        width: 360,
+        height: 420,
         includeHeaderFooter: true,
         ornateVernier: true,
       });
-      msqMini.width = 240;
-      msqMini.height = 280;
+      msqMini.width = 360;
+      msqMini.height = 420;
       const ctx = msqMini.getContext("2d");
-      ctx.clearRect(0, 0, 240, 280);
-      ctx.drawImage(src, 0, 0, 240, 280);
+      ctx.clearRect(0, 0, 360, 420);
+      ctx.drawImage(src, 0, 0, 360, 420);
     }
   }
 
@@ -1470,18 +1577,23 @@ export async function mountStorefrontV3() {
       szSec.appendChild(szRow);
       buyOptionsEl.appendChild(szSec);
 
-      // Compact live 4×4 Magic Square crisp preview + Ephemeris
+      // Enlarged clickable 4×4 Magic Square preview (opens 1:1 Detail Inspector!)
       const msqBox = document.createElement("div");
       msqBox.className = "pf-eph-mini";
       msqBox.innerHTML = `
-        <canvas class="pf-msq-mini-canvas" id="pf-mini-msq-canvas" width="240" height="280" aria-label="Live 4×4 Magic Square left-chest print"></canvas>
+        <button type="button" class="pf-msq-mini-btn" id="pf-mini-msq-btn" aria-label="Zoom 4×4 Magic Square detail">
+          <canvas class="pf-msq-mini-canvas" id="pf-mini-msq-canvas" width="360" height="420"></canvas>
+        </button>
         <div class="pf-eph-mini-copy">
           <span class="pf-kicker">Left Chest · 4×4 Magic Square</span>
-          <span class="pf-eph-triad" id="pf-mini-triad">☉ · ☽</span>
+          <span class="pf-eph-triad" id="pf-mini-triad">Constellation Vector Sanctum</span>
           <span class="pf-eph-sub" id="pf-mini-sub">Linked to shoulder-blade sky globe</span>
+          <button type="button" class="pf-focus-link" id="pf-mini-zoom-link" style="align-self:flex-start;margin-top:2px;">Inspect 1:1 Detail &nearr;</button>
         </div>
       `;
       buyOptionsEl.appendChild(msqBox);
+      msqBox.querySelector("#pf-mini-msq-btn")?.addEventListener("click", () => openDetailModal("tee"));
+      msqBox.querySelector("#pf-mini-zoom-link")?.addEventListener("click", () => openDetailModal("tee"));
 
       buyOptionsEl.appendChild(
         buildCountryRow("tee", state.tee.country, (code) => {

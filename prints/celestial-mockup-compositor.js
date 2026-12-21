@@ -75,10 +75,11 @@ export const MOCKUP_CALIBRATION = Object.freeze({
     torsoMaxX: 664,
     collarY: 225,
     hemY: 966,
-    printWidthIn: 3.55,
-    printHeightIn: 4.13,
-    printCenterOffsetXIn: 3.25, // wearer's left chest (viewer right of center)
-    printCenterOffsetYFromCollarIn: 5.7,
+    printWidthIn: 4.85,
+    printHeightIn: 5.64,
+    printCenterOffsetXIn: 4.45, // wearer's true left-chest pocket/patch zone (viewer right)
+    printCenterOffsetYFromCollarIn: 5.55,
+    cropBox: Object.freeze({ x: 24, y: 152, w: 816, h: 850 }),
   }),
   tee_back: Object.freeze({
     src: "/prints/assets/mockups/tee-cc1717-back-v1.jpg",
@@ -93,10 +94,11 @@ export const MOCKUP_CALIBRATION = Object.freeze({
     torsoMaxX: 669,
     collarY: 258,
     hemY: 936,
-    // Bigger shoulder-blade sky globe + borderless ephemeris underneath (12.4 x 15.2 in)
-    printWidthIn: 12.40,
-    printHeightIn: 15.20,
-    printTopOffsetFromCollarIn: 1.70,
+    // Bigger shoulder-blade sky globe + borderless ephemeris underneath (13.0 x 15.9 in)
+    printWidthIn: 13.0,
+    printHeightIn: 15.9,
+    printTopOffsetFromCollarIn: 1.45,
+    cropBox: Object.freeze({ x: 24, y: 168, w: 816, h: 826 }),
   }),
 });
 
@@ -583,17 +585,21 @@ export async function renderHeavyweightTeeMockup(
     shirtColor = "pepper",
     merchModel = null,
     transparentBg = false,
+    cropToGarment = false,
   } = {}
 ) {
   if (!canvasEl) return null;
   const rect = computeTeePrintRect(side);
   const cal = side === "front" ? MOCKUP_CALIBRATION.tee_front : MOCKUP_CALIBRATION.tee_back;
-  canvasEl.width = rect.sceneW;
-  canvasEl.height = rect.sceneH;
+
+  // Render at full native flatlay coordinates onto an offscreen canvas when tight-cropping
+  const workCanvas = cropToGarment ? document.createElement("canvas") : canvasEl;
+  workCanvas.width = rect.sceneW;
+  workCanvas.height = rect.sceneH;
   // Critical fix: NEVER leave static Pepper CSS background lurking behind the canvas!
   if (canvasEl.style?.backgroundImage) canvasEl.style.backgroundImage = "none";
 
-  const ctx = canvasEl.getContext("2d");
+  const ctx = workCanvas.getContext("2d");
   ctx.clearRect(0, 0, rect.sceneW, rect.sceneH);
 
   const [bg, maskImg, backImg] = await Promise.all([
@@ -685,9 +691,9 @@ export async function renderHeavyweightTeeMockup(
 
   // 3. Composite DTG artwork onto cotton weave (Front: 4×4 Magic Square, Back: Big Globe + Borderless Ephemeris!)
   if (side === "front") {
-    const msqCanvas = renderMagicSquareCanvas(merchModel, { lightGarment, width: 520, height: 604 });
+    const msqCanvas = renderMagicSquareCanvas(merchModel, { lightGarment, width: 840, height: 976 });
     ctx.save();
-    ctx.globalAlpha = lightGarment ? 0.90 : 0.95;
+    ctx.globalAlpha = lightGarment ? 0.90 : 0.96;
     ctx.globalCompositeOperation = lightGarment ? "multiply" : "source-over";
     ctx.drawImage(msqCanvas, rect.x, rect.y, rect.w, rect.h);
     ctx.restore();
@@ -704,5 +710,32 @@ export async function renderHeavyweightTeeMockup(
     }
   }
 
-  return rect;
+  if (cropToGarment && cal.cropBox) {
+    const cb = cal.cropBox;
+    canvasEl.width = cb.w;
+    canvasEl.height = cb.h;
+    const outCtx = canvasEl.getContext("2d");
+    outCtx.clearRect(0, 0, cb.w, cb.h);
+    outCtx.drawImage(workCanvas, cb.x, cb.y, cb.w, cb.h, 0, 0, cb.w, cb.h);
+    return {
+      ...rect,
+      cropped: true,
+      outW: cb.w,
+      outH: cb.h,
+      printBox: {
+        x: rect.x - cb.x,
+        y: rect.y - cb.y,
+        w: rect.w,
+        h: rect.h,
+      },
+    };
+  }
+
+  return {
+    ...rect,
+    cropped: false,
+    outW: rect.sceneW,
+    outH: rect.sceneH,
+    printBox: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+  };
 }

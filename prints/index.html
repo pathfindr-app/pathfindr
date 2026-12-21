@@ -14,8 +14,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1916'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s4" />
-  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s4" />
+  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s5" />
+  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s5" />
   <script type="importmap">
     {
       "imports": {
@@ -100,14 +100,27 @@
        ======================================================================= -->
   <main id="main" class="pf-s3-console">
 
-    <!-- LEFT COLUMN: LIVE SKY INSTRUMENT & SYNTH SCRUBBER -->
-    <section class="pf-s3-col pf-s3-col--sky" aria-label="Live sky instrument">
-      <div class="pf-sky-disc-wrap">
-        <div class="pf-sky-viewport" aria-label="Live interactive star plate — click constellations to highlight">
+    <!-- LEFT COLUMN: LIVE SKY CREATOR & SYNTH SCRUBBER -->
+    <section class="pf-s3-col pf-s3-col--sky" aria-label="Live sky creator">
+      <div id="pf-sky-backdrop" class="pf-sky-backdrop" hidden></div>
+      <div id="pf-sky-disc-wrap" class="pf-sky-disc-wrap">
+        <div class="pf-sky-creator-head">
+          <span class="pf-kicker">Create Your Sky Map</span>
+          <button type="button" id="pf-expand-sky-btn" class="pf-s3-quiet-link" aria-expanded="false">Expand Map &nearr;</button>
+        </div>
+        <div class="pf-sky-viewport" aria-label="Live interactive star plate — click constellations to illuminate">
           <canvas id="pf-live-sky-canvas"></canvas>
         </div>
         <p id="pf-plate-status" class="pf-sky-status-line">Casting live celestial sky&hellip;</p>
         <div id="pf-focused-chips" class="pf-sky-focus-row"></div>
+
+        <!-- Print Detail Controls Directly Around the Map -->
+        <div class="pf-map-detail-bar" role="group" aria-label="Print detail level">
+          <span class="pf-kicker pf-map-detail-label">Print Detail</span>
+          <button type="button" class="pf-hairline-btn is-active" data-art-veil="veiled" aria-pressed="true">Stars + Art</button>
+          <button type="button" class="pf-hairline-btn" data-art-veil="focus" aria-pressed="false">Spotlight</button>
+          <button type="button" class="pf-hairline-btn" data-art-veil="stars" aria-pressed="false">Stars Only</button>
+        </div>
       </div>
 
       <!-- Tactile Synth Time Scrubber -->
@@ -145,17 +158,6 @@
           </button>
         </div>
         <div id="pf-source-detail" class="pf-source-detail"></div>
-      </div>
-
-      <!-- View Mode Hairline Strip -->
-      <div class="pf-strip-block">
-        <span class="pf-kicker">Sky Engraving</span>
-        <div class="pf-hairline-row" role="group" aria-label="Sky engraving style">
-          <button type="button" class="pf-hairline-btn is-active" data-art-veil="veiled" aria-pressed="true">Veiled</button>
-          <button type="button" class="pf-hairline-btn" data-art-veil="focus" aria-pressed="false">Focused</button>
-          <button type="button" class="pf-hairline-btn" data-art-veil="stars" aria-pressed="false">Stars</button>
-          <button type="button" class="pf-hairline-btn" data-art-veil="figures" aria-pressed="false">Engraved</button>
-        </div>
       </div>
 
       <!-- City & Optional Inscription Hairline Inputs -->
@@ -236,6 +238,22 @@
       <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-payment.png" alt="" width="20" height="20" />
       <span>Buy Now</span>
     </button>
+  </div>
+
+  <!-- =======================================================================
+       1:1 PRINT DETAIL MAGNIFIER INSPECTOR (#pf-detail-modal)
+       ======================================================================= -->
+  <div id="pf-detail-modal" class="pf-detail-modal" role="dialog" aria-modal="true" aria-labelledby="pf-detail-title" hidden>
+    <div class="pf-detail-sheet">
+      <div class="pf-detail-head">
+        <div>
+          <p class="pf-kicker">1:1 Print-Resolution Inspection</p>
+          <h2 id="pf-detail-title" class="pf-detail-title">4&times;4 Magic Square &amp; Back Sky Plate</h2>
+        </div>
+        <button type="button" id="pf-detail-close" class="pf-s3-quiet-link" aria-label="Close detail inspector">Close &times;</button>
+      </div>
+      <div id="pf-detail-grid" class="pf-detail-grid"></div>
+    </div>
   </div>
 
   <!-- =======================================================================
@@ -340,6 +358,6 @@
     </div>
   </aside>
 
-  <script type="module" src="/prints/home-studio-boot.js?v=20261221s4"></script>
+  <script type="module" src="/prints/home-studio-boot.js?v=20261221s5"></script>
 </body>
 </html>
