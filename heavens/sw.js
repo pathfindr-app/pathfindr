@@ -9,18 +9,18 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261221-ssot";
+const CACHE_NAME = "heavens-v20261221-intro-guide";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
   "./styles.css?v=20261220b11",
   "./themes-extra.css?v=20261220b11",
-  "./onboarding-tour.css?v=20261220b11",
+  "./onboarding-tour.css?v=20261221g1",
   "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
   "./desktop-ui.css?v=20261220b11",
   "./mobile-ui.css?v=20261220b11",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261220b11",
+  "./src/app.js?v=20261221g1",
   "./src/contracts.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",
@@ -100,6 +100,8 @@ const PRECACHE_URLS = [
   "./src/ui/tarot-card-view.js",
   "./src/ui/text-scale.js",
   "./src/ui/world-location-picker.js",
+  "./assets/audio/onboarding/intro_welcome.mp3",
+  "./assets/audio/onboarding/intro_1_living_sky.mp3",
   "./assets/audio/onboarding/step_1_your_sky.mp3",
   "./data/sky_meta.json",
   "./data/merch-catalog.json",

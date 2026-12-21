@@ -17557,11 +17557,13 @@ async function main() {
   // Wire Tarot Intro, Top View Switcher, Mobile Glyph Dock, Mobile Sheet, & Full-Screen Complete Controls
   btnTarotEnter?.addEventListener("click", (e) => {
     e.stopPropagation();
+    onboardingController?.primeAudioFromGesture?.();
     spawnTapRipple(e, { variant: "gold" });
     enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: true });
   });
   btnTarotEnter3d?.addEventListener("click", (e) => {
     e.stopPropagation();
+    onboardingController?.primeAudioFromGesture?.();
     spawnTapRipple(e, { variant: "gold" });
     enterExplorerFromTarot({ targetView: "relief3d", requestFsOnMobile: true });
   });
@@ -19037,14 +19039,19 @@ async function main() {
       if (appView !== "sky" && stepId !== "themes-veils") {
         setAppView("sky");
       }
+      const isCompassStep = stepId === "compass-astronomy" || stepId === "compass-explore";
+      const isReadingStep = stepId === "daily-reading" || stepId === "reading-aspects";
+      const isChartStep = stepId === "birth-chart";
+      const isSkyKeyStep = stepId === "sky-key";
+
       if (isMobileViewport()) {
         if (stepId !== "themes-veils") mobileInstruments?.closeOrbitalView?.();
         if (stepId !== "skysight-print" && stepId !== "saved-moments") mobileInstruments?.closeSavedMoments?.();
         mobileInstruments?.closeLogMenu?.();
-        if (stepId !== "compass-astronomy" && compassState.active) {
+        if (!isCompassStep && compassState.active) {
           setCompassMeasureActive(false, { silent: true });
         }
-        if (stepId !== "daily-reading" && stepId !== "monthly-outlook" && stepId !== "your-sky" && activeMobileSheet) {
+        if (!isReadingStep && !isChartStep && !isSkyKeyStep && stepId !== "monthly-outlook" && stepId !== "your-sky" && activeMobileSheet) {
           closeMobileSheet({ silent: true });
         }
         return;
@@ -19055,12 +19062,24 @@ async function main() {
       if (stepId !== "skysight-print") {
         desktopInstruments?.closeSavedMoments?.();
       }
-      if (stepId !== "compass-astronomy" && compassState.active) {
+      if (!isCompassStep && compassState.active) {
         setCompassMeasureActive(false, { silent: true });
       }
-      if (stepId !== "daily-reading" && activeFsPanel === "reading") {
+      if (!isReadingStep && !isChartStep && !isSkyKeyStep && activeFsPanel) {
         closeFsFloatingPanel({ silent: true });
       }
+    },
+    onOpenDesktopPanel: (panelName) => {
+      if (isMobileViewport()) return;
+      if (!panelName) {
+        if (activeFsPanel) closeFsFloatingPanel({ silent: true });
+        return;
+      }
+      if (panelName === "reading" && activeMode !== "local") setMode("local");
+      openFsFloatingPanel(panelName, { toggle: false });
+    },
+    onSetMobileDockExpanded: () => {
+      // Mobile bottom dock stays always-visible (Round 9); never collapse it during/after walkthrough
     },
     onOpenReadingPanel: (open = true) => {
       if (isMobileViewport()) {
@@ -19186,12 +19205,14 @@ async function main() {
     },
     onSelectDesktopView: (stepId) => {
       if (isMobileViewport()) return;
+      const isCompassStep = stepId === "compass-astronomy" || stepId === "compass-explore";
+      const isReadingStep = stepId === "daily-reading" || stepId === "reading-aspects";
       cleanupTourTransientDemos({
-        keepCompass: stepId === "compass-astronomy",
-        keepAspectDemo: stepId === "daily-reading",
+        keepCompass: isCompassStep,
+        keepAspectDemo: isReadingStep,
         keep3d: stepId === "themes-veils",
       });
-      if (stepId === "daily-reading" && activeMode !== "local") {
+      if (isReadingStep && activeMode !== "local") {
         setMode("local");
       }
       if (stepId === "monthly-outlook") {
@@ -19206,16 +19227,18 @@ async function main() {
           stTransitsPlateEl.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
         }
       } else {
-        restoreTourTimelineStateIfNeeded();
+        if (stepId !== "timeline-speed") {
+          restoreTourTimelineStateIfNeeded();
+        }
         if (stTransitsPlateEl && !stTransitsPlateEl.hidden) {
           stearnsMargins.setTransitsExpanded?.(false);
           stTransitsPlateEl.hidden = true;
         }
-        if (stepId === "your-sky") {
+        if (stepId === "your-sky" || stepId === "birth-chart") {
           document.getElementById("st-natal-plate")?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-        } else if (stepId === "daily-reading") {
+        } else if (isReadingStep) {
           document.getElementById("st-reading-plate")?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-        } else if (stepId === "compass-astronomy") {
+        } else if (stepId === "compass-astronomy" || stepId === "sky-key") {
           document.getElementById("st-ephemeris-plate")?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
         }
       }
@@ -19256,6 +19279,7 @@ async function main() {
       renderOutlookAlerts();
     },
     onTourClose: () => {
+      if (activeFsPanel) closeFsFloatingPanel({ silent: true });
       desktopInstruments?.closeViewOrb?.();
       desktopInstruments?.closeSavedMoments?.();
       mobileInstruments?.closeAllPopovers?.();
@@ -20070,6 +20094,7 @@ async function main() {
     onReplayTour: () => {
       mobileInstruments?.closeAllPopovers?.();
       if (activeMobileSheet) closeMobileSheet({ silent: true });
+      onboardingController?.primeAudioFromGesture?.();
       onboardingController?.startAppTour?.();
     },
     onToggleSound: () => {
@@ -20286,15 +20311,15 @@ async function main() {
     const scheduleMobileGeoPrompt = () => {
       if (!isMobileViewport() || userManuallyPickedLocation) return;
       if (isTarotIntro || isGuidedTourOpen || isPrintStudioOpen) return;
-      if (document.body.classList.contains("is-onboarding-modal-open")) return;
+      if (document.body.classList.contains("is-onboarding-modal-open") || document.body.classList.contains("is-onboarding-tour-open")) return;
       mobileInstruments?.maybeShowGeoPrompt?.();
     };
     setTimeout(scheduleMobileGeoPrompt, 2200);
-    // Also trigger reliably right after a brand-new visitor exits the Tarot Intro or Onboarding modal!
+    // Also trigger reliably right after a brand-new visitor exits the Tarot Intro or Onboarding modal/tour!
     if (typeof MutationObserver !== "undefined" && document.body) {
-      let prevBlocked = document.body.classList.contains("is-tarot-intro") || document.body.classList.contains("is-onboarding-modal-open");
+      let prevBlocked = document.body.classList.contains("is-tarot-intro") || document.body.classList.contains("is-onboarding-modal-open") || document.body.classList.contains("is-onboarding-tour-open");
       const geoEntryObs = new MutationObserver(() => {
-        const nowBlocked = document.body.classList.contains("is-tarot-intro") || document.body.classList.contains("is-onboarding-modal-open");
+        const nowBlocked = document.body.classList.contains("is-tarot-intro") || document.body.classList.contains("is-onboarding-modal-open") || document.body.classList.contains("is-onboarding-tour-open");
         if (prevBlocked && !nowBlocked) {
           setTimeout(scheduleMobileGeoPrompt, 950);
         }
@@ -20337,21 +20362,25 @@ async function main() {
   // Wire replay triggers across Desktop, Mobile Views, Mobile Index & Account Drawer
   document.getElementById("btn-replay-app-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
+    onboardingController?.primeAudioFromGesture?.();
     onboardingController.replayFullOnboarding();
   });
   document.getElementById("btn-msheet-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
     if (activeMobileSheet) closeMobileSheet({ silent: true });
+    onboardingController?.primeAudioFromGesture?.();
     onboardingController.replayFullOnboarding();
   });
   document.getElementById("btn-mobile-index-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
     if (mobileIndexOpen) openMobileIndex(false);
+    onboardingController?.primeAudioFromGesture?.();
     onboardingController.replayFullOnboarding();
   });
   document.getElementById("btn-account-replay-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
     heavensAccount.close();
+    onboardingController?.primeAudioFromGesture?.();
     onboardingController.replayFullOnboarding();
   });
 
@@ -20375,14 +20404,11 @@ async function main() {
     }, 60);
   });
 
-  // Non-blocking Consent + Live-Sky Leda Onboarding Sequence (ZERO stacked blocking modals!)
-  // Consent is Privacy-by-Default (fail-closed) and only prompts once a user enters personal info or signs in.
-  // Auto-launching the initial guide is paused across desktop & mobile while the guide UX & voice are being redesigned
-  // (manual Guide / Replay & ?onboarding=1 / ?tour=1 remain fully intact).
+  // Non-blocking Consent + Box-Free Voiced Leda Instrument Onboarding (Desktop & Mobile)
+  // Launches smoothly right after exiting the Tarot poster on first visit; easy 1-tap Skip at every step.
   const hasDuneDeepLink = Boolean(activeDuneShowing) || params.has("theater") || params.has("dune");
   const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
   const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink &&
-    explicitOnboardingParam &&
     shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
   if (shouldAutoOnboard) {
     const forceTourOnly = params.get("tour") === "1" && params.get("onboarding") !== "1";
@@ -20396,11 +20422,11 @@ async function main() {
       if (forceTourOnly) {
         onboardingController.startAppTour({ startStep: 0 });
       } else {
-        onboardingController.openBirthSetup({ replayTour: true, prefillSaved: false, startAtWelcome: true });
+        onboardingController.openWelcome({ prefillSaved: false });
       }
     };
 
-    // On Desktop (or explicit ?onboarding=1/?tour=1): keep Tarot card single-layer and launch smoothly on exit
+    // Keep Tarot poster single-layer and launch Leda's box-free welcome smoothly right after Tarot exit
     if (isTarotIntro && !explicitOnboardingParam) {
       const unsubTarotExit = stateBus.subscribe((fullState) => {
         if (onboardingAutoLaunched) {
@@ -20411,7 +20437,7 @@ async function main() {
         const view = fullState?.activeView;
         if (view === "sky" || view === "relief3d") {
           unsubTarotExit();
-          setTimeout(() => triggerAutoOnboarding(), 380);
+          setTimeout(() => triggerAutoOnboarding(), 260);
         }
       });
     } else {

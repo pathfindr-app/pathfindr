@@ -2594,9 +2594,11 @@ body.is-sun .ob-tour-scrim-fill {
   color: var(--ink-gold-bright);
 }
 
-/* Hide Dune Showing ribbon while onboarding modal or app tour is open (zero text-slice collision) */
+/* Hide Dune Showing ribbon & consent modal while onboarding modal or app tour is open (zero z-index / text-slice collision) */
 body.is-onboarding-modal-open .dune-showing-bar,
-body.is-onboarding-tour-open .dune-showing-bar {
+body.is-onboarding-tour-open .dune-showing-bar,
+body.is-onboarding-modal-open #pathfindr-consent-modal,
+body.is-onboarding-tour-open #pathfindr-consent-modal {
   opacity: 0 !important;
   pointer-events: none !important;
   visibility: hidden !important;
@@ -3198,6 +3200,451 @@ body.is-sun #ob-birth-modal .ob-field-meta {
       0 0 0 4px color-mix(in srgb, var(--ink-gold-bright) 34%, transparent),
       0 0 32px color-mix(in srgb, var(--ink-gold-bright) 56%, transparent),
       inset 0 0 14px color-mix(in srgb, var(--ink-gold) 24%, transparent);
+  }
+}
+
+/* =========================================================================
+ * 8. ZERO-CONTAINER LEDA VOICE DIALOGUE (Desktop & Mobile — Box-Free)
+ *    Strips all card chrome/boxes from Welcome & Tour steps while preserving
+ *    crisp legibility across all 10 themes via a soft edge-feathered scrim
+ *    and a single left brass speaker hairline.
+ * ========================================================================= */
+.ob-welcome-voice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ob-welcome-voice-status {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+}
+
+.ob-welcome-voice-bar.is-speaking .ob-leda-waves i {
+  opacity: 0.95;
+  animation: obVoiceBar 0.9s ease-in-out infinite;
+}
+
+.ob-welcome-voice-bar.is-speaking .ob-leda-waves i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.ob-welcome-voice-bar.is-speaking .ob-leda-waves i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.ob-welcome-voice-bar.is-muted .ob-leda-waves i {
+  opacity: 0.25;
+}
+
+.ob-welcome-voice-bar .ob-tour-voice-btn {
+  border: none;
+  border-bottom: 1px solid var(--line-mid);
+  border-radius: 0;
+  background: transparent;
+  padding: 2px 4px;
+  min-height: 26px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright);
+}
+
+.ob-modal-card--welcome > .ob-modal-close {
+  display: none !important;
+}
+
+.ob-modal-card--welcome .ob-modal-head--welcome {
+  padding-right: 0 !important;
+}
+
+/* Box-free Welcome dialogue on BOTH desktop & mobile with soft feathered contrast halo */
+.ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
+  position: relative;
+  overflow: visible !important;
+  border: none !important;
+  border-left: 2px solid var(--ink-gold-bright) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 2px 0 2px 14px !important;
+}
+
+.ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome::before {
+  content: "";
+  position: absolute;
+  inset: -26px -34px -26px -26px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 74% 76% at 44% 50%,
+    color-mix(in srgb, var(--bg-void, #090b10) 76%, transparent) 0%,
+    color-mix(in srgb, var(--bg-void, #090b10) 40%, transparent) 52%,
+    transparent 100%
+  );
+}
+
+body.is-sun .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome::before {
+  background: radial-gradient(
+    ellipse 74% 76% at 44% 50%,
+    rgba(247, 240, 222, 0.88) 0%,
+    rgba(247, 240, 222, 0.48) 52%,
+    transparent 100%
+  );
+}
+
+.ob-modal-card--welcome .ob-modal-scroll {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+
+.ob-modal-card--welcome .ob-btn--skip-prominent {
+  color: var(--ink-cream) !important;
+  opacity: 0.92;
+}
+
+.ob-modal-card--welcome .ob-btn--skip-prominent:hover,
+.ob-modal-card--welcome .ob-btn--skip-prominent:focus-visible {
+  color: var(--ink-gold-bright) !important;
+  opacity: 1;
+}
+
+/* Box-free Tour Dialogue (Desktop & Mobile — ZERO card containers & ZERO scrollbars!) */
+.ob-tour-card.ob-tour-card--unboxed {
+  position: fixed;
+  width: min(332px, calc(100vw - 28px));
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 4px 2px 4px 14px !important;
+  border: none !important;
+  border-left: 2px solid var(--ink-gold-bright) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--ink-cream);
+  text-shadow: 0 1px 12px color-mix(in srgb, var(--bg-void, #07090e) 94%, transparent);
+}
+
+/* Soft edge-feathered contrast halo (zero rectangle edges, zero clipping) */
+.ob-tour-card.ob-tour-card--unboxed::before {
+  content: "";
+  position: absolute;
+  inset: -26px -34px -26px -24px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 74% 76% at 44% 50%,
+    color-mix(in srgb, var(--bg-void, #080a0f) 82%, transparent) 0%,
+    color-mix(in srgb, var(--bg-void, #080a0f) 46%, transparent) 54%,
+    transparent 100%
+  );
+}
+
+body.is-sun .ob-tour-card.ob-tour-card--unboxed {
+  color: #22170a;
+  text-shadow: 0 1px 10px rgba(248, 242, 226, 0.94);
+}
+
+body.is-sun .ob-tour-card.ob-tour-card--unboxed::before {
+  background: radial-gradient(
+    ellipse 74% 76% at 44% 50%,
+    rgba(248, 241, 224, 0.92) 0%,
+    rgba(248, 241, 224, 0.56) 54%,
+    transparent 100%
+  );
+}
+
+.ob-tour-card--unboxed .ob-tour-top {
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+/* Prominent, unmistakable Skip button on every step */
+.ob-tour-card--unboxed .ob-tour-skip {
+  color: var(--ink-cream);
+  font-style: normal;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--line-mid);
+  opacity: 0.92;
+}
+
+.ob-tour-card--unboxed .ob-tour-skip:hover,
+.ob-tour-card--unboxed .ob-tour-skip:focus-visible {
+  color: var(--ink-gold-bright);
+  border-bottom-color: var(--ink-gold-bright);
+  opacity: 1;
+}
+
+body.is-sun .ob-tour-card--unboxed .ob-tour-skip {
+  color: #22170a;
+  border-bottom-color: rgba(46, 34, 16, 0.42);
+}
+
+/* Unboxed Leda Speaker Row */
+.ob-tour-card--unboxed .ob-tour-voice-bar {
+  padding: 2px 0 4px !important;
+  margin-bottom: 6px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.ob-tour-card--unboxed .ob-tour-voice-btn {
+  border: none !important;
+  border-bottom: 1px solid var(--line-faint) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 2px 4px !important;
+  min-height: 26px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-cream);
+}
+
+.ob-tour-card--unboxed .ob-tour-voice-btn:hover,
+.ob-tour-card--unboxed .ob-tour-voice-btn:focus-visible {
+  color: var(--ink-gold-bright) !important;
+  border-bottom-color: var(--ink-gold-bright) !important;
+  background: transparent !important;
+}
+
+body.is-sun .ob-tour-card--unboxed .ob-tour-voice-btn {
+  color: #2b1f0e;
+  border-bottom-color: rgba(46, 34, 16, 0.34) !important;
+}
+
+.ob-tour-card--unboxed .ob-tour-kicker {
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  margin-bottom: 2px;
+}
+
+.ob-tour-card--unboxed .ob-tour-title {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+
+.ob-tour-card--unboxed .ob-tour-body {
+  font-size: 15px;
+  line-height: 1.44;
+}
+
+/* Unboxed Try-Live Hairline Row */
+.ob-tour-card--unboxed .ob-tour-try-wrap {
+  margin-top: 9px;
+  padding: 7px 0 2px;
+  border: none !important;
+  border-top: 1px solid var(--line-hair) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.ob-tour-card--unboxed .ob-try-chip {
+  border: none !important;
+  border-bottom: 1px solid var(--line-mid) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 2px;
+  min-height: 30px;
+  color: var(--ink-gold-bright);
+  font-size: 14px;
+}
+
+.ob-tour-card--unboxed .ob-try-chip.is-active {
+  border-bottom: 1.5px solid var(--ink-gold-bright) !important;
+  color: var(--ink-gold-bright) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.is-sun .ob-tour-card--unboxed .ob-try-chip {
+  color: #22170a !important;
+  border-bottom-color: rgba(46, 34, 16, 0.48) !important;
+}
+
+/* Auto-advance hairline filament */
+.ob-tour-auto-track {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 1.5px;
+  margin-top: 10px;
+  background: var(--line-hair);
+  overflow: hidden;
+}
+
+.ob-tour-auto-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink-gold-bright);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.ob-tour-auto-bar.is-running {
+  animation: obAutoAdvanceFill 1.35s linear forwards;
+}
+
+@keyframes obAutoAdvanceFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Unboxed Footer Hairline Actions */
+.ob-tour-card--unboxed .ob-tour-actions {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: none;
+}
+
+.ob-tour-card--unboxed .ob-tour-btn {
+  border: none !important;
+  border-bottom: 1px solid var(--line-faint) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 5px 4px;
+  min-height: 34px;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ob-tour-card--unboxed .ob-tour-btn--primary {
+  border-bottom: 1.5px solid var(--ink-gold-bright) !important;
+  color: var(--ink-gold-bright) !important;
+  font-weight: 500;
+}
+
+.ob-tour-card--unboxed .ob-tour-btn--secondary,
+.ob-tour-card--unboxed .ob-tour-btn--leda {
+  border-bottom: 1px solid var(--line-mid) !important;
+  color: var(--ink-cream) !important;
+}
+
+.ob-tour-card--unboxed .ob-tour-btn--back {
+  color: var(--ink-muted) !important;
+}
+
+.ob-tour-card--unboxed .ob-tour-btn:hover,
+.ob-tour-card--unboxed .ob-tour-btn:focus-visible {
+  color: var(--ink-gold-bright) !important;
+  border-bottom-color: var(--ink-gold-bright) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.is-sun .ob-tour-card--unboxed .ob-tour-btn--primary,
+body.is-sun .ob-tour-card--unboxed .ob-tour-btn--secondary,
+body.is-sun .ob-tour-card--unboxed .ob-tour-btn--leda {
+  color: #22170a !important;
+  border-bottom-color: rgba(46, 34, 16, 0.58) !important;
+}
+
+body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
+  color: #4a371b !important;
+}
+
+/* Mobile unboxed dialogue parity (<= 1039px) */
+@media (max-width: 1039px) {
+  /* Keep mobile Welcome cleanly ABOVE the always-visible bottom dock (zero overlap!) */
+  .ob-modal-backdrop.ob-modal-backdrop--welcome {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      12px
+      calc(74px + env(safe-area-inset-bottom, 0px))
+      12px !important;
+  }
+
+  .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
+    max-height: none !important;
+    width: min(344px, calc(100vw - 28px));
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card {
+    width: min(348px, calc(100vw - 26px));
+    padding: 3px 2px 3px 12px !important;
+    border: none !important;
+    border-left: 2px solid var(--ink-gold-bright) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-top {
+    padding-bottom: 3px;
+    margin-bottom: 3px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-bar {
+    padding: 1px 0 2px !important;
+    margin-bottom: 3px !important;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-title {
+    font-size: 16px;
+    margin: 0 0 3px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-body {
+    font-size: 13px;
+    line-height: 1.34;
+    margin: 0;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-try-wrap {
+    margin-top: 5px;
+    padding: 4px 0 1px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-auto-track {
+    margin-top: 6px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-actions {
+    margin-top: 4px;
+    padding-top: 3px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-skip {
+    min-height: 30px;
+    padding: 3px 4px;
+    font-size: 11.5px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-btn {
+    min-height: 34px;
+    padding: 4px 6px;
+    font-size: 12.5px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-btn {
+    min-height: 26px;
+    padding: 2px 5px;
+    font-size: 10.5px;
+  }
+
+  .ob-modal-card--welcome .ob-btn--primary,
+  .ob-modal-card--welcome .ob-btn--secondary {
+    min-height: 38px !important;
+    font-size: 14px !important;
   }
 }
 

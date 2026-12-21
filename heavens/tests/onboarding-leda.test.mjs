@@ -21,7 +21,10 @@ import {
 import { createEntitlementController } from "../src/ui/entitlements.js";
 import {
   APP_TOUR_STEPS,
+  DESKTOP_BASIC_INTRO_STEPS,
+  MOBILE_BASIC_INTRO_STEPS,
   WELCOME_FEATURE_PILLARS,
+  WELCOME_INTRO_AUDIO_URL,
   clearLocalBirthProfile,
   isValidBirthDateStr,
   loadLocalBirthProfile,
@@ -816,4 +819,42 @@ test("Track 3 Leda Live Sky Sync: adapter forwards skyState & catalogs and reque
   const serialized = JSON.stringify(captured[0]);
   assert.equal(serialized.includes("1995-11-04"), false, "chartFacts must remain strictly Zero-PII");
   assert.equal(serialized.includes("Tokyo"), false, "chartFacts must remain strictly Zero-PII");
+});
+
+test("Desktop & Mobile Instrument Walkthrough: every stop carries a real pre-baked Leda MP3 and valid live DOM selectors", () => {
+  const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+
+  assert.ok(typeof WELCOME_INTRO_AUDIO_URL === "string" && WELCOME_INTRO_AUDIO_URL.endsWith(".mp3"));
+  const absWelcome = path.resolve(__dirname, "..", WELCOME_INTRO_AUDIO_URL.replace(/^\.\//, ""));
+  assert.equal(fs.existsSync(absWelcome), true, `Missing welcome Leda MP3 on disk: ${absWelcome}`);
+  assert.ok(fs.statSync(absWelcome).size > 50000, `Welcome Leda MP3 too small: ${absWelcome}`);
+
+  assert.equal(DESKTOP_BASIC_INTRO_STEPS.length, 6);
+  assert.equal(MOBILE_BASIC_INTRO_STEPS.length, 6);
+
+  for (const steps of [DESKTOP_BASIC_INTRO_STEPS, MOBILE_BASIC_INTRO_STEPS]) {
+    assert.equal(steps[steps.length - 1].isFinal, true);
+    for (const step of steps) {
+      assert.ok(typeof step.audioUrl === "string" && step.audioUrl.endsWith(".mp3"), `Intro step ${step.platform}/${step.id} requires Leda MP3 audioUrl`);
+      const absMp3 = path.resolve(__dirname, "..", step.audioUrl.replace(/^\.\//, ""));
+      assert.equal(fs.existsSync(absMp3), true, `Missing Leda intro MP3 on disk: ${absMp3}`);
+      assert.ok(fs.statSync(absMp3).size > 50000, `Leda intro MP3 too small: ${absMp3}`);
+
+      const selectors = [
+        ...(step.desktopSelectors || []),
+        ...(step.desktopSecondarySelectors || []),
+        ...(step.mobileSelectors || []),
+        ...(step.mobileSecondarySelectors || []),
+      ];
+      for (const sel of selectors) {
+        const idMatch = sel.match(/#([a-zA-Z0-9_-]+)/);
+        if (idMatch) {
+          assert.ok(
+            indexHtml.includes(`id="${idMatch[1]}"`),
+            `Intro step "${step.platform}/${step.id}" selector "${sel}" references missing id="${idMatch[1]}" in heavens/index.html`,
+          );
+        }
+      }
+    }
+  }
 });
