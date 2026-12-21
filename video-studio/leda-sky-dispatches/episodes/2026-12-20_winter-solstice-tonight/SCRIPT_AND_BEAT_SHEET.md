@@ -1,0 +1,20 @@
+# Dispatch #01 (V6 "The Smackdown") — What Is the Winter Solstice? (From Haleakala, Maui)
+
+- **Dispatch ID:** `2026-12-20_winter-solstice-tonight`
+- **Observer Reference:** Haleakala Summit, Maui, HI (`20.7097° N, -156.2533° W`, HST `-10:00`)
+- **Voice & Sync:** Authentic Voice `Leda` (`gemini-3.8-flash-tts` + `gemini-transcribe-1`), `147` words, `69.80s` total (`-14.09 LUFS`, `-1.38 dBTP`)
+- **Map Theme:** Single consistent `ASA_SMITH_1850` Archival folio across all live desktop & mobile `/heavens/` captures (`0` console errors)
+- **Evergreen Temporal Compliance:** Zero `"tomorrow"` references; exact December 21 framing throughout; zero em/en dashes; zero `if-then` statements.
+
+## Beat Sheet (Locked to `audio/word_timestamps.json`)
+
+| Beat | Window | Duration | Visual Engine / Source | Spoken VO (Voice Leda) |
+|---|---|---|---|---|
+| `b01_intro` | `0.00s -> 7.90s` | `7.90s` | Live `/heavens/` Archival (`ASA_SMITH_1850`) on sunlit `plate_01` workbench + Sun emblem | "Everyone talks about the Winter Solstice on December twenty-first. But what does it actually mean functionally?" |
+| `b02_tilt_meaning` | `7.90s -> 19.10s` | `11.20s` | Blender 4.2 EEVEE 3D Solstice Orrery (`b02_solstice_orrery_eevee.mp4`): glowing Hawaiian Islands (`earth_archival_emissive.png`) + 3D Maui pin, spin deceleration into intentional hold, accurate brass meridian/plinth pedestal, animated 3D dashed sightlines (`0°`, `-23.4°`, Capricorn ray, Arctic tangent) | "Earth tilts twenty-three point four degrees on its axis. On December twenty-first at ten fifty Hawaii time, the Northern Hemisphere leans farthest away from the Sun." |
+| `b03a_maui_relief_arcs` | `19.10s -> 30.30s` | `11.20s` | Blender 4.2 EEVEE Real 1942 Stearns Maui Geologic Relief (`b03a_maui_1942_relief_eevee.mp4`, native `blend_dem_rel_km.npy` + `albedo_restored_draft.png` at crisp non-warped `1.95x` vertical scale): hammered-brass pin drop onto Haleakala summit (`3,049m` peak) + brass `N/S/E/W` compass ring + glowing `87.2°` June Noon Sun overhead arc & dashed sightlines + `45.9°` cool sky-teal Dec contrast arc | "Solstice literally means Sun stands still. From Haleakala's summit on Maui, the June noon Sun climbs eighty-seven degrees overhead." |
+| `b03b_solstice_sky_disc` | `30.30s -> 35.56s` | `5.26s` | Live `/heavens/` Archival noon solstice map (`Dec 21, 12:25 PM HST`) on warm amber workbench + golden brass solstice sweep & `46° S` reticle | "At noon on December twenty-first, it peaks at just forty-six degrees south." |
+| `b04_turnaround` | `35.56s -> 45.04s` | `9.48s` | Haleakala summit lookout (`art/nb_haleakala_night_88moon.png`, verified 88% right-lit Waxing Gibbous Moon) + composited animated Solstice Sun pausing at `46° S` lowest arc & reversing northward along dark-outlined golden dashed return curve | "After pausing at its lowest southern arc, the Sun turns north again, bringing longer days. Step outside on solstice evening." |
+| `b05_haleakala_moon_saturn` | `45.04s -> 55.00s` | `9.96s` | Live `/heavens/` Archival (`Dec 20, 8:00 PM HST`) on deep twilight jewel-teal backdrop + sub-pixel `easeInOutQuint`-tracked `MOON · 69° E` & `SATURN · 65° SW` reticles | "At eight o'clock on Maui, an eighty-eight percent Waxing Gibbous Moon shines high in the east, with steady golden Saturn shining high southwest." |
+| `b06_orion_sirius` | `55.00s -> 63.52s` | `8.52s` | Live `/heavens/` Archival (`Dec 20, 8:00 PM HST`) Orion & Taurus spotlight veil + exact tracked `SIRIUS · +5° ESE` crosshair ping | "Lower in the east, Taurus and Orion climb above the clouds, with Sirius, our brightest star, clearing the eastern horizon." |
+| `b07_leda_cta` | `63.52s -> 69.80s` | `6.28s` | Blender 4.2 EEVEE 3D Champagne-Titanium iPhone 16 Pro with real optical Shallow DoF (`f/2.33`, `68-76mm`) over sunlit parchment, walnut & brass instruments playing live `1080x2340` mobile `/heavens/` UX (`veiled` -> `figures` -> Brass Compass calipers `Moon <-> Saturn 41.8°` -> `Sky Key` bottom sheet pop-up) | "Explore the solstice sky from your own horizon, free at pathfindr.world." |

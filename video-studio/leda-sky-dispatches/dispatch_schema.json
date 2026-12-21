@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Leda Sky Dispatch Specification",
+  "version": "1.0.0",
+  "description": "Declarative contract for a live-map-first Leda Sky Dispatch social video driven by Pathfindr /heavens/ astronomical truth and guided camera directives.",
+  "type": "object",
+  "required": [
+    "dispatch_id",
+    "cadence_type",
+    "title",
+    "target_publish_date",
+    "observer_reference",
+    "truth_receipt_path",
+    "audio_plan",
+    "beats",
+    "social_copy"
+  ],
+  "properties": {
+    "dispatch_id": {
+      "type": "string",
+      "description": "Slug such as 2026-12-20_winter-solstice-tonight"
+    },
+    "cadence_type": {
+      "type": "string",
+      "enum": ["daily", "weekly", "major_event"]
+    },
+    "title": {
+      "type": "string"
+    },
+    "target_publish_date": {
+      "type": "string",
+      "description": "ISO date string YYYY-MM-DD"
+    },
+    "observer_reference": {
+      "type": "object",
+      "required": ["label", "lat_deg", "lon_deg", "local_time_iso", "tz_label"],
+      "properties": {
+        "label": { "type": "string" },
+        "lat_deg": { "type": "number" },
+        "lon_deg": { "type": "number" },
+        "local_time_iso": { "type": "string" },
+        "tz_label": { "type": "string" },
+        "regional_notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "truth_receipt_path": {
+      "type": "string",
+      "description": "Relative path to deterministic truth_receipt.json verified by heavens/src/ephemeris/ + scene-directive.js"
+    },
+    "audio_plan": {
+      "type": "object",
+      "required": ["voice_name", "tts_model", "music_bed_path", "target_lufs"],
+      "properties": {
+        "voice_name": { "type": "string", "default": "Leda" },
+        "tts_model": { "type": "string", "default": "gemini-3.8-flash-tts" },
+        "music_bed_path": { "type": "string" },
+        "music_bed_lufs": { "type": "number", "default": -24.0 },
+        "target_lufs": { "type": "number", "default": -14.0 }
+      }
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["beat_id", "kind", "vo_text", "duration_sec", "map_directive", "hud_overlay", "sfx_cues"],
+        "properties": {
+          "beat_id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["live_map_hero", "live_map_split_hook", "nanobanana_cutaway"]
+          },
+          "vo_text": {
+            "type": "string",
+            "description": "Spoken line for this beat (zero em dashes)."
+          },
+          "duration_sec": { "type": "number", "minimum": 1.2, "maximum": 6.0 },
+          "map_directive": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "ASA_SMITH_1850",
+                  "ROSE_AMETHYST",
+                  "CELESTIAL_EMERALD",
+                  "CELESTIAL_SKY",
+                  "ARCHIVAL_SUN",
+                  "DUNE_TAROT",
+                  "GILDED_OBSIDIAN"
+                ]
+              },
+              "layer_mode": { "type": "string" },
+              "target_entity": { "type": "string" },
+              "camera_zoom_start": { "type": "number" },
+              "camera_zoom_end": { "type": "number" },
+              "lst_slew_minutes": { "type": "number" },
+              "spotlight_veil": { "type": "boolean" }
+            }
+          },
+          "hud_overlay": {
+            "type": "object",
+            "properties": {
+              "top_badge": { "type": "string" },
+              "compass_callout": { "type": "string" },
+              "top_nanobanana_sticker": { "type": "string" },
+              "bottom_nanobanana_sticker": { "type": "string" },
+              "glow_indicators": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "type": { "type": "string", "enum": ["pulse_ring", "compass_arrow", "tap_ripple", "star_ping"] },
+                    "label": { "type": "string" },
+                    "norm_x": { "type": "number" },
+                    "norm_y": { "type": "number" },
+                    "trigger_offset_sec": { "type": "number" }
+                  }
+                }
+              }
+            }
+          },
+          "sfx_cues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sfx_type": { "type": "string", "enum": ["brass_click", "celestial_chime", "paper_pop", "compass_sweep", "soft_whoosh"] },
+                "offset_sec": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "social_copy": {
+      "type": "object",
+      "required": ["tiktok_caption", "ig_caption", "yt_title", "pinned_comment", "hashtags"],
+      "properties": {
+        "tiktok_caption": { "type": "string" },
+        "ig_caption": { "type": "string" },
+        "yt_title": { "type": "string" },
+        "pinned_comment": { "type": "string" },
+        "hashtags": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

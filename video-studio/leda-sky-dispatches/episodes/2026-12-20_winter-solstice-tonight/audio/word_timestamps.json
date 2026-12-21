@@ -1,0 +1,781 @@
+{
+  "engine": "gemini-3.8-flash-tts",
+  "model_id": "gemini-3.8-flash-tts",
+  "transcribe_model": "gemini-transcribe-1",
+  "voice_name": "Leda",
+  "voice_id": "Leda",
+  "script": "Everyone talks about the Winter Solstice on December twenty-first. But what does it actually mean functionally? Earth tilts twenty-three point four degrees on its axis. On December twenty-first at ten fifty Hawaii time, the Northern Hemisphere leans farthest away from the Sun. Solstice literally means Sun stands still. From Haleakala's summit on Maui, the June noon Sun climbs eighty-seven degrees overhead. At noon on December twenty-first, it peaks at just forty-six degrees south. After pausing at its lowest southern arc, the Sun turns north again, bringing longer days. Step outside on solstice evening. At eight o'clock on Maui, an eighty-eight percent Waxing Gibbous Moon shines high in the east, with steady golden Saturn shining high southwest. Lower in the east, Taurus and Orion climb above the clouds, with Sirius, our brightest star, clearing the eastern horizon. Explore the solstice sky from your own horizon, free at pathfindr.world.",
+  "transcript_text": "Everyone talks about the winter solstice on December 21st, but what does it actually mean functionally? Earth tilts 23.4 degrees on its axis. On December 21st at 10:50 Hawaii time, the northern hemisphere leans farthest away from the sun. Solstice literally means sun stands still. From Haleakala's summit on Maui, the June noon sun climbs 87 degrees overhead. At noon on December 21st, it peaks at just 46 degrees south. After pausing at its lowest southern arc, the sun turns north again, bringing longer days. Step outside on solstice evening. At 8:00 on Maui, an 88% waxing gibbous moon shines high in the east with steady golden Saturn shining high southwest. Lower in the east, Taurus and Orion climb above the clouds with Sirius, our brightest star, clearing the eastern horizon. Explore the solstice sky from your own horizon free at pathfindr.world.",
+  "vo_duration_sec": 68.7,
+  "total_duration_sec": 69.8,
+  "beat_timings": [
+    {
+      "beat_id": "b01_intro",
+      "start_sec": 0.0,
+      "end_sec": 7.9,
+      "duration_sec": 7.9,
+      "word_count": 16
+    },
+    {
+      "beat_id": "b02_tilt_meaning",
+      "start_sec": 7.9,
+      "end_sec": 19.1,
+      "duration_sec": 11.2,
+      "word_count": 26
+    },
+    {
+      "beat_id": "b03a_maui_relief_arcs",
+      "start_sec": 19.1,
+      "end_sec": 30.3,
+      "duration_sec": 11.2,
+      "word_count": 19
+    },
+    {
+      "beat_id": "b03b_solstice_sky_disc",
+      "start_sec": 30.3,
+      "end_sec": 35.56,
+      "duration_sec": 5.26,
+      "word_count": 12
+    },
+    {
+      "beat_id": "b04_turnaround",
+      "start_sec": 35.56,
+      "end_sec": 45.04,
+      "duration_sec": 9.48,
+      "word_count": 20
+    },
+    {
+      "beat_id": "b05_haleakala_moon_saturn",
+      "start_sec": 45.04,
+      "end_sec": 55.0,
+      "duration_sec": 9.96,
+      "word_count": 23
+    },
+    {
+      "beat_id": "b06_orion_sirius",
+      "start_sec": 55.0,
+      "end_sec": 63.52,
+      "duration_sec": 8.52,
+      "word_count": 20
+    },
+    {
+      "beat_id": "b07_leda_cta",
+      "start_sec": 63.52,
+      "end_sec": 69.8,
+      "duration_sec": 6.28,
+      "word_count": 11
+    }
+  ],
+  "words": [
+    {
+      "word": "Everyone",
+      "startSec": 0.08,
+      "endSec": 0.52
+    },
+    {
+      "word": "talks",
+      "startSec": 0.52,
+      "endSec": 0.88
+    },
+    {
+      "word": "about",
+      "startSec": 0.88,
+      "endSec": 1.2
+    },
+    {
+      "word": "the",
+      "startSec": 1.2,
+      "endSec": 1.4
+    },
+    {
+      "word": "winter",
+      "startSec": 1.4,
+      "endSec": 1.72
+    },
+    {
+      "word": "solstice",
+      "startSec": 1.72,
+      "endSec": 2.6
+    },
+    {
+      "word": "on",
+      "startSec": 2.6,
+      "endSec": 2.76
+    },
+    {
+      "word": "December",
+      "startSec": 2.76,
+      "endSec": 3.16
+    },
+    {
+      "word": "21st,",
+      "startSec": 3.16,
+      "endSec": 4.36
+    },
+    {
+      "word": "but",
+      "startSec": 4.36,
+      "endSec": 4.56
+    },
+    {
+      "word": "what",
+      "startSec": 4.56,
+      "endSec": 4.76
+    },
+    {
+      "word": "does",
+      "startSec": 4.76,
+      "endSec": 4.92
+    },
+    {
+      "word": "it",
+      "startSec": 4.92,
+      "endSec": 5.24
+    },
+    {
+      "word": "actually",
+      "startSec": 5.24,
+      "endSec": 5.8
+    },
+    {
+      "word": "mean",
+      "startSec": 5.8,
+      "endSec": 6.28
+    },
+    {
+      "word": "functionally?",
+      "startSec": 6.28,
+      "endSec": 8.04
+    },
+    {
+      "word": "Earth",
+      "startSec": 8.04,
+      "endSec": 8.4
+    },
+    {
+      "word": "tilts",
+      "startSec": 8.4,
+      "endSec": 8.8
+    },
+    {
+      "word": "23.4",
+      "startSec": 8.8,
+      "endSec": 10.16
+    },
+    {
+      "word": "degrees",
+      "startSec": 10.16,
+      "endSec": 10.64
+    },
+    {
+      "word": "on",
+      "startSec": 10.64,
+      "endSec": 10.72
+    },
+    {
+      "word": "its",
+      "startSec": 10.72,
+      "endSec": 10.92
+    },
+    {
+      "word": "axis.",
+      "startSec": 10.92,
+      "endSec": 11.2
+    },
+    {
+      "word": "On",
+      "startSec": 11.92,
+      "endSec": 12.08
+    },
+    {
+      "word": "December",
+      "startSec": 12.08,
+      "endSec": 12.44
+    },
+    {
+      "word": "21st",
+      "startSec": 12.44,
+      "endSec": 13.24
+    },
+    {
+      "word": "at",
+      "startSec": 13.24,
+      "endSec": 13.4
+    },
+    {
+      "word": "10:50",
+      "startSec": 13.4,
+      "endSec": 14.48
+    },
+    {
+      "word": "Hawaii",
+      "startSec": 14.48,
+      "endSec": 14.96
+    },
+    {
+      "word": "time,",
+      "startSec": 14.96,
+      "endSec": 15.56
+    },
+    {
+      "word": "the",
+      "startSec": 15.56,
+      "endSec": 15.72
+    },
+    {
+      "word": "northern",
+      "startSec": 15.72,
+      "endSec": 16.16
+    },
+    {
+      "word": "hemisphere",
+      "startSec": 16.16,
+      "endSec": 16.76
+    },
+    {
+      "word": "leans",
+      "startSec": 16.76,
+      "endSec": 17.2
+    },
+    {
+      "word": "farthest",
+      "startSec": 17.2,
+      "endSec": 17.68
+    },
+    {
+      "word": "away",
+      "startSec": 17.68,
+      "endSec": 18
+    },
+    {
+      "word": "from",
+      "startSec": 18,
+      "endSec": 18.12
+    },
+    {
+      "word": "the",
+      "startSec": 18.12,
+      "endSec": 18.32
+    },
+    {
+      "word": "sun.",
+      "startSec": 18.32,
+      "endSec": 19.24
+    },
+    {
+      "word": "Solstice",
+      "startSec": 19.24,
+      "endSec": 20.04
+    },
+    {
+      "word": "literally",
+      "startSec": 20.04,
+      "endSec": 20.56
+    },
+    {
+      "word": "means",
+      "startSec": 20.56,
+      "endSec": 21.28
+    },
+    {
+      "word": "sun",
+      "startSec": 21.28,
+      "endSec": 21.6
+    },
+    {
+      "word": "stands",
+      "startSec": 21.6,
+      "endSec": 22.08
+    },
+    {
+      "word": "still.",
+      "startSec": 22.08,
+      "endSec": 22.36
+    },
+    {
+      "word": "From",
+      "startSec": 23.72,
+      "endSec": 24
+    },
+    {
+      "word": "Haleakala's",
+      "startSec": 24,
+      "endSec": 24.84
+    },
+    {
+      "word": "summit",
+      "startSec": 24.84,
+      "endSec": 25.2
+    },
+    {
+      "word": "on",
+      "startSec": 25.2,
+      "endSec": 25.4
+    },
+    {
+      "word": "Maui,",
+      "startSec": 25.4,
+      "endSec": 26.08
+    },
+    {
+      "word": "the",
+      "startSec": 26.08,
+      "endSec": 26.32
+    },
+    {
+      "word": "June",
+      "startSec": 26.32,
+      "endSec": 26.76
+    },
+    {
+      "word": "noon",
+      "startSec": 26.76,
+      "endSec": 27.28
+    },
+    {
+      "word": "sun",
+      "startSec": 27.28,
+      "endSec": 27.64
+    },
+    {
+      "word": "climbs",
+      "startSec": 27.64,
+      "endSec": 28.24
+    },
+    {
+      "word": "87",
+      "startSec": 28.24,
+      "endSec": 28.92
+    },
+    {
+      "word": "degrees",
+      "startSec": 28.92,
+      "endSec": 29.4
+    },
+    {
+      "word": "overhead.",
+      "startSec": 29.4,
+      "endSec": 30.44
+    },
+    {
+      "word": "At",
+      "startSec": 30.44,
+      "endSec": 30.64
+    },
+    {
+      "word": "noon",
+      "startSec": 30.64,
+      "endSec": 30.96
+    },
+    {
+      "word": "on",
+      "startSec": 30.96,
+      "endSec": 31.08
+    },
+    {
+      "word": "December",
+      "startSec": 31.08,
+      "endSec": 31.44
+    },
+    {
+      "word": "21st,",
+      "startSec": 31.44,
+      "endSec": 32.44
+    },
+    {
+      "word": "it",
+      "startSec": 32.44,
+      "endSec": 32.64
+    },
+    {
+      "word": "peaks",
+      "startSec": 32.64,
+      "endSec": 33
+    },
+    {
+      "word": "at",
+      "startSec": 33,
+      "endSec": 33.16
+    },
+    {
+      "word": "just",
+      "startSec": 33.16,
+      "endSec": 33.52
+    },
+    {
+      "word": "46",
+      "startSec": 33.52,
+      "endSec": 34.16
+    },
+    {
+      "word": "degrees",
+      "startSec": 34.16,
+      "endSec": 34.6
+    },
+    {
+      "word": "south.",
+      "startSec": 34.6,
+      "endSec": 34.8
+    },
+    {
+      "word": "After",
+      "startSec": 35.7,
+      "endSec": 35.96
+    },
+    {
+      "word": "pausing",
+      "startSec": 35.96,
+      "endSec": 36.4
+    },
+    {
+      "word": "at",
+      "startSec": 36.4,
+      "endSec": 36.52
+    },
+    {
+      "word": "its",
+      "startSec": 36.52,
+      "endSec": 36.8
+    },
+    {
+      "word": "lowest",
+      "startSec": 36.8,
+      "endSec": 37.36
+    },
+    {
+      "word": "southern",
+      "startSec": 37.36,
+      "endSec": 37.76
+    },
+    {
+      "word": "arc,",
+      "startSec": 37.76,
+      "endSec": 38.32
+    },
+    {
+      "word": "the",
+      "startSec": 38.32,
+      "endSec": 38.56
+    },
+    {
+      "word": "sun",
+      "startSec": 38.56,
+      "endSec": 38.92
+    },
+    {
+      "word": "turns",
+      "startSec": 38.92,
+      "endSec": 39.24
+    },
+    {
+      "word": "north",
+      "startSec": 39.24,
+      "endSec": 39.52
+    },
+    {
+      "word": "again,",
+      "startSec": 39.52,
+      "endSec": 40.16
+    },
+    {
+      "word": "bringing",
+      "startSec": 40.16,
+      "endSec": 40.6
+    },
+    {
+      "word": "longer",
+      "startSec": 40.6,
+      "endSec": 41
+    },
+    {
+      "word": "days.",
+      "startSec": 41,
+      "endSec": 42.6
+    },
+    {
+      "word": "Step",
+      "startSec": 42.6,
+      "endSec": 42.96
+    },
+    {
+      "word": "outside",
+      "startSec": 42.96,
+      "endSec": 43.48
+    },
+    {
+      "word": "on",
+      "startSec": 43.48,
+      "endSec": 43.72
+    },
+    {
+      "word": "solstice",
+      "startSec": 43.72,
+      "endSec": 44.16
+    },
+    {
+      "word": "evening.",
+      "startSec": 44.16,
+      "endSec": 44.48
+    },
+    {
+      "word": "At",
+      "startSec": 45.18,
+      "endSec": 45.26
+    },
+    {
+      "word": "8:00",
+      "startSec": 45.26,
+      "endSec": 45.94
+    },
+    {
+      "word": "on",
+      "startSec": 45.94,
+      "endSec": 46.1
+    },
+    {
+      "word": "Maui,",
+      "startSec": 46.1,
+      "endSec": 46.78
+    },
+    {
+      "word": "an",
+      "startSec": 46.78,
+      "endSec": 46.98
+    },
+    {
+      "word": "88%",
+      "startSec": 46.98,
+      "endSec": 48.14
+    },
+    {
+      "word": "waxing",
+      "startSec": 48.14,
+      "endSec": 48.66
+    },
+    {
+      "word": "gibbous",
+      "startSec": 48.66,
+      "endSec": 49.1
+    },
+    {
+      "word": "moon",
+      "startSec": 49.1,
+      "endSec": 49.42
+    },
+    {
+      "word": "shines",
+      "startSec": 49.42,
+      "endSec": 49.9
+    },
+    {
+      "word": "high",
+      "startSec": 49.9,
+      "endSec": 50.18
+    },
+    {
+      "word": "in",
+      "startSec": 50.18,
+      "endSec": 50.3
+    },
+    {
+      "word": "the",
+      "startSec": 50.3,
+      "endSec": 50.46
+    },
+    {
+      "word": "east",
+      "startSec": 50.46,
+      "endSec": 51.18
+    },
+    {
+      "word": "with",
+      "startSec": 51.18,
+      "endSec": 51.38
+    },
+    {
+      "word": "steady",
+      "startSec": 51.38,
+      "endSec": 51.9
+    },
+    {
+      "word": "golden",
+      "startSec": 51.9,
+      "endSec": 52.3
+    },
+    {
+      "word": "Saturn",
+      "startSec": 52.3,
+      "endSec": 52.86
+    },
+    {
+      "word": "shining",
+      "startSec": 52.86,
+      "endSec": 53.42
+    },
+    {
+      "word": "high",
+      "startSec": 53.42,
+      "endSec": 53.74
+    },
+    {
+      "word": "southwest.",
+      "startSec": 53.74,
+      "endSec": 55.14
+    },
+    {
+      "word": "Lower",
+      "startSec": 55.14,
+      "endSec": 55.46
+    },
+    {
+      "word": "in",
+      "startSec": 55.46,
+      "endSec": 55.58
+    },
+    {
+      "word": "the",
+      "startSec": 55.58,
+      "endSec": 55.7
+    },
+    {
+      "word": "east,",
+      "startSec": 55.7,
+      "endSec": 56.3
+    },
+    {
+      "word": "Taurus",
+      "startSec": 56.3,
+      "endSec": 56.9
+    },
+    {
+      "word": "and",
+      "startSec": 56.9,
+      "endSec": 57.14
+    },
+    {
+      "word": "Orion",
+      "startSec": 57.14,
+      "endSec": 57.78
+    },
+    {
+      "word": "climb",
+      "startSec": 57.78,
+      "endSec": 58.18
+    },
+    {
+      "word": "above",
+      "startSec": 58.18,
+      "endSec": 58.42
+    },
+    {
+      "word": "the",
+      "startSec": 58.42,
+      "endSec": 58.54
+    },
+    {
+      "word": "clouds",
+      "startSec": 58.54,
+      "endSec": 59.3
+    },
+    {
+      "word": "with",
+      "startSec": 59.3,
+      "endSec": 59.62
+    },
+    {
+      "word": "Sirius,",
+      "startSec": 59.62,
+      "endSec": 60.3
+    },
+    {
+      "word": "our",
+      "startSec": 60.3,
+      "endSec": 60.46
+    },
+    {
+      "word": "brightest",
+      "startSec": 60.46,
+      "endSec": 60.86
+    },
+    {
+      "word": "star,",
+      "startSec": 60.86,
+      "endSec": 61.38
+    },
+    {
+      "word": "clearing",
+      "startSec": 61.38,
+      "endSec": 61.9
+    },
+    {
+      "word": "the",
+      "startSec": 61.9,
+      "endSec": 62.02
+    },
+    {
+      "word": "eastern",
+      "startSec": 62.02,
+      "endSec": 62.38
+    },
+    {
+      "word": "horizon.",
+      "startSec": 62.38,
+      "endSec": 62.66
+    },
+    {
+      "word": "Explore",
+      "startSec": 63.66,
+      "endSec": 64.14
+    },
+    {
+      "word": "the",
+      "startSec": 64.14,
+      "endSec": 64.3
+    },
+    {
+      "word": "solstice",
+      "startSec": 64.3,
+      "endSec": 64.74
+    },
+    {
+      "word": "sky",
+      "startSec": 64.74,
+      "endSec": 65.1
+    },
+    {
+      "word": "from",
+      "startSec": 65.1,
+      "endSec": 65.3
+    },
+    {
+      "word": "your",
+      "startSec": 65.3,
+      "endSec": 65.46
+    },
+    {
+      "word": "own",
+      "startSec": 65.46,
+      "endSec": 65.7
+    },
+    {
+      "word": "horizon",
+      "startSec": 65.7,
+      "endSec": 66.62
+    },
+    {
+      "word": "free",
+      "startSec": 66.62,
+      "endSec": 66.98
+    },
+    {
+      "word": "at",
+      "startSec": 66.98,
+      "endSec": 67.26
+    },
+    {
+      "word": "pathfindr.world.",
+      "startSec": 67.26,
+      "endSec": 68.5
+    }
+  ]
+}

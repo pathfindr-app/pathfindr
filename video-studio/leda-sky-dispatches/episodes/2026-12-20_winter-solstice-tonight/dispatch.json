@@ -1,0 +1,417 @@
+{
+  "dispatch_id": "2026-12-20_winter-solstice-tonight",
+  "cadence_type": "major_event",
+  "title": "What Is the Winter Solstice? (From Haleakala, Maui)",
+  "target_publish_date": "2026-12-20",
+  "is_merch_push": false,
+  "observer_reference": {
+    "label": "Haleakala Summit, Maui, HI",
+    "lat_deg": 20.7097,
+    "lon_deg": -156.2533,
+    "local_time_iso": "2026-12-20T20:00:00-10:00",
+    "tz_label": "HST",
+    "iana_tz": "Pacific/Honolulu",
+    "regional_notes": [
+      "Haleakala Summit, Maui (20.71 deg N, 156.25 deg W): June 21 solar noon Sun hits 87.2 deg high (nearly overhead); Dec 21 solar noon Sun peaks at just 45.9 deg due South and sets at 245 deg WSW around 5:46 PM HST.",
+      "Winter Solstice exact moment: Mon Dec 21, 2026 at 10:50 AM HST (20:50 UTC USNO; 20:49:11 UTC fixed Meeus/barycenter ephemeris.js, delta -49s).",
+      "Haleakala solstice eve/evening (Dec 20, 8:00 PM HST): 88.4% Waxing Gibbous Moon 68.8 deg E, Saturn 65.3 deg SW, Taurus (Aldebaran 46.5 deg E) and Orion (Betelgeuse 25.4 deg E, Rigel 28.4 deg ESE), Sirius +4.8 deg ESE clearing the eastern horizon; Jupiter rises ENE ~10:01 PM HST.",
+      "US Mainland Solstice times (Dec 21, 2026): 3:50 PM EST (NYC) / 2:50 PM CST (Chicago) / 12:50 PM PST (LA)."
+    ]
+  },
+  "truth_receipt_path": "truth_receipt.json",
+  "audio_plan": {
+    "voice_name": "Leda",
+    "tts_model": "gemini-3.8-flash-tts",
+    "transcribe_model": "gemini-transcribe-1",
+    "music_bed_path": "video-studio/audio-beds/score_esoteric_winter_solstice.mp3",
+    "music_bed_offset_sec": 18.0,
+    "music_bed_lufs": -24.0,
+    "target_lufs": -14.0,
+    "max_true_peak_dbtp": -1.2
+  },
+  "beats": [
+    {
+      "beat_id": "b01_intro",
+      "kind": "live_map_hero",
+      "backdrop_style": "sunlit_workbench",
+      "vo_text": "Everyone talks about the Winter Solstice on December twenty-first. But what does it actually mean functionally?",
+      "duration_sec": 7.9,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "ecliptic",
+        "target_entity": "Sun",
+        "datetime_local": "2026-12-20T20:00:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.0,
+        "camera_zoom_end": 1.18,
+        "lst_slew_minutes": 14,
+        "spotlight_veil": false
+      },
+      "hud_overlay": {
+        "top_badge": "DEC 21 · WINTER SOLSTICE",
+        "compass_callout": "HALEAKALA, MAUI · 20.7° N",
+        "top_nanobanana_sticker": "art/nb_solstice_sun_emblem.png",
+        "bottom_nanobanana_sticker": "",
+        "glow_indicators": []
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 0.15
+        },
+        {
+          "sfx_type": "brass_click",
+          "offset_sec": 3.4
+        }
+      ],
+      "start_sec": 0.0,
+      "end_sec": 7.9
+    },
+    {
+      "beat_id": "b02_tilt_meaning",
+      "kind": "nanobanana_cutaway",
+      "backdrop_style": "cutaway",
+      "vo_text": "Earth tilts twenty-three point four degrees on its axis. On December twenty-first at ten fifty Hawaii time, the Northern Hemisphere leans farthest away from the Sun.",
+      "duration_sec": 11.2,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "ecliptic",
+        "target_entity": "Sun",
+        "datetime_local": "2026-12-21T10:50:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.0,
+        "camera_zoom_end": 1.08,
+        "lst_slew_minutes": 0,
+        "spotlight_veil": false
+      },
+      "hud_overlay": {
+        "top_badge": "23.4° AXIAL TILT · SOLSTICE",
+        "compass_callout": "DEC 21 · 10:50 AM HST",
+        "top_nanobanana_sticker": "",
+        "bottom_nanobanana_sticker": "",
+        "cutaway_video": "blender/b02_solstice_orrery_eevee.mp4",
+        "cutaway_image": "art/nb_haleakala_solstice_arc.png",
+        "glow_indicators": []
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "paper_pop",
+          "offset_sec": 0.05
+        },
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 4.2
+        }
+      ],
+      "start_sec": 7.9,
+      "end_sec": 19.1
+    },
+    {
+      "beat_id": "b03a_maui_relief_arcs",
+      "kind": "nanobanana_cutaway",
+      "backdrop_style": "cutaway",
+      "vo_text": "Solstice literally means Sun stands still. From Haleakala's summit on Maui, the June noon Sun climbs eighty-seven degrees overhead.",
+      "duration_sec": 11.2,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "ecliptic",
+        "target_entity": "Sun",
+        "datetime_local": "2026-06-21T12:25:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.0,
+        "camera_zoom_end": 1.05,
+        "lst_slew_minutes": 0,
+        "spotlight_veil": false
+      },
+      "hud_overlay": {
+        "top_badge": "1942 MAUI RELIEF · HALEAKALA",
+        "compass_callout": "JUNE NOON SUN · 87° OVERHEAD",
+        "top_nanobanana_sticker": "",
+        "bottom_nanobanana_sticker": "",
+        "cutaway_video": "blender/b03a_maui_1942_relief_eevee.mp4",
+        "cutaway_image": "art/nb_haleakala_solstice_arc.png",
+        "glow_indicators": []
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "compass_sweep",
+          "offset_sec": 0.15
+        },
+        {
+          "sfx_type": "brass_click",
+          "offset_sec": 3.2
+        }
+      ],
+      "start_sec": 19.1,
+      "end_sec": 30.3
+    },
+    {
+      "beat_id": "b03b_solstice_sky_disc",
+      "kind": "live_map_hero",
+      "backdrop_style": "warm_solstice",
+      "vo_text": "At noon on December twenty-first, it peaks at just forty-six degrees south.",
+      "duration_sec": 5.26,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "ecliptic",
+        "target_entity": "Sun",
+        "datetime_local": "2026-12-21T12:25:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.05,
+        "camera_zoom_end": 1.38,
+        "lst_slew_minutes": 18,
+        "spotlight_veil": false,
+        "target_alt_deg": 45.85,
+        "target_az_deg": 180.6
+      },
+      "hud_overlay": {
+        "top_badge": "SOL-STITIUM · SUN STANDS STILL",
+        "compass_callout": "DEC 21 NOON · 46° DUE SOUTH",
+        "top_nanobanana_sticker": "art/nb_solstice_sun_emblem.png",
+        "bottom_nanobanana_sticker": "",
+        "glow_indicators": [
+          {
+            "type": "pulse_ring",
+            "label": "46° S · SOLSTICE SUN",
+            "norm_x": 0.5,
+            "norm_y": 0.65,
+            "trigger_offset_sec": 0.7,
+            "label_pos": "below"
+          }
+        ]
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "brass_click",
+          "offset_sec": 0.2
+        },
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 2.4
+        }
+      ],
+      "start_sec": 30.3,
+      "end_sec": 35.56
+    },
+    {
+      "beat_id": "b04_turnaround",
+      "kind": "nanobanana_cutaway",
+      "backdrop_style": "cutaway",
+      "vo_text": "After pausing at its lowest southern arc, the Sun turns north again, bringing longer days. Step outside on solstice evening.",
+      "duration_sec": 9.48,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "live",
+        "target_entity": "Moon",
+        "datetime_local": "2026-12-20T20:00:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.0,
+        "camera_zoom_end": 1.07,
+        "lst_slew_minutes": 0,
+        "spotlight_veil": false
+      },
+      "hud_overlay": {
+        "top_badge": "SOLSTICE TURNAROUND · LONGER DAYS",
+        "compass_callout": "SUN PAUSES SOUTH · TURNS NORTH",
+        "top_nanobanana_sticker": "",
+        "bottom_nanobanana_sticker": "",
+        "cutaway_image": "art/nb_haleakala_night_88moon.png",
+        "sun_turnaround_hud": true,
+        "glow_indicators": []
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "soft_whoosh",
+          "offset_sec": 0.05
+        },
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 3.5
+        }
+      ],
+      "start_sec": 35.56,
+      "end_sec": 45.04
+    },
+    {
+      "beat_id": "b05_haleakala_moon_saturn",
+      "kind": "live_map_hero",
+      "backdrop_style": "twilight_teal",
+      "vo_text": "At eight o'clock on Maui, an eighty-eight percent Waxing Gibbous Moon shines high in the east, with steady golden Saturn shining high southwest.",
+      "duration_sec": 9.96,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "live",
+        "target_entity": "Moon",
+        "secondary_entity": "Saturn",
+        "datetime_local": "2026-12-20T19:50:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.06,
+        "camera_zoom_end": 1.32,
+        "lst_slew_minutes": 10,
+        "spotlight_veil": false,
+        "target_alt_deg": 68.8,
+        "target_az_deg": 88.0
+      },
+      "hud_overlay": {
+        "top_badge": "HALEAKALA · 8:00 PM HST",
+        "compass_callout": "MOON 69° E · SATURN 65° SW",
+        "top_nanobanana_sticker": "art/nb_gibbous_moon_cutout.png",
+        "bottom_nanobanana_sticker": "",
+        "glow_indicators": [
+          {
+            "type": "pulse_ring",
+            "label": "MOON · 69° E",
+            "norm_x": 0.42,
+            "norm_y": 0.5,
+            "trigger_offset_sec": 0.8,
+            "label_pos": "above"
+          },
+          {
+            "type": "pulse_ring",
+            "label": "SATURN · 65° SW",
+            "norm_x": 0.62,
+            "norm_y": 0.58,
+            "trigger_offset_sec": 4.2,
+            "label_pos": "below"
+          }
+        ]
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 0.25
+        },
+        {
+          "sfx_type": "brass_click",
+          "offset_sec": 4.1
+        }
+      ],
+      "start_sec": 45.04,
+      "end_sec": 55.0
+    },
+    {
+      "beat_id": "b06_orion_sirius",
+      "kind": "live_map_hero",
+      "backdrop_style": "twilight_teal",
+      "vo_text": "Lower in the east, Taurus and Orion climb above the clouds, with Sirius, our brightest star, clearing the eastern horizon.",
+      "duration_sec": 8.52,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "live",
+        "target_entity": "Orion",
+        "isolate_entities": [
+          "Orion",
+          "Taurus"
+        ],
+        "datetime_local": "2026-12-20T20:00:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.12,
+        "camera_zoom_end": 1.48,
+        "lst_slew_minutes": 16,
+        "spotlight_veil": true,
+        "target_alt_deg": 28.4,
+        "target_az_deg": 102.0
+      },
+      "hud_overlay": {
+        "top_badge": "EASTERN HORIZON · WINTER STARS",
+        "compass_callout": "LOOK E-ESE · ORION & SIRIUS",
+        "top_nanobanana_sticker": "art/nb_brass_compass_prop.png",
+        "bottom_nanobanana_sticker": "",
+        "glow_indicators": [
+          {
+            "type": "pulse_ring",
+            "label": "TAURUS",
+            "norm_x": 0.36,
+            "norm_y": 0.48,
+            "trigger_offset_sec": 0.6,
+            "label_pos": "above"
+          },
+          {
+            "type": "pulse_ring",
+            "label": "ORION",
+            "norm_x": 0.24,
+            "norm_y": 0.56,
+            "trigger_offset_sec": 1.5,
+            "label_pos": "right"
+          },
+          {
+            "type": "star_ping",
+            "label": "SIRIUS · +5° ESE",
+            "norm_x": 0.14,
+            "norm_y": 0.62,
+            "trigger_offset_sec": 3.8,
+            "label_pos": "above"
+          }
+        ]
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "compass_sweep",
+          "offset_sec": 0.2
+        },
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 3.7
+        }
+      ],
+      "start_sec": 55.0,
+      "end_sec": 63.52
+    },
+    {
+      "beat_id": "b07_leda_cta",
+      "kind": "nanobanana_cutaway",
+      "backdrop_style": "cutaway",
+      "is_live_mobile_showcase": true,
+      "vo_text": "Explore the solstice sky from your own horizon, free at pathfindr.world.",
+      "duration_sec": 6.28,
+      "map_directive": {
+        "preset": "ASA_SMITH_1850",
+        "layer_mode": "live",
+        "target_entity": "Orion",
+        "datetime_local": "2026-12-20T20:00:00-10:00",
+        "camera_mode": "zenith",
+        "camera_zoom_start": 1.0,
+        "camera_zoom_end": 1.0,
+        "lst_slew_minutes": 18,
+        "spotlight_veil": false
+      },
+      "hud_overlay": {
+        "top_badge": "PATHFINDR · MAP OF THE HEAVENS",
+        "compass_callout": "FREE AT PATHFINDR.WORLD",
+        "top_nanobanana_sticker": "",
+        "bottom_nanobanana_sticker": "",
+        "cutaway_video": "blender/b07_iphone_demo_eevee.mp4",
+        "glow_indicators": []
+      },
+      "sfx_cues": [
+        {
+          "sfx_type": "paper_pop",
+          "offset_sec": 0.12
+        },
+        {
+          "sfx_type": "celestial_chime",
+          "offset_sec": 1.0
+        }
+      ],
+      "start_sec": 63.52,
+      "end_sec": 69.8
+    }
+  ],
+  "social_copy": {
+    "tiktok_caption": "What does the Winter Solstice on December 21 actually mean functionally? On Haleakala, Maui (20.7 deg N), the June noon Sun climbs 87 deg overhead; on December 21 at noon it peaks at just 46 deg due south. On solstice evening at 8 PM HST: 88% Waxing Gibbous Moon 69 deg E, Saturn 65 deg SW, plus Taurus, Orion, and Sirius rising ESE. Spin your own city's solstice sky free at pathfindr.world/heavens. #astronomy #wintersolstice #maui #mapoftheheavens #pathfindr",
+    "ig_caption": "What does the Winter Solstice on December 21 actually mean functionally?\n\nEarth tilts 23.4 degrees on its axis. On December 21, 2026 at 10:50 AM HST (3:50 PM EST / 12:50 PM PST), the Northern Hemisphere leans farthest away from the Sun.\n\nSolstice comes from the Latin sol-stitium: the Sun stands still. From Haleakala's summit on Maui, the June noon Sun climbs 87 degrees nearly straight overhead. At noon on December 21, it peaks at just 46 degrees due south before reversing back north and lengthening our days.\n\nSolstice evening at 8:00 PM HST on Maui:\n1. High East (69 deg): 88% Waxing Gibbous Moon.\n2. High Southwest (65 deg): Steady golden Saturn.\n3. East to ESE: Taurus, Orion, and Sirius (+5 deg) climbing above the clouds.\n\nExplore the solstice sky from your own horizon free via the link in bio (pathfindr.world/heavens). #astronomy #wintersolstice #haleakala #mapoftheheavens #stargazing",
+    "yt_title": "What the Winter Solstice Actually Means (Haleakala Sky Map)",
+    "pinned_comment": "Winter Solstice lands Mon Dec 21, 2026 at 10:50 AM HST (12:50 PM PST, 2:50 PM CST, 3:50 PM EST, 20:50 UTC). Drop your city below and spin your exact solstice horizon free at https://www.pathfindr.world/heavens/?utm_source=youtube&utm_medium=organic&utm_campaign=leda_sky_dispatches&utm_content=dispatch_01",
+    "facebook_caption_no_links": "What does the Winter Solstice on December 21 actually mean functionally? Earth tilts 23.4 degrees on its axis, and on December 21 at 10:50 AM HST (3:50 PM EST, 12:50 PM PST) the Northern Hemisphere leans farthest away from the Sun. Solstice literally means Sun stands still: from Haleakala's summit on Maui, the June noon Sun climbs 87 degrees nearly overhead, while the December 21 noon Sun peaks at just 46 degrees due south before reversing northward and lengthening our days. Step outside on solstice evening at 8 PM HST on Maui to spot the 88% Waxing Gibbous Moon high in the east, steady Saturn high southwest, and Taurus, Orion, and Sirius climbing the eastern horizon. Explore the sky from your own horizon via the link in our Pathfindr Maps page bio.",
+    "x_post": "What does the Winter Solstice on December 21 actually mean functionally? On Haleakala, Maui, the noon Sun drops 41 degrees from 87 deg in June to 46 deg due south on Dec 21. #MapOfTheHeavens #WinterSolstice",
+    "x_reply_url": "https://www.pathfindr.world/heavens/?utm_source=x&utm_medium=organic&utm_campaign=leda_sky_dispatches&utm_content=dispatch_01",
+    "hashtags": [
+      "#astronomy",
+      "#wintersolstice",
+      "#maui",
+      "#mapoftheheavens",
+      "#pathfindr"
+    ]
+  },
+  "total_duration_sec": 69.8
+}

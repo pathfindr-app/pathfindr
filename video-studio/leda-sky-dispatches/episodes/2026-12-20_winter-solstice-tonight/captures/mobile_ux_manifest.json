@@ -1,0 +1,96 @@
+{
+  "schema_version": "leda-sky-dispatch.mobile-ux-manifest.v1",
+  "captured_at_utc": "2026-12-21T02:19:19.720Z",
+  "mp4_path": "captures/mobile_phone_ux_screen.mp4",
+  "resolution": "1080x2340",
+  "viewport": {
+    "width": 432,
+    "height": 936
+  },
+  "device_scale_factor": 2.5,
+  "fps": 24,
+  "frame_count": 156,
+  "duration_sec": 6.5,
+  "file_size_bytes": 7446973,
+  "preset": "ASA_SMITH_1850",
+  "observer": {
+    "label": "Haleakala Summit, Maui, HI",
+    "locationName": "HALEAKALA SUMMIT",
+    "titleLocation": "HALEAKALA SUMMIT",
+    "latDeg": 20.7097,
+    "lonDeg": -156.2533,
+    "ianaTz": "Pacific/Honolulu",
+    "tzOffsetStr": "-10:00",
+    "tzLabel": "HST"
+  },
+  "start_iso": "2026-12-20T19:54:00-10:00",
+  "sheet_panel": "skykey",
+  "avg_render_ms": 13.47,
+  "avg_screenshot_ms": 76.03,
+  "elapsed_sec": 24.36,
+  "setup_info": {
+    "startOff": 1193.999999910593,
+    "veilMode": "veiled",
+    "isStudioRender": true,
+    "moon": {
+      "altDeg": 67.4,
+      "azDeg": 80.72,
+      "visible": true
+    },
+    "saturn": {
+      "altDeg": 66.14,
+      "azDeg": 215.66,
+      "visible": true
+    },
+    "hasCompassOrb": true,
+    "hasDockSheetBtn": true
+  },
+  "phase_logs": {
+    "f20_figures": {
+      "veil": "figures"
+    },
+    "f36_compass_open": {
+      "clickedId": "btn-mobile-compass-orb",
+      "compassOpen": true,
+      "compassMeasuring": true
+    },
+    "f44_compass_pointA": {
+      "pointA": "Live Moon"
+    },
+    "f54_compass_pointB": {
+      "pointB": "Live Saturn",
+      "stageText": "ECLIPTIC ASPECT ⇄ Swap Clear Done Live Moon ↔ Live Saturn Δλ 41.8° · Outside Orb 42.7° Sky Arc · Nearest: 60° Sextile (18.2° away) N ◂ E N/S"
+    },
+    "f95_bottom_sheet": {
+      "panelId": "skykey",
+      "activeSheet": "skykey",
+      "hasMobileSheetClass": true,
+      "sheetHidden": false,
+      "sheetTitle": "Sky Key"
+    }
+  },
+  "qa_frames": [
+    {
+      "frame": 8,
+      "sec": 0.333,
+      "path": "captures/qa/mobile_ux_f01.png"
+    },
+    {
+      "frame": 34,
+      "sec": 1.417,
+      "path": "captures/qa/mobile_ux_f02.png"
+    },
+    {
+      "frame": 78,
+      "sec": 3.25,
+      "path": "captures/qa/mobile_ux_f03.png"
+    },
+    {
+      "frame": 138,
+      "sec": 5.75,
+      "path": "captures/qa/mobile_ux_f04.png"
+    }
+  ],
+  "console_errors": [],
+  "console_warnings": []
+}

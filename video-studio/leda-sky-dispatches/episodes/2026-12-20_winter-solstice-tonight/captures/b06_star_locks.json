@@ -1,0 +1,108 @@
+{
+  "stars": {
+    "Sirius": {
+      "start": {
+        "altDeg": 5.1,
+        "azDeg": 110.03,
+        "normX": 0.1634,
+        "normY": 0.6082,
+        "px": 176.5,
+        "py": 656.9
+      },
+      "mid": {
+        "altDeg": 6.82,
+        "azDeg": 110.79,
+        "normX": 0.1791,
+        "normY": 0.6146,
+        "px": 193.4,
+        "py": 663.7
+      },
+      "end": {
+        "altDeg": 8.61,
+        "azDeg": 111.61,
+        "normX": 0.1995,
+        "normY": 0.6214,
+        "px": 215.4,
+        "py": 671.1
+      }
+    },
+    "Rigel": {
+      "start": {
+        "altDeg": 28.67,
+        "azDeg": 112.37,
+        "normX": 0.3,
+        "normY": 0.5698,
+        "px": 324,
+        "py": 615.3
+      },
+      "mid": {
+        "altDeg": 30.36,
+        "azDeg": 113.46,
+        "normX": 0.3336,
+        "normY": 0.5705,
+        "px": 360.3,
+        "py": 616.1
+      },
+      "end": {
+        "altDeg": 32.11,
+        "azDeg": 114.66,
+        "normX": 0.3719,
+        "normY": 0.5716,
+        "px": 401.6,
+        "py": 617.3
+      }
+    },
+    "Betelgeuse": {
+      "start": {
+        "altDeg": 25.75,
+        "azDeg": 91.68,
+        "normX": 0.2652,
+        "normY": 0.4787,
+        "px": 286.4,
+        "py": 517
+      },
+      "mid": {
+        "altDeg": 27.57,
+        "azDeg": 92.4,
+        "normX": 0.2931,
+        "normY": 0.4674,
+        "px": 316.6,
+        "py": 504.8
+      },
+      "end": {
+        "altDeg": 29.49,
+        "azDeg": 93.18,
+        "normX": 0.3256,
+        "normY": 0.4564,
+        "px": 351.6,
+        "py": 492.9
+      }
+    },
+    "Aldebaran": {
+      "start": {
+        "altDeg": 46.9,
+        "azDeg": 87.67,
+        "normX": 0.3676,
+        "normY": 0.4636,
+        "px": 397,
+        "py": 500.7
+      },
+      "mid": {
+        "altDeg": 48.73,
+        "azDeg": 88.29,
+        "normX": 0.4095,
+        "normY": 0.4488,
+        "px": 442.2,
+        "py": 484.7
+      },
+      "end": {
+        "altDeg": 50.65,
+        "azDeg": 88.96,
+        "normX": 0.4561,
+        "normY": 0.4339,
+        "px": 492.6,
+        "py": 468.6
+      }
+    }
+  }
+}

@@ -1,0 +1,363 @@
+{
+  "schema_version": "leda-sky-dispatch.qa-tier1.v6",
+  "auditor": "QA Tier 1 (Truth & Spec Automated Auditor)",
+  "episode_id": "2026-12-20_winter-solstice-tonight",
+  "episode_version": "V6",
+  "audited_at_utc": "2026-12-20T23:50:45Z",
+  "verdict": "PASS",
+  "hard_failures": [],
+  "non_blocking_notes": [
+    {
+      "severity": "LOW",
+      "file": "audio/word_timestamps.json",
+      "field": "transcript_text (line 8)",
+      "detail": "Raw unmodified gemini-transcribe-1 ASR string contains 1 'pathfinder.world.' while render-active 'script', 'words[146].word', 'dispatch.json', and the rendered MP4 caption (qa/frames/b07_late_sheet_68_2s.png) all spell 'pathfindr.world.' cleanly (0 'pathfinder')."
+    }
+  ],
+  "checks": {
+    "evergreen_temporal_audit": {
+      "tomorrow_count": {
+        "measured": 0,
+        "spec": 0,
+        "status": "PASS"
+      },
+      "banned_tokens_em_en_ahsoka_if_then": {
+        "measured": 0,
+        "spec": 0,
+        "word_if_count_dispatch_and_wt": 0,
+        "status": "PASS"
+      },
+      "facebook_caption_no_links": {
+        "url_matches": [],
+        "count": 0,
+        "spec": 0,
+        "status": "PASS"
+      },
+      "pathfindr_world_spelling": {
+        "word_timestamps_script_pathfindr_world": 1,
+        "word_timestamps_script_pathfinder": 0,
+        "word_timestamps_words_pathfindr_world": 1,
+        "word_timestamps_words_pathfinder": 0,
+        "word_timestamps_last_word": "pathfindr.world.",
+        "burned_in_frame_verified": "qa/frames/b07_late_sheet_68_2s.png renders 'own horizon free at pathfindr.world.' and 'FREE AT PATHFINDR.WORLD'",
+        "raw_asr_transcript_text_pathfinder": 1,
+        "status": "PASS_WITH_LOW_NOTE",
+        "note": "Render-active fields (script, words[146], dispatch.json, burned-in MP4 captions) all spell 'pathfindr.world' with 0 'pathfinder'. Raw unedited ASR metadata field 'transcript_text' (line 8, unused by compositor) retains 1 'pathfinder.world' from gemini-transcribe-1."
+      },
+      "per_surface_scans": {
+        "dispatch_beats_vo_text": {
+          "tomorrow": 0,
+          "em_dash": 0,
+          "en_dash": 0,
+          "ahsoka": 0,
+          "if_then": 0,
+          "word_if": 0,
+          "pathfinder": 0,
+          "pathfindr_world": 1
+        },
+        "dispatch_beats_hud_overlay": {
+          "tomorrow": 0,
+          "em_dash": 0,
+          "en_dash": 0,
+          "ahsoka": 0,
+          "if_then": 0,
+          "word_if": 0,
+          "pathfinder": 0,
+          "pathfindr_world": 1
+        },
+        "dispatch_social_copy": {
+          "tomorrow": 0,
+          "em_dash": 0,
+          "en_dash": 0,
+          "ahsoka": 0,
+          "if_then": 0,
+          "word_if": 0,
+          "pathfinder": 0,
+          "pathfindr_world": 4
+        },
+        "word_timestamps_script": {
+          "tomorrow": 0,
+          "em_dash": 0,
+          "en_dash": 0,
+          "ahsoka": 0,
+          "if_then": 0,
+          "word_if": 0,
+          "pathfinder": 0,
+          "pathfindr_world": 1
+        },
+        "word_timestamps_words": {
+          "tomorrow": 0,
+          "em_dash": 0,
+          "en_dash": 0,
+          "ahsoka": 0,
+          "if_then": 0,
+          "word_if": 0,
+          "pathfinder": 0,
+          "pathfindr_world": 1
+        },
+        "word_timestamps_transcript_text_raw_asr": {
+          "tomorrow": 0,
+          "em_dash": 0,
+          "en_dash": 0,
+          "ahsoka": 0,
+          "if_then": 0,
+          "word_if": 0,
+          "pathfinder": 1,
+          "pathfindr_world": 0
+        }
+      }
+    },
+    "voice_leda_and_audio_spec": {
+      "tts_and_transcribe_models": {
+        "engine": "gemini-3.8-flash-tts",
+        "model_id": "gemini-3.8-flash-tts",
+        "voice_name": "Leda",
+        "transcribe_model": "gemini-transcribe-1",
+        "spec": {
+          "model_id": "gemini-3.8-flash-tts",
+          "voice_name": "Leda",
+          "transcribe_model": "gemini-transcribe-1"
+        },
+        "status": "PASS"
+      },
+      "master_mp4_probe": {
+        "path": "C:\\Workhorse\\Projects\\Pathfindr\\video-studio\\leda-sky-dispatches\\episodes\\2026-12-20_winter-solstice-tonight\\edit\\2026-12-20_winter-solstice-tonight_master.mp4",
+        "size_bytes": 59356493,
+        "size_mb": 56.61,
+        "resolution": "1080x1920",
+        "r_frame_rate": "24/1",
+        "avg_frame_rate": "24/1",
+        "video_codec": "h264",
+        "video_profile": "High",
+        "pix_fmt": "yuv420p",
+        "nb_frames": 1675,
+        "audio_codec": "aac",
+        "audio_sample_rate_hz": 48000,
+        "audio_channels": 2,
+        "audio_channel_layout": "stereo",
+        "audio_bit_rate_bps": 199947,
+        "moov_faststart": true,
+        "mp4_atoms": [
+          {
+            "type": "ftyp",
+            "offset": 0,
+            "size": 32
+          },
+          {
+            "type": "moov",
+            "offset": 32,
+            "size": 49648
+          },
+          {
+            "type": "free",
+            "offset": 49680,
+            "size": 8
+          },
+          {
+            "type": "mdat",
+            "offset": 49688,
+            "size": 59306805
+          }
+        ],
+        "container_duration_sec": 69.8,
+        "video_duration_sec": 69.791667,
+        "audio_duration_sec": 69.8,
+        "master_mix_wav_duration_sec": 69.8,
+        "vo_leda_wav_duration_sec": 68.7,
+        "video_vs_audio_delta_sec": 0.008333,
+        "mp4_vs_mix_delta_sec": 0.0,
+        "duration_tolerance_sec": 0.15,
+        "matches_saved_ffprobe_json": true,
+        "status": "PASS"
+      },
+      "loudness_audit": {
+        "live_input_i_lufs": -14.09,
+        "live_input_tp_dbtp": -1.38,
+        "live_input_lra_lu": 2.2,
+        "saved_ffprobe_loudness_i_lufs": -14.09,
+        "saved_ffprobe_loudness_tp_dbtp": -1.38,
+        "spec_lufs_range": [
+          -14.5,
+          -13.5
+        ],
+        "spec_max_tp_dbtp": -1.2,
+        "status": "PASS"
+      }
+    },
+    "astronomical_truth_and_capture_integrity": {
+      "numerical_claims_vs_truth_receipt": {
+        "axial_tilt_23_4_deg": {
+          "claim": "23.4 deg",
+          "verified": "23.436 deg (2026 obliquity of ecliptic; solarEclipticLonDeg=270 deg)",
+          "status": "PASS"
+        },
+        "solstice_time_10_50_hst": {
+          "claim": "Dec 21, 10:50 AM HST",
+          "truth_receipt_maui_hst": "Mon, Dec 21, 2026, 10:49:11 AM HST",
+          "truth_receipt_utc": "2026-12-21T20:49:11.001Z",
+          "note": "USNO official 20:50 UTC (10:50 AM HST); ephemeris.js fixed Meeus/barycenter 20:49:11 UTC (10:49:11 AM HST), delta -49s transparently logged in dispatch.json.",
+          "status": "PASS"
+        },
+        "june_noon_sun_87_deg": {
+          "claim": "87 deg overhead (Haleakala, Maui 20.71 deg N)",
+          "verified_spherical_astronomy_deg": 87.27,
+          "status": "PASS"
+        },
+        "dec_21_noon_sun_46_deg_south": {
+          "claim": "46 deg due south (Haleakala, Maui)",
+          "verified_spherical_astronomy_deg": 45.85,
+          "capture_manifest_b03b_sun": {
+            "altDeg": 45.85,
+            "azDeg": 180.56
+          },
+          "status": "PASS"
+        },
+        "moon_illum_88_pct": {
+          "claim": "88% Waxing Gibbous Moon",
+          "truth_receipt_maui": {
+            "phaseName": "Waxing Gibbous",
+            "illumPct": 88.4
+          },
+          "status": "PASS"
+        },
+        "moon_pos_69_deg_E": {
+          "claim": "69 deg E (8:00 PM HST)",
+          "truth_receipt_maui": {
+            "altDeg": 68.7,
+            "azDeg": 80.86,
+            "compassDir": "E"
+          },
+          "capture_manifest_haleakala": {
+            "altDeg": 68.76,
+            "azDeg": 80.63
+          },
+          "status": "PASS"
+        },
+        "saturn_pos_65_deg_SW": {
+          "claim": "65 deg SW (8:00 PM HST)",
+          "truth_receipt_maui": {
+            "altDeg": 65.26,
+            "azDeg": 218.4,
+            "compassDir": "SW"
+          },
+          "capture_manifest_haleakala": {
+            "altDeg": 65.29,
+            "azDeg": 218.68
+          },
+          "status": "PASS"
+        },
+        "sirius_plus_5_deg_ESE": {
+          "claim": "Sirius +5 deg ESE (with Taurus & Orion in East)",
+          "truth_receipt_maui": {
+            "Sirius": {
+              "altDeg": 4.73,
+              "azDeg": 109.92,
+              "compassDir": "ESE"
+            },
+            "Taurus": {
+              "altDeg": 47.85,
+              "compassDir": "E"
+            },
+            "Orion": {
+              "altDeg": 29.84,
+              "compassDir": "E"
+            }
+          },
+          "capture_manifest_haleakala_sirius": {
+            "altDeg": 5.1,
+            "azDeg": 110.03
+          },
+          "status": "PASS"
+        }
+      },
+      "capture_manifest": {
+        "total_live_beats": 4,
+        "total_frames": 766,
+        "total_console_errors": 0,
+        "per_beat_console_errors": {
+          "b01_intro": 0,
+          "b03b_solstice_sky_disc": 0,
+          "b05_haleakala_moon_saturn": 0,
+          "b06_orion_sirius": 0
+        },
+        "status": "PASS"
+      },
+      "mobile_ux_manifest": {
+        "mp4_path": "captures/mobile_phone_ux_screen.mp4",
+        "resolution": "1080x2340",
+        "fps": 24,
+        "frame_count": 156,
+        "duration_sec": 6.5,
+        "console_errors_count": 0,
+        "console_warnings_count": 0,
+        "status": "PASS"
+      },
+      "blender_eevee_mp4s": {
+        "all_pass": true,
+        "files": {
+          "b02_solstice_orrery_eevee.mp4": {
+            "exists": true,
+            "size_bytes": 4399165,
+            "codec": "h264",
+            "resolution": "1080x1920",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "pix_fmt": "yuv420p",
+            "duration_sec": 11.333,
+            "nb_frames": 272,
+            "status": "PASS"
+          },
+          "b03a_maui_1942_relief_eevee.mp4": {
+            "exists": true,
+            "size_bytes": 9873356,
+            "codec": "h264",
+            "resolution": "1080x1920",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "pix_fmt": "yuv420p",
+            "duration_sec": 11.333,
+            "nb_frames": 272,
+            "status": "PASS"
+          },
+          "b07_iphone_demo_eevee.mp4": {
+            "exists": true,
+            "size_bytes": 2752697,
+            "codec": "h264",
+            "resolution": "1080x1920",
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "pix_fmt": "yuv420p",
+            "duration_sec": 6.5,
+            "nb_frames": 156,
+            "status": "PASS"
+          }
+        },
+        "status": "PASS"
+      },
+      "single_map_theme_consistency": {
+        "expected_theme": "ASA_SMITH_1850",
+        "dispatch_beats_presets": {
+          "b01_intro": "ASA_SMITH_1850",
+          "b02_tilt_meaning": "ASA_SMITH_1850",
+          "b03a_maui_relief_arcs": "ASA_SMITH_1850",
+          "b03b_solstice_sky_disc": "ASA_SMITH_1850",
+          "b04_turnaround": "ASA_SMITH_1850",
+          "b05_haleakala_moon_saturn": "ASA_SMITH_1850",
+          "b06_orion_sirius": "ASA_SMITH_1850",
+          "b07_leda_cta": "ASA_SMITH_1850"
+        },
+        "capture_manifest_presets": {
+          "b01_intro": "ASA_SMITH_1850",
+          "b03b_solstice_sky_disc": "ASA_SMITH_1850",
+          "b05_haleakala_moon_saturn": "ASA_SMITH_1850",
+          "b06_orion_sirius": "ASA_SMITH_1850"
+        },
+        "mobile_ux_preset": "ASA_SMITH_1850",
+        "unique_themes_found": [
+          "ASA_SMITH_1850"
+        ],
+        "status": "PASS"
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "beat_id": "b01_intro",
+    "sfx_type": "celestial_chime",
+    "time_sec": 0.15
+  },
+  {
+    "beat_id": "b01_intro",
+    "sfx_type": "brass_click",
+    "time_sec": 3.4
+  },
+  {
+    "beat_id": "b02_tilt_meaning",
+    "sfx_type": "paper_pop",
+    "time_sec": 7.95
+  },
+  {
+    "beat_id": "b02_tilt_meaning",
+    "sfx_type": "celestial_chime",
+    "time_sec": 12.1
+  },
+  {
+    "beat_id": "b03a_maui_relief_arcs",
+    "sfx_type": "compass_sweep",
+    "time_sec": 19.25
+  },
+  {
+    "beat_id": "b03a_maui_relief_arcs",
+    "sfx_type": "brass_click",
+    "time_sec": 22.3
+  },
+  {
+    "beat_id": "b03b_solstice_sky_disc",
+    "sfx_type": "brass_click",
+    "time_sec": 30.5
+  },
+  {
+    "beat_id": "b03b_solstice_sky_disc",
+    "sfx_type": "celestial_chime",
+    "time_sec": 32.7
+  },
+  {
+    "beat_id": "b04_turnaround",
+    "sfx_type": "soft_whoosh",
+    "time_sec": 35.61
+  },
+  {
+    "beat_id": "b04_turnaround",
+    "sfx_type": "celestial_chime",
+    "time_sec": 39.06
+  },
+  {
+    "beat_id": "b05_haleakala_moon_saturn",
+    "sfx_type": "celestial_chime",
+    "time_sec": 45.29
+  },
+  {
+    "beat_id": "b05_haleakala_moon_saturn",
+    "sfx_type": "brass_click",
+    "time_sec": 49.14
+  },
+  {
+    "beat_id": "b06_orion_sirius",
+    "sfx_type": "compass_sweep",
+    "time_sec": 55.2
+  },
+  {
+    "beat_id": "b06_orion_sirius",
+    "sfx_type": "celestial_chime",
+    "time_sec": 58.7
+  },
+  {
+    "beat_id": "b07_leda_cta",
+    "sfx_type": "paper_pop",
+    "time_sec": 63.64
+  },
+  {
+    "beat_id": "b07_leda_cta",
+    "sfx_type": "celestial_chime",
+    "time_sec": 64.52
+  }
+]
