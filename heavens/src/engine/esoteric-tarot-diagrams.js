@@ -212,7 +212,8 @@ function renderRetrogradeTarot(data = {}, frac = 0.5, isLightPaper = false) {
 function renderPrecessionTarot(data = {}, frac = 0.5, isLightPaper = false) {
   const pal = palette(isLightPaper);
   const driftDeg = toFiniteNumberOrNull(data.driftDeg) ?? (clamp01(frac) * 30.4);
-  const rawYear = toFiniteNumberOrNull(data.currentYear) ?? Math.round(-150 + clamp01(frac) * 2176);
+  const precessionYearSpan = Math.max(2026, new Date().getUTCFullYear()) - (-150);
+  const rawYear = toFiniteNumberOrNull(data.currentYear) ?? Math.round(-150 + clamp01(frac) * precessionYearSpan);
   // Historical BCE/CE skips year 0 (1 BCE -> 1 CE, never "0 CE")
   const roundedYear = Math.round(rawYear);
   const yearVal = roundedYear === 0 ? 1 : roundedYear;
@@ -338,13 +339,36 @@ function renderCuspTarot(data = {}, frac = 0.5, isLightPaper = false) {
 
 function renderHousesTarot(data = {}, frac = 0.5, isLightPaper = false) {
   const pal = palette(isLightPaper);
-  const activeHouse = toFiniteNumberOrNull(data.activeHouse) ?? 1;
+  const parsedHouse = toFiniteNumberOrNull(data.activeHouse);
+  const isNoon = Boolean(data.timeUnknown || data.isNoon || parsedHouse === null);
   const cx = 130, cy = 102, r = 54;
   let spokes = "";
   for (let h = 0; h < 12; h++) {
     const a = Math.PI - (h * Math.PI) / 6;
-    spokes += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * r).toFixed(1)}" y2="${(cy + Math.sin(a) * r).toFixed(1)}" stroke="${pal.hair}" stroke-width="${h % 3 === 0 ? 1.1 : 0.6}"/>`;
+    spokes += `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * r).toFixed(1)}" y2="${(cy + Math.sin(a) * r).toFixed(1)}" stroke="${pal.hair}" stroke-width="${h % 3 === 0 ? 1.1 : 0.6}"${isNoon ? ' stroke-dasharray="2 3" opacity="0.55"' : ""}/>`;
   }
+
+  const hRot = (clamp01(frac) * 18).toFixed(1);
+  if (isNoon) {
+    const bodySvg = `
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${pal.frame}" stroke-width="1.05" stroke-dasharray="3 2.5" opacity="0.72"/>
+      <circle cx="${cx}" cy="${cy}" r="${r - 5}" fill="none" stroke="${pal.hair}" stroke-width="0.6" stroke-dasharray="2 3" transform="rotate(${hRot} ${cx} ${cy})"/>
+      ${spokes}
+      <circle cx="${cx}" cy="${cy}" r="22" fill="${pal.bgInner}" stroke="${pal.gold}" stroke-width="0.9" stroke-dasharray="2 2"/>
+      <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="${pal.gold}" font-family="'EB Garamond', Georgia, serif" font-size="8.2" letter-spacing="1.0">NOON</text>
+      <text x="${cx}" y="${cy + 9}" text-anchor="middle" fill="${pal.inkSoft}" font-family="'EB Garamond', Georgia, serif" font-size="7.4" letter-spacing="0.8">CHART</text>
+      <text x="${cx}" y="${cy + r + 13}" text-anchor="middle" fill="${pal.cyan}" font-family="'EB Garamond', Georgia, serif" font-size="7.1" letter-spacing="0.75">NOON CHART · ADD BIRTH TIME TO UNLOCK HOUSES</text>
+    `;
+    return tarotFrameSvg({
+      arcana: "ARCANA I · NOON CHART",
+      title: "NOON CHART · ADD BIRTH TIME TO UNLOCK HOUSES",
+      subtitle: "Sun, Moon & Planets Stay Exact Without Houses",
+      bodySvg,
+      isLightPaper,
+    });
+  }
+
+  const activeHouse = parsedHouse;
   // Highlight wedge for activeHouse (House 1 starts at left/ASC = 180°, counter-clockwise downward)
   const a0 = Math.PI - ((activeHouse - 1) * Math.PI) / 6;
   const a1 = Math.PI - (activeHouse * Math.PI) / 6;
@@ -353,7 +377,6 @@ function renderHousesTarot(data = {}, frac = 0.5, isLightPaper = false) {
   const wx1 = cx + Math.cos(a1) * r;
   const wy1 = cy + Math.sin(a1) * r;
 
-  const hRot = (clamp01(frac) * 18).toFixed(1);
   const bodySvg = `
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${pal.frame}" stroke-width="1.2"/>
     <circle cx="${cx}" cy="${cy}" r="${r - 5}" fill="none" stroke="${pal.hair}" stroke-width="0.6" stroke-dasharray="2 3" transform="rotate(${hRot} ${cx} ${cy})"/>
@@ -456,7 +479,7 @@ function renderThreeWheelsTarot(data = {}, frac = 0.5, isLightPaper = false) {
   const rSigns = 41;
   const rHouses = 25;
   const houseSpin = activeRing === "houses_spin" ? (u * 360) : (u * 14);
-  const precessionShift = activeRing === "precession_split" ? 24 : 18;
+  const precessionShift = toFiniteNumberOrNull(data.precessionShiftDeg) ?? (activeRing === "precession_split" ? 24 : 18);
 
   let starTicks = "";
   for (let i = 0; i < 16; i++) {

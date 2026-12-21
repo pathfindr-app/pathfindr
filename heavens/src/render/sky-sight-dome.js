@@ -1988,9 +1988,18 @@ function createDomeSolarSystemLayer(sharedUniforms, presetState) {
   let latestSkyState = null;
   let latestFocusSet = null;
 
+  function resolveBodyAltDeg(pl) {
+    const rawAlt = toFiniteNumberOrNull(pl?.altDeg);
+    const refrAlt = toFiniteNumberOrNull(pl?.refractedAltDeg);
+    if (rawAlt !== null && rawAlt > -2) {
+      return refrAlt ?? rawAlt;
+    }
+    return rawAlt ?? refrAlt;
+  }
+
   function resolveBodyEnu(pl, skyState, outVec) {
     const azVal = toFiniteNumberOrNull(pl.azDeg);
-    const altVal = toFiniteNumberOrNull(pl.altDeg);
+    const altVal = resolveBodyAltDeg(pl);
     if (azVal !== null && altVal !== null) {
       azAltToEnu(azVal, altVal, outVec);
       return outVec.normalize();
@@ -2050,7 +2059,7 @@ function createDomeSolarSystemLayer(sharedUniforms, presetState) {
 
       if (!resolveBodyEnu(pl, skyState, entry.enu)) continue;
 
-      const plAltVal = toFiniteNumberOrNull(pl.altDeg);
+      const plAltVal = resolveBodyAltDeg(pl);
       const altDeg =
         plAltVal !== null
           ? plAltVal

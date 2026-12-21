@@ -853,10 +853,10 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
   // CASE A: Active Retrograde Pass (`kind === "natal_retrograde"`)
   // ---------------------------------------------------------------------------
   if (hit.kind === "natal_retrograde") {
-    const actorKey = normalizeBodyKey(hit.transitPlanet || hit.bodyA) || "Planet";
+    const actorKey = normalizeBodyKey(hit.transitPlanet || hit.transitBodyName || hit.bodyA) || "Planet";
     const actorBody = getBodyMeaning(actorKey);
     const actorProfile = BODY_TEACHING_PROFILE[actorKey];
-    const actorName = actorBody?.title || String(hit.transitPlanet || "Planet");
+    const actorName = actorBody?.title || String(hit.transitPlanet || hit.transitBodyName || hit.bodyA || "Planet");
 
     const skyPlanet = findSkyPlanet(actorKey, skyState);
     const natalActorMeta = findNatalPointMeta(actorKey, natalChart);
@@ -981,7 +981,7 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
   // ---------------------------------------------------------------------------
   // CASE B: Geometric Aspect (`kind === "aspect"` or natal aspect hit)
   // ---------------------------------------------------------------------------
-  const actorKey = normalizeBodyKey(hit.transitPlanet || hit.bodyA) || "Sun";
+  const actorKey = normalizeBodyKey(hit.transitPlanet || hit.transitBodyName || hit.bodyA) || "Sun";
   const rawTarget = hit.natalLabel || hit.bodyB || "";
   const targetKey = normalizeBodyKey(rawTarget) || "Sun";
 
@@ -990,7 +990,7 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
   const actorProfile = BODY_TEACHING_PROFILE[actorKey];
   const targetProfile = BODY_TEACHING_PROFILE[targetKey];
 
-  const actorName = actorBody?.title || String(hit.transitPlanet || hit.bodyA || "Planet");
+  const actorName = actorBody?.title || String(hit.transitPlanet || hit.transitBodyName || hit.bodyA || "Planet");
   const targetPlainName = targetBody?.title || String(rawTarget).replace(/^Natal\s+/i, "") || "Point";
   const targetDisplayName = birthEpoch ? targetPlainName : `Your ${targetPlainName}`;
 

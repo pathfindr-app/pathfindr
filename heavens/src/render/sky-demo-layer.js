@@ -146,6 +146,15 @@ function mod360(d) {
   return r < 0 ? r + 360.0 : r;
 }
 
+function shortestArcDeg(aDeg, bDeg) {
+  const a = toFiniteNumberOrNull(aDeg);
+  const b = toFiniteNumberOrNull(bDeg);
+  if (a === null || b === null) return 0;
+  let d = Math.abs(mod360(a) - mod360(b));
+  if (d > 180.0) d = 360.0 - d;
+  return d;
+}
+
 const TROPICAL_SIGN_NAMES = Object.freeze([
   "Aries",
   "Taurus",
@@ -1623,6 +1632,45 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     }
   }
 
+  function drawPeakGhostMarker(spec, lonB, M, cyanRgb, pulse) {
+    const peakLon = toFiniteNumberOrNull(spec?.peakLonDeg);
+    if (peakLon === null || shortestArcDeg(peakLon, lonB) <= 0.3) return;
+    let peakDiff = mod360(peakLon) - mod360(lonB);
+    if (peakDiff > 180.0) peakDiff -= 360.0;
+    if (peakDiff < -180.0) peakDiff += 360.0;
+    // Subtle dashed cyan ecliptic arc from current live transit lonB to exact peak longitude
+    const steps = Math.max(8, Math.min(32, Math.ceil(Math.abs(peakDiff) * 1.5)));
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const lon = mod360(lonB + peakDiff * f);
+      const v = eclipticLonToUnitVec(lon);
+      const p = v ? projectVecThroughSky(v, M) : null;
+      if (p && p.visible && prev && prev.visible) {
+        if (Math.hypot(p.xM - prev.xM, p.yM - prev.yM) < 0.06 && (i % 2 === 1)) {
+          const hzFade = smoothstepAsc(0.0, 0.04, Math.min(p.enuZ, prev.enuZ));
+          if (hzFade > 0.02) {
+            buf.addGlowSegment(prev.xM, prev.yM, p.xM, p.yM, 0.00024, cyanRgb, 0.54 * hzFade);
+          }
+        }
+      }
+      prev = p;
+    }
+    const peakVec = eclipticLonToUnitVec(peakLon);
+    const ptPeak = peakVec ? projectVecThroughSky(peakVec, M) : null;
+    if (!ptPeak) return;
+    if (ptPeak.visible) {
+      const hzFade = smoothstepAsc(0.0, 0.04, ptPeak.enuZ);
+      if (hzFade > 0.02) {
+        // Hollow cyan diamond ghost marker mirroring `.agi-peak-ghost` in aspect-geometry-inset.js
+        buf.addDiamond(ptPeak.xM, ptPeak.yM, 0.0036, 0.00028, cyanRgb, 0.74 * hzFade * pulse, false);
+        buf.addDiamond(ptPeak.xM, ptPeak.yM, 0.0012, 0.00016, COL_WHITE_HOT, 0.52 * hzFade, true);
+      }
+    } else {
+      buf.addHorizonRimBeacon(ptPeak, cyanRgb, 0.54 * pulse, { force: true, broadArc: false });
+    }
+  }
+
   function renderAspectMode(spec, M, tSec) {
     const lonA = toFiniteNumberOrNull(spec.lonADeg);
     const lonB = toFiniteNumberOrNull(spec.lonBDeg);
@@ -1691,6 +1739,9 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       } else if (ptA.visible || Math.hypot(ptB.rimXM - ptA.rimXM, ptB.rimYM - ptA.rimYM) > 0.004) {
         buf.addHorizonRimBeacon(ptB, cyanRgb, pulse, { force: true });
       }
+      if (lastSweepFrac > 0.84) {
+        drawPeakGhostMarker(spec, lonB, M, cyanRgb, pulse);
+      }
       return;
     }
 
@@ -1755,6 +1806,7 @@ export function createSkyDemoLayer({ sharedUniforms }) {
         if (ptB.visible) buf.addSpotlightReticle(ptB.xM, ptB.yM, cyanRgb, tSec, 1.0);
         else if (bNear) buf.addSpotlightReticle(bx, by, cyanRgb, tSec, 0.92);
         else buf.addHorizonRimBeacon(ptB, cyanRgb, pulse, { force: true });
+        drawPeakGhostMarker(spec, lonB, M, cyanRgb, pulse);
       }
       return;
     }
@@ -1825,6 +1877,7 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       } else {
         buf.addHorizonRimBeacon(ptB, cyanRgb, pulse, { force: true });
       }
+      drawPeakGhostMarker(spec, lonB, M, cyanRgb, pulse);
     }
   }
 
@@ -2570,26 +2623,27 @@ export function createSkyDemoLayer({ sharedUniforms }) {
         let beamDiffDeg = 0;
         let beamCurDiff = 0;
         if (ang !== null && Math.abs(ang - 180.0) < 5.0) {
-          // Draw BOTH +180° and -180° ecliptic hemispheres naturally clipped to enuZ > 0 -> ZERO flip teleport!
+          // Draw BOTH +180° and -180° ecliptic hemispheres anchored at Gold Natal (lonB) -> ZERO flip teleport!
           const curHalf = 180.0 * Math.max(0.05, beamSweep);
-          drawEclipticArcSigned(lonA, +curHalf, M, 0.00028, rgb, 0.80 * bmAlpha, 36);
-          drawEclipticArcSigned(lonA, -curHalf, M, 0.00028, rgb, 0.80 * bmAlpha, 36);
+          drawEclipticArcSigned(lonB, +curHalf, M, 0.00028, rgb, 0.80 * bmAlpha, 36);
+          drawEclipticArcSigned(lonB, -curHalf, M, 0.00028, rgb, 0.80 * bmAlpha, 36);
           if (spec.drawLiveCompass) {
-            drawEclipticDegreeTicks(lonA, +curHalf, M, rgb, 15, 30);
-            drawEclipticDegreeTicks(lonA, -curHalf, M, rgb, 15, 30);
+            drawEclipticDegreeTicks(lonB, +curHalf, M, rgb, 15, 30);
+            drawEclipticDegreeTicks(lonB, -curHalf, M, rgb, 15, 30);
           }
           beamDiffDeg = 180.0;
           beamCurDiff = curHalf;
         } else {
-          let diffDeg = mod360(lonB) - mod360(lonA);
+          // Universal Legend parity: sweep from GOLD Natal Anchor (lonB = toLonDeg) -> CYAN Live Transit (lonA = fromLonDeg)
+          let diffDeg = mod360(lonA) - mod360(lonB);
           if (diffDeg > 180.0) diffDeg -= 360;
           if (diffDeg < -180.0) diffDeg += 360;
           beamDiffDeg = diffDeg;
           beamCurDiff = diffDeg * Math.max(0.05, beamSweep);
           if (Math.abs(diffDeg) >= 3.0) {
-            drawEclipticArcSigned(lonA, beamCurDiff, M, 0.00044, rgb, 0.92 * bmAlpha, 48);
+            drawEclipticArcSigned(lonB, beamCurDiff, M, 0.00044, rgb, 0.92 * bmAlpha, 48);
             if (spec.drawLiveCompass) {
-              drawEclipticDegreeTicks(lonA, beamCurDiff, M, rgb, 15, 30);
+              drawEclipticDegreeTicks(lonB, beamCurDiff, M, rgb, 15, 30);
             }
           } else if (pa.visible) {
             // Tight Conjunction (|Δλ| < 3°): luminous concentric Conjunction Halo + 4-point Compass Starburst!
@@ -2608,15 +2662,15 @@ export function createSkyDemoLayer({ sharedUniforms }) {
 
         if (pa.visible && pb.visible) {
           const hzFade = smoothstepAsc(0.0, 0.04, Math.min(pa.enuZ, pb.enuZ));
-          const ex = pa.xM + (pb.xM - pa.xM) * beamSweep;
-          const ey = pa.yM + (pb.yM - pa.yM) * beamSweep;
-          // Luminous two-pass glowing beam (wide soft atmospheric halo + crisp glowing core!)
-          buf.addGlowSegment(pa.xM, pa.yM, ex, ey, 0.00095, rgb, 0.34 * bmAlpha * hzFade);
-          buf.addGlowSegment(pa.xM, pa.yM, ex, ey, 0.00046, rgb, 0.86 * bmAlpha * hzFade);
-          buf.addDashedSegment(pa.xM, pa.yM, ex, ey, 0.0046, 0.0028, 0.00042, rgb, 0.98 * bmAlpha * hzFade, true);
+          const ex = pb.xM + (pa.xM - pb.xM) * beamSweep;
+          const ey = pb.yM + (pa.yM - pb.yM) * beamSweep;
+          // Luminous two-pass glowing beam sweeping from Natal Anchor (pb) -> Live Transit (pa)
+          buf.addGlowSegment(pb.xM, pb.yM, ex, ey, 0.00095, rgb, 0.34 * bmAlpha * hzFade);
+          buf.addGlowSegment(pb.xM, pb.yM, ex, ey, 0.00046, rgb, 0.86 * bmAlpha * hzFade);
+          buf.addDashedSegment(pb.xM, pb.yM, ex, ey, 0.0046, 0.0028, 0.00042, rgb, 0.98 * bmAlpha * hzFade, true);
         } else if (pa.visible || pb.visible) {
           // Clip smoothly along the true spherical great circle to enuZ = 0 (ZERO nadir-whip chord!)
-          drawGreatCircleHorizonClipped(vecA, vecB, M, 0.00028, rgb, 0.68 * bmAlpha, { dashed: true, steps: 26 });
+          drawGreatCircleHorizonClipped(vecB, vecA, M, 0.00028, rgb, 0.68 * bmAlpha, { dashed: true, steps: 26 });
         }
 
         // LIVE CONFORMAL ECLIPTIC-POLE BRASS COMPASS on real-date aspect sky jumps (60°, 90°, 120°, 180°)!
@@ -2625,9 +2679,9 @@ export function createSkyDemoLayer({ sharedUniforms }) {
           const isOppBeam = ang !== null && Math.abs(ang - 180.0) < 5.0;
           const isSqBeam = ang !== null && Math.abs(ang - 90.0) < 5.0;
           if (isOppBeam) {
-            const ex = ax + (bx - ax) * beamSweep;
-            const ey = ay + (by - ay) * beamSweep;
-            buf.addGlowSegment(ax, ay, ex, ey, 0.00040, COL_GOLD, 0.72 * bmAlpha);
+            const ex = bx + (ax - bx) * beamSweep;
+            const ey = by + (ay - by) * beamSweep;
+            buf.addGlowSegment(bx, by, ex, ey, 0.00040, COL_GOLD, 0.72 * bmAlpha);
             if (beamSweep > 0.45) {
               const mx = 0.5 * (ax + bx);
               const my = 0.5 * (ay + by);
@@ -2639,17 +2693,18 @@ export function createSkyDemoLayer({ sharedUniforms }) {
             const pole = getVisibleEclipticPole(M);
             if (pole.proj && pole.proj.visible && pole.proj.enuZ >= 0.12 && (pa.visible || pb.visible) && Math.abs(beamDiffDeg) >= 3.0) {
               const cAlpha = 0.96 * bmAlpha;
-              drawTaperedConformalCompassLeg(pole.vec, lonA, M, 0.00070, 0.00028, activePalette.primary || COL_GOLD, cAlpha * 0.92, 18);
-              drawTaperedConformalCompassLeg(pole.vec, lonA + beamCurDiff, M, 0.00070, 0.00028, rgb, cAlpha, 18);
-              drawConformalPoleProtractor(pole.vec, lonA, beamCurDiff, M, activePalette.primary || COL_GOLD, cAlpha * 0.90, 0.24, 28);
-              drawConformalPoleProtractor(pole.vec, lonA, beamCurDiff, M, rgb, cAlpha * 0.72, 0.29, 28);
+              // GOLD fixed leg anchors at Natal (lonB = toLonDeg); CYAN/tone sweeping leg sweeps Natal -> Live Transit (lonA = fromLonDeg)
+              drawTaperedConformalCompassLeg(pole.vec, lonB, M, 0.00070, 0.00028, activePalette.primary || COL_GOLD, cAlpha * 0.92, 18);
+              drawTaperedConformalCompassLeg(pole.vec, lonB + beamCurDiff, M, 0.00070, 0.00028, rgb, cAlpha, 18);
+              drawConformalPoleProtractor(pole.vec, lonB, beamCurDiff, M, activePalette.primary || COL_GOLD, cAlpha * 0.90, 0.24, 28);
+              drawConformalPoleProtractor(pole.vec, lonB, beamCurDiff, M, rgb, cAlpha * 0.72, 0.29, 28);
               const hx = pole.proj.xM;
               const hy = pole.proj.yM;
               buf.addRing(hx, hy, 0.0060, 0.00036, activePalette.primary || COL_GOLD, cAlpha * 0.94, 32);
               buf.addRing(hx, hy, 0.0038, 0.00026, activePalette.primary || COL_GOLD, cAlpha * 0.88, 24);
               buf.addDisc(hx, hy, 0.0018, activePalette.core || COL_WHITE_HOT, cAlpha * 0.96, 16);
               if (isSqBeam && beamSweep > 0.55) {
-                drawConformalSquareCorner(pole.vec, hx, hy, lonA, beamCurDiff, M, 0.94 * bmAlpha);
+                drawConformalSquareCorner(pole.vec, hx, hy, lonB, beamCurDiff, M, 0.94 * bmAlpha);
               }
             }
             // When Ecliptic Pole is below horizon, keep clean geodesic beams + ecliptic ticks without fake skewed hinge or 90° diamond!

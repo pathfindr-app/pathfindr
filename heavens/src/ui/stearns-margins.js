@@ -1773,7 +1773,6 @@ export function createStearnsMargins({
         </span>
       `;
       row.addEventListener("click", () => {
-        onTransitClick?.(al);
         const isStationOrRx = al.type === "retrograde_active" || al.type === "station_retrograde" || al.type === "station_direct";
         if (isStationOrRx && al.planet) {
           if (showRetrogradeReading(al.planet) && typeof onStartSkyDemo === "function") {
@@ -2359,7 +2358,7 @@ export function createStearnsMargins({
     const pts = [];
     for (const p of currentNatalChart.placements || []) {
       const lon = resolvePlacementLonDeg(p.sign, p.degFormatted, p.eclLonDeg);
-      if (lon != null) pts.push({ bodyKey: normalizeBodyKey(p.name), lonDeg: lon });
+      if (lon != null) pts.push({ bodyKey: normalizeBodyKey(p.name), lonDeg: lon, isRetrograde: Boolean(p.isRetrograde) });
     }
     if (!currentNatalChart.timeUnknown && currentNatalChart.risingSign) {
       const lon = resolvePlacementLonDeg(
@@ -2542,7 +2541,8 @@ export function createStearnsMargins({
           houseNum: ctx.houseNum,
           isRetrograde: ctx.isRetrograde,
         },
-        currentNatalChart
+        currentNatalChart,
+        currentCatalogs
       );
       const bodyMeaning = getBodyMeaning(ctx.bodyName);
       const signMeaning = getSignMeaning(ctx.signName);
@@ -2763,7 +2763,7 @@ export function createStearnsMargins({
         return;
       }
 
-      const reading = buildTransparentTransitReading(hit, currentNatalChart, currentSkyState);
+      const reading = buildTransparentTransitReading(hit, currentNatalChart, currentSkyState, currentCatalogs);
       const actorKey = reading.formula.actor.bodyKey || hit.transitBodyName || hit.transitPlanet || "Sun";
       const targetKey = reading.formula.target.bodyKey || hit.natalBodyName || "Ascendant";
       const isRx = Boolean(hit.isRetrograde || hit.kind === "natal_retrograde");
@@ -3085,15 +3085,10 @@ export function createStearnsMargins({
             </span>
           `;
           row.addEventListener("click", () => {
-            // Unified single sky-demo handoff: sync compass drawer/mobile without firing a competing setSkyDemo,
-            // then let focusNatalAspect launch the single canonical overhead aspect visualization!
-            if (typeof onGlobalAspectClick === "function") {
-              onGlobalAspectClick(al, { skipSkyDemo: true });
-            } else if (typeof onTransitClick === "function") {
-              onTransitClick(al);
-            }
+            // Unified single sky-demo handoff: focusNatalAspect checks collapse toggle guard FIRST,
+            // then syncs Brass Compass (skipSkyDemo: true) and launches the single canonical overhead aspect visualization!
             const ids = [al.transitEntityId, al.natalEntityId].filter((x) => x != null);
-            focusNatalAspect(al, ids, al.transitEntityId ?? al.natalEntityId ?? ids[0]);
+            focusNatalAspect(al, ids, al.transitEntityId ?? al.natalEntityId ?? ids[0], { isGlobalAspect: true });
           });
           card.appendChild(row);
           const matchedGlobal = globalItemsPool.find((gi) => {
@@ -3132,6 +3127,7 @@ export function createStearnsMargins({
             } else {
               input = {
                 elongationDeg: rawElong,
+                phaseFrac: toFiniteNumberOrNull(lunarSpec.phaseFrac),
                 phasePct: rawPct,
                 waxing: typeof lunarSpec.waxing === "boolean" ? lunarSpec.waxing : undefined,
               };
@@ -3626,15 +3622,12 @@ export function createStearnsMargins({
           btn.title = detailText;
           btn.addEventListener("click", () => {
             if (it.kind === "station" && it.transitPlanet) {
-              onTransitClick?.(it);
               if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
                 onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
               }
             } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-              onTransitClick?.(it);
               focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
             } else if (ids.length && typeof onSymbolClick === "function") {
-              onTransitClick?.(it);
               onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
             }
           });
@@ -3645,7 +3638,7 @@ export function createStearnsMargins({
         };
 
         const buildHighlightBtn = (h) => {
-          const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+          const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState, currentCatalogs);
           const explained = describeNatalAspect(h);
           const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
           const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
@@ -3667,7 +3660,6 @@ export function createStearnsMargins({
             </span>
           `;
           btn.addEventListener("click", () => {
-            onTransitClick?.(h);
             focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
           });
           return btn;
@@ -4061,19 +4053,31 @@ export function createStearnsMargins({
       const sunLon = toFiniteNumberOrNull(sunBody?.eclLonDeg);
       const moonLon = toFiniteNumberOrNull(moonBody?.eclLonDeg);
       const elongDeg = (sunLon !== null && moonLon !== null) ? mod360(moonLon - sunLon) : null;
-      const illumPct = elongDeg !== null
-        ? ((1 - Math.cos((elongDeg * Math.PI) / 180)) / 2) * 100
-        : toFiniteNumberOrNull(moonBody?.phasePct);
-      const phaseName = classifyLunarPhaseFromElongation(elongDeg) || moonBody?.phaseName || null;
+      const bodyPhaseFrac = toFiniteNumberOrNull(moonBody?.phaseFrac);
+      const bodyPhasePct = toFiniteNumberOrNull(moonBody?.phasePct);
+      const phaseFrac = bodyPhaseFrac !== null
+        ? bodyPhaseFrac
+        : (bodyPhasePct !== null
+            ? bodyPhasePct / 100
+            : (elongDeg !== null ? (1 - Math.cos((elongDeg * Math.PI) / 180)) / 2 : null));
+      const illumPct = bodyPhasePct !== null
+        ? bodyPhasePct
+        : (phaseFrac !== null ? phaseFrac * 100 : null);
+      const waxing = typeof moonBody?.waxing === "boolean"
+        ? moonBody.waxing
+        : (typeof moonBody?.phaseWaxing === "boolean"
+            ? moonBody.phaseWaxing
+            : (elongDeg !== null ? elongDeg < 180 : null));
+      const phaseName = moonBody?.phaseName
+        || (phaseFrac !== null ? classifyLunarPhase(phaseFrac, waxing !== false) : classifyLunarPhaseFromElongation(elongDeg))
+        || null;
       const moonZod = moonBody?.zodiac || resolveZodiacFromLonPure(moonLon);
       const altDeg = toFiniteNumberOrNull(moonBody?.altDeg);
       const azBearing = formatAzBearing(moonBody?.azDeg);
       const aboveHorizon = altDeg !== null ? altDeg >= 0 : Boolean(moonBody?.visible);
-      const waxing = elongDeg !== null
-        ? elongDeg < 180
-        : (typeof moonBody?.phaseWaxing === "boolean" ? moonBody.phaseWaxing : null);
       lunar = {
         elongDeg,
+        phaseFrac,
         illumPct,
         waxing,
         phaseName,
@@ -4787,6 +4791,7 @@ export function createStearnsMargins({
         plate: sel.plate,
         fallbackConMeta: sel.fallbackConMeta,
         bodyTarget: sel.bodyTarget,
+        livePlanets: getAllSkyPlanetsWithPluto(currentSkyState),
         catalogs: currentCatalogs,
         presetId: currentPresetId,
         zoomed: insetExpanded,
@@ -4890,6 +4895,7 @@ export function createStearnsMargins({
         plate: sel.plate,
         fallbackConMeta: sel.fallbackConMeta,
         bodyTarget: sel.bodyTarget,
+        livePlanets: getAllSkyPlanetsWithPluto(currentSkyState),
         catalogs: currentCatalogs,
         presetId: currentPresetId,
         zoomed: true,
@@ -4973,16 +4979,35 @@ export function createStearnsMargins({
     }
   }
 
-  function focusNatalAspect(hit, entityIds, primaryEntityId) {
+  function focusNatalAspect(hit, entityIds, primaryEntityId, { isGlobalAspect = false } = {}) {
     const nextCtx = {
       kind: "natal_aspect",
       hit,
     };
     const nextKey = makeReadingContextKey(nextCtx);
     // Re-tapping the same focused aspect/retrograde collapses it smoothly back down to the list!
+    // Guard runs BEFORE syncing Brass Compass so collapsing never re-opens/corrupts the compass.
     if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
       onCollapseFocusedReading?.();
-      return;
+      return false;
+    }
+
+    const isTwoBodyAspect = Boolean(
+      hit &&
+      hit.kind !== "station" &&
+      hit.kind !== "natal_retrograde" &&
+      hit.kind !== "lunation" &&
+      (
+        (hit.bodyA && hit.bodyB) ||
+        ((hit.transitPlanet || hit.transitBodyName || hit.bodyA) && (hit.natalLabel || hit.natalBodyName || hit.bodyB))
+      )
+    );
+    if (isTwoBodyAspect) {
+      if ((isGlobalAspect || hit.kind === "global_aspect") && typeof onGlobalAspectClick === "function") {
+        onGlobalAspectClick(hit, { skipSkyDemo: true });
+      } else if (typeof onTransitClick === "function") {
+        onTransitClick(hit);
+      }
     }
 
     activeReadingContext = nextCtx;
@@ -5483,7 +5508,7 @@ export function createStearnsMargins({
         ? mhChartReading.items.slice(0, 6)
         : null;
       const highlights = currentDailyBrief?.highlights || [];
-      const fallbackAspects = currentMode === "birth" && highlights.length === 0 && Array.isArray(currentNatalChart.natalAspects)
+      const fallbackAspects = (currentMode === "birth" && Array.isArray(currentNatalChart.natalAspects) && currentNatalChart.natalAspects.length > 0)
         ? currentNatalChart.natalAspects
         : highlights;
 
@@ -5521,15 +5546,12 @@ export function createStearnsMargins({
           `;
           btn.addEventListener("click", () => {
             if (it.kind === "station" && it.transitPlanet) {
-              onTransitClick?.(it);
               if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
                 onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
               }
             } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-              onTransitClick?.(it);
               focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
             } else if (ids.length && typeof onSymbolClick === "function") {
-              onTransitClick?.(it);
               onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
             }
           });
@@ -5548,7 +5570,7 @@ export function createStearnsMargins({
       } else {
         for (let i = 0; i < Math.min(5, fallbackAspects.length); i++) {
           const h = fallbackAspects[i];
-          const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+          const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState, currentCatalogs);
           const explained = describeNatalAspect(h);
           const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
           const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
@@ -5572,7 +5594,6 @@ export function createStearnsMargins({
             </span>
           `;
           btn.addEventListener("click", () => {
-            onTransitClick?.(h);
             focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
           });
           natalTransitsEl.appendChild(btn);
@@ -5778,6 +5799,7 @@ export function createStearnsMargins({
       const entIdx = p.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[name];
       const isLit = entIdx != null && (activeSymbolSet.has(entIdx) || currentSelectedSet.has(entIdx));
       const isVis = name === "Sun" ? Boolean(p.visible && currentSkyState.showSun) : Boolean(p.visible);
+      const sunHiddenNightPlate = name === "Sun" && Boolean(p.visible) && !currentSkyState.showSun;
       const zod = p.zodiac || resolveZodiacFromLon(p.eclLonDeg);
       const signName = zod?.name || "";
       const degInSignNum = toFiniteNumberOrNull(zod?.degInSign);
@@ -5794,12 +5816,19 @@ export function createStearnsMargins({
       if (!isVis) row.classList.add("is-below");
       if (p.isRetrograde) row.classList.add("is-rx");
       row.setAttribute("aria-pressed", String(isLit));
-      row.title = `${name} in ${signName} ${degText}${p.isRetrograde ? " (Retrograde — apparent backward drift)" : ""} — ${isVis ? `Visible on map (alt ${altStr})` : `Below horizon (${altStr}) — not currently in view`}`;
+      const visTitleText = isVis
+        ? `Visible on map (alt ${altStr})`
+        : (sunHiddenNightPlate
+            ? "Above horizon (hidden in night-plate mode)"
+            : `Below horizon (${altStr}) — not currently in view`);
+      row.title = `${name} in ${signName} ${degText}${p.isRetrograde ? " (Retrograde — apparent backward drift)" : ""} — ${visTitleText}`;
 
       const bodyGlyph = name === "Sun"
         ? svgRadiantSun({ size: 17, glowing: true })
         : (name === "Moon"
-            ? svgLuminousMoon({ size: 17, glowing: true })
+            ? formatLunarPhaseGlyph(p).svg
+                .replace('width="15" height="15"', 'width="17" height="17"')
+                .replace('class="m-lunar-svg"', 'class="m-lunar-svg st-lunar-phase-svg"')
             : svgBodyGlyph(name, { size: 16, glowing: false, isRetrograde: Boolean(p.isRetrograde) }));
       const signGlyph = signName ? svgZodiacGlyph(signName, { size: 12 }) : "";
       const rxHtml = p.isRetrograde
@@ -5807,7 +5836,9 @@ export function createStearnsMargins({
         : "";
       const visHtml = isVis
         ? `<span class="ephem-vis-pip ephem-vis-pip--up ephem-vis-pip--live-up" title="Visible on map (${altStr})"></span>`
-        : `<span class="ephem-vis-below" title="Below horizon — not in view right now">${svgUiGlyph("belowHorizon", { size: 14 })}</span>`;
+        : (sunHiddenNightPlate
+            ? `<span class="ephem-vis-below" title="Above horizon (hidden in night-plate mode)">${svgUiGlyph("belowHorizon", { size: 14 })}</span>`
+            : `<span class="ephem-vis-below" title="Below horizon — not in view right now">${svgUiGlyph("belowHorizon", { size: 14 })}</span>`);
 
       const compassSel = typeof getCompassSelection === "function" ? getCompassSelection() : null;
       const skySrcKey = `sky:${name}`;
@@ -5855,7 +5886,7 @@ export function createStearnsMargins({
     if (!currentNatalChart) return;
 
     const aspectsOn = typeof isMyAspectsVisible === "function" ? Boolean(isMyAspectsVisible()) : false;
-    const rxList = (currentSkyState?.planets || []).filter((p) => p.isRetrograde);
+    const rxList = getAllSkyPlanetsWithPluto(currentSkyState).filter((p) => p.isRetrograde);
     const mhAspects = currentMode === "birth"
       ? null
       : getMultiHorizonReading({ mode: "personal", horizon: currentReadingHorizon });
@@ -5937,15 +5968,12 @@ export function createStearnsMargins({
         `;
         btn.addEventListener("click", () => {
           if (it.kind === "station" && it.transitPlanet) {
-            onTransitClick?.(it);
             if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
               onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
             }
           } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-            onTransitClick?.(it);
             focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
           } else if (ids.length && typeof onSymbolClick === "function") {
-            onTransitClick?.(it);
             onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
           }
         });
@@ -5970,7 +5998,7 @@ export function createStearnsMargins({
     const listEl = document.createElement("div");
     listEl.className = "st-transits-list mobile-aspects-list";
     for (const h of highlights) {
-      const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState);
+      const transparent = buildTransparentTransitReading(h, currentNatalChart, currentSkyState, currentCatalogs);
       const explained = describeNatalAspect(h);
       const bodyKey = h.transitBodyName || h.transitPlanet || h.bodyA || "Sun";
       const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
@@ -5992,7 +6020,6 @@ export function createStearnsMargins({
         </span>
       `;
       btn.addEventListener("click", () => {
-        onTransitClick?.(h);
         focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
       });
       listEl.appendChild(btn);
@@ -6067,7 +6094,7 @@ export function createStearnsMargins({
     return hadAny;
   }
 
-  function syncLiveDiagrams({ demoState = null, skyState = null, mode = null, nowSec = 0 } = {}) {
+  function syncLiveDiagrams({ demoState = null, skyState = null, mode = null, nowSec = 0, latDeg = null } = {}) {
     const effMode = mode || currentMode;
     const effSky = skyState || currentSkyState;
     const isFixedBirthReading =
@@ -6079,6 +6106,7 @@ export function createStearnsMargins({
       skyState: effSky,
       mode: effMode,
       nowSec,
+      latDeg: toFiniteNumberOrNull(latDeg) ?? toFiniteNumberOrNull(effSky?.latDeg ?? effSky?.timeState?.latDeg),
       liveTransitSync: !isFixedBirthReading,
     };
     if (readingBodyEl) syncReadingSvgInstruments(readingBodyEl, syncCtx);
@@ -6154,6 +6182,21 @@ export function createStearnsMargins({
       }
       if (selectedEntityIndices && typeof selectedEntityIndices[Symbol.iterator] === "function") {
         activeSymbolSet = new Set(Array.from(selectedEntityIndices).filter((id) => PLANET_ENTITY_ID_SET.has(id)));
+      }
+
+      const natalProfileChanged = Boolean(
+        (prevNatal && prevNatal !== currentNatalChart) ||
+        (prevBirthDate && prevBirthDate !== currentBirthDateStr) ||
+        (prevBirthLoc && prevBirthLoc !== currentBirthLocationLabel) ||
+        (prevBirthFirst && prevBirthFirst !== currentBirthFirstName)
+      );
+      if (
+        natalProfileChanged &&
+        activeReadingContext &&
+        (activeReadingContext.kind === "natal_placement" ||
+          (activeReadingContext.kind === "natal_aspect" && activeReadingContext.hit?.kind !== "global_aspect"))
+      ) {
+        activeReadingContext = null;
       }
 
       const structuralChanged =

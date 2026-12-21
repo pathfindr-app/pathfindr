@@ -301,6 +301,9 @@ export function createHeavensCommerceStudio({
 
   function buildQuotePayload() {
     const ctx = typeof getContext === "function" ? getContext() : {};
+    const timeUnknown = Boolean(ctx.timeUnknown);
+    const safeBirthTime = timeUnknown ? "" : (ctx.birthTime || "");
+    const safeRisingSign = timeUnknown ? "" : (ctx.risingSign || "");
     if (activeTab === "tarot") {
       return {
         heavensProduct: "heavens_tarot",
@@ -313,11 +316,13 @@ export function createHeavensCommerceStudio({
         title: ctx.title || "Map of the Heavens \u00b7 Tarot Card",
         subtitle: ctx.subtitle || "",
         birthDate: ctx.birthDate || "",
-        birthTime: ctx.birthTime || "",
+        birthTime: safeBirthTime,
+        timeKnown: !timeUnknown,
+        timeUnknown,
         birthLocation: ctx.birthLocation || "",
         sunSign: ctx.sunSign || selection.sunSign,
         moonSign: ctx.moonSign || "",
-        risingSign: ctx.risingSign || "",
+        risingSign: safeRisingSign,
       };
     }
     if (activeTab === "tee") {
@@ -336,10 +341,12 @@ export function createHeavensCommerceStudio({
         title: `${selection.sunSign} Birth Sky \u00b7 Heavyweight Tee`,
         subtitle: ctx.subtitle || "",
         birthDate: ctx.birthDate || "",
-        birthTime: ctx.birthTime || "",
+        birthTime: safeBirthTime,
+        timeKnown: !timeUnknown,
+        timeUnknown,
         birthLocation: ctx.birthLocation || "",
         moonSign: ctx.moonSign || "",
-        risingSign: ctx.risingSign || "",
+        risingSign: safeRisingSign,
       };
     }
     const deliveryFormat = selection.finish === "framed" || selection.finish === "framed-gold-foil" ? "framed" : "print";
@@ -359,11 +366,13 @@ export function createHeavensCommerceStudio({
       title: ctx.title || "Map of the Heavens",
       subtitle: ctx.subtitle || "",
       birthDate: ctx.birthDate || "",
-      birthTime: ctx.birthTime || "",
+      birthTime: safeBirthTime,
+      timeKnown: !timeUnknown,
+      timeUnknown,
       birthLocation: ctx.birthLocation || "",
       sunSign: ctx.sunSign || selection.sunSign,
       moonSign: ctx.moonSign || "",
-      risingSign: ctx.risingSign || "",
+      risingSign: safeRisingSign,
     };
   }
 
@@ -613,6 +622,7 @@ export function createHeavensCommerceStudio({
           u.searchParams.set("lon", lonNum.toFixed(4));
         }
         if (ctx.birthLocation) u.searchParams.set("label", ctx.birthLocation);
+        if (ctx.ianaTz) u.searchParams.set("ianaTz", String(ctx.ianaTz));
         if (ctx.preset) u.searchParams.set("preset", ctx.preset);
         if (ctx.skyVeil) u.searchParams.set("veil", ctx.skyVeil);
         if (ctx.skyMode) u.searchParams.set("mode", ctx.skyMode);

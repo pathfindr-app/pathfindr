@@ -4271,7 +4271,13 @@ export function createMobileInstruments(deps = {}) {
         }
       }
       if (busState.activeProfile && typeof busState.activeProfile === "object") {
-        const birthLabel = busState.activeProfile.label || busState.activeProfile.locationName || "";
+        const prof = busState.activeProfile;
+        const firstName = String(prof.firstName || "").trim();
+        const dateStr = String(prof.dateStr || "").trim();
+        const cityLabel = String(prof.label || prof.locationName || "").trim();
+        const stamp = String(busState.surfaces?.sidePanel?.birthStamp || "").trim();
+        const formattedLabel = `${firstName ? `${firstName} \u00b7 ` : ""}${dateStr ? `${dateStr} \u00b7 ` : ""}${cityLabel}`.replace(/\s*\u00b7\s*$/, "");
+        const birthLabel = (stamp && stamp !== "Birth Sky") ? stamp : formattedLabel;
         if (birthLabel && uiState.skyContext.birthLabel !== birthLabel) {
           syncSkyContext({ birthLabel });
         }

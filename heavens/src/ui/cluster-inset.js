@@ -784,7 +784,7 @@ function computeAutoConFovDeg(fallbackConMeta, catalogs, centerVec) {
  *   - Any of 27 celebrated Deep-Sky Cluster/Galaxy plates (`CLUSTER_PLATES[iauCode]`), OR
  *   - Any non-curated constellation (`fallbackConMeta`) with auto-fitted tight FOV (`14°..34°`)!
  */
-export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta = null, bodyTarget = null, catalogs, presetId = "AHSOKA_HOLO", zoomed = false }) {
+export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta = null, bodyTarget = null, livePlanets = [], catalogs, presetId = "AHSOKA_HOLO", zoomed = false }) {
   if (!canvas || !catalogs?.stars) return;
   const pal = insetPalette(presetId);
   const rect = canvas.getBoundingClientRect();
@@ -888,12 +888,14 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   ctx.rect(boxX + 2, boxY + 2, boxW - 4, boxH - 4);
   ctx.clip();
 
-  // Delicate USGS survey cross-graticule grid lines
+  // Delicate USGS survey cross-graticule grid lines aligned 1:1 with perimeter RA/Dec border ticks
+  const raTickCount = isMini ? 2 : 3;
+  const decTickCount = isLarge ? 3 : 2;
   ctx.strokeStyle = pal.grid;
   ctx.lineWidth = 0.6;
   ctx.beginPath();
-  const cols = 4;
-  const rows = 3;
+  const cols = raTickCount + 1;
+  const rows = decTickCount + 1;
   for (let i = 1; i < cols; i++) {
     const gx = boxX + (boxW * i) / cols;
     ctx.moveTo(gx, boxY); ctx.lineTo(gx, boxY + boxH);
@@ -1227,6 +1229,89 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
     });
   }
 
+  // Project live Solar System planets falling inside the FOV (close planetary conjunctions & ecliptic visitors!)
+  if (Array.isArray(livePlanets) && livePlanets.length > 0) {
+    const targetNameLow = String(bodyTarget?.name || "").trim().toLowerCase();
+    const pFontPx = isLarge ? 11.5 : (isMini ? 8.2 : 9.5);
+    const pDotR = isLarge ? 3.2 : (isMini ? 2.1 : 2.5);
+    for (const lp of livePlanets) {
+      if (!lp || !lp.name) continue;
+      if (targetNameLow && String(lp.name).trim().toLowerCase() === targetNameLow) continue;
+      let pVec = null;
+      if (Array.isArray(lp.j2000Vec) && lp.j2000Vec.length >= 3) {
+        const vx = toFiniteNumberOrNull(lp.j2000Vec[0]);
+        const vy = toFiniteNumberOrNull(lp.j2000Vec[1]);
+        const vz = toFiniteNumberOrNull(lp.j2000Vec[2]);
+        if (vx !== null && vy !== null && vz !== null) {
+          const vl = Math.hypot(vx, vy, vz) || 1.0;
+          pVec = [vx / vl, vy / vl, vz / vl];
+        }
+      } else {
+        const pra = toFiniteNumberOrNull(lp.raDeg);
+        const pdec = toFiniteNumberOrNull(lp.decDeg);
+        if (pra !== null && pdec !== null) {
+          pVec = raDecToUnitVec(pra, pdec);
+        }
+      }
+      if (!pVec) continue;
+      const g = projectGnomonicDeg(pVec, basis);
+      if (!g) continue;
+      const [px, py] = toPx(g[0], g[1]);
+      if (px < boxX + 5 || px > boxX + boxW - 5 || py < boxY + 5 || py > boxY + boxH - 5) continue;
+
+      const isRx = Boolean(lp.isRetrograde);
+      const ringCol = isRx ? "#e86b58" : pal.clusterRing;
+      const fillCol = isRx ? "#f28472" : pal.cornerGold;
+
+      ctx.save();
+      ctx.strokeStyle = ringCol;
+      ctx.lineWidth = isLarge ? 1.0 : 0.8;
+      ctx.beginPath();
+      ctx.arc(px, py, pDotR + (isLarge ? 3.0 : 2.2), 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.arc(px, py, pDotR, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pLabel = `${lp.name}${isRx ? " Rx" : ""}`;
+      ctx.font = `italic ${pFontPx}px "EB Garamond", Georgia, serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const tw = ctx.measureText(pLabel).width;
+      const offX = pDotR + (isLarge ? 6 : 4.5);
+      const offY = pDotR + (isLarge ? 6 : 4.5);
+      const pCandidates = [
+        [px + offX, py - offY],
+        [px - tw - offX, py - offY],
+        [px + offX, py + offY],
+        [px - tw - offX, py + offY],
+        [px + offX + 2, py],
+        [px - tw - offX - 2, py],
+      ];
+      let chosen = null;
+      for (const [lx, ly] of pCandidates) {
+        if (canPlace(lx, ly - pFontPx * 0.5, tw, pFontPx + 1, { checkStars: false, checkAsterism: false })) {
+          chosen = [lx, ly];
+          break;
+        }
+      }
+      if (!chosen) {
+        const clampedX = Math.max(boxX + 4, Math.min(boxX + boxW - tw - 4, px + offX));
+        const clampedY = Math.max(boxY + pFontPx * 0.6 + 2, Math.min(boxY + boxH - pFontPx * 0.6 - 2, py + offY));
+        chosen = [clampedX, clampedY];
+      }
+      placed.push({ x: chosen[0], y: chosen[1] - pFontPx * 0.5, w: tw, h: pFontPx + 1 });
+      ctx.lineWidth = isLarge ? 3.0 : 2.2;
+      ctx.strokeStyle = "rgba(1, 7, 12, 0.92)";
+      ctx.strokeText(pLabel, chosen[0], chosen[1]);
+      ctx.fillStyle = ringCol;
+      ctx.fillText(pLabel, chosen[0], chosen[1]);
+      ctx.restore();
+    }
+  }
+
   labelCandidates.sort((a, b) => (b.isHeadline ? 1 : 0) - (a.isHeadline ? 1 : 0) || (a.mag - b.mag));
   ctx.font = `400 ${starFontPx}px "EB Garamond", Georgia, serif`;
   ctx.textAlign = "left";
@@ -1358,17 +1443,12 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   }
 
   // Perimeter RA/Dec coordinate ticks & genuine Stearns coordinate labels along top & left neatlines!
-  const centerRaDeg = explicitCenterRa ?? (((Math.atan2(basis.c[1], basis.c[0]) * 180) / Math.PI) % 360 + 360) % 360;
-  const centerDecDeg = explicitCenterDec ?? (Math.asin(Math.max(-1, Math.min(1, basis.c[2]))) * 180 / Math.PI);
-  const isHighDec = Math.abs(centerDecDeg) > 75.0;
-  const cosDec = Math.cos(centerDecDeg * DEG2RAD);
-
+  // Always use exact inverse gnomonic projection at all declinations (eliminates mid-dec cos(dec) RA drift & polar fallback errors).
   ctx.strokeStyle = pal.rimOuter;
   ctx.lineWidth = isLarge ? 0.85 : 0.65;
   ctx.font = `400 ${isLarge ? 11 : (isMini ? 6.8 : 8)}px "EB Garamond", Georgia, serif`;
   ctx.fillStyle = pal.scaleInk;
   ctx.beginPath();
-  const raTickCount = isMini ? 2 : 3;
   const dyTopDeg = (cy - boxY) / pxPerDeg;
   for (let i = 1; i <= raTickCount; i++) {
     const frac = i / (raTickCount + 1);
@@ -1376,19 +1456,14 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
     const dxDeg = (tx - cx) / pxPerDeg;
 
     let raDegTick = null;
-    if (isHighDec) {
-      // Exact inverse gnomonic projection avoids cos(dec) polar distortion for |dec| > 75°
-      const xe = -dxDeg * DEG2RAD;
-      const yn = dyTopDeg * DEG2RAD;
-      const vx = basis.c[0] + xe * basis.e[0] + yn * basis.n[0];
-      const vy = basis.c[1] + xe * basis.e[1] + yn * basis.n[1];
-      const vz = basis.c[2] + xe * basis.e[2] + yn * basis.n[2];
-      const eqTick = j2000VecToEquatorial([vx, vy, vz]);
-      if (eqTick && Math.abs(eqTick.decDeg) < 89.2) {
-        raDegTick = ((eqTick.raDeg % 360) + 360) % 360;
-      }
-    } else if (cosDec > 1e-4) {
-      raDegTick = (((centerRaDeg - dxDeg / cosDec) % 360) + 360) % 360;
+    const xe = -dxDeg * DEG2RAD;
+    const yn = dyTopDeg * DEG2RAD;
+    const vx = basis.c[0] + xe * basis.e[0] + yn * basis.n[0];
+    const vy = basis.c[1] + xe * basis.e[1] + yn * basis.n[1];
+    const vz = basis.c[2] + xe * basis.e[2] + yn * basis.n[2];
+    const eqTick = j2000VecToEquatorial([vx, vy, vz]);
+    if (eqTick && Math.abs(eqTick.decDeg) < 89.2) {
+      raDegTick = ((eqTick.raDeg % 360) + 360) % 360;
     }
 
     ctx.moveTo(tx, boxY); ctx.lineTo(tx, boxY + (isLarge ? 5 : 3));
@@ -1403,23 +1478,19 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
       ctx.fillText(`${rh}h${String(rm).padStart(2, "0")}`, tx, boxY - (isLarge ? 4 : 2));
     }
   }
-  const decTickCount = isLarge ? 3 : 2;
   const dxLeftDeg = (boxX - cx) / pxPerDeg;
   for (let j = 1; j <= decTickCount; j++) {
     const frac = j / (decTickCount + 1);
     const ty = boxY + boxH * frac;
     const dyDeg = (cy - ty) / pxPerDeg;
-    let rawDec = centerDecDeg + dyDeg;
-    if (isHighDec || basis.isPolarFallback) {
-      const xe = -dxLeftDeg * DEG2RAD;
-      const yn = dyDeg * DEG2RAD;
-      const vx = basis.c[0] + xe * basis.e[0] + yn * basis.n[0];
-      const vy = basis.c[1] + xe * basis.e[1] + yn * basis.n[1];
-      const vz = basis.c[2] + xe * basis.e[2] + yn * basis.n[2];
-      const eqTick = j2000VecToEquatorial([vx, vy, vz]);
-      if (eqTick) rawDec = eqTick.decDeg;
-    }
-    if (rawDec < -90.0 || rawDec > 90.0) continue; // Never print impossible declinations past ±90° pole
+    const xe = -dxLeftDeg * DEG2RAD;
+    const yn = dyDeg * DEG2RAD;
+    const vx = basis.c[0] + xe * basis.e[0] + yn * basis.n[0];
+    const vy = basis.c[1] + xe * basis.e[1] + yn * basis.n[1];
+    const vz = basis.c[2] + xe * basis.e[2] + yn * basis.n[2];
+    const eqTick = j2000VecToEquatorial([vx, vy, vz]);
+    const rawDec = eqTick ? eqTick.decDeg : null;
+    if (rawDec === null || rawDec < -90.0 || rawDec > 90.0) continue; // Never print impossible declinations past ±90° pole
 
     ctx.moveTo(boxX, ty); ctx.lineTo(boxX + (isLarge ? 5 : 3), ty);
     ctx.moveTo(boxX + boxW, ty); ctx.lineTo(boxX + boxW - (isLarge ? 5 : 3), ty);

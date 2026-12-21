@@ -300,11 +300,14 @@ export function createSkySightController({
   getPreset = () => DEFAULT_PRESET_ID,
   getSkyVeilMode = () => "figures",
   applyLocationProfile = null,
+  refreshLiveSky = null,
   onInspectEntity = null,
   onModeChange = null,
   onCloseTransientUi = null,
   soundEngine = null,
 } = {}) {
+  const LIVE_SKY_REFRESH_MS = 15000;
+  let liveSkyRefreshTimer = null;
   const resolver = createSkyTargetResolver({ catalogs });
   const sensors = createSkySightSensors({
     useSimulatedAim: false,
@@ -1317,6 +1320,8 @@ export function createSkySightController({
     }
     lastDomeAzDeg = nextAzDeg;
 
+    const veil = getSkyVeilMode?.() || "figures";
+    const hideConVeil = veil === "stars" || veil === "planets";
     const resolved = sky?.skyMatrix
       ? resolver.resolve({
           azDeg: orient.azDeg,
@@ -1325,6 +1330,7 @@ export function createSkySightController({
           skyMatrix: sky.skyMatrix,
           aboveHorizonOnly: true,
           hideSun: sky.showSun === false || Boolean(sky.hideSun),
+          includeConstellations: !hideConVeil,
         })
       : null;
 
@@ -1340,8 +1346,6 @@ export function createSkySightController({
       domeTarget = resolved;
     }
 
-    const veil = getSkyVeilMode?.() || "figures";
-    const hideConVeil = veil === "stars" || veil === "planets";
     const hoveredEntityIdx =
       domeTarget?.kind === "planet"
         ? domeTarget.entityIndex
@@ -1405,6 +1409,42 @@ export function createSkySightController({
     if (modeRafId !== null && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(modeRafId);
       modeRafId = null;
+    }
+  }
+
+  function startLiveSkyRefresh() {
+    if (liveSkyRefreshTimer !== null || typeof refreshLiveSky !== "function") return;
+    liveSkyRefreshTimer = setInterval(() => {
+      if (!active) {
+        stopLiveSkyRefresh();
+        return;
+      }
+      const applyRefreshedSky = (maybeSky) => {
+        if (!active) return;
+        const nextSky = maybeSky && typeof maybeSky === "object" && "skyMatrix" in maybeSky
+          ? maybeSky
+          : getSkyState?.();
+        if (nextSky) {
+          handleSkyStateUpdate(nextSky);
+        }
+      };
+      try {
+        const res = refreshLiveSky();
+        if (res && typeof res.then === "function") {
+          res.then(applyRefreshedSky).catch(() => {});
+        } else {
+          applyRefreshedSky(res);
+        }
+      } catch {
+        // Keep live Sky Sight session resilient if refresh callback throws transiently
+      }
+    }, LIVE_SKY_REFRESH_MS);
+  }
+
+  function stopLiveSkyRefresh() {
+    if (liveSkyRefreshTimer !== null) {
+      clearInterval(liveSkyRefreshTimer);
+      liveSkyRefreshTimer = null;
     }
   }
 
@@ -1616,6 +1656,7 @@ export function createSkySightController({
     }
 
     startModeLoop();
+    startLiveSkyRefresh();
     sensors.triggerHaptic("mode");
     soundEngine?.play?.("tarotEnter");
     syncUiState();
@@ -1634,6 +1675,7 @@ export function createSkySightController({
     }
     calStatusFeedback = "";
     stopModeLoop();
+    stopLiveSkyRefresh();
     sensors.stopOrientation();
     sensors.stopCamera();
 
@@ -1771,6 +1813,7 @@ export function createSkySightController({
   }
 
   function dispose() {
+    stopLiveSkyRefresh();
     exit({ restore: false });
     sensors.dispose();
     if (hudEl) {

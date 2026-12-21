@@ -13,6 +13,7 @@ import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
+const OUTER_PLANET_NAMES = new Set(["Uranus", "Neptune", "Pluto"]);
 
 const COMPASS_16 = Object.freeze([
   "N", "NNE", "NE", "ENE",
@@ -463,6 +464,7 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
     skyMatrix = null,
     catalogs: overrideCatalogs = null,
     includePlanets = true,
+    includeOuterPlanets = false,
     includeStars = true,
     includeConstellations = true,
     planetRadiusDeg = 4.8,
@@ -492,6 +494,7 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
     }
 
     const skipHiddenSun = Boolean(hideSun || skyState?.hideSun || skyState?.showSun === false);
+    const skipOuterPlanets = !skyState?.showOuterPlanets && !includeOuterPlanets;
 
     // 1. Solar System bodies (highest priority: Sun, Moon, Mercury..Neptune, Pluto)
     if (includePlanets && skyState) {
@@ -511,10 +514,13 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
         const body = bodies[i];
         if (!body || !body.name) continue;
         if (body.name === "Sun" && skipHiddenSun) continue;
+        if (OUTER_PLANET_NAMES.has(body.name) && skipOuterPlanets) continue;
 
         let bodyEnu = null;
         let bAz = toFiniteNumberOrNull(body.azDeg);
-        let bAlt = toFiniteNumberOrNull(body.altDeg);
+        const rawAlt = toFiniteNumberOrNull(body.altDeg);
+        const refrAlt = toFiniteNumberOrNull(body.refractedAltDeg);
+        let bAlt = rawAlt !== null && rawAlt > -2 ? (refrAlt ?? rawAlt) : (rawAlt ?? refrAlt);
 
         if (bAz !== null && bAlt !== null) {
           bodyEnu = azAltToEnu(bAz, bAlt);
@@ -645,7 +651,7 @@ export function createSkyTargetResolver({ catalogs = null } = {}) {
     }
 
     // 3. Constellations within `constellationRadiusDeg` (default 7.5°) via engraved strokes + asterism + angularRadius fallback
-    if (includeConstellations && idx.constellations.length > 0) {
+    if (includeConstellations !== false && idx.constellations.length > 0) {
       const cosStrokeMax = Math.cos(clamp(constellationRadiusDeg, 0.1, 45) * DEG2RAD);
       let bestCon = null;
       let bestMatchCos = -2;

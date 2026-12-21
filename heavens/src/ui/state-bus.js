@@ -687,10 +687,70 @@ export function createHeavensStateBus(initialState = {}) {
     }
   }
 
+  function isChartAngleTarget(tgt) {
+    if (!tgt || typeof tgt !== "object") return false;
+    const raw = `${tgt.id || ""} ${tgt.name || ""}`.toLowerCase();
+    return /\b(asc|ascendant|rising|dsc|descendant|mc|midheaven|medium\s+coeli|ic|imum\s+coeli)\b/.test(raw);
+  }
+
+  function clearStaleNatalStateOnProfileChange() {
+    const tgt = state.selectedTarget;
+    const timeUnknown = isTimeUnknownState(state);
+    const shouldDropTarget = Boolean(
+      tgt && (tgt.kind === "natal" || (timeUnknown && isChartAngleTarget(tgt)))
+    );
+    if (shouldDropTarget) {
+      state.selectedTarget = null;
+      if (state.surfaces?.outerCollar) {
+        state.surfaces.outerCollar.activeBody = null;
+      }
+      if (state.surfaces?.focusPin) {
+        state.surfaces.focusPin = {
+          syncedRevision: state.revision,
+          visible: false,
+          label: "",
+          wedgeCount: 0,
+          wedgeSigns: [],
+        };
+      }
+    } else if (state.surfaces?.outerCollar?.activeBody) {
+      const rawBody = String(state.surfaces.outerCollar.activeBody).toLowerCase();
+      if (rawBody.includes("natal") || (timeUnknown && /\b(asc|ascendant|rising|dsc|descendant|mc|midheaven|medium\s+coeli|ic|imum\s+coeli)\b/.test(rawBody))) {
+        state.surfaces.outerCollar.activeBody = null;
+      }
+    }
+    const cs = state.compassState;
+    const hasNatalCompassAnchor = Boolean(
+      cs?.anchorA?.isNatal ||
+      cs?.anchorB?.isNatal ||
+      cs?.anchorA?.kind === "natal" ||
+      cs?.anchorB?.kind === "natal"
+    );
+    if (hasNatalCompassAnchor) {
+      state.compassState = sanitizeCompassState({ active: false });
+    }
+  }
+
   function enforceNoonChartHonesty() {
     if (isTimeUnknownState(state)) {
       if (state.selectedTarget) {
-        state.selectedTarget.houseNum = null;
+        if (isChartAngleTarget(state.selectedTarget)) {
+          state.selectedTarget = null;
+          if (state.surfaces?.outerCollar) {
+            state.surfaces.outerCollar.activeBody = null;
+          }
+          if (state.surfaces?.focusPin) {
+            state.surfaces.focusPin = {
+              syncedRevision: state.revision,
+              visible: false,
+              label: "",
+              wedgeCount: 0,
+              wedgeSigns: [],
+            };
+          }
+        } else {
+          state.selectedTarget.houseNum = null;
+        }
       }
       state.surfaces.outerCollar.activeHouse = null;
       state.surfaces.sidePanel.timeUnknown = true;
@@ -846,6 +906,7 @@ export function createHeavensStateBus(initialState = {}) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
           state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
+        clearStaleNatalStateOnProfileChange();
         break;
       }
 
@@ -870,6 +931,7 @@ export function createHeavensStateBus(initialState = {}) {
           state.observationDate = sanitizeObservationDate(p.observationDate);
           state.chronometer = { ...state.chronometer, isoUtc: state.observationDate };
         }
+        clearStaleNatalStateOnProfileChange();
         break;
       }
 

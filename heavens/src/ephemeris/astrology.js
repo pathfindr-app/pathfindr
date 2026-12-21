@@ -83,8 +83,8 @@ export const SHOWCASE_PERSONAS = Object.freeze({
     lonDeg: -73.9442,
     dateStr: "1992-03-28",
     timeStr: "19:20:00",
-    tzOffsetStr: "-04:00",
-    tzLabel: "EDT",
+    tzOffsetStr: "-05:00",
+    tzLabel: "EST",
     ianaTz: "America/New_York",
     timeUnknown: false,
   }),
@@ -591,6 +591,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
       lon: p.eclLonDeg,
       entityIndex: p.entityIndex,
       conEntityIndex: p.constellationEntityIndex,
+      isRetrograde: Boolean(p.isRetrograde),
     })),
     ...(risingSign
       ? [{
@@ -601,6 +602,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           lon: risingSign.eclLonDeg,
           entityIndex: null,
           conEntityIndex: risingSign.entityIndex,
+          isRetrograde: false,
         }]
       : []),
     ...(mcSign
@@ -612,6 +614,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           lon: mcSign.eclLonDeg,
           entityIndex: null,
           conEntityIndex: mcSign.entityIndex,
+          isRetrograde: false,
         }]
       : []),
   ];
@@ -647,6 +650,11 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
             natalDegFormatted: b.degFormatted,
             entityIndexA: a.entityIndex,
             entityIndexB: b.entityIndex,
+            transitEntityId: a.entityIndex ?? null,
+            natalEntityId: b.entityIndex ?? null,
+            bodyARx: Boolean(a.isRetrograde),
+            bodyBRx: Boolean(b.isRetrograde),
+            isRetrograde: Boolean(a.isRetrograde),
             conEntityIndexA: a.conEntityIndex,
             conEntityIndexB: b.conEntityIndex,
             aspectName: asp.name,

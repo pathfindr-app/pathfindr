@@ -316,7 +316,7 @@ export function buildUnifiedMerchModel({
 
   const dateTimeLine = formatDateTimeLine(dateStr, timeStr, tzLabel, exactTimeActive);
   const coordsLine = formatDmsCoordPair(location?.latDeg, location?.lonDeg);
-  const lstLine = exactTimeActive ? formatLstLabel(skyState?.lstDeg) : "";
+  const lstLine = exactTimeActive ? formatLstLabel(skyState?.timeState?.lstDeg ?? skyState?.lstDeg) : "";
   const romanEpoch = formatRomanEpochDate(dateStr);
 
   // Build 12 canonical natal cells (Sun, Moon, Asc/South Node, North Node, Mercury..Pluto)
@@ -519,6 +519,134 @@ function drawDiamond(ctx, cx, cy, r, fillStyle) {
   ctx.closePath();
   ctx.fillStyle = fillStyle;
   ctx.fill();
+  ctx.restore();
+}
+
+// =========================================================================
+// CANONICAL ZODIAC CONSTELLATION VECTOR ENGRAVINGS (1850 ASA SMITH SANCTUM)
+// =========================================================================
+let _zodiacSanctumData = null;
+let _zodiacSanctumPromise = null;
+
+export function preloadZodiacSanctumVectors(url = "/prints/data/zodiac-sanctum-vectors.json") {
+  if (_zodiacSanctumData) return Promise.resolve(_zodiacSanctumData);
+  if (_zodiacSanctumPromise) return _zodiacSanctumPromise;
+  if (typeof fetch !== "function") return Promise.resolve(null);
+  _zodiacSanctumPromise = fetch(url)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((doc) => {
+      if (doc && doc.signs) _zodiacSanctumData = doc.signs;
+      return _zodiacSanctumData;
+    })
+    .catch(() => null);
+  return _zodiacSanctumPromise;
+}
+
+export function getLoadedZodiacSanctumVectors() {
+  return _zodiacSanctumData;
+}
+
+function drawTierStar(ctx, cx, cy, tier, rOuter, fillStyle) {
+  ctx.save();
+  ctx.fillStyle = fillStyle;
+  ctx.beginPath();
+  if (tier === 1) {
+    for (let i = 0; i < 16; i++) {
+      const ang = -Math.PI * 0.5 + (i * Math.PI) / 8;
+      const r = i % 2 === 0 ? (((i >> 1) % 2 === 0) ? rOuter : rOuter * 0.72) : rOuter * 0.30;
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+  } else if (tier === 2) {
+    for (let i = 0; i < 12; i++) {
+      const ang = -Math.PI * 0.5 + (i * Math.PI) / 6;
+      const r = i % 2 === 0 ? rOuter : rOuter * 0.29;
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+  } else if (tier === 3) {
+    for (let i = 0; i < 8; i++) {
+      const ang = -Math.PI * 0.5 + (i * Math.PI) / 4;
+      const r = i % 2 === 0 ? rOuter : rOuter * 0.28;
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+  } else {
+    ctx.arc(cx, cy, Math.max(2.5, rOuter * 0.55), 0, Math.PI * 2);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawConstellationSanctum(ctx, signName, cx, cy, radius, { hi, main, rule }) {
+  const map = _zodiacSanctumData;
+  const key = String(signName || "Cancer").trim();
+  const entry = map && (map[key] || map[Object.keys(map).find((k) => k.toLowerCase() === key.toLowerCase())]);
+
+  if (!entry || !Array.isArray(entry.strokes) || entry.strokes.length === 0) {
+    drawFourPointStar(ctx, cx, cy, radius * 0.42, radius * 0.11, hi);
+    drawFourPointStar(ctx, cx, cy, radius * 0.22, radius * 0.06, main);
+    return;
+  }
+
+  const artScale = radius * 0.78;
+  const toX = (nx) => cx + nx * artScale;
+  const toY = (ny) => cy + ny * artScale;
+  const tierR = { 1: 26, 2: 20, 3: 14.5, 4: 9.5, 5: 6.0 };
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.94, 0, Math.PI * 2);
+  ctx.clip();
+
+  // 1. Copperplate constellation figure strokes (secondary hatching first, primary contours on top)
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const pass of [0, 1]) {
+    ctx.strokeStyle = pass === 1 ? main : rule;
+    ctx.lineWidth = pass === 1 ? 5.2 : 3.4;
+    ctx.beginPath();
+    for (const st of entry.strokes) {
+      if ((st.p ? 1 : 0) !== pass || !st.pts || st.pts.length < 2) continue;
+      ctx.moveTo(toX(st.pts[0][0]), toY(st.pts[0][1]));
+      for (let i = 1; i < st.pts.length; i++) {
+        ctx.lineTo(toX(st.pts[i][0]), toY(st.pts[i][1]));
+      }
+    }
+    ctx.stroke();
+  }
+
+  // 2. Clean knockout halo behind Tier 1-3 stars so engraving lines never cut across bright stars
+  const stars = Array.isArray(entry.stars) ? entry.stars : [];
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  for (const st of stars) {
+    const [nx, ny, tier] = st;
+    if (tier <= 3) {
+      const r = (tierR[tier] || 14) * 0.78;
+      ctx.beginPath();
+      ctx.arc(toX(nx), toY(ny), r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 3. Defining 5-tier constellation stars
+  const sortedStars = [...stars].sort((a, b) => (b[3] || 5) - (a[3] || 5));
+  for (const st of sortedStars) {
+    const [nx, ny, tier, mag] = st;
+    let r = tierR[tier] || 7;
+    if (tier === 2) r *= mag < 1.75 ? 1.08 : 0.94;
+    drawTierStar(ctx, toX(nx), toY(ny), tier, r, tier <= 2 ? hi : main);
+  }
+
   ctx.restore();
 }
 
@@ -929,23 +1057,13 @@ export function renderEsotericMagicSquareCanvas(model, {
     ctx.setLineDash([]);
   }
 
-  // Sun-Sign Sanctum Emblem
-  ctx.fillStyle = hi;
-  ctx.font = '400 198px "EB Garamond", Georgia, serif';
-  ctx.fillText(asTextGlyph(model?.sunGlyph || "☉"), scx, scy - 52);
-
-  ctx.fillStyle = main;
-  ctx.font = '500 60px "EB Garamond", Georgia, serif';
-  ctx.fillText(String(model?.sunSign || "SOL").toUpperCase(), scx, scy + 114);
-
-  if (model?.moonSign) {
-    ctx.fillStyle = rule;
-    ctx.font = '400 36px "EB Garamond", Georgia, serif';
-    const sub = model.risingSign
-      ? `☽ ${model.moonSign.toUpperCase()}  ·  ASC ${model.risingSign.toUpperCase()}`
-      : `☽ ${model.moonSign.toUpperCase()} MOON`;
-    ctx.fillText(sub, scx, scy + 186, sSize * 0.72);
-  }
+  // Central 2×2 Sanctum — Pure Canonical 1850 Constellation Vector Engraving + Defining Stars
+  // (No zodiac text or symbol glyph — clean, mysterious copperplate constellation artwork!)
+  drawConstellationSanctum(ctx, model?.sunSign, scx, scy, sSize * 0.405, {
+    hi,
+    main,
+    rule,
+  });
 
   // 12 outer ring placements (top 4, right 2, bottom 4, left 2)
   const slots = [
@@ -1265,7 +1383,7 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   drawFourPointStar(ctx, width / 2, crownDivY, 7 * s, 2.4 * s, borderHi);
 
   // Monumental Circular Sky Globe (chunkier ink boost for small-format cards!)
-  const footerReserve = Math.round((isTarot ? 286 : 256) * s);
+  const footerReserve = Math.round((isTarot ? 174 : 256) * s);
   const globeTop = crownDivY + Math.round(24 * s);
   const availH = Math.max(120, height - mInner - footerReserve - globeTop);
   const availW = width - mInner * 2 - Math.round(34 * s);
@@ -1300,63 +1418,70 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   ctx.arc(discCx, discCy, discDiam / 2 + 8 * s, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Bottom-Center Live Ephemeris & Date / Time / Coordinates Block
-  const footStart = height - mInner - footerReserve + Math.round(20 * s);
+  // Bottom-Center Footer
+  const footStart = height - mInner - footerReserve + Math.round(22 * s);
   ctx.strokeStyle = borderSoft;
   ctx.lineWidth = Math.max(1, 1.3 * s);
   ctx.beginPath();
-  ctx.moveTo(width * 0.16, footStart);
+  ctx.moveTo(width * 0.22, footStart);
   ctx.lineTo(width * 0.47, footStart);
   ctx.moveTo(width * 0.53, footStart);
-  ctx.lineTo(width * 0.84, footStart);
+  ctx.lineTo(width * 0.78, footStart);
   ctx.stroke();
   drawDiamond(ctx, width / 2, footStart, 5.5 * s, borderHi);
 
-  // Date & Time (large & unmistakable)
+  // Date & Time (large & unmistakable — matches the clean foil turntable video!)
   ctx.fillStyle = inkHi;
   ctx.font = `500 ${Math.round((isTarot ? 34 : 31) * s)}px "EB Garamond", Georgia, serif`;
-  ctx.fillText(model?.dateTimeLine || "", width / 2, footStart + Math.round(44 * s), width - mInner * 2 - 44 * s);
+  ctx.fillText(model?.dateTimeLine || "", width / 2, footStart + Math.round(52 * s), width - mInner * 2 - 44 * s);
 
-  // Coordinates & City (Noon-chart honesty: never print fabricated LST when time is unknown)
-  ctx.fillStyle = inkAccent;
-  ctx.font = `400 ${Math.round((isTarot ? 23 : 21) * s)}px "EB Garamond", Georgia, serif`;
-  const lstOrNoon = model?.useExactTime && !model?.timeUnknown
-    ? model?.lstLine
-    : "NOON CHART · TIME UNKNOWN";
-  const locMeta = [model?.coordsLine, lstOrNoon].filter(Boolean).join("   ·   ");
-  ctx.fillText(locMeta, width / 2, footStart + Math.round(84 * s), width - mInner * 2 - 44 * s);
-
-  // Live Centered Ephemeris Triad + Planetary Strip (ALWAYS present & live-updated!)
-  const ephY1 = footStart + Math.round(134 * s);
-  const triadParts = [];
-  if (model?.sunSign) triadParts.push(`${model.sunGlyph} SUN ${model.sunSign.toUpperCase()} ${model.cells?.[0]?.degLabel || ""}`.trim());
-  if (model?.moonSign) triadParts.push(`${model.moonGlyph} MOON ${model.moonSign.toUpperCase()} ${model.cells?.[1]?.degLabel || ""}`.trim());
-  if (model?.risingSign) triadParts.push(`ASC ${model.risingSign.toUpperCase()} ${model.cells?.[2]?.degLabel || ""}`.trim());
-
-  ctx.fillStyle = inkHi;
-  ctx.font = `500 ${Math.round((isTarot ? 26 : 24) * s)}px "EB Garamond", Georgia, serif`;
-  ctx.fillText(triadParts.join("   ·   "), width / 2, ephY1, width - mInner * 2 - 40 * s);
-
-  const personalRow = (model?.cells || [])
-    .filter((it) => ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].includes(it.body))
-    .map((it) => `${it.glyph} ${it.signGlyph} ${it.degLabel}${it.isRetrograde ? "℞" : ""}`)
-    .join("   ·   ");
-
-  if (personalRow) {
+  if (isTarot) {
+    // Clean, iconic 2-line Tarot footer: Date · Time + Coordinates (matching foil video!)
     ctx.fillStyle = inkAccent;
-    ctx.font = `400 ${Math.round((isTarot ? 22 : 20) * s)}px "EB Garamond", Georgia, serif`;
-    ctx.fillText(personalRow, width / 2, ephY1 + Math.round(38 * s), width - mInner * 2 - 40 * s);
-  }
+    ctx.font = `400 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
+    const coordLine = model?.coordsLine || model?.cityShort || "";
+    ctx.fillText(coordLine, width / 2, footStart + Math.round(98 * s), width - mInner * 2 - 44 * s);
+  } else {
+    // Full museum wall-print ephemeris ledger for large archival prints
+    ctx.fillStyle = inkAccent;
+    ctx.font = `400 ${Math.round(21 * s)}px "EB Garamond", Georgia, serif`;
+    const lstOrNoon = model?.useExactTime && !model?.timeUnknown
+      ? model?.lstLine
+      : "NOON CHART · TIME UNKNOWN";
+    const locMeta = [model?.coordsLine, lstOrNoon].filter(Boolean).join("   ·   ");
+    ctx.fillText(locMeta, width / 2, footStart + Math.round(88 * s), width - mInner * 2 - 44 * s);
 
-  const outerRow = (model?.cells || [])
-    .filter((it) => ["Uranus", "Neptune", "Pluto", "North Node"].includes(it.body))
-    .map((it) => `${it.glyph} ${it.signGlyph} ${it.degLabel}${it.isRetrograde ? "℞" : ""}`)
-    .join("   ·   ");
+    const ephY1 = footStart + Math.round(136 * s);
+    const triadParts = [];
+    if (model?.sunSign) triadParts.push(`${model.sunGlyph} SUN ${model.sunSign.toUpperCase()} ${model.cells?.[0]?.degLabel || ""}`.trim());
+    if (model?.moonSign) triadParts.push(`${model.moonGlyph} MOON ${model.moonSign.toUpperCase()} ${model.cells?.[1]?.degLabel || ""}`.trim());
+    if (model?.risingSign) triadParts.push(`ASC ${model.risingSign.toUpperCase()} ${model.cells?.[2]?.degLabel || ""}`.trim());
 
-  if (outerRow) {
-    ctx.fillStyle = borderSoft;
-    ctx.font = `400 ${Math.round((isTarot ? 20 : 18) * s)}px "EB Garamond", Georgia, serif`;
-    ctx.fillText(outerRow, width / 2, ephY1 + Math.round(72 * s), width - mInner * 2 - 40 * s);
+    ctx.fillStyle = inkHi;
+    ctx.font = `500 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
+    ctx.fillText(triadParts.join("   ·   "), width / 2, ephY1, width - mInner * 2 - 40 * s);
+
+    const personalRow = (model?.cells || [])
+      .filter((it) => ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].includes(it.body))
+      .map((it) => `${it.glyph} ${it.signGlyph} ${it.degLabel}${it.isRetrograde ? "℞" : ""}`)
+      .join("   ·   ");
+
+    if (personalRow) {
+      ctx.fillStyle = inkAccent;
+      ctx.font = `400 ${Math.round(20 * s)}px "EB Garamond", Georgia, serif`;
+      ctx.fillText(personalRow, width / 2, ephY1 + Math.round(38 * s), width - mInner * 2 - 40 * s);
+    }
+
+    const outerRow = (model?.cells || [])
+      .filter((it) => ["Uranus", "Neptune", "Pluto", "North Node"].includes(it.body))
+      .map((it) => `${it.glyph} ${it.signGlyph} ${it.degLabel}${it.isRetrograde ? "℞" : ""}`)
+      .join("   ·   ");
+
+    if (outerRow) {
+      ctx.fillStyle = borderSoft;
+      ctx.font = `400 ${Math.round(18 * s)}px "EB Garamond", Georgia, serif`;
+      ctx.fillText(outerRow, width / 2, ephY1 + Math.round(72 * s), width - mInner * 2 - 40 * s);
+    }
   }
 
   if (maxChars > 0) {
@@ -1519,9 +1644,9 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   const s = width / 2600; // matches `V6_COMPOSITION_SPEC` 2600px reference width!
 
   // 1. BIG Circular Sky Globe (fills ~91% of back print width -> sits right across shoulder blades!)
-  const discD = Math.round(2360 * s);
+  const discD = Math.round(2340 * s);
   const discCx = width / 2;
-  const discCy = Math.round(1340 * s);
+  const discCy = Math.round(1285 * s);
 
   const discCanvas = extractSkyDiscCanvas(plateImg, {
     diameter: Math.max(760, discD),
@@ -1547,8 +1672,8 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   ctx.stroke();
 
   // 2. Curved Arched Crown around upper-left & upper-right shoulders of the globe (enlarged for visibility!)
-  const archR = discD * 0.558;
-  const archFont = `500 ${Math.round(88 * s)}px "EB Garamond", Georgia, serif`;
+  const archR = discD * 0.556;
+  const archFont = `500 ${Math.round(84 * s)}px "EB Garamond", Georgia, serif`;
   const leftArchText = model?.coordsLine || model?.cityShort || "20° 48′ N · 156° 20′ W";
   const rightArchText = model?.dateTimeLine || "CELESTIAL SKY";
 
@@ -1566,13 +1691,13 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
     clockwise: true,
   });
 
-  // 3. Borderless Open-Rule EPHEMERIS NATALIS sitting directly underneath (zero box walls!)
-  const ephTopY = discCy + discD / 2 + Math.round(92 * s);
+  // 3. Borderless Open-Rule EPHEMERIS NATALIS sitting directly underneath (zero box walls, zero bottom clip!)
+  const ephTopY = discCy + discD / 2 + Math.round(74 * s);
   drawBorderlessEphemerisBlock(ctx, model, {
     x0: Math.round(170 * s),
     x1: width - Math.round(170 * s),
     topY: ephTopY,
-    scale: s * 1.18, // boosted ephemeris readability on cotton!
+    scale: s * 1.06,
     colors,
     compact: false,
   });

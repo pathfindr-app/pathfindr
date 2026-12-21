@@ -177,7 +177,7 @@ test("Matrix 1: All 5 Showcase Personas verify through Ephemeris + 5-Tier Truth 
       elementSum: 12,
       hemisphere: "Northern",
       timeUnknown: false,
-      tzOffsetStr: "-04:00",
+      tzOffsetStr: "-05:00", // 1992-03-28 America/New_York was EST (US DST began April 5, 1992)
     },
     soren: {
       sun: "Cancer",
@@ -920,12 +920,12 @@ test("Matrix 5: Brass Compass (Law 3), Tropical Scorpio 214° Precession Wedge, 
   for (const presetId of ["ASA_SMITH_1850", "ARCHIVAL_SUN"]) {
     const introHtml = renderTarotCardShellMarkup({ surface: "intro", presetId, mode: "local" });
     const inAppHtml = renderTarotCardShellMarkup({ surface: "in_app", presetId, mode: "local" });
-    assert.ok(introHtml.includes(">Enter the Sky<"), `${presetId}: intro CTA`);
+    assert.ok(introHtml.includes(">See Your Sky<"), `${presetId}: intro CTA`);
     assert.ok(inAppHtml.includes(">Return to Explorer<"), `${presetId}: in_app CTA`);
 
     const normalizedInApp = inAppHtml
       .replace('data-tarot-surface="in_app"', 'data-tarot-surface="intro"')
-      .replace(">Return to Explorer<", ">Enter the Sky<");
+      .replace(">Return to Explorer<", ">See Your Sky<");
     assert.strictEqual(
       normalizedInApp,
       introHtml,

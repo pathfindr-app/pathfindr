@@ -1971,6 +1971,20 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
     rxTip: ".agi-anim-rx-tip",
     rxBeadHalo: ".agi-anim-rx-bead-halo",
     rxBead: ".agi-anim-rx-bead",
+    rxGroupTransit: ".agi-retro-arc--transit",
+    rxTransitArc: ".agi-retro-arc--transit .agi-anim-rx-arc",
+    rxTransitTip: ".agi-retro-arc--transit .agi-anim-rx-tip",
+    rxTransitBeadHalo: ".agi-retro-arc--transit .agi-anim-rx-bead-halo",
+    rxTransitBead: ".agi-retro-arc--transit .agi-anim-rx-bead",
+    rxGroupNatal: ".agi-retro-arc--natal",
+    rxNatalArc: ".agi-retro-arc--natal .agi-anim-rx-arc",
+    rxNatalTip: ".agi-retro-arc--natal .agi-anim-rx-tip",
+    rxNatalBeadHalo: ".agi-retro-arc--natal .agi-anim-rx-bead-halo",
+    rxNatalBead: ".agi-retro-arc--natal .agi-anim-rx-bead",
+    peakGhost: ".agi-peak-ghost",
+    peakGhostArc: ".agi-peak-ghost path",
+    peakGhostTick: ".agi-peak-ghost line",
+    peakGhostDiamond: ".agi-peak-ghost polygon",
     stationRx: ".agi-anim-station-rx",
     stationDir: ".agi-anim-station-dir",
     badgeRing: ".agi-anim-badge-ring",
@@ -2074,6 +2088,12 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
   let nLon = baseNatalLon;
   let hasLiveTransitPlanet = false;
   let hasLiveNatalPlanet = false;
+  const isLuminaryKey = (rawName) => {
+    const nk = normalizeKey(rawName);
+    return nk === "sun" || nk === "moon";
+  };
+  let liveTransitIsRx = isRx && !isLuminaryKey(transitBody);
+  let liveNatalIsRx = Boolean(nodes.rxGroupNatal) && !isLuminaryKey(natalBody);
 
   const resolveLiveAngleLon = (bodyName, skyState) => {
     const nk = normalizeKey(bodyName);
@@ -2110,6 +2130,9 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         tLon = mod360(liveLon);
         hasLiveTransitPlanet = true;
       }
+      if (liveBody && typeof liveBody.isRetrograde === "boolean") {
+        liveTransitIsRx = Boolean(liveBody.isRetrograde) && !isLuminaryKey(transitBody);
+      }
     }
     if (natalIsLive && natalBody) {
       const liveBodyB = skyPlanets.find(
@@ -2122,6 +2145,9 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
       if (liveLonB !== null) {
         nLon = mod360(liveLonB);
         hasLiveNatalPlanet = true;
+      }
+      if (liveBodyB && typeof liveBodyB.isRetrograde === "boolean") {
+        liveNatalIsRx = Boolean(liveBodyB.isRetrograde) && !isLuminaryKey(natalBody);
       }
     }
   }
@@ -2328,34 +2354,99 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
       }
     }
 
-    // Optional cinnabar retrograde curved back-arrow & gliding bead on retrograde aspect wheels
-    if (isRx) {
-      if (nodes.rxArc || nodes.rxTip) {
-        const rxEndLon = mod360(tLon - 16);
-        if (nodes.rxArc) {
-          nodes.rxArc.setAttribute("d", zodiacArcPath(CX, CY, R_TRANSIT, mod360(tLon - 4), rxEndLon, effAnchorLon, false));
+    // Live-sync upcoming exact peak longitude ghost marker (.agi-peak-ghost) on every scrub/rotation tick
+    if (nodes.peakGhost) {
+      const peakLon = toFiniteNumberOrNull(nodes.peakGhost.getAttribute?.("data-peak-lon"));
+      if (peakLon !== null && shortestArcDeg(tLon, peakLon) > 0.3) {
+        const pLon = mod360(peakLon);
+        const pPt = lonToPoint(CX, CY, R_TRANSIT, pLon, effAnchorLon);
+        const pRimIn = lonToPoint(CX, CY, R_TICK_IN + 0.6, pLon, effAnchorLon);
+        const pRimOut = lonToPoint(CX, CY, R_ZOD_IN, pLon, effAnchorLon);
+        const peakDelta = shortestSignedDeltaDeg(tLon, pLon);
+        const peakArc = zodiacArcPath(CX, CY, R_TRANSIT, tLon, pLon, effAnchorLon, peakDelta >= 0);
+        nodes.peakGhost.setAttribute("visibility", "visible");
+        nodes.peakGhost.setAttribute("opacity", "1");
+        if (nodes.peakGhostArc) nodes.peakGhostArc.setAttribute("d", peakArc);
+        if (nodes.peakGhostTick) {
+          setAttrs(nodes.peakGhostTick, {
+            x1: fmt(pRimIn.x),
+            y1: fmt(pRimIn.y),
+            x2: fmt(pRimOut.x),
+            y2: fmt(pRimOut.y),
+          });
         }
-        if (nodes.rxTip) {
-          const tip = lonToPoint(CX, CY, R_TRANSIT, rxEndLon, effAnchorLon);
-          const prev = lonToPoint(CX, CY, R_TRANSIT, mod360(rxEndLon + 3.2), effAnchorLon);
+        if (nodes.peakGhostDiamond) {
+          nodes.peakGhostDiamond.setAttribute(
+            "points",
+            `${fmt(pPt.x)},${fmt(pPt.y - 3.2)} ${fmt(pPt.x + 3.2)},${fmt(pPt.y)} ${fmt(pPt.x)},${fmt(pPt.y + 3.2)} ${fmt(pPt.x - 3.2)},${fmt(pPt.y)}`
+          );
+        }
+      } else {
+        nodes.peakGhost.setAttribute("visibility", "hidden");
+        nodes.peakGhost.setAttribute("opacity", "0");
+      }
+    }
+
+    // Optional cinnabar retrograde curved back-arrows & gliding beads for BOTH transit & natal/planet-B arcs
+    const syncRxArcGroup = (groupEl, arcEl, tipEl, beadEl, beadHaloEl, lon, radius, active) => {
+      if (!groupEl && !arcEl && !tipEl && !beadEl) return;
+      if (groupEl) {
+        groupEl.setAttribute("visibility", active ? "visible" : "hidden");
+        groupEl.setAttribute("opacity", active ? "1" : "0");
+      }
+      if (!active) return;
+      if (arcEl || tipEl) {
+        const rxEndLon = mod360(lon - 16);
+        if (arcEl) {
+          arcEl.setAttribute("d", zodiacArcPath(CX, CY, radius, mod360(lon - 4), rxEndLon, effAnchorLon, false));
+        }
+        if (tipEl) {
+          const tip = lonToPoint(CX, CY, radius, rxEndLon, effAnchorLon);
+          const prev = lonToPoint(CX, CY, radius, mod360(rxEndLon + 3.2), effAnchorLon);
           const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
           const w1 = { x: tip.x - 4.4 * Math.cos(ang - 0.52), y: tip.y - 4.4 * Math.sin(ang - 0.52) };
           const w2 = { x: tip.x - 4.4 * Math.cos(ang + 0.52), y: tip.y - 4.4 * Math.sin(ang + 0.52) };
-          nodes.rxTip.setAttribute("points", `${fmt(w1.x)},${fmt(w1.y)} ${fmt(tip.x)},${fmt(tip.y)} ${fmt(w2.x)},${fmt(w2.y)}`);
+          tipEl.setAttribute("points", `${fmt(w1.x)},${fmt(w1.y)} ${fmt(tip.x)},${fmt(tip.y)} ${fmt(w2.x)},${fmt(w2.y)}`);
         }
       }
-      if (nodes.rxBead) {
+      if (beadEl) {
         const rxSync = resolveRetrogradeSyncParams(syncCtx);
         const beadU = rxSync.progress;
-        // Shuttle cleanly from tLon-4° back to tLon-16° during retrograde phase
+        // Shuttle cleanly from lon-4° back to lon-16° during retrograde phase
         const arcFrac = beadU < rxSync.rxU
           ? 0.08
           : (beadU <= rxSync.dirU ? (beadU - rxSync.rxU) / Math.max(0.05, rxSync.dirU - rxSync.rxU) : 1.0 - (beadU - rxSync.dirU) / Math.max(0.05, 1.0 - rxSync.dirU) * 0.35);
-        const bLon = mod360(tLon - 4 - arcFrac * 12);
-        const bPt = lonToPoint(CX, CY, R_TRANSIT, bLon, effAnchorLon);
-        setAttrs(nodes.rxBead, { cx: fmt(bPt.x), cy: fmt(bPt.y) });
-        setAttrs(nodes.rxBeadHalo, { cx: fmt(bPt.x), cy: fmt(bPt.y), r: fmt(4.0 + 1.4 * Math.abs(breathR)) });
+        const bLon = mod360(lon - 4 - arcFrac * 12);
+        const bPt = lonToPoint(CX, CY, radius, bLon, effAnchorLon);
+        setAttrs(beadEl, { cx: fmt(bPt.x), cy: fmt(bPt.y) });
+        setAttrs(beadHaloEl, { cx: fmt(bPt.x), cy: fmt(bPt.y), r: fmt(4.0 + 1.4 * Math.abs(breathR)) });
       }
+    };
+
+    const hasExplicitRxGroups = Boolean(nodes.rxGroupTransit || nodes.rxGroupNatal);
+    if (hasExplicitRxGroups) {
+      syncRxArcGroup(
+        nodes.rxGroupTransit,
+        nodes.rxTransitArc,
+        nodes.rxTransitTip,
+        nodes.rxTransitBead,
+        nodes.rxTransitBeadHalo,
+        tLon,
+        R_TRANSIT,
+        liveTransitIsRx
+      );
+      syncRxArcGroup(
+        nodes.rxGroupNatal,
+        nodes.rxNatalArc,
+        nodes.rxNatalTip,
+        nodes.rxNatalBead,
+        nodes.rxNatalBeadHalo,
+        nLon,
+        R_NATAL,
+        liveNatalIsRx
+      );
+    } else if (liveTransitIsRx) {
+      syncRxArcGroup(null, nodes.rxArc, nodes.rxTip, nodes.rxBead, nodes.rxBeadHalo, tLon, R_TRANSIT, true);
     }
     return;
   }
@@ -2405,6 +2496,13 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
       setAttrs(nodes.transitCore, { cx: fmt(curPt.x), cy: fmt(curPt.y), fill: liveAccent, opacity: nodeOp.toFixed(3) });
 
       updateCalloutLeader(nodes.calloutTransit, nodes.calloutTransitLeader, nodes.calloutTransitRimDot, tLon, effAnchorLon, CX, CY);
+      if (nodes.calloutTransitLabel && hasLiveTransitPlanet && transitBody) {
+        const tZodLive = zodiacFromLon(tLon);
+        const nextTransitTxt = `${shortBodyName(transitBody, "Body")} \u00b7 ${tZodLive.deg}\u00b0 ${tZodLive.abbr}`;
+        if (nodes.calloutTransitLabel.textContent !== nextTransitTxt) {
+          nodes.calloutTransitLabel.textContent = nextTransitTxt;
+        }
+      }
 
       if (nodes.sector) {
         nodes.sector.setAttribute("opacity", (0.64 + 0.22 * pulse).toFixed(3));
@@ -2446,9 +2544,12 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         ? (toFiniteNumberOrNull(demo.lockT) ?? easeOutCubic((tSec - 1.546) / 0.36))
         : 1.0;
 
-      const degInSign = signStart !== null ? mod360(tLon - signStart) : (tLon % 30);
+      const effSignStart = hasLiveTransitPlanet
+        ? Math.floor(mod360(tLon) / 30) * 30
+        : (signStart !== null ? signStart : Math.floor(mod360(tLon) / 30) * 30);
+      const degInSign = mod360(tLon - effSignStart);
       const curDeg = Math.max(0.2, degInSign * sweepFrac);
-      const curLon = signStart !== null ? mod360(signStart + curDeg) : tLon;
+      const curLon = mod360(effSignStart + curDeg);
       const curPt = lonToPoint(CX, CY, 66.5, curLon, effAnchorLon);
       const pRim = lonToPoint(CX, CY, R_ZOD_IN, curLon, effAnchorLon);
       const pTick = lonToPoint(CX, CY, R_TICK_IN, curLon, effAnchorLon);
@@ -2457,8 +2558,8 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
       const wave = (tSec * 0.56) % 1.0;
 
       if (nodes.singleSweep) {
-        if (curDeg > 0.35 && signStart !== null) {
-          nodes.singleSweep.setAttribute("d", zodiacArcPath(CX, CY, 66.5, signStart, curLon, effAnchorLon, true));
+        if (curDeg > 0.35 && effSignStart !== null) {
+          nodes.singleSweep.setAttribute("d", zodiacArcPath(CX, CY, 66.5, effSignStart, curLon, effAnchorLon, true));
           nodes.singleSweep.setAttribute("stroke-opacity", (0.72 + 0.22 * breath).toFixed(3));
         } else {
           nodes.singleSweep.setAttribute("d", "");
@@ -2484,6 +2585,13 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
       setAttrs(nodes.transitCore, { cx: fmt(curPt.x), cy: fmt(curPt.y) });
 
       updateCalloutLeader(nodes.calloutTransit, nodes.calloutTransitLeader, nodes.calloutTransitRimDot, tLon, effAnchorLon, CX, CY);
+      if (nodes.calloutTransitLabel && hasLiveTransitPlanet && transitBody) {
+        const tZodLive = zodiacFromLon(tLon);
+        const nextTransitTxt = `${shortBodyName(transitBody, "Body")} \u00b7 ${tZodLive.deg}\u00b0 ${tZodLive.abbr}`;
+        if (nodes.calloutTransitLabel.textContent !== nextTransitTxt) {
+          nodes.calloutTransitLabel.textContent = nextTransitTxt;
+        }
+      }
 
       if (nodes.badgeRing) {
         const degRot = (tSec * 8.0) % 360;

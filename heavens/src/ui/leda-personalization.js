@@ -1200,7 +1200,13 @@ export function buildDailyLedaLesson({
       : `${topPlanet.toUpperCase()} ${topAspect.symbol} NATAL ${topNatalBody.toUpperCase()} · ${topAngle}\u00b0 (${topOrbText} ORB)`;
 
   const step2Portal = isTopRx
-    ? { kind: "retrograde", stepMode: "overtake" }
+    ? {
+        kind: "retrograde",
+        stepMode: "overtake",
+        planetName: topPlanet,
+        signName: topTransitSign,
+        isInferiorPlanet: /^(mercury|venus)$/i.test(String(topPlanet || "")),
+      }
     : isTopGentle
       ? { kind: "off" }
       : {
@@ -2286,7 +2292,13 @@ export function buildMonthlyLedaLesson({
             badge: `SLOW TIDE · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
           },
       portal: hasRxEvent
-        ? { kind: "retrograde", stepMode: alertIsStationRx ? "station_rx" : (alertIsStationDir ? "station_dir" : "overtake") }
+        ? {
+            kind: "retrograde",
+            stepMode: alertIsStationRx ? "station_rx" : (alertIsStationDir ? "station_dir" : "overtake"),
+            planetName: alertBody,
+            signName: alertSign,
+            isInferiorPlanet: /^(mercury|venus)$/i.test(String(alertBody || "")),
+          }
         : { kind: "planetary_pace", focus: "outer" },
       ...(m3RxStage ? { stage: { ...m3RxStage } } : {}),
     },

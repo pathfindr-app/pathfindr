@@ -19,7 +19,13 @@ import {
   getSignMeaning,
 } from "../data/esoteric-lexicon.js";
 import { eclipticLonToZodiac } from "../ephemeris/astrology.js";
-import { findIauConstellationForJ2000Vec, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import {
+  findIauConstellationForJ2000Vec,
+  j2000VecToEquatorial,
+  projectJ2000ToLiveAltAz,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
+import { computePluto } from "../ephemeris/ephemeris.js";
 
 export const ROMAN_NUMERALS = Object.freeze([
   "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
@@ -377,6 +383,18 @@ export function extractConstellationDetail(entityIndex, catalogs, skyState = nul
     }
   }
 
+  const rawBounds = catalogs?.meta?.boundaries || catalogs?.boundaries || [];
+  const targetIauLow = String(conMeta.iauCode || "").toLowerCase();
+  const boundaryPolygons = [];
+  for (const poly of rawBounds) {
+    if (!poly || !Array.isArray(poly.points) || poly.points.length < 3) continue;
+    const polyIauLow = String(poly.iauCode || "").toLowerCase();
+    const isSerpensAlias = targetIauLow === "ser" && (polyIauLow === "ser1" || polyIauLow === "ser2");
+    if (poly.conEntityIdx === entityIndex || (targetIauLow && (polyIauLow === targetIauLow || isSerpensAlias))) {
+      boundaryPolygons.push(poly.points);
+    }
+  }
+
   return {
     kind: "constellation",
     entityIndex,
@@ -384,6 +402,7 @@ export function extractConstellationDetail(entityIndex, catalogs, skyState = nul
     stars: conStars,
     asterismSegments,
     engravingPolylines,
+    boundaryPolygons,
     visibleStarCount: conStars.filter((s) => s.visibleNow).length,
   };
 }
@@ -395,6 +414,38 @@ export function extractTargetDetail(entityIndex, catalogs, skyState, natalChart)
     // Strict Heavens Law 3: IAU constellations are fixed astronomical sky regions, NEVER
     // tropical zodiac signs or natal placements (precession shifts tropical signs ~24° off IAU stars).
     const topNamed = conDetail.stars.filter((s) => s.hasProperName).slice(0, 3).map((s) => s.properName);
+    const liveHoriz = conDetail.meta.centroidJ2000 && skyState?.skyMatrix
+      ? projectJ2000ToLiveAltAz(conDetail.meta.centroidJ2000, skyState.skyMatrix)
+      : null;
+    const eqJ2000 = conDetail.meta.centroidJ2000
+      ? j2000VecToEquatorial(conDetail.meta.centroidJ2000)
+      : null;
+    const angRadDeg = toFiniteNumberOrNull(conDetail.meta.angularRadiusDeg);
+    const facts = [];
+    if (liveHoriz) {
+      facts.push({ key: "Altitude", val: `${liveHoriz.altDeg.toFixed(1)}\u00b0` });
+      facts.push({
+        key: "Azimuth",
+        val: `${liveHoriz.azDeg.toFixed(1)}\u00b0${liveHoriz.compassDir ? ` (${liveHoriz.compassDir})` : ""}`,
+      });
+      facts.push({
+        key: "Visibility",
+        val: liveHoriz.aboveHorizon
+          ? "Above horizon"
+          : (conDetail.visibleStarCount > 0 ? "Partially above horizon" : "Below horizon"),
+      });
+    } else {
+      facts.push({
+        key: "Visibility",
+        val: conDetail.visibleStarCount > 0 ? "Above horizon" : "Below horizon",
+      });
+    }
+    if (eqJ2000) {
+      facts.push({ key: "J2000 RA / Dec", val: `${eqJ2000.raFormatted} \u00b7 ${eqJ2000.decFormatted}` });
+    }
+    if (angRadDeg !== null) {
+      facts.push({ key: "Angular Span", val: `~${(angRadDeg * 2).toFixed(1)}\u00b0 (${angRadDeg.toFixed(1)}\u00b0 radius)` });
+    }
     const summaryBits = [
       `${conDetail.visibleStarCount} stars visible`,
       topNamed.length ? topNamed.join(", ") : `${conDetail.stars.length} cataloged`,
@@ -410,14 +461,20 @@ export function extractTargetDetail(entityIndex, catalogs, skyState, natalChart)
       natalLine: "",
       lore,
       summaryLine: summaryBits.join("  \u00b7  "),
-      facts: [],
+      facts,
     };
   }
 
   // Planets / Moon / Sun
   for (const [pName, pIdx] of Object.entries(ENTITY_SLOTS.PLANET_IDS)) {
     if (pIdx !== entityIndex) continue;
-    const body = (skyState?.planets || []).find((b) => b.name === pName) || null;
+    let body = (skyState?.planets || []).find((b) => b.name === pName) || null;
+    if (!body && pName === "Pluto" && skyState?.timeState) {
+      const safeLat = toFiniteNumberOrNull(skyState.latDeg ?? skyState.timeState?.latDeg);
+      if (safeLat !== null) {
+        body = computePluto(skyState.timeState, safeLat);
+      }
+    }
     const bodyEclLon = toFiniteNumberOrNull(body?.eclLonDeg);
     const bodyAltDeg = toFiniteNumberOrNull(body?.altDeg);
     const bodyAzDeg = toFiniteNumberOrNull(body?.azDeg);
@@ -663,6 +720,37 @@ export function createConstellationInspector({
       cx0 + (pt[0] - midX) * scale,
       cy0 - (pt[1] - midY) * scale,
     ];
+
+    const boundaryPolys = Array.isArray(detail.boundaryPolygons) ? detail.boundaryPolygons : [];
+    if (boundaryPolys.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = pal.gridLine;
+      ctx.lineWidth = 0.85;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (const pts of boundaryPolys) {
+        if (!Array.isArray(pts) || pts.length < 3) continue;
+        let started = false;
+        let firstPx = null;
+        for (let k = 0; k < pts.length; k++) {
+          const tp = projectToTangent(pts[k], basis);
+          if (!tp) { started = false; continue; }
+          const [px, py] = toPx(tp);
+          if (!started) {
+            ctx.moveTo(px, py);
+            firstPx = [px, py];
+            started = true;
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+        if (started && firstPx) {
+          ctx.lineTo(firstPx[0], firstPx[1]);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (engravingPolylines.length > 0) {
       ctx.save();
@@ -1022,7 +1110,7 @@ export function createConstellationInspector({
       natalBadgeEl.hidden = !detail.natalLine;
     }
     renderLoreInto(loreWrapEl, detail.lore);
-    renderFactsInto(ephemerisFactsEl, isCon ? [] : detail.facts);
+    renderFactsInto(ephemerisFactsEl, detail.facts);
     if (figureWrapEl) figureWrapEl.hidden = !isCon;
     if (starsSectionEl) starsSectionEl.hidden = !isCon;
     if (starsMetaEl && isCon) {
