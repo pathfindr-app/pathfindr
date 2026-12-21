@@ -40,6 +40,27 @@
       "continue": true
     },
     {
+      "src": "^/heavens/?$",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/heavens/sw\\.js$",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/heavens/(.*\\.(?:html|js|mjs|css|json))$",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "continue": true
+    },
+    {
       "src": "^/prints/server(?:/.*)?$",
       "status": 404
     },
@@ -92,6 +113,45 @@
       "dest": "/prints/index.html"
     },
     {
+      "src": "^/(?:links|stars)/?$",
+      "dest": "/links/index.html"
+    },
+    {
+      "src": "^/ig/?$",
+      "status": 302,
+      "headers": {
+        "Location": "/links?utm_source=instagram&utm_medium=bio&utm_campaign=see_the_stars"
+      }
+    },
+    {
+      "src": "^/tt/?$",
+      "status": 302,
+      "headers": {
+        "Location": "/links?utm_source=tiktok&utm_medium=bio&utm_campaign=see_the_stars"
+      }
+    },
+    {
+      "src": "^/yt/?$",
+      "status": 302,
+      "headers": {
+        "Location": "/links?utm_source=youtube&utm_medium=bio&utm_campaign=see_the_stars"
+      }
+    },
+    {
+      "src": "^/fb/?$",
+      "status": 302,
+      "headers": {
+        "Location": "/links?utm_source=facebook&utm_medium=bio&utm_campaign=see_the_stars"
+      }
+    },
+    {
+      "src": "^/x/?$",
+      "status": 302,
+      "headers": {
+        "Location": "/links?utm_source=x&utm_medium=bio&utm_campaign=see_the_stars"
+      }
+    },
+    {
       "src": "^/heaven/?$",
       "status": 308,
       "headers": {
@@ -102,23 +162,22 @@
       "src": "^/heaven1/?$",
       "status": 308,
       "headers": {
-        "Location": "/heavens1/"
+        "Location": "/heavens/"
       }
     },
     {
-      "src": "^/heavens1$",
+      "src": "^/heavens1/?$",
       "status": 308,
       "headers": {
-        "Location": "/heavens1/"
+        "Location": "/heavens/"
       }
-    },
-    {
-      "src": "^/heavens1/$",
-      "dest": "/heavens/heavens1.html"
     },
     {
       "src": "^/heavens1/(.+)$",
-      "dest": "/heavens/$1"
+      "status": 308,
+      "headers": {
+        "Location": "/heavens/$1"
+      }
     },
     {
       "src": "^/api/track-click$",
@@ -130,6 +189,9 @@
     },
     {
       "src": "^/$",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
       "dest": "/heavens/index.html"
     },
     {

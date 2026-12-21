@@ -88,6 +88,8 @@
   function detectPageType(pathname = location.pathname) {
     const p = (pathname || '/').replace(/\/+$/, '') || '/';
     if (p === '/') return 'home';
+    if (p === '/links' || p === '/stars') return 'links';
+    if (p === '/heavens' || p.startsWith('/heavens/')) return 'heavens';
     if (p === '/prints') return 'shop';
     if (p === '/prints/studio') return 'studio';
     if (p === '/prints/builder' || p === '/prints/try/builder') return 'builder';
@@ -167,15 +169,16 @@
     if (params.has_rdt_cid || (isRedditSrc && /cpc|ppc|paid/.test(med))) return 'reddit_ads';
     if (isRedditSrc && /^(dm|chat|pm|message|direct_message)$/.test(med)) return 'reddit_dm';
     if (isRedditSrc || isRedditRef || isRedditIab) return 'reddit_organic';
-    if (params.has_fbclid || /^(fb|ig|meta|facebook|instagram)$/.test(src) || /paid_social|cpc|paidsocial/.test(med)) {
+    const isPaidMed = /paid|cpc|ppc|cpm|ad\b|paidsocial|paid_social/.test(med);
+    if (params.has_fbclid || (isPaidMed && /^(fb|ig|meta|facebook|instagram)$/.test(src)) || /paid_social|paidsocial/.test(med)) {
       if (src === 'google' || params.has_gclid) return 'google_ads';
       if (src === 'tiktok' || params.has_ttclid) return 'tiktok_ads';
       return 'meta_ads';
     }
-    if (params.has_gclid || (src === 'google' && /cpc|ppc|paid/.test(med))) return 'google_ads';
-    if (params.has_ttclid || (src === 'tiktok' && /cpc|paid/.test(med))) return 'tiktok_ads';
+    if (params.has_gclid || (src === 'google' && isPaidMed)) return 'google_ads';
+    if (params.has_ttclid || (src === 'tiktok' && isPaidMed)) return 'tiktok_ads';
     if (med === 'email' || params.cid || /email|newsletter|klaviyo|resend/.test(src)) return 'email';
-    if (/instagram|facebook|fb\.com|l\.instagram|l\.facebook|m\.facebook|t\.co|twitter|x\.com|tiktok|pinterest|youtube/.test(host)) return 'social_organic';
+    if (/^(ig|fb|instagram|facebook|tiktok|youtube|yt|x|twitter|threads|pinterest|linktree|beacons|link_hub)$/.test(src) || /instagram|facebook|fb\.com|l\.instagram|l\.facebook|m\.facebook|t\.co|twitter|x\.com|tiktok|pinterest|youtube|linktr\.ee|beacons\.ai/.test(host)) return 'social_organic';
     if (/google\.|bing\.|duckduckgo\.|search\.yahoo|ecosia|perplexity|chatgpt/.test(host)) return 'search_organic';
     if (host && host !== location.hostname) return 'referral';
     return 'direct';

@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#12110e" />
+  <title>Pathfindr · See the Stars — Interactive Celestial Atlas &amp; Shop</title>
+  <meta name="description" content="See the stars. Try Map of the Heavens free in your browser right now, or shop one-of-a-kind 22k gold-foil celestial tarot cards, star map prints, heavyweight Magic Square tees, and 3D relief maps. iOS &amp; Google Play apps coming soon." />
+  <link rel="canonical" href="https://www.pathfindr.world/links" />
+  <meta property="og:title" content="Pathfindr · See the Stars" />
+  <meta property="og:description" content="Try Map of the Heavens free in your browser right now. Shop custom celestial tarot cards, star map prints, heavyweight tees &amp; 3D relief maps. iOS &amp; Android coming soon." />
+  <meta property="og:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
+  <meta property="og:url" content="https://www.pathfindr.world/links" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Pathfindr · See the Stars" />
+  <meta name="twitter:description" content="Try Map of the Heavens free in your browser right now, or commission one-of-a-kind celestial tarot cards, star map prints &amp; heavyweight tees." />
+  <meta name="twitter:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312110e'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
+  <script defer src="/config.js"></script>
+  <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/prints/telemetry.js"></script>
+  <style>
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond-Italic.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #12110e;
+      --bg-card: rgba(26, 24, 20, 0.84);
+      --bg-card-hover: rgba(36, 33, 27, 0.96);
+      --ink: #f3ede0;
+      --ink-muted: #b7ae9c;
+      --ink-dim: #837b6c;
+      --gold: #f4d27e;
+      --gold-deep: #c99d4a;
+      --gold-soft: rgba(244, 210, 126, 0.12);
+      --line: rgba(244, 210, 126, 0.18);
+      --line-strong: rgba(244, 210, 126, 0.48);
+      --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      position: relative;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(244, 210, 126, 0.12), transparent 68%),
+        radial-gradient(circle at 18% 28%, rgba(126, 154, 244, 0.06), transparent 42%),
+        radial-gradient(circle at 84% 72%, rgba(201, 157, 74, 0.08), transparent 45%);
+    }
+
+    /* Subtle archival starfield backdrop */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+      background-image:
+        radial-gradient(1px 1px at 14% 18%, rgba(244, 210, 126, 0.85), transparent),
+        radial-gradient(1.5px 1.5px at 78% 12%, rgba(243, 237, 224, 0.8), transparent),
+        radial-gradient(1px 1px at 31% 44%, rgba(243, 237, 224, 0.65), transparent),
+        radial-gradient(1.2px 1.2px at 88% 36%, rgba(244, 210, 126, 0.7), transparent),
+        radial-gradient(1px 1px at 9% 68%, rgba(243, 237, 224, 0.55), transparent),
+        radial-gradient(1.5px 1.5px at 64% 82%, rgba(244, 210, 126, 0.75), transparent),
+        radial-gradient(1px 1px at 46% 91%, rgba(243, 237, 224, 0.5), transparent),
+        radial-gradient(1px 1px at 92% 64%, rgba(243, 237, 224, 0.6), transparent);
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: max(28px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+    }
+
+    .folio-frame {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px 18px 24px;
+      background: linear-gradient(180deg, rgba(22, 20, 16, 0.92), rgba(16, 15, 12, 0.96));
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(244, 210, 126, 0.14);
+    }
+
+    .folio-frame::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(244, 210, 126, 0.08);
+      border-radius: 13px;
+      pointer-events: none;
+    }
+
+    /* Header */
+    .brand-head {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .star-seal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: radial-gradient(circle at 50% 40%, rgba(244, 210, 126, 0.2), rgba(18, 17, 14, 0.9));
+      box-shadow: 0 0 26px rgba(244, 210, 126, 0.16);
+      margin-bottom: 12px;
+    }
+
+    .star-seal svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--gold);
+    }
+
+    .brand-kicker {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .brand-title {
+      margin: 6px 0 6px;
+      font-family: var(--serif);
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 1.06;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      margin: 0 auto;
+      max-width: 340px;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 17px;
+      line-height: 1.38;
+      color: var(--ink-muted);
+    }
+
+    /* Primary Hero CTA */
+    .hero-card {
+      position: relative;
+      display: block;
+      text-decoration: none;
+      color: inherit;
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 18px 18px 16px;
+      background:
+        radial-gradient(120% 100% at 50% 0%, rgba(244, 210, 126, 0.2), rgba(244, 210, 126, 0.04) 55%, rgba(20, 18, 14, 0.95) 100%);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(244, 210, 126, 0.28);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .hero-card:hover, .hero-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(244, 210, 126, 0.18);
+      outline: none;
+    }
+
+    .hero-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(244, 210, 126, 0.16);
+      border: 1px solid rgba(244, 210, 126, 0.4);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+    }
+
+    .hero-title {
+      margin: 0 0 5px;
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 600;
+      line-height: 1.15;
+      color: #fffaf0;
+    }
+
+    .hero-desc {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #d6cebe;
+    }
+
+    .hero-cta-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f7db90, #d8ab54);
+      color: #16140f;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      box-shadow: 0 6px 18px rgba(216, 171, 84, 0.28);
+    }
+
+    /* Coming Soon Apps Strip */
+    .apps-strip {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px dashed rgba(244, 210, 126, 0.24);
+      background: rgba(255, 255, 255, 0.025);
+      text-align: center;
+    }
+
+    .apps-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(243, 237, 224, 0.16);
+      background: rgba(18, 17, 14, 0.85);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .store-badge svg {
+      width: 13px;
+      height: 13px;
+      fill: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .store-badge .soon-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding-left: 4px;
+      border-left: 1px solid rgba(244, 210, 126, 0.25);
+    }
+
+    .apps-note {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+
+    /* Section Dividers */
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 22px 0 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+    }
+
+    .section-label::before,
+    .section-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    /* Link Cards */
+    .link-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .link-card {
+      display: grid;
+      grid-template-columns: 62px 1fr 20px;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px 10px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg-card);
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .link-card:hover, .link-card:focus-visible {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
+      background: var(--bg-card-hover);
+      outline: none;
+    }
+
+    .link-card--featured {
+      border-color: rgba(244, 210, 126, 0.36);
+      background: linear-gradient(135deg, rgba(244, 210, 126, 0.09), rgba(26, 24, 20, 0.92));
+    }
+
+    .link-card--compact {
+      grid-template-columns: 42px 1fr 20px;
+      padding: 11px 12px;
+    }
+
+    .link-thumb {
+      width: 62px;
+      height: 62px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(244, 210, 126, 0.22);
+      background: #1b1915;
+      display: block;
+    }
+
+    .link-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: rgba(244, 210, 126, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+      font-size: 18px;
+    }
+
+    .link-body {
+      min-width: 0;
+    }
+
+    .link-kicker {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .link-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    .link-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+    }
+
+    .link-arrow {
+      font-size: 16px;
+      color: var(--gold-deep);
+      text-align: right;
+      transition: transform 0.16s ease, color 0.16s ease;
+    }
+
+    .link-card:hover .link-arrow {
+      transform: translateX(3px);
+      color: var(--gold);
+    }
+
+    /* Footer */
+    .social-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .social-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 210, 126, 0.18);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 500;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .social-pill:hover {
+      color: var(--gold);
+      border-color: var(--line-strong);
+    }
+
+    .foot-legal {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--ink-dim);
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .foot-legal a {
+      color: var(--ink-dim);
+      text-decoration: none;
+    }
+
+    .foot-legal a:hover {
+      color: var(--ink-muted);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true"></div>
+
+  <main class="shell">
+    <div class="folio-frame">
+      <header class="brand-head">
+        <div class="star-seal" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M16 2l2.9 11.1L30 16l-11.1 2.9L16 30l-2.9-11.1L2 16l11.1-2.9z"/></svg>
+        </div>
+        <p class="brand-kicker">Pathfindr · Map of the Heavens</p>
+        <h1 class="brand-title">See the Stars.</h1>
+        <p class="brand-sub">Interactive star atlas, real astronomical ephemeris &amp; one-of-a-kind celestial art.</p>
+      </header>
+
+      <!-- PRIMARY FLAGSHIP CTA: TRY FREE IN BROWSER -->
+      <a
+        class="hero-card"
+        href="/heavens/"
+        data-track-link
+        data-link-id="try_free_browser"
+      >
+        <div class="hero-pill-row">
+          <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Free in Browser Right Now</span>
+        </div>
+        <h2 class="hero-title">Try Map of the Heavens Free</h2>
+        <p class="hero-desc">
+          Cast tonight&rsquo;s live sky or your exact birth sky right in your browser &mdash; real astronomical star catalogs, illuminated themes, no download required.
+        </p>
+        <span class="hero-cta-btn">Try for Free in Your Browser &rarr;</span>
+      </a>
+
+      <!-- MOBILE APPS COMING SOON -->
+      <section class="apps-strip" aria-label="Mobile apps coming soon">
+        <div class="apps-badges">
+          <span class="store-badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.08-.52 2.72-1.3z"/></svg>
+            <span>iOS App Store</span>
+            <span class="soon-tag">Coming Soon</span>
+          </span>
+          <span class="store-badge">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.609 1.814L13.792 12 3.61 22.186a1.5 1.5 0 0 1-.61-1.209V3.023c0-.49.239-.932.609-1.209zm11.24 11.24l2.753 2.754-11.28 6.453 8.527-9.207zm3.884-2.222l2.147 1.229a1.1 1.1 0 0 1 0 1.878l-2.147 1.229-2.852-2.168 2.852-2.168zM6.322 1.739l11.28 6.453-2.753 2.754-8.527-9.207z"/></svg>
+            <span>Google Play</span>
+            <span class="soon-tag">Coming Soon</span>
+          </span>
+        </div>
+        <p class="apps-note">Native iOS &amp; Android apps are coming soon &mdash; tap above to try free in the browser right now.</p>
+      </section>
+
+      <!-- CELESTIAL MERCH & PRINT SHOP -->
+      <div class="section-label">One-of-a-Kind Celestial Shop</div>
+      <div class="link-stack">
+        <a
+          class="link-card link-card--featured"
+          href="/prints/"
+          data-track-link
+          data-link-id="shop_all_celestial"
+        >
+          <img class="link-thumb" src="/prints/assets/mockups/tarot-altar-hero-v3.jpg" alt="Pathfindr Celestial Shop custom tarot cards, prints and tees" loading="eager" />
+          <div class="link-body">
+            <span class="link-kicker">Custom Engraved Keepsakes</span>
+            <h3 class="link-title">Shop One-of-a-Kind Celestial Art</h3>
+            <p class="link-sub">Your birth sky or tonight&rsquo;s sky on tarot cards, heavyweight tees &amp; archival prints.</p>
+          </div>
+          <span class="link-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+
+        <a
+          class="link-card"
+          href="/prints/?product=tarot"
+          data-track-link
+          data-link-id="shop_custom_tarot"
+        >
+          <img class="link-thumb" src="/prints/assets/mockups/tarot-blender-hero-v2.jpg" alt="Custom 5x7 22k gold-foil celestial tarot card" loading="lazy" />
+          <div class="link-body">
+            <span class="link-kicker">5&times;7 &middot; 22k Gold Foil</span>
+            <h3 class="link-title">Custom Celestial Tarot Cards</h3>
+            <p class="link-sub">Personalized star map &amp; natal chart engraved onto museum tarot stock.</p>
+          </div>
+          <span class="link-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+
+        <a
+          class="link-card"
+          href="/prints/?product=tee"
+          data-track-link
+          data-link-id="shop_magic_square_tee"
+        >
+          <img class="link-thumb" src="/prints/assets/mockups/tee-real-material-v3.jpg" alt="Heavyweight celestial sky and Magic Square T-shirt" loading="lazy" />
+          <div class="link-body">
+            <span class="link-kicker">6.1 oz Garment-Dyed Cotton</span>
+            <h3 class="link-title">Celestial Sky &amp; Magic Square Tees</h3>
+            <p class="link-sub">Heavyweight T-shirts printed with your custom sky plate &amp; planetary seal.</p>
+          </div>
+          <span class="link-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+
+        <a
+          class="link-card"
+          href="/prints/?product=poster"
+          data-track-link
+          data-link-id="shop_star_map_prints"
+        >
+          <img class="link-thumb" src="/prints/assets/mockups/celestial-wall-scene-v1.jpg" alt="Archival celestial star map wall print" loading="lazy" />
+          <div class="link-body">
+            <span class="link-kicker">Fine Art Matte &middot; Framed</span>
+            <h3 class="link-title">Custom Celestial Star Map Prints</h3>
+            <p class="link-sub">Museum-grade archival wall art for any date, city &amp; moment in history.</p>
+          </div>
+          <span class="link-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+
+        <a
+          class="link-card"
+          href="/prints/studio"
+          data-track-link
+          data-link-id="shop_3d_relief_maps"
+        >
+          <img class="link-thumb" src="/prints/assets/studio/gallery/maui-1942-geology/04-overview.jpg" alt="3D vintage USGS geologic relief map of Maui" loading="lazy" />
+          <div class="link-body">
+            <span class="link-kicker">Historic USGS Surveys</span>
+            <h3 class="link-title">3D Vintage Relief Maps</h3>
+            <p class="link-sub">Raytraced Hawai&#699;i geologic &amp; topographic heritage prints.</p>
+          </div>
+          <span class="link-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+
+      <!-- MORE FROM PATHFINDR -->
+      <div class="section-label">Explore More</div>
+      <div class="link-stack">
+        <a
+          class="link-card link-card--compact"
+          href="/game"
+          data-track-link
+          data-link-id="play_street_game"
+        >
+          <div class="link-icon-box" aria-hidden="true">&#10022;</div>
+          <div class="link-body">
+            <h3 class="link-title">Pathfindr Street Game</h3>
+            <p class="link-sub">Race the A* pathfinding algorithm through 40,000+ real cities.</p>
+          </div>
+          <span class="link-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+
+      <!-- SOCIALS & FOOTER -->
+      <nav class="social-row" aria-label="Pathfindr social profiles">
+        <a class="social-pill" href="https://www.instagram.com/pathfindrmaps/" target="_blank" rel="noopener noreferrer" data-social-out="instagram">Instagram</a>
+        <a class="social-pill" href="https://www.tiktok.com/@pathfindrgame" target="_blank" rel="noopener noreferrer" data-social-out="tiktok">TikTok</a>
+        <a class="social-pill" href="https://x.com/pathfindr_app" target="_blank" rel="noopener noreferrer" data-social-out="x">X</a>
+        <a class="social-pill" href="mailto:help@pathfindr.world" data-social-out="email">Contact</a>
+      </nav>
+
+      <footer class="foot-legal">
+        <a href="/prints/policies">Shipping &amp; Returns</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const params = new URLSearchParams(location.search);
+      const ua = navigator.userAgent || '';
+
+      function detectSource() {
+        const explicit = (params.get('utm_source') || params.get('src') || params.get('from') || '').trim().toLowerCase();
+        if (explicit && /^[a-z0-9_.-]{1,48}$/.test(explicit)) return explicit;
+
+        if (/Instagram/i.test(ua)) return 'instagram';
+        if (/musical_ly|BytedanceWebview|TikTok/i.test(ua)) return 'tiktok';
+        if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return 'facebook';
+        if (/Twitter|X\//i.test(ua)) return 'x';
+        if (/Reddit\/|RedditVersion/i.test(ua)) return 'reddit';
+
+        try {
+          if (document.referrer) {
+            const host = new URL(document.referrer).hostname.toLowerCase();
+            if (host.includes('instagram')) return 'instagram';
+            if (host.includes('tiktok')) return 'tiktok';
+            if (host.includes('youtube') || host.includes('youtu.be')) return 'youtube';
+            if (host.includes('facebook') || host.includes('fb.com')) return 'facebook';
+            if (host === 't.co' || host.includes('twitter') || host.includes('x.com')) return 'x';
+            if (host.includes('linktr.ee')) return 'linktree';
+            if (host.includes('beacons.ai')) return 'beacons';
+            if (host && host !== location.hostname) return host.replace(/^www\./, '').slice(0, 48);
+          }
+        } catch {}
+
+        return 'link_hub';
+      }
+
+      const source = detectSource();
+      const medium = (params.get('utm_medium') || 'bio').trim().toLowerCase().slice(0, 48) || 'bio';
+      const campaign = (params.get('utm_campaign') || 'see_the_stars').trim().toLowerCase().slice(0, 64) || 'see_the_stars';
+
+      // Decorate every internal Pathfindr CTA with lossless per-platform + per-button UTM parameters
+      const trackedLinks = document.querySelectorAll('a[data-track-link]');
+      for (const anchor of trackedLinks) {
+        const linkId = anchor.getAttribute('data-link-id') || 'link';
+        try {
+          const url = new URL(anchor.getAttribute('href'), location.origin);
+          url.searchParams.set('utm_source', source);
+          url.searchParams.set('utm_medium', medium);
+          url.searchParams.set('utm_campaign', campaign);
+          url.searchParams.set('utm_content', linkId);
+          anchor.setAttribute('href', url.pathname + url.search + url.hash);
+        } catch {}
+
+        anchor.addEventListener('click', () => {
+          const payload = {
+            link_id: linkId,
+            destination: anchor.getAttribute('href'),
+            utm_source: source,
+            utm_medium: medium,
+            utm_campaign: campaign
+          };
+          try { window.PathfindrTelemetry?.track?.('link_hub_click', payload); } catch {}
+          try { window.va?.('event', { name: 'link_hub_click', data: { link_id: linkId, source, campaign } }); } catch {}
+        });
+      }
+
+      for (const social of document.querySelectorAll('a[data-social-out]')) {
+        social.addEventListener('click', () => {
+          const network = social.getAttribute('data-social-out') || 'social';
+          try {
+            window.PathfindrTelemetry?.track?.('link_hub_social_click', {
+              network,
+              utm_source: source,
+              utm_medium: medium,
+              utm_campaign: campaign
+            });
+          } catch {}
+        });
+      }
+
+      // Fire link_hub_view once PathfindrTelemetry boots
+      window.addEventListener('load', () => {
+        try {
+          window.PathfindrTelemetry?.track?.('link_hub_view', {
+            utm_source: source,
+            utm_medium: medium,
+            utm_campaign: campaign,
+            entry_path: location.pathname
+          });
+        } catch {}
+      });
+    })();
+  </script>
+</body>
+</html>
