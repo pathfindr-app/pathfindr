@@ -31,6 +31,7 @@ import {
 import {
   buildCheckoutArtworkBundle,
   buildUnifiedMerchModel,
+  drawTheWorkCompassOverlay,
   MAX_CHECKOUT_PAYLOAD_BYTES,
   preloadZodiacSanctumVectors,
   trimCapturedPlateSafe,
@@ -77,6 +78,8 @@ const FALLBACK_STRIPE_PK =
   "pk_live_51SmYlPF241gDG9XDTe2tTZ11giUqHTLBgS5nAF27M3eWCM8CyzoMVfCDhAWrlurQ39VK1T0l76UmmtTDOk7bA4Tj00vJHJ2htU";
 const CUSTOM_DATE_UNLOCK_KEY = "pf_custom_date_unlock_v1";
 const HEAVENS_ENTITLEMENTS_KEY = "pathfindr_heavens_entitlements_v1";
+const SAVED_MOMENTS_KEY = "pathfindr.heavens.savedMoments.v1";
+const MAX_FREE_SAVED_SKIES = 5;
 const POSTER_INTL_SHIPPING_CENTS = 1400;
 
 const DEFAULT_LOCATION = Object.freeze({
@@ -143,22 +146,40 @@ function getLocalTodayDateStr() {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
-function getCurrentTimeHm5() {
+function getCurrentTimeHm1() {
   const now = new Date();
-  const mins = Math.round((now.getHours() * 60 + now.getMinutes()) / 5) * 5;
-  const clamped = Math.max(0, Math.min(23 * 60 + 55, mins));
-  return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+  return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
 }
 
 function hmToMinutes(hm) {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(hm || "21:00"));
   if (!m) return 21 * 60;
-  return Math.max(0, Math.min(23 * 60 + 55, parseInt(m[1], 10) * 60 + parseInt(m[2], 10)));
+  return Math.max(0, Math.min(23 * 60 + 59, parseInt(m[1], 10) * 60 + parseInt(m[2], 10)));
 }
 
 function minutesToHm(mins) {
-  const clamped = Math.max(0, Math.min(23 * 60 + 55, Math.round(Number(mins) || 0)));
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(Number(mins) || 0)));
   return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+}
+
+function loadAppSavedSkies() {
+  try {
+    const raw = localStorage.getItem(SAVED_MOMENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((m) => m && typeof m === "object").slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
+function persistAppSavedSkies(list) {
+  try {
+    localStorage.setItem(SAVED_MOMENTS_KEY, JSON.stringify(list.slice(0, 12)));
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 function formatUsd(cents) {
@@ -212,7 +233,9 @@ function parseUrlHydration() {
   if (["tarot", "tee", "poster"].includes(prod)) out.product = prod;
 
   const mode = String(p.get("mode") || "").toLowerCase();
-  if (["tonight", "birth", "curated", "custom"].includes(mode)) out.skySource = mode;
+  if (["tonight", "birth", "saved", "curated", "custom"].includes(mode)) {
+    out.skySource = mode === "curated" ? "saved" : mode;
+  }
 
   const rawDate = p.get("date");
   if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
@@ -251,6 +274,8 @@ function parseUrlHydration() {
 
   if (p.has("preset")) out.presetId = normalizePlateTheme(p.get("preset"), DEFAULT_PLATE_THEME);
   if (p.has("veil")) out.skyVeil = normalizeSkyVeil(p.get("veil"), DEFAULT_SKY_VEIL);
+  const rawTier = String(p.get("tier") || "").toLowerCase();
+  if (["clean", "spotlight", "work"].includes(rawTier)) out.printTier = rawTier;
   if (p.has("name")) out.customName = String(p.get("name") || "").trim().slice(0, 28);
   if (p.has("title")) out.customTitle = String(p.get("title") || "").trim().slice(0, 38);
   if (p.has("focus")) {
@@ -341,10 +366,13 @@ export async function mountStorefrontV3() {
   const themeDotBtns = Array.from(document.querySelectorAll("[data-art-preset]"));
   const skyStatusEl = document.getElementById("pf-plate-status");
   const skyFocusRowEl = document.getElementById("pf-focused-chips");
+  const compassOverlayEl = document.getElementById("pf-live-compass-overlay");
   const scrubberEl = document.getElementById("pf-time-scrubber");
+  const exactTimeInputEl = document.getElementById("pf-exact-time-input");
   const scrubberReadoutEl = document.getElementById("pf-time-readout");
   const scrubberNowBtn = document.getElementById("pf-time-now");
   const sourceBtns = Array.from(document.querySelectorAll("[data-sky-source]"));
+  const savedCountEl = document.getElementById("pf-saved-count");
   const sourceDetailEl = document.getElementById("pf-source-detail");
   const customLockEl = document.getElementById("pf-custom-lock");
   const tierBtns = Array.from(document.querySelectorAll("[data-print-tier]"));
@@ -395,8 +423,8 @@ export async function mountStorefrontV3() {
     useExactTime: typeof urlInit.useExactTime === "boolean" ? urlInit.useExactTime : true,
     location: urlInit.location ? { ...urlInit.location } : { ...DEFAULT_LOCATION },
     presetId: normalizePlateTheme(urlInit.presetId || DEFAULT_PLATE_THEME, DEFAULT_PLATE_THEME),
-    printTier: "spotlight", // "clean" | "spotlight" | "work"
-    skyVeil: "focus",
+    printTier: urlInit.printTier || "spotlight", // "clean" | "spotlight" | "work"
+    skyVeil: "stars",
     customName: urlInit.customName || "",
     customTitle: urlInit.customTitle || "",
     relevantConstellations: [], // Auto-derived from planets/natal chart for active date
@@ -592,9 +620,48 @@ export async function mountStorefrontV3() {
   engine.setFullScreenFraming?.(false);
   engine.setMobileBroadsheet?.(true);
   engine.setFocusedOrbitEnabled(false);
+  // Store-only isolation: keep live store sky map free of rotating retrograde rings, glowing horizon pull arcs & holo dust!
+  engine.setStorePreviewCleanOverlays?.(true);
 
   await engine.initFonts("/heavens/assets/fonts");
   engine.renderOnce?.();
+
+  function renderLiveCompassOverlay() {
+    if (!compassOverlayEl) return;
+    const rect = skyCanvasEl.getBoundingClientRect();
+    const cssW = Math.max(1, Math.round(rect.width));
+    const cssH = Math.max(1, Math.round(rect.height));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pw = Math.round(cssW * dpr);
+    const ph = Math.round(cssH * dpr);
+    if (compassOverlayEl.width !== pw || compassOverlayEl.height !== ph) {
+      compassOverlayEl.width = pw;
+      compassOverlayEl.height = ph;
+    }
+    const ctx = compassOverlayEl.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, pw, ph);
+    if (!state.merchModel || state.printTier !== "work") return;
+
+    // Align compass bezel accurately onto the 16×20 plate's circular sky disc
+    const bounds = engine.getPosterScreenBounds?.();
+    let cx = pw * 0.5;
+    let cy = ph * 0.464;
+    let rad = Math.min(pw, ph) * 0.402;
+    if (bounds && Number.isFinite(bounds.width) && bounds.width > 10) {
+      cx = (bounds.left - rect.left + bounds.width * 0.5) * dpr;
+      cy = (bounds.top - rect.top + bounds.height * 0.464) * dpr;
+      rad = bounds.width * 0.408 * dpr;
+    }
+    const theme = PLATE_THEMES[state.presetId] || PLATE_THEMES[DEFAULT_PLATE_THEME];
+    const isLight = Boolean(theme.isLight);
+    drawTheWorkCompassOverlay(ctx, cx, cy, rad, state.merchModel, {
+      hi: isLight ? "#241608" : "#fae08c",
+      main: isLight ? "#5a3914" : "#e6c064",
+      rule: isLight ? "rgba(90, 57, 20, 0.78)" : "rgba(218, 182, 100, 0.78)",
+      showOutsideRim: true,
+    });
+  }
 
   // =========================================================================
   // HELPER COMPUTATIONS
@@ -755,7 +822,7 @@ export async function mountStorefrontV3() {
       renderTeeBackArtworkCanvas(state.trimmedPlateUrl, state.merchModel, {
         lightGarment,
         width: 1536,
-        height: 1884,
+        height: 1968,
       }),
     ]);
 
@@ -827,11 +894,12 @@ export async function mountStorefrontV3() {
     if (scrubberEl && Number(scrubberEl.value) !== mins) {
       scrubberEl.value = String(mins);
     }
+    if (exactTimeInputEl && exactTimeInputEl.value !== state.timeStr) {
+      exactTimeInputEl.value = state.timeStr;
+    }
     if (scrubberReadoutEl) {
       const tzLbl = state.skyState?.tzLabel || state.location.tzLabel || "UTC";
-      scrubberReadoutEl.textContent = state.useExactTime
-        ? `${state.timeStr} ${tzLbl}`
-        : `Solar Noon · ${tzLbl}`;
+      scrubberReadoutEl.textContent = state.useExactTime ? tzLbl : `Noon · ${tzLbl}`;
     }
   }
 
@@ -934,6 +1002,7 @@ export async function mountStorefrontV3() {
 
     engine.setSkyState(skyState);
     engine.renderOnce?.();
+    renderLiveCompassOverlay();
 
     syncScrubberDisplay();
     renderMiniEphemerisAndSquare();
@@ -1028,6 +1097,20 @@ export async function mountStorefrontV3() {
       skyFocusRowEl.appendChild(btn);
     }
 
+    if (state.focusedConstellations.length > 0) {
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "pf-focus-link pf-focus-link--clear";
+      clearBtn.textContent = "Clear All";
+      clearBtn.title = "Clear all highlighted constellations";
+      clearBtn.addEventListener("click", () => {
+        state.userTouchedFocus = true;
+        applyFocusedTokens([]);
+        scheduleStageCapture(80);
+      });
+      skyFocusRowEl.appendChild(clearBtn);
+    }
+
     if (state.userTouchedFocus && state.relevantConstellations.length) {
       const resetBtn = document.createElement("button");
       resetBtn.type = "button";
@@ -1048,8 +1131,9 @@ export async function mountStorefrontV3() {
     if (!engine.focus.selected.has(hit.entityIndex) && engine.focus.selected.size >= MAX_FOCUSED_CONSTELLATIONS) return;
     if (state.printTier === "clean") {
       state.printTier = "spotlight";
-      state.skyVeil = "focus";
-      engine.setSkyVeilMode?.("focus", { immediate: true });
+      state.skyVeil = "stars";
+      engine.setSkyVeilMode?.("stars", { immediate: true });
+      engine.setGuidedConstellationVeil?.("spotlight");
       syncTierUi();
     }
     state.userTouchedFocus = true;
@@ -1066,15 +1150,18 @@ export async function mountStorefrontV3() {
   const TIER_META = Object.freeze({
     clean: {
       veil: "stars",
-      hint: "Clean plate: stars, zenith, pole star, ecliptic & visible planets.",
+      guided: "off",
+      hint: "Clean plate: crisp stars, zenith, pole star, ecliptic & visible planets.",
     },
     spotlight: {
-      veil: "focus",
-      hint: "Highlights constellations holding your planets — tick any below or click the map.",
+      veil: "stars",
+      guided: "spotlight",
+      hint: "Clean plate + relevant constellations illuminated with vector engraving — tick or Clear All below.",
     },
     work: {
       veil: "veiled",
-      hint: "Full sky + reading compass, planetary rings & active aspect chords.",
+      guided: "off",
+      hint: "Full Pathfindr app plate + Brass Celestial Compass, planetary rings & active aspect arcs.",
     },
   });
 
@@ -1091,8 +1178,9 @@ export async function mountStorefrontV3() {
 
   function setPrintTier(tierId, { skipCapture = false } = {}) {
     const next = TIER_META[tierId] ? tierId : "spotlight";
+    const meta = TIER_META[next];
     state.printTier = next;
-    state.skyVeil = TIER_META[next].veil;
+    state.skyVeil = meta.veil;
     syncTierUi();
 
     if (next === "clean") {
@@ -1110,7 +1198,9 @@ export async function mountStorefrontV3() {
     }
 
     engine.setSkyVeilMode?.(state.skyVeil, { immediate: true });
+    engine.setGuidedConstellationVeil?.(meta.guided);
     engine.renderOnce?.();
+    renderLiveCompassOverlay();
     if (!skipCapture) scheduleStageCapture(80);
   }
 
@@ -1130,6 +1220,7 @@ export async function mountStorefrontV3() {
 
     engine.setPreset(state.presetId, { immediate: true });
     engine.renderOnce?.();
+    renderLiveCompassOverlay();
     stage.setThemePreset?.(state.presetId);
     if (state.merchModel) {
       state.merchModel = {
@@ -1203,6 +1294,10 @@ export async function mountStorefrontV3() {
       btn.setAttribute("aria-pressed", String(active));
     }
     syncCustomLockBadge();
+    const savedList = loadAppSavedSkies();
+    if (savedCountEl) {
+      savedCountEl.textContent = savedList.length > 0 ? `(${savedList.length})` : "";
+    }
 
     if (state.skySource === "tonight") {
       const note = document.createElement("span");
@@ -1294,22 +1389,105 @@ export async function mountStorefrontV3() {
       return;
     }
 
-    if (state.skySource === "curated") {
-      for (const m of CURATED_MOMENTS) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        const active = m.id === state.curatedId;
-        btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
-        btn.textContent = m.label;
-        btn.addEventListener("click", () => {
-          state.curatedId = m.id;
-          state.dateStr = m.dateStr;
-          state.timeStr = m.timeStr;
-          state.useExactTime = m.useExactTime;
+    if (state.skySource === "saved" || state.skySource === "curated") {
+      const saved = loadAppSavedSkies();
+      if (saved.length > 0) {
+        for (const mom of saved.slice(0, MAX_FREE_SAVED_SKIES)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pf-hairline-btn";
+          const shortDate = mom.dateStr ? formatPrettyDate(mom.dateStr) : (mom.timestampIso ? formatPrettyDate(mom.timestampIso.slice(0, 10)) : "");
+          btn.textContent = mom.title || `${mom.locationLabel || "Saved Sky"}${shortDate ? ` · ${shortDate}` : ""}`;
+          btn.title = "Load this exact saved view from the Map of the Heavens";
+          btn.addEventListener("click", () => {
+            if (mom.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(mom.dateStr)) {
+              state.dateStr = mom.dateStr;
+            } else if (mom.timestampIso) {
+              const dt = new Date(mom.timestampIso);
+              if (!Number.isNaN(dt.getTime())) state.dateStr = dt.toISOString().slice(0, 10);
+            }
+            if (mom.timeStr && /^\d{2}:\d{2}/.test(mom.timeStr)) {
+              state.timeStr = mom.timeStr.slice(0, 5);
+              state.useExactTime = mom.exactTime !== false;
+            }
+            const lat = toFiniteNumberOrNull(mom.latDeg);
+            const lon = toFiniteNumberOrNull(mom.lonDeg);
+            if (lat !== null && lon !== null) {
+              const lbl = mom.locationLabel || `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+              state.location = {
+                label: lbl,
+                locationName: lbl.toUpperCase(),
+                titleLocation: lbl.split(",")[0].trim().toUpperCase(),
+                latDeg: lat,
+                lonDeg: lon,
+                ianaTz: mom.ianaTz || inferIanaTzForCoords(lat, lon),
+                tzOffsetStr: "+00:00",
+                tzLabel: "UTC",
+              };
+              if (locationInputEl) locationInputEl.value = state.location.label;
+            }
+            if (mom.presetId) setPreset(mom.presetId);
+            if (mom.printTier) setPrintTier(mom.printTier, { skipCapture: true });
+            if (Array.isArray(mom.focusedConstellations) && mom.focusedConstellations.length) {
+              state.userTouchedFocus = true;
+              applyFocusedTokens(mom.focusedConstellations);
+            }
+            updateSky({ captureDelayMs: 65 });
+          });
+          sourceDetailEl.appendChild(btn);
+        }
+      } else {
+        const note = document.createElement("span");
+        note.className = "pf-source-note";
+        note.textContent = "Save up to 5 skies free in the Atlas or right here:";
+        sourceDetailEl.appendChild(note);
+        for (const m of CURATED_MOMENTS.slice(0, 2)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `pf-hairline-btn${m.id === state.curatedId ? " is-active" : ""}`;
+          btn.textContent = m.label;
+          btn.addEventListener("click", () => {
+            state.curatedId = m.id;
+            state.dateStr = m.dateStr;
+            state.timeStr = m.timeStr;
+            state.useExactTime = m.useExactTime;
+            renderSourceDetail();
+            updateSky({ captureDelayMs: 75 });
+          });
+          sourceDetailEl.appendChild(btn);
+        }
+      }
+
+      if (saved.length < MAX_FREE_SAVED_SKIES) {
+        const saveHereBtn = document.createElement("button");
+        saveHereBtn.type = "button";
+        saveHereBtn.className = "pf-hairline-btn is-active";
+        saveHereBtn.textContent = `+ Save Sky (${saved.length}/${MAX_FREE_SAVED_SKIES})`;
+        saveHereBtn.addEventListener("click", () => {
+          const cur = loadAppSavedSkies();
+          if (cur.length >= MAX_FREE_SAVED_SKIES) return;
+          const entry = {
+            id: `moment_${Date.now()}`,
+            title: `${state.location.titleLocation} · ${formatPrettyDate(state.dateStr)} ${state.timeStr}`,
+            savedAtIso: new Date().toISOString(),
+            timestampIso: `${state.dateStr}T${state.timeStr}:00Z`,
+            dateStr: state.dateStr,
+            timeStr: state.timeStr,
+            exactTime: state.useExactTime,
+            mode: state.skySource === "birth" ? "birth" : "local",
+            locationLabel: state.location.label,
+            latDeg: state.location.latDeg,
+            lonDeg: state.location.lonDeg,
+            ianaTz: state.location.ianaTz,
+            presetId: state.presetId,
+            skyVeil: state.skyVeil,
+            printTier: state.printTier,
+            focusedConstellations: [...state.focusedConstellations],
+          };
+          persistAppSavedSkies([entry, ...cur]);
           renderSourceDetail();
-          updateSky({ captureDelayMs: 75 });
         });
-        sourceDetailEl.appendChild(btn);
+        sourceDetailEl.appendChild(saveHereBtn);
       }
       return;
     }
@@ -1400,12 +1578,15 @@ export async function mountStorefrontV3() {
       } else {
         updateSky({ captureDelayMs: 75 });
       }
-    } else if (nextSource === "curated") {
-      const m = CURATED_MOMENTS.find((c) => c.id === state.curatedId) || CURATED_MOMENTS[0];
-      state.dateStr = m.dateStr;
-      state.timeStr = m.timeStr;
-      state.useExactTime = m.useExactTime;
-      updateSky({ captureDelayMs: 75 });
+    } else if (nextSource === "saved" || nextSource === "curated") {
+      const saved = loadAppSavedSkies();
+      if (!saved.length) {
+        const m = CURATED_MOMENTS.find((c) => c.id === state.curatedId) || CURATED_MOMENTS[0];
+        state.dateStr = m.dateStr;
+        state.timeStr = m.timeStr;
+        state.useExactTime = m.useExactTime;
+        updateSky({ captureDelayMs: 75 });
+      }
     } else if (nextSource === "custom") {
       updateSky({ captureDelayMs: 75 });
     }
@@ -1417,15 +1598,23 @@ export async function mountStorefrontV3() {
     btn.addEventListener("click", () => selectSkySource(btn.dataset.skySource));
   }
 
-  // Synth Time Scrubber (60fps sky disc + debounced 3D/studio stage sync!)
+  // Synth Time Scrubber (1-minute resolution!) + Direct Exact-Minute Typing
   scrubberEl?.addEventListener("input", () => {
     state.timeStr = minutesToHm(scrubberEl.value);
     state.useExactTime = true;
     updateSky({ captureDelayMs: 115 });
   });
 
+  exactTimeInputEl?.addEventListener("change", () => {
+    const val = String(exactTimeInputEl.value || "").slice(0, 5);
+    if (!/^\d{2}:\d{2}$/.test(val)) return;
+    state.timeStr = val;
+    state.useExactTime = true;
+    updateSky({ captureDelayMs: 75 });
+  });
+
   scrubberNowBtn?.addEventListener("click", () => {
-    state.timeStr = getCurrentTimeHm5();
+    state.timeStr = getCurrentTimeHm1();
     state.useExactTime = true;
     if (state.skySource === "tonight") {
       state.dateStr = getLocalTodayDateStr();
@@ -2044,6 +2233,10 @@ export async function mountStorefrontV3() {
       }
     }
     syncCustomLockBadge();
+    const savedList = loadAppSavedSkies();
+    if (savedCountEl) {
+      savedCountEl.textContent = savedList.length > 0 ? `(${savedList.length})` : "";
+    }
   }
 
   async function openCustomDateUnlockModal() {
@@ -2100,6 +2293,10 @@ export async function mountStorefrontV3() {
           } else if (data?.unlocked || data?.paid) {
             state.customDateUnlocked = true;
             syncCustomLockBadge();
+    const savedList = loadAppSavedSkies();
+    if (savedCountEl) {
+      savedCountEl.textContent = savedList.length > 0 ? `(${savedList.length})` : "";
+    }
             closeStripeModal();
             state.skySource = "custom";
             renderSourceDetail();
@@ -2254,6 +2451,10 @@ export async function mountStorefrontV3() {
           } else if (data?.unlocksFullFolio) {
             state.customDateUnlocked = true;
             syncCustomLockBadge();
+    const savedList = loadAppSavedSkies();
+    if (savedCountEl) {
+      savedCountEl.textContent = savedList.length > 0 ? `(${savedList.length})` : "";
+    }
           }
           renderStripeFallbackCard({
             title: "Order Confirmed — Thank You",
@@ -2323,6 +2524,10 @@ export async function mountStorefrontV3() {
           state.customDateToken = "";
           state.customDateUnlocked = hasLocalFolioEntitlement();
           syncCustomLockBadge();
+    const savedList = loadAppSavedSkies();
+    if (savedCountEl) {
+      savedCountEl.textContent = savedList.length > 0 ? `(${savedList.length})` : "";
+    }
           if (state.skySource === "custom" && !state.customDateUnlocked) {
             state.skySource = "tonight";
             renderSourceDetail();
@@ -2377,6 +2582,7 @@ export async function mountStorefrontV3() {
     ? new ResizeObserver(() => {
         engine.resize?.();
         engine.renderOnce?.();
+        renderLiveCompassOverlay();
         stage.resize();
       })
     : null;
@@ -2386,10 +2592,12 @@ export async function mountStorefrontV3() {
   requestAnimationFrame(() => {
     engine.resize?.();
     engine.renderOnce?.();
+    renderLiveCompassOverlay();
   });
   setTimeout(() => {
     engine.resize?.();
     engine.renderOnce?.();
+    renderLiveCompassOverlay();
     scheduleStageCapture(0);
   }, 340);
 

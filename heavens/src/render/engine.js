@@ -1620,6 +1620,7 @@ export function createHeavensEngine({
   let cleanPrintActive = false;
   let cleanPrintShowPlanets = true;
   let cleanPrintShowNatal = true;
+  let storePreviewCleanOverlays = false;
 
   // Reusable scratch Color objects (zero per-frame allocations!)
   const _backdropCol = new THREE.Color();
@@ -2162,6 +2163,21 @@ export function createHeavensEngine({
     return getCleanPrintState();
   }
 
+  function setStorePreviewCleanOverlays(enabled) {
+    storePreviewCleanOverlays = Boolean(enabled);
+    if (storePreviewCleanOverlays) {
+      horizonPullMesh.visible = false;
+      horizonPullMeshSecondary.visible = false;
+      lockedApertureCollarGroup.visible = false;
+      if (holoDustPoints) holoDustPoints.visible = false;
+      planetLayer.setCleanPrintMode?.(true, { showPlanets: !planetsSuppressed });
+    } else if (!cleanPrintActive) {
+      if (holoDustPoints) holoDustPoints.visible = true;
+      planetLayer.setCleanPrintMode?.(false, { showPlanets: !planetsSuppressed });
+    }
+    return storePreviewCleanOverlays;
+  }
+
   function getCleanPrintState() {
     return {
       active: cleanPrintActive,
@@ -2350,9 +2366,10 @@ export function createHeavensEngine({
       cleanPrintShowPlanets = prevCleanPlanets;
       cleanPrintShowNatal = prevCleanNatal;
       const restShowPlanets = prevCleanActive ? prevCleanPlanets : !planetsSuppressed;
-      planetLayer.setCleanPrintMode?.(prevCleanActive, { showPlanets: restShowPlanets });
+      planetLayer.setCleanPrintMode?.(prevCleanActive || storePreviewCleanOverlays, { showPlanets: restShowPlanets });
       if (planetLayer?.planetGroup) planetLayer.planetGroup.visible = restShowPlanets;
       if (planetLayer?.knockoutGroup) planetLayer.knockoutGroup.visible = restShowPlanets;
+      if (storePreviewCleanOverlays && holoDustPoints) holoDustPoints.visible = false;
       layoutInstance?.setPrintLayerOptions?.({
         hidePlanets: prevCleanActive ? !prevCleanPlanets : planetsSuppressed,
         hideNatal: prevCleanActive ? !prevCleanNatal : false,
@@ -3207,7 +3224,7 @@ export function createHeavensEngine({
         slot.mat.uniforms.uPullAngle.value = slot.angleCur;
         slot.mat.uniforms.uPullStrength.value = slot.strengthCur;
         slot.mat.uniforms.uPullSpanRad.value = targetSpan;
-        slot.mesh.visible = !cleanPrintActive && slot.strengthCur > 0.002;
+        slot.mesh.visible = !cleanPrintActive && !storePreviewCleanOverlays && slot.strengthCur > 0.002;
       }
 
       const primarySlot = horizonPullSlots[0];
@@ -3508,6 +3525,7 @@ export function createHeavensEngine({
     clearSkyDemo,
     getSkyDemoState,
     setCleanPrintMode,
+    setStorePreviewCleanOverlays,
     getCleanPrintState,
     capturePosterDataUrl,
     setFullScreenFraming,

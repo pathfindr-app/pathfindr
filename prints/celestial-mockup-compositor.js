@@ -94,10 +94,10 @@ export const MOCKUP_CALIBRATION = Object.freeze({
     torsoMaxX: 669,
     collarY: 258,
     hemY: 936,
-    // Bigger shoulder-blade sky globe + borderless ephemeris underneath (13.0 x 15.9 in)
-    printWidthIn: 13.0,
-    printHeightIn: 15.9,
-    printTopOffsetFromCollarIn: 1.45,
+    // Enlarged shoulder-to-shoulder sky globe (+7% wider!) + borderless ephemeris underneath (13.9 × 17.8 in)
+    printWidthIn: 13.9,
+    printHeightIn: 17.8,
+    printTopOffsetFromCollarIn: 0.90,
     cropBox: Object.freeze({ x: 24, y: 168, w: 816, h: 826 }),
   }),
 });

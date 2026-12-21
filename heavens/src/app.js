@@ -13856,6 +13856,25 @@ async function main() {
     syncPrintStudioUi();
   }
 
+  function getFocusedIauCodes() {
+    const focusedCodes = [];
+    if (engine?.focus?.selected?.size > 0 && Array.isArray(catalogs?.meta?.constellations)) {
+      for (const idx of engine.focus.selected) {
+        const con = catalogs.constellationByEntity?.get?.(idx)
+          || catalogs.meta.constellations.find((c) => c.entityIndex === idx);
+        if (con?.iauCode) focusedCodes.push(con.iauCode);
+      }
+    }
+    return focusedCodes;
+  }
+
+  function resolveCurrentStorePrintTier() {
+    if (skyVeilMode === "stars") return "clean";
+    if (skyVeilMode === "focus") return "spotlight";
+    if (compassState?.active || showMyAspectsOnSky) return "work";
+    return "spotlight";
+  }
+
   function buildCelestialStorefrontUrl({ product = null } = {}) {
     const isBirth = activeMode === "birth";
     const prof = isBirth ? birthProfile : localProfile;
@@ -13891,17 +13910,11 @@ async function main() {
     if (prof?.ianaTz) out.searchParams.set("ianaTz", prof.ianaTz);
     if (activePresetId) out.searchParams.set("preset", activePresetId);
     if (skyVeilMode) out.searchParams.set("veil", skyVeilMode);
+    out.searchParams.set("tier", resolveCurrentStorePrintTier());
     if (isBirth && birthProfile?.firstName) {
       out.searchParams.set("name", String(birthProfile.firstName).trim().slice(0, 28));
     }
-    const focusedCodes = [];
-    if (engine?.focus?.selected?.size > 0 && Array.isArray(catalogs?.meta?.constellations)) {
-      for (const idx of engine.focus.selected) {
-        const con = catalogs.constellationByEntity?.get?.(idx)
-          || catalogs.meta.constellations.find((c) => c.entityIndex === idx);
-        if (con?.iauCode) focusedCodes.push(con.iauCode);
-      }
-    }
+    const focusedCodes = getFocusedIauCodes();
     if (focusedCodes.length > 0) {
       out.searchParams.set("focus", focusedCodes.join(","));
     }
@@ -14353,6 +14366,7 @@ async function main() {
 
   window.addEventListener("afterprint", cleanupPrintSnapshot);
   btnPrintPlate?.addEventListener("click", () => openCelestialStorefront());
+  document.getElementById("btn-fs-print-shop")?.addEventListener("click", () => openCelestialStorefront());
   btnMobilePrintPlate?.addEventListener("click", () => openCelestialStorefront());
   document.getElementById("btn-mobile-crown-print")?.addEventListener("click", () => openCelestialStorefront());
   btnPlacePrintPlate?.addEventListener("click", () => openCelestialStorefront());
@@ -19141,6 +19155,18 @@ async function main() {
     if (typeof moment.isPaused === "boolean") {
       setPlaying(!moment.isPaused);
     }
+    if (Array.isArray(moment.focusedConstellations) && moment.focusedConstellations.length && Array.isArray(catalogs?.meta?.constellations)) {
+      const entityIds = [];
+      for (const code of moment.focusedConstellations) {
+        const con = catalogs.meta.constellations.find(
+          (c) => String(c.iauCode || "").toLowerCase() === String(code || "").toLowerCase()
+        );
+        if (con && Number.isInteger(con.entityIndex)) entityIds.push(con.entityIndex);
+      }
+      if (entityIds.length) {
+        replaceAtlasStack(entityIds, entityIds[0]);
+      }
+    }
     if (!silent) soundEngine.play("viewSwitch");
   }
 
@@ -19220,6 +19246,15 @@ async function main() {
       timeUnknown: Boolean(birthProfile?.timeUnknown),
       isPaused: !isPlaying,
       timestampIso: getCurrentObservationIso(),
+      dateStr: activeMode === "birth"
+        ? (birthProfile?.dateStr || "")
+        : (currentSkyState?.dateStr || localProfile?.dateStr || ""),
+      timeStr: activeMode === "birth"
+        ? String(birthProfile?.timeStr || "").slice(0, 5)
+        : String(currentSkyState?.timeStr || localProfile?.timeStr || "").slice(0, 5),
+      exactTime: activeMode === "birth" ? !Boolean(birthProfile?.timeUnknown) : true,
+      focusedConstellations: getFocusedIauCodes(),
+      printTier: resolveCurrentStorePrintTier(),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
         : (localProfile.label || localProfile.locationName || "Tonight's Sky"),
@@ -19403,6 +19438,15 @@ async function main() {
       timeUnknown: Boolean(birthProfile?.timeUnknown),
       isPaused: !isPlaying,
       timestampIso: getCurrentObservationIso(),
+      dateStr: activeMode === "birth"
+        ? (birthProfile?.dateStr || "")
+        : (currentSkyState?.dateStr || localProfile?.dateStr || ""),
+      timeStr: activeMode === "birth"
+        ? String(birthProfile?.timeStr || "").slice(0, 5)
+        : String(currentSkyState?.timeStr || localProfile?.timeStr || "").slice(0, 5),
+      exactTime: activeMode === "birth" ? !Boolean(birthProfile?.timeUnknown) : true,
+      focusedConstellations: getFocusedIauCodes(),
+      printTier: resolveCurrentStorePrintTier(),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
         : (localProfile.label || localProfile.locationName || "Tonight's Sky"),

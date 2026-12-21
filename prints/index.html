@@ -14,8 +14,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1916'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s6" />
-  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s6" />
+  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s7" />
+  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s7" />
   <script type="importmap">
     {
       "imports": {
@@ -110,6 +110,7 @@
         </div>
         <div class="pf-sky-viewport" aria-label="Live interactive star plate — click constellations to illuminate">
           <canvas id="pf-live-sky-canvas"></canvas>
+          <canvas id="pf-live-compass-overlay" class="pf-compass-overlay-canvas" aria-hidden="true"></canvas>
         </div>
         <p id="pf-plate-status" class="pf-sky-status-line">Casting live celestial sky&hellip;</p>
 
@@ -124,11 +125,23 @@
         <div id="pf-focused-chips" class="pf-sky-focus-row"></div>
       </div>
 
-      <!-- Tactile Synth Time Scrubber -->
+      <!-- Tactile Synth Time Scrubber + Exact Minute Typing -->
       <div class="pf-scrubber-block">
         <div class="pf-scrubber-head">
-          <label class="pf-kicker" for="pf-time-scrubber">Sky Time Scrubber</label>
-          <span id="pf-time-readout" class="pf-scrubber-readout pf-tabular">21:00 HST</span>
+          <label class="pf-kicker" for="pf-time-scrubber">Sky Time</label>
+          <div class="pf-time-direct-wrap">
+            <input
+              id="pf-exact-time-input"
+              name="skyExactTime"
+              class="pf-exact-time-input pf-tabular"
+              type="time"
+              step="60"
+              value="21:00"
+              aria-label="Type exact time (hour and minute)"
+              title="Type any exact hour and minute"
+            />
+            <span id="pf-time-readout" class="pf-scrubber-tz pf-tabular">HST</span>
+          </div>
           <button type="button" id="pf-time-now" class="pf-scrubber-now">Now</button>
         </div>
         <input
@@ -137,22 +150,22 @@
           class="pf-scrubber-range"
           type="range"
           min="0"
-          max="1435"
-          step="5"
+          max="1439"
+          step="1"
           value="1260"
         />
         <div class="pf-scrubber-ticks" aria-hidden="true">
-          <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:55</span>
+          <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span>
         </div>
       </div>
 
-      <!-- Sky Source Selector (Tonight | My Birth | Curated | Custom · $1) -->
+      <!-- Sky Source Selector (Tonight | My Birth | Saved | Custom · $1) -->
       <div class="pf-strip-block">
         <span class="pf-kicker">Sky Source</span>
         <div class="pf-hairline-row" role="group" aria-label="Sky date source">
           <button type="button" class="pf-hairline-btn is-active" data-sky-source="tonight" aria-pressed="true">Tonight</button>
           <button type="button" class="pf-hairline-btn" data-sky-source="birth" aria-pressed="false">My Birth</button>
-          <button type="button" class="pf-hairline-btn" data-sky-source="curated" aria-pressed="false">Curated</button>
+          <button type="button" class="pf-hairline-btn" data-sky-source="saved" aria-pressed="false">Saved <span id="pf-saved-count" class="pf-tabular"></span></button>
           <button type="button" class="pf-hairline-btn" data-sky-source="custom" aria-pressed="false">
             <span>Custom</span>
             <span id="pf-custom-lock" class="pf-lock-glyph pf-tabular">&middot; $1</span>
@@ -359,6 +372,6 @@
     </div>
   </aside>
 
-  <script type="module" src="/prints/home-studio-boot.js?v=20261221s6"></script>
+  <script type="module" src="/prints/home-studio-boot.js?v=20261221s7"></script>
 </body>
 </html>

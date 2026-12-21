@@ -5970,8 +5970,8 @@ body.is-print-studio .poster-viewport-slot {
   align-items: center;
   justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 3px 6px;
-  padding: max(6px, env(safe-area-inset-top) + 3px) max(10px, env(safe-area-inset-right) + 8px) 7px max(10px, env(safe-area-inset-left) + 8px);
+  gap: 2px 4px;
+  padding: max(6px, env(safe-area-inset-top) + 3px) max(8px, env(safe-area-inset-right) + 6px) 7px max(8px, env(safe-area-inset-left) + 6px);
   background: linear-gradient(180deg, rgba(2, 8, 14, 0.88) 0%, rgba(2, 8, 14, 0.52) 72%, transparent 100%);
   border-bottom: 1px solid var(--line-hair);
   overflow-x: auto;
@@ -6065,6 +6065,39 @@ body.is-archival .fs-ctrl-btn.is-active {
 .fs-ctrl-btn--exit {
   color: var(--ink-cream);
   border-bottom-color: var(--line-hair);
+}
+
+.fs-ctrl-btn--shop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-gold-bright);
+  border-bottom-color: rgba(232, 196, 104, 0.42);
+  padding: 4px 1px;
+}
+
+.fs-ctrl-btn--shop:hover {
+  color: var(--ink-cream);
+  border-bottom-color: var(--ink-gold-bright);
+}
+
+@media (min-width: 1040px) and (max-width: 1560px) {
+  .fs-control-bar {
+    gap: 2px 3px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+  .fs-control-bar .fs-ctrl-btn,
+  .fs-control-bar .dvt-btn,
+  .fs-control-bar .desktop-theme-trigger {
+    font-size: 9.5px !important;
+    letter-spacing: 0.045em !important;
+  }
+  .fs-control-bar .fs-control-actions,
+  .fs-control-bar .fs-control-group,
+  .fs-control-bar .desktop-veil-toolbar {
+    gap: 2px 3px !important;
+  }
 }
 
 /* Pure Sky (Hide UI): completely hide ALL bottom timeline & top controls! */

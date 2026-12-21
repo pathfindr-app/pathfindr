@@ -335,6 +335,19 @@ function sanitizeMomentRecord(raw) {
   const ianaTz = typeof raw.ianaTz === "string" && raw.ianaTz.trim() ? raw.ianaTz.trim() : null;
   const isPaused = Boolean(raw.isPaused);
   const summary = typeof raw.summary === "string" ? raw.summary.trim() : "";
+  const dateStr = typeof raw.dateStr === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.dateStr.trim())
+    ? raw.dateStr.trim()
+    : null;
+  const timeStr = typeof raw.timeStr === "string" && /^\d{2}:\d{2}/.test(raw.timeStr.trim())
+    ? raw.timeStr.trim().slice(0, 5)
+    : null;
+  const exactTime = typeof raw.exactTime === "boolean" ? raw.exactTime : Boolean(timeStr);
+  const focusedConstellations = Array.isArray(raw.focusedConstellations)
+    ? Array.from(new Set(raw.focusedConstellations.map((c) => String(c || "").trim()).filter(Boolean))).slice(0, 6)
+    : [];
+  const printTier = ["clean", "spotlight", "work"].includes(String(raw.printTier || "").toLowerCase())
+    ? String(raw.printTier).toLowerCase()
+    : null;
   const defaultTitle = mode === "birth"
     ? `${locationLabel} Birth Sky`
     : `${locationLabel} Sky`;
@@ -347,6 +360,9 @@ function sanitizeMomentRecord(raw) {
     title,
     savedAtIso,
     timestampIso,
+    dateStr,
+    timeStr,
+    exactTime,
     mode,
     locationLabel,
     latDeg,
@@ -354,6 +370,8 @@ function sanitizeMomentRecord(raw) {
     ianaTz,
     presetId,
     skyVeil,
+    focusedConstellations,
+    printTier,
     isPaused,
     summary,
   };
@@ -2841,6 +2859,9 @@ export function createDesktopInstruments(deps = {}) {
       els.savedCountBadge.textContent = String(moments.length);
       els.savedCountBadge.hidden = moments.length === 0;
     }
+    if (els.savedHeaderSub) {
+      els.savedHeaderSub.textContent = `${moments.length}/5 Free Keepsakes · Pull Into Shop`;
+    }
 
     if (!els.savedList) return moments;
     els.savedList.innerHTML = "";
@@ -2848,7 +2869,7 @@ export function createDesktopInstruments(deps = {}) {
     if (moments.length === 0) {
       const empty = document.createElement("p");
       empty.className = "sm-empty";
-      empty.textContent = "Capture any sky, transit, or birth chart to revisit later or print as a keepsake.";
+      empty.textContent = "Love this sky view? Save up to 5 views free and pull the exact sky straight into the Celestial Shop for Tarot, Tees & Prints.";
       els.savedList.appendChild(empty);
       return moments;
     }
@@ -2952,10 +2973,21 @@ export function createDesktopInstruments(deps = {}) {
   function captureCurrentSkyMoment() {
     const snap = typeof deps.getSnapshot === "function" ? (deps.getSnapshot() || {}) : {};
     const customTitle = els.savedTitleInput ? els.savedTitleInput.value.trim() : "";
+    const existing = loadSavedMoments(storage);
+    const maxFree = 5;
+    if (existing.length >= maxFree && !snap.hasFullFolio) {
+      if (els.savedHeaderSub) {
+        els.savedHeaderSub.textContent = `5/5 Free Saved — delete one to save a new sky`;
+      }
+      return null;
+    }
     const result = saveSkyMoment(
       {
         title: customTitle || undefined,
         timestampIso: snap.timestampIso || new Date().toISOString(),
+        dateStr: snap.dateStr || null,
+        timeStr: snap.timeStr || null,
+        exactTime: typeof snap.exactTime === "boolean" ? snap.exactTime : Boolean(snap.timeStr),
         mode: snap.mode || uiState.mode || "local",
         locationLabel: snap.locationLabel || uiState.context.locationLabel || "Observer Sky",
         latDeg: toFiniteNumberOrNull(snap.latDeg),
@@ -2963,6 +2995,8 @@ export function createDesktopInstruments(deps = {}) {
         ianaTz: snap.ianaTz || null,
         presetId: snap.presetId || uiState.presetId || "ASA_SMITH_1850",
         skyVeil: snap.skyVeil || uiState.skyVeil || "figures",
+        focusedConstellations: Array.isArray(snap.focusedConstellations) ? snap.focusedConstellations : [],
+        printTier: snap.printTier || null,
         isPaused: Boolean(snap.isPaused),
         summary: snap.summary || "",
       },
@@ -3006,18 +3040,20 @@ export function createDesktopInstruments(deps = {}) {
       drawerEl.innerHTML = `
         <header class="sm-header">
           <div class="sm-header-title-wrap">
-            <span class="sm-header-title">SAVED MOMENTS</span>
-            <span class="sm-header-sub">Keepsake Skies</span>
+            <span class="sm-header-title">SAVED FOR PRINT</span>
+            <span class="sm-header-sub">0/5 Free Keepsakes · Pull Into Shop</span>
           </div>
           <button type="button" class="sm-close-btn" aria-label="Close Saved Moments" title="Close">&times;</button>
         </header>
         <div class="sm-capture-bar">
           <input type="text" class="sm-title-input" maxlength="72" placeholder="Name this sky (optional)\u2026" aria-label="Optional title for saved sky moment" />
           <button id="btn-save-sky-moment" type="button" class="sm-save-btn">Save This Sky</button>
+          <button id="btn-open-shop-from-saved" type="button" class="sm-print-btn" title="Open this exact sky in the Celestial Shop">Print Now &rarr;</button>
         </div>
         <div class="sm-list" role="list" aria-label="Saved sky moments"></div>
       `;
 
+      els.savedHeaderSub = drawerEl.querySelector(".sm-header-sub");
       els.savedTitleInput = drawerEl.querySelector(".sm-title-input");
       els.savedList = drawerEl.querySelector(".sm-list");
 
@@ -3028,6 +3064,15 @@ export function createDesktopInstruments(deps = {}) {
       if (saveBtn) {
         saveBtn.addEventListener("click", () => {
           captureCurrentSkyMoment();
+        });
+      }
+
+      const openShopBtn = drawerEl.querySelector("#btn-open-shop-from-saved");
+      if (openShopBtn) {
+        openShopBtn.addEventListener("click", () => {
+          if (typeof deps.onPrintMoment === "function") {
+            deps.onPrintMoment(null);
+          }
         });
       }
 

@@ -569,55 +569,90 @@ function drawDiamond(ctx, cx, cy, r, fillStyle) {
 }
 
 /**
- * Draw "The Work" Astronomical Compass, Cardinal Reticles & Live Ptolemaic Aspect Chords
- * directly onto a sky disc (shared across Tarot Front, T-Shirt Back, and Archival Prints).
+ * Draw "The Work" Pathfindr Brass Celestial Compass, Cardinal Reticles, Planetary
+ * Compass Medallions & Live Ptolemaic Aspect/Conjunction Geometry directly onto any sky disc
+ * (shared across Live Store Preview, Tarot Front, T-Shirt Back, and Archival Prints).
  */
-function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model, { hi, main, rule }) {
+export function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model, { hi, main, rule, showOutsideRim = true } = {}) {
   if (!model || model.printTier !== "work") return;
   const r = discRadius;
   const s = r / 420;
 
   ctx.save();
 
-  for (let deg = 0; deg < 360; deg += 5) {
-    const rad = ((deg - 90) * Math.PI) / 180;
-    const isCardinal = deg % 90 === 0;
-    const isMajor = deg % 30 === 0;
-    const r0 = r * (isCardinal ? 0.968 : isMajor ? 0.980 : 0.988);
-    const r1 = r * (isCardinal ? 1.032 : isMajor ? 1.018 : 1.008);
-    ctx.strokeStyle = isCardinal ? hi : isMajor ? main : rule;
-    ctx.lineWidth = Math.max(0.8, (isCardinal ? 2.2 : isMajor ? 1.4 : 0.8) * s);
+  // 1. Engraved Outer Brass Compass Bezel & 360° Degree Scale
+  if (showOutsideRim) {
+    ctx.strokeStyle = main;
+    ctx.lineWidth = Math.max(1.2, 2.0 * s);
     ctx.beginPath();
-    ctx.moveTo(discCx + Math.cos(rad) * r0, discCy + Math.sin(rad) * r0);
-    ctx.lineTo(discCx + Math.cos(rad) * r1, discCy + Math.sin(rad) * r1);
+    ctx.arc(discCx, discCy, r * 1.028, 0, Math.PI * 2);
     ctx.stroke();
-  }
 
-  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-    drawDiamond(ctx, discCx + dx * r * 1.036, discCy + dy * r * 1.036, 4.4 * s, hi);
+    for (let deg = 0; deg < 360; deg += 5) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const isCardinal = deg % 90 === 0;
+      const isMajor = deg % 30 === 0;
+      const r0 = r * (isCardinal ? 0.955 : isMajor ? 0.972 : 0.985);
+      const r1 = r * (isCardinal ? 1.044 : isMajor ? 1.028 : 1.012);
+      ctx.strokeStyle = isCardinal ? hi : isMajor ? main : rule;
+      ctx.lineWidth = Math.max(0.9, (isCardinal ? 2.8 : isMajor ? 1.8 : 0.95) * s);
+      ctx.beginPath();
+      ctx.moveTo(discCx + Math.cos(rad) * r0, discCy + Math.sin(rad) * r0);
+      ctx.lineTo(discCx + Math.cos(rad) * r1, discCy + Math.sin(rad) * r1);
+      ctx.stroke();
+    }
+
+    // Cardinal N / E / S / W Compass Rose Pointers + Diamonds
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      drawDiamond(ctx, discCx + dx * r * 1.048, discCy + dy * r * 1.048, 5.2 * s, hi);
+    }
   }
 
   ctx.save();
   ctx.beginPath();
-  ctx.arc(discCx, discCy, r * 0.988, 0, Math.PI * 2);
+  ctx.arc(discCx, discCy, r * 0.992, 0, Math.PI * 2);
   ctx.clip();
 
-  // Subtle zenith compass reticle
+  // 2. Fine Engraved Compass Meridian & Altitude Concentric Rings (subtle, museum-crisp)
+  ctx.save();
   ctx.strokeStyle = rule;
-  ctx.lineWidth = Math.max(0.8, 1.1 * s);
+  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = Math.max(0.75, 1.15 * s);
+  ctx.setLineDash([6 * s, 8 * s]);
   ctx.beginPath();
-  ctx.arc(discCx, discCy, 14 * s, 0, Math.PI * 2);
-  ctx.moveTo(discCx - 24 * s, discCy);
-  ctx.lineTo(discCx - 7 * s, discCy);
-  ctx.moveTo(discCx + 7 * s, discCy);
-  ctx.lineTo(discCx + 24 * s, discCy);
-  ctx.moveTo(discCx, discCy - 24 * s);
-  ctx.lineTo(discCx, discCy - 7 * s);
-  ctx.moveTo(discCx, discCy + 7 * s);
-  ctx.lineTo(discCx, discCy + 24 * s);
+  ctx.moveTo(discCx, discCy - r * 0.96);
+  ctx.lineTo(discCx, discCy + r * 0.96);
+  ctx.moveTo(discCx - r * 0.96, discCy);
+  ctx.lineTo(discCx + r * 0.96, discCy);
   ctx.stroke();
+  ctx.setLineDash([3 * s, 9 * s]);
+  ctx.beginPath();
+  ctx.arc(discCx, discCy, r * 0.50, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 
-  // Live Ptolemaic Aspect & Conjunction Geometry Chords from reading engine
+  // 3. Engraved Zenith Brass Compass Rose Reticle
+  ctx.strokeStyle = main;
+  ctx.lineWidth = Math.max(1.0, 1.55 * s);
+  ctx.beginPath();
+  ctx.arc(discCx, discCy, 19 * s, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = hi;
+  ctx.lineWidth = Math.max(0.9, 1.3 * s);
+  ctx.beginPath();
+  ctx.arc(discCx, discCy, 10 * s, 0, Math.PI * 2);
+  ctx.moveTo(discCx - 34 * s, discCy);
+  ctx.lineTo(discCx - 12 * s, discCy);
+  ctx.moveTo(discCx + 12 * s, discCy);
+  ctx.lineTo(discCx + 34 * s, discCy);
+  ctx.moveTo(discCx, discCy - 34 * s);
+  ctx.lineTo(discCx, discCy - 12 * s);
+  ctx.moveTo(discCx, discCy + 12 * s);
+  ctx.lineTo(discCx, discCy + 34 * s);
+  ctx.stroke();
+  drawFourPointStar(ctx, discCx, discCy, 6.2 * s, 2.0 * s, hi);
+
+  // 4. Live Ptolemaic Aspect & Conjunction Geometry Arcs from reading engine
   const toDiscPx = (u, v) => [discCx + u * r * 0.96, discCy - v * r * 0.96];
   const aspects = Array.isArray(model.workAspects) ? model.workAspects.slice(0, 10) : [];
   for (const asp of aspects) {
@@ -627,43 +662,131 @@ function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model, { hi,
     const isConj = /conjunct/i.test(asp.aspect || "");
     const isHard = /square|oppos/i.test(asp.aspect || "");
 
-    if (isConj || dist < 24 * s) {
+    if (isConj || dist < 28 * s) {
       const mx = (x1 + x2) * 0.5;
       const my = (y1 + y2) * 0.5;
+      const cr = Math.max(22 * s, dist * 0.72 + 14 * s);
       ctx.strokeStyle = hi;
-      ctx.lineWidth = Math.max(1.2, 1.8 * s);
+      ctx.lineWidth = Math.max(1.4, 2.3 * s);
       ctx.beginPath();
-      ctx.arc(mx, my, Math.max(18 * s, dist * 0.72 + 12 * s), 0, Math.PI * 2);
+      ctx.arc(mx, my, cr, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = rule;
-      ctx.lineWidth = Math.max(0.8, 1.0 * s);
-      ctx.setLineDash([4 * s, 4 * s]);
+      ctx.strokeStyle = main;
+      ctx.lineWidth = Math.max(0.9, 1.35 * s);
+      ctx.setLineDash([5 * s, 4 * s]);
       ctx.beginPath();
-      ctx.arc(mx, my, Math.max(25 * s, dist * 0.72 + 19 * s), 0, Math.PI * 2);
+      ctx.arc(mx, my, cr + 9 * s, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     } else {
-      ctx.strokeStyle = isHard ? main : rule;
-      ctx.lineWidth = Math.max(1.0, (isHard ? 1.55 : 1.25) * s);
-      ctx.setLineDash(isHard ? [7 * s, 5 * s] : []);
+      // Gentle geodesic curve toward zenith for luminous brass aspect arc readability
+      const mx = (x1 + x2) * 0.5;
+      const my = (y1 + y2) * 0.5;
+      const cpx = mx + (discCx - mx) * 0.22;
+      const cpy = my + (discCy - my) * 0.22;
+      ctx.strokeStyle = isHard ? hi : main;
+      ctx.lineWidth = Math.max(1.2, (isHard ? 2.1 : 1.75) * s);
+      ctx.setLineDash(isHard ? [9 * s, 5 * s] : []);
       ctx.beginPath();
       ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.quadraticCurveTo(cpx, cpy, x2, y2);
       ctx.stroke();
       ctx.setLineDash([]);
-      drawDiamond(ctx, (x1 + x2) * 0.5, (y1 + y2) * 0.5, 3.8 * s, hi);
+
+      // Engraved midpoint aspect glyph medallion (☌ △ □ ☍ ⚹)
+      const qx = 0.25 * x1 + 0.5 * cpx + 0.25 * x2;
+      const qy = 0.25 * y1 + 0.5 * cpy + 0.25 * y2;
+      ctx.strokeStyle = hi;
+      ctx.lineWidth = Math.max(1.0, 1.4 * s);
+      ctx.beginPath();
+      ctx.arc(qx, qy, 10.5 * s, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = hi;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `500 ${Math.round(13.5 * s)}px "EB Garamond", Georgia, serif`;
+      ctx.fillText(asp.symbol || "✦", qx, qy + 0.5 * s);
     }
   }
 
-  // Precision compass rings around visible planets
+  // 5. Signature Brass Dividers Compass Arc between primary visible luminaries/planets
   const planets = Array.isArray(model.visiblePlanetsUv) ? model.visiblePlanetsUv : [];
+  if (planets.length >= 2) {
+    const pA = planets[0];
+    const pB = planets[1];
+    const [ax, ay] = toDiscPx(pA.u, pA.v);
+    const [bx, by] = toDiscPx(pB.u, pB.v);
+    const spanPx = Math.hypot(bx - ax, by - ay);
+    if (spanPx > 32 * s) {
+      // Compass divider legs converging gently toward a brass pivot point above midpoint
+      const mx = (ax + bx) * 0.5;
+      const my = (ay + by) * 0.5;
+      const nx = -(by - ay) / spanPx;
+      const ny = (bx - ax) / spanPx;
+      // Pick normal side closer to zenith center so dividers stay cleanly inside the sky disc
+      const d1 = Math.hypot(mx + nx * 40 - discCx, my + ny * 40 - discCy);
+      const d2 = Math.hypot(mx - nx * 40 - discCx, my - ny * 40 - discCy);
+      const sign = d1 <= d2 ? 1 : -1;
+      const legH = Math.min(r * 0.42, Math.max(46 * s, spanPx * 0.44));
+      const pivX = mx + nx * sign * legH;
+      const pivY = my + ny * sign * legH;
+
+      ctx.save();
+      ctx.strokeStyle = hi;
+      ctx.lineWidth = Math.max(1.1, 1.8 * s);
+      ctx.beginPath();
+      ctx.moveTo(pivX, pivY);
+      ctx.lineTo(ax, ay);
+      ctx.moveTo(pivX, pivY);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      // Brass pivot ring + measuring arc across the divider legs
+      ctx.beginPath();
+      ctx.arc(pivX, pivY, 5.5 * s, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const angA = Math.atan2(ay - pivY, ax - pivX);
+      const angB = Math.atan2(by - pivY, bx - pivX);
+      let dAng = angB - angA;
+      while (dAng > Math.PI) dAng -= Math.PI * 2;
+      while (dAng < -Math.PI) dAng += Math.PI * 2;
+      const arcRad = Math.hypot(ax - pivX, ay - pivY) * 0.56;
+      ctx.strokeStyle = main;
+      ctx.lineWidth = Math.max(1.0, 1.5 * s);
+      ctx.beginPath();
+      ctx.arc(pivX, pivY, arcRad, angA, angA + dAng, dAng < 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 6. Double Concentric Brass Compass Reticles around Every Visible Planet (matches live app!)
   for (const pl of planets) {
     const [px, py] = toDiscPx(pl.u, pl.v);
     ctx.strokeStyle = hi;
-    ctx.lineWidth = Math.max(1.0, 1.35 * s);
+    ctx.lineWidth = Math.max(1.15, 1.85 * s);
     ctx.beginPath();
-    ctx.arc(px, py, 11.5 * s, 0, Math.PI * 2);
+    ctx.arc(px, py, 14.5 * s, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.strokeStyle = main;
+    ctx.lineWidth = Math.max(0.85, 1.15 * s);
+    ctx.setLineDash([3.5 * s, 3.5 * s]);
+    ctx.beginPath();
+    ctx.arc(px, py, 21.5 * s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4 subtle crosshair ticks on planetary compass ring
+    ctx.strokeStyle = hi;
+    ctx.lineWidth = Math.max(0.85, 1.2 * s);
+    for (const [tx, ty] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      ctx.beginPath();
+      ctx.moveTo(px + tx * 11.5 * s, py + ty * 11.5 * s);
+      ctx.lineTo(px + tx * 19.5 * s, py + ty * 19.5 * s);
+      ctx.stroke();
+    }
   }
 
   ctx.restore();
@@ -1771,7 +1894,7 @@ export function renderTarotBackArtwork(model, {
 export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   lightGarment = false,
   width = 900,
-  height = 1104,
+  height = 1152,
 } = {}) {
   if (!trimmedPlateUrl || typeof document === "undefined") return null;
   const plateImg = await loadImage(trimmedPlateUrl);
@@ -1798,10 +1921,11 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
 
   const s = width / 2600; // matches `V6_COMPOSITION_SPEC` 2600px reference width!
 
-  // 1. BIG Circular Sky Globe (fills ~91% of back print width -> sits right across shoulder blades!)
-  const discD = Math.round(2340 * s);
+  // 1. Enlarged Circular Sky Globe (+5% wider inside canvas + 7% larger on shirt -> spans past shoulder blades!)
+  //    Centered at y = 1470*s so the curved arch crown sits cleanly at y >= +85*s (ZERO top clipping!)
+  const discD = Math.round(2456 * s);
   const discCx = width / 2;
-  const discCy = Math.round(1285 * s);
+  const discCy = Math.round(1470 * s);
 
   const discCanvas = extractSkyDiscCanvas(plateImg, {
     diameter: Math.max(760, discD),
@@ -1833,9 +1957,9 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
     rule: colors.rule,
   });
 
-  // 2. Curved Arched Crown around upper-left & upper-right shoulders of the globe (enlarged for visibility!)
-  const archR = discD * 0.556;
-  const archFont = `500 ${Math.round(84 * s)}px "EB Garamond", Georgia, serif`;
+  // 2. Curved Arched Crown around upper-left & upper-right shoulders of the globe (generous top clearance — ZERO clipping!)
+  const archR = discD * 0.548;
+  const archFont = `500 ${Math.round(78 * s)}px "EB Garamond", Georgia, serif`;
   const leftArchText = model?.coordsLine || model?.cityShort || "20° 48′ N · 156° 20′ W";
   const rightArchText = model?.dateTimeLine || "CELESTIAL SKY";
 
@@ -1843,23 +1967,23 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   drawCurvedArcText(ctx, leftArchText, discCx, discCy, archR, (-128 * Math.PI) / 180, {
     font: archFont,
     fillStyle: colors.hi,
-    letterSpacing: 10 * s,
+    letterSpacing: 9 * s,
     clockwise: true,
   });
   drawCurvedArcText(ctx, rightArchText, discCx, discCy, archR, (-52 * Math.PI) / 180, {
     font: archFont,
     fillStyle: colors.main,
-    letterSpacing: 9 * s,
+    letterSpacing: 8 * s,
     clockwise: true,
   });
 
   // 3. Borderless Open-Rule EPHEMERIS NATALIS sitting directly underneath (zero box walls, zero bottom clip!)
-  const ephTopY = discCy + discD / 2 + Math.round(74 * s);
+  const ephTopY = discCy + discD / 2 + Math.round(64 * s);
   drawBorderlessEphemerisBlock(ctx, model, {
-    x0: Math.round(170 * s),
-    x1: width - Math.round(170 * s),
+    x0: Math.round(148 * s),
+    x1: width - Math.round(148 * s),
     topY: ephTopY,
-    scale: s * 1.06,
+    scale: s * 1.04,
     colors,
     compact: false,
   });
@@ -2012,7 +2136,7 @@ export async function buildCheckoutArtworkBundle({
     const backCanvas = await renderTeeBackArtworkCanvas(trimmed, merchModel, {
       lightGarment,
       width: 1800,
-      height: 2208,
+      height: 2306,
     });
     if (!backCanvas) throw new Error("Could not render transparent heavyweight tee back sky globe.");
     const backBudget = Math.floor(artworkBudget * 0.65);
