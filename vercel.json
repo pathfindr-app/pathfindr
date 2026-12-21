@@ -113,43 +113,8 @@
       "dest": "/prints/index.html"
     },
     {
-      "src": "^/(?:links|stars)/?$",
+      "src": "^/(?:links|stars|ig|tt|yt|fb|x)/?$",
       "dest": "/links/index.html"
-    },
-    {
-      "src": "^/ig/?$",
-      "status": 302,
-      "headers": {
-        "Location": "/links?utm_source=instagram&utm_medium=bio&utm_campaign=see_the_stars"
-      }
-    },
-    {
-      "src": "^/tt/?$",
-      "status": 302,
-      "headers": {
-        "Location": "/links?utm_source=tiktok&utm_medium=bio&utm_campaign=see_the_stars"
-      }
-    },
-    {
-      "src": "^/yt/?$",
-      "status": 302,
-      "headers": {
-        "Location": "/links?utm_source=youtube&utm_medium=bio&utm_campaign=see_the_stars"
-      }
-    },
-    {
-      "src": "^/fb/?$",
-      "status": 302,
-      "headers": {
-        "Location": "/links?utm_source=facebook&utm_medium=bio&utm_campaign=see_the_stars"
-      }
-    },
-    {
-      "src": "^/x/?$",
-      "status": 302,
-      "headers": {
-        "Location": "/links?utm_source=x&utm_medium=bio&utm_campaign=see_the_stars"
-      }
     },
     {
       "src": "^/heaven/?$",

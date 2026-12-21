@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#12110e" />
-  <title>Pathfindr · See the Stars — Interactive Celestial Atlas &amp; Shop</title>
-  <meta name="description" content="See the stars. Try Map of the Heavens free in your browser right now, or shop one-of-a-kind 22k gold-foil celestial tarot cards, star map prints, heavyweight Magic Square tees, and 3D relief maps. iOS &amp; Google Play apps coming soon." />
+  <title>Pathfindr · See Your Sky — Try Free in Browser &amp; Celestial Shop</title>
+  <meta name="description" content="See Your Stars. Try Pathfindr free in your browser right now for daily astrology, real astronomy &amp; birth-sky readings, or shop one-of-a-kind 22k gold-foil tarot cards, star map prints, heavyweight tees &amp; 3D relief maps. iOS &amp; Google Play coming soon." />
   <link rel="canonical" href="https://www.pathfindr.world/links" />
-  <meta property="og:title" content="Pathfindr · See the Stars" />
-  <meta property="og:description" content="Try Map of the Heavens free in your browser right now. Shop custom celestial tarot cards, star map prints, heavyweight tees &amp; 3D relief maps. iOS &amp; Android coming soon." />
+  <meta property="og:title" content="Pathfindr · See Your Sky" />
+  <meta property="og:description" content="Try Pathfindr free in your browser right now. Daily astrology, real astronomy &amp; one-of-a-kind celestial tarot cards, star map prints &amp; heavyweight tees. iOS &amp; Android coming soon." />
   <meta property="og:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
   <meta property="og:url" content="https://www.pathfindr.world/links" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Pathfindr · See the Stars" />
-  <meta name="twitter:description" content="Try Map of the Heavens free in your browser right now, or commission one-of-a-kind celestial tarot cards, star map prints &amp; heavyweight tees." />
+  <meta name="twitter:title" content="Pathfindr · See Your Sky" />
+  <meta name="twitter:description" content="Try Pathfindr free in your browser right now, or shop one-of-a-kind celestial tarot cards, star map prints &amp; heavyweight tees." />
   <meta name="twitter:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312110e'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
@@ -504,9 +504,9 @@
         <div class="star-seal" aria-hidden="true">
           <svg viewBox="0 0 32 32"><path d="M16 2l2.9 11.1L30 16l-11.1 2.9L16 30l-2.9-11.1L2 16l11.1-2.9z"/></svg>
         </div>
-        <p class="brand-kicker">Pathfindr · Map of the Heavens</p>
-        <h1 class="brand-title">See the Stars.</h1>
-        <p class="brand-sub">Interactive star atlas, real astronomical ephemeris &amp; one-of-a-kind celestial art.</p>
+        <p class="brand-kicker">Pathfindr</p>
+        <h1 class="brand-title">See Your Stars.</h1>
+        <p class="brand-sub">Daily astrology, real astronomy &amp; intuitive sky readings &mdash; plus one-of-a-kind celestial art. Requests welcome.</p>
       </header>
 
       <!-- PRIMARY FLAGSHIP CTA: TRY FREE IN BROWSER -->
@@ -519,11 +519,11 @@
         <div class="hero-pill-row">
           <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Free in Browser Right Now</span>
         </div>
-        <h2 class="hero-title">Try Map of the Heavens Free</h2>
+        <h2 class="hero-title">See Your Sky &mdash; Try for Free</h2>
         <p class="hero-desc">
-          Cast tonight&rsquo;s live sky or your exact birth sky right in your browser &mdash; real astronomical star catalogs, illuminated themes, no download required.
+          Explore tonight&rsquo;s live sky or cast your exact birth sky right in your browser &mdash; real astronomical star catalogs, illuminated themes, no download required.
         </p>
-        <span class="hero-cta-btn">Try for Free in Your Browser &rarr;</span>
+        <span class="hero-cta-btn">See Your Sky &middot; Try Free in Browser &rarr;</span>
       </a>
 
       <!-- MOBILE APPS COMING SOON -->
@@ -540,7 +540,7 @@
             <span class="soon-tag">Coming Soon</span>
           </span>
         </div>
-        <p class="apps-note">Native iOS &amp; Android apps are coming soon &mdash; tap above to try free in the browser right now.</p>
+        <p class="apps-note">Native iOS &amp; Android apps are coming soon &mdash; tap above to try Pathfindr free in your browser right now.</p>
       </section>
 
       <!-- CELESTIAL MERCH & PRINT SHOP -->
@@ -666,6 +666,16 @@
         const explicit = (params.get('utm_source') || params.get('src') || params.get('from') || '').trim().toLowerCase();
         if (explicit && /^[a-z0-9_.-]{1,48}$/.test(explicit)) return explicit;
 
+        const cleanPath = location.pathname.replace(/\/+$/, '').toLowerCase();
+        const pathSources = {
+          '/ig': 'instagram',
+          '/tt': 'tiktok',
+          '/yt': 'youtube',
+          '/fb': 'facebook',
+          '/x': 'x'
+        };
+        if (pathSources[cleanPath]) return pathSources[cleanPath];
+
         if (/Instagram/i.test(ua)) return 'instagram';
         if (/musical_ly|BytedanceWebview|TikTok/i.test(ua)) return 'tiktok';
         if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return 'facebook';
@@ -691,7 +701,7 @@
 
       const source = detectSource();
       const medium = (params.get('utm_medium') || 'bio').trim().toLowerCase().slice(0, 48) || 'bio';
-      const campaign = (params.get('utm_campaign') || 'see_the_stars').trim().toLowerCase().slice(0, 64) || 'see_the_stars';
+      const campaign = (params.get('utm_campaign') || 'see_your_sky').trim().toLowerCase().slice(0, 64) || 'see_your_sky';
 
       // Decorate every internal Pathfindr CTA with lossless per-platform + per-button UTM parameters
       const trackedLinks = document.querySelectorAll('a[data-track-link]');

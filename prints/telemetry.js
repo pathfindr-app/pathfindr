@@ -88,7 +88,7 @@
   function detectPageType(pathname = location.pathname) {
     const p = (pathname || '/').replace(/\/+$/, '') || '/';
     if (p === '/') return 'home';
-    if (p === '/links' || p === '/stars') return 'links';
+    if (p === '/links' || p === '/stars' || p === '/ig' || p === '/tt' || p === '/yt' || p === '/fb' || p === '/x') return 'links';
     if (p === '/heavens' || p.startsWith('/heavens/')) return 'heavens';
     if (p === '/prints') return 'shop';
     if (p === '/prints/studio') return 'studio';
@@ -233,6 +233,13 @@
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'cid']) {
     const val = sp.get(key);
     if (val && /^[a-zA-Z0-9_.:@-]{1,128}$/.test(val)) freshAttr[key] = val;
+  }
+  const aliasPath = (location.pathname || '/').replace(/\/+$/, '').toLowerCase();
+  const aliasSourceMap = { '/ig': 'instagram', '/tt': 'tiktok', '/yt': 'youtube', '/fb': 'facebook', '/x': 'x' };
+  if (!freshAttr.utm_source && aliasSourceMap[aliasPath]) {
+    freshAttr.utm_source = aliasSourceMap[aliasPath];
+    if (!freshAttr.utm_medium) freshAttr.utm_medium = 'bio';
+    if (!freshAttr.utm_campaign) freshAttr.utm_campaign = 'see_your_sky';
   }
   if (sp.has('fbclid')) freshAttr.has_fbclid = true;
   if (sp.has('gclid')) freshAttr.has_gclid = true;
