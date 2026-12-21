@@ -9,13 +9,20 @@
   <link rel="canonical" href="https://www.pathfindr.world/links" />
   <meta property="og:title" content="Pathfindr · See Your Sky" />
   <meta property="og:description" content="Try Pathfindr free in your browser right now. Daily astrology, real astronomy &amp; one-of-a-kind celestial tarot cards, star map prints &amp; heavyweight tees. iOS &amp; Android coming soon." />
-  <meta property="og:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
+  <meta property="og:image" content="https://www.pathfindr.world/links/solstice-phone-demo-og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:video" content="https://www.pathfindr.world/links/solstice-phone-demo.mp4" />
+  <meta property="og:video:secure_url" content="https://www.pathfindr.world/links/solstice-phone-demo.mp4" />
+  <meta property="og:video:type" content="video/mp4" />
+  <meta property="og:video:width" content="720" />
+  <meta property="og:video:height" content="1280" />
   <meta property="og:url" content="https://www.pathfindr.world/links" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Pathfindr · See Your Sky" />
   <meta name="twitter:description" content="Try Pathfindr free in your browser right now, or shop one-of-a-kind celestial tarot cards, star map prints &amp; heavyweight tees." />
-  <meta name="twitter:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
+  <meta name="twitter:image" content="https://www.pathfindr.world/links/solstice-phone-demo-og.jpg" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312110e'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
@@ -178,7 +185,7 @@
       color: var(--ink-muted);
     }
 
-    /* Primary Hero CTA */
+    /* Primary Hero CTA with Live Solstice Phone Demo */
     .hero-card {
       position: relative;
       display: block;
@@ -186,10 +193,10 @@
       color: inherit;
       border: 1px solid var(--line-strong);
       border-radius: 14px;
-      padding: 18px 18px 16px;
+      padding: 14px 14px 16px;
       background:
-        radial-gradient(120% 100% at 50% 0%, rgba(244, 210, 126, 0.2), rgba(244, 210, 126, 0.04) 55%, rgba(20, 18, 14, 0.95) 100%);
-      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(244, 210, 126, 0.28);
+        radial-gradient(120% 100% at 50% 0%, rgba(244, 210, 126, 0.18), rgba(244, 210, 126, 0.04) 55%, rgba(20, 18, 14, 0.96) 100%);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(244, 210, 126, 0.28);
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
@@ -200,12 +207,61 @@
       outline: none;
     }
 
+    .hero-video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 11px;
+      overflow: hidden;
+      border: 1px solid rgba(244, 210, 126, 0.34);
+      background: #1b1814;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero-video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: 50% 44%;
+    }
+
+    .hero-video-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(18, 17, 14, 0.42) 0%, transparent 22%, transparent 78%, rgba(18, 17, 14, 0.62) 100%);
+    }
+
+    .hero-video-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(18, 17, 14, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(244, 210, 126, 0.42);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
     .hero-pill-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .live-badge {
@@ -509,15 +565,29 @@
         <p class="brand-sub">Daily astrology, real astronomy &amp; intuitive sky readings &mdash; plus one-of-a-kind celestial art. Requests welcome.</p>
       </header>
 
-      <!-- PRIMARY FLAGSHIP CTA: TRY FREE IN BROWSER -->
+      <!-- PRIMARY FLAGSHIP CTA: LIVE SOLSTICE PHONE DEMO + TRY FREE IN BROWSER -->
       <a
         class="hero-card"
         href="/heavens/"
         data-track-link
         data-link-id="try_free_browser"
       >
-        <div class="hero-pill-row">
-          <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Free in Browser Right Now</span>
+        <div class="hero-video-stage">
+          <span class="hero-video-badge"><span class="live-dot" aria-hidden="true"></span>Free in Browser Right Now</span>
+          <video
+            id="pf-hero-demo-video"
+            class="hero-video"
+            src="/links/solstice-phone-demo.mp4"
+            poster="/links/solstice-phone-demo-poster.jpg"
+            autoplay
+            muted
+            loop
+            playsinline
+            webkit-playsinline
+            preload="auto"
+            aria-label="Pathfindr live sky and astrology app demo on phone"
+          ></video>
+          <div class="hero-video-vignette" aria-hidden="true"></div>
         </div>
         <h2 class="hero-title">See Your Sky &mdash; Try for Free</h2>
         <p class="hero-desc">
@@ -746,6 +816,16 @@
             }, { urgent: true, beacon: true });
           } catch {}
         });
+      }
+
+      // Ensure smooth muted autoplay on iOS Safari & social in-app browsers
+      const demoVideo = document.getElementById('pf-hero-demo-video');
+      if (demoVideo) {
+        demoVideo.muted = true;
+        const tryPlay = () => { try { const p = demoVideo.play(); if (p && p.catch) p.catch(() => {}); } catch {} };
+        tryPlay();
+        demoVideo.addEventListener('loadeddata', tryPlay, { once: true });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) tryPlay(); });
       }
 
       // Fire link_hub_view once PathfindrTelemetry boots
