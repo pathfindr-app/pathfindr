@@ -123,24 +123,35 @@ export function createHeavensMembershipVeils({
   }
 
   // Upgrade veil refs
+  const upgradeScrollEl = upgradeVeilEl?.querySelector("#upgrade-veil-scroll");
   const upgradeCloseBtn = upgradeVeilEl?.querySelector("#btn-upgrade-veil-close");
   const upgradeNotNowBtn = upgradeVeilEl?.querySelector("#btn-upgrade-not-now");
+  const upgradeNotNowMobileBtn = upgradeVeilEl?.querySelector("#btn-upgrade-not-now-mobile");
   const upgradeContextEl = upgradeVeilEl?.querySelector("#upgrade-veil-context");
   const upgradeTierStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-tier-status");
+  const upgradeOfferPriceEl = upgradeVeilEl?.querySelector("#upgrade-offer-price");
   const upgradeAuthBlockEl = upgradeVeilEl?.querySelector("#upgrade-veil-auth-block");
   const upgradeAppleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-apple");
   const upgradeGoogleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-google");
   const upgradeFacebookBtn = upgradeVeilEl?.querySelector("#btn-upgrade-facebook");
   const upgradeXBtn = upgradeVeilEl?.querySelector("#btn-upgrade-x");
+  const upgradeEmailToggleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-email-toggle");
   const upgradeEmailForm = upgradeVeilEl?.querySelector("#upgrade-veil-email-form");
   const upgradeEmailInput = upgradeVeilEl?.querySelector("#upgrade-veil-email");
   const upgradeOtpInput = upgradeVeilEl?.querySelector("#upgrade-veil-otp");
   const upgradeEmailSubmitBtn = upgradeVeilEl?.querySelector("#btn-upgrade-email-submit");
   const upgradeCheckoutBtn = upgradeVeilEl?.querySelector("#btn-upgrade-early-access");
+  const upgradeCheckoutMobileBtn = upgradeVeilEl?.querySelector("#btn-upgrade-early-access-mobile");
   const upgradeRestoreBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore");
+  const upgradeRestoreMobileBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore-mobile");
   const upgradeStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-status");
+  const upgradePlateBtns = Array.from(upgradeVeilEl?.querySelectorAll("[data-veil-preset]") || []);
+  const upgradeSpotlightImg = upgradeVeilEl?.querySelector("#upgrade-spotlight-img");
+  const upgradeSpotlightName = upgradeVeilEl?.querySelector("#upgrade-spotlight-name");
+  const upgradeSpotlightNote = upgradeVeilEl?.querySelector("#upgrade-spotlight-note");
 
   // Birth-gate veil refs
+  const birthScrollEl = birthGateVeilEl?.querySelector("#birth-gate-scroll");
   const birthCloseBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-close");
   const birthStayBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-stay");
   const birthSampleBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-sample");
@@ -186,13 +197,63 @@ export function createHeavensMembershipVeils({
     return auth;
   }
 
+  let upgradeEmailExpanded = false;
+
+  function setUpgradeEmailExpanded(next) {
+    upgradeEmailExpanded = Boolean(next);
+    if (upgradeEmailForm) upgradeEmailForm.hidden = !upgradeEmailExpanded;
+    if (upgradeEmailToggleBtn) {
+      upgradeEmailToggleBtn.setAttribute("aria-expanded", String(upgradeEmailExpanded));
+      upgradeEmailToggleBtn.classList.toggle("veil-text-link--accent", upgradeEmailExpanded);
+    }
+  }
+
+  function selectShowcasePlate(presetId, { updateContext = false } = {}) {
+    if (!upgradePlateBtns.length) return;
+    const match =
+      upgradePlateBtns.find((btn) => btn.dataset.veilPreset === presetId) ||
+      upgradePlateBtns.find((btn) => btn.dataset.veilPreset === "GILDED_OBSIDIAN") ||
+      upgradePlateBtns[0];
+    if (!match) return;
+    for (const btn of upgradePlateBtns) {
+      const selected = btn === match;
+      btn.classList.toggle("is-selected", selected);
+      btn.setAttribute("aria-pressed", String(selected));
+    }
+    const label = match.dataset.veilLabel || "Gilded Obsidian";
+    const src = match.dataset.veilSrc || "";
+    const isFree = match.dataset.veilFree === "true";
+    if (upgradeSpotlightImg && src) {
+      upgradeSpotlightImg.src = src;
+      upgradeSpotlightImg.alt = `${label} engraved sky plate`;
+    }
+    if (upgradeSpotlightName) {
+      upgradeSpotlightName.textContent = label;
+    }
+    if (upgradeSpotlightNote) {
+      upgradeSpotlightNote.textContent = isFree
+        ? "Included free with every sky — unlock 9 more engraved finishes forever."
+        : "Unlocked with Early Access — switch freely across all 10 finishes forever.";
+    }
+    if (updateContext && upgradeContextEl) {
+      upgradeContextEl.textContent = isFree
+        ? `${label} is included free — unlock all 9 remaining engraved plate finishes forever.`
+        : `${label} is part of Early Access — unlock all 10 engraved themes forever.`;
+    }
+  }
+
   function syncUpgradeUi() {
     if (!upgradeVeilEl) return;
     const signedIn = isUserSignedIn();
     const entState = entitlements?.getState?.() || { tier: "free" };
     const hasEarlyAccess = entState.tier === "full_folio" || entState.tier === "daily_oracle";
     const tierMeta = HEAVENS_PRICING.tiers[entState.tier] || HEAVENS_PRICING.tiers.free;
+    const folioPriceLabel = HEAVENS_PRICING.tiers.full_folio?.priceLabel || "$3 one-time";
+    const folioShortPrice = folioPriceLabel.split(/\s+/)[0] || "$3";
 
+    if (upgradeOfferPriceEl) {
+      upgradeOfferPriceEl.textContent = folioPriceLabel;
+    }
     if (upgradeContextEl) {
       upgradeContextEl.textContent = describeLockedFeatureContext(activeLockInfo, getThemeMeta);
     }
@@ -208,18 +269,23 @@ export function createHeavensMembershipVeils({
     if (upgradeAuthBlockEl) {
       upgradeAuthBlockEl.hidden = signedIn || hasEarlyAccess;
     }
+    if (upgradeEmailForm && upgradeEmailToggleBtn) {
+      upgradeEmailForm.hidden = !upgradeEmailExpanded;
+    }
     if (upgradeOtpInput) {
       upgradeOtpInput.hidden = !upgradeOtpSent;
     }
     if (upgradeEmailSubmitBtn) {
       upgradeEmailSubmitBtn.textContent = upgradeOtpSent ? "Verify 6-Digit Code" : "Send Sign-In Link";
     }
-    if (upgradeCheckoutBtn) {
-      upgradeCheckoutBtn.hidden = hasEarlyAccess;
-      upgradeCheckoutBtn.disabled = upgradeBusy;
-      upgradeCheckoutBtn.textContent = signedIn
-        ? "Unlock Early Access \u2014 $3 one-time"
-        : "Sign in above to unlock ($3)";
+    const ctaText = signedIn
+      ? `Unlock Early Access \u2014 ${folioPriceLabel}`
+      : `Unlock Early Access \u2014 ${folioShortPrice} one-time`;
+    for (const btn of [upgradeCheckoutBtn, upgradeCheckoutMobileBtn]) {
+      if (!btn) continue;
+      btn.hidden = hasEarlyAccess;
+      btn.disabled = upgradeBusy;
+      btn.textContent = ctaText;
     }
   }
 
@@ -269,15 +335,17 @@ export function createHeavensMembershipVeils({
     }
     upgradeOpen = true;
     upgradeVeilEl.hidden = false;
+    setUpgradeEmailExpanded(upgradeOtpSent);
     setUpgradeStatus("");
     syncUpgradeUi();
+    selectShowcasePlate(activeLockInfo?.presetId || "GILDED_OBSIDIAN", { updateContext: false });
+    if (upgradeScrollEl) upgradeScrollEl.scrollTop = 0;
+    upgradeVeilEl.scrollTop = 0;
     syncEscapeListener();
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(() => {
-        const target = upgradeCheckoutBtn && !upgradeCheckoutBtn.hidden
-          ? upgradeCheckoutBtn
-          : upgradeCloseBtn;
-        target?.focus?.({ preventScroll: true });
+        if (upgradeScrollEl) upgradeScrollEl.scrollTop = 0;
+        upgradeCloseBtn?.focus?.({ preventScroll: true });
       });
     }
   }
@@ -306,10 +374,13 @@ export function createHeavensMembershipVeils({
     birthGateVeilEl.hidden = false;
     setBirthStatus(reason || "");
     syncBirthGateUi();
+    if (birthScrollEl) birthScrollEl.scrollTop = 0;
+    birthGateVeilEl.scrollTop = 0;
     syncEscapeListener();
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(() => {
-        (birthEmailInput || birthCloseBtn)?.focus?.({ preventScroll: true });
+        if (birthScrollEl) birthScrollEl.scrollTop = 0;
+        (birthCloseBtn || birthEmailInput)?.focus?.({ preventScroll: true });
       });
     }
   }
@@ -369,18 +440,33 @@ export function createHeavensMembershipVeils({
     }
   }
 
-  // Backdrop click dismissal (only when clicking directly on the blurred veil backdrop)
+  // Backdrop click dismissal (clicking directly on the blurred veil backdrop or scroll gutter)
   upgradeVeilEl?.addEventListener("click", (e) => {
-    if (e.target === upgradeVeilEl) closeUpgrade();
+    if (e.target === upgradeVeilEl || e.target === upgradeScrollEl) closeUpgrade();
   });
   birthGateVeilEl?.addEventListener("click", (e) => {
-    if (e.target === birthGateVeilEl) closeBirthGate();
+    if (e.target === birthGateVeilEl || e.target === birthScrollEl) closeBirthGate();
   });
 
   upgradeCloseBtn?.addEventListener("click", () => closeUpgrade());
   upgradeNotNowBtn?.addEventListener("click", () => closeUpgrade());
+  upgradeNotNowMobileBtn?.addEventListener("click", () => closeUpgrade());
   birthCloseBtn?.addEventListener("click", () => closeBirthGate());
   birthStayBtn?.addEventListener("click", () => closeBirthGate());
+
+  for (const plateBtn of upgradePlateBtns) {
+    plateBtn.addEventListener("click", () => {
+      selectShowcasePlate(plateBtn.dataset.veilPreset, { updateContext: true });
+    });
+  }
+
+  upgradeEmailToggleBtn?.addEventListener("click", () => {
+    const next = !upgradeEmailExpanded;
+    setUpgradeEmailExpanded(next);
+    if (next) {
+      upgradeEmailInput?.focus?.({ preventScroll: true });
+    }
+  });
 
   birthSampleBtn?.addEventListener("click", () => {
     closeBirthGate({ restoreFocus: false });
@@ -534,12 +620,16 @@ export function createHeavensMembershipVeils({
     }
   });
 
-  // Early Access ($3 one-time) Checkout CTA
-  upgradeCheckoutBtn?.addEventListener("click", async () => {
+  // Early Access ($3 one-time) Checkout CTA (shared by Desktop inline CTA & Mobile pinned bar)
+  async function handleUpgradeCheckout() {
     if (upgradeBusy) return;
     if (!isUserSignedIn()) {
-      setUpgradeStatus("Sign in with Apple, Google, or Email above so Early Access stays linked to your account.");
-      upgradeEmailInput?.focus?.({ preventScroll: true });
+      setUpgradeStatus("Sign in with Apple, Google, Facebook, X, or Email above so Early Access stays linked to your account.");
+      if (upgradeAuthBlockEl && !upgradeAuthBlockEl.hidden) {
+        try {
+          upgradeAuthBlockEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch {}
+      }
       return;
     }
     upgradeBusy = true;
@@ -574,9 +664,9 @@ export function createHeavensMembershipVeils({
       upgradeBusy = false;
       syncUpgradeUi();
     }
-  });
+  }
 
-  upgradeRestoreBtn?.addEventListener("click", async () => {
+  async function handleUpgradeRestore() {
     if (upgradeBusy || !entitlements) return;
     upgradeBusy = true;
     setUpgradeStatus("Checking previous purchases\u2026");
@@ -591,7 +681,12 @@ export function createHeavensMembershipVeils({
       upgradeBusy = false;
       syncUpgradeUi();
     }
-  });
+  }
+
+  upgradeCheckoutBtn?.addEventListener("click", handleUpgradeCheckout);
+  upgradeCheckoutMobileBtn?.addEventListener("click", handleUpgradeCheckout);
+  upgradeRestoreBtn?.addEventListener("click", handleUpgradeRestore);
+  upgradeRestoreMobileBtn?.addEventListener("click", handleUpgradeRestore);
 
   // Theme preview whisper events
   whisperEl?.addEventListener("pointerenter", () => {

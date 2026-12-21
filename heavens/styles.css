@@ -11630,14 +11630,13 @@ body.is-sun .heavens-shop-bridge__link:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 10080;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(20px + env(safe-area-inset-bottom, 0px));
-  background: rgba(6, 7, 11, 0.72);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  padding: 0;
+  background: rgba(6, 7, 11, 0.78);
   backdrop-filter: blur(22px) saturate(1.06);
   -webkit-backdrop-filter: blur(22px) saturate(1.06);
-  overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--ink-cream, #f4ebd4);
   font-family: "EB Garamond", Georgia, serif;
@@ -11651,7 +11650,8 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
 }
 
 .heavens-esoteric-veil--birth {
-  background: rgba(6, 8, 12, 0.56);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: rgba(6, 8, 12, 0.58);
   backdrop-filter: blur(13px) saturate(1.04);
   -webkit-backdrop-filter: blur(13px) saturate(1.04);
 }
@@ -11660,21 +11660,56 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   display: none !important;
 }
 
+/* Pinned top hairline bar — lives outside .veil-scroll-body so backdrop-filter never detaches the close button */
+.veil-chrome-top {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 28px) 8px;
+  border-bottom: 1px solid rgba(232, 214, 174, 0.18);
+  background: linear-gradient(180deg, rgba(6, 7, 11, 0.74) 0%, rgba(6, 7, 11, 0.28) 100%);
+  flex-shrink: 0;
+}
+
+.veil-chrome-top--minimal {
+  border-bottom-color: transparent;
+  background: transparent;
+  padding-bottom: 0;
+}
+
+.veil-chrome-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.veil-emblem--sm {
+  margin-bottom: 0;
+  transform: scale(0.76);
+  transform-origin: center;
+}
+
 .veil-close-btn {
-  position: fixed;
-  top: calc(18px + env(safe-area-inset-top, 0px));
-  right: calc(20px + env(safe-area-inset-right, 0px));
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--ink-muted, rgba(232, 214, 174, 0.68));
+  color: var(--ink-muted, rgba(232, 214, 174, 0.76));
   font-family: "EB Garamond", Georgia, serif;
   font-size: 28px;
   line-height: 1;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
   transition: color 160ms ease, opacity 160ms ease;
 }
 
@@ -11684,32 +11719,51 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   outline: none;
 }
 
+/* Dedicated scroll body — safe top/bottom padding, touch-action restored from body's touch-action:none */
+.veil-scroll-body {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: clamp(14px, 2.2vh, 24px) clamp(16px, 3.6vw, 40px) clamp(18px, 2.8vh, 28px);
+}
+
+.veil-scroll-body--centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+}
+
+.veil-chrome-bottom {
+  display: none;
+}
+
 .veil-column {
   width: min(440px, 100%);
-  margin: auto;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: 7px;
   background: transparent;
   border: 0;
   box-shadow: none;
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
-/* Wide 2-column Desktop Showcase / 1-column Mobile Spread for Early Access Veil */
-.heavens-esoteric-veil--upgrade {
-  align-items: flex-start;
-  padding: calc(28px + env(safe-area-inset-top, 0px)) clamp(18px, 4vw, 44px) calc(32px + env(safe-area-inset-bottom, 0px));
-}
-
+/* Single-screen Desktop 2-column Showcase (>= 1040px) */
 .veil-spread {
-  width: min(1040px, 100%);
-  margin: auto;
+  width: min(1120px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) 1px minmax(0, 0.92fr);
-  gap: clamp(22px, 3vw, 40px);
+  grid-template-columns: minmax(0, 1.38fr) 1px minmax(0, 0.88fr);
+  gap: clamp(20px, 2.8vw, 36px);
   align-items: center;
   background: transparent;
   border: 0;
@@ -11720,146 +11774,450 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   width: 1px;
   align-self: stretch;
   min-height: 360px;
-  background: linear-gradient(180deg, transparent 0%, rgba(232, 214, 174, 0.28) 18%, rgba(232, 214, 174, 0.28) 82%, transparent 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(232, 214, 174, 0.28) 14%, rgba(232, 214, 174, 0.28) 86%, transparent 100%);
 }
 
 .veil-showcase {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   text-align: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
-.veil-hairline--wide {
-  width: min(440px, 90%);
+.veil-hero-spotlight {
+  display: none;
 }
 
+.veil-kicker--mobile-grid {
+  display: none;
+}
+
+.veil-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.veil-section-hint {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(232, 214, 174, 0.64);
+}
+
+.veil-hairline--wide {
+  width: 100%;
+  margin: 2px 0;
+}
+
+/* 5x2 All-10 Plate Finishes Grid on Desktop — zero horizontal overflow or clipping */
 .veil-theme-gallery {
   width: 100%;
-  max-width: 448px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px 10px;
 }
 
-.veil-plate-shot,
-.veil-merch-shot {
+.veil-plate-shot {
+  appearance: none;
   margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: "EB Garamond", Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.veil-plate-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border: 1px solid rgba(232, 214, 174, 0.24);
+  overflow: hidden;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.veil-plate-shot:hover .veil-plate-media,
+.veil-plate-shot:focus-visible .veil-plate-media {
+  border-color: rgba(244, 210, 126, 0.72);
+}
+
+.veil-plate-shot.is-selected .veil-plate-media {
+  border-color: var(--ink-gold-bright, #f4d27e);
+  box-shadow: 0 0 0 1px rgba(244, 210, 126, 0.56), 0 0 16px rgba(244, 210, 126, 0.22);
+}
+
+.veil-plate-shot:focus-visible {
+  outline: none;
+}
+
+.veil-plate-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.veil-plate-free-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 5px 2px;
+  background: rgba(6, 7, 11, 0.84);
+  border-left: 1px solid rgba(232, 214, 174, 0.34);
+  border-bottom: 1px solid rgba(232, 214, 174, 0.34);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-cream, #f5edd9);
+  line-height: 1.2;
+}
+
+.veil-plate-caption {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.18;
+  color: rgba(232, 214, 174, 0.78);
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.veil-plate-shot.is-selected .veil-plate-caption {
+  color: var(--ink-gold-bright, #f4d27e);
+}
+
+/* Visual Capability Trio: Sky Veils Triptych · Time Travel Arc · 10% FOLIO10 Tarot Prints */
+.veil-visual-trio {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.veil-feature-tile {
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  background: transparent;
-  border: 0;
-  padding: 0;
+  min-width: 0;
 }
 
-.veil-plate-shot img {
+.veil-tile-frame {
+  position: relative;
   width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 2;
+  border: 1px solid rgba(232, 214, 174, 0.24);
+  overflow: hidden;
+  background: rgba(8, 10, 14, 0.74);
+}
+
+.veil-tile-frame img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   display: block;
-  border: 1px solid rgba(232, 214, 174, 0.22);
-  border-radius: 0;
-  box-shadow: none;
 }
 
-.veil-plate-shot figcaption,
-.veil-merch-shot figcaption {
-  font-size: 10px;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: rgba(232, 214, 174, 0.78);
-}
-
-.veil-explainer-grid {
-  width: 100%;
+.veil-triptych-labels {
+  position: absolute;
+  inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  text-align: left;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px 0 2px;
+  background: linear-gradient(180deg, transparent 0%, rgba(6, 7, 11, 0.88) 46%, rgba(6, 7, 11, 0.96) 100%);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright, #f4d27e);
+  text-align: center;
 }
 
-.veil-explainer-item {
+.veil-tile-frame--diagram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-gold-bright, #f4d27e);
+  background:
+    radial-gradient(85% 90% at 50% 80%, rgba(232, 196, 104, 0.11), transparent 72%),
+    rgba(8, 10, 14, 0.82);
+}
+
+.veil-time-diagram {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.veil-feature-tile figcaption {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 1px;
+  text-align: center;
+  line-height: 1.25;
 }
 
-.veil-explainer-title {
-  margin: 0;
-  font-size: 12.5px;
-  letter-spacing: 0.08em;
+.veil-feature-tile figcaption strong {
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-gold-bright, #f4d27e);
 }
 
-.veil-explainer-copy {
-  margin: 0;
+.veil-feature-tile figcaption span {
+  font-size: 11.5px;
+  color: rgba(244, 235, 212, 0.76);
+}
+
+.veil-feature-tile figcaption code {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-gold-bright, #f4d27e);
+}
+
+.veil-perks-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  padding-top: 2px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: rgba(244, 235, 212, 0.82);
+}
+
+.veil-perks-strip em {
+  font-style: normal;
+  font-size: 9px;
+  color: var(--ink-gold, #d9b66b);
+  margin-right: 3px;
+}
+
+.veil-coming-inline {
+  margin: 2px 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
   font-size: 12.5px;
-  line-height: 1.42;
+  color: rgba(244, 235, 212, 0.66);
+}
+
+.veil-coming-name {
   color: rgba(244, 235, 212, 0.78);
 }
 
-.veil-merch-gallery {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.veil-oauth-link--icon {
+  padding: 3px 4px;
 }
 
-.veil-merch-shot img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  display: block;
-  border: 1px solid rgba(232, 214, 174, 0.22);
-  border-radius: 0;
-  box-shadow: none;
-}
+/* Mobile & Tablet Visual-First Stack (<= 1039px — aligned with mobile-ui.css) */
+@media (max-width: 1039px) {
+  .veil-scroll-body {
+    padding: 12px 14px 18px;
+  }
 
-@media (max-width: 920px) {
   .veil-spread {
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: 14px;
+    align-items: start;
   }
-  .veil-vertical-rule {
-    display: none;
+
+  .veil-vertical-rule,
+  .veil-feature-list--desktop-only,
+  .veil-desktop-cta,
+  .veil-desktop-footer-links {
+    display: none !important;
   }
-  .veil-spread .veil-column {
-    order: 1;
-  }
+
+  /* Visual showcase FIRST on mobile — zero buried images! */
   .veil-spread .veil-showcase {
-    order: 2;
-    padding-bottom: 16px;
-  }
-  .veil-theme-gallery {
-    display: flex;
-    overflow-x: auto;
+    order: 1;
     gap: 10px;
-    padding-bottom: 4px;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
   }
-  .veil-theme-gallery::-webkit-scrollbar {
+
+  .veil-spread .veil-column {
+    order: 2;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+
+  .veil-hero-spotlight {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(232, 214, 174, 0.16);
+  }
+
+  .veil-hero-plate {
+    margin: 0;
+    width: 108px;
+    aspect-ratio: 4 / 5;
+    border: 1px solid rgba(244, 210, 126, 0.52);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .veil-hero-plate img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .veil-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .veil-kicker--spotlight {
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+  }
+
+  .veil-hero-plate-name {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    color: var(--ink-cream, #f5edd9);
+  }
+
+  .veil-hero-plate-note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.38;
+    color: rgba(244, 235, 212, 0.78);
+  }
+
+  .veil-kicker--desktop-grid {
     display: none;
   }
+
+  .veil-kicker--mobile-grid {
+    display: inline;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .veil-section-head {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+
+  .veil-section-hint {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+
+  /* Compact 5x2 grid shows ALL 10 finishes at once with ZERO horizontal clipping! */
+  .veil-theme-gallery {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px 6px;
+  }
+
   .veil-plate-shot {
-    flex: 0 0 112px;
-    scroll-snap-align: start;
+    gap: 3px;
   }
-  .veil-explainer-grid {
-    grid-template-columns: minmax(0, 1fr);
-    text-align: center;
-    gap: 10px;
+
+  .veil-plate-caption {
+    font-size: 7.8px;
+    letter-spacing: 0.03em;
+    line-height: 1.14;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
-  .veil-merch-gallery {
-    gap: 10px;
+
+  .veil-plate-free-tag {
+    font-size: 7.5px;
+    padding: 1px 3px;
+  }
+
+  .veil-visual-trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .veil-triptych-labels {
+    font-size: 7px;
+    letter-spacing: 0.06em;
+  }
+
+  .veil-feature-tile figcaption strong {
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .veil-feature-tile figcaption span {
+    font-size: 10.5px;
+  }
+
+  .veil-perks-strip {
+    font-size: 11.5px;
+    gap: 3px 6px;
+  }
+
+  .veil-title {
+    font-size: 22px;
+  }
+
+  .veil-lead {
+    font-size: 13.5px;
+    line-height: 1.42;
+  }
+
+  /* Pinned bottom CTA bar — always reachable without scrolling past legal text */
+  .veil-chrome-bottom {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(232, 214, 174, 0.22);
+    background: linear-gradient(180deg, rgba(6, 7, 11, 0.86) 0%, rgba(4, 6, 10, 0.96) 100%);
+    flex-shrink: 0;
+  }
+
+  .veil-primary-action--sticky {
+    font-size: 13.5px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    padding: 4px 6px 4px;
+    margin-top: 0;
   }
 }
 
@@ -12490,9 +12848,36 @@ body.is-sun .veil-vertical-rule {
   background: linear-gradient(180deg, transparent 0%, rgba(58, 44, 22, 0.28) 18%, rgba(58, 44, 22, 0.28) 82%, transparent 100%);
 }
 
-body.is-sun .veil-plate-shot figcaption,
-body.is-sun .veil-merch-shot figcaption,
-body.is-sun .veil-explainer-copy,
+body.is-sun .veil-chrome-top {
+  border-bottom-color: rgba(58, 44, 22, 0.22);
+  background: linear-gradient(180deg, rgba(246, 238, 206, 0.90) 0%, rgba(246, 238, 206, 0.42) 100%);
+}
+
+body.is-sun .veil-chrome-top--minimal {
+  border-bottom-color: transparent;
+  background: transparent;
+}
+
+body.is-sun .veil-chrome-bottom {
+  border-top-color: rgba(58, 44, 22, 0.24);
+  background: linear-gradient(180deg, rgba(246, 238, 206, 0.92) 0%, rgba(242, 232, 188, 0.98) 100%);
+}
+
+body.is-sun .veil-hero-spotlight {
+  border-bottom-color: rgba(58, 44, 22, 0.2);
+}
+
+body.is-sun .veil-hero-plate-name,
+body.is-sun .veil-coming-name {
+  color: #1f170c;
+}
+
+body.is-sun .veil-hero-plate-note,
+body.is-sun .veil-section-hint,
+body.is-sun .veil-perks-strip,
+body.is-sun .veil-coming-inline,
+body.is-sun .veil-plate-caption,
+body.is-sun .veil-feature-tile figcaption span,
 body.is-sun .theme-menu-lock-note,
 body.is-sun .m-orb-theme-lock-note,
 body.is-sun .view-orb-theme-lock-note {
@@ -12500,7 +12885,10 @@ body.is-sun .view-orb-theme-lock-note {
   text-shadow: none;
 }
 
-body.is-sun .veil-explainer-title,
+body.is-sun .veil-feature-tile figcaption strong,
+body.is-sun .veil-feature-tile figcaption code,
+body.is-sun .veil-perks-strip em,
+body.is-sun .veil-plate-shot.is-selected .veil-plate-caption,
 body.is-sun .theme-menu-lock-cta,
 body.is-sun .m-orb-lock-cta,
 body.is-sun .view-orb-theme-lock-note .vo-lock-cta {
@@ -12508,9 +12896,31 @@ body.is-sun .view-orb-theme-lock-note .vo-lock-cta {
   border-bottom-color: #8c520a;
 }
 
-body.is-sun .veil-plate-shot img,
-body.is-sun .veil-merch-shot img {
-  border-color: rgba(58, 44, 22, 0.28);
+body.is-sun .veil-plate-media,
+body.is-sun .veil-tile-frame,
+body.is-sun .veil-hero-plate {
+  border-color: rgba(58, 44, 22, 0.3);
+}
+
+body.is-sun .veil-plate-shot.is-selected .veil-plate-media {
+  border-color: #8c520a;
+  box-shadow: 0 0 0 1px rgba(140, 82, 10, 0.52);
+}
+
+body.is-sun .veil-plate-free-tag {
+  background: rgba(246, 238, 206, 0.94);
+  border-color: rgba(58, 44, 22, 0.34);
+  color: #1f170c;
+}
+
+body.is-sun .veil-tile-frame--diagram {
+  background: rgba(239, 229, 186, 0.84);
+  color: #5c380a;
+}
+
+body.is-sun .veil-triptych-labels {
+  background: linear-gradient(180deg, transparent 0%, rgba(24, 18, 10, 0.84) 50%, rgba(18, 14, 8, 0.94) 100%);
+  color: #f6d479;
 }
 
 body.is-sun .veil-input {

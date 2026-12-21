@@ -18,12 +18,12 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a14'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f6d479'/%3E%3C/svg%3E" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261220b4" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261220b4" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b4" />
-  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b4" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b4" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b4" />
+  <link rel="stylesheet" href="./styles.css?v=20261220b5" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261220b5" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b5" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b5" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b5" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b5" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -42,7 +42,9 @@
          First tap/click dissolves borders smoothly into Open Sky Explorer!
          =================================================================== -->
     <section id="tarot-intro-overlay" class="tarot-intro-overlay" data-tarot-surface="intro" data-tarot-version="heavens.tarot-card.v1" data-preset="ASA_SMITH_1850" data-sky-mode="local" data-fullscreen-return="false" data-archival-light="false" aria-label="Celestial Tarot Card Welcome">
-      <canvas id="mobile-tarot-bokeh-bg" class="mobile-tarot-bokeh-bg" aria-hidden="true" hidden></canvas>
+      <div id="mobile-tarot-bokeh-wrap" class="mobile-tarot-bokeh-wrap" aria-hidden="true" hidden>
+        <canvas id="mobile-tarot-bokeh-bg" class="mobile-tarot-bokeh-bg" aria-hidden="true"></canvas>
+      </div>
       <div class="tarot-card-hairline-frame" data-tarot-part="frame" aria-hidden="true">
         <svg class="tarot-archival-frame-svg" data-tarot-frame="archival-1px" viewBox="0 0 1000 1400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
           <rect x="10" y="10" width="980" height="1380" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.2" vector-effect="non-scaling-stroke" />
@@ -1184,7 +1186,7 @@
             <p id="st-ephemeris-scope" class="ephemeris-scope-note">Live sky right now &middot; separate from Your Natal Chart</p>
             <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="diamond"></div>
             <div id="st-compass-bar" class="st-compass-bar" hidden aria-live="polite">
-              <p class="compass-guide-note">Pick any 2 targets from <strong>Your Natal Chart</strong>, <strong>Ephemeris</strong>, or tap the sky to measure true sky distances &amp; planetary aspects.</p>
+              <p class="compass-guide-note"><span class="compass-guide-desktop">Pick any 2 targets from <strong>Your Natal Chart</strong>, <strong>Ephemeris</strong>, or tap the sky to measure true sky distances &amp; planetary aspects.</span><span class="compass-guide-mobile">Pick any two targets in the sky.</span></p>
               <div class="compass-slots">
                 <button id="compass-slot-a" class="compass-slot is-armed" type="button" data-compass-slot="A">
                   <span class="compass-slot-tag">A</span>
@@ -2191,151 +2193,334 @@
 
     <!-- ===================================================================
          CONTAINERLESS ESOTERIC EARLY ACCESS & MEMBERSHIP VEIL
-         Wide 2-column showcase on Desktop, single scroll on Mobile.
-         Zero boxes, zero pills, zero containers — pure typography, authentic
-         plate & merch previews, and 1px hairlines over frosted sky blur.
+         Picture-first 10-plate showcase: single-screen 2-column spread on
+         Desktop (>= 1040px) and pinned-header / pinned-CTA visual stack on
+         Mobile (<= 1039px). Zero boxes, zero pills, zero containers — pure
+         EB Garamond typography, authentic plate renders, and 1px hairlines.
          =================================================================== -->
     <div id="heavens-upgrade-veil" class="heavens-esoteric-veil heavens-esoteric-veil--upgrade" hidden role="dialog" aria-modal="true" aria-labelledby="upgrade-veil-heading">
-      <button id="btn-upgrade-veil-close" class="veil-close-btn" type="button" aria-label="Close Early Access view">&times;</button>
-      <div class="veil-spread">
-        <!-- LEFT / VISUAL SHOWCASE: Real Engraved Themes, Multiple Charts & Studio Merch -->
-        <div class="veil-showcase" aria-label="What unlocks with Early Access">
-          <p class="veil-kicker">Inside the Full Folio &middot; 10 Engraved Plate Themes</p>
-          <div class="veil-theme-gallery" role="list" aria-label="Engraved celestial plate themes">
-            <figure class="veil-plate-shot" role="listitem">
-              <img src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian engraved sky plate" loading="lazy" width="400" height="500" />
-              <figcaption>Gilded Obsidian</figcaption>
-            </figure>
-            <figure class="veil-plate-shot" role="listitem">
-              <img src="./assets/showcase/theme-indigo.jpg" alt="Indigo Holo engraved sky plate" loading="lazy" width="400" height="500" />
-              <figcaption>Indigo Holo</figcaption>
-            </figure>
-            <figure class="veil-plate-shot" role="listitem">
-              <img src="./assets/showcase/theme-rose.jpg" alt="Rose Amethyst engraved sky plate" loading="lazy" width="400" height="500" />
-              <figcaption>Rose Amethyst</figcaption>
-            </figure>
-            <figure class="veil-plate-shot" role="listitem">
-              <img src="./assets/showcase/theme-dune.jpg" alt="Dune Tarot engraved sky plate" loading="lazy" width="400" height="500" />
-              <figcaption>Dune Tarot</figcaption>
-            </figure>
-            <figure class="veil-plate-shot" role="listitem">
-              <img src="./assets/showcase/theme-emerald.jpg" alt="Celestial Emerald engraved sky plate" loading="lazy" width="400" height="500" />
-              <figcaption>Celestial Emerald</figcaption>
-            </figure>
-            <figure class="veil-plate-shot" role="listitem">
-              <img src="./assets/showcase/theme-sun.jpg" alt="Archival Sun engraved sky plate" loading="lazy" width="400" height="500" />
-              <figcaption>Archival Sun</figcaption>
-            </figure>
-          </div>
-
-          <hr class="veil-hairline veil-hairline--wide" aria-hidden="true" />
-
-          <div class="veil-explainer-grid">
-            <div class="veil-explainer-item">
-              <p class="veil-explainer-title">Multiple Saved Birth Charts</p>
-              <p class="veil-explainer-copy">Your free account includes 1 personal Birth Sky. Early Access lets you cast and save charts for partners, family, and friends anytime.</p>
-            </div>
-            <div class="veil-explainer-item">
-              <p class="veil-explainer-title">Leda App Guide &amp; Intro to Astrology 101</p>
-              <p class="veil-explainer-copy">All 6 interactive lessons teaching you how to read houses, aspects, retrogrades, and use every instrument in the sky.</p>
-            </div>
-          </div>
-
-          <hr class="veil-hairline veil-hairline--wide" aria-hidden="true" />
-
-          <p class="veil-kicker">Lifetime 10% Member Savings on Physical Editions (FOLIO10)</p>
-          <div class="veil-merch-gallery" role="list" aria-label="Custom celestial tarot cards and archival prints">
-            <figure class="veil-merch-shot" role="listitem">
-              <img src="../prints/assets/mockups/tarot-blender-duo-v2.jpg" alt="5 by 7 gold-foil custom Birth Sky and Magic Square tarot folio" loading="lazy" />
-              <figcaption>5&times;7 Gold-Foil Tarot &amp; Magic Square</figcaption>
-            </figure>
-            <figure class="veil-merch-shot" role="listitem">
-              <img src="../prints/assets/mockups/tarot-blender-hero-v2.jpg" alt="Engraved Birth Sky collector plate on brass stand" loading="lazy" />
-              <figcaption>Archival Sky Plates &amp; Heavyweight Tees</figcaption>
-            </figure>
-          </div>
+      <header class="veil-chrome-top">
+        <div class="veil-chrome-brand">
+          <span class="veil-emblem veil-emblem--sm" data-veil-emblem="true" aria-hidden="true"></span>
+          <span class="veil-kicker">Early Access Beta &middot; $3 one-time</span>
         </div>
+        <button id="btn-upgrade-veil-close" class="veil-close-btn veil-close-btn--pinned" type="button" aria-label="Close Early Access view">&times;</button>
+      </header>
 
-        <div class="veil-vertical-rule" aria-hidden="true"></div>
+      <div id="upgrade-veil-scroll" class="veil-scroll-body">
+        <div class="veil-spread">
+          <!-- VISUAL SHOWCASE (First on Mobile, Left Column on Desktop) -->
+          <section class="veil-showcase" aria-label="What unlocks with Early Access">
+            <!-- Mobile Interactive Hero Plate Spotlight -->
+            <div class="veil-hero-spotlight" id="upgrade-veil-spotlight">
+              <figure class="veil-hero-plate">
+                <img id="upgrade-spotlight-img" src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian engraved sky plate" width="400" height="500" />
+              </figure>
+              <div class="veil-hero-copy">
+                <p class="veil-kicker veil-kicker--spotlight" id="upgrade-spotlight-kicker">10 Engraved Plate Finishes</p>
+                <h3 class="veil-hero-plate-name" id="upgrade-spotlight-name">Gilded Obsidian</h3>
+                <p class="veil-hero-plate-note" id="upgrade-spotlight-note">Tap any plate below to inspect all 10 finishes unlocked forever.</p>
+              </div>
+            </div>
 
-        <!-- RIGHT / OFFER, ALL 4 SOCIAL LOGINS + EMAIL, & COMING SOON MONTHLY -->
+            <div class="veil-section-head">
+              <span class="veil-kicker veil-kicker--desktop-grid">All 10 Engraved Plate Finishes</span>
+              <span class="veil-kicker veil-kicker--mobile-grid">Tap Any Plate</span>
+              <span class="veil-section-hint">Archival Free &middot; 9 Unlock Forever</span>
+            </div>
+
+            <div id="upgrade-plate-grid" class="veil-theme-gallery" role="list" aria-label="All 10 engraved celestial plate themes">
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ASA_SMITH_1850" data-veil-label="Archival" data-veil-free="true" data-veil-src="./assets/showcase/theme-archival.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-archival.jpg" alt="Archival 1850 engraved sky plate" width="400" height="500" />
+                  <span class="veil-plate-free-tag">Free</span>
+                </span>
+                <span class="veil-plate-caption">Archival</span>
+              </button>
+              <button class="veil-plate-shot is-selected" type="button" role="listitem" data-veil-preset="GILDED_OBSIDIAN" data-veil-label="Gilded Obsidian" data-veil-src="./assets/showcase/theme-gilded.jpg" aria-pressed="true">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Gilded Obsidian</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="AHSOKA_HOLO" data-veil-label="Indigo Holo" data-veil-src="./assets/showcase/theme-indigo.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-indigo.jpg" alt="Indigo Holo engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Indigo Holo</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ROSE_AMETHYST" data-veil-label="Rose Amethyst" data-veil-src="./assets/showcase/theme-rose.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-rose.jpg" alt="Rose Amethyst engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Rose Amethyst</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="DUNE_TAROT" data-veil-label="Dune Tarot" data-veil-src="./assets/showcase/theme-dune.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-dune.jpg" alt="Dune Tarot engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Dune Tarot</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="CELESTIAL_EMERALD" data-veil-label="Celestial Emerald" data-veil-src="./assets/showcase/theme-emerald.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-emerald.jpg" alt="Celestial Emerald engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Celestial Emerald</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="CELESTIAL_SKY" data-veil-label="Celestial Sky" data-veil-src="./assets/showcase/theme-sky.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-sky.jpg" alt="Celestial Sky engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Celestial Sky</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="COSMIC_ROSE" data-veil-label="Cosmic Rose" data-veil-src="./assets/showcase/theme-cosmic-rose.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-cosmic-rose.jpg" alt="Cosmic Rose engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Cosmic Rose</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="COSMIC_EMERALD" data-veil-label="Cosmic Emerald" data-veil-src="./assets/showcase/theme-cosmic-emerald.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-cosmic-emerald.jpg" alt="Cosmic Emerald engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Cosmic Emerald</span>
+              </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ARCHIVAL_SUN" data-veil-label="Archival Sun" data-veil-src="./assets/showcase/theme-sun.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-sun.jpg" alt="Archival Sun engraved sky plate" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Archival Sun</span>
+              </button>
+            </div>
+
+            <hr class="veil-hairline veil-hairline--wide" aria-hidden="true" />
+
+            <!-- Visual Capability Trio: Real Sky Veils Triptych, Engraved Time-Travel Arc, & FOLIO10 Tarot Prints -->
+            <div class="veil-visual-trio" role="list" aria-label="Included sky views, time travel, and store perks">
+              <figure class="veil-feature-tile" role="listitem">
+                <div class="veil-tile-frame">
+                  <img src="./assets/showcase/veils-triptych.jpg" alt="Sky veil comparison showing Figures, Veiled, and Stars views" width="600" height="400" />
+                  <div class="veil-triptych-labels" aria-hidden="true">
+                    <span>Figures</span>
+                    <span>Veiled</span>
+                    <span>Stars</span>
+                  </div>
+                </div>
+                <figcaption>
+                  <strong>All 5 Sky Veils</strong>
+                  <span>Veiled, Stars, Planets &amp; Focus</span>
+                </figcaption>
+              </figure>
+
+              <figure class="veil-feature-tile" role="listitem">
+                <div class="veil-tile-frame veil-tile-frame--diagram" aria-hidden="true">
+                  <svg class="veil-time-diagram" viewBox="0 0 240 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M18 112 A102 102 0 0 1 222 112" stroke="currentColor" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="2 3" />
+                    <path d="M32 112 A88 88 0 0 1 208 112" stroke="currentColor" stroke-opacity="0.82" stroke-width="1.25" />
+                    <line x1="18" y1="112" x2="222" y2="112" stroke="currentColor" stroke-opacity="0.24" stroke-width="1" />
+                    <!-- Free span nodes (6h, 24h) -->
+                    <circle cx="48" cy="70" r="3" fill="currentColor" fill-opacity="0.45" />
+                    <circle cx="82" cy="40" r="3.5" fill="currentColor" fill-opacity="0.62" />
+                    <!-- Unlocked span nodes (7d, 30d, 1Y) -->
+                    <circle cx="120" cy="24" r="4.5" fill="currentColor" />
+                    <circle cx="158" cy="40" r="5" fill="currentColor" />
+                    <circle cx="158" cy="40" r="9.5" stroke="currentColor" stroke-opacity="0.48" stroke-width="1" />
+                    <circle cx="192" cy="70" r="4.5" fill="currentColor" />
+                    <!-- Star ticks -->
+                    <path d="M120 14 V18 M120 30 V34 M110 24 H114 M126 24 H130" stroke="currentColor" stroke-opacity="0.65" stroke-width="0.9" />
+                    <text x="48" y="90" text-anchor="middle" fill="currentColor" fill-opacity="0.58" font-family="EB Garamond, Georgia, serif" font-size="11" letter-spacing="1">6H</text>
+                    <text x="82" y="61" text-anchor="middle" fill="currentColor" fill-opacity="0.68" font-family="EB Garamond, Georgia, serif" font-size="11" letter-spacing="1">24H</text>
+                    <text x="120" y="48" text-anchor="middle" fill="currentColor" font-family="EB Garamond, Georgia, serif" font-size="12" letter-spacing="1.2">7D</text>
+                    <text x="158" y="66" text-anchor="middle" fill="currentColor" font-family="EB Garamond, Georgia, serif" font-size="13" letter-spacing="1.4">30D</text>
+                    <text x="192" y="90" text-anchor="middle" fill="currentColor" font-family="EB Garamond, Georgia, serif" font-size="12" letter-spacing="1.2">1Y</text>
+                    <text x="120" y="138" text-anchor="middle" fill="currentColor" fill-opacity="0.72" font-family="EB Garamond, Georgia, serif" font-size="10.5" letter-spacing="2.2">MULTI-DAY &middot; YEARLY EPHEMERIS</text>
+                  </svg>
+                </div>
+                <figcaption>
+                  <strong>Full Time Travel</strong>
+                  <span>7-day, 30-day &amp; yearly skies</span>
+                </figcaption>
+              </figure>
+
+              <figure class="veil-feature-tile" role="listitem">
+                <div class="veil-tile-frame">
+                  <img src="../prints/assets/mockups/tarot-blender-duo-v2.jpg" alt="5 by 7 gold-foil custom Birth Sky and Magic Square tarot folio" width="600" height="450" />
+                </div>
+                <figcaption>
+                  <strong>10% Off Prints &amp; Tarot</strong>
+                  <span>Lifetime store savings (<code>FOLIO10</code>)</span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <div class="veil-perks-strip" role="list" aria-label="Additional Early Access tools">
+              <span role="listitem"><em>&#x2726;</em> Multiple Birth Charts</span>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <span role="listitem"><em>&#x2726;</em> Leda App Guide &amp; Intro to Astrology 101</span>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <span role="listitem"><em>&#x2726;</em> Clean PNG Export</span>
+            </div>
+          </section>
+
+          <div class="veil-vertical-rule" aria-hidden="true"></div>
+
+          <!-- OFFER, SIGN-IN & CHECKOUT COLUMN -->
+          <section class="veil-column">
+            <h2 id="upgrade-veil-heading" class="veil-title">Unlock the Full Folio</h2>
+            <p id="upgrade-veil-context" class="veil-lead">One quiet pass unlocks all 10 engraved plate themes, every sky veil, full time travel, and lifetime store savings.</p>
+            <p id="upgrade-veil-tier-status" class="veil-meta-line">Guest &middot; Tonight&#x2019;s Sky &amp; Daily Rundown</p>
+
+            <hr class="veil-hairline" aria-hidden="true" />
+
+            <div class="veil-offer-block">
+              <div class="veil-offer-row">
+                <span class="veil-offer-name">Early Access Pass</span>
+                <span class="veil-offer-price" id="upgrade-offer-price">$3 one-time</span>
+              </div>
+              <p class="veil-beta-note">Early access beta introductory price &mdash; will not last forever.</p>
+
+              <ul class="veil-feature-list veil-feature-list--desktop-only">
+                <li>All 10 engraved antique &amp; cosmic plate finishes and 5 sky veils</li>
+                <li>Multiple saved birth charts &amp; full time travel (7d, 30d &amp; yearly)</li>
+                <li>Leda App Guide &amp; Intro to Astrology 101 (6 lessons) &amp; clean PNG export</li>
+                <li>10% lifetime savings on gold-foil tarot cards &amp; archival prints (<code>FOLIO10</code>)</li>
+              </ul>
+
+              <div id="upgrade-veil-auth-block" class="veil-inline-auth" hidden>
+                <p class="veil-auth-caption">Sign in to keep Early Access synced across devices</p>
+                <div class="veil-oauth-row" role="group" aria-label="Sign in with Apple, Google, Facebook, X, or Email">
+                  <button id="btn-upgrade-apple" class="veil-text-link veil-oauth-link" type="button">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                    <span>Apple</span>
+                  </button>
+                  <span class="veil-sep" aria-hidden="true">&middot;</span>
+                  <button id="btn-upgrade-google" class="veil-text-link veil-oauth-link" type="button">
+                    <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                    <span>Google</span>
+                  </button>
+                  <span class="veil-sep" aria-hidden="true">&middot;</span>
+                  <button id="btn-upgrade-facebook" class="veil-text-link veil-oauth-link" type="button">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                    <span>Facebook</span>
+                  </button>
+                  <span class="veil-sep" aria-hidden="true">&middot;</span>
+                  <button id="btn-upgrade-x" class="veil-text-link veil-oauth-link veil-oauth-link--icon" type="button" aria-label="Sign in with X" title="Sign in with X">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                  </button>
+                  <span class="veil-sep" aria-hidden="true">&middot;</span>
+                  <button id="btn-upgrade-email-toggle" class="veil-text-link veil-oauth-link" type="button" aria-expanded="false">Email</button>
+                </div>
+                <form id="upgrade-veil-email-form" class="veil-email-form" hidden novalidate>
+                  <input id="upgrade-veil-email" class="veil-input" type="email" placeholder="you@domain.com" autocomplete="email" aria-label="Email address" required />
+                  <input id="upgrade-veil-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Verification code" hidden />
+                  <button id="btn-upgrade-email-submit" class="veil-text-link veil-text-link--accent" type="submit">Send Sign-In Link</button>
+                </form>
+              </div>
+
+              <button id="btn-upgrade-early-access" class="veil-primary-action veil-desktop-cta" type="button">Unlock Early Access &mdash; $3 one-time</button>
+            </div>
+
+            <p id="upgrade-veil-status" class="veil-status" aria-live="polite"></p>
+
+            <p class="veil-coming-inline">
+              <span class="veil-coming-name">Personal Guided Briefings</span>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <span class="veil-coming-tag">Monthly &middot; Coming Soon</span>
+            </p>
+
+            <div class="veil-footer-links veil-desktop-footer-links">
+              <button id="btn-upgrade-restore" class="veil-quiet-link" type="button">Restore Purchases</button>
+              <span class="veil-sep" aria-hidden="true">&middot;</span>
+              <button id="btn-upgrade-not-now" class="veil-quiet-link" type="button">Not now</button>
+            </div>
+
+            <p class="veil-disclosure">
+              One-time purchase with no recurring billing. Charged to your Apple ID or Google Play account on mobile, or via Stripe on web. Use Restore Purchases anytime to sync across devices.
+            </p>
+            <p class="veil-legal-links">
+              <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+              <span aria-hidden="true">&middot;</span>
+              <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+              <span aria-hidden="true">&middot;</span>
+              <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <footer class="veil-chrome-bottom" aria-label="Early Access actions">
+        <button id="btn-upgrade-early-access-mobile" class="veil-primary-action veil-primary-action--sticky" type="button">Unlock Early Access &mdash; $3 one-time</button>
+        <div class="veil-footer-links">
+          <button id="btn-upgrade-restore-mobile" class="veil-quiet-link" type="button">Restore Purchases</button>
+          <span class="veil-sep" aria-hidden="true">&middot;</span>
+          <button id="btn-upgrade-not-now-mobile" class="veil-quiet-link" type="button">Not now</button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================
+         CONTAINERLESS ESOTERIC BIRTH SKY FREE-ACCOUNT VEIL
+         Shows living star map softly blurred behind ("one quiet step to your
+         custom natal chart") with Apple 4.8 + 5.1.1(v) App Store disclosures.
+         =================================================================== -->
+    <div id="heavens-birth-gate-veil" class="heavens-esoteric-veil heavens-esoteric-veil--birth" hidden role="dialog" aria-modal="true" aria-labelledby="birth-gate-heading">
+      <header class="veil-chrome-top veil-chrome-top--minimal">
+        <span></span>
+        <button id="btn-birth-gate-close" class="veil-close-btn veil-close-btn--pinned" type="button" aria-label="Close Birth Sky sign-in">&times;</button>
+      </header>
+      <div id="birth-gate-scroll" class="veil-scroll-body veil-scroll-body--centered">
         <div class="veil-column">
           <div class="veil-emblem" data-veil-emblem="true" aria-hidden="true"></div>
-          <p class="veil-kicker">Early Access Beta &middot; Introductory Rate</p>
-          <h2 id="upgrade-veil-heading" class="veil-title">Unlock the Full Folio</h2>
-          <p id="upgrade-veil-context" class="veil-lead">One quiet pass unlocks every engraved plate theme, multiple saved birth charts, and lifetime store savings.</p>
-          <p id="upgrade-veil-tier-status" class="veil-meta-line">Guest &middot; Tonight&#x2019;s Sky &amp; Daily Rundown</p>
+          <p class="veil-kicker">Your Natal Sky &middot; Free Account</p>
+          <h2 id="birth-gate-heading" class="veil-title">One quiet step to your custom star map</h2>
+          <p id="birth-gate-subtitle" class="veil-lead">Sign in free to cast your personal Birth Sky &mdash; like the living chart shimmering behind this veil. Tonight&#x2019;s geolocated sky and daily rundown remain free anytime.</p>
 
           <hr class="veil-hairline" aria-hidden="true" />
 
-          <div class="veil-offer-block">
-            <div class="veil-offer-row">
-              <span class="veil-offer-name">Early Access Pass</span>
-              <span class="veil-offer-price">$3 one-time</span>
-            </div>
-            <p class="veil-beta-note">Early access beta introductory price &mdash; will not last forever.</p>
-            <ul class="veil-feature-list">
-              <li>All 10 engraved antique &amp; cosmic plate themes and sky veils</li>
-              <li>Multiple saved birth charts &amp; full time travel (24H&ndash;1Y)</li>
-              <li>Leda App Guide &amp; Intro to Astrology 101 (all 6 lessons)</li>
-              <li>10% lifetime savings on custom prints, tarot cards &amp; tees (<code>FOLIO10</code>)</li>
-            </ul>
-
-            <div id="upgrade-veil-auth-block" class="veil-inline-auth" hidden>
-              <p class="veil-auth-caption">Sign in to link Early Access to your account across devices</p>
-              <div class="veil-oauth-row" role="group" aria-label="Sign in with Apple, Google, Facebook, or X">
-                <button id="btn-upgrade-apple" class="veil-text-link veil-oauth-link" type="button">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
-                  <span>Apple</span>
-                </button>
-                <span class="veil-sep" aria-hidden="true">&middot;</span>
-                <button id="btn-upgrade-google" class="veil-text-link veil-oauth-link" type="button">
-                  <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-                  <span>Google</span>
-                </button>
-                <span class="veil-sep" aria-hidden="true">&middot;</span>
-                <button id="btn-upgrade-facebook" class="veil-text-link veil-oauth-link" type="button">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                  <span>Facebook</span>
-                </button>
-                <span class="veil-sep" aria-hidden="true">&middot;</span>
-                <button id="btn-upgrade-x" class="veil-text-link veil-oauth-link" type="button">
-                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-                  <span>X</span>
-                </button>
-              </div>
-              <form id="upgrade-veil-email-form" class="veil-email-form" novalidate>
-                <input id="upgrade-veil-email" class="veil-input" type="email" placeholder="you@domain.com" autocomplete="email" aria-label="Email address" required />
-                <input id="upgrade-veil-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit code" autocomplete="one-time-code" aria-label="Verification code" hidden />
-                <button id="btn-upgrade-email-submit" class="veil-text-link veil-text-link--accent" type="submit">Send Sign-In Link</button>
-              </form>
-            </div>
-
-            <button id="btn-upgrade-early-access" class="veil-primary-action" type="button">Unlock Early Access &mdash; $3 one-time</button>
+          <div class="veil-oauth-row" role="group" aria-label="Continue with Apple, Google, Facebook, or X">
+            <button id="btn-birth-gate-apple" class="veil-text-link veil-oauth-link" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+              <span>Apple</span>
+            </button>
+            <span class="veil-sep" aria-hidden="true">&middot;</span>
+            <button id="btn-birth-gate-google" class="veil-text-link veil-oauth-link" type="button">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+              <span>Google</span>
+            </button>
+            <span class="veil-sep" aria-hidden="true">&middot;</span>
+            <button id="btn-birth-gate-facebook" class="veil-text-link veil-oauth-link" type="button">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+              <span>Facebook</span>
+            </button>
+            <span class="veil-sep" aria-hidden="true">&middot;</span>
+            <button id="btn-birth-gate-x" class="veil-text-link veil-oauth-link veil-oauth-link--icon" type="button" aria-label="Sign in with X" title="Sign in with X">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </button>
           </div>
 
-          <hr class="veil-hairline" aria-hidden="true" />
+          <form id="birth-gate-email-form" class="veil-email-form" novalidate>
+            <input id="birth-gate-email" class="veil-input" type="email" placeholder="Enter your email address" autocomplete="email" aria-label="Email address" required />
+            <input id="birth-gate-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code" autocomplete="one-time-code" aria-label="6-digit email code" hidden />
+            <button id="btn-birth-gate-email-submit" class="veil-primary-action" type="submit">Continue with Email</button>
+          </form>
 
-          <div class="veil-coming-soon">
-            <div class="veil-offer-row">
-              <span class="veil-offer-name veil-offer-name--muted">Personal Guided Briefings</span>
-              <span class="veil-coming-tag">Monthly &middot; Coming Soon</span>
-            </div>
-            <p class="veil-coming-desc">A personalized 30&ndash;60 second animated &amp; narrated walkthrough of your natal chart, plus a brief daily animated &amp; narrated sky briefing and 15% lifetime store savings.</p>
-          </div>
+          <p id="birth-gate-status" class="veil-status" aria-live="polite"></p>
 
           <hr class="veil-hairline" aria-hidden="true" />
+
+          <p class="veil-soft-upsell">
+            Want all 10 plate themes, multiple birth charts &amp; 10% lifetime store savings?
+            <button id="btn-birth-gate-early-access" class="veil-text-link veil-text-link--accent" type="button">Early Access Beta ($3)</button>
+          </p>
 
           <div class="veil-footer-links">
-            <button id="btn-upgrade-restore" class="veil-quiet-link" type="button">Restore Purchases</button>
+            <button id="btn-birth-gate-sample" class="veil-quiet-link" type="button">Preview sample chart</button>
             <span class="veil-sep" aria-hidden="true">&middot;</span>
-            <button id="btn-upgrade-not-now" class="veil-quiet-link" type="button">Not now</button>
+            <button id="btn-birth-gate-stay" class="veil-quiet-link" type="button">Stay on Tonight</button>
           </div>
 
-          <p id="upgrade-veil-status" class="veil-status" aria-live="polite"></p>
-
           <p class="veil-disclosure">
-            One-time purchase with no recurring billing. Charged to your Apple ID or Google Play account on mobile, or via Stripe on web. Use Restore Purchases anytime to sync across devices.
+            Your birth date, time &amp; birthplace are calculated locally on this device and are never sold. Free accounts include 1 personal birth chart and cross-device preference sync. Manage or delete your account anytime in Account settings.
           </p>
           <p class="veil-legal-links">
             <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
@@ -2345,77 +2530,6 @@
             <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
           </p>
         </div>
-      </div>
-    </div>
-
-    <!-- ===================================================================
-         CONTAINERLESS ESOTERIC BIRTH SKY FREE-ACCOUNT VEIL
-         Shows living star map softly blurred behind ("one quiet step to your
-         custom natal chart") with Apple 4.8 + 5.1.1(v) App Store disclosures.
-         =================================================================== -->
-    <div id="heavens-birth-gate-veil" class="heavens-esoteric-veil heavens-esoteric-veil--birth" hidden role="dialog" aria-modal="true" aria-labelledby="birth-gate-heading">
-      <button id="btn-birth-gate-close" class="veil-close-btn" type="button" aria-label="Close Birth Sky sign-in">&times;</button>
-      <div class="veil-column">
-        <div class="veil-emblem" data-veil-emblem="true" aria-hidden="true"></div>
-        <p class="veil-kicker">Your Natal Sky &middot; Free Account</p>
-        <h2 id="birth-gate-heading" class="veil-title">One quiet step to your custom star map</h2>
-        <p id="birth-gate-subtitle" class="veil-lead">Sign in free to cast your personal Birth Sky &mdash; like the living chart shimmering behind this veil. Tonight&#x2019;s geolocated sky and daily rundown remain free anytime.</p>
-
-        <hr class="veil-hairline" aria-hidden="true" />
-
-        <div class="veil-oauth-row" role="group" aria-label="Continue with Apple, Google, Facebook, or X">
-          <button id="btn-birth-gate-apple" class="veil-text-link veil-oauth-link" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
-            <span>Apple</span>
-          </button>
-          <span class="veil-sep" aria-hidden="true">&middot;</span>
-          <button id="btn-birth-gate-google" class="veil-text-link veil-oauth-link" type="button">
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            <span>Google</span>
-          </button>
-          <span class="veil-sep" aria-hidden="true">&middot;</span>
-          <button id="btn-birth-gate-facebook" class="veil-text-link veil-oauth-link" type="button">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-            <span>Facebook</span>
-          </button>
-          <span class="veil-sep" aria-hidden="true">&middot;</span>
-          <button id="btn-birth-gate-x" class="veil-text-link veil-oauth-link" type="button">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-            <span>X</span>
-          </button>
-        </div>
-
-        <form id="birth-gate-email-form" class="veil-email-form" novalidate>
-          <input id="birth-gate-email" class="veil-input" type="email" placeholder="Enter your email address" autocomplete="email" aria-label="Email address" required />
-          <input id="birth-gate-otp" class="veil-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="6-digit email code" autocomplete="one-time-code" aria-label="6-digit email code" hidden />
-          <button id="btn-birth-gate-email-submit" class="veil-primary-action" type="submit">Continue with Email</button>
-        </form>
-
-        <p id="birth-gate-status" class="veil-status" aria-live="polite"></p>
-
-        <hr class="veil-hairline" aria-hidden="true" />
-
-        <p class="veil-soft-upsell">
-          Want all 10 plate themes, multiple birth charts &amp; 10% lifetime store savings?
-          <button id="btn-birth-gate-early-access" class="veil-text-link veil-text-link--accent" type="button">Early Access Beta ($3)</button>
-        </p>
-
-        <div class="veil-footer-links">
-          <button id="btn-birth-gate-sample" class="veil-quiet-link" type="button">Preview sample chart</button>
-          <span class="veil-sep" aria-hidden="true">&middot;</span>
-          <button id="btn-birth-gate-stay" class="veil-quiet-link" type="button">Stay on Tonight</button>
-        </div>
-
-        <p class="veil-disclosure">
-          Your birth date, time &amp; birthplace are calculated locally on this device and are never sold. Free accounts include 1 personal birth chart and cross-device preference sync. Manage or delete your account anytime in Account settings.
-        </p>
-        <p class="veil-legal-links">
-          <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
-          <span aria-hidden="true">&middot;</span>
-          <a href="../website/terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
-          <span aria-hidden="true">&middot;</span>
-          <a href="../website/data-retention.html" target="_blank" rel="noopener noreferrer">Data Retention</a>
-        </p>
       </div>
     </div>
 
@@ -2668,6 +2782,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261220b2";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261220b4"></script>
+  <script type="module" src="./src/app.js?v=20261220b5"></script>
 </body>
 </html>
