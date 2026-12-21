@@ -29,4 +29,5 @@ scripts/colab/
 *.mp4
 !prints/assets/mockups/*.mp4
 !prints/assets/media/*.mp4
+!links/*.mp4
 *.mov
