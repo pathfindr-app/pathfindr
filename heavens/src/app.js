@@ -19351,7 +19351,7 @@ async function main() {
     },
   });
 
-  desktopInstruments.mountThemeSelector(document.getElementById("desktop-theme-dropdown"));
+  desktopInstruments.mountThemeSelector?.(document.getElementById("desktop-theme-dropdown"));
   desktopInstruments.mountViewOrb(document.getElementById("view-orb-instrument"));
   desktopInstruments.mountVeilToolbar(document.getElementById("desktop-veil-toolbar"));
   desktopInstruments.mountCompassInstrument({
