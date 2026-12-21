@@ -2253,7 +2253,15 @@ export function createHeavensEngine({
    * Render a crisp synchronous 4:5 Zenith Poster Plate PNG Data URL (`canvas.toDataURL("image/png")`)
    * for standalone `@media print` reliability (works even when WebGL `preserveDrawingBuffer` is false!).
    */
-  function capturePosterDataUrl({ width = 2000, height = 2500, showPlanets = null, showNatal = null, preserveFocus = false } = {}) {
+  function capturePosterDataUrl({
+    width = 2000,
+    height = 2500,
+    showPlanets = null,
+    showNatal = null,
+    preserveFocus = false,
+    planetLabelScale = 1.0,
+    skyLabelScale = 1.0,
+  } = {}) {
     if (disposed) return null;
     const prevSt = bloomPipeline.getStatus();
     const prevLayoutMode = layoutMode;
@@ -2306,6 +2314,8 @@ export function createHeavensEngine({
       layoutInstance?.setPrintLayerOptions?.({
         hidePlanets: !effPlanets,
         hideNatal: !effNatal,
+        planetLabelScale,
+        skyLabelScale,
       });
 
       layoutMode = "plate";
@@ -2346,6 +2356,8 @@ export function createHeavensEngine({
       layoutInstance?.setPrintLayerOptions?.({
         hidePlanets: prevCleanActive ? !prevCleanPlanets : planetsSuppressed,
         hideNatal: prevCleanActive ? !prevCleanNatal : false,
+        planetLabelScale: 1.0,
+        skyLabelScale: 1.0,
       });
       skyDemoLayer.group.visible = prevCleanActive ? false : prevDemoVisible;
       demoDimCur = prevDemoDimCur;

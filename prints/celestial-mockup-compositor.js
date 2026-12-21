@@ -75,10 +75,10 @@ export const MOCKUP_CALIBRATION = Object.freeze({
     torsoMaxX: 664,
     collarY: 225,
     hemY: 966,
-    printWidthIn: 4.85,
-    printHeightIn: 5.64,
-    printCenterOffsetXIn: 4.45, // wearer's true left-chest pocket/patch zone (viewer right)
-    printCenterOffsetYFromCollarIn: 5.55,
+    printWidthIn: 4.65,
+    printHeightIn: 5.40,
+    printCenterOffsetXIn: 4.95, // wearer's true Amazon chest-pocket zone (viewer right)
+    printCenterOffsetYFromCollarIn: 9.85, // vertically seated over left pectoral / chest pocket
     cropBox: Object.freeze({ x: 24, y: 152, w: 816, h: 850 }),
   }),
   tee_back: Object.freeze({
@@ -586,21 +586,21 @@ export async function renderHeavyweightTeeMockup(
     merchModel = null,
     transparentBg = false,
     cropToGarment = false,
+    renderScale = 1,
   } = {}
 ) {
   if (!canvasEl) return null;
   const rect = computeTeePrintRect(side);
   const cal = side === "front" ? MOCKUP_CALIBRATION.tee_front : MOCKUP_CALIBRATION.tee_back;
+  const hiScale = Math.max(1, Math.min(2.5, Number(renderScale) || (cropToGarment ? 2 : 1)));
 
-  // Render at full native flatlay coordinates onto an offscreen canvas when tight-cropping
-  const workCanvas = cropToGarment ? document.createElement("canvas") : canvasEl;
-  workCanvas.width = rect.sceneW;
-  workCanvas.height = rect.sceneH;
-  // Critical fix: NEVER leave static Pepper CSS background lurking behind the canvas!
+  // 1. Build masked garment base at native flatlay resolution (864×1152)
+  const baseCanvas = document.createElement("canvas");
+  baseCanvas.width = rect.sceneW;
+  baseCanvas.height = rect.sceneH;
   if (canvasEl.style?.backgroundImage) canvasEl.style.backgroundImage = "none";
-
-  const ctx = workCanvas.getContext("2d");
-  ctx.clearRect(0, 0, rect.sceneW, rect.sceneH);
+  const bctx = baseCanvas.getContext("2d");
+  bctx.clearRect(0, 0, rect.sceneW, rect.sceneH);
 
   const [bg, maskImg, backImg] = await Promise.all([
     loadImage(cal.src),
@@ -612,9 +612,8 @@ export async function renderHeavyweightTeeMockup(
   const colorSpec = TEE_COLOR_RGB[String(shirtColor || "pepper").toLowerCase()] || TEE_COLOR_RGB.pepper;
   const lightGarment = Boolean(colorSpec.light);
 
-  // 1. Paint matte studio backdrop unless transparentBg is requested for seamless paper-ground floating
   if (!transparentBg) {
-    const bgGrad = ctx.createRadialGradient(
+    const bgGrad = bctx.createRadialGradient(
       rect.sceneW * 0.48,
       rect.sceneH * 0.42,
       80,
@@ -625,11 +624,10 @@ export async function renderHeavyweightTeeMockup(
     bgGrad.addColorStop(0, "#2f2f31");
     bgGrad.addColorStop(0.65, "#232325");
     bgGrad.addColorStop(1, "#18181a");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, rect.sceneW, rect.sceneH);
+    bctx.fillStyle = bgGrad;
+    bctx.fillRect(0, 0, rect.sceneW, rect.sceneH);
   }
 
-  // 2. Render strictly masked, halo-free dyed garment onto clean backdrop with natural drop shadow
   if (bg && maskImg) {
     const shirtLayer = document.createElement("canvas");
     shirtLayer.width = rect.sceneW;
@@ -641,8 +639,6 @@ export async function renderHeavyweightTeeMockup(
       const sData = sctx.getImageData(0, 0, rect.sceneW, rect.sceneH);
       const sd = sData.data;
       const cleanAlpha = getCleanGarmentAlpha(maskImg, rect.sceneW, rect.sceneH, `${cal.maskSrc}:${rect.sceneW}x${rect.sceneH}`);
-
-      // Shaka Wear 7.5oz has slightly firmer matte contrast; Comfort Colors 1717 has softer pigment-dyed tonal range
       const shadeSpread = isShaka ? 170 : 142;
       const shadeBase = isShaka ? 0.92 : 0.95;
 
@@ -666,36 +662,51 @@ export async function renderHeavyweightTeeMockup(
       }
       sctx.putImageData(sData, 0, 0);
 
-      // Composite garment cleanly onto studio wall with authentic flatlay contact shadow
-      ctx.save();
-      ctx.shadowColor = "rgba(0, 0, 0, 0.52)";
-      ctx.shadowBlur = 28;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 14;
+      bctx.save();
+      bctx.shadowColor = "rgba(0, 0, 0, 0.52)";
+      bctx.shadowBlur = 28;
+      bctx.shadowOffsetX = 0;
+      bctx.shadowOffsetY = 14;
       if (isShaka) {
-        // Subtle boxier 7.5oz streetwear silhouette (3% wider torso, zero double-layer!)
         const scaleX = 1.032;
         const drawW = rect.sceneW * scaleX;
         const dx = (rect.sceneW - drawW) / 2;
-        ctx.drawImage(shirtLayer, dx, 0, drawW, rect.sceneH);
+        bctx.drawImage(shirtLayer, dx, 0, drawW, rect.sceneH);
       } else {
-        ctx.drawImage(shirtLayer, 0, 0, rect.sceneW, rect.sceneH);
+        bctx.drawImage(shirtLayer, 0, 0, rect.sceneW, rect.sceneH);
       }
-      ctx.restore();
+      bctx.restore();
     } catch {
-      ctx.drawImage(bg, 0, 0, rect.sceneW, rect.sceneH);
+      bctx.drawImage(bg, 0, 0, rect.sceneW, rect.sceneH);
     }
   } else if (bg) {
-    ctx.drawImage(bg, 0, 0, rect.sceneW, rect.sceneH);
+    bctx.drawImage(bg, 0, 0, rect.sceneW, rect.sceneH);
   }
 
-  // 3. Composite DTG artwork onto cotton weave (Front: 4×4 Magic Square, Back: Big Globe + Borderless Ephemeris!)
+  // 2. Output at crisp 2× Hi-DPI Retina resolution BEFORE compositing vector artwork so prints are RAZOR SHARP!
+  const cb = cropToGarment && cal.cropBox ? cal.cropBox : { x: 0, y: 0, w: rect.sceneW, h: rect.sceneH };
+  const outW = Math.round(cb.w * hiScale);
+  const outH = Math.round(cb.h * hiScale);
+  canvasEl.width = outW;
+  canvasEl.height = outH;
+  const ctx = canvasEl.getContext("2d");
+  ctx.clearRect(0, 0, outW, outH);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(baseCanvas, cb.x, cb.y, cb.w, cb.h, 0, 0, outW, outH);
+
+  const px = (rect.x - cb.x) * hiScale;
+  const py = (rect.y - cb.y) * hiScale;
+  const pw = rect.w * hiScale;
+  const ph = rect.h * hiScale;
+
+  // 3. Composite full-resolution DTG artwork directly onto the 2× Hi-DPI garment canvas!
   if (side === "front") {
-    const msqCanvas = renderMagicSquareCanvas(merchModel, { lightGarment, width: 840, height: 976 });
+    const msqCanvas = renderMagicSquareCanvas(merchModel, { lightGarment, width: 1200, height: 1395 });
     ctx.save();
     ctx.globalAlpha = lightGarment ? 0.90 : 0.96;
     ctx.globalCompositeOperation = lightGarment ? "multiply" : "source-over";
-    ctx.drawImage(msqCanvas, rect.x, rect.y, rect.w, rect.h);
+    ctx.drawImage(msqCanvas, px, py, pw, ph);
     ctx.restore();
   } else {
     const artDrawable = (typeof HTMLCanvasElement !== "undefined" && backArtSource instanceof HTMLCanvasElement)
@@ -705,37 +716,16 @@ export async function renderHeavyweightTeeMockup(
       ctx.save();
       ctx.globalAlpha = lightGarment ? 0.90 : 0.96;
       ctx.globalCompositeOperation = lightGarment ? "multiply" : "source-over";
-      ctx.drawImage(artDrawable, rect.x, rect.y, rect.w, rect.h);
+      ctx.drawImage(artDrawable, px, py, pw, ph);
       ctx.restore();
     }
   }
 
-  if (cropToGarment && cal.cropBox) {
-    const cb = cal.cropBox;
-    canvasEl.width = cb.w;
-    canvasEl.height = cb.h;
-    const outCtx = canvasEl.getContext("2d");
-    outCtx.clearRect(0, 0, cb.w, cb.h);
-    outCtx.drawImage(workCanvas, cb.x, cb.y, cb.w, cb.h, 0, 0, cb.w, cb.h);
-    return {
-      ...rect,
-      cropped: true,
-      outW: cb.w,
-      outH: cb.h,
-      printBox: {
-        x: rect.x - cb.x,
-        y: rect.y - cb.y,
-        w: rect.w,
-        h: rect.h,
-      },
-    };
-  }
-
   return {
     ...rect,
-    cropped: false,
-    outW: rect.sceneW,
-    outH: rect.sceneH,
-    printBox: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+    cropped: Boolean(cropToGarment && cal.cropBox),
+    outW,
+    outH,
+    printBox: { x: px, y: py, w: pw, h: ph },
   };
 }

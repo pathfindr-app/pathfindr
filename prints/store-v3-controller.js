@@ -347,7 +347,8 @@ export async function mountStorefrontV3() {
   const sourceBtns = Array.from(document.querySelectorAll("[data-sky-source]"));
   const sourceDetailEl = document.getElementById("pf-source-detail");
   const customLockEl = document.getElementById("pf-custom-lock");
-  const veilBtns = Array.from(document.querySelectorAll("[data-art-veil]"));
+  const tierBtns = Array.from(document.querySelectorAll("[data-print-tier]"));
+  const tierHintEl = document.getElementById("pf-tier-hint");
   const locationInputEl = document.getElementById("pf-art-location");
   const locationResultsEl = document.getElementById("pf-art-location-results");
   const nameInputEl = document.getElementById("pf-art-name");
@@ -394,10 +395,14 @@ export async function mountStorefrontV3() {
     useExactTime: typeof urlInit.useExactTime === "boolean" ? urlInit.useExactTime : true,
     location: urlInit.location ? { ...urlInit.location } : { ...DEFAULT_LOCATION },
     presetId: normalizePlateTheme(urlInit.presetId || DEFAULT_PLATE_THEME, DEFAULT_PLATE_THEME),
-    skyVeil: normalizeSkyVeil(urlInit.skyVeil || DEFAULT_SKY_VEIL, DEFAULT_SKY_VEIL),
+    printTier: "spotlight", // "clean" | "spotlight" | "work"
+    skyVeil: "focus",
     customName: urlInit.customName || "",
     customTitle: urlInit.customTitle || "",
+    relevantConstellations: [], // Auto-derived from planets/natal chart for active date
     focusedConstellations: [],
+    userTouchedFocus: false,
+    trimmedTarotPlateUrl: null,
 
     // Product option states
     tarot: {
@@ -522,9 +527,12 @@ export async function mountStorefrontV3() {
     if (e.target === detailModalEl) closeDetailModal();
   });
 
+  let zoomReadoutEl = null;
   const stage = createStore3DStage({
     containerEl: stageMountEl,
-    onInspectDetail: ({ product }) => openDetailModal(product),
+    onZoomChange: (z) => {
+      if (zoomReadoutEl) zoomReadoutEl.textContent = `${Math.round(z * 100)}%`;
+    },
   });
 
   // Expand Interactive Sky Map Composer
@@ -730,16 +738,18 @@ export async function mountStorefrontV3() {
     const sw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
     const lightGarment = sw.inkPolarity === "light";
 
-    // Generate active artwork with minimal latency (generate active product first, cache siblings)
+    const tarotPlateUrl = state.trimmedTarotPlateUrl || state.trimmedPlateUrl;
+
+    // Generate high-resolution artwork (Tarot uses dedicated larger-font plate at 1200×1680!)
     const [tarotFrontUrl, posterArtUrl, teeBackCanvas] = await Promise.all([
-      renderUnifiedPlateArtwork(state.trimmedPlateUrl, state.merchModel, {
-        width: 750,
-        height: 1050,
+      renderUnifiedPlateArtwork(tarotPlateUrl, state.merchModel, {
+        width: 1200,
+        height: 1680,
         variant: "tarot",
       }),
       renderUnifiedPlateArtwork(state.trimmedPlateUrl, state.merchModel, {
-        width: 800,
-        height: 1000,
+        width: 1200,
+        height: 1500,
         variant: "poster",
       }),
       renderTeeBackArtworkCanvas(state.trimmedPlateUrl, state.merchModel, {
@@ -750,8 +760,8 @@ export async function mountStorefrontV3() {
     ]);
 
     const tarotBackUrl = renderTarotBackArtwork(state.merchModel, {
-      width: 750,
-      height: 1050,
+      width: 1200,
+      height: 1680,
     });
     const teeFrontCanvas = renderEsotericMagicSquareCanvas(state.merchModel, {
       lightGround: lightGarment,
@@ -785,12 +795,26 @@ export async function mountStorefrontV3() {
     captureTimer = setTimeout(async () => {
       try {
         const raw = engine.capturePosterDataUrl({
-          width: 1024,
-          height: 1280,
+          width: 1280,
+          height: 1600,
           preserveFocus: true,
+          planetLabelScale: 1.0,
+          skyLabelScale: 1.0,
+        });
+        const rawTarot = engine.capturePosterDataUrl({
+          width: 1440,
+          height: 1800,
+          preserveFocus: true,
+          planetLabelScale: 1.52,
+          skyLabelScale: 1.24,
         });
         if (!raw) return;
-        state.trimmedPlateUrl = await trimCapturedPlateSafe(raw);
+        const [trimmedMain, trimmedTarot] = await Promise.all([
+          trimCapturedPlateSafe(raw),
+          rawTarot ? trimCapturedPlateSafe(rawTarot) : Promise.resolve(null),
+        ]);
+        state.trimmedPlateUrl = trimmedMain;
+        state.trimmedTarotPlateUrl = trimmedTarot || trimmedMain;
         await refreshStageArtwork();
       } catch {
         // Ignore transient capture errors during rapid scrub
@@ -879,6 +903,7 @@ export async function mountStorefrontV3() {
       birthChart,
       skyState,
       skyMode: getActiveSkyModeForMerch(),
+      printTier: state.printTier,
       dateStr: safeDate,
       timeStr: safeHm,
       useExactTime: state.useExactTime,
@@ -888,6 +913,24 @@ export async function mountStorefrontV3() {
       customTitle: cleanTitle,
       presetId: state.presetId,
     });
+
+    // Compute relevant constellations holding the user's Sun, Moon, Rising & planets for Spotlight / The Work
+    const relCodes = [];
+    const pushRelEntity = (eid) => {
+      const c = conByEntity.get(eid);
+      if (c?.iauCode && !relCodes.includes(c.iauCode) && relCodes.length < 6) {
+        relCodes.push(c.iauCode);
+      }
+    };
+    for (const eid of birthChart?.bigThreeEntityIds || []) pushRelEntity(eid);
+    for (const eid of birthChart?.allNatalConEntityIds || []) pushRelEntity(eid);
+    state.relevantConstellations = relCodes;
+
+    if (!state.userTouchedFocus && (state.printTier === "spotlight" || state.printTier === "work")) {
+      applyFocusedTokens(relCodes);
+    } else {
+      renderFocusedRow();
+    }
 
     engine.setSkyState(skyState);
     engine.renderOnce?.();
@@ -937,21 +980,45 @@ export async function mountStorefrontV3() {
   function renderFocusedRow() {
     if (!skyFocusRowEl) return;
     skyFocusRowEl.textContent = "";
-    if (!state.focusedConstellations.length) {
+
+    if (state.printTier === "clean") {
       const hint = document.createElement("span");
       hint.className = "pf-sky-focus-hint";
-      hint.textContent = "Click any constellation on the sky disc to highlight it";
+      hint.textContent = "Clean plate active — switch to Spotlight or The Work to highlight constellations";
       skyFocusRowEl.appendChild(hint);
       return;
     }
-    for (const code of state.focusedConstellations) {
+
+    // Show all relevant date constellations + any extra user-clicked constellations as 1-click ticks!
+    const allCodes = [];
+    for (const c of state.relevantConstellations) {
+      if (!allCodes.includes(c)) allCodes.push(c);
+    }
+    for (const c of state.focusedConstellations) {
+      if (!allCodes.includes(c)) allCodes.push(c);
+    }
+
+    if (!allCodes.length) {
+      const hint = document.createElement("span");
+      hint.className = "pf-sky-focus-hint";
+      hint.textContent = "Click any constellation on the sky map to highlight it";
+      skyFocusRowEl.appendChild(hint);
+      return;
+    }
+
+    const activeSet = new Set(state.focusedConstellations.map((c) => c.toLowerCase()));
+    for (const code of allCodes) {
       const con = conByToken.get(code.toLowerCase());
       if (!con) continue;
+      const isOn = activeSet.has(code.toLowerCase());
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "pf-focus-link";
-      btn.textContent = `${con.name} ×`;
+      btn.className = `pf-focus-link${isOn ? "" : " pf-focus-link--off"}`;
+      btn.setAttribute("aria-pressed", String(isOn));
+      btn.textContent = isOn ? `✓ ${con.name}` : `+ ${con.name}`;
+      btn.title = isOn ? `Click to untick ${con.name}` : `Click to highlight ${con.name}`;
       btn.addEventListener("click", () => {
+        state.userTouchedFocus = true;
         engine.focus.toggle(con.entityIndex, true);
         engine.snapFocus();
         engine.renderOnce?.();
@@ -960,24 +1027,32 @@ export async function mountStorefrontV3() {
       });
       skyFocusRowEl.appendChild(btn);
     }
-    const clearBtn = document.createElement("button");
-    clearBtn.type = "button";
-    clearBtn.className = "pf-focus-link pf-focus-link--clear";
-    clearBtn.textContent = "Clear";
-    clearBtn.addEventListener("click", () => {
-      engine.focus.clear();
-      engine.snapFocus();
-      engine.renderOnce?.();
-      syncFocusFromEngine();
-      scheduleStageCapture(80);
-    });
-    skyFocusRowEl.appendChild(clearBtn);
+
+    if (state.userTouchedFocus && state.relevantConstellations.length) {
+      const resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "pf-focus-link pf-focus-link--clear";
+      resetBtn.textContent = "Reset";
+      resetBtn.addEventListener("click", () => {
+        state.userTouchedFocus = false;
+        applyFocusedTokens(state.relevantConstellations);
+        scheduleStageCapture(80);
+      });
+      skyFocusRowEl.appendChild(resetBtn);
+    }
   }
 
   skyCanvasEl.addEventListener("click", (e) => {
     const hit = engine.pickAtClientPoint?.(e.clientX, e.clientY);
     if (!hit || !Number.isInteger(hit.entityIndex) || hit.entityIndex < 1 || hit.entityIndex > 88) return;
     if (!engine.focus.selected.has(hit.entityIndex) && engine.focus.selected.size >= MAX_FOCUSED_CONSTELLATIONS) return;
+    if (state.printTier === "clean") {
+      state.printTier = "spotlight";
+      state.skyVeil = "focus";
+      engine.setSkyVeilMode?.("focus", { immediate: true });
+      syncTierUi();
+    }
+    state.userTouchedFocus = true;
     engine.focus.toggle(hit.entityIndex, true);
     engine.snapFocus();
     engine.renderOnce?.();
@@ -986,8 +1061,59 @@ export async function mountStorefrontV3() {
   });
 
   // =========================================================================
-  // THEME & SKY VEIL CONTROLS
+  // THEME & 3-TIER PRINT STYLE CONTROLS (CLEAN PLATE · SPOTLIGHT · THE WORK)
   // =========================================================================
+  const TIER_META = Object.freeze({
+    clean: {
+      veil: "stars",
+      hint: "Clean plate: stars, zenith, pole star, ecliptic & visible planets.",
+    },
+    spotlight: {
+      veil: "focus",
+      hint: "Highlights constellations holding your planets — tick any below or click the map.",
+    },
+    work: {
+      veil: "veiled",
+      hint: "Full sky + reading compass, planetary rings & active aspect chords.",
+    },
+  });
+
+  function syncTierUi() {
+    for (const btn of tierBtns) {
+      const active = btn.dataset.printTier === state.printTier;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+    if (tierHintEl) {
+      tierHintEl.textContent = TIER_META[state.printTier]?.hint || "";
+    }
+  }
+
+  function setPrintTier(tierId, { skipCapture = false } = {}) {
+    const next = TIER_META[tierId] ? tierId : "spotlight";
+    state.printTier = next;
+    state.skyVeil = TIER_META[next].veil;
+    syncTierUi();
+
+    if (next === "clean") {
+      engine.focus.clear();
+      engine.snapFocus();
+      syncFocusFromEngine();
+    } else if (!state.userTouchedFocus && state.relevantConstellations.length) {
+      applyFocusedTokens(state.relevantConstellations);
+    } else {
+      renderFocusedRow();
+    }
+
+    if (state.merchModel) {
+      state.merchModel = { ...state.merchModel, printTier: next };
+    }
+
+    engine.setSkyVeilMode?.(state.skyVeil, { immediate: true });
+    engine.renderOnce?.();
+    if (!skipCapture) scheduleStageCapture(80);
+  }
+
   function setPreset(presetId) {
     state.presetId = normalizePlateTheme(presetId, DEFAULT_PLATE_THEME);
     document.body.dataset.preset = state.presetId;
@@ -1017,22 +1143,20 @@ export async function mountStorefrontV3() {
   }
 
   function setVeil(veilId) {
-    state.skyVeil = normalizeSkyVeil(veilId, DEFAULT_SKY_VEIL);
-    for (const btn of veilBtns) {
-      const active = btn.dataset.artVeil === state.skyVeil;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", String(active));
-    }
-    engine.setSkyVeilMode?.(state.skyVeil, { immediate: true });
-    engine.renderOnce?.();
-    scheduleStageCapture(90);
+    const v = normalizeSkyVeil(veilId, DEFAULT_SKY_VEIL);
+    if (v === "stars") return setPrintTier("clean");
+    if (v === "focus") return setPrintTier("spotlight");
+    return setPrintTier("work");
   }
 
   for (const btn of themeDotBtns) {
     btn.addEventListener("click", () => setPreset(btn.dataset.artPreset));
   }
-  for (const btn of veilBtns) {
-    btn.addEventListener("click", () => setVeil(btn.dataset.artVeil));
+  for (const btn of tierBtns) {
+    btn.addEventListener("click", () => {
+      state.userTouchedFocus = false;
+      setPrintTier(btn.dataset.printTier);
+    });
   }
 
   // =========================================================================
@@ -1356,6 +1480,19 @@ export async function mountStorefrontV3() {
       stageBarEl.appendChild(sep);
     };
 
+    const addZoomControls = () => {
+      addBtn("−", false, () => stage.zoomOut?.());
+      const pct = document.createElement("button");
+      pct.type = "button";
+      pct.className = "pf-hairline-btn pf-zoom-readout";
+      pct.textContent = `${Math.round((stage.getZoom?.() || 1) * 100)}%`;
+      pct.title = "Reset zoom to 100%";
+      pct.addEventListener("click", () => stage.resetZoom?.());
+      zoomReadoutEl = pct;
+      stageBarEl.appendChild(pct);
+      addBtn("+", false, () => stage.zoomIn?.());
+    };
+
     if (state.activeProduct === "tee") {
       addBtn("Back · Sky & Ephemeris", state.tee.viewSide === "back", () => {
         state.tee.viewSide = "back";
@@ -1368,12 +1505,9 @@ export async function mountStorefrontV3() {
         renderStageBar();
       });
       addSep();
-      addBtn(state.tee.loupeEnabled ? "Loupe · On" : "Loupe · Off", state.tee.loupeEnabled, () => {
-        state.tee.loupeEnabled = !state.tee.loupeEnabled;
-        stage.setLoupeEnabled?.(state.tee.loupeEnabled);
-        renderStageBar();
-      });
-      addBtn("Inspect 1:1 Detail ↗", false, () => openDetailModal("tee"));
+      addZoomControls();
+      addSep();
+      addBtn("1:1 Print Art ↗", false, () => openDetailModal("tee"));
       return;
     }
 
@@ -1391,6 +1525,12 @@ export async function mountStorefrontV3() {
           renderStageBar();
         });
       }
+      if (state.tarot.viewMode !== "video") {
+        addSep();
+        addZoomControls();
+        addSep();
+        addBtn("1:1 Card Art ↗", false, () => openDetailModal("tarot"));
+      }
       return;
     }
 
@@ -1399,10 +1539,14 @@ export async function mountStorefrontV3() {
     const cap = document.createElement("p");
     cap.className = "pf-stage-caption";
     const framePart = fin.deliveryFormat === "framed"
-      ? ` in ${FRAME_SWATCHES[state.poster.frameColor]?.label || state.poster.frameColor} 20 mm solid wood frame`
+      ? ` in ${FRAME_SWATCHES[state.poster.frameColor]?.label || state.poster.frameColor} frame`
       : "";
-    cap.textContent = `True ${sz?.shortLabel || state.poster.size} scale${framePart} above an 84" walnut credenza · 300 DPI archival master`;
+    cap.textContent = `${sz?.shortLabel || state.poster.size}${framePart} above 84" credenza`;
     stageBarEl.appendChild(cap);
+    addSep();
+    addZoomControls();
+    addSep();
+    addBtn("1:1 Print Art ↗", false, () => openDetailModal("poster"));
   }
 
   function buildCountryRow(tabId, currentCountry, onChange) {
@@ -1992,10 +2136,13 @@ export async function mountStorefrontV3() {
 
       const captureW = productKind === "heavens_poster" ? 2400 : 1800;
       const captureH = productKind === "heavens_poster" ? 3000 : 2250;
+      const isTarotCheckout = productKind === "heavens_tarot";
       const rawHiRes = engine.capturePosterDataUrl({
         width: captureW,
         height: captureH,
         preserveFocus: true,
+        planetLabelScale: isTarotCheckout ? 1.52 : 1.0,
+        skyLabelScale: isTarotCheckout ? 1.24 : 1.0,
       });
       if (!rawHiRes) throw new Error("Could not capture your sky plate artwork.");
       const trimmedHiRes = await trimCapturedPlateSafe(rawHiRes);
@@ -2213,13 +2360,14 @@ export async function mountStorefrontV3() {
   // INITIAL HYDRATION & LIVE BOOT
   // =========================================================================
   setPreset(state.presetId);
-  setVeil(state.skyVeil);
+  setPrintTier(state.printTier, { skipCapture: true });
   renderSourceDetail();
   renderFocusedRow();
   setActiveProduct(state.activeProduct);
   updateSky({ captureDelayMs: 60 });
 
   if (urlInit.focusTokens?.length) {
+    state.userTouchedFocus = true;
     applyFocusedTokens(urlInit.focusTokens);
   }
 

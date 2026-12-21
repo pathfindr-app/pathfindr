@@ -14,8 +14,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1916'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s5" />
-  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s5" />
+  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s6" />
+  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s6" />
   <script type="importmap">
     {
       "imports": {
@@ -105,22 +105,23 @@
       <div id="pf-sky-backdrop" class="pf-sky-backdrop" hidden></div>
       <div id="pf-sky-disc-wrap" class="pf-sky-disc-wrap">
         <div class="pf-sky-creator-head">
-          <span class="pf-kicker">Create Your Sky Map</span>
-          <button type="button" id="pf-expand-sky-btn" class="pf-s3-quiet-link" aria-expanded="false">Expand Map &nearr;</button>
+          <span class="pf-sky-design-cta">Design Your Sky Right Here</span>
+          <button type="button" id="pf-expand-sky-btn" class="pf-expand-glow-btn" aria-expanded="false">Expand Map &nearr;</button>
         </div>
         <div class="pf-sky-viewport" aria-label="Live interactive star plate — click constellations to illuminate">
           <canvas id="pf-live-sky-canvas"></canvas>
         </div>
         <p id="pf-plate-status" class="pf-sky-status-line">Casting live celestial sky&hellip;</p>
-        <div id="pf-focused-chips" class="pf-sky-focus-row"></div>
 
-        <!-- Print Detail Controls Directly Around the Map -->
-        <div class="pf-map-detail-bar" role="group" aria-label="Print detail level">
-          <span class="pf-kicker pf-map-detail-label">Print Detail</span>
-          <button type="button" class="pf-hairline-btn is-active" data-art-veil="veiled" aria-pressed="true">Stars + Art</button>
-          <button type="button" class="pf-hairline-btn" data-art-veil="focus" aria-pressed="false">Spotlight</button>
-          <button type="button" class="pf-hairline-btn" data-art-veil="stars" aria-pressed="false">Stars Only</button>
+        <!-- 3-Tier Print Style Selector Directly Around the Map -->
+        <div class="pf-map-detail-bar" role="group" aria-label="Print style tier">
+          <span class="pf-kicker pf-map-detail-label">Print Style</span>
+          <button type="button" class="pf-hairline-btn" data-print-tier="clean" aria-pressed="false">Clean Plate</button>
+          <button type="button" class="pf-hairline-btn is-active" data-print-tier="spotlight" aria-pressed="true">Spotlight</button>
+          <button type="button" class="pf-hairline-btn" data-print-tier="work" aria-pressed="false">The Work</button>
         </div>
+        <p id="pf-tier-hint" class="pf-tier-hint">Highlights constellations holding your planets — tick any off or click the map.</p>
+        <div id="pf-focused-chips" class="pf-sky-focus-row"></div>
       </div>
 
       <!-- Tactile Synth Time Scrubber -->
@@ -358,6 +359,6 @@
     </div>
   </aside>
 
-  <script type="module" src="/prints/home-studio-boot.js?v=20261221s5"></script>
+  <script type="module" src="/prints/home-studio-boot.js?v=20261221s6"></script>
 </body>
 </html>

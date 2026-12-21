@@ -1,22 +1,22 @@
 /**
- * Pathfindr Celestial Storefront — Real Photographic Merch Stage, Optical Loupe & Theme Turntable
- * ===============================================================================================
+ * Pathfindr Celestial Storefront — Hi-DPI Photographic Stage, Normal Zoom/Pan Viewer & Theme Turntables
+ * ======================================================================================================
  * Unified hero presentation stage for the 3 flagship Pathfindr Celestial products:
- *   1. HEAVYWEIGHT TEE (Comfort Colors 1717 Real Photographic Flatlay Front & Back):
- *      - Tightly cropped real garment-dyed cotton mockups filling the center stage with
- *        zero wasted negative space across all 7 colorways (Pepper, Black, Navy, Ivory,
- *        Moss, Espresso, Blossom).
- *      - Live Front Left-Chest 4×4 Magic Square (with authentic 1850 constellation vector art)
- *        and wide shoulder-to-shoulder Back Sky Globe + Borderless Ephemeris.
- *      - Interactive circular optical Loupe Magnifier sampling the full-resolution print master
- *        plus click-to-open 1:1 Print Detail Inspector.
- *   2. 5×7 GOLD-FOIL TAROT CARD (Blender Cycles Esoteric Altar + Theme-Matched 2001 Foil Videos):
- *      - Live-composited Front (clean Date · Time · Coordinates footer), Back (Magic Square +
- *        constellation vector sanctum), Duo, 3-Card Folio, and pointer-reactive 22k gold glint.
- *      - Theme-matched looping 360° spinning foil turntable videos (`tarot-foil-<theme>-v3.mp4`)
- *        rendered from a 2001 demo sky for all 8 storefront palettes.
+ *   1. HEAVYWEIGHT TEE (2× Hi-DPI Real Comfort Colors 1717 Photographic Flatlay Front & Back):
+ *      - Crisp 2× Retina garment compositing (`1632×1700` front / `1632×1652` back) so both the
+ *        chest-pocket 4×4 Magic Square and upper-back Sky Globe + Ephemeris stay razor-sharp
+ *        at overview AND zoomed in up to 3×.
+ *   2. 5×7 GOLD-FOIL TAROT CARD (Blender Cycles Altar + 8 Theme-Matched 2001 Turntable Videos):
+ *      - High-resolution `1200×1680` Front (with Tarot-boosted planet & star labels + clean
+ *        Date · Time · Coordinates footer) and Reverse (4×4 Magic Square with 1850 constellation
+ *        vector art), plus Duo, 3-Card Folio, and pointer-reactive 22k gold glint.
  *   3. ARCHIVAL & FRAMED WALL PRINTS:
  *      - Physically calibrated wall scale above an 84" walnut credenza across 8×10..24×36.
+ *
+ * Normal Zoom-In / Zoom-Out + Drag-to-Pan Viewer:
+ *   - Mouse wheel smoothly zooms 1.0×..3.0× centered around cursor.
+ *   - Single click toggles 1.0× ↔ 2.1× (at clicked point); drag smoothly pans while zoomed.
+ *   - Zero blurry hover magnifying circle!
  */
 
 import {
@@ -42,6 +42,9 @@ const DEFAULT_ALTAR_CALIB = Object.freeze({
   standSlotMinX: 492,
   standSlotMaxX: 1108,
 });
+
+const MIN_ZOOM = 1.0;
+const MAX_ZOOM = 3.2;
 
 const imgCache = new Map();
 function loadImg(src) {
@@ -72,6 +75,8 @@ function drawExactArtwork(ctx, art, dx, dy, dw, dh) {
   const sh = art.naturalHeight || art.height || 1;
   const srcRatio = sw / sh;
   const dstRatio = dw / Math.max(1, dh);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   if (Math.abs(srcRatio - dstRatio) / dstRatio <= 0.03) {
     ctx.drawImage(art, 0, 0, sw, sh, dx, dy, dw, dh);
     return;
@@ -91,7 +96,7 @@ function getThemeVideoUrl(presetId) {
 /**
  * Create the unified 3-product photographic & altar stage inside `containerEl`.
  */
-export function createStore3DStage({ containerEl, onInspectDetail = null } = {}) {
+export function createStore3DStage({ containerEl, onZoomChange = null } = {}) {
   if (!containerEl) {
     throw new Error("createStore3DStage requires containerEl");
   }
@@ -99,22 +104,18 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
   containerEl.textContent = "";
   containerEl.classList.add("pf-stage-root");
 
-  // Layer 1: High-Resolution Studio Compositor Canvas (Real Material Tee, Tarot Altar v3, Wall Print)
+  // Zoomable / Pannable Viewport Wrapper
+  const panWrap = document.createElement("div");
+  panWrap.className = "pf-stage-pan-wrap";
+  containerEl.appendChild(panWrap);
+
+  // Layer 1: High-Resolution 2× Hi-DPI Studio Compositor Canvas
   const canvas2d = document.createElement("canvas");
   canvas2d.className = "pf-stage-2d-canvas";
-  canvas2d.setAttribute("aria-label", "Live product preview — hover to magnify or click to inspect full print detail");
-  containerEl.appendChild(canvas2d);
+  canvas2d.setAttribute("aria-label", "Live product preview — click or scroll to zoom in and drag to pan");
+  panWrap.appendChild(canvas2d);
 
-  // Layer 2: Circular Optical Loupe Magnifier (samples hi-res print artwork directly!)
-  const loupeEl = document.createElement("canvas");
-  loupeEl.className = "pf-stage-loupe";
-  loupeEl.width = 240;
-  loupeEl.height = 240;
-  loupeEl.hidden = true;
-  loupeEl.setAttribute("aria-hidden", "true");
-  containerEl.appendChild(loupeEl);
-
-  // Layer 3: Theme-Matched Tarot 22k Gold-Foil Turntable Video Wrap
+  // Layer 2: Theme-Matched Tarot 22k Gold-Foil Turntable Video Wrap
   const videoWrap = document.createElement("div");
   videoWrap.className = "pf-stage-video-wrap";
   videoWrap.hidden = true;
@@ -138,11 +139,11 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
   // Subtle top-right interaction cue
   const stageHint = document.createElement("span");
   stageHint.className = "pf-stage-orbit-hint";
-  stageHint.textContent = "Hover to magnify · Click for 1:1 print detail";
+  stageHint.textContent = "Click or scroll to zoom · Drag to pan";
   containerEl.appendChild(stageHint);
 
   // =========================================================================
-  // STAGE STATE
+  // STAGE STATE + SMOOTH ZOOM / PAN TRANSFORM
   // =========================================================================
   const st = {
     product: "tee", // "tarot" | "tee" | "poster"
@@ -150,7 +151,6 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
     teeView: "back", // "back" | "front"
     teeColor: "pepper",
     teeBlank: "CC-1717",
-    loupeEnabled: true,
     tarotView: "front", // "front" | "back" | "duo" | "video"
     tarotEdition: "foil-400",
     poster: {
@@ -168,16 +168,77 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
       teeBackCanvas: null,
       teeFrontCanvas: null,
     },
-    lastTeeRect: null,
+    zoom: 1.0,
+    panX: 0,
+    panY: 0,
     glintX: 0.28,
     glintY: -0.22,
     destroyed: false,
   };
 
   let glintRafId = 0;
+  let dragging = false;
+  let dragMoved = false;
+  let pointerDownX = 0;
+  let pointerDownY = 0;
+  let dragStartPanX = 0;
+  let dragStartPanY = 0;
+
+  function clampPan() {
+    if (st.zoom <= 1.005) {
+      st.panX = 0;
+      st.panY = 0;
+      return;
+    }
+    const mRect = containerEl.getBoundingClientRect();
+    const maxPanX = Math.max(0, (mRect.width * (st.zoom - 1)) * 0.54);
+    const maxPanY = Math.max(0, (mRect.height * (st.zoom - 1)) * 0.54);
+    st.panX = Math.max(-maxPanX, Math.min(maxPanX, st.panX));
+    st.panY = Math.max(-maxPanY, Math.min(maxPanY, st.panY));
+  }
+
+  function applyZoomTransform(animate = false) {
+    clampPan();
+    panWrap.classList.toggle("is-animating", animate && !dragging);
+    panWrap.style.transform = `translate3d(${st.panX.toFixed(1)}px, ${st.panY.toFixed(1)}px, 0) scale(${st.zoom.toFixed(3)})`;
+    canvas2d.classList.toggle("is-zoomed", st.zoom > 1.02);
+    canvas2d.classList.toggle("is-dragging", dragging);
+    stageHint.textContent = st.zoom > 1.02
+      ? `${Math.round(st.zoom * 100)}% · Drag to pan · Click to reset`
+      : "Click or scroll to zoom";
+    if (typeof onZoomChange === "function") onZoomChange(st.zoom);
+  }
+
+  function setZoom(nextZoom, { focusClientX = null, focusClientY = null, animate = true } = {}) {
+    const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Number(nextZoom) || 1.0));
+    const prevZoom = st.zoom;
+    if (clamped <= 1.01) {
+      st.zoom = 1.0;
+      st.panX = 0;
+      st.panY = 0;
+      applyZoomTransform(animate);
+      return;
+    }
+    if (focusClientX !== null && focusClientY !== null) {
+      const mRect = containerEl.getBoundingClientRect();
+      const cx = mRect.left + mRect.width / 2;
+      const cy = mRect.top + mRect.height / 2;
+      const dx = focusClientX - cx;
+      const dy = focusClientY - cy;
+      const ratio = clamped / Math.max(0.1, prevZoom);
+      st.panX = (st.panX - dx) * ratio + dx;
+      st.panY = (st.panY - dy) * ratio + dy;
+    }
+    st.zoom = clamped;
+    applyZoomTransform(animate);
+  }
+
+  function resetZoom(animate = true) {
+    setZoom(1.0, { animate });
+  }
 
   // =========================================================================
-  // TAROT ALTAR V3 RENDERER
+  // TAROT ALTAR V3 RENDERER (HI-DPI 2400×1800 FOR RAZOR-SHARP ZOOMING)
   // =========================================================================
   async function renderTarotAltarV3() {
     if (st.destroyed) return;
@@ -189,12 +250,17 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
     ]);
     if (st.destroyed || st.product !== "tarot" || st.tarotView === "video") return;
 
-    const W = calib.width || 1600;
-    const H = calib.height || 1200;
+    const scale = 1.5; // 2400×1800 crisp Hi-DPI Tarot stage!
+    const baseW = calib.width || 1600;
+    const baseH = calib.height || 1200;
+    const W = Math.round(baseW * scale);
+    const H = Math.round(baseH * scale);
     canvas2d.width = W;
     canvas2d.height = H;
     const ctx = canvas2d.getContext("2d");
     ctx.clearRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
     if (!altarBg) {
       ctx.fillStyle = "#181512";
@@ -214,9 +280,9 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
       ctx.rotate(angleRad);
 
       ctx.shadowColor = "rgba(8, 5, 3, 0.56)";
-      ctx.shadowBlur = 32;
-      ctx.shadowOffsetX = 16;
-      ctx.shadowOffsetY = 14;
+      ctx.shadowBlur = 32 * scale;
+      ctx.shadowOffsetX = 16 * scale;
+      ctx.shadowOffsetY = 14 * scale;
 
       const r = Math.max(8, Math.round((3.0 / 127.0) * w));
       const x0 = -w / 2;
@@ -231,7 +297,7 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = 0;
 
-      const inset = isFoil ? 2.4 : 1.0;
+      const inset = (isFoil ? 2.4 : 1.0) * scale;
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(x0 + inset, y0 + inset, w - inset * 2, h - inset * 2, Math.max(4, r - inset));
@@ -265,7 +331,7 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
       ctx.restore();
 
       ctx.strokeStyle = isFoil ? "rgba(248, 220, 144, 0.62)" : "rgba(255, 255, 255, 0.12)";
-      ctx.lineWidth = isFoil ? 1.8 : 1.0;
+      ctx.lineWidth = (isFoil ? 1.8 : 1.0) * scale;
       ctx.beginPath();
       ctx.roundRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1, r);
       ctx.stroke();
@@ -289,25 +355,27 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
     ctx.drawImage(altarBg, 0, 0, W, H);
 
     const cr = calib.cardRect;
-    const cardCx = cr.x + cr.w / 2;
-    const cardBotY = cr.y + cr.h;
+    const cardCx = (cr.x + cr.w / 2) * scale;
+    const cardBotY = (cr.y + cr.h) * scale;
+    const cw = cr.w * scale;
+    const ch = cr.h * scale;
 
     if (isFolio3) {
       const sideArt = artBack || artFront;
-      drawAltarCard(sideArt, cardCx - 165, cardBotY - 6, cr.w * 0.92, cr.h * 0.92, -0.105, 0.95);
-      drawAltarCard(sideArt, cardCx + 165, cardBotY - 6, cr.w * 0.92, cr.h * 0.92, 0.105, 0.95);
+      drawAltarCard(sideArt, cardCx - 165 * scale, cardBotY - 6 * scale, cw * 0.92, ch * 0.92, -0.105, 0.95);
+      drawAltarCard(sideArt, cardCx + 165 * scale, cardBotY - 6 * scale, cw * 0.92, ch * 0.92, 0.105, 0.95);
     }
 
-    drawAltarCard(primaryArt, cardCx, cardBotY, cr.w, cr.h, 0, 1);
+    drawAltarCard(primaryArt, cardCx, cardBotY, cw, ch, 0, 1);
 
     // Exact brushed-brass front lip occlusion so the 400gsm card sits physically inside the 4.5 mm slot
     ctx.save();
     ctx.beginPath();
     ctx.rect(
-      calib.standSlotMinX - 24,
-      calib.standLipY,
-      calib.standSlotMaxX - calib.standSlotMinX + 48,
-      H - calib.standLipY
+      (calib.standSlotMinX - 24) * scale,
+      calib.standLipY * scale,
+      (calib.standSlotMaxX - calib.standSlotMinX + 48) * scale,
+      H - calib.standLipY * scale
     );
     ctx.clip();
     ctx.drawImage(altarBg, 0, 0, W, H);
@@ -332,125 +400,55 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
       return;
     }
     if (st.product === "tee") {
-      st.lastTeeRect = await renderHeavyweightTeeMockup(canvas2d, st.art.teeBackCanvas, {
+      await renderHeavyweightTeeMockup(canvas2d, st.art.teeBackCanvas, {
         side: st.teeView,
         blankId: st.teeBlank,
         shirtColor: st.teeColor,
         merchModel: st.art.merchModel,
         transparentBg: true,
         cropToGarment: true,
+        renderScale: 2,
       });
     }
   }
 
   // =========================================================================
-  // INTERACTIVE OPTICAL LOUPE MAGNIFIER + CLICK TO INSPECT DETAIL
+  // POINTER & WHEEL EVENTS: NORMAL ZOOM-IN / ZOOM-OUT + DRAG-TO-PAN
   // =========================================================================
-  function hideLoupe() {
-    loupeEl.hidden = true;
-  }
+  const onWheel = (e) => {
+    if (st.product === "tarot" && st.tarotView === "video") return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    setZoom(st.zoom * factor, {
+      focusClientX: e.clientX,
+      focusClientY: e.clientY,
+      animate: false,
+    });
+  };
 
-  function updateLoupeAtPointer(e) {
-    if (!st.loupeEnabled || st.destroyed) {
-      hideLoupe();
+  const onPointerDown = (e) => {
+    if (st.product === "tarot" && st.tarotView === "video") return;
+    if (e.button !== 0) return;
+    dragging = true;
+    dragMoved = false;
+    pointerDownX = e.clientX;
+    pointerDownY = e.clientY;
+    dragStartPanX = st.panX;
+    dragStartPanY = st.panY;
+    canvas2d.setPointerCapture?.(e.pointerId);
+    canvas2d.classList.add("is-dragging");
+  };
+
+  const onPointerMove = (e) => {
+    if (dragging && st.zoom > 1.02) {
+      const dx = e.clientX - pointerDownX;
+      const dy = e.clientY - pointerDownY;
+      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      st.panX = dragStartPanX + dx;
+      st.panY = dragStartPanY + dy;
+      applyZoomTransform(false);
       return;
     }
-    if (st.product === "tarot" && st.tarotView === "video") {
-      hideLoupe();
-      return;
-    }
-    const cRect = canvas2d.getBoundingClientRect();
-    const mRect = containerEl.getBoundingClientRect();
-    if (!cRect.width || !cRect.height || !canvas2d.width || !canvas2d.height) {
-      hideLoupe();
-      return;
-    }
-    const relX = (e.clientX - cRect.left) / cRect.width;
-    const relY = (e.clientY - cRect.top) / cRect.height;
-    if (relX < 0 || relX > 1 || relY < 0 || relY > 1) {
-      hideLoupe();
-      return;
-    }
-
-    const cw = canvas2d.width;
-    const ch = canvas2d.height;
-    const px = relX * cw;
-    const py = relY * ch;
-
-    const LSIZE = 228;
-    loupeEl.width = LSIZE;
-    loupeEl.height = LSIZE;
-    const lctx = loupeEl.getContext("2d");
-    lctx.clearRect(0, 0, LSIZE, LSIZE);
-
-    // Position loupe cleanly inside stage container
-    const cxLocal = e.clientX - mRect.left;
-    const cyLocal = e.clientY - mRect.top;
-    const half = LSIZE / 2;
-    const clampedX = Math.max(half + 6, Math.min(mRect.width - half - 6, cxLocal));
-    const clampedY = Math.max(half + 6, Math.min(mRect.height - half - 6, cyLocal - 16));
-    loupeEl.style.left = `${Math.round(clampedX - half)}px`;
-    loupeEl.style.top = `${Math.round(clampedY - half)}px`;
-    loupeEl.hidden = false;
-
-    const sw = TEE_COLOR_SWATCHES[st.teeColor] || TEE_COLOR_SWATCHES.pepper;
-    const garmentBg = st.product === "tee" ? (sw.bg || "#383533") : "#161412";
-
-    lctx.save();
-    lctx.beginPath();
-    lctx.arc(half, half, half - 2, 0, Math.PI * 2);
-    lctx.clip();
-    lctx.fillStyle = garmentBg;
-    lctx.fillRect(0, 0, LSIZE, LSIZE);
-
-    // 1. Always draw zoomed fabric/scene base from canvas2d
-    const zoom = st.product === "tee" && st.teeView === "front" ? 3.2 : 2.6;
-    const srcW = LSIZE / zoom;
-    const srcH = LSIZE / zoom;
-    lctx.drawImage(canvas2d, px - srcW / 2, py - srcH / 2, srcW, srcH, 0, 0, LSIZE, LSIZE);
-
-    // 2. When hovering near/over the Tee Front Magic Square or Back Sky+Ephemeris,
-    // overlay the ultra-sharp FULL-RES hi-dpi source canvas for 1:1 print legibility!
-    if (st.product === "tee" && st.lastTeeRect?.printBox) {
-      const pb = st.lastTeeRect.printBox;
-      const hiArt = st.teeView === "front" ? st.art.teeFrontCanvas : st.art.teeBackCanvas;
-      if (hiArt && hiArt.width > 0 && hiArt.height > 0) {
-        const margin = st.teeView === "front" ? 42 : 24;
-        if (
-          px >= pb.x - margin &&
-          px <= pb.x + pb.w + margin &&
-          py >= pb.y - margin &&
-          py <= pb.y + pb.h + margin
-        ) {
-          // Fill crisp garment tone under the print box area inside the loupe, then stamp hi-res vector ink
-          const dx = (pb.x - (px - srcW / 2)) * zoom;
-          const dy = (pb.y - (py - srcH / 2)) * zoom;
-          const dw = pb.w * zoom;
-          const dh = pb.h * zoom;
-          lctx.fillStyle = garmentBg;
-          lctx.fillRect(dx, dy, dw, dh);
-          lctx.drawImage(hiArt, 0, 0, hiArt.width, hiArt.height, dx, dy, dw, dh);
-        }
-      }
-    }
-
-    // Subtle brass crosshair reticle + circular vignette rim
-    const rimGrad = lctx.createRadialGradient(half, half, half * 0.72, half, half, half);
-    rimGrad.addColorStop(0, "rgba(0,0,0,0)");
-    rimGrad.addColorStop(1, "rgba(0,0,0,0.34)");
-    lctx.fillStyle = rimGrad;
-    lctx.fillRect(0, 0, LSIZE, LSIZE);
-    lctx.restore();
-
-    // Engraved brass lens bezel
-    lctx.strokeStyle = "rgba(232, 198, 118, 0.86)";
-    lctx.lineWidth = 1.6;
-    lctx.beginPath();
-    lctx.arc(half, half, half - 2, 0, Math.PI * 2);
-    lctx.stroke();
-  }
-
-  const on2DPointerMove = (e) => {
     if (st.product === "tarot" && st.tarotView !== "video" && st.tarotEdition !== "matte-350") {
       const rect = canvas2d.getBoundingClientRect();
       if (rect.width && rect.height) {
@@ -464,27 +462,28 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
         }
       }
     }
-    if (e.pointerType !== "touch") {
-      updateLoupeAtPointer(e);
+  };
+
+  const onPointerUp = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    canvas2d.classList.remove("is-dragging");
+    canvas2d.releasePointerCapture?.(e.pointerId);
+    if (!dragMoved) {
+      // Crisp normal click-to-zoom toggle (1.0× ↔ 2.15× centered where clicked!)
+      if (st.zoom > 1.05) {
+        resetZoom(true);
+      } else {
+        setZoom(2.15, { focusClientX: e.clientX, focusClientY: e.clientY, animate: true });
+      }
     }
   };
 
-  const on2DPointerLeave = () => {
-    hideLoupe();
-  };
-
-  const on2DClick = () => {
-    if (typeof onInspectDetail === "function") {
-      onInspectDetail({
-        product: st.product,
-        side: st.product === "tee" ? st.teeView : st.tarotView,
-      });
-    }
-  };
-
-  canvas2d.addEventListener("pointermove", on2DPointerMove, { passive: true });
-  canvas2d.addEventListener("pointerleave", on2DPointerLeave, { passive: true });
-  canvas2d.addEventListener("click", on2DClick);
+  containerEl.addEventListener("wheel", onWheel, { passive: false });
+  canvas2d.addEventListener("pointerdown", onPointerDown);
+  canvas2d.addEventListener("pointermove", onPointerMove, { passive: true });
+  canvas2d.addEventListener("pointerup", onPointerUp);
+  canvas2d.addEventListener("pointercancel", onPointerUp);
 
   // =========================================================================
   // LAYER VISIBILITY & STATE SYNCHRONIZATION
@@ -505,16 +504,13 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
     const showVideo = st.product === "tarot" && st.tarotView === "video";
     const show2D = !showVideo;
 
-    canvas2d.hidden = !show2D;
+    panWrap.hidden = !show2D;
     videoWrap.hidden = !showVideo;
     canvas2d.classList.toggle("is-tee-hero", st.product === "tee");
     stageHint.hidden = showVideo;
-    stageHint.textContent = st.loupeEnabled
-      ? "Hover to magnify · Click for 1:1 print detail"
-      : "Click garment for 1:1 print detail";
+    resetZoom(false);
 
     if (showVideo) {
-      hideLoupe();
       syncTarotVideoSource();
       videoEl.play?.().catch(() => {});
     } else {
@@ -555,7 +551,6 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
     setProduct(productId) {
       const next = ["tarot", "tee", "poster"].includes(productId) ? productId : "tee";
       st.product = next;
-      hideLoupe();
       syncVisibleLayers();
     },
 
@@ -566,21 +561,30 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
 
     setTeeView(side) {
       st.teeView = side === "front" ? "front" : "back";
-      hideLoupe();
+      resetZoom(false);
       if (st.product === "tee") {
         render2DActiveStage();
       }
     },
 
-    setLoupeEnabled(enabled) {
-      st.loupeEnabled = Boolean(enabled);
-      if (!st.loupeEnabled) hideLoupe();
-      stageHint.textContent = st.loupeEnabled
-        ? "Hover to magnify · Click for 1:1 print detail"
-        : "Click for 1:1 print detail";
+    zoomIn() {
+      setZoom(st.zoom * 1.35, { animate: true });
     },
 
-    // Backwards-compatible no-op stubs
+    zoomOut() {
+      setZoom(st.zoom / 1.35, { animate: true });
+    },
+
+    resetZoom() {
+      resetZoom(true);
+    },
+
+    getZoom() {
+      return st.zoom;
+    },
+
+    // Backwards-compatible stubs
+    setLoupeEnabled() {},
     setTeePresentation() {},
     setBreezeEnabled() {},
 
@@ -605,7 +609,6 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
 
     setTarotView(viewMode) {
       st.tarotView = ["front", "back", "duo", "video"].includes(viewMode) ? viewMode : "front";
-      hideLoupe();
       syncVisibleLayers();
     },
 
@@ -681,14 +684,18 @@ export function createStore3DStage({ containerEl, onInspectDetail = null } = {})
       };
     },
 
-    resize() {},
+    resize() {
+      applyZoomTransform(false);
+    },
 
     destroy() {
       st.destroyed = true;
       if (glintRafId) cancelAnimationFrame(glintRafId);
-      canvas2d.removeEventListener("pointermove", on2DPointerMove);
-      canvas2d.removeEventListener("pointerleave", on2DPointerLeave);
-      canvas2d.removeEventListener("click", on2DClick);
+      containerEl.removeEventListener("wheel", onWheel);
+      canvas2d.removeEventListener("pointerdown", onPointerDown);
+      canvas2d.removeEventListener("pointermove", onPointerMove);
+      canvas2d.removeEventListener("pointerup", onPointerUp);
+      canvas2d.removeEventListener("pointercancel", onPointerUp);
     },
   };
 }

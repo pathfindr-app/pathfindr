@@ -907,13 +907,30 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   const lastFlushedDynTextById = new Map();
   let hidePlanetLabels = false;
   let hideNatalCartouche = false;
+  let printPlanetLabelScale = 1.0;
+  let printSkyLabelScale = 1.0;
 
-  function setPrintLayerOptions({ hidePlanets = false, hideNatal = false } = {}) {
+  function setPrintLayerOptions({
+    hidePlanets = false,
+    hideNatal = false,
+    planetLabelScale = 1.0,
+    skyLabelScale = 1.0,
+  } = {}) {
     const nextPlanets = Boolean(hidePlanets);
     const nextNatal = Boolean(hideNatal);
-    const changed = nextPlanets !== hidePlanetLabels || nextNatal !== hideNatalCartouche;
+    const rawPScale = Number(planetLabelScale);
+    const rawSScale = Number(skyLabelScale);
+    const nextPScale = Number.isFinite(rawPScale) ? Math.max(0.5, Math.min(2.2, rawPScale)) : 1.0;
+    const nextSScale = Number.isFinite(rawSScale) ? Math.max(0.5, Math.min(2.2, rawSScale)) : 1.0;
+    const changed =
+      nextPlanets !== hidePlanetLabels ||
+      nextNatal !== hideNatalCartouche ||
+      Math.abs(nextPScale - printPlanetLabelScale) > 0.001 ||
+      Math.abs(nextSScale - printSkyLabelScale) > 0.001;
     hidePlanetLabels = nextPlanets;
     hideNatalCartouche = nextNatal;
+    printPlanetLabelScale = nextPScale;
+    printSkyLabelScale = nextSScale;
     natalRulesMesh.visible = layoutMode === "plate" && !hideNatalCartouche && (currentFrameSpec.natalLabels?.length || 0) > 0;
     if (changed && prevSolution) {
       flushTextAndKnockouts(activeSmoothedLabels.length ? activeSmoothedLabels : prevSolution.labels, false);
@@ -961,7 +978,9 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       visibleSkyLabels = visibleSkyLabels.map((l) => {
         if (!l) return l;
         const isAstro = l.category === "planet" || l.category === "natal";
-        const rScale = isAstro ? astroZoomScale : skyZoomScale;
+        const rScale = isAstro
+          ? astroZoomScale * printPlanetLabelScale
+          : skyZoomScale * printSkyLabelScale;
         const eid = toFiniteNumberOrNull(l.entityIndex ?? l.entity_index);
         const isFocusedLbl = Boolean(l.isFocused || (eid !== null && focusedEntityIds.has(eid)));
         const curFocusT = focusProgressByLabelId.has(l.id)

@@ -281,6 +281,7 @@ export function buildUnifiedMerchModel({
   birthChart = null,
   skyState = null,
   skyMode = "birth",
+  printTier = "spotlight", // "clean" | "spotlight" | "work"
   dateStr = "",
   timeStr = "12:00",
   useExactTime = false,
@@ -444,9 +445,52 @@ export function buildUnifiedMerchModel({
     }
   }
 
+  const normalizedPrintTier = ["clean", "spotlight", "work"].includes(String(printTier || "").toLowerCase())
+    ? String(printTier).toLowerCase()
+    : "spotlight";
+  const visiblePlanetsUv = [];
+  const uvByPlanetName = new Map();
+  if (Array.isArray(skyState?.planets)) {
+    for (const pl of skyState.planets) {
+      const u = toFiniteNumberOrNull(pl?.u);
+      const v = toFiniteNumberOrNull(pl?.v);
+      if (u === null || v === null || !pl?.visible) continue;
+      if (Math.hypot(u, v) > 0.995) continue;
+      const rec = {
+        name: pl.name,
+        symbol: asTextGlyph(pl.symbol || ""),
+        u,
+        v,
+        altDeg: toFiniteNumberOrNull(pl.altDeg) ?? 0,
+      };
+      visiblePlanetsUv.push(rec);
+      uvByPlanetName.set(pl.name, rec);
+    }
+  }
+  const workAspects = [];
+  if (Array.isArray(birthChart?.natalAspects)) {
+    for (const asp of birthChart.natalAspects) {
+      const a = uvByPlanetName.get(asp.bodyA);
+      const b = uvByPlanetName.get(asp.bodyB);
+      if (!a || !b) continue;
+      workAspects.push({
+        bodyA: asp.bodyA,
+        bodyB: asp.bodyB,
+        aspect: asp.aspect || asp.name || "Aspect",
+        symbol: asp.aspectSymbol || asp.symbol || "✦",
+        orbDeg: toFiniteNumberOrNull(asp.orbDeg) ?? 0,
+        u1: a.u,
+        v1: a.v,
+        u2: b.u,
+        v2: b.v,
+      });
+    }
+  }
+
   return {
     presetId,
     skyMode: normalizedSkyMode,
+    printTier: normalizedPrintTier,
     ephemerisTitle,
     theme: PLATE_THEMES[presetId] || PLATE_THEMES[DEFAULT_PLATE_THEME],
     customName: cleanName,
@@ -474,6 +518,8 @@ export function buildUnifiedMerchModel({
       : `${cityShort}  ·  PATHFINDR`,
     cells: cells.slice(0, 12),
     elementTally: tally,
+    visiblePlanetsUv,
+    workAspects,
   };
 }
 
@@ -519,6 +565,108 @@ function drawDiamond(ctx, cx, cy, r, fillStyle) {
   ctx.closePath();
   ctx.fillStyle = fillStyle;
   ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Draw "The Work" Astronomical Compass, Cardinal Reticles & Live Ptolemaic Aspect Chords
+ * directly onto a sky disc (shared across Tarot Front, T-Shirt Back, and Archival Prints).
+ */
+function drawTheWorkCompassOverlay(ctx, discCx, discCy, discRadius, model, { hi, main, rule }) {
+  if (!model || model.printTier !== "work") return;
+  const r = discRadius;
+  const s = r / 420;
+
+  ctx.save();
+
+  for (let deg = 0; deg < 360; deg += 5) {
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const isCardinal = deg % 90 === 0;
+    const isMajor = deg % 30 === 0;
+    const r0 = r * (isCardinal ? 0.968 : isMajor ? 0.980 : 0.988);
+    const r1 = r * (isCardinal ? 1.032 : isMajor ? 1.018 : 1.008);
+    ctx.strokeStyle = isCardinal ? hi : isMajor ? main : rule;
+    ctx.lineWidth = Math.max(0.8, (isCardinal ? 2.2 : isMajor ? 1.4 : 0.8) * s);
+    ctx.beginPath();
+    ctx.moveTo(discCx + Math.cos(rad) * r0, discCy + Math.sin(rad) * r0);
+    ctx.lineTo(discCx + Math.cos(rad) * r1, discCy + Math.sin(rad) * r1);
+    ctx.stroke();
+  }
+
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    drawDiamond(ctx, discCx + dx * r * 1.036, discCy + dy * r * 1.036, 4.4 * s, hi);
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(discCx, discCy, r * 0.988, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Subtle zenith compass reticle
+  ctx.strokeStyle = rule;
+  ctx.lineWidth = Math.max(0.8, 1.1 * s);
+  ctx.beginPath();
+  ctx.arc(discCx, discCy, 14 * s, 0, Math.PI * 2);
+  ctx.moveTo(discCx - 24 * s, discCy);
+  ctx.lineTo(discCx - 7 * s, discCy);
+  ctx.moveTo(discCx + 7 * s, discCy);
+  ctx.lineTo(discCx + 24 * s, discCy);
+  ctx.moveTo(discCx, discCy - 24 * s);
+  ctx.lineTo(discCx, discCy - 7 * s);
+  ctx.moveTo(discCx, discCy + 7 * s);
+  ctx.lineTo(discCx, discCy + 24 * s);
+  ctx.stroke();
+
+  // Live Ptolemaic Aspect & Conjunction Geometry Chords from reading engine
+  const toDiscPx = (u, v) => [discCx + u * r * 0.96, discCy - v * r * 0.96];
+  const aspects = Array.isArray(model.workAspects) ? model.workAspects.slice(0, 10) : [];
+  for (const asp of aspects) {
+    const [x1, y1] = toDiscPx(asp.u1, asp.v1);
+    const [x2, y2] = toDiscPx(asp.u2, asp.v2);
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const isConj = /conjunct/i.test(asp.aspect || "");
+    const isHard = /square|oppos/i.test(asp.aspect || "");
+
+    if (isConj || dist < 24 * s) {
+      const mx = (x1 + x2) * 0.5;
+      const my = (y1 + y2) * 0.5;
+      ctx.strokeStyle = hi;
+      ctx.lineWidth = Math.max(1.2, 1.8 * s);
+      ctx.beginPath();
+      ctx.arc(mx, my, Math.max(18 * s, dist * 0.72 + 12 * s), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = rule;
+      ctx.lineWidth = Math.max(0.8, 1.0 * s);
+      ctx.setLineDash([4 * s, 4 * s]);
+      ctx.beginPath();
+      ctx.arc(mx, my, Math.max(25 * s, dist * 0.72 + 19 * s), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = isHard ? main : rule;
+      ctx.lineWidth = Math.max(1.0, (isHard ? 1.55 : 1.25) * s);
+      ctx.setLineDash(isHard ? [7 * s, 5 * s] : []);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawDiamond(ctx, (x1 + x2) * 0.5, (y1 + y2) * 0.5, 3.8 * s, hi);
+    }
+  }
+
+  // Precision compass rings around visible planets
+  const planets = Array.isArray(model.visiblePlanetsUv) ? model.visiblePlanetsUv : [];
+  for (const pl of planets) {
+    const [px, py] = toDiscPx(pl.u, pl.v);
+    ctx.strokeStyle = hi;
+    ctx.lineWidth = Math.max(1.0, 1.35 * s);
+    ctx.beginPath();
+    ctx.arc(px, py, 11.5 * s, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
   ctx.restore();
 }
 
@@ -1367,7 +1515,7 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   }
 
   ctx.fillStyle = inkHi;
-  ctx.font = `500 ${Math.round((isTarot ? 33 : 30) * s)}px "EB Garamond", Georgia, serif`;
+  ctx.font = `500 ${Math.round((isTarot ? 38 : 30) * s)}px "EB Garamond", Georgia, serif`;
   ctx.fillText(crownText, width / 2, crownY, width - mInner * 2 - 48 * s);
 
   // Subtle crown divider + star
@@ -1418,6 +1566,13 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
   ctx.arc(discCx, discCy, discDiam / 2 + 8 * s, 0, Math.PI * 2);
   ctx.stroke();
 
+  // "The Work" compass bezel, zenith reticle & real Ptolemaic aspect/conjunction chords
+  drawTheWorkCompassOverlay(ctx, discCx, discCy, discDiam / 2, model, {
+    hi: inkHi,
+    main: borderHi,
+    rule: borderSoft,
+  });
+
   // Bottom-Center Footer
   const footStart = height - mInner - footerReserve + Math.round(22 * s);
   ctx.strokeStyle = borderSoft;
@@ -1432,15 +1587,15 @@ export async function renderUnifiedPlateArtwork(trimmedPlateUrl, model, {
 
   // Date & Time (large & unmistakable — matches the clean foil turntable video!)
   ctx.fillStyle = inkHi;
-  ctx.font = `500 ${Math.round((isTarot ? 34 : 31) * s)}px "EB Garamond", Georgia, serif`;
+  ctx.font = `500 ${Math.round((isTarot ? 38 : 31) * s)}px "EB Garamond", Georgia, serif`;
   ctx.fillText(model?.dateTimeLine || "", width / 2, footStart + Math.round(52 * s), width - mInner * 2 - 44 * s);
 
   if (isTarot) {
     // Clean, iconic 2-line Tarot footer: Date · Time + Coordinates (matching foil video!)
     ctx.fillStyle = inkAccent;
-    ctx.font = `400 ${Math.round(24 * s)}px "EB Garamond", Georgia, serif`;
+    ctx.font = `400 ${Math.round(27 * s)}px "EB Garamond", Georgia, serif`;
     const coordLine = model?.coordsLine || model?.cityShort || "";
-    ctx.fillText(coordLine, width / 2, footStart + Math.round(98 * s), width - mInner * 2 - 44 * s);
+    ctx.fillText(coordLine, width / 2, footStart + Math.round(100 * s), width - mInner * 2 - 44 * s);
   } else {
     // Full museum wall-print ephemeris ledger for large archival prints
     ctx.fillStyle = inkAccent;
@@ -1670,6 +1825,13 @@ export async function renderTeeBackArtworkCanvas(trimmedPlateUrl, model, {
   ctx.beginPath();
   ctx.arc(discCx, discCy, discD * 0.512, 0, Math.PI * 2);
   ctx.stroke();
+
+  // "The Work" compass bezel & Ptolemaic aspect geometry on tee back when active
+  drawTheWorkCompassOverlay(ctx, discCx, discCy, discD * 0.50, model, {
+    hi: colors.hi,
+    main: colors.main,
+    rule: colors.rule,
+  });
 
   // 2. Curved Arched Crown around upper-left & upper-right shoulders of the globe (enlarged for visibility!)
   const archR = discD * 0.556;
