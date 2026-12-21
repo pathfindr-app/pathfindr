@@ -360,10 +360,139 @@ test('every public HTML page loads /prints/telemetry.js', () => {
     'prints/references.html',
     'prints/receipt.html',
     'prints/mug.html',
+    'heavens/index.html',
+    'links/index.html',
+    'game/index.html',
     'index.html'
   ];
   for (const file of pages) {
     const html = fs.readFileSync(file, 'utf8');
     assert.ok(html.includes('/prints/telemetry.js'), `Missing /prints/telemetry.js in ${file}`);
   }
+});
+
+test('FUNNEL_STEPS covers link hub, heavens, shop, and embedded checkout milestones', () => {
+  for (const step of [
+    'link_hub_viewed', 'link_hub_clicked',
+    'heavens_landed', 'heavens_entered_sky', 'heavens_birth_sky_opened',
+    'heavens_theme_changed', 'heavens_shop_clicked', 'heavens_signin_started',
+    'heavens_checkout_started', 'embedded_stripe', 'initiated_checkout',
+    'waitlist_signup', 'purchased'
+  ]) {
+    assert.ok(Tracking.FUNNEL_STEPS.has(step), `Missing funnel step: ${step}`);
+  }
+});
+
+test('analytics-providers.js enforces GPC/minor opt-out, US cookieless default, and PII scrubbing', () => {
+  const src = fs.readFileSync('analytics-providers.js', 'utf8');
+  const makeCtx = ({ region = 'US', decided = false, analytics = false, isMinor = false, gpc = false, host = 'www.pathfindr.world' }) => {
+    const ctx = {
+      URLSearchParams,
+      location: { hostname: host, search: '' },
+      navigator: { onLine: true, globalPrivacyControl: gpc, doNotTrack: '0' },
+      document: { readyState: 'complete', querySelector: () => null, addEventListener() {}, createElement: () => ({}), getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }] },
+      PathfindrConfig: { analytics: { posthogKey: '', clarityId: '' } },
+      PathfindrConsent: { getState: () => ({ region, decided, analytics, isMinor, gpcApplied: gpc }), onChange() {} },
+      setTimeout: (fn) => { fn(); return 1; },
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(src, ctx);
+    return ctx.PathfindrAnalyticsBridge;
+  };
+  assert.equal(makeCtx({ region: 'US', decided: false }).getMode(), 'cookieless');
+  assert.equal(makeCtx({ region: 'EEA_UK_CH', decided: false }).getMode(), 'off');
+  assert.equal(makeCtx({ region: 'EEA_UK_CH', decided: true, analytics: true }).getMode(), 'full');
+  assert.equal(makeCtx({ region: 'US', decided: true, analytics: false }).getMode(), 'off');
+  assert.equal(makeCtx({ region: 'US', decided: true, analytics: true, isMinor: true }).getMode(), 'off');
+  assert.equal(makeCtx({ region: 'US', decided: true, analytics: true, gpc: true }).getMode(), 'off');
+  assert.equal(makeCtx({ host: 'localhost' }).getMode(), 'off');
+
+  const scrubbed = makeCtx({}).sanitizeProps({
+    utm_source: 'instagram',
+    email: 'a@b.com',
+    birth_date: '1990-01-01',
+    token: 'secret',
+    note: 'reach bob@example.com or 0123456789abcdef0123456789abcdef'
+  });
+  assert.equal(scrubbed.utm_source, 'instagram');
+  assert.equal(scrubbed.email, undefined);
+  assert.equal(scrubbed.birth_date, undefined);
+  assert.equal(scrubbed.token, undefined);
+  assert.ok(!scrubbed.note.includes('bob@example.com'));
+  assert.ok(!scrubbed.note.includes('0123456789abcdef0123456789abcdef'));
+});
+
+test('telemetry.js exposes getAttribution, decorateUrl, and emits heavens_landed on root heavens surface', () => {
+  const localMap = new Map();
+  const sessionMap = new Map();
+  const fetches = [];
+  const makeStorage = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) });
+  const ctx = {
+    URL,
+    URLSearchParams,
+    Blob: class { constructor(p) { this.text = p.join(''); } },
+    Element: class {},
+    crypto: require('node:crypto').webcrypto,
+    performance: { now: () => 50, getEntriesByType: () => [] },
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: 0,
+    screen: { width: 390, height: 844 },
+    devicePixelRatio: 2,
+    location: new URL('https://www.pathfindr.world/?utm_source=tiktok&utm_medium=bio&utm_campaign=see_the_stars&utm_content=try_free_browser'),
+    localStorage: makeStorage(localMap),
+    sessionStorage: makeStorage(sessionMap),
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 5, language: 'en-US' },
+    fetch: async (u, init) => { fetches.push(JSON.parse(init.body)); return { ok: true }; },
+    setInterval: () => 1,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    document: {
+      title: 'Map of the Heavens',
+      referrer: '',
+      readyState: 'complete',
+      visibilityState: 'visible',
+      body: { addEventListener() {} },
+      documentElement: { scrollHeight: 1000 },
+      querySelector: (sel) => sel.includes('pathfindr-app-surface') ? { getAttribute: () => 'heavens' } : null,
+      querySelectorAll: () => [],
+      addEventListener() {}
+    },
+    addEventListener() {}
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync('prints/telemetry.js', 'utf8'), ctx);
+  const attr = ctx.PathfindrTelemetry.getAttribution();
+  assert.equal(attr.utm_source, 'tiktok');
+  assert.equal(attr.channel, 'social_organic');
+  assert.equal(
+    ctx.PathfindrTelemetry.decorateUrl('/prints/?product=tarot'),
+    '/prints/?product=tarot&utm_source=tiktok&utm_medium=bio&utm_campaign=see_the_stars&utm_content=try_free_browser'
+  );
+  ctx.PathfindrTelemetry.flush(false, false);
+  const names = fetches.flatMap((b) => (b.events || []).map((e) => e.event_name));
+  const steps = fetches.flatMap((b) => b.funnels || []);
+  assert.ok(names.includes('heavens_landed'));
+  assert.ok(steps.includes('heavens_landed'));
+});
+
+test('funnel-report computes social attribution, link hub CTR, and heavens funnel', () => {
+  const now = new Date().toISOString();
+  const report = FunnelReport.analyze({
+    sessions: [],
+    funnels: [],
+    events: [
+      { session_id: 's_ig1', event_name: 'link_hub_view', created_at: now, event_data: { page_type: 'links', utm_source: 'instagram', channel: 'social_organic' } },
+      { session_id: 's_ig1', event_name: 'link_hub_click', created_at: now, event_data: { page_type: 'links', utm_source: 'instagram', link_id: 'try_free_browser' } },
+      { session_id: 's_ig1', event_name: 'heavens_landed', created_at: now, event_data: { page_type: 'heavens', utm_source: 'instagram' } },
+      { session_id: 's_ig1', event_name: 'heavens_entered_sky', created_at: now, event_data: { page_type: 'heavens', utm_source: 'instagram' } },
+      { session_id: 's_ig1', event_name: 'heavens_shop_clicked', created_at: now, event_data: { page_type: 'heavens', utm_source: 'instagram' } },
+      { session_id: 's_ig1', event_name: 'store_viewed', created_at: now, event_data: { page_type: 'shop', utm_source: 'instagram' } },
+      { session_id: 's_ig1', event_name: 'store_purchase_verified', created_at: now, event_data: { page_type: 'shop', utm_source: 'instagram' } }
+    ]
+  });
+  assert.equal(report.bySocialSource.find((r) => r.source === 'instagram').hub_views, 1);
+  assert.equal(report.linkHubRows[0].ctr, '100.0%');
+  assert.equal(report.heavensFunnelStats.find((f) => f.step === 'heavens_entered_sky').count, 1);
+  assert.equal(report.heavensFunnelStats.find((f) => f.step === 'purchased').count, 1);
 });

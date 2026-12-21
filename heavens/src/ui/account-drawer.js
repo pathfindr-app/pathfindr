@@ -273,6 +273,12 @@ export function createHeavensAccountDrawer({
   async function startSocialSignIn(providerLabel, invokeFn) {
     if (busy) return;
     busy = true;
+    try {
+      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+        provider: String(providerLabel || "social").toLowerCase(),
+        surface: "account_drawer",
+      }, { funnelStep: "heavens_signin_started", urgent: true });
+    } catch {}
     setStatus(`Opening Sign in with ${providerLabel}\u2026`);
     try {
       const auth = await ensureAuthReady();
@@ -323,6 +329,12 @@ export function createHeavensAccountDrawer({
         setStatus("Enter a valid email address.");
         return;
       }
+      try {
+        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+          provider: "email_magic",
+          surface: "account_drawer",
+        }, { funnelStep: "heavens_signin_started", urgent: true });
+      } catch {}
       const otpCode = String(otpInput?.value || "").trim();
       busy = true;
       if (btnEmailSubmit) btnEmailSubmit.disabled = true;
@@ -364,6 +376,12 @@ export function createHeavensAccountDrawer({
       setStatus("Enter a valid email and password (6+ characters).");
       return;
     }
+    try {
+      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+        provider: emailAuthMode === "signup" ? "email_signup" : "email_password",
+        surface: "account_drawer",
+      }, { funnelStep: "heavens_signin_started", urgent: true });
+    } catch {}
     busy = true;
     if (btnEmailSubmit) btnEmailSubmit.disabled = true;
     setStatus(emailAuthMode === "signup" ? "Creating account\u2026" : "Signing in\u2026");

@@ -518,6 +518,12 @@ export function createHeavensMembershipVeils({
     upgradeBusy = true;
     birthBusy = true;
     setStatusFn(`Opening Sign in with ${providerLabel}\u2026`);
+    try {
+      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+        provider: String(providerLabel || "social").toLowerCase(),
+        surface: markBirthIntent ? "birth_gate" : "upgrade_veil",
+      }, { funnelStep: "heavens_signin_started", urgent: true });
+    } catch {}
     if (markBirthIntent) markPendingBirthAfterAuth();
     try {
       const auth = await ensureAuthReady(setStatusFn);
@@ -574,6 +580,12 @@ export function createHeavensMembershipVeils({
     upgradeBusy = true;
     if (upgradeEmailSubmitBtn) upgradeEmailSubmitBtn.disabled = true;
     try {
+      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+        provider: "email_magic",
+        surface: "upgrade_veil",
+      }, { funnelStep: "heavens_signin_started", urgent: true });
+    } catch {}
+    try {
       const auth = await ensureAuthReady(setUpgradeStatus);
       if (!auth) return;
       if (upgradeOtpSent && otp) {
@@ -617,6 +629,12 @@ export function createHeavensMembershipVeils({
     birthBusy = true;
     if (birthEmailSubmitBtn) birthEmailSubmitBtn.disabled = true;
     markPendingBirthAfterAuth();
+    try {
+      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+        provider: "email_magic",
+        surface: "birth_gate",
+      }, { funnelStep: "heavens_signin_started", urgent: true });
+    } catch {}
     try {
       const auth = await ensureAuthReady(setBirthStatus);
       if (!auth) return;
@@ -666,6 +684,13 @@ export function createHeavensMembershipVeils({
     }
     upgradeBusy = true;
     syncUpgradeUi();
+    try {
+      window.PathfindrTelemetry?.track?.("heavens_checkout_started", {
+        product_key: "heavens_full_folio",
+        value_usd: 3,
+        currency: "USD",
+      }, { funnelStep: "heavens_checkout_started", urgent: true });
+    } catch {}
     setUpgradeStatus("Connecting to secure checkout\u2026");
     try {
       if (typeof window !== "undefined" && typeof window.PathfindrPayments?.purchaseDigitalProduct === "function") {

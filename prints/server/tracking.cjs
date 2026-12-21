@@ -18,13 +18,25 @@ const LEGACY_EVENTS = new Set([
 const FUNNEL_STEPS = new Set([
   'site_landed',
   'site_engaged',
+  'link_hub_viewed',
+  'link_hub_clicked',
+  'heavens_landed',
+  'heavens_entered_sky',
+  'heavens_birth_sky_opened',
+  'heavens_theme_changed',
+  'heavens_shop_clicked',
+  'heavens_signin_started',
+  'heavens_checkout_started',
   'viewed_product',
   'interacted_product',
   'configured_product',
   'viewed_quote',
   'started_checkout',
+  'initiated_checkout',
+  'embedded_stripe',
   'redirected_stripe',
   'checkout_cancelled',
+  'waitlist_signup',
   'purchased'
 ]);
 

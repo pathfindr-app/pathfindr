@@ -40,11 +40,21 @@ function isPrivacyBlocked() {
 function canUseAnalytics() {
   try {
     const consent = typeof window !== "undefined" ? window.PathfindrConsent : null;
-    if (consent && typeof consent.canUse === "function") {
-      return consent.canUse("analytics");
+    if (consent && typeof consent.getState === "function") {
+      const st = consent.getState();
+      if (st.isMinor) return false;
+      if (st.decided && !st.analytics) return false;
+      return true;
     }
   } catch {}
   return !isPrivacyBlocked();
+}
+
+export function trackHeavensEvent(eventName, data = {}, opts = {}) {
+  if (!eventName || !canUseAnalytics()) return;
+  try {
+    window.PathfindrTelemetry?.track?.(eventName, data, opts);
+  } catch {}
 }
 
 function canUseAdvertisingPixels() {
@@ -140,9 +150,10 @@ export function initHeavensAnalytics({ cleanMode = false, isBenchmarkMode = fals
       loadScriptQuietly("/_vercel/insights/script.js");
     }
 
-    // 2. First-Party Pathfindr Telemetry
+    // 2. First-Party Pathfindr Telemetry (skip duplicate page_view if HTML already booted telemetry.js)
+    const alreadyLoaded = Boolean(window.PathfindrTelemetry?.__loaded);
     loadScriptQuietly("/prints/telemetry.js").then((ok) => {
-      if (ok && window.PathfindrTelemetry?.track) {
+      if (ok && !alreadyLoaded && window.PathfindrTelemetry?.track) {
         window.PathfindrTelemetry.track("heavens_page_view", {
           product: "map_of_the_heavens",
           standalone_pwa: Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator?.standalone),

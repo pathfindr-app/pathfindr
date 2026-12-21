@@ -236,6 +236,16 @@ const PathfindrConfig = {
   },
 
   // ===========================================
+  // FREE ANALYTICS & SESSION REPLAY (Public Client Tokens Only — Zero Secrets)
+  // Loaded via /analytics-providers.js honoring consent.js, GPC, DNT & minor protections.
+  // ===========================================
+  analytics: {
+    posthogKey: 'phc_s7YzQNmBRhtb7gXiWCmbqE8AxaZ99964GFGibDSrHG8t',
+    posthogHost: 'https://us.i.posthog.com',
+    clarityId: 'zwfmapwpu1',
+  },
+
+  // ===========================================
   // ADMIN CONFIGURATION (UI convenience ONLY — NEVER a server trust boundary)
   // Server-side authorization MUST use Supabase JWT app_metadata.role === 'admin'
   // or service_role keys, NEVER client config.

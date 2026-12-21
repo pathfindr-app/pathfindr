@@ -762,12 +762,36 @@ export async function mountStorefrontV3() {
     for (const el of shipEls) el.textContent = shipText;
   }
 
+  function emitStoreEvent(name, data = {}, opts = {}) {
+    try {
+      window.PathfindrTelemetry?.track?.(name, {
+        product: state.activeProduct,
+        sky_source: state.skySource,
+        preset: state.presetId,
+        ...data,
+      }, opts);
+    } catch {}
+  }
+
+  let skyConfigEmitTimer = null;
+  function emitSkyConfigured(reason) {
+    clearTimeout(skyConfigEmitTimer);
+    skyConfigEmitTimer = setTimeout(() => {
+      emitStoreEvent("store_sky_configured", {
+        reason,
+        tier: state.printTier,
+        use_exact_time: Boolean(state.useExactTime),
+      }, { funnelStep: "configured_product" });
+    }, 350);
+  }
+
   function scheduleLiveQuote() {
     state.liveQuote = null;
     renderPricingUi();
     clearTimeout(quoteTimer);
     quoteTimer = setTimeout(async () => {
       const seq = ++quoteSeq;
+      const t0 = performance.now ? performance.now() : Date.now();
       try {
         let body;
         if (state.activeProduct === "tarot") {
@@ -804,6 +828,12 @@ export async function mountStorefrontV3() {
         if (retail !== null && ship !== null) {
           state.liveQuote = { retailCents: retail, shippingCents: ship };
           renderPricingUi();
+          emitStoreEvent("store_quote_loaded", {
+            total_cents: retail + ship,
+            item_cents: retail,
+            shipping_cents: ship,
+            latency_ms: Math.round((performance.now ? performance.now() : Date.now()) - t0),
+          }, { funnelStep: "viewed_quote" });
         }
       } catch {
         // Keep instant locked SSOT fallback pricing
@@ -1293,12 +1323,16 @@ export async function mountStorefrontV3() {
   }
 
   for (const btn of themeDotBtns) {
-    btn.addEventListener("click", () => setPreset(btn.dataset.artPreset));
+    btn.addEventListener("click", () => {
+      setPreset(btn.dataset.artPreset);
+      emitSkyConfigured("theme");
+    });
   }
   for (const btn of tierBtns) {
     btn.addEventListener("click", () => {
       state.userTouchedFocus = false;
       setPrintTier(btn.dataset.printTier);
+      emitSkyConfigured("tier");
     });
   }
 
@@ -1653,7 +1687,10 @@ export async function mountStorefrontV3() {
   }
 
   for (const btn of sourceBtns) {
-    btn.addEventListener("click", () => selectSkySource(btn.dataset.skySource));
+    btn.addEventListener("click", () => {
+      selectSkySource(btn.dataset.skySource);
+      emitSkyConfigured("sky_source");
+    });
   }
 
   // Synth Time Scrubber (1-minute resolution!) + Direct Exact-Minute Typing
@@ -1661,6 +1698,7 @@ export async function mountStorefrontV3() {
     state.timeStr = minutesToHm(scrubberEl.value);
     state.useExactTime = true;
     updateSky({ captureDelayMs: 115 });
+    emitSkyConfigured("time_scrubber");
   });
 
   exactTimeInputEl?.addEventListener("change", () => {
@@ -2207,7 +2245,17 @@ export async function mountStorefrontV3() {
   }
 
   for (const btn of prodTabBtns) {
-    btn.addEventListener("click", () => setActiveProduct(btn.dataset.storeProduct));
+    btn.addEventListener("click", () => {
+      const prevProduct = state.activeProduct;
+      const nextProduct = btn.dataset.storeProduct;
+      setActiveProduct(nextProduct);
+      if (nextProduct && nextProduct !== prevProduct) {
+        emitStoreEvent("store_product_switched", {
+          prev_product: prevProduct,
+          product: nextProduct,
+        }, { funnelStep: "interacted_product" });
+      }
+    });
   }
 
   // =========================================================================
@@ -2359,6 +2407,11 @@ export async function mountStorefrontV3() {
   }
 
   async function openCustomDateUnlockModal() {
+    emitStoreEvent("store_checkout_click", {
+      product: "heavens_custom_date",
+      total_cents: CUSTOM_DATE_UNLOCK_CENTS,
+      currency: "USD",
+    }, { funnelStep: "started_checkout", urgent: true });
     openStripeModalShell(
       `Unlock Any Date in History · ${formatUsd(CUSTOM_DATE_UNLOCK_CENTS)} one-time`,
       "Preparing $1 Custom Date Unlock…"
@@ -2397,12 +2450,30 @@ export async function mountStorefrontV3() {
       }
 
       const sessionId = json.sessionId || "";
+      emitStoreEvent("store_checkout_opened", {
+        product: "heavens_custom_date",
+        total_cents: CUSTOM_DATE_UNLOCK_CENTS,
+        currency: "USD",
+      }, { funnelStep: "embedded_stripe", urgent: true });
       await mountStripeEmbedded({
         clientSecret: json.clientSecret || "",
         publishableKey: json.publishableKey || "",
         fallbackUrl: json.url || "",
         onSessionComplete: async () => {
           const { data } = await verifySessionStatus({ sessionId });
+          if (data?.unlockToken || data?.unlocked || data?.paid) {
+            try {
+              const dk = `pf_store_purchase_${sessionId || "custom_date"}`;
+              if (!localStorage.getItem(dk)) {
+                localStorage.setItem(dk, "1");
+                emitStoreEvent("store_purchase_verified", {
+                  product: "heavens_custom_date",
+                  total_cents: CUSTOM_DATE_UNLOCK_CENTS,
+                  currency: "USD",
+                }, { funnelStep: "purchased", urgent: true });
+              }
+            } catch {}
+          }
           if (data?.unlockToken) {
             unlockCustomDatesWithToken(data.unlockToken);
             closeStripeModal();
@@ -2438,6 +2509,12 @@ export async function mountStorefrontV3() {
     if (buyStatusEl) buyStatusEl.textContent = "Rendering print-ready celestial master…";
 
     const pricing = getActivePricing();
+    emitStoreEvent("store_checkout_click", {
+      total_cents: pricing.totalCents,
+      item_cents: pricing.itemCents,
+      country: pricing.country,
+      currency: "USD",
+    }, { funnelStep: "started_checkout", urgent: true });
     openStripeModalShell(
       `${pricing.label} · ${formatUsd(pricing.itemCents)}`,
       "Rendering print-ready celestial master & connecting to Stripe…"
@@ -2561,12 +2638,29 @@ export async function mountStorefrontV3() {
       const orderId = json.orderId || "";
       const token = json.token || "";
 
+      emitStoreEvent("store_checkout_opened", {
+        total_cents: pricing.totalCents,
+        country: pricing.country,
+        currency: "USD",
+      }, { funnelStep: "embedded_stripe", urgent: true });
+
       await mountStripeEmbedded({
         clientSecret: json.clientSecret || "",
         publishableKey: json.publishableKey || "",
         fallbackUrl: json.url || "",
         onSessionComplete: async () => {
           const { data } = await verifySessionStatus({ sessionId, orderId, token });
+          try {
+            const dk = `pf_store_purchase_${sessionId || orderId || "order"}`;
+            if (!localStorage.getItem(dk)) {
+              localStorage.setItem(dk, "1");
+              emitStoreEvent("store_purchase_verified", {
+                total_cents: pricing.totalCents,
+                country: pricing.country,
+                currency: "USD",
+              }, { funnelStep: "purchased", urgent: true });
+            }
+          } catch {}
           if (data?.unlockToken) {
             unlockCustomDatesWithToken(data.unlockToken);
           } else if (data?.unlocksFullFolio) {
@@ -2588,6 +2682,9 @@ export async function mountStorefrontV3() {
         },
       });
     } catch (err) {
+      emitStoreEvent("store_checkout_error", {
+        error: String(err?.message || "checkout_failed").slice(0, 120),
+      }, { urgent: true });
       if (buyStatusEl) buyStatusEl.textContent = err?.message || "Could not start checkout.";
       renderStripeFallbackCard({
         title: "Checkout Could Not Open",
@@ -2690,6 +2787,10 @@ export async function mountStorefrontV3() {
   renderSourceDetail();
   renderFocusedRow();
   setActiveProduct(state.activeProduct);
+  emitStoreEvent("store_viewed", {
+    initial_product: state.activeProduct,
+    sky_source: state.skySource,
+  }, { funnelStep: "viewed_product" });
   updateSky({ captureDelayMs: 60 });
 
   if (urlInit.focusTokens?.length && !state.savedStyleSnapshot) {

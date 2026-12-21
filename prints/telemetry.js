@@ -330,6 +330,58 @@
     return true;
   }
 
+  function isHeavensSurface() {
+    try {
+      const meta = document.querySelector?.('meta[name="pathfindr-app-surface"]');
+      if (meta?.getAttribute?.('content') === 'heavens') return true;
+      const p = (location.pathname || '/').replace(/\/+$/, '') || '/';
+      return p === '/heavens' || p.startsWith('/heavens/');
+    } catch {
+      return false;
+    }
+  }
+
+  function decorateUrl(href, extra = {}) {
+    try {
+      const url = new URL(href, location.origin);
+      if (url.origin !== location.origin) return href;
+      const carry = {
+        utm_source: mergedAttr.utm_source || '',
+        utm_medium: mergedAttr.utm_medium || '',
+        utm_campaign: mergedAttr.utm_campaign || '',
+        utm_content: mergedAttr.utm_content || '',
+        ...extra
+      };
+      for (const [k, v] of Object.entries(carry)) {
+        if (v && !url.searchParams.has(k)) url.searchParams.set(k, String(v).slice(0, 128));
+      }
+      return url.pathname + url.search + url.hash;
+    } catch {
+      return href;
+    }
+  }
+
+  const VA_KEY_EVENTS = new Set([
+    'link_hub_view',
+    'link_hub_click',
+    'heavens_landed',
+    'heavens_entered_sky',
+    'heavens_birth_sky_opened',
+    'heavens_theme_changed',
+    'heavens_shop_clicked',
+    'heavens_signin_started',
+    'heavens_checkout_started',
+    'heavens_purchase_verified',
+    'store_viewed',
+    'store_product_switched',
+    'store_sky_configured',
+    'store_checkout_click',
+    'store_checkout_opened',
+    'store_purchase_verified',
+    'receipt_purchase_verified',
+    'cross_nav_game'
+  ]);
+
   function track(eventName, data = {}, opts = {}) {
     if (!eventName || typeof eventName !== 'string') return;
     if (!isAnalyticsAllowed()) return;
@@ -348,6 +400,24 @@
     };
     queue.push(ev);
     if (DEBUG) console.log('%c[PF Telemetry]', 'color:#284d3d;font-weight:700', eventName, ev.event_data);
+    try {
+      if (window.PathfindrAnalyticsBridge?.capture) {
+        window.PathfindrAnalyticsBridge.capture(eventName, ev.event_data);
+      }
+    } catch {}
+    if (VA_KEY_EVENTS.has(eventName) && !opts.skipVa) {
+      try {
+        if (typeof window.va === 'function') {
+          const vaData = {};
+          for (const k of ['page_type', 'channel', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'link_id', 'product', 'to_preset', 'provider', 'target_view']) {
+            if (ev.event_data[k] !== undefined && ev.event_data[k] !== null && ev.event_data[k] !== '') {
+              vaData[k] = String(ev.event_data[k]).slice(0, 64);
+            }
+          }
+          window.va('event', { name: eventName, data: vaData });
+        }
+      } catch {}
+    }
     if (opts.urgent || queue.length >= FLUSH_BATCH_SIZE) {
       flush(Boolean(opts.beacon));
     }
@@ -418,6 +488,7 @@
     const lk = k.toLowerCase();
     if (SAFE_QUERY_KEYS.has(lk)) initialSafeQuery[lk] = cleanText(v, 64);
   }
+  const heavensSurface = isHeavensSurface();
   track('page_view', {
     title: cleanText(document.title || '', 120),
     page_index: pageIndex,
@@ -433,8 +504,16 @@
     has_fbclid: Boolean(mergedAttr.has_fbclid),
     edition: initialSafeQuery.edition || null,
     island: initialSafeQuery.island || null,
-    product: initialSafeQuery.product || null
+    product: initialSafeQuery.product || null,
+    ...(heavensSurface ? { app_surface: 'heavens' } : {})
   });
+  if (heavensSurface) {
+    track('heavens_landed', {
+      is_root: pageType === 'home',
+      is_entry: pageIndex === 1,
+      standalone_pwa: Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone)
+    }, { funnelStep: 'heavens_landed' });
+  }
 
   // Checkout cancellation detection (universal across studio & builder)
   if (sp.get('checkout') === 'cancelled') {
@@ -867,25 +946,32 @@
     initSectionObserver();
   }
 
+  const getIdentity = () => ({
+    pf_sid: sessionId,
+    pf_vid: visitorId,
+    channel: mergedAttr.channel,
+    first_channel: firstAttr?.channel || mergedAttr.channel,
+    utm_source: mergedAttr.utm_source || '',
+    utm_medium: mergedAttr.utm_medium || '',
+    utm_campaign: mergedAttr.utm_campaign || '',
+    utm_content: mergedAttr.utm_content || '',
+    landing_path: mergedAttr.landing_path || currentPath,
+    referrer_host: mergedAttr.referrer_host || refHost || '',
+    referrer: refHost || '',
+    in_app_browser: deviceInfo.in_app_browser || ''
+  });
+
   window.PathfindrTelemetry = {
     __loaded: true,
     track,
     funnel: markFunnel,
     flush,
+    decorateUrl,
+    isAllowed: isAnalyticsAllowed,
     activeMs: () => Math.round(activeMs),
     maxScroll: () => maxScrollPct,
     pageType: () => pageType,
-    identity: () => ({
-      pf_sid: sessionId,
-      pf_vid: visitorId,
-      channel: mergedAttr.channel,
-      utm_source: mergedAttr.utm_source || '',
-      utm_medium: mergedAttr.utm_medium || '',
-      utm_campaign: mergedAttr.utm_campaign || '',
-      utm_content: mergedAttr.utm_content || '',
-      landing_path: mergedAttr.landing_path || currentPath,
-      referrer_host: mergedAttr.referrer_host || refHost || '',
-      in_app_browser: deviceInfo.in_app_browser || ''
-    })
+    identity: getIdentity,
+    getAttribution: getIdentity
   };
 })();

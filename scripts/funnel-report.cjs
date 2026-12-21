@@ -15,12 +15,23 @@ const path = require('node:path');
 const FUNNEL_ORDER = [
   ['site_landed', 'Landed on site'],
   ['site_engaged', 'Engaged (10s+ / 50% scroll / 2+ actions)'],
-  ['viewed_product', 'Viewed Studio / Builder'],
-  ['interacted_product', 'Interacted (gallery / zoom / preview / places)'],
-  ['configured_product', 'Configured (size / frame / paper / step 2+)'],
+  ['viewed_product', 'Viewed Shop / Studio / Builder'],
+  ['interacted_product', 'Interacted (tab / gallery / zoom / places)'],
+  ['configured_product', 'Configured (sky / size / frame / paper)'],
   ['viewed_quote', 'Live price quote loaded'],
-  ['started_checkout', 'Clicked Continue to Checkout'],
-  ['redirected_stripe', 'Redirected to Stripe'],
+  ['started_checkout', 'Clicked Buy Now / Checkout'],
+  ['redirected_stripe', 'Stripe Checkout opened / redirected'],
+  ['purchased', 'Paid Purchase (Verified)']
+];
+
+const HEAVENS_FUNNEL_ORDER = [
+  ['heavens_landed', 'Landed on / or /heavens/'],
+  ['heavens_entered_sky', 'Entered Sky (clicked See Your Sky)'],
+  ['heavens_birth_sky_opened', 'Opened Birth Sky'],
+  ['heavens_theme_changed', 'Changed Theme'],
+  ['heavens_shop_clicked', 'Clicked Shop from Atlas'],
+  ['heavens_signin_started', 'Started Sign-In'],
+  ['heavens_checkout_started', 'Started Early Access Checkout ($3)'],
   ['purchased', 'Paid Purchase (Verified)']
 ];
 
@@ -169,23 +180,36 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
     for (const ev of s.events) {
       if (ev.event_name === 'page_view') {
         s.steps.add('site_landed');
-        if (['studio', 'builder', 'maui_guide'].includes(ev.event_data?.page_type)) s.steps.add('viewed_product');
+        if (['studio', 'builder', 'maui_guide', 'shop'].includes(ev.event_data?.page_type)) s.steps.add('viewed_product');
+        if (ev.event_data?.app_surface === 'heavens' || ev.event_data?.page_type === 'heavens') s.steps.add('heavens_landed');
       }
+      if (ev.event_name === 'link_hub_view') s.steps.add('link_hub_viewed');
+      if (ev.event_name === 'link_hub_click') s.steps.add('link_hub_clicked');
+      if (ev.event_name === 'heavens_landed') s.steps.add('heavens_landed');
+      if (ev.event_name === 'heavens_entered_sky') s.steps.add('heavens_entered_sky');
+      if (ev.event_name === 'heavens_birth_sky_opened') s.steps.add('heavens_birth_sky_opened');
+      if (ev.event_name === 'heavens_theme_changed') s.steps.add('heavens_theme_changed');
+      if (ev.event_name === 'heavens_shop_clicked') s.steps.add('heavens_shop_clicked');
+      if (ev.event_name === 'heavens_signin_started') s.steps.add('heavens_signin_started');
+      if (ev.event_name === 'heavens_checkout_started') s.steps.add('heavens_checkout_started');
       if (ev.event_name === 'engaged_10s') s.steps.add('site_engaged');
-      if (['studio_gallery_step', 'studio_lightbox_open', 'studio_preview_mode', 'studio_edition_switch', 'builder_palette_change', 'builder_place_add'].includes(ev.event_name)) s.steps.add('interacted_product');
-      if (['studio_config_change', 'builder_config_change', 'builder_proof_approved'].includes(ev.event_name)) s.steps.add('configured_product');
-      if (['studio_quote_loaded', 'builder_quote_loaded'].includes(ev.event_name)) s.steps.add('viewed_quote');
-      if (['studio_checkout_click', 'builder_checkout_click'].includes(ev.event_name)) s.steps.add('started_checkout');
-      if (['studio_checkout_redirect', 'builder_checkout_redirect', 'checkout_session_created'].includes(ev.event_name)) s.steps.add('redirected_stripe');
+      if (ev.event_name === 'store_viewed') s.steps.add('viewed_product');
+      if (['studio_gallery_step', 'studio_lightbox_open', 'studio_preview_mode', 'studio_edition_switch', 'builder_palette_change', 'builder_place_add', 'store_product_switched'].includes(ev.event_name)) s.steps.add('interacted_product');
+      if (['studio_config_change', 'builder_config_change', 'builder_proof_approved', 'store_sky_configured'].includes(ev.event_name)) s.steps.add('configured_product');
+      if (['studio_quote_loaded', 'builder_quote_loaded', 'store_quote_loaded'].includes(ev.event_name)) s.steps.add('viewed_quote');
+      if (['studio_checkout_click', 'builder_checkout_click', 'store_checkout_click', 'heavens_initiate_checkout'].includes(ev.event_name)) s.steps.add('started_checkout');
+      if (['studio_checkout_redirect', 'builder_checkout_redirect', 'store_checkout_opened', 'checkout_session_created'].includes(ev.event_name)) s.steps.add('redirected_stripe');
       if (ev.event_name === 'checkout_cancelled') s.steps.add('checkout_cancelled');
-      if (['purchase_completed', 'receipt_purchase_verified'].includes(ev.event_name)) s.steps.add('purchased');
+      if (['purchase_completed', 'receipt_purchase_verified', 'store_purchase_verified', 'heavens_purchase_verified'].includes(ev.event_name)) s.steps.add('purchased');
     }
+    if (s.steps.has('embedded_stripe')) s.steps.add('redirected_stripe');
+    if (s.steps.has('initiated_checkout')) s.steps.add('started_checkout');
   }
 
   const allSessions = [...sessionMap.values()];
   const totalSessions = allSessions.length;
 
-  // 1. Funnel counts
+  // 1. Funnel counts (Shop/Global + Map of the Heavens)
   const funnelStats = FUNNEL_ORDER.map(([step, label], idx) => {
     const count = allSessions.filter((s) => s.steps.has(step)).length;
     return { step, label, count, idx };
@@ -194,7 +218,58 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
     funnelStats[i].ofTop = pct(funnelStats[i].count, funnelStats[0].count || totalSessions);
     funnelStats[i].ofPrev = i === 0 ? '100.0%' : pct(funnelStats[i].count, funnelStats[i - 1].count);
   }
+  const heavensFunnelStats = HEAVENS_FUNNEL_ORDER.map(([step, label], idx) => {
+    const count = allSessions.filter((s) => s.steps.has(step)).length;
+    return { step, label, count, idx };
+  });
+  for (let i = 0; i < heavensFunnelStats.length; i++) {
+    heavensFunnelStats[i].ofTop = pct(heavensFunnelStats[i].count, heavensFunnelStats[0].count);
+    heavensFunnelStats[i].ofPrev = i === 0 ? '100.0%' : pct(heavensFunnelStats[i].count, heavensFunnelStats[i - 1].count);
+  }
   const cancelledCount = allSessions.filter((s) => s.steps.has('checkout_cancelled')).length;
+
+  // 1b. Social Platform & Link Hub CTR
+  const socialMap = new Map();
+  const hubViewsBySrc = new Map();
+  const hubClicksBySrcLink = new Map();
+  for (const s of allSessions) {
+    const src = String(s.info.utm_source || s.info.channel || 'direct').toLowerCase();
+    if (!socialMap.has(src)) {
+      socialMap.set(src, { source: src, sessions: 0, hub_views: 0, hub_clicks: 0, heavens_landed: 0, entered_sky: 0, shop_clicked: 0, shop_viewed: 0, checkouts: 0, purchased: 0 });
+    }
+    const row = socialMap.get(src);
+    row.sessions++;
+    if (s.steps.has('link_hub_viewed')) { row.hub_views++; hubViewsBySrc.set(src, (hubViewsBySrc.get(src) || 0) + 1); }
+    if (s.steps.has('link_hub_clicked')) row.hub_clicks++;
+    if (s.steps.has('heavens_landed')) row.heavens_landed++;
+    if (s.steps.has('heavens_entered_sky')) row.entered_sky++;
+    if (s.steps.has('heavens_shop_clicked')) row.shop_clicked++;
+    if (s.steps.has('viewed_product')) row.shop_viewed++;
+    if (s.steps.has('started_checkout') || s.steps.has('heavens_checkout_started')) row.checkouts++;
+    if (s.steps.has('purchased')) row.purchased++;
+
+    const clickedLinksThisSession = new Set();
+    for (const ev of s.events) {
+      if (ev.event_name === 'link_hub_click') {
+        const lSrc = String(ev.event_data?.utm_source || src).toLowerCase();
+        const linkId = String(ev.event_data?.link_id || ev.event_data?.utm_content || 'unknown');
+        const k = `${lSrc}::${linkId}`;
+        if (!hubClicksBySrcLink.has(k)) hubClicksBySrcLink.set(k, { utm_source: lSrc, link_id: linkId, clicks: 0, sessions: 0 });
+        const item = hubClicksBySrcLink.get(k);
+        item.clicks++;
+        if (!clickedLinksThisSession.has(k)) {
+          clickedLinksThisSession.add(k);
+          item.sessions++;
+        }
+      }
+    }
+  }
+  const bySocialSource = [...socialMap.values()].sort((a, b) => b.sessions - a.sessions);
+  const linkHubRows = [...hubClicksBySrcLink.values()].map((r) => ({
+    ...r,
+    hub_views: hubViewsBySrc.get(r.utm_source) || 0,
+    ctr: pct(r.sessions, hubViewsBySrc.get(r.utm_source) || 0)
+  })).sort((a, b) => b.clicks - a.clicks);
 
   // 2. Breakdown helper
   const groupBy = (keyFn) => {
@@ -344,6 +419,9 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
     totalSessions,
     totalEvents: allSessions.reduce((sum, s) => sum + s.events.length, 0),
     funnelStats,
+    heavensFunnelStats,
+    bySocialSource,
+    linkHubRows,
     cancelledCount,
     byChannel,
     byCampaign,
@@ -397,12 +475,33 @@ function printTextReport(report, args) {
   console.log(` Sessions: ${report.totalSessions}  |  Events: ${report.totalEvents}`);
   console.log(`═══════════════════════════════════════════════════════════════════════\n`);
 
-  console.log('1) END-TO-END CONVERSION FUNNEL');
+  console.log('1) END-TO-END CONVERSION FUNNEL (SITE & SHOP)');
   for (const row of report.funnelStats) {
     const bar = '█'.repeat(Math.round((row.count / Math.max(1, report.funnelStats[0].count)) * 24));
     console.log(`  ${row.label.padEnd(48)} ${String(row.count).padStart(5)}  (${row.ofTop.padStart(6)} of top | ${row.ofPrev.padStart(6)} step)  ${bar}`);
   }
   console.log(`  ${'Checkout Cancelled (returned from Stripe)'.padEnd(48)} ${String(report.cancelledCount).padStart(5)}\n`);
+
+  console.log('1b) MAP OF THE HEAVENS FUNNEL (/ & /heavens/)');
+  for (const row of report.heavensFunnelStats || []) {
+    const bar = '█'.repeat(Math.round((row.count / Math.max(1, report.heavensFunnelStats[0].count)) * 24));
+    console.log(`  ${row.label.padEnd(48)} ${String(row.count).padStart(5)}  (${row.ofTop.padStart(6)} of top | ${row.ofPrev.padStart(6)} step)  ${bar}`);
+  }
+  console.log('');
+
+  console.log('1c) SOCIAL PLATFORM ATTRIBUTION (utm_source / channel)');
+  for (const r of (report.bySocialSource || []).slice(0, 12)) {
+    console.log(`  ${r.source.padEnd(18)} sess=${String(r.sessions).padStart(4)}  hub=${String(r.hub_views).padStart(3)}->${String(r.hub_clicks).padStart(3)} (${pct(r.hub_clicks, r.hub_views).padStart(6)})  hvn=${String(r.heavens_landed).padStart(3)}->${String(r.entered_sky).padStart(3)}  shop=${String(r.shop_clicked).padStart(3)}/${String(r.shop_viewed).padStart(3)}  chk=${String(r.checkouts).padStart(3)}  paid=${r.purchased}`);
+  }
+  console.log('');
+
+  if (report.linkHubRows?.length) {
+    console.log('1d) CELESTIAL LINK HUB CTR (By Social Source & Button)');
+    for (const r of report.linkHubRows.slice(0, 15)) {
+      console.log(`  ${(r.utm_source + ' / ' + r.link_id).padEnd(42)} clicks=${String(r.clicks).padStart(4)}  sess=${String(r.sessions).padStart(3)}/${String(r.hub_views).padStart(3)}  ctr=${r.ctr.padStart(6)}`);
+    }
+    console.log('');
+  }
 
   console.log('2) BY TRAFFIC CHANNEL');
   for (const r of report.byChannel.slice(0, 10)) {
@@ -477,6 +576,11 @@ function buildHtmlDashboard(report, args) {
     const w = Math.max(2, Math.round((r.count / topCount) * 100));
     return `<tr><td>${escHtml(r.label)}</td><td class="num">${r.count}</td><td class="num">${r.ofTop}</td><td class="num">${r.ofPrev}</td><td><div class="bar"><span style="width:${w}%"></span></div></td></tr>`;
   }).join('');
+  const hvnTopCount = Math.max(1, report.heavensFunnelStats?.[0]?.count || 0);
+  const hvnFunnelBars = (report.heavensFunnelStats || []).map((r) => {
+    const w = Math.max(2, Math.round((r.count / hvnTopCount) * 100));
+    return `<tr><td>${escHtml(r.label)}</td><td class="num">${r.count}</td><td class="num">${r.ofTop}</td><td class="num">${r.ofPrev}</td><td><div class="bar"><span style="width:${w}%"></span></div></td></tr>`;
+  }).join('');
   const tableRows = (rows, cols) => rows.map((r) => `<tr>${cols.map((c) => `<td${c.num ? ' class="num"' : ''}>${escHtml(c.fn(r))}</td>`).join('')}</tr>`).join('');
   const journeyHtml = report.sampleJourneys.slice(0, 15).map((s) => {
     const t0 = Date.parse(s.events[0]?.created_at || s.started_at);
@@ -500,8 +604,13 @@ function buildHtmlDashboard(report, args) {
   <div class="kpi"><small>Checkout Cancels</small><strong>${report.cancelledCount}</strong></div>
   <div class="kpi"><small>Mobile LCP p75</small><strong>${report.vitals.mobileLcpP75 ? (report.vitals.mobileLcpP75 / 1000).toFixed(2) + 's' : '—'}</strong></div>
 </div>
-<h2>End-to-End Conversion Funnel</h2>
+<h2>End-to-End Conversion Funnel (Site &amp; Shop)</h2>
 <table><thead><tr><th>Stage</th><th class="num">Sessions</th><th class="num">% of Top</th><th class="num">Step Conv</th><th>Visual</th></tr></thead><tbody>${funnelBars}</tbody></table>
+<h2>Map of the Heavens Funnel (/ &amp; /heavens/)</h2>
+<table><thead><tr><th>Stage</th><th class="num">Sessions</th><th class="num">% of Top</th><th class="num">Step Conv</th><th>Visual</th></tr></thead><tbody>${hvnFunnelBars}</tbody></table>
+<h2>Social Platform Attribution</h2>
+<table><thead><tr><th>Source</th><th class="num">Sess</th><th class="num">Hub V/C</th><th class="num">Hub CTR</th><th class="num">Atlas</th><th class="num">Entered</th><th class="num">Shop Clk</th><th class="num">Chk</th><th class="num">Paid</th></tr></thead><tbody>${tableRows(report.bySocialSource || [], [{ fn: (r) => r.source }, { fn: (r) => r.sessions, num: true }, { fn: (r) => `${r.hub_views}/${r.hub_clicks}`, num: true }, { fn: (r) => pct(r.hub_clicks, r.hub_views), num: true }, { fn: (r) => r.heavens_landed, num: true }, { fn: (r) => r.entered_sky, num: true }, { fn: (r) => r.shop_clicked, num: true }, { fn: (r) => r.checkouts, num: true }, { fn: (r) => r.purchased, num: true }])}</tbody></table>
+${report.linkHubRows?.length ? `<h2>Celestial Link Hub Performance</h2><table><thead><tr><th>Source</th><th>Button (utm_content)</th><th class="num">Clicks</th><th class="num">Click Sess</th><th class="num">Hub Views</th><th class="num">CTR</th></tr></thead><tbody>${tableRows(report.linkHubRows, [{ fn: (r) => r.utm_source }, { fn: (r) => r.link_id }, { fn: (r) => r.clicks, num: true }, { fn: (r) => r.sessions, num: true }, { fn: (r) => r.hub_views, num: true }, { fn: (r) => r.ctr, num: true }])}</tbody></table>` : ''}
 <div class="grid">
   <div><h2>By Traffic Channel</h2><table><thead><tr><th>Channel</th><th class="num">Sess</th><th class="num">Eng</th><th class="num">Chk</th><th class="num">Paid</th></tr></thead><tbody>${tableRows(report.byChannel, [{ fn: (r) => r.key }, { fn: (r) => r.sessions, num: true }, { fn: (r) => pct(r.engaged, r.sessions), num: true }, { fn: (r) => r.checkout, num: true }, { fn: (r) => r.purchased, num: true }])}</tbody></table></div>
   <div><h2>Device &amp; Browser Environment</h2><table><thead><tr><th>Device / Browser</th><th class="num">Sess</th><th class="num">Eng</th><th class="num">Chk</th><th class="num">Paid</th></tr></thead><tbody>${tableRows(report.byDevice, [{ fn: (r) => r.key }, { fn: (r) => r.sessions, num: true }, { fn: (r) => pct(r.engaged, r.sessions), num: true }, { fn: (r) => r.checkout, num: true }, { fn: (r) => r.purchased, num: true }])}</tbody></table></div>

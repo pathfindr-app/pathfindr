@@ -19,10 +19,11 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312110e'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <script defer src="/config.js"></script>
+  <script defer src="/config.js?v=58"></script>
   <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
   <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="/prints/telemetry.js"></script>
+  <script defer src="/analytics-providers.js"></script>
   <style>
     @font-face {
       font-family: "EB Garamond";
@@ -713,8 +714,13 @@
             utm_medium: medium,
             utm_campaign: campaign
           };
-          try { window.PathfindrTelemetry?.track?.('link_hub_click', payload); } catch {}
-          try { window.va?.('event', { name: 'link_hub_click', data: { link_id: linkId, source, campaign } }); } catch {}
+          try {
+            window.PathfindrTelemetry?.track?.('link_hub_click', payload, {
+              funnelStep: 'link_hub_clicked',
+              urgent: true,
+              beacon: true
+            });
+          } catch {}
         });
       }
 
@@ -727,22 +733,27 @@
               utm_source: source,
               utm_medium: medium,
               utm_campaign: campaign
-            });
+            }, { urgent: true, beacon: true });
           } catch {}
         });
       }
 
       // Fire link_hub_view once PathfindrTelemetry boots
-      window.addEventListener('load', () => {
+      let hubViewSent = false;
+      function emitHubView() {
+        if (hubViewSent || !window.PathfindrTelemetry?.track) return;
+        hubViewSent = true;
         try {
-          window.PathfindrTelemetry?.track?.('link_hub_view', {
+          window.PathfindrTelemetry.track('link_hub_view', {
             utm_source: source,
             utm_medium: medium,
             utm_campaign: campaign,
             entry_path: location.pathname
-          });
+          }, { funnelStep: 'link_hub_viewed' });
         } catch {}
-      });
+      }
+      if (window.PathfindrTelemetry?.track) emitHubView();
+      else window.addEventListener('load', emitHubView, { once: true });
     })();
   </script>
 </body>

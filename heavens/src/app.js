@@ -155,7 +155,7 @@ import {
   renderExteriorInstrumentCollar,
   renderInCircleMechanicalPortal,
 } from "./ui/guided-instrument-collar.js";
-import { initHeavensAnalytics } from "./ui/analytics.js";
+import { initHeavensAnalytics, trackHeavensEvent } from "./ui/analytics.js";
 import {
   SAVED_CLIENTS_STORAGE_KEY,
   clearAllSavedBirthCharts,
@@ -2641,6 +2641,11 @@ async function main() {
     }
 
     if (wasIntro) {
+      trackHeavensEvent("heavens_entered_sky", {
+        target_view: appView,
+        sky_mode: activeMode,
+        preset: activePresetId,
+      }, { funnelStep: "heavens_entered_sky" });
       soundEngine.unlock();
       soundEngine.play("tarotEnter");
       soundEngine.startAmbient?.();
@@ -13921,6 +13926,11 @@ async function main() {
     if (product && ["tarot", "tee", "poster"].includes(String(product).toLowerCase())) {
       out.searchParams.set("product", String(product).toLowerCase());
     }
+    const attr = typeof window !== "undefined" ? (window.PathfindrTelemetry?.getAttribution?.() || {}) : {};
+    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content"]) {
+      const v = attr[k] || params.get(k);
+      if (v && !out.searchParams.has(k)) out.searchParams.set(k, String(v).slice(0, 128));
+    }
     return /^https?:/i.test(window.location?.origin || "")
       ? `${out.pathname}${out.search}`
       : out.href;
@@ -13928,6 +13938,12 @@ async function main() {
 
   function openCelestialStorefront({ product = null } = {}) {
     if (typeof window === "undefined") return;
+    trackHeavensEvent("heavens_shop_clicked", {
+      product: product || "all",
+      sky_mode: activeMode,
+      preset: activePresetId,
+      surface: isTarotIntro ? "tarot_intro" : "atlas",
+    }, { funnelStep: "heavens_shop_clicked", urgent: true, beacon: true });
     const url = buildCelestialStorefrontUrl({ product });
     window.location.assign(url);
   }
@@ -14348,6 +14364,20 @@ async function main() {
 
   // Load Vercel Analytics, First-Party Telemetry, Meta Pixel & optional TikTok Pixel safely after boot
   initHeavensAnalytics({ cleanMode, isBenchmarkMode });
+  if (params.get("checkout") === "success" && params.get("sku") === "heavens_full_folio") {
+    try {
+      const sid = String(params.get("session_id") || "folio").slice(0, 96);
+      const dedupeKey = `pf_hvn_purchase_${sid}`;
+      if (!localStorage.getItem(dedupeKey)) {
+        localStorage.setItem(dedupeKey, "1");
+        trackHeavensEvent("heavens_purchase_verified", {
+          product_key: "heavens_full_folio",
+          value_usd: 3,
+          currency: "USD",
+        }, { funnelStep: "purchased", urgent: true });
+      }
+    } catch {}
+  }
 
   // Privacy consent prompt is sequenced deterministically with First-User Onboarding below so modals NEVER stack or deadlock!
   let consentPromptWasTriggered = false;
@@ -16121,6 +16151,13 @@ async function main() {
     }
     const prevMode = activeMode;
     activeMode = nextMode;
+    if (nextMode === "birth" && prevMode !== "birth") {
+      trackHeavensEvent("heavens_birth_sky_opened", {
+        is_sample: Boolean(isSampleBirthProfile),
+        bypass_gate: Boolean(bypassGate),
+        from_mode: prevMode,
+      }, { funnelStep: "heavens_birth_sky_opened" });
+    }
     for (const [m, btn] of Object.entries(topModeBtns)) {
       const active = m === nextMode;
       btn?.classList.toggle("is-active", active);
@@ -17012,7 +17049,13 @@ async function main() {
     engine.setPreset(presetId);
     syncPresetButtons(presetId);
     syncFullScreenHud();
-    if (prevPreset && prevPreset !== presetId) recordMobileUndoSnapshot();
+    if (prevPreset && prevPreset !== presetId) {
+      recordMobileUndoSnapshot();
+      trackHeavensEvent("heavens_theme_changed", {
+        from_preset: prevPreset,
+        to_preset: presetId,
+      }, { funnelStep: "heavens_theme_changed" });
+    }
     skySight?.handlePresetChange?.(presetId);
     if ((prevPreset === "DUNE_TAROT") !== (presetId === "DUNE_TAROT")) {
       applySkyAtContinuousOffset(renderedOffset, false, false);
@@ -20872,6 +20915,11 @@ async function main() {
       if (focusedCodes.length > 0) {
         out.searchParams.set("focus", focusedCodes.join(","));
       }
+      const attr = window.PathfindrTelemetry?.getAttribution?.() || {};
+      for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content"]) {
+        const v = attr[k] || params.get(k);
+        if (v && !out.searchParams.has(k)) out.searchParams.set(k, String(v).slice(0, 128));
+      }
       return `${out.pathname}${out.search}`;
     };
 
@@ -20886,7 +20934,15 @@ async function main() {
     };
     linkEl?.addEventListener("pointerenter", syncHref);
     linkEl?.addEventListener("focus", syncHref);
-    linkEl?.addEventListener("click", syncHref);
+    linkEl?.addEventListener("click", () => {
+      syncHref();
+      trackHeavensEvent("heavens_shop_clicked", {
+        product: "all",
+        sky_mode: activeMode,
+        preset: activePresetId,
+        surface: "shop_bridge",
+      }, { funnelStep: "heavens_shop_clicked", urgent: true, beacon: true });
+    });
     syncHref();
     document.body.appendChild(bridge);
   }
