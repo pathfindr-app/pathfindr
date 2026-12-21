@@ -861,3 +861,65 @@ test('prints/receipt.js builds verified HTTPS carrier tracking links when url is
   assert.ok(links[0].textContent.includes('USPS') && links[0].textContent.includes('9400111899562000111') && links[0].textContent.includes('Shipped'));
   assert.ok(links.every((l) => l.href.startsWith('https://') && l.rel === 'noopener noreferrer' && l.target === '_blank'));
 });
+
+test('PRINTS_REVIEW_SCOPE=prints_only holds wall prints for owner review while auto-dispatching tees and tarot', async () => {
+  const h = createHarness({ mode: 'live', allowLiveOrders: 'true', reviewRequired: false });
+  h.env.PRINTS_REVIEW_SCOPE = 'prints_only';
+
+  // 1. Wall print (heavens_poster) STILL holds for owner manual review
+  const posterId = 'bbbbbbbb-1111-4111-8111-000000000001';
+  const posterCo = await h.service.checkout({
+    heavensProduct: 'heavens_poster',
+    size: '18x24',
+    deliveryFormat: 'print',
+    paperType: 'fine-art',
+    country: 'US',
+    uiMode: 'embedded',
+    requestId: posterId,
+    proofApproved: true,
+    artworkDataUrl: fakeValidPngDataUrl(),
+  });
+  const posterSession = h.sessionsById.get(posterCo.sessionId);
+  Object.assign(posterSession, {
+    status: 'complete',
+    payment_status: 'paid',
+    customer_details: { email: 'print-buyer@example.com' },
+    collected_information: {
+      shipping_details: {
+        name: 'Print Buyer',
+        address: { line1: '1 Star Way', city: 'Kahului', state: 'HI', country: 'US', postal_code: '96732' },
+      },
+    },
+  });
+  assert.deepEqual(await h.service.fulfill(posterSession), { awaitingReview: true });
+
+  // 2. Heavyweight Tee (heavens_tee) bypasses manual review hold when PRINTS_REVIEW_SCOPE=prints_only
+  const teeId = 'bbbbbbbb-1111-4111-8111-000000000002';
+  const teeCo = await h.service.checkout({
+    heavensProduct: 'heavens_tee',
+    blankId: 'CC-1717',
+    shirtColor: 'pepper',
+    shirtSize: 'L',
+    country: 'US',
+    uiMode: 'embedded',
+    requestId: teeId,
+    proofApproved: true,
+    frontArtworkDataUrl: fakeValidPngDataUrl(),
+    artworkDataUrl: fakeValidPngDataUrl(),
+  });
+  const teeSession = h.sessionsById.get(teeCo.sessionId);
+  Object.assign(teeSession, {
+    status: 'complete',
+    payment_status: 'paid',
+    customer_details: { email: 'tee-buyer@example.com' },
+    collected_information: {
+      shipping_details: {
+        name: 'Tee Buyer',
+        address: { line1: '1 Star Way', city: 'Kahului', state: 'HI', country: 'US', postal_code: '96732' },
+      },
+    },
+  });
+  const teeRes = await h.service.fulfill(teeSession);
+  assert.equal(teeRes.awaitingReview, undefined);
+  assert.equal(teeRes.mtoApparel, true);
+});

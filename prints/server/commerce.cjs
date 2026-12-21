@@ -1548,7 +1548,11 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
       try { await notifyOnce(session, 'pf_meta_capi', () => sendMetaCapiPurchase(order, session)); }
       catch (e) { console.error('Meta CAPI purchase event failed (non-blocking):', e.message); }
     }
-    const mustHoldForReview = reviewRequired || ['heavens_tee', 'heavens_tarot'].includes(order.design.heavensProduct);
+    const reviewScope = String(env.PRINTS_REVIEW_SCOPE || 'all').trim().toLowerCase();
+    const isPrintOrder = !['heavens_tee', 'heavens_tarot'].includes(order.design.heavensProduct);
+    const mustHoldForReview = reviewScope === 'prints_only'
+      ? (isPrintOrder && reviewRequired) || env.PRINTS_REQUIRE_REVIEW === 'true'
+      : (reviewRequired || ['heavens_tee', 'heavens_tarot'].includes(order.design.heavensProduct));
     if (mustHoldForReview && !approved) {
       if(!sendReceipt||!sendReview)throw Error('Order review notifications are not configured.');
       await notifyOnce(session,'pf_receipt',()=>physicalReceipt(true));
