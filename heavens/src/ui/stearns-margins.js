@@ -3021,6 +3021,11 @@ export function createStearnsMargins({
         const panel = document.createElement("div");
         panel.className = "sky-weather-panel";
 
+        const weatherCtxNote = document.createElement("p");
+        weatherCtxNote.className = "mobile-sheet-context-note";
+        weatherCtxNote.textContent = "Live planetary movements, lunar phase, and sky events overhead right now.";
+        panel.appendChild(weatherCtxNote);
+
         // Calm Glance Lead: Headline + 2-sentence plain-English overview
         const globalHeadP = document.createElement("p");
         globalHeadP.className = "now-feed-headline";
@@ -3472,6 +3477,13 @@ export function createStearnsMargins({
         ownerBadge.className = "reading-owner-badge";
         ownerBadge.innerHTML = `<span class="reading-owner-badge-gem" aria-hidden="true">&#x25C6;</span><span>Birth Chart &middot; ${escHtml(computeBirthStampDisplay())}</span>`;
         leadWrap.appendChild(ownerBadge);
+
+        const readingCtxNote = document.createElement("p");
+        readingCtxNote.className = "mobile-sheet-context-note";
+        readingCtxNote.textContent = isBirth
+          ? "Your fixed birth sky at the moment you arrived \u2014 tap any placement to explore it."
+          : "Your reading compares today\u2019s moving sky against your fixed birth chart.";
+        leadWrap.appendChild(readingCtxNote);
 
         const headP = document.createElement("p");
         headP.className = "now-feed-headline";
@@ -5781,6 +5793,13 @@ export function createStearnsMargins({
     const highlights = currentMode === "birth"
       ? (currentNatalChart.natalAspects || []).slice(0, 8)
       : (currentDailyBrief?.highlights || []).slice(0, 8);
+
+    const aspectsCtxNote = document.createElement("p");
+    aspectsCtxNote.className = "mobile-sheet-context-note";
+    aspectsCtxNote.textContent = currentMode === "birth"
+      ? "Aspects are exact geometric angles between planets frozen in your fixed birth chart."
+      : "Aspects are exact geometric angles between today\u2019s live planets and your fixed birth placements.";
+    containerEl.appendChild(aspectsCtxNote);
 
     const headRow = document.createElement("div");
     headRow.className = "mobile-aspects-controls";

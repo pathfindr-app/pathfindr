@@ -1387,10 +1387,10 @@ export function createHeavensEngine({
     if (rawTop === null || rawBot === null) return null;
 
     const topY = Math.max(72, Math.min(viewportH * 0.48, rawTop));
-    const botY = Math.max(topY + 128, Math.min(viewportH, rawBot));
+    const botY = Math.max(topY + 138, Math.min(viewportH, rawBot));
     const availH = botY - topY;
     const desiredCenterY = topY + availH * 0.5;
-    const desiredOuterR = Math.max(50, Math.min(availH * 0.5 - 10, viewportW * 0.47));
+    const desiredOuterR = Math.max(46, Math.min(availH * 0.5 - 16, viewportW * 0.47));
 
     // Normal resting bottom edge of outer rim (do not scale or shift until sheet rises into the sky band)
     const normalHalfW = normalDiscVisualR;

@@ -1612,6 +1612,8 @@ async function main() {
   let mobileDynamicFrameActive = false;
   let mobileSheetAnimRaf = null;
 
+  let mobileSheetLastExpandedH = null;
+
   function cancelMobileSheetAnimation() {
     if (mobileSheetAnimRaf !== null) {
       cancelAnimationFrame(mobileSheetAnimRaf);
@@ -1619,15 +1621,19 @@ async function main() {
     }
   }
 
-  function animateMobileSheetToHeight(fromH, toH, { durationMs = 260, finalDetent = "full" } = {}) {
+  function animateMobileSheetToHeight(fromH, toH, { durationMs = 420, finalDetent = "full" } = {}) {
     cancelMobileSheetAnimation();
     if (!mobileSheetEl || !Number.isFinite(fromH) || !Number.isFinite(toH) || Math.abs(toH - fromH) < 4) {
+      if (finalDetent === "full" && Number.isFinite(toH)) {
+        mobileSheetLastExpandedH = Math.round(toH);
+      }
       setMobileSheetDetent(finalDetent, { silent: true, customHeightPx: finalDetent === "full" ? toH : null });
       return;
     }
     const startT = performance.now();
     sheetDetent = finalDetent;
     mobileSheetCustomHeightPx = finalDetent === "full" ? Math.round(toH) : null;
+    if (finalDetent === "full") mobileSheetLastExpandedH = Math.round(toH);
     mobileSheetEl.dataset.detent = finalDetent;
     mobileSheetEl.classList.add("is-dragging");
     const step = (now) => {
@@ -1636,8 +1642,11 @@ async function main() {
         mobileSheetEl?.classList?.remove("is-dragging");
         return;
       }
-      const p = Math.min(1, Math.max(0, (now - startT) / Math.max(80, durationMs)));
-      const eased = 1 - Math.pow(1 - p, 3);
+      const p = Math.min(1, Math.max(0, (now - startT) / Math.max(110, durationMs)));
+      // Smooth optical camera-shutter S-curve: gentle acceleration into a silky damped settle
+      const eased = p < 0.5
+        ? 4 * p * p * p
+        : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const curH = Math.round(fromH + (toH - fromH) * eased);
       mobileSheetEl.style.setProperty("--sheet-h", `${curH}px`);
       syncMobileDynamicMapScale(curH);
@@ -1691,10 +1700,10 @@ async function main() {
     const ap = engine?.getApertureState?.();
     const cy = toFiniteNumberOrNull(ap?.discCenterY);
     const r = toFiniteNumberOrNull(ap?.discOuterRadiusPx);
-    // Reserve >= 14px below the outer horizon rim so engraved SOUTH HORIZON letters NEVER clip
+    // Reserve >= 18px below the outer horizon rim so engraved SOUTH HORIZON letters NEVER clip
     // while keeping the sky circle full-size at resting `half` height!
     const discBottomPx = (cy !== null && r !== null && r > 40)
-      ? Math.ceil(cy + r + 14)
+      ? Math.ceil(cy + r + 18)
       : Math.round(vh * 0.70);
     const maxClearH = Math.max(76, Math.floor(vh - dockH - discBottomPx));
     if (!mobileDynamicFrameActive) {
@@ -1712,11 +1721,12 @@ async function main() {
     const desiredHalf = activeMobileSheet === "time"
       ? Math.min(184, maxClearH)
       : maxClearH;
-    // Hard ceiling leaves the entire fixed top bar + scrubber untouched AND >= 144px for the dynamically scaled mini-map!
+    // Hard ceiling leaves the entire fixed top bar + scrubber untouched AND >= 158px for the dynamically scaled mini-map
+    // so NORTH HORIZON / SOUTH HORIZON never touch either edge!
     const topSafePx = getMobileFixedTopSafePx();
-    const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 144));
+    const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 158));
     return {
-      peek: 46,
+      peek: 40,
       half: desiredHalf,
       full: maxExpandedH,
     };
@@ -1743,7 +1753,7 @@ async function main() {
       return;
     }
     const topSafePx = getMobileFixedTopSafePx();
-    const sheetTopPx = Math.max(topSafePx + 134, Math.floor(vh - dockH - sheetH - 4));
+    const sheetTopPx = Math.max(topSafePx + 146, Math.floor(vh - dockH - sheetH - 12));
     mobileDynamicFrameActive = true;
     engine.setMobileSheetDynamicFrame?.({ topSafePx, bottomEdgePx: sheetTopPx });
   }
@@ -1918,6 +1928,15 @@ async function main() {
   function openMobileSheet(panelId, { toggle = true, detent = null } = {}) {
     if (!isMobileViewport() || !mobileSheetEl || !mobileSheetSlotEl) return;
     if (toggle && activeMobileSheet === panelId) {
+      if (sheetDetent === "peek") {
+        const hMap = getMobileDetentHeights();
+        const restoreH = Number.isFinite(mobileSheetLastExpandedH)
+          ? Math.max(hMap.half, Math.min(hMap.full, mobileSheetLastExpandedH))
+          : hMap.full;
+        animateMobileSheetToHeight(hMap.peek, restoreH, { durationMs: 360, finalDetent: "full" });
+        soundEngine.play("tapSoft");
+        return;
+      }
       closeMobileSheet();
       return;
     }
@@ -1953,13 +1972,16 @@ async function main() {
     mobileSheetEl.dataset.panel = panelId;
     const resolvedDetent = panelId === "time"
       ? "half"
-      : (detent || (wasAlreadyOpen ? (prevDetent === "full" ? "full" : "half") : "full"));
-    const shouldAnimateOpen = !wasAlreadyOpen && resolvedDetent === "full" && panelId !== "time";
-    if (shouldAnimateOpen) {
+      : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
+    const shouldShutterOpen = (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
+    if (shouldShutterOpen) {
       const hMap = getMobileDetentHeights();
+      const targetH = (wasAlreadyOpen && prevDetent === "peek" && Number.isFinite(mobileSheetLastExpandedH))
+        ? Math.max(hMap.half, Math.min(hMap.full, mobileSheetLastExpandedH))
+        : hMap.full;
       mobileSheetEl.dataset.detent = "full";
-      mobileSheetEl.style.setProperty("--sheet-h", `${hMap.half}px`);
-      animateMobileSheetToHeight(hMap.half, hMap.full, { durationMs: 260, finalDetent: "full" });
+      mobileSheetEl.style.setProperty("--sheet-h", `${hMap.peek}px`);
+      animateMobileSheetToHeight(hMap.peek, targetH, { durationMs: 420, finalDetent: "full" });
     } else {
       setMobileSheetDetent(resolvedDetent, {
         silent: true,
@@ -2108,19 +2130,14 @@ async function main() {
       const hMap = getMobileDetentHeights();
       const maxH = hMap.full;
       const rawNextH = startH - dy;
-      const clampedH = Math.max(0, Math.min(maxH, Math.round(rawNextH)));
+      const clampedH = Math.max(hMap.peek, Math.min(maxH, Math.round(rawNextH)));
       lastDraggedH = clampedH;
       pullDownPx = rawNextH < hMap.half ? Math.max(0, Math.round(hMap.half - rawNextH)) : 0;
 
-      // Never slide over the bottom dock bar — smoothly shrink height toward 0 and gently fade when swiping down to dismiss!
+      // Never slide over the bottom dock bar or vanish — smoothly glide all the way down into the persistent `peek` bar!
       mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
       mobileSheetEl.style.transform = "translateY(0px)";
-      if (clampedH < Math.max(92, hMap.half * 0.62)) {
-        const fade = Math.max(0.18, clampedH / Math.max(92, hMap.half * 0.62));
-        mobileSheetEl.style.opacity = fade.toFixed(2);
-      } else {
-        mobileSheetEl.style.opacity = "";
-      }
+      mobileSheetEl.style.opacity = "";
       // Dynamically scale the circular sky map in real time as the sheet rises above resting `half` height!
       syncMobileDynamicMapScale(clampedH);
     };
@@ -2137,35 +2154,48 @@ async function main() {
       try { mobileSheetHeadEl.releasePointerCapture(e.pointerId); } catch {}
 
       if (!moved) {
-        if (sheetDetent === "full") setMobileSheetDetent("half");
-        else setMobileSheetDetent("full");
+        if (sheetDetent === "peek") {
+          const restoreH = Number.isFinite(mobileSheetLastExpandedH)
+            ? Math.max(hMap.half, Math.min(hMap.full, mobileSheetLastExpandedH))
+            : hMap.full;
+          animateMobileSheetToHeight(hMap.peek, restoreH, { durationMs: 360, finalDetent: "full" });
+        } else {
+          if (curH > hMap.half + 12) mobileSheetLastExpandedH = Math.round(curH);
+          animateMobileSheetToHeight(curH, hMap.peek, { durationMs: 320, finalDetent: "peek" });
+        }
         return;
       }
 
-      const dismissThreshold = Math.max(76, Math.round(hMap.half * 0.58));
+      const peekThreshold = Math.max(82, Math.round(hMap.half * 0.56));
       const startedExpanded = startH > hMap.half + 24;
 
-      // Pulling all the way down near the bottom dock bar (or swiping down from resting `half`) cleanly dismisses the sheet!
-      if (curH < dismissThreshold || (!startedExpanded && curH < hMap.half - 10 && vy > 0.32)) {
-        closeMobileSheet();
+      // Dragging all the way to the bottom keeps the persistent minimized `peek` handle bar above the dock
+      // so the user can explore the full-size sky map and drag or tap right back up without a push-out transition!
+      if (curH <= peekThreshold || (!startedExpanded && curH < hMap.half - 8 && vy > 0.30)) {
+        animateMobileSheetToHeight(curH, hMap.peek, { durationMs: 240, finalDetent: "peek" });
         return;
       }
-      // Fast downward flick while expanded snaps cleanly back to resting `half` (restoring full-size sky map!)
-      if (startedExpanded && vy > 0.48) {
-        setMobileSheetDetent("half");
+      // Fast downward flick while expanded smoothly glides to minimized `peek` or resting `half`
+      if (startedExpanded && vy > 0.52) {
+        if (vy > 1.15) {
+          animateMobileSheetToHeight(curH, hMap.peek, { durationMs: 300, finalDetent: "peek" });
+        } else {
+          animateMobileSheetToHeight(curH, hMap.half, { durationMs: 280, finalDetent: "half" });
+        }
         return;
       }
-      // Upward flick snaps cleanly to max expanded (keeping scaled mini-map visible below fixed top bar)
-      if (vy < -0.45 || curH >= hMap.full - 24) {
-        setMobileSheetDetent("full", { customHeightPx: hMap.full });
+      // Upward flick smoothly glides to max expanded (keeping scaled mini-map visible below fixed top bar)
+      if (vy < -0.42 || curH >= hMap.full - 24) {
+        animateMobileSheetToHeight(curH, hMap.full, { durationMs: 280, finalDetent: "full" });
         return;
       }
       // Free-rest anywhere above resting `half` so when the user lifts their finger, the sheet stays right where they left it!
       if (curH > hMap.half + 14) {
+        mobileSheetLastExpandedH = Math.round(curH);
         setMobileSheetDetent("full", { customHeightPx: curH });
         return;
       }
-      setMobileSheetDetent("half");
+      animateMobileSheetToHeight(curH, hMap.half, { durationMs: 220, finalDetent: "half" });
     };
 
     mobileSheetHeadEl.addEventListener("pointerdown", (e) => {
@@ -2175,27 +2205,6 @@ async function main() {
     mobileSheetHeadEl.addEventListener("pointermove", moveDrag);
     mobileSheetHeadEl.addEventListener("pointerup", endDrag);
     mobileSheetHeadEl.addEventListener("pointercancel", endDrag);
-
-    if (mobileSheetBodyEl) {
-      let bodyStartY = 0;
-      let bodyWasAtTop = false;
-      mobileSheetBodyEl.addEventListener("pointerdown", (e) => {
-        if (!activeMobileSheet || !isMobileViewport()) return;
-        if (e.target.closest?.("input, .vernier-track, .vernier-wrap, .vernier-slider, button, select, textarea, summary")) {
-          bodyWasAtTop = false;
-          return;
-        }
-        bodyStartY = e.clientY;
-        bodyWasAtTop = mobileSheetBodyEl.scrollTop <= 1;
-      }, { passive: true });
-      mobileSheetBodyEl.addEventListener("pointermove", (e) => {
-        if (!bodyWasAtTop || dragging || !activeMobileSheet || !isMobileViewport()) return;
-        if ((e.clientY - bodyStartY) > 14 && mobileSheetBodyEl.scrollTop <= 0) {
-          bodyWasAtTop = false;
-          beginDrag(e);
-        }
-      }, { passive: true });
-    }
   }
   attachMobileSheetGestures();
 
@@ -18751,10 +18760,12 @@ async function main() {
       soundEngine.play("tapSoft");
     },
     onScrubStart: () => {
+      mobileInstruments._isEdgeScrubbing = true;
       mobileInstruments._wasPlayingBeforeScrub = Boolean(isPlaying);
       if (isPlaying) setPlaying(false);
     },
     onScrubEnd: () => {
+      mobileInstruments._isEdgeScrubbing = false;
       if (mobileInstruments._wasPlayingBeforeScrub) {
         mobileInstruments._wasPlayingBeforeScrub = false;
         setPlaying(true);
@@ -18768,9 +18779,9 @@ async function main() {
       const clampedF = Math.max(0, Math.min(1, f));
       const nextVal = mn + clampedF * (mx - mn);
       if (isPlaying && !mobileInstruments._wasPlayingBeforeScrub) setPlaying(false);
+      // Set targetOffset ONLY and let the 60fps exponential damping loop smoothly interpolate renderedOffset!
       targetOffset = nextVal;
       timeScrubber.value = String(nextVal);
-      applySkyAtContinuousOffset(nextVal, false, true);
       syncVernierNeedle(nextVal);
     },
     onDrawerStateChange: ({ open }) => {
@@ -19057,23 +19068,46 @@ async function main() {
 
   // ---------------------------------------------------------------------------
   // Mobile Tarot Intro Blurred Bokeh Starfield Backdrop (`#mobile-tarot-bokeh-bg`):
-  // Live-rotating super-scaled projection of real catalog stars behind the Tarot card with clear window over the card!
+  // Live-rotating super-scaled projection of real catalog stars ONLY in the outer margins outside the Tarot card!
+  // The outer wrapper clips out the exact 3D card rectangle AFTER CSS blur so ZERO dimness or blur can touch the card.
+  const mobileTarotBokehWrap = document.getElementById("mobile-tarot-bokeh-wrap");
   const mobileTarotBokehCanvas = document.getElementById("mobile-tarot-bokeh-bg");
   let lastTarotBokehDrawMs = 0;
 
   function renderMobileTarotBokehBackdrop(nowMs) {
-    if (!mobileTarotBokehCanvas) return;
+    if (!mobileTarotBokehWrap || !mobileTarotBokehCanvas) return;
     const shouldShow = Boolean(isTarotIntro && isMobileViewport() && currentSkyState?.skyMatrix && catalogs?.stars);
     if (!shouldShow) {
-      if (!mobileTarotBokehCanvas.hidden) mobileTarotBokehCanvas.hidden = true;
+      if (!mobileTarotBokehWrap.hidden) mobileTarotBokehWrap.hidden = true;
       return;
     }
-    mobileTarotBokehCanvas.hidden = false;
-    if (nowMs - lastTarotBokehDrawMs < 80) return;
-    lastTarotBokehDrawMs = nowMs;
+    const pb = engine.getPosterScreenBounds?.();
+    const pbLeft = toFiniteNumberOrNull(pb?.left);
+    const pbRight = toFiniteNumberOrNull(pb?.right);
+    const pbTop = toFiniteNumberOrNull(pb?.top);
+    const pbBottom = toFiniteNumberOrNull(pb?.bottom);
+    if (pbLeft === null || pbRight === null || pbTop === null || pbBottom === null || (pbRight - pbLeft) <= 40 || (pbBottom - pbTop) <= 40) {
+      if (!mobileTarotBokehWrap.hidden) mobileTarotBokehWrap.hidden = true;
+      return;
+    }
+    mobileTarotBokehWrap.hidden = false;
 
     const vw = Math.max(320, window.innerWidth || 390);
     const vh = Math.max(480, window.innerHeight || 844);
+    const l = Math.max(0, Math.floor(pbLeft) - 1);
+    const t = Math.max(0, Math.floor(pbTop) - 1);
+    const r = Math.min(vw, Math.ceil(pbRight) + 1);
+    const b = Math.min(vh, Math.ceil(pbBottom) + 1);
+    const clipPoly = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${l}px ${t}px, ${l}px ${b}px, ${r}px ${b}px, ${r}px ${t}px, ${l}px ${t}px)`;
+    if (mobileTarotBokehWrap.dataset.lastClip !== clipPoly) {
+      mobileTarotBokehWrap.dataset.lastClip = clipPoly;
+      mobileTarotBokehWrap.style.clipPath = clipPoly;
+      mobileTarotBokehWrap.style.webkitClipPath = clipPoly;
+    }
+
+    if (nowMs - lastTarotBokehDrawMs < 80) return;
+    lastTarotBokehDrawMs = nowMs;
+
     const scaleDown = 0.5; // Half-res canvas + CSS blur = creamy 60fps optical bokeh!
     const cw = Math.round(vw * scaleDown);
     const ch = Math.round(vh * scaleDown);
@@ -19086,11 +19120,8 @@ async function main() {
 
     const isSun = document.body.classList.contains("is-sun");
     const isAhsoka = document.body.classList.contains("is-ahsoka");
+    // Transparent canvas ONLY (zero dark scrim over the WebGL sky) — draw pure luminous bokeh star orbs!
     ctx.clearRect(0, 0, cw, ch);
-    ctx.fillStyle = isSun
-      ? "rgba(232, 220, 178, 0.72)"
-      : (isAhsoka ? "rgba(4, 15, 24, 0.76)" : "rgba(18, 17, 14, 0.74)");
-    ctx.fillRect(0, 0, cw, ch);
 
     const M = currentSkyState.skyMatrix;
     const stars = catalogs.stars;
@@ -19115,38 +19146,26 @@ async function main() {
       const py = cy - (ey * inv) * bokehR;
       if (px < -30 || px > cw + 30 || py < -30 || py > ch + 30) continue;
 
-      const bright = Math.max(0.14, Math.min(1.0, (4.8 - mag) / 4.2));
-      const rad = 2.6 + bright * 9.5;
+      const bright = Math.max(0.22, Math.min(1.0, (4.8 - mag) / 4.0));
+      const rad = 3.6 + bright * 12.0;
       const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
       if (isSun) {
-        g.addColorStop(0, `rgba(146, 102, 28, ${(0.34 * bright).toFixed(3)})`);
-        g.addColorStop(0.55, `rgba(22, 93, 122, ${(0.16 * bright).toFixed(3)})`);
+        g.addColorStop(0, `rgba(146, 102, 28, ${(0.46 * bright).toFixed(3)})`);
+        g.addColorStop(0.55, `rgba(22, 93, 122, ${(0.22 * bright).toFixed(3)})`);
         g.addColorStop(1, "rgba(232, 220, 178, 0)");
       } else if (isAhsoka) {
-        g.addColorStop(0, `rgba(124, 238, 255, ${(0.52 * bright).toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(248, 212, 116, ${(0.22 * bright).toFixed(3)})`);
+        g.addColorStop(0, `rgba(124, 238, 255, ${(0.72 * bright).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(248, 212, 116, ${(0.32 * bright).toFixed(3)})`);
         g.addColorStop(1, "rgba(4, 15, 24, 0)");
       } else {
-        g.addColorStop(0, `rgba(246, 224, 166, ${(0.52 * bright).toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(168, 214, 232, ${(0.18 * bright).toFixed(3)})`);
+        g.addColorStop(0, `rgba(248, 226, 168, ${(0.72 * bright).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(168, 214, 232, ${(0.28 * bright).toFixed(3)})`);
         g.addColorStop(1, "rgba(18, 17, 14, 0)");
       }
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(px, py, rad, 0, Math.PI * 2);
       ctx.fill();
-    }
-
-    // Cut a crisp transparent window over the live 3D WebGL Tarot poster card so the card stays 100% razor-sharp!
-    const pb = engine.getPosterScreenBounds?.();
-    if (pb && Number.isFinite(pb.left) && Number.isFinite(pb.top) && pb.width > 40 && pb.height > 40) {
-      const pad = 2;
-      ctx.clearRect(
-        Math.floor((pb.left - pad) * scaleDown),
-        Math.floor((pb.top - pad) * scaleDown),
-        Math.ceil((pb.width + pad * 2) * scaleDown),
-        Math.ceil((pb.height + pad * 2) * scaleDown)
-      );
     }
   }
 
@@ -19275,7 +19294,8 @@ async function main() {
     const diff = targetOffset - renderedOffset;
     const eps = isMultiDayMode() ? 0.002 : 0.02;
     if (Math.abs(diff) > eps) {
-      const alpha = 1.0 - Math.exp(-11.0 * dt);
+      const dampRate = mobileInstruments?._isEdgeScrubbing ? 9.5 : 8.5;
+      const alpha = 1.0 - Math.exp(-dampRate * dt);
       const nextVal = Math.abs(diff) < eps * 2 ? targetOffset : renderedOffset + diff * alpha;
       applySkyAtContinuousOffset(nextVal, true, false);
     } else if (diff !== 0) {

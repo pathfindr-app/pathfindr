@@ -42,7 +42,10 @@
   #mobile-focus-whisper,
   #mobile-arc-tags,
   #mobile-geo-prompt,
-  #mobile-tarot-bokeh-bg {
+  #mobile-tarot-bokeh-wrap,
+  #mobile-tarot-bokeh-bg,
+  .mobile-sheet-context-note,
+  .compass-guide-mobile {
     display: none !important;
   }
 }
@@ -2590,20 +2593,30 @@
     color: #165d7a;
   }
 
-  /* Clean isolated opening Tarot welcome on mobile: ONLY crisp Enter the Sky + dreamy live bokeh sky backdrop! */
-  #mobile-tarot-bokeh-bg.mobile-tarot-bokeh-bg[hidden] {
+  /* Clean isolated opening Tarot welcome on mobile: ONLY crisp Enter the Sky + outer-margin bokeh stars!
+     Outer wrapper holds exact clip-path around the 3D card AFTER inner blur so zero blur or dimness touches the card. */
+  #mobile-tarot-bokeh-wrap.mobile-tarot-bokeh-wrap[hidden] {
     display: none !important;
   }
 
-  #mobile-tarot-bokeh-bg.mobile-tarot-bokeh-bg {
+  #mobile-tarot-bokeh-wrap.mobile-tarot-bokeh-wrap {
     position: fixed;
     inset: 0;
     width: 100vw;
     height: 100dvh;
     z-index: 0;
     pointer-events: none;
-    filter: blur(8px) saturate(1.18);
-    opacity: 0.94;
+    overflow: hidden;
+  }
+
+  #mobile-tarot-bokeh-bg.mobile-tarot-bokeh-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    filter: blur(11px) saturate(1.22);
+    opacity: 0.92;
   }
 
   #tarot-intro-overlay .tarot-card-hairline-frame,
@@ -2850,12 +2863,42 @@
   }
 
   /* When pulled up past resting `half`, the sky circle scales dynamically above the sheet
-     so the sheet stays cleanly boxless and can expand smoothly up to the scaled mini-map! */
+     so the sheet stays cleanly boxless and can expand smoothly up to the scaled mini-map with zero clipping! */
   #mobile-sheet.mobile-sheet[data-detent="full"],
   #mobile-sheet.mobile-sheet.is-dragging {
     background: transparent !important;
     background-image: none !important;
-    max-height: calc(100dvh - 178px) !important;
+    max-height: calc(100dvh - 188px) !important;
+  }
+
+  /* Persistent minimized grab bar (`peek`) right above bottom dock so users can explore the full-size sky
+     and drag or tap the bar right back up without losing their tab or replaying a push-out transition! */
+  #mobile-sheet.mobile-sheet[data-detent="peek"] {
+    min-height: 40px !important;
+    height: 40px !important;
+    max-height: 40px !important;
+    overflow: hidden;
+    border-top-color: var(--cmp-line) !important;
+  }
+
+  #mobile-sheet.mobile-sheet[data-detent="peek"] .mobile-sheet-head {
+    padding: 0 14px 2px !important;
+    min-height: 39px;
+    border-bottom: none;
+  }
+
+  #mobile-sheet.mobile-sheet[data-detent="peek"] .mobile-sheet-handle {
+    padding: 5px 0 2px !important;
+  }
+
+  #mobile-sheet.mobile-sheet[data-detent="peek"] .mobile-sheet-handle-bar {
+    width: 48px;
+    opacity: 0.95;
+  }
+
+  #mobile-sheet.mobile-sheet[data-detent="peek"] #mobile-sheet-body,
+  #mobile-sheet.mobile-sheet[data-detent="peek"] #mobile-sheet-scroll-cue {
+    display: none !important;
   }
 
   .m-compass-handle {
@@ -2891,7 +2934,7 @@
 
   #mobile-compass-stage.is-expanded,
   #mobile-compass-stage.is-dragging {
-    max-height: calc(100dvh - 178px);
+    max-height: calc(100dvh - 188px);
   }
 
   /* Hide Copy, Sources, per-sheet Font-Size controls, and inactive Compass button on mobile sheet headers!
@@ -2923,34 +2966,39 @@
     height: 14px;
   }
 
-  /* Reading Scroll-to-Collapse Chrome: tuck title row & sub-tabs while keeping a generous, clear grab bar */
+  /* Butter-smooth Reading scrolling: subtle visual hairline tint ONLY on scroll — ZERO layout/height collapse! */
   #mobile-sheet.is-reading-scrolled .mobile-sheet-head {
-    padding: 0 12px 2px !important;
-    min-height: 24px;
-    border-bottom-color: var(--cmp-line-faint);
-  }
-
-  #mobile-sheet.is-reading-scrolled .mobile-sheet-handle {
-    padding: 9px 0 9px !important;
+    border-bottom-color: var(--cmp-line);
   }
 
   #mobile-sheet.is-reading-scrolled .mobile-sheet-handle-bar {
-    opacity: 0.92;
+    opacity: 0.95;
   }
 
-  #mobile-sheet.is-reading-scrolled .mobile-sheet-title-row {
-    max-height: 0 !important;
-    min-height: 0 !important;
-    opacity: 0 !important;
-    overflow: hidden !important;
-    pointer-events: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
+  #mobile-sheet #mobile-sheet-body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scroll-behavior: auto;
+    contain: layout style;
   }
 
-  #mobile-sheet.is-reading-scrolled #mobile-sheet-body .reading-mode-tabs,
-  #mobile-sheet.is-reading-scrolled #mobile-sheet-body .reading-horizon-tabs {
+  /* Plain-English 1-line orientation notes for Reading & Aspects (scales cleanly with --heavens-text-scale) */
+  #mobile-sheet-body .mobile-sheet-context-note {
+    margin: 0 0 6px;
+    font-family: "EB Garamond", Georgia, serif;
+    font-style: italic;
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    line-height: 1.32;
+    color: var(--cmp-ink-soft);
+    opacity: 0.9;
+  }
+
+  #mobile-sheet-body .compass-guide-desktop {
     display: none !important;
+  }
+
+  #mobile-sheet-body .compass-guide-mobile {
+    display: inline;
   }
 
   /* Compact Reading chrome so prose starts immediately with maximum visible space */

@@ -603,3 +603,36 @@ test("Mobile Round 9: Enter-the-Sky declutter + bokeh backdrop, timed Veiled/Sta
   assert.match(engSrc, /useLocalPaperSpace:\s*true/, "engine.js must lock exterior aperture mask paper grain to viewport coordinates during zoom/pan");
   assert.match(paperSrc, /const useLocalPaperSpace = !isSphereInstance && Boolean\(options\.useLocalPaperSpace\)/, "paper.glsl.js must support local screen-locked paper space");
 });
+
+test("Mobile Round 10: Outer-clipped Tarot bokeh (zero card dim), butter-smooth scrolling, persistent peek bar, shutter animation, Reading/Aspects context notes, interpolated timeline scrub, and simplified Compass copy", () => {
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+  const marginsSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/stearns-margins.js"), "utf8");
+
+  // 1. Outer clip-path wrapper around bokeh canvas so blur never dims or bleeds onto 3D Tarot card
+  assert.match(html, /id="mobile-tarot-bokeh-wrap"/, "index.html must wrap bokeh canvas in #mobile-tarot-bokeh-wrap");
+  assert.match(css, /#mobile-tarot-bokeh-wrap[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide #mobile-tarot-bokeh-wrap");
+  assert.match(appSrc, /polygon\(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,/, "renderMobileTarotBokehBackdrop must clip out the exact 3D Tarot card rect on the outer wrapper");
+
+  // 2. Butter-smooth scrolling (no height-collapsing reading-mode-tabs hide on scroll)
+  assert.doesNotMatch(css, /#mobile-sheet\.is-reading-scrolled #mobile-sheet-body \.reading-mode-tabs[\s\S]*?display:\s*none/, "Scrolling Reading must never collapse body tabs and cause scroll oscillation");
+
+  // 3. Persistent minimized peek handle bar right above dock
+  assert.match(css, /#mobile-sheet\.mobile-sheet\[data-detent="peek"\]/, "mobile-ui.css must style persistent minimized peek bar");
+  assert.match(appSrc, /animateMobileSheetToHeight\(curH,\s*hMap\.peek/, "Pulling sheet to bottom must snap into persistent peek bar instead of vanishing");
+
+  // 4. Plain-English context descriptions in Reading & Aspects (hidden on Desktop)
+  assert.match(marginsSrc, /Your reading compares today\\u2019s moving sky against your fixed birth chart\./, "Reading must explain itself in plain English");
+  assert.match(marginsSrc, /Aspects are exact geometric angles between today\\u2019s live planets and your fixed birth placements\./, "Aspects must explain what an aspect is in plain English");
+  assert.match(css, /\.mobile-sheet-context-note[\s\S]*display:\s*none\s*!important/, "Desktop safety guard must hide mobile-only context notes");
+
+  // 5. Interpolated timeline scrubbing (no synchronous snap in onScrubFraction)
+  assert.match(appSrc, /onScrubFraction:\s*\(frac\)\s*=>\s*\{[^}]*targetOffset = nextVal;[^}]*syncVernierNeedle\(nextVal\);\s*\}/, "onScrubFraction must set targetOffset and let 60fps loop interpolate smoothly");
+  assert.doesNotMatch(appSrc, /onScrubFraction:\s*\(frac\)\s*=>\s*\{[^}]*applySkyAtContinuousOffset/, "onScrubFraction must not synchronously snap sky state on every touchmove");
+
+  // 6. Simplified mobile Compass prompt copy
+  assert.match(mobSrc, /Pick any two targets in the sky\./, "Mobile Compass prompt must say 'Pick any two targets in the sky.'");
+  assert.match(html, /class="compass-guide-mobile">Pick any two targets in the sky\.</, "Sky Key Compass prompt must show simplified mobile copy");
+});

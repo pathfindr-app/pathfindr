@@ -1451,7 +1451,7 @@ export function createMobileInstruments(deps = {}) {
       } else {
         html = `
           <div class="m-focus-whisper-line m-focus-whisper-line--compass">
-            <span class="m-focus-whisper-primary">Compass &middot; Tap Point A on sky, Chart, or Sky Key</span>
+            <span class="m-focus-whisper-primary">Compass &middot; Pick any two targets in the sky.</span>
             <button type="button" class="m-focus-whisper-clear" data-m-whisper-action="exit-compass" title="Exit compass">&times; Exit</button>
           </div>
         `;
@@ -1847,11 +1847,11 @@ export function createMobileInstruments(deps = {}) {
       domainTag = singleSlot === "B" ? "POINT B LOCKED" : "POINT A LOCKED";
       primaryMetric = `${singleSym}${singleLabel}`;
       secondaryMetric = singleSlot === "B"
-        ? "Tap Point A on the sky map, Chart, or Sky Key to complete sightline"
-        : "Tap Point B on the sky map, Chart, or Sky Key to complete sightline";
+        ? "Tap Point A in the sky to complete sightline"
+        : "Tap Point B in the sky to complete sightline";
     } else {
       domainTag = "BRASS COMPASS";
-      primaryMetric = "Tap Point A to Begin";
+      primaryMetric = "Pick any two targets in the sky.";
       secondaryMetric = "Measure true sky arcs between stars & constellations, or ecliptic aspects between planets";
     }
 
@@ -2031,9 +2031,9 @@ export function createMobileInstruments(deps = {}) {
     } else if (ptA || ptB) {
       const isB = !ptA && Boolean(ptB);
       const single = isB ? nameB : nameA;
-      statusHtml = `<span class="m-scmp-text"><span class="m-scmp-badge">${isB ? "B" : "A"}</span> <strong>${escapeHtml(single)}</strong> &middot; Tap ${isB ? "Point A" : "Point B"} below or on sky</span>`;
+      statusHtml = `<span class="m-scmp-text"><span class="m-scmp-badge">${isB ? "B" : "A"}</span> <strong>${escapeHtml(single)}</strong> &middot; Tap ${isB ? "Point A" : "Point B"} in the sky</span>`;
     } else {
-      statusHtml = `<span class="m-scmp-text"><span class="m-scmp-kicker">COMPASS</span> Tap Point A below or on the sky</span>`;
+      statusHtml = `<span class="m-scmp-text"><span class="m-scmp-kicker">COMPASS</span> Pick any two targets in the sky.</span>`;
     }
 
     const html = `
@@ -3562,7 +3562,7 @@ export function createMobileInstruments(deps = {}) {
     const ctx = uiState.skyContext;
     const clampedFrac = clamp(toFiniteNumberOrNull(st.fraction) ?? 0.5, 0, 1);
 
-    if (els.edgeTimelineBead) {
+    if (els.edgeTimelineBead && !els.edgeTimelineRail?.classList?.contains("is-scrubbing")) {
       // Left = 4% .. Right = 96% along the horizontal engraved Vernier hairline
       const pct = 4 + clampedFrac * 92;
       els.edgeTimelineBead.style.left = `${pct.toFixed(1)}%`;
