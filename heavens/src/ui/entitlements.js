@@ -384,6 +384,8 @@ export function createEntitlementController({ enforceGate = true } = {}) {
 
     if (pendingCheckoutVerify || state.tier !== "free") {
       window.addEventListener("load", () => {
+        // Avoid racing before PathfindrAuth.init() finishes on web (app.js handles post-init checkout verification)
+        if (!isNativeCapacitor() && window.PathfindrAuth && !window.PathfindrAuth.initialized) return;
         restorePurchases().catch(() => {});
       }, { once: true });
     }

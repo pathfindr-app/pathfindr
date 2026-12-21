@@ -14466,9 +14466,60 @@ async function main() {
         }
       } catch {}
       try {
+        const isCheckoutSuccess = params.get("checkout") === "success";
+        const checkoutSessionId = String(params.get("session_id") || "").trim();
+        const checkoutSource = String(params.get("source") || "").trim();
+        if (isCheckoutSuccess && window.PathfindrAuth?.currentUser) {
+          let verifiedNow = false;
+          if (checkoutSessionId && /^cs_[A-Za-z0-9_]{6,200}$/.test(checkoutSessionId)) {
+            try {
+              const sessRes = await window.PathfindrAuth.client?.auth?.getSession?.();
+              const accessToken = sessRes?.data?.session?.access_token || "";
+              if (accessToken) {
+                const endpoint = window.PathfindrConfig?.stripe?.heavensCheckoutEndpoint || "/api/heavens-checkout";
+                const vRes = await fetch(endpoint, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${accessToken}`,
+                  },
+                  body: JSON.stringify({ action: "verify", sessionId: checkoutSessionId }),
+                });
+                const vJson = await vRes.json().catch(() => ({}));
+                if (vRes.ok && vJson?.unlocked) {
+                  verifiedNow = true;
+                }
+              }
+            } catch {}
+          }
+          // Refresh profile (with brief retry if waiting on async webhook e.g. $49+ physical unlock)
+          const maxAttempts = verifiedNow ? 1 : (checkoutSource === "physical_order" || checkoutSessionId ? 4 : 2);
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            if (attempt > 0) await new Promise((r) => setTimeout(r, 1200 * attempt));
+            if (typeof window.PathfindrAuth.refreshProfile === "function") {
+              await window.PathfindrAuth.refreshProfile();
+            }
+            if (window.PathfindrAuth.currentProfile) {
+              heavensEntitlements.syncFromServerProfile(window.PathfindrAuth.currentProfile, { source: "checkout_return" });
+            }
+            if (heavensEntitlements.getState().tier !== "free") break;
+          }
+          try {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("checkout");
+            cleanUrl.searchParams.delete("sku");
+            cleanUrl.searchParams.delete("session_id");
+            cleanUrl.searchParams.delete("source");
+            window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+          } catch {}
+        }
+      } catch {}
+      try {
         if (window.PathfindrPayments && typeof window.PathfindrPayments.init === "function") {
           await window.PathfindrPayments.init();
-          if (typeof window.PathfindrPayments.getActiveEntitlements === "function") {
+          if (window.PathfindrAuth?.currentProfile && typeof heavensEntitlements.syncFromServerProfile === "function") {
+            heavensEntitlements.syncFromServerProfile(window.PathfindrAuth.currentProfile, { source: "startup_sync" });
+          } else if (typeof window.PathfindrPayments.getActiveEntitlements === "function") {
             const ents = await window.PathfindrPayments.getActiveEntitlements();
             heavensEntitlements.applyPaymentsEntitlementResult({ activeEntitlements: ents }, "startup_sync");
           }
@@ -19534,7 +19585,7 @@ async function main() {
       exactTime: activeMode === "birth" ? !Boolean(birthProfile?.timeUnknown) : true,
       focusedConstellations: getFocusedIauCodes(),
       printTier: resolveCurrentStorePrintTier(),
-      hasFullFolio: Boolean(heavensEntitlements?.getSnapshot?.()?.fullFolio),
+      hasFullFolio: heavensEntitlements.hasFeature("unlimited_profiles"),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
         : (localProfile.label || localProfile.locationName || "Today's Sky"),
@@ -19727,7 +19778,7 @@ async function main() {
       exactTime: activeMode === "birth" ? !Boolean(birthProfile?.timeUnknown) : true,
       focusedConstellations: getFocusedIauCodes(),
       printTier: resolveCurrentStorePrintTier(),
-      hasFullFolio: Boolean(heavensEntitlements?.getSnapshot?.()?.fullFolio),
+      hasFullFolio: heavensEntitlements.hasFeature("unlimited_profiles"),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
         : (localProfile.label || localProfile.locationName || "Today's Sky"),

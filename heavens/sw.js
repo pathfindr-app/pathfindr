@@ -9,7 +9,7 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261221-intro-guide-2";
+const CACHE_NAME = "heavens-v20261221-checkout-verify-1";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   "./desktop-ui.css?v=20261220b11",
   "./mobile-ui.css?v=20261220b11",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261221g2",
+  "./src/app.js?v=20261221g3",
   "./src/contracts.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",

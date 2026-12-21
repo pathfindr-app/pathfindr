@@ -77,7 +77,9 @@ const {
 const FALLBACK_STRIPE_PK =
   "pk_live_51SmYlPF241gDG9XDTe2tTZ11giUqHTLBgS5nAF27M3eWCM8CyzoMVfCDhAWrlurQ39VK1T0l76UmmtTDOk7bA4Tj00vJHJ2htU";
 const CUSTOM_DATE_UNLOCK_KEY = "pf_custom_date_unlock_v1";
-const HEAVENS_ENTITLEMENTS_KEY = "pathfindr_heavens_entitlements_v1";
+const HEAVENS_ENTITLEMENTS_KEY = "pathfindr_heavens_entitlement_v1";
+const HEAVENS_ENTITLEMENTS_LEGACY_KEY = "pathfindr_heavens_entitlements_v1";
+const HEAVENS_SUPABASE_AUTH_KEY = "sb-muhoktuvudgtrtavrtmq-auth-token";
 const SAVED_MOMENTS_KEY = "pathfindr.heavens.savedMoments.v1";
 const MAX_FREE_SAVED_SKIES = 5;
 const POSTER_INTL_SHIPPING_CENTS = 1400;
@@ -343,25 +345,51 @@ function parseUrlHydration() {
   return out;
 }
 
-function hasLocalFolioEntitlement() {
+function readLocalHeavensTier() {
   try {
-    const raw = localStorage.getItem(HEAVENS_ENTITLEMENTS_KEY);
-    if (!raw) return false;
+    const raw =
+      localStorage.getItem(HEAVENS_ENTITLEMENTS_KEY) ||
+      localStorage.getItem(HEAVENS_ENTITLEMENTS_LEGACY_KEY);
+    if (!raw) return "free";
     const parsed = JSON.parse(raw);
-    return Boolean(
+    if (parsed?.tier === "daily_oracle" || parsed?.heavens_daily_oracle || parsed?.entitlements?.heavens_daily_oracle) {
+      return "daily_oracle";
+    }
+    if (
+      parsed?.tier === "full_folio" ||
       parsed?.heavens_full_folio ||
-      parsed?.heavens_daily_oracle ||
       parsed?.fullFolio ||
-      parsed?.entitlements?.heavens_full_folio ||
-      parsed?.entitlements?.heavens_daily_oracle
-    );
+      parsed?.entitlements?.heavens_full_folio
+    ) {
+      return "full_folio";
+    }
+    return "free";
   } catch {
-    return false;
+    return "free";
   }
+}
+
+function hasLocalFolioEntitlement() {
+  const tier = readLocalHeavensTier();
+  return tier === "full_folio" || tier === "daily_oracle";
+}
+
+function getLocalMemberCoupon() {
+  const tier = readLocalHeavensTier();
+  if (tier === "daily_oracle") return "ORACLE15";
+  if (tier === "full_folio") return "FOLIO10";
+  return "";
 }
 
 function readOptionalSupabaseAccessToken() {
   try {
+    const directRaw = localStorage.getItem(HEAVENS_SUPABASE_AUTH_KEY);
+    if (directRaw) {
+      const directParsed = JSON.parse(directRaw);
+      if (directParsed?.access_token && typeof directParsed.access_token === "string") {
+        return directParsed.access_token;
+      }
+    }
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || !k.includes("auth-token")) continue;
@@ -819,10 +847,16 @@ export async function mountStorefrontV3() {
     const p = getActivePricing();
     const displayItem = state.liveQuote?.retailCents ?? p.itemCents;
     const displayShip = state.liveQuote?.shippingCents ?? p.shipCents;
+    const appliedCoupon = state.liveQuote?.coupon || "";
+    const memberSavingsTag = appliedCoupon === "ORACLE15"
+      ? " · 15% Member Savings"
+      : appliedCoupon === "FOLIO10"
+        ? " · 10% Member Savings"
+        : "";
     const isUs = p.country === "US";
-    const shipText = displayShip === 0
-      ? (p.unlocksFolio ? "Free US Shipping · Full Folio Included" : "Free US Shipping")
-      : `+${formatUsd(displayShip)} ${isUs ? "US" : "Intl"} Shipping`;
+    const shipText = (displayShip === 0
+      ? (p.unlocksFolio && !appliedCoupon ? "Free US Shipping · Full Folio Included" : "Free US Shipping")
+      : `+${formatUsd(displayShip)} ${isUs ? "US" : "Intl"} Shipping`) + memberSavingsTag;
 
     for (const el of priceEls) el.textContent = formatUsd(displayItem);
     for (const el of shipEls) el.textContent = shipText;
@@ -881,18 +915,36 @@ export async function mountStorefrontV3() {
             country: state.poster.country,
           };
         }
-        const res = await fetch("/api/prints?action=quote", {
+        const headers = { "Content-Type": "application/json" };
+        const bearer = readOptionalSupabaseAccessToken();
+        const memberCoupon = bearer ? getLocalMemberCoupon() : "";
+        if (bearer) headers.Authorization = `Bearer ${bearer}`;
+        const requestBody = memberCoupon ? { ...body, coupon: memberCoupon } : body;
+        let res = await fetch("/api/prints?action=quote", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+          headers,
+          body: JSON.stringify(requestBody),
         });
+        // If member coupon is rejected (e.g. stale cache or expired token), gracefully retry without coupon
+        if (!res.ok && memberCoupon && (res.status === 400 || res.status === 401 || res.status === 403)) {
+          res = await fetch("/api/prints?action=quote", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+        }
         if (!res.ok) return;
         const json = await res.json().catch(() => null);
         if (seq !== quoteSeq || !json) return;
         const retail = toFiniteNumberOrNull(json.item ?? json.retailCents ?? json.itemCents ?? json.priceCents);
         const ship = toFiniteNumberOrNull(json.shipping ?? json.shippingCents);
         if (retail !== null && ship !== null) {
-          state.liveQuote = { retailCents: retail, shippingCents: ship };
+          state.liveQuote = {
+            retailCents: retail,
+            shippingCents: ship,
+            coupon: typeof json.coupon === "string" ? json.coupon : "",
+            discountCents: toFiniteNumberOrNull(json.discount) ?? 0,
+          };
           renderPricingUi();
           emitStoreEvent("store_quote_loaded", {
             total_cents: retail + ship,
@@ -2793,20 +2845,31 @@ export async function mountStorefrontV3() {
         attribution: collectAttribution(),
       };
 
+      const headers = { "Content-Type": "application/json" };
+      const bearer = readOptionalSupabaseAccessToken();
+      const memberCoupon = bearer ? (state.liveQuote?.coupon || getLocalMemberCoupon()) : "";
+      if (bearer) headers.Authorization = `Bearer ${bearer}`;
+      if (memberCoupon) payload.coupon = memberCoupon;
+
       const serialized = JSON.stringify(payload);
       if (serialized.length > MAX_CHECKOUT_PAYLOAD_BYTES) {
         throw new Error("Artwork payload exceeded the upload limit. Please try again.");
       }
 
-      const headers = { "Content-Type": "application/json" };
-      const bearer = readOptionalSupabaseAccessToken();
-      if (bearer) headers.Authorization = `Bearer ${bearer}`;
-
-      const res = await fetch("/api/prints?action=checkout", {
+      let res = await fetch("/api/prints?action=checkout", {
         method: "POST",
         headers,
         body: serialized,
       });
+      if (!res.ok && memberCoupon && (res.status === 400 || res.status === 401 || res.status === 403)) {
+        const retryPayload = { ...payload };
+        delete retryPayload.coupon;
+        res = await fetch("/api/prints?action=checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(retryPayload),
+        });
+      }
       const json = await res.json().catch(() => ({}));
       if (!res.ok || (!json.clientSecret && !json.url)) {
         throw new Error(

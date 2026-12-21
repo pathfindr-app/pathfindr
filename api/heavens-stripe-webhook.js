@@ -143,7 +143,7 @@ async function userHasSeparateLifetimeFolio(hDb, userId) {
 function createHeavensStripeWebhookHandler(deps = {}) {
   const env = deps.env || process.env;
   const resolveHeavensDb = deps.getHeavensDb || (() => getDefaultHeavensDb(env));
-  const resolveWebhookSecret = deps.getWebhookSecret || (() => env.HEAVENS_STRIPE_WEBHOOK_SECRET || env.STRIPE_HEAVENS_WEBHOOK_SECRET || '');
+  const resolveWebhookSecret = deps.getWebhookSecret || (() => String(env.HEAVENS_STRIPE_WEBHOOK_SECRET || env.STRIPE_HEAVENS_WEBHOOK_SECRET || '').trim());
   const nowSecFn = deps.nowSec || (() => Math.floor(Date.now() / 1000));
 
   return async function heavensStripeWebhookHandler(req, res) {

@@ -191,14 +191,20 @@ function createHeavensCheckoutHandler(deps = {}) {
       return reply(400, { ok: false, error: 'Request body must be a JSON object.' });
     }
 
-    const productKey = String(body.productKey || '').trim();
-    const spec = HEAVENS_DIGITAL_PRODUCTS[productKey];
-    if (!spec) {
-      return reply(400, {
-        ok: false,
-        code: 'INVALID_PRODUCT',
-        error: 'Choose a valid Map of the Heavens digital tier (heavens_full_folio, heavens_daily_oracle_monthly, or heavens_daily_oracle_annual).',
-      });
+    const action = String(body.action || 'create').trim().toLowerCase();
+    const isVerifyAction = action === 'verify';
+
+    let spec = null;
+    if (!isVerifyAction) {
+      const productKey = String(body.productKey || '').trim();
+      spec = HEAVENS_DIGITAL_PRODUCTS[productKey];
+      if (!spec) {
+        return reply(400, {
+          ok: false,
+          code: 'INVALID_PRODUCT',
+          error: 'Choose a valid Map of the Heavens digital tier (heavens_full_folio, heavens_daily_oracle_monthly, or heavens_daily_oracle_annual).',
+        });
+      }
     }
 
     const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
@@ -230,6 +236,103 @@ function createHeavensCheckoutHandler(deps = {}) {
         });
       }
       const user = userData.user;
+
+      if (isVerifyAction) {
+        const sessionId = String(body.sessionId || '').trim();
+        if (!/^cs_[A-Za-z0-9_]{6,200}$/.test(sessionId)) {
+          return reply(400, {
+            ok: false,
+            code: 'INVALID_SESSION_ID',
+            error: 'Provide a valid Stripe Checkout session ID.',
+          });
+        }
+        const session = await stripe.checkout.sessions.retrieve(sessionId);
+        if (!session || session.metadata?.product_type !== 'heavens_digital') {
+          return reply(404, {
+            ok: false,
+            code: 'SESSION_NOT_FOUND',
+            error: 'Checkout session not found for Map of the Heavens.',
+          });
+        }
+        const sessionUserId = session.metadata?.heavens_user_id || session.client_reference_id || null;
+        const sessionEmail = String(session.customer_details?.email || session.customer_email || '').trim().toLowerCase();
+        const userEmail = String(user.email || '').trim().toLowerCase();
+        const ownsSession = Boolean(
+          (sessionUserId && sessionUserId === user.id) ||
+          (!sessionUserId && sessionEmail && userEmail && sessionEmail === userEmail)
+        );
+        if (!ownsSession) {
+          return reply(403, {
+            ok: false,
+            code: 'SESSION_MISMATCH',
+            error: 'This checkout session belongs to a different account.',
+          });
+        }
+        if (!['paid', 'no_payment_required'].includes(session.payment_status)) {
+          return reply(200, {
+            ok: true,
+            verified: false,
+            unlocked: false,
+            sessionId: session.id,
+            paymentStatus: session.payment_status || 'unpaid',
+          });
+        }
+
+        const productKey = String(session.metadata?.heavens_product_key || 'heavens_full_folio').trim();
+        const isOracleSub =
+          productKey === 'heavens_daily_oracle_monthly' ||
+          productKey === 'heavens_daily_oracle_annual' ||
+          session.mode === 'subscription';
+        const customerId = typeof session.customer === 'string' ? session.customer : (session.customer?.id || null);
+        const subscriptionId = typeof session.subscription === 'string' ? session.subscription : (session.subscription?.id || null);
+        const nowIso = new Date().toISOString();
+        const expiresAt = isOracleSub
+          ? new Date(Date.now() + (productKey.includes('annual') ? 367 : 32) * 86400 * 1000).toISOString()
+          : null;
+
+        const txRow = {
+          user_id: user.id,
+          email: sessionEmail || userEmail || null,
+          stripe_customer_id: customerId,
+          stripe_session_id: session.id,
+          stripe_subscription_id: subscriptionId,
+          amount: Number.isFinite(Number(session.amount_total)) ? Number(session.amount_total) : null,
+          currency: String(session.currency || 'usd').toLowerCase(),
+          status: 'completed',
+          product_id: productKey,
+          metadata: {
+            source: 'checkout_return_verify',
+            mode: session.mode || (isOracleSub ? 'subscription' : 'payment'),
+            ...(expiresAt ? { expires_at: expiresAt } : {}),
+            ...(isOracleSub ? {} : { unlocks_full_folio: 'true' }),
+          },
+        };
+        const txRes = await hDb.from('transactions').upsert(txRow, { onConflict: 'stripe_session_id' });
+        if (txRes?.error) {
+          throw new Error(`Failed to record verified transaction: ${txRes.error.message}`);
+        }
+        const userUpdate = {
+          has_purchased: true,
+          purchase_date: nowIso,
+          heavens_full_folio: true,
+          ...(customerId ? { stripe_customer_id: customerId } : {}),
+          ...(expiresAt ? { heavens_daily_oracle_expires_at: expiresAt } : {}),
+        };
+        const userRes = await hDb.from('users').update(userUpdate).eq('id', user.id);
+        if (userRes?.error) {
+          throw new Error(`Failed to activate verified entitlement: ${userRes.error.message}`);
+        }
+
+        return reply(200, {
+          ok: true,
+          verified: true,
+          unlocked: true,
+          tier: isOracleSub ? 'daily_oracle' : 'full_folio',
+          productId: productKey,
+          sessionId: session.id,
+          expiresAt,
+        });
+      }
 
       const { data: profile } = await hDb
         .from('users')

@@ -333,3 +333,106 @@ test('P0-2: payments.js routes Heavens web digital SKUs to /api/heavens-checkout
   assert.equal(JSON.parse(calledOpts.body).productKey, 'heavens_daily_oracle_monthly');
   assert.equal(env.window.location.href, 'https://checkout.stripe.com/c/pay/cs_heavens_sub_1');
 });
+
+test('POST /api/heavens-checkout action=verify verifies paid session, unlocks user idempotently, and blocks mismatched/unpaid sessions', async () => {
+  const uid = '33333333-3333-4333-8333-333333333333';
+  const otherUid = '44444444-4444-4444-8444-444444444444';
+  const { db: fakeDb, users, transactions } = createMockHeavensDb([
+    { id: uid, email: 'buyer@pathfindr.test', _token: `valid:${uid}`, has_purchased: false, heavens_full_folio: false },
+  ]);
+  const sessions = {
+    cs_live_paid_verify_1: {
+      id: 'cs_live_paid_verify_1',
+      mode: 'payment',
+      payment_status: 'paid',
+      amount_total: 300,
+      currency: 'usd',
+      customer: 'cus_verify_1',
+      client_reference_id: uid,
+      customer_details: { email: 'buyer@pathfindr.test' },
+      metadata: {
+        product_type: 'heavens_digital',
+        heavens_product_key: 'heavens_full_folio',
+        heavens_user_id: uid,
+      },
+    },
+    cs_live_unpaid_verify_2: {
+      id: 'cs_live_unpaid_verify_2',
+      mode: 'payment',
+      payment_status: 'unpaid',
+      amount_total: 300,
+      currency: 'usd',
+      client_reference_id: uid,
+      metadata: {
+        product_type: 'heavens_digital',
+        heavens_product_key: 'heavens_full_folio',
+        heavens_user_id: uid,
+      },
+    },
+    cs_live_other_user_3: {
+      id: 'cs_live_other_user_3',
+      mode: 'payment',
+      payment_status: 'paid',
+      amount_total: 300,
+      currency: 'usd',
+      client_reference_id: otherUid,
+      metadata: {
+        product_type: 'heavens_digital',
+        heavens_product_key: 'heavens_full_folio',
+        heavens_user_id: otherUid,
+      },
+    },
+  };
+  const fakeStripe = {
+    checkout: {
+      sessions: {
+        create: async () => ({ id: 'cs_unused', url: 'https://checkout.stripe.com/unused' }),
+        retrieve: async (id) => sessions[id] || null,
+      },
+    },
+  };
+
+  const handler = createHeavensCheckoutHandler({
+    env: { PRINTS_ORIGIN: 'https://www.pathfindr.world' },
+    getHeavensDb: () => fakeDb,
+    getStripe: () => fakeStripe,
+  });
+
+  // 1. Unpaid session does NOT unlock
+  const unpaidRes = makeRes();
+  await handler({
+    method: 'POST',
+    headers: { origin: 'https://www.pathfindr.world', authorization: `Bearer valid:${uid}` },
+    body: { action: 'verify', sessionId: 'cs_live_unpaid_verify_2' },
+  }, unpaidRes);
+  assert.equal(unpaidRes.statusCode, 200);
+  assert.equal(unpaidRes.json().unlocked, false);
+  assert.equal(users.get(uid).heavens_full_folio, false);
+
+  // 2. Session owned by another user is rejected (403)
+  const otherRes = makeRes();
+  await handler({
+    method: 'POST',
+    headers: { origin: 'https://www.pathfindr.world', authorization: `Bearer valid:${uid}` },
+    body: { action: 'verify', sessionId: 'cs_live_other_user_3' },
+  }, otherRes);
+  assert.equal(otherRes.statusCode, 403);
+  assert.equal(users.get(uid).heavens_full_folio, false);
+
+  // 3. Paid session owned by user unlocks immediately and records transaction idempotently
+  const paidRes = makeRes();
+  await handler({
+    method: 'POST',
+    headers: { origin: 'https://www.pathfindr.world', authorization: `Bearer valid:${uid}` },
+    body: { action: 'verify', sessionId: 'cs_live_paid_verify_1' },
+  }, paidRes);
+  assert.equal(paidRes.statusCode, 200);
+  const paidBody = paidRes.json();
+  assert.equal(paidBody.verified, true);
+  assert.equal(paidBody.unlocked, true);
+  assert.equal(paidBody.tier, 'full_folio');
+  assert.equal(users.get(uid).heavens_full_folio, true);
+  assert.equal(users.get(uid).has_purchased, true);
+  assert.equal(users.get(uid).stripe_customer_id, 'cus_verify_1');
+  assert.equal(transactions.get('cs_live_paid_verify_1').status, 'completed');
+});
