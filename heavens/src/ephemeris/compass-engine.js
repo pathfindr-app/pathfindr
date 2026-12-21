@@ -408,10 +408,102 @@ function getPreparedIauBoundaries(catalogs) {
   return prepared;
 }
 
+const IAU_NUDGE_EPS = 1e-7;
+const IAU_NUDGE_ANGLES = Object.freeze([
+  0.37,
+  0.37 + Math.PI * 0.25,
+  0.37 + Math.PI * 0.5,
+  0.37 + Math.PI * 0.75,
+  0.37 + Math.PI,
+  0.37 + Math.PI * 1.25,
+  0.37 + Math.PI * 1.5,
+  0.37 + Math.PI * 1.75,
+]);
+
+function computeSphericalWinding(P, pts) {
+  const n = pts.length;
+  let winding = 0.0;
+  for (let j = 0; j < n; j++) {
+    const A = pts[j];
+    const B = pts[(j + 1) % n];
+    const pa = P[0] * A[0] + P[1] * A[1] + P[2] * A[2];
+    const pb = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
+    const ab = A[0] * B[0] + A[1] * B[1] + A[2] * B[2];
+    const cx = A[1] * B[2] - A[2] * B[1];
+    const cy = A[2] * B[0] - A[0] * B[2];
+    const cz = A[0] * B[1] - A[1] * B[0];
+    const det = P[0] * cx + P[1] * cy + P[2] * cz;
+    const denom = ab - pa * pb;
+    winding += Math.atan2(det, denom);
+  }
+  return winding;
+}
+
+function maxCosToPolygonBoundary(P, pts) {
+  let bestCos = -1.0;
+  const n = pts.length;
+  for (let j = 0; j < n; j++) {
+    const A = pts[j];
+    const B = pts[(j + 1) % n];
+    const pa = P[0] * A[0] + P[1] * A[1] + P[2] * A[2];
+    const pb = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
+    let edgeCos = pa > pb ? pa : pb;
+
+    const nx = A[1] * B[2] - A[2] * B[1];
+    const ny = A[2] * B[0] - A[0] * B[2];
+    const nz = A[0] * B[1] - A[1] * B[0];
+    const nLen = Math.hypot(nx, ny, nz);
+    if (nLen > 1e-12) {
+      const hx = nx / nLen;
+      const hy = ny / nLen;
+      const hz = nz / nLen;
+      const pn = P[0] * hx + P[1] * hy + P[2] * hz;
+      const qx = P[0] - pn * hx;
+      const qy = P[1] - pn * hy;
+      const qz = P[2] - pn * hz;
+      const qLen = Math.hypot(qx, qy, qz);
+      if (qLen > 1e-12) {
+        const s1 =
+          (A[1] * qz - A[2] * qy) * hx +
+          (A[2] * qx - A[0] * qz) * hy +
+          (A[0] * qy - A[1] * qx) * hz;
+        const s2 =
+          (qy * B[2] - qz * B[1]) * hx +
+          (qz * B[0] - qx * B[2]) * hy +
+          (qx * B[1] - qy * B[0]) * hz;
+        if (s1 >= 0.0 && s2 >= 0.0 && qLen > edgeCos) {
+          edgeCos = qLen;
+        }
+      }
+    }
+
+    if (edgeCos > bestCos) bestCos = edgeCos;
+  }
+  return clamp(bestCos, -1.0, 1.0);
+}
+
+function buildIauConstellationHit(poly, catalogs) {
+  const meta =
+    catalogs?.constellationByEntity?.get?.(poly.conEntityIdx) ||
+    (Array.isArray(catalogs?.meta?.constellations)
+      ? catalogs.meta.constellations.find((c) => c && c.entityIndex === poly.conEntityIdx)
+      : null);
+  return {
+    entityIndex: poly.conEntityIdx,
+    iauCode: meta?.iauCode || poly.iauCode || null,
+    name: meta?.name || poly.iauCode || null,
+  };
+}
+
 /**
  * Exact spherical point-in-polygon IAU constellation boundary lookup over
  * `sky_meta.json.boundaries` (89 closed J2000 polygons covering all 88 IAU regions,
  * including both Serpens Caput & Serpens Cauda).
+ *
+ * Includes deterministic tangent-plane micro-nudge and nearest-boundary tie-breaker
+ * fallbacks so points landing directly on exact polygon vertices or great-circle
+ * edges resolve cleanly to a valid adjacent IAU constellation while invalid vectors
+ * strictly return `null` (Law 2).
  *
  * Returns `{ entityIndex, iauCode, name }` or `null`.
  */
@@ -419,44 +511,68 @@ export function findIauConstellationForJ2000Vec(vec, catalogs) {
   const P = normalizeUnitVec3(vec);
   if (!P) return null;
   const polys = getPreparedIauBoundaries(catalogs);
-  if (!polys) return null;
+  if (!polys || polys.length === 0) return null;
 
+  const candidates = [];
   for (let i = 0; i < polys.length; i++) {
     const poly = polys[i];
     const dCenter = P[0] * poly.center[0] + P[1] * poly.center[1] + P[2] * poly.center[2];
     if (dCenter < poly.cosBound) continue;
+    candidates.push(poly);
 
-    const pts = poly.pts;
-    const n = pts.length;
-    let winding = 0.0;
-    for (let j = 0; j < n; j++) {
-      const A = pts[j];
-      const B = pts[(j + 1) % n];
-      const pa = P[0] * A[0] + P[1] * A[1] + P[2] * A[2];
-      const pb = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
-      const ab = A[0] * B[0] + A[1] * B[1] + A[2] * B[2];
-      const cx = A[1] * B[2] - A[2] * B[1];
-      const cy = A[2] * B[0] - A[0] * B[2];
-      const cz = A[0] * B[1] - A[1] * B[0];
-      const det = P[0] * cx + P[1] * cy + P[2] * cz;
-      const denom = ab - pa * pb;
-      winding += Math.atan2(det, denom);
-    }
-
-    if (Math.abs(winding) > Math.PI) {
-      const meta =
-        catalogs?.constellationByEntity?.get?.(poly.conEntityIdx) ||
-        (Array.isArray(catalogs?.meta?.constellations)
-          ? catalogs.meta.constellations.find((c) => c && c.entityIndex === poly.conEntityIdx)
-          : null);
-      return {
-        entityIndex: poly.conEntityIdx,
-        iauCode: meta?.iauCode || poly.iauCode || null,
-        name: meta?.name || poly.iauCode || null,
-      };
+    if (Math.abs(computeSphericalWinding(P, poly.pts)) > Math.PI) {
+      return buildIauConstellationHit(poly, catalogs);
     }
   }
-  return null;
+
+  // Exact vertex / boundary-edge fallback 1: deterministic 1e-7 rad tangent micro-nudges
+  // shifted off cardinal RA/Dec axes so boundary points step cleanly into an adjacent polygon.
+  const searchList = candidates.length > 0 ? candidates : polys;
+  const rx = Math.abs(P[2]) < 0.9 ? 0.0 : 1.0;
+  const ry = 0.0;
+  const rz = Math.abs(P[2]) < 0.9 ? 1.0 : 0.0;
+  const t1 = normalizeUnitVec3([
+    ry * P[2] - rz * P[1],
+    rz * P[0] - rx * P[2],
+    rx * P[1] - ry * P[0],
+  ]);
+  if (t1) {
+    const t2 = [
+      P[1] * t1[2] - P[2] * t1[1],
+      P[2] * t1[0] - P[0] * t1[2],
+      P[0] * t1[1] - P[1] * t1[0],
+    ];
+    for (let k = 0; k < IAU_NUDGE_ANGLES.length; k++) {
+      const ang = IAU_NUDGE_ANGLES[k];
+      const ca = Math.cos(ang) * IAU_NUDGE_EPS;
+      const sa = Math.sin(ang) * IAU_NUDGE_EPS;
+      const pNudge = normalizeUnitVec3([
+        P[0] + ca * t1[0] + sa * t2[0],
+        P[1] + ca * t1[1] + sa * t2[1],
+        P[2] + ca * t1[2] + sa * t2[2],
+      ]);
+      if (!pNudge) continue;
+      for (let i = 0; i < searchList.length; i++) {
+        const poly = searchList[i];
+        if (Math.abs(computeSphericalWinding(pNudge, poly.pts)) > Math.PI) {
+          return buildIauConstellationHit(poly, catalogs);
+        }
+      }
+    }
+  }
+
+  // Exact vertex / boundary-edge fallback 2: deterministic nearest boundary edge/vertex tie-breaker
+  let bestPoly = null;
+  let bestCos = -2.0;
+  for (let i = 0; i < searchList.length; i++) {
+    const poly = searchList[i];
+    const edgeCos = maxCosToPolygonBoundary(P, poly.pts);
+    if (edgeCos > bestCos) {
+      bestCos = edgeCos;
+      bestPoly = poly;
+    }
+  }
+  return bestPoly ? buildIauConstellationHit(bestPoly, catalogs) : null;
 }
 
 // =============================================================================

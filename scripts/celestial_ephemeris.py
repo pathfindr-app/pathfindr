@@ -165,9 +165,30 @@ def compute_delta_t_sec(jd_utc: float) -> float:
     if y < 2005.0:
         t = y - 2000.0
         return 63.86 + 0.3345 * t - 0.060374 * t**2 + 0.0017275 * t**3 + 0.000651814 * t**4 + 0.00002373599 * t**5
+    if y < 2027.0:
+        # Observed IERS Bulletin A/C plateau (~69.20s across 2020-2026), synced 1:1 with ephemeris.js
+        iers_nodes = (
+            (2005.0, 64.69),
+            (2010.0, 66.07),
+            (2015.0, 67.64),
+            (2017.0, 68.59),
+            (2020.0, 69.36),
+            (2022.0, 69.23),
+            (2024.0, 69.18),
+            (2025.0, 69.20),
+            (2027.0, 69.20),
+        )
+        for i in range(len(iers_nodes) - 1):
+            y0, dt0 = iers_nodes[i]
+            y1, dt1 = iers_nodes[i + 1]
+            if y <= y1:
+                f = (y - y0) / (y1 - y0)
+                return dt0 + f * (dt1 - dt0)
+        return 69.20
     if y < 2050.0:
-        t = y - 2000.0
-        return 62.92 + 0.32217 * t + 0.005589 * t**2
+        # Smooth bridge from IERS 2027 (69.20s) to Espenak & Meeus 2050 (93.00s)
+        t = y - 2027.0
+        return 69.20 + 0.32217 * t + 0.030985 * t**2
     if y < 2150.0:
         u = (y - 1820.0) / 100.0
         return -20.0 + 32.0 * u * u - 0.5628 * (2150.0 - y)
@@ -659,11 +680,18 @@ def compute_solar_system(time_state: Dict[str, Any], lat_deg: float) -> List[Dic
 
     xe, ye, ze = _heliocentric_ecliptic_xyz("Earth", t_c)
 
-    # Sun (geocentric = -Earth; apparent ecliptic longitude via Meeus Ch. 25 SSOT)
-    xs, ys, zs = -xe, -ye, -ze
+    # Sun: derive apparent equatorial (ra_deg, dec_deg) directly from the exact same
+    # apparent solar ecliptic longitude + true obliquity (Meeus Eq. 25.8) so zero frame split occurs!
     sun_ecl_lon_date = compute_sun_apparent_ecl_lon_deg(jd_tt)
-    sun_ra_j2000, sun_dec_j2000, sun_dist = _ecliptic_j2000_to_eq_j2000(xs, ys, zs)
-    sun_ra, sun_dec = precess_j2000_to_date(sun_ra_j2000, sun_dec_j2000, jd_utc)
+    omega_rad = math.radians(125.04 - 1934.136 * t_c)
+    sun_true_eps_rad = math.radians(mean_obliquity_deg(jd_tt) + 0.00256 * math.cos(omega_rad))
+    sun_lam_rad = math.radians(sun_ecl_lon_date)
+    sun_ra = math.degrees(
+        math.atan2(math.sin(sun_lam_rad) * math.cos(sun_true_eps_rad), math.cos(sun_lam_rad))
+    ) % 360.0
+    sun_dec = math.degrees(
+        math.asin(max(-1.0, min(1.0, math.sin(sun_true_eps_rad) * math.sin(sun_lam_rad))))
+    )
     sun_alt, sun_az = ra_dec_to_alt_az(sun_ra, sun_dec, lst_deg, lat_deg)
     sun_u, sun_v, sun_r = alt_az_to_disc(sun_alt, sun_az)
 

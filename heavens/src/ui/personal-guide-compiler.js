@@ -44,6 +44,7 @@ import {
 } from "../ephemeris/compass-engine.js";
 import {
   computeBodyEclipticLonDeg,
+  computeDeltaTSec,
   computeSolarSystem,
   computeTimeState,
   dateToJdUtc,
@@ -142,11 +143,16 @@ const _moonTableCache = new Map();
 // ---------------------------------------------------------------------------
 
 function mod360(deg) {
-  return strictMod360(deg) ?? 0;
+  return strictMod360(deg);
 }
 
 function shortestArcDeg(a, b) {
-  return computeEclipticDeltaDeg(a, b) ?? 180;
+  return computeEclipticDeltaDeg(a, b);
+}
+
+function deltaTDaysAt(jdUtc) {
+  const sec = toFiniteNumberOrNull(computeDeltaTSec(jdUtc));
+  return (sec !== null ? sec : 69.2) / 86400.0;
 }
 
 function normalizeIsoDateStr(dateInput) {
@@ -295,8 +301,9 @@ function resolveBirthProfile(birthProfile, natalChart) {
     dateStr: normalizeIsoDateStr(src.dateStr || "2000-01-01"),
     timeStr: timeUnknown ? "12:00:00" : String(src.timeStr),
     tzOffsetStr: String(src.tzOffsetStr || "+00:00"),
-    latDeg: toFiniteNumberOrNull(src.latDeg) ?? 0,
-    lonDeg: toFiniteNumberOrNull(src.lonDeg) ?? 0,
+    latDeg: toFiniteNumberOrNull(src.latDeg),
+    lonDeg: toFiniteNumberOrNull(src.lonDeg),
+    ianaTz: src.ianaTz || null,
     label: String(src.label || src.locationName || "").trim(),
     timeUnknown,
   };
@@ -354,7 +361,7 @@ function computeMoonLonDeg(jdUtc) {
   const ts = computeTimeState({ jdUtc, lonDeg: 0 });
   const bodies = computeSolarSystem(ts, 0);
   const moon = bodies.find((b) => b.name === "Moon");
-  return moon && Number.isFinite(moon.eclLonDeg) ? moon.eclLonDeg : 0;
+  return toFiniteNumberOrNull(moon?.eclLonDeg);
 }
 
 // ---------------------------------------------------------------------------
@@ -424,7 +431,8 @@ export function findPersonalShowcaseTransits({
     for (const tb of transitBodies) {
       const arr = new Float64Array(sampleDays.length);
       for (let i = 0; i < sampleDays.length; i++) {
-        arr[i] = computeBodyEclipticLonDeg(tb.name, startJdUtc + sampleDays[i] + 69.2 / 86400.0);
+        const sampleJd = startJdUtc + sampleDays[i];
+        arr[i] = computeBodyEclipticLonDeg(tb.name, sampleJd + deltaTDaysAt(sampleJd));
       }
       lonGrid.set(tb.name, arr);
     }
@@ -444,7 +452,9 @@ export function findPersonalShowcaseTransits({
         let bestCoarseIdx = -1;
         let bestCoarseOrb = 999;
         for (let i = 0; i < sampleDays.length; i++) {
-          const orb = Math.abs(shortestArcDeg(lons[i], nt.lon) - asp.angleDeg);
+          const arc = shortestArcDeg(lons[i], nt.lon);
+          if (arc === null) continue;
+          const orb = Math.abs(arc - asp.angleDeg);
           if (orb < bestCoarseOrb) {
             bestCoarseOrb = orb;
             bestCoarseIdx = i;
@@ -471,8 +481,10 @@ export function findPersonalShowcaseTransits({
         for (const k of [-2, -1, 1, 2]) {
           const candJd = centerJd + k * stepDays;
           if (candJd <= startJdUtc + 0.5) continue;
-          const candLon = computeBodyEclipticLonDeg(cand.tb.name, candJd + 69.2 / 86400.0);
-          const candOrb = Math.abs(shortestArcDeg(candLon, cand.nt.lon) - asp.angleDeg);
+          const candLon = computeBodyEclipticLonDeg(cand.tb.name, candJd + deltaTDaysAt(candJd));
+          const candArc = shortestArcDeg(candLon, cand.nt.lon);
+          if (candArc === null) continue;
+          const candOrb = Math.abs(candArc - asp.angleDeg);
           if (candOrb < refOrb) {
             refOrb = candOrb;
             refJd = candJd;
@@ -518,7 +530,7 @@ export function findPersonalShowcaseTransits({
   if (!moonTable) {
     moonTable = new Float64Array(28);
     for (let d = 0; d < 28; d++) {
-      moonTable[d] = computeMoonLonDeg(startJdUtc + d + 1);
+      moonTable[d] = computeMoonLonDeg(startJdUtc + d + 1) ?? Number.NaN;
     }
     if (_moonTableCache.size > 8) _moonTableCache.clear();
     _moonTableCache.set(baseDateStr, moonTable);
@@ -529,6 +541,7 @@ export function findPersonalShowcaseTransits({
     const jdUtc = startJdUtc + d + 1;
     const moonLon = moonTable[d];
     const orb = shortestArcDeg(moonLon, natalMoonLon);
+    if (orb === null) continue;
     if (!bestMoon || orb < bestMoon.orbDeg) {
       const z = eclipticLonToZodiac(moonLon);
       const iso = jdUtcToIsoTimestamp(jdUtc);
@@ -559,7 +572,7 @@ export function findPersonalShowcaseTransits({
         if (candJd <= startJdUtc + 0.1) continue;
         const candLon = computeMoonLonDeg(candJd);
         const candOrb = shortestArcDeg(candLon, natalMoonLon);
-        if (candOrb < bestMoon.orbDeg) {
+        if (candOrb !== null && candOrb < bestMoon.orbDeg) {
           const z = eclipticLonToZodiac(candLon);
           const iso = jdUtcToIsoTimestamp(candJd);
           bestMoon = {
@@ -591,9 +604,10 @@ export function findPersonalShowcaseTransits({
 
   const rxJd = chosenRx?.jdUtc ? Math.max(startJdUtc + 1, toFiniteNumberOrNull(chosenRx.jdUtc) ?? (startJdUtc + 21)) : startJdUtc + 21;
   const rxBody = chosenRx?.planet && CONSENSUS_BODIES[chosenRx.planet] ? chosenRx.planet : "Jupiter";
-  const rxLon = computeBodyEclipticLonDeg(rxBody, rxJd + 69.2 / 86400.0);
+  const rxLon = computeBodyEclipticLonDeg(rxBody, rxJd + deltaTDaysAt(rxJd));
   const rxZod = eclipticLonToZodiac(rxLon);
   const rxIso = jdUtcToIsoTimestamp(rxJd);
+  const rxRisingIdx = !timeUnknown ? toFiniteNumberOrNull(natalChart.risingSign?.index) : null;
 
   const retrogradeEvent = {
     hasStation: Boolean(chosenRx && (chosenRx.type === "station_retrograde" || chosenRx.type === "station_direct")),
@@ -608,7 +622,7 @@ export function findPersonalShowcaseTransits({
     isoDate: rxIso.slice(0, 10),
     dateUpper: formatDateUpper(rxIso.slice(0, 10)),
     dateSpoken: formatDateSpoken(rxIso.slice(0, 10)),
-    house: timeUnknown ? null : (((rxZod.index - (natalChart.risingSign?.index ?? 0) + 12) % 12) + 1),
+    house: rxRisingIdx !== null ? (((rxZod.index - rxRisingIdx + 12) % 12) + 1) : null,
   };
 
   return {
@@ -636,6 +650,7 @@ function makeRealDateObj(transit, owner) {
     aspectAngle: transit.angleDeg,
     aspectName: transit.aspectName,
     orbDeg: safeOrb,
+    isExactPeak: true,
     accent: transit.aspectMeta?.accent || "gold",
     chartOwnerLabel: owner.ownerHeader,
     headline: `${transit.dateUpper} · ${transit.transitPlanet.toUpperCase()} ${aspSym} ${transit.natalBodyName.toUpperCase()}`,
@@ -668,6 +683,12 @@ export function buildPersonalizedChartAndAppTour({
     ? providedChart
     : computeBirthChart(prof, catalogs);
   const dateBucket = normalizeIsoDateStr(nowDateStr);
+  const obsInput =
+    typeof nowDateStr === "string" && nowDateStr.includes("T")
+      ? nowDateStr.trim()
+      : (nowDateStr instanceof Date && Number.isFinite(nowDateStr.getTime())
+          ? nowDateStr.toISOString()
+          : dateBucket);
   const monthBucket = dateBucket.slice(0, 7); // Monthly cache bucket for evergreen chapters
   const todayUpper = formatDateUpper(dateBucket);
   const todaySpoken = formatDateSpoken(dateBucket);
@@ -680,17 +701,17 @@ export function buildPersonalizedChartAndAppTour({
   const obsLat = toFiniteNumberOrNull(observerLocation?.latDeg) ?? prof.latDeg;
   const obsLon = toFiniteNumberOrNull(observerLocation?.lonDeg) ?? prof.lonDeg;
   const obsIanaTz = observerLocation?.ianaTz || prof.ianaTz || null;
-  const nowTimeStr = typeof nowDateStr === "string" && nowDateStr.includes("T")
-    ? nowDateStr.trim().slice(11, 19)
+  const nowTimeStr = typeof obsInput === "string" && obsInput.includes("T")
+    ? obsInput.slice(11, 19)
     : "12:00:00";
-  const resolvedObsTz = resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, nowTimeStr);
+  const resolvedObsTz = obsLon !== null ? resolveTimezoneForDate(obsIanaTz, dateBucket, obsLon, nowTimeStr) : null;
   const obsTzOffsetStr = resolvedObsTz?.tzOffsetStr || observerLocation?.tzOffsetStr || prof.tzOffsetStr;
   const isSouthHemi = (toFiniteNumberOrNull(obsLat) ?? 0) < 0;
 
   // Code-First: compile single verified 5-Tier Truth Snapshot ONCE per tour compilation
   const truthSnapshot = computeVerifiedTruthSnapshot({
     birthProfile: prof,
-    observationDate: dateBucket,
+    observationDate: obsInput,
     latDeg: obsLat,
     lonDeg: obsLon,
     tzOffsetStr: obsTzOffsetStr,
@@ -846,6 +867,10 @@ export function buildPersonalizedChartAndAppTour({
       )
     : { ...(natalChart.elementTally || { Fire: 3, Earth: 3, Air: 3, Water: 3 }) };
 
+  const round3 = (v) => {
+    const n = toFiniteNumberOrNull(v);
+    return n !== null ? Number(n.toFixed(3)) : null;
+  };
   const rankedElements = ["Fire", "Earth", "Air", "Water"]
     .map((el) => {
       const elPlacements = placements
@@ -853,8 +878,8 @@ export function buildPersonalizedChartAndAppTour({
         .map((p) => ({
           name: p.name,
           sign: p.sign,
-          lonDeg: toFiniteNumberOrNull(p.eclLonDeg),
-          degInSign: toFiniteNumberOrNull(p.degInSign),
+          lonDeg: round3(p.eclLonDeg),
+          degInSign: round3(p.degInSign),
           house: effectiveTimeUnknown ? null : toFiniteNumberOrNull(p.house),
         }));
       // Include Rising & Midheaven (when birth time is known) so narration list & count match honestTally 100%!
@@ -862,8 +887,8 @@ export function buildPersonalizedChartAndAppTour({
         elPlacements.push({
           name: "Rising",
           sign: natalChart.risingSign.name,
-          lonDeg: toFiniteNumberOrNull(natalChart.risingSign.eclLonDeg),
-          degInSign: toFiniteNumberOrNull(natalChart.risingSign.degInSign),
+          lonDeg: round3(natalChart.risingSign.eclLonDeg),
+          degInSign: round3(natalChart.risingSign.degInSign),
           house: 1,
         });
       }
@@ -871,8 +896,8 @@ export function buildPersonalizedChartAndAppTour({
         elPlacements.push({
           name: "MC",
           sign: natalChart.mcSign.name,
-          lonDeg: toFiniteNumberOrNull(natalChart.mcSign.eclLonDeg),
-          degInSign: toFiniteNumberOrNull(natalChart.mcSign.degInSign),
+          lonDeg: round3(natalChart.mcSign.eclLonDeg),
+          degInSign: round3(natalChart.mcSign.degInSign),
           house: 10,
         });
       }
@@ -3536,6 +3561,8 @@ export function buildPersonalizedChartAndAppTour({
       aspectName: t.aspectName || (t.isRetrograde ? "Retrograde" : "Direct"),
       angleDeg: toFiniteNumberOrNull(t.angleDeg),
       orbDeg: toFiniteNumberOrNull(t.orbDeg),
+      isExactPeak: Boolean(t.natalBodyName),
+      isStationEvent: !t.natalBodyName,
     }));
 
   const chartFacts = {

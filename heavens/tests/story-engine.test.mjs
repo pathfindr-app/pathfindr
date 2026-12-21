@@ -51,7 +51,7 @@ test("StoryEngine Registry: supports modular episode templates (intro_astrology_
   assert.equal(smoke.displayName, "TestUser");
 });
 
-test("Astronomical Cusp Detector: accurately detects real cusps on Elena (Mars 0° Pisces), Rowan (MC 29° Leo), & Kenji (Jupiter 0° Pisces, Neptune 0° Aquarius)", () => {
+test("Astronomical Cusp Detector: accurately detects real cusps on Elena (Mars 0° Pisces), Rowan (MC 29° Leo), & Kenji (Jupiter 29°55' Aquarius -> Pisces cusp, Neptune 0° Aquarius)", () => {
   const elenaChart = computeBirthChart(SHOWCASE_PERSONAS.elena);
   const elenaCusps = detectChartCusps(elenaChart, { thresholdDeg: 1.5 });
   assert.ok(elenaCusps.some((c) => c.body === "Mars" && c.sign === "Pisces" && c.neighborSign === "Aquarius"));
@@ -60,9 +60,11 @@ test("Astronomical Cusp Detector: accurately detects real cusps on Elena (Mars 0
   const rowanCusps = detectChartCusps(rowanChart, { thresholdDeg: 1.5 });
   assert.ok(rowanCusps.some((c) => c.body === "MC" && c.sign === "Leo" && c.neighborSign === "Virgo"));
 
+  // Verified vs NASA JPL DE441 & Swiss Ephemeris DE431: on 1998-02-04 03:00 UTC (12:00 JST),
+  // Jupiter is at 29°55'20" Aquarius (0°05' before its 10:51:45 UTC ingress into Pisces).
   const kenjiChart = computeBirthChart(SHOWCASE_PERSONAS.kenji);
   const kenjiCusps = detectChartCusps(kenjiChart, { thresholdDeg: 1.5, timeUnknown: true });
-  assert.ok(kenjiCusps.some((c) => c.body === "Jupiter" && c.sign === "Pisces"));
+  assert.ok(kenjiCusps.some((c) => c.body === "Jupiter" && c.sign === "Aquarius" && c.neighborSign === "Pisces"));
   assert.ok(kenjiCusps.some((c) => c.body === "Neptune" && c.sign === "Aquarius"));
   assert.equal(kenjiCusps.some((c) => c.isAngle), false, "Noon Chart must NEVER report fabricated Rising/MC cusps");
 });

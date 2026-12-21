@@ -35,6 +35,7 @@ import {
 } from "../data/astro-consensus-matrix.js";
 import {
   computeBodyEclipticLonDeg,
+  computeDeltaTSec,
   computeSolarSystem,
   computeTimeState,
   dateToJdUtc,
@@ -175,11 +176,16 @@ const MONTH_FULL = Object.freeze([
 // ---------------------------------------------------------------------------
 
 function mod360(deg) {
-  return strictMod360(deg) ?? 0;
+  return strictMod360(deg);
 }
 
 function shortestArcDeg(a, b) {
-  return computeEclipticDeltaDeg(a, b) ?? 180;
+  return computeEclipticDeltaDeg(a, b);
+}
+
+function deltaTDaysAt(jdUtc) {
+  const sec = toFiniteNumberOrNull(computeDeltaTSec(jdUtc));
+  return (sec !== null ? sec : 69.2) / 86400.0;
 }
 
 function normalizeIsoDateStr(dateInput) {
@@ -396,8 +402,9 @@ function resolveBirthProfile(birthProfile, natalChart) {
     dateStr: normalizeIsoDateStr(src.dateStr || "2000-01-01"),
     timeStr: timeUnknown ? "12:00:00" : String(src.timeStr),
     tzOffsetStr: String(src.tzOffsetStr || "+00:00"),
-    latDeg: toFiniteNumberOrNull(src.latDeg) ?? 0,
-    lonDeg: toFiniteNumberOrNull(src.lonDeg) ?? 0,
+    latDeg: toFiniteNumberOrNull(src.latDeg),
+    lonDeg: toFiniteNumberOrNull(src.lonDeg),
+    ianaTz: src.ianaTz || null,
     timeUnknown,
   };
 }
@@ -436,12 +443,13 @@ function fnv1a32(str, seed = 0x811c9dc5) {
  */
 export function computeAnonymousChartSignature(birthProfile = {}) {
   const prof = resolveBirthProfile(birthProfile, null);
-  // Quantize to 0.25 deg grid (~28km) and 5-minute time buckets
-  const latBucket = Math.round(prof.latDeg * 4) / 4;
-  const lonBucket = Math.round(prof.lonDeg * 4) / 4;
+  // Quantize to 0.25 deg grid (~28km) and 5-minute time buckets; never coerce null coords to Null Island (0, 0)
+  const hasCoords = prof.latDeg !== null && prof.lonDeg !== null;
+  const latStr = hasCoords ? (Math.round(prof.latDeg * 4) / 4).toFixed(2) : "loc_unknown";
+  const lonStr = hasCoords ? (Math.round(prof.lonDeg * 4) / 4).toFixed(2) : "loc_unknown";
   let timeBucket = "noon_unknown";
   if (!prof.timeUnknown && prof.timeStr) {
-    const parts = String(prof.timeStr).split(":").map((x) => Number(x) || 0);
+    const parts = String(prof.timeStr).split(":").map((x) => toFiniteNumberOrNull(x) ?? 0);
     const totalMin = Math.floor((parts[0] * 60 + parts[1]) / 5) * 5;
     timeBucket = `m${totalMin}`;
   }
@@ -450,8 +458,8 @@ export function computeAnonymousChartSignature(birthProfile = {}) {
     prof.dateStr,
     timeBucket,
     prof.tzOffsetStr,
-    latBucket.toFixed(2),
-    lonBucket.toFixed(2),
+    latStr,
+    lonStr,
     prof.timeUnknown ? "u1" : "u0",
   ].join("|");
 
@@ -468,12 +476,72 @@ function computeMoonEclipticLonDeg(jdUtc) {
   const ts = computeTimeState({ jdUtc, lonDeg: 0 });
   const bodies = computeSolarSystem(ts, 0);
   const moon = bodies.find((b) => b.name === "Moon");
-  return moon && Number.isFinite(moon.eclLonDeg) ? moon.eclLonDeg : 0;
+  return toFiniteNumberOrNull(moon?.eclLonDeg);
+}
+
+function buildLessonChartFacts({ natalChart, timeUnknown, displayName = "", steps = [] }) {
+  const isNoon = Boolean(timeUnknown || natalChart?.timeUnknown || !natalChart?.risingSign);
+  const placements = Array.isArray(natalChart?.placements) ? natalChart.placements : [];
+  const elementTally = isNoon
+    ? placements.reduce(
+        (acc, p) => {
+          if (p?.element && Object.hasOwn(acc, p.element)) acc[p.element] += 1;
+          return acc;
+        },
+        { Fire: 0, Earth: 0, Air: 0, Water: 0 }
+      )
+    : { ...(natalChart?.elementTally || { Fire: 3, Earth: 3, Air: 3, Water: 3 }) };
+  const MAJOR_ASPECT_LOWER = new Set(["conjunction", "sextile", "square", "trine", "opposition"]);
+  const verifiedDates = [];
+  for (const s of steps || []) {
+    for (const b of s?.beats || []) {
+      if (b?.realDate?.iso && b?.realDate?.liveBody) {
+        const aspectName = typeof b.realDate.aspectName === "string" && b.realDate.aspectName.trim()
+          ? b.realDate.aspectName.trim()
+          : null;
+        const aspectLower = aspectName ? aspectName.toLowerCase() : "";
+        const isStationEvent = Boolean(
+          b.realDate.isStationEvent === true ||
+          !aspectName ||
+          !MAJOR_ASPECT_LOWER.has(aspectLower)
+        );
+        const orbDeg = toFiniteNumberOrNull(b.realDate.orbDeg ?? b.sceneDirective?.aspectBeam?.orbDeg);
+        const angleDeg = toFiniteNumberOrNull(b.realDate.aspectAngle ?? b.sceneDirective?.aspectBeam?.angleDeg);
+        verifiedDates.push({
+          isoDate: String(b.realDate.iso).slice(0, 10),
+          transitPlanet: b.realDate.liveBody,
+          natalBodyName: isStationEvent ? null : (b.sceneDirective?.aspectBeam?.toNatalBody || null),
+          aspectName,
+          angleDeg,
+          orbDeg: isStationEvent ? null : orbDeg,
+          isExactPeak: Boolean(b.realDate.isExactPeak === true),
+          isStationEvent,
+        });
+      }
+    }
+  }
+  const sunDegVal = toFiniteNumberOrNull(natalChart?.sunSign?.degInSign);
+  const moonDegVal = toFiniteNumberOrNull(natalChart?.moonSign?.degInSign);
+  const risingDegVal = !isNoon ? toFiniteNumberOrNull(natalChart?.risingSign?.degInSign) : null;
+  return {
+    displayName: String(displayName || "").trim(),
+    sunSign: natalChart?.sunSign?.name || "Aries",
+    sunDeg: sunDegVal !== null ? `${Math.floor(sunDegVal)}\u00b0` : null,
+    sunIauHost: natalChart?.sunSign?.iauHostName || null,
+    moonSign: natalChart?.moonSign?.name || "Taurus",
+    moonDeg: moonDegVal !== null ? `${Math.floor(moonDegVal)}\u00b0` : null,
+    moonIauHost: natalChart?.moonSign?.iauHostName || null,
+    risingSign: isNoon ? null : (natalChart?.risingSign?.name || null),
+    risingDeg: risingDegVal !== null ? `${Math.floor(risingDegVal)}\u00b0` : null,
+    timeUnknown: isNoon,
+    elementTally,
+    verifiedDates,
+  };
 }
 
 function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, truthSnapshot, nowDateStr }) {
   const jdUtc = toFiniteNumberOrNull(truthSnapshot?.observation?.jdUtc) ?? dateToJdUtc(nowDateStr, "18:00:00", "+00:00");
-  const jdTt = toFiniteNumberOrNull(truthSnapshot?.observation?.jdTt) ?? (jdUtc + 69.2 / 86400.0);
+  const jdTt = toFiniteNumberOrNull(truthSnapshot?.observation?.jdTt) ?? (jdUtc + deltaTDaysAt(jdUtc));
   const timeUnknown = Boolean(truthSnapshot?.timeUnknown || natalChart?.timeUnknown || natalChart?.profile?.timeUnknown);
   const hasExplicitBrief = Boolean(dailyBrief && Array.isArray(dailyBrief.highlights));
   const highlights = hasExplicitBrief ? dailyBrief.highlights : [];
@@ -486,7 +554,7 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     const natalEntry = truthSnapshot?.natalByName?.[natalBody] || null;
     const liveLonNow = liveEntry?.tropical?.eclLonDeg ?? null;
     const natalLon = toFiniteNumberOrNull(tr.natalLonDeg) ?? natalEntry?.tropical?.eclLonDeg ?? null;
-    const peakLon = toFiniteNumberOrNull(tr.transitLonDeg) ?? liveLonNow;
+    const peakLon = toFiniteNumberOrNull(tr.peakTransitLonDeg ?? tr.transitLonDeg) ?? liveLonNow;
     const aspectName = tr.aspectName || "Conjunction";
     const compassAsp = COMPASS_ASPECTS.find((a) => a.name.toLowerCase() === String(aspectName).toLowerCase());
     const deltaNow = liveLonNow !== null && natalLon !== null ? computeEclipticDeltaDeg(liveLonNow, natalLon) : null;
@@ -499,8 +567,11 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     const matchedTruth = activeTransits.find(
       (t) => t.liveBody === tr.transitPlanet && t.natalBody === natalBody && t.aspectName === aspectName
     );
-    const chosenTransitLon = inOrbNow && liveLonNow !== null ? liveLonNow : peakLon;
-    const chosenOrb = toFiniteNumberOrNull(tr.currentOrbDeg) ?? toFiniteNumberOrNull(tr.orbDeg) ?? matchedTruth?.orbDeg ?? null;
+    const useLiveEpoch = inOrbNow && liveLonNow !== null;
+    const chosenTransitLon = useLiveEpoch ? liveLonNow : peakLon;
+    const chosenOrb = useLiveEpoch
+      ? (toFiniteNumberOrNull(tr.currentOrbDeg) ?? toFiniteNumberOrNull(tr.orbDeg) ?? matchedTruth?.orbDeg ?? null)
+      : (toFiniteNumberOrNull(tr.peakOrbDeg) ?? toFiniteNumberOrNull(tr.orbDeg) ?? null);
     const peakIso = typeof tr.timestamp?.isoUtc === "string" && tr.timestamp.isoUtc.endsWith("Z")
       ? tr.timestamp.isoUtc
       : (typeof tr.isoUtc === "string" && tr.isoUtc.endsWith("Z") ? tr.isoUtc : null);
@@ -509,8 +580,8 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
       transitPlanet: tr.transitPlanet,
       transitBodyName: tr.transitPlanet,
       transitLonDeg: chosenTransitLon,
-      transitSign: tr.transitSign || liveEntry?.tropical?.signName || null,
-      transitDegFormatted: tr.transitDegFormatted || liveEntry?.tropical?.degFormatted || null,
+      transitSign: (useLiveEpoch ? (tr.transitSign || liveEntry?.tropical?.signName) : (tr.peakSign || tr.transitSign)) || null,
+      transitDegFormatted: (useLiveEpoch ? (tr.transitDegFormatted || liveEntry?.tropical?.degFormatted) : (tr.peakDegFormatted || tr.transitDegFormatted)) || null,
       natalBodyName: natalBody,
       natalLabel: tr.natalLabel || `Natal ${natalBody}`,
       natalLonDeg: natalLon,
@@ -593,7 +664,7 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
     const liveSun = truthSnapshot?.liveByName?.Sun || null;
     const sunLon = liveSun?.tropical?.eclLonDeg ?? computeBodyEclipticLonDeg("Sun", jdTt);
     const sunZod = eclipticLonToZodiac(sunLon);
-    const sep = shortestArcDeg(sunLon, natalChart.sunSign.eclLonDeg);
+    const sep = shortestArcDeg(sunLon, natalChart.sunSign.eclLonDeg) ?? 0;
     topHit = {
       kind: "quiet_sky",
       hasActiveAspect: false,
@@ -657,91 +728,68 @@ function resolveTopDailyHits({ dailyBrief, personalReading = null, natalChart, t
   };
 }
 
-function findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, timeUnknown) {
-  const transitBodies = ["Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
-  const natalTargets = [
-    {
-      bodyName: "Sun",
-      label: "Natal Sun",
-      lon: natalChart.sunSign.eclLonDeg,
-      sign: natalChart.sunSign.name,
-      degFormatted: natalChart.sunSign.degFormatted,
-      house: natalChart.sunSign.house,
-      weight: 1.35,
-    },
-    {
-      bodyName: "Moon",
-      label: "Natal Moon",
-      lon: natalChart.moonSign.eclLonDeg,
-      sign: natalChart.moonSign.name,
-      degFormatted: natalChart.moonSign.degFormatted,
-      house: natalChart.moonSign.house,
-      weight: 1.2,
-    },
-  ];
-  if (!timeUnknown && natalChart.risingSign) {
-    natalTargets.push({
-      bodyName: "Ascendant",
-      label: "Natal Rising",
-      lon: natalChart.risingSign.eclLonDeg,
-      sign: natalChart.risingSign.name,
-      degFormatted: natalChart.risingSign.degFormatted,
-      house: 1,
-      weight: 1.25,
-    });
-  }
-  const aspectDefs = [
-    { name: "Conjunction", angle: 0, maxOrb: 4.0 },
-    { name: "Trine", angle: 120, maxOrb: 4.0 },
-    { name: "Square", angle: 90, maxOrb: 4.0 },
-    { name: "Opposition", angle: 180, maxOrb: 4.0 },
-    { name: "Sextile", angle: 60, maxOrb: 3.5 },
-  ];
+function findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, timeUnknown, opts = {}) {
+  const birthProfile = opts.birthProfile || natalChart?.profile || null;
+  const reading30d = computePersonalReadingForHorizon({
+    birthProfile,
+    natalChart,
+    observationDate: jdUtcToIsoTimestamp(startJdUtc),
+    latDeg: toFiniteNumberOrNull(opts.latDeg) ?? toFiniteNumberOrNull(birthProfile?.latDeg),
+    lonDeg: toFiniteNumberOrNull(opts.lonDeg) ?? toFiniteNumberOrNull(birthProfile?.lonDeg),
+    tzOffsetStr: opts.tzOffsetStr || birthProfile?.tzOffsetStr || "+00:00",
+    ianaTz: opts.ianaTz || birthProfile?.ianaTz || null,
+    horizon: "30d",
+    catalogs: opts.catalogs || null,
+  });
 
-  let best = null;
-  for (let d = 1; d <= rangeDays; d++) {
-    const jdUtc = startJdUtc + d;
-    const jdTt = jdUtc + 69.2 / 86400.0;
-    for (const body of transitBodies) {
-      const lon = computeBodyEclipticLonDeg(body, jdTt);
-      for (const nt of natalTargets) {
-        const sep = shortestArcDeg(lon, nt.lon);
-        for (const asp of aspectDefs) {
-          const orb = Math.abs(sep - asp.angle);
-          if (orb <= asp.maxOrb) {
-            const planetBoost = (body === "Jupiter" || body === "Saturn" || body === "Venus" || body === "Mars") ? 1.25 : 1.0;
-            const score = (asp.maxOrb - orb) * 18 * nt.weight * planetBoost + (asp.angle === 0 ? 10 : 0);
-            if (!best || score > best.score) {
-              const z = eclipticLonToZodiac(lon);
-              best = {
-                score,
-                jdUtc,
-                isoDate: jdUtcToIsoDateStr(jdUtc),
-                iso: `${jdUtcToIsoDateStr(jdUtc)}T18:00:00Z`,
-                transitPlanet: body,
-                transitLonDeg: lon,
-                transitSign: z.name,
-                transitDegFormatted: z.degFormatted,
-                natalBodyName: nt.bodyName,
-                natalLabel: nt.label,
-                natalLonDeg: nt.lon,
-                natalSign: nt.sign,
-                natalDegFormatted: nt.degFormatted,
-                natalHouse: timeUnknown ? null : nt.house,
-                aspectName: asp.name,
-                angleDeg: asp.angle,
-                orbDeg: orb,
-              };
-            }
-          }
-        }
-      }
-    }
-  }
+  const ANGLE_NAMES = new Set(["Ascendant", "Rising", "Descendant", "Midheaven", "MC", "IC"]);
+  const pool = [
+    ...(Array.isArray(reading30d?.items) ? reading30d.items.filter((it) => it?.isTransit) : []),
+    ...(Array.isArray(reading30d?.sections?.transitPeaks) ? reading30d.sections.transitPeaks : []),
+  ].filter((tr) => {
+    if (!tr || !VALID_PLANET_NAMES.has(tr.transitPlanet)) return false;
+    const nBody = tr.natalBodyName || tr.natalBody || "";
+    if (timeUnknown && ANGLE_NAMES.has(nBody)) return false;
+    return true;
+  });
 
-  // Honest quiet-month state: return null when NO major aspect falls within orb across 30 days
-  // (NEVER fabricate a fake 120° Trine with an 87° orb!).
-  return best;
+  const chosen =
+    pool.find((tr) => tr.isExactPeakInWindow && (toFiniteNumberOrNull(tr.offsetDays) ?? 0) >= 0 && (toFiniteNumberOrNull(tr.offsetDays) ?? 0) <= rangeDays) ||
+    pool.find((tr) => tr.isExactPeakInWindow) ||
+    pool[0] ||
+    null;
+
+  if (!chosen) return null;
+
+  const isExact = Boolean(chosen.isExactPeakInWindow);
+  const peakJdUtc = toFiniteNumberOrNull(chosen.exactJdUtc ?? chosen.jdUtc) ?? startJdUtc;
+  const iso = (typeof chosen.isoUtc === "string" && chosen.isoUtc.endsWith("Z"))
+    ? chosen.isoUtc
+    : jdUtcToIsoTimestamp(peakJdUtc);
+  const peakLon = toFiniteNumberOrNull(isExact ? (chosen.peakTransitLonDeg ?? chosen.transitLonDeg) : chosen.transitLonDeg);
+  const peakZod = peakLon !== null ? eclipticLonToZodiac(peakLon) : null;
+  const peakOrb = toFiniteNumberOrNull(isExact ? (chosen.peakOrbDeg ?? chosen.orbDeg) : (chosen.currentOrbDeg ?? chosen.orbDeg));
+
+  return {
+    score: toFiniteNumberOrNull(chosen.importanceScore) ?? 100,
+    jdUtc: peakJdUtc,
+    isoDate: iso.slice(0, 10),
+    iso,
+    transitPlanet: chosen.transitPlanet,
+    transitLonDeg: peakLon,
+    transitSign: (isExact ? (chosen.peakSign || chosen.transitSign) : chosen.transitSign) || peakZod?.name || null,
+    transitDegFormatted: (isExact ? (chosen.peakDegFormatted || chosen.transitDegFormatted) : chosen.transitDegFormatted) || peakZod?.degFormatted || null,
+    natalBodyName: chosen.natalBodyName || chosen.natalBody || "Sun",
+    natalLabel: chosen.natalLabel || `Natal ${chosen.natalBodyName || chosen.natalBody || "Sun"}`,
+    natalLonDeg: toFiniteNumberOrNull(chosen.natalLonDeg),
+    natalSign: chosen.natalSign || null,
+    natalDegFormatted: chosen.natalDegFormatted || null,
+    natalHouse: timeUnknown ? null : toFiniteNumberOrNull(chosen.natalHouse),
+    aspectName: chosen.aspectName,
+    angleDeg: toFiniteNumberOrNull(chosen.angleDeg) ?? 0,
+    orbDeg: peakOrb,
+    isExactPeak: isExact,
+  };
 }
 
 function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, timeUnknown = false, opts = {}) {
@@ -752,23 +800,24 @@ function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, timeUnknown =
   const majorSyzygy = events.find((e) => e && (e.phaseName === "New Moon" || e.phaseName === "Full Moon")) || events[0] || null;
   if (majorSyzygy) {
     const iso = majorSyzygy.isoUtc || majorSyzygy.timestamp?.isoUtc || `${jdUtcToIsoDateStr(majorSyzygy.jdUtc)}T18:00:00Z`;
-    const moonLon = toFiniteNumberOrNull(majorSyzygy.moonLonDeg ?? majorSyzygy.transitLonDeg) ?? 0;
+    const moonLon = toFiniteNumberOrNull(majorSyzygy.moonLonDeg ?? majorSyzygy.transitLonDeg);
+    const moonZod = moonLon !== null ? eclipticLonToZodiac(moonLon) : null;
     return {
       kind: majorSyzygy.phaseName || "Full Moon",
       jdUtc: majorSyzygy.jdUtc,
       isoDate: iso.slice(0, 10),
       iso,
       moonLon,
-      sign: majorSyzygy.sign || eclipticLonToZodiac(moonLon).name,
-      degFormatted: majorSyzygy.degFormatted || eclipticLonToZodiac(moonLon).degFormatted,
+      sign: majorSyzygy.sign || moonZod?.name || "Aries",
+      degFormatted: majorSyzygy.degFormatted || moonZod?.degFormatted || "",
       house: timeUnknown ? null : (toFiniteNumberOrNull(majorSyzygy.house) ?? null),
     };
   }
   const fallbackJd = startJdUtc + Math.min(14, Math.max(1, rangeDays / 2));
   const fallbackMoonLon = computeMoonEclipticLonDeg(fallbackJd);
-  const zod = eclipticLonToZodiac(fallbackMoonLon);
+  const zod = fallbackMoonLon !== null ? eclipticLonToZodiac(fallbackMoonLon) : null;
   const risingIdx = !timeUnknown ? toFiniteNumberOrNull(natalChart.risingSign?.index) : null;
-  const house = risingIdx !== null ? ((zod.index - risingIdx + 12) % 12) + 1 : null;
+  const house = risingIdx !== null && zod ? ((zod.index - risingIdx + 12) % 12) + 1 : null;
   const isoDate = jdUtcToIsoDateStr(fallbackJd);
   return {
     kind: "Lunar Quarter",
@@ -776,8 +825,8 @@ function findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, timeUnknown =
     isoDate,
     iso: `${isoDate}T18:00:00Z`,
     moonLon: fallbackMoonLon,
-    sign: zod.name,
-    degFormatted: zod.degFormatted,
+    sign: zod?.name || "Aries",
+    degFormatted: zod?.degFormatted || "",
     house,
   };
 }
@@ -930,7 +979,7 @@ export function buildDailyLedaLesson({
     ? `${sunDeg} ${sunSign.name} Sun · ${moonDeg} ${moonSign.name} Moon · Noon Chart`
     : `${sunDeg} ${sunSign.name} Sun · ${moonDeg} ${moonSign.name} Moon · ${risingDeg} ${risingSign.name} Rising`;
 
-  const liveSunAlt = toFiniteNumberOrNull(truthSnapshot?.liveByName?.Sun?.astronomical?.altDeg);
+  const liveSunAlt = toFiniteNumberOrNull(truthSnapshot?.liveByName?.Sun?.horizontal?.altDeg);
   const isDaytimeObs = liveSunAlt !== null && liveSunAlt >= -3;
   const liveSkyPhrase = isDaytimeObs ? "today’s live sky" : "this moment’s live sky";
 
@@ -1244,6 +1293,9 @@ export function buildDailyLedaLesson({
         natalLon: topNatalLon,
         aspectAngle: hasActiveAspect ? topAngle : quietSepDeg,
         aspectName: hasActiveAspect ? topAspect.name : "Quiet Sky",
+        orbDeg: hasActiveAspect ? topOrb : null,
+        isExactPeak: false,
+        isStationEvent: !hasActiveAspect,
         accent: hasActiveAspect ? topAspect.accent : "gold",
         chartOwnerLabel: owner.ownerHeader,
         headline: hasActiveAspect
@@ -1657,6 +1709,7 @@ export function buildDailyLedaLesson({
     }),
   };
 
+  const dailySteps = [step1, step2, step3, step4];
   const dailyLesson = {
     id: `daily_leda_${dateBucket}`,
     mode: LEDA_SESSION_MODES.DAILY_LEDA,
@@ -1667,6 +1720,12 @@ export function buildDailyLedaLesson({
     chartSignature: signature,
     dateStr: dateBucket,
     timeUnknown: prof.timeUnknown,
+    chartFacts: buildLessonChartFacts({
+      natalChart,
+      timeUnknown: prof.timeUnknown,
+      displayName: owner.name,
+      steps: dailySteps,
+    }),
     headlineTransit: {
       transitPlanet: topPlanet,
       natalBodyName: topNatalBody,
@@ -1677,7 +1736,7 @@ export function buildDailyLedaLesson({
         ? "readings_engine"
         : (hasExplicitBrief ? "daily_brief" : (topHit.fromTruthSnapshot ? "truth_snapshot" : "quiet_sky")),
     },
-    steps: [step1, step2, step3, step4],
+    steps: dailySteps,
   };
 
   verifyLessonDirectives(dailyLesson, truthSnapshot, { displayName: owner.name, catalogs });
@@ -1771,7 +1830,14 @@ export function buildMonthlyLedaLesson({
   const hasExplicitPeakTransits = Array.isArray(outlook?.peakTransits);
   const peakTransit = hasExplicitPeakTransits
     ? (outlook.peakTransits[0] || null)
-    : (findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, prof.timeUnknown) || null);
+    : (findMonthlyPeakTransit(startJdUtc, rangeDays, natalChart, prof.timeUnknown, {
+        birthProfile: prof,
+        latDeg: obsLat,
+        lonDeg: obsLon,
+        tzOffsetStr: obsTzOffsetStr,
+        ianaTz: obsIanaTz,
+        catalogs,
+      }) || null);
   const hasPeakTransit = Boolean(peakTransit);
   const lunation = outlook?.lunations?.[0] || findMonthlyKeyLunation(startJdUtc, rangeDays, natalChart, prof.timeUnknown, {
     catalogs,
@@ -1785,7 +1851,7 @@ export function buildMonthlyLedaLesson({
   const chosenAlert = stationAlert || activeRxAlert || null;
 
   // ---- STEP 1: 30-Day Sky Horizon ----
-  const startSunLon = computeBodyEclipticLonDeg("Sun", startJdUtc + 69.2 / 86400.0);
+  const startSunLon = computeBodyEclipticLonDeg("Sun", startJdUtc + deltaTDaysAt(startJdUtc));
   const startSunZod = eclipticLonToZodiac(startSunLon);
   const horizonChartNote = prof.timeUnknown
     ? `anchored to your ${sunSign.name} Sun and ${moonSign.name} Moon (Noon chart)`
@@ -1799,7 +1865,7 @@ export function buildMonthlyLedaLesson({
   ].join(" ");
   const m1Sec = estimateNarrationSec(m1Script);
 
-  const startSunArcDeg = Number(shortestArcDeg(startSunLon, sunSign.eclLonDeg).toFixed(1));
+  const startSunArcDeg = Number((shortestArcDeg(startSunLon, sunSign.eclLonDeg) ?? 0).toFixed(1));
   const m1BeatsRaw = buildTimedBeats([
     {
       _weight: 1.0,
@@ -1824,6 +1890,7 @@ export function buildMonthlyLedaLesson({
         natalLon: sunSign.eclLonDeg,
         aspectAngle: startSunArcDeg,
         aspectName: "Solar Arc",
+        isStationEvent: true,
         accent: "gold",
         chartOwnerLabel: owner.ownerHeader,
         headline: `MONTH START · ${startUpper}`,
@@ -1904,7 +1971,7 @@ export function buildMonthlyLedaLesson({
   // ---- STEP 2: Peak Personal Transit Window (Real-Date Jump!) OR Honest Quiet-Month Summary ----
   const midMonthJdUtc = startJdUtc + 12;
   const midMonthIsoDate = jdUtcToIsoDateStr(midMonthJdUtc);
-  const midSunLon = computeBodyEclipticLonDeg("Sun", midMonthJdUtc + 69.2 / 86400.0);
+  const midSunLon = computeBodyEclipticLonDeg("Sun", midMonthJdUtc + deltaTDaysAt(midMonthJdUtc));
   const midSunZod = eclipticLonToZodiac(midSunLon);
   const peakAspect = hasPeakTransit ? getAspectMeta(peakTransit.aspectName) : null;
   const peakRole = getPlanetRole(hasPeakTransit ? peakTransit.transitPlanet : "Sun");
@@ -2053,8 +2120,11 @@ export function buildMonthlyLedaLesson({
         natalLon: m2NatalLon,
         aspectAngle: hasPeakTransit
           ? peakAspect.angleDeg
-          : Number(shortestArcDeg(midSunLon, sunSign.eclLonDeg).toFixed(1)),
+          : Number((shortestArcDeg(midSunLon, sunSign.eclLonDeg) ?? 0).toFixed(1)),
         aspectName: hasPeakTransit ? peakAspect.name : "Quiet Sky",
+        orbDeg: hasPeakTransit ? peakOrbVal : null,
+        isExactPeak: Boolean(hasPeakTransit && peakTransit?.isExactPeak),
+        isStationEvent: !hasPeakTransit,
         accent: hasPeakTransit ? peakAspect.accent : "gold",
         chartOwnerLabel: owner.ownerHeader,
         headline: hasPeakTransit
@@ -2135,7 +2205,7 @@ export function buildMonthlyLedaLesson({
   const alertDateUpper = formatDateUpper(alertIsoDate);
   const alertDateSpoken = formatDateSpoken(alertIsoDate);
   const alertBody = (chosenAlert && VALID_PLANET_NAMES.has(chosenAlert.planet)) ? chosenAlert.planet : "Jupiter";
-  const alertLon = computeBodyEclipticLonDeg(alertBody, alertJdUtc + 69.2 / 86400.0);
+  const alertLon = computeBodyEclipticLonDeg(alertBody, alertJdUtc + deltaTDaysAt(alertJdUtc));
   const alertZod = eclipticLonToZodiac(alertLon);
   const alertSign = chosenAlert?.sign || alertZod.name;
   const alertRole = getPlanetRole(alertBody);
@@ -2169,7 +2239,7 @@ export function buildMonthlyLedaLesson({
           ].join(" ");
   const m3Sec = estimateNarrationSec(m3Script);
   const alertIso = `${alertIsoDate}T18:00:00Z`;
-  const alertArcDeg = Number(shortestArcDeg(alertLon, sunSign.eclLonDeg).toFixed(1));
+  const alertArcDeg = Number((shortestArcDeg(alertLon, sunSign.eclLonDeg) ?? 0).toFixed(1));
   const m3RxStage = hasRxEvent
     ? {
         mode: "retrograde",
@@ -2253,6 +2323,7 @@ export function buildMonthlyLedaLesson({
         natalLon: sunSign.eclLonDeg,
         aspectAngle: hasRxEvent ? 0 : alertArcDeg,
         aspectName: hasRxEvent ? (alertIsStationDir ? "Direct" : "Retrograde") : "Direct",
+        isStationEvent: true,
         accent: hasRxEvent ? "cinnabar" : "gold",
         chartOwnerLabel: owner.ownerHeader,
         headline: `${alertDateUpper} · ${alertBody.toUpperCase()} IN ${alertSign.toUpperCase()}`,
@@ -2370,6 +2441,7 @@ export function buildMonthlyLedaLesson({
         natalLon: moonSign.eclLonDeg,
         aspectAngle: isFullMoon ? 180 : 0,
         aspectName: lunation.kind,
+        isStationEvent: true,
         accent: "cyan",
         chartOwnerLabel: owner.ownerHeader,
         headline: `${lunDateUpper} · ${lunation.kind.toUpperCase()} IN ${lunation.sign.toUpperCase()}`,
@@ -2445,6 +2517,7 @@ export function buildMonthlyLedaLesson({
     }),
   };
 
+  const monthlySteps = [step1, step2, step3, step4];
   const monthlyLesson = {
     id: `monthly_leda_${dateBucket}`,
     mode: LEDA_SESSION_MODES.MONTHLY_LEDA,
@@ -2457,7 +2530,13 @@ export function buildMonthlyLedaLesson({
     rangeDays,
     hasPeakTransit,
     timeUnknown: prof.timeUnknown,
-    steps: [step1, step2, step3, step4],
+    chartFacts: buildLessonChartFacts({
+      natalChart,
+      timeUnknown: prof.timeUnknown,
+      displayName: owner.name,
+      steps: monthlySteps,
+    }),
+    steps: monthlySteps,
   };
 
   verifyLessonDirectives(monthlyLesson, truthSnapshot, { displayName: owner.name, catalogs });
@@ -2542,7 +2621,7 @@ export function buildNatalIntroLesson({
 
   const n2Script = prof.timeUnknown
     ? [
-        `Because your exact birth time is not filled in yet, Pathfindr anchors your chart cleanly to a Noon sky.`,
+        `Because your exact birth time is not filled in yet, Pathfindr anchors your chart cleanly to a Noon chart.`,
         `Your ${sunSign.name} Sun and ${moonSign.name} Moon are already locked in — and whenever you find your birth minute, enter it to rotate the Eastern horizon and reveal your Rising sign and twelve Houses.`,
       ].join(" ")
     : [
@@ -2807,6 +2886,7 @@ export function buildNatalIntroLesson({
     }),
   };
 
+  const natalSteps = [step1, step2, step3];
   const natalLesson = {
     id: `natal_intro_${signature}`,
     mode: LEDA_SESSION_MODES.NATAL_INTRO,
@@ -2817,7 +2897,13 @@ export function buildNatalIntroLesson({
     chartSignature: signature,
     dateStr: dateBucket,
     timeUnknown: prof.timeUnknown,
-    steps: [step1, step2, step3],
+    chartFacts: buildLessonChartFacts({
+      natalChart,
+      timeUnknown: prof.timeUnknown,
+      displayName: owner.name,
+      steps: natalSteps,
+    }),
+    steps: natalSteps,
   };
 
   verifyLessonDirectives(natalLesson, truthSnapshot, { displayName: owner.name, catalogs });

@@ -472,8 +472,24 @@ function projectHorizToPlot(azDeg, altDeg, cx, spanPx, effBearing) {
 }
 
 function computePlotCoords(measurement, labelA, labelB, options = {}) {
-  const horizA = measurement?.astroA?.horizontal || null;
-  const horizB = measurement?.astroB?.horizontal || null;
+  const astroA = measurement?.astroA || measurement?.astro || null;
+  const astroB = measurement?.astroB || null;
+  const horizA = astroA?.horizontal || null;
+  const horizB = astroB?.horizontal || null;
+  const isNatalA = Boolean(
+    options?.isNatalA === true
+    || astroA?.isNatal === true
+    || astroA?.kind === "natal"
+    || astroA?.taxonomy === "natal_body"
+  );
+  const kindA = options?.kindA || astroA?.kind || (isNatalA ? "natal" : "sky");
+  const isNatalB = Boolean(
+    options?.isNatalB === true
+    || astroB?.isNatal === true
+    || astroB?.kind === "natal"
+    || astroB?.taxonomy === "natal_body"
+  );
+  const kindB = options?.kindB || astroB?.kind || (isNatalB ? "natal" : "sky");
   const sepDeg = toFiniteNumberOrNull(measurement?.sepDeg);
   const effBearing = normalizeAz360(toFiniteNumberOrNull(options?.bearingDeg) ?? 0) ?? 0;
   const cx = 160;
@@ -490,6 +506,9 @@ function computePlotCoords(measurement, labelA, labelB, options = {}) {
     const singleHoriz = horizA || horizB;
     const singleAlt = altA !== null ? altA : altB;
     const singleAz = azA !== null ? azA : azB;
+    const isSlotB = options?.slotLabel === "B" || (!labelA && Boolean(labelB));
+    const singleIsNatal = isSlotB ? (astroB ? isNatalB : isNatalA) : isNatalA;
+    const singleKind = isSlotB ? (astroB ? kindB : kindA) : kindA;
     const ySingle = singleAlt !== null ? altToSvgY(singleAlt) : 78;
     const proj = projectHorizToPlot(singleAz, singleAlt, cx, 82, effBearing);
     const xSingle = proj ? proj.x : 112;
@@ -501,8 +520,9 @@ function computePlotCoords(measurement, labelA, labelB, options = {}) {
       sx: proj ? proj.sx : null,
       sy: proj ? proj.sy : null,
       horiz: singleHoriz,
+      isNatal: singleIsNatal,
+      kind: singleKind,
     };
-    const isSlotB = options?.slotLabel === "B" || (!labelA && Boolean(labelB));
     return {
       ptA: isSlotB ? null : pt,
       ptB: isSlotB ? pt : null,
@@ -530,8 +550,8 @@ function computePlotCoords(measurement, labelA, labelB, options = {}) {
       xB = clamp(mid + sign * 12, 62, 258);
     }
     return {
-      ptA: { x: xA, y: altToSvgY(altA), altDeg: altA, azDeg: projA.azDeg, sx: projA.sx, sy: projA.sy, horiz: horizA },
-      ptB: { x: xB, y: altToSvgY(altB), altDeg: altB, azDeg: projB.azDeg, sx: projB.sx, sy: projB.sy, horiz: horizB },
+      ptA: { x: xA, y: altToSvgY(altA), altDeg: altA, azDeg: projA.azDeg, sx: projA.sx, sy: projA.sy, horiz: horizA, isNatal: isNatalA, kind: kindA },
+      ptB: { x: xB, y: altToSvgY(altB), altDeg: altB, azDeg: projB.azDeg, sx: projB.sx, sy: projB.sy, horiz: horizB, isNatal: isNatalB, kind: kindB },
       effBearing,
     };
   }
@@ -545,8 +565,8 @@ function computePlotCoords(measurement, labelA, labelB, options = {}) {
   const yA = altA !== null ? altToSvgY(altA) : horizonY - Math.max(24, Math.cos((halfSpanPx / 118) * 1.1) * 62);
   const yB = altB !== null ? altToSvgY(altB) : horizonY - Math.max(24, Math.cos((halfSpanPx / 118) * 1.1) * 62);
   return {
-    ptA: { x: cx - halfSpanPx, y: yA, altDeg: altA, azDeg: azA, sx: null, sy: null, horiz: horizA },
-    ptB: { x: cx + halfSpanPx, y: yB, altDeg: altB, azDeg: azB, sx: null, sy: null, horiz: horizB },
+    ptA: { x: cx - halfSpanPx, y: yA, altDeg: altA, azDeg: azA, sx: null, sy: null, horiz: horizA, isNatal: isNatalA, kind: kindA },
+    ptB: { x: cx + halfSpanPx, y: yB, altDeg: altB, azDeg: azB, sx: null, sy: null, horiz: horizB, isNatal: isNatalB, kind: kindB },
     effBearing,
   };
 }
@@ -874,7 +894,7 @@ export function renderCompassCrossSectionSvg(measurement, options = {}) {
     });
   };
 
-  const medallionA = resolveCompassPointMedallion(ptA, displayLabelA, "natal");
+  const medallionA = resolveCompassPointMedallion(ptA, displayLabelA, "live");
   const medallionB = resolveCompassPointMedallion(ptB, displayLabelB, "live");
 
   const markerA = ptA && labelPosA

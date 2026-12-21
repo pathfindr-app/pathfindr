@@ -729,10 +729,11 @@ export function computeVerifiedTruthSnapshot({
     ? [...skyState.planets]
     : [...skyState.planets, computePluto(skyState.timeState, obsLatDeg)];
 
+  const nodeDt = 0.05;
   const liveNodesRaw = computeLunarNodes(skyState.timeState.jdTt);
-  const liveNodesPrev = computeLunarNodes(skyState.timeState.jdTt - 0.5);
-  const liveNodesNext = computeLunarNodes(skyState.timeState.jdTt + 0.5);
-  const liveNodeDlon = ((liveNodesNext.trueNorthLonDeg - liveNodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0;
+  const liveNodesPrev = computeLunarNodes(skyState.timeState.jdTt - nodeDt);
+  const liveNodesNext = computeLunarNodes(skyState.timeState.jdTt + nodeDt);
+  const liveNodeDlon = (((liveNodesNext.trueNorthLonDeg - liveNodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0) / (2.0 * nodeDt);
   const liveNodeIsRx = liveNodeDlon < 0.0;
   const liveNodes = {
     ...liveNodesRaw,
@@ -741,9 +742,9 @@ export function computeVerifiedTruthSnapshot({
   };
 
   // Dynamic True Lunar Node velocity at birth epoch (matches astrology.js)
-  const natalNodesPrev = computeLunarNodes(natalChart.timeState.jdTt - 0.5);
-  const natalNodesNext = computeLunarNodes(natalChart.timeState.jdTt + 0.5);
-  const natalNodeDlon = ((natalNodesNext.trueNorthLonDeg - natalNodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0;
+  const natalNodesPrev = computeLunarNodes(natalChart.timeState.jdTt - nodeDt);
+  const natalNodesNext = computeLunarNodes(natalChart.timeState.jdTt + nodeDt);
+  const natalNodeDlon = (((natalNodesNext.trueNorthLonDeg - natalNodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0) / (2.0 * nodeDt);
   const natalNodeIsRx = natalNodeDlon < 0.0;
 
   // Reconcile Natal placements (10 planets + Lunar Nodes + Angles ONLY when !timeUnknown)

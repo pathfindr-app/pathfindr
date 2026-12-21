@@ -8,18 +8,18 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_VERSION = "heavens-folio-v55";
+const CACHE_VERSION = "heavens-folio-v56";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
-  "./styles.css?v=20261219m8",
-  "./themes-extra.css?v=20261219m8",
-  "./onboarding-tour.css?v=20261219m8",
-  "./src/sky-sight/sky-sight-ui.css?v=20261219m8",
-  "./desktop-ui.css?v=20261219m8",
-  "./mobile-ui.css?v=20261219m8",
+  "./styles.css?v=20261220b7",
+  "./themes-extra.css?v=20261220b7",
+  "./onboarding-tour.css?v=20261220b7",
+  "./src/sky-sight/sky-sight-ui.css?v=20261220b7",
+  "./desktop-ui.css?v=20261220b7",
+  "./mobile-ui.css?v=20261220b7",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261219m8",
+  "./src/app.js?v=20261220b7",
   "./assets/audio/onboarding/step_1_your_sky.mp3",
   "./src/engine/celestial-rules.js",
   "./src/engine/esoteric-tarot-diagrams.js",
@@ -30,6 +30,7 @@ const PRECACHE_URLS = [
   "./src/ephemeris/compass-engine.js",
   "./src/ephemeris/readings-engine.js",
   "./src/ephemeris/truth-engine.js",
+  "./src/ephemeris/vsop87b-data.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",
   "./src/data/celestial-tokens.js",

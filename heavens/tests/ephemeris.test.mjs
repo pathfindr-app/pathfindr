@@ -22,18 +22,21 @@ import {
   buildGreatCircles,
   buildPrecessionMatrix,
   buildSkyMatrix,
+  computeNutation,
   computeSkyState,
   computeSolarSystem,
   computeTimeState,
   countVisibleStars,
   dateToJdUtc,
   discToAltAz,
+  jdToGastDeg,
   jdToGmstDeg,
   meanObliquityDeg,
   parseTzOffsetMin,
   precessJ2000ToDate,
   raDecToAltAz,
   raDecToDisc,
+  trueObliquityDeg,
 } from "../src/ephemeris/ephemeris.js";
 import {
   parseConstellationsBuffer,
@@ -123,8 +126,8 @@ const skyState = computeSkyState(
   { stars }
 );
 
-// 1. Time, JD, GMST, LST, Obliquity
-test("1. Time state (JD, GMST, LST, obliquity) vs Maui reference", () => {
+// 1. Time, JD, GMST, GAST/LAST, Mean & True Obliquity
+test("1. Time state (JD, GMST, GAST/LAST, mean & true obliquity) vs Maui reference", () => {
   assert.equal(parseTzOffsetMin("-10:00"), -600);
   assert.equal(parseTzOffsetMin("+05:30"), 330);
   assert.equal(parseTzOffsetMin("UTC"), 0);
@@ -138,67 +141,92 @@ test("1. Time state (JD, GMST, LST, obliquity) vs Maui reference", () => {
 
   const jdErr = Math.abs(timeState.jdUtc - refMaui.metadata.jd_utc);
   const gmstErr = angDiffDeg(timeState.gmstDeg, refMaui.metadata.gmst_deg);
-  const lstErr = angDiffDeg(timeState.lstDeg, refMaui.metadata.lst_deg);
-  const oblErr = Math.abs(timeState.obliquityDeg - refMaui.metadata.obliquity_deg);
+  const meanLstDeg = ((timeState.gmstDeg + MAUI_BENCHMARK.lonDeg) % 360.0 + 360.0) % 360.0;
+  const meanLstErr = angDiffDeg(meanLstDeg, refMaui.metadata.lst_deg);
+  const meanOblErr = Math.abs(timeState.meanObliquityDeg - refMaui.metadata.obliquity_deg);
 
   assert.ok(jdErr < 1e-6, `jdUtc err ${jdErr}`);
   assert.ok(gmstErr < 0.001, `gmstDeg err ${gmstErr} deg`);
-  assert.ok(lstErr < 0.001, `lstDeg err ${lstErr} deg`);
-  assert.ok(oblErr < 0.0001, `obliquityDeg err ${oblErr} deg`);
+  assert.ok(meanLstErr < 0.001, `mean LST err ${meanLstErr} deg`);
+  assert.ok(meanOblErr < 0.0001, `meanObliquityDeg err ${meanOblErr} deg`);
 
-  // Also check jdToGmstDeg & meanObliquityDeg direct exports
+  // Verify GAST/LAST (with equation of equinoxes Δψ cos ε) and true obliquity (mean + Δε)
+  const nut = computeNutation(timeState.jdTt);
+  const expectedGast = jdToGastDeg(timeState.jdUtc, timeState.jdTt);
+  const expectedLast = ((expectedGast + MAUI_BENCHMARK.lonDeg) % 360.0 + 360.0) % 360.0;
   assert.equal(jdToGmstDeg(timeState.jdUtc), timeState.gmstDeg);
-  assert.equal(meanObliquityDeg(timeState.jdTt), timeState.obliquityDeg);
+  assert.equal(expectedGast, timeState.gastDeg);
+  assert.ok(angDiffDeg(timeState.lstDeg, expectedLast) < 1e-10, "lstDeg must equal GAST + lon");
+  assert.equal(meanObliquityDeg(timeState.jdTt), timeState.meanObliquityDeg);
+  assert.equal(trueObliquityDeg(timeState.jdTt), timeState.obliquityDeg);
+  assert.ok(Math.abs(timeState.obliquityDeg - (timeState.meanObliquityDeg + nut.dEpsDeg)) < 1e-12);
 
-  return `jdErr=${jdErr.toExponential(2)}d, gmstErr=${gmstErr.toFixed(6)}°, lstErr=${lstErr.toFixed(6)}°`;
+  return `jdErr=${jdErr.toExponential(2)}d, gmstErr=${gmstErr.toFixed(6)}°, EqEq=${(nut.dPsiArcsec * Math.cos((timeState.obliquityDeg * Math.PI) / 180)).toFixed(2)}", dEps=${nut.dEpsArcsec.toFixed(2)}"`;
 });
 
-// 2. All 9 Solar System bodies Alt/Az & (u, v)
-test("2. Solar system (Sun, Moon, Mercury..Neptune) Alt/Az < 0.01° & u/v < 0.0005", () => {
+// 2. All 9 Solar System bodies Alt/Az & (u, v) vs NASA JPL Horizons DE441 (Maui 2026-12-13 21:11:15 HST)
+const JPL_DE441_MAUI_TOPO = {
+  Sun:     { altDeg: -46.402514, azDeg: 257.728667 },
+  Moon:    { altDeg:   9.197256, azDeg: 249.271718 },
+  Mercury: { altDeg: -56.382407, azDeg: 260.712653 },
+  Venus:   { altDeg: -80.427755, azDeg: 351.795510 },
+  Mars:    { altDeg: -26.614283, azDeg:  64.339097 },
+  Jupiter: { altDeg: -17.687870, azDeg:  67.690996 },
+  Saturn:  { altDeg:  57.570057, azDeg: 235.308654 },
+  Uranus:  { altDeg:  65.288593, azDeg:  85.704152 },
+  Neptune: { altDeg:  51.731095, azDeg: 239.961383 },
+};
+
+test("2. Solar system (Sun, Moon, Mercury..Neptune) Alt/Az < 0.005° vs NASA JPL DE441", () => {
   const planets = computeSolarSystem(timeState, MAUI_BENCHMARK.latDeg);
   assert.equal(planets.length, 9);
 
   let maxAltErr = 0;
-  let maxAzErr = 0;
-  let maxUvErr = 0;
-  for (const refP of refMaui.planets) {
-    const p = planets.find((x) => x.name === refP.name);
-    assert.ok(p, `Missing planet ${refP.name}`);
+  let maxAzArcErr = 0;
+  let maxVisUvErr = 0;
+  for (const [name, jpl] of Object.entries(JPL_DE441_MAUI_TOPO)) {
+    const p = planets.find((x) => x.name === name);
+    assert.ok(p, `Missing planet ${name}`);
 
-    const altErr = Math.abs(p.altDeg - refP.alt_deg);
-    const azErr = angDiffDeg(p.azDeg, refP.az_deg);
-    const uvErr = Math.hypot(p.u - refP.u, p.v - refP.v);
+    const altErr = Math.abs(p.altDeg - jpl.altDeg);
+    const azErr = angDiffDeg(p.azDeg, jpl.azDeg);
+    const azArcErr = azErr * Math.cos((jpl.altDeg * Math.PI) / 180.0);
+    const jplDisc = altAzToDisc(jpl.altDeg, jpl.azDeg);
+    const uvErr = Math.hypot(p.u - jplDisc.u, p.v - jplDisc.v);
 
     maxAltErr = Math.max(maxAltErr, altErr);
-    maxAzErr = Math.max(maxAzErr, azErr);
-    maxUvErr = Math.max(maxUvErr, uvErr);
+    maxAzArcErr = Math.max(maxAzArcErr, azArcErr);
+    if (jpl.altDeg >= 0) maxVisUvErr = Math.max(maxVisUvErr, uvErr);
 
-    assert.ok(altErr < 0.01, `${p.name} altErr=${altErr}°`);
-    assert.ok(azErr < 0.01, `${p.name} azErr=${azErr}°`);
-    assert.ok(uvErr < 0.0005, `${p.name} uvErr=${uvErr}`);
+    assert.ok(altErr < 0.005, `${p.name} altErr=${altErr}° vs JPL DE441`);
+    assert.ok(azArcErr < 0.005, `${p.name} azArcErr=${azArcErr}° (raw azErr=${azErr}°) vs JPL DE441`);
+    if (jpl.altDeg >= 0) {
+      assert.ok(uvErr < 0.0002, `${p.name} visible uvErr=${uvErr} vs JPL DE441`);
+    }
   }
-  return `maxAltErr=${maxAltErr.toFixed(5)}°, maxAzErr=${maxAzErr.toFixed(5)}°, maxUvErr=${maxUvErr.toExponential(2)}`;
+  return `vs JPL DE441: maxAltErr=${(maxAltErr * 3600).toFixed(2)}", maxAzArcErr=${(maxAzArcErr * 3600).toFixed(2)}", maxVisUvErr=${maxVisUvErr.toExponential(2)}`;
 });
 
 // 3. Moon phase & bright-limb angles
-test("3. Moon phasePct < 0.1% & bright-limb angles < 0.05°", () => {
+test("3. Moon phasePct < 0.05% vs JPL DE441 (22.90%) & bright-limb angles < 0.05°", () => {
   const refMoon = refMaui.planets.find((p) => p.name === "Moon");
   const moon = skyState.moon;
   assert.ok(moon, "Missing Moon in skyState");
 
-  const phaseErr = Math.abs(moon.phasePct - refMoon.phase_pct);
+  const jplPhasePct = 22.901; // NASA JPL Horizons DE441 illuminated fraction on 2026-12-14 07:11:15Z
+  const phaseErr = Math.abs(moon.phaseFrac * 100.0 - jplPhasePct);
   const paErr = angDiffDeg(moon.moonBrightLimbPaDiscDeg, refMoon.moon_bright_limb_pa_disc_deg);
   const tanErr = angDiffDeg(
     moon.moonBrightLimbTangentDiscDeg,
     refMoon.moon_bright_limb_tangent_disc_deg
   );
 
-  assert.ok(phaseErr < 0.1, `phasePct err=${phaseErr}%`);
+  assert.ok(phaseErr < 0.05, `phasePct err=${phaseErr}% vs JPL DE441 ${jplPhasePct}%`);
   assert.ok(paErr < 0.05, `moonBrightLimbPaDiscDeg err=${paErr}°`);
   assert.ok(tanErr < 0.05, `moonBrightLimbTangentDiscDeg err=${tanErr}°`);
   assert.equal(moon.phaseName, refMoon.phase_name);
 
-  return `phase=${moon.phasePct}% (err=${phaseErr.toFixed(3)}%), pa=${moon.moonBrightLimbPaDiscDeg.toFixed(4)}° (err=${paErr.toFixed(5)}°), tan=${moon.moonBrightLimbTangentDiscDeg.toFixed(4)}° (err=${tanErr.toFixed(5)}°)`;
+  return `phase=${(moon.phaseFrac * 100).toFixed(3)}% (err=${phaseErr.toFixed(3)}% vs JPL), pa=${moon.moonBrightLimbPaDiscDeg.toFixed(4)}° (err=${paErr.toFixed(5)}°), tan=${moon.moonBrightLimbTangentDiscDeg.toFixed(4)}° (err=${tanErr.toFixed(5)}°)`;
 });
 
 // 4. Visible Maui star counts from parsed stars.bin

@@ -131,6 +131,7 @@ export function verifyCompiledStoryEndToEnd({
   readingFor = "other",
   birthProfile,
   natalChart: providedChart = null,
+  observerLocation = null,
   nowDateStr = "2026-12-18",
   isLightPaper = false,
 } = {}) {
@@ -141,6 +142,7 @@ export function verifyCompiledStoryEndToEnd({
     readingFor,
     birthProfile,
     natalChart,
+    observerLocation,
     nowDateStr,
   });
 
@@ -178,9 +180,9 @@ export function verifyCompiledStoryEndToEnd({
         const obsIso = beat.realDate?.iso || beat.sceneDirective?.observationIso || `${nowDateStr}T20:00:00Z`;
         const skyState = buildHeadlessSkyState({
           isoDateStr: obsIso,
-          latDeg: birthProfile?.latDeg ?? 40.6782,
-          lonDeg: birthProfile?.lonDeg ?? -73.9442,
-          tzOffsetStr: birthProfile?.tzOffsetStr || "+00:00",
+          latDeg: toFiniteNumberOrNull(observerLocation?.latDeg) ?? toFiniteNumberOrNull(birthProfile?.latDeg) ?? 40.6782,
+          lonDeg: toFiniteNumberOrNull(observerLocation?.lonDeg) ?? toFiniteNumberOrNull(birthProfile?.lonDeg) ?? -73.9442,
+          tzOffsetStr: observerLocation?.tzOffsetStr || birthProfile?.tzOffsetStr || "+00:00",
         });
 
         const fStart = evaluateEngineFrame({ beat, prevBeat, step, lesson, localFrac: 0.15, skyState, natalChart, birthProfile, readingFor, isLightPaper });
@@ -306,11 +308,29 @@ export function verifyCompiledStoryEndToEnd({
         );
         const birthEpochJdUtc = toFiniteNumberOrNull(natalChart?.timeState?.jdUtc);
         const resolveNatalInfo = (nb) => {
-          const p = (natalChart?.placements || []).find((x) => x?.name === nb);
-          if (nb === "Sun") return { lon: toFiniteNumberOrNull(natalChart?.sunSign?.eclLonDeg), vec: p?.j2000Vec || natalChart?.sunSign?.j2000Vec || null };
-          if (nb === "Moon") return { lon: toFiniteNumberOrNull(natalChart?.moonSign?.eclLonDeg), vec: p?.j2000Vec || natalChart?.moonSign?.j2000Vec || null };
-          if (nb === "Rising" && !isNoon) return { lon: toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg), vec: natalChart?.risingSign?.j2000Vec || null };
-          if (nb === "MC" && !isNoon) return { lon: toFiniteNumberOrNull(natalChart?.mcSign?.eclLonDeg), vec: natalChart?.mcSign?.j2000Vec || null };
+          if (!nb) return { lon: null, vec: null };
+          const key = String(nb).trim().toLowerCase();
+          const p = (natalChart?.placements || []).find((x) => String(x?.name || "").trim().toLowerCase() === key);
+          if (key === "sun") return { lon: toFiniteNumberOrNull(natalChart?.sunSign?.eclLonDeg), vec: p?.j2000Vec || natalChart?.sunSign?.j2000Vec || null };
+          if (key === "moon") return { lon: toFiniteNumberOrNull(natalChart?.moonSign?.eclLonDeg), vec: p?.j2000Vec || natalChart?.moonSign?.j2000Vec || null };
+          if ((key === "rising" || key === "ascendant" || key === "asc") && !isNoon) {
+            return { lon: toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg), vec: natalChart?.risingSign?.j2000Vec || null };
+          }
+          if ((key === "mc" || key === "midheaven") && !isNoon) {
+            return { lon: toFiniteNumberOrNull(natalChart?.mcSign?.eclLonDeg), vec: natalChart?.mcSign?.j2000Vec || null };
+          }
+          if ((key === "descendant" || key === "dsc") && !isNoon) {
+            return { lon: toFiniteNumberOrNull(natalChart?.descendantSign?.eclLonDeg), vec: natalChart?.descendantSign?.j2000Vec || null };
+          }
+          if ((key === "ic" || key === "imum coeli" || key === "imumcoeli") && !isNoon) {
+            return { lon: toFiniteNumberOrNull(natalChart?.icSign?.eclLonDeg), vec: natalChart?.icSign?.j2000Vec || null };
+          }
+          if (key === "north node" || key === "northnode" || key === "true node") {
+            return { lon: toFiniteNumberOrNull(natalChart?.northNodeSign?.eclLonDeg), vec: natalChart?.northNodeSign?.j2000Vec || null };
+          }
+          if (key === "south node" || key === "southnode") {
+            return { lon: toFiniteNumberOrNull(natalChart?.southNodeSign?.eclLonDeg), vec: natalChart?.southNodeSign?.j2000Vec || null };
+          }
           return { lon: toFiniteNumberOrNull(p?.eclLonDeg), vec: p?.j2000Vec || null };
         };
         const activeBodiesToCheck = [

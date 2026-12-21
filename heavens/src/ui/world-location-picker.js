@@ -332,7 +332,7 @@ export function resolveTimezoneForDate(ianaTz, dateStr = "2026-12-13", lonDeg = 
           if (!tzLabel || tzLabel.startsWith("GMT")) {
             tzLabel = tzOffsetStr === "+00:00" ? "UTC" : `UTC${tzOffsetStr.replace(":00", "")}`;
           }
-          return { tzOffsetStr, tzLabel };
+          return { tzOffsetStr, tzLabel, isEstimatedTz: false };
         }
       }
     } catch {
@@ -341,12 +341,12 @@ export function resolveTimezoneForDate(ianaTz, dateStr = "2026-12-13", lonDeg = 
   }
 
   if (lonVal === null) {
-    return { tzOffsetStr: "+00:00", tzLabel: "UTC" };
+    return { tzOffsetStr: "+00:00", tzLabel: "UTC", isEstimatedTz: true };
   }
   const approxHours = Math.max(-12, Math.min(14, Math.round(lonVal / 15)));
   const tzOffsetStr = formatOffsetStr(approxHours * 60);
   const tzLabel = approxHours === 0 ? "UTC" : `UTC${approxHours > 0 ? "+" : ""}${approxHours}`;
-  return { tzOffsetStr, tzLabel };
+  return { tzOffsetStr, tzLabel, isEstimatedTz: true };
 }
 
 /**
@@ -396,7 +396,7 @@ export function buildLocationProfile(raw, dateStr = "2026-12-13", timeStr = "12:
   const titleLocation = String(raw?.titleLocation || name).toUpperCase().slice(0, 26);
 
   const tz = raw?.tzOffsetStr && raw?.tzLabel && !ianaTz
-    ? { tzOffsetStr: raw.tzOffsetStr, tzLabel: raw.tzLabel }
+    ? { tzOffsetStr: raw.tzOffsetStr, tzLabel: raw.tzLabel, isEstimatedTz: Boolean(raw.isEstimatedTz) }
     : resolveTimezoneForDate(ianaTz, dateStr, lonDeg, timeStr);
 
   return {
@@ -408,6 +408,7 @@ export function buildLocationProfile(raw, dateStr = "2026-12-13", timeStr = "12:
     ianaTz,
     tzOffsetStr: tz.tzOffsetStr,
     tzLabel: tz.tzLabel,
+    isEstimatedTz: Boolean(tz.isEstimatedTz),
     subtitle: [admin, country].filter((v, idx, arr) => v && v !== name && arr.indexOf(v) === idx).join(", "),
   };
 }
@@ -444,7 +445,7 @@ export function parseDirectCoordinates(query) {
   };
 }
 
-function searchOfflineCities(normQ, dateStr) {
+function searchOfflineCities(normQ, dateStr, timeStr = "12:00:00") {
   const rawTokens = normQ.split(" ").filter(Boolean);
   const expandedTokens = rawTokens.map((tok, idx) => {
     if (tok === "usa" || (idx > 0 && tok === "us")) return "united states";
@@ -480,7 +481,7 @@ function searchOfflineCities(normQ, dateStr) {
   }
 
   scored.sort((a, b) => a.score - b.score || a.city.name.localeCompare(b.city.name));
-  return scored.slice(0, 8).map(({ city }) => buildLocationProfile(city, dateStr));
+  return scored.slice(0, 8).map(({ city }) => buildLocationProfile(city, dateStr, timeStr));
 }
 
 function mergeAndDedupeProfiles(primary, secondary) {
@@ -504,11 +505,11 @@ function mergeAndDedupeProfiles(primary, secondary) {
   return out;
 }
 
-async function fetchOnlineGeocode(query, normQ, { dateStr, signal }) {
+async function fetchOnlineGeocode(query, normQ, { dateStr, timeStr = "12:00:00", signal }) {
   if (onlineGeocodeCache.has(normQ)) {
     const cachedRaw = onlineGeocodeCache.get(normQ);
     if (Array.isArray(cachedRaw) && cachedRaw.length > 0) {
-      return cachedRaw.map((item) => buildLocationProfile(item, dateStr));
+      return cachedRaw.map((item) => buildLocationProfile(item, dateStr, timeStr));
     }
   }
 
@@ -546,7 +547,7 @@ async function fetchOnlineGeocode(query, normQ, { dateStr, signal }) {
       }
       onlineGeocodeCache.set(normQ, cleaned);
     }
-    return cleaned.map((item) => buildLocationProfile(item, dateStr));
+    return cleaned.map((item) => buildLocationProfile(item, dateStr, timeStr));
   } catch {
     return [];
   }
@@ -556,14 +557,14 @@ async function fetchOnlineGeocode(query, normQ, { dateStr, signal }) {
  * Reverse geocode a clicked map point via `/api/heavens-geocode?lat=...&lon=...`.
  * Returns a normalized location profile or `null` if unavailable.
  */
-export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-12-13", signal } = {}) {
+export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-12-13", timeStr = "12:00:00", signal } = {}) {
   const lat = toFiniteNumberOrNull(latDeg);
   const lon = toFiniteNumberOrNull(lonDeg);
   if (lat === null || lon === null) return null;
   const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
   if (reverseGeocodeCache.has(key)) {
     const cached = reverseGeocodeCache.get(key);
-    return cached ? buildLocationProfile(cached, dateStr) : null;
+    return cached ? buildLocationProfile(cached, dateStr, timeStr) : null;
   }
   if (typeof fetch !== "function" || typeof window === "undefined") return null;
 
@@ -592,7 +593,7 @@ export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-1
       if (oldest !== undefined) reverseGeocodeCache.delete(oldest);
     }
     reverseGeocodeCache.set(key, cleaned);
-    return buildLocationProfile(cleaned, dateStr);
+    return buildLocationProfile(cleaned, dateStr, timeStr);
   } catch {
     return null;
   }
@@ -607,24 +608,24 @@ export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-1
  */
 export async function searchWorldwideLocations(
   query,
-  { dateStr = "2026-12-13", allowOnline = true, signal } = {}
+  { dateStr = "2026-12-13", timeStr = "12:00:00", allowOnline = true, signal } = {}
 ) {
   const q = String(query || "").trim();
   if (!q) {
-    return WORLD_CITIES.slice(0, 8).map((c) => buildLocationProfile(c, dateStr));
+    return WORLD_CITIES.slice(0, 8).map((c) => buildLocationProfile(c, dateStr, timeStr));
   }
 
   const direct = parseDirectCoordinates(q);
   if (direct) {
-    return [buildLocationProfile(direct, dateStr)];
+    return [buildLocationProfile(direct, dateStr, timeStr)];
   }
 
   const normQ = normalizeLocationSearchText(q);
   if (!normQ) {
-    return WORLD_CITIES.slice(0, 8).map((c) => buildLocationProfile(c, dateStr));
+    return WORLD_CITIES.slice(0, 8).map((c) => buildLocationProfile(c, dateStr, timeStr));
   }
 
-  const offlineMatches = searchOfflineCities(normQ, dateStr);
+  const offlineMatches = searchOfflineCities(normQ, dateStr, timeStr);
   const hasRegionQualifier = q.includes(",") || normQ.split(" ").length >= 2;
   const shouldFetchOnline =
     allowOnline &&
@@ -634,7 +635,7 @@ export async function searchWorldwideLocations(
     (offlineMatches.length < 5 || hasRegionQualifier);
 
   if (shouldFetchOnline) {
-    const onlineMatches = await fetchOnlineGeocode(q, normQ, { dateStr, signal });
+    const onlineMatches = await fetchOnlineGeocode(q, normQ, { dateStr, timeStr, signal });
     if (onlineMatches.length > 0) {
       // When offline found 0 matches or query had a region qualifier, prioritize online exact hits
       return offlineMatches.length === 0
@@ -841,6 +842,7 @@ function ensureWorldMapCueStyles() {
  */
 export function createWorldMapCue({
   getDateStr = () => "2026-12-13",
+  getTimeStr = () => "12:00:00",
   onSelect = null,
   initialLocation = null,
 } = {}) {
@@ -1160,19 +1162,20 @@ export function createWorldMapCue({
       : (labelText || coordsText);
   }
 
-  function selectMapPoint(svgX, svgY) {
+  function selectMapPoint(svgX, svgY, timeStrOverride = null) {
     const clampedX = Math.max(0, Math.min(360, svgX));
     const clampedY = Math.max(0, Math.min(180, svgY));
     const lonDeg = Number((clampedX - 180).toFixed(4));
     const latDeg = Number(Math.max(-89.5, Math.min(89.5, 90 - clampedY)).toFixed(4));
     const dateStr = typeof getDateStr === "function" ? getDateStr() : "2026-12-13";
+    const timeStr = timeStrOverride || (typeof getTimeStr === "function" ? getTimeStr() : "12:00:00") || "12:00:00";
 
     // When zoomed in, tighten snap radius so users can pinpoint exact small towns cleanly!
     const snapRadiusDeg = Math.max(0.08, 1.1 / camera.zoom);
     const snapped = findNearestKnownCity(latDeg, lonDeg, snapRadiusDeg);
     let profile;
     if (snapped) {
-      profile = buildLocationProfile(snapped, dateStr);
+      profile = buildLocationProfile(snapped, dateStr, timeStr);
     } else {
       const coordsName = formatCoordPair(latDeg, lonDeg);
       profile = buildLocationProfile(
@@ -1185,7 +1188,8 @@ export function createWorldMapCue({
           ianaTz: inferNearestIanaTz(latDeg, lonDeg),
           titleLocation: coordsName.replace(", ", " "),
         },
-        dateStr
+        dateStr,
+        timeStr
       );
     }
 
@@ -1200,7 +1204,7 @@ export function createWorldMapCue({
       activeReverseAbort = typeof AbortController === "function" ? new AbortController() : null;
       const signal = activeReverseAbort ? activeReverseAbort.signal : undefined;
       captionPlace.textContent = `${formatCoordPair(latDeg, lonDeg)} \u00b7 Finding town\u2026`;
-      reverseGeocodeLocation(latDeg, lonDeg, { dateStr, signal }).then((resolved) => {
+      reverseGeocodeLocation(latDeg, lonDeg, { dateStr, timeStr, signal }).then((resolved) => {
         if (signal?.aborted) return;
         if (!resolved) {
           setPin(profile, { autoZoom: false });
@@ -1375,14 +1379,14 @@ export function createWorldMapCue({
   };
 }
 
-function resolveOfflineLocationFromLabel(label, dateStr) {
+function resolveOfflineLocationFromLabel(label, dateStr, timeStr = "12:00:00") {
   const q = String(label || "").trim();
   if (!q) return null;
   const direct = parseDirectCoordinates(q);
-  if (direct) return buildLocationProfile(direct, dateStr);
+  if (direct) return buildLocationProfile(direct, dateStr, timeStr);
   const normQ = normalizeLocationSearchText(q);
   if (!normQ) return null;
-  const hits = searchOfflineCities(normQ, dateStr);
+  const hits = searchOfflineCities(normQ, dateStr, timeStr);
   return hits.length > 0 ? hits[0] : null;
 }
 
@@ -1394,6 +1398,7 @@ export function attachWorldLocationPicker({
   inputEl,
   resultsEl,
   getDateStr = () => "2026-12-13",
+  getTimeStr = () => "12:00:00",
   onSelect = null,
   showMapCue = true,
   mapContainerEl = null,
@@ -1425,9 +1430,10 @@ export function attachWorldLocationPicker({
   }
 
   if (showMapCue !== false && typeof document !== "undefined") {
-    const startLoc = initialLocation || resolveOfflineLocationFromLabel(inputEl.value, getDateStr());
+    const startLoc = initialLocation || resolveOfflineLocationFromLabel(inputEl.value, getDateStr(), getTimeStr());
     mapCue = createWorldMapCue({
       getDateStr,
+      getTimeStr,
       initialLocation: startLoc,
       onSelect: (loc) => {
         commitLocation(loc, { autoZoomMap: false });
@@ -1507,7 +1513,9 @@ export function attachWorldLocationPicker({
 
     // Show immediate offline matches (or subtle searching indicator if 0 offline matches while online resolves)
     const normQ = normalizeLocationSearchText(q);
-    const immediateOffline = normQ ? searchOfflineCities(normQ, getDateStr()) : [];
+    const curDateStr = getDateStr();
+    const curTimeStr = typeof getTimeStr === "function" ? (getTimeStr() || "12:00:00") : "12:00:00";
+    const immediateOffline = normQ ? searchOfflineCities(normQ, curDateStr, curTimeStr) : [];
     if (immediateOffline.length > 0) {
       renderList(immediateOffline, q);
     } else if (q.length >= 2) {
@@ -1515,7 +1523,8 @@ export function attachWorldLocationPicker({
     }
 
     const list = await searchWorldwideLocations(q, {
-      dateStr: getDateStr(),
+      dateStr: curDateStr,
+      timeStr: curTimeStr,
       allowOnline: true,
       signal,
     });
@@ -1582,7 +1591,7 @@ export function attachWorldLocationPicker({
       committedLabel = label || "";
       inputEl.value = committedLabel;
       if (mapCue) {
-        const resolved = loc || resolveOfflineLocationFromLabel(committedLabel, getDateStr());
+        const resolved = loc || resolveOfflineLocationFromLabel(committedLabel, getDateStr(), getTimeStr());
         mapCue.setPin(resolved, { autoZoom: false });
       }
     },

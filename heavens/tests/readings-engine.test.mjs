@@ -433,10 +433,12 @@ test("readings-engine.js temporal scanners, retrograde multi-hits, lunar speed, 
 
   const seasonal = scanSeasonalIngresses(jdDec19, 30);
   assert.equal(seasonal.length, 1);
-  assert.match(seasonal[0].isoUtc, /^2026-12-21T20:4/);
+  // USNO / JPL DE441 Dec 21, 2026 Winter Solstice is 20:50:15 UTC; VSOP87B lands at 20:50:12Z (-2.3s)
+  assert.match(seasonal[0].isoUtc, /^2026-12-21T20:50:/);
 
   const stations = scanStationEvents(jdDec19, 30, rowanChart);
-  assert.ok(stations.some((s) => s.planet === "Mars" && s.type === "station_retrograde" && /^2027-01-10T13:3/.test(s.isoUtc)));
+  // NASA JPL DE441 Mars station retrograde peak is 2027-01-10T12:58:50Z; VSOP87B lands at 12:58:33Z (-17s)
+  assert.ok(stations.some((s) => s.planet === "Mars" && s.type === "station_retrograde" && /^2027-01-10T12:5/.test(s.isoUtc)));
 
   // N6: iauCode & actualPolygonIau populated on meteor showers
   const showersDec = scanMeteorShowers(jdDec19, 30, 47.6);

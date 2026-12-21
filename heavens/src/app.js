@@ -28,12 +28,14 @@ import { loadCatalogs } from "./ephemeris/catalog-loader.js";
 import {
   buildPrecessionMatrix,
   classifyLunarPhase,
+  computeDeltaTSec,
   computePluto,
   computeSkyState,
   computeSolarSystem,
   computeTimeState,
   eclipticLonLatToJ2000Vec,
   meanObliquityDeg,
+  trueObliquityDeg,
 } from "./ephemeris/ephemeris.js";
 import {
   computeEclipticDeltaDeg,
@@ -3232,10 +3234,10 @@ async function main() {
     onTransitClick: (hit) => {
       syncCompassToReadingAspect(hit);
     },
-    onGlobalAspectClick: (alignment) => {
+    onGlobalAspectClick: (alignment, opts = {}) => {
       if (!alignment?.bodyA || !alignment?.bodyB) return;
-      const pA = (currentSkyState?.planets || []).find((p) => p.name === alignment.bodyA);
-      const pB = (currentSkyState?.planets || []).find((p) => p.name === alignment.bodyB);
+      const pA = getAllLivePlanets(currentSkyState).find((p) => p.name === alignment.bodyA);
+      const pB = getAllLivePlanets(currentSkyState).find((p) => p.name === alignment.bodyB);
       if (!pA || !pB) return;
       const ptA = {
         kind: "sky",
@@ -3272,15 +3274,17 @@ async function main() {
         compassState.armedSlot = "B";
         syncCompassUi({ refreshGrid: true });
       }
-      engine.setSkyDemo?.({
-        mode: "compass_measure",
-        targetA: ptA,
-        targetB: ptB,
-        arcType: "great_circle",
-        animateOpen: true,
-        dimBackground: false,
-        paused: false,
-      });
+      if (!opts?.skipSkyDemo) {
+        engine.setSkyDemo?.({
+          mode: "compass_measure",
+          targetA: ptA,
+          targetB: ptB,
+          arcType: "both",
+          animateOpen: true,
+          dimBackground: false,
+          paused: false,
+        });
+      }
       desktopInstruments?.updateCompassMirror?.({
         ptA,
         ptB,
@@ -3365,11 +3369,7 @@ async function main() {
     },
     onCompassPickNatal: ({ sourceKey, bodyName, title, signName, degFormatted, eclLonDeg }) => {
       const validLon = toFiniteNumberOrNull(eclLonDeg);
-      const jdUtc = currentSkyState?.timeState?.jdUtc;
-      const oblDeg = currentSkyState?.timeState?.obliquityDeg ?? 23.43929111;
-      const vec = validLon !== null
-        ? eclipticLonLatToJ2000Vec(validLon, 0, jdUtc, oblDeg)
-        : null;
+      const vec = resolveNatalJ2000Vec(bodyName || title, validLon);
       const displayTitle = title || (bodyName === "Ascendant" ? "Rising" : bodyName) || "Natal";
       assignCompassPoint({
         kind: "natal",
@@ -3601,26 +3601,31 @@ async function main() {
       Saturn: 155,
       Uranus: 165,
       Neptune: 165,
+      Pluto: 165,
     };
     const halfSpan = spanMap[planetName] || 120;
     const steps = 64;
     const rawPts = [];
     const lons = [];
-    const obRad = 23.439291 * Math.PI / 180;
-    const cosOb = Math.cos(obRad);
-    const sinOb = Math.sin(obRad);
 
     for (let i = 0; i <= steps; i++) {
       const frac = i / steps;
       const jd = centerJdUtc + (frac * 2 - 1) * halfSpan;
+      const jdTt = jd + computeDeltaTSec(jd) / 86400.0;
+      const oblDeg = trueObliquityDeg(jdTt);
       const sampleTime = {
         jdUtc: jd,
-        jdTt: jd + 69.184 / 86400.0,
+        jdTt,
         lstDeg: 0,
-        obliquityDeg: 23.439291,
+        obliquityDeg: oblDeg,
       };
-      const bodies = computeSolarSystem(sampleTime, localProfile.latDeg);
-      const b = bodies.find((x) => x.name === planetName);
+      let b = null;
+      if (planetName === "Pluto") {
+        b = computePluto(sampleTime, localProfile.latDeg);
+      } else {
+        const bodies = computeSolarSystem(sampleTime, localProfile.latDeg);
+        b = bodies.find((x) => x.name === planetName) || null;
+      }
       if (!b) continue;
       // Use canonical J2000 unit vector directly (zero double-precession vs of-date raDeg/decDeg!)
       const hasJ2000 = Array.isArray(b.j2000Vec) && b.j2000Vec.length >= 3
@@ -3629,11 +3634,20 @@ async function main() {
       if (hasJ2000) {
         [ex, ey, ez] = b.j2000Vec;
       } else if (Number.isFinite(b.raDeg) && Number.isFinite(b.decDeg)) {
+        // Un-precess epoch-of-date (raDeg, decDeg) back to J2000 via P^T
         const ra = b.raDeg * Math.PI / 180;
         const dec = b.decDeg * Math.PI / 180;
-        ex = Math.cos(dec) * Math.cos(ra);
-        ey = Math.cos(dec) * Math.sin(ra);
-        ez = Math.sin(dec);
+        const dx = Math.cos(dec) * Math.cos(ra);
+        const dy = Math.cos(dec) * Math.sin(ra);
+        const dz = Math.sin(dec);
+        const P = buildPrecessionMatrix(jd);
+        const jx = P[0] * dx + P[1] * dy + P[2] * dz;
+        const jy = P[3] * dx + P[4] * dy + P[5] * dz;
+        const jz = P[6] * dx + P[7] * dy + P[8] * dz;
+        const jl = Math.hypot(jx, jy, jz) || 1.0;
+        ex = jx / jl;
+        ey = jy / jl;
+        ez = jz / jl;
       } else {
         continue;
       }
@@ -3642,7 +3656,8 @@ async function main() {
       if (eclLon !== null) {
         lons.push(mod360(eclLon));
       } else {
-        const lonRad = Math.atan2(ey * cosOb + ez * sinOb, ex);
+        const obRad = oblDeg * Math.PI / 180;
+        const lonRad = Math.atan2(ey * Math.cos(obRad) + ez * Math.sin(obRad), ex);
         lons.push(mod360(lonRad * 180 / Math.PI));
       }
     }
@@ -4058,16 +4073,12 @@ async function main() {
       };
     } else if (pt.kind === "natal" || pt.isNatal) {
       const natalLon = toFiniteNumberOrNull(pt.eclLonDeg);
-      if (natalLon !== null) {
+      const birthVec = resolveNatalJ2000Vec(pt.bodyName || pt.shortName || pt.label, natalLon);
+      if (natalLon !== null || birthVec) {
         out = {
           ...pt,
           eclLonDeg: natalLon,
-          vec: eclipticLonLatToJ2000Vec(
-            natalLon,
-            0,
-            currentSkyState?.timeState?.jdUtc,
-            currentSkyState?.timeState?.obliquityDeg ?? 23.43929111
-          ),
+          vec: birthVec || pt.vec || null,
         };
       }
     }
@@ -4159,11 +4170,12 @@ async function main() {
         isNatal: isNatalTarget,
       };
     };
+    const bothAstro = Boolean(liveA && liveB && isAstrologicalTarget(liveA) && isAstrologicalTarget(liveB));
     engine.setSkyDemo?.({
       mode: "compass_measure",
       targetA: toTargetSpec(liveA || liveB),
       targetB: liveA && liveB ? toTargetSpec(liveB) : null,
-      arcType: "great_circle",
+      arcType: bothAstro ? "both" : "great_circle",
       animateOpen,
       keepElapsed: !animateOpen,
       dimBackground: false,
@@ -4608,17 +4620,22 @@ async function main() {
     }
     const demoState = engine.getSkyDemoState?.() ?? null;
     const m = demoState?.measurement;
-    const degVal = toFiniteNumberOrNull(m?.eclipticDeltaDeg) ?? toFiniteNumberOrNull(m?.greatCircleDeg);
+    const eclDeg = toFiniteNumberOrNull(m?.eclipticDeltaDeg);
+    const gcDeg = toFiniteNumberOrNull(m?.greatCircleDeg);
+    const degVal = eclDeg ?? gcDeg;
     const mid = Array.isArray(m?.midpointSheetXY) && m.midpointSheetXY.length >= 2 ? m.midpointSheetXY : null;
     if (degVal !== null && mid) {
       const proj = engine.projectWorldToClient?.(mid[0], mid[1], 0);
       if (proj && proj.visible) {
+        const labelText = (eclDeg !== null && gcDeg !== null && Math.abs(eclDeg - gcDeg) > 0.5)
+          ? `\u0394\u03bb ${eclDeg.toFixed(1)}\u00b0 \u00b7 ${gcDeg.toFixed(1)}\u00b0 sky`
+          : `${degVal.toFixed(1)}\u00b0`;
         skyCompassArcLabelEl.hidden = false;
-        skyCompassArcLabelEl.textContent = `${degVal.toFixed(1)}\u00b0`;
+        skyCompassArcLabelEl.textContent = labelText;
         skyCompassArcLabelEl.style.transform = `translate3d(${Math.round(proj.clientX)}px, ${Math.round(proj.clientY)}px, 0) translate(-50%, -120%)`;
         stateBus.markSurfaceSynced("brassCompass", {
           active: true,
-          readout: `${degVal.toFixed(1)}\u00b0`,
+          readout: labelText,
         });
         return;
       }
@@ -4771,6 +4788,49 @@ async function main() {
     soundEngine.play("tapSoft");
   }
 
+  function normalizeCanonicalNatalKey(rawName) {
+    const stripped = String(rawName || "").trim().replace(/^(?:natal|your|birth)\s+/i, "").trim();
+    const lower = stripped.toLowerCase();
+    if (lower === "rising" || lower === "ascendant" || lower === "asc") return "Ascendant";
+    if (lower === "descendant" || lower === "dsc") return "Descendant";
+    if (lower === "mc" || lower === "midheaven" || lower === "medium coeli") return "Midheaven";
+    if (lower === "ic" || lower === "imum coeli") return "IC";
+    if (lower === "north node" || lower === "northnode" || lower === "true node" || lower === "mean node") return "North Node";
+    if (lower === "south node" || lower === "southnode") return "South Node";
+    return stripped || "Natal";
+  }
+
+  function resolveNatalEntryFromChart(rawName) {
+    if (!rawName || !natalChart) return null;
+    const canonical = normalizeCanonicalNatalKey(rawName);
+    if (canonical === "Ascendant") return natalChart.risingSign || null;
+    if (canonical === "Descendant") return natalChart.descendantSign || null;
+    if (canonical === "Midheaven") return natalChart.mcSign || null;
+    if (canonical === "IC") return natalChart.icSign || null;
+    if (canonical === "North Node") return natalChart.northNodeSign || null;
+    if (canonical === "South Node") return natalChart.southNodeSign || null;
+    const lowerC = canonical.toLowerCase();
+    const pl = (natalChart.placements || []).find((p) => String(p?.name || "").toLowerCase() === lowerC);
+    if (pl) return pl;
+    if (lowerC === "sun") return natalChart.sunSign || null;
+    if (lowerC === "moon") return natalChart.moonSign || null;
+    return null;
+  }
+
+  function resolveNatalJ2000Vec(rawName, fallbackLonDeg = null) {
+    const entry = resolveNatalEntryFromChart(rawName);
+    if (Array.isArray(entry?.j2000Vec) && entry.j2000Vec.length >= 3 && entry.j2000Vec.every(Number.isFinite)) {
+      return entry.j2000Vec;
+    }
+    const validLon = toFiniteNumberOrNull(fallbackLonDeg ?? entry?.eclLonDeg);
+    if (validLon === null) return null;
+    const birthJdUtc = toFiniteNumberOrNull(natalChart?.timeState?.jdUtc) ?? currentSkyState?.timeState?.jdUtc;
+    const birthOblDeg = toFiniteNumberOrNull(natalChart?.timeState?.obliquityDeg)
+      ?? toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg)
+      ?? 23.43929111;
+    return eclipticLonLatToJ2000Vec(validLon, 0, birthJdUtc, birthOblDeg);
+  }
+
   function syncCompassToReadingAspect(hit) {
     if (!hit || isMobileViewport() || isTarotIntro || isGuidedTourOpen || isPrintStudioOpen) return;
     const planets = getAllLivePlanets(currentSkyState);
@@ -4779,37 +4839,18 @@ async function main() {
       const lower = String(name).trim().toLowerCase();
       return planets.find((p) => String(p?.name || "").trim().toLowerCase() === lower) || null;
     };
-    const jdUtc = currentSkyState?.timeState?.jdUtc;
-    const oblDeg = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.43929111;
-    const normalizeNatalKey = (rawName) => {
-      const stripped = String(rawName || "").trim().replace(/^(?:natal|your)\s+/i, "").trim();
-      const lower = stripped.toLowerCase();
-      if (lower === "rising" || lower === "ascendant" || lower === "asc") return "Ascendant";
-      if (lower === "mc" || lower === "midheaven") return "Midheaven";
-      return stripped || "Natal";
-    };
+    const normalizeNatalKey = normalizeCanonicalNatalKey;
     const resolveNatalLonAndSign = (rawName, existingLon, existingSign) => {
       let lon = toFiniteNumberOrNull(existingLon);
       let sign = existingSign || null;
-      if (lon === null && rawName && natalChart) {
-        const canonical = normalizeNatalKey(rawName);
-        if (canonical === "Ascendant") {
-          lon = toFiniteNumberOrNull(natalChart.risingSign?.eclLonDeg);
-          sign = sign || natalChart.risingSign?.name || null;
-        } else if (canonical === "Midheaven") {
-          lon = toFiniteNumberOrNull(natalChart.mcSign?.eclLonDeg);
-          sign = sign || natalChart.mcSign?.name || null;
-        } else {
-          const lowerC = canonical.toLowerCase();
-          const natalMatch = (natalChart.placements || []).find((p) => String(p?.name || "").toLowerCase() === lowerC);
-          if (natalMatch) {
-            lon = toFiniteNumberOrNull(natalMatch.eclLonDeg);
-            const matchSign = typeof natalMatch.sign === "string"
-              ? natalMatch.sign
-              : (natalMatch.sign?.name || natalMatch.zodiac?.name || null);
-            sign = sign || matchSign;
-          }
-        }
+      const entry = rawName ? resolveNatalEntryFromChart(rawName) : null;
+      if (lon === null && entry) {
+        lon = toFiniteNumberOrNull(entry.eclLonDeg);
+      }
+      if (!sign && entry) {
+        sign = typeof entry.sign === "string"
+          ? entry.sign
+          : (entry.sign?.name || entry.zodiac?.name || entry.name || null);
       }
       return { lon, sign };
     };
@@ -4817,8 +4858,8 @@ async function main() {
       const resolved = resolveNatalLonAndSign(bodyName || label, lonVal, signName);
       const validLon = resolved.lon;
       if (validLon === null) return null;
-      const vec = eclipticLonLatToJ2000Vec(validLon, 0, jdUtc, oblDeg);
       const canonicalNatalKey = normalizeNatalKey(bodyName || label);
+      const vec = resolveNatalJ2000Vec(canonicalNatalKey, validLon);
       const cleanLabel = String(label || canonicalNatalKey).trim();
       return {
         kind: "natal",
@@ -4852,16 +4893,17 @@ async function main() {
 
     let ptA = null;
     let ptB = null;
-    if (hit.kind === "global_aspect" || (hit.bodyA && hit.bodyB)) {
+    // Check natal_aspect / Birth Mode BEFORE global_aspect so Mars △ Midheaven resolves both natal endpoints!
+    if (hit.kind === "natal_aspect" || hit.isTransit === false || (activeMode === "birth" && hit.kind !== "global_aspect")) {
+      const nameA = hit.transitBodyName || hit.transitPlanet || hit.planetA || hit.bodyA || hit.planet;
+      const nameB = hit.natalBodyName || hit.natalLabel || hit.planetB || hit.bodyB;
+      ptA = makeNatalPt(nameA, hit.transitLabel || nameA, hit.transitLonDeg ?? hit.lonADeg, hit.transitSign);
+      ptB = makeNatalPt(nameB, hit.natalLabel || nameB, hit.natalLonDeg ?? hit.lonBDeg, hit.natalSign);
+    } else if (hit.kind === "global_aspect" || (hit.bodyA && hit.bodyB)) {
       const bA = findSkyBody(hit.bodyA || hit.transitBodyName);
       const bB = findSkyBody(hit.bodyB || hit.natalBodyName);
       ptA = makeSkyPt(bA, hit.bodyA);
       ptB = makeSkyPt(bB, hit.bodyB);
-    } else if (hit.kind === "natal_aspect" || activeMode === "birth") {
-      const nameA = hit.transitBodyName || hit.transitPlanet || hit.planetA || hit.planet;
-      const nameB = hit.natalBodyName || hit.natalLabel || hit.planetB;
-      ptA = makeNatalPt(nameA, hit.transitLabel || nameA, hit.transitLonDeg ?? hit.lonADeg, hit.transitSign);
-      ptB = makeNatalPt(nameB, hit.natalLabel || nameB, hit.natalLonDeg ?? hit.lonBDeg, hit.natalSign);
     } else {
       const tName = hit.transitBodyName || hit.transitPlanet || hit.planet || hit.bodyA;
       const liveBody = findSkyBody(tName);
@@ -4881,6 +4923,9 @@ async function main() {
     compassState.pointB = ptB;
     compassState.armedSlot = ptA && ptB ? "B" : (ptA ? "B" : "A");
     syncCompassUi({ refreshGrid: true });
+    if (!activeDemo || activeDemo.kind !== "transit_aspect") {
+      projectCompassDemo({ animateOpen: false });
+    }
   }
 
   function resolveMapTapToCompassPoint(clientX, clientY) {
@@ -6423,6 +6468,52 @@ async function main() {
     return { u: cx, v: cy, maxSafeZoom };
   }
 
+  function evalJ2000VecDiscUv(vec, lstDegOverride = null) {
+    if (!Array.isArray(vec) || vec.length < 3) return { u: 0, v: 0, enuZ: 1, visible: true, clockDeg: 0 };
+    const [vx, vy, vz] = vec;
+    let enuX, enuY, enuZ;
+    if (lstDegOverride == null && currentSkyState?.skyMatrix) {
+      const M = currentSkyState.skyMatrix;
+      enuX = M[0] * vx + M[3] * vy + M[6] * vz;
+      enuY = M[1] * vx + M[4] * vy + M[7] * vz;
+      enuZ = M[2] * vx + M[5] * vy + M[8] * vz;
+    } else {
+      const jdRef = currentSkyState?.timeState?.jdUtc ?? localBaseTime?.jdUtc;
+      const P = buildPrecessionMatrix(jdRef);
+      const dx = P[0] * vx + P[3] * vy + P[6] * vz;
+      const dy = P[1] * vx + P[4] * vy + P[7] * vz;
+      const dz = P[2] * vx + P[5] * vy + P[8] * vz;
+      const raDeg = mod360((Math.atan2(dy, dx) * 180) / Math.PI);
+      const decRad = Math.asin(Math.max(-1, Math.min(1, dz)));
+      const latDeg = localProfile?.latDeg ?? 20.8;
+      const phi = (latDeg * Math.PI) / 180;
+      const sinP = Math.sin(phi);
+      const cosP = Math.cos(phi);
+      const lstDeg = lstDegOverride != null ? lstDegOverride : (currentSkyState?.timeState?.lstDeg ?? localBaseTime.lstDeg);
+      const ha = ((lstDeg - raDeg) * Math.PI) / 180;
+      const sinD = Math.sin(decRad);
+      const cosD = Math.cos(decRad);
+      enuX = -cosD * Math.sin(ha);
+      enuY = cosP * sinD - sinP * cosD * Math.cos(ha);
+      enuZ = sinP * sinD + cosP * cosD * Math.cos(ha);
+    }
+    const inv = 1.0 / (1.0 + Math.max(0.0, enuZ));
+    const u = -enuX * inv;
+    const v = enuY * inv;
+    const r = Math.hypot(u, v);
+    const cl = r > 0.96 ? 0.96 / r : 1.0;
+    const uCl = u * cl;
+    const vCl = v * cl;
+    const camSt = guidedCamera.getState();
+    const panU = (camSt.panX || 0) / SHEET.discRM;
+    const panV = (camSt.panY || 0) / SHEET.discRM;
+    const du = uCl - panU;
+    const dv = vCl - panV;
+    const useVec = Math.hypot(du, dv) > 0.14 ? [du, dv] : [uCl, vCl];
+    const clockDeg = mod360((Math.atan2(useVec[0], useVec[1]) * 180) / Math.PI);
+    return { u: uCl, v: vCl, enuZ, visible: enuZ > 0.0, clockDeg };
+  }
+
   function resolveGuidedCameraFocusUv(focusSpec, lstOverrideOrBeat = null, opts = null) {
     if (!focusSpec || focusSpec === "center") return { u: 0, v: 0, maxSafeZoom: null };
     const rawLst = (opts && typeof opts === "object" && opts.lstOverride !== undefined)
@@ -6436,6 +6527,29 @@ async function main() {
       const name = focusSpec.slice(7);
       const p = planets.find((b) => b.name === name && Number.isFinite(b.eclLonDeg));
       if (p) return { ...evalEclipticDiscUv(p.eclLonDeg, lstOverride), maxSafeZoom: null };
+      return { u: 0, v: 0, maxSafeZoom: null };
+    }
+    if (focusSpec.startsWith("natal:")) {
+      const targetKey = focusSpec.slice(6).trim();
+      const entry = resolveNatalEntryFromChart(targetKey);
+      if (Array.isArray(entry?.j2000Vec) && entry.j2000Vec.length >= 3) {
+        return { ...evalJ2000VecDiscUv(entry.j2000Vec, lstOverride), maxSafeZoom: null };
+      }
+      const lon = toFiniteNumberOrNull(entry?.eclLonDeg);
+      if (lon !== null) return { ...evalEclipticDiscUv(lon, lstOverride), maxSafeZoom: null };
+      return { u: 0, v: 0, maxSafeZoom: null };
+    }
+    if (focusSpec.startsWith("constellation:")) {
+      const tok = focusSpec.slice(14).trim().toLowerCase();
+      const conList = Array.isArray(catalogs?.meta?.constellations)
+        ? catalogs.meta.constellations
+        : (Array.isArray(catalogs?.constellations) ? catalogs.constellations : []);
+      const con = conList.find(
+        (c) => String(c?.iauCode || "").toLowerCase() === tok || String(c?.name || "").toLowerCase() === tok
+      );
+      if (Array.isArray(con?.centroidJ2000) && con.centroidJ2000.length >= 3) {
+        return { ...evalJ2000VecDiscUv(con.centroidJ2000, lstOverride), maxSafeZoom: null };
+      }
       return { u: 0, v: 0, maxSafeZoom: null };
     }
     if (focusSpec.startsWith("sign_slice:")) {
@@ -6551,9 +6665,10 @@ async function main() {
   }
 
   function resolveTruthfulIauHostEntity(j2000Vec) {
-    if (!Array.isArray(j2000Vec) || j2000Vec.length < 3 || !catalogs?.boundaries) return null;
-    const hit = findIauConstellationForJ2000Vec(j2000Vec, catalogs.boundaries);
+    if (!Array.isArray(j2000Vec) || j2000Vec.length < 3 || !(catalogs?.meta?.boundaries || catalogs?.boundaries)) return null;
+    const hit = findIauConstellationForJ2000Vec(j2000Vec, catalogs);
     if (!hit) return null;
+    if (Number.isInteger(hit.entityIndex)) return hit.entityIndex;
     const codeLower = String(hit.iauCode || "").toLowerCase();
     const nameLower = String(hit.name || "").toLowerCase();
     const conList = Array.isArray(catalogs?.meta?.constellations)
@@ -7418,12 +7533,15 @@ async function main() {
       const sweepT = guidedState.precessionActive
         ? Math.max(0, Math.min(1, (guidedState.precessionYear - PRECESSION_START_YR) / (PRECESSION_END_YR - PRECESSION_START_YR)))
         : (precPhase === "equinox" ? 0.0 : 1.0);
+      const equinoxPt = evalEclipticDiscUv(0);
+      const dynamicDriftDeg = Number((30.4 * sweepT).toFixed(2));
       return {
         ...base,
         offHorizonBeacons: guidedState.autoOffHorizonBeacons,
         year: guidedState.precessionActive ? guidedState.precessionYear : (collarCfg.year ?? collarCfg.epochYear ?? PRECESSION_END_YR),
-        driftDeg: (precPhase === "time_travel" || guidedState.precessionActive) ? 30.4 : (collarCfg.driftDeg ?? 30.4),
+        driftDeg: (precPhase === "time_travel" || guidedState.precessionActive) ? dynamicDriftDeg : (collarCfg.driftDeg ?? dynamicDriftDeg),
         driftFrac: sweepT,
+        equinoxAngleDeg: equinoxPt.clockDeg,
         phase: precPhase,
       };
     }
@@ -9066,7 +9184,7 @@ async function main() {
         if (!guidedState.detailedSkyView && elPlacements.length) {
           // Law 3 compliance (FLAG-B04): isolate TRUE astronomical J2000 host constellations of each
           // real element placement instead of tropical sign namesakes!
-          const jdRef = toFiniteNumberOrNull(currentSkyState?.jdUtc) ?? 2461392.5;
+          const jdRef = toFiniteNumberOrNull(currentSkyState?.timeState?.jdUtc ?? currentSkyState?.jdUtc) ?? 2461392.5;
           const hostIds = [];
           for (const ep of elPlacements) {
             const lon = toFiniteNumberOrNull(ep?.lonDeg);
@@ -12219,25 +12337,105 @@ async function main() {
 
     if (kind === "transit_aspect") {
       const hit = meta.hit;
-      const lonA = toFiniteNumberOrNull(hit?.transitLonDeg);
-      const lonB = toFiniteNumberOrNull(hit?.natalLonDeg);
-      if (lonA === null || lonB === null) {
+      const isGlobalHit = hit?.kind === "global_aspect";
+      const isNatalHit = !isGlobalHit && (hit?.kind === "natal_aspect" || hit?.isTransit === false);
+      const livePlanets = getAllLivePlanets(currentSkyState);
+      const findLiveBody = (name) => {
+        if (!name) return null;
+        const lower = String(name).trim().toLowerCase();
+        return livePlanets.find((p) => String(p?.name || "").trim().toLowerCase() === lower) || null;
+      };
+
+      const aspName = hit?.aspectName || "Trine";
+      const angleDeg = toFiniteNumberOrNull(hit?.angleDeg) ?? 120;
+      const ex = ASPECT_EXPLAINERS[aspName];
+
+      let lonADeg = null;
+      let lonBDeg = null;
+      let labelA = "Anchor";
+      let labelB = "Planet";
+      let vecAJ2000 = null;
+      let vecBJ2000 = null;
+      let peakLonDeg = null;
+      let kicker = "LIVE TRANSIT BEAM ON SKY";
+      let title = "";
+      let narration = "";
+
+      if (isGlobalHit) {
+        const bodyAName = hit.bodyA || hit.transitBodyName || hit.transitPlanet || "Planet A";
+        const bodyBName = hit.bodyB || hit.natalBodyName || hit.natalLabel || "Planet B";
+        const liveA = findLiveBody(bodyAName);
+        const liveB = findLiveBody(bodyBName);
+        // Universal Legend parity with aspect-geometry-inset.js:
+        // Gold Anchor (lonADeg) = Body B (natalLonDeg slot), Cyan Sweeping Leg (lonBDeg) = Body A (transitLonDeg slot)
+        lonADeg = toFiniteNumberOrNull(hit.natalLonDeg ?? hit.lonBDeg ?? liveB?.eclLonDeg);
+        lonBDeg = toFiniteNumberOrNull(hit.transitLonDeg ?? hit.lonADeg ?? liveA?.eclLonDeg);
+        labelA = `Live ${bodyBName}`;
+        labelB = bodyAName;
+        vecAJ2000 = liveB?.j2000Vec || null;
+        vecBJ2000 = liveA?.j2000Vec || null;
+        kicker = "OVERHEAD SKY ALIGNMENT";
+        title = `${bodyAName.toUpperCase()} ${angleDeg}\u00b0 ${aspName.toUpperCase()} ${bodyBName.toUpperCase()}`;
+        narration = ex
+          ? `Connected live on the Ecliptic: ${bodyAName} in ${hit?.transitSign || ""} forms a ${angleDeg}\u00b0 ${aspName} with ${bodyBName} in ${hit?.natalSign || ""} overhead. ${ex.howAstrologersReadIt}`
+          : `${bodyAName} forms a ${angleDeg}\u00b0 ${aspName} with ${bodyBName} overhead along the Ecliptic.`;
+      } else if (isNatalHit) {
+        const bodyAName = hit.transitBodyName || hit.transitPlanet || hit.planetA || hit.bodyA || "Planet A";
+        const bodyBName = hit.natalBodyName || hit.natalLabel || hit.planetB || hit.bodyB || "Natal Point";
+        const entryA = resolveNatalEntryFromChart(bodyAName);
+        const entryB = resolveNatalEntryFromChart(bodyBName);
+        const lonBodyA = toFiniteNumberOrNull(hit.transitLonDeg ?? hit.lonADeg ?? entryA?.eclLonDeg);
+        const lonBodyB = toFiniteNumberOrNull(hit.natalLonDeg ?? hit.lonBDeg ?? entryB?.eclLonDeg);
+        // Universal Legend parity with aspect-geometry-inset.js: Gold Anchor = Body B, Cyan Sweeping Leg = Body A
+        lonADeg = lonBodyB;
+        lonBDeg = lonBodyA;
+        labelA = bodyBName;
+        labelB = bodyAName;
+        vecAJ2000 = resolveNatalJ2000Vec(bodyBName, lonBodyB);
+        vecBJ2000 = resolveNatalJ2000Vec(bodyAName, lonBodyA);
+        kicker = "NATAL CHART ASPECT";
+        title = `${bodyAName.toUpperCase()} ${angleDeg}\u00b0 ${aspName.toUpperCase()} ${bodyBName.toUpperCase()}`;
+        narration = ex
+          ? `In your birth chart: natal ${bodyAName} in ${hit?.transitSign || ""} forms a ${angleDeg}\u00b0 ${aspName} to your natal ${bodyBName} in ${hit?.natalSign || ""}. ${ex.howAstrologersReadIt}`
+          : `Natal ${bodyAName} forms a ${angleDeg}\u00b0 ${aspName} to your natal ${bodyBName} in your birth chart.`;
+      } else {
+        const transitName = hit?.transitBodyName || hit?.transitPlanet || "Planet";
+        const natalName = hit?.natalLabel || hit?.natalBodyName || "Natal Point";
+        const liveTransitBody = findLiveBody(transitName);
+        const natalEntry = resolveNatalEntryFromChart(hit?.natalBodyName || natalName);
+        const natalLon = toFiniteNumberOrNull(hit?.natalLonDeg ?? hit?.lonBDeg ?? natalEntry?.eclLonDeg);
+        const liveTransitLon = toFiniteNumberOrNull(hit?.transitLonDeg ?? hit?.lonADeg ?? liveTransitBody?.eclLonDeg);
+        // Universal Legend 1:1 parity with Aspect Wheel & Guided Tour:
+        // lonADeg = GOLD Fixed Anchor (Natal body/angle), lonBDeg = CYAN Sweeping Leg (Live Transit body)!
+        lonADeg = natalLon;
+        lonBDeg = liveTransitLon;
+        labelA = natalName;
+        labelB = transitName;
+        vecAJ2000 = resolveNatalJ2000Vec(hit?.natalBodyName || natalName, natalLon);
+        vecBJ2000 = liveTransitBody?.j2000Vec || null;
+        peakLonDeg = toFiniteNumberOrNull(hit?.peakTransitLonDeg);
+        kicker = "LIVE TRANSIT BEAM ON SKY";
+        title = `${transitName.toUpperCase()} ${angleDeg}\u00b0 ${aspName.toUpperCase()} ${natalName.toUpperCase()}`;
+        narration = ex
+          ? `Connected live on the Ecliptic: ${transitName} in ${hit?.transitSign || ""} forms a ${angleDeg}\u00b0 ${aspName} to your ${natalName} in ${hit?.natalSign || ""}. ${ex.howAstrologersReadIt}`
+          : `${transitName} forms a ${angleDeg}\u00b0 ${aspName} to your ${natalName} right across the live Ecliptic.`;
+      }
+
+      if (lonADeg === null || lonBDeg === null) {
         // Strict Law 1 fail-closed: never draw a fabricated ecliptic beam from viewport anchor!
         activeDemo = null;
         return;
       }
-      const aspName = hit?.aspectName || "Trine";
-      const angleDeg = toFiniteNumberOrNull(hit?.angleDeg) ?? 120;
-      const ex = ASPECT_EXPLAINERS[aspName];
-      const labelA = hit?.transitBodyName || hit?.transitPlanet || "Planet";
-      const labelB = hit?.natalLabel || hit?.natalBodyName || "Natal Point";
 
       const spec = {
         mode: "aspect",
         aspectName: aspName,
         angleDeg,
-        lonADeg: lonA,
-        lonBDeg: lonB,
+        lonADeg,
+        lonBDeg,
+        vecAJ2000,
+        vecBJ2000,
+        peakLonDeg,
         labelA,
         labelB,
         tone: hit?.tone || "flow",
@@ -12248,12 +12446,10 @@ async function main() {
       engine.setSkyDemo?.(spec);
 
       renderSkyDemoStage({
-        kicker: "LIVE TRANSIT BEAM ON SKY",
-        title: `${labelA.toUpperCase()} ${angleDeg}\u00b0 ${aspName.toUpperCase()} ${labelB.toUpperCase()}`,
-        narration: ex
-          ? `Connected live on the Ecliptic: ${labelA} in ${hit?.transitSign || ""} forms a ${angleDeg}\u00b0 ${aspName} to your ${labelB} in ${hit?.natalSign || ""}. ${ex.howAstrologersReadIt}`
-          : `${labelA} forms a ${angleDeg}\u00b0 ${aspName} to your ${labelB} right across the live Ecliptic.`,
-        chips: ["Active Transit", "Tour All 5 Aspects"],
+        kicker,
+        title,
+        narration,
+        chips: [isGlobalHit ? "Sky Alignment" : (isNatalHit ? "Natal Aspect" : "Active Transit"), "Tour All 5 Aspects"],
         activeChipIdx: 0,
         onChipClick: (idx) => {
           if (idx === 1) startSkyDemo({ kind: "aspect", aspectName: aspName });
@@ -12654,19 +12850,40 @@ async function main() {
           engine.focus.clear();
           syncAllStackViews({ preserveReadingContext: true });
         }
-        const ascLon = natalChart?.risingSign?.eclLonDeg ?? 122;
-        const ascSign = natalChart?.risingSign?.name || "Leo";
-        // Rotate sky so the user's Natal Ascendant sits right on the Eastern Horizon (`ASC`)!
-        if (isGuidedTourOpen) {
+        const hasBirthHouses = !birthProfile?.timeUnknown && toFiniteNumberOrNull(natalChart?.risingSign?.eclLonDeg) !== null;
+        let ascLon = null;
+        let mcLonDeg = null;
+        let ascSign = "";
+        if (hasBirthHouses) {
+          ascLon = natalChart.risingSign.eclLonDeg;
+          mcLonDeg = toFiniteNumberOrNull(natalChart?.mcSign?.eclLonDeg);
+          ascSign = natalChart.risingSign.name || signForLonDeg(ascLon)?.name || "";
+        } else {
+          const liveLst = toFiniteNumberOrNull(currentSkyState?.timeState?.lstDeg ?? localBaseTime?.lstDeg);
+          const liveLat = toFiniteNumberOrNull(localProfile?.latDeg);
+          const liveObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg) ?? 23.43929111;
+          const liveAngles = (liveLst !== null && liveLat !== null)
+            ? astrologyApi.computeAscendantAndMc(liveLst, liveLat, liveObl)
+            : null;
+          ascLon = toFiniteNumberOrNull(liveAngles?.ascendantLonDeg);
+          mcLonDeg = toFiniteNumberOrNull(liveAngles?.mcLonDeg);
+          ascSign = ascLon !== null ? (signForLonDeg(ascLon)?.name || "") : "";
+        }
+        // Rotate sky so the Eastern Horizon anchor sits right on `ASC` when known!
+        if (isGuidedTourOpen && ascLon !== null) {
           setGuidedSkyTargetLons([ascLon], { risingOnEast: true, immediate: true });
         }
         spec = {
           mode: "houses",
           ascLonDeg: ascLon,
+          mcLonDeg,
           ascSign,
+          timeUnknown: !hasBirthHouses,
           paused: !activeDemo.tourPlaying,
         };
-        narration = `Third, the Eastern Horizon at birth (${ascSign} Rising) anchors the 1st House, dividing the full circle into 12 Houses representing concrete areas of life from home to vocation.`;
+        narration = hasBirthHouses
+          ? `Third, the Eastern Horizon at birth (${ascSign} Rising) anchors the 1st House, dividing the full circle into 12 Houses representing concrete areas of life from home to vocation.`
+          : `Third, because your exact birth time is not set, we anchor the 1st House to your live Eastern Horizon right now${ascSign ? ` (${ascSign} Rising)` : ""} to show how the 12 Houses divide the sky from home to vocation.`;
       } else {
         const anchorLon = getVisibleEclipticAnchorDeg();
         const lonB = mod360(anchorLon + 120);

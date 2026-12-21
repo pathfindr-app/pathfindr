@@ -47,6 +47,18 @@ const NON_IAU_ZODIAC_MAP = Object.freeze({
   Capricorn: 'Capricornus',
 });
 const SIGN_ALT = [...VALID_SIGNS].join('|');
+const VALID_NATAL_FOCUS_BODIES = new Set([
+  ...VALID_PLANETS,
+  'Rising', 'Ascendant', 'Descendant', 'MC', 'Midheaven', 'IC', 'North Node', 'South Node',
+]);
+const ASPECT_MAX_ORB_LOWER = Object.freeze({
+  conjunction: 8.0,
+  opposition: 8.0,
+  trine: 7.0,
+  square: 7.0,
+  sextile: 6.0,
+});
+
 const STATIC_FOCUS_TOKENS = new Set([
   'center', 'natal_core', 'live_planets', 'transit_beam', 'moon',
   'outer_pair', 'horizon:east', 'aspect_hinge', 'aspect_pair', 'precession_wedge',
@@ -80,8 +92,20 @@ function parseWholeDegOrNull(raw) {
 }
 
 function isTransitOrHypotheticalPrefix(text, matchIndex) {
-  const prefix = text.slice(Math.max(0, matchIndex - 36), matchIndex);
-  return /\b(?:live|transiting|tonight['\u2019]s(?:\s+live)?|today['\u2019]s(?:\s+live)?|current|upcoming|new|full|hypothetical|same|exact\s+same|imagine(?:\s+sliding|\s+moving)?|sliding|moving|move|if)\s+(?:the\s+|a\s+|an\s+|that\s+|exact\s+|same\s+)*$/i.test(prefix);
+  const prefix = text.slice(Math.max(0, matchIndex - 48), matchIndex);
+  // Explicit possessive right before body ("your Moon", "Rowan's Sun") is natal unless preceded by live/today/tonight
+  if (/\b(?:live|transiting|tonight['\u2019]s(?:\s+live)?|today['\u2019]s(?:\s+live)?|current(?:ly)?|upcoming|new|full|first\s+quarter|last\s+quarter|quarter|waxing|waning|crescent|gibbous|hypothetical|same|exact\s+same|imagine(?:\s+sliding|\s+moving)?|sliding|moving|move|if|gliding|passing|watch)\s+(?:the\s+|a\s+|an\s+|that\s+|exact\s+|same\s+)*$/i.test(prefix)) {
+    return true;
+  }
+  // Live/ambient clause like "and the Moon in Taurus", "while the Sun glides in Capricorn", "with the Moon in Pisces"
+  if (/\b(?:and|while|with|as|when)\s+the\s+$/i.test(prefix)) {
+    return true;
+  }
+  // Standalone "the Moon in <Sign>" right after a live/today/tonight/month context within the same clause
+  if (/(?:live|today|tonight|this\s+month|right\s+now|next\s+month|glides|moves|shifts)[^.!?;]{0,48}\b(?:the|is)\s+$/i.test(prefix)) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -105,10 +129,15 @@ function extractNatalBodySignClaims(text) {
     claims.push({ body, sign, deg, snippet: m[0] });
   }
 
-  // Pattern B: "<Sun|Moon|Rising|Ascendant> [sits|lands|rests|stands|is] in [23°] <Sign>"
-  const reAfter = new RegExp(`\\b(Sun|Moon|Rising|Ascendant)(?:\\s+sign)?\\s+(?:(?:sits|lands|rests|stands|is)\\s+)?in\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`, 'gi');
+  // Pattern B: "<Sun|Moon|Rising|Ascendant> [shines|glows|sits|lands|rests|stands|is|lies|holds|burns|moves] (in|at) [23°] <Sign>"
+  const reAfter = new RegExp(
+    `\\b(Sun|Moon|Rising|Ascendant)(?:\\s+sign)?\\s+(?:(?:shines|glows|sits|lands|rests|stands|is|lies|holds|burns|moves)\\s+)?(?:in|at)\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\b`,
+    'gi'
+  );
   while ((m = reAfter.exec(src)) !== null) {
     if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
+    const afterClause = src.slice(Math.max(0, m.index - 24), m.index + m[0].length + 28);
+    if (/\b(?:currently|right\s+now|today|tonight|forming\s+a)\b/i.test(afterClause)) continue;
     const rawBody = m[1].toLowerCase();
     const body = rawBody === 'ascendant' ? 'Rising' : rawBody[0].toUpperCase() + rawBody.slice(1);
     const deg = m[2] != null ? toFiniteNumberOrNull(m[2]) : null;
@@ -125,9 +154,18 @@ function extractNatalBodySignClaims(text) {
     claims.push({ body: 'Rising', sign, deg, snippet: m[0] });
   }
 
-  // Pattern D: "locked 11° <Sign> on the Eastern horizon"
+  // Pattern D: "locked [11°] <Sign> on the Eastern horizon"
   const reHorizon = new RegExp(`\\blocked\\s+(?:(\\d{1,2})\\s*\\u00b0\\s+)?(${SIGN_ALT})\\s+on\\s+the\\s+Eastern\\s+horizon\\b`, 'gi');
   while ((m = reHorizon.exec(src)) !== null) {
+    const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
+    const sign = signCanon.get(m[2].toLowerCase());
+    claims.push({ body: 'Rising', sign, deg, snippet: m[0] });
+  }
+
+  // Pattern E: "[11°] <Sign> (rises|rose|stood) on the Eastern horizon"
+  const reRisesHorizon = new RegExp(`(?:(\\d{1,2})\\s*\\u00b0\\s+)?\\b(${SIGN_ALT})\\s+(?:rises|rose|stood)\\s+on\\s+the\\s+eastern\\s+horizon\\b`, 'gi');
+  while ((m = reRisesHorizon.exec(src)) !== null) {
+    if (isTransitOrHypotheticalPrefix(src, m.index)) continue;
     const deg = m[1] != null ? toFiniteNumberOrNull(m[1]) : null;
     const sign = signCanon.get(m[2].toLowerCase());
     claims.push({ body: 'Rising', sign, deg, snippet: m[0] });
@@ -140,6 +178,8 @@ function isValidFocus(focus) {
   if (typeof focus !== 'string' || !focus.trim()) return false;
   if (STATIC_FOCUS_TOKENS.has(focus)) return true;
   if (focus.startsWith('planet:')) return VALID_PLANETS.has(focus.slice(7));
+  if (focus.startsWith('natal:')) return VALID_NATAL_FOCUS_BODIES.has(focus.slice(6));
+  if (focus.startsWith('constellation:')) return /^[A-Za-z][A-Za-z0-9\s-]{1,40}$/.test(focus.slice(14).trim());
   if (focus.startsWith('sign:')) return VALID_SIGNS.has(focus.slice(5));
   if (focus.startsWith('sign_slice:')) return VALID_SIGNS.has(focus.slice(11));
   return false;
@@ -450,16 +490,24 @@ function runTier2AstronomicalFactLockAudit(tour) {
             defects.push(`${s.clipId}: realDate aspectAngle (${beatAngle}\u00b0) does not match verifiedDates (${matchAngle}\u00b0) on ${isoDate}.`);
           }
           if (!isStationEvent) {
+            const isExactPeakClaim = Boolean(
+              match.isExactPeak === true ||
+              b.realDate.isExactPeak === true ||
+              b.realDate.exact === true ||
+              (tour?.mode === 'personal_chart_and_app_tour' && match.isExactPeak !== false && b.realDate.isExactPeak !== false)
+            );
+            const aspectOrbLimit = ASPECT_MAX_ORB_LOWER[matchAspectLower || beatAspectLower] ?? 8.0;
+            const maxOrbAllowed = isExactPeakClaim ? 0.65 : aspectOrbLimit;
             const matchOrb = toFiniteNumberOrNull(match.orbDeg);
             if (matchOrb === null) {
               defects.push(`${s.clipId}: INVALID_OR_NULL_ORB — transit orb is missing or non-finite (${match.orbDeg}) on ${isoDate}.`);
-            } else if (matchOrb < 0 || matchOrb > 0.65) {
-              defects.push(`${s.clipId}: transit orb too loose (${matchOrb} deg > 0.65 deg) on ${isoDate}.`);
+            } else if (matchOrb < 0 || matchOrb > maxOrbAllowed) {
+              defects.push(`${s.clipId}: transit orb too loose (${matchOrb} deg > ${maxOrbAllowed} deg) on ${isoDate}.`);
             }
             if (b.realDate.orbDeg !== undefined && b.realDate.orbDeg !== null) {
               const beatOrb = toFiniteNumberOrNull(b.realDate.orbDeg);
-              if (beatOrb === null || beatOrb < 0 || beatOrb > 0.65) {
-                defects.push(`${s.clipId}: INVALID_OR_NULL_ORB — realDate.orbDeg invalid or > 0.65 deg (${b.realDate.orbDeg}) on ${isoDate}.`);
+              if (beatOrb === null || beatOrb < 0 || beatOrb > maxOrbAllowed) {
+                defects.push(`${s.clipId}: INVALID_OR_NULL_ORB — realDate.orbDeg invalid or > ${maxOrbAllowed} deg (${b.realDate.orbDeg}) on ${isoDate}.`);
               }
             }
           }
@@ -601,8 +649,10 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
   if (!tier3.pass) defects.push(`Tier 3 VETO unresolved (${tier3.defects.length} defect(s)).`);
 
   // Unicode-safe name adherence check (handles José, 美咲, Dr. Patel, Chris, etc.)
+  // `first_sky_interactive` intentionally supports generic/second-person "self" mode without forcing spoken name.
   const name = String(tour?.displayName || '').trim();
-  if (name && !containsUnicodeWord(fullText, name)) {
+  const skipSpokenNameCheck = tour?.mode === 'first_sky_interactive' && tour?.readingFor !== 'other';
+  if (name && !skipSpokenNameCheck && !containsUnicodeWord(fullText, name)) {
     defects.push(`Prompt Adherence Failure: User name "${name}" was provided but never spoken in narration.`);
   }
 
@@ -665,17 +715,10 @@ function runTier4ExecutivePromptOverseer(tour, tier1, tier2, tier3) {
     const b3 = m1s1.beats?.[3];
 
     // Law 3 compliant highlight check: accept EITHER the verified IAU host constellation
-    // (`sunIauHost`/`moonIauHost`) OR (if catalogs were not supplied and host is null)
-    // the sign's highlight token / canonical IAU spelling (Scorpius/Capricornus).
-    const sunHighlights = new Set([
-      ...(sunIauHost ? [sunIauHost] : [sunSign, NON_IAU_ZODIAC_MAP[sunSign]].filter(Boolean)),
-      ...(sunIauHost ? [sunSign, NON_IAU_ZODIAC_MAP[sunSign]].filter(Boolean) : []),
-    ]);
+    // (`sunIauHost`/`moonIauHost`) OR the sign's tropical wedge / canonical IAU spelling.
+    const sunHighlights = new Set([sunIauHost, sunSign, NON_IAU_ZODIAC_MAP[sunSign]].filter(Boolean));
     const moonHighlights = moonSign
-      ? new Set([
-          ...(moonIauHost ? [moonIauHost] : [moonSign, NON_IAU_ZODIAC_MAP[moonSign]].filter(Boolean)),
-          ...(moonIauHost ? [moonSign, NON_IAU_ZODIAC_MAP[moonSign]].filter(Boolean) : []),
-        ])
+      ? new Set([moonIauHost, moonSign, NON_IAU_ZODIAC_MAP[moonSign]].filter(Boolean))
       : null;
 
     const b0List = Array.isArray(b0?.stage?.highlightConstellations) ? b0.stage.highlightConstellations : [];

@@ -342,32 +342,71 @@ function createNarrationHandler(deps = {}) {
 
       const requireAlignedBeats = Boolean(alignBeats && beatAnchors.length > 0);
       const rawScriptHash = sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\n${rawScript}`);
+      const allowPolish = Boolean(
+        wantPolish && (
+          authCtx?.isPreviewKey ||
+          (authCtx?.entitlement?.hasDailyOracle && process.env.HEAVENS_ENABLE_PUBLIC_POLISH === 'true')
+        )
+      );
+      const polishInputHash = allowPolish
+        ? sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\npolish:v1\n${rawScript}`)
+        : null;
 
       // 1. Check ephemeral zero-PII audio cache BEFORE running/billing polish or cold TTS
-      const rawCached = await store.lookupAudioCache({
-        cacheKey,
-        scriptHash: rawScriptHash,
-        voiceId,
-        requireAlignedBeats,
-      });
-      if (rawCached) {
-        return reply(200, {
-          ok: true,
-          mode: 'voiced_instrument',
-          cacheHit: true,
-          coalesced: false,
-          cacheKey: rawCached.cacheKey,
-          clipId,
-          voice: LOCKED_VOICE_NAME,
-          polished: false,
-          finalScript: rawScript,
-          audioUrl: rawCached.audioUrl,
-          mimeType: rawCached.mimeType,
-          durationSec: rawCached.durationSec,
-          wordTimings: rawCached.wordTimings,
-          alignedBeats: rawCached.alignedBeats,
-          expiresAt: rawCached.expiresAt,
+      if (allowPolish && polishInputHash) {
+        const polishedInputCached = await store.lookupAudioCache({
+          cacheKey,
+          scriptHash: polishInputHash,
+          voiceId,
+          requireAlignedBeats,
         });
+        if (polishedInputCached) {
+          return reply(200, {
+            ok: true,
+            mode: 'voiced_instrument',
+            cacheHit: true,
+            coalesced: false,
+            cacheKey: polishedInputCached.cacheKey,
+            clipId,
+            voice: LOCKED_VOICE_NAME,
+            polished: true,
+            finalScript: rawScript,
+            audioUrl: polishedInputCached.audioUrl,
+            mimeType: polishedInputCached.mimeType,
+            durationSec: polishedInputCached.durationSec,
+            wordTimings: polishedInputCached.wordTimings,
+            alignedBeats: polishedInputCached.alignedBeats,
+            expiresAt: polishedInputCached.expiresAt,
+          });
+        }
+      }
+
+      if (!allowPolish) {
+        const rawCached = await store.lookupAudioCache({
+          cacheKey,
+          scriptHash: rawScriptHash,
+          voiceId,
+          requireAlignedBeats,
+        });
+        if (rawCached) {
+          return reply(200, {
+            ok: true,
+            mode: 'voiced_instrument',
+            cacheHit: true,
+            coalesced: false,
+            cacheKey: rawCached.cacheKey,
+            clipId,
+            voice: LOCKED_VOICE_NAME,
+            polished: false,
+            finalScript: rawScript,
+            audioUrl: rawCached.audioUrl,
+            mimeType: rawCached.mimeType,
+            durationSec: rawCached.durationSec,
+            wordTimings: rawCached.wordTimings,
+            alignedBeats: rawCached.alignedBeats,
+            expiresAt: rawCached.expiresAt,
+          });
+        }
       }
 
       // Optional fact-locked warm conversational polish via Gemini 4 Hydrogen
@@ -375,12 +414,6 @@ function createNarrationHandler(deps = {}) {
       // Only consumes polish allowance if polish actually runs, succeeds, and passes QA fact-lock.
       let finalScript = rawScript;
       let polishMeta = { polished: false, reason: 'disabled' };
-      const allowPolish = Boolean(
-        wantPolish && (
-          authCtx?.isPreviewKey ||
-          (authCtx?.entitlement?.hasDailyOracle && process.env.HEAVENS_ENABLE_PUBLIC_POLISH === 'true')
-        )
-      );
       if (allowPolish) {
         const anchorPhraseList = beatAnchors.map((b) => b.anchorPhrase).filter(Boolean);
         polishMeta = await polishFn({
@@ -428,33 +461,33 @@ function createNarrationHandler(deps = {}) {
       const scriptHash = finalScript === rawScript
         ? rawScriptHash
         : sha256Hex(`${LOCKED_VOICE_NAME}\n${LOCKED_LEDA_STYLE}\n${finalScript}`);
-      const flightKey = `${cacheKey}|${scriptHash}|${voiceId}|${requireAlignedBeats ? 'aligned' : 'raw'}`;
+      const flightKey = `${cacheKey}|${polishInputHash || scriptHash}|${voiceId}|${requireAlignedBeats ? 'aligned' : 'raw'}`;
 
-      // If polish produced a distinct script, check cache for that polished scriptHash as well
-      if (scriptHash !== rawScriptHash) {
-        const polishedCached = await store.lookupAudioCache({
+      // Check cache for finalScriptHash (handles both polished output hits and fallback to rawScriptHash when polish reverted)
+      if (allowPolish) {
+        const postPolishCached = await store.lookupAudioCache({
           cacheKey,
           scriptHash,
           voiceId,
           requireAlignedBeats,
         });
-        if (polishedCached) {
+        if (postPolishCached) {
           return reply(200, {
             ok: true,
             mode: 'voiced_instrument',
             cacheHit: true,
             coalesced: false,
-            cacheKey: polishedCached.cacheKey,
+            cacheKey: postPolishCached.cacheKey,
             clipId,
             voice: LOCKED_VOICE_NAME,
             polished: polishMeta.polished,
             finalScript,
-            audioUrl: polishedCached.audioUrl,
-            mimeType: polishedCached.mimeType,
-            durationSec: polishedCached.durationSec,
-            wordTimings: polishedCached.wordTimings,
-            alignedBeats: polishedCached.alignedBeats,
-            expiresAt: polishedCached.expiresAt,
+            audioUrl: postPolishCached.audioUrl,
+            mimeType: postPolishCached.mimeType,
+            durationSec: postPolishCached.durationSec,
+            wordTimings: postPolishCached.wordTimings,
+            alignedBeats: postPolishCached.alignedBeats,
+            expiresAt: postPolishCached.expiresAt,
           });
         }
       }
@@ -564,6 +597,24 @@ function createNarrationHandler(deps = {}) {
             wordTimings,
             alignedBeats,
           });
+          // Also index polished audio under polishInputHash so replays with allowPolish===true
+          // hit cache on first lookup with ZERO Gemini polish/TTS/STT calls!
+          if (allowPolish && polishMeta.polished && polishInputHash && polishInputHash !== scriptHash) {
+            try {
+              await store.storeAudioAndCache({
+                cacheKey,
+                scriptHash: polishInputHash,
+                voiceId,
+                audioBuffer: synth.audioBuffer,
+                mimeType: synth.mimeType,
+                durationSec: finalDurationSec,
+                wordTimings,
+                alignedBeats,
+              });
+            } catch {
+              // Secondary index write failure must never fail primary audio delivery
+            }
+          }
 
           return {
             cacheHit: false,

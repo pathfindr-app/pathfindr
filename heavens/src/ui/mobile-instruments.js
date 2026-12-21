@@ -403,25 +403,27 @@ export function formatLunarPhaseGlyph(elongDegOrMoon) {
         ? elongDegOrMoon.elongationDeg
         : elongDegOrMoon.phaseDeg
     );
+    const rawFrac = toFiniteNumberOrNull(elongDegOrMoon.phaseFrac);
+    const rawPct = toFiniteNumberOrNull(elongDegOrMoon.phasePct);
     if (rawElong !== null) {
       elongDeg = mod360(rawElong);
-      illumFrac = 0.5 * (1 - Math.cos(elongDeg * DEG2RAD));
       waxing = elongDeg < 180;
-    } else {
-      const rawPct = toFiniteNumberOrNull(elongDegOrMoon.phasePct);
-      const rawFrac = toFiniteNumberOrNull(elongDegOrMoon.phaseFrac);
-      if (rawPct !== null) {
-        illumFrac = clamp(rawPct / 100, 0, 1);
-      } else if (rawFrac !== null) {
-        illumFrac = clamp(rawFrac, 0, 1);
-      }
-      if (typeof elongDegOrMoon.waxing === "boolean") {
-        waxing = elongDegOrMoon.waxing;
-      } else if (typeof elongDegOrMoon.phaseWaxing === "boolean") {
-        waxing = elongDegOrMoon.phaseWaxing;
-      } else if (illumFrac !== null) {
-        waxing = true;
-      }
+    }
+    // Prefer exact 3D Meeus illuminated fraction (phaseFrac / phasePct) over 2D planar cos(elongation)
+    // so the mobile top bar stays 100% SSOT-locked with ephemeris.js and canvas Moon labels.
+    if (rawFrac !== null) {
+      illumFrac = clamp(rawFrac, 0, 1);
+    } else if (rawPct !== null) {
+      illumFrac = clamp(rawPct / 100, 0, 1);
+    } else if (elongDeg !== null) {
+      illumFrac = 0.5 * (1 - Math.cos(elongDeg * DEG2RAD));
+    }
+    if (typeof elongDegOrMoon.waxing === "boolean") {
+      waxing = elongDegOrMoon.waxing;
+    } else if (typeof elongDegOrMoon.phaseWaxing === "boolean") {
+      waxing = elongDegOrMoon.phaseWaxing;
+    } else if (waxing === null && illumFrac !== null) {
+      waxing = true;
     }
   } else {
     const rawElong = toFiniteNumberOrNull(elongDegOrMoon);

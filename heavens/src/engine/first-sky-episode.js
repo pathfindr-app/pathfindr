@@ -20,7 +20,7 @@
 
 import { SHOWCASE_PERSONAS, computeBirthChart } from "../ephemeris/astrology.js";
 import { computeTimeState, dateToJdUtc } from "../ephemeris/ephemeris.js";
-import { resolveTimezoneForDate } from "../ui/world-location-picker.js";
+import { getIanaOffsetMinAtUtc, resolveTimezoneForDate } from "../ui/world-location-picker.js";
 import {
   COMPASS_ASPECTS,
   computeEclipticDeltaDeg,
@@ -141,16 +141,32 @@ function resolvePickedDate(nowDateStr, { obsIanaTz = null, obsLonDeg = 0, fallba
     }
     const ms = toFiniteNumberOrNull(Date.parse(trimmed));
     if (ms !== null) {
-      const isoUtc = new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
-      const dateOnly = isoUtc.slice(0, 10);
-      const timeOnly = isoUtc.slice(11, 19);
+      const utcDate = new Date(ms);
+      const isoUtc = utcDate.toISOString().replace(/\.\d{3}Z$/, "Z");
+      const ianaOffMin = obsIanaTz ? getIanaOffsetMinAtUtc(obsIanaTz, utcDate) : null;
+      let offMin = ianaOffMin;
+      if (offMin === null) {
+        const fbMatch = String(fallbackTzOffsetStr || "").trim().match(/^([+-])(\d{2}):(\d{2})$/);
+        if (fbMatch) {
+          offMin = (fbMatch[1] === "-" ? -1 : 1) * (parseInt(fbMatch[2], 10) * 60 + parseInt(fbMatch[3], 10));
+        } else {
+          const lonVal = toFiniteNumberOrNull(obsLonDeg);
+          offMin = lonVal !== null ? Math.max(-720, Math.min(840, Math.round(lonVal / 15) * 60)) : 0;
+        }
+      }
+      const localDate = new Date(ms + offMin * 60000);
+      const dateOnly = localDate.toISOString().slice(0, 10);
+      const timeOnly = localDate.toISOString().slice(11, 19);
+      const sign = offMin >= 0 ? "+" : "-";
+      const absMin = Math.abs(Math.round(offMin));
+      const computedTzOff = `${sign}${String(Math.floor(absMin / 60)).padStart(2, "0")}:${String(absMin % 60).padStart(2, "0")}`;
       const tzResolved = resolveTimezoneForDate(obsIanaTz, dateOnly, obsLonDeg, timeOnly);
       return {
         dateOnly,
         isoUtc,
         dayNoonJdUtc: ms / 86400000.0 + 2440587.5,
-        tzOffsetStr: tzResolved?.tzOffsetStr || fallbackTzOffsetStr || "+00:00",
-        tzLabel: tzResolved?.tzLabel || "UTC",
+        tzOffsetStr: ianaOffMin !== null ? computedTzOff : (tzResolved?.tzOffsetStr || computedTzOff),
+        tzLabel: tzResolved?.tzLabel || (offMin === 0 ? "UTC" : `UTC${computedTzOff}`),
         year: parseInt(dateOnly.slice(0, 4), 10),
         dateUpper: formatIsoUpper(dateOnly),
         dateShort: formatIsoShort(dateOnly),
@@ -234,7 +250,7 @@ function selectVisibleSkySpotlight(globalNow, truthSnapshot) {
     ? globalNow.sections.visiblePlanets
     : [];
   const sunAltDeg = toFiniteNumberOrNull(
-    globalNow?.liveMoment?.sun?.altDeg ?? truthSnapshot?.liveByName?.Sun?.astronomical?.altDeg
+    globalNow?.liveMoment?.sun?.altDeg ?? truthSnapshot?.liveByName?.Sun?.horizontal?.altDeg
   );
   const skyDarkEnough = sunAltDeg === null || sunAltDeg < -3.0;
   const isNotDaytimeGlare = (p) =>
@@ -277,7 +293,7 @@ function selectVisibleSkySpotlight(globalNow, truthSnapshot) {
   }
 
   const moonAlt = toFiniteNumberOrNull(
-    moonVis?.altDeg ?? moonNow?.altDeg ?? truthSnapshot?.liveByName?.Moon?.astronomical?.altDeg
+    moonVis?.altDeg ?? moonNow?.altDeg ?? truthSnapshot?.liveByName?.Moon?.horizontal?.altDeg
   );
   const moonAboveHorizon = moonAlt !== null ? moonAlt >= 0 : Boolean(moonVis);
   const moonLon = strictMod360(moonNow?.eclLonDeg ?? truthSnapshot?.liveByName?.Moon?.tropical?.eclLonDeg);
@@ -310,7 +326,9 @@ function isValidTransitCandidate(item, isNoon) {
   if (!fromBody || !PLANET_NAMES.includes(fromBody) || !rawNatalBody) return false;
   if (isNoon && TIME_DEPENDENT_ANGLES.has(rawNatalBody)) return false;
 
-  const fromLon = strictMod360(item.transitLonDeg);
+  const fromLon = strictMod360(
+    item.isExactPeakInWindow ? (item.peakTransitLonDeg ?? item.transitLonDeg) : item.transitLonDeg
+  );
   const toLon = strictMod360(item.natalLonDeg);
   const angleDeg = toFiniteNumberOrNull(item.angleDeg);
   if (fromLon === null || toLon === null || angleDeg === null || !item.aspectName) return false;
@@ -1075,7 +1093,14 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
 
   const fromBody = leadTransit.transitBodyName || leadTransit.transitPlanet;
   const toNatalBody = normalizeNatalBodyName(leadTransit.natalBodyName || leadTransit.natalBody);
-  const fromLonDeg = strictMod360(leadTransit.transitLonDeg);
+  const fromLonDeg = strictMod360(
+    leadTransit.isExactPeakInWindow
+      ? (leadTransit.peakTransitLonDeg ?? leadTransit.transitLonDeg)
+      : leadTransit.transitLonDeg
+  );
+  const leadTransitSign = leadTransit.isExactPeakInWindow
+    ? (leadTransit.peakSign || leadTransit.transitSign)
+    : leadTransit.transitSign;
   const toLonDeg = strictMod360(leadTransit.natalLonDeg);
   const leadAngleDeg = toFiniteNumberOrNull(leadTransit.angleDeg) ?? 0;
   const exactDeltaDeg = computeEclipticDeltaDeg(fromLonDeg, toLonDeg);
@@ -1166,7 +1191,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           angleDeg: leadAngleDeg,
           glideSec: 1.6,
           goldLabel: `\u25C6 ${voice.possUp} BIRTH ${toNatalBody.toUpperCase()}${leadTransit.natalSign ? ` \u00b7 ${leadTransit.natalSign.toUpperCase()}` : ""}`,
-          blueLabel: `\u25CE LIVE ${fromBody.toUpperCase()}${leadTransit.transitSign ? ` \u00b7 ${leadTransit.transitSign.toUpperCase()}` : ""}`,
+          blueLabel: `\u25CE LIVE ${fromBody.toUpperCase()}${leadTransitSign ? ` \u00b7 ${leadTransitSign.toUpperCase()}` : ""}`,
           footTitle: `${Math.round(leadAngleDeg)}\u00b0 ${leadTransit.aspectName.toUpperCase()}`,
           footSub: `${motionLabel} \u00b7 ${displayedOrbDeg.toFixed(1)}\u00b0 orb`,
         },
@@ -1209,7 +1234,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
         anchorPhrase: "Now see that live beam",
         stepTitle: "Live Transit Beam & Sources",
         chalk: neutralizeLiveBodyPossessive(
-          `${transitDateUpper}: Live ${fromBody} (${leadTransit.transitSign || ""}) ${leadTransit.aspectName} ${voice.poss} birth ${toNatalBody} (${displayedOrbDeg.toFixed(1)}\u00b0 orb \u00b7 ${motionLabel})`,
+          `${transitDateUpper}: Live ${fromBody} (${leadTransitSign || ""}) ${leadTransit.aspectName} ${voice.poss} birth ${toNatalBody} (${displayedOrbDeg.toFixed(1)}\u00b0 orb \u00b7 ${motionLabel})`,
           fromBody,
           toNatalBody,
           voice.cleanFirst
@@ -1234,6 +1259,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           aspectName: leadTransit.aspectName,
           aspectAngle: leadAngleDeg,
           orbDeg: beamOrbDeg,
+          isExactPeak: Boolean(leadTransit.isExactPeakInWindow),
           natalLon: toLonDeg,
         },
         collar: {
@@ -1268,13 +1294,13 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
           showEclipticTrack: true,
         },
         tropicalWedges: [
-          ...(leadTransit.transitSign ? [{ eclLonDeg: fromLonDeg, signName: leadTransit.transitSign, tone: "cyan", alpha: 0.42 }] : []),
+          ...(leadTransitSign ? [{ eclLonDeg: fromLonDeg, signName: leadTransitSign, tone: "cyan", alpha: 0.42 }] : []),
           ...(leadTransit.natalSign ? [{ eclLonDeg: toLonDeg, signName: leadTransit.natalSign, tone: "gold", alpha: 0.45 }] : []),
         ],
         aspectBeam: {
           fromBody,
           fromLonDeg,
-          fromSign: leadTransit.transitSign || "",
+          fromSign: leadTransitSign || "",
           toNatalBody,
           toLonDeg,
           toSign: leadTransit.natalSign || "",
@@ -1728,6 +1754,7 @@ export function buildFirstSkyInteractiveEpisode(ctx = {}, { enforceLawsFn = null
             aspectName: aspName,
             angleDeg: toFiniteNumberOrNull(b.realDate.aspectAngle),
             orbDeg: isStationEvent ? null : toFiniteNumberOrNull(b.realDate.orbDeg ?? b.sceneDirective?.aspectBeam?.orbDeg),
+            isExactPeak: Boolean(b.realDate.isExactPeak === true),
             isStationEvent,
           });
         }

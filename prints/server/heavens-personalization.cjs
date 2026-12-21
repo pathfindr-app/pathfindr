@@ -36,6 +36,7 @@ async function loadHeavensModules() {
       US_STATE_ABBR: citiesMod.US_STATE_ABBR,
       normalizeLocationSearchText: citiesMod.normalizeLocationSearchText,
       resolveTimezoneForDate: pickerMod.resolveTimezoneForDate,
+      inferNearestIanaTz: pickerMod.inferNearestIanaTz,
       parseDirectCoordinates: pickerMod.parseDirectCoordinates,
       buildLocationProfile: pickerMod.buildLocationProfile,
       searchWorldwideLocations: pickerMod.searchWorldwideLocations,
@@ -778,10 +779,13 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
       if (timeCheck.error) return timeCheck.error;
       const effectiveTimeStr = timeKnownExplicit ? timeCheck.timeStr : '12:00:00';
       const mods = await loadHeavensModules();
-      const tz = mods.resolveTimezoneForDate(rawInput.ianaTz || null, dateCheck.dateStr, rawLon, effectiveTimeStr);
-      const explicitTz = resolveExplicitTzHint(timeCheck.tzHint, rawInput.ianaTz || null);
+      const resolvedIanaTz =
+        rawInput.ianaTz ||
+        (typeof mods.inferNearestIanaTz === 'function' ? mods.inferNearestIanaTz(rawLat, rawLon) : null);
+      const tz = mods.resolveTimezoneForDate(resolvedIanaTz || null, dateCheck.dateStr, rawLon, effectiveTimeStr);
+      const explicitTz = resolveExplicitTzHint(timeCheck.tzHint, resolvedIanaTz || null);
       const tzOffsetStr = rawInput.tzOffsetStr || explicitTz?.tzOffsetStr || tz.tzOffsetStr;
-      const tzLabel = rawInput.tzLabel || explicitTz?.tzLabel || normalizeTzDisplayLabel(rawInput.ianaTz || null, dateCheck.dateStr, tz.tzOffsetStr, tz.tzLabel);
+      const tzLabel = rawInput.tzLabel || explicitTz?.tzLabel || normalizeTzDisplayLabel(resolvedIanaTz || null, dateCheck.dateStr, tz.tzOffsetStr, tz.tzLabel);
       const label = locInput || `${Math.abs(rawLat).toFixed(2)}°${rawLat >= 0 ? 'N' : 'S'}, ${Math.abs(rawLon).toFixed(2)}°${rawLon >= 0 ? 'E' : 'W'}`;
       return {
         ok: true,
@@ -798,7 +802,7 @@ async function parseBuyerPersonalization(rawInput, options = {}) {
         titleLocation: String(rawInput.titleLocation || label.split(',')[0]).trim().toUpperCase().slice(0, 26),
         latDeg: rawLat,
         lonDeg: rawLon,
-        ianaTz: rawInput.ianaTz || null,
+        ianaTz: resolvedIanaTz || null,
         tzOffsetStr,
         tzLabel,
         locationSource: 'structured_coordinates',

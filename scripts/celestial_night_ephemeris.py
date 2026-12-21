@@ -227,8 +227,9 @@ def solve_sunset_sunrise_and_events(
 
     for b in event_bodies:
         series = body_series[b]
-        # Moon rise/set uses -0.833° (upper limb + 34' standard refraction, matching Sun rise/set)
-        alt_thr = -0.833 if b == "Moon" else 0.0
+        # Moon rise/set uses -0.833° (upper limb + 34' standard refraction);
+        # planets use -0.5667° (-34' standard atmospheric refraction at horizon)
+        alt_thr = -0.833 if b == "Moon" else -0.5667
         for i in range(len(series) - 1):
             t0, a0, _ = series[i]
             t1, a1, _ = series[i + 1]

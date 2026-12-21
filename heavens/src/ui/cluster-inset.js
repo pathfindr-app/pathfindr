@@ -496,8 +496,9 @@ function buildSkyTangentBasis(centerVec) {
   const cy = centerVec[1] / cl;
   const cz = centerVec[2] / cl;
 
+  const isPolarFallback = Math.abs(cz) > 0.96;
   let px = 0, py = 0, pz = 1;
-  if (Math.abs(cz) > 0.96) { px = 0; py = 1; pz = 0; }
+  if (isPolarFallback) { px = 0; py = 1; pz = 0; }
 
   // East vector = pole x center (normalized), North = center x East
   let ex = py * cz - pz * cy;
@@ -509,7 +510,13 @@ function buildSkyTangentBasis(centerVec) {
   const nx = cy * ez - cz * ey;
   const ny = cz * ex - cx * ez;
   const nz = cx * ey - cy * ex;
-  return { c: [cx, cy, cz], e: [ex, ey, ez], n: [nx, ny, nz] };
+
+  // Project true celestial North (0, 0, 1) onto tangent basis (e, n):
+  // canvas +x = -e, canvas -y (up) = +n => clockwise rotation from vertical-up is atan2(-e[2], n[2])
+  const northArrowRotRad = (isPolarFallback && Math.hypot(ez, nz) > 1e-6)
+    ? Math.atan2(-ez, nz)
+    : 0;
+  return { c: [cx, cy, cz], e: [ex, ey, ez], n: [nx, ny, nz], isPolarFallback, northArrowRotRad };
 }
 
 function projectGnomonicDeg(vec, basis) {
@@ -1295,16 +1302,24 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
   ctx.strokeStyle = pal.clusterRing;
   ctx.fillStyle = pal.clusterRing;
   ctx.lineWidth = isLarge ? 1.1 : 0.8;
+  // Rotate arrow to point toward true celestial North when polar tangent basis is active (|cz| > 0.96)
+  ctx.save();
+  const arrowPivotY = nay - (isLarge ? 3.5 : 2.0);
+  ctx.translate(nax, arrowPivotY);
+  if (basis.northArrowRotRad) {
+    ctx.rotate(basis.northArrowRotRad);
+  }
   ctx.beginPath();
-  ctx.moveTo(nax, nay + (isLarge ? 4.5 : 2.5));
-  ctx.lineTo(nax, nay - (isLarge ? 9.5 : 5.5));
+  ctx.moveTo(0, isLarge ? 8.0 : 4.5);
+  ctx.lineTo(0, isLarge ? -6.0 : -3.5);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(nax, nay - (isLarge ? 12 : 7.5));
-  ctx.lineTo(nax - (isLarge ? 3.0 : 1.9), nay - (isLarge ? 6.5 : 4.0));
-  ctx.lineTo(nax + (isLarge ? 3.0 : 1.9), nay - (isLarge ? 6.5 : 4.0));
+  ctx.moveTo(0, isLarge ? -8.5 : -5.5);
+  ctx.lineTo(-(isLarge ? 3.0 : 1.9), isLarge ? -3.0 : -2.0);
+  ctx.lineTo(isLarge ? 3.0 : 1.9, isLarge ? -3.0 : -2.0);
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
   ctx.font = `italic ${isLarge ? 10.5 : (isMini ? 7.5 : 8.5)}px "EB Garamond", Georgia, serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
@@ -1389,11 +1404,21 @@ export function renderClusterInsetCanvas(canvas, { plate = null, fallbackConMeta
     }
   }
   const decTickCount = isLarge ? 3 : 2;
+  const dxLeftDeg = (boxX - cx) / pxPerDeg;
   for (let j = 1; j <= decTickCount; j++) {
     const frac = j / (decTickCount + 1);
     const ty = boxY + boxH * frac;
     const dyDeg = (cy - ty) / pxPerDeg;
-    const rawDec = centerDecDeg + dyDeg;
+    let rawDec = centerDecDeg + dyDeg;
+    if (isHighDec || basis.isPolarFallback) {
+      const xe = -dxLeftDeg * DEG2RAD;
+      const yn = dyDeg * DEG2RAD;
+      const vx = basis.c[0] + xe * basis.e[0] + yn * basis.n[0];
+      const vy = basis.c[1] + xe * basis.e[1] + yn * basis.n[1];
+      const vz = basis.c[2] + xe * basis.e[2] + yn * basis.n[2];
+      const eqTick = j2000VecToEquatorial([vx, vy, vz]);
+      if (eqTick) rawDec = eqTick.decDeg;
+    }
     if (rawDec < -90.0 || rawDec > 90.0) continue; // Never print impossible declinations past ±90° pole
 
     ctx.moveTo(boxX, ty); ctx.lineTo(boxX + (isLarge ? 5 : 3), ty);

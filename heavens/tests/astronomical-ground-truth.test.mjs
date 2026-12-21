@@ -2,16 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
+import { readFileSync } from "node:fs";
 import {
+  applyAtmosphericRefractionDeg,
   buildGreatCircles,
   computeBodyEclipticLonDeg,
   computeBodyJ2000UnitVec,
   computeDeltaTSec,
+  computeLunarNodes,
+  computeMoonGeocentricEcliptic,
+  computeNutation,
+  computePlanetRetrogradeState,
   computeSolarSystem,
   computeTimeState,
   dateToJdUtc,
+  jdToGastDeg,
   jdToGmstDeg,
   meanObliquityDeg,
+  trueObliquityDeg,
 } from "../src/ephemeris/ephemeris.js";
 import {
   SHOWCASE_PERSONAS,
@@ -21,6 +29,10 @@ import {
   lonToTropicalSignParts,
 } from "../src/ephemeris/astrology.js";
 import {
+  evaluateCompassMeasurement,
+  findIauConstellationForJ2000Vec,
+} from "../src/ephemeris/compass-engine.js";
+import {
   auditTruthClaims,
   computeVerifiedTruthSnapshot,
   reconcileTropicalAndIau,
@@ -28,6 +40,7 @@ import {
 import {
   computeGlobalSkyWeatherForHorizon,
   computeSectRelation,
+  scanSeasonalIngresses,
 } from "../src/ephemeris/readings-engine.js";
 import {
   inferNearestIanaTz,
@@ -38,11 +51,19 @@ import { parseDuneShowingFromUrl } from "../src/ui/dune-showing.js";
 import {
   buildDailyLedaLesson,
   buildMonthlyLedaLesson,
+  buildNatalIntroLesson,
   createPersonalizedLedaAdapter,
 } from "../src/ui/leda-personalization.js";
 import { buildPersonalizedChartAndAppTour } from "../src/ui/personal-guide-compiler.js";
 import { createPersonalGuideClient } from "../src/ui/personal-guide-client.js";
 import { compileEpisode, enforceEngineLawsOnCourse } from "../src/engine/story-engine.js";
+import {
+  svgAspectAngleBadge,
+  svgAspectGeometryWheel,
+} from "../src/ui/aspect-geometry-inset.js";
+import { renderCompassCrossSectionSvg } from "../src/ui/desktop-instruments.js";
+import { renderGuidedMiniDiagram } from "../src/ui/guided-tour-board.js";
+import { buildFirstSkyInteractiveEpisode } from "../src/engine/first-sky-episode.js";
 
 const require = createRequire(import.meta.url);
 const { runFourLevelGuideQA } = require("../server/guide-qa-gate.cjs");
@@ -88,15 +109,24 @@ test("External Ground Truth: Meeus Ch. 12 GMST (1987-04-10 00:00:00 UTC = 197.69
   );
 });
 
-test("External Ground Truth: Meeus Ch. 47 Moon Ecliptic Longitude (1992-04-12 00:00:00 TD = 133.162655° ± 10\")", () => {
+test("External Ground Truth: Meeus Ch. 47 Moon Mean (133.162655° ± 2\") & JPL DE441 Apparent (133.166689° ± 5\") Longitude", () => {
   // 1992-04-12 00:00:00 TD = JD 2448724.5
   const jdTt = 2448724.5;
-  const moonLon = computeBodyEclipticLonDeg("Moon", jdTt);
-  const expected = 133.162655;
-  const errArcsec = shortestLonDiffDeg(moonLon, expected) * 3600.0;
+  const moonGeo = computeMoonGeocentricEcliptic(jdTt);
+  const moonAppLon = computeBodyEclipticLonDeg("Moon", jdTt);
+
+  const expectedMean = 133.162655; // Meeus Ex 47.a (mean equinox of date)
+  const expectedApp = 133.166689;  // NASA JPL Horizons DE441 apparent longitude (+16.59" Δψ)
+  const meanErrArcsec = shortestLonDiffDeg(moonGeo.meanEclLonDeg, expectedMean) * 3600.0;
+  const appErrArcsec = shortestLonDiffDeg(moonAppLon, expectedApp) * 3600.0;
+
   assert.ok(
-    errArcsec <= 10.0,
-    `Meeus Ch. 47 Moon error ${errArcsec.toFixed(2)}" exceeds 10" (got ${moonLon.toFixed(6)}°, expected ${expected}°)`
+    meanErrArcsec <= 2.0,
+    `Meeus Ch. 47 Moon mean error ${meanErrArcsec.toFixed(2)}" exceeds 2" (got ${moonGeo.meanEclLonDeg.toFixed(6)}°, expected ${expectedMean}°)`
+  );
+  assert.ok(
+    appErrArcsec <= 5.0,
+    `JPL DE441 Moon apparent error ${appErrArcsec.toFixed(2)}" exceeds 5" (got ${moonAppLon.toFixed(6)}°, expected ${expectedApp}°)`
   );
 });
 
@@ -331,6 +361,17 @@ test("truth-engine.js: fixedB outer-planet Waxing/Waning, True Lunar Node Direct
 // ============================================================================
 test("readings-engine.js: Pluto/Neptune NOT Stationary in now, 2026-03-07 Sun-Mercury solarCondition, & Mercury dual sect", () => {
   // A. Pluto & Neptune must NOT be falsely labeled Stationary during normal motion in horizon: "now"
+  // Non-vacuous check: directly verify live retrograde/velocity states AND globalNow items
+  const jdJun15 = dateToJdUtc("2026-06-15", "12:00:00", "+00:00");
+  const jdJun15Tt = jdJun15 + computeDeltaTSec(jdJun15) / 86400.0;
+  for (const outer of ["Pluto", "Neptune"]) {
+    const rxState = computePlanetRetrogradeState(outer, jdJun15Tt);
+    assert.ok(rxState && Number.isFinite(rxState.dLonDegPerDay), `${outer} must yield finite daily motion`);
+    assert.ok(
+      Math.abs(rxState.dLonDegPerDay) > 0.002,
+      `${outer} on 2026-06-15 must NOT be Stationary (dLon=${rxState.dLonDegPerDay})`
+    );
+  }
   const globalNow = computeGlobalSkyWeatherForHorizon({
     observationDate: "2026-06-15T12:00:00Z",
     horizon: "now",
@@ -338,19 +379,10 @@ test("readings-engine.js: Pluto/Neptune NOT Stationary in now, 2026-03-07 Sun-Me
     lonDeg: -74.006,
     tzOffsetStr: "-04:00",
   });
-  for (const outer of ["Pluto", "Neptune"]) {
-    const bodyRec = globalNow.skySummary?.planets?.find((p) => p.name === outer)
-      || globalNow.items?.find((it) => it.bodyName === outer || it.transitBodyName === outer);
-    if (bodyRec?.motionState) {
-      assert.notEqual(
-        bodyRec.motionState,
-        "Stationary",
-        `${outer} on 2026-06-15 must NOT be falsely classified as Stationary`
-      );
-    }
-  }
   const falseStations = (globalNow.items || []).filter(
-    (it) => (it.bodyName === "Pluto" || it.bodyName === "Neptune") && it.motionState === "Stationary"
+    (it) =>
+      (it.transitBodyName === "Pluto" || it.transitBodyName === "Neptune" || it.planet === "Pluto" || it.planet === "Neptune") &&
+      it.motionState === "Stationary"
   );
   assert.equal(falseStations.length, 0, "Pluto & Neptune must not emit false Stationary states in horizon:'now'");
 
@@ -409,21 +441,27 @@ test("world-location-picker.js: NYC DST transition morning (2026-03-08), 1850 LM
 // ============================================================================
 // 9. WMM-2025 MAGNETIC DECLINATION & DUNE SHOWING DEEP-LINK
 // ============================================================================
-test("sensors.js: WMM-2025 magnetic declination within 1.5° of NOAA across 6 global cities", () => {
-  // NOAA NCEI WMM-2025 reference values (epoch ~2026.5)
+test("sensors.js: Full N=12 WMM-2025 magnetic declination within ±0.01° of official NOAA NCEI API across 12 global cities", () => {
+  // Exact official NOAA NCEI Geomag Calculator API (model WMM-2025, epoch 2026-07-02 = 2026.4987)
   const references = [
-    { name: "Maui", lat: 20.80, lon: -156.33, noaaDeg: 9.5 },
-    { name: "Seattle", lat: 47.61, lon: -122.33, noaaDeg: 15.1 },
-    { name: "NYC", lat: 40.71, lon: -74.01, noaaDeg: -12.7 },
-    { name: "London", lat: 51.51, lon: -0.13, noaaDeg: 1.3 },
-    { name: "Sydney", lat: -33.87, lon: 151.21, noaaDeg: 12.7 },
-    { name: "Wellington NZ", lat: -41.29, lon: 174.78, noaaDeg: 22.6 },
+    { name: "Alert, Nunavut", lat: 82.5018, lon: -62.3481, noaaDeg: -39.38795 },
+    { name: "Seattle, WA", lat: 47.6062, lon: -122.3321, noaaDeg: 14.90511 },
+    { name: "Wellington, NZ", lat: -41.2865, lon: 174.7762, noaaDeg: 23.26858 },
+    { name: "McMurdo, Antarctica", lat: -77.8419, lon: 166.6863, noaaDeg: 140.11511 },
+    { name: "Maui, HI", lat: 20.7984, lon: -156.3319, noaaDeg: 9.32657 },
+    { name: "NYC, NY", lat: 40.7128, lon: -74.0060, noaaDeg: -12.47444 },
+    { name: "London, UK", lat: 51.5074, lon: -0.1278, noaaDeg: 1.16187 },
+    { name: "Sydney, AU", lat: -33.8688, lon: 151.2093, noaaDeg: 12.82071 },
+    { name: "Tokyo, JP", lat: 35.6762, lon: 139.6503, noaaDeg: -7.93135 },
+    { name: "Reykjavik, IS", lat: 64.1466, lon: -21.9426, noaaDeg: -11.13512 },
+    { name: "Johannesburg, ZA", lat: -26.2041, lon: 28.0473, noaaDeg: -20.75542 },
+    { name: "Sao Paulo, BR", lat: -23.5505, lon: -46.6333, noaaDeg: -21.87935 },
   ];
   for (const ref of references) {
-    const got = computeMagneticDeclinationDeg(ref.lat, ref.lon, 2026.5);
+    const got = computeMagneticDeclinationDeg(ref.lat, ref.lon, 2026.4987);
     assert.ok(
-      Number.isFinite(got) && Math.abs(got - ref.noaaDeg) <= 1.5,
-      `${ref.name} WMM-2025 declination ${got?.toFixed(2)}° deviates > 1.5° from NOAA ${ref.noaaDeg}°`
+      Number.isFinite(got) && Math.abs(got - ref.noaaDeg) <= 0.01,
+      `${ref.name} WMM-2025 declination ${got?.toFixed(5)}° deviates > 0.01° from NOAA NCEI ${ref.noaaDeg}°`
     );
   }
 });
@@ -641,4 +679,234 @@ test("guide-qa-gate.cjs: rejects orbDeg:null (INVALID_OR_NULL_ORB), catches swap
     true,
     `Real IAU host constellations (sunIauHost/moonIauHost) must pass QA gate: ${JSON.stringify(qaIau.tiers?.[3]?.defects)}`
   );
+});
+
+// ============================================================================
+// 11. OBSERVATORY-GRADE NASA JPL DE441 & SWISS EPHEMERIS DE431 PER-BODY LOCK
+// ============================================================================
+test("External Ground Truth: Per-body JPL DE441 / Swiss Ephemeris DE431 lock (1991 Winchester, 1998 Kenji Jupiter cusp, 2026 Maui & Vernal Equinox)", () => {
+  // A. Winchester, VA 1991-06-20 08:30 EDT — Verified vs NASA JPL DE441 & SwissEph 2.10.03 DE431
+  const winChart = computeBirthChart({
+    dateStr: "1991-06-20",
+    timeStr: "08:30:00",
+    tzOffsetStr: "-04:00",
+    latDeg: 39.1857,
+    lonDeg: -78.1633,
+  });
+  const winExpected = {
+    Sun: 88.69544,      // 28°41'43.6" Gemini
+    Moon: 194.85475,    // 14°51'17.1" Libra
+    Mercury: 92.79547,  // 02°47'43.7" Cancer
+    Venus: 133.88967,   // 13°53'22.8" Leo
+    Mars: 134.81850,    // 14°49'06.6" Leo
+    Jupiter: 132.36322, // 12°21'47.6" Leo
+    Saturn: 305.92650,  // 05°55'35.4" Aquarius
+    Uranus: 282.37878,  // 12°22'43.6" Capricorn
+    Neptune: 285.84422, // 15°50'39.2" Capricorn
+    Pluto: 227.95408,   // 17°57'14.7" Scorpio
+  };
+  for (const [name, expDeg] of Object.entries(winExpected)) {
+    const pl = winChart.placements.find((p) => p.name === name);
+    assert.ok(pl, `Missing placement ${name}`);
+    const errArcsec = shortestLonDiffDeg(pl.eclLonDeg, expDeg) * 3600.0;
+    const tol = name === "Moon" ? 6.0 : 2.5;
+    assert.ok(errArcsec <= tol, `Winchester 1991 ${name} err ${errArcsec.toFixed(2)}" > ${tol}"`);
+  }
+  assert.ok(shortestLonDiffDeg(winChart.risingSign.eclLonDeg, 122.22911) * 3600 <= 1.0, "Winchester 1991 Ascendant must match SwissEph within 1\"");
+  assert.ok(shortestLonDiffDeg(winChart.mcSign.eclLonDeg, 19.02919) * 3600 <= 1.0, "Winchester 1991 Midheaven must match SwissEph within 1\"");
+
+  const winNodes = computeLunarNodes(winChart.timeState.jdTt);
+  assert.ok(shortestLonDiffDeg(winNodes.meanNorthLonDeg, 290.10475) * 3600 <= 1.0, "Mean Node (with Δψ) must match SwissEph SE_MEAN_NODE within 1\"");
+  assert.ok(shortestLonDiffDeg(winNodes.trueNorthLonDeg, 289.12681) * 3600 <= 30.0, "True Node must match JPL DE441 osculating OM within 30\"");
+
+  // B. Kenji 1998-02-04 12:00 JST — Jupiter is unequivocally 29°55'20" Aquarius (JPL DE441 & SwissEph DE431)
+  const kenjiChart = computeBirthChart(SHOWCASE_PERSONAS.kenji);
+  const kenjiJup = kenjiChart.placements.find((p) => p.name === "Jupiter");
+  assert.equal(typeof kenjiJup.sign === "string" ? kenjiJup.sign : kenjiJup.sign?.name, "Aquarius");
+  assert.ok(shortestLonDiffDeg(kenjiJup.eclLonDeg, 329.92236) * 3600 <= 2.0, "Kenji 1998 Jupiter must match DE441 329.92236° within 2\"");
+
+  // C. 2026 Vernal Equinox timestamp within 10s of JPL DE441 (2026-03-20T14:45:59Z)
+  const jdMar15 = dateToJdUtc("2026-03-15", "00:00:00", "+00:00");
+  const marSeasonal = scanSeasonalIngresses(jdMar15, 10);
+  const vernal = marSeasonal.find((s) => /vernal|march/i.test(s.name || s.label || "") || s.targetLonDeg === 0);
+  assert.ok(vernal, "Must detect 2026 Vernal Equinox");
+  const vernalErrSec = Math.abs(Date.parse(vernal.isoUtc) - Date.parse("2026-03-20T14:45:59Z")) / 1000.0;
+  assert.ok(vernalErrSec <= 10.0, `2026 Vernal Equinox error ${vernalErrSec.toFixed(1)}s must be <= 10s (got ${vernal.isoUtc})`);
+
+  // D. Saemundsson atmospheric refraction at horizon matches JPL DE441 (+28.4' at +0.0666° true alt)
+  const refSunAlt = applyAtmosphericRefractionDeg(0.0666);
+  assert.ok(Math.abs(refSunAlt - 0.5401) <= 0.01, `Horizon refraction ${refSunAlt.toFixed(4)}° must match JPL/Saemundsson ~0.5401°`);
+});
+
+// ============================================================================
+// 12. ALL-6-MODES LEDA QA GATE + SERVER-SIDE FORGED CHART REJECTION
+// ============================================================================
+test("guide-qa-gate.cjs & api/heavens-personal-guide.js: all 6 tour modes PASS QA and server rejects forged birth charts (422)", async () => {
+  const birthProfile = SHOWCASE_PERSONAS.rowan;
+  const natalChart = computeBirthChart(birthProfile);
+
+  const wrapSingleLesson = (lesson, mode) => ({
+    mode,
+    displayName: "Rowan",
+    readingFor: "self",
+    chartFacts: lesson.chartFacts,
+    lessons: [lesson],
+  });
+  const modesToVerify = [
+    buildFirstSkyInteractiveEpisode({ birthProfile, natalChart, displayName: "Rowan", nowDateStr: "2026-12-18" }),
+    compileEpisode("intro_astrology_course", { displayName: "Rowan", readingFor: "self", birthProfile, natalChart, nowDateStr: "2026-12-18" }),
+    compileEpisode("houses_vs_constellations", { displayName: "Rowan", readingFor: "self", birthProfile, natalChart, nowDateStr: "2026-12-18" }),
+    wrapSingleLesson(buildDailyLedaLesson({ birthProfile, natalChart, nowDateStr: "2026-12-18", displayName: "Rowan" }), "daily_leda"),
+    wrapSingleLesson(buildMonthlyLedaLesson({ birthProfile, natalChart, nowDateStr: "2026-12-18", displayName: "Rowan" }), "monthly_leda"),
+    wrapSingleLesson(buildNatalIntroLesson({ birthProfile, natalChart, nowDateStr: "2026-12-18", displayName: "Rowan" }), "natal_intro"),
+  ];
+
+  for (const tour of modesToVerify) {
+    const qa = runFourLevelGuideQA(tour);
+    assert.equal(
+      qa.passed,
+      true,
+      `Mode "${tour.mode || tour.id}" must pass runFourLevelGuideQA: ${JSON.stringify((qa.tiers || []).map((t) => ({ tier: t.tier, defects: t.defects })))}`
+    );
+  }
+
+  // Server-side forged birth chart rejection: 1991-06-20 is Gemini Sun, NOT Pisces Sun
+  const { verifyChartFactsAstronomically, createPersonalGuideHandler } = require("../../api/heavens-personal-guide.js");
+  const forgedChartFacts = {
+    birthDate: "1991-06-20",
+    sunSign: "Pisces",
+    sunDeg: "15°",
+    moonSign: "Aries",
+    moonDeg: "10°",
+    risingSign: "Capricorn",
+    risingDeg: "5°",
+    timeUnknown: false,
+  };
+  const astroCheck = await verifyChartFactsAstronomically(forgedChartFacts);
+  assert.equal(astroCheck.valid, false, "verifyChartFactsAstronomically must reject forged 1991-06-20 Pisces Sun");
+  assert.ok(astroCheck.errors.some((e) => /Sun|Gemini|Pisces/i.test(e)));
+
+  const guideHandler = createPersonalGuideHandler({
+    getStore: () => ({
+      authorizeRequest: async () => ({ user: { id: "test-user", email: "test@example.com" }, isOwnerPreview: true }),
+      assertCanGenerate() {},
+    }),
+  });
+  let statusCode = 0;
+  let rawBody = "";
+  const fakeReq = {
+    method: "POST",
+    headers: { authorization: "Bearer test" },
+    body: {
+      tour: {
+        mode: "first_sky_interactive",
+        chartSignature: "leda_1234567890abcdef",
+        chartFacts: forgedChartFacts,
+        lessons: [],
+      },
+    },
+  };
+  const fakeRes = {
+    setHeader() {},
+    writeHead(c) { statusCode = c; },
+    status(c) { statusCode = c; return this; },
+    json(obj) { rawBody = JSON.stringify(obj); return this; },
+    end(str = "") { if (!statusCode) statusCode = this.statusCode || 200; rawBody = String(str || rawBody); return this; },
+  };
+  await guideHandler(fakeReq, fakeRes);
+  assert.equal(statusCode, 422, `Forged 1991-06-20 Pisces chart must return HTTP 422 (got ${statusCode}: ${rawBody})`);
+});
+
+// ============================================================================
+// 13. READING <-> BRASS COMPASS <-> MICRO-DIAGRAM 1:1 PARITY LOCK
+// ============================================================================
+test("UI & Diagram Parity: Live Sun medallion, Natal Midheaven schema, 8/8 Retrograde reversal, Sky Weather Sun-Rx guard, minor badges, Radix orbs, & 89/89 IAU vertices", () => {
+  // A. Law 2 computeAscendantAndMc + Sydney LST=270° < 360 + natalAspects longitude schema
+  assert.equal(computeAscendantAndMc(null, 40, 23.4), null);
+  assert.equal(computeAscendantAndMc("", 40, 23.4), null);
+  const sydAngles = computeAscendantAndMc(270, -33.8688, 23.435889);
+  assert.ok(sydAngles.ascendantLonDeg >= 0 && sydAngles.ascendantLonDeg < 360, `Sydney LST=270 Asc must be < 360 (got ${sydAngles.ascendantLonDeg})`);
+
+  const winChart = computeBirthChart({
+    dateStr: "1991-06-20",
+    timeStr: "08:30:00",
+    tzOffsetStr: "-04:00",
+    latDeg: 39.1857,
+    lonDeg: -78.1633,
+  });
+  const mcAspect = winChart.natalAspects.find((a) => a.bodyB === "Midheaven" || a.bodyA === "Midheaven");
+  assert.ok(mcAspect && mcAspect.kind === "natal_aspect" && Number.isFinite(mcAspect.transitLonDeg) && Number.isFinite(mcAspect.natalLonDeg));
+
+  // B. Right Brass Compass Cross-Section renders Live Sun as Live Cyan Circle, NEVER Natal Gold Diamond
+  const meas = evaluateCompassMeasurement(
+    { label: "Sun", name: "Sun", kind: "planet", isNatal: false, eclLonDeg: 262.30, j2000Vec: [0.1, -0.9, -0.4] },
+    { label: "Natal Midheaven", name: "Midheaven", kind: "natal", isNatal: true, eclLonDeg: 19.02, j2000Vec: [0.9, 0.3, 0.1] },
+    {}
+  );
+  const crossSvg = renderCompassCrossSectionSvg(meas, {
+    labelA: "Sun",
+    labelB: "Natal Midheaven",
+  });
+  const markerASection = crossSvg.match(/<g class="cds-marker cds-marker--a">[\s\S]*?<\/g>\s*<g class="cds-marker cds-marker--b">/);
+  assert.ok(markerASection, "Cross-section SVG must render both Marker A and Marker B");
+  assert.match(markerASection[0], /data-role="live"/, "Live Sun (Marker A) must render as Live Cyan Circle (data-role=\"live\"), NEVER Natal Gold Diamond");
+  const markerBSection = crossSvg.match(/<g class="cds-marker cds-marker--b">[\s\S]*$/);
+  assert.ok(markerBSection, "Cross-section SVG must render Marker B");
+  assert.match(markerBSection[0], /data-role="natal"|cds-marker-dot/, "Natal Midheaven (Marker B) must render with natal role");
+
+  // C. Guided Tour Retrograde Orbit genuinely reverses backward for ALL 8 planets (Mercury..Pluto)
+  for (const p of ["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]) {
+    const isInf = p === "Mercury" || p === "Venus";
+    const svg45 = renderGuidedMiniDiagram("retrograde_orbit", { planetName: p, isInferiorPlanet: isInf, rxFrac: 0.45 });
+    const svg55 = renderGuidedMiniDiagram("retrograde_orbit", { planetName: p, isInferiorPlanet: isInf, rxFrac: 0.55 });
+    const m45 = svg45.match(/<!-- Apparent star position beacon -->\s*<circle cx="([\d.]+)"/);
+    const m55 = svg55.match(/<!-- Apparent star position beacon -->\s*<circle cx="([\d.]+)"/);
+    assert.ok(m45 && m55, `Retrograde beacon cx missing for ${p}`);
+    const x45 = Number(m45[1]);
+    const x55 = Number(m55[1]);
+    assert.ok(x55 < x45, `${p} retrograde mini-diagram must move backward at opposition (x45=${x45}, x55=${x55})`);
+  }
+
+  // D. Minor aspects never fall back to Retrograde S-Loop icon
+  for (const minor of ["Semi-Sextile", "Semi-Square", "Quintile", "Sesquiquadrate", "Quincunx"]) {
+    const badge = svgAspectAngleBadge(minor);
+    assert.ok(!/retrograde/i.test(badge), `${minor} badge must NOT render Retrograde S-Loop`);
+  }
+
+  // E. Sky Weather Sun △ Jupiter Rx: Sun never gets Rx stamp, Jupiter does
+  const skyWheel = svgAspectGeometryWheel({
+    transitBody: "Sun",
+    transitLonDeg: 262.3,
+    natalBody: "Jupiter",
+    natalLonDeg: 147.0,
+    aspectName: "Trine",
+    angleDeg: 120,
+    orbDeg: 4.7,
+    isRetrograde: false,
+    natalIsRetrograde: true,
+    isGlobalSky: true,
+  });
+  assert.ok(!/Sun[^<]*Rx/i.test(skyWheel), "Sun must NEVER display Rx");
+  assert.match(skyWheel, /agi-retro-arc--natal|Jupiter[^<]*Rx/i);
+
+  // F. Radix Wheel draws COMPASS_ASPECTS wide orbs (e.g., 7.5° Conjunction)
+  const radixSvg = svgAspectGeometryWheel({
+    ascLonDeg: 0,
+    allNatalPoints: [
+      { name: "Sun", lonDeg: 10.0, eclLonDeg: 10.0 },
+      { name: "Venus", lonDeg: 17.5, eclLonDeg: 17.5 },
+    ],
+  });
+  assert.match(radixSvg, /Conjunction|agi-radix-chord|agi-natal-aspect|stroke-dasharray/i, "Radix wheel must draw 7.5° Conjunction per COMPASS_ASPECTS SSOT");
+
+  // G. 89/89 IAU Delporte polygon vertices resolve with zero nulls
+  const meta = JSON.parse(readFileSync(new URL("../data/sky_meta.json", import.meta.url), "utf8"));
+  const catalogs = { meta };
+  let nullVertices = 0;
+  for (const poly of meta.boundaries) {
+    if (!poly?.verts?.length) continue;
+    const hit = findIauConstellationForJ2000Vec(poly.verts[0], catalogs);
+    if (!hit) nullVertices++;
+  }
+  assert.equal(nullVertices, 0, "All 89 IAU Delporte boundary vertices must resolve without returning null");
 });

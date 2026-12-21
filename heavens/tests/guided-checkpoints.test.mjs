@@ -466,7 +466,7 @@ test("app.js wires Hard Viewport Reset Checkpoints, beat.sceneDirective, Rim Bea
   assert.match(appSrc, /preserveHorizonForRimBeacon:\s*hasRimBeacon/);
   assert.match(appSrc, /spotlight\.focusedTransitName/);
   assert.match(appSrc, /resolveTruthfulIauHostEntity\(/);
-  assert.match(appSrc, /findIauConstellationForJ2000Vec\(j2000Vec,\s*catalogs\.boundaries\)/);
+  assert.match(appSrc, /findIauConstellationForJ2000Vec\(j2000Vec,\s*catalogs\)/);
   assert.match(appSrc, /showZodiacWheelDivisions:\s*Boolean\(directive\?\.spotlight\?\.showZodiacWheelDivisions/);
   assert.match(appSrc, /layerMode === "houses"/);
   assert.match(appSrc, /houseHighlightBodies:\s*houseBodies/);

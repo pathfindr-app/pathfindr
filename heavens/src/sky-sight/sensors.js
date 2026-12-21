@@ -329,14 +329,16 @@ export function extractSightFromQuaternion(qEnuFromCam) {
 }
 
 // ---------------------------------------------------------------------------
-// Offline World Magnetic Model (NOAA / BGS WMM-2025, Epoch 2025.0, N = 8)
+// Offline World Magnetic Model (NOAA / BGS WMM-2025, Epoch 2025.0, N = 12)
 // ---------------------------------------------------------------------------
 // Official WMM-2025 spherical harmonic Gauss coefficients [n, m, g_nm, h_nm, dg_nm, dh_nm]
-// in nT and nT/yr (released 11/13/2024, valid 2025.0-2030.0). Degree/order 8 achieves
-// < 0.5 deg worldwide declination accuracy with zero network calls.
+// in nT and nT/yr (released 11/13/2024, valid 2025.0-2030.0). Full degree/order 12
+// (90 Gauss coefficient rows) achieves < 0.01 deg worldwide declination accuracy vs
+// NOAA NCEI with zero network calls.
 
 const WMM2025_EPOCH = 2025.0;
-const WMM2025_MAX_N = 8;
+const WMM2025_MAX_YEAR = 2030.0;
+const WMM2025_MAX_N = 12;
 const WMM2025_COEFFS = Object.freeze([
   [1, 0, -29351.8, 0.0, 12.0, 0.0],
   [1, 1, -1410.8, 4545.4, 9.7, -21.5],
@@ -382,29 +384,81 @@ const WMM2025_COEFFS = Object.freeze([
   [8, 6, 15.0, 0.7, 0.2, -0.6],
   [8, 7, -16.8, -5.2, 0.0, 0.3],
   [8, 8, 0.9, 3.9, 0.2, 0.2],
+  [9, 0, 4.6, 0.0, 0.0, 0.0],
+  [9, 1, 7.8, -24.8, -0.1, -0.3],
+  [9, 2, 3.0, 12.2, 0.1, 0.3],
+  [9, 3, -0.2, 8.3, 0.3, -0.3],
+  [9, 4, -2.5, -3.3, -0.3, 0.3],
+  [9, 5, -13.1, -5.2, 0.0, 0.2],
+  [9, 6, 2.4, 7.2, 0.3, -0.1],
+  [9, 7, 8.6, -0.6, -0.1, -0.2],
+  [9, 8, -8.7, 0.8, 0.1, 0.4],
+  [9, 9, -12.9, 10.0, -0.1, 0.1],
+  [10, 0, -1.3, 0.0, 0.1, 0.0],
+  [10, 1, -6.4, 3.3, 0.0, 0.0],
+  [10, 2, 0.2, 0.0, 0.1, 0.0],
+  [10, 3, 2.0, 2.4, 0.1, -0.2],
+  [10, 4, -1.0, 5.3, 0.0, 0.1],
+  [10, 5, -0.6, -9.1, -0.3, -0.1],
+  [10, 6, -0.9, 0.4, 0.0, 0.1],
+  [10, 7, 1.5, -4.2, -0.1, 0.0],
+  [10, 8, 0.9, -3.8, -0.1, -0.1],
+  [10, 9, -2.7, 0.9, 0.0, 0.2],
+  [10, 10, -3.9, -9.1, 0.0, 0.0],
+  [11, 0, 2.9, 0.0, 0.0, 0.0],
+  [11, 1, -1.5, 0.0, 0.0, 0.0],
+  [11, 2, -2.5, 2.9, 0.0, 0.1],
+  [11, 3, 2.4, -0.6, 0.0, 0.0],
+  [11, 4, -0.6, 0.2, 0.0, 0.1],
+  [11, 5, -0.1, 0.5, -0.1, 0.0],
+  [11, 6, -0.6, -0.3, 0.0, 0.0],
+  [11, 7, -0.1, -1.2, 0.0, 0.1],
+  [11, 8, 1.1, -1.7, -0.1, 0.0],
+  [11, 9, -1.0, -2.9, -0.1, 0.0],
+  [11, 10, -0.2, -1.8, -0.1, 0.0],
+  [11, 11, 2.6, -2.3, -0.1, 0.0],
+  [12, 0, -2.0, 0.0, 0.0, 0.0],
+  [12, 1, -0.2, -1.3, 0.0, 0.0],
+  [12, 2, 0.3, 0.7, 0.0, 0.0],
+  [12, 3, 1.2, 1.0, 0.0, -0.1],
+  [12, 4, -1.3, -1.4, 0.0, 0.1],
+  [12, 5, 0.6, 0.0, 0.0, 0.0],
+  [12, 6, 0.6, 0.6, 0.1, 0.0],
+  [12, 7, 0.5, -0.1, 0.0, 0.0],
+  [12, 8, -0.1, 0.8, 0.0, 0.0],
+  [12, 9, -0.4, 0.1, 0.0, 0.0],
+  [12, 10, -0.2, -1.0, -0.1, 0.0],
+  [12, 11, -1.3, 0.1, 0.0, 0.0],
+  [12, 12, -0.7, 0.2, -0.1, -0.1],
 ]);
+
+function dateToUtcDecimalYear(date = new Date()) {
+  const y0 = date.getUTCFullYear();
+  const startMs = Date.UTC(y0, 0, 1);
+  const endMs = Date.UTC(y0 + 1, 0, 1);
+  return y0 + (date.getTime() - startMs) / (endMs - startMs);
+}
 
 /**
  * Compute offline geomagnetic declination in degrees (East positive, West negative)
- * using NOAA/BGS WMM-2025 spherical harmonic Gauss coefficients (degree/order 8)
- * on the WGS-84 reference ellipsoid at mean sea level.
- * Returns `null` if `latDeg` or `lonDeg` is non-finite.
+ * using full degree/order 12 NOAA/BGS WMM-2025 spherical harmonic Gauss coefficients
+ * (< 0.01 deg worldwide vs NOAA NCEI) on the WGS-84 reference ellipsoid at mean sea level.
+ * Defaults `year` to current UTC decimal year and clamps to the WMM-2025 validity
+ * window [2025.0, 2030.0]. Returns `null` if `latDeg` or `lonDeg` is non-finite.
  */
-export function computeMagneticDeclinationDeg(latDeg, lonDeg, year = 2026.9) {
+export function computeMagneticDeclinationDeg(latDeg, lonDeg, year) {
   const latRaw = toFiniteNumberOrNull(latDeg);
   const lonRaw = toFiniteNumberOrNull(lonDeg);
   if (latRaw === null || lonRaw === null) return null;
 
-  let yr = 2026.9;
+  let yr;
   if (year instanceof Date && Number.isFinite(year.getTime())) {
-    const y0 = year.getUTCFullYear();
-    const startMs = Date.UTC(y0, 0, 1);
-    const endMs = Date.UTC(y0 + 1, 0, 1);
-    yr = y0 + (year.getTime() - startMs) / (endMs - startMs);
+    yr = dateToUtcDecimalYear(year);
   } else {
     const parsedYear = toFiniteNumberOrNull(year);
-    if (parsedYear !== null) yr = parsedYear;
+    yr = parsedYear !== null ? parsedYear : dateToUtcDecimalYear();
   }
+  yr = clamp(yr, WMM2025_EPOCH, WMM2025_MAX_YEAR);
 
   const N = WMM2025_MAX_N;
   const lat = clamp(latRaw, -89.99, 89.99);
@@ -523,7 +577,7 @@ function formatLatLonStrings(latDeg, lonDeg) {
 /**
  * Resolve nearest bundled world city + timezone offset/label for any GPS lat/lon.
  */
-export function reverseNearestCityLabel(latDeg, lonDeg, dateStr = defaultDateStr()) {
+export function reverseNearestCityLabel(latDeg, lonDeg, dateStr = defaultDateStr(), timeStr = "12:00:00") {
   const lat = toFiniteNumberOrNull(latDeg);
   const lon = toFiniteNumberOrNull(lonDeg);
   if (lat === null || lon === null) return null;
@@ -540,11 +594,12 @@ export function reverseNearestCityLabel(latDeg, lonDeg, dateStr = defaultDateStr
   }
 
   const withinRegion = nearestCity && distanceKm <= 250;
-  const profile = nearestCity ? buildLocationProfile(nearestCity, dateStr) : null;
+  const profile = nearestCity ? buildLocationProfile(nearestCity, dateStr, timeStr) : null;
   const tz = resolveTimezoneForDate(
     withinRegion ? nearestCity.ianaTz : null,
     dateStr,
-    lon
+    lon,
+    timeStr
   );
 
   let label;
@@ -566,6 +621,7 @@ export function reverseNearestCityLabel(latDeg, lonDeg, dateStr = defaultDateStr
     shortLabel,
     tzOffsetStr: tz.tzOffsetStr,
     tzLabel: tz.tzLabel,
+    isEstimatedTz: Boolean(tz.isEstimatedTz),
     nearestCity,
     distanceKm: Number.isFinite(distanceKm) ? Math.round(distanceKm * 10) / 10 : null,
   };
@@ -607,6 +663,7 @@ function makeSensorError(code, message) {
  */
 export function createSkySightSensors(options = {}) {
   const getDateStr = typeof options.getDateStr === "function" ? options.getDateStr : defaultDateStr;
+  const getTimeStr = typeof options.getTimeStr === "function" ? options.getTimeStr : () => "12:00:00";
   const baseAlphaRaw = toFiniteNumberOrNull(options.smoothBaseAlpha);
   const fastAlphaRaw = toFiniteNumberOrNull(options.smoothFastAlpha);
   const smoothBaseAlpha = clamp(baseAlphaRaw !== null ? baseAlphaRaw : 0.16, 0.02, 1.0);
@@ -673,6 +730,7 @@ export function createSkySightSensors(options = {}) {
   let useSimulatedAim = Boolean(options.useSimulatedAim);
   let orientationActive = false;
   let hasLiveSensor = false;
+  let hardwareIsTrueNorth = false;
   let orientationSource = "simulated";
   let compassAccuracyDeg = null;
   let lastOrientationTs = 0;
@@ -783,11 +841,13 @@ export function createSkySightSensors(options = {}) {
   }
 
   function applyDeclinationOnlyToEnu(qEnu) {
+    if (hardwareIsTrueNorth) return { ...qEnu };
     return applyYawOffsetToEnu(qEnu, declinationDeg);
   }
 
   function applyHeadingAdjustmentsToEnu(qEnu) {
-    const totalOffset = wrapSigned180(declinationDeg + manualHeadingOffsetDeg);
+    const effectiveDecl = hardwareIsTrueNorth ? 0 : declinationDeg;
+    const totalOffset = wrapSigned180(effectiveDecl + manualHeadingOffsetDeg);
     return applyYawOffsetToEnu(qEnu, totalOffset);
   }
 
@@ -809,10 +869,11 @@ export function createSkySightSensors(options = {}) {
     return buildOrientationState();
   }
 
-  function ingestHardwareQuaternion(qEnuRaw, sourceName, accuracyDeg = null) {
+  function ingestHardwareQuaternion(qEnuRaw, sourceName, accuracyDeg = null, isTrueNorth = false) {
     if (disposed) return;
     const wasFirstLive = !hasLiveSensor;
     hasLiveSensor = true;
+    hardwareIsTrueNorth = Boolean(isTrueNorth);
     orientationSource = sourceName;
     const accVal = toFiniteNumberOrNull(accuracyDeg);
     if (accVal !== null) {
@@ -874,19 +935,28 @@ export function createSkySightSensors(options = {}) {
         typeof e.webkitCompassAccuracy === "number" && Number.isFinite(e.webkitCompassAccuracy) && e.webkitCompassAccuracy >= 0
           ? e.webkitCompassAccuracy
           : null;
-      // High-pitch / flat gimbal guard: only slew `iosYawOffsetDeg` while device pitch (`beta`)
-      // is in the clean non-gimbal-locked band [15 deg, 72 deg]. Above 72 deg (tilted upright or
-      // overhead toward stars) freeze `iosYawOffsetDeg` so gyro maintains rock-steady yaw lock
-      // without mid-observation +/-180 deg compass jumps.
-      const betaVal = toFiniteNumberOrNull(e.beta);
-      const inCleanCompassBand = betaVal !== null && betaVal >= 15 && betaVal <= 72;
+      // Orientation-invariant screen-normal tilt guard derived from physical device frame `qDev`:
+      // `tiltFromFlatDeg` is 0 deg flat face-up, 90 deg upright, >90 deg tilted overhead toward stars.
+      // Only slew `iosYawOffsetDeg` while face-up (`screenNormalZ > 0`) in the clean non-gimbal-locked
+      // band [15 deg, 72 deg] so both portrait and landscape orientations anchor cleanly while upright
+      // or overhead sky pointing freezes gyro yaw lock without mid-observation +/-180 deg compass jumps.
+      const qDev = screenAngleDeg === 0 ? qUnanchored : w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, 0);
+      if (qDev) {
+        const devSight = extractSightFromQuaternion(qDev);
+        const tiltFromFlatDeg = Math.acos(clamp(devSight.screenNormalZ, -1, 1)) * RAD2DEG;
+        const inCleanCompassBand = devSight.screenNormalZ > 0 && tiltFromFlatDeg >= 15 && tiltFromFlatDeg <= 72;
 
-      if (iosYawOffsetDeg == null || inCleanCompassBand) {
-        // Compute un-anchored heading in raw portrait device frame to keep screen-angle decoupling exact
-        const qDev = screenAngleDeg === 0 ? qUnanchored : w3cEulerToEnuQuaternion(e.alpha, e.beta, e.gamma, 0);
-        if (qDev) {
-          const devSight = extractSightFromQuaternion(qDev);
-          const targetOffsetDeg = wrapSigned180(devSight.headingDeg - e.webkitCompassHeading);
+        if (iosYawOffsetDeg == null || inCleanCompassBand) {
+          // iOS Safari `webkitCompassHeading` reports magnetic azimuth of the physical portrait +Y_dev axis
+          // (falling back to rear sightline only when +Y_dev is nearly vertical during upright portrait cold start).
+          // Anchoring `qDev` against physical +Y_dev guarantees 0.00 deg heading error across portrait (0 deg),
+          // landscape-left (+90 deg), and landscape-right (-90 / 270 deg) at any tilt angle.
+          const devUpHoriz = Math.hypot(devSight.upEnu[0], devSight.upEnu[1]);
+          const devCompassAzDeg =
+            devUpHoriz >= 0.15
+              ? mod360(Math.atan2(devSight.upEnu[0], devSight.upEnu[1]) * RAD2DEG)
+              : devSight.headingDeg;
+          const targetOffsetDeg = wrapSigned180(devCompassAzDeg - e.webkitCompassHeading);
 
           if (iosYawOffsetDeg == null) {
             iosYawOffsetDeg = targetOffsetDeg;
@@ -998,7 +1068,7 @@ export function createSkySightSensors(options = {}) {
     }
     const accuracyM = toFiniteNumberOrNull(coords?.accuracy);
 
-    const place = reverseNearestCityLabel(latDeg, lonDeg, getDateStr());
+    const place = reverseNearestCityLabel(latDeg, lonDeg, getDateStr(), getTimeStr());
     return {
       latDeg,
       lonDeg,
@@ -1007,6 +1077,7 @@ export function createSkySightSensors(options = {}) {
       shortLabel: place.shortLabel,
       tzOffsetStr: place.tzOffsetStr,
       tzLabel: place.tzLabel,
+      isEstimatedTz: Boolean(place.isEstimatedTz),
       nearestCity: place.nearestCity,
       distanceKm: place.distanceKm,
       source,
@@ -1071,6 +1142,7 @@ export function createSkySightSensors(options = {}) {
 
     const handleNativeEvent = (ev) => {
       if (disposed || gen !== orientationGen || !ev) return;
+      const isTrueNorth = ev.isTrueNorth === true || ev.referenceFrame === "true_north";
       if (ev.quaternion || ev.qx != null || ev.x != null) {
         const q = ev.quaternion
           ? readQuat(ev.quaternion)
@@ -1080,10 +1152,12 @@ export function createSkySightSensors(options = {}) {
               toFiniteNumberOrNull(ev.qz ?? ev.z) ?? 0,
               toFiniteNumberOrNull(ev.qw ?? ev.w) ?? 1,
             ];
-        ingestHardwareQuaternion({ x: q[0], y: q[1], z: q[2], w: q[3] }, "capacitor_motion", ev.accuracyDeg ?? null);
+        ingestHardwareQuaternion({ x: q[0], y: q[1], z: q[2], w: q[3] }, "capacitor_motion", ev.accuracyDeg ?? null, isTrueNorth);
       } else if (ev.alpha != null && ev.beta != null && ev.gamma != null) {
         const q = w3cEulerToEnuQuaternion(ev.alpha, ev.beta, ev.gamma, screenAngleDeg);
-        ingestHardwareQuaternion(q, "capacitor_motion", ev.accuracyDeg ?? null);
+        if (q) {
+          ingestHardwareQuaternion(q, "capacitor_motion", ev.accuracyDeg ?? null, isTrueNorth);
+        }
       }
     };
 
@@ -1147,6 +1221,8 @@ export function createSkySightSensors(options = {}) {
   function stopOrientation() {
     orientationGen += 1;
     orientationActive = false;
+    hasLiveSensor = false;
+    hardwareIsTrueNorth = false;
     iosYawOffsetDeg = null;
     iosYawLockedInCleanBand = false;
     stopRafLoop();

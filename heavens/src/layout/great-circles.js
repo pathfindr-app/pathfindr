@@ -167,8 +167,8 @@ export function computeGreatCirclesFromSky(lstDeg, latDeg, obliquityDeg = 23.436
     const za = du - latDeg;
     const v = Math.tan((za * 0.5) * DEG2RAD);
     if (Math.abs(v) > 0.96) continue;
-    const isLower = du > 90.0;
-    const dec = isLower ? (180.0 - du) : (du < -90.0 ? (-180.0 - du) : du);
+    const isLower = du > 90.0 || du < -90.0;
+    const dec = du > 90.0 ? (180.0 - du) : (du < -90.0 ? (-180.0 - du) : du);
     meridianTicks.push({
       deg: dec,
       branch: isLower ? "lower" : "upper",

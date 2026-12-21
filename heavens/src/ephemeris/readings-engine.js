@@ -46,6 +46,7 @@ import {
   computeAscendantAndMc,
   computeBirthChart,
   eclipticLonToZodiac,
+  lonToTropicalSignParts,
 } from "./astrology.js";
 import {
   COMPASS_ASPECTS,
@@ -493,13 +494,7 @@ function formatOffsetLabel(offsetDays, offsetHours) {
 }
 
 function formatDegInSign(lonDeg) {
-  const lon = mod360(lonDeg);
-  if (lon === null) return null;
-  const signIdx = Math.floor(lon / 30.0) % 12;
-  const degInSign = lon - signIdx * 30.0;
-  const whole = Math.floor(degInSign);
-  const min = Math.floor((degInSign - whole) * 60.0);
-  return `${whole}\u00b0${String(min).padStart(2, "0")}'`;
+  return lonToTropicalSignParts(lonDeg)?.degFormatted ?? null;
 }
 
 function getSignObjectByIndex(idx) {
@@ -2420,8 +2415,14 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       isExactPeakInWindow,
     } = cand;
 
-    const transitVec = catalogs ? getBodyJ2000VecAtJdTt(tBody, peakJdTt, lonAtPeak) : null;
-    const transitZodiac = eclipticLonToZodiac(lonAtPeak, catalogs, { j2000Vec: transitVec });
+    const liveTransitVec = catalogs ? getBodyJ2000VecAtJdTt(tBody, startJdTt, startLon) : null;
+    const liveTransitZodiac = eclipticLonToZodiac(startLon, catalogs, { j2000Vec: liveTransitVec });
+    const transitVec = isExactPeakInWindow
+      ? (catalogs ? getBodyJ2000VecAtJdTt(tBody, peakJdTt, lonAtPeak) : null)
+      : liveTransitVec;
+    const transitZodiac = isExactPeakInWindow
+      ? eclipticLonToZodiac(lonAtPeak, catalogs, { j2000Vec: transitVec })
+      : liveTransitZodiac;
     const transitHouse = resolveHouseForSign(transitZodiac?.index, natalChart);
     const natalHouse = timeUnknown ? null : toFiniteNumberOrNull(nTarget.house);
     const isRx = isPlanetRetrogradeAt(tBody, peakJdTt);
@@ -2580,13 +2581,18 @@ export function scanExactTransitPeaks(startJdUtc, rangeDays = 7, natalChart, opt
       currentOrbDeg: toFiniteNumberOrNull(currentOrbDeg),
       isExactPeakInWindow,
       jdUtc: peakJdUtc,
+      exactJdUtc: isExactPeakInWindow ? peakJdUtc : null,
       isoUtc: timestamp.isoUtc,
       offsetDays: timestamp.offsetDays,
       offsetHours: timestamp.offsetHours,
       timestamp,
-      transitLonDeg: lonAtPeak,
-      transitSign: transitZodiac?.name || null,
-      transitDegFormatted: transitZodiac?.degFormatted || null,
+      transitLonDeg: startLon,
+      currentTransitLonDeg: startLon,
+      peakTransitLonDeg: lonAtPeak,
+      transitSign: liveTransitZodiac?.name || null,
+      transitDegFormatted: liveTransitZodiac?.degFormatted || null,
+      peakSign: transitZodiac?.name || null,
+      peakDegFormatted: transitZodiac?.degFormatted || null,
       natalLonDeg: nTarget.eclLonDeg,
       natalSign: nTarget.sign || null,
       natalDegFormatted: nTarget.degFormatted || null,
@@ -2829,12 +2835,26 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       isExactPeakInWindow,
     } = cand;
 
-    const vecA = catalogs ? getBodyJ2000VecAtJdTt(bodyA, peakJdTt, lonAPeak) : null;
-    const vecB = catalogs ? getBodyJ2000VecAtJdTt(bodyB, peakJdTt, lonBPeak) : null;
-    const signObjA = eclipticLonToZodiac(lonAPeak, catalogs, { j2000Vec: vecA });
-    const signObjB = eclipticLonToZodiac(lonBPeak, catalogs, { j2000Vec: vecB });
-    const rxA = isPlanetRetrogradeAt(bodyA, peakJdTt);
-    const rxB = isPlanetRetrogradeAt(bodyB, peakJdTt);
+    const liveVecA = catalogs ? getBodyJ2000VecAtJdTt(bodyA, startJdTt, startLonA) : null;
+    const liveVecB = catalogs ? getBodyJ2000VecAtJdTt(bodyB, startJdTt, startLonB) : null;
+    const liveSignObjA = eclipticLonToZodiac(startLonA, catalogs, { j2000Vec: liveVecA });
+    const liveSignObjB = eclipticLonToZodiac(startLonB, catalogs, { j2000Vec: liveVecB });
+    const vecA = isExactPeakInWindow
+      ? (catalogs ? getBodyJ2000VecAtJdTt(bodyA, peakJdTt, lonAPeak) : null)
+      : liveVecA;
+    const vecB = isExactPeakInWindow
+      ? (catalogs ? getBodyJ2000VecAtJdTt(bodyB, peakJdTt, lonBPeak) : null)
+      : liveVecB;
+    const signObjA = isExactPeakInWindow
+      ? eclipticLonToZodiac(lonAPeak, catalogs, { j2000Vec: vecA })
+      : liveSignObjA;
+    const signObjB = isExactPeakInWindow
+      ? eclipticLonToZodiac(lonBPeak, catalogs, { j2000Vec: vecB })
+      : liveSignObjB;
+    const liveRxA = isPlanetRetrogradeAt(bodyA, startJdTt);
+    const liveRxB = isPlanetRetrogradeAt(bodyB, startJdTt);
+    const rxA = isExactPeakInWindow ? isPlanetRetrogradeAt(bodyA, peakJdTt) : liveRxA;
+    const rxB = isExactPeakInWindow ? isPlanetRetrogradeAt(bodyB, peakJdTt) : liveRxB;
     const dLonDegPerDay = getBodySpeedDegPerDay(bodyA, peakJdTt);
     const sunLonAtPeak = toFiniteNumberOrNull(computeBodyEclipticLonDeg("Sun", peakJdTt));
     const sunIsA = bodyA === "Sun" && bodyB !== "Sun";
@@ -2937,23 +2957,38 @@ export function scanGlobalAspectPeaks(startJdUtc, rangeDays = 7, opts = {}) {
       currentOrbDeg,
       isExactPeakInWindow,
       jdUtc: peakJdUtc,
+      exactJdUtc: isExactPeakInWindow ? peakJdUtc : null,
       isoUtc: timestamp.isoUtc,
       offsetDays: timestamp.offsetDays,
       offsetHours: timestamp.offsetHours,
       timestamp,
-      transitLonDeg: lonAPeak,
-      natalLonDeg: lonBPeak,
-      signA: signObjA?.name || null,
-      signB: signObjB?.name || null,
-      transitSign: signObjA?.name || null,
-      natalSign: signObjB?.name || null,
-      degFormattedA: signObjA?.degFormatted || null,
-      degFormattedB: signObjB?.degFormatted || null,
-      transitDegFormatted: signObjA?.degFormatted || null,
-      natalDegFormatted: signObjB?.degFormatted || null,
-      isRetrograde: rxA,
-      isRetrogradeA: rxA,
-      isRetrogradeB: rxB,
+      lonADeg: startLonA,
+      lonBDeg: startLonB,
+      currentLonA: startLonA,
+      currentLonB: startLonB,
+      peakLonA: lonAPeak,
+      peakLonB: lonBPeak,
+      transitLonDeg: startLonA,
+      natalLonDeg: startLonB,
+      signA: liveSignObjA?.name || null,
+      signB: liveSignObjB?.name || null,
+      transitSign: liveSignObjA?.name || null,
+      natalSign: liveSignObjB?.name || null,
+      degFormattedA: liveSignObjA?.degFormatted || null,
+      degFormattedB: liveSignObjB?.degFormatted || null,
+      transitDegFormatted: liveSignObjA?.degFormatted || null,
+      natalDegFormatted: liveSignObjB?.degFormatted || null,
+      peakSignA: signObjA?.name || null,
+      peakSignB: signObjB?.name || null,
+      peakDegFormattedA: signObjA?.degFormatted || null,
+      peakDegFormattedB: signObjB?.degFormatted || null,
+      bodyARx: liveRxA,
+      bodyBRx: liveRxB,
+      isRetrograde: liveRxA,
+      isRetrogradeA: liveRxA,
+      isRetrogradeB: liveRxB,
+      peakBodyARx: rxA,
+      peakBodyBRx: rxB,
       dLonDegPerDay,
       classicalCondition: classicalPack.classicalCondition,
       isYearLordActivated: false,
@@ -3302,22 +3337,34 @@ function buildLiveMomentPayload({
   const obliqDeg = toFiniteNumberOrNull(skyState?.timeState?.obliquityDeg);
   if (lstDeg !== null && obliqDeg !== null && obsLatDeg !== null) {
     const angles = computeAscendantAndMc(lstDeg, obsLatDeg, obliqDeg);
-    const ascZ = eclipticLonToZodiac(angles.ascendantLonDeg, catalogs);
-    const mcZ = eclipticLonToZodiac(angles.mcLonDeg, catalogs);
-    observerAsc = {
-      label: "Live Observer Ascendant (Eastern Horizon)",
-      eclLonDeg: angles.ascendantLonDeg,
-      sign: ascZ?.name || null,
-      degFormatted: ascZ?.degFormatted || null,
-      rotationRateNote: "Rotates ~1\u00b0 every 4 minutes \u2014 distinct from your natal Rising sign.",
-    };
-    observerMc = {
-      label: "Live Observer Midheaven (Upper Meridian)",
-      eclLonDeg: angles.mcLonDeg,
-      sign: mcZ?.name || null,
-      degFormatted: mcZ?.degFormatted || null,
-      rotationRateNote: "Rotates ~1\u00b0 every 4 minutes \u2014 distinct from your natal Midheaven.",
-    };
+    if (angles) {
+      const ascZ = eclipticLonToZodiac(angles.ascendantLonDeg, catalogs);
+      const mcZ = eclipticLonToZodiac(angles.mcLonDeg, catalogs);
+      observerAsc = {
+        label: "Live Observer Ascendant (Eastern Horizon)",
+        eclLonDeg: angles.ascendantLonDeg,
+        sign: ascZ?.name || null,
+        degFormatted: ascZ?.degFormatted || null,
+        polarLatitude: angles.polarLatitude,
+        polarSingular: angles.polarSingular,
+        eclipticHorizonTangent: angles.eclipticHorizonTangent,
+        mcBelowHorizon: angles.mcBelowHorizon,
+        mcAltDeg: angles.mcAltDeg,
+        rotationRateNote: "Rotates ~1\u00b0 every 4 minutes \u2014 distinct from your natal Rising sign.",
+      };
+      observerMc = {
+        label: "Live Observer Midheaven (Upper Meridian)",
+        eclLonDeg: angles.mcLonDeg,
+        sign: mcZ?.name || null,
+        degFormatted: mcZ?.degFormatted || null,
+        polarLatitude: angles.polarLatitude,
+        polarSingular: angles.polarSingular,
+        eclipticHorizonTangent: angles.eclipticHorizonTangent,
+        mcBelowHorizon: angles.mcBelowHorizon,
+        mcAltDeg: angles.mcAltDeg,
+        rotationRateNote: "Rotates ~1\u00b0 every 4 minutes \u2014 distinct from your natal Midheaven.",
+      };
+    }
   }
 
   const pool = mode === "personal" ? transitPeaks : globalAspectPeaks;
@@ -3529,12 +3576,26 @@ function toUnifiedReadingItem(raw, auditBucket = null) {
     natalLabel: raw.natalLabel || null,
     bodyA: raw.bodyA || null,
     bodyB: raw.bodyB || null,
+    lonADeg: toFiniteNumberOrNull(raw.lonADeg),
+    lonBDeg: toFiniteNumberOrNull(raw.lonBDeg),
+    currentLonA: toFiniteNumberOrNull(raw.currentLonA),
+    currentLonB: toFiniteNumberOrNull(raw.currentLonB),
+    peakLonA: toFiniteNumberOrNull(raw.peakLonA),
+    peakLonB: toFiniteNumberOrNull(raw.peakLonB),
     signA: raw.signA || null,
     signB: raw.signB || null,
+    peakSignA: raw.peakSignA || null,
+    peakSignB: raw.peakSignB || null,
     degFormattedA: raw.degFormattedA || null,
     degFormattedB: raw.degFormattedB || null,
+    peakDegFormattedA: raw.peakDegFormattedA || null,
+    peakDegFormattedB: raw.peakDegFormattedB || null,
+    bodyARx: raw.bodyARx ?? raw.isRetrogradeA ?? null,
+    bodyBRx: raw.bodyBRx ?? raw.isRetrogradeB ?? null,
     isRetrogradeA: raw.isRetrogradeA ?? null,
     isRetrogradeB: raw.isRetrogradeB ?? null,
+    peakBodyARx: raw.peakBodyARx ?? null,
+    peakBodyBRx: raw.peakBodyBRx ?? null,
     aspectName: raw.aspectName || null,
     aspectSymbol: raw.aspectSymbol || null,
     angleDeg: toFiniteNumberOrNull(raw.angleDeg),
@@ -3542,16 +3603,21 @@ function toUnifiedReadingItem(raw, auditBucket = null) {
     peakOrbDeg: peakOrb,
     exactOrbDeg: peakOrb,
     currentOrbDeg: toFiniteNumberOrNull(raw.currentOrbDeg),
+    exactJdUtc: toFiniteNumberOrNull(raw.exactJdUtc),
     motionState: isStaleUpcomingSep
       ? (raw.motionState || "Upcoming Peak")
       : (raw.currentMotionState || raw.motionState || null),
     cyclePhase: raw.cyclePhase || null,
     transitLonDeg: toFiniteNumberOrNull(raw.transitLonDeg ?? raw.eclLonDeg ?? raw.moonLonDeg),
+    currentTransitLonDeg: toFiniteNumberOrNull(raw.currentTransitLonDeg ?? raw.transitLonDeg),
+    peakTransitLonDeg: toFiniteNumberOrNull(raw.peakTransitLonDeg),
     natalLonDeg: toFiniteNumberOrNull(raw.natalLonDeg),
     transitSign: raw.transitSign || raw.sign || raw.toSign || raw.signA || null,
     natalSign: raw.natalSign || raw.signB || null,
     transitDegFormatted: raw.transitDegFormatted || raw.degFormatted || raw.degFormattedA || null,
     natalDegFormatted: raw.natalDegFormatted || raw.degFormattedB || null,
+    peakSign: raw.peakSign || null,
+    peakDegFormatted: raw.peakDegFormatted || null,
     sign: raw.sign || raw.toSign || raw.signA || null,
     degFormatted: raw.degFormatted || raw.transitDegFormatted || raw.degFormattedA || null,
     house: raw.house ?? null,

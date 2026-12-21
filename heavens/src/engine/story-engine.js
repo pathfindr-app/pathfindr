@@ -173,7 +173,10 @@ function enforceOtherModePronouns(text, displayName) {
   return replaced.replace(/__VIEWER_NOUN_(\d+)__/g, (_, i) => shielded[Number(i)] || "");
 }
 
-export function enforceEngineLawsOnCourse(course, { natalChart, birthProfile, readingFor = "other" }) {
+export function enforceEngineLawsOnCourse(
+  course,
+  { natalChart, birthProfile, readingFor = "other", truthSnapshot = null, observerLocation = null, catalogs = null }
+) {
   const isNoon = Boolean(birthProfile?.timeUnknown || natalChart?.timeUnknown || !natalChart?.risingSign);
   const rxEv = course?.showcaseTransits?.retrogradeEvent || null;
   const stationDirInfo = rxEv?.planet && rxEv?.jdUtc
@@ -337,8 +340,26 @@ export function enforceEngineLawsOnCourse(course, { natalChart, birthProfile, re
       }
     }
     if (lessonDirectiveMutated && lesson?.steps?.length) {
-      verifyLessonDirectives(lesson, null, {
+      let resolvedTruth = truthSnapshot || course?.truthSnapshot || null;
+      if (!resolvedTruth) {
+        const effProf = birthProfile || natalChart?.profile || null;
+        const obsDate = lesson.dateStr || course?.dateStr || "2026-12-18";
+        const obsCoords = resolveObserverCoords(observerLocation, effProf, obsDate);
+        if (effProf) {
+          resolvedTruth = computeVerifiedTruthSnapshot({
+            birthProfile: effProf,
+            observationDate: obsDate,
+            latDeg: obsCoords.latDeg,
+            lonDeg: obsCoords.lonDeg,
+            tzOffsetStr: obsCoords.tzOffsetStr,
+            catalogs,
+            majorOnly: true,
+          });
+        }
+      }
+      verifyLessonDirectives(lesson, resolvedTruth, {
         displayName: ownerFirstName,
+        catalogs,
         throwOnVeto: true,
       });
     }
@@ -424,6 +445,8 @@ registerEpisodeTemplate("intro_astrology_course", (ctx = {}) => {
     natalChart,
     birthProfile: birthProfile || natalChart?.profile,
     readingFor,
+    observerLocation,
+    catalogs,
   });
 });
 
@@ -528,7 +551,7 @@ registerEpisodeTemplate("cusp_explainer", (ctx = {}) => {
       clockSpec: {
         mode: "birth",
         kicker: "BIRTH CUSP GATE",
-        dateLabel: prof.dateStr,
+        dateLabel: "BIRTH SKY",
         subLabel: `${focusCusp.body} ${focusCusp.degFormatted} ${focusCusp.sign}`,
       },
       stage: {
@@ -575,13 +598,21 @@ registerEpisodeTemplate("cusp_explainer", (ctx = {}) => {
     return beat;
   };
 
+  const cuspDateIso = typeof nowDateStr === "string" && /^\d{4}-\d{2}-\d{2}/.test(nowDateStr)
+    ? nowDateStr.slice(0, 10)
+    : "2026-12-18";
+  const cuspMonthBucket = cuspDateIso.slice(0, 7);
+
   const step1 = {
     clipId: "cusp_m1_1",
     title: `CUSPS DECODED · ${focusCusp.cuspPairLabel.toUpperCase()}`,
     estSec: 18,
     caption: s1Script,
     narrationScript: s1Script,
-    audioSource: { kind: "none" },
+    audioSource: {
+      kind: "on_demand_tts",
+      cacheKey: `${signature}:${cuspMonthBucket}:cusp_explainer:cusp_m1_1`,
+    },
     beats: [
       mkBeat("cusp_m1_1", 0, {
         anchorPhrase: "sign change",
@@ -599,7 +630,10 @@ registerEpisodeTemplate("cusp_explainer", (ctx = {}) => {
     estSec: 18,
     caption: s2Script,
     narrationScript: s2Script,
-    audioSource: { kind: "none" },
+    audioSource: {
+      kind: "on_demand_tts",
+      cacheKey: `${signature}:${cuspMonthBucket}:cusp_explainer:cusp_m1_2`,
+    },
     beats: [
       mkBeat("cusp_m1_2", 0, {
         anchorPhrase: "thirty-degree gate",
@@ -619,7 +653,7 @@ registerEpisodeTemplate("cusp_explainer", (ctx = {}) => {
     kind: "natal_transits",
     personalized: true,
     chartSignature: signature,
-    dateStr: nowDateStr,
+    dateStr: cuspDateIso,
     timeUnknown: isNoon,
     steps: [step1, step2],
   };
@@ -633,7 +667,9 @@ registerEpisodeTemplate("cusp_explainer", (ctx = {}) => {
     readingFor,
     chartSignature: signature,
     displayName,
+    dateStr: cuspDateIso,
     timeUnknown: isNoon,
+    chartFacts: buildCompactChartFacts({ natalChart, birthProfile: prof, displayName, lessons: [lesson] }),
     cusps,
     focusCusp,
     lessons: [lesson],
@@ -696,20 +732,26 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
   });
 
   const sun = natalChart.sunSign;
+  const moon = natalChart.moonSign;
   const rising = !isNoon ? natalChart.risingSign : null;
   const sunHouse = !isNoon ? toFiniteNumberOrNull(sun?.house ?? natalChart.placements?.find((p) => p.name === "Sun")?.house) : null;
+  const moonHouse = !isNoon ? toFiniteNumberOrNull(moon?.house ?? natalChart.placements?.find((p) => p.name === "Moon")?.house) : null;
   const sunTruth = truthSnapshot?.natalByName?.Sun || null;
   const sunIauName = sunTruth?.astronomical?.iauName || null;
   const sunIauMatchesSign = sunIauName
     ? sunIauName.toLowerCase() === String(signToIauConstellation(sun.name) || "").toLowerCase()
     : false;
 
-  const isSelf = readingFor === "self" || !displayName;
-  const poss = isSelf ? "your" : `${displayName}\u2019s`;
-  const ownerCap = isSelf ? "Your" : `${displayName}\u2019s`;
+  const cleanNameHvc = String(displayName || "").trim();
+  const isSelf = readingFor === "self" || !cleanNameHvc;
+  const poss = isSelf ? "your" : `${cleanNameHvc}\u2019s`;
+  const ownerCap = isSelf ? "Your" : `${cleanNameHvc}\u2019s`;
+  const introLead = isSelf && cleanNameHvc
+    ? `${cleanNameHvc}, many people wonder what separates Houses, Zodiac Signs, and Star Constellations — they are actually three separate wheels stacked over the exact same sky.`
+    : `Many people wonder what separates Houses, Zodiac Signs, and Star Constellations — they are actually three separate wheels stacked over the exact same sky.`;
 
   const s1Script = [
-    `Many people wonder what separates Houses, Zodiac Signs, and Star Constellations — they are actually three separate wheels stacked over the exact same sky.`,
+    introLead,
     `Start with the outermost wheel: the eighty-eight fixed deep-space star groups mapped by astronomers, like Orion${sunIauName ? ` and ${sunIauName}` : ""}, which have uneven borders and never divide the sky into neat thirty-degree slices.`,
   ].join(" ");
 
@@ -717,16 +759,16 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
   const isSouthHemiHvc = obsLatHvc !== null && obsLatHvc < 0;
   const equinoxPhrase = isSouthHemiHvc ? "Earth’s March Equinox (Autumn Equinox in the Southern Hemisphere)" : "Earth’s March Equinox";
   const s2PrecessionClause = sunIauName && !sunIauMatchesSign
-    ? `Look closely through the lens at ${poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}: it sits cleanly inside the golden thirty-degree ${sun.name} seasonal band, while the real background stars glowing behind it belong to the constellation ${sunIauName} due to Earth’s slow axial wobble.`
-    : `Look closely through the lens at ${poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name}: it sits inside the golden thirty-degree ${sun.name} seasonal band anchored to ${equinoxPhrase}, distinct from the uneven star boundaries behind it.`;
+    ? `Look closely through the lens at ${poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name} and ${poss} ${moon.name} Moon: ${poss} ${sun.name} Sun sits cleanly inside the golden thirty-degree ${sun.name} seasonal band, while the real background stars glowing behind it belong to the constellation ${sunIauName} due to Earth’s slow axial wobble.`
+    : `Look closely through the lens at ${poss} birth Sun at ${formatDegArcmin(sun.degInSign)} ${sun.name} and ${poss} ${moon.name} Moon: ${poss} ${sun.name} Sun sits inside the golden thirty-degree ${sun.name} seasonal band anchored to ${equinoxPhrase}, distinct from the uneven star boundaries behind it.`;
   const s2Script = [
     `The middle wheel holds the twelve equal thirty-degree seasonal Zodiac Signs, measured from zero degrees Aries at the March Equinox.`,
     s2PrecessionClause,
   ].join(" ");
 
   const s3LockedClause = !isNoon && rising
-    ? `Lock that spin to ${poss} exact birth minute on ${prof.dateStr}: ${rising.name} rises on the eastern horizon as House 1, placing ${poss} ${sun.name} Sun inside House ${sunHouse || 1}.`
-    : `Because ${poss} exact birth minute is unknown, this Noon Chart keeps the twelve local Houses respectfully veiled instead of guessing which sign was rising on the eastern horizon.`;
+    ? `Lock that spin to ${poss} exact birth minute: ${rising.name} rises on the eastern horizon as House 1, placing ${poss} ${sun.name} Sun inside House ${sunHouse || 1} and ${poss} ${moon.name} Moon inside House ${moonHouse || 1}.`
+    : `Because ${poss} exact birth minute is unknown, this Noon chart keeps ${poss} ${sun.name} Sun and ${moon.name} Moon grounded while the twelve local Houses stay respectfully veiled instead of guessing which sign was rising on the eastern horizon.`;
   const s3Script = [
     `Finally, the innermost wheel is the twelve local Houses: because Earth spins once every twenty-four hours, all twelve signs and fixed star constellations sweep through every local House room once each day.`,
     s3LockedClause,
@@ -782,13 +824,18 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
     return beat;
   };
 
+  const hvcMonthBucket = snapshotIso.slice(0, 7);
+
   const step1 = {
     clipId: "hvc_m1_1",
     title: "THREE WHEELS · STARS VS. SIGNS VS. HOUSES",
     estSec: 24,
     caption: s1Script,
     narrationScript: s1Script,
-    audioSource: { kind: "none" },
+    audioSource: {
+      kind: "on_demand_tts",
+      cacheKey: `${signature}:${hvcMonthBucket}:houses_vs_constellations:hvc_m1_1`,
+    },
     beats: [
       mkHvcBeat("hvc_m1_1", 0, {
         atFrac: 0.0,
@@ -840,7 +887,10 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
     estSec: 24,
     caption: s2Script,
     narrationScript: s2Script,
-    audioSource: { kind: "none" },
+    audioSource: {
+      kind: "on_demand_tts",
+      cacheKey: `${signature}:${hvcMonthBucket}:houses_vs_constellations:hvc_m1_2`,
+    },
     beats: [
       mkHvcBeat("hvc_m1_2", 0, {
         atFrac: 0.0,
@@ -875,7 +925,7 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
         layerMode: "birth",
         rotateToLons: [sun.eclLonDeg],
         collar: { mode: "degree_tracker", activeBody: "Sun", activeSign: sun.name, signName: sun.name, eclLonDeg: sun.eclLonDeg, degEcl: sun.eclLonDeg, badge: `${sun.name.toUpperCase()} SIGN ↔ REAL STARS` },
-        clockSpec: { mode: "birth", kicker: "PRECESSION SPLIT", dateLabel: formatJdUpper(dateToJdUtcSafe(prof.dateStr)), subLabel: `${sun.name} 30° Band${sunIauName ? ` vs IAU ${sunIauName}` : ""}` },
+        clockSpec: { mode: "birth", kicker: "PRECESSION SPLIT", dateLabel: "BIRTH SKY", subLabel: `${sun.name} 30° Band${sunIauName ? ` vs IAU ${sunIauName}` : ""}` },
         stage: { mode: "birth", revealStage: 1, natalAlpha: 1.0, natalBodies: ["Sun"], rotateToLons: [sun.eclLonDeg], showEclipticClock: true, veilMode: "spotlight", dimBackground: true },
         clutterDim: { dimBackgroundStars: true, veilMode: "spotlight", starDimFactor: 0.34 },
         spotlight: { focusedNatalBodies: ["Sun"], focusedNatalLabel: "Natal Sun", showEclipticTrack: true },
@@ -893,7 +943,10 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
     estSec: 24,
     caption: s3Script,
     narrationScript: s3Script,
-    audioSource: { kind: "none" },
+    audioSource: {
+      kind: "on_demand_tts",
+      cacheKey: `${signature}:${hvcMonthBucket}:houses_vs_constellations:hvc_m1_3`,
+    },
     beats: [
       mkHvcBeat("hvc_m1_3", 0, {
         atFrac: 0.0,
@@ -927,7 +980,7 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
         layerMode: "houses",
         rotateToLons: [rising.eclLonDeg],
         collar: { mode: "houses_dial", activeHouse: sunHouse || 1, rotating: false, timeUnknown: false, latDeg: toFiniteNumberOrNull(prof.latDeg), badge: `${rising.name.toUpperCase()} RISING · HOUSE ${sunHouse || 1}` },
-        clockSpec: { mode: "birth", kicker: "BIRTH HORIZON LOCKED", dateLabel: formatJdUpper(dateToJdUtcSafe(prof.dateStr)), subLabel: `${rising.name} Rising · House ${sunHouse || 1}` },
+        clockSpec: { mode: "birth", kicker: "BIRTH HORIZON LOCKED", dateLabel: "BIRTH SKY", subLabel: `${rising.name} Rising · House ${sunHouse || 1}` },
         stage: { mode: "houses", risingOnEast: true, activeHouse: sunHouse || 1, natalBodies: ["Sun", "Rising"], rotateToLons: [rising.eclLonDeg], veilMode: "zodiac_belt", dimBackground: true },
         spotlight: { activeHouse: sunHouse || 1, focusedNatalBodies: ["Sun", "Rising"], houseHighlightBodies: ["Sun"], showEclipticTrack: true },
         tropicalWedges: [
@@ -948,7 +1001,7 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
         layerMode: "birth",
         rotateToLons: [sun.eclLonDeg],
         collar: { mode: "degree_tracker", activeBody: "Sun", activeSign: sun.name, signName: sun.name, eclLonDeg: sun.eclLonDeg, degEcl: sun.eclLonDeg, timeUnknown: true, badge: "NOON CHART · HOUSES REQUIRE BIRTH MINUTE" },
-        clockSpec: { mode: "birth", kicker: "NOON CHART HONESTY", dateLabel: formatJdUpper(dateToJdUtcSafe(prof.dateStr)), subLabel: "Houses Veiled (Time Unknown)" },
+        clockSpec: { mode: "birth", kicker: "NOON CHART HONESTY", dateLabel: "BIRTH SKY", subLabel: "Houses Veiled (Time Unknown)" },
         stage: { mode: "birth", revealStage: 1, natalBodies: ["Sun"], rotateToLons: [sun.eclLonDeg], veilMode: "zodiac_belt", dimBackground: true },
         spotlight: { focusedNatalBodies: ["Sun"], showEclipticTrack: true },
         tropicalWedges: [{ eclLonDeg: sun.eclLonDeg, signName: sun.name, tone: "gold", alpha: 0.48 }],
@@ -979,12 +1032,14 @@ registerEpisodeTemplate("houses_vs_constellations", (ctx = {}) => {
     readingFor,
     chartSignature: signature,
     displayName,
+    dateStr: snapshotIso,
     timeUnknown: isNoon,
+    chartFacts: buildCompactChartFacts({ natalChart, birthProfile: prof, displayName, lessons: [lesson] }),
     lessons: [lesson],
     lessonCount: 1,
     stepCount: 3,
     estTotalSec: 72,
-  }, { natalChart, birthProfile: prof, readingFor });
+  }, { natalChart, birthProfile: prof, readingFor, truthSnapshot, observerLocation, catalogs });
 });
 
 registerEpisodeTemplate(FIRST_SKY_TEMPLATE_ID, (ctx = {}) =>
@@ -1027,6 +1082,7 @@ function buildCompactChartFacts({ natalChart, birthProfile, displayName = "", le
             aspectName,
             angleDeg,
             orbDeg,
+            isExactPeak: Boolean(b.realDate.isExactPeak === true),
             isStationEvent,
           });
         }
@@ -1052,7 +1108,10 @@ function buildCompactChartFacts({ natalChart, birthProfile, displayName = "", le
   };
 }
 
-function wrapLedaLessonAsEpisode(lesson, { mode, displayName = "", readingFor = "other", birthProfile, natalChart }) {
+function wrapLedaLessonAsEpisode(
+  lesson,
+  { mode, displayName = "", readingFor = "other", birthProfile, natalChart, observerLocation = null, catalogs = null }
+) {
   const estTotalSec = Math.round((lesson.steps || []).reduce((acc, s) => acc + (toFiniteNumberOrNull(s.estSec) ?? 0), 0));
   const rawCourse = {
     schemaVersion: "4.0.0",
@@ -1064,7 +1123,7 @@ function wrapLedaLessonAsEpisode(lesson, { mode, displayName = "", readingFor = 
     dateStr: lesson.dateStr,
     timeUnknown: Boolean(lesson.timeUnknown),
     headlineTransit: lesson.headlineTransit || null,
-    chartFacts: buildCompactChartFacts({ natalChart, birthProfile, displayName, lessons: [lesson] }),
+    chartFacts: lesson.chartFacts || buildCompactChartFacts({ natalChart, birthProfile, displayName, lessons: [lesson] }),
     lessons: [lesson],
     lessonCount: 1,
     stepCount: (lesson.steps || []).length,
@@ -1074,6 +1133,8 @@ function wrapLedaLessonAsEpisode(lesson, { mode, displayName = "", readingFor = 
     natalChart,
     birthProfile: birthProfile || natalChart?.profile,
     readingFor,
+    observerLocation,
+    catalogs,
   });
 }
 

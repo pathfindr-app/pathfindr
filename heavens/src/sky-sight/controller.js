@@ -28,6 +28,7 @@ const CARDINAL_CALIBRATION_DEFS = Object.freeze([
   { key: "S", label: "South", deg: 180 },
   { key: "W", label: "West", deg: 270 },
 ]);
+const CARDINAL_AXES_DEG = Object.freeze([0, 90, 180, 270]);
 
 const BRIGHT_PLANET_ANCHORS = new Set(["Venus", "Jupiter", "Mars", "Saturn"]);
 const BRIGHT_STAR_ANCHOR_MAP = Object.freeze({
@@ -336,7 +337,8 @@ export function createSkySightController({
   const domeTracedSet = new Set();
   let domeTarget = null;
   let lastDomeTargetKey = "";
-  let lastDomeCardinalIdx = -1;
+  let lastDomeAzDeg = null;
+  let lastDomeCardinalHapticAt = 0;
   let lastTelemetry = null;
   let domeFovDeg = 62;
 
@@ -1280,6 +1282,27 @@ export function createSkySightController({
     syncTelemetryBar();
   }
 
+  function maybeFireDomeCardinalHaptic(prevAzDeg, nextAzDeg) {
+    if (typeof sensors?.triggerHaptic !== "function") return;
+    const stepDelta = Math.abs(shortestAngleDeltaDeg(prevAzDeg, nextAzDeg));
+    if (stepDelta <= 1e-4 || stepDelta > 35) return;
+
+    const ts = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (ts - lastDomeCardinalHapticAt < 220) return;
+
+    for (const axis of CARDINAL_AXES_DEG) {
+      const prevSigned = shortestAngleDeltaDeg(axis, prevAzDeg);
+      const nextSigned = shortestAngleDeltaDeg(axis, nextAzDeg);
+      if (Math.abs(prevSigned) < 20 && Math.abs(nextSigned) < 20) {
+        if ((prevSigned < 0 && nextSigned >= 0) || (prevSigned > 0 && nextSigned <= 0)) {
+          lastDomeCardinalHapticAt = ts;
+          sensors.triggerHaptic("horizon");
+          return;
+        }
+      }
+    }
+  }
+
   function stepModeB(dtSec) {
     if (!dome || !active || currentMode !== "b") return;
     sensors.stepOrientation(dtSec);
@@ -1288,11 +1311,11 @@ export function createSkySightController({
 
     dome.setCameraQuaternion(orient.quaternion);
 
-    const cardinalIdx = Math.floor(((mod360(orient.azDeg + 22.5)) % 360) / 90);
-    if (lastDomeCardinalIdx !== -1 && cardinalIdx !== lastDomeCardinalIdx) {
-      sensors.triggerHaptic("horizon");
+    const nextAzDeg = mod360(orient.azDeg);
+    if (lastDomeAzDeg !== null) {
+      maybeFireDomeCardinalHaptic(lastDomeAzDeg, nextAzDeg);
     }
-    lastDomeCardinalIdx = cardinalIdx;
+    lastDomeAzDeg = nextAzDeg;
 
     const resolved = sky?.skyMatrix
       ? resolver.resolve({
@@ -1521,6 +1544,8 @@ export function createSkySightController({
     } else {
       domeTracedSet.clear();
       for (const id of prevTraces) domeTracedSet.add(id);
+      lastDomeAzDeg = null;
+      lastDomeCardinalHapticAt = 0;
       engine?.stop?.();
       ensureDomeStage();
       if (domeStageEl) domeStageEl.hidden = false;
@@ -1579,6 +1604,8 @@ export function createSkySightController({
       }
     } else {
       modeA?.exit?.({ restore: false });
+      lastDomeAzDeg = null;
+      lastDomeCardinalHapticAt = 0;
       engine?.stop?.();
       ensureDomeStage();
       if (domeStageEl) domeStageEl.hidden = false;
@@ -1618,7 +1645,8 @@ export function createSkySightController({
     domeTracedSet.clear();
     domeTarget = null;
     lastDomeTargetKey = "";
-    lastDomeCardinalIdx = -1;
+    lastDomeAzDeg = null;
+    lastDomeCardinalHapticAt = 0;
     lastTelemetry = null;
 
     if (typeof document !== "undefined") {

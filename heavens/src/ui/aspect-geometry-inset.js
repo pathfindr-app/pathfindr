@@ -19,8 +19,8 @@
  *     crisp vector engraving paths matching esoteric-glyphs.js).
  */
 
-import { computeAscendantAndMc } from "../ephemeris/astrology.js";
-import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { computeAscendantAndMc, lonToTropicalSignParts } from "../ephemeris/astrology.js";
+import { COMPASS_ASPECTS, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
 
 let _insetUidCounter = 0;
 function uid(prefix) {
@@ -249,13 +249,18 @@ const MINI_BODY_PATHS_24 = Object.freeze({
   `,
 });
 
-const NATAL_ASPECT_RULES = Object.freeze([
-  Object.freeze({ name: "Conjunction", angle: 0,   orb: 6.0, tone: "fusion" }),
-  Object.freeze({ name: "Sextile",     angle: 60,  orb: 4.0, tone: "flow" }),
-  Object.freeze({ name: "Square",      angle: 90,  orb: 5.0, tone: "tension" }),
-  Object.freeze({ name: "Trine",       angle: 120, orb: 5.5, tone: "flow" }),
-  Object.freeze({ name: "Opposition",  angle: 180, orb: 5.5, tone: "tension" }),
-]);
+const NATAL_ASPECT_RULES = Object.freeze(
+  COMPASS_ASPECTS.filter((a) => a.major).map((a) =>
+    Object.freeze({
+      name: a.name,
+      angle: a.angle,
+      orb: a.maxOrb,
+      tone: a.name === "Conjunction"
+        ? "fusion"
+        : (a.name === "Square" || a.name === "Opposition" ? "tension" : "flow"),
+    })
+  )
+);
 
 // ---------------------------------------------------------------------------
 // Internal Utility Helpers
@@ -540,9 +545,9 @@ function zodiacAnnulusPath(cx, cy, rInner, rOuter, startLon, spanDeg, anchorLon)
 }
 
 function zodiacFromLon(lonDeg) {
-  const lon = mod360(lonDeg);
-  const idx = Math.floor(lon / 30) % 12;
-  const deg = Math.floor(lon - idx * 30);
+  const parts = lonToTropicalSignParts(lonDeg);
+  const idx = parts ? parts.signIdx : 0;
+  const deg = parts ? parts.wholeDeg : 0;
   return { ...ZODIAC_ORDER[idx], index: idx, deg };
 }
 
@@ -581,6 +586,25 @@ function shortBodyName(raw, fallback = "Planet") {
 
 function classifyAspect(aspectName, fallbackAngleDeg) {
   const k = normalizeKey(aspectName);
+  // Check minor aspects BEFORE major substrings so "semisextile" != "sextile" and "semisquare" != "square"
+  if (k.includes("semisext") || k === "30") {
+    return { key: "Semisextile", label: "SEMISEXTILE", nominalDeg: 30, tone: "flow" };
+  }
+  if (k.includes("semisqu") || k === "45") {
+    return { key: "Semisquare", label: "SEMISQUARE", nominalDeg: 45, tone: "tension" };
+  }
+  if (k.includes("biquint") || k === "144") {
+    return { key: "Biquintile", label: "BIQUINTILE", nominalDeg: 144, tone: "flow" };
+  }
+  if (k.includes("quint") || k === "72") {
+    return { key: "Quintile", label: "QUINTILE", nominalDeg: 72, tone: "flow" };
+  }
+  if (k.includes("sesqu") || k === "135") {
+    return { key: "Sesquiquadrate", label: "SESQUISQUARE", nominalDeg: 135, tone: "tension" };
+  }
+  if (k.includes("quinc") || k.includes("inconj") || k === "150") {
+    return { key: "Quincunx", label: "QUINCUNX", nominalDeg: 150, tone: "tension" };
+  }
   if (k.includes("conj") || k === "0") {
     return { key: "Conjunction", label: "CONJUNCTION", nominalDeg: 0, tone: "fusion" };
   }
@@ -600,19 +624,24 @@ function classifyAspect(aspectName, fallbackAngleDeg) {
     return { key: "Retrograde", label: "RETROGRADE", nominalDeg: null, tone: "tension" };
   }
 
-  // Fallback by nearest Ptolemaic angle if numeric angle supplied
+  // Fallback by nearest aspect angle if numeric angle supplied
   const validFallbackAngle = toFiniteNumberOrNull(fallbackAngleDeg);
   if (validFallbackAngle !== null) {
     const a = Math.abs(validFallbackAngle);
     if (a < 15) return { key: "Conjunction", label: "CONJUNCTION", nominalDeg: 0, tone: "fusion" };
+    if (Math.abs(a - 30) <= 3) return { key: "Semisextile", label: "SEMISEXTILE", nominalDeg: 30, tone: "flow" };
+    if (Math.abs(a - 45) <= 3) return { key: "Semisquare", label: "SEMISQUARE", nominalDeg: 45, tone: "tension" };
     if (Math.abs(a - 60) < 15) return { key: "Sextile", label: "SEXTILE", nominalDeg: 60, tone: "flow" };
+    if (Math.abs(a - 72) <= 3) return { key: "Quintile", label: "QUINTILE", nominalDeg: 72, tone: "flow" };
     if (Math.abs(a - 90) < 15) return { key: "Square", label: "SQUARE", nominalDeg: 90, tone: "tension" };
     if (Math.abs(a - 120) < 15) return { key: "Trine", label: "TRINE", nominalDeg: 120, tone: "flow" };
+    if (Math.abs(a - 135) <= 3) return { key: "Sesquiquadrate", label: "SESQUISQUARE", nominalDeg: 135, tone: "tension" };
+    if (Math.abs(a - 150) <= 3.5) return { key: "Quincunx", label: "QUINCUNX", nominalDeg: 150, tone: "tension" };
     if (Math.abs(a - 180) < 15) return { key: "Opposition", label: "OPPOSITION", nominalDeg: 180, tone: "tension" };
   }
 
   const clean = String(aspectName || "ASPECT").trim().toUpperCase().slice(0, 12);
-  return { key: "Custom", label: clean, nominalDeg: null, tone: "flow" };
+  return { key: "Custom", label: clean, nominalDeg: validFallbackAngle !== null ? Math.round(Math.abs(validFallbackAngle)) : null, tone: "flow" };
 }
 
 function renderMiniGlyph(paths24, cx, cy, glyphSize, color, opacity = 1) {
@@ -779,6 +808,8 @@ export function svgAspectGeometryWheel({
   angleDeg = null,
   orbDeg = null,
   isRetrograde = false,
+  natalIsRetrograde = false,
+  peakTransitLonDeg = null,
   allNatalPoints = [],
   ascLonDeg = null,
   timeUnknown = false,
@@ -949,7 +980,7 @@ export function svgAspectGeometryWheel({
 
     // Shaded angle sector from center to both points
     let sectorMarkup = "";
-    if (sectorSpan < 7) {
+    if (aspectMeta.key === "Conjunction" || sectorSpan < 7) {
       // Conjunction: luminous narrow golden alignment wedge ±7° + united radial compass spokes
       const midLon = mod360(nLon + signedDelta * 0.5);
       const wStart = mod360(midLon - 7.5);
@@ -995,40 +1026,72 @@ export function svgAspectGeometryWheel({
     const tRimIn = lonToPoint(CX, CY, R_TICK_IN, tLon, anchorLon);
     const tRimOut = lonToPoint(CX, CY, R_ZOD_IN, tLon, anchorLon);
 
-    // Optional cinnabar retrograde curved back-arrow beside transiting planet
-    let rxArcMarkup = "";
-    if (isRetrograde) {
-      const rxEndLon = mod360(tLon - 16);
-      const rxArc = zodiacArcPath(CX, CY, R_TRANSIT, mod360(tLon - 4), rxEndLon, anchorLon, false);
-      const tip = lonToPoint(CX, CY, R_TRANSIT, rxEndLon, anchorLon);
-      const prev = lonToPoint(CX, CY, R_TRANSIT, mod360(rxEndLon + 3.2), anchorLon);
+    // Optional engraved ghost pip on outer ecliptic ring showing upcoming exact peak longitude
+    // while live Cyan needle & orb stay 100% locked to the live sky longitude!
+    let peakGhostMarkup = "";
+    const validPeakLon = toFiniteNumberOrNull(peakTransitLonDeg);
+    if (validPeakLon !== null && shortestArcDeg(validPeakLon, tLon) > 0.3) {
+      const pLon = mod360(validPeakLon);
+      const pPt = lonToPoint(CX, CY, R_TRANSIT, pLon, anchorLon);
+      const pRimIn = lonToPoint(CX, CY, R_TICK_IN + 0.6, pLon, anchorLon);
+      const pRimOut = lonToPoint(CX, CY, R_ZOD_IN, pLon, anchorLon);
+      const peakDelta = shortestSignedDeltaDeg(tLon, pLon);
+      const peakArc = zodiacArcPath(CX, CY, R_TRANSIT, tLon, pLon, anchorLon, peakDelta >= 0);
+      peakGhostMarkup = `
+        <g class="agi-peak-ghost" data-peak-lon="${pLon.toFixed(4)}">
+          <path d="${peakArc}" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.85" stroke-dasharray="1.8 2.0" stroke-opacity="0.52"/>
+          <line x1="${fmt(pRimIn.x)}" y1="${fmt(pRimIn.y)}" x2="${fmt(pRimOut.x)}" y2="${fmt(pRimOut.y)}" stroke="${PALETTE.cyan}" stroke-width="0.95" stroke-dasharray="1.4 1.2" stroke-opacity="0.65"/>
+          <polygon points="${fmt(pPt.x)},${fmt(pPt.y - 3.2)} ${fmt(pPt.x + 3.2)},${fmt(pPt.y)} ${fmt(pPt.x)},${fmt(pPt.y + 3.2)} ${fmt(pPt.x - 3.2)},${fmt(pPt.y)}" fill="${PALETTE.void}" stroke="${PALETTE.cyan}" stroke-width="0.9" stroke-opacity="0.78"/>
+        </g>
+      `;
+    }
+
+    // Optional cinnabar retrograde curved back-arrow ONLY on actually retrograde bodies (NEVER Sun or Moon!)
+    const isLuminary = (rawName) => {
+      const nk = normalizeKey(rawName);
+      return nk === "sun" || nk === "moon";
+    };
+    const effTransitRx = Boolean(isRetrograde) && !isLuminary(transitBody);
+    const effNatalRx = Boolean(natalIsRetrograde) && !isLuminary(natalBodyKey || natalLabel);
+
+    const buildRxArcMarkup = (lon, radius, extraClass = "") => {
+      const rxEndLon = mod360(lon - 16);
+      const rxArc = zodiacArcPath(CX, CY, radius, mod360(lon - 4), rxEndLon, anchorLon, false);
+      const tip = lonToPoint(CX, CY, radius, rxEndLon, anchorLon);
+      const prev = lonToPoint(CX, CY, radius, mod360(rxEndLon + 3.2), anchorLon);
       const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
       const w1 = { x: tip.x - 4.4 * Math.cos(ang - 0.52), y: tip.y - 4.4 * Math.sin(ang - 0.52) };
       const w2 = { x: tip.x - 4.4 * Math.cos(ang + 0.52), y: tip.y - 4.4 * Math.sin(ang + 0.52) };
-      const rxMidPt = lonToPoint(CX, CY, R_TRANSIT, mod360(tLon - 10), anchorLon);
-      rxArcMarkup = `
-        <g class="agi-retro-arc">
+      const rxMidPt = lonToPoint(CX, CY, radius, mod360(lon - 10), anchorLon);
+      return `
+        <g class="agi-retro-arc${extraClass ? ` ${extraClass}` : ""}">
           <path class="agi-anim-rx-arc" d="${rxArc}" fill="none" stroke="${PALETTE.cinnabar}" stroke-width="1.35" stroke-linecap="round"/>
           <polyline class="agi-anim-rx-tip" points="${fmt(w1.x)},${fmt(w1.y)} ${fmt(tip.x)},${fmt(tip.y)} ${fmt(w2.x)},${fmt(w2.y)}" fill="none" stroke="${PALETTE.cinnabar}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
           <circle class="agi-anim-rx-bead-halo" cx="${fmt(rxMidPt.x)}" cy="${fmt(rxMidPt.y)}" r="4.5" fill="${PALETTE.cinnabar}" fill-opacity="0.24"/>
           <circle class="agi-anim-rx-bead" cx="${fmt(rxMidPt.x)}" cy="${fmt(rxMidPt.y)}" r="2.0" fill="${PALETTE.cinnabarLight}"/>
         </g>
       `;
-    }
+    };
+    let rxArcMarkup = "";
+    if (effTransitRx) rxArcMarkup += buildRxArcMarkup(tLon, R_TRANSIT, "agi-retro-arc--transit");
+    if (effNatalRx) rxArcMarkup += buildRxArcMarkup(nLon, R_NATAL, "agi-retro-arc--natal");
 
-    // Center aspect badge
-    const displayDeg = aspectMeta.nominalDeg != null ? aspectMeta.nominalDeg : Math.round(actualSepDeg);
+    // Center aspect badge — format exact live separation consistently across frame 0 and synced frames!
+    const displayDeg = absDelta.toFixed(1);
     const badgeFontSize = aspectMeta.label.length >= 10 ? "6.0" : "6.8";
     const validOrbDeg = toFiniteNumberOrNull(orbDeg);
-    const orbLine = validOrbDeg !== null
-      ? `<text class="agi-anim-orb-text" x="${CX}" y="${fmt(CY + 14.2)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}">${Math.abs(validOrbDeg).toFixed(1)}° orb</text>`
+    const computedOrbDeg = validOrbDeg !== null
+      ? Math.abs(validOrbDeg)
+      : (aspectMeta.nominalDeg != null ? Math.abs(absDelta - aspectMeta.nominalDeg) : null);
+    const orbLine = computedOrbDeg !== null
+      ? `<text class="agi-anim-orb-text" x="${CX}" y="${fmt(CY + 14.2)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="6.8" fill="${PALETTE.muted}">${computedOrbDeg.toFixed(1)}° orb</text>`
       : "";
 
     const centerBadge = `
       <g class="agi-center-badge">
         <circle cx="${CX}" cy="${CY}" r="25.5" fill="${PALETTE.void}" fill-opacity="0.94" stroke="${aspectStrokeColor}" stroke-width="0.95" stroke-opacity="0.88"/>
         <circle class="agi-anim-badge-ring" cx="${CX}" cy="${CY}" r="22.8" fill="none" stroke="${aspectSoftColor}" stroke-width="0.45" stroke-dasharray="1.6 1.8" stroke-opacity="0.55"/>
-        <text class="agi-anim-angle-text" x="${CX}" y="${fmt(CY - 3.6)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="12.2" font-weight="700" fill="${aspectStrokeColor}">${displayDeg}°</text>
+        <text class="agi-anim-angle-text" x="${CX}" y="${fmt(CY - 3.6)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="11.6" font-weight="700" fill="${aspectStrokeColor}">${displayDeg}°</text>
         <text x="${CX}" y="${fmt(CY + 5.6)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="${badgeFontSize}" font-weight="600" fill="${PALETTE.parchment}" letter-spacing="0.65">${escText(aspectMeta.label)}</text>
         ${orbLine}
       </g>
@@ -1039,6 +1102,7 @@ export function svgAspectGeometryWheel({
       ${chordMarkup}
       <line class="agi-anim-natal-tick" x1="${fmt(nRimIn.x)}" y1="${fmt(nRimIn.y)}" x2="${fmt(nRimOut.x)}" y2="${fmt(nRimOut.y)}" stroke="${PALETTE.goldBright}" stroke-width="1.4"/>
       <line class="agi-anim-transit-tick" x1="${fmt(tRimIn.x)}" y1="${fmt(tRimIn.y)}" x2="${fmt(tRimOut.x)}" y2="${fmt(tRimOut.y)}" stroke="${PALETTE.cyan}" stroke-width="1.4"/>
+      ${peakGhostMarkup}
       ${rxArcMarkup}
       <!-- Highlighted Natal Node -->
       <g class="agi-node agi-node--natal">
@@ -1073,8 +1137,8 @@ export function svgAspectGeometryWheel({
 
     const pills = layoutCalloutPills(
       [
-        { role: "transit", text: tText, accent: PALETTE.cyan, node: tPt, lon: tLon, showRx: Boolean(isRetrograde) },
-        { role: "natal", text: nText, accent: PALETTE.goldBright, node: nPt, lon: nLon, showRx: false },
+        { role: "transit", text: tText, accent: PALETTE.cyan, node: tPt, lon: tLon, showRx: effTransitRx },
+        { role: "natal", text: nText, accent: PALETTE.goldBright, node: nPt, lon: nLon, showRx: effNatalRx },
       ],
       CX,
       CY
@@ -1718,8 +1782,8 @@ export function svgAspectAngleBadge(aspectName = "Conjunction", { size = 32, cla
       <circle class="agi-badge-wave" cx="${fmt(p2.x)}" cy="${fmt(p2.y)}" r="3.0" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.7" stroke-opacity="0"/>
       <circle cx="${fmt(p2.x)}" cy="${fmt(p2.y)}" r="2.45" fill="${PALETTE.cyan}" stroke="${PALETTE.void}" stroke-width="0.6"/>
     `;
-  } else {
-    // Retrograde S-loop icon
+  } else if (meta.key === "Retrograde") {
+    // Retrograde S-loop icon (exclusively for Retrograde — NEVER a fallback for minor aspects!)
     rimColor = PALETTE.cinnabar;
     gradStart = PALETTE.amber;
     gradEnd = PALETTE.cinnabar;
@@ -1734,6 +1798,33 @@ export function svgAspectAngleBadge(aspectName = "Conjunction", { size = 32, cla
       <circle cx="23.6" cy="18.2" r="1.35" fill="${PALETTE.cinnabarLight}"/>
       <circle cx="12.6" cy="19.0" r="1.35" fill="${PALETTE.goldBright}"/>
       <circle class="agi-badge-rx-dot" cx="18.8" cy="14.2" r="2.0" fill="${PALETTE.cinnabarLight}" stroke="${PALETTE.strokeWhite}" stroke-width="0.45" opacity="0"/>
+    `;
+  } else {
+    // Clean engraved geometric angle-arc icon for minor & custom aspects (30°, 45°, 72°, 135°, 150°, etc.)
+    const deg = clamp(toFiniteNumberOrNull(meta.nominalDeg) ?? 45, 10, 175);
+    const isMinorTension = meta.tone === "tension";
+    rimColor = isMinorTension ? PALETTE.cinnabar : PALETTE.gold;
+    gradStart = PALETTE.goldBright;
+    gradEnd = isMinorTension ? PALETTE.cinnabar : PALETTE.cyan;
+    const a1 = (-90 * Math.PI) / 180;
+    const a2 = ((-90 + deg) * Math.PI) / 180;
+    const p1 = polar(CX, CY, R, a1);
+    const p2 = polar(CX, CY, R, a2);
+    const arcR = 5.4;
+    const arc1 = polar(CX, CY, arcR, a1);
+    const arc2 = polar(CX, CY, arcR, a2);
+    const largeArc = deg > 180 ? 1 : 0;
+    const fillCol = isMinorTension ? PALETTE.cinnabar : PALETTE.goldBright;
+    gradCoords = { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
+    inner = `
+      <path class="agi-badge-pulse agi-badge-minor-sector" d="M${CX} ${CY} L${fmt(p1.x)} ${fmt(p1.y)} A${R} ${R} 0 ${largeArc} 1 ${fmt(p2.x)} ${fmt(p2.y)} Z" fill="${fillCol}" fill-opacity="0.16"/>
+      <line x1="${CX}" y1="${CY}" x2="${fmt(p1.x)}" y2="${fmt(p1.y)}" stroke="${PALETTE.gold}" stroke-width="0.82" stroke-opacity="0.82"/>
+      <line x1="${CX}" y1="${CY}" x2="${fmt(p2.x)}" y2="${fmt(p2.y)}" stroke="${isMinorTension ? PALETTE.cinnabar : PALETTE.cyan}" stroke-width="0.85" stroke-opacity="0.86"/>
+      <path class="agi-badge-minor-arc" d="M${fmt(arc1.x)} ${fmt(arc1.y)} A${arcR} ${arcR} 0 ${largeArc} 1 ${fmt(arc2.x)} ${fmt(arc2.y)}" fill="none" stroke="${fillCol}" stroke-width="0.95"/>
+      <line x1="${fmt(p1.x)}" y1="${fmt(p1.y)}" x2="${fmt(p2.x)}" y2="${fmt(p2.y)}" stroke="url(#${gradId})" stroke-width="1.15" stroke-dasharray="1.8 1.4" stroke-linecap="round"/>
+      <circle cx="${fmt(p1.x)}" cy="${fmt(p1.y)}" r="2.1" fill="${PALETTE.goldBright}"/>
+      <circle class="agi-badge-wave" cx="${fmt(p2.x)}" cy="${fmt(p2.y)}" r="2.7" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.7" stroke-opacity="0"/>
+      <circle cx="${fmt(p2.x)}" cy="${fmt(p2.y)}" r="2.1" fill="${PALETTE.cyan}"/>
     `;
   }
 
@@ -1978,37 +2069,59 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
     nodes.singleRotatable.setAttribute("transform", `rotate(${deltaDeg.toFixed(3)} ${CX} ${CY})`);
   }
 
-  // Live planet longitude sync for Planet A (transit) and live Planet B (for global_aspect)!
+  // Live planet & chart-angle longitude sync for Planet A (transit) and live Planet B (for global_aspect)!
   let tLon = baseTransitLon;
   let nLon = baseNatalLon;
   let hasLiveTransitPlanet = false;
   let hasLiveNatalPlanet = false;
 
-  if (shouldSyncLivePlanets && Array.isArray(syncCtx.skyState?.planets)) {
+  const resolveLiveAngleLon = (bodyName, skyState) => {
+    const nk = normalizeKey(bodyName);
+    if (!nk) return null;
+    const isAsc = nk === "ascendant" || nk === "rising" || nk === "asc";
+    const isDsc = nk === "descendant" || nk === "dsc";
+    const isMc = nk === "midheaven" || nk === "mediumcoeli" || nk === "mc";
+    const isIc = nk === "imumcoeli" || nk === "ic";
+    if (!isAsc && !isDsc && !isMc && !isIc) return null;
+    const lstDeg = toFiniteNumberOrNull(skyState?.timeState?.lstDeg);
+    const latDeg = toFiniteNumberOrNull(skyState?.latDeg ?? skyState?.timeState?.latDeg);
+    const oblDeg = toFiniteNumberOrNull(skyState?.timeState?.obliquityDeg) ?? 23.43929111;
+    if (lstDeg === null || latDeg === null) return null;
+    const angles = computeAscendantAndMc(lstDeg, latDeg, oblDeg);
+    if (!angles) return null;
+    if (isAsc) return toFiniteNumberOrNull(angles.ascendantLonDeg);
+    if (isDsc) return toFiniteNumberOrNull(angles.descendantLonDeg);
+    if (isMc) return toFiniteNumberOrNull(angles.mcLonDeg);
+    if (isIc) return toFiniteNumberOrNull(angles.icLonDeg);
+    return null;
+  };
+
+  if (shouldSyncLivePlanets && syncCtx.skyState) {
+    const skyPlanets = Array.isArray(syncCtx.skyState.planets) ? syncCtx.skyState.planets : [];
     if (transitBody) {
-      const liveBody = syncCtx.skyState.planets.find(
+      const liveBody = skyPlanets.find(
         (b) => String(b?.name || "").toLowerCase() === transitBody.toLowerCase()
           && toFiniteNumberOrNull(b?.eclLonDeg) !== null
       );
-      if (liveBody) {
-        const liveLon = toFiniteNumberOrNull(liveBody.eclLonDeg);
-        if (liveLon !== null) {
-          tLon = mod360(liveLon);
-          hasLiveTransitPlanet = true;
-        }
+      const liveLon = liveBody
+        ? toFiniteNumberOrNull(liveBody.eclLonDeg)
+        : resolveLiveAngleLon(transitBody, syncCtx.skyState);
+      if (liveLon !== null) {
+        tLon = mod360(liveLon);
+        hasLiveTransitPlanet = true;
       }
     }
     if (natalIsLive && natalBody) {
-      const liveBodyB = syncCtx.skyState.planets.find(
+      const liveBodyB = skyPlanets.find(
         (b) => String(b?.name || "").toLowerCase() === natalBody.toLowerCase()
           && toFiniteNumberOrNull(b?.eclLonDeg) !== null
       );
-      if (liveBodyB) {
-        const liveLonB = toFiniteNumberOrNull(liveBodyB.eclLonDeg);
-        if (liveLonB !== null) {
-          nLon = mod360(liveLonB);
-          hasLiveNatalPlanet = true;
-        }
+      const liveLonB = liveBodyB
+        ? toFiniteNumberOrNull(liveBodyB.eclLonDeg)
+        : resolveLiveAngleLon(natalBody, syncCtx.skyState);
+      if (liveLonB !== null) {
+        nLon = mod360(liveLonB);
+        hasLiveNatalPlanet = true;
       }
     }
   }
@@ -2186,7 +2299,7 @@ export function syncAspectGeometryWheel(containerEl, syncCtx = {}) {
         nodes.angleText.textContent = nextAngleStr;
       }
     }
-    if (nodes.orbText && (transitMoved || natalMoved)) {
+    if (nodes.orbText && (hasLiveTransitPlanet || hasLiveNatalPlanet || transitMoved || natalMoved)) {
       const meta = classifyAspect(aspectKey, absDelta);
       if (meta.nominalDeg != null) {
         const liveOrb = Math.abs(absDelta - meta.nominalDeg);

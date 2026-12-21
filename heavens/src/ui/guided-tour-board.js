@@ -216,8 +216,8 @@ function svgTrueCenterProtractor({
       <line x1="${fmt(p0.x)}" y1="${fmt(p0.y)}" x2="${fmt(p1.x)}" y2="${fmt(p1.y)}" stroke="${accent}" stroke-width="1.35" stroke-dasharray="3.2 2.2"/>
       <circle cx="${cx}" cy="${cy}" r="4.2" fill="none" stroke="${gold}" stroke-width="0.95"/>
       <circle cx="${cx}" cy="${cy}" r="1.5" fill="${gold}"/>
-      <circle cx="${fmt(p0.x)}" cy="${fmt(p0.y)}" r="3.1" fill="${accent}"/>
-      <circle cx="${fmt(p1.x)}" cy="${fmt(p1.y)}" r="3.1" fill="${gold}"/>
+      <circle cx="${fmt(p0.x)}" cy="${fmt(p0.y)}" r="3.1" fill="${gold}"/>
+      <circle cx="${fmt(p1.x)}" cy="${fmt(p1.y)}" r="3.1" fill="${accent}"/>
     `;
   } else {
     const isCleanDivisor = ang > 0 && 360 % ang === 0;
@@ -253,8 +253,8 @@ function svgTrueCenterProtractor({
       ${rightCorner}
       ${chordLine}
       <circle cx="${cx}" cy="${cy}" r="1.9" fill="${gold}"/>
-      <circle cx="${fmt(p0.x)}" cy="${fmt(p0.y)}" r="3.0" fill="${accent}"/>
-      <circle cx="${fmt(p1.x)}" cy="${fmt(p1.y)}" r="3.0" fill="${gold}"/>
+      <circle cx="${fmt(p0.x)}" cy="${fmt(p0.y)}" r="3.0" fill="${gold}"/>
+      <circle cx="${fmt(p1.x)}" cy="${fmt(p1.y)}" r="3.0" fill="${accent}"/>
     `;
   }
 
@@ -284,8 +284,8 @@ function svgAnimatedRetrogradeOrbit({
   const skyY = 18;
   const sunX = 110;
   const sunY = isInferior ? 46 : 90;
-  const rInner = isInferior ? 16 : 34;
-  const rOuter = isInferior ? 40 : 54;
+  const rInner = isInferior ? 16 : 42;
+  const rOuter = isInferior ? 40 : 52;
 
   const sampleMini = (f) => {
     if (isInferior) {
@@ -302,9 +302,10 @@ function svgAnimatedRetrogradeOrbit({
       const sy = skyY - Math.sin((f - 0.5) * Math.PI * 2) * 3.4;
       return { ex: ox, ey: oy, px: tx, py: ty, ox, oy, sx, sy };
     }
-    // Superior planet: Earth faster on inner track at top looking UP through slower outer planet.
-    const radE = (-58 + f * 116 - 90) * (Math.PI / 180);
-    const radP = (-21 + f * 42 - 90) * (Math.PI / 180);
+    // Superior planet: Earth faster on inner track overtaking slower outer planet at opposition (u = 0.5),
+    // driving the projected star-band sightline genuinely BACKWARD (sx(0.55) < sx(0.45))!
+    const radE = (-73 + f * 146 - 90) * (Math.PI / 180);
+    const radP = (-24 + f * 48 - 90) * (Math.PI / 180);
     const ex = sunX + Math.cos(radE) * rInner;
     const ey = sunY + Math.sin(radE) * rInner;
     const px = sunX + Math.cos(radP) * rOuter;
@@ -361,8 +362,8 @@ function svgAnimatedRetrogradeOrbit({
   const orbitArcs = isInferior
     ? `<circle cx="${sunX}" cy="${sunY}" r="${rInner}" fill="none" stroke="#7ceeff" stroke-width="0.85" opacity="0.72"/>
        <path d="M74 72 A${rOuter} ${rOuter} 0 0 0 146 72" fill="none" stroke="#e8c468" stroke-width="0.85" opacity="0.62"/>`
-    : `<path d="M58 74 A54 54 0 0 1 162 74" fill="none" stroke="#e8c468" stroke-width="0.75" opacity="0.55"/>
-       <path d="M77 81 A34 34 0 0 1 143 81" fill="none" stroke="#7ceeff" stroke-width="0.95" opacity="0.75"/>`;
+    : `<path d="M59.8 76.5 A52 52 0 0 1 160.2 76.5" fill="none" stroke="#e8c468" stroke-width="0.75" opacity="0.55"/>
+       <path d="M69.4 79.1 A42 42 0 0 1 150.6 79.1" fill="none" stroke="#7ceeff" stroke-width="0.95" opacity="0.75"/>`;
   const innerCaption = isInferior ? `${planetName ? planetName : "Inner Planet"} (faster)` : "Earth (faster)";
   const outerCaption = isInferior ? "Earth (outer)" : (planetName || "Outer Planet");
 

@@ -459,21 +459,34 @@ export function evaluateEngineFrame({
         maybeAddRimBeacon(lb, lon, pObj?.sign || dir.aspectBeam?.fromSign || "", "live", pObj?.j2000Vec || null, skyState.jdUtc);
       }
     }
-    // Check ALL mentioned natal bodies (Sun, Moon, Rising, MC, placements) using true birth-epoch 3D j2000Vec!
+    // Check ALL mentioned natal bodies (Sun, Moon, Rising/Ascendant, MC/Midheaven, Descendant, IC, Lunar Nodes, placements) using true birth-epoch 3D j2000Vec!
     const resolveNatalLonAndSign = (nb) => {
-      if (!natalChart) return null;
-      const p = (natalChart.placements || []).find((x) => x?.name === nb);
-      if (nb === "Sun" && natalChart.sunSign) {
+      if (!natalChart || !nb) return null;
+      const key = String(nb).trim().toLowerCase();
+      const p = (natalChart.placements || []).find((x) => String(x?.name || "").trim().toLowerCase() === key);
+      if (key === "sun" && natalChart.sunSign) {
         return { lon: natalChart.sunSign.eclLonDeg, sign: natalChart.sunSign.name, j2000Vec: p?.j2000Vec || natalChart.sunSign.j2000Vec || null };
       }
-      if (nb === "Moon" && natalChart.moonSign) {
+      if (key === "moon" && natalChart.moonSign) {
         return { lon: natalChart.moonSign.eclLonDeg, sign: natalChart.moonSign.name, j2000Vec: p?.j2000Vec || natalChart.moonSign.j2000Vec || null };
       }
-      if (nb === "Rising" && !isNoon && natalChart.risingSign) {
+      if ((key === "rising" || key === "ascendant" || key === "asc") && !isNoon && natalChart.risingSign) {
         return { lon: natalChart.risingSign.eclLonDeg, sign: natalChart.risingSign.name, j2000Vec: natalChart.risingSign.j2000Vec || null };
       }
-      if (nb === "MC" && !isNoon && natalChart.mcSign) {
+      if ((key === "mc" || key === "midheaven") && !isNoon && natalChart.mcSign) {
         return { lon: natalChart.mcSign.eclLonDeg, sign: natalChart.mcSign.name, j2000Vec: natalChart.mcSign.j2000Vec || null };
+      }
+      if ((key === "descendant" || key === "dsc") && !isNoon && natalChart.descendantSign) {
+        return { lon: natalChart.descendantSign.eclLonDeg, sign: natalChart.descendantSign.name, j2000Vec: natalChart.descendantSign.j2000Vec || null };
+      }
+      if ((key === "ic" || key === "imum coeli" || key === "imumcoeli") && !isNoon && natalChart.icSign) {
+        return { lon: natalChart.icSign.eclLonDeg, sign: natalChart.icSign.name, j2000Vec: natalChart.icSign.j2000Vec || null };
+      }
+      if ((key === "north node" || key === "northnode" || key === "true node") && natalChart.northNodeSign) {
+        return { lon: natalChart.northNodeSign.eclLonDeg, sign: natalChart.northNodeSign.name, j2000Vec: natalChart.northNodeSign.j2000Vec || null };
+      }
+      if ((key === "south node" || key === "southnode") && natalChart.southNodeSign) {
+        return { lon: natalChart.southNodeSign.eclLonDeg, sign: natalChart.southNodeSign.name, j2000Vec: natalChart.southNodeSign.j2000Vec || null };
       }
       return p ? { lon: p.eclLonDeg, sign: p.sign, j2000Vec: p.j2000Vec || null } : null;
     };
@@ -583,10 +596,14 @@ export function evaluateEngineFrame({
     };
   }
 
-  const birthIsoUtc = natalChart?.timeState?.isoUtc
-    || (birthProfile?.dateStr
-      ? `${String(birthProfile.dateStr).slice(0, 10)}T${String(birthProfile.timeStr || "12:00:00").slice(0, 8)}Z`
-      : null);
+  const birthIsoFromJd = birthEpochJdUtc !== null
+    ? new Date((birthEpochJdUtc - 2440587.5) * 86400000.0).toISOString().replace(/\.\d{3}Z$/, "Z")
+    : null;
+  const birthIsoUtc =
+    natalChart?.timeState?.datetimeUtc ||
+    natalChart?.timeState?.isoUtc ||
+    birthIsoFromJd ||
+    null;
   const liveIsoUtc = beat?.realDate?.iso
     || dir.observationIso
     || (skyState?.dateStr ? `${skyState.dateStr}T${skyState.timeStr || "20:00"}:00Z` : null);

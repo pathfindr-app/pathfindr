@@ -9,7 +9,12 @@
  * telescopic brightness, retrograde orbital geometry, and axial precession).
  */
 
-import { mod360, toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import {
+  findIauConstellationForJ2000Vec,
+  mod360,
+  toFiniteNumberOrNull,
+} from "../ephemeris/compass-engine.js";
+import { lonToTropicalSignParts } from "../ephemeris/astrology.js";
 import {
   ASPECT_MEANINGS,
   BODY_MEANINGS,
@@ -345,24 +350,26 @@ const BODY_TEACHING_PROFILE = Object.freeze({
 });
 
 /**
- * Current-epoch (~2000-2050) IAU astronomical constellation boundaries along the ecliptic
- * in tropical ecliptic longitude (degrees 0..360), accounting for ~24 deg of axial precession.
+ * Current-epoch (2026 Delporte IAU polygon-verified) astronomical constellation
+ * boundaries along the ecliptic in tropical ecliptic longitude (degrees 0..360),
+ * accounting for axial precession. Used only as a fallback when j2000Vec+catalogs
+ * are not available for exact spherical Delporte lookup.
  */
 const ECLIPTIC_IAU_SPANS = Object.freeze([
-  { start: 0,   end: 29,  name: "Pisces" },
-  { start: 29,  end: 54,  name: "Aries" },
-  { start: 54,  end: 90,  name: "Taurus" },
-  { start: 90,  end: 118, name: "Gemini" },
-  { start: 118, end: 138, name: "Cancer" },
-  { start: 138, end: 174, name: "Leo" },
-  { start: 174, end: 218, name: "Virgo" },
-  { start: 218, end: 241, name: "Libra" },
-  { start: 241, end: 248, name: "Scorpius" },
-  { start: 248, end: 266, name: "Ophiuchus" },
-  { start: 266, end: 300, name: "Sagittarius" },
-  { start: 300, end: 328, name: "Capricornus" },
-  { start: 328, end: 352, name: "Aquarius" },
-  { start: 352, end: 360, name: "Pisces" },
+  { start: 0,      end: 29.10,  name: "Pisces" },
+  { start: 29.10,  end: 53.80,  name: "Aries" },
+  { start: 53.80,  end: 90.55,  name: "Taurus" },
+  { start: 90.55,  end: 118.40, name: "Gemini" },
+  { start: 118.40, end: 138.45, name: "Cancer" },
+  { start: 138.45, end: 174.25, name: "Leo" },
+  { start: 174.25, end: 218.20, name: "Virgo" },
+  { start: 218.20, end: 241.50, name: "Libra" },
+  { start: 241.50, end: 248.05, name: "Scorpius" },
+  { start: 248.05, end: 266.65, name: "Ophiuchus" },
+  { start: 266.65, end: 300.05, name: "Sagittarius" },
+  { start: 300.05, end: 327.90, name: "Capricornus" },
+  { start: 327.90, end: 351.95, name: "Aquarius" },
+  { start: 351.95, end: 360.00, name: "Pisces" },
 ]);
 
 const DEFAULT_WESTWARD_CONSTELLATION = Object.freeze({
@@ -414,27 +421,32 @@ function isGeometricPointKey(bodyKey) {
 }
 
 function lonToTropicalSign(eclLonDeg) {
-  const lon = mod360(eclLonDeg);
-  if (lon === null) return null;
-  const idx = Math.floor(lon / 30) % 12;
-  const degInSign = lon - idx * 30;
-  const wholeDeg = Math.floor(degInSign);
-  const arcMin = Math.floor((degInSign - wholeDeg) * 60);
-  const signName = SIGN_ORDER[idx];
+  const parts = lonToTropicalSignParts(eclLonDeg);
+  if (!parts) return null;
   return {
-    name: signName,
-    index: idx,
-    eclLonDeg: lon,
-    degInSign,
-    wholeDeg,
-    degFormatted: `${wholeDeg}\u00b0${String(arcMin).padStart(2, "0")}'`,
-    degRoundLabel: `${Math.round(degInSign)}\u00b0`,
+    name: parts.sign.name,
+    index: parts.signIdx,
+    eclLonDeg: parts.lon,
+    degInSign: parts.degInSign,
+    wholeDeg: parts.wholeDeg,
+    degFormatted: parts.degFormatted,
+    degRoundLabel: `${parts.wholeDeg}\u00b0`,
   };
 }
 
-function getAstronomicalConstellationForLon(eclLonDeg, fallbackSignName = null, iauHostName = null) {
+function getAstronomicalConstellationForLon(
+  eclLonDeg,
+  fallbackSignName = null,
+  iauHostName = null,
+  j2000Vec = null,
+  catalogs = null
+) {
   if (typeof iauHostName === "string" && iauHostName.trim()) {
     return iauHostName.trim();
+  }
+  if (j2000Vec && catalogs) {
+    const exactHit = findIauConstellationForJ2000Vec(j2000Vec, catalogs);
+    if (exactHit?.name) return exactHit.name;
   }
   const lon = mod360(eclLonDeg);
   if (lon !== null) {
@@ -527,8 +539,9 @@ function findNatalPointMeta(bodyKey, natalChart) {
       eclLonDeg: toFiniteNumberOrNull(z.eclLonDeg) ?? toFiniteNumberOrNull(placementMatch?.eclLonDeg),
       degInSign: z.degInSign ?? null,
       degFormatted: z.degFormatted || placementMatch?.degFormatted || "",
-      isRetrograde: Boolean(placementMatch?.isRetrograde),
+      isRetrograde: Boolean(z.isRetrograde ?? placementMatch?.isRetrograde),
       iauHostName: z.iauHostName || placementMatch?.iauHostName || null,
+      j2000Vec: z.j2000Vec || placementMatch?.j2000Vec || null,
     };
   }
   if (Array.isArray(natalChart.placements)) {
@@ -545,6 +558,7 @@ function findNatalPointMeta(bodyKey, natalChart) {
         degFormatted: p.degFormatted || z?.degFormatted || "",
         isRetrograde: Boolean(p.isRetrograde),
         iauHostName: p.iauHostName || null,
+        j2000Vec: p.j2000Vec || null,
       };
     }
   }
@@ -582,10 +596,18 @@ function isBirthEpochSky(skyState, natalChart) {
   return Math.abs(rawSky - rawNatal) < 1.0;
 }
 
-function buildPrecessionSentence(bodyKey, bodyTitle, tropicalSignName, eclLonDeg, iauHostName = null) {
+function buildPrecessionSentence(
+  bodyKey,
+  bodyTitle,
+  tropicalSignName,
+  eclLonDeg,
+  iauHostName = null,
+  j2000Vec = null,
+  catalogs = null
+) {
   const cleanSign = normalizeSignKey(tropicalSignName);
   if (!cleanSign) return "";
-  const starCon = getAstronomicalConstellationForLon(eclLonDeg, cleanSign, iauHostName);
+  const starCon = getAstronomicalConstellationForLon(eclLonDeg, cleanSign, iauHostName, j2000Vec, catalogs);
   if (!starCon) return "";
 
   const subject = withArticle(bodyKey, bodyTitle);
@@ -602,7 +624,15 @@ function buildPrecessionSentence(bodyKey, bodyTitle, tropicalSignName, eclLonDeg
   return `In the real sky, ${subject} ${verb} the stars of ${starCon} rather than ${cleanSign}, because Earth's axial precession (~28 degrees over the past two thousand years, roughly 24\u00b0 since late antiquity) has shifted seasonal tropical signs roughly one sign west of the astronomical star constellations.`;
 }
 
-function buildSkyVisibilityNote(bodyKey, tropicalSignName, eclLonDeg, skyState, iauHostName = null) {
+function buildSkyVisibilityNote(
+  bodyKey,
+  tropicalSignName,
+  eclLonDeg,
+  skyState,
+  iauHostName = null,
+  catalogs = null,
+  overrideJ2000Vec = null
+) {
   const body = getBodyMeaning(bodyKey);
   const profile = BODY_TEACHING_PROFILE[bodyKey] || null;
   const title = body?.title || bodyKey || "This body";
@@ -641,8 +671,21 @@ function buildSkyVisibilityNote(bodyKey, tropicalSignName, eclLonDeg, skyState, 
     parts.push(profile.visibilityNote);
   }
 
-  const resolvedIauHost = iauHostName || skyPlanet?.iauHostName || null;
-  const precession = buildPrecessionSentence(bodyKey, title, tropicalSignName, eclLonDeg, resolvedIauHost);
+  const resolvedCatalogs = catalogs || skyState?.catalogs || null;
+  const resolvedVec = overrideJ2000Vec || skyPlanet?.j2000Vec || null;
+  const resolvedIauHost =
+    iauHostName ||
+    skyPlanet?.iauHostName ||
+    (resolvedVec && resolvedCatalogs ? findIauConstellationForJ2000Vec(resolvedVec, resolvedCatalogs)?.name || null : null);
+  const precession = buildPrecessionSentence(
+    bodyKey,
+    title,
+    tropicalSignName,
+    eclLonDeg,
+    resolvedIauHost,
+    resolvedVec,
+    resolvedCatalogs
+  );
   if (precession) parts.push(precession);
 
   return parts.join(" ");
@@ -783,7 +826,7 @@ function buildAspectPlainTheme({
  * transparent educational reading showing exact geometry, sky visibility,
  * precession context, and grounded plain-English interpretation.
  */
-export function buildTransparentTransitReading(hit, natalChart, skyState = null) {
+export function buildTransparentTransitReading(hit, natalChart, skyState = null, catalogs = null) {
   if (!hit || typeof hit !== "object") {
     return {
       headline: "Quiet Celestial Passage",
@@ -921,8 +964,9 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
       : `Today ${actorName} stands near ${degLabel || "this degree in"} ${signName} while moving in apparent retrograde motion${speedNote}.${bigThreeClause}`;
 
     const retrogradeNote = buildRetrogradeNoteForBody(actorKey, birthEpoch);
+    const rxVec = birthEpoch ? natalActorMeta?.j2000Vec : (skyPlanet?.j2000Vec || null);
     const rxIauHost = birthEpoch ? natalActorMeta?.iauHostName : (skyPlanet?.iauHostName || null);
-    const skyNote = buildSkyVisibilityNote(actorKey, signName, eclLonDeg, skyState, rxIauHost);
+    const skyNote = buildSkyVisibilityNote(actorKey, signName, eclLonDeg, skyState, rxIauHost, catalogs, rxVec);
 
     return {
       headline,
@@ -1047,8 +1091,9 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
 
   const howDerived = `${leadSubject} ${angleSentence}`;
   const retrogradeNote = isRetrograde ? buildRetrogradeNoteForBody(actorKey, birthEpoch) : null;
+  const actorVec = birthEpoch ? natalActorMeta?.j2000Vec : (skyPlanet?.j2000Vec || null);
   const actorIauHost = birthEpoch ? natalActorMeta?.iauHostName : (skyPlanet?.iauHostName || null);
-  const skyNote = buildSkyVisibilityNote(actorKey, actorSignName, actorLonDeg, skyState, actorIauHost);
+  const skyNote = buildSkyVisibilityNote(actorKey, actorSignName, actorLonDeg, skyState, actorIauHost, catalogs, actorVec);
 
   return {
     headline,
@@ -1071,7 +1116,8 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null)
  */
 export function buildTransparentPlacementReading(
   { bodyName, signName, degFormatted = "", houseNum = null, isRetrograde = false } = {},
-  natalChart = null
+  natalChart = null,
+  catalogs = null
 ) {
   const bodyKey = normalizeBodyKey(bodyName) || bodyName || "Sun";
   const bodyMeta = getBodyMeaning(bodyKey);
@@ -1201,7 +1247,9 @@ export function buildTransparentPlacementReading(
     displayBody,
     resolvedSign,
     natalMeta?.eclLonDeg,
-    natalMeta?.iauHostName || null
+    natalMeta?.iauHostName || null,
+    natalMeta?.j2000Vec || null,
+    catalogs
   );
   if (precessionNote) {
     skyParts.push(precessionNote);

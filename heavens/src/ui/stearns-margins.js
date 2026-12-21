@@ -40,6 +40,7 @@ import {
 } from "../data/esoteric-lexicon.js";
 import { getActiveAndUpcomingAstronomicalEvents } from "../data/astronomical-events.js";
 import { ZODIAC_SIGNS, computeAscendantAndMc, scanOutlookAlerts } from "../ephemeris/astrology.js";
+import { formatLunarPhaseGlyph } from "./mobile-instruments.js";
 import {
   COMPASS_ASPECTS,
   computeEclipticDeltaDeg,
@@ -2637,10 +2638,13 @@ export function createStearnsMargins({
         const aspectSpec = COMPASS_ASPECTS.find((a) => a.name === hit.aspectName) || null;
         const bodyAMeta = getBodyMeaning(bodyAName);
         const bodyBMeta = getBodyMeaning(bodyBName);
-        const isRx = Boolean(hit.isRetrograde);
+        const bodyARx = Boolean(
+          hit.bodyARx ?? (hit.bodyBRx === undefined ? hit.isRetrograde : false)
+        ) && bodyAName !== "Sun" && bodyAName !== "Moon";
+        const bodyBRx = Boolean(hit.bodyBRx) && bodyBName !== "Sun" && bodyBName !== "Moon";
 
-        const actorSvg = svgBodyGlyph(bodyAName, { size: 22, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: Boolean(hit.bodyARx) });
-        const targetSvg = svgBodyGlyph(bodyBName, { size: 20, glowing: bodyBName === "Sun" || bodyBName === "Moon", isRetrograde: Boolean(hit.bodyBRx) });
+        const actorSvg = svgBodyGlyph(bodyAName, { size: 22, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: bodyARx });
+        const targetSvg = svgBodyGlyph(bodyBName, { size: 20, glowing: bodyBName === "Sun" || bodyBName === "Moon", isRetrograde: bodyBRx });
         const angleBadgeSvg = svgAspectAngleBadge(hit.aspectName || "Conjunction", { size: 30 });
         const connectorSub = angleNum !== null
           ? `${angleNum}\u00b0${orbNum !== null ? ` \u00b7 ${orbNum.toFixed(1)}\u00b0 orb` : ""}`
@@ -2666,7 +2670,8 @@ export function createStearnsMargins({
               aspectName: hit.aspectName || "",
               angleDeg: angleNum,
               orbDeg: orbNum,
-              isRetrograde: isRx,
+              isRetrograde: bodyARx,
+              natalIsRetrograde: bodyBRx,
               allNatalPoints: [],
               ascLonDeg: liveAsc,
               size: 238,
@@ -2782,16 +2787,31 @@ export function createStearnsMargins({
         : "Inward Arc";
 
       const ascLonDeg = getAscLonDeg();
-      const rawTransitLon = toFiniteNumberOrNull(hit.transitLonDeg);
+      const lookupNatalLonFromChart = (rawName) => {
+        if (!rawName || !currentNatalChart) return null;
+        const k = String(rawName).trim().toLowerCase().replace(/^(?:natal|your)\s+/i, "").trim();
+        if (k === "ascendant" || k === "rising" || k === "asc") return toFiniteNumberOrNull(currentNatalChart.risingSign?.eclLonDeg);
+        if (k === "descendant" || k === "dsc") return toFiniteNumberOrNull(currentNatalChart.descendantSign?.eclLonDeg);
+        if (k === "midheaven" || k === "mc" || k === "medium coeli") return toFiniteNumberOrNull(currentNatalChart.mcSign?.eclLonDeg);
+        if (k === "ic" || k === "imum coeli") return toFiniteNumberOrNull(currentNatalChart.icSign?.eclLonDeg);
+        if (k === "north node" || k === "true node" || k === "mean node") return toFiniteNumberOrNull(currentNatalChart.northNodeSign?.eclLonDeg);
+        if (k === "south node") return toFiniteNumberOrNull(currentNatalChart.southNodeSign?.eclLonDeg);
+        const pl = (currentNatalChart.placements || []).find((p) => String(p?.name || "").toLowerCase() === k);
+        return toFiniteNumberOrNull(pl?.eclLonDeg);
+      };
+      const isNatalAspectHit = hit.kind === "natal_aspect" || hit.isTransit === false;
+      const rawTransitLon = toFiniteNumberOrNull(hit.transitLonDeg ?? hit.lonADeg);
       const transitLon = rawTransitLon !== null
         ? rawTransitLon
-        : resolvePlacementLonDeg(hit.transitSign, hit.transitDegFormatted, null);
-      const rawNatalLon = toFiniteNumberOrNull(hit.natalLonDeg);
+        : (resolvePlacementLonDeg(hit.transitSign, hit.transitDegFormatted, null)
+            ?? (isNatalAspectHit ? lookupNatalLonFromChart(actorKey) : null));
+      const rawNatalLon = toFiniteNumberOrNull(hit.natalLonDeg ?? hit.lonBDeg);
       const natalLon = hit.kind === "natal_retrograde"
         ? null
         : (rawNatalLon !== null
             ? rawNatalLon
-            : resolvePlacementLonDeg(hit.natalSign, hit.natalDegFormatted, null));
+            : (resolvePlacementLonDeg(hit.natalSign, hit.natalDegFormatted, null)
+                ?? lookupNatalLonFromChart(targetKey)));
 
       const wheelSvg = transitLon != null
         ? svgAspectGeometryWheel({
@@ -2805,7 +2825,8 @@ export function createStearnsMargins({
             aspectName: hit.aspectName || "",
             angleDeg: toFiniteNumberOrNull(hit.angleDeg),
             orbDeg: toFiniteNumberOrNull(hit.orbDeg),
-            isRetrograde: isRx,
+            isRetrograde: isRx && actorKey !== "Sun" && actorKey !== "Moon",
+            peakTransitLonDeg: toFiniteNumberOrNull(hit.peakTransitLonDeg),
             allNatalPoints: getNatalWheelPoints(),
             ascLonDeg,
             size: 238,
@@ -3064,8 +3085,10 @@ export function createStearnsMargins({
             </span>
           `;
           row.addEventListener("click", () => {
+            // Unified single sky-demo handoff: sync compass drawer/mobile without firing a competing setSkyDemo,
+            // then let focusNatalAspect launch the single canonical overhead aspect visualization!
             if (typeof onGlobalAspectClick === "function") {
-              onGlobalAspectClick(al);
+              onGlobalAspectClick(al, { skipSkyDemo: true });
             } else if (typeof onTransitClick === "function") {
               onTransitClick(al);
             }
@@ -3091,6 +3114,35 @@ export function createStearnsMargins({
         glanceList.className = "sky-weather-list reading-glance-list";
         let glanceCount = 0;
 
+        const renderDynamicLunarIcon = (lunarSpec, size = 20) => {
+          let input = lunarSpec;
+          if (lunarSpec && typeof lunarSpec === "object") {
+            const rawElong = toFiniteNumberOrNull(lunarSpec.elongDeg ?? lunarSpec.elongationDeg ?? lunarSpec.phaseDeg);
+            const rawPct = toFiniteNumberOrNull(lunarSpec.illumPct ?? lunarSpec.phasePct);
+            const pName = String(lunarSpec.phaseName || "").toLowerCase();
+            if (rawElong === null && rawPct === null && pName) {
+              if (pName.includes("new")) input = 0;
+              else if (pName.includes("first quarter")) input = 90;
+              else if (pName.includes("full")) input = 180;
+              else if (pName.includes("last quarter") || pName.includes("third quarter")) input = 270;
+              else if (pName.includes("waxing gibbous")) input = 135;
+              else if (pName.includes("waning gibbous")) input = 225;
+              else if (pName.includes("waning crescent")) input = 315;
+              else if (pName.includes("waxing crescent")) input = 45;
+            } else {
+              input = {
+                elongationDeg: rawElong,
+                phasePct: rawPct,
+                waxing: typeof lunarSpec.waxing === "boolean" ? lunarSpec.waxing : undefined,
+              };
+            }
+          }
+          const glyph = formatLunarPhaseGlyph(input);
+          return glyph.svg
+            .replace('width="15" height="15"', `width="${size}" height="${size}"`)
+            .replace('class="m-lunar-svg"', 'class="m-lunar-svg st-lunar-phase-svg"');
+        };
+
         const horizonLunations = Array.isArray(globalReading?.sections?.lunations)
           ? globalReading.sections.lunations
           : [];
@@ -3100,7 +3152,7 @@ export function createStearnsMargins({
           const row = document.createElement("div");
           row.className = "sky-weather-row";
           row.innerHTML = `
-            <span aria-hidden="true">${svgLuminousMoon({ size: 19, glowing: lun.phaseName === "Full Moon" })}</span>
+            <span aria-hidden="true">${renderDynamicLunarIcon(lun, 19)}</span>
             <span class="sky-weather-row-copy">
               <span class="sky-weather-row-top">
                 <span class="sky-weather-row-title">${escHtml(lun.headline || `${lun.phaseName} in ${lun.sign}`)}</span>
@@ -3133,7 +3185,7 @@ export function createStearnsMargins({
             : `Below horizon${lun.altDeg !== null ? ` (${Math.round(lun.altDeg)}\u00b0)` : ""}`;
 
           lunarBtn.innerHTML = `
-            <span aria-hidden="true">${svgLuminousMoon({ size: 22, glowing: true })}</span>
+            <span aria-hidden="true">${renderDynamicLunarIcon(lun, 22)}</span>
             <span class="sky-weather-lunar-copy">
               <span class="sky-weather-lunar-title">${escHtml(lun.phaseName || "Moon")}${illumLabel ? ` \u00b7 ${escHtml(illumLabel)}` : ""}</span>
               <span class="sky-weather-lunar-meta">
@@ -4017,9 +4069,13 @@ export function createStearnsMargins({
       const altDeg = toFiniteNumberOrNull(moonBody?.altDeg);
       const azBearing = formatAzBearing(moonBody?.azDeg);
       const aboveHorizon = altDeg !== null ? altDeg >= 0 : Boolean(moonBody?.visible);
+      const waxing = elongDeg !== null
+        ? elongDeg < 180
+        : (typeof moonBody?.phaseWaxing === "boolean" ? moonBody.phaseWaxing : null);
       lunar = {
         elongDeg,
         illumPct,
+        waxing,
         phaseName,
         signName: moonZod?.name || "",
         degFormatted: moonZod?.degFormatted || "",
@@ -4076,7 +4132,7 @@ export function createStearnsMargins({
           angleDeg: match.angle,
           orbDeg: orbNum,
           eclDeltaDeg: deltaDeg,
-          isRetrograde: Boolean(a.body.isRetrograde || b.body.isRetrograde),
+          isRetrograde: Boolean(a.body.isRetrograde),
           tone,
           headline: `${a.body.name} ${match.name} ${b.body.name}`,
         });

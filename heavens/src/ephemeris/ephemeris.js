@@ -20,14 +20,20 @@
 
 import { ENTITY_SLOTS, SHEET } from "../contracts.js";
 import { toFiniteNumberOrNull } from "./compass-engine.js";
+import { evalPlutoHeliocentricJ2000, evalVsop87bHeliocentricJ2000 } from "./vsop87b-data.js";
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
 const J2000_JD = 2451545.0;
+const C_AU_PER_DAY = 173.1446326846693; // IAU exact speed of light in AU/day (1 / 0.00577551833109)
+const AU_KM = 149597870.7;
+const EPS_J2000_RAD = (84381.448 / 3600.0) * DEG2RAD; // IAU 1976 / VSOP87B J2000 dynamical obliquity
+const COS_EPS_J2000 = Math.cos(EPS_J2000_RAD);
+const SIN_EPS_J2000 = Math.sin(EPS_J2000_RAD);
 
 function mod360(deg) {
-  const r = deg % 360.0;
-  return r < 0.0 ? r + 360.0 : r;
+  const r = ((deg % 360.0) + 360.0) % 360.0;
+  return r >= 360.0 || r === 0.0 ? 0.0 : r;
 }
 
 function clamp(v, lo, hi) {
@@ -95,7 +101,8 @@ function formatTzOffset(tzOffsetMin) {
 }
 
 /**
- * Exact Julian Date (UTC) via Meeus Ch. 7.
+ * Exact Julian Date (UTC) via Meeus Ch. 7 using the Proleptic Gregorian (ISO-8601) calendar
+ * for all dates (including historical/astronomical years such as 0 = 1 BCE, -44 = 45 BCE).
  * Accepts either:
  *   - dateToJdUtc(dateObj) where dateObj is a JS Date
  *   - dateToJdUtc(dateStr, timeStr = "00:00:00", tzOffsetStr = "UTC")
@@ -111,7 +118,7 @@ export function dateToJdUtc(dateOrStr, timeStr = "00:00:00", tzOffsetStr = "UTC"
     ss = dateOrStr.getUTCSeconds();
     ms = dateOrStr.getUTCMilliseconds();
   } else {
-    const dm = /^(-?\d{1,4})-(\d{1,2})-(\d{1,2})$/.exec(String(dateOrStr).trim());
+    const dm = /^(-?\d{1,6})-(\d{1,2})-(\d{1,2})$/.exec(String(dateOrStr).trim());
     if (!dm) {
       throw new Error(`Invalid date string: ${JSON.stringify(dateOrStr)}`);
     }
@@ -180,6 +187,128 @@ export function meanObliquityDeg(jd) {
   const t = (jd - J2000_JD) / 36525.0;
   const sec = 21.448 - t * (46.815 + t * (0.00059 - t * 0.001813));
   return 23.0 + (26.0 + sec / 60.0) / 60.0;
+}
+
+// IAU 1980 63-term Nutation Table (Meeus Astronomical Algorithms 2nd ed., Table 22.A)
+// [D, M, Mp, F, Om, psi0, psiT, eps0, epsT] in units of 0.0001 arcsec
+const NUTATION_63_TERMS = [
+  [ 0,  0,  0,  0,  1, -171996, -174.2,  92025,   8.9],
+  [-2,  0,  0,  2,  2,  -13187,   -1.6,   5736,  -3.1],
+  [ 0,  0,  0,  2,  2,   -2274,   -0.2,    977,  -0.5],
+  [ 0,  0,  0,  0,  2,    2062,    0.2,   -895,   0.5],
+  [ 0,  1,  0,  0,  0,    1426,   -3.4,     54,  -0.1],
+  [ 0,  0,  1,  0,  0,     712,    0.1,     -7,   0.0],
+  [-2,  1,  0,  2,  2,    -517,    1.2,    224,  -0.6],
+  [ 0,  0,  0,  2,  1,    -386,   -0.4,    200,   0.0],
+  [ 0,  0,  1,  2,  2,    -301,    0.0,    129,  -0.1],
+  [-2, -1,  0,  2,  2,     217,   -0.5,    -95,   0.3],
+  [-2,  0,  1,  0,  0,    -158,    0.0,      0,   0.0],
+  [-2,  0,  0,  2,  1,     129,    0.1,    -70,   0.0],
+  [ 0,  0, -1,  2,  2,     123,    0.0,    -53,   0.0],
+  [ 2,  0,  0,  0,  0,      63,    0.0,      0,   0.0],
+  [ 0,  0,  1,  0,  1,      63,    0.1,    -33,   0.0],
+  [ 2,  0, -1,  2,  2,     -59,    0.0,     26,   0.0],
+  [ 0,  0, -1,  0,  1,     -58,   -0.1,     32,   0.0],
+  [ 0,  0,  1,  2,  1,     -51,    0.0,     27,   0.0],
+  [-2,  0,  2,  0,  0,      48,    0.0,      0,   0.0],
+  [ 0,  0, -2,  2,  1,      46,    0.0,    -24,   0.0],
+  [ 2,  0,  0,  2,  2,     -38,    0.0,     16,   0.0],
+  [ 0,  0,  2,  2,  2,     -31,    0.0,     13,   0.0],
+  [ 0,  0,  2,  0,  0,      29,    0.0,      0,   0.0],
+  [-2,  0,  1,  2,  2,      29,    0.0,    -12,   0.0],
+  [ 0,  0,  0,  2,  0,      26,    0.0,      0,   0.0],
+  [-2,  0,  0,  2,  0,     -22,    0.0,      0,   0.0],
+  [ 0,  0, -1,  2,  1,      21,    0.0,    -10,   0.0],
+  [ 0,  2,  0,  0,  0,      17,   -0.1,      0,   0.0],
+  [ 2,  0, -1,  0,  1,      16,    0.0,     -8,   0.0],
+  [-2,  2,  0,  2,  2,     -16,    0.1,      7,   0.0],
+  [ 0,  1,  0,  0,  1,     -15,    0.0,      9,   0.0],
+  [-2,  0,  1,  0,  1,     -13,    0.0,      7,   0.0],
+  [ 0, -1,  0,  0,  1,     -12,    0.0,      6,   0.0],
+  [ 0,  0,  2, -2,  0,      11,    0.0,      0,   0.0],
+  [ 2,  0, -1,  2,  1,     -10,    0.0,      5,   0.0],
+  [ 2,  0,  1,  2,  2,      -8,    0.0,      3,   0.0],
+  [ 0,  1,  0,  2,  2,       7,    0.0,     -3,   0.0],
+  [-2,  1,  1,  0,  0,      -7,    0.0,      0,   0.0],
+  [ 0, -1,  0,  2,  2,      -7,    0.0,      3,   0.0],
+  [ 2,  0,  0,  2,  1,      -7,    0.0,      3,   0.0],
+  [ 2,  0,  1,  0,  0,       6,    0.0,      0,   0.0],
+  [-2,  0,  2,  2,  2,       6,    0.0,     -3,   0.0],
+  [-2,  0,  1,  2,  1,       6,    0.0,     -3,   0.0],
+  [ 2,  0, -2,  0,  1,      -6,    0.0,      3,   0.0],
+  [ 2,  0,  0,  0,  1,      -6,    0.0,      3,   0.0],
+  [ 0, -1,  1,  0,  0,       5,    0.0,      0,   0.0],
+  [-2, -1,  0,  2,  1,      -5,    0.0,      3,   0.0],
+  [-2,  0,  0,  0,  1,      -5,    0.0,      3,   0.0],
+  [ 0,  0,  2,  2,  1,      -5,    0.0,      3,   0.0],
+  [-2,  0,  2,  0,  1,       4,    0.0,      0,   0.0],
+  [-2,  1,  0,  2,  1,       4,    0.0,      0,   0.0],
+  [ 0,  0,  1, -2,  0,       4,    0.0,      0,   0.0],
+  [-1,  0,  1,  0,  0,      -4,    0.0,      0,   0.0],
+  [-2,  1,  0,  0,  0,      -4,    0.0,      0,   0.0],
+  [ 1,  0,  0,  0,  0,      -4,    0.0,      0,   0.0],
+  [ 0,  0,  1,  2,  0,       3,    0.0,      0,   0.0],
+  [ 0,  0, -2,  2,  2,      -3,    0.0,      0,   0.0],
+  [-1, -1,  1,  0,  0,      -3,    0.0,      0,   0.0],
+  [ 0,  1,  1,  0,  0,      -3,    0.0,      0,   0.0],
+  [ 0, -1,  1,  2,  2,      -3,    0.0,      0,   0.0],
+  [ 2, -1, -1,  2,  2,      -3,    0.0,      0,   0.0],
+  [ 0,  0,  3,  2,  2,      -3,    0.0,      0,   0.0],
+  [ 2, -1,  0,  2,  2,      -3,    0.0,      0,   0.0],
+];
+
+/**
+ * Compute IAU 1980 63-term Nutation in longitude (Δψ) and obliquity (Δε) via Meeus Table 22.A.
+ * Matches NASA JPL DE441 nutation to < 0.02" across 1900–2100.
+ */
+export function computeNutation(jdTt) {
+  const T = (jdTt - J2000_JD) / 36525.0;
+  const T2 = T * T;
+  const T3 = T2 * T;
+
+  const D = mod360(297.85036 + 445267.111480 * T - 0.0019142 * T2 + T3 / 189474.0);
+  const M = mod360(357.52772 + 35999.050340 * T - 0.0001603 * T2 - T3 / 300000.0);
+  const Mp = mod360(134.96298 + 477198.867398 * T + 0.0086972 * T2 + T3 / 56250.0);
+  const F = mod360(93.27191 + 483202.017538 * T - 0.0036825 * T2 + T3 / 327270.0);
+  const Om = mod360(125.04452 - 1934.136261 * T + 0.0020708 * T2 + T3 / 450000.0);
+
+  let sumPsi = 0.0;
+  let sumEps = 0.0;
+  for (let i = 0; i < NUTATION_63_TERMS.length; i++) {
+    const t = NUTATION_63_TERMS[i];
+    const arg = (t[0] * D + t[1] * M + t[2] * Mp + t[3] * F + t[4] * Om) * DEG2RAD;
+    sumPsi += (t[5] + t[6] * T) * Math.sin(arg);
+    sumEps += (t[7] + t[8] * T) * Math.cos(arg);
+  }
+
+  const dPsiArcsec = sumPsi * 1e-4;
+  const dEpsArcsec = sumEps * 1e-4;
+  return {
+    dPsiDeg: dPsiArcsec / 3600.0,
+    dEpsDeg: dEpsArcsec / 3600.0,
+    dPsiArcsec,
+    dEpsArcsec,
+  };
+}
+
+/**
+ * True obliquity of the ecliptic in degrees (meanObliquityDeg + Δε).
+ */
+export function trueObliquityDeg(jdTt) {
+  return meanObliquityDeg(jdTt) + computeNutation(jdTt).dEpsDeg;
+}
+
+/**
+ * Greenwich Apparent Sidereal Time in degrees [0, 360):
+ * GAST = GMST + Δψ * cos(ε_true) (equation of the equinoxes).
+ */
+export function jdToGastDeg(jdUtc, jdTt = null) {
+  const validTt = toFiniteNumberOrNull(jdTt);
+  const tt = validTt !== null ? validTt : jdUtc + computeDeltaTSec(jdUtc) / 86400.0;
+  const gmst = jdToGmstDeg(jdUtc);
+  const nut = computeNutation(tt);
+  const trueEps = meanObliquityDeg(tt) + nut.dEpsDeg;
+  return mod360(gmst + nut.dPsiDeg * Math.cos(trueEps * DEG2RAD));
 }
 
 /**
@@ -383,9 +512,12 @@ export function computeTimeState(dateStrOrOpts, timeStr, tzOffsetStr, lonDeg) {
   // Dynamic TT = UT + DeltaT(jdUtc) via Espenak & Meeus (2006) + IERS observed plateau
   const deltaTSec = computeDeltaTSec(jdUtc);
   const jdTt = jdUtc + deltaTSec / 86400.0;
+  const nut = computeNutation(jdTt);
+  const meanObl = meanObliquityDeg(jdTt);
+  const trueObl = meanObl + nut.dEpsDeg;
   const gmstDeg = jdToGmstDeg(jdUtc);
-  const lstDeg = mod360(gmstDeg + lon);
-  const obliquityDeg = meanObliquityDeg(jdTt);
+  const gastDeg = mod360(gmstDeg + nut.dPsiDeg * Math.cos(trueObl * DEG2RAD));
+  const lstDeg = mod360(gastDeg + lon);
 
   return {
     datetimeLocal,
@@ -396,35 +528,74 @@ export function computeTimeState(dateStrOrOpts, timeStr, tzOffsetStr, lonDeg) {
     jdUtc,
     jdTt,
     gmstDeg,
+    gastDeg,
     lstDeg,
-    obliquityDeg,
+    obliquityDeg: trueObl,
+    trueObliquityDeg: trueObl,
+    meanObliquityDeg: meanObl,
+    nutationLonArcsec: nut.dPsiArcsec,
+    nutationOblArcsec: nut.dEpsArcsec,
   };
 }
 
 // =============================================================================
-// 2. PRECESSION, HORIZONTAL ROTATION & UNIFIED GPU SKY MATRIX (COLUMN-MAJOR)
+// 2. PRECESSION (IAU 2006), NUTATION, HORIZONTAL ROTATION & GPU SKY MATRIX
 // =============================================================================
 
 /**
- * Exact 3x3 orthogonal IAU 1976 / Meeus Ch. 21 precession matrix (J2000.0 -> jdUtc).
- * Returned in Three.js / GLSL COLUMN-MAJOR order (Float64Array(9)):
- *   [r00, r10, r20,  r01, r11, r21,  r02, r12, r22]
+ * Capitaine et al. (2003) / IAU 2006 5th-order equatorial precession angles (radians)
+ * from J2000.0 mean equator/equinox to Terrestrial Time epoch `jdTt`.
  */
-export function buildPrecessionMatrix(jdUtc) {
-  const out = new Float64Array(9);
-  if (jdUtc == null) {
-    out[0] = 1; out[4] = 1; out[8] = 1;
-    return out;
-  }
-  const t = (jdUtc - J2000_JD) / 36525.0;
+function iau2006PrecessionAnglesRadFromTt(jdTt) {
+  const t = (jdTt - J2000_JD) / 36525.0;
   if (Math.abs(t) < 1e-12) {
+    return null;
+  }
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const t4 = t2 * t2;
+  const t5 = t4 * t;
+  const zeta =
+    ((2.650545 +
+      2306.083227 * t +
+      0.2988499 * t2 +
+      0.01801828 * t3 -
+      0.000005971 * t4 -
+      0.0000003173 * t5) /
+      3600.0) *
+    DEG2RAD;
+  const z =
+    ((-2.650545 +
+      2306.077181 * t +
+      1.0927348 * t2 +
+      0.01826837 * t3 -
+      0.000028596 * t4 -
+      0.0000002904 * t5) /
+      3600.0) *
+    DEG2RAD;
+  const theta =
+    ((2004.191903 * t -
+      0.4294934 * t2 -
+      0.04182264 * t3 -
+      0.000007089 * t4 -
+      0.0000001274 * t5) /
+      3600.0) *
+    DEG2RAD;
+  return { zeta, z, theta };
+}
+
+function buildPrecessionMatrixFromTt(jdTt) {
+  const out = new Float64Array(9);
+  if (jdTt == null) {
     out[0] = 1; out[4] = 1; out[8] = 1;
     return out;
   }
-  const zeta = ((2306.2181 * t + 0.30188 * t * t + 0.017998 * t * t * t) / 3600.0) * DEG2RAD;
-  const z = ((2306.2181 * t + 1.09468 * t * t + 0.018203 * t * t * t) / 3600.0) * DEG2RAD;
-  const theta = ((2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t) / 3600.0) * DEG2RAD;
-
+  const angles = iau2006PrecessionAnglesRadFromTt(jdTt);
+  if (!angles) {
+    out[0] = 1; out[4] = 1; out[8] = 1;
+    return out;
+  }
+  const { zeta, z, theta } = angles;
   const cz = Math.cos(z), sz = Math.sin(z);
   const ct = Math.cos(theta), st = Math.sin(theta);
   const cza = Math.cos(zeta), sza = Math.sin(zeta);
@@ -447,6 +618,21 @@ export function buildPrecessionMatrix(jdUtc) {
   out[3] = r01; out[4] = r11; out[5] = r21;
   out[6] = r02; out[7] = r12; out[8] = r22;
   return out;
+}
+
+/**
+ * Exact 3x3 orthogonal IAU 2006 (Capitaine et al. 2003) precession matrix (J2000.0 -> jdUtc, evaluated in TT).
+ * Returned in Three.js / GLSL COLUMN-MAJOR order (Float64Array(9)):
+ *   [r00, r10, r20,  r01, r11, r21,  r02, r12, r22]
+ */
+export function buildPrecessionMatrix(jdUtc) {
+  if (jdUtc == null) {
+    const out = new Float64Array(9);
+    out[0] = 1; out[4] = 1; out[8] = 1;
+    return out;
+  }
+  const jdTt = jdUtc + computeDeltaTSec(jdUtc) / 86400.0;
+  return buildPrecessionMatrixFromTt(jdTt);
 }
 
 /**
@@ -502,16 +688,18 @@ export function buildSkyMatrix(lstDeg, latDeg, jdUtc = null) {
 }
 
 /**
- * Rigorous IAU 1976 / Meeus Ch. 21 precession from J2000.0 to epoch jdUtc.
+ * Rigorous IAU 2006 (Capitaine et al. 2003) precession from J2000.0 to epoch jdUtc (evaluated in TT).
  */
 export function precessJ2000ToDate(raDeg, decDeg, jdUtc) {
-  const t = (jdUtc - J2000_JD) / 36525.0;
-  if (Math.abs(t) < 1e-9) {
+  if (jdUtc == null) {
     return { raDeg: mod360(raDeg), decDeg };
   }
-  const zeta = ((2306.2181 * t + 0.30188 * t * t + 0.017998 * t * t * t) / 3600.0) * DEG2RAD;
-  const z = ((2306.2181 * t + 1.09468 * t * t + 0.018203 * t * t * t) / 3600.0) * DEG2RAD;
-  const theta = ((2004.3109 * t - 0.42665 * t * t - 0.041833 * t * t * t) / 3600.0) * DEG2RAD;
+  const jdTt = jdUtc + computeDeltaTSec(jdUtc) / 86400.0;
+  const angles = iau2006PrecessionAnglesRadFromTt(jdTt);
+  if (!angles) {
+    return { raDeg: mod360(raDeg), decDeg };
+  }
+  const { zeta, z, theta } = angles;
 
   const a0 = raDeg * DEG2RAD;
   const d0 = decDeg * DEG2RAD;
@@ -596,11 +784,44 @@ export function discToAltAz(u, v) {
   return { altDeg, azDeg };
 }
 
+/**
+ * Apply Saemundsson (1986) / Meeus Eq. 16.4 atmospheric refraction (true altitude -> apparent altitude).
+ * Standard atmosphere defaults: pressureHpa = 1010 hPa, tempC = 10 °C.
+ */
+export function applyAtmosphericRefractionDeg(trueAltDeg, pressureHpa = 1010.0, tempC = 10.0) {
+  if (!Number.isFinite(trueAltDeg)) return trueAltDeg;
+  if (trueAltDeg <= -5.0 || trueAltDeg >= 89.9) return trueAltDeg;
+  const ptScale = (pressureHpa / 1010.0) * (283.0 / (273.0 + tempC));
+  const hEval = trueAltDeg < -1.0 ? -1.0 : trueAltDeg;
+  const argDeg = hEval + 10.3 / (hEval + 5.11);
+  let refrArcmin = 1.02 / Math.tan(argDeg * DEG2RAD);
+  if (refrArcmin < 0.0) refrArcmin = 0.0;
+  // Smooth continuous taper below -1° down to 0 at -5° so deeply set bodies stay unperturbed
+  const taper = trueAltDeg < -1.0 ? clamp((trueAltDeg + 5.0) / 4.0, 0.0, 1.0) : 1.0;
+  return trueAltDeg + (refrArcmin * ptScale * taper) / 60.0;
+}
+
+/**
+ * Remove Bennett (1982) / Meeus Eq. 16.3 atmospheric refraction (apparent altitude -> true altitude).
+ * Standard atmosphere defaults: pressureHpa = 1010 hPa, tempC = 10 °C.
+ */
+export function removeAtmosphericRefractionDeg(appAltDeg, pressureHpa = 1010.0, tempC = 10.0) {
+  if (!Number.isFinite(appAltDeg)) return appAltDeg;
+  if (appAltDeg <= -4.0 || appAltDeg >= 89.9) return appAltDeg;
+  const ptScale = (pressureHpa / 1010.0) * (283.0 / (273.0 + tempC));
+  const hEval = appAltDeg < -0.5 ? -0.5 : appAltDeg;
+  const argDeg = hEval + 7.31 / (hEval + 4.4);
+  let refrArcmin = 1.0 / Math.tan(argDeg * DEG2RAD) + 0.0013515;
+  if (refrArcmin < 0.0) refrArcmin = 0.0;
+  const taper = appAltDeg < -0.5 ? clamp((appAltDeg + 4.0) / 3.5, 0.0, 1.0) : 1.0;
+  return appAltDeg - (refrArcmin * ptScale * taper) / 60.0;
+}
+
 // =============================================================================
-// 3. ANALYTICAL PLANETARY, SOLAR & LUNAR EPHEMERIS (Standish + Meeus ELP)
+// 3. ANALYTICAL PLANETARY, SOLAR & LUNAR EPHEMERIS (VSOP87B + DE441 Pluto + ELP)
 // =============================================================================
 
-// JPL Standish (1992/2006) Table 1 (1800 AD - 2050 AD)
+// JPL Standish (1992/2006) Table 1 fallback elements for extreme historical epochs outside VSOP87B/Pluto range
 const PLANET_ELEMENTS = {
   Mercury: [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749,
             252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
@@ -635,6 +856,7 @@ const PLANET_SYMBOLS = {
   Pluto: "\u2647",
 };
 
+// Full 60-term Meeus Table 47.A (ELP-2000/82 longitude & distance periodic terms)
 const MOON_LR_TERMS = [
   [0, 0, 1, 0, 6288774, -20905355],
   [2, 0, -1, 0, 1274027, -3699111],
@@ -672,8 +894,33 @@ const MOON_LR_TERMS = [
   [0, 2, 0, 0, -2069, 0],
   [2, -2, -1, 0, 2048, -4950],
   [2, 0, 1, -2, -1773, 4130],
+  [2, 0, 0, 2, -1595, 0],
+  [4, -1, -1, 0, 1215, -3958],
+  [0, 0, 2, 2, -1110, 0],
+  [3, 0, -1, 0, -892, 3258],
+  [2, 1, 1, 0, -810, 2616],
+  [4, -1, -2, 0, 759, -1897],
+  [0, 2, -1, 0, -713, -2117],
+  [2, 2, -1, 0, -700, 2354],
+  [2, 1, -2, 0, 691, 0],
+  [2, -1, 0, -2, 596, 0],
+  [4, 0, 1, 0, 549, -1423],
+  [0, 0, 4, 0, 537, -1117],
+  [4, -1, 0, 0, 520, -1571],
+  [1, 0, -2, 0, -487, -1739],
+  [2, 1, 0, -2, -399, 0],
+  [0, 0, 2, -2, -381, -4421],
+  [1, 1, 1, 0, 351, 0],
+  [3, 0, -2, 0, -340, 0],
+  [4, 0, -3, 0, 330, 0],
+  [2, -1, 2, 0, 327, 0],
+  [0, 2, 1, 0, -323, 1165],
+  [1, 1, -1, 0, 299, 0],
+  [2, 0, 3, 0, 294, 0],
+  [2, 0, -1, -2, 0, 8752],
 ];
 
+// Full 60-term Meeus Table 47.B (ELP-2000/82 latitude periodic terms)
 const MOON_B_TERMS = [
   [0, 0, 0, 1, 5128122],
   [0, 0, 1, 1, 280602],
@@ -699,9 +946,45 @@ const MOON_B_TERMS = [
   [0, 1, -1, 1, -1565],
   [1, 0, 0, 1, -1491],
   [0, 1, 1, 1, -1475],
+  [0, 1, 1, -1, -1410],
+  [0, 1, 0, -1, -1344],
+  [1, 0, 0, -1, -1335],
+  [0, 0, 3, 1, 1107],
+  [4, 0, 0, -1, 1021],
+  [4, 0, -1, 1, 833],
+  [0, 0, 1, -3, 777],
+  [4, 0, -2, 1, 671],
+  [2, 0, 0, -3, 607],
+  [2, 0, 2, -1, 596],
+  [2, -1, 1, -1, 491],
+  [2, 0, -2, 1, -451],
+  [0, 0, 3, -1, 439],
+  [2, 0, 2, 1, 422],
+  [2, 0, -3, -1, 421],
+  [2, 1, -1, 1, -366],
+  [2, 1, 0, 1, -351],
+  [4, 0, 0, 1, 331],
+  [2, -1, 1, 1, 315],
+  [2, -2, 0, -1, 302],
+  [0, 0, 1, 3, -283],
+  [2, 1, 1, -1, -229],
+  [1, 1, 0, -1, 223],
+  [1, 1, 0, 1, 223],
+  [0, 1, -2, -1, -220],
+  [2, 1, -1, -1, -220],
+  [1, 0, 1, 1, -185],
+  [2, -1, -2, -1, 181],
+  [0, 1, 2, 1, -177],
+  [4, 0, -2, -1, 176],
+  [4, -1, -1, -1, 166],
+  [1, 0, 1, -1, -164],
+  [4, 0, 1, -1, 132],
+  [1, 0, -1, -1, -119],
+  [4, -1, 0, -1, 115],
+  [2, -2, 0, 1, 107],
 ];
 
-function heliocentricEclipticXyz(name, tCenturies) {
+function heliocentricStandishXyz(name, tCenturies) {
   const [a0, ad, e0, ed, i0, idot, l0, ldot, wb0, wbdot, om0, omdot] = PLANET_ELEMENTS[name];
   const a = a0 + ad * tCenturies;
   const e = clamp(e0 + ed * tCenturies, 0.0, 0.99);
@@ -736,17 +1019,174 @@ function heliocentricEclipticXyz(name, tCenturies) {
   return [x, y, z];
 }
 
-function eclipticJ2000ToEqJ2000(xe, ye, ze) {
-  const eps0 = 23.43929111 * DEG2RAD;
-  const ce = Math.cos(eps0);
-  const se = Math.sin(eps0);
-  const xq = xe;
-  const yq = ce * ye - se * ze;
-  const zq = se * ye + ce * ze;
-  const dist = Math.hypot(xq, yq, zq);
-  const raDeg = mod360(Math.atan2(yq, xq) * RAD2DEG);
-  const decDeg = Math.asin(clamp(zq / dist, -1.0, 1.0)) * RAD2DEG;
-  return { raDeg, decDeg, dist };
+/**
+ * High-precision heliocentric J2000 dynamical ecliptic Cartesian coordinates [x, y, z] (AU):
+ *   - Mercury..Neptune: Official IMCCE VSOP87B (Earth includes Earth-Moon barycenter reflex)
+ *   - Pluto (1850-2100): Meeus Ch. 37 J/S/P harmonic series calibrated to NASA JPL DE441
+ *   - Extreme epochs outside series validity: automatic Standish Keplerian fallback
+ */
+function heliocentricEclipticXyz(name, jdTt) {
+  if (name === "Pluto") {
+    const p = evalPlutoHeliocentricJ2000(jdTt);
+    if (p) return [p.x, p.y, p.z];
+    return heliocentricStandishXyz("Pluto", (jdTt - J2000_JD) / 36525.0);
+  }
+  const v = evalVsop87bHeliocentricJ2000(name, jdTt);
+  if (v) return [v.x, v.y, v.z];
+  return heliocentricStandishXyz(name, (jdTt - J2000_JD) / 36525.0);
+}
+
+function evalEarthStateJ2000(jdTt) {
+  const [xe, ye, ze] = heliocentricEclipticXyz("Earth", jdTt);
+  const dt = 0.005;
+  const [xm, ym, zm] = heliocentricEclipticXyz("Earth", jdTt - dt);
+  const [xp, yp, zp] = heliocentricEclipticXyz("Earth", jdTt + dt);
+  const inv2dt = 0.5 / dt;
+  return {
+    x: xe,
+    y: ye,
+    z: ze,
+    rAu: Math.hypot(xe, ye, ze),
+    vx: (xp - xm) * inv2dt,
+    vy: (yp - ym) * inv2dt,
+    vz: (zp - zm) * inv2dt,
+  };
+}
+
+function rotXVec(vx, vy, vz, angRad) {
+  const c = Math.cos(angRad);
+  const s = Math.sin(angRad);
+  return [vx, c * vy + s * vz, -s * vy + c * vz];
+}
+
+function rotZVec(vx, vy, vz, angRad) {
+  const c = Math.cos(angRad);
+  const s = Math.sin(angRad);
+  return [c * vx + s * vy, -s * vx + c * vy, vz];
+}
+
+// Forward nutation: equatorial mean-of-date -> true-of-date: N = R_x(-(epsM+dEps)) * R_z(-dPsi) * R_x(+epsM)
+function applyNutationToEqMean(vMean, epsMeanRad, dPsiRad, dEpsRad) {
+  const v1 = rotXVec(vMean[0], vMean[1], vMean[2], epsMeanRad);
+  const v2 = rotZVec(v1[0], v1[1], v1[2], -dPsiRad);
+  return rotXVec(v2[0], v2[1], v2[2], -(epsMeanRad + dEpsRad));
+}
+
+// Inverse nutation: equatorial true-of-date -> mean-of-date: N^T = R_x(-epsM) * R_z(+dPsi) * R_x(+(epsM+dEps))
+function removeNutationFromEqTrue(vTrue, epsMeanRad, dPsiRad, dEpsRad) {
+  const v1 = rotXVec(vTrue[0], vTrue[1], vTrue[2], epsMeanRad + dEpsRad);
+  const v2 = rotZVec(v1[0], v1[1], v1[2], dPsiRad);
+  return rotXVec(v2[0], v2[1], v2[2], -epsMeanRad);
+}
+
+// Exact special-relativistic annual stellar aberration (matches IAU SOFA to < 0.0002")
+function applyAnnualAberration(ux, uy, uz, vxAuDay, vyAuDay, vzAuDay) {
+  const bx = vxAuDay / C_AU_PER_DAY;
+  const by = vyAuDay / C_AU_PER_DAY;
+  const bz = vzAuDay / C_AU_PER_DAY;
+  const b2 = bx * bx + by * by + bz * bz;
+  const gammaInv = Math.sqrt(Math.max(0.0, 1.0 - b2));
+  const uDotB = ux * bx + uy * by + uz * bz;
+  const f = 1.0 + uDotB / (1.0 + gammaInv);
+  const invDenom = 1.0 / (1.0 + uDotB);
+  const ax = (gammaInv * ux + f * bx) * invDenom;
+  const ay = (gammaInv * uy + f * by) * invDenom;
+  const az = (gammaInv * uz + f * bz) * invDenom;
+  const len = Math.hypot(ax, ay, az) || 1.0;
+  return [ax / len, ay / len, az / len];
+}
+
+/**
+ * Unified rigorous astrometric J2000 & apparent of-date state for Sun, Mercury..Neptune, and Pluto.
+ * Applies exact light-time iteration, relativistic annual stellar aberration (v_E / c),
+ * IAU 2006 (Capitaine 2003) precession in TT, and IAU 1980 63-term nutation.
+ */
+function computeBodyApparentState(name, jdTt, earthState, precMat, nut, meanOblRad, trueOblRad) {
+  let dx, dy, dz, rAu, deltaAu;
+
+  if (name === "Sun") {
+    dx = -earthState.x;
+    dy = -earthState.y;
+    dz = -earthState.z;
+    rAu = 0.0;
+    deltaAu = earthState.rAu;
+  } else {
+    let [xp, yp, zp] = heliocentricEclipticXyz(name, jdTt);
+    // 3-iteration light-time convergence (< 1e-10" residual even for Mercury)
+    for (let iter = 0; iter < 3; iter++) {
+      dx = xp - earthState.x;
+      dy = yp - earthState.y;
+      dz = zp - earthState.z;
+      const tauDays = Math.hypot(dx, dy, dz) / C_AU_PER_DAY;
+      [xp, yp, zp] = heliocentricEclipticXyz(name, jdTt - tauDays);
+    }
+    dx = xp - earthState.x;
+    dy = yp - earthState.y;
+    dz = zp - earthState.z;
+    rAu = Math.hypot(xp, yp, zp);
+    deltaAu = Math.hypot(dx, dy, dz);
+  }
+
+  const invDist = 1.0 / Math.max(1e-12, deltaAu);
+  const ux = dx * invDist;
+  const uy = dy * invDist;
+  const uz = dz * invDist;
+
+  // Clean astrometric J2000 equatorial unit vector (NO aberration, NO nutation)
+  const astEqJ2000 = [
+    ux,
+    COS_EPS_J2000 * uy - SIN_EPS_J2000 * uz,
+    SIN_EPS_J2000 * uy + COS_EPS_J2000 * uz,
+  ];
+
+  // Apparent direction: add relativistic annual stellar aberration (+v_E / c) in J2000 ecliptic
+  const [ax, ay, az] = applyAnnualAberration(ux, uy, uz, earthState.vx, earthState.vy, earthState.vz);
+  const appEqJ2000X = ax;
+  const appEqJ2000Y = COS_EPS_J2000 * ay - SIN_EPS_J2000 * az;
+  const appEqJ2000Z = SIN_EPS_J2000 * ay + COS_EPS_J2000 * az;
+
+  // Precess J2000 -> Mean of Date via IAU 2006 column-major P
+  const mX = precMat[0] * appEqJ2000X + precMat[3] * appEqJ2000Y + precMat[6] * appEqJ2000Z;
+  const mY = precMat[1] * appEqJ2000X + precMat[4] * appEqJ2000Y + precMat[7] * appEqJ2000Z;
+  const mZ = precMat[2] * appEqJ2000X + precMat[5] * appEqJ2000Y + precMat[8] * appEqJ2000Z;
+
+  // Nutate Mean of Date -> True of Date via 63-term IAU 1980 nutation matrix
+  const appEqTrue = applyNutationToEqMean(
+    [mX, mY, mZ],
+    meanOblRad,
+    nut.dPsiDeg * DEG2RAD,
+    nut.dEpsDeg * DEG2RAD
+  );
+
+  // Rotate True Equatorial of Date -> True Ecliptic of Date by +trueOblRad
+  const appEclTrue = rotXVec(appEqTrue[0], appEqTrue[1], appEqTrue[2], trueOblRad);
+
+  const raDeg = mod360(Math.atan2(appEqTrue[1], appEqTrue[0]) * RAD2DEG);
+  const decDeg = Math.asin(clamp(appEqTrue[2], -1.0, 1.0)) * RAD2DEG;
+  const eclLonDeg = mod360(Math.atan2(appEclTrue[1], appEclTrue[0]) * RAD2DEG);
+  const eclLatDeg = Math.asin(clamp(appEclTrue[2], -1.0, 1.0)) * RAD2DEG;
+
+  const cosPhase =
+    name === "Sun"
+      ? 1.0
+      : clamp(
+          (rAu * rAu + deltaAu * deltaAu - earthState.rAu * earthState.rAu) /
+            Math.max(1e-9, 2.0 * rAu * deltaAu),
+          -1.0,
+          1.0
+        );
+  const phaseDeg = name === "Sun" ? 0.0 : Math.acos(cosPhase) * RAD2DEG;
+
+  return {
+    astEqJ2000,
+    raDeg,
+    decDeg,
+    eclLonDeg,
+    eclLatDeg,
+    rAu,
+    deltaAu,
+    phaseDeg,
+  };
 }
 
 function planetVisualMag(name, rAu, deltaAu, phaseDeg) {
@@ -800,9 +1240,13 @@ export function classifyLunarPhase(phaseFrac, waxing = true) {
 }
 
 /**
- * Geocentric ELP-2000/82 lunar ecliptic longitude, latitude (deg of-date), and distance (km).
+ * Geocentric 60-term ELP-2000/82 (Meeus Ch. 47) lunar ecliptic coordinates:
+ *   - `lonDeg`: apparent ecliptic longitude of true equinox of date (mean + Δψ)
+ *   - `meanEclLonDeg`: ecliptic longitude of mean equinox of date (Meeus Ex 47.a frame)
+ *   - `latEclDeg`: ecliptic latitude of date (deg)
+ *   - `distKm`: Earth-Moon center-to-center distance (km)
  */
-function computeMoonGeocentricEcliptic(jdTt) {
+export function computeMoonGeocentricEcliptic(jdTt) {
   const T = (jdTt - J2000_JD) / 36525.0;
   const T2 = T * T;
   const T3 = T2 * T;
@@ -848,18 +1292,21 @@ function computeMoonGeocentricEcliptic(jdTt) {
     127.0 * Math.sin((Lp - Mp) * DEG2RAD) -
     115.0 * Math.sin((Lp + Mp) * DEG2RAD);
 
+  const meanEclLonDeg = mod360(Lp + sumL / 1e6);
+  const nut = computeNutation(jdTt);
   return {
-    lonDeg: mod360(Lp + sumL / 1e6),
+    lonDeg: mod360(meanEclLonDeg + nut.dPsiDeg),
+    meanEclLonDeg,
     latEclDeg: sumB / 1e6,
     distKm: 385000.56 + sumR / 1000.0,
   };
 }
 
-function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
-  const { lonDeg, latEclDeg, distKm } = computeMoonGeocentricEcliptic(jdTt);
+function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg, sunDistAu = 1.0) {
+  const { lonDeg, meanEclLonDeg, latEclDeg, distKm } = computeMoonGeocentricEcliptic(jdTt);
 
-  // Ecliptic of-date -> equatorial of-date
-  const eps = meanObliquityDeg(jdTt) * DEG2RAD;
+  // Apparent ecliptic of-date -> true equatorial of-date using true obliquity (mean + Δε)
+  const eps = trueObliquityDeg(jdTt) * DEG2RAD;
   const lam = lonDeg * DEG2RAD;
   const bet = latEclDeg * DEG2RAD;
   const raGeo = mod360(
@@ -891,11 +1338,12 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
       Math.cos(decR) - rhoCosPhi * sinPi * Math.cos(H)
     ) * RAD2DEG;
 
-  // Illuminated fraction & canonical phase name (Meeus Ch. 48)
+  // Illuminated fraction & canonical phase name via exact Meeus Eq. 48.3 phase angle
   const elongDeg = mod360(lonDeg - sunEclLonDeg);
   const cosPsi = Math.cos(latEclDeg * DEG2RAD) * Math.cos(elongDeg * DEG2RAD);
   const psi = Math.acos(clamp(cosPsi, -1.0, 1.0));
-  const iRad = Math.PI - psi;
+  const sunDistKm = Math.max(0.5, sunDistAu) * AU_KM;
+  const iRad = Math.atan2(sunDistKm * Math.sin(psi), distKm - sunDistKm * Math.cos(psi));
   const phaseFrac = 0.5 * (1.0 + Math.cos(iRad));
   const waxing = elongDeg < 180.0;
   const phaseName = classifyLunarPhase(phaseFrac, waxing);
@@ -904,6 +1352,7 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
   const mag = -12.73 + 0.026 * pDeg + 4e-9 * Math.pow(pDeg, 4);
 
   const { altDeg, azDeg } = raDecToAltAz(raTopo, decTopo, lstDeg, latDeg);
+  const refractedAltDeg = applyAtmosphericRefractionDeg(altDeg);
   const { u, v, r } = altAzToDisc(altDeg, azDeg);
 
   return {
@@ -913,11 +1362,13 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
     raDeg: raTopo,
     decDeg: decTopo,
     eclLonDeg: lonDeg,
+    meanEclLonDeg,
     eclLatDeg: latEclDeg,
     dLonDegPerDay: 13.176,
     isRetrograde: false,
     retrogradeFactor: 0.0,
     altDeg,
+    refractedAltDeg,
     azDeg,
     u,
     v,
@@ -934,32 +1385,24 @@ function computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDeg) {
 }
 
 /**
- * Meeus Ch. 25 apparent geocentric solar ecliptic longitude of-date (degrees [0, 360)),
- * including equation of center, Earth-Moon barycenter reflex (+6.44" * sin(D)),
- * light-time aberration (-20.49"), and nutation in longitude.
- * Matches USNO / JPL solstice & equinox timestamps to within ~15-30 seconds.
+ * Apparent geocentric solar ecliptic longitude of true equinox of date (degrees [0, 360))
+ * via official IMCCE VSOP87B Earth (with Earth-Moon barycenter reflex), relativistic annual
+ * stellar aberration, IAU 2006 precession, and 63-term IAU 1980 nutation.
+ * Matches NASA JPL DE441 to < 0.3" (< 5 seconds on equinoxes & solstices).
  */
-function computeSunApparentEclLonDeg(jdTt) {
-  const T = (jdTt - J2000_JD) / 36525.0;
-  const T2 = T * T;
-  const L0 = mod360(280.46646 + 36000.76983 * T + 0.0003032 * T2);
-  const M = mod360(357.52911 + 35999.05029 * T - 0.0001537 * T2);
-  const Mr = M * DEG2RAD;
-  const C =
-    (1.914602 - 0.004817 * T - 0.000014 * T2) * Math.sin(Mr) +
-    (0.019993 - 0.000101 * T) * Math.sin(2.0 * Mr) +
-    0.000289 * Math.sin(3.0 * Mr);
-  const trueLon = L0 + C;
-  const omega = (125.04 - 1934.136 * T) * DEG2RAD;
-  // Geocentric Earth-Moon barycenter reflex shift (+6.44" * sin(D), since r_Sun_geo = -r_EMB + mu * r_EM)
-  const moonD = mod360(297.8501921 + 445267.1114034 * T) * DEG2RAD;
-  const baryShiftDeg = +0.00179 * Math.sin(moonD);
-  return mod360(trueLon + baryShiftDeg - 0.00569 - 0.00478 * Math.sin(omega));
+export function computeSunApparentEclLonDeg(jdTt) {
+  const earthState = evalEarthStateJ2000(jdTt);
+  const precMat = buildPrecessionMatrixFromTt(jdTt);
+  const nut = computeNutation(jdTt);
+  const meanOblRad = meanObliquityDeg(jdTt) * DEG2RAD;
+  const trueOblRad = meanOblRad + nut.dEpsDeg * DEG2RAD;
+  return computeBodyApparentState("Sun", jdTt, earthState, precMat, nut, meanOblRad, trueOblRad).eclLonDeg;
 }
 
 /**
- * Compute geocentric apparent ecliptic longitude of-date (degrees [0, 360)) for any
- * planet, Sun, or Moon at `jdTt`. Used for fast retrograde velocity & long-term transit scanning.
+ * Compute geocentric apparent ecliptic longitude of true equinox of date (degrees [0, 360))
+ * for any planet (Mercury..Pluto), Sun, or Moon at `jdTt`.
+ * 100% unified with `computeSolarSystem` & `computePluto` (zero scalar-precession drift).
  */
 export function computeBodyEclipticLonDeg(name, jdTt) {
   if (name === "Sun") {
@@ -969,41 +1412,93 @@ export function computeBodyEclipticLonDeg(name, jdTt) {
     return computeMoonGeocentricEcliptic(jdTt).lonDeg;
   }
   if (!PLANET_ELEMENTS[name]) return null;
-  const tC = (jdTt - J2000_JD) / 36525.0;
-  const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
-  let [xp, yp, zp] = heliocentricEclipticXyz(name, tC);
-  const delta0 = Math.hypot(xp - xe, yp - ye, zp - ze);
-  const tLt = tC - (0.0057755183 * delta0) / 36525.0;
-  [xp, yp, zp] = heliocentricEclipticXyz(name, tLt);
-  const lonJ2000 = mod360(Math.atan2(yp - ye, xp - xe) * RAD2DEG);
-  return mod360(lonJ2000 + 1.396971 * tC + 0.000307 * tC * tC);
+  const earthState = evalEarthStateJ2000(jdTt);
+  const precMat = buildPrecessionMatrixFromTt(jdTt);
+  const nut = computeNutation(jdTt);
+  const meanOblRad = meanObliquityDeg(jdTt) * DEG2RAD;
+  const trueOblRad = meanOblRad + nut.dEpsDeg * DEG2RAD;
+  return computeBodyApparentState(name, jdTt, earthState, precMat, nut, meanOblRad, trueOblRad).eclLonDeg;
 }
 
 /**
- * Compute apparent geocentric J2000.0 equatorial unit vector `[ex, ey, ez]` for Sun, Moon,
- * or any planet (Mercury..Pluto) at `jdTt`, using exact light-time correction.
+ * Compute clean astrometric geocentric J2000.0 equatorial unit vector `[ex, ey, ez]` for Sun,
+ * Moon, or any planet (Mercury..Pluto) at `jdTt`, using exact light-time correction (NO aberration
+ * or nutation baked into J2000 astrometric vectors).
  * Returns `null` for unknown body names (Law 1 & Law 2 — never fabricates `[1, 0, 0]`).
  */
 export function computeBodyJ2000UnitVec(name, jdTt) {
   if (name === "Sun") {
-    const sunLon = computeSunApparentEclLonDeg(jdTt);
-    const jdUtc = jdTt - computeDeltaTSec(jdTt) / 86400.0;
-    return eclipticLonLatToJ2000Vec(sunLon, 0.0, jdUtc, meanObliquityDeg(jdTt));
+    const [xe, ye, ze] = heliocentricEclipticXyz("Earth", jdTt);
+    const inv = 1.0 / Math.max(1e-12, Math.hypot(xe, ye, ze));
+    const ux = -xe * inv;
+    const uy = -ye * inv;
+    const uz = -ze * inv;
+    return [
+      ux,
+      COS_EPS_J2000 * uy - SIN_EPS_J2000 * uz,
+      SIN_EPS_J2000 * uy + COS_EPS_J2000 * uz,
+    ];
   }
   if (name === "Moon") {
     const { lonDeg, latEclDeg } = computeMoonGeocentricEcliptic(jdTt);
-    const jdUtc = jdTt - computeDeltaTSec(jdTt) / 86400.0;
-    return eclipticLonLatToJ2000Vec(lonDeg, latEclDeg, jdUtc, meanObliquityDeg(jdTt));
+    const nut = computeNutation(jdTt);
+    const meanOblRad = meanObliquityDeg(jdTt) * DEG2RAD;
+    const trueOblRad = meanOblRad + nut.dEpsDeg * DEG2RAD;
+    const lam = lonDeg * DEG2RAD;
+    const bet = latEclDeg * DEG2RAD;
+    const cb = Math.cos(bet);
+    const sb = Math.sin(bet);
+    const vEcl = [cb * Math.cos(lam), cb * Math.sin(lam), sb];
+    // True ecliptic of date -> true equatorial of date
+    const vEqTrue = rotXVec(vEcl[0], vEcl[1], vEcl[2], -trueOblRad);
+    // True equatorial -> mean equatorial of date (inverse nutation N^T)
+    const vEqMean = removeNutationFromEqTrue(
+      vEqTrue,
+      meanOblRad,
+      nut.dPsiDeg * DEG2RAD,
+      nut.dEpsDeg * DEG2RAD
+    );
+    // Mean equatorial of date -> J2000 equatorial (inverse IAU 2006 precession P^T)
+    const p = buildPrecessionMatrixFromTt(jdTt);
+    const jx = p[0] * vEqMean[0] + p[1] * vEqMean[1] + p[2] * vEqMean[2];
+    const jy = p[3] * vEqMean[0] + p[4] * vEqMean[1] + p[5] * vEqMean[2];
+    const jz = p[6] * vEqMean[0] + p[7] * vEqMean[1] + p[8] * vEqMean[2];
+    // Convert apparent ELP-2000/82 direction to true SSB-light-time astrometric ICRF/J2000
+    // by removing annual stellar aberration (-v_E / c) in J2000 ecliptic
+    const jEclX = jx;
+    const jEclY = COS_EPS_J2000 * jy + SIN_EPS_J2000 * jz;
+    const jEclZ = -SIN_EPS_J2000 * jy + COS_EPS_J2000 * jz;
+    const earthState = evalEarthStateJ2000(jdTt);
+    const [ax, ay, az] = applyAnnualAberration(
+      jEclX, jEclY, jEclZ,
+      -earthState.vx, -earthState.vy, -earthState.vz
+    );
+    const outX = ax;
+    const outY = COS_EPS_J2000 * ay - SIN_EPS_J2000 * az;
+    const outZ = SIN_EPS_J2000 * ay + COS_EPS_J2000 * az;
+    const len = Math.hypot(outX, outY, outZ) || 1.0;
+    return [outX / len, outY / len, outZ / len];
   }
   if (!PLANET_ELEMENTS[name]) return null;
-  const tC = (jdTt - J2000_JD) / 36525.0;
-  const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
-  let [xp, yp, zp] = heliocentricEclipticXyz(name, tC);
-  const delta0 = Math.hypot(xp - xe, yp - ye, zp - ze);
-  const tLt = tC - (0.0057755183 * delta0) / 36525.0;
-  [xp, yp, zp] = heliocentricEclipticXyz(name, tLt);
-  const eq = eclipticJ2000ToEqJ2000(xp - xe, yp - ye, zp - ze);
-  return radecToUnitVec(eq.raDeg, eq.decDeg);
+  const [xe, ye, ze] = heliocentricEclipticXyz("Earth", jdTt);
+  let [xp, yp, zp] = heliocentricEclipticXyz(name, jdTt);
+  let dx = xp - xe, dy = yp - ye, dz = zp - ze;
+  for (let iter = 0; iter < 3; iter++) {
+    const tauDays = Math.hypot(dx, dy, dz) / C_AU_PER_DAY;
+    [xp, yp, zp] = heliocentricEclipticXyz(name, jdTt - tauDays);
+    dx = xp - xe;
+    dy = yp - ye;
+    dz = zp - ze;
+  }
+  const inv = 1.0 / Math.max(1e-12, Math.hypot(dx, dy, dz));
+  const ux = dx * inv;
+  const uy = dy * inv;
+  const uz = dz * inv;
+  return [
+    ux,
+    COS_EPS_J2000 * uy - SIN_EPS_J2000 * uz,
+    SIN_EPS_J2000 * uy + COS_EPS_J2000 * uz,
+  ];
 }
 
 function wrapSigned180(deg) {
@@ -1041,7 +1536,8 @@ export function computePlanetRetrogradeState(name, jdTt) {
  */
 export function eclipticLonLatToJ2000Vec(lonDeg, latDeg = 0.0, jdUtc = J2000_JD, obliquityDeg = null) {
   const validObl = toFiniteNumberOrNull(obliquityDeg);
-  const eps = (validObl !== null ? validObl : meanObliquityDeg(jdUtc)) * DEG2RAD;
+  const jdTt = jdUtc + computeDeltaTSec(jdUtc) / 86400.0;
+  const eps = (validObl !== null ? validObl : trueObliquityDeg(jdTt)) * DEG2RAD;
   const cosEps = Math.cos(eps);
   const sinEps = Math.sin(eps);
   const lam = lonDeg * DEG2RAD;
@@ -1051,7 +1547,7 @@ export function eclipticLonLatToJ2000Vec(lonDeg, latDeg = 0.0, jdUtc = J2000_JD,
   const exD = cb * Math.cos(lam);
   const eyD = cb * Math.sin(lam) * cosEps - sb * sinEps;
   const ezD = cb * Math.sin(lam) * sinEps + sb * cosEps;
-  const p = buildPrecessionMatrix(jdUtc);
+  const p = buildPrecessionMatrixFromTt(jdTt);
   // Column-major transpose P^T * v
   const jx = p[0] * exD + p[1] * eyD + p[2] * ezD;
   const jy = p[3] * exD + p[4] * eyD + p[5] * ezD;
@@ -1061,23 +1557,8 @@ export function eclipticLonLatToJ2000Vec(lonDeg, latDeg = 0.0, jdUtc = J2000_JD,
 }
 
 /**
- * Compute exact of-date ecliptic longitude (deg [0, 360)) from precessed of-date (raDeg, decDeg).
- */
-function eqOfDateToEclLonDeg(raDeg, decDeg, obliquityDeg) {
-  const ra = raDeg * DEG2RAD;
-  const dec = decDeg * DEG2RAD;
-  const eps = obliquityDeg * DEG2RAD;
-  return mod360(
-    Math.atan2(
-      Math.sin(ra) * Math.cos(eps) + Math.tan(dec) * Math.sin(eps),
-      Math.cos(ra)
-    ) * RAD2DEG
-  );
-}
-
-/**
  * Fast single-pass planetary transit path sampler for multiple planets simultaneously
- * (reuses heliocentric Earth position per time step without recomputing Moon/retrogrades).
+ * (reuses heliocentric Earth state, precession, and nutation per time step).
  */
 export function samplePlanetTransitPathsFast(planetNames, centerSkyState, spanDays = 30, samples = 32) {
   const out = {};
@@ -1096,8 +1577,11 @@ export function samplePlanetTransitPathsFast(planetNames, centerSkyState, spanDa
     const dOff = -halfSpan + (spanDays * i) / samples;
     const sampleJdUtc = jdUtc + dOff;
     const sampleJdTt = sampleJdUtc + computeDeltaTSec(sampleJdUtc) / 86400.0;
-    const tC = (sampleJdTt - J2000_JD) / 36525.0;
-    const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
+    const earthState = evalEarthStateJ2000(sampleJdTt);
+    const precMat = buildPrecessionMatrixFromTt(sampleJdTt);
+    const nut = computeNutation(sampleJdTt);
+    const meanOblRad = meanObliquityDeg(sampleJdTt) * DEG2RAD;
+    const trueOblRad = meanOblRad + nut.dEpsDeg * DEG2RAD;
 
     for (let pIdx = 0; pIdx < planetNames.length; pIdx++) {
       const name = planetNames[pIdx];
@@ -1105,20 +1589,10 @@ export function samplePlanetTransitPathsFast(planetNames, centerSkyState, spanDa
         out[name].push(null);
         continue;
       }
-      let [xp, yp, zp] = heliocentricEclipticXyz(name, tC);
-      let dx = xp - xe, dy = yp - ye, dz = zp - ze;
-      const delta0 = Math.hypot(dx, dy, dz);
-      const tLt = tC - (0.0057755183 * delta0) / 36525.0;
-      [xp, yp, zp] = heliocentricEclipticXyz(name, tLt);
-      dx = xp - xe;
-      dy = yp - ye;
-      dz = zp - ze;
-
-      const eqJ2000 = eclipticJ2000ToEqJ2000(dx, dy, dz);
-      const eqD = precessJ2000ToDate(eqJ2000.raDeg, eqJ2000.decDeg, sampleJdUtc);
-      const hz = raDecToAltAz(eqD.raDeg, eqD.decDeg, lstDeg, latDeg);
+      const st = computeBodyApparentState(name, sampleJdTt, earthState, precMat, nut, meanOblRad, trueOblRad);
+      const hz = raDecToAltAz(st.raDeg, st.decDeg, lstDeg, latDeg);
       const disc = altAzToDisc(hz.altDeg, hz.azDeg);
-      const lonNow = mod360(Math.atan2(dy, dx) * RAD2DEG + 1.396971 * tC + 0.000307 * tC * tC);
+      const lonNow = st.eclLonDeg;
       let isRx = false;
       if (i > 0 && prevLonByPlanet[name] != null) {
         isRx = wrapSigned180(lonNow - prevLonByPlanet[name]) < 0.0;
@@ -1143,28 +1617,22 @@ export function samplePlanetTransitPathsFast(planetNames, centerSkyState, spanDa
 }
 
 /**
- * Compute Sun, Moon (topocentric ELP-2000/82 + bright-limb angles), and Mercury..Neptune
- * (Standish 1800-2050 + light-time correction).
+ * Compute Sun, Moon (60-term topocentric ELP-2000/82 + bright-limb angles), and Mercury..Neptune
+ * (official IMCCE VSOP87B + light-time + relativistic aberration + IAU 2006 precession + 63-term nutation).
  */
 export function computeSolarSystem(timeState, latDeg) {
   const jdTt = timeState.jdTt;
-  const jdUtc = timeState.jdUtc;
   const lstDeg = timeState.lstDeg;
-  const tC = (jdTt - J2000_JD) / 36525.0;
 
-  const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
+  const earthState = evalEarthStateJ2000(jdTt);
+  const precMat = buildPrecessionMatrixFromTt(jdTt);
+  const nut = computeNutation(jdTt);
+  const meanOblRad = meanObliquityDeg(jdTt) * DEG2RAD;
+  const trueOblRad = meanOblRad + nut.dEpsDeg * DEG2RAD;
 
-  // Sun: apparent ecliptic longitude via Meeus Ch. 25 (with barycenter reflex, aberration & nutation),
-  // aligned 1:1 with equatorial-of-date (raDeg, decDeg) and inverse-precessed sunJ2000Vec (zero frame split!).
-  const sunEclLonDate = computeSunApparentEclLonDeg(jdTt);
-  const sunLamRad = sunEclLonDate * DEG2RAD;
-  const sunEpsRad = timeState.obliquityDeg * DEG2RAD;
-  const sunEq = {
-    raDeg: mod360(Math.atan2(Math.sin(sunLamRad) * Math.cos(sunEpsRad), Math.cos(sunLamRad)) * RAD2DEG),
-    decDeg: Math.asin(clamp(Math.sin(sunEpsRad) * Math.sin(sunLamRad), -1.0, 1.0)) * RAD2DEG,
-  };
-  const sunJ2000Vec = eclipticLonLatToJ2000Vec(sunEclLonDate, 0.0, jdUtc, timeState.obliquityDeg);
-  const sunHz = raDecToAltAz(sunEq.raDeg, sunEq.decDeg, lstDeg, latDeg);
+  // Sun: VSOP87B Earth + relativistic aberration + IAU 2006 precession + 63-term nutation
+  const sunSt = computeBodyApparentState("Sun", jdTt, earthState, precMat, nut, meanOblRad, trueOblRad);
+  const sunHz = raDecToAltAz(sunSt.raDeg, sunSt.decDeg, lstDeg, latDeg);
   const sunDisc = altAzToDisc(sunHz.altDeg, sunHz.azDeg);
 
   const results = [
@@ -1172,14 +1640,17 @@ export function computeSolarSystem(timeState, latDeg) {
       name: "Sun",
       entityIndex: ENTITY_SLOTS.PLANET_IDS.Sun,
       symbol: PLANET_SYMBOLS.Sun,
-      raDeg: sunEq.raDeg,
-      decDeg: sunEq.decDeg,
-      j2000Vec: sunJ2000Vec,
-      eclLonDeg: sunEclLonDate,
+      raDeg: sunSt.raDeg,
+      decDeg: sunSt.decDeg,
+      j2000Vec: sunSt.astEqJ2000,
+      eclLonDeg: sunSt.eclLonDeg,
+      eclLatDeg: sunSt.eclLatDeg,
+      distAu: sunSt.deltaAu,
       dLonDegPerDay: 0.9856,
       isRetrograde: false,
       retrogradeFactor: 0.0,
       altDeg: sunHz.altDeg,
+      refractedAltDeg: applyAtmosphericRefractionDeg(sunHz.altDeg),
       azDeg: sunHz.azDeg,
       u: sunDisc.u,
       v: sunDisc.v,
@@ -1189,10 +1660,9 @@ export function computeSolarSystem(timeState, latDeg) {
     },
   ];
 
-  // Moon
-  const moonObj = computeMoonTopocentric(jdTt, lstDeg, latDeg, sunEclLonDate);
+  // Moon (60-term ELP-2000/82 + Δψ nutation + true obliquity + WGS84 parallax + Meeus Eq. 48.3 phase)
+  const moonObj = computeMoonTopocentric(jdTt, lstDeg, latDeg, sunSt.eclLonDeg, sunSt.deltaAu);
   // Precess Moon topocentric vector backward (P^T) to J2000 so multiplying by uSkyMatrix (= E * P) lands dead-on!
-  const precMat = buildPrecessionMatrix(jdUtc);
   const moonDateVec = radecToUnitVec(moonObj.raDeg, moonObj.decDeg);
   const mjx = precMat[0] * moonDateVec[0] + precMat[1] * moonDateVec[1] + precMat[2] * moonDateVec[2];
   const mjy = precMat[3] * moonDateVec[0] + precMat[4] * moonDateVec[1] + precMat[5] * moonDateVec[2];
@@ -1203,7 +1673,7 @@ export function computeSolarSystem(timeState, latDeg) {
   const chordDeg = Math.atan2(sunDisc.v - moonObj.v, sunDisc.u - moonObj.u) * RAD2DEG;
   // 2) Exact conformal spherical great-circle tangent at Moon pointing toward Sun
   const vm = radecToUnitVec(moonObj.raDeg, moonObj.decDeg);
-  const vs = radecToUnitVec(sunEq.raDeg, sunEq.decDeg);
+  const vs = radecToUnitVec(sunSt.raDeg, sunSt.decDeg);
   const dotMs = vm[0] * vs[0] + vm[1] * vs[1] + vm[2] * vs[2];
   const tx = vs[0] - dotMs * vm[0];
   const ty = vs[1] - dotMs * vm[1];
@@ -1224,61 +1694,38 @@ export function computeSolarSystem(timeState, latDeg) {
   moonObj.moonBrightLimbTangentDiscDeg = tangentDeg;
   results.push(moonObj);
 
-  // Major Planets
+  // Major Planets (Mercury..Neptune via VSOP87B)
   const planetNames = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"];
-  const rE = Math.hypot(xe, ye, ze);
-
   for (let i = 0; i < planetNames.length; i++) {
     const name = planetNames[i];
-    let [xp, yp, zp] = heliocentricEclipticXyz(name, tC);
-    let dx = xp - xe, dy = yp - ye, dz = zp - ze;
-    let deltaAu = Math.hypot(dx, dy, dz);
-
-    // Light-time correction (1 AU / c ≈ 0.0057755183 days)
-    const tLt = tC - (0.0057755183 * deltaAu) / 36525.0;
-    [xp, yp, zp] = heliocentricEclipticXyz(name, tLt);
-    dx = xp - xe;
-    dy = yp - ye;
-    dz = zp - ze;
-    const rAu = Math.hypot(xp, yp, zp);
-    deltaAu = Math.hypot(dx, dy, dz);
-
-    const cosPhase = clamp(
-      (rAu * rAu + deltaAu * deltaAu - rE * rE) / Math.max(1e-9, 2.0 * rAu * deltaAu),
-      -1.0,
-      1.0
-    );
-    const phaseDeg = Math.acos(cosPhase) * RAD2DEG;
-
-    const eqJ2000 = eclipticJ2000ToEqJ2000(dx, dy, dz);
-    const j2000Vec = radecToUnitVec(eqJ2000.raDeg, eqJ2000.decDeg);
-    const eqD = precessJ2000ToDate(eqJ2000.raDeg, eqJ2000.decDeg, jdUtc);
-    const hz = raDecToAltAz(eqD.raDeg, eqD.decDeg, lstDeg, latDeg);
+    const st = computeBodyApparentState(name, jdTt, earthState, precMat, nut, meanOblRad, trueOblRad);
+    const hz = raDecToAltAz(st.raDeg, st.decDeg, lstDeg, latDeg);
     const disc = altAzToDisc(hz.altDeg, hz.azDeg);
-    const mag = planetVisualMag(name, rAu, deltaAu, phaseDeg);
-
-    const eclLonDate = eqOfDateToEclLonDeg(eqD.raDeg, eqD.decDeg, timeState.obliquityDeg);
+    const mag = planetVisualMag(name, st.rAu, st.deltaAu, st.phaseDeg);
     const rx = computePlanetRetrogradeState(name, jdTt);
 
     results.push({
       name,
       entityIndex: ENTITY_SLOTS.PLANET_IDS[name],
       symbol: PLANET_SYMBOLS[name],
-      raDeg: eqD.raDeg,
-      decDeg: eqD.decDeg,
-      j2000Vec,
-      eclLonDeg: eclLonDate,
+      raDeg: st.raDeg,
+      decDeg: st.decDeg,
+      j2000Vec: st.astEqJ2000,
+      eclLonDeg: st.eclLonDeg,
+      eclLatDeg: st.eclLatDeg,
+      distAu: st.deltaAu,
       dLonDegPerDay: rx.dLonDegPerDay,
       isRetrograde: rx.isRetrograde,
       retrogradeFactor: rx.retrogradeFactor,
       altDeg: hz.altDeg,
+      refractedAltDeg: applyAtmosphericRefractionDeg(hz.altDeg),
       azDeg: hz.azDeg,
       u: disc.u,
       v: disc.v,
       r: disc.r,
       mag,
       visible: hz.altDeg >= 0.0,
-      phaseFrac: 0.5 * (1.0 + Math.cos(phaseDeg * DEG2RAD)),
+      phaseFrac: 0.5 * (1.0 + Math.cos(st.phaseDeg * DEG2RAD)),
     });
   }
 
@@ -1286,74 +1733,65 @@ export function computeSolarSystem(timeState, latDeg) {
 }
 
 /**
- * Compute Pluto's apparent geocentric/horizontal ephemeris using JPL Standish DE200/DE405
- * J2000 elements + light-time correction. Kept separate from `computeSolarSystem()` so the
+ * Compute Pluto's apparent geocentric/horizontal ephemeris using Meeus Ch. 37 J/S/P harmonics
+ * calibrated to NASA JPL DE441 (1850-2100) + VSOP87B Earth + light-time + annual aberration +
+ * IAU 2006 precession + 63-term nutation. Kept separate from `computeSolarSystem()` so the
  * 9-body sky array stays 100% backward-compatible with `ephemeris.test.mjs`.
  */
 export function computePluto(timeState, latDeg) {
   const jdTt = timeState.jdTt;
-  const jdUtc = timeState.jdUtc;
   const lstDeg = timeState.lstDeg;
-  const tC = (jdTt - J2000_JD) / 36525.0;
 
-  const [xe, ye, ze] = heliocentricEclipticXyz("Earth", tC);
-  const rE = Math.hypot(xe, ye, ze);
+  const earthState = evalEarthStateJ2000(jdTt);
+  const precMat = buildPrecessionMatrixFromTt(jdTt);
+  const nut = computeNutation(jdTt);
+  const meanOblRad = meanObliquityDeg(jdTt) * DEG2RAD;
+  const trueOblRad = meanOblRad + nut.dEpsDeg * DEG2RAD;
 
-  let [xp, yp, zp] = heliocentricEclipticXyz("Pluto", tC);
-  let dx = xp - xe, dy = yp - ye, dz = zp - ze;
-  let deltaAu = Math.hypot(dx, dy, dz);
-
-  // Light-time correction
-  const tLt = tC - (0.0057755183 * deltaAu) / 36525.0;
-  [xp, yp, zp] = heliocentricEclipticXyz("Pluto", tLt);
-  dx = xp - xe;
-  dy = yp - ye;
-  dz = zp - ze;
-  const rAu = Math.hypot(xp, yp, zp);
-  deltaAu = Math.hypot(dx, dy, dz);
-
-  const cosPhase = clamp(
-    (rAu * rAu + deltaAu * deltaAu - rE * rE) / Math.max(1e-9, 2.0 * rAu * deltaAu),
-    -1.0,
-    1.0
-  );
-  const phaseDeg = Math.acos(cosPhase) * RAD2DEG;
-
-  const eqJ2000 = eclipticJ2000ToEqJ2000(dx, dy, dz);
-  const j2000Vec = radecToUnitVec(eqJ2000.raDeg, eqJ2000.decDeg);
-  const eqD = precessJ2000ToDate(eqJ2000.raDeg, eqJ2000.decDeg, jdUtc);
-  const hz = raDecToAltAz(eqD.raDeg, eqD.decDeg, lstDeg, latDeg);
+  const st = computeBodyApparentState("Pluto", jdTt, earthState, precMat, nut, meanOblRad, trueOblRad);
+  const hz = raDecToAltAz(st.raDeg, st.decDeg, lstDeg, latDeg);
   const disc = altAzToDisc(hz.altDeg, hz.azDeg);
-  const mag = planetVisualMag("Pluto", rAu, deltaAu, phaseDeg);
-
-  const eclLonDate = eqOfDateToEclLonDeg(eqD.raDeg, eqD.decDeg, timeState.obliquityDeg);
+  const mag = planetVisualMag("Pluto", st.rAu, st.deltaAu, st.phaseDeg);
   const rx = computePlanetRetrogradeState("Pluto", jdTt);
 
   return {
     name: "Pluto",
     entityIndex: ENTITY_SLOTS.PLANET_IDS.Pluto,
     symbol: PLANET_SYMBOLS.Pluto,
-    raDeg: eqD.raDeg,
-    decDeg: eqD.decDeg,
-    j2000Vec,
-    eclLonDeg: eclLonDate,
+    raDeg: st.raDeg,
+    decDeg: st.decDeg,
+    j2000Vec: st.astEqJ2000,
+    eclLonDeg: st.eclLonDeg,
+    eclLatDeg: st.eclLatDeg,
+    distAu: st.deltaAu,
     dLonDegPerDay: rx.dLonDegPerDay,
     isRetrograde: rx.isRetrograde,
     retrogradeFactor: rx.retrogradeFactor,
     altDeg: hz.altDeg,
+    refractedAltDeg: applyAtmosphericRefractionDeg(hz.altDeg),
     azDeg: hz.azDeg,
     u: disc.u,
     v: disc.v,
     r: disc.r,
     mag,
     visible: hz.altDeg >= 0.0,
-    phaseFrac: 0.5 * (1.0 + Math.cos(phaseDeg * DEG2RAD)),
+    phaseFrac: 0.5 * (1.0 + Math.cos(st.phaseDeg * DEG2RAD)),
   };
 }
 
+function moonMeanEclipticCartesianKm(jdTt) {
+  const m = computeMoonGeocentricEcliptic(jdTt);
+  const lam = m.meanEclLonDeg * DEG2RAD;
+  const bet = m.latEclDeg * DEG2RAD;
+  const cb = Math.cos(bet);
+  return [m.distKm * cb * Math.cos(lam), m.distKm * cb * Math.sin(lam), m.distKm * Math.sin(bet)];
+}
+
 /**
- * Compute Mean & True Lunar Nodes (North / Ascending and South / Descending)
- * via Meeus *Astronomical Algorithms* Ch. 47 (2nd ed.).
+ * Compute Mean & True (osculating) Lunar Nodes (North / Ascending and South / Descending).
+ * True Node is derived directly from the instantaneous lunar orbital angular momentum vector
+ * h = r x v via central finite difference (±0.01 day) of the 60-term ELP-2000/82 lunar ephemeris
+ * plus Δψ nutation in longitude (matches NASA JPL DE441 osculating OM to < 0.55').
  */
 export function computeLunarNodes(jdTt) {
   const T = (jdTt - J2000_JD) / 36525.0;
@@ -1361,32 +1799,36 @@ export function computeLunarNodes(jdTt) {
   const T3 = T2 * T;
   const T4 = T2 * T2;
 
-  const meanNorthLonDeg = mod360(
+  const meanEquinoxNorthLonDeg = mod360(
     125.0445479 - 1934.1362891 * T + 0.0020754 * T2 + T3 / 467441.0 - T4 / 60616000.0
   );
+
+  // Instantaneous osculating ascending node from h = r x v (ascending node vector n = k x h = (-hy, hx, 0))
+  const dt = 0.01;
+  const r0 = moonMeanEclipticCartesianKm(jdTt);
+  const rM = moonMeanEclipticCartesianKm(jdTt - dt);
+  const rP = moonMeanEclipticCartesianKm(jdTt + dt);
+  const inv2dt = 0.5 / dt;
+  const vx = (rP[0] - rM[0]) * inv2dt;
+  const vy = (rP[1] - rM[1]) * inv2dt;
+  const vz = (rP[2] - rM[2]) * inv2dt;
+  const hx = r0[1] * vz - r0[2] * vy;
+  const hy = r0[2] * vx - r0[0] * vz;
+
+  const osculatingMeanNorthLonDeg = mod360(Math.atan2(hx, -hy) * RAD2DEG);
+  const nut = computeNutation(jdTt);
+  const meanNorthLonDeg = mod360(meanEquinoxNorthLonDeg + nut.dPsiDeg);
   const meanSouthLonDeg = mod360(meanNorthLonDeg + 180.0);
-
-  // Fundamental lunar/solar arguments (Meeus Ch. 47) for True (osculating) Node
-  const D = mod360(297.8501921 + 445267.1114034 * T - 0.0018819 * T2 + T3 / 545868.0 - T4 / 113065000.0);
-  const M = mod360(357.5291092 + 35999.0502909 * T - 0.0001536 * T2 + T3 / 24490000.0);
-  const Mp = mod360(134.9633964 + 477198.8675055 * T + 0.0087414 * T2 + T3 / 69699.0 - T4 / 14712000.0);
-  const F = mod360(93.2720950 + 483202.0175233 * T - 0.0036539 * T2 - T3 / 3526000.0 + T4 / 863310000.0);
-
-  const dOmegaDeg =
-    -1.4979 * Math.sin(2.0 * (D - F) * DEG2RAD)
-    - 0.1500 * Math.sin(M * DEG2RAD)
-    - 0.1226 * Math.sin(2.0 * D * DEG2RAD)
-    + 0.1176 * Math.sin(2.0 * F * DEG2RAD)
-    - 0.0801 * Math.sin(2.0 * (Mp - F) * DEG2RAD);
-
-  const trueNorthLonDeg = mod360(meanNorthLonDeg + dOmegaDeg);
+  const trueNorthLonDeg = mod360(osculatingMeanNorthLonDeg + nut.dPsiDeg);
   const trueSouthLonDeg = mod360(trueNorthLonDeg + 180.0);
 
   return {
     meanNorthLonDeg,
     meanSouthLonDeg,
+    meanEquinoxNorthLonDeg,
     trueNorthLonDeg,
     trueSouthLonDeg,
+    osculatingMeanNorthLonDeg,
   };
 }
 

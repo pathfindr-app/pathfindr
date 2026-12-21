@@ -1285,9 +1285,16 @@ export function computeCollarTrackingState({
   const normBearingDeg = rawBearing !== null ? (((rawBearing % 360) + 360) % 360) : null;
   const bearingRad = normBearingDeg !== null ? (normBearingDeg * Math.PI) / 180.0 : 0.0;
 
+  // Rotate screen-space pan (safePanX, safePanY) by compass bearing into world-space XY
+  // matching `engine.js` orthoCam basis: right = (cosB, +sinB), up = (-sinB, cosB).
+  const cosB = Math.cos(bearingRad);
+  const sinB = Math.sin(bearingRad);
+  const worldPanX = safePanX * cosB - safePanY * sinB;
+  const worldPanY = safePanX * sinB + safePanY * cosB;
+
   // Disc azimuth convention matches `buildHorizonTicksAndNumerals`:
   // theta = (90 + az) % 360 -> 0° N (+Y), 90° E (-X), 180° S (-Y), 270° W (+X)
-  const panBearingRad = hasPanBearing ? Math.atan2(safePanY, safePanX) : Math.PI * 0.5;
+  const panBearingRad = hasPanBearing ? Math.atan2(worldPanY, worldPanX) : Math.PI * 0.5;
   const panBearingAzDeg = hasPanBearing
     ? round4((((panBearingRad * 180.0) / Math.PI - 90.0) % 360.0 + 360.0) % 360.0)
     : null;

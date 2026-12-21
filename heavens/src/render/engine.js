@@ -606,8 +606,8 @@ export function createHeavensEngine({
           float channelGlow = exp(-0.5 * pow((r - (rInner + 0.0014)) / 0.0038, 2.0)) * 0.44;
 
           float azRad = ang - 0.5 * PI;
-          float tick5  = pow(max(0.0, cos(azRad * 36.0)), 18.0);
-          float tick15 = pow(max(0.0, cos(azRad * 12.0)), 28.0);
+          float tick5  = pow(max(0.0, cos(azRad * 72.0)), 18.0);
+          float tick15 = pow(max(0.0, cos(azRad * 24.0)), 28.0);
           float inMinorBand = smoothstep(rInner - 0.0004, rInner + 0.0002, r)
                             * (1.0 - smoothstep(rInner + 0.0015, rInner + 0.0022, r));
           float inMajorBand = smoothstep(rInner - 0.0005, rInner + 0.0002, r)
@@ -1383,9 +1383,20 @@ export function createHeavensEngine({
 
   const MOBILE_HORIZON_LABEL_PAD_PX = 16;
 
+  function computeNormalStageFraming(aspect, isPortraitMobile) {
+    const discScale = SHEET.discRM / 0.1710;
+    const normalDiscVisualR = (fullScreenFraming
+      ? (aspect >= 1.0 ? 0.218 : 0.189)
+      : (isPortraitMobile ? 0.1835 : 0.224)) * discScale;
+    const normalBottomBreathY = (fullScreenFraming
+      ? (aspect >= 1.0 ? -0.008 : 0.0)
+      : (isPortraitMobile ? 0.004 : -0.004)) * discScale;
+    return { normalDiscVisualR, normalBottomBreathY };
+  }
+
   function computeRestingMobileStageMetrics(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY) {
-    const normalHalfW = normalDiscVisualR;
-    const normalHalfH = normalHalfW / aspect;
+    const normalHalfW = aspect >= 1.0 ? normalDiscVisualR * aspect : normalDiscVisualR;
+    const normalHalfH = aspect >= 1.0 ? normalDiscVisualR : normalHalfW / aspect;
     const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
     const normalOuterR = (SHEET.discOuterRimRM / (2.0 * normalHalfW)) * viewportW;
     const normalBottomY = normalCenterY + normalOuterR;
@@ -1451,23 +1462,20 @@ export function createHeavensEngine({
       // Full-Screen / Explorer Open Sky Circle Stage: generous circular hemisphere filling viewport
       // cleanly with crisp clearance for top bar, target banner, bottom timeline, or Mobile Sheet!
       const discScale = SHEET.discRM / 0.1710;
-      const discVisualR = (guidedTourFraming
-        ? (aspect >= 1.0 ? 0.236 : Math.max(0.218, 0.308 * aspect))
+      const normalStage = computeNormalStageFraming(aspect, isPortraitMobile);
+      const discVisualR = guidedTourFraming
+        ? (aspect >= 1.0 ? 0.236 : Math.max(0.218, 0.308 * aspect)) * discScale
         : (mobileSheetFraming && isPortraitMobile
-            ? (mobileSheetCompact ? 0.206 : Math.max(0.232, 0.505 * aspect))
-            : (fullScreenFraming
-                ? (aspect >= 1.0 ? 0.218 : 0.189)
-                : (isPortraitMobile ? 0.1835 : 0.224)))) * discScale;
+            ? (mobileSheetCompact ? 0.206 : Math.max(0.232, 0.505 * aspect)) * discScale
+            : normalStage.normalDiscVisualR);
       baseCenterX = SHEET.discCxM;
       // Mobile Sheet smoothly frames 100% of the sky disc in the upper unobstructed viewport above the sheet!
       // Desktop Guided Mode uses side wings, freeing the full vertical center for an enlarged unclipped instrument!
-      let bottomBreathY = (guidedTourFraming
-        ? (aspect >= 1.0 ? 0.011 : (aspect < 0.62 ? -0.106 : -0.072))
+      let bottomBreathY = guidedTourFraming
+        ? (aspect >= 1.0 ? 0.011 : (aspect < 0.62 ? -0.106 : -0.072)) * discScale
         : (mobileSheetFraming && isPortraitMobile
-            ? (mobileSheetCompact ? -0.118 : Math.min(-0.150, -0.206 + Math.max(0, aspect - 0.47) * 0.38))
-            : (fullScreenFraming
-                ? (aspect >= 1.0 ? -0.008 : 0.0)
-                : (isPortraitMobile ? 0.004 : -0.004)))) * discScale;
+            ? (mobileSheetCompact ? -0.118 : Math.min(-0.150, -0.206 + Math.max(0, aspect - 0.47) * 0.38)) * discScale
+            : normalStage.normalBottomBreathY);
 
       const dynMobile = computeDynamicMobileStageFrustum(viewportW, viewportH, aspect, discVisualR, bottomBreathY);
       if (dynMobile) {
@@ -2576,14 +2584,8 @@ export function createHeavensEngine({
     const w = rect.width || window.innerWidth || 390;
     const h = rect.height || window.innerHeight || 844;
     const aspect = Math.max(0.2, w / Math.max(1, h));
-    const discScale = SHEET.discRM / 0.1710;
     const isPortraitMobile = w < h && w <= 1039;
-    const normalDiscVisualR = (
-      fullScreenFraming
-        ? (aspect >= 1.0 ? 0.212 : Math.max(0.196, 0.452 * aspect))
-        : (aspect >= 1.0 ? 0.216 : Math.max(0.198, 0.455 * aspect))
-    ) * discScale;
-    const normalBottomBreathY = isPortraitMobile ? 0.0 : (fullScreenFraming ? -0.008 : 0.0);
+    const { normalDiscVisualR, normalBottomBreathY } = computeNormalStageFraming(aspect, isPortraitMobile);
     const rest = computeRestingMobileStageMetrics(w, h, aspect, normalDiscVisualR, normalBottomBreathY);
     return {
       viewportW: w,

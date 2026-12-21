@@ -40,11 +40,6 @@ import {
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
 
-function mod360(deg) {
-  const r = deg % 360.0;
-  return r < 0.0 ? r + 360.0 : r;
-}
-
 export const ZODIAC_SIGNS = Object.freeze([
   Object.freeze({ index: 0,  name: "Aries",       glyph: "\u2648", iauCode: "Ari", element: "Fire",  modality: "Cardinal", startDeg: 0 }),
   Object.freeze({ index: 1,  name: "Taurus",      glyph: "\u2649", iauCode: "Tau", element: "Earth", modality: "Fixed",    startDeg: 30 }),
@@ -235,47 +230,53 @@ export function eclipticLonToZodiac(eclLonDeg, catalogs = null, opts = {}) {
  * polar singularities (`|lat| >= 89.99°`) and polar circles (`|lat| > 90° - obliquity`).
  */
 export function computeAscendantAndMc(lstDeg, latDeg, obliquityDeg) {
-  const polarSingular = Math.abs(latDeg) >= 89.99;
-  const latSafe = polarSingular ? Math.sign(latDeg || 1) * 89.95 : latDeg;
-  const polarLatitude = Math.abs(latSafe) > 90.0 - obliquityDeg;
+  const lst = toFiniteNumberOrNull(lstDeg);
+  const lat = toFiniteNumberOrNull(latDeg);
+  const obl = toFiniteNumberOrNull(obliquityDeg);
+  if (lst === null || lat === null || obl === null) return null;
+  if (Math.abs(lat) > 90.0 || obl <= 0.0 || obl >= 90.0) return null;
 
-  const theta = lstDeg * DEG2RAD;
+  const polarSingular = Math.abs(lat) >= 89.99;
+  const latSafe = polarSingular ? Math.sign(lat || 1) * 89.95 : lat;
+  const polarLatitude = Math.abs(latSafe) > 90.0 - obl;
+
+  const theta = lst * DEG2RAD;
   const phi = latSafe * DEG2RAD;
-  const eps = obliquityDeg * DEG2RAD;
+  const eps = obl * DEG2RAD;
   const cosEps = Math.cos(eps);
   const sinEps = Math.sin(eps);
 
   // Midheaven (MC): ecliptic intersection with upper local meridian (RA = LST)
-  let mcLon = mod360(Math.atan2(Math.sin(theta), Math.cos(theta) * cosEps) * RAD2DEG);
+  const mcLon = strictMod360(Math.atan2(Math.sin(theta), Math.cos(theta) * cosEps) * RAD2DEG);
 
   // Analytical Ascendant candidate (polar-safe, no tan(±90°) overflow) + 180° opposite candidate
   const cosPhi = Math.cos(phi);
   const sinPhi = Math.sin(phi);
-  const rawAsc = mod360(
-    Math.atan2(
-      Math.cos(theta) * cosPhi,
-      -(Math.sin(theta) * cosPhi * cosEps + sinPhi * sinEps)
-    ) * RAD2DEG
-  );
+  const ascNum = Math.cos(theta) * cosPhi;
+  const ascDen = -(Math.sin(theta) * cosPhi * cosEps + sinPhi * sinEps);
+  const eclipticHorizonTangent = Math.hypot(ascNum, ascDen) < 1e-12;
+  const rawAsc = eclipticHorizonTangent
+    ? strictMod360(mcLon + 90.0)
+    : strictMod360(Math.atan2(ascNum, ascDen) * RAD2DEG);
 
   function eclToAz(lamDeg) {
     const lam = lamDeg * DEG2RAD;
-    const ra = mod360(Math.atan2(Math.sin(lam) * cosEps, Math.cos(lam)) * RAD2DEG);
+    const ra = strictMod360(Math.atan2(Math.sin(lam) * cosEps, Math.cos(lam)) * RAD2DEG);
     const dec = Math.asin(Math.max(-1, Math.min(1, sinEps * Math.sin(lam)))) * RAD2DEG;
-    return raDecToAltAz(ra, dec, lstDeg, latSafe);
+    return raDecToAltAz(ra, dec, lst, latSafe);
   }
 
   const candA = rawAsc;
-  const candB = mod360(rawAsc + 180.0);
+  const candB = strictMod360(rawAsc + 180.0);
   const hzA = eclToAz(candA);
   const hzB = eclToAz(candB);
 
   // True Ascendant rises in the East (azimuth between 0° and 180°, closest to 90°)
   const eastScoreA = Math.sin(hzA.azDeg * DEG2RAD);
   const eastScoreB = Math.sin(hzB.azDeg * DEG2RAD);
-  const ascLon = eastScoreA >= eastScoreB ? candA : candB;
+  const ascLon = eclipticHorizonTangent ? candA : (eastScoreA >= eastScoreB ? candA : candB);
 
-  const icLon = mod360(mcLon + 180.0);
+  const icLon = strictMod360(mcLon + 180.0);
   const mcAltDeg = eclToAz(mcLon).altDeg;
   const icAltDeg = eclToAz(icLon).altDeg;
   const mcBelowHorizon = mcAltDeg < 0.0;
@@ -283,13 +284,14 @@ export function computeAscendantAndMc(lstDeg, latDeg, obliquityDeg) {
   return {
     ascendantLonDeg: ascLon,
     mcLonDeg: mcLon,
-    descendantLonDeg: mod360(ascLon + 180.0),
+    descendantLonDeg: strictMod360(ascLon + 180.0),
     icLonDeg: icLon,
     mcAltDeg,
     icAltDeg,
     polarLatitude,
     polarSingular,
     mcBelowHorizon,
+    eclipticHorizonTangent,
   };
 }
 
@@ -316,7 +318,10 @@ const MAJOR_ASPECTS = Object.freeze(
 );
 
 function shortestArcDeg(a, b) {
-  let d = Math.abs(mod360(a) - mod360(b));
+  const ma = strictMod360(a);
+  const mb = strictMod360(b);
+  if (ma === null || mb === null) return null;
+  let d = Math.abs(ma - mb);
   if (d > 180.0) d = 360.0 - d;
   return d;
 }
@@ -343,9 +348,10 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
   const bodies = [...baseBodies, plutoBody];
 
   const nodes = computeLunarNodes(timeState.jdTt);
-  const nodesPrev = computeLunarNodes(timeState.jdTt - 0.5);
-  const nodesNext = computeLunarNodes(timeState.jdTt + 0.5);
-  const nodeDlon = ((nodesNext.trueNorthLonDeg - nodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0;
+  const nodeDt = 0.05;
+  const nodesPrev = computeLunarNodes(timeState.jdTt - nodeDt);
+  const nodesNext = computeLunarNodes(timeState.jdTt + nodeDt);
+  const nodeDlon = (((nodesNext.trueNorthLonDeg - nodesPrev.trueNorthLonDeg + 540.0) % 360.0) - 180.0) / (2.0 * nodeDt);
   const trueNodeIsRx = nodeDlon < 0.0;
 
   const sunBody = bodies.find((b) => b.name === "Sun");
@@ -362,31 +368,66 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
   let descendantSign = null;
   let mcSign = null;
   let icSign = null;
+  let angleMeta = null;
   let wholeSignHouse = () => null;
 
   if (!timeUnknown) {
-    const { ascendantLonDeg, mcLonDeg, descendantLonDeg, icLonDeg } = computeAscendantAndMc(
+    const angles = computeAscendantAndMc(
       timeState.lstDeg,
       latDeg,
       timeState.obliquityDeg
     );
-    const ascVec = eclVecAt(ascendantLonDeg);
-    const dscVec = eclVecAt(descendantLonDeg);
-    const mcVec = eclVecAt(mcLonDeg);
-    const icVec = eclVecAt(icLonDeg);
+    if (angles) {
+      const {
+        ascendantLonDeg,
+        mcLonDeg,
+        descendantLonDeg,
+        icLonDeg,
+        mcAltDeg,
+        icAltDeg,
+        polarLatitude,
+        polarSingular,
+        mcBelowHorizon,
+        eclipticHorizonTangent,
+      } = angles;
+      angleMeta = {
+        polarLatitude,
+        polarSingular,
+        mcBelowHorizon,
+        mcAltDeg,
+        icAltDeg,
+        eclipticHorizonTangent,
+      };
+      const ascVec = eclVecAt(ascendantLonDeg);
+      const dscVec = eclVecAt(descendantLonDeg);
+      const mcVec = eclVecAt(mcLonDeg);
+      const icVec = eclVecAt(icLonDeg);
 
-    const risingBase = eclipticLonToZodiac(ascendantLonDeg, catalogs, { j2000Vec: ascVec });
-    wholeSignHouse = (signIdx) => ((signIdx - risingBase.index + 12) % 12) + 1;
-    risingSign = { ...risingBase, j2000Vec: ascVec, house: 1 };
-    descendantSign = {
-      ...eclipticLonToZodiac(descendantLonDeg, catalogs, { j2000Vec: dscVec }),
-      j2000Vec: dscVec,
-      house: 7,
-    };
-    const mcBase = eclipticLonToZodiac(mcLonDeg, catalogs, { j2000Vec: mcVec });
-    const icBase = eclipticLonToZodiac(icLonDeg, catalogs, { j2000Vec: icVec });
-    mcSign = { ...mcBase, j2000Vec: mcVec, house: wholeSignHouse(mcBase.index) };
-    icSign = { ...icBase, j2000Vec: icVec, house: wholeSignHouse(icBase.index) };
+      const risingBase = eclipticLonToZodiac(ascendantLonDeg, catalogs, { j2000Vec: ascVec });
+      wholeSignHouse = (signIdx) => ((signIdx - risingBase.index + 12) % 12) + 1;
+      risingSign = { ...risingBase, j2000Vec: ascVec, house: 1 };
+      descendantSign = {
+        ...eclipticLonToZodiac(descendantLonDeg, catalogs, { j2000Vec: dscVec }),
+        j2000Vec: dscVec,
+        house: 7,
+      };
+      const mcBase = eclipticLonToZodiac(mcLonDeg, catalogs, { j2000Vec: mcVec });
+      const icBase = eclipticLonToZodiac(icLonDeg, catalogs, { j2000Vec: icVec });
+      mcSign = {
+        ...mcBase,
+        j2000Vec: mcVec,
+        house: wholeSignHouse(mcBase.index),
+        belowHorizon: mcBelowHorizon,
+        altDeg: mcAltDeg,
+      };
+      icSign = {
+        ...icBase,
+        j2000Vec: icVec,
+        house: wholeSignHouse(icBase.index),
+        belowHorizon: icAltDeg < 0.0,
+        altDeg: icAltDeg,
+      };
+    }
   }
 
   const tagSignWithHouse = (z, j2000Vec = null) => (
@@ -419,6 +460,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     ),
     nodeEntityIndex: ENTITY_SLOTS.NORTH_NODE,
     symbol: "\u260A",
+    isRetrograde: trueNodeIsRx,
   };
   const southNodeSign = {
     ...tagSignWithHouse(
@@ -427,6 +469,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     ),
     nodeEntityIndex: ENTITY_SLOTS.SOUTH_NODE,
     symbol: "\u260B",
+    isRetrograde: trueNodeIsRx,
   };
   const meanNorthNodeSign = {
     ...tagSignWithHouse(
@@ -435,6 +478,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     ),
     nodeEntityIndex: ENTITY_SLOTS.NORTH_NODE,
     symbol: "\u260A",
+    isRetrograde: true,
   };
 
   const placements = bodies.map((b) => {
@@ -543,6 +587,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
       name: p.name,
       symbol: p.symbol,
       sign: p.sign,
+      degFormatted: p.degFormatted,
       lon: p.eclLonDeg,
       entityIndex: p.entityIndex,
       conEntityIndex: p.constellationEntityIndex,
@@ -552,6 +597,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           name: "Ascendant",
           symbol: "ASC",
           sign: risingSign.name,
+          degFormatted: risingSign.degFormatted,
           lon: risingSign.eclLonDeg,
           entityIndex: null,
           conEntityIndex: risingSign.entityIndex,
@@ -562,6 +608,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
           name: "Midheaven",
           symbol: "MC",
           sign: mcSign.name,
+          degFormatted: mcSign.degFormatted,
           lon: mcSign.eclLonDeg,
           entityIndex: null,
           conEntityIndex: mcSign.entityIndex,
@@ -576,16 +623,28 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
       const b = aspectPoints[j];
       if (toFiniteNumberOrNull(a.lon) === null || toFiniteNumberOrNull(b.lon) === null) continue;
       const sep = shortestArcDeg(a.lon, b.lon);
+      if (sep === null) continue;
       for (const asp of MAJOR_ASPECTS) {
         const orb = Math.abs(sep - asp.angle);
         if (orb <= asp.orb) {
           natalAspects.push({
+            kind: "natal_aspect",
             bodyA: a.name,
             bodyB: b.name,
             symbolA: a.symbol,
             symbolB: b.symbol,
             signA: a.sign,
             signB: b.sign,
+            lonADeg: a.lon,
+            lonBDeg: b.lon,
+            transitBodyName: a.name,
+            natalBodyName: b.name,
+            transitLonDeg: a.lon,
+            natalLonDeg: b.lon,
+            transitSign: a.sign,
+            natalSign: b.sign,
+            transitDegFormatted: a.degFormatted,
+            natalDegFormatted: b.degFormatted,
             entityIndexA: a.entityIndex,
             entityIndexB: b.entityIndex,
             conEntityIndexA: a.conEntityIndex,
@@ -638,6 +697,7 @@ export function computeBirthChart(profile = DEFAULT_BIRTH_PROFILE, catalogs = nu
     descendantSign,
     mcSign,
     icSign,
+    angleMeta,
     northNodeSign,
     southNodeSign,
     meanNorthNodeSign,
@@ -680,7 +740,7 @@ function bisectStationJd(planetName, jdA, jdB, wasRx) {
  *   - Optional Natal Zodiac Sun/Planet sign highlights
  */
 export function scanOutlookAlerts(startJdUtc, rangeDays = 7, catalogs = null, natalChart = null) {
-  const tracked = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"];
+  const tracked = ["Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
   const startJdTt = startJdUtc + computeDeltaTSec(startJdUtc) / 86400.0;
   const alerts = [];
 
@@ -954,6 +1014,18 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
       weight: 1.30,
     });
   }
+  if (!timeUnknown && natalChart.descendantSign && toFiniteNumberOrNull(natalChart.descendantSign.eclLonDeg) !== null) {
+    natalTargets.push({
+      label: "Natal Descendant",
+      bodyName: "Descendant",
+      lon: natalChart.descendantSign.eclLonDeg,
+      sign: natalChart.descendantSign.name,
+      degFormatted: natalChart.descendantSign.degFormatted,
+      house: 7,
+      conEntityId: natalChart.descendantSign.entityIndex,
+      weight: 1.05,
+    });
+  }
   if (!timeUnknown && natalChart.mcSign && toFiniteNumberOrNull(natalChart.mcSign.eclLonDeg) !== null) {
     natalTargets.push({
       label: "Natal Midheaven",
@@ -963,7 +1035,43 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
       degFormatted: natalChart.mcSign.degFormatted,
       house: natalChart.mcSign.house ?? wholeSignHouse(natalChart.mcSign.index),
       conEntityId: natalChart.mcSign.entityIndex,
-      weight: 1.05,
+      weight: 1.15,
+    });
+  }
+  if (!timeUnknown && natalChart.icSign && toFiniteNumberOrNull(natalChart.icSign.eclLonDeg) !== null) {
+    natalTargets.push({
+      label: "Natal IC",
+      bodyName: "IC",
+      lon: natalChart.icSign.eclLonDeg,
+      sign: natalChart.icSign.name,
+      degFormatted: natalChart.icSign.degFormatted,
+      house: natalChart.icSign.house ?? wholeSignHouse(natalChart.icSign.index),
+      conEntityId: natalChart.icSign.entityIndex,
+      weight: 1.0,
+    });
+  }
+  if (natalChart.northNodeSign && toFiniteNumberOrNull(natalChart.northNodeSign.eclLonDeg) !== null) {
+    natalTargets.push({
+      label: "Natal North Node",
+      bodyName: "North Node",
+      lon: natalChart.northNodeSign.eclLonDeg,
+      sign: natalChart.northNodeSign.name,
+      degFormatted: natalChart.northNodeSign.degFormatted,
+      house: timeUnknown ? null : (natalChart.northNodeSign.house ?? wholeSignHouse(natalChart.northNodeSign.index)),
+      conEntityId: natalChart.northNodeSign.entityIndex,
+      weight: 0.90,
+    });
+  }
+  if (natalChart.southNodeSign && toFiniteNumberOrNull(natalChart.southNodeSign.eclLonDeg) !== null) {
+    natalTargets.push({
+      label: "Natal South Node",
+      bodyName: "South Node",
+      lon: natalChart.southNodeSign.eclLonDeg,
+      sign: natalChart.southNodeSign.name,
+      degFormatted: natalChart.southNodeSign.degFormatted,
+      house: timeUnknown ? null : (natalChart.southNodeSign.house ?? wholeSignHouse(natalChart.southNodeSign.index)),
+      conEntityId: natalChart.southNodeSign.entityIndex,
+      weight: 0.85,
     });
   }
 
@@ -1015,7 +1123,7 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
     if (isBirthEpoch || bigThreeSigns.has(z.name)) {
       hits.push({
         kind: "natal_retrograde",
-        score: isBirthEpoch ? 92 : 100,
+        score: isBirthEpoch ? 50 : 56,
         orbDeg: 0,
         aspectName: "Retrograde",
         aspectSymbol: "\u211E",
@@ -1066,13 +1174,15 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
         if (seenBirthPairs.has(pairKey)) continue;
       }
       const sep = shortestArcDeg(tb.eclLonDeg, nt.lon);
+      if (sep === null) continue;
       for (const asp of MAJOR_ASPECTS) {
         const orb = Math.abs(sep - asp.angle);
         if (orb <= asp.orb) {
           if (isBirthEpoch) {
             seenBirthPairs.add([tb.name, targetBodyName].sort().join("|"));
           }
-          const score = (asp.orb - orb) * 14.0 * nt.weight + (asp.angle === 0 ? 12 : 0) + (tb.isRetrograde ? 6 : 0);
+          const tightBonus = orb <= 1.5 ? 24 : (orb <= 4.0 ? 12 : 0);
+          const score = (asp.orb - orb) * 14.0 * nt.weight + tightBonus + (asp.angle === 0 ? 12 : 0) + (tb.isRetrograde ? 6 : 0);
           hits.push({
             kind: "aspect",
             score,
@@ -1114,7 +1224,19 @@ export function computeDailyNatalBrief(skyState, natalChart, catalogs = null) {
   }
 
   hits.sort((a, b) => b.score - a.score);
-  const top = hits.slice(0, 6);
+  // Keep tight (< 4°) geometric transits ahead of sign-wide natal_retrograde cards,
+  // while ensuring up to 1 active Big-Three retrograde highlight still surfaces in top 6!
+  const aspectHits = hits.filter((h) => h.kind !== "natal_retrograde");
+  const rxHits = hits.filter((h) => h.kind === "natal_retrograde");
+  let top = hits.slice(0, 6);
+  if (rxHits.length > 0 && !top.some((h) => h.kind === "natal_retrograde")) {
+    const tightAspects = aspectHits.filter((h) => h.orbDeg <= 4.0);
+    if (tightAspects.length < 6) {
+      top = [...aspectHits.slice(0, 5), rxHits[0]];
+    } else {
+      top = [...tightAspects.slice(0, 5), rxHits[0]];
+    }
+  }
 
   const activeEntityIds = [];
   for (const h of top.slice(0, 3)) {
