@@ -800,11 +800,33 @@ async function processCustomTeeOrder(orderPayload, options = {}) {
     return errRes;
   }
 
-  // 3. Map garment colorway & size
+  // 3. Map garment colorway & size + celestial styling metadata
   const garment = normalizeGarmentSelection(orderPayload);
   const priceCents = garment.size === '2XL' || garment.size === '3XL' || garment.size === '4XL'
     ? XXL_RETAIL_CENTS
     : DEFAULT_RETAIL_CENTS;
+  const firstItemMeta = Array.isArray(orderPayload?.line_items) ? (orderPayload.line_items[0]?.metadata || {}) : {};
+  const rawSkyMode = String(options.skyMode || orderPayload?.design?.skyMode || firstItemMeta.skyMode || firstItemMeta.sky_mode || orderPayload?.skyMode || 'birth').trim().toLowerCase();
+  const skyMode = rawSkyMode === 'tonight' ? 'tonight' : 'birth';
+  const skyVeil = CatalogSSOT.normalizeSkyVeil(
+    options.skyVeil || orderPayload?.design?.skyVeil || firstItemMeta.skyVeil || firstItemMeta.sky_veil || orderPayload?.skyVeil,
+    CatalogSSOT.DEFAULT_SKY_VEIL
+  );
+  const preset = CatalogSSOT.normalizePlateTheme(
+    options.preset || orderPayload?.design?.preset || firstItemMeta.preset || firstItemMeta.plate_preset || orderPayload?.preset,
+    CatalogSSOT.DEFAULT_PLATE_THEME
+  );
+  const pattern = CatalogSSOT.normalizeArtworkPattern(
+    options.pattern || orderPayload?.design?.pattern || firstItemMeta.pattern || orderPayload?.pattern,
+    'magic-square'
+  );
+  const rawFocused = options.focusedConstellations || orderPayload?.design?.focusedConstellations || firstItemMeta.focusedConstellations || firstItemMeta.focused_constellations || orderPayload?.focusedConstellations;
+  const focusedConstellations = CatalogSSOT.normalizeFocusedConstellations(
+    typeof rawFocused === 'string' ? rawFocused.split(',').map((s) => s.trim()).filter(Boolean) : rawFocused
+  );
+  const requestedFrontPlacement = (options.frontPlacement || orderPayload?.design?.frontPlacement) === 'full_canvas' ? 'full_canvas' : 'left_chest';
+  const requestedBackPlacement = (options.backPlacement || orderPayload?.design?.backPlacement) === 'full_canvas' ? 'full_canvas' : 'shoulder_globe';
+  const backComposition = String(options.backComposition || orderPayload?.design?.backComposition || 'shoulder_globe_ephemeris');
 
   // 4. Render unique 300 DPI Front & Back PNGs
   const orderOutDir = outDir || path.resolve(process.cwd(), 'output/printify-orders', orderKey);
@@ -814,6 +836,14 @@ async function processCustomTeeOrder(orderPayload, options = {}) {
     color: garment.colorId,
     ink: garment.ink,
     templateId,
+    skyMode,
+    skyVeil,
+    preset,
+    pattern,
+    focusedConstellations,
+    frontPlacement: requestedFrontPlacement,
+    backPlacement: requestedBackPlacement,
+    backComposition,
     outDir: orderOutDir,
   });
 
@@ -851,6 +881,8 @@ async function processCustomTeeOrder(orderPayload, options = {}) {
   // 7. Create custom Printify product draft (Blueprint 706, Monster Digital 29)
   const productTitle = `Heavens Birth-Sky Tee · ${renderResult.birthChart.sunSign} · ${parsed.dateStr} · ${orderKey}`;
   const productDescription = `Custom Birth Sky: ${renderResult.birthChart.summaryText}. Location: ${parsed.label}. Color: ${garment.colorName}, Size: ${garment.size}.`;
+  const effectiveFrontPlacement = hasFrontFullCanvas ? 'full_canvas' : requestedFrontPlacement;
+  const effectiveBackPlacement = hasBackFullCanvas ? 'full_canvas' : requestedBackPlacement;
   const productPayload = buildPrintifyCustomProductPayload({
     title: productTitle,
     description: productDescription,
@@ -858,8 +890,8 @@ async function processCustomTeeOrder(orderPayload, options = {}) {
     priceCents,
     frontImageId: frontUpload.id,
     backImageId: backUpload.id,
-    frontPlacement: hasFrontFullCanvas ? 'full_canvas' : 'left_chest',
-    backPlacement: hasBackFullCanvas ? 'full_canvas' : 'shoulder_globe',
+    frontPlacement: effectiveFrontPlacement,
+    backPlacement: effectiveBackPlacement,
     frontPlaceholder: variantSpec.frontPlaceholder,
     backPlaceholder: variantSpec.backPlaceholder,
   });

@@ -95,8 +95,14 @@ function assertZeroOffPlatformUrls(copyFields = {}) {
     'frontLockup',
     'label',
     'description',
+    'customText',
+    'dedication',
+    'personalizationNote',
   ]) {
     checkField(key, copyFields[key]);
+  }
+  if (Array.isArray(copyFields.focusedConstellations)) {
+    copyFields.focusedConstellations.forEach((item, idx) => checkField(`focusedConstellations[${idx}]`, item));
   }
   if (violations.length) {
     const err = new Error(`TikTok Shop US guardrail blocked off-platform URL in printed artwork metadata: ${violations.join('; ')}`);
@@ -219,7 +225,193 @@ function extractAddressTo(order = {}) {
   return null;
 }
 
-function buildProdigiPayloadForRoutedOrder(order, spec, artworkUrl, channel) {
+function extractCelestialRenderSpec(order = {}, options = {}, productKind = null) {
+  const firstItemMeta = Array.isArray(order.line_items) ? (order.line_items[0]?.metadata || {}) : {};
+  const design = order.design || {};
+  const renderOpts = options.renderOptions || {};
+  const orderMeta = order.metadata || {};
+
+  const pick = (...keys) => {
+    for (const src of [renderOpts, design, firstItemMeta, orderMeta, order]) {
+      if (!src || typeof src !== 'object') continue;
+      for (const k of keys) {
+        if (src[k] !== undefined && src[k] !== null && src[k] !== '') return src[k];
+      }
+    }
+    return undefined;
+  };
+
+  const rawSkyMode = String(pick('skyMode', 'sky_mode') || 'birth').trim().toLowerCase();
+  const skyMode = rawSkyMode === 'tonight' ? 'tonight' : 'birth';
+  const skyVeil = CatalogSSOT.normalizeSkyVeil(pick('skyVeil', 'sky_veil'), CatalogSSOT.DEFAULT_SKY_VEIL);
+  const preset = CatalogSSOT.normalizePlateTheme(pick('preset', 'plate_preset', 'platePreset'), CatalogSSOT.DEFAULT_PLATE_THEME);
+  const defaultPattern = productKind === 'heavens_tee'
+    ? 'magic-square'
+    : productKind === 'heavens_tarot'
+      ? 'tarot-arcana'
+      : CatalogSSOT.DEFAULT_ARTWORK_PATTERN;
+  const pattern = CatalogSSOT.normalizeArtworkPattern(pick('pattern', 'artworkPattern'), defaultPattern);
+
+  const rawFocused = pick('focusedConstellations', 'focused_constellations');
+  const focusedList = typeof rawFocused === 'string'
+    ? rawFocused.split(',').map((s) => s.trim()).filter(Boolean)
+    : rawFocused;
+  const focusedConstellations = CatalogSSOT.normalizeFocusedConstellations(focusedList);
+
+  const spec = {
+    skyMode,
+    skyVeil,
+    preset,
+    pattern,
+    focusedConstellations,
+  };
+
+  if (productKind === 'heavens_tee') {
+    const frontPlacement = String(pick('frontPlacement', 'front_placement') || 'left_chest').trim().toLowerCase() === 'full_canvas'
+      ? 'full_canvas'
+      : 'left_chest';
+    const backPlacement = String(pick('backPlacement', 'back_placement') || 'shoulder_globe').trim().toLowerCase() === 'full_canvas'
+      ? 'full_canvas'
+      : 'shoulder_globe';
+    const backComposition = String(pick('backComposition', 'back_composition') || 'shoulder_globe_ephemeris').trim();
+    spec.teePlacement = {
+      frontPlacement,
+      backPlacement,
+      frontLockup: '4×4 Arcane Magic Square',
+      backComposition,
+      frontDimensionsIn: { ...Printify.PRINTIFY_FRONT_LEFT_CHEST_IN },
+      backDimensionsIn: { ...Printify.PRINTIFY_BACK_GLOBE_IN },
+      placements: Printify.computePrintifyTeePlacements({ frontPlacement, backPlacement }),
+    };
+  }
+
+  return spec;
+}
+
+function buildTikTokShopCatalog() {
+  const cc1717 = CatalogSSOT.HEAVENS_TEE_BLANKS['CC-1717'];
+  const teePlacements = Printify.computePrintifyTeePlacements({
+    frontPlacement: 'left_chest',
+    backPlacement: 'shoulder_globe',
+  });
+
+  const tarotEditions = Object.fromEntries(
+    Object.entries(CatalogSSOT.HEAVENS_TAROT_EDITIONS)
+      .filter(([, ed]) => ed.tiktokEligible)
+      .map(([id, ed]) => [
+        id,
+        {
+          id: ed.id,
+          label: sanitizeTikTokCopy(ed.label),
+          shortLabel: sanitizeTikTokCopy(ed.shortLabel),
+          sku: ed.sku,
+          supplierSku: ed.supplierSku,
+          retailCents: ed.retailCents,
+          usShippingCents: ed.usShippingCents,
+          dimensionsIn: { widthIn: ed.widthIn, heightIn: ed.heightIn },
+          dimensionsPx: { widthPx: ed.widthPx, heightPx: ed.heightPx, dpi: ed.dpi },
+          cardCount: ed.cardCount,
+          finishSpec: sanitizeTikTokCopy(ed.finishSpec),
+          handlingTimeDays: 5,
+        },
+      ])
+  );
+
+  const posterSizes = Object.fromEntries(
+    Object.entries(CatalogSSOT.HEAVENS_POSTER_SIZES)
+      .filter(([, sz]) => sz.tiktokEligible)
+      .map(([id, sz]) => [
+        id,
+        {
+          id: sz.id,
+          label: sanitizeTikTokCopy(sz.label),
+          shortLabel: sanitizeTikTokCopy(sz.shortLabel),
+          dimensionsIn: { widthIn: sz.widthIn, heightIn: sz.heightIn },
+          dimensionsPx: { widthPx: sz.widthPx, heightPx: sz.heightPx, dpi: 300 },
+          frameColors: [...sz.frameColors],
+          finishes: {
+            fineArt: { sku: sz.skus.fineArt, retailCents: sz.fineArt },
+            cotton: { sku: sz.skus.cotton, retailCents: sz.cotton },
+            framed: { sku: sz.skus.framed, retailCents: sz.framed },
+          },
+          handlingTimeDays: 5,
+        },
+      ])
+  );
+
+  return {
+    channel: 'tiktok_shop',
+    region: 'US',
+    catalogVersion: CatalogSSOT.CATALOG_VERSION,
+    currency: 'USD',
+    madeToOrder: true,
+    handlingTimeDays: 5,
+    handlingSlaLabel: 'Made-to-order in 3–5 business days',
+    zeroOffPlatformUrls: true,
+    personalizationSpec: {
+      required: true,
+      maxLength: 240,
+      prompt: 'Enter Birth Date, Birth Time (optional), and Birth City/State (e.g. June 20 1991, 8:30am, Winchester VA).',
+      supportedSkyModes: ['birth', 'tonight'],
+      defaultSkyMode: 'birth',
+      supportedSkyVeils: [...CatalogSSOT.SKY_VEIL_IDS],
+      defaultSkyVeil: CatalogSSOT.DEFAULT_SKY_VEIL,
+      supportedPlateThemes: [...CatalogSSOT.PLATE_THEME_IDS],
+      defaultPlateTheme: CatalogSSOT.DEFAULT_PLATE_THEME,
+      supportedPatterns: [...CatalogSSOT.ARTWORK_PATTERN_IDS],
+      maxFocusedConstellations: CatalogSSOT.MAX_FOCUSED_CONSTELLATIONS,
+    },
+    products: {
+      heavens_tee: {
+        productKind: 'heavens_tee',
+        supplier: 'printify',
+        storeId: CatalogSSOT.PRINTIFY_STORE_ID,
+        blueprintId: cc1717.blueprintId,
+        printProviderId: cc1717.printProviderId,
+        blankId: cc1717.id,
+        blankName: sanitizeTikTokCopy(cc1717.name),
+        spec: sanitizeTikTokCopy(cc1717.spec),
+        skuPrefix: cc1717.skuPrefix,
+        customSkuPrefix: cc1717.customSkuPrefix,
+        retailCents: cc1717.retailCents,
+        xxlSurcharge: cc1717.xxlSurcharge,
+        usShippingCents: cc1717.usShippingCents,
+        sizes: [...CatalogSSOT.HEAVENS_TEE.sizes],
+        colorways: [...cc1717.colorways],
+        handlingTimeDays: 5,
+        printSpec: {
+          frontPlacement: 'left_chest',
+          frontLockup: '4×4 Arcane Magic Square',
+          frontDimensionsIn: { ...Printify.PRINTIFY_FRONT_LEFT_CHEST_IN },
+          backPlacement: 'shoulder_globe',
+          backComposition: 'shoulder_globe_ephemeris',
+          backDimensionsIn: { ...Printify.PRINTIFY_BACK_GLOBE_IN },
+          placements: teePlacements,
+          dpi: 300,
+        },
+      },
+      heavens_tarot: {
+        productKind: 'heavens_tarot',
+        supplier: 'qpmn',
+        storeId: CatalogSSOT.QPMN_STORE_ID,
+        storeSlug: CatalogSSOT.QPMN_STORE_SLUG,
+        defaultEdition: CatalogSSOT.HEAVENS_TAROT.defaultEdition,
+        handlingTimeDays: 5,
+        editions: tarotEditions,
+      },
+      heavens_poster: {
+        productKind: 'heavens_poster',
+        supplier: 'prodigi',
+        defaultSize: CatalogSSOT.HEAVENS_POSTER.defaultSize,
+        goldFoilEnabled: CatalogSSOT.HEAVENS_POSTER.goldFoilEnabled,
+        handlingTimeDays: 5,
+        sizes: posterSizes,
+      },
+    },
+  };
+}
+
+function buildProdigiPayloadForRoutedOrder(order, spec, artworkUrl, channel, celestialSpec = {}) {
   const addr = extractAddressTo(order);
   if (!addr || !addr.address1 || !addr.city || !addr.zip) {
     throw new Error('Prodigi print order is missing a complete shipping address.');
@@ -263,6 +455,11 @@ function buildProdigiPayloadForRoutedOrder(order, spec, artworkUrl, channel) {
       size: spec.size,
       paperType: spec.paperType,
       deliveryFormat: spec.deliveryFormat,
+      skyMode: celestialSpec.skyMode || 'birth',
+      skyVeil: celestialSpec.skyVeil || CatalogSSOT.DEFAULT_SKY_VEIL,
+      preset: celestialSpec.preset || CatalogSSOT.DEFAULT_PLATE_THEME,
+      pattern: celestialSpec.pattern || CatalogSSOT.DEFAULT_ARTWORK_PATTERN,
+      focusedConstellations: Array.isArray(celestialSpec.focusedConstellations) ? celestialSpec.focusedConstellations : [],
     },
   };
 }
@@ -274,13 +471,34 @@ async function routeFulfillmentOrder(order, options = {}) {
   const route = classifyOrderRoute(order);
   const channel = isTikTokChannel(order, options) ? 'tiktok_shop' : (options.channel || order.channel || 'pathfindr_web');
   const orderKey = String(order.id || order.external_id || order.order_id || '');
-  const guardrails = enforceTikTokGuardrails(options.renderOptions || {}, order, { channel });
+  const celestialSpec = extractCelestialRenderSpec(order, options, route.productKind);
+  const guardrails = enforceTikTokGuardrails(
+    {
+      ...celestialSpec,
+      ...(options.renderOptions || {}),
+      skyMode: celestialSpec.skyMode,
+      skyVeil: celestialSpec.skyVeil,
+      preset: celestialSpec.preset,
+      pattern: celestialSpec.pattern,
+      focusedConstellations: celestialSpec.focusedConstellations,
+      ...(celestialSpec.teePlacement ? { teePlacement: celestialSpec.teePlacement, frontPlacement: celestialSpec.teePlacement.frontPlacement, backPlacement: celestialSpec.teePlacement.backPlacement, backComposition: celestialSpec.teePlacement.backComposition } : {}),
+    },
+    order,
+    { channel }
+  );
 
   // Validate printed artwork copy for TikTok Shop US zero-off-platform-URL compliance
   if (channel === 'tiktok_shop') {
+    const firstMeta = Array.isArray(order.line_items) ? (order.line_items[0]?.metadata || {}) : {};
     const copyToAudit = {
+      title: firstMeta.title,
+      subtitle: firstMeta.subtitle,
+      description: firstMeta.description,
+      customText: firstMeta.customText || firstMeta.custom_text,
+      dedication: firstMeta.dedication,
       ...(order.design || {}),
       ...(options.artworkCopy || {}),
+      focusedConstellations: celestialSpec.focusedConstellations,
     };
     assertZeroOffPlatformUrls(copyToAudit);
   }
@@ -328,6 +546,14 @@ async function routeFulfillmentOrder(order, options = {}) {
     if (typeof options.renderTee === 'function') {
       const pfyResult = await Printify.processCustomTeeOrder(order, {
         ...options,
+        skyMode: celestialSpec.skyMode,
+        skyVeil: celestialSpec.skyVeil,
+        preset: celestialSpec.preset,
+        pattern: celestialSpec.pattern,
+        focusedConstellations: celestialSpec.focusedConstellations,
+        frontPlacement: celestialSpec.teePlacement?.frontPlacement || 'left_chest',
+        backPlacement: celestialSpec.teePlacement?.backPlacement || 'shoulder_globe',
+        backComposition: celestialSpec.teePlacement?.backComposition || 'shoulder_globe_ephemeris',
         renderTee: (renderOpts) => options.renderTee({ ...renderOpts, ...guardrails }),
       });
       return {
@@ -336,6 +562,7 @@ async function routeFulfillmentOrder(order, options = {}) {
         route,
         blankId: blank.id,
         tiktokCompliant: channel === 'tiktok_shop',
+        celestialSpec,
         renderGuardrails: guardrails,
       };
     }
@@ -348,11 +575,20 @@ async function routeFulfillmentOrder(order, options = {}) {
       externalId: order.external_id || orderKey,
       garment: { ...garment, blankId: blank.id, blankName: blank.name },
       addressTo: extractAddressTo(order),
+      printPlacement: celestialSpec.teePlacement,
       metadata: {
         channel,
         tiktokCompliant: channel === 'tiktok_shop',
         includeOffPlatformUrls: guardrails.includeOffPlatformUrls,
         title: sanitizeTikTokCopy(order.design?.title || `Birth Sky Tee · ${orderKey}`),
+        skyMode: celestialSpec.skyMode,
+        skyVeil: celestialSpec.skyVeil,
+        preset: celestialSpec.preset,
+        pattern: celestialSpec.pattern,
+        focusedConstellations: celestialSpec.focusedConstellations,
+        frontPlacement: celestialSpec.teePlacement?.frontPlacement || 'left_chest',
+        backPlacement: celestialSpec.teePlacement?.backPlacement || 'shoulder_globe',
+        backComposition: celestialSpec.teePlacement?.backComposition || 'shoulder_globe_ephemeris',
       },
     };
     return {
@@ -362,6 +598,7 @@ async function routeFulfillmentOrder(order, options = {}) {
       route,
       dryRun: true,
       tiktokCompliant: channel === 'tiktok_shop',
+      celestialSpec,
       renderGuardrails: guardrails,
       parsedProfile,
       payload: dryOrderPayload,
@@ -392,7 +629,7 @@ async function routeFulfillmentOrder(order, options = {}) {
       }
       artworkUrl = `https://dry-run.prodigi.local/pending-render/${encodeURIComponent(orderKey)}.png`;
     }
-    const payload = buildProdigiPayloadForRoutedOrder(order, spec, artworkUrl, channel);
+    const payload = buildProdigiPayloadForRoutedOrder(order, spec, artworkUrl, channel, celestialSpec);
 
     let submission = null;
     if (isLiveProdigi) {
@@ -433,6 +670,7 @@ async function routeFulfillmentOrder(order, options = {}) {
       route,
       dryRun: !isLiveProdigi,
       tiktokCompliant: channel === 'tiktok_shop',
+      celestialSpec,
       renderGuardrails: guardrails,
       parsedProfile,
       spec: {
@@ -476,6 +714,14 @@ async function routeFulfillmentOrder(order, options = {}) {
       extraArtworkUrls: options.extraArtworkUrls || order.extraArtworkUrls || [],
       backArtworkUrl: options.backArtworkUrl || order.backArtworkUrl || null,
     });
+    payload.metadata = {
+      ...payload.metadata,
+      skyMode: celestialSpec.skyMode,
+      skyVeil: celestialSpec.skyVeil,
+      preset: celestialSpec.preset,
+      pattern: celestialSpec.pattern,
+      focusedConstellations: celestialSpec.focusedConstellations,
+    };
     if (channel === 'tiktok_shop') {
       payload.metadata.tiktokCompliant = true;
       payload.metadata.includeOffPlatformUrls = false;
@@ -492,6 +738,7 @@ async function routeFulfillmentOrder(order, options = {}) {
       route,
       dryRun: submission ? Boolean(submission.dryRun) : !isLiveQpmn,
       tiktokCompliant: channel === 'tiktok_shop',
+      celestialSpec,
       renderGuardrails: guardrails,
       parsedProfile,
       payload,
@@ -510,5 +757,7 @@ module.exports = {
   sanitizeTikTokCopy,
   classifyOrderRoute,
   parsePosterSkuSpec,
+  extractCelestialRenderSpec,
+  buildTikTokShopCatalog,
   routeFulfillmentOrder,
 };

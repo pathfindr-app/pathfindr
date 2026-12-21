@@ -58,6 +58,7 @@ function buildDrawerMerchModel(ctx, overrideSunSign = null) {
   const model = buildUnifiedMerchModel({
     birthChart,
     skyState: ctx?.skyState || null,
+    skyMode: ctx?.skyMode || "birth",
     dateStr: ctx?.birthDate || "",
     timeStr: ctx?.birthTime || "12:00",
     useExactTime: !ctx?.timeUnknown && Boolean(ctx?.birthTime),
@@ -234,6 +235,7 @@ export function createHeavensCommerceStudio({
   const teeSpecEl = drawerEl.querySelector("#order-tee-spec");
 
   // Summary & checkout action
+  const fullStoreLinkEl = drawerEl.querySelector("#order-full-store-link");
   const footerSummaryEl = drawerEl.querySelector("#order-checkout-footer");
   const priceMainEl = drawerEl.querySelector("#order-price-main");
   const priceMetaEl = drawerEl.querySelector("#order-price-meta");
@@ -594,6 +596,33 @@ export function createHeavensCommerceStudio({
     }
 
     const ctx = typeof getContext === "function" ? getContext() : {};
+    if (fullStoreLinkEl && typeof window !== "undefined") {
+      try {
+        const u = new URL("/prints/", window.location.origin);
+        if (ctx.birthDate) u.searchParams.set("date", ctx.birthDate);
+        if (ctx.birthTime && !ctx.timeUnknown) {
+          u.searchParams.set("time", String(ctx.birthTime).slice(0, 5));
+          u.searchParams.set("exact", "1");
+        } else {
+          u.searchParams.set("exact", "0");
+        }
+        const latNum = toFiniteNumberOrNull(ctx.latDeg);
+        const lonNum = toFiniteNumberOrNull(ctx.lonDeg);
+        if (latNum !== null && lonNum !== null) {
+          u.searchParams.set("lat", latNum.toFixed(4));
+          u.searchParams.set("lon", lonNum.toFixed(4));
+        }
+        if (ctx.birthLocation) u.searchParams.set("label", ctx.birthLocation);
+        if (ctx.preset) u.searchParams.set("preset", ctx.preset);
+        if (ctx.skyVeil) u.searchParams.set("veil", ctx.skyVeil);
+        if (ctx.skyMode) u.searchParams.set("mode", ctx.skyMode);
+        if (Array.isArray(ctx.focusedConstellations) && ctx.focusedConstellations.length) {
+          u.searchParams.set("focus", ctx.focusedConstellations.join(","));
+        }
+        u.searchParams.set("product", activeTab === "tee" ? "tee" : activeTab === "tarot" ? "tarot" : "poster");
+        fullStoreLinkEl.href = `${u.pathname}${u.search}`;
+      } catch {}
+    }
     if (posterCaptionEl) {
       posterCaptionEl.textContent = ctx.subtitle || `${ctx.title || "Map of the Heavens"} \u00b7 300 DPI Archival Edition`;
     }

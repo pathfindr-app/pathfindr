@@ -13804,25 +13804,65 @@ async function main() {
     },
     getContext: () => {
       const isBirth = activeMode === "birth";
-      const loc = isBirth ? birthProfile.label : localProfile.label;
+      const activeProf = isBirth ? birthProfile : localProfile;
+      const loc = activeProf?.label || birthProfile.label || localProfile.label;
+      const activeDate = isBirth
+        ? birthProfile.dateStr
+        : (currentSkyState?.dateStr || localProfile.dateStr);
+      const activeTime = isBirth
+        ? String(birthProfile.timeStr || "").slice(0, 5)
+        : String(currentSkyState?.timeStr || localProfile.timeStr || "").slice(0, 5);
+      const activeTz = isBirth
+        ? (birthProfile.tzLabel || "")
+        : (currentSkyState?.tzLabel || localProfile.tzLabel || "");
+      const activeTimeUnknown = isBirth ? Boolean(birthProfile?.timeUnknown) : false;
+      const focusedCodes = [];
+      if (engine?.focus?.selected?.size > 0 && Array.isArray(catalogs?.meta?.constellations)) {
+        for (const idx of engine.focus.selected) {
+          const con = catalogs.constellationByEntity?.get?.(idx)
+            || catalogs.meta.constellations.find((c) => c.entityIndex === idx);
+          if (con?.iauCode) focusedCodes.push(con.iauCode);
+        }
+      }
+      let activeChart = isBirth ? (natalChart || null) : null;
+      if (!isBirth && currentSkyState) {
+        try {
+          activeChart = computeBirthChart({
+            dateStr: activeDate,
+            timeStr: activeTime ? `${activeTime}:00` : "21:00:00",
+            latDeg: toFiniteNumberOrNull(activeProf?.latDeg) ?? MAUI_BENCHMARK.latDeg,
+            lonDeg: toFiniteNumberOrNull(activeProf?.lonDeg) ?? MAUI_BENCHMARK.lonDeg,
+            tzOffsetStr: activeProf?.tzOffsetStr || currentSkyState?.tzOffsetStr || "+00:00",
+            timeUnknown: false,
+          });
+        } catch {
+          activeChart = natalChart || null;
+        }
+      }
       return {
         preset: activePresetId,
         skyVeil: skyVeilMode,
+        skyMode: isBirth ? "birth" : "tonight",
+        skyState: currentSkyState || null,
+        focusedConstellations: focusedCodes,
+        latDeg: toFiniteNumberOrNull(activeProf?.latDeg),
+        lonDeg: toFiniteNumberOrNull(activeProf?.lonDeg),
+        tzLabel: activeTz,
         title: isBirth
           ? `Birth Sky \u00b7 ${birthProfile.titleLocation || loc}`
           : `Map of the Heavens \u00b7 ${localProfile.titleLocation || loc}`,
         subtitle: isBirth
-          ? `${birthProfile.dateStr} ${String(birthProfile.timeStr || "").slice(0, 5)} ${birthProfile.tzLabel || ""} \u00b7 ${loc}`
-          : `${localProfile.dateStr} \u00b7 ${loc}`,
-        birthDate: birthProfile.dateStr,
-        birthTime: String(birthProfile.timeStr || "").slice(0, 5),
-        timeUnknown: Boolean(birthProfile?.timeUnknown),
-        birthLocation: birthProfile.label,
-        titleLocation: birthProfile.titleLocation || loc,
-        sunSign: natalChart?.sunSign?.name || "",
-        moonSign: natalChart?.moonSign?.name || "",
-        risingSign: birthProfile?.timeUnknown ? "" : (natalChart?.risingSign?.name || ""),
-        natalChart: natalChart || null,
+          ? `${activeDate}${activeTime && !activeTimeUnknown ? ` ${activeTime} ${activeTz}` : ""} \u00b7 ${loc}`
+          : `${activeDate}${activeTime ? ` ${activeTime} ${activeTz}` : ""} \u00b7 ${loc}`,
+        birthDate: activeDate,
+        birthTime: activeTime,
+        timeUnknown: activeTimeUnknown,
+        birthLocation: loc,
+        titleLocation: activeProf?.titleLocation || loc,
+        sunSign: activeChart?.sunSign?.name || "",
+        moonSign: activeChart?.moonSign?.name || "",
+        risingSign: activeTimeUnknown ? "" : (activeChart?.risingSign?.name || ""),
+        natalChart: activeChart || null,
       };
     },
   });

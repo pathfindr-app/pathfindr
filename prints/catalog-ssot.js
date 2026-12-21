@@ -30,6 +30,7 @@
   const CATALOG_VERSION = '2026-12-19.1';
   const FREE_SAVED_SKIES_LIMIT = 10;
   const FULL_FOLIO_PHYSICAL_UNLOCK_CENTS = 4900;
+  const CUSTOM_DATE_UNLOCK_CENTS = 100;
   const SUB_49_US_SHIPPING_CENTS = 695;
   const MAX_FOCUSED_CONSTELLATIONS = 12;
 
@@ -635,9 +636,18 @@
       currency: 'USD',
       freeSavedSkiesLimit: FREE_SAVED_SKIES_LIMIT,
       fullFolioUnlockCents: FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+      customDateUnlockCents: CUSTOM_DATE_UNLOCK_CENTS,
       sub49UsShippingCents: SUB_49_US_SHIPPING_CENTS,
       countries: [...SUPPORTED_COUNTRIES],
       products: {
+        heavens_custom_date: {
+          productKind: 'heavens_custom_date',
+          sku: 'HVN-CUSTOM-DATE-UNLOCK',
+          retailCents: CUSTOM_DATE_UNLOCK_CENTS,
+          shippingCents: 0,
+          deliveryFormat: 'digital',
+          freeForMembers: true,
+        },
         heavens_tarot: {
           productKind: 'heavens_tarot',
           defaultEdition: HEAVENS_TAROT.defaultEdition,
@@ -734,6 +744,7 @@
     CATALOG_VERSION,
     FREE_SAVED_SKIES_LIMIT,
     FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+    CUSTOM_DATE_UNLOCK_CENTS,
     SUB_49_US_SHIPPING_CENTS,
     MAX_FOCUSED_CONSTELLATIONS,
     QPMN_STORE_ID,

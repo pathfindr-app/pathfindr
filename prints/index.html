@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="pf-store-html">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#1a1916" />
-  <title>Pathfindr · Celestial Shop — Custom 5×7 Gold-Foil Tarot, Sky Prints, Heavyweight Tees &amp; 3D Relief Maps</title>
-  <meta name="description" content="Engrave any date and city on Earth. Order 5×7 22k gold-foil tarot cards with your personalized Magic Square back, archival &amp; framed wall prints, heavyweight Magic Square tees, and 3D USGS relief maps." />
+  <title>Pathfindr · Celestial Shop — 5×7 Gold-Foil Tarot, Heavyweight Sky Tee &amp; Archival Wall Prints</title>
+  <meta name="description" content="Engrave tonight's sky, your birth sky, or any date in history across a 3D heavyweight Magic Square tee, 5×7 22k gold-foil tarot card, and archival sky prints." />
   <link rel="canonical" href="https://www.pathfindr.world/prints/" />
   <meta property="og:title" content="Pathfindr · Celestial Shop" />
-  <meta property="og:description" content="Design custom engraved celestial tarot cards, archival &amp; framed sky prints, and heavyweight Magic Square birth-sky tees — plus 3D USGS terrain relief maps." />
-  <meta property="og:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-blender-duo-v2.jpg" />
+  <meta property="og:description" content="Real-time engraved celestial tarot cards, 3D blowing heavyweight cotton tees, and museum archival sky prints." />
+  <meta property="og:image" content="https://www.pathfindr.world/prints/assets/mockups/tarot-altar-hero-v3.jpg" />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231a1916'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f4d27e'/%3E%3C/svg%3E" />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261220a" />
+  <link rel="stylesheet" href="/prints/celestial-studio.css?v=20261221s4" />
+  <link rel="stylesheet" href="/prints/store-v3.css?v=20261221s4" />
   <script type="importmap">
     {
       "imports": {
@@ -22,543 +23,323 @@
       }
     }
   </script>
+  <script defer src="/config.js"></script>
   <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
   <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/prints/telemetry.js"></script>
   <script defer src="/consent.js"></script>
 </head>
-<body data-preset="ASA_SMITH_1850">
-  <a class="pf-skip" href="#main">Skip to content</a>
+<body class="pf-store-app" data-preset="ASA_SMITH_1850">
+  <a class="pf-skip" href="#main">Skip to storefront</a>
 
-  <header class="pf-topbar">
-    <div class="pf-topbar-inner">
-      <a class="pf-brand" href="/">Pathfindr <span>Celestial Shop</span></a>
-      <nav class="pf-nav" aria-label="Storefront navigation">
-        <a href="/heavens/">The Atlas</a>
-        <a href="#product-tarot">Tarot</a>
-        <a href="#product-prints">Prints</a>
-        <a href="#product-tee"><span class="pf-nav-desktop-only">Magic Square </span>Tee</a>
-        <a href="#stay-grounded">3D Maps</a>
-        <button type="button" id="pf-nav-saved-trigger" class="pf-nav-btn pf-nav-accent">Saved Skies</button>
-      </nav>
+  <!-- =======================================================================
+       TOP ENGRAVED HEADER BAR (46px Desktop)
+       ======================================================================= -->
+  <header class="pf-s3-header">
+    <a class="pf-s3-brand" href="/">
+      <span>PATHFINDR</span>
+      <span class="pf-s3-brand-sub">Celestial Shop</span>
+    </a>
+
+    <nav class="pf-s3-prod-tabs" role="tablist" aria-label="Celestial products">
+      <button
+        type="button"
+        role="tab"
+        class="pf-s3-prod-tab"
+        data-store-product="tarot"
+        aria-selected="false"
+      >
+        <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-tarot.png" alt="" width="22" height="22" />
+        <span>Tarot</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="pf-s3-prod-tab is-active"
+        data-store-product="tee"
+        aria-selected="true"
+      >
+        <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-tee.png" alt="" width="22" height="22" />
+        <span>T-Shirt</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="pf-s3-prod-tab"
+        data-store-product="poster"
+        aria-selected="false"
+      >
+        <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-print.png" alt="" width="22" height="22" />
+        <span>Print</span>
+      </button>
+    </nav>
+
+    <div class="pf-s3-header-right">
+      <div class="pf-s3-theme-dots" role="group" aria-label="Engraved plate theme">
+        <button type="button" class="pf-s3-theme-dot is-active" data-art-preset="ASA_SMITH_1850" aria-label="Archival 1850" title="Archival 1850" aria-pressed="true"><span class="pf-s3-dot--archival"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="AHSOKA_HOLO" aria-label="Indigo" title="Indigo" aria-pressed="false"><span class="pf-s3-dot--indigo"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="GILDED_OBSIDIAN" aria-label="Gilded Obsidian" title="Gilded Obsidian" aria-pressed="false"><span class="pf-s3-dot--obsidian"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="ROSE_AMETHYST" aria-label="Rose" title="Rose" aria-pressed="false"><span class="pf-s3-dot--rose"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="DUNE_TAROT" aria-label="Dune" title="Dune" aria-pressed="false"><span class="pf-s3-dot--dune"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="CELESTIAL_EMERALD" aria-label="Emerald" title="Emerald" aria-pressed="false"><span class="pf-s3-dot--emerald"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="CELESTIAL_SKY" aria-label="Sky" title="Sky" aria-pressed="false"><span class="pf-s3-dot--sky"></span></button>
+        <button type="button" class="pf-s3-theme-dot" data-art-preset="ARCHIVAL_SUN" aria-label="Archival Sun" title="Archival Sun" aria-pressed="false"><span class="pf-s3-dot--sun"></span></button>
+      </div>
+
+      <div class="pf-s3-header-links">
+        <a class="pf-s3-quiet-link" href="/heavens/">Atlas ↗</a>
+        <button type="button" class="pf-s3-quiet-link pf-top-link--relief" data-relief-open>3D Relief ↗</button>
+      </div>
     </div>
   </header>
 
-  <main id="main">
-    <!-- ===================================================================
-         SECTION 1: ENGRAVE ANY DATE & TIME (Unified Plate + Live Center Ephemeris)
-         =================================================================== -->
-    <section class="pf-section pf-section--first" id="art-generator" aria-labelledby="shop-gen-heading">
-      <div class="pf-theme-bar" data-art-theme-strip role="group" aria-label="Engraved Plate Theme">
-        <span class="pf-theme-label">Plate</span>
-        <button class="pf-swatch-btn is-active" type="button" aria-pressed="true" data-art-preset="ASA_SMITH_1850">
-          <span class="pf-seal pf-seal--archival" aria-hidden="true"></span><span>Archival</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="AHSOKA_HOLO">
-          <span class="pf-seal pf-seal--indigo" aria-hidden="true"></span><span>Indigo</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="GILDED_OBSIDIAN">
-          <span class="pf-seal pf-seal--obsidian" aria-hidden="true"></span><span>Obsidian</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="ROSE_AMETHYST">
-          <span class="pf-seal pf-seal--rose" aria-hidden="true"></span><span>Rose</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="DUNE_TAROT">
-          <span class="pf-seal pf-seal--dune" aria-hidden="true"></span><span>Dune</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="CELESTIAL_EMERALD">
-          <span class="pf-seal pf-seal--emerald" aria-hidden="true"></span><span>Emerald</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="CELESTIAL_SKY">
-          <span class="pf-seal pf-seal--sky" aria-hidden="true"></span><span>Sky</span>
-        </button>
-        <button class="pf-swatch-btn" type="button" aria-pressed="false" data-art-preset="ARCHIVAL_SUN">
-          <span class="pf-seal pf-seal--sun" aria-hidden="true"></span><span>Sun</span>
-        </button>
+  <!-- =======================================================================
+       MAIN 3-COLUMN SYNTH CONSOLE (100dvh Zero-Scroll Desktop · Hero-First Mobile)
+       ======================================================================= -->
+  <main id="main" class="pf-s3-console">
+
+    <!-- LEFT COLUMN: LIVE SKY INSTRUMENT & SYNTH SCRUBBER -->
+    <section class="pf-s3-col pf-s3-col--sky" aria-label="Live sky instrument">
+      <div class="pf-sky-disc-wrap">
+        <div class="pf-sky-viewport" aria-label="Live interactive star plate — click constellations to highlight">
+          <canvas id="pf-live-sky-canvas"></canvas>
+        </div>
+        <p id="pf-plate-status" class="pf-sky-status-line">Casting live celestial sky&hellip;</p>
+        <div id="pf-focused-chips" class="pf-sky-focus-row"></div>
       </div>
 
-      <div class="pf-section-head">
-        <div>
-          <p class="pf-kicker">Step 1 &middot; Cast &amp; Engrave Your Sky</p>
-          <h1 id="shop-gen-heading" class="pf-display-title">Engrave any date, time &amp; city on Earth.</h1>
-          <p class="pf-lead">One canonical celestial plate &mdash; with your live planetary ephemeris engraved in the center &mdash; updating automatically across 5&times;7 gold-foil tarot cards, archival wall prints, and heavyweight cotton tees below.</p>
+      <!-- Tactile Synth Time Scrubber -->
+      <div class="pf-scrubber-block">
+        <div class="pf-scrubber-head">
+          <label class="pf-kicker" for="pf-time-scrubber">Sky Time Scrubber</label>
+          <span id="pf-time-readout" class="pf-scrubber-readout pf-tabular">21:00 HST</span>
+          <button type="button" id="pf-time-now" class="pf-scrubber-now">Now</button>
         </div>
-        <a class="pf-action-link" href="/heavens/?mode=shop">Open Full Sky Atlas &rarr;</a>
-      </div>
-
-      <div class="pf-studio-grid">
-        <div class="pf-studio-controls">
-          <div class="pf-control-block pf-control-block--first">
-            <span class="pf-label">Quick Dates</span>
-            <div class="pf-opt-row" role="group" aria-label="Quick example dates">
-              <button type="button" class="pf-opt-btn is-active" data-quick-moment="today">Today&rsquo;s Sky</button>
-              <button type="button" class="pf-opt-btn" data-quick-moment="birthday">Birth Sky</button>
-              <button type="button" class="pf-opt-btn" data-quick-moment="anniversary">Anniversary</button>
-              <button type="button" class="pf-opt-btn" data-quick-moment="solstice">Winter Solstice</button>
-            </div>
-          </div>
-
-          <div class="pf-field-grid">
-            <div class="pf-field pf-field--full">
-              <label class="pf-label" for="pf-art-name">Name (Optional)</label>
-              <input id="pf-art-name" class="pf-input" type="text" maxlength="28" placeholder="Leave blank for city crown, or add a name" autocomplete="off" />
-            </div>
-
-            <div class="pf-field">
-              <label class="pf-label" for="pf-art-date">Date</label>
-              <input id="pf-art-date" class="pf-input" type="date" />
-            </div>
-
-            <div class="pf-field">
-              <span class="pf-label">Exact Time (Optional)</span>
-              <label class="pf-check-toggle" for="pf-art-exact-time">
-                <input id="pf-art-exact-time" type="checkbox" />
-                <span>Add exact time &amp; Rising</span>
-              </label>
-              <div id="pf-art-time-wrap" hidden>
-                <input id="pf-art-time" class="pf-input" type="time" value="12:00" aria-label="Exact Time" />
-              </div>
-            </div>
-
-            <div class="pf-field pf-field--full">
-              <label class="pf-label" for="pf-art-location">Location / City</label>
-              <input id="pf-art-location" class="pf-input" type="search" placeholder="Search Maui, New York, Paris, Tokyo, or lat, lon" autocomplete="off" />
-              <div id="pf-art-location-results" class="pf-loc-dropdown" hidden></div>
-            </div>
-
-            <div class="pf-field pf-field--full">
-              <label class="pf-label" for="pf-art-title">Custom Plate Heading (Optional)</label>
-              <input id="pf-art-title" class="pf-input" type="text" maxlength="38" placeholder="Defaults to The Celestial Sky Over Your City" />
-            </div>
-          </div>
-
-          <div class="pf-control-block">
-            <span class="pf-label">Sky Engraving Style</span>
-            <div class="pf-opt-row" role="group" aria-label="Sky illustration style">
-              <button type="button" class="pf-opt-btn is-active" data-art-veil="veiled" aria-pressed="true">Veiled</button>
-              <button type="button" class="pf-opt-btn" data-art-veil="focus" aria-pressed="false">Focus Only</button>
-              <button type="button" class="pf-opt-btn" data-art-veil="stars" aria-pressed="false">Pure Stars</button>
-              <button type="button" class="pf-opt-btn" data-art-veil="figures" aria-pressed="false">Engraved</button>
-            </div>
-          </div>
-
-          <div class="pf-saved-row-bar" id="saved-skies">
-            <button type="button" id="pf-saved-trigger" class="pf-inline-action">Save This Sky &middot; Free (10 slots)</button>
-            <span id="pf-saved-counter" class="pf-saved-counter">Free account &middot; save up to 10</span>
-          </div>
-
-          <div id="pf-saved-skies-panel" class="pf-saved-panel" hidden></div>
-        </div>
-
-        <div class="pf-plate-col">
-          <div class="pf-plate-viewport" aria-label="Live engraved sky plate with centered ephemeris — click constellations to highlight">
-            <canvas id="pf-live-sky-canvas" class="pf-plate-canvas"></canvas>
-          </div>
-          <p id="pf-plate-status" class="pf-plate-status">Loading live celestial sky&hellip;</p>
-
-          <div class="pf-focus-bar" aria-label="Clicked constellation highlights">
-            <p class="pf-focus-prompt">Click any constellation on the plate to highlight it.</p>
-            <div id="pf-focused-chips" class="pf-focused-chips" hidden></div>
-          </div>
+        <input
+          id="pf-time-scrubber"
+          name="skyTimeMinutes"
+          class="pf-scrubber-range"
+          type="range"
+          min="0"
+          max="1435"
+          step="5"
+          value="1260"
+        />
+        <div class="pf-scrubber-ticks" aria-hidden="true">
+          <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:55</span>
         </div>
       </div>
 
-      <div class="pf-jump-strip">
-        <div class="pf-jump-links" aria-label="Jump to products">
-          <a href="#product-tarot" data-ssot-jump="tarot">5&times;7 Gold-Foil Tarot ($15&ndash;$39)</a>
-          <a href="#product-prints" data-ssot-jump="poster">Wall Prints ($29&ndash;$289)</a>
-          <a href="#product-tee" data-ssot-jump="tee">Magic Square Tee ($49&ndash;$58)</a>
+      <!-- Sky Source Selector (Tonight | My Birth | Curated | Custom · $1) -->
+      <div class="pf-strip-block">
+        <span class="pf-kicker">Sky Source</span>
+        <div class="pf-hairline-row" role="group" aria-label="Sky date source">
+          <button type="button" class="pf-hairline-btn is-active" data-sky-source="tonight" aria-pressed="true">Tonight</button>
+          <button type="button" class="pf-hairline-btn" data-sky-source="birth" aria-pressed="false">My Birth</button>
+          <button type="button" class="pf-hairline-btn" data-sky-source="curated" aria-pressed="false">Curated</button>
+          <button type="button" class="pf-hairline-btn" data-sky-source="custom" aria-pressed="false">
+            <span>Custom</span>
+            <span id="pf-custom-lock" class="pf-lock-glyph pf-tabular">&middot; $1</span>
+          </button>
         </div>
-        <a class="pf-action-link" href="/heavens/">Open Animated Daily Readings in Atlas &rarr;</a>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         SECTION 2: THE 3 FLAGSHIP PRODUCTS (Blender Calibrated + Unified Design)
-         =================================================================== -->
-    <section class="pf-section" id="astrology-shop" aria-labelledby="flagship-heading">
-      <div class="pf-section-head">
-        <div>
-          <p class="pf-kicker">Step 2 &middot; Choose Your Medium &middot; Stripe / Apple Pay</p>
-          <h2 id="flagship-heading" class="pf-section-title">Your exact sky plate across three heirloom mediums.</h2>
-          <p class="pf-lead">The wall print and 5&times;7 tarot card share the exact same engraved sky plate and ephemeris, scaled natively to each medium. Orders $49+ ship free in the US and unlock Full Folio in Map of the Heavens.</p>
-        </div>
+        <div id="pf-source-detail" class="pf-source-detail"></div>
       </div>
 
-      <!-- SPREAD 1: 5x7 Heavyweight Gold-Foil Tarot Cards (Blender 4.2 Cycles + Magic Square Back + Video!) -->
-      <article class="pf-product-spread" id="product-tarot" aria-labelledby="tarot-title">
-        <div class="pf-spread-media">
-          <div class="pf-mockup-frame">
-            <canvas
-              class="pf-mockup-canvas"
-              data-mockup-canvas="tarot"
-              width="1200"
-              height="900"
-              aria-label="Blender 4.2 Cycles calibrated 5×7 gold-foil tarot card in machined brushed brass stand"
-            ></canvas>
-            <div class="pf-tarot-video-wrap" data-tarot-video-wrap hidden>
-              <video
-                class="pf-tarot-video"
-                src="/prints/assets/mockups/tarot-foil-turntable-v2.mp4"
-                poster="/prints/assets/mockups/tarot-blender-hero-v2.jpg"
-                loop
-                muted
-                playsinline
-                controls
-              ></video>
-            </div>
-          </div>
-          <div class="pf-tee-media-bar">
-            <div class="pf-opt-row" role="group" aria-label="Tarot card view angle">
-              <button type="button" class="pf-opt-btn is-active" data-tarot-view="front" aria-pressed="true">Front &middot; Sky Plate</button>
-              <button type="button" class="pf-opt-btn" data-tarot-view="back" aria-pressed="false">Back &middot; Magic Square</button>
-              <button type="button" class="pf-opt-btn" data-tarot-view="duo" aria-pressed="false">Front &amp; Back</button>
-              <button type="button" class="pf-opt-btn" data-tarot-view="video" aria-pressed="false">3D Foil Video</button>
-            </div>
-          </div>
-          <p class="pf-scale-caption" data-tarot-scale-caption>Exact QPMN 5&times;7&Prime; (127&times;177.8 mm, 0.45 mm 400gsm stock, 3 mm rounded corners) rendered in Blender Cycles with 22k foil shader in a 138 mm brushed brass stand. Reverse carries your personalized 4&times;4 Magic Square.</p>
-        </div>
-
-        <div class="pf-spread-details">
-          <div>
-            <p class="pf-kicker">QPMN &middot; 5&times;7&Prime; DOUBLE-SIDED COLLECTOR CARD</p>
-            <h3 id="tarot-title" class="pf-spread-title">5&times;7 Gold-Foil Tarot Card</h3>
-          </div>
-          <p class="pf-spread-spec" data-tarot-spec>Heirloom 400gsm heavyweight cardstock with stamped 22k gold foil, gilded edges, your sky plate on the front, and your personalized 4&times;4 Arcane Magic Square &amp; Ephemeris on the back.</p>
-
-          <div class="pf-spread-group">
-            <span class="pf-label">Edition</span>
-            <div class="pf-opt-row" data-tarot-editions role="group" aria-label="Tarot card edition"></div>
-          </div>
-
-          <div class="pf-spread-group">
-            <div class="pf-country-inline">
-              <label class="pf-label" for="pf-tarot-country">Ship To</label>
-              <select id="pf-tarot-country" class="pf-select" data-tarot-country></select>
-            </div>
-          </div>
-
-          <div class="pf-spread-checkout">
-            <div class="pf-price-ledger">
-              <span class="pf-price-total" data-tarot-price>$18</span>
-              <span class="pf-price-ship" data-tarot-ship>+$4.95 US shipping &middot; Stripe &amp; Apple Pay</span>
-            </div>
-            <button type="button" class="pf-cta" data-tarot-cta>Order 5&times;7 Tarot Card &middot; Stripe / Apple Pay &rarr;</button>
-            <p class="pf-checkout-status" data-tarot-status aria-live="polite"></p>
-          </div>
-        </div>
-      </article>
-
-      <!-- SPREAD 2: Multi-Size Archival, 22k Gold-Foil & Framed Sky Prints -->
-      <article class="pf-product-spread" id="product-prints" aria-labelledby="prints-title">
-        <div class="pf-spread-media">
-          <div class="pf-mockup-frame">
-            <canvas
-              class="pf-mockup-canvas"
-              data-mockup-canvas="wall"
-              width="1152"
-              height="864"
-              aria-label="True-scale celestial wall print above an 84-inch walnut credenza"
-            ></canvas>
-          </div>
-          <p class="pf-scale-caption" data-wall-scale-caption>Shown at true 16&times;20&Prime; scale above an 84&Prime; walnut credenza.</p>
-        </div>
-
-        <div class="pf-spread-details">
-          <div>
-            <p class="pf-kicker">PRODIGI &middot; MUSEUM ARCHIVAL WALL PLATES</p>
-            <h3 id="prints-title" class="pf-spread-title">Custom Celestial Wall Print</h3>
-          </div>
-          <p class="pf-spread-spec" data-poster-spec>Print-ready celestial master verified by our Maui studio before pressing on enhanced archival matte, 100% Hahnem&uuml;hle cotton rag, 22k metallic gold foil, or ready-to-hang solid wood frames.</p>
-
-          <div class="pf-spread-group">
-            <span class="pf-label">Paper &amp; Finish</span>
-            <div class="pf-opt-row" data-poster-finishes role="group" aria-label="Wall print finish"></div>
-          </div>
-
-          <div class="pf-spread-group">
-            <span class="pf-label">Plate Size</span>
-            <div class="pf-opt-row" data-poster-sizes role="group" aria-label="Wall print size"></div>
-          </div>
-
-          <div class="pf-spread-group" data-poster-frame-wrap hidden>
-            <span class="pf-label">Solid Wood Frame (20 mm Profile)</span>
-            <div class="pf-opt-row" data-poster-frames role="group" aria-label="Wood frame finish"></div>
-          </div>
-
-          <div class="pf-spread-group">
-            <div class="pf-country-inline">
-              <label class="pf-label" for="pf-poster-country">Ship To</label>
-              <select id="pf-poster-country" class="pf-select" data-poster-country></select>
-            </div>
-          </div>
-
-          <div class="pf-spread-checkout">
-            <div class="pf-price-ledger">
-              <span class="pf-price-total" data-poster-price>$79</span>
-              <span class="pf-price-ship" data-poster-ship>Free US shipping ($49+) &middot; Stripe &amp; Apple Pay</span>
-            </div>
-            <p class="pf-folio-note" data-poster-folio>Includes Full Folio access inside Map of the Heavens</p>
-            <button type="button" class="pf-cta" data-poster-cta>Order Custom Sky Print &middot; Stripe / Apple Pay &rarr;</button>
-            <p class="pf-checkout-status" data-poster-status aria-live="polite"></p>
-          </div>
-        </div>
-      </article>
-
-      <!-- SPREAD 3: Heavyweight Magic Square Birth-Sky Tee (Redesigned Big Shoulder-Blade Globe + Borderless Ephemeris!) -->
-      <article class="pf-product-spread" id="product-tee" aria-labelledby="tee-title">
-        <div class="pf-spread-media">
-          <div class="pf-mockup-frame">
-            <canvas
-              class="pf-mockup-canvas"
-              data-mockup-canvas="tee"
-              width="864"
-              height="1152"
-              aria-label="True-scale heavyweight garment-dyed tee showing shoulder-blade birth sky globe with borderless ephemeris on back and 4×4 Magic Square on front"
-            ></canvas>
-          </div>
-          <div class="pf-tee-media-bar">
-            <div class="pf-opt-row" role="group" aria-label="Tee view angle">
-              <button type="button" class="pf-opt-btn is-active" data-tee-view="back" aria-pressed="true">Back &middot; Sky Globe &amp; Ephemeris</button>
-              <button type="button" class="pf-opt-btn" data-tee-view="front" aria-pressed="false">Front &middot; 4&times;4 Magic Square</button>
-            </div>
-          </div>
-          <p class="pf-scale-caption">3.55&times;4.13&Prime; left-chest Magic Square &middot; 12.4&times;15.2&Prime; shoulder-blade sky globe &amp; borderless Ephemeris Natalis on Size L.</p>
-
-          <div class="pf-msq-detail-row">
-            <canvas
-              class="pf-msq-detail-canvas"
-              data-mockup-canvas="msq-detail"
-              width="360"
-              height="418"
-              aria-label="Close-up live 4×4 Arcane Magic Square calculated from your birth chart"
-            ></canvas>
-            <div class="pf-msq-detail-copy">
-              <p class="pf-msq-detail-title">Linked Front Magic Square &amp; Back Ephemeris</p>
-              <p class="pf-msq-detail-meta" data-msq-summary>Calculated live from planetary ephemeris for your selected date and city.</p>
-              <p class="pf-italic-note" data-msq-time-note>Solar Noon ephemeris (add exact time above to unlock Rising Sign &amp; houses).</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="pf-spread-details">
-          <div>
-            <p class="pf-kicker">PRINTIFY &middot; HEAVYWEIGHT COTTON</p>
-            <h3 id="tee-title" class="pf-spread-title">Magic Square &amp; Birth-Sky Heavyweight Tee</h3>
-          </div>
-          <p class="pf-spread-spec" data-tee-spec>100% ring-spun US cotton &middot; double-needle collar, sleeves &amp; hem.</p>
-
-          <div class="pf-spread-group">
-            <span class="pf-label">Heavyweight Blank</span>
-            <div class="pf-opt-row" data-tee-blanks role="group" aria-label="Heavyweight tee blank"></div>
-          </div>
-
-          <div class="pf-spread-group">
-            <span class="pf-label">Garment Colorway</span>
-            <div class="pf-opt-row" data-tee-colors role="group" aria-label="Tee colorway"></div>
-          </div>
-
-          <div class="pf-spread-group">
-            <span class="pf-label">Size</span>
-            <div class="pf-opt-row" data-tee-sizes role="group" aria-label="Tee size"></div>
-          </div>
-
-          <div class="pf-spread-group">
-            <div class="pf-country-inline">
-              <label class="pf-label" for="pf-tee-country">Ship To</label>
-              <select id="pf-tee-country" class="pf-select" data-tee-country></select>
-            </div>
-          </div>
-
-          <div class="pf-spread-checkout">
-            <div class="pf-price-ledger">
-              <span class="pf-price-total" data-tee-price>$49</span>
-              <span class="pf-price-ship" data-tee-ship>Free US shipping &middot; Stripe &amp; Apple Pay</span>
-            </div>
-            <p class="pf-folio-note" data-tee-folio>Includes Full Folio access inside Map of the Heavens</p>
-            <button type="button" class="pf-cta" data-tee-cta>Order Heavyweight Tee &middot; Stripe / Apple Pay &rarr;</button>
-            <p class="pf-checkout-status" data-tee-status aria-live="polite"></p>
-            <p class="pf-tiktok-note">Also available for US buyers via TikTok Shop (<a href="https://www.tiktok.com/@pathfindrgame" rel="noopener noreferrer" style="border-bottom:1px solid var(--pf-line-strong)">@pathfindrgame</a>).</p>
-          </div>
-        </div>
-      </article>
-
-      <div class="pf-compact-disclosure">
-        <span>Sky charts compute locally in your browser; fulfillment details are shared with print partners only when you place a physical order.</span>
-        <a href="/privacy">Privacy &amp; Provider Disclosures &rarr;</a>
-      </div>
-    </section>
-
-    <!-- ===================================================================
-         SECTION 3: "STAY GROUNDED" — UNFURLING 3D RELIEF MAP SCROLL CAROUSEL
-         =================================================================== -->
-    <section class="pf-section" id="stay-grounded" aria-labelledby="grounded-shop-heading">
-      <div class="pf-section-head">
-        <div>
-          <p class="pf-kicker">Stay Grounded &middot; 3D Relief &amp; Historic Surveys</p>
-          <h2 id="grounded-shop-heading" class="pf-section-title">Unroll our 3D relief map folio.</h2>
-          <p class="pf-lead">Original 1912 to 1978 USGS geologic and topographic plates raytraced in 3D relief over real elevation and NOAA seafloor bathymetry.</p>
-        </div>
-        <a class="pf-action-link" href="/prints/studio">Open 3D Relief Configurator &rarr;</a>
-      </div>
-
-      <div class="pf-scroll-carousel" data-relief-carousel>
-        <div class="pf-scroll-toolbar">
-          <span class="pf-scroll-hint">Scroll the Cartographic Folio &harr;</span>
-          <div class="pf-scroll-controls">
-            <button type="button" class="pf-scroll-btn" data-carousel-prev aria-label="Previous relief map">&larr;</button>
-            <span class="pf-scroll-counter" data-carousel-counter>1 / 10</span>
-            <button type="button" class="pf-scroll-btn" data-carousel-next aria-label="Next relief map">&rarr;</button>
-          </div>
-        </div>
-        <div class="pf-scroll-viewport">
-          <div class="pf-relief-track" data-carousel-track>
-            <a class="pf-relief-item" href="/prints/studio?edition=maui-1942-geology">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/maui-1942-geology/04-overview.jpg" alt="Maui 1942 Stearns &amp; Macdonald Geologic Survey 3D Relief" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Maui 1942 Geologic Survey</h3>
-                <div class="pf-relief-meta"><span>18&times;12 to 45&times;30 &middot; Digital $29</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=hawaii-1945-geology">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/hawaii-1945-geology/04-overview.jpg" alt="Big Island 1945 Stearns &amp; Macdonald Geologic Survey 3D Relief" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Big Island 1945 Geologic Survey</h3>
-                <div class="pf-relief-meta"><span>12&times;18 to 30&times;45 &middot; Digital $29</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=oahu-1938-geology">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/oahu-1938-geology/04-overview.jpg" alt="Oʻahu 1938 Harold T. Stearns Geologic Survey 3D Relief" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Oʻahu 1938 Geologic Survey</h3>
-                <div class="pf-relief-meta"><span>18&times;12 to 45&times;30 &middot; Digital $29</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=kauai-1912-topo">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/kauai-1912-topo/04-overview.jpg" alt="Kauaʻi 1912 USGS Topographic Survey 3D Relief" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Kauaʻi 1912 Topographic Survey</h3>
-                <div class="pf-relief-meta"><span>18&times;12 to 45&times;30 &middot; Digital $29</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=maui-relief-archival">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/maui-relief-archival/03-overview.jpg" alt="Maui Island Relief Archival 36×24 USGS Survey &amp; NOAA Bathymetry" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Maui Island Relief &middot; Archival</h3>
-                <div class="pf-relief-meta"><span>USGS + NOAA Bathymetry</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=maui-relief-orange-sunshine">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/maui-relief-orange-sunshine/03-overview.jpg" alt="Maui Island Relief Orange Sunshine 36×24 USGS Survey &amp; NOAA Bathymetry" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Maui Relief &middot; Orange Sunshine</h3>
-                <div class="pf-relief-meta"><span>Sunset-amber colorway</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=maui-relief-rosewood">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/maui-relief-rosewood/03-overview.jpg" alt="Maui Island Relief Rosewood 36×24 USGS Survey &amp; NOAA Bathymetry" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Maui Relief &middot; Rosewood</h3>
-                <div class="pf-relief-meta"><span>Rose-plum colorway</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=west-maui-geology">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/west-maui-geology/03-overview.jpg" alt="West Maui Geology: Kapalua, Kāʻanapali, and Lāhainā" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>West Maui Geology</h3>
-                <div class="pf-relief-meta"><span>Small to Large &middot; Digital $29</span><span class="pf-relief-price">From $65 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=south-maui-geology">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/south-maui-geology/03-overview.jpg" alt="South Maui Geology: Kīhei, Wailea, and Mākena" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>South Maui Geology</h3>
-                <div class="pf-relief-meta"><span>Small to Large &middot; Digital $29</span><span class="pf-relief-price">From $65 &rarr;</span></div>
-              </div>
-            </a>
-            <a class="pf-relief-item" href="/prints/studio?edition=haleakala-geology">
-              <div class="pf-relief-media"><img src="/prints/assets/studio/gallery/haleakala-geology/03-overview.jpg" alt="Haleakalā Crater Geology 1978 USGS Relief" loading="lazy" /></div>
-              <div class="pf-relief-body">
-                <h3>Haleakalā Crater Geology</h3>
-                <div class="pf-relief-meta"><span>16&times;20 to 36&times;42 &middot; Digital $29</span><span class="pf-relief-price">From $69 &rarr;</span></div>
-              </div>
-            </a>
-          </div>
+      <!-- View Mode Hairline Strip -->
+      <div class="pf-strip-block">
+        <span class="pf-kicker">Sky Engraving</span>
+        <div class="pf-hairline-row" role="group" aria-label="Sky engraving style">
+          <button type="button" class="pf-hairline-btn is-active" data-art-veil="veiled" aria-pressed="true">Veiled</button>
+          <button type="button" class="pf-hairline-btn" data-art-veil="focus" aria-pressed="false">Focused</button>
+          <button type="button" class="pf-hairline-btn" data-art-veil="stars" aria-pressed="false">Stars</button>
+          <button type="button" class="pf-hairline-btn" data-art-veil="figures" aria-pressed="false">Engraved</button>
         </div>
       </div>
 
-      <div class="pf-request-row">
-        <div class="pf-request-copy">
-          <p class="pf-kicker">Adding More Constantly &middot; Special Requests Welcome</p>
-          <h3>Want a specific island, ski mountain, national park, or hometown relief map?</h3>
-          <p>I&rsquo;m constantly sculpting new 3D historic surveys and love taking custom requests. Also available: our customizable <a href="/prints/builder?island=maui&amp;product=map" style="color:var(--pf-gold-bright);border-bottom:1px solid var(--pf-line-strong)">Standalone Maui Contour Map</a> (from $49).</p>
+      <!-- City & Optional Inscription Hairline Inputs -->
+      <div class="pf-ledger-row">
+        <div class="pf-ledger-field">
+          <label class="pf-ledger-label" for="pf-art-location">City / Coordinates</label>
+          <input
+            id="pf-art-location"
+            name="location"
+            class="pf-ledger-input"
+            type="search"
+            placeholder="Maui, Paris, Tokyo…"
+            autocomplete="off"
+          />
+          <div id="pf-art-location-results" class="pf-loc-results" hidden></div>
         </div>
-        <div class="pf-lobby-actions" style="margin-top:0">
-          <a class="pf-cta" href="mailto:help@pathfindr.world?subject=Custom%203D%20Relief%20Map%20Request">Request a Special Map &rarr;</a>
-          <a class="pf-action-link" href="/prints/builder?island=maui&amp;product=map">Customize Standalone Maui</a>
+        <div class="pf-ledger-field">
+          <label class="pf-ledger-label" for="pf-art-name">Inscription (Optional)</label>
+          <input
+            id="pf-art-name"
+            name="inscription"
+            class="pf-ledger-input"
+            type="text"
+            maxlength="28"
+            placeholder="Name or dedication"
+            autocomplete="off"
+          />
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================
-         SECTION 4: SOLO MAKER STORY
-         =================================================================== -->
-    <section class="pf-section" id="about-maker" aria-labelledby="shop-maker-heading">
-      <div class="pf-maker-grid">
-        <div>
-          <p class="pf-kicker">One-Person Studio &middot; Maui, Hawaiʻi</p>
-          <h2 id="shop-maker-heading" class="pf-maker-title">Built by a single guy who loves maps, stars, music &amp; the ocean.</h2>
-          <p class="pf-maker-interests">
-            Underwater Photography &middot; Electronic Music &middot; Astronomy &middot; Astrology &middot; Mindfulness
-          </p>
-        </div>
-        <div class="pf-maker-copy">
-          <p>Everything in this store &mdash; the live celestial art generator, Map of the Heavens, the 3D terrain relief plates, and the browser street game &mdash; is made by one guy in Maui. It grew straight out of my own hobbies: underwater photography, electronic music making, astronomy, astrology, and mindfulness.</p>
-          <p>Every physical order is personally checked by me before it goes to press with our US print fulfillers. Got a special map idea, sizing question, or custom gift date? Text or email me directly.</p>
-          <div class="pf-maker-contact">
-            <a href="mailto:help@pathfindr.world">help@pathfindr.world</a>
-            <a href="tel:+18082507337">Text Kyle: 808-250-7337</a>
-          </div>
-        </div>
-      </div>
+    <!-- CENTER COLUMN: BORDERLESS HERO 3D / ALTAR / PRINT STAGE -->
+    <section class="pf-s3-col pf-s3-col--stage" aria-label="Live product preview stage">
+      <div id="pf-stage-mount" class="pf-stage-mount"></div>
+      <div id="pf-stage-bar" class="pf-stage-bar" role="group" aria-label="Product view controls"></div>
     </section>
 
-    <!-- ===================================================================
-         SECTION 5: COMPACT N64 PRINT AD GAME INSERT
-         =================================================================== -->
-    <section class="pf-section" id="play-game" aria-labelledby="shop-game-heading">
-      <div class="pf-game-insert">
-        <div class="pf-game-insert-copy">
-          <p class="pf-kicker">Also Built by Me &middot; Free Browser Game</p>
-          <h2 id="shop-game-heading">I also have this game you can try.</h2>
-          <p>Trace the shortest street route across 200+ real cities and watch the A* algorithm race your line. Free in your browser with no download required.</p>
-          <a class="pf-cta" href="/game">Try now &mdash; Play Free in Browser <span aria-hidden="true">&rarr;</span></a>
-        </div>
-        <a class="pf-game-ad-frame" href="/game" aria-label="Play Pathfindr free in your browser — 64-bit print ad with actual gameplay screenshots">
-          <img src="/prints/assets/game-n64-print-ad.jpg" alt="Pathfindr 64 retro magazine print ad featuring the Pathfindr cartridge and actual gameplay screenshots — Try now, play free in your browser" loading="lazy" />
-        </a>
+    <!-- RIGHT COLUMN: MOM-FRIENDLY OPTIONS & CALM ANCHORED BUY NOW -->
+    <section class="pf-s3-col pf-s3-col--buy" aria-label="Product options and purchase">
+      <div class="pf-buy-head">
+        <p id="pf-buy-kicker" class="pf-kicker">Garment-Dyed Heavyweight Cotton</p>
+        <h1 id="pf-buy-title" class="pf-buy-title">Celestial Sky &amp; Magic Square Tee</h1>
+        <p id="pf-buy-spec" class="pf-buy-spec">Comfort Colors 1717 &middot; 6.1 oz garment-dyed US cotton</p>
       </div>
+
+      <div id="pf-buy-options" class="pf-buy-options"></div>
+
+      <div class="pf-mobile-relief-foot">
+        <button type="button" class="pf-s3-quiet-link" data-relief-open>Explore 3D USGS Relief Maps ↗</button>
+      </div>
+
+      <footer class="pf-buy-footer">
+        <div class="pf-price-row">
+          <span class="pf-price-figure" data-buy-price>$49</span>
+          <span class="pf-ship-copy" data-buy-ship>Free US Shipping &middot; Full Folio Included</span>
+        </div>
+
+        <button type="button" class="pf-buy-trigger" data-buy-trigger>
+          <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-payment.png" alt="" width="24" height="24" />
+          <span>Buy Now</span>
+        </button>
+
+        <p class="pf-trust-line">Secured by Stripe &middot; Link &middot; Apple Pay &middot; Google Pay</p>
+        <p id="pf-buy-status" class="pf-buy-status" aria-live="polite"></p>
+      </footer>
     </section>
   </main>
 
-  <footer class="pf-footer">
-    <div class="pf-footer-inner">
-      <a class="pf-brand" href="/prints/">Pathfindr Prints <span>Maui, Hawaiʻi</span></a>
-      <div class="pf-footer-links">
-        <a href="/">Home</a>
-        <a href="/heavens/">Map of the Heavens</a>
-        <a href="/game">Game</a>
+  <!-- =======================================================================
+       MOBILE PERMANENTLY ANCHORED CALM BOTTOM BUY NOW BAR (< 1024px)
+       ======================================================================= -->
+  <div class="pf-mobile-buy-bar" aria-label="Quick purchase bar">
+    <div class="pf-mobile-buy-meta">
+      <span class="pf-mobile-buy-price" data-buy-price>$49</span>
+      <span class="pf-mobile-buy-ship" data-buy-ship>Free US Shipping &middot; Full Folio Included</span>
+    </div>
+    <button type="button" class="pf-buy-trigger" data-buy-trigger>
+      <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-payment.png" alt="" width="20" height="20" />
+      <span>Buy Now</span>
+    </button>
+  </div>
+
+  <!-- =======================================================================
+       TRUSTWORTHY STRIPE EMBEDDED CHECKOUT MODAL (#pf-stripe-modal)
+       ======================================================================= -->
+  <div id="pf-stripe-modal" class="pf-stripe-modal" role="dialog" aria-modal="true" aria-labelledby="pf-stripe-item" hidden>
+    <div class="pf-stripe-dialog">
+      <div class="pf-stripe-head">
+        <div class="pf-stripe-brand">
+          <span class="pf-stripe-secure">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M11 7V5a3 3 0 0 0-6 0v2H4a1 1 0 0 0-1 1v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8a1 1 0 0 0-1-1h-1zm-4.5-2a1.5 1.5 0 0 1 3 0v2h-3V5z"/>
+            </svg>
+            <span>Pathfindr &middot; Secured by Stripe</span>
+          </span>
+          <span id="pf-stripe-item" class="pf-stripe-item">Custom Celestial Keepsake</span>
+        </div>
+        <button type="button" id="pf-stripe-close" class="pf-stripe-close" aria-label="Close checkout">&times;</button>
+      </div>
+      <div id="pf-stripe-body" class="pf-stripe-body"></div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       3D RELIEF MAPS ARCHIVAL DRAWER (#pf-relief-drawer)
+       Preserves all USGS 3D Relief Folio links & release verification entries.
+       ======================================================================= -->
+  <aside id="pf-relief-drawer" class="pf-relief-drawer" aria-label="3D USGS Relief Map Folio" hidden>
+    <div class="pf-relief-sheet">
+      <div class="pf-relief-sheet-head">
+        <div>
+          <p class="pf-kicker">Stay Grounded &middot; Historic USGS Surveys</p>
+          <h2>3D Terrain Relief Folio</h2>
+        </div>
+        <button type="button" id="pf-relief-close" class="pf-s3-quiet-link" aria-label="Close 3D Relief Folio">Close &times;</button>
+      </div>
+
+      <a class="pf-s3-quiet-link" href="/prints/studio">Open Full 3D Relief Configurator &rarr;</a>
+
+      <div class="pf-relief-list">
+        <a class="pf-relief-row" href="/prints/studio?edition=maui-1942-geology">
+          <img src="/prints/assets/studio/gallery/maui-1942-geology/04-overview.jpg" alt="Maui 1942 Geologic Survey 3D Relief" loading="lazy" />
+          <div><strong>Maui 1942 Geologic Survey</strong><span>Stearns &amp; Macdonald · 18&times;12 to 45&times;30</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=hawaii-1945-geology">
+          <img src="/prints/assets/studio/gallery/hawaii-1945-geology/04-overview.jpg" alt="Big Island 1945 Geologic Survey 3D Relief" loading="lazy" />
+          <div><strong>Big Island 1945 Geologic Survey</strong><span>Stearns &amp; Macdonald · 12&times;18 to 30&times;45</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=oahu-1938-geology">
+          <img src="/prints/assets/studio/gallery/oahu-1938-geology/04-overview.jpg" alt="Oʻahu 1938 Geologic Survey 3D Relief" loading="lazy" />
+          <div><strong>Oʻahu 1938 Geologic Survey</strong><span>Harold T. Stearns · 18&times;12 to 45&times;30</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=kauai-1912-topo">
+          <img src="/prints/assets/studio/gallery/kauai-1912-topo/04-overview.jpg" alt="Kauaʻi 1912 Topographic Survey 3D Relief" loading="lazy" />
+          <div><strong>Kauaʻi 1912 Topographic Survey</strong><span>USGS Historic Topo · 18&times;12 to 45&times;30</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=maui-relief-archival">
+          <img src="/prints/assets/studio/gallery/maui-relief-archival/03-overview.jpg" alt="Maui Island Relief Archival" loading="lazy" />
+          <div><strong>Maui Island Relief &middot; Archival</strong><span>USGS + NOAA Bathymetry</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=maui-relief-orange-sunshine">
+          <img src="/prints/assets/studio/gallery/maui-relief-orange-sunshine/03-overview.jpg" alt="Maui Relief Orange Sunshine" loading="lazy" />
+          <div><strong>Maui Relief &middot; Orange Sunshine</strong><span>Sunset-amber colorway</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=maui-relief-rosewood">
+          <img src="/prints/assets/studio/gallery/maui-relief-rosewood/03-overview.jpg" alt="Maui Relief Rosewood" loading="lazy" />
+          <div><strong>Maui Relief &middot; Rosewood</strong><span>Rose-plum colorway</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=west-maui-geology">
+          <img src="/prints/assets/studio/gallery/west-maui-geology/03-overview.jpg" alt="West Maui Geology" loading="lazy" />
+          <div><strong>West Maui Geology</strong><span>Kapalua, Kāʻanapali &amp; Lāhainā</span></div>
+          <span class="pf-tabular">$65 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=south-maui-geology">
+          <img src="/prints/assets/studio/gallery/south-maui-geology/03-overview.jpg" alt="South Maui Geology" loading="lazy" />
+          <div><strong>South Maui Geology</strong><span>Kīhei, Wailea &amp; Mākena</span></div>
+          <span class="pf-tabular">$65 &rarr;</span>
+        </a>
+        <a class="pf-relief-row" href="/prints/studio?edition=haleakala-geology">
+          <img src="/prints/assets/studio/gallery/haleakala-geology/03-overview.jpg" alt="Haleakalā Crater Geology" loading="lazy" />
+          <div><strong>Haleakalā Crater Geology</strong><span>1978 USGS Relief · 16&times;20 to 36&times;42</span></div>
+          <span class="pf-tabular">$69 &rarr;</span>
+        </a>
+      </div>
+
+      <div class="pf-relief-sheet-foot">
+        <a href="/prints/builder?island=maui&amp;product=map">Standalone Maui Builder</a>
+        <a href="/game">Pathfindr Street Game &rarr;</a>
         <a href="/prints/policies">Shipping &amp; Returns</a>
         <a href="/privacy">Privacy</a>
-        <a href="/data-retention">Data Retention</a>
         <a href="/terms">Terms</a>
-        <button type="button" class="pf-footer-btn" data-consent-open>Your Privacy Choices</button>
-        <a href="mailto:help@pathfindr.world">Get in Touch</a>
-        <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">Map data &copy; OpenStreetMap</a>
+        <button type="button" class="pf-s3-quiet-link" data-consent-open>Privacy Choices</button>
+        <a href="mailto:help@pathfindr.world">help@pathfindr.world</a>
       </div>
-      <p class="pf-footer-note">Built by one guy in Maui.</p>
     </div>
-  </footer>
+  </aside>
 
-  <script type="module" src="/prints/home-studio-boot.js?v=20261220a"></script>
+  <script type="module" src="/prints/home-studio-boot.js?v=20261221s4"></script>
 </body>
 </html>

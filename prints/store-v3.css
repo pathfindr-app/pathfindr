@@ -1,0 +1,1453 @@
+/* Pathfindr Celestial Storefront v3 — Boxless Engraved Synth Console
+ * =========================================================================
+ * Strictly obeys `heavens/ENGRAVED_INSTRUMENT_DESIGN_SPEC.md`:
+ *   - ZERO shaded container cards behind text.
+ *   - ZERO pill buttons or boxy button borders.
+ *   - Continuous archival paper plate ground (`var(--pf-bg)`) across all 8 themes.
+ *   - Uniform `"EB Garamond"` serif typography with tabular numbers.
+ *   - Whisper-thin `1px solid var(--pf-line)` structural hairlines only.
+ *   - Desktop (>= 1024px): strict single-screen `100dvh` zero-scroll synth console.
+ *   - Mobile (< 1024px): hero-first scrollable flow with permanently anchored
+ *     calm bottom Buy Now bar.
+ */
+
+/* =========================================================================
+ * 1. ROOT SHELL & LIGHT-THEME GLYPH ADAPTATION
+ * ========================================================================= */
+html.pf-store-html,
+body.pf-store-app {
+  margin: 0;
+  padding: 0;
+  background: var(--pf-bg);
+  color: var(--pf-ink);
+  font-family: var(--pf-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.pf-store-app {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.pf-glyph-img {
+  display: inline-block;
+  object-fit: contain;
+  vertical-align: middle;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 1px 2px var(--pf-halo));
+  transition: transform 180ms ease, opacity 180ms ease, filter 220ms ease;
+}
+
+body[data-preset="ARCHIVAL_SUN"] .pf-glyph-img,
+body.pf-theme-sun .pf-glyph-img {
+  filter: brightness(0) saturate(100%) invert(14%) sepia(42%) saturate(900%) hue-rotate(12deg) brightness(56%) contrast(155%) drop-shadow(0 0 0.6px rgba(42, 28, 10, 0.65));
+}
+
+body[data-preset="ARCHIVAL_SUN"] .pf-s3-prod-tab .pf-glyph-img,
+body.pf-theme-sun .pf-s3-prod-tab .pf-glyph-img {
+  opacity: 0.88;
+}
+
+body[data-preset="ARCHIVAL_SUN"] .pf-s3-prod-tab[aria-selected="true"] .pf-glyph-img,
+body.pf-theme-sun .pf-s3-prod-tab[aria-selected="true"] .pf-glyph-img,
+body[data-preset="ARCHIVAL_SUN"] .pf-buy-cta .pf-glyph-img,
+body.pf-theme-sun .pf-buy-cta .pf-glyph-img {
+  opacity: 1;
+}
+
+.pf-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+}
+
+.pf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pf-mobile-relief-foot {
+  display: none;
+}
+
+/* =========================================================================
+ * 2. TOP ENGRAVED HEADER BAR (46px Desktop, Continuous Ground)
+ * ========================================================================= */
+.pf-s3-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  height: 46px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--pf-line);
+  background: var(--pf-bg);
+  position: relative;
+  z-index: 30;
+}
+
+.pf-s3-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--pf-ink);
+  white-space: nowrap;
+}
+
+.pf-s3-brand-sub {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--pf-ink-muted);
+  font-style: italic;
+  text-transform: none;
+}
+
+/* Center 3 Flagship Product Tabs with Nano Banana Gold Glyphs */
+.pf-s3-prod-tabs {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  height: 100%;
+}
+
+.pf-s3-prod-tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 0 2px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--pf-ink-soft);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.pf-s3-prod-tab .pf-glyph-img {
+  width: 22px;
+  height: 22px;
+  opacity: 0.74;
+}
+
+.pf-s3-prod-tab:hover {
+  color: var(--pf-gold-bright);
+}
+
+.pf-s3-prod-tab:hover .pf-glyph-img,
+.pf-s3-prod-tab.is-active .pf-glyph-img {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.pf-s3-prod-tab.is-active {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+/* Right Theme Dots + Quiet Links */
+.pf-s3-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.pf-s3-theme-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pf-s3-theme-dot {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  padding: 2px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.pf-s3-theme-dot:hover {
+  transform: scale(1.14);
+}
+
+.pf-s3-theme-dot.is-active {
+  border-color: var(--pf-gold-bright);
+}
+
+.pf-s3-theme-dot span {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.pf-s3-dot--archival { background: #2d2c28; }
+.pf-s3-dot--indigo { background: #0c2236; }
+.pf-s3-dot--obsidian { background: #141418; }
+.pf-s3-dot--rose { background: #6b4355; }
+.pf-s3-dot--dune { background: #362112; }
+.pf-s3-dot--emerald { background: #2c5c49; }
+.pf-s3-dot--sky { background: #2d5c7f; }
+.pf-s3-dot--sun { background: #eadcb2; border-color: rgba(42, 30, 13, 0.45) !important; }
+
+.pf-s3-header-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 10px;
+  border-left: 1px solid var(--pf-line);
+}
+
+.pf-s3-quiet-link {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+  white-space: nowrap;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.pf-s3-quiet-link:hover {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+/* =========================================================================
+ * 3. MAIN 3-COLUMN SYNTH CONSOLE (Desktop: STRICT 100dvh ZERO-SCROLL)
+ * ========================================================================= */
+.pf-s3-console {
+  display: grid;
+  grid-template-columns: minmax(272px, 29%) minmax(380px, 44%) minmax(254px, 27%);
+  gap: 0;
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  html.pf-store-html,
+  body.pf-store-app {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .pf-s3-console {
+    height: calc(100dvh - 46px);
+    overflow: hidden;
+  }
+
+  .pf-s3-col {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .pf-mobile-buy-bar {
+    display: none !important;
+  }
+}
+
+.pf-s3-col {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  min-width: 0;
+}
+
+.pf-s3-col--sky {
+  border-right: 1px solid var(--pf-line);
+  padding: 10px 18px 12px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-s3-col--stage {
+  border-right: 1px solid var(--pf-line);
+  padding: 10px 16px 12px;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+.pf-s3-col--buy {
+  padding: 14px 20px 14px;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* =========================================================================
+ * 4. LEFT COLUMN — LIVE SKY INSTRUMENT, SYNTH SCRUBBER & UNBOXED CONTROLS
+ * ========================================================================= */
+.pf-sky-disc-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.pf-sky-viewport {
+  position: relative;
+  width: auto;
+  height: min(36dvh, 310px);
+  aspect-ratio: 4 / 5;
+  max-width: 100%;
+  margin: 0 auto;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  .pf-sky-viewport {
+    height: min(32dvh, 250px);
+  }
+}
+
+.pf-sky-viewport canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.pf-sky-status-line {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--pf-ink-soft);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-shadow: 0 1px 4px var(--pf-halo);
+}
+
+.pf-sky-focus-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  min-height: 18px;
+  margin-top: 2px;
+}
+
+.pf-sky-focus-hint {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+.pf-focus-link {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line-strong);
+  padding: 0 2px 1px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--pf-gold-bright);
+  cursor: pointer;
+}
+
+.pf-focus-link--clear {
+  color: var(--pf-ink-muted);
+  border-bottom-color: transparent;
+}
+
+.pf-focus-link--clear:hover {
+  color: var(--pf-ink);
+  border-bottom-color: var(--pf-line-strong);
+}
+
+/* Tactile Synth Time Scrubber (Engraved Brass Hairline Rail) */
+.pf-scrubber-block {
+  border-top: 1px solid var(--pf-line);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pf-scrubber-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-scrubber-readout {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--pf-gold-bright);
+}
+
+.pf-scrubber-now {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line);
+  padding: 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+  cursor: pointer;
+}
+
+.pf-scrubber-now:hover {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-scrubber-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: ew-resize;
+  margin: 0;
+}
+
+.pf-scrubber-range::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--pf-line-strong);
+}
+
+.pf-scrubber-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -5px;
+  background: var(--pf-gold-bright);
+  border: 1px solid var(--pf-bg);
+  transform: rotate(45deg);
+  cursor: grab;
+  box-shadow: 0 0 8px var(--pf-halo);
+}
+
+.pf-scrubber-range::-moz-range-track {
+  height: 1px;
+  background: var(--pf-line-strong);
+}
+
+.pf-scrubber-range::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  background: var(--pf-gold-bright);
+  border: 1px solid var(--pf-bg);
+  border-radius: 0;
+  transform: rotate(45deg);
+  cursor: grab;
+}
+
+.pf-scrubber-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--pf-ink-muted);
+  opacity: 0.78;
+}
+
+/* Unboxed Hairline Option Strips (Shared Across Left, Center & Right) */
+.pf-strip-block {
+  border-top: 1px solid var(--pf-line);
+  padding-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pf-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf-hairline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.pf-hairline-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 2px 0 3px;
+  cursor: pointer;
+  color: var(--pf-ink-soft);
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.pf-hairline-btn:hover {
+  color: var(--pf-gold-bright);
+}
+
+.pf-hairline-btn.is-active {
+  color: var(--pf-gold-bright);
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-hairline-btn .pf-opt-meta {
+  font-size: 12px;
+  color: var(--pf-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-hairline-btn.is-active .pf-opt-meta {
+  color: var(--pf-gold);
+}
+
+.pf-lock-glyph {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* Contextual Sub-row beneath Sky Source (Tonight / My Birth / Curated / Custom) */
+.pf-source-detail {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12.5px;
+  color: var(--pf-ink-soft);
+}
+
+.pf-source-note {
+  font-style: italic;
+  color: var(--pf-ink-muted);
+  font-size: 12.5px;
+}
+
+.pf-inline-date-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Unboxed Ledger Inputs (City, Name, Date, Time) */
+.pf-ledger-row {
+  border-top: 1px solid var(--pf-line);
+  padding-top: 7px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+  position: relative;
+}
+
+.pf-ledger-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-ledger-label {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pf-ink-muted);
+}
+
+.pf-ledger-input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line-strong);
+  border-radius: 0;
+  padding: 2px 0 3px;
+  font-size: 14px;
+  color: var(--pf-ink);
+  font-family: var(--pf-serif);
+  min-width: 0;
+}
+
+.pf-ledger-input::placeholder {
+  color: var(--pf-ink-muted);
+  font-style: italic;
+  opacity: 0.82;
+}
+
+.pf-ledger-input:focus {
+  outline: none;
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-ledger-select {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line-strong);
+  border-radius: 0;
+  padding: 2px 14px 3px 0;
+  font-size: 13.5px;
+  color: var(--pf-ink);
+  font-family: var(--pf-serif);
+  cursor: pointer;
+}
+
+.pf-ledger-select option {
+  background: var(--pf-paper-dropdown);
+  color: var(--pf-ink);
+}
+
+.pf-loc-results {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 45;
+  background: var(--pf-paper-dropdown);
+  border: 1px solid var(--pf-line-strong);
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+.pf-loc-results button,
+.pf-loc-results .loc-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line);
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--pf-ink);
+  cursor: pointer;
+}
+
+.pf-loc-results button:hover,
+.pf-loc-results .loc-item:hover {
+  color: var(--pf-gold-bright);
+}
+
+/* =========================================================================
+ * 5. CENTER COLUMN — BORDERLESS HERO 3D / ALTAR / PRINT STAGE
+ * ========================================================================= */
+.pf-stage-mount {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: transparent;
+}
+
+.pf-stage-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.pf-stage-3d-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.pf-stage-2d-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.pf-stage-video-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-stage-video {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pf-stage-orbit-hint {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 11px;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  color: var(--pf-ink-muted);
+  pointer-events: none;
+  text-shadow: 0 1px 4px var(--pf-halo);
+}
+
+/* Floating Unboxed View Switcher Strip Directly Beneath Stage */
+.pf-stage-bar {
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--pf-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+@media (max-width: 1366px) and (min-width: 1024px) {
+  .pf-stage-bar {
+    flex-wrap: nowrap;
+    gap: 4px 10px;
+  }
+
+  .pf-stage-bar .pf-opt-btn,
+  .pf-stage-bar .pf-hairline-btn {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+.pf-stage-bar-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--pf-line-strong);
+  display: inline-block;
+}
+
+.pf-stage-caption {
+  margin: 0;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--pf-ink-soft);
+  text-align: center;
+}
+
+/* =========================================================================
+ * 6. RIGHT COLUMN — MOM-FRIENDLY PRODUCT OPTIONS & CALM ANCHORED BUY NOW
+ * ========================================================================= */
+.pf-buy-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pf-buy-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.18;
+  color: var(--pf-ink);
+  letter-spacing: 0.01em;
+}
+
+.pf-buy-spec {
+  margin: 0;
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--pf-ink-soft);
+}
+
+.pf-buy-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Circular Fabric / Wood Swatches (Unboxed, Zero Pill Chrome) */
+.pf-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pf-dot-opt {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 2px 0 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--pf-ink-soft);
+  font-size: 13px;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.pf-dot-opt:hover,
+.pf-dot-opt.is-active {
+  color: var(--pf-gold-bright);
+}
+
+.pf-dot-opt.is-active {
+  border-bottom-color: var(--pf-gold-bright);
+}
+
+.pf-swatch-circle {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid var(--pf-line-strong);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Compact Live Ephemeris & Mini Magic Square Proof Row */
+.pf-eph-mini {
+  border-top: 1px solid var(--pf-line);
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-msq-mini-canvas {
+  width: 74px;
+  height: 86px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+}
+
+.pf-eph-mini-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pf-eph-triad {
+  font-size: 13.5px;
+  color: var(--pf-gold-bright);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-eph-sub {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+.pf-country-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--pf-line);
+  padding-top: 8px;
+}
+
+/* Calm Anchored Buy Now Footer */
+.pf-buy-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--pf-line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-price-figure {
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--pf-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-ship-copy {
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--pf-gold);
+  text-align: right;
+}
+
+/* Serene Engraved Buy Now Trigger (Top & Bottom Gold Rules, Nano Banana Vault Key Glyph) */
+.pf-buy-trigger {
+  appearance: none;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--pf-gold);
+  border-bottom: 1px solid var(--pf-gold);
+  padding: 11px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--pf-gold-bright);
+  font-size: 16px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: color 200ms ease, border-color 200ms ease, letter-spacing 200ms ease, opacity 180ms ease;
+}
+
+.pf-buy-trigger .pf-glyph-img {
+  width: 24px;
+  height: 24px;
+}
+
+.pf-buy-trigger:hover:not(:disabled) {
+  color: var(--pf-ink);
+  border-color: var(--pf-gold-bright);
+  letter-spacing: 0.25em;
+}
+
+.pf-buy-trigger:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.pf-trust-line {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--pf-ink-muted);
+  text-align: center;
+  letter-spacing: 0.05em;
+}
+
+.pf-buy-status {
+  margin: 0;
+  min-height: 16px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--pf-gold);
+  text-align: center;
+}
+
+/* =========================================================================
+ * 7. MOBILE RESPONSIVE LAYOUT (< 1024px) + PERMANENT CALM BOTTOM BUY BAR
+ * ========================================================================= */
+@media (max-width: 1023px) {
+  html.pf-store-html,
+  body.pf-store-app {
+    height: auto;
+    overflow-y: auto;
+  }
+
+  .pf-s3-header {
+    height: auto;
+    padding: 10px 14px;
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+  }
+
+  .pf-s3-brand-sub {
+    display: none;
+  }
+
+  .pf-s3-prod-tabs {
+    grid-column: 1 / -1;
+    order: 3;
+    justify-content: space-around;
+    gap: 10px;
+    border-top: 1px solid var(--pf-line);
+    padding-top: 8px;
+  }
+
+  .pf-s3-prod-tab {
+    padding: 4px 4px 6px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+
+  .pf-s3-header-right {
+    gap: 8px;
+  }
+
+  .pf-s3-theme-dots {
+    gap: 4px;
+  }
+
+  .pf-s3-theme-dot {
+    width: 16px;
+    height: 16px;
+  }
+
+  .pf-s3-header-links {
+    padding-left: 8px;
+    gap: 8px;
+  }
+
+  .pf-s3-console {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 92px;
+  }
+
+  /* Hero Stage FIRST on mobile so customer sees live 3D Tee / Tarot Altar above the fold */
+  .pf-s3-col--stage {
+    order: 1;
+    border-right: 0;
+    border-bottom: 1px solid var(--pf-line);
+    padding: 10px 12px 12px;
+  }
+
+  .pf-stage-mount {
+    height: min(50dvh, 390px);
+    min-height: 290px;
+  }
+
+  .pf-stage-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 6px;
+    scrollbar-width: none;
+  }
+
+  .pf-stage-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pf-stage-bar .pf-hairline-btn {
+    font-size: 12px;
+    padding: 5px 1px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pf-s3-col--sky {
+    order: 2;
+    border-right: 0;
+    border-bottom: 1px solid var(--pf-line);
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .pf-sky-viewport {
+    width: auto;
+    height: 290px;
+    aspect-ratio: 4 / 5;
+    max-width: 100%;
+  }
+
+  .pf-s3-col--buy {
+    order: 3;
+    padding: 14px 16px 24px;
+  }
+
+  /* Hide desktop footer buy trigger on mobile since anchored bottom bar owns Buy Now */
+  .pf-s3-col--buy .pf-buy-footer {
+    display: none;
+  }
+
+  .pf-mobile-relief-foot {
+    display: flex;
+    justify-content: center;
+    padding-top: 12px;
+    margin-top: 8px;
+    border-top: 1px solid var(--pf-line);
+  }
+
+  /* Comfortable invisible 40px+ mobile touch padding without boxes */
+  .pf-hairline-btn,
+  .pf-dot-opt {
+    padding: 7px 2px;
+    font-size: 14.5px;
+  }
+
+  /* Permanently Fixed Calm Bottom Buy Now Bar */
+  .pf-mobile-buy-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    background: var(--pf-bg);
+    border-top: 1px solid var(--pf-line-strong);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .pf-mobile-buy-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .pf-mobile-buy-price {
+    font-size: 22px;
+    line-height: 1.05;
+    color: var(--pf-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pf-mobile-buy-ship {
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--pf-gold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pf-mobile-buy-bar .pf-buy-trigger {
+    width: auto;
+    padding: 9px 18px;
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .pf-top-link--relief {
+    display: none;
+  }
+
+  .pf-s3-brand {
+    font-size: 13.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .pf-s3-header {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .pf-s3-theme-dots {
+    gap: 3px;
+  }
+
+  .pf-s3-theme-dot {
+    width: 15px;
+    height: 15px;
+    padding: 1px;
+  }
+
+  .pf-s3-theme-dot span {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* =========================================================================
+ * 8. TRUSTWORTHY STRIPE EMBEDDED CHECKOUT MODAL (#pf-stripe-modal)
+ *    Clean light neutral Stripe-native surface contrasting calmly against the
+ *    esoteric store so buyers feel immediate payment trust.
+ * ========================================================================= */
+.pf-stripe-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 7, 6, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.pf-stripe-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  background: #ffffff;
+  color: #1a1f36;
+  border-radius: 10px;
+  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.pf-stripe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e6ebf1;
+  background: #f7f9fc;
+}
+
+.pf-stripe-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pf-stripe-secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #425466;
+  letter-spacing: 0.02em;
+}
+
+.pf-stripe-secure svg {
+  width: 13px;
+  height: 13px;
+  color: #635bff;
+}
+
+.pf-stripe-item {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0a2540;
+}
+
+.pf-stripe-close {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: #697386;
+  font-size: 22px;
+  line-height: 1;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.pf-stripe-close:hover {
+  background: #e6ebf1;
+  color: #0a2540;
+}
+
+.pf-stripe-body {
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 220px;
+}
+
+.pf-stripe-loading {
+  padding: 36px 14px;
+  text-align: center;
+  color: #425466;
+  font-size: 14px;
+}
+
+.pf-stripe-fallback {
+  padding: 18px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+
+.pf-stripe-fallback h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #0a2540;
+}
+
+.pf-stripe-fallback p {
+  margin: 0;
+  font-size: 14px;
+  color: #425466;
+  line-height: 1.5;
+}
+
+.pf-stripe-btn-primary {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #635bff;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.pf-stripe-btn-primary:hover {
+  background: #5248f0;
+}
+
+.pf-stripe-btn-secondary {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #d8dee6;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #425466;
+  cursor: pointer;
+}
+
+/* =========================================================================
+ * 9. 3D RELIEF MAPS DRAWER (#pf-relief-drawer — Unboxed Archival Sheet)
+ * ========================================================================= */
+.pf-relief-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(8, 7, 6, 0.56);
+}
+
+.pf-relief-sheet {
+  width: min(460px, 94vw);
+  height: 100%;
+  background: var(--pf-bg);
+  border-left: 1px solid var(--pf-line-strong);
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.pf-relief-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--pf-line);
+  padding-bottom: 10px;
+}
+
+.pf-relief-sheet-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--pf-ink);
+}
+
+.pf-relief-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pf-relief-row {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--pf-line);
+}
+
+.pf-relief-row img {
+  width: 78px;
+  height: 54px;
+  object-fit: cover;
+  border: 1px solid var(--pf-line);
+}
+
+.pf-relief-row strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--pf-ink);
+}
+
+.pf-relief-row span {
+  display: block;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--pf-ink-muted);
+}
+
+.pf-relief-row:hover strong {
+  color: var(--pf-gold-bright);
+}
+
+.pf-relief-sheet-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--pf-ink-muted);
+}
+
+.pf-relief-sheet-foot a:hover {
+  color: var(--pf-gold-bright);
+}

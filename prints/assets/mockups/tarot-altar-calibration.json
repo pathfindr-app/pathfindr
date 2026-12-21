@@ -1,0 +1,52 @@
+{
+  "renderedBy": "Blender 4.2.3 LTS Cycles OptiX",
+  "sceneFile": "/prints/assets/mockups/tarot-altar-scene-v3.jpg",
+  "heroFile": "/prints/assets/mockups/tarot-altar-hero-v3.jpg",
+  "width": 1600,
+  "height": 1200,
+  "cardPhysicalMm": {
+    "w": 127.0,
+    "h": 177.8,
+    "thickness": 0.45,
+    "cornerRadius": 3.0
+  },
+  "standPhysicalMm": {
+    "w": 138.0,
+    "d": 30.0,
+    "h": 20.0,
+    "slotDepth": 4.5
+  },
+  "cardRect": {
+    "x": 519,
+    "y": 160,
+    "w": 562,
+    "h": 786
+  },
+  "standLipY": 933,
+  "standSlotMinX": 490,
+  "standSlotMaxX": 1110,
+  "pxPerInch": 112.46,
+  "cornersPx": {
+    "tl": [
+      518.85,
+      159.75
+    ],
+    "tr": [
+      1081.15,
+      159.75
+    ],
+    "br": [
+      1080.0,
+      945.41
+    ],
+    "bl": [
+      520.0,
+      945.41
+    ]
+  },
+  "dof": {
+    "lensMm": 80.0,
+    "fStop": 2.4,
+    "focusDistanceM": 0.8048
+  }
+}

@@ -280,6 +280,7 @@ export function formatLstLabel(lstDeg) {
 export function buildUnifiedMerchModel({
   birthChart = null,
   skyState = null,
+  skyMode = "birth",
   dateStr = "",
   timeStr = "12:00",
   useExactTime = false,
@@ -289,6 +290,14 @@ export function buildUnifiedMerchModel({
   customTitle = "",
   presetId = DEFAULT_PLATE_THEME,
 } = {}) {
+  const normalizedSkyMode = ["tonight", "birth", "preselected", "custom"].includes(String(skyMode || "").toLowerCase())
+    ? String(skyMode).toLowerCase()
+    : "birth";
+  const ephemerisTitle = normalizedSkyMode === "tonight"
+    ? "EPHEMERIS NOCTIS"
+    : normalizedSkyMode === "birth"
+      ? "EPHEMERIS NATALIS"
+      : "EPHEMERIS CAELI";
   const isTimeUnknown = Boolean(timeUnknown ?? birthChart?.timeUnknown ?? !useExactTime);
   const exactTimeActive = Boolean(useExactTime) && !isTimeUnknown;
 
@@ -437,6 +446,8 @@ export function buildUnifiedMerchModel({
 
   return {
     presetId,
+    skyMode: normalizedSkyMode,
+    ephemerisTitle,
     theme: PLATE_THEMES[presetId] || PLATE_THEMES[DEFAULT_PLATE_THEME],
     customName: cleanName,
     customTitle: cleanTitle,
@@ -1045,7 +1056,7 @@ function drawBorderlessEphemerisBlock(ctx, model, {
   ctx.textAlign = "left";
   ctx.fillStyle = colors.rule;
   ctx.font = `500 ${Math.round((compact ? 24 : 32) * s)}px "EB Garamond", Georgia, serif`;
-  ctx.fillText("EPHEMERIS NATALIS", x0 + 6 * s, headY);
+  ctx.fillText(model?.ephemerisTitle || "EPHEMERIS NATALIS", x0 + 6 * s, headY);
 
   ctx.textAlign = "center";
   ctx.fillStyle = colors.hi;

@@ -41,6 +41,21 @@ function boot() {
     });
   }
 
+  // Dedicated v3 Zero-Scroll Celestial Storefront (`/prints/`, `/shop/`)
+  if (document.body.classList.contains("pf-store-app")) {
+    import("/prints/store-v3-controller.js")
+      .then(({ mountStorefrontV3 }) => mountStorefrontV3())
+      .catch((err) => {
+        console.error("Celestial storefront v3 failed to initialize:", err);
+        const statusEl = document.getElementById("pf-plate-status");
+        if (statusEl) {
+          statusEl.textContent = "Live sky preview requires WebGL. Open Map of the Heavens or email help@pathfindr.world.";
+        }
+      });
+    return;
+  }
+
+  // Root `/` Homepage Lobby (preserved untouched)
   mountReliefCarousels();
 
   const canvasEl = document.getElementById("pf-live-sky-canvas");

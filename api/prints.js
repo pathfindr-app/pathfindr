@@ -3,6 +3,7 @@ const { hash } = require('../prints/server/commerce.cjs');
 const CatalogSSOT = require('../prints/catalog-ssot.js');
 const StudioEditions = require('../prints/studio-editions.js');
 const Tracking = require('../prints/server/tracking.cjs');
+const TikTokRouter = require('../prints/server/tiktok-fulfillment-router.cjs');
 
 const STATIC_ALLOWED_ORIGINS = [
   'https://www.pathfindr.world',
@@ -80,6 +81,10 @@ module.exports = async function handler(req, res) {
     });
   }
 
+  if (req.method === 'GET' && actionParam === 'tiktok_catalog') {
+    return send(200, TikTokRouter.buildTikTokShopCatalog());
+  }
+
   if (req.method === 'GET' && actionParam === 'catalog') {
     let configured = false;
     try { require('../prints/server/commerce.cjs').environment(); configured = true; } catch {}
@@ -87,6 +92,7 @@ module.exports = async function handler(req, res) {
     const physicalLive = configured && live && process.env.PRINTS_ALLOW_LIVE_ORDERS === 'true';
     return send(200, {
       ...CatalogSSOT.getPublicCatalog(),
+      tiktokShop: TikTokRouter.buildTikTokShopCatalog(),
       availability: {
         available: configured && live,
         physical: physicalLive,
@@ -194,7 +200,7 @@ module.exports = async function handler(req, res) {
       return send(403, { error: 'Open checkout from Pathfindr Print Studio.' });
     }
     const action = new URL(req.url, settings.origin).searchParams.get('action');
-    if (!['quote', 'checkout', 'status', 'download'].includes(action)) return send(404, { error: 'Unknown print action.' });
+    if (!['quote', 'checkout', 'status', 'download', 'session_status', 'verify_date_unlock'].includes(action)) return send(404, { error: 'Unknown print action.' });
     const maxBytes = action === 'checkout' ? 4500000 : 750000;
     if (Number(req.headers['content-length']) > maxBytes) return send(413, { error: 'Design file is too large.' });
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
@@ -207,7 +213,8 @@ module.exports = async function handler(req, res) {
     if (bodyLen > bodyLimit) {
       return send(413, { error: 'Design file is too large.' });
     }
-    const rate = await db.rpc('reserve_print_request', { p_key: hash(`${process.env.PRINTS_STRIPE_WEBHOOK_SECRET}:${address}`), p_action: action === 'download' ? 'status' : action });
+    const rateAction = ['download', 'session_status', 'verify_date_unlock'].includes(action) ? 'status' : action;
+    const rate = await db.rpc('reserve_print_request', { p_key: hash(`${process.env.PRINTS_STRIPE_WEBHOOK_SECRET}:${address}`), p_action: rateAction });
     if (rate.error) throw Error('Print service is temporarily unavailable.');
     if (!rate.data) return send(429, { error: 'Too many requests. Please wait a minute and try again.' });
     const authContext = { authHeader: req.headers?.authorization || '' };
@@ -219,9 +226,17 @@ module.exports = async function handler(req, res) {
       service.assertAvailable(body.studioEdition ? (StudioEditions.get(body.studioEdition)?.city || body.city) : body.city, { studioEdition: Boolean(body.studioEdition) });
       return send(200, await service.quote(body.size, body.country, body.deliveryFormat, body.frameColor, body.coupon, body.paperType, body.edition, body.studioEdition, authContext));
     }
+    if (action === 'session_status') {
+      return send(200, await service.sessionStatus(body, authContext));
+    }
+    if (action === 'verify_date_unlock') {
+      return send(200, await service.verifyCustomDateUnlock(body, authContext));
+    }
     const result = action === 'checkout'
       ? await service.checkout(body, authContext)
-      : await service[action](body);
+      : action === 'status'
+        ? await service.status(body, authContext)
+        : await service[action](body);
     return send(200, result);
   } catch (e) {
     console.error('Print request failed:', e.message);

@@ -582,6 +582,7 @@ export async function renderHeavyweightTeeMockup(
     blankId = "CC-1717",
     shirtColor = "pepper",
     merchModel = null,
+    transparentBg = false,
   } = {}
 ) {
   if (!canvasEl) return null;
@@ -605,20 +606,22 @@ export async function renderHeavyweightTeeMockup(
   const colorSpec = TEE_COLOR_RGB[String(shirtColor || "pepper").toLowerCase()] || TEE_COLOR_RGB.pepper;
   const lightGarment = Boolean(colorSpec.light);
 
-  // 1. Paint seamless, clean matte studio backdrop (ZERO underlying Pepper shirt pixels!)
-  const bgGrad = ctx.createRadialGradient(
-    rect.sceneW * 0.48,
-    rect.sceneH * 0.42,
-    80,
-    rect.sceneW * 0.50,
-    rect.sceneH * 0.50,
-    rect.sceneH * 0.72
-  );
-  bgGrad.addColorStop(0, "#2f2f31");
-  bgGrad.addColorStop(0.65, "#232325");
-  bgGrad.addColorStop(1, "#18181a");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, rect.sceneW, rect.sceneH);
+  // 1. Paint matte studio backdrop unless transparentBg is requested for seamless paper-ground floating
+  if (!transparentBg) {
+    const bgGrad = ctx.createRadialGradient(
+      rect.sceneW * 0.48,
+      rect.sceneH * 0.42,
+      80,
+      rect.sceneW * 0.50,
+      rect.sceneH * 0.50,
+      rect.sceneH * 0.72
+    );
+    bgGrad.addColorStop(0, "#2f2f31");
+    bgGrad.addColorStop(0.65, "#232325");
+    bgGrad.addColorStop(1, "#18181a");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, rect.sceneW, rect.sceneH);
+  }
 
   // 2. Render strictly masked, halo-free dyed garment onto clean backdrop with natural drop shadow
   if (bg && maskImg) {

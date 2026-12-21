@@ -1,0 +1,2152 @@
+/**
+ * Pathfindr Celestial Storefront v3 — Real-Time Reactive Controller
+ * =========================================================================
+ * Connects the real Pathfindr astronomical engine (`heavens/src/*`),
+ * unified merch artwork compositor (`prints/merch-engine.js`), live 3D &
+ * Blender Altar presentation engine (`prints/store-3d-stage.js`), and
+ * Stripe Embedded Checkout + $1 Custom Date Unlock (`/api/prints`).
+ *
+ * Strictly obeys `heavens/AGENTS.md` Laws 1–4:
+ *   - Real astronomical ephemeris & catalog provenance (`computeSkyState`, `computeBirthChart`).
+ *   - `toFiniteNumberOrNull` everywhere numeric inputs cross boundaries.
+ *   - Strict separation of IAU sky astronomy vs tropical astrology.
+ */
+
+import { MAUI_BENCHMARK } from "/heavens/src/contracts.js";
+import { computeSkyState } from "/heavens/src/ephemeris/ephemeris.js";
+import { computeBirthChart } from "/heavens/src/ephemeris/astrology.js";
+import { loadCatalogs } from "/heavens/src/ephemeris/catalog-loader.js";
+import { toFiniteNumberOrNull } from "/heavens/src/ephemeris/compass-engine.js";
+import { formatPosterNatalCopy } from "/heavens/src/data/esoteric-lexicon.js";
+import { createLayoutRenderer } from "/heavens/src/layout/layout-renderer.js";
+import { createHeavensEngine } from "/heavens/src/render/engine.js";
+import * as worldLocationPicker from "/heavens/src/ui/world-location-picker.js";
+import {
+  BIRTH_PROFILE_STORAGE_KEY,
+  loadSavedBirthCharts,
+  loadLocalBirthProfile,
+  saveLocalBirthProfile,
+} from "/heavens/src/ui/onboarding-tour.js";
+
+import {
+  buildCheckoutArtworkBundle,
+  buildUnifiedMerchModel,
+  MAX_CHECKOUT_PAYLOAD_BYTES,
+  trimCapturedPlateSafe,
+  renderUnifiedPlateArtwork,
+  renderTarotBackArtwork,
+  renderTeeBackArtworkCanvas,
+  renderEsotericMagicSquareCanvas,
+} from "/prints/merch-engine.js";
+
+import {
+  CUSTOM_DATE_UNLOCK_CENTS,
+  FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+  SUB_49_US_SHIPPING_CENTS,
+  MAX_FOCUSED_CONSTELLATIONS,
+  SUPPORTED_COUNTRIES,
+  HEAVENS_TAROT,
+  HEAVENS_TAROT_EDITIONS,
+  HEAVENS_POSTER,
+  HEAVENS_POSTER_SIZES,
+  HEAVENS_TEE,
+  HEAVENS_TEE_BLANKS,
+  TEE_COLOR_SWATCHES,
+  PLATE_THEMES,
+  DEFAULT_PLATE_THEME,
+  DEFAULT_SKY_VEIL,
+  getPosterFrameColors,
+  resolvePosterRetailCents,
+  resolveTarotEdition,
+  resolveTeeBlank,
+  normalizePlateTheme,
+  normalizeSkyVeil,
+  normalizeFocusedConstellations,
+} from "/prints/catalog-ssot.mjs";
+
+import { createStore3DStage } from "/prints/store-3d-stage.js";
+
+const {
+  attachWorldLocationPicker,
+  resolveTimezoneForDate,
+  parseDirectCoordinates,
+} = worldLocationPicker;
+
+const FALLBACK_STRIPE_PK =
+  "pk_live_51SmYlPF241gDG9XDTe2tTZ11giUqHTLBgS5nAF27M3eWCM8CyzoMVfCDhAWrlurQ39VK1T0l76UmmtTDOk7bA4Tj00vJHJ2htU";
+const CUSTOM_DATE_UNLOCK_KEY = "pf_custom_date_unlock_v1";
+const HEAVENS_ENTITLEMENTS_KEY = "pathfindr_heavens_entitlements_v1";
+const POSTER_INTL_SHIPPING_CENTS = 1400;
+
+const DEFAULT_LOCATION = Object.freeze({
+  label: "Maui, Hawaiʻi",
+  locationName: "MAUI, HAWAIʻI",
+  titleLocation: "MAUI",
+  latDeg: MAUI_BENCHMARK.latDeg,
+  lonDeg: MAUI_BENCHMARK.lonDeg,
+  ianaTz: "Pacific/Honolulu",
+  tzOffsetStr: "-10:00",
+  tzLabel: "HST",
+});
+
+const COUNTRY_NAMES = Object.freeze({
+  US: "United States",
+  CA: "Canada",
+  GB: "United Kingdom",
+  AU: "Australia",
+  DE: "Germany",
+  FR: "France",
+});
+
+const CURATED_MOMENTS = Object.freeze([
+  Object.freeze({ id: "solstice", label: "Winter Solstice", dateStr: "2026-12-21", timeStr: "21:00", useExactTime: true }),
+  Object.freeze({ id: "equinox", label: "Vernal Equinox", dateStr: "2026-03-20", timeStr: "21:00", useExactTime: true }),
+  Object.freeze({ id: "orion", label: "Orion Midnight", dateStr: "2026-01-15", timeStr: "23:30", useExactTime: true }),
+  Object.freeze({ id: "fullmoon", label: "Full Moon", dateStr: "2026-05-01", timeStr: "22:00", useExactTime: true }),
+]);
+
+const POSTER_FINISHES = Object.freeze(
+  [
+    { id: "fine-art", label: "Fine Art Matte", deliveryFormat: "print", paperType: "fine-art" },
+    { id: "cotton", label: "Cotton Rag", deliveryFormat: "print", paperType: "cotton" },
+    { id: "gold-foil", label: "22k Gold Foil", deliveryFormat: "print", paperType: "gold-foil", requiresGoldFoil: true },
+    { id: "framed", label: "Solid Wood Framed", deliveryFormat: "framed", paperType: "fine-art" },
+  ].filter((f) => !f.requiresGoldFoil || HEAVENS_POSTER.goldFoilEnabled)
+);
+
+const FRAME_SWATCHES = Object.freeze({
+  black: { label: "Black", hex: "#171718" },
+  natural: { label: "Natural", hex: "#c8a472" },
+  brown: { label: "Walnut", hex: "#5c3d28" },
+  white: { label: "White", hex: "#f1ede4" },
+  gold: { label: "Gold", hex: "#bfa054" },
+});
+
+function inferIanaTzForCoords(latDeg, lonDeg) {
+  if (typeof worldLocationPicker.inferNearestIanaTz === "function") {
+    return worldLocationPicker.inferNearestIanaTz(latDeg, lonDeg);
+  }
+  if (typeof parseDirectCoordinates === "function") {
+    const direct = parseDirectCoordinates(`${latDeg}, ${lonDeg}`);
+    if (direct?.ianaTz) return direct.ianaTz;
+  }
+  return null;
+}
+
+function pad2(n) {
+  return String(Math.abs(Math.trunc(n))).padStart(2, "0");
+}
+
+function getLocalTodayDateStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
+
+function getCurrentTimeHm5() {
+  const now = new Date();
+  const mins = Math.round((now.getHours() * 60 + now.getMinutes()) / 5) * 5;
+  const clamped = Math.max(0, Math.min(23 * 60 + 55, mins));
+  return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+}
+
+function hmToMinutes(hm) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hm || "21:00"));
+  if (!m) return 21 * 60;
+  return Math.max(0, Math.min(23 * 60 + 55, parseInt(m[1], 10) * 60 + parseInt(m[2], 10)));
+}
+
+function minutesToHm(mins) {
+  const clamped = Math.max(0, Math.min(23 * 60 + 55, Math.round(Number(mins) || 0)));
+  return `${pad2(Math.floor(clamped / 60))}:${pad2(clamped % 60)}`;
+}
+
+function formatUsd(cents) {
+  const n = Number(cents || 0) / 100;
+  return n % 1 === 0 ? `$${n.toFixed(0)}` : `$${n.toFixed(2)}`;
+}
+
+function formatPrettyDate(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  if (!m) return dateStr || "";
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const mi = Math.max(0, Math.min(11, parseInt(m[2], 10) - 1));
+  return `${months[mi]} ${parseInt(m[3], 10)}, ${m[1]}`;
+}
+
+function generateUuidV4() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function collectAttribution() {
+  const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const adsConsent = Boolean(typeof window !== "undefined" && window.PathfindrConsent?.canUse?.("advertising"));
+  const telemetryAttr = (typeof window !== "undefined" && typeof window.PathfindrTelemetry?.getAttribution === "function")
+    ? (window.PathfindrTelemetry.getAttribution() || {})
+    : {};
+  return {
+    ...telemetryAttr,
+    adsConsent,
+    utm_source: params.get("utm_source") || telemetryAttr.utm_source || "",
+    utm_medium: params.get("utm_medium") || telemetryAttr.utm_medium || "",
+    utm_campaign: params.get("utm_campaign") || telemetryAttr.utm_campaign || "",
+    utm_content: params.get("utm_content") || telemetryAttr.utm_content || "",
+    referrer: typeof document !== "undefined" ? (document.referrer || telemetryAttr.referrer || "").slice(0, 200) : "",
+    path: typeof location !== "undefined" ? location.pathname : "/prints/",
+  };
+}
+
+function parseUrlHydration() {
+  if (typeof window === "undefined") return {};
+  const p = new URLSearchParams(window.location.search);
+  const out = {};
+
+  const prod = String(p.get("product") || "").toLowerCase();
+  if (["tarot", "tee", "poster"].includes(prod)) out.product = prod;
+
+  const mode = String(p.get("mode") || "").toLowerCase();
+  if (["tonight", "birth", "curated", "custom"].includes(mode)) out.skySource = mode;
+
+  const rawDate = p.get("date");
+  if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    out.dateStr = rawDate;
+    if (!out.skySource) out.skySource = "birth";
+  }
+
+  const rawTime = p.get("time");
+  if (rawTime && /^\d{2}:\d{2}/.test(rawTime)) {
+    out.timeStr = rawTime.slice(0, 5);
+    out.useExactTime = true;
+  }
+
+  if (p.has("exact")) {
+    out.useExactTime = p.get("exact") === "1" || p.get("exact") === "true";
+  }
+
+  const latDeg = toFiniteNumberOrNull(p.get("lat"));
+  const lonDeg = toFiniteNumberOrNull(p.get("lon"));
+  if (latDeg !== null && lonDeg !== null && Math.abs(latDeg) <= 90 && Math.abs(lonDeg) <= 180) {
+    const rawLabel = String(p.get("label") || p.get("city") || "").trim().slice(0, 72);
+    const label = rawLabel || `${latDeg.toFixed(2)}°, ${lonDeg.toFixed(2)}°`;
+    const shortTitle = label.split(",")[0].trim().toUpperCase().slice(0, 32) || "CUSTOM SKY";
+    const ianaTz = String(p.get("ianaTz") || "").trim() || inferIanaTzForCoords(latDeg, lonDeg);
+    out.location = {
+      label,
+      locationName: label.toUpperCase(),
+      titleLocation: shortTitle,
+      latDeg,
+      lonDeg,
+      ianaTz,
+      tzOffsetStr: "+00:00",
+      tzLabel: "UTC",
+    };
+  }
+
+  if (p.has("preset")) out.presetId = normalizePlateTheme(p.get("preset"), DEFAULT_PLATE_THEME);
+  if (p.has("veil")) out.skyVeil = normalizeSkyVeil(p.get("veil"), DEFAULT_SKY_VEIL);
+  if (p.has("name")) out.customName = String(p.get("name") || "").trim().slice(0, 28);
+  if (p.has("title")) out.customTitle = String(p.get("title") || "").trim().slice(0, 38);
+  if (p.has("focus")) {
+    out.focusTokens = normalizeFocusedConstellations(
+      String(p.get("focus") || "").split(",").map((s) => s.trim()).filter(Boolean)
+    );
+  }
+  if (p.get("date_unlock") === "success" && p.get("session_id")) {
+    out.dateUnlockSessionId = p.get("session_id");
+  }
+  if (p.get("checkout") === "success" && p.get("session_id")) {
+    out.returnSessionId = p.get("session_id");
+    out.returnOrderId = p.get("order") || p.get("id") || "";
+    out.returnToken = p.get("token") || "";
+  }
+
+  return out;
+}
+
+function hasLocalFolioEntitlement() {
+  try {
+    const raw = localStorage.getItem(HEAVENS_ENTITLEMENTS_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(
+      parsed?.heavens_full_folio ||
+      parsed?.heavens_daily_oracle ||
+      parsed?.fullFolio ||
+      parsed?.entitlements?.heavens_full_folio ||
+      parsed?.entitlements?.heavens_daily_oracle
+    );
+  } catch {
+    return false;
+  }
+}
+
+function readOptionalSupabaseAccessToken() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.includes("auth-token")) continue;
+      const parsed = JSON.parse(localStorage.getItem(k) || "null");
+      if (parsed?.access_token && typeof parsed.access_token === "string") {
+        return parsed.access_token;
+      }
+    }
+  } catch {
+    // Ignore storage read issues
+  }
+  return "";
+}
+
+let stripeScriptPromise = null;
+function loadStripeJs() {
+  if (typeof window !== "undefined" && typeof window.Stripe === "function") {
+    return Promise.resolve(window.Stripe);
+  }
+  if (stripeScriptPromise) return stripeScriptPromise;
+  stripeScriptPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://js.stripe.com/v3/";
+    s.async = true;
+    s.onload = () => {
+      if (typeof window.Stripe === "function") resolve(window.Stripe);
+      else reject(new Error("Stripe.js failed to initialize"));
+    };
+    s.onerror = () => {
+      stripeScriptPromise = null;
+      reject(new Error("Could not load Stripe.js"));
+    };
+    document.head.appendChild(s);
+  });
+  return stripeScriptPromise;
+}
+
+/**
+ * Mount the Pathfindr v3 Celestial Storefront.
+ */
+export async function mountStorefrontV3() {
+  const skyCanvasEl = document.getElementById("pf-live-sky-canvas");
+  const stageMountEl = document.getElementById("pf-stage-mount");
+  if (!skyCanvasEl || !stageMountEl) return null;
+
+  const urlInit = parseUrlHydration();
+
+  // DOM References
+  const prodTabBtns = Array.from(document.querySelectorAll("[data-store-product]"));
+  const themeDotBtns = Array.from(document.querySelectorAll("[data-art-preset]"));
+  const skyStatusEl = document.getElementById("pf-plate-status");
+  const skyFocusRowEl = document.getElementById("pf-focused-chips");
+  const scrubberEl = document.getElementById("pf-time-scrubber");
+  const scrubberReadoutEl = document.getElementById("pf-time-readout");
+  const scrubberNowBtn = document.getElementById("pf-time-now");
+  const sourceBtns = Array.from(document.querySelectorAll("[data-sky-source]"));
+  const sourceDetailEl = document.getElementById("pf-source-detail");
+  const customLockEl = document.getElementById("pf-custom-lock");
+  const veilBtns = Array.from(document.querySelectorAll("[data-art-veil]"));
+  const locationInputEl = document.getElementById("pf-art-location");
+  const locationResultsEl = document.getElementById("pf-art-location-results");
+  const nameInputEl = document.getElementById("pf-art-name");
+
+  const stageBarEl = document.getElementById("pf-stage-bar");
+  const buyKickerEl = document.getElementById("pf-buy-kicker");
+  const buyTitleEl = document.getElementById("pf-buy-title");
+  const buySpecEl = document.getElementById("pf-buy-spec");
+  const buyOptionsEl = document.getElementById("pf-buy-options");
+
+  const priceEls = Array.from(document.querySelectorAll("[data-buy-price]"));
+  const shipEls = Array.from(document.querySelectorAll("[data-buy-ship]"));
+  const buyTriggerBtns = Array.from(document.querySelectorAll("[data-buy-trigger]"));
+  const buyStatusEl = document.getElementById("pf-buy-status");
+
+  // Stripe Modal & Relief Drawer
+  const stripeModalEl = document.getElementById("pf-stripe-modal");
+  const stripeItemEl = document.getElementById("pf-stripe-item");
+  const stripeBodyEl = document.getElementById("pf-stripe-body");
+  const stripeCloseBtn = document.getElementById("pf-stripe-close");
+
+  const reliefDrawerEl = document.getElementById("pf-relief-drawer");
+  const reliefOpenBtns = Array.from(document.querySelectorAll("[data-relief-open]"));
+  const reliefCloseBtn = document.getElementById("pf-relief-close");
+
+  // =========================================================================
+  // STOREFRONT STATE
+  // =========================================================================
+  const initialCustomDateToken = localStorage.getItem(CUSTOM_DATE_UNLOCK_KEY) || "";
+  const initialCustomDateUnlocked = hasLocalFolioEntitlement() || Boolean(initialCustomDateToken);
+  const initialSkySource = urlInit.skySource === "custom" && !initialCustomDateUnlocked
+    ? (urlInit.dateStr ? "birth" : "tonight")
+    : (urlInit.skySource || "tonight");
+
+  const state = {
+    activeProduct: urlInit.product || "tee", // Hero 3D Blowing Tee or URL-requested product
+    skySource: initialSkySource, // "tonight" | "birth" | "curated" | "custom"
+    curatedId: "solstice",
+    customDateUnlocked: initialCustomDateUnlocked,
+    customDateToken: initialCustomDateToken,
+
+    dateStr: urlInit.dateStr || getLocalTodayDateStr(),
+    timeStr: urlInit.timeStr || "21:00",
+    useExactTime: typeof urlInit.useExactTime === "boolean" ? urlInit.useExactTime : true,
+    location: urlInit.location ? { ...urlInit.location } : { ...DEFAULT_LOCATION },
+    presetId: normalizePlateTheme(urlInit.presetId || DEFAULT_PLATE_THEME, DEFAULT_PLATE_THEME),
+    skyVeil: normalizeSkyVeil(urlInit.skyVeil || DEFAULT_SKY_VEIL, DEFAULT_SKY_VEIL),
+    customName: urlInit.customName || "",
+    customTitle: urlInit.customTitle || "",
+    focusedConstellations: [],
+
+    // Product option states
+    tarot: {
+      editionId: HEAVENS_TAROT.defaultEdition,
+      viewMode: "front", // "front" | "back" | "duo" | "video"
+      country: "US",
+    },
+    tee: {
+      blankId: HEAVENS_TEE.defaultBlankId,
+      shirtColor: HEAVENS_TEE.defaultColor,
+      shirtSize: HEAVENS_TEE.defaultSize,
+      viewSide: "back", // "back" | "front"
+      presentation: "cloth3d", // "cloth3d" | "material"
+      breezeEnabled: true,
+      country: "US",
+    },
+    poster: {
+      finishId: "fine-art",
+      size: HEAVENS_POSTER.defaultSize,
+      frameColor: HEAVENS_POSTER.defaultFrameColor,
+      country: "US",
+    },
+
+    // Live computed astronomical & artwork caches
+    birthChart: null,
+    skyState: null,
+    merchModel: null,
+    trimmedPlateUrl: null,
+    tarotFrontUrl: null,
+    tarotBackUrl: null,
+    posterArtUrl: null,
+    liveQuote: null,
+    checkoutBusy: false,
+  };
+
+  // =========================================================================
+  // INITIALIZE 3D / STUDIO STAGE & ASTRONOMICAL ENGINE
+  // =========================================================================
+  const stage = createStore3DStage({
+    containerEl: stageMountEl,
+  });
+
+  if (skyStatusEl) skyStatusEl.textContent = "Loading star catalog & ephemeris…";
+  const catalogs = await loadCatalogs("/heavens/data");
+
+  const constellations = Array.isArray(catalogs?.meta?.constellations) ? catalogs.meta.constellations : [];
+  const conByEntity = new Map();
+  const conByToken = new Map();
+  for (const c of constellations) {
+    if (!Number.isInteger(c.entityIndex)) continue;
+    conByEntity.set(c.entityIndex, c);
+    if (c.iauCode) conByToken.set(String(c.iauCode).toLowerCase(), c);
+    if (c.abbr) conByToken.set(String(c.abbr).toLowerCase(), c);
+    if (c.name) conByToken.set(String(c.name).toLowerCase(), c);
+  }
+
+  const engine = createHeavensEngine({
+    canvas: skyCanvasEl,
+    catalogs,
+    layoutBuilder: createLayoutRenderer,
+    initialPreset: state.presetId,
+  });
+  engine.setLayoutMode("plate");
+  engine.setFullScreenFraming?.(false);
+  engine.setMobileBroadsheet?.(true);
+  engine.setFocusedOrbitEnabled(false);
+
+  await engine.initFonts("/heavens/assets/fonts");
+  engine.renderOnce?.();
+
+  // =========================================================================
+  // HELPER COMPUTATIONS
+  // =========================================================================
+  function getActiveSkyModeForMerch() {
+    if (state.skySource === "tonight") return "tonight";
+    if (state.skySource === "birth") return "birth";
+    if (state.skySource === "curated") return "preselected";
+    return "custom";
+  }
+
+  function getPosterFinishSpec(id) {
+    return POSTER_FINISHES.find((f) => f.id === id) || POSTER_FINISHES[0];
+  }
+
+  function getActivePricing() {
+    if (state.activeProduct === "tarot") {
+      const spec = resolveTarotEdition(state.tarot.editionId) || HEAVENS_TAROT_EDITIONS[HEAVENS_TAROT.defaultEdition];
+      const itemCents = spec.retailCents;
+      const shipCents = state.tarot.country === "US"
+        ? (itemCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS ? 0 : spec.usShippingCents)
+        : spec.intlShippingCents;
+      return {
+        label: spec.label,
+        itemCents,
+        shipCents,
+        totalCents: itemCents + shipCents,
+        country: state.tarot.country,
+        unlocksFolio: (itemCents + shipCents) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+      };
+    }
+
+    if (state.activeProduct === "tee") {
+      const blank = resolveTeeBlank(state.tee.blankId) || HEAVENS_TEE_BLANKS[HEAVENS_TEE.defaultBlankId];
+      const itemCents = blank.retailCents + (state.tee.shirtSize === "2XL" ? blank.xxlSurcharge : 0);
+      const shipCents = state.tee.country === "US"
+        ? (itemCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS ? blank.usShippingCents : SUB_49_US_SHIPPING_CENTS)
+        : blank.intlShippingCents;
+      const colorLabel = TEE_COLOR_SWATCHES[state.tee.shirtColor]?.label || state.tee.shirtColor;
+      return {
+        label: `Heavyweight Celestial Tee · ${colorLabel} · ${state.tee.shirtSize}`,
+        itemCents,
+        shipCents,
+        totalCents: itemCents + shipCents,
+        country: state.tee.country,
+        unlocksFolio: (itemCents + shipCents) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+      };
+    }
+
+    const fin = getPosterFinishSpec(state.poster.finishId);
+    const itemCents = resolvePosterRetailCents(state.poster.size, fin.deliveryFormat, fin.paperType) || 7900;
+    const shipCents = state.poster.country === "US"
+      ? (itemCents >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS ? 0 : SUB_49_US_SHIPPING_CENTS)
+      : POSTER_INTL_SHIPPING_CENTS;
+    const szLabel = HEAVENS_POSTER_SIZES[state.poster.size]?.shortLabel || state.poster.size;
+    return {
+      label: `Celestial Sky Print · ${szLabel} · ${fin.label}`,
+      itemCents,
+      shipCents,
+      totalCents: itemCents + shipCents,
+      country: state.poster.country,
+      unlocksFolio: (itemCents + shipCents) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS,
+    };
+  }
+
+  let quoteTimer = null;
+  let quoteSeq = 0;
+
+  function renderPricingUi() {
+    const p = getActivePricing();
+    const displayItem = state.liveQuote?.retailCents ?? p.itemCents;
+    const displayShip = state.liveQuote?.shippingCents ?? p.shipCents;
+    const isUs = p.country === "US";
+    const shipText = displayShip === 0
+      ? (p.unlocksFolio ? "Free US Shipping · Full Folio Included" : "Free US Shipping")
+      : `+${formatUsd(displayShip)} ${isUs ? "US" : "Intl"} Shipping`;
+
+    for (const el of priceEls) el.textContent = formatUsd(displayItem);
+    for (const el of shipEls) el.textContent = shipText;
+  }
+
+  function scheduleLiveQuote() {
+    state.liveQuote = null;
+    renderPricingUi();
+    clearTimeout(quoteTimer);
+    quoteTimer = setTimeout(async () => {
+      const seq = ++quoteSeq;
+      try {
+        let body;
+        if (state.activeProduct === "tarot") {
+          body = { heavensProduct: "heavens_tarot", tarotEdition: state.tarot.editionId, country: state.tarot.country };
+        } else if (state.activeProduct === "tee") {
+          body = {
+            heavensProduct: "heavens_tee",
+            blankId: state.tee.blankId,
+            shirtColor: state.tee.shirtColor,
+            shirtSize: state.tee.shirtSize,
+            country: state.tee.country,
+          };
+        } else {
+          const fin = getPosterFinishSpec(state.poster.finishId);
+          body = {
+            heavensProduct: "heavens_poster",
+            size: state.poster.size,
+            deliveryFormat: fin.deliveryFormat,
+            paperType: fin.paperType,
+            frameColor: state.poster.frameColor,
+            country: state.poster.country,
+          };
+        }
+        const res = await fetch("/api/prints?action=quote", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        if (seq !== quoteSeq || !json) return;
+        const retail = toFiniteNumberOrNull(json.item ?? json.retailCents ?? json.itemCents ?? json.priceCents);
+        const ship = toFiniteNumberOrNull(json.shipping ?? json.shippingCents);
+        if (retail !== null && ship !== null) {
+          state.liveQuote = { retailCents: retail, shippingCents: ship };
+          renderPricingUi();
+        }
+      } catch {
+        // Keep instant locked SSOT fallback pricing
+      }
+    }, 260);
+  }
+
+  // =========================================================================
+  // REAL-TIME SKY + PRODUCT ARTWORK PIPELINE
+  // =========================================================================
+  let captureTimer = null;
+  let artSeq = 0;
+
+  async function refreshStageArtwork() {
+    if (!state.trimmedPlateUrl || !state.merchModel) return;
+    const seq = ++artSeq;
+
+    const sw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
+    const lightGarment = sw.inkPolarity === "light";
+
+    // Generate active artwork with minimal latency (generate active product first, cache siblings)
+    const [tarotFrontUrl, posterArtUrl, teeBackCanvas] = await Promise.all([
+      renderUnifiedPlateArtwork(state.trimmedPlateUrl, state.merchModel, {
+        width: 750,
+        height: 1050,
+        variant: "tarot",
+      }),
+      renderUnifiedPlateArtwork(state.trimmedPlateUrl, state.merchModel, {
+        width: 800,
+        height: 1000,
+        variant: "poster",
+      }),
+      renderTeeBackArtworkCanvas(state.trimmedPlateUrl, state.merchModel, {
+        lightGarment,
+        width: 1536,
+        height: 1884,
+      }),
+    ]);
+
+    const tarotBackUrl = renderTarotBackArtwork(state.merchModel, {
+      width: 750,
+      height: 1050,
+    });
+    const teeFrontCanvas = renderEsotericMagicSquareCanvas(state.merchModel, {
+      lightGround: lightGarment,
+      width: 768,
+      height: 892,
+      includeHeaderFooter: true,
+      ornateVernier: true,
+    });
+
+    if (seq !== artSeq) return;
+
+    state.tarotFrontUrl = tarotFrontUrl;
+    state.tarotBackUrl = tarotBackUrl;
+    state.posterArtUrl = posterArtUrl;
+
+    await stage.updateArtwork({
+      trimmedPlateUrl: state.trimmedPlateUrl,
+      merchModel: state.merchModel,
+      tarotFrontUrl,
+      tarotBackUrl,
+      posterArtUrl,
+      teeBackCanvas,
+      teeFrontCanvas,
+    });
+
+    renderMiniEphemerisAndSquare();
+  }
+
+  function scheduleStageCapture(delayMs = 110) {
+    clearTimeout(captureTimer);
+    captureTimer = setTimeout(async () => {
+      try {
+        const raw = engine.capturePosterDataUrl({
+          width: 1024,
+          height: 1280,
+          preserveFocus: true,
+        });
+        if (!raw) return;
+        state.trimmedPlateUrl = await trimCapturedPlateSafe(raw);
+        await refreshStageArtwork();
+      } catch {
+        // Ignore transient capture errors during rapid scrub
+      }
+    }, delayMs);
+  }
+
+  function syncScrubberDisplay() {
+    const mins = hmToMinutes(state.timeStr);
+    if (scrubberEl && Number(scrubberEl.value) !== mins) {
+      scrubberEl.value = String(mins);
+    }
+    if (scrubberReadoutEl) {
+      const tzLbl = state.skyState?.tzLabel || state.location.tzLabel || "UTC";
+      scrubberReadoutEl.textContent = state.useExactTime
+        ? `${state.timeStr} ${tzLbl}`
+        : `Solar Noon · ${tzLbl}`;
+    }
+  }
+
+  function updateSky({ captureDelayMs = 110 } = {}) {
+    const loc = state.location;
+    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(state.dateStr) ? state.dateStr : getLocalTodayDateStr();
+    const safeHm = state.useExactTime && /^\d{2}:\d{2}/.test(state.timeStr) ? state.timeStr.slice(0, 5) : "12:00";
+    const fullTime = `${safeHm}:00`;
+
+    const tz = resolveTimezoneForDate(loc.ianaTz, safeDate, loc.lonDeg, fullTime);
+    const skyState = computeSkyState(
+      {
+        latDeg: loc.latDeg,
+        lonDeg: loc.lonDeg,
+        dateStr: safeDate,
+        timeStr: fullTime,
+        tzOffsetStr: tz.tzOffsetStr,
+      },
+      catalogs
+    );
+
+    const birthChart = computeBirthChart(
+      {
+        latDeg: loc.latDeg,
+        lonDeg: loc.lonDeg,
+        dateStr: safeDate,
+        timeStr: fullTime,
+        tzOffsetStr: tz.tzOffsetStr,
+        timeUnknown: !state.useExactTime,
+      },
+      catalogs
+    );
+
+    const posterCopy = formatPosterNatalCopy(birthChart);
+    const birthLine = state.useExactTime
+      ? `${formatPrettyDate(safeDate).toUpperCase()} · ${safeHm} ${tz.tzLabel} · ${loc.titleLocation}`
+      : `${formatPrettyDate(safeDate).toUpperCase()} · ${loc.titleLocation}`;
+
+    skyState.locationName = loc.locationName;
+    skyState.titleLocation = loc.titleLocation;
+    skyState.dateStr = safeDate;
+    skyState.timeStr = fullTime;
+    skyState.tzLabel = tz.tzLabel;
+    skyState.natalSummary = posterCopy
+      ? {
+          header: state.customName
+            ? `${state.customName.toUpperCase()} · EPHEMERIS`
+            : posterCopy.header,
+          subheader: posterCopy.subheader,
+          birthLine,
+          bigThreeLine: posterCopy.triadLine,
+          planetsLine: posterCopy.personalLine,
+          outerLine: posterCopy.outerLine,
+          housesLine: posterCopy.elementLine,
+          elementLine: posterCopy.elementLine,
+          glossaryLine: posterCopy.glossaryKeyCompact || posterCopy.glossaryKey,
+        }
+      : null;
+
+    const cleanName = String(state.customName || "").trim();
+    const cleanTitle = String(state.customTitle || "").trim();
+    skyState.customLeftTitle = cleanTitle
+      ? cleanTitle.toUpperCase().slice(0, 38)
+      : (cleanName ? `${cleanName.toUpperCase()} · SKY OVER ${loc.titleLocation}`.slice(0, 38) : null);
+
+    state.skyState = skyState;
+    state.birthChart = birthChart;
+    state.merchModel = buildUnifiedMerchModel({
+      birthChart,
+      skyState,
+      skyMode: getActiveSkyModeForMerch(),
+      dateStr: safeDate,
+      timeStr: safeHm,
+      useExactTime: state.useExactTime,
+      timeUnknown: !state.useExactTime,
+      location: loc,
+      customName: cleanName,
+      customTitle: cleanTitle,
+      presetId: state.presetId,
+    });
+
+    engine.setSkyState(skyState);
+    engine.renderOnce?.();
+
+    syncScrubberDisplay();
+    renderMiniEphemerisAndSquare();
+
+    if (skyStatusEl) {
+      const timeDesc = state.useExactTime ? `${safeHm} ${tz.tzLabel}` : "Solar Noon";
+      skyStatusEl.textContent = `${formatPrettyDate(safeDate)} · ${timeDesc} · ${loc.label}`;
+    }
+
+    scheduleStageCapture(captureDelayMs);
+  }
+
+  // =========================================================================
+  // CONSTELLATION FOCUS ON LIVE SKY DISC
+  // =========================================================================
+  function syncFocusFromEngine() {
+    const codes = [];
+    for (const idx of engine.focus.selected) {
+      const c = conByEntity.get(idx);
+      if (c?.iauCode) codes.push(c.iauCode);
+      if (codes.length >= MAX_FOCUSED_CONSTELLATIONS) break;
+    }
+    state.focusedConstellations = codes;
+    renderFocusedRow();
+  }
+
+  function applyFocusedTokens(tokens) {
+    engine.focus.clear();
+    const list = normalizeFocusedConstellations(tokens);
+    const indices = [];
+    for (const tok of list) {
+      const c = conByToken.get(String(tok).toLowerCase());
+      if (c && Number.isInteger(c.entityIndex) && !indices.includes(c.entityIndex)) {
+        indices.push(c.entityIndex);
+        if (indices.length >= MAX_FOCUSED_CONSTELLATIONS) break;
+      }
+    }
+    if (indices.length) engine.focus.selectMany(indices);
+    engine.snapFocus();
+    engine.renderOnce?.();
+    syncFocusFromEngine();
+  }
+
+  function renderFocusedRow() {
+    if (!skyFocusRowEl) return;
+    skyFocusRowEl.textContent = "";
+    if (!state.focusedConstellations.length) {
+      const hint = document.createElement("span");
+      hint.className = "pf-sky-focus-hint";
+      hint.textContent = "Click any constellation on the sky disc to highlight it";
+      skyFocusRowEl.appendChild(hint);
+      return;
+    }
+    for (const code of state.focusedConstellations) {
+      const con = conByToken.get(code.toLowerCase());
+      if (!con) continue;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pf-focus-link";
+      btn.textContent = `${con.name} ×`;
+      btn.addEventListener("click", () => {
+        engine.focus.toggle(con.entityIndex, true);
+        engine.snapFocus();
+        engine.renderOnce?.();
+        syncFocusFromEngine();
+        scheduleStageCapture(80);
+      });
+      skyFocusRowEl.appendChild(btn);
+    }
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "pf-focus-link pf-focus-link--clear";
+    clearBtn.textContent = "Clear";
+    clearBtn.addEventListener("click", () => {
+      engine.focus.clear();
+      engine.snapFocus();
+      engine.renderOnce?.();
+      syncFocusFromEngine();
+      scheduleStageCapture(80);
+    });
+    skyFocusRowEl.appendChild(clearBtn);
+  }
+
+  skyCanvasEl.addEventListener("click", (e) => {
+    const hit = engine.pickAtClientPoint?.(e.clientX, e.clientY);
+    if (!hit || !Number.isInteger(hit.entityIndex) || hit.entityIndex < 1 || hit.entityIndex > 88) return;
+    if (!engine.focus.selected.has(hit.entityIndex) && engine.focus.selected.size >= MAX_FOCUSED_CONSTELLATIONS) return;
+    engine.focus.toggle(hit.entityIndex, true);
+    engine.snapFocus();
+    engine.renderOnce?.();
+    syncFocusFromEngine();
+    scheduleStageCapture(80);
+  });
+
+  // =========================================================================
+  // THEME & SKY VEIL CONTROLS
+  // =========================================================================
+  function setPreset(presetId) {
+    state.presetId = normalizePlateTheme(presetId, DEFAULT_PLATE_THEME);
+    document.body.dataset.preset = state.presetId;
+    document.body.classList.toggle("pf-theme-sun", state.presetId === "ARCHIVAL_SUN");
+    const themeSpec = PLATE_THEMES[state.presetId];
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme && themeSpec?.backdropHex) metaTheme.setAttribute("content", themeSpec.backdropHex);
+
+    for (const btn of themeDotBtns) {
+      const active = btn.dataset.artPreset === state.presetId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+
+    engine.setPreset(state.presetId, { immediate: true });
+    engine.renderOnce?.();
+    if (state.merchModel) {
+      state.merchModel = {
+        ...state.merchModel,
+        presetId: state.presetId,
+        theme: PLATE_THEMES[state.presetId] || PLATE_THEMES[DEFAULT_PLATE_THEME],
+      };
+    }
+    renderMiniEphemerisAndSquare();
+    scheduleStageCapture(75);
+  }
+
+  function setVeil(veilId) {
+    state.skyVeil = normalizeSkyVeil(veilId, DEFAULT_SKY_VEIL);
+    for (const btn of veilBtns) {
+      const active = btn.dataset.artVeil === state.skyVeil;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+    engine.setSkyVeilMode?.(state.skyVeil, { immediate: true });
+    engine.renderOnce?.();
+    scheduleStageCapture(90);
+  }
+
+  for (const btn of themeDotBtns) {
+    btn.addEventListener("click", () => setPreset(btn.dataset.artPreset));
+  }
+  for (const btn of veilBtns) {
+    btn.addEventListener("click", () => setVeil(btn.dataset.artVeil));
+  }
+
+  // =========================================================================
+  // SKY SOURCE MODES: TONIGHT | MY BIRTH | CURATED | CUSTOM ($1)
+  // =========================================================================
+  function syncCustomLockBadge() {
+    if (customLockEl) {
+      customLockEl.textContent = state.customDateUnlocked ? "✦" : "· $1";
+    }
+  }
+
+  function applySavedBirthProfile(profile) {
+    if (!profile || !profile.dateStr) return;
+    state.dateStr = profile.dateStr;
+    state.useExactTime = !profile.timeUnknown;
+    state.timeStr = profile.timeUnknown ? "12:00" : String(profile.timeStr || "12:00").slice(0, 5);
+    if (profile.firstName && !state.customName) {
+      state.customName = profile.firstName;
+      if (nameInputEl) nameInputEl.value = state.customName;
+    }
+    if (toFiniteNumberOrNull(profile.latDeg) !== null && toFiniteNumberOrNull(profile.lonDeg) !== null) {
+      state.location = {
+        label: profile.label || `${profile.latDeg.toFixed(2)}°, ${profile.lonDeg.toFixed(2)}°`,
+        locationName: profile.locationName || String(profile.label || "").toUpperCase(),
+        titleLocation: profile.titleLocation || String(profile.label || "").split(",")[0].toUpperCase(),
+        latDeg: profile.latDeg,
+        lonDeg: profile.lonDeg,
+        ianaTz: profile.ianaTz || inferIanaTzForCoords(profile.latDeg, profile.lonDeg),
+        tzOffsetStr: profile.tzOffsetStr || "+00:00",
+        tzLabel: profile.tzLabel || "UTC",
+      };
+      if (locationInputEl) locationInputEl.value = state.location.label;
+    }
+    updateSky({ captureDelayMs: 75 });
+  }
+
+  function renderSourceDetail() {
+    if (!sourceDetailEl) return;
+    sourceDetailEl.textContent = "";
+
+    for (const btn of sourceBtns) {
+      const active = btn.dataset.skySource === state.skySource;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    }
+    syncCustomLockBadge();
+
+    if (state.skySource === "tonight") {
+      const note = document.createElement("span");
+      note.className = "pf-source-note";
+      note.textContent = "Tonight's live sky — glide the time rail above to watch constellations rotate.";
+      sourceDetailEl.appendChild(note);
+      return;
+    }
+
+    if (state.skySource === "birth") {
+      const savedCharts = loadSavedBirthCharts();
+      const localProfile = loadLocalBirthProfile();
+      const charts = savedCharts.length ? savedCharts : (localProfile && !localProfile.isSample ? [localProfile] : []);
+
+      if (charts.length > 0) {
+        const label = document.createElement("span");
+        label.className = "pf-source-note";
+        label.textContent = "Imported:";
+        sourceDetailEl.appendChild(label);
+
+        for (const ch of charts.slice(0, 3)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const isCurrent = ch.dateStr === state.dateStr;
+          btn.className = `pf-hairline-btn${isCurrent ? " is-active" : ""}`;
+          btn.textContent = ch.firstName ? `${ch.firstName} (${formatPrettyDate(ch.dateStr)})` : formatPrettyDate(ch.dateStr);
+          btn.addEventListener("click", () => {
+            applySavedBirthProfile(ch);
+            renderSourceDetail();
+          });
+          sourceDetailEl.appendChild(btn);
+        }
+        return;
+      }
+
+      // Clean inline 1-line Birth Sky inscriber (free!) + 1-click Atlas import link
+      const row = document.createElement("div");
+      row.className = "pf-inline-date-row";
+
+      const dateLbl = document.createElement("label");
+      dateLbl.className = "pf-sr-only";
+      dateLbl.htmlFor = "pf-birth-date-input";
+      dateLbl.textContent = "Your birth date";
+
+      const dateIn = document.createElement("input");
+      dateIn.type = "date";
+      dateIn.id = "pf-birth-date-input";
+      dateIn.name = "birthDate";
+      dateIn.className = "pf-ledger-input";
+      dateIn.value = state.dateStr;
+
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "pf-hairline-btn is-active";
+      saveBtn.textContent = "Set Birth Sky";
+      saveBtn.addEventListener("click", () => {
+        if (!dateIn.value) return;
+        const saved = saveLocalBirthProfile({
+          firstName: state.customName || "",
+          dateStr: dateIn.value,
+          timeStr: `${state.timeStr}:00`,
+          timeUnknown: !state.useExactTime,
+          label: state.location.label,
+          locationName: state.location.locationName,
+          titleLocation: state.location.titleLocation,
+          latDeg: state.location.latDeg,
+          lonDeg: state.location.lonDeg,
+          ianaTz: state.location.ianaTz,
+          tzOffsetStr: state.location.tzOffsetStr,
+          tzLabel: state.location.tzLabel,
+          isSample: false,
+        });
+        state.dateStr = dateIn.value;
+        if (saved) applySavedBirthProfile(saved);
+        else updateSky({ captureDelayMs: 75 });
+        renderSourceDetail();
+      });
+
+      const atlasLink = document.createElement("a");
+      atlasLink.href = "/heavens/";
+      atlasLink.className = "pf-s3-quiet-link";
+      atlasLink.textContent = "Atlas ↗";
+
+      row.appendChild(dateLbl);
+      row.appendChild(dateIn);
+      row.appendChild(saveBtn);
+      row.appendChild(atlasLink);
+      sourceDetailEl.appendChild(row);
+      return;
+    }
+
+    if (state.skySource === "curated") {
+      for (const m of CURATED_MOMENTS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = m.id === state.curatedId;
+        btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
+        btn.textContent = m.label;
+        btn.addEventListener("click", () => {
+          state.curatedId = m.id;
+          state.dateStr = m.dateStr;
+          state.timeStr = m.timeStr;
+          state.useExactTime = m.useExactTime;
+          renderSourceDetail();
+          updateSky({ captureDelayMs: 75 });
+        });
+        sourceDetailEl.appendChild(btn);
+      }
+      return;
+    }
+
+    // Custom Date Mode — strictly enforce $1 unlock gate
+    if (!state.customDateUnlocked) {
+      const msg = document.createElement("span");
+      msg.className = "pf-source-note";
+      msg.textContent = "Unlock any historical date & time for $1.";
+      const unlockBtn = document.createElement("button");
+      unlockBtn.type = "button";
+      unlockBtn.className = "pf-hairline-btn is-active";
+      unlockBtn.textContent = "Unlock · $1 →";
+      unlockBtn.addEventListener("click", () => openCustomDateUnlockModal());
+      sourceDetailEl.append(msg, unlockBtn);
+      return;
+    }
+
+    // Custom Date Mode (unlocked!)
+    const row = document.createElement("div");
+    row.className = "pf-inline-date-row";
+
+    const dateLbl = document.createElement("label");
+    dateLbl.className = "pf-sr-only";
+    dateLbl.htmlFor = "pf-custom-date-input";
+    dateLbl.textContent = "Custom date in history";
+
+    const dateIn = document.createElement("input");
+    dateIn.type = "date";
+    dateIn.id = "pf-custom-date-input";
+    dateIn.name = "customDate";
+    dateIn.className = "pf-ledger-input";
+    dateIn.value = state.dateStr;
+    dateIn.addEventListener("change", () => {
+      if (!dateIn.value) return;
+      state.dateStr = dateIn.value;
+      updateSky({ captureDelayMs: 80 });
+    });
+
+    const timeLbl = document.createElement("label");
+    timeLbl.className = "pf-sr-only";
+    timeLbl.htmlFor = "pf-custom-time-input";
+    timeLbl.textContent = "Custom local time";
+
+    const timeIn = document.createElement("input");
+    timeIn.type = "time";
+    timeIn.id = "pf-custom-time-input";
+    timeIn.name = "customTime";
+    timeIn.className = "pf-ledger-input";
+    timeIn.value = state.timeStr;
+    timeIn.addEventListener("change", () => {
+      if (!timeIn.value) return;
+      state.timeStr = timeIn.value.slice(0, 5);
+      state.useExactTime = true;
+      updateSky({ captureDelayMs: 80 });
+    });
+
+    const unlockedTag = document.createElement("span");
+    unlockedTag.className = "pf-source-note";
+    unlockedTag.textContent = "Unlocked";
+
+    row.appendChild(dateLbl);
+    row.appendChild(dateIn);
+    row.appendChild(timeLbl);
+    row.appendChild(timeIn);
+    row.appendChild(unlockedTag);
+    sourceDetailEl.appendChild(row);
+  }
+
+  function selectSkySource(nextSource) {
+    if (nextSource === "custom" && !state.customDateUnlocked) {
+      openCustomDateUnlockModal();
+      return;
+    }
+    state.skySource = nextSource;
+
+    if (nextSource === "tonight") {
+      state.dateStr = getLocalTodayDateStr();
+      state.timeStr = "21:00";
+      state.useExactTime = true;
+      updateSky({ captureDelayMs: 75 });
+    } else if (nextSource === "birth") {
+      const savedCharts = loadSavedBirthCharts();
+      const localProfile = loadLocalBirthProfile();
+      const best = savedCharts[0] || (localProfile && !localProfile.isSample ? localProfile : null);
+      if (best) {
+        applySavedBirthProfile(best);
+      } else {
+        updateSky({ captureDelayMs: 75 });
+      }
+    } else if (nextSource === "curated") {
+      const m = CURATED_MOMENTS.find((c) => c.id === state.curatedId) || CURATED_MOMENTS[0];
+      state.dateStr = m.dateStr;
+      state.timeStr = m.timeStr;
+      state.useExactTime = m.useExactTime;
+      updateSky({ captureDelayMs: 75 });
+    } else if (nextSource === "custom") {
+      updateSky({ captureDelayMs: 75 });
+    }
+
+    renderSourceDetail();
+  }
+
+  for (const btn of sourceBtns) {
+    btn.addEventListener("click", () => selectSkySource(btn.dataset.skySource));
+  }
+
+  // Synth Time Scrubber (60fps sky disc + debounced 3D/studio stage sync!)
+  scrubberEl?.addEventListener("input", () => {
+    state.timeStr = minutesToHm(scrubberEl.value);
+    state.useExactTime = true;
+    updateSky({ captureDelayMs: 115 });
+  });
+
+  scrubberNowBtn?.addEventListener("click", () => {
+    state.timeStr = getCurrentTimeHm5();
+    state.useExactTime = true;
+    if (state.skySource === "tonight") {
+      state.dateStr = getLocalTodayDateStr();
+    }
+    updateSky({ captureDelayMs: 75 });
+  });
+
+  // City & Optional Inscription hairline inputs
+  if (locationInputEl) locationInputEl.value = state.location.label;
+  if (nameInputEl) nameInputEl.value = state.customName;
+
+  if (locationInputEl && locationResultsEl) {
+    attachWorldLocationPicker({
+      inputEl: locationInputEl,
+      resultsEl: locationResultsEl,
+      showMapCue: false,
+      getDateStr: () => state.dateStr,
+      onSelect: (loc) => {
+        state.location = loc;
+        updateSky({ captureDelayMs: 85 });
+      },
+    });
+  }
+
+  let nameTimer = null;
+  nameInputEl?.addEventListener("input", () => {
+    state.customName = nameInputEl.value.trim().slice(0, 28);
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => updateSky({ captureDelayMs: 120 }), 160);
+  });
+
+  // =========================================================================
+  // CENTER STAGE VIEW BAR & RIGHT COLUMN PRODUCT OPTIONS
+  // =========================================================================
+  function renderStageBar() {
+    if (!stageBarEl) return;
+    stageBarEl.textContent = "";
+
+    const addBtn = (label, active, onClick) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.textContent = label;
+      btn.addEventListener("click", onClick);
+      stageBarEl.appendChild(btn);
+    };
+    const addSep = () => {
+      const sep = document.createElement("span");
+      sep.className = "pf-stage-bar-sep";
+      sep.setAttribute("aria-hidden", "true");
+      stageBarEl.appendChild(sep);
+    };
+
+    if (state.activeProduct === "tee") {
+      addBtn("Back · Sky & Ephemeris", state.tee.viewSide === "back", () => {
+        state.tee.viewSide = "back";
+        stage.setTeeView("back");
+        renderStageBar();
+      });
+      addBtn("Front · Magic Square", state.tee.viewSide === "front", () => {
+        state.tee.viewSide = "front";
+        stage.setTeeView("front");
+        renderStageBar();
+      });
+      addSep();
+      addBtn("3D Cloth", state.tee.presentation === "cloth3d", () => {
+        state.tee.presentation = "cloth3d";
+        stage.setTeePresentation("cloth3d");
+        renderStageBar();
+      });
+      addBtn("Real Material", state.tee.presentation === "material", () => {
+        state.tee.presentation = "material";
+        stage.setTeePresentation("material");
+        renderStageBar();
+      });
+      if (state.tee.presentation === "cloth3d") {
+        addSep();
+        addBtn(state.tee.breezeEnabled ? "Breeze · On" : "Breeze · Calm", state.tee.breezeEnabled, () => {
+          state.tee.breezeEnabled = !state.tee.breezeEnabled;
+          stage.setBreezeEnabled(state.tee.breezeEnabled);
+          renderStageBar();
+        });
+      }
+      return;
+    }
+
+    if (state.activeProduct === "tarot") {
+      const views = [
+        ["front", "Front · Sky"],
+        ["back", "Back · Square"],
+        ["duo", "Duo"],
+        ["video", "Foil Video"],
+      ];
+      for (const [id, label] of views) {
+        addBtn(label, state.tarot.viewMode === id, () => {
+          state.tarot.viewMode = id;
+          stage.setTarotView(id);
+          renderStageBar();
+        });
+      }
+      return;
+    }
+
+    const fin = getPosterFinishSpec(state.poster.finishId);
+    const sz = HEAVENS_POSTER_SIZES[state.poster.size];
+    const cap = document.createElement("p");
+    cap.className = "pf-stage-caption";
+    const framePart = fin.deliveryFormat === "framed"
+      ? ` in ${FRAME_SWATCHES[state.poster.frameColor]?.label || state.poster.frameColor} 20 mm solid wood frame`
+      : "";
+    cap.textContent = `True ${sz?.shortLabel || state.poster.size} scale${framePart} above an 84" walnut credenza · 300 DPI archival master`;
+    stageBarEl.appendChild(cap);
+  }
+
+  function buildCountryRow(tabId, currentCountry, onChange) {
+    const row = document.createElement("div");
+    row.className = "pf-country-row";
+    const selectId = `pf-ship-country-${tabId}`;
+    const lbl = document.createElement("label");
+    lbl.className = "pf-kicker";
+    lbl.htmlFor = selectId;
+    lbl.textContent = "Ship To";
+    const sel = document.createElement("select");
+    sel.id = selectId;
+    sel.name = "country";
+    sel.className = "pf-ledger-select";
+    for (const code of SUPPORTED_COUNTRIES) {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = `${COUNTRY_NAMES[code] || code} (${code})`;
+      if (code === currentCountry) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener("change", () => onChange(sel.value || "US"));
+    row.appendChild(lbl);
+    row.appendChild(sel);
+    return row;
+  }
+
+  function renderMiniEphemerisAndSquare() {
+    const m = state.merchModel;
+    if (!m) return;
+    const triadEl = document.getElementById("pf-mini-triad");
+    const subEl = document.getElementById("pf-mini-sub");
+    if (triadEl) {
+      const parts = [
+        m.sunSign ? `${m.sunGlyph} ${m.sunSign}` : "",
+        m.moonSign ? `${m.moonGlyph} ${m.moonSign}` : "",
+        m.risingSign ? `ASC ${m.risingSign}` : "",
+      ].filter(Boolean);
+      triadEl.textContent = parts.join("  ·  ") || "Live Planetary Ephemeris";
+    }
+    if (subEl) {
+      subEl.textContent = `${m.ephemerisTitle} · ${m.dateTimeLine}`;
+    }
+
+    const msqMini = document.getElementById("pf-mini-msq-canvas");
+    if (msqMini) {
+      const isLightTheme = document.body.dataset.preset === "ARCHIVAL_SUN";
+      const src = renderEsotericMagicSquareCanvas(m, {
+        lightGround: isLightTheme,
+        width: 240,
+        height: 280,
+        includeHeaderFooter: true,
+        ornateVernier: true,
+      });
+      msqMini.width = 240;
+      msqMini.height = 280;
+      const ctx = msqMini.getContext("2d");
+      ctx.clearRect(0, 0, 240, 280);
+      ctx.drawImage(src, 0, 0, 240, 280);
+    }
+  }
+
+  function renderProductOptions() {
+    if (!buyOptionsEl) return;
+    buyOptionsEl.textContent = "";
+
+    const makeSection = (kickerText) => {
+      const wrap = document.createElement("div");
+      wrap.className = "pf-strip-block";
+      const k = document.createElement("span");
+      k.className = "pf-kicker";
+      k.textContent = kickerText;
+      wrap.appendChild(k);
+      return wrap;
+    };
+
+    if (state.activeProduct === "tarot") {
+      const spec = resolveTarotEdition(state.tarot.editionId) || HEAVENS_TAROT_EDITIONS[HEAVENS_TAROT.defaultEdition];
+      if (buyKickerEl) buyKickerEl.textContent = "5×7\" Double-Sided Collector Card";
+      if (buyTitleEl) buyTitleEl.textContent = "Gold-Foil Celestial Tarot";
+      if (buySpecEl) buySpecEl.textContent = spec.finishSpec;
+
+      const edSec = makeSection("Edition");
+      const edRow = document.createElement("div");
+      edRow.className = "pf-hairline-row";
+      for (const ed of Object.values(HEAVENS_TAROT_EDITIONS)) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = ed.id === spec.id;
+        btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
+        btn.innerHTML = `${ed.shortLabel} <span class="pf-opt-meta">${formatUsd(ed.retailCents)}</span>`;
+        btn.addEventListener("click", () => {
+          state.tarot.editionId = ed.id;
+          stage.setTarotEdition(ed.id);
+          renderProductOptions();
+          scheduleLiveQuote();
+        });
+        edRow.appendChild(btn);
+      }
+      edSec.appendChild(edRow);
+      buyOptionsEl.appendChild(edSec);
+
+      buyOptionsEl.appendChild(
+        buildCountryRow("tarot", state.tarot.country, (code) => {
+          state.tarot.country = code;
+          scheduleLiveQuote();
+        })
+      );
+
+      // Compact live Ephemeris readout
+      const eph = document.createElement("div");
+      eph.className = "pf-eph-mini";
+      eph.innerHTML = `
+        <div class="pf-eph-mini-copy">
+          <span class="pf-kicker">Engraved On Reverse</span>
+          <span class="pf-eph-triad" id="pf-mini-triad">☉ · ☽</span>
+          <span class="pf-eph-sub" id="pf-mini-sub">4×4 Arcane Magic Square &amp; Ephemeris</span>
+        </div>
+      `;
+      buyOptionsEl.appendChild(eph);
+      renderMiniEphemerisAndSquare();
+      return;
+    }
+
+    if (state.activeProduct === "tee") {
+      const blank = resolveTeeBlank(state.tee.blankId) || HEAVENS_TEE_BLANKS[HEAVENS_TEE.defaultBlankId];
+      if (buyKickerEl) buyKickerEl.textContent = "Garment-Dyed Heavyweight Cotton";
+      if (buyTitleEl) buyTitleEl.textContent = "Celestial Sky & Magic Square Tee";
+      if (buySpecEl) buySpecEl.textContent = "Comfort Colors 1717 · 6.1 oz garment-dyed US cotton";
+
+      // Colorway circular dots (zero pill boxes!)
+      const colSec = makeSection("Garment Colorway");
+      const colRow = document.createElement("div");
+      colRow.className = "pf-swatch-row";
+      for (const cid of blank.colorways) {
+        const sw = TEE_COLOR_SWATCHES[cid];
+        if (!sw) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = cid === state.tee.shirtColor;
+        btn.className = `pf-dot-opt${active ? " is-active" : ""}`;
+        btn.setAttribute("aria-pressed", String(active));
+        btn.innerHTML = `<span class="pf-swatch-circle" style="background:${sw.bg};border-color:${sw.border}"></span><span>${sw.label}</span>`;
+        btn.addEventListener("click", async () => {
+          state.tee.shirtColor = cid;
+          renderProductOptions();
+          await stage.setTeeColor(cid);
+          renderMiniEphemerisAndSquare();
+          scheduleLiveQuote();
+        });
+        colRow.appendChild(btn);
+      }
+      colSec.appendChild(colRow);
+      buyOptionsEl.appendChild(colSec);
+
+      // Sizes (S M L XL 2XL)
+      const szSec = makeSection("Size");
+      const szRow = document.createElement("div");
+      szRow.className = "pf-hairline-row";
+      for (const sz of HEAVENS_TEE.sizes) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = sz === state.tee.shirtSize;
+        btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
+        btn.innerHTML = sz === "2XL"
+          ? `2XL <span class="pf-opt-meta">+${formatUsd(blank.xxlSurcharge)}</span>`
+          : sz;
+        btn.addEventListener("click", () => {
+          state.tee.shirtSize = sz;
+          renderProductOptions();
+          scheduleLiveQuote();
+        });
+        szRow.appendChild(btn);
+      }
+      szSec.appendChild(szRow);
+      buyOptionsEl.appendChild(szSec);
+
+      // Compact live 4×4 Magic Square crisp preview + Ephemeris
+      const msqBox = document.createElement("div");
+      msqBox.className = "pf-eph-mini";
+      msqBox.innerHTML = `
+        <canvas class="pf-msq-mini-canvas" id="pf-mini-msq-canvas" width="240" height="280" aria-label="Live 4×4 Magic Square left-chest print"></canvas>
+        <div class="pf-eph-mini-copy">
+          <span class="pf-kicker">Left Chest · 4×4 Magic Square</span>
+          <span class="pf-eph-triad" id="pf-mini-triad">☉ · ☽</span>
+          <span class="pf-eph-sub" id="pf-mini-sub">Linked to shoulder-blade sky globe</span>
+        </div>
+      `;
+      buyOptionsEl.appendChild(msqBox);
+
+      buyOptionsEl.appendChild(
+        buildCountryRow("tee", state.tee.country, (code) => {
+          state.tee.country = code;
+          scheduleLiveQuote();
+        })
+      );
+
+      renderMiniEphemerisAndSquare();
+      return;
+    }
+
+    // Archival & Framed Wall Print
+    const fin = getPosterFinishSpec(state.poster.finishId);
+    const validSizes = Object.values(HEAVENS_POSTER_SIZES).filter(
+      (sz) => resolvePosterRetailCents(sz.id, fin.deliveryFormat, fin.paperType) !== null
+    );
+    if (!validSizes.some((s) => s.id === state.poster.size)) {
+      state.poster.size = validSizes[0]?.id || HEAVENS_POSTER.defaultSize;
+    }
+    const allowedFrames = getPosterFrameColors(state.poster.size);
+    if (!allowedFrames.includes(state.poster.frameColor)) {
+      state.poster.frameColor = allowedFrames[0] || HEAVENS_POSTER.defaultFrameColor;
+    }
+
+    if (buyKickerEl) buyKickerEl.textContent = "Museum Archival Wall Plate";
+    if (buyTitleEl) buyTitleEl.textContent = "Celestial Sky Print";
+    if (buySpecEl) {
+      buySpecEl.textContent = fin.deliveryFormat === "framed"
+        ? "20 mm solid wood frame · archival matte print · ready to hang"
+        : "Archival 300 DPI fine art print verified by our Maui studio";
+    }
+
+    // Finish
+    const finSec = makeSection("Paper & Finish");
+    const finRow = document.createElement("div");
+    finRow.className = "pf-hairline-row";
+    for (const f of POSTER_FINISHES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const active = f.id === fin.id;
+      btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
+      btn.textContent = f.label;
+      btn.addEventListener("click", () => {
+        state.poster.finishId = f.id;
+        const nextFin = getPosterFinishSpec(f.id);
+        stage.setPosterOptions({
+          size: state.poster.size,
+          deliveryFormat: nextFin.deliveryFormat,
+          paperType: nextFin.paperType,
+          frameColor: state.poster.frameColor,
+        });
+        renderProductOptions();
+        renderStageBar();
+        scheduleLiveQuote();
+      });
+      finRow.appendChild(btn);
+    }
+    finSec.appendChild(finRow);
+    buyOptionsEl.appendChild(finSec);
+
+    // Sizes
+    const szSec = makeSection("Plate Size");
+    const szRow = document.createElement("div");
+    szRow.className = "pf-hairline-row";
+    for (const sz of validSizes) {
+      const cents = resolvePosterRetailCents(sz.id, fin.deliveryFormat, fin.paperType);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const active = sz.id === state.poster.size;
+      btn.className = `pf-hairline-btn${active ? " is-active" : ""}`;
+      btn.innerHTML = `${sz.shortLabel} <span class="pf-opt-meta">${formatUsd(cents)}</span>`;
+      btn.addEventListener("click", () => {
+        state.poster.size = sz.id;
+        stage.setPosterOptions({
+          size: sz.id,
+          deliveryFormat: fin.deliveryFormat,
+          paperType: fin.paperType,
+          frameColor: state.poster.frameColor,
+        });
+        renderProductOptions();
+        renderStageBar();
+        scheduleLiveQuote();
+      });
+      szRow.appendChild(btn);
+    }
+    szSec.appendChild(szRow);
+    buyOptionsEl.appendChild(szSec);
+
+    // Solid Wood Frame Color Swatches (only when Framed)
+    if (fin.deliveryFormat === "framed") {
+      const frSec = makeSection("Solid Wood Frame");
+      const frRow = document.createElement("div");
+      frRow.className = "pf-swatch-row";
+      for (const fc of allowedFrames) {
+        const sw = FRAME_SWATCHES[fc] || { label: fc, hex: "#222" };
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = fc === state.poster.frameColor;
+        btn.className = `pf-dot-opt${active ? " is-active" : ""}`;
+        btn.innerHTML = `<span class="pf-swatch-circle" style="background:${sw.hex}"></span><span>${sw.label}</span>`;
+        btn.addEventListener("click", () => {
+          state.poster.frameColor = fc;
+          stage.setPosterOptions({
+            size: state.poster.size,
+            deliveryFormat: fin.deliveryFormat,
+            paperType: fin.paperType,
+            frameColor: fc,
+          });
+          renderProductOptions();
+          renderStageBar();
+          scheduleLiveQuote();
+        });
+        frRow.appendChild(btn);
+      }
+      frSec.appendChild(frRow);
+      buyOptionsEl.appendChild(frSec);
+    }
+
+    buyOptionsEl.appendChild(
+      buildCountryRow("poster", state.poster.country, (code) => {
+        state.poster.country = code;
+        scheduleLiveQuote();
+      })
+    );
+  }
+
+  function setActiveProduct(prodId) {
+    const next = ["tarot", "tee", "poster"].includes(prodId) ? prodId : "tee";
+    state.activeProduct = next;
+
+    for (const btn of prodTabBtns) {
+      const active = btn.dataset.storeProduct === next;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    }
+
+    stage.setProduct(next);
+    if (next === "poster") {
+      const fin = getPosterFinishSpec(state.poster.finishId);
+      stage.setPosterOptions({
+        size: state.poster.size,
+        deliveryFormat: fin.deliveryFormat,
+        paperType: fin.paperType,
+        frameColor: state.poster.frameColor,
+      });
+    } else if (next === "tarot") {
+      stage.setTarotEdition(state.tarot.editionId);
+      stage.setTarotView(state.tarot.viewMode);
+    } else {
+      stage.setTeeView(state.tee.viewSide);
+      stage.setTeePresentation(state.tee.presentation);
+      stage.setBreezeEnabled(state.tee.breezeEnabled);
+    }
+
+    renderStageBar();
+    renderProductOptions();
+    scheduleLiveQuote();
+  }
+
+  for (const btn of prodTabBtns) {
+    btn.addEventListener("click", () => setActiveProduct(btn.dataset.storeProduct));
+  }
+
+  // =========================================================================
+  // TRUSTWORTHY STRIPE EMBEDDED CHECKOUT MODAL + $1 CUSTOM DATE UNLOCK
+  // =========================================================================
+  let activeEmbeddedCheckout = null;
+
+  function closeStripeModal() {
+    if (activeEmbeddedCheckout) {
+      try {
+        activeEmbeddedCheckout.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+      activeEmbeddedCheckout = null;
+    }
+    if (stripeModalEl) stripeModalEl.hidden = true;
+    if (stripeBodyEl) stripeBodyEl.textContent = "";
+    state.checkoutBusy = false;
+    for (const b of buyTriggerBtns) b.disabled = false;
+  }
+
+  stripeCloseBtn?.addEventListener("click", closeStripeModal);
+  stripeModalEl?.addEventListener("click", (e) => {
+    if (e.target === stripeModalEl) closeStripeModal();
+  });
+
+  function openStripeModalShell(itemSummaryText, loadingText = "Connecting securely to Stripe…") {
+    if (stripeItemEl) stripeItemEl.textContent = itemSummaryText;
+    if (stripeBodyEl) {
+      stripeBodyEl.innerHTML = `<div class="pf-stripe-loading">${loadingText}</div>`;
+    }
+    if (stripeModalEl) stripeModalEl.hidden = false;
+  }
+
+  function renderStripeFallbackCard({ title, message, redirectUrl = "", ctaText = "Continue to Stripe Checkout →" }) {
+    if (!stripeBodyEl) return;
+    stripeBodyEl.textContent = "";
+    const wrap = document.createElement("div");
+    wrap.className = "pf-stripe-fallback";
+    const h3 = document.createElement("h3");
+    h3.textContent = title;
+    const p = document.createElement("p");
+    p.textContent = message;
+    wrap.appendChild(h3);
+    wrap.appendChild(p);
+
+    if (redirectUrl) {
+      const a = document.createElement("a");
+      a.className = "pf-stripe-btn-primary";
+      a.href = redirectUrl;
+      a.textContent = ctaText;
+      wrap.appendChild(a);
+    }
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "pf-stripe-btn-secondary";
+    closeBtn.textContent = "Return to Storefront";
+    closeBtn.addEventListener("click", closeStripeModal);
+    wrap.appendChild(closeBtn);
+
+    stripeBodyEl.appendChild(wrap);
+  }
+
+  async function mountStripeEmbedded({
+    clientSecret,
+    publishableKey,
+    fallbackUrl = "",
+    onSessionComplete,
+  }) {
+    if (!stripeBodyEl) return;
+    if (!clientSecret) {
+      if (fallbackUrl) {
+        renderStripeFallbackCard({
+          title: "Ready for Stripe Checkout",
+          message: "Complete your order securely on Stripe with Card, Link, Apple Pay, or Google Pay.",
+          redirectUrl: fallbackUrl,
+        });
+      } else {
+        renderStripeFallbackCard({
+          title: "Checkout Unavailable",
+          message: "Please email help@pathfindr.world and our studio will assist you right away.",
+        });
+      }
+      return;
+    }
+
+    try {
+      const StripeCtor = await loadStripeJs();
+      const pk = publishableKey || window.PathfindrConfig?.stripe?.publishableKey || FALLBACK_STRIPE_PK;
+      const stripe = StripeCtor(pk);
+
+      stripeBodyEl.textContent = "";
+      const mountDiv = document.createElement("div");
+      mountDiv.id = "pf-stripe-checkout-mount";
+      stripeBodyEl.appendChild(mountDiv);
+
+      activeEmbeddedCheckout = await stripe.initEmbeddedCheckout({
+        clientSecret,
+        onComplete: async () => {
+          if (typeof onSessionComplete === "function") {
+            await onSessionComplete();
+          }
+        },
+      });
+      activeEmbeddedCheckout.mount(mountDiv);
+    } catch (err) {
+      console.error("Stripe Embedded Checkout init error:", err);
+      renderStripeFallbackCard({
+        title: "Continue to Stripe Checkout",
+        message: fallbackUrl
+          ? "Your browser blocked the embedded payment frame. Click below to finish securely on checkout.stripe.com."
+          : (err?.message || "Could not load Stripe payment form right now."),
+        redirectUrl: fallbackUrl,
+      });
+    }
+  }
+
+  async function verifySessionStatus({ sessionId, orderId = "", token = "" }) {
+    const res = await fetch("/api/prints?action=session_status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId,
+        ...(orderId ? { id: orderId } : {}),
+        ...(token ? { token } : {}),
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    return { ok: res.ok, data: json };
+  }
+
+  function unlockCustomDatesWithToken(unlockToken) {
+    state.customDateUnlocked = true;
+    if (unlockToken) {
+      state.customDateToken = unlockToken;
+      try {
+        localStorage.setItem(CUSTOM_DATE_UNLOCK_KEY, unlockToken);
+      } catch {
+        // Ignore quota errors
+      }
+    }
+    syncCustomLockBadge();
+  }
+
+  async function openCustomDateUnlockModal() {
+    openStripeModalShell(
+      `Unlock Any Date in History · ${formatUsd(CUSTOM_DATE_UNLOCK_CENTS)} one-time`,
+      "Preparing $1 Custom Date Unlock…"
+    );
+
+    try {
+      const headers = { "Content-Type": "application/json" };
+      const bearer = readOptionalSupabaseAccessToken();
+      if (bearer) headers.Authorization = `Bearer ${bearer}`;
+
+      const res = await fetch("/api/prints?action=checkout", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          heavensProduct: "heavens_custom_date",
+          uiMode: "embedded",
+          returnPath: "/prints/",
+          requestId: generateUuidV4(),
+          attribution: collectAttribution(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(json.error || "Could not start the $1 Custom Date Unlock.");
+      }
+
+      // Member free unlock ($0)
+      if (json.unlocked && json.unlockToken) {
+        unlockCustomDatesWithToken(json.unlockToken);
+        closeStripeModal();
+        state.skySource = "custom";
+        renderSourceDetail();
+        updateSky({ captureDelayMs: 75 });
+        return;
+      }
+
+      const sessionId = json.sessionId || "";
+      await mountStripeEmbedded({
+        clientSecret: json.clientSecret || "",
+        publishableKey: json.publishableKey || "",
+        fallbackUrl: json.url || "",
+        onSessionComplete: async () => {
+          const { data } = await verifySessionStatus({ sessionId });
+          if (data?.unlockToken) {
+            unlockCustomDatesWithToken(data.unlockToken);
+            closeStripeModal();
+            state.skySource = "custom";
+            renderSourceDetail();
+            updateSky({ captureDelayMs: 75 });
+          } else if (data?.unlocked || data?.paid) {
+            state.customDateUnlocked = true;
+            syncCustomLockBadge();
+            closeStripeModal();
+            state.skySource = "custom";
+            renderSourceDetail();
+            updateSky({ captureDelayMs: 75 });
+          }
+        },
+      });
+    } catch (err) {
+      renderStripeFallbackCard({
+        title: "Custom Date Unlock",
+        message: err?.message || "Could not connect to Stripe right now. Please try again in a moment.",
+      });
+    }
+  }
+
+  async function startPhysicalBuyNow() {
+    if (state.checkoutBusy) return;
+    state.checkoutBusy = true;
+    for (const b of buyTriggerBtns) b.disabled = true;
+    if (buyStatusEl) buyStatusEl.textContent = "Rendering print-ready celestial master…";
+
+    const pricing = getActivePricing();
+    openStripeModalShell(
+      `${pricing.label} · ${formatUsd(pricing.itemCents)}`,
+      "Rendering print-ready celestial master & connecting to Stripe…"
+    );
+
+    try {
+      const productKind = state.activeProduct === "tarot"
+        ? "heavens_tarot"
+        : state.activeProduct === "tee"
+          ? "heavens_tee"
+          : "heavens_poster";
+
+      const captureW = productKind === "heavens_poster" ? 2400 : 1800;
+      const captureH = productKind === "heavens_poster" ? 3000 : 2250;
+      const rawHiRes = engine.capturePosterDataUrl({
+        width: captureW,
+        height: captureH,
+        preserveFocus: true,
+      });
+      if (!rawHiRes) throw new Error("Could not capture your sky plate artwork.");
+      const trimmedHiRes = await trimCapturedPlateSafe(rawHiRes);
+
+      const sw = TEE_COLOR_SWATCHES[state.tee.shirtColor] || TEE_COLOR_SWATCHES.pepper;
+      const bundle = await buildCheckoutArtworkBundle({
+        rawPlateUrl: rawHiRes,
+        trimmedPlateUrl: trimmedHiRes,
+        merchModel: state.merchModel,
+        productKind,
+        size: state.poster.size,
+        tarotEdition: state.tarot.editionId,
+        lightGarment: sw.inkPolarity === "light",
+        maxPayloadBytes: MAX_CHECKOUT_PAYLOAD_BYTES,
+      });
+
+      let productExtra = {};
+      if (productKind === "heavens_tarot") {
+        const spec = resolveTarotEdition(state.tarot.editionId) || HEAVENS_TAROT_EDITIONS[HEAVENS_TAROT.defaultEdition];
+        productExtra = {
+          tarotEdition: spec.id,
+          country: state.tarot.country,
+          pattern: "tarot-arcana",
+          title: state.customTitle || `${spec.shortLabel} · Map of the Heavens`,
+        };
+      } else if (productKind === "heavens_tee") {
+        productExtra = {
+          teeTrack: "track_b",
+          blankId: state.tee.blankId,
+          shirtColor: state.tee.shirtColor,
+          shirtSize: state.tee.shirtSize,
+          country: state.tee.country,
+          pattern: "magic-square",
+          title: state.customTitle || `${state.merchModel?.sunSign || "Celestial"} · Magic Square Tee`,
+        };
+      } else {
+        const fin = getPosterFinishSpec(state.poster.finishId);
+        productExtra = {
+          size: state.poster.size,
+          deliveryFormat: fin.deliveryFormat,
+          paperType: fin.paperType,
+          frameColor: state.poster.frameColor,
+          country: state.poster.country,
+          pattern: "classic-plate",
+          title: state.customTitle || "Map of the Heavens",
+        };
+      }
+
+      const payload = {
+        heavensProduct: productKind,
+        uiMode: "embedded",
+        returnPath: "/prints/",
+        skyMode: getActiveSkyModeForMerch(),
+        preset: state.presetId,
+        skyVeil: state.skyVeil,
+        focusedConstellations: [...state.focusedConstellations],
+        birthDate: state.dateStr,
+        birthTime: state.useExactTime ? state.timeStr : "",
+        timeKnown: Boolean(state.useExactTime),
+        birthLocation: state.location.label,
+        sunSign: state.merchModel?.sunSign || "",
+        moonSign: state.merchModel?.moonSign || "",
+        risingSign: state.useExactTime ? (state.merchModel?.risingSign || "") : "",
+        subtitle: `${formatPrettyDate(state.dateStr)} · ${state.location.label}`,
+        proofApproved: true,
+        requestId: generateUuidV4(),
+        artworkDataUrl: bundle.artworkDataUrl,
+        ...bundle.extraArtFields,
+        ...productExtra,
+        attribution: collectAttribution(),
+      };
+
+      const serialized = JSON.stringify(payload);
+      if (serialized.length > MAX_CHECKOUT_PAYLOAD_BYTES) {
+        throw new Error("Artwork payload exceeded the upload limit. Please try again.");
+      }
+
+      const headers = { "Content-Type": "application/json" };
+      const bearer = readOptionalSupabaseAccessToken();
+      if (bearer) headers.Authorization = `Bearer ${bearer}`;
+
+      const res = await fetch("/api/prints?action=checkout", {
+        method: "POST",
+        headers,
+        body: serialized,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || (!json.clientSecret && !json.url)) {
+        throw new Error(
+          json.error ||
+            "Please email help@pathfindr.world and our studio will assist you right away."
+        );
+      }
+
+      if (buyStatusEl) buyStatusEl.textContent = "";
+
+      const sessionId = json.sessionId || "";
+      const orderId = json.orderId || "";
+      const token = json.token || "";
+
+      await mountStripeEmbedded({
+        clientSecret: json.clientSecret || "",
+        publishableKey: json.publishableKey || "",
+        fallbackUrl: json.url || "",
+        onSessionComplete: async () => {
+          const { data } = await verifySessionStatus({ sessionId, orderId, token });
+          if (data?.unlockToken) {
+            unlockCustomDatesWithToken(data.unlockToken);
+          } else if (data?.unlocksFullFolio) {
+            state.customDateUnlocked = true;
+            syncCustomLockBadge();
+          }
+          renderStripeFallbackCard({
+            title: "Order Confirmed — Thank You",
+            message: `Your custom celestial piece is queued for Maui studio review${
+              data?.customerEmail ? ` · Receipt sent to ${data.customerEmail}` : ""
+            }.${data?.unlocksFullFolio ? " Full Folio access in Map of the Heavens is now unlocked." : ""}`,
+            redirectUrl: data?.receiptUrl || "",
+            ctaText: "View Receipt →",
+          });
+        },
+      });
+    } catch (err) {
+      if (buyStatusEl) buyStatusEl.textContent = err?.message || "Could not start checkout.";
+      renderStripeFallbackCard({
+        title: "Checkout Could Not Open",
+        message: err?.message || "Please try again or email help@pathfindr.world.",
+      });
+    } finally {
+      state.checkoutBusy = false;
+      for (const b of buyTriggerBtns) b.disabled = false;
+    }
+  }
+
+  for (const btn of buyTriggerBtns) {
+    btn.addEventListener("click", startPhysicalBuyNow);
+  }
+
+  // =========================================================================
+  // VERIFY RETURNED $1 DATE UNLOCK OR PERSISTED TOKEN ON LOAD
+  // =========================================================================
+  async function verifyPersistedOrReturnedUnlock() {
+    if (urlInit.dateUnlockSessionId) {
+      try {
+        const res = await fetch("/api/prints?action=verify_date_unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId: urlInit.dateUnlockSessionId }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.unlocked && json.unlockToken) {
+          unlockCustomDatesWithToken(json.unlockToken);
+          state.skySource = "custom";
+          renderSourceDetail();
+        }
+      } catch {
+        // Ignore network errors
+      }
+      return;
+    }
+
+    if (state.customDateToken) {
+      try {
+        const res = await fetch("/api/prints?action=verify_date_unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ unlockToken: state.customDateToken }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.unlocked) {
+          unlockCustomDatesWithToken(json.unlockToken || state.customDateToken);
+        } else if (res.status === 403) {
+          try {
+            localStorage.removeItem(CUSTOM_DATE_UNLOCK_KEY);
+          } catch {
+            // Ignore storage errors
+          }
+          state.customDateToken = "";
+          state.customDateUnlocked = hasLocalFolioEntitlement();
+          syncCustomLockBadge();
+          if (state.skySource === "custom" && !state.customDateUnlocked) {
+            state.skySource = "tonight";
+            renderSourceDetail();
+          }
+        }
+      } catch {
+        // Keep optimistic local unlock offline
+      }
+    }
+  }
+
+  // =========================================================================
+  // 3D RELIEF MAPS DRAWER (#pf-relief-drawer)
+  // =========================================================================
+  const openReliefDrawer = () => {
+    if (reliefDrawerEl) reliefDrawerEl.hidden = false;
+  };
+  const closeReliefDrawer = () => {
+    if (reliefDrawerEl) reliefDrawerEl.hidden = true;
+  };
+  for (const btn of reliefOpenBtns) btn.addEventListener("click", openReliefDrawer);
+  reliefCloseBtn?.addEventListener("click", closeReliefDrawer);
+  reliefDrawerEl?.addEventListener("click", (e) => {
+    if (e.target === reliefDrawerEl) closeReliefDrawer();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (stripeModalEl && !stripeModalEl.hidden) closeStripeModal();
+      if (reliefDrawerEl && !reliefDrawerEl.hidden) closeReliefDrawer();
+    }
+  });
+
+  // =========================================================================
+  // INITIAL HYDRATION & LIVE BOOT
+  // =========================================================================
+  setPreset(state.presetId);
+  setVeil(state.skyVeil);
+  renderSourceDetail();
+  renderFocusedRow();
+  setActiveProduct(state.activeProduct);
+  updateSky({ captureDelayMs: 60 });
+
+  if (urlInit.focusTokens?.length) {
+    applyFocusedTokens(urlInit.focusTokens);
+  }
+
+  verifyPersistedOrReturnedUnlock();
+
+  const ro = typeof ResizeObserver !== "undefined"
+    ? new ResizeObserver(() => {
+        engine.resize?.();
+        engine.renderOnce?.();
+        stage.resize();
+      })
+    : null;
+  ro?.observe(skyCanvasEl.parentElement || skyCanvasEl);
+
+  // Settle initial canvas geometry & artwork capture once webfonts & WebGL settle
+  requestAnimationFrame(() => {
+    engine.resize?.();
+    engine.renderOnce?.();
+  });
+  setTimeout(() => {
+    engine.resize?.();
+    engine.renderOnce?.();
+    scheduleStageCapture(0);
+  }, 340);
+
+  return {
+    getState: () => ({ ...state }),
+    setProduct: setActiveProduct,
+    setPreset,
+    setVeil,
+    selectSkySource,
+    destroy() {
+      clearTimeout(captureTimer);
+      clearTimeout(quoteTimer);
+      ro?.disconnect();
+      closeStripeModal();
+      stage.destroy();
+      engine.stop?.();
+      engine.dispose?.();
+    },
+  };
+}

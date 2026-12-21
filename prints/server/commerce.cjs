@@ -31,6 +31,21 @@ const HEAVENS_POSTER_PRICES = CatalogSSOT.HEAVENS_POSTER_SIZES;
 const HEAVENS_TEE_SPECS = CatalogSSOT.HEAVENS_TEE;
 const HEAVENS_TAROT_SPECS = CatalogSSOT.HEAVENS_TAROT;
 const FULL_FOLIO_PHYSICAL_UNLOCK_CENTS = CatalogSSOT.FULL_FOLIO_PHYSICAL_UNLOCK_CENTS;
+const CUSTOM_DATE_UNLOCK_CENTS = CatalogSSOT.CUSTOM_DATE_UNLOCK_CENTS;
+const DEFAULT_LIVE_STRIPE_PUBLISHABLE_KEY = 'pk_live_51SmYlPF241gDG9XDTe2tTZ11giUqHTLBgS5nAF27M3eWCM8CyzoMVfCDhAWrlurQ39VK1T0l76UmmtTDOk7bA4Tj00vJHJ2htU';
+
+function resolveStripePublishableKey(env = process.env, mode = 'sandbox') {
+  const configured = String(env.STRIPE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '').trim();
+  if (configured) return configured;
+  return mode === 'live' ? DEFAULT_LIVE_STRIPE_PUBLISHABLE_KEY : null;
+}
+
+function normalizeCheckoutUiMode(raw) {
+  if (raw == null || raw === '') return 'hosted';
+  const mode = String(raw).trim().toLowerCase();
+  if (mode === 'hosted' || mode === 'embedded') return mode;
+  throw Object.assign(Error('Choose a valid checkout UI mode (hosted or embedded).'), { status: 400 });
+}
 
 function isSizeCheckConstraintError(err) {
   if (!err) return false;
@@ -43,6 +58,7 @@ function supplierRailForOrder(order = {}) {
   const kind = order?.design?.heavensProduct;
   if (kind === 'heavens_tee') return 'Printify';
   if (kind === 'heavens_tarot') return 'QPMN';
+  if (kind === 'heavens_custom_date') return 'Digital';
   return 'Prodigi';
 }
 
@@ -61,13 +77,41 @@ function parseHeavensArtworkDataUrl(dataUrl) {
 
 function validateHeavensSelection(input = {}) {
   const kind = input.heavensProduct;
-  const country = input.country || 'US';
-  if (!countries.includes(country)) throw Object.assign(Error('Choose an available delivery country.'), { status: 400 });
   const cleanStr = (v, max = 80) => String(v || '').replace(/[<>]/g, '').trim().slice(0, max);
   const preset = CatalogSSOT.normalizePlateTheme(input.preset, CatalogSSOT.DEFAULT_PLATE_THEME);
   const skyVeil = CatalogSSOT.normalizeSkyVeil(input.skyVeil, CatalogSSOT.DEFAULT_SKY_VEIL);
   const pattern = CatalogSSOT.normalizeArtworkPattern(input.pattern, CatalogSSOT.DEFAULT_ARTWORK_PATTERN);
   const focusedConstellations = CatalogSSOT.normalizeFocusedConstellations(input.focusedConstellations);
+
+  if (kind === 'heavens_custom_date') {
+    const country = countries.includes(input.country) ? input.country : 'US';
+    return {
+      heavensProduct: 'heavens_custom_date',
+      supplier: 'digital',
+      size: 'digital',
+      sizeLabel: 'Custom Date & Birth-Sky Unlock',
+      country,
+      deliveryFormat: 'digital',
+      paperType: 'digital',
+      frameColor: null,
+      retailCents: CUSTOM_DATE_UNLOCK_CENTS,
+      shippingCents: 0,
+      supplierCost: 0,
+      sku: 'HVN-CUSTOM-DATE-UNLOCK',
+      preset,
+      skyVeil,
+      pattern,
+      focusedConstellations,
+      title: cleanStr(input.title || 'Map of the Heavens · Custom Date Unlock', 90),
+      subtitle: cleanStr(input.subtitle || 'Unlock any custom birth date, anniversary, or historical sky', 120),
+      birthDate: cleanStr(input.birthDate || '', 32),
+      birthTime: cleanStr(input.birthTime || '', 32),
+      birthLocation: cleanStr(input.birthLocation || '', 80),
+    };
+  }
+
+  const country = input.country || 'US';
+  if (!countries.includes(country)) throw Object.assign(Error('Choose an available delivery country.'), { status: 400 });
 
   if (kind === 'heavens_tarot') {
     const editionId = String(input.tarotEdition || input.edition || HEAVENS_TAROT_SPECS.defaultEdition).trim().toLowerCase();
@@ -447,6 +491,78 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
       return null;
     }
   }
+  async function resolveOptionalHeavensMember(authHeader) {
+    const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token) return null;
+    const hDb = getHeavensDb();
+    if (!hDb) return null;
+    try {
+      const { data: userData, error: userErr } = await hDb.auth.getUser(token);
+      if (userErr || !userData?.user?.id) return null;
+      const user = userData.user;
+      const { data: profile, error: profileErr } = await hDb
+        .from('users')
+        .select('id, email, has_purchased, heavens_full_folio, heavens_daily_oracle_expires_at')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (profileErr) return { userId: user.id, email: user.email || null, hasFullFolio: false, hasDailyOracle: false };
+      const oracleExp = profile?.heavens_daily_oracle_expires_at ? Date.parse(profile.heavens_daily_oracle_expires_at) : NaN;
+      const hasDailyOracle = Number.isFinite(oracleExp) && oracleExp > Date.now();
+      const hasFullFolio = Boolean(hasDailyOracle || profile?.heavens_full_folio || profile?.has_purchased);
+      return {
+        userId: user.id,
+        email: user.email || profile?.email || null,
+        hasFullFolio,
+        hasDailyOracle,
+      };
+    } catch {
+      return null;
+    }
+  }
+  function signCustomDateUnlockToken({ unlockId, sessionId = null, userId = null, source = 'stripe_checkout', paidAt = new Date().toISOString() }) {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const payload = {
+      v: 1,
+      scope: 'heavens_custom_date',
+      unlockId: String(unlockId || crypto.randomUUID()),
+      sessionId: sessionId ? String(sessionId) : null,
+      userId: userId ? String(userId) : null,
+      source: String(source || 'stripe_checkout'),
+      paidAt: String(paidAt || new Date().toISOString()),
+      iat: nowSec,
+      exp: nowSec + 60 * 60 * 24 * 365,
+    };
+    const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sig = crypto
+      .createHmac('sha256', env.PRINTS_STRIPE_WEBHOOK_SECRET)
+      .update('heavens_custom_date:' + payloadB64)
+      .digest('base64url');
+    return `pfdu1.${payloadB64}.${sig}`;
+  }
+  function verifySignedCustomDateUnlockToken(rawToken) {
+    if (typeof rawToken !== 'string') return null;
+    const trimmed = rawToken.trim();
+    if (!trimmed.startsWith('pfdu1.') || trimmed.length > 2048) return null;
+    const parts = trimmed.split('.');
+    if (parts.length !== 3) return null;
+    const [, payloadB64, sig] = parts;
+    if (!payloadB64 || !sig || !/^[A-Za-z0-9_-]+$/.test(payloadB64) || !/^[A-Za-z0-9_-]+$/.test(sig)) return null;
+    const expectedSig = crypto
+      .createHmac('sha256', env.PRINTS_STRIPE_WEBHOOK_SECRET)
+      .update('heavens_custom_date:' + payloadB64)
+      .digest('base64url');
+    const a = Buffer.from(sig, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    try {
+      const claims = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+      if (!claims || claims.v !== 1 || claims.scope !== 'heavens_custom_date') return null;
+      if (!Number.isFinite(claims.exp) || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+      return claims;
+    } catch {
+      return null;
+    }
+  }
   async function grantPhysicalOrderFullFolioUnlock({ order, session }) {
     if (!order?.design?.heavensProduct) return { skipped: true };
     const eligible = session?.metadata?.unlocks_full_folio === 'true' || Number(order.total) >= FULL_FOLIO_PHYSICAL_UNLOCK_CENTS;
@@ -609,6 +725,25 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
   }
   async function heavensQuote(input = {}, ctx = {}) {
     const sel = validateHeavensSelection(input);
+    if (sel.heavensProduct === 'heavens_custom_date') {
+      const member = ctx.authHeader ? await resolveOptionalHeavensMember(ctx.authHeader) : null;
+      const freeForMember = Boolean(member?.hasFullFolio || member?.hasDailyOracle);
+      const itemCents = freeForMember ? 0 : CUSTOM_DATE_UNLOCK_CENTS;
+      return {
+        item: itemCents,
+        shipping: 0,
+        total: itemCents,
+        supplierCost: 0,
+        shippingMethod: 'Digital',
+        sandbox: settings.mode === 'sandbox',
+        sku: sel.sku,
+        supplier: 'digital',
+        sizeLabel: sel.sizeLabel,
+        unlocksFullFolio: false,
+        freeForMember,
+        ...(freeForMember ? { unlocked: true } : {}),
+      };
+    }
     const couponCheck = await resolveHeavensMemberCoupon(input.coupon, {
       authHeader: ctx.authHeader || '',
       mode: ctx.mode || 'quote',
@@ -771,9 +906,118 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
     return ready.data.signedUrl;
   }
   async function checkout(input, ctx = {}) {
+    if (input?.heavensProduct === 'heavens_custom_date') {
+      assertHeavensAvailable();
+      const uiMode = normalizeCheckoutUiMode(input.uiMode);
+      const sel = validateHeavensSelection(input);
+      const unlockId = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId || '')
+        ? input.requestId
+        : crypto.randomUUID();
+      const member = ctx.authHeader ? await resolveOptionalHeavensMember(ctx.authHeader) : null;
+      if (member?.hasFullFolio || member?.hasDailyOracle) {
+        const paidAt = new Date().toISOString();
+        const unlockToken = signCustomDateUnlockToken({
+          unlockId,
+          userId: member.userId,
+          source: 'member_entitlement',
+          paidAt,
+        });
+        return {
+          unlocked: true,
+          freeForMember: true,
+          unlockId,
+          unlockToken,
+          paidAt,
+          uiMode,
+        };
+      }
+      const returnBase = input.returnPath === '/heavens/' ? '/heavens/' : '/prints/';
+      const sessionConfig = {
+        mode: 'payment',
+        client_reference_id: unlockId,
+        branding_settings: { display_name: 'Map of the Heavens · Pathfindr', background_color: '#070a14', button_color: '#c9a24b', font_family: 'lora', border_style: 'rectangular' },
+        metadata: {
+          product_type: 'heavens_custom_date',
+          heavens_product: 'heavens_custom_date',
+          unlock_id: unlockId,
+          ...(member?.userId ? { heavens_user_id: member.userId } : {}),
+          ...(sel.birthDate ? { birth_date: sel.birthDate } : {}),
+          ...attributionMeta(input),
+        },
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              unit_amount: CUSTOM_DATE_UNLOCK_CENTS,
+              product_data: {
+                tax_code: 'txcd_10505001',
+                name: 'Map of the Heavens · Custom Date & Birth-Sky Unlock',
+                description: 'Unlock any custom birth date, anniversary, or historical sky in the Celestial Atelier.',
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        automatic_tax: { enabled: true },
+        ...(uiMode === 'embedded'
+          ? {
+              ui_mode: 'embedded',
+              redirect_on_completion: 'if_required',
+              return_url: `${settings.origin}${returnBase}?date_unlock=success&session_id={CHECKOUT_SESSION_ID}`,
+            }
+          : {
+              success_url: `${settings.origin}${returnBase}?date_unlock=success&session_id={CHECKOUT_SESSION_ID}`,
+              cancel_url: `${settings.origin}${returnBase}?date_unlock=cancelled`,
+            }),
+        expires_at: Math.floor(Date.now() / 1000) + 1800,
+      };
+      const session = await stripe.checkout.sessions.create(sessionConfig, { idempotencyKey: `date-unlock:${unlockId}` });
+      if (uiMode === 'embedded' && !session?.client_secret) {
+        if (session?.id && typeof stripe.checkout.sessions.expire === 'function') {
+          try { await stripe.checkout.sessions.expire(session.id); } catch {}
+        }
+        throw Error('Embedded checkout session did not return a client secret.');
+      }
+      await logServerTelemetry({
+        sessionId: input.attribution?.pf_sid,
+        visitorId: input.attribution?.pf_vid,
+        eventName: 'checkout_session_created',
+        funnelStep: uiMode === 'embedded' ? 'embedded_stripe' : 'redirected_stripe',
+        eventData: {
+          order_id: unlockId,
+          product_flow: 'heavens_custom_date',
+          edition: sel.preset,
+          city: 'heavens',
+          size: 'digital',
+          format: 'digital',
+          country: sel.country,
+          item_cents: CUSTOM_DATE_UNLOCK_CENTS,
+          shipping_cents: 0,
+          discount_cents: 0,
+          total_cents: CUSTOM_DATE_UNLOCK_CENTS,
+          ui_mode: uiMode,
+          channel: input.attribution?.channel || null,
+          utm_source: input.attribution?.utm_source || null,
+          utm_campaign: input.attribution?.utm_campaign || null,
+          utm_content: input.attribution?.utm_content || null,
+          mode: settings.mode,
+        },
+      });
+      if (uiMode === 'embedded') {
+        return {
+          clientSecret: session.client_secret,
+          sessionId: session.id,
+          unlockId,
+          uiMode: 'embedded',
+          publishableKey: resolveStripePublishableKey(env, settings.mode),
+        };
+      }
+      return { url: session.url, sessionId: session.id, unlockId, uiMode: 'hosted' };
+    }
     if (!input.proofApproved || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.requestId || '')) throw Object.assign(Error('Review and approve your artwork before checkout.'), { status: 400 });
     if (input.heavensProduct) {
       assertHeavensAvailable();
+      const uiMode = normalizeCheckoutUiMode(input.uiMode);
       const sel = validateHeavensSelection(input);
       // Gate unverified SKUs (Shaka Wear SHMHSS without blueprintId, and Gold Foil without spot-foil mask)
       if (sel.heavensProduct === 'heavens_poster' && sel.paperType === 'gold-foil' && env.PRINTS_ALLOW_GOLD_FOIL_ORDERS !== 'true') {
@@ -1018,10 +1262,25 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
         billing_address_collection: 'required',
         shipping_address_collection: { allowed_countries: [sel.country] },
         automatic_tax: { enabled: true },
-        success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}&source=heavens`,
-        cancel_url: `${settings.origin}${input.returnPath === '/prints/' ? '/prints/?checkout=cancelled' : '/heavens/?checkout=cancelled'}`,
+        ...(uiMode === 'embedded'
+          ? {
+              ui_mode: 'embedded',
+              redirect_on_completion: 'if_required',
+              return_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}&source=heavens&session_id={CHECKOUT_SESSION_ID}`,
+            }
+          : {
+              success_url: `${settings.origin}/prints/receipt?id=${id}&token=${token}&source=heavens`,
+              cancel_url: `${settings.origin}${input.returnPath === '/prints/' ? '/prints/?checkout=cancelled' : '/heavens/?checkout=cancelled'}`,
+            }),
         expires_at: Math.floor(Date.now() / 1000) + 1800,
       }, { idempotencyKey: `print-checkout:${id}` });
+
+      if (uiMode === 'embedded' && !session?.client_secret) {
+        if (session?.id && typeof stripe.checkout.sessions.expire === 'function') {
+          try { await stripe.checkout.sessions.expire(session.id); } catch {}
+        }
+        throw Error('Embedded checkout session did not return a client secret.');
+      }
 
       const updated = await db.from('print_orders').update({ stripe_session_id: session.id }).eq('id', id);
       if (updated.error) { await stripe.checkout.sessions.expire(session.id); throw Error('Checkout could not be saved. No payment has been taken.'); }
@@ -1030,7 +1289,7 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
         sessionId: input.attribution?.pf_sid,
         visitorId: input.attribution?.pf_vid,
         eventName: 'checkout_session_created',
-        funnelStep: 'redirected_stripe',
+        funnelStep: uiMode === 'embedded' ? 'embedded_stripe' : 'redirected_stripe',
         eventData: {
           order_id: id,
           product_flow: sel.heavensProduct,
@@ -1046,6 +1305,7 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
           discount_cents: price.discount || 0,
           total_cents: price.total,
           unlocks_full_folio: unlocksFullFolio,
+          ui_mode: uiMode,
           coupon: price.coupon || null,
           channel: input.attribution?.channel || null,
           utm_source: input.attribution?.utm_source || null,
@@ -1054,6 +1314,17 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
           mode: settings.mode,
         },
       });
+      if (uiMode === 'embedded') {
+        return {
+          clientSecret: session.client_secret,
+          sessionId: session.id,
+          orderId: id,
+          token,
+          unlocksFullFolio,
+          uiMode: 'embedded',
+          publishableKey: resolveStripePublishableKey(env, settings.mode),
+        };
+      }
       return { url: session.url, orderId: id, token, unlocksFullFolio };
       } catch (err) {
         if (couponMeta.reserved && couponMeta.userId) {
@@ -1486,7 +1757,159 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
       return { fulfilled: true };
     } catch (e) { await db.from('print_orders').update({ status: 'needs_attention' }).eq('id', order.id).is('prodigi_order_id', null); throw e; }
   }
-  async function status(input) {
+  function issueCustomDateUnlockFromSession(session) {
+    if (!session || session.metadata?.heavens_product !== 'heavens_custom_date') {
+      throw Object.assign(Error('Checkout session is not a valid custom date unlock.'), { status: 403, code: 'INVALID_UNLOCK_SESSION' });
+    }
+    if (settings.mode === 'live' && session.livemode === false) {
+      throw Object.assign(Error('Checkout session environment mismatch.'), { status: 403, code: 'ENVIRONMENT_MISMATCH' });
+    }
+    if (session.payment_status !== 'paid') {
+      throw Object.assign(Error('Custom date unlock payment has not been completed yet.'), { status: 402, code: 'PAYMENT_REQUIRED' });
+    }
+    if (session.currency && String(session.currency).toLowerCase() !== 'usd') {
+      throw Object.assign(Error('Custom date unlock currency mismatch.'), { status: 403, code: 'INVALID_UNLOCK_SESSION' });
+    }
+    const amountCheck = session.amount_subtotal != null ? Number(session.amount_subtotal) : (session.amount_total != null ? Number(session.amount_total) : CUSTOM_DATE_UNLOCK_CENTS);
+    if (!Number.isFinite(amountCheck) || amountCheck < CUSTOM_DATE_UNLOCK_CENTS) {
+      throw Object.assign(Error('Custom date unlock payment amount is invalid.'), { status: 403, code: 'INVALID_UNLOCK_SESSION' });
+    }
+    const paidAt = Number.isFinite(Number(session.created))
+      ? new Date(Number(session.created) * 1000).toISOString()
+      : new Date().toISOString();
+    const unlockId = session.metadata?.unlock_id || session.client_reference_id || session.id;
+    const unlockToken = signCustomDateUnlockToken({
+      unlockId,
+      sessionId: session.id,
+      userId: session.metadata?.heavens_user_id || null,
+      source: 'stripe_checkout',
+      paidAt,
+    });
+    return {
+      unlocked: true,
+      unlockToken,
+      paidAt,
+      sessionId: session.id,
+      unlockId,
+      source: 'stripe_checkout',
+    };
+  }
+
+  async function verifyCustomDateUnlock(input = {}, ctx = {}) {
+    if (input?.unlockToken) {
+      const claims = verifySignedCustomDateUnlockToken(input.unlockToken);
+      if (!claims) {
+        throw Object.assign(Error('Custom date unlock token is invalid or expired.'), { status: 403, code: 'INVALID_UNLOCK_TOKEN' });
+      }
+      return {
+        unlocked: true,
+        unlockToken: input.unlockToken.trim(),
+        paidAt: claims.paidAt,
+        unlockId: claims.unlockId,
+        sessionId: claims.sessionId || null,
+        source: claims.source,
+      };
+    }
+
+    if (input?.sessionId) {
+      const sessionId = String(input.sessionId || '').trim();
+      if (!/^cs_[A-Za-z0-9_]{6,200}$/.test(sessionId)) {
+        throw Object.assign(Error('Invalid checkout session ID.'), { status: 400, code: 'INVALID_SESSION_ID' });
+      }
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      return issueCustomDateUnlockFromSession(session);
+    }
+
+    if (ctx.authHeader) {
+      const member = await resolveOptionalHeavensMember(ctx.authHeader);
+      if (member?.hasFullFolio || member?.hasDailyOracle) {
+        const paidAt = new Date().toISOString();
+        const unlockId = crypto.randomUUID();
+        const unlockToken = signCustomDateUnlockToken({
+          unlockId,
+          userId: member.userId,
+          source: 'member_entitlement',
+          paidAt,
+        });
+        return {
+          unlocked: true,
+          freeForMember: true,
+          unlockToken,
+          paidAt,
+          unlockId,
+          source: 'member_entitlement',
+        };
+      }
+    }
+
+    throw Object.assign(Error('Provide a checkout sessionId or unlockToken to verify custom date unlock.'), { status: 400 });
+  }
+
+  async function sessionStatus(input = {}, ctx = {}) {
+    const sessionId = String(input?.sessionId || '').trim();
+    if (!/^cs_[A-Za-z0-9_]{6,200}$/.test(sessionId)) {
+      throw Object.assign(Error('Invalid checkout session ID.'), { status: 400, code: 'INVALID_SESSION_ID' });
+    }
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const productType = session?.metadata?.product_type || null;
+    const heavensProduct = session?.metadata?.heavens_product || null;
+    if (!session || (productType !== 'pathfindr_print' && productType !== 'heavens_custom_date' && !heavensProduct)) {
+      throw Object.assign(Error('Checkout session not found.'), { status: 404 });
+    }
+    if (settings.mode === 'live' && session.livemode === false) {
+      throw Object.assign(Error('Checkout session environment mismatch.'), { status: 403 });
+    }
+    const paid = session.payment_status === 'paid';
+    const out = {
+      sessionId: session.id,
+      status: session.status || (paid ? 'complete' : 'open'),
+      paymentStatus: session.payment_status || 'unpaid',
+      paid,
+      heavensProduct,
+      orderId: session.metadata?.print_order_id || null,
+      unlocksFullFolio: session.metadata?.unlocks_full_folio === 'true',
+      customerEmail: session.customer_details?.email || null,
+    };
+    if (heavensProduct === 'heavens_custom_date') {
+      if (paid) {
+        const verified = issueCustomDateUnlockFromSession(session);
+        Object.assign(out, {
+          unlocked: true,
+          unlockToken: verified.unlockToken,
+          paidAt: verified.paidAt,
+          unlockId: verified.unlockId,
+        });
+      } else {
+        out.unlocked = false;
+      }
+    } else if (productType === 'pathfindr_print') {
+      if (paid && out.unlocksFullFolio) {
+        const paidAt = Number.isFinite(Number(session.created))
+          ? new Date(Number(session.created) * 1000).toISOString()
+          : new Date().toISOString();
+        out.unlocked = true;
+        out.unlockToken = signCustomDateUnlockToken({
+          unlockId: out.orderId || session.id,
+          sessionId: session.id,
+          userId: session.metadata?.heavens_user_id || null,
+          source: 'physical_order_unlock',
+          paidAt,
+        });
+      }
+      if (input?.id && input?.token && input.id === session.metadata?.print_order_id) {
+        try {
+          out.orderStatus = await status({ id: input.id, token: input.token });
+          out.receiptUrl = `${settings.origin}/prints/receipt?id=${encodeURIComponent(input.id)}&token=${encodeURIComponent(input.token)}&source=heavens`;
+        } catch {}
+      }
+    }
+    return out;
+  }
+
+  async function status(input, ctx = {}) {
+    if (!input?.id && !input?.token && input?.sessionId) {
+      return sessionStatus(input, ctx);
+    }
     if (!/^[\da-f-]{36}$/i.test(input.id || '') || !/^[\da-f]{64}$/i.test(input.token || '')) throw Object.assign(Error('Order not found.'), { status: 404 });
     const result = await db.from('print_orders').select('*').eq('id', input.id).eq('token_hash', hash(input.token)).single(); if (!result.data) throw Object.assign(Error('Order not found.'), { status: 404 });
     const order = result.data;
@@ -1743,6 +2166,6 @@ function createService({ env = process.env, fetcher = fetch, db, heavensDb = nul
     }
     return {checked:true};
   }
-  return { quote, heavensQuote, checkout, fulfill, status, download, assertAvailable, assertHeavensAvailable, reviewOrder, shipment };
+  return { quote, heavensQuote, checkout, fulfill, status, sessionStatus, verifyCustomDateUnlock, download, assertAvailable, assertHeavensAvailable, reviewOrder, shipment };
 }
-module.exports = { applyCoupon, product, catalog, countries, environment, quotePrice, supplierBudgetFor, shippingMethodFor, fulfillmentPayload, createService, hash, CatalogSSOT, HEAVENS_POSTER_PRICES, HEAVENS_TEE_SPECS, HEAVENS_TAROT_SPECS, FULL_FOLIO_PHYSICAL_UNLOCK_CENTS, validateHeavensSelection, parseHeavensArtworkDataUrl, isSizeCheckConstraintError, supplierRailForOrder };
+module.exports = { applyCoupon, product, catalog, countries, environment, quotePrice, supplierBudgetFor, shippingMethodFor, fulfillmentPayload, createService, hash, CatalogSSOT, HEAVENS_POSTER_PRICES, HEAVENS_TEE_SPECS, HEAVENS_TAROT_SPECS, FULL_FOLIO_PHYSICAL_UNLOCK_CENTS, CUSTOM_DATE_UNLOCK_CENTS, normalizeCheckoutUiMode, resolveStripePublishableKey, validateHeavensSelection, parseHeavensArtworkDataUrl, isSizeCheckConstraintError, supplierRailForOrder };
