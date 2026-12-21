@@ -164,7 +164,7 @@ test("Orbital View catalogs all 10 plates with Archival, Rose, Gilded, Ahsoka he
 
 test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or Pause Tour, and Desktop Keepsake Step 6", () => {
   // Desktop-only stylesheet linked in index.html & scopes layout rules to >= 1040px
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b10"));
+  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b11"));
   assert.match(DESKTOP_CSS, /@media\s*\(min-width:\s*1040px\)/);
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
@@ -430,6 +430,10 @@ test("Desktop Front Page, Root Heavens Routing, V3 Storefront Wiring & Mobile Pa
   assert.ok(desktopInstrumentsSrc.includes("d-orb-text-ruler"), "Desktop Third-Eye panel must include the Text Size scrubber");
   assert.ok(desktopInstrumentsSrc.includes('label: "Planets"'), "Desktop layer controls must expose Planets toggle");
   assert.match(DESKTOP_CSS, /#fs-control-bar #desktop-veil-toolbar\.desktop-veil-toolbar[\s\S]*?z-index:\s*62/, "Desktop Veil & Layer toolbar must sit cleanly clickable inside #fs-control-bar");
+  assert.equal(/body:has\(#btn-fs-edit-birth:not\(\[hidden\]\)\)/.test(DESKTOP_CSS), false, "Desktop CSS must never eject #desktop-veil-toolbar via flaky :has(#btn-fs-edit-birth:not([hidden]))");
+  assert.equal(/#desktop-veil-toolbar\.desktop-veil-toolbar\s*\{[^}]*top:\s*47px/.test(DESKTOP_CSS), false, "Desktop Veil toolbar must never drop out of the top bar to top: 47px");
+  assert.ok(INDEX_HTML.includes('data-fs-mode="local">Today</button>'), "Desktop top bar must label local mode 'Today'");
+  assert.ok(INDEX_HTML.includes('data-mobile-mode="local">\n            <span class="top-mode-pip" aria-hidden="true"></span>\n            <span>Today</span>') || INDEX_HTML.includes('data-mobile-mode="local">\r\n            <span class="top-mode-pip" aria-hidden="true"></span>\r\n            <span>Today</span>'), "Mobile top bar must label local mode 'Today'");
   assert.match(DESKTOP_CSS, /\.d-theme-menu/, "Desktop standalone Theme selector must style .d-theme-menu");
   assert.match(DESKTOP_CSS, /\.d-orb-panel/, "Desktop Third-Eye must style the unified stacked panel");
   assert.match(engineSrc, /showOuter\s*=\s*skyState\.showOuterPlanets\s*!==\s*false/, "Engine must render Uranus, Neptune & Pluto by default unless explicitly hidden");

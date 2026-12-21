@@ -3350,7 +3350,7 @@ async function main() {
       mobileInstruments?.syncFocusContext?.({
         domain: "tonight",
         title: `${pA.name} \u2194 ${pB.name}${alignment.aspectName ? ` \u00b7 ${alignment.aspectName}` : ""}`,
-        subtitle: "Tonight's Collective Sky \u00b7 Sky Weather",
+        subtitle: "Today's Collective Sky \u00b7 Sky Weather",
         bodyName: pA.name,
         moon: isMoonInvolved ? (currentSkyState?.planets || []).find((p) => p.name === "Moon") : null,
         hasReturnToReading: true,
@@ -12672,7 +12672,7 @@ async function main() {
       engine.setSkyDemo?.(spec);
 
       const baseNarration = phase.narration(pName);
-      const skyEraWord = activeMode === "birth" ? "your birth sky\u2019s" : "tonight\u2019s";
+      const skyEraWord = activeMode === "birth" ? "your birth sky\u2019s" : "today\u2019s";
       const horizonReason = meta.loopData?.isBelowHorizon === false
         ? `while ${pName} sits low near your horizon`
         : `while ${pName} is below your horizon`;
@@ -19257,7 +19257,7 @@ async function main() {
       printTier: resolveCurrentStorePrintTier(),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
-        : (localProfile.label || localProfile.locationName || "Tonight's Sky"),
+        : (localProfile.label || localProfile.locationName || "Today's Sky"),
       latDeg: activeMode === "birth" ? birthProfile.latDeg : localProfile.latDeg,
       lonDeg: activeMode === "birth" ? birthProfile.lonDeg : localProfile.lonDeg,
       ianaTz: activeMode === "birth" ? birthProfile.ianaTz : localProfile.ianaTz,
@@ -19449,7 +19449,7 @@ async function main() {
       printTier: resolveCurrentStorePrintTier(),
       locationLabel: activeMode === "birth"
         ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
-        : (localProfile.label || localProfile.locationName || "Tonight's Sky"),
+        : (localProfile.label || localProfile.locationName || "Today's Sky"),
       latDeg: activeMode === "birth" ? birthProfile.latDeg : localProfile.latDeg,
       lonDeg: activeMode === "birth" ? birthProfile.lonDeg : localProfile.lonDeg,
       ianaTz: activeMode === "birth" ? birthProfile.ianaTz : localProfile.ianaTz,
@@ -20308,7 +20308,7 @@ async function main() {
         const phaseObj = RETROGRADE_PHASE_STEPS[targetIdx];
         const pName = activeDemo.meta?.planetName || "Jupiter";
         const isSchematic = Boolean(activeDemo.meta?.loopData?.isEclipticSchematic);
-        const skyEraWord = activeMode === "birth" ? "your birth sky\u2019s" : "tonight\u2019s";
+        const skyEraWord = activeMode === "birth" ? "your birth sky\u2019s" : "today\u2019s";
         const horizonReason = activeDemo.meta?.loopData?.isBelowHorizon === false
           ? `while ${pName} sits low near your horizon`
           : `while ${pName} is below your horizon`;

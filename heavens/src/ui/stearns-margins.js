@@ -3576,7 +3576,7 @@ export function createStearnsMargins({
           const tonightCue = document.createElement("button");
           tonightCue.type = "button";
           tonightCue.className = "reading-tonight-cue-btn";
-          tonightCue.textContent = "Switch to Tonight\u2019s Live Transit Reading \u2192";
+          tonightCue.textContent = "Switch to Today\u2019s Live Transit Reading \u2192";
           tonightCue.addEventListener("click", (ev) => {
             ev.stopPropagation();
             onSwitchMode("local");
@@ -5775,7 +5775,7 @@ export function createStearnsMargins({
     if (ephemTitleEl) {
       ephemTitleEl.textContent = currentMode === "birth"
         ? "BIRTH SKY \u00b7 EPHEMERIS"
-        : "TONIGHT\u2019S SKY \u00b7 EPHEMERIS";
+        : "TODAY\u2019S SKY \u00b7 EPHEMERIS";
     }
     const ephemScopeEl = document.getElementById("st-ephemeris-scope");
     if (ephemScopeEl) {
@@ -5828,7 +5828,7 @@ export function createStearnsMargins({
       }
       const rxCount = planets.filter((p) => p.isRetrograde).length;
       const visCount = planets.filter((p) => p.visible && (p.name !== "Sun" || currentSkyState.showSun)).length;
-      const skyPrefix = currentMode === "birth" ? "Birth sky\u2019s" : "Tonight\u2019s";
+      const skyPrefix = currentMode === "birth" ? "Birth sky\u2019s" : "Today\u2019s";
       const elemChipsHtml = ["Fire", "Earth", "Air", "Water"].map((el) =>
         `<span class="ephemeris-elem-chip" tabindex="0" title="${escHtml(ELEMENT_SIGNS_TOOLTIPS[el])}">${el} ${counts[el]}</span>`
       ).join(" &middot; ");

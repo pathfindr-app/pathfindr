@@ -18,12 +18,12 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a14'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%23f6d479'/%3E%3C/svg%3E" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261220b10" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261220b10" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b10" />
-  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b10" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b10" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b10" />
+  <link rel="stylesheet" href="./styles.css?v=20261220b11" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261220b11" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261220b11" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b11" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b11" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b11" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -94,7 +94,7 @@
         </div>
         <div class="tarot-intro-top-right">
           <nav class="tarot-intro-mode" role="tablist" aria-label="Card sky mode">
-            <button class="tarot-mode-pill is-active" type="button" role="tab" aria-selected="true" data-intro-mode="local">Tonight</button>
+            <button class="tarot-mode-pill is-active" type="button" role="tab" aria-selected="true" data-intro-mode="local">Today</button>
             <span class="top-mode-sep" aria-hidden="true">&middot;</span>
             <button class="tarot-mode-pill" type="button" role="tab" aria-selected="false" data-intro-mode="birth">Birth Sky</button>
           </nav>
@@ -165,7 +165,7 @@
         <nav class="mobile-mode-nav" role="tablist" aria-label="Sky view">
           <button class="mobile-mode-tab is-active" type="button" role="tab" aria-selected="true" data-mobile-mode="local">
             <span class="top-mode-pip" aria-hidden="true"></span>
-            <span>Tonight</span>
+            <span>Today</span>
           </button>
           <span class="top-mode-sep" aria-hidden="true">&middot;</span>
           <button class="mobile-mode-tab" type="button" role="tab" aria-selected="false" data-mobile-mode="birth">
@@ -391,7 +391,7 @@
     <!-- Always-Visible Esoteric Live Sky Clock (shows exact sky date/time/status at a glance) -->
     <div id="sky-live-clock" class="sky-live-clock" data-hud-zone="live-clock" aria-live="polite">
       <span id="sky-live-clock-pip" class="sky-live-clock-pip" aria-hidden="true"></span>
-      <span id="sky-live-clock-mode" class="sky-live-clock-mode">TONIGHT</span>
+      <span id="sky-live-clock-mode" class="sky-live-clock-mode">TODAY</span>
       <span class="sky-live-clock-sep" aria-hidden="true">&middot;</span>
       <span id="sky-live-clock-time" class="sky-live-clock-time">Live Sky</span>
       <span class="sky-live-clock-sep sky-live-clock-loc-sep" aria-hidden="true">&middot;</span>
@@ -442,8 +442,8 @@
       <nav id="top-mode-nav" class="top-mode-nav" role="tablist" aria-label="Sky view">
         <button id="top-mode-local" class="top-mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="local">
           <span class="top-mode-pip" aria-hidden="true"></span>
-          <span class="top-tab-full">Tonight&#x2019;s Sky</span>
-          <span class="top-tab-short">Tonight</span>
+          <span class="top-tab-full">Today&#x2019;s Sky</span>
+          <span class="top-tab-short">Today</span>
         </button>
         <span class="top-mode-sep" aria-hidden="true">&#x2726;</span>
         <button id="top-mode-birth" class="top-mode-tab" type="button" role="tab" aria-selected="false" data-mode="birth">
@@ -646,7 +646,7 @@
     <header id="fs-control-bar" class="fs-control-bar" hidden aria-label="Full-screen sky controls">
       <div class="fs-control-group">
         <div class="fs-pill-group" role="group" aria-label="Sky mode">
-          <button class="fs-ctrl-btn is-active" type="button" data-fs-mode="local">Tonight</button>
+          <button class="fs-ctrl-btn is-active" type="button" data-fs-mode="local">Today</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn" type="button" data-fs-mode="birth">Birth</button>
         </div>
@@ -1129,7 +1129,7 @@
                 <button id="btn-birth-big3" class="st-cmd-btn" type="button">Highlight Triad</button>
               </div>
               <button id="btn-birth-to-tonight" class="st-link-full" type="button">
-                Return to Tonight&#x2019;s Sky
+                Return to Today&#x2019;s Sky
               </button>
               <button id="btn-inline-erase-birth" class="st-link-full ob-inline-erase-btn" type="button">
                 Erase On-Device Birth Data
@@ -1184,7 +1184,7 @@
           <!-- PLATE 1B (RIGHT-COLUMN LIVE EPHEMERIS GRID — Replaces bottom poster cartouche in Open Sky Explorer!) -->
           <section id="st-ephemeris-plate" class="tarot-plate tarot-plate--ephemeris" aria-label="Live Sky Ephemeris">
             <div class="tarot-plate-head">
-              <span id="st-ephemeris-title" class="tarot-plate-title">TONIGHT&#x2019;S SKY &middot; EPHEMERIS</span>
+              <span id="st-ephemeris-title" class="tarot-plate-title">TODAY&#x2019;S SKY &middot; EPHEMERIS</span>
               <span id="st-ephemeris-meta" class="tarot-plate-kicker ephemeris-meta-sub">Live Positions</span>
               <button id="btn-compass-measure" class="tarot-action-link ephemeris-compass-btn ephemeris-compass-btn--featured" type="button" aria-pressed="false" aria-controls="st-compass-bar" title="Measure sky distances &amp; planetary aspects between any two targets (Live Sky, Constellations, or Natal Chart)">
                 <svg class="ephem-compass-svg" viewBox="0 0 18 18" width="12" height="12" aria-hidden="true">
@@ -2522,7 +2522,7 @@
           <div class="veil-emblem" data-veil-emblem="true" aria-hidden="true"></div>
           <p class="veil-kicker">Your Natal Sky &middot; Free Account</p>
           <h2 id="birth-gate-heading" class="veil-title">One quiet step to your custom star map</h2>
-          <p id="birth-gate-subtitle" class="veil-lead">Sign in free to cast your personal Birth Sky &mdash; like the living chart shimmering behind this veil. Tonight&#x2019;s geolocated sky and daily rundown remain free anytime.</p>
+          <p id="birth-gate-subtitle" class="veil-lead">Sign in free to cast your personal Birth Sky &mdash; like the living chart shimmering behind this veil. Today&#x2019;s geolocated sky and daily rundown remain free anytime.</p>
 
           <hr class="veil-hairline" aria-hidden="true" />
 
@@ -2565,7 +2565,7 @@
           <div class="veil-footer-links">
             <button id="btn-birth-gate-sample" class="veil-quiet-link" type="button">Preview sample chart</button>
             <span class="veil-sep" aria-hidden="true">&middot;</span>
-            <button id="btn-birth-gate-stay" class="veil-quiet-link" type="button">Stay on Tonight</button>
+            <button id="btn-birth-gate-stay" class="veil-quiet-link" type="button">Stay on Today</button>
           </div>
 
           <p class="veil-disclosure">
@@ -2831,6 +2831,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js?v=20261220b9";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261220b10"></script>
+  <script type="module" src="./src/app.js?v=20261220b11"></script>
 </body>
 </html>

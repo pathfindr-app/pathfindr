@@ -2885,7 +2885,7 @@ export function createDesktopInstruments(deps = {}) {
       mainBtn.className = "sm-row-restore";
       mainBtn.title = `Restore ${moment.title}`;
       const formattedDate = formatShortMomentDate(moment.timestampIso, moment.ianaTz, moment.tzOffsetMin, moment.lonDeg);
-      const modeTag = moment.mode === "birth" ? "Birth" : "Tonight";
+      const modeTag = moment.mode === "birth" ? "Birth" : "Today";
       mainBtn.innerHTML = `
         <span class="sm-swatch theme-seal ${theme.sealClass}" aria-hidden="true"></span>
         <span class="sm-row-copy">
@@ -3142,7 +3142,7 @@ export function createDesktopInstruments(deps = {}) {
       modeDot.textContent = isBirth ? "\u25C6" : "\u25CE";
     }
     if (modeTitle) {
-      modeTitle.textContent = isBirth ? "YOUR BIRTH CHART" : "TONIGHT\u2019S SKY";
+      modeTitle.textContent = isBirth ? "YOUR BIRTH CHART" : "TODAY\u2019S SKY";
     }
     if (modeDetail) {
       const rawClock = String(uiState.context.clockText || uiState.context.dateTimeLabel || "").trim();
@@ -3315,7 +3315,7 @@ export function createDesktopInstruments(deps = {}) {
       <div class="scs-primary">
         <span class="scs-mode-badge is-tonight">
           <span class="scs-mode-dot" aria-hidden="true">\u25CE</span>
-          <span class="scs-mode-title">TONIGHT\u2019S SKY</span>
+          <span class="scs-mode-title">TODAY\u2019S SKY</span>
         </span>
         <span class="scs-sep" aria-hidden="true">\u00B7</span>
         <button type="button" class="scs-mode-detail" title="Open timeline or birth details">Live Sky</button>

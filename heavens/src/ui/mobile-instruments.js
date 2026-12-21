@@ -1519,6 +1519,8 @@ export function createMobileInstruments(deps = {}) {
         normSub.includes("astronomy") ||
         normSub.includes("tonight's live sky") ||
         normSub.includes("tonight\u2019s live sky") ||
+        normSub.includes("today's live sky") ||
+        normSub.includes("today\u2019s live sky") ||
         normSub.includes("birth chart") ||
         normSub.includes("iau constellation");
       const subSuffix = !isRedundantSub
@@ -1574,7 +1576,7 @@ export function createMobileInstruments(deps = {}) {
     el.dataset.state = "context";
     const ctx = uiState.skyContext;
     const isBirth = ctx.mode === "birth";
-    const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TONIGHT\u2019S SKY";
+    const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TODAY\u2019S SKY";
 
     const busState = stateBus?.getState?.() || null;
     const busProf = busState?.activeProfile || null;
@@ -2366,7 +2368,7 @@ export function createMobileInstruments(deps = {}) {
     if (moments.length === 0) {
       const empty = document.createElement("p");
       empty.className = "m-moments-empty";
-      empty.textContent = "No saved skies yet. Save tonight\u2019s sky or a birth moment to revisit or print anytime.";
+      empty.textContent = "No saved skies yet. Save today\u2019s sky or a birth moment to revisit or print anytime.";
       els.momentsList.appendChild(empty);
       return;
     }
@@ -2377,7 +2379,7 @@ export function createMobileInstruments(deps = {}) {
       item.className = "m-moment-row";
 
       const dateText = formatShortMomentDate(m.timestampIso, m.ianaTz, m.tzOffsetMin, m.lonDeg);
-      const modeTag = m.mode === "birth" ? "Birth" : "Tonight";
+      const modeTag = m.mode === "birth" ? "Birth" : "Today";
 
       item.innerHTML = `
         <div class="m-moment-info">
@@ -4254,7 +4256,7 @@ export function createMobileInstruments(deps = {}) {
         <span class="m-geo-glyph" aria-hidden="true">&#x25CE;</span>
         <div class="m-geo-copy-stack">
           <span class="m-geo-kicker">Local Horizon</span>
-          <span class="m-geo-text">Align tonight&rsquo;s sky directly over your coordinates?</span>
+          <span class="m-geo-text">Align today&rsquo;s sky directly over your coordinates?</span>
         </div>
       </div>
       <div class="m-geo-actions">

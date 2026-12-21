@@ -2018,59 +2018,41 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     background: rgba(58, 44, 22, 0.36);
   }
 
-  /* Responsive protection on narrower desktop widths (`1040px..1360px`) and when Birth Edit pill is visible */
+  /* Compact responsive spacing on narrower desktop widths — NEVER eject out of the top bar! */
   @media (max-width: 1360px) {
     #desktop-veil-toolbar.desktop-veil-toolbar {
-      gap: 8px;
-      padding: 0 4px;
+      gap: 7px;
+      padding: 0 2px;
     }
 
     #desktop-veil-toolbar .dvt-row {
-      gap: 7px;
+      gap: 6px;
     }
 
     #desktop-veil-toolbar .dvt-btn {
-      font-size: 9.8px;
-      letter-spacing: 0.08em;
+      font-size: 9.5px;
+      letter-spacing: 0.07em;
       gap: 4px;
     }
 
     #desktop-veil-toolbar .dvt-icon,
     #desktop-veil-toolbar .dvt-glyph-svg {
-      width: 13px;
-      height: 13px;
-    }
-  }
-
-  /* When Birth mode edit pill occupies the left half of `#fs-control-bar` on compact desktop (`1040px..1420px`),
-     tuck `#desktop-veil-toolbar` cleanly just below the top bar centered above the sky circle — zero overlap! */
-  @media (max-width: 1420px) {
-    body:has(#btn-fs-edit-birth:not([hidden])) #desktop-veil-toolbar.desktop-veil-toolbar {
-      top: 47px;
-      height: 30px;
-      background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 72%, transparent);
-      border-bottom: 1px solid var(--line-hair);
-      padding: 0 12px;
-    }
-
-    body.is-sun:has(#btn-fs-edit-birth:not([hidden])) #desktop-veil-toolbar.desktop-veil-toolbar {
-      background: rgba(244, 235, 196, 0.88);
-      border-bottom-color: rgba(58, 44, 22, 0.24);
+      width: 12px;
+      height: 12px;
     }
   }
 
   @media (max-width: 1180px) {
     #desktop-veil-toolbar.desktop-veil-toolbar {
-      top: 47px;
-      height: 30px;
-      background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 72%, transparent);
-      border-bottom: 1px solid var(--line-hair);
-      padding: 0 12px;
+      gap: 5px;
     }
 
-    body.is-sun #desktop-veil-toolbar.desktop-veil-toolbar {
-      background: rgba(244, 235, 196, 0.88);
-      border-bottom-color: rgba(58, 44, 22, 0.24);
+    #desktop-veil-toolbar .dvt-row {
+      gap: 5px;
+    }
+
+    #desktop-veil-toolbar .dvt-icon {
+      display: none;
     }
   }
 
@@ -5165,6 +5147,7 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     z-index: 60;
     padding: 0 16px;
     gap: 10px;
+    flex-wrap: nowrap;
     justify-content: space-between;
   }
 
@@ -5174,6 +5157,14 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  #fs-control-bar #btn-fs-edit-birth {
+    max-width: 148px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   #fs-control-bar .fs-sep--instruments {
@@ -5181,15 +5172,15 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     opacity: 0.36;
   }
 
-  /* Center Veil & Layer Toolbar: direct clickable flex item inside #fs-control-bar */
+  /* Center Veil & Layer Toolbar: permanently locked inside #fs-control-bar (never ejects across Birth/Tarot/resize!) */
   #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
-    position: static;
-    top: auto;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    transform: none;
-    height: 100%;
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    height: 100% !important;
     z-index: 62;
     flex: 0 1 auto;
     display: inline-flex;
@@ -5198,6 +5189,8 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     justify-content: center;
     gap: 10px;
     padding: 0 4px;
+    background: transparent !important;
+    border-bottom: none !important;
     pointer-events: auto;
   }
 
@@ -5211,42 +5204,19 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     bottom: 2px;
   }
 
-  /* Responsive sub-row for narrower desktops or Birth Edit pill — ALWAYS z-index 62 & clickable! */
-  @media (max-width: 1440px) {
-    body:has(#btn-fs-edit-birth:not([hidden])) #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
-      position: fixed;
-      top: 47px;
-      left: 50%;
-      transform: translateX(-50%);
-      height: 30px;
-      z-index: 62;
-      background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 78%, transparent);
-      border-bottom: 1px solid var(--line-hair);
+  @media (max-width: 1280px) {
+    #fs-control-bar.fs-control-bar {
       padding: 0 12px;
+      gap: 6px;
     }
 
-    body.is-sun:has(#btn-fs-edit-birth:not([hidden])) #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
-      background: rgba(244, 235, 196, 0.90);
-      border-bottom-color: rgba(58, 44, 22, 0.24);
-    }
-  }
-
-  @media (max-width: 1220px) {
-    #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
-      position: fixed;
-      top: 47px;
-      left: 50%;
-      transform: translateX(-50%);
-      height: 30px;
-      z-index: 62;
-      background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 78%, transparent);
-      border-bottom: 1px solid var(--line-hair);
-      padding: 0 12px;
+    #fs-control-bar .fs-control-group,
+    #fs-control-bar .fs-control-actions {
+      gap: 5px;
     }
 
-    body.is-sun #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
-      background: rgba(244, 235, 196, 0.90);
-      border-bottom-color: rgba(58, 44, 22, 0.24);
+    #fs-control-bar #btn-fs-edit-birth {
+      max-width: 116px;
     }
   }
 

@@ -8,18 +8,18 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_VERSION = "heavens-folio-v60";
+const CACHE_VERSION = "heavens-folio-v61";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
-  "./styles.css?v=20261220b10",
-  "./themes-extra.css?v=20261220b10",
-  "./onboarding-tour.css?v=20261220b10",
-  "./src/sky-sight/sky-sight-ui.css?v=20261220b10",
-  "./desktop-ui.css?v=20261220b10",
-  "./mobile-ui.css?v=20261220b10",
+  "./styles.css?v=20261220b11",
+  "./themes-extra.css?v=20261220b11",
+  "./onboarding-tour.css?v=20261220b11",
+  "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
+  "./desktop-ui.css?v=20261220b11",
+  "./mobile-ui.css?v=20261220b11",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261220b10",
+  "./src/app.js?v=20261220b11",
   "./assets/audio/onboarding/step_1_your_sky.mp3",
   "./src/engine/celestial-rules.js",
   "./src/engine/esoteric-tarot-diagrams.js",

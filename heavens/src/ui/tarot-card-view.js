@@ -295,7 +295,7 @@ export function renderTarotCardShellMarkup({
     `        </div>`,
     `        <div class="tarot-intro-top-right">`,
     `          <nav class="tarot-intro-mode" role="tablist" aria-label="Card sky mode">`,
-    `            <button class="tarot-mode-pill${tonightActive ? " is-active" : ""}" type="button" role="tab" aria-selected="${tonightActive ? "true" : "false"}" data-intro-mode="local">Tonight</button>`,
+    `            <button class="tarot-mode-pill${tonightActive ? " is-active" : ""}" type="button" role="tab" aria-selected="${tonightActive ? "true" : "false"}" data-intro-mode="local">Today</button>`,
     `            <span class="top-mode-sep" aria-hidden="true">&middot;</span>`,
     `            <button class="tarot-mode-pill${birthActive ? " is-active" : ""}" type="button" role="tab" aria-selected="${birthActive ? "true" : "false"}" data-intro-mode="birth">Birth Sky</button>`,
     `          </nav>`,

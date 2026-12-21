@@ -749,8 +749,8 @@ export const ELEMENT_MEANINGS = Object.freeze({
 export const UI_LEXICON = Object.freeze({
   modes: Object.freeze({
     local: Object.freeze({
-      full: "Tonight",
-      short: "Tonight",
+      full: "Today",
+      short: "Today",
       subtitle: "The living sky above your horizon",
     }),
     birth: Object.freeze({
@@ -792,8 +792,8 @@ export const UI_LEXICON = Object.freeze({
     pause: "Still the heavens",
     birthPassage: "Watch Six Hours Unfold",
     birthPassageShort: "Six Hours",
-    returnToTonight: "Observe Tonight with Natal Stars",
-    returnToTonightShort: "Tonight with Natal",
+    returnToTonight: "Observe Today with Natal Stars",
+    returnToTonightShort: "Today with Natal",
     cadenceSpans: Object.freeze({
       daily: "Day",
       weekly: "Seven Days",
