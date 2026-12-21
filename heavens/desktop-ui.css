@@ -194,9 +194,8 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   #fs-control-bar [data-fs-preset],
   #fs-control-bar .fs-sep:has(+ [aria-label="Theme"]),
   #fs-control-bar .fs-sep:has(+ [aria-label="Unified sky view and layers"]),
-  #view-orb-instrument .view-orb-stage [data-orb-veil],
-  #view-orb-instrument .view-orb-stage [data-orb-layer],
-  #view-orb-instrument .view-orb-stage [data-orb-view],
+  #fs-control-bar #fs-text-scale,
+  #fs-control-bar .fs-sep:has(+ #fs-text-scale),
   #view-orb-instrument .view-orb-stage .view-orb-chip--compact-veil,
   #view-orb-instrument .view-orb-stage .vo-guide-arc--outer,
   body.is-fullscreen #sky-live-clock {
@@ -1966,21 +1965,25 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   }
 
   /* -----------------------------------------------------------------------
-   * 2E-iii. Always-Accessible Desktop Bottom-Right Sky Veil & Layer Toolbar (`#desktop-veil-toolbar`)
-   *         Anchored cleanly in the open bottom-right corner — zero map or top-bar clipping!
+   * 2E-iii. Always-Accessible Desktop Top-Bar Sky Veil & Layer Toolbar (`#desktop-veil-toolbar`)
+   *         Anchored cleanly up top inside the 46px header band so users ALWAYS see
+   *         which veil (`Figures · Veiled · Stars`) and layers (`Overhead · Natal · Arcs · Rx`) are active!
    * ----------------------------------------------------------------------- */
   #desktop-veil-toolbar.desktop-veil-toolbar {
     position: fixed;
-    top: auto;
-    bottom: 18px;
-    right: 22px;
-    z-index: 44;
+    top: 0;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    height: 46px;
+    z-index: 46;
     display: inline-flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: flex-end;
-    gap: 3px;
-    padding: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 8px;
     border: none;
     background: transparent;
     font-family: "EB Garamond", Georgia, serif;
@@ -1993,8 +1996,77 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: 11px;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  #desktop-veil-toolbar .dvt-divider {
+    display: inline-block;
+    width: 1px;
+    height: 14px;
+    background: var(--line-mid);
+    opacity: 0.45;
+    flex-shrink: 0;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-divider {
+    background: rgba(58, 44, 22, 0.36);
+  }
+
+  /* Responsive protection on narrower desktop widths (`1040px..1360px`) and when Birth Edit pill is visible */
+  @media (max-width: 1360px) {
+    #desktop-veil-toolbar.desktop-veil-toolbar {
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    #desktop-veil-toolbar .dvt-row {
+      gap: 7px;
+    }
+
+    #desktop-veil-toolbar .dvt-btn {
+      font-size: 9.8px;
+      letter-spacing: 0.08em;
+      gap: 4px;
+    }
+
+    #desktop-veil-toolbar .dvt-icon,
+    #desktop-veil-toolbar .dvt-glyph-svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  /* When Birth mode edit pill occupies the left half of `#fs-control-bar` on compact desktop (`1040px..1420px`),
+     tuck `#desktop-veil-toolbar` cleanly just below the top bar centered above the sky circle — zero overlap! */
+  @media (max-width: 1420px) {
+    body:has(#btn-fs-edit-birth:not([hidden])) #desktop-veil-toolbar.desktop-veil-toolbar {
+      top: 47px;
+      height: 30px;
+      background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 72%, transparent);
+      border-bottom: 1px solid var(--line-hair);
+      padding: 0 12px;
+    }
+
+    body.is-sun:has(#btn-fs-edit-birth:not([hidden])) #desktop-veil-toolbar.desktop-veil-toolbar {
+      background: rgba(244, 235, 196, 0.88);
+      border-bottom-color: rgba(58, 44, 22, 0.24);
+    }
+  }
+
+  @media (max-width: 1180px) {
+    #desktop-veil-toolbar.desktop-veil-toolbar {
+      top: 47px;
+      height: 30px;
+      background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 72%, transparent);
+      border-bottom: 1px solid var(--line-hair);
+      padding: 0 12px;
+    }
+
+    body.is-sun #desktop-veil-toolbar.desktop-veil-toolbar {
+      background: rgba(244, 235, 196, 0.88);
+      border-bottom-color: rgba(58, 44, 22, 0.24);
+    }
   }
 
   #desktop-veil-toolbar .dvt-btn {
@@ -4987,5 +5059,480 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   body.is-sun #fs-floating-body .now-feed-lead-transit {
     color: #165d7a;
+  }
+
+  /* Subtle one-click switch cue in Birth mode Reading so users can jump to Tonight's live transit synthesis */
+  #fs-floating-body .reading-tonight-cue-btn {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--line-mid);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-gold-bright);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: calc(11.5px * var(--heavens-text-scale, 1));
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 2px 2px;
+    margin: 4px 0 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+
+  #fs-floating-body .reading-tonight-cue-btn:hover,
+  #fs-floating-body .reading-tonight-cue-btn:focus-visible {
+    color: var(--ink-cyan, var(--ink-cream));
+    border-bottom-color: var(--ink-cyan, var(--ink-gold-bright));
+    outline: none;
+  }
+
+  body.is-sun #fs-floating-body .reading-tonight-cue-btn {
+    color: #165d7a;
+    border-bottom-color: rgba(22, 93, 122, 0.52);
+  }
+
+  /* =========================================================================
+   * 2E-iv. Desktop Third-Eye Hub & Unified Stacked Theme / View / Text Panel
+   *        Brings mobile's cohesive third-eye icon + stacked unboxed options
+   *        (Themes + All 10 + Veil + Layers + Plate + Text Size slider) to desktop!
+   * ========================================================================= */
+  #view-orb-instrument .view-orb-hub {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    border-radius: 50%;
+    overflow: visible;
+  }
+
+  #view-orb-instrument .view-orb-hub:hover,
+  #view-orb-instrument .view-orb-hub:focus-visible {
+    transform: scale(1.06);
+    box-shadow: none;
+  }
+
+  #view-orb-instrument.is-open .view-orb-hub {
+    transform: scale(1.08);
+    box-shadow: none;
+  }
+
+  .d-orb-eye-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .d-orb-eye-img {
+    width: 32px;
+    height: 32px;
+    display: block;
+    object-fit: contain;
+    filter: drop-shadow(0 0 5px rgba(246, 212, 121, 0.38));
+    transition: transform 180ms ease, filter 180ms ease;
+  }
+
+  #view-orb-instrument .view-orb-hub:hover .d-orb-eye-img,
+  #view-orb-instrument.is-open .d-orb-eye-img {
+    filter: drop-shadow(0 0 9px rgba(124, 238, 255, 0.55)) brightness(1.14);
+  }
+
+  body.is-sun .d-orb-eye-img {
+    filter: brightness(0.24) contrast(1.42) sepia(0.76);
+  }
+
+  body.is-sun #view-orb-instrument.is-open .d-orb-eye-img {
+    filter: brightness(0.20) contrast(1.55) sepia(0.85) drop-shadow(0 0 5px rgba(14, 88, 116, 0.45));
+  }
+
+  #view-orb-instrument .view-orb-hub-swatch {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    width: 9px;
+    height: 9px;
+    box-shadow: 0 0 0 1.5px var(--bg-gallery, #0a0d12), 0 0 4px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Clean subtle hairline separation between Saved, Compass, and Third-Eye Theme & View */
+  #desktop-compass-orb.desktop-compass-orb {
+    right: 84px;
+    padding: 0 14px 0 12px;
+    border-left: 1px solid var(--line-hair);
+    border-right: 1px solid var(--line-hair);
+  }
+
+  #saved-moments-trigger.saved-moments-trigger {
+    right: 232px;
+  }
+
+  body:has(#compass-drawer:not([hidden])) #saved-moments-trigger.saved-moments-trigger,
+  body.is-compass-open #saved-moments-trigger.saved-moments-trigger {
+    right: 274px;
+  }
+
+  body.is-sun #desktop-compass-orb.desktop-compass-orb {
+    border-left-color: rgba(58, 44, 22, 0.24);
+    border-right-color: rgba(58, 44, 22, 0.24);
+  }
+
+  /* Unified Stacked Chalkboard Dropdown Panel beneath the Third-Eye */
+  #view-orb-instrument .view-orb-stage.d-orb-panel,
+  #view-orb-instrument.is-compass-compact .view-orb-stage.d-orb-panel,
+  body.is-compass-open #view-orb-instrument .view-orb-stage.d-orb-panel,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-stage.d-orb-panel {
+    position: absolute;
+    top: 48px;
+    right: 0;
+    left: auto;
+    width: 336px;
+    max-width: min(348px, calc(100vw - 44px));
+    height: auto;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 10px 14px 12px;
+    border: none;
+    border-top: 1px solid var(--line-mid);
+    border-bottom: 1px solid var(--line-mid);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--bg-gallery, #0a0d12) 92%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(0.98);
+    transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease;
+    z-index: 68;
+  }
+
+  #view-orb-instrument.is-open .view-orb-stage.d-orb-panel,
+  #view-orb-instrument.is-open.is-compass-compact .view-orb-stage.d-orb-panel,
+  body.is-compass-open #view-orb-instrument.is-open .view-orb-stage.d-orb-panel,
+  body:has(#compass-drawer:not([hidden])) #view-orb-instrument.is-open .view-orb-stage.d-orb-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  /* Keep Compass & Saved triggers visible when our clean dropdown sits neatly below the eye! */
+  body:has(#view-orb-instrument.is-open) #desktop-compass-orb.desktop-compass-orb,
+  body:has(#view-orb-instrument.is-open) #saved-moments-trigger.saved-moments-trigger {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  body.is-sun #view-orb-instrument .view-orb-stage.d-orb-panel,
+  body.is-sun.is-compass-open #view-orb-instrument .view-orb-stage.d-orb-panel,
+  body.is-sun:has(#compass-drawer:not([hidden])) #view-orb-instrument .view-orb-stage.d-orb-panel {
+    background: rgba(244, 235, 196, 0.96);
+    border-top-color: rgba(58, 44, 22, 0.42);
+    border-bottom-color: rgba(58, 44, 22, 0.42);
+    box-shadow: 0 10px 28px rgba(64, 48, 20, 0.18);
+  }
+
+  .d-orb-panel .d-orb-section--themes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .d-orb-panel .d-orb-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .d-orb-panel .d-orb-kicker {
+    font-size: 9.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  body.is-sun .d-orb-panel .d-orb-kicker {
+    color: #5c492c;
+  }
+
+  .d-orb-panel .d-orb-lock-btn {
+    position: static !important;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--line-mid);
+    border-radius: 0;
+    background: transparent;
+    padding: 0 0 1px;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--ink-gold-bright);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .d-orb-panel .d-orb-lock-btn[hidden] {
+    display: none !important;
+  }
+
+  body.is-sun .d-orb-panel .d-orb-lock-btn {
+    color: #165d7a;
+    border-bottom-color: rgba(22, 93, 122, 0.5);
+  }
+
+  .d-orb-panel .d-orb-theme-grid,
+  .d-orb-panel .d-orb-extra-themes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px 4px;
+    align-items: start;
+    justify-items: center;
+  }
+
+  .d-orb-panel .d-orb-extra-themes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-top: 6px;
+    border-top: 1px dashed var(--line-hair);
+  }
+
+  .d-orb-panel .d-orb-extra-themes[hidden] {
+    display: none !important;
+  }
+
+  .d-orb-panel .view-orb-node {
+    position: static !important;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .d-orb-panel .view-orb-node[hidden] {
+    display: none !important;
+  }
+
+  .d-orb-panel .orb-theme-medallion,
+  .d-orb-panel .orb-expand-glyph {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 11px !important;
+  }
+
+  .d-orb-panel .orb-node-label {
+    margin-top: 0 !important;
+    font-size: 9.5px !important;
+    letter-spacing: 0.08em !important;
+    color: var(--ink-cream);
+    text-shadow: none !important;
+  }
+
+  body.is-sun .d-orb-panel .orb-node-label {
+    color: #2c2010;
+  }
+
+  .d-orb-panel .view-orb-node.is-active .orb-node-label {
+    color: var(--ink-gold-bright);
+  }
+
+  body.is-sun .d-orb-panel .view-orb-node.is-active .orb-node-label {
+    color: #165d7a;
+  }
+
+  .d-orb-panel .d-orb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .d-orb-panel .d-orb-row:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .d-orb-panel .d-orb-row-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .d-orb-panel .view-orb-chip.d-orb-btn {
+    position: static !important;
+    transform: none !important;
+    opacity: 0.78;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 3px;
+    border: none;
+    border-bottom: 1.5px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    padding: 3px 2px;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  #view-orb-instrument.is-open .d-orb-panel .view-orb-chip.d-orb-btn {
+    pointer-events: auto;
+  }
+
+  .d-orb-panel .view-orb-chip.d-orb-btn:hover,
+  .d-orb-panel .view-orb-chip.d-orb-btn.is-active {
+    opacity: 1;
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--ink-gold-bright);
+  }
+
+  .d-orb-panel .d-orb-btn--tonight.is-active {
+    color: #8eeeff;
+    border-bottom-color: #7ceeff;
+  }
+
+  .d-orb-panel .d-orb-btn--birth.is-active {
+    color: #ffd370;
+    border-bottom-color: #ffbf47;
+  }
+
+  .d-orb-panel .d-orb-btn--rx.is-active {
+    color: var(--ink-rx, #e86b58);
+    border-bottom-color: var(--ink-rx, #e86b58);
+  }
+
+  body.is-sun .d-orb-panel .view-orb-chip.d-orb-btn {
+    color: #4e3e24;
+  }
+
+  body.is-sun .d-orb-panel .view-orb-chip.d-orb-btn:hover,
+  body.is-sun .d-orb-panel .view-orb-chip.d-orb-btn.is-active {
+    color: #165d7a;
+    border-bottom-color: #165d7a;
+  }
+
+  /* Text Size Scrubber inside Desktop Third-Eye Panel */
+  .d-orb-panel .d-orb-text-controls {
+    flex: 1 1 auto;
+    gap: 8px;
+  }
+
+  .d-orb-panel .d-orb-text-step {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid var(--line-mid);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-cream);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 11px;
+    padding: 2px 4px;
+    min-width: 24px;
+    cursor: pointer;
+  }
+
+  .d-orb-panel .d-orb-text-step:disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+
+  .d-orb-panel .d-orb-text-ruler {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 96px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  .d-orb-panel .d-orb-text-track {
+    display: block;
+    width: 100%;
+    height: 1px;
+    background: var(--line-mid);
+  }
+
+  .d-orb-panel .d-orb-text-thumb {
+    position: absolute;
+    left: 23%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    background: var(--ink-gold-bright);
+    border: 1px solid var(--bg-gallery, #0a0d12);
+    box-shadow: 0 0 6px rgba(232, 196, 104, 0.52);
+    pointer-events: none;
+  }
+
+  .d-orb-panel .d-orb-text-ruler.is-scrubbing .d-orb-text-thumb {
+    background: var(--ink-cyan, #7ceeff);
+    transform: translate(-50%, -50%) rotate(45deg) scale(1.25);
+  }
+
+  .d-orb-panel .d-orb-text-pct {
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-gold-bright);
+    min-width: 32px;
+    text-align: right;
+  }
+
+  body.is-sun .d-orb-panel .d-orb-text-step,
+  body.is-sun .d-orb-panel .d-orb-text-pct {
+    color: #1f170c;
+    border-bottom-color: rgba(58, 44, 22, 0.38);
+  }
+
+  body.is-sun .d-orb-panel .d-orb-text-thumb {
+    background: #165d7a;
+    border-color: rgba(244, 235, 196, 0.96);
+  }
+
+  /* Now that bottom-right is open, give #compass-drawer clean vertical room down the right margin */
+  #compass-drawer.compass-drawer {
+    bottom: 24px !important;
+    max-height: calc(100vh - 130px) !important;
   }
 }

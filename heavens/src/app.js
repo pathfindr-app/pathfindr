@@ -3073,6 +3073,11 @@ async function main() {
     stageEl,
     leftMarginEl,
     rightMarginEl,
+    onSwitchMode: (mode) => {
+      if (mode === "local" || mode === "birth") {
+        setMode(mode);
+      }
+    },
     readingBreadcrumbsEl: document.getElementById("st-reading-breadcrumbs"),
     readingBodyEl: document.getElementById("st-reading-body"),
     readingFooterEl: document.getElementById("st-reading-footer"),

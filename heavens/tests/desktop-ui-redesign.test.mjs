@@ -164,7 +164,7 @@ test("Orbital View catalogs all 10 plates with Archival, Rose, Gilded, Ahsoka he
 
 test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or Pause Tour, and Desktop Keepsake Step 6", () => {
   // Desktop-only stylesheet linked in index.html & scopes layout rules to >= 1040px
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b8"));
+  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b9"));
   assert.match(DESKTOP_CSS, /@media\s*\(min-width:\s*1040px\)/);
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
@@ -417,4 +417,11 @@ test("Desktop Front Page, Root Heavens Routing, V3 Storefront Wiring & Mobile Pa
   // Desktop parity with Mobile Round 11: lit Compass indicator & plain-English Reading lead line
   assert.match(DESKTOP_CSS, /#desktop-compass-orb\.is-active\s+\.dco-dial::after/);
   assert.match(DESKTOP_CSS, /#fs-floating-body\s+\.now-feed-lead-transit/);
+
+  // Desktop Third-Eye stacked View panel (Themes + All 10 + Veil + Layers + Plate + Text Size) & Top-Bar Veil/Layers toolbar
+  const desktopInstrumentsSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/ui/desktop-instruments.js"), "utf8");
+  assert.ok(desktopInstrumentsSrc.includes("mobile-third-eye.png"), "Desktop View Orb must render the Third-Eye icon");
+  assert.ok(desktopInstrumentsSrc.includes("d-orb-text-ruler"), "Desktop Third-Eye panel must include the Text Size scrubber");
+  assert.match(DESKTOP_CSS, /#desktop-veil-toolbar\.desktop-veil-toolbar[\s\S]*?top:\s*0;/, "Desktop Veil & Layer toolbar must sit up top in the header band");
+  assert.match(DESKTOP_CSS, /\.d-orb-panel/, "Desktop Third-Eye must style the unified stacked panel");
 });

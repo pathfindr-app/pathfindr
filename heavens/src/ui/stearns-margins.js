@@ -1404,6 +1404,7 @@ export function createStearnsMargins({
   readingBodyEl,
   readingFooterEl,
   deeperReadingBtn,
+  onSwitchMode = null,
   symbolsGridEl,
   primerPlateEl,
   primerHeadEl,
@@ -3537,7 +3538,7 @@ export function createStearnsMargins({
         leadWrap.appendChild(headP);
 
         const rawOverview = isBirth
-          ? "This is the sky frozen at your exact birth minute. Select any placement in My Chart or any star above to explore its meaning."
+          ? "Permanent natal-to-natal aspects frozen at your exact birth minute. Select any aspect below to trace it on the sky."
           : (synth?.summary || mhReading?.overview || "Live planetary angles measured against your exact birth chart.");
         const { preview: calmOverview, overflow: overflowOverview } = trimToCalmSentences(rawOverview, 2);
 
@@ -3545,6 +3546,18 @@ export function createStearnsMargins({
         sumP.className = "now-feed-summary";
         sumP.textContent = calmOverview;
         leadWrap.appendChild(sumP);
+
+        if (isBirth && typeof onSwitchMode === "function") {
+          const tonightCue = document.createElement("button");
+          tonightCue.type = "button";
+          tonightCue.className = "reading-tonight-cue-btn";
+          tonightCue.textContent = "Switch to Tonight\u2019s Live Transit Reading \u2192";
+          tonightCue.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            onSwitchMode("local");
+          });
+          leadWrap.appendChild(tonightCue);
+        }
 
         if (!isBirth && mhReading?.headline && mhReading.headline !== headP.textContent) {
           const leadSpot = document.createElement("p");

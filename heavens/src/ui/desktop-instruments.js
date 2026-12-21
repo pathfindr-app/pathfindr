@@ -1076,6 +1076,11 @@ export function createDesktopInstruments(deps = {}) {
     viewOrbRoot: null,
     viewOrbHub: null,
     viewOrbStage: null,
+    orbTextRuler: null,
+    orbTextThumb: null,
+    orbTextReadout: null,
+    orbTextDec: null,
+    orbTextInc: null,
     compassTrigger: null,
     compassAngleBadge: null,
     compassStage: null,
@@ -1137,164 +1142,14 @@ export function createDesktopInstruments(deps = {}) {
       els.viewOrbHub.setAttribute("aria-expanded", uiState.viewOrbOpen ? "true" : "false");
     }
 
-    const guideSvg = els.viewOrbStage.querySelector(".view-orb-guides-svg");
-    const primaryNodes = Array.from(els.viewOrbStage.querySelectorAll("[data-orb-ring='primary']"));
+    const extraWrap = els.viewOrbStage.querySelector(".d-orb-extra-themes");
+    if (extraWrap) {
+      extraWrap.hidden = !expanded;
+    }
     const extraNodes = Array.from(els.viewOrbStage.querySelectorAll("[data-orb-ring='extra-themes']"));
-    const outerNodes = Array.from(els.viewOrbStage.querySelectorAll("[data-orb-ring='outer']"));
-    const compactVeilBtn = els.viewOrbStage.querySelector("[data-orb-compact-veil]");
-    const compactThemesBtn = els.viewOrbStage.querySelector("[data-orb-action='toggle-compact-themes']");
-
-    if (isCompact) {
-      // Compact horizontal strip to the LEFT of the Plate orb, strictly ABOVE #compass-drawer
-      if (guideSvg) guideSvg.style.display = "none";
-
-      // Hide individual 3-button veil chips in favor of compact cycling Veil pill so the bar stays tight
-      const priorityOuter = [];
-      for (const node of outerNodes) {
-        if (node.dataset.orbVeil) {
-          node.hidden = true;
-          node.style.display = "none";
-        } else {
-          node.hidden = false;
-          node.style.display = "";
-          priorityOuter.push(node);
-        }
-      }
-      if (compactVeilBtn) {
-        compactVeilBtn.hidden = false;
-        compactVeilBtn.style.display = "";
-      }
-      if (compactThemesBtn) {
-        compactThemesBtn.hidden = false;
-        compactThemesBtn.style.display = "";
-        compactThemesBtn.classList.toggle("is-active", compactThemesActive);
-        compactThemesBtn.setAttribute("aria-expanded", compactThemesActive ? "true" : "false");
-      }
-
-      const rowChips = [
-        compactVeilBtn,
-        ...priorityOuter,
-        compactThemesBtn,
-      ].filter(Boolean);
-
-      const compactRowY = uiState.compactThemesOpen ? -8 : 0;
-      const chipGap = 6;
-      let cursorRight = -32;
-      for (let i = rowChips.length - 1; i >= 0; i -= 1) {
-        const chip = rowChips[i];
-        const measuredW = chip.offsetWidth && chip.offsetWidth > 16 ? chip.offsetWidth : null;
-        const estW = toFiniteNumberOrNull(chip.dataset.compactWidth) ?? 58;
-        const w = measuredW ?? estW;
-        const centerX = cursorRight - w * 0.5;
-        chip.style.setProperty("--orb-x", `${centerX.toFixed(1)}px`);
-        chip.style.setProperty("--orb-y", `${compactRowY.toFixed(1)}px`);
-        chip.style.setProperty("--orb-delay", `${(rowChips.length - 1 - i) * 16}ms`);
-        cursorRight -= w + chipGap;
-      }
-
-      // Collapse 10-theme orbit out of the way unless user explicitly opens the compact Themes row
-      const showCompactThemes = uiState.compactThemesOpen;
-      const visibleThemeNodes = [];
-      for (const node of primaryNodes) {
-        node.hidden = !showCompactThemes;
-        node.style.display = showCompactThemes ? "" : "none";
-        if (showCompactThemes) visibleThemeNodes.push(node);
-      }
-      for (const node of extraNodes) {
-        const showExtra = showCompactThemes && expanded;
-        node.hidden = !showExtra;
-        node.style.display = showExtra ? "" : "none";
-        if (showExtra) visibleThemeNodes.push(node);
-      }
-      if (showCompactThemes && visibleThemeNodes.length > 0) {
-        const stepX = expanded ? 38 : 44;
-        const themeRowY = 38; // Clean horizontal row directly below View bar (top: 94px), strictly above shifted #compass-drawer (top: 138px)
-        let themeCursorX = -42;
-        for (let i = visibleThemeNodes.length - 1; i >= 0; i -= 1) {
-          const node = visibleThemeNodes[i];
-          node.style.setProperty("--orb-x", `${themeCursorX.toFixed(1)}px`);
-          node.style.setProperty("--orb-y", `${themeRowY.toFixed(1)}px`);
-          node.style.setProperty("--orb-delay", `${(visibleThemeNodes.length - 1 - i) * 14}ms`);
-          themeCursorX -= stepX;
-        }
-      }
-      return;
-    }
-
-    // Standard full Synth Orbital Radial dial (when Compass is closed)
-    if (guideSvg) guideSvg.style.display = "";
-    if (compactVeilBtn) {
-      compactVeilBtn.hidden = true;
-      compactVeilBtn.style.display = "none";
-    }
-    if (compactThemesBtn) {
-      compactThemesBtn.hidden = true;
-      compactThemesBtn.style.display = "none";
-    }
-
-    // Position Hero 4 themes + Expand node along Primary Orbital Arc (zero node hitbox collisions)
-    const primaryRadius = expanded ? 128 : 132;
-    const primaryAngles = [176, 155, 134, 113, 92];
-    primaryNodes.forEach((node, idx) => {
-      node.hidden = false;
-      node.style.display = "";
-      const angle = primaryAngles[idx] ?? 92;
-      const { x, y } = polarToOffsetPx(angle, primaryRadius);
-      node.style.setProperty("--orb-x", `${x.toFixed(1)}px`);
-      node.style.setProperty("--orb-y", `${y.toFixed(1)}px`);
-      node.style.setProperty("--orb-delay", `${idx * 24}ms`);
-    });
-
-    // Position Extra 6 themes along Secondary Expanded Theme Arc when "All 10" is open
-    const extraRadius = 204;
-    const extraAngles = [177, 162, 147, 132, 117, 102];
-    extraNodes.forEach((node, idx) => {
-      const angle = extraAngles[idx] ?? 102;
-      const { x, y } = polarToOffsetPx(angle, extraRadius);
-      node.style.setProperty("--orb-x", `${x.toFixed(1)}px`);
-      node.style.setProperty("--orb-y", `${y.toFixed(1)}px`);
-      node.style.setProperty("--orb-delay", `${idx * 22}ms`);
+    for (const node of extraNodes) {
       node.hidden = !expanded;
       node.style.display = expanded ? "" : "none";
-    });
-
-    // Position Outer Orbital Arc (Veil + Layer + View toggles, strictly inside viewport & collision-free)
-    const outerRadius = expanded ? 280 : 244;
-    const outerAngles = expanded
-      ? [177, 168, 159, 150, 140, 129, 117, 104]
-      : [177, 168, 159, 149, 139, 128, 116, 103];
-    const count = outerNodes.length;
-    outerNodes.forEach((node, idx) => {
-      node.hidden = false;
-      node.style.display = "";
-      const t = count > 1 ? idx / (count - 1) : 0.5;
-      const fallbackEnd = expanded ? 103 : 102;
-      const angle = outerAngles[idx] ?? (177 + (fallbackEnd - 177) * t);
-      const { x, y } = polarToOffsetPx(angle, outerRadius);
-      node.style.setProperty("--orb-x", `${x.toFixed(1)}px`);
-      node.style.setProperty("--orb-y", `${y.toFixed(1)}px`);
-      node.style.setProperty("--orb-delay", `${60 + idx * 18}ms`);
-    });
-
-    // Keep concentric guide arcs mathematically synchronized with active orbital radii (center 290, 30)
-    const buildGuideArcPath = (radius, startDeg, endDeg) => {
-      const cx = 290;
-      const cy = 30;
-      const start = polarToOffsetPx(startDeg, radius);
-      const end = polarToOffsetPx(endDeg, radius);
-      return `M ${(cx + start.x).toFixed(1)} ${(cy + start.y).toFixed(1)} A ${radius} ${radius} 0 0 0 ${(cx + end.x).toFixed(1)} ${(cy + end.y).toFixed(1)}`;
-    };
-    const primaryArcEl = els.viewOrbStage.querySelector(".vo-guide-arc--primary");
-    if (primaryArcEl) {
-      primaryArcEl.setAttribute("d", buildGuideArcPath(primaryRadius, primaryAngles[0], primaryAngles[primaryAngles.length - 1]));
-    }
-    const extraArcEl = els.viewOrbStage.querySelector(".vo-guide-arc--extra");
-    if (extraArcEl) {
-      extraArcEl.setAttribute("d", buildGuideArcPath(extraRadius, extraAngles[0], extraAngles[extraAngles.length - 1]));
-    }
-    const outerArcEl = els.viewOrbStage.querySelector(".vo-guide-arc--outer");
-    if (outerArcEl) {
-      outerArcEl.setAttribute("d", buildGuideArcPath(outerRadius, outerAngles[0], outerAngles[outerAngles.length - 1]));
     }
   }
 
@@ -1381,7 +1236,7 @@ export function createDesktopInstruments(deps = {}) {
           ? uiState.showLivePlanets
           : key === "birth"
             ? uiState.showNatalGold
-            : uiState.showAspects;
+            : (key === "rx" ? uiState.rxActive : uiState.showAspects);
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
@@ -1465,43 +1320,49 @@ export function createDesktopInstruments(deps = {}) {
     hubBtn.setAttribute("aria-label", "Theme & View Instrument");
     hubBtn.setAttribute("title", "Theme & View Instrument");
     hubBtn.innerHTML = `
-      <svg class="view-orb-astrolabe-svg" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-        <circle class="vo-ring vo-ring--outer" cx="22" cy="22" r="20.2" fill="none" />
-        <circle class="vo-ring vo-ring--dashed" cx="22" cy="22" r="15.8" fill="none" stroke-dasharray="2.2 3.2" />
-        <circle class="vo-ring vo-ring--inner" cx="22" cy="22" r="10.4" fill="none" />
-        <line class="vo-tick" x1="22" y1="1.8" x2="22" y2="5.4" />
-        <line class="vo-tick" x1="22" y1="38.6" x2="22" y2="42.2" />
-        <line class="vo-tick" x1="1.8" y1="22" x2="5.4" y2="22" />
-        <line class="vo-tick" x1="38.6" y1="22" x2="42.2" y2="22" />
-      </svg>
+      <span class="d-orb-eye-wrap" aria-hidden="true">
+        <img class="d-orb-eye-img" src="./assets/icons/mobile-third-eye.png" width="26" height="26" alt="" decoding="async" />
+      </span>
       <span class="view-orb-hub-swatch theme-seal theme-seal--archival" aria-hidden="true"></span>
       <span class="view-orb-hub-caption" aria-hidden="true">Theme &amp; View</span>
     `;
 
     const stage = document.createElement("div");
-    stage.className = "view-orb-stage";
+    stage.className = "view-orb-stage d-orb-panel";
     stage.setAttribute("role", "group");
-    stage.setAttribute("aria-label", "Orbital themes and sky layers");
+    stage.setAttribute("aria-label", "Theme, sky layers, plate view, and text size");
+    stage.addEventListener("click", (e) => e.stopPropagation());
 
-    // Concentric subtle orbital guide arcs SVG anchored at top-right hub center (290, 30)
-    const guideSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    guideSvg.setAttribute("class", "view-orb-guides-svg");
-    guideSvg.setAttribute("viewBox", "0 0 320 320");
-    guideSvg.setAttribute("aria-hidden", "true");
-    guideSvg.innerHTML = `
-      <path class="vo-guide-arc vo-guide-arc--primary" d="M 176.6 41.9 A 114 114 0 0 0 282.0 143.7" fill="none" />
-      <path class="vo-guide-arc vo-guide-arc--extra" d="M 110.4 42.6 A 180 180 0 0 0 246.5 204.7" fill="none" stroke-dasharray="2 4" />
-      <path class="vo-guide-arc vo-guide-arc--outer" d="M 56.3 42.2 A 234 234 0 0 0 241.3 258.9" fill="none" stroke-dasharray="1.5 3.5" />
-    `;
-    stage.appendChild(guideSvg);
+    // 1. Themes Section — 4 Curated Hero Themes + "All 10" unfold toggle
+    const themesSection = document.createElement("div");
+    themesSection.className = "d-orb-section d-orb-section--themes";
 
-    // 1. Primary Orbital Arc — 4 Curated Hero Themes + "All 10" Expand Node
-    const heroThemes = DESKTOP_THEME_CATALOG.filter((t) => t.hero);
-    for (const theme of heroThemes) {
+    const themesHead = document.createElement("div");
+    themesHead.className = "d-orb-section-head";
+    themesHead.innerHTML = `<span class="d-orb-kicker">Theme</span>`;
+
+    const orbLockNote = document.createElement("button");
+    orbLockNote.type = "button";
+    orbLockNote.className = "view-orb-theme-lock-note d-orb-lock-btn";
+    orbLockNote.dataset.orbThemeLockNote = "true";
+    orbLockNote.hidden = !uiState.themesLocked;
+    orbLockNote.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta">All 10 ($3) &rarr;</span>`;
+    orbLockNote.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeViewOrb();
+      deps.onOpenUpgrade?.({ featureKey: "all_finishes" });
+    });
+    themesHead.appendChild(orbLockNote);
+    themesSection.appendChild(themesHead);
+
+    const primaryThemeRow = document.createElement("div");
+    primaryThemeRow.className = "d-orb-theme-grid";
+
+    const buildThemeBtn = (theme, ringName, extraClass = "") => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "view-orb-node view-orb-node--theme";
-      btn.dataset.orbRing = "primary";
+      btn.className = `view-orb-node view-orb-node--theme${extraClass ? ` ${extraClass}` : ""}`;
+      btn.dataset.orbRing = ringName;
       btn.dataset.orbPreset = theme.id;
       btn.setAttribute("aria-pressed", theme.id === uiState.presetId ? "true" : "false");
       btn.setAttribute("title", `${theme.fullLabel} theme`);
@@ -1528,7 +1389,12 @@ export function createDesktopInstruments(deps = {}) {
           syncViewState({ presetId: theme.id });
         }
       });
-      stage.appendChild(btn);
+      return btn;
+    };
+
+    const heroThemes = DESKTOP_THEME_CATALOG.filter((t) => t.hero);
+    for (const theme of heroThemes) {
+      primaryThemeRow.appendChild(buildThemeBtn(theme, "primary"));
     }
 
     const expandBtn = document.createElement("button");
@@ -1548,70 +1414,42 @@ export function createDesktopInstruments(deps = {}) {
       updateViewOrbLayout();
       syncViewState();
     });
-    stage.appendChild(expandBtn);
+    primaryThemeRow.appendChild(expandBtn);
+    themesSection.appendChild(primaryThemeRow);
 
     // 2. Extra 6 Antique & Cosmic Plates (unfolded via "All 10")
+    const extraWrap = document.createElement("div");
+    extraWrap.className = "d-orb-extra-themes";
+    extraWrap.hidden = true;
     const extraThemes = DESKTOP_THEME_CATALOG.filter((t) => !t.hero);
     for (const theme of extraThemes) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "view-orb-node view-orb-node--theme view-orb-node--extra";
-      btn.dataset.orbRing = "extra-themes";
-      btn.dataset.orbPreset = theme.id;
+      const btn = buildThemeBtn(theme, "extra-themes", "view-orb-node--extra");
       btn.hidden = true;
-      btn.setAttribute("aria-pressed", theme.id === uiState.presetId ? "true" : "false");
-      btn.setAttribute("title", `${theme.fullLabel} theme`);
-      btn.innerHTML = `
-        <span class="orb-theme-medallion theme-seal ${theme.sealClass}" aria-hidden="true"></span>
-        <span class="orb-node-label">${escapeXml(theme.label)}</span>
-      `;
-      btn.addEventListener("pointerenter", (e) => {
-        if (e.pointerType === "mouse") {
-          deps.onPreviewPresetStart?.(theme.id);
-        }
-      });
-      btn.addEventListener("pointerleave", (e) => {
-        if (e.pointerType === "mouse") {
-          deps.onPreviewPresetEnd?.(theme.id);
-        }
-      });
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const accepted = typeof deps.onSelectPreset === "function"
-          ? deps.onSelectPreset(theme.id)
-          : true;
-        if (accepted !== false) {
-          syncViewState({ presetId: theme.id });
-        }
-      });
-      stage.appendChild(btn);
+      extraWrap.appendChild(btn);
     }
+    themesSection.appendChild(extraWrap);
+    stage.appendChild(themesSection);
 
-    // 3. Outer Orbital Arc — Sky Veil + Layer Toggles + View Toggles
-    const compactVeilBtn = document.createElement("button");
-    compactVeilBtn.type = "button";
-    compactVeilBtn.className = "view-orb-chip view-orb-chip--veil view-orb-chip--compact-veil";
-    compactVeilBtn.dataset.orbCompactVeil = "true";
-    compactVeilBtn.dataset.compactWidth = "86";
-    compactVeilBtn.hidden = true;
-    compactVeilBtn.style.display = "none";
-    compactVeilBtn.textContent = "Veil \u00B7 Figures";
-    compactVeilBtn.setAttribute("title", "Cycle constellation veil (Figures, Veiled, Stars)");
-    compactVeilBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const idx = ORBITAL_VEIL_ITEMS.findIndex((v) => v.id === uiState.skyVeil);
-      const nextVeil = ORBITAL_VEIL_ITEMS[(idx + 1) % ORBITAL_VEIL_ITEMS.length];
-      syncViewState({ skyVeil: nextVeil.id });
-      if (typeof deps.onSelectVeil === "function") {
-        deps.onSelectVeil(nextVeil.id, { canonicalVeil: nextVeil.canonical });
-      }
-    });
-    stage.appendChild(compactVeilBtn);
+    // Helper for clean stacked chalkboard rows (Veil, Layers, Plate, Text)
+    const buildStackedRow = (kickerText, rowClass = "") => {
+      const row = document.createElement("div");
+      row.className = `d-orb-row${rowClass ? ` ${rowClass}` : ""}`;
+      const kicker = document.createElement("span");
+      kicker.className = "d-orb-kicker";
+      kicker.textContent = kickerText;
+      const group = document.createElement("div");
+      group.className = "d-orb-row-group";
+      row.appendChild(kicker);
+      row.appendChild(group);
+      return { row, group };
+    };
 
+    // 3. Sky Veil Row (`Figures · Veiled · Stars`)
+    const veilRow = buildStackedRow("Veil");
     for (const veil of ORBITAL_VEIL_ITEMS) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "view-orb-chip view-orb-chip--veil";
+      btn.className = "view-orb-chip d-orb-btn";
       btn.dataset.orbRing = "outer";
       btn.dataset.orbVeil = veil.id;
       btn.setAttribute("aria-pressed", uiState.skyVeil === veil.id ? "true" : "false");
@@ -1624,18 +1462,25 @@ export function createDesktopInstruments(deps = {}) {
           deps.onSelectVeil(veil.id, { canonicalVeil: veil.canonical });
         }
       });
-      stage.appendChild(btn);
+      veilRow.group.appendChild(btn);
     }
+    stage.appendChild(veilRow.row);
 
-    const layerCompactWidths = { tonight: "68", birth: "56", arcs: "50" };
-    for (const layer of ORBITAL_LAYER_ITEMS) {
+    // 4. Planetary Layers Row (`Overhead · Natal · Arcs · Rx`)
+    const layersRow = buildStackedRow("Layers");
+    const desktopPanelLayers = [
+      { key: "tonight", glyph: "\u25CE", label: "Overhead", title: "Toggle Current Planets Overhead (cyan collar rings)" },
+      { key: "birth", glyph: "\u25C6", label: "Natal", title: "Toggle Natal Birth Planets (gold medallions)" },
+      { key: "arcs", glyph: "\u2505", label: "Arcs", title: "Toggle active planetary aspect arcs" },
+      { key: "rx", glyph: "\u211E", label: "Rx", title: "Highlight retrograde planets & orbital loop" },
+    ];
+    for (const layer of desktopPanelLayers) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `view-orb-chip view-orb-chip--layer view-orb-chip--${layer.key}`;
+      btn.className = `view-orb-chip d-orb-btn d-orb-btn--${layer.key}`;
       btn.dataset.orbRing = "outer";
       btn.dataset.orbLayer = layer.key;
-      btn.dataset.compactWidth = layerCompactWidths[layer.key] || "58";
-      btn.setAttribute("aria-pressed", "true");
+      btn.setAttribute("aria-pressed", layer.key === "rx" ? "false" : "true");
       btn.setAttribute("title", layer.title);
       btn.innerHTML = `<span class="orb-chip-glyph" aria-hidden="true">${layer.glyph}</span><span>${escapeXml(layer.label)}</span>`;
       btn.addEventListener("click", (e) => {
@@ -1644,26 +1489,28 @@ export function createDesktopInstruments(deps = {}) {
           ? !uiState.showLivePlanets
           : layer.key === "birth"
             ? !uiState.showNatalGold
-            : !uiState.showAspects;
+            : (layer.key === "rx" ? !uiState.rxActive : !uiState.showAspects);
         if (layer.key === "tonight") uiState.showLivePlanets = nextVal;
-        if (layer.key === "birth") uiState.showNatalGold = nextVal;
-        if (layer.key === "arcs") uiState.showAspects = nextVal;
+        else if (layer.key === "birth") uiState.showNatalGold = nextVal;
+        else if (layer.key === "rx") uiState.rxActive = nextVal;
+        else uiState.showAspects = nextVal;
         syncViewState();
         if (typeof deps.onToggleLayer === "function") {
           deps.onToggleLayer(layer.key, nextVal);
         }
       });
-      stage.appendChild(btn);
+      layersRow.group.appendChild(btn);
     }
+    stage.appendChild(layersRow.row);
 
-    const viewCompactWidths = { relief3d: "56", tarot: "48" };
+    // 5. Plate View Row (`3D Foil · Tarot`)
+    const viewRow = buildStackedRow("Plate");
     for (const view of ORBITAL_VIEW_ITEMS) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "view-orb-chip view-orb-chip--view";
+      btn.className = "view-orb-chip d-orb-btn";
       btn.dataset.orbRing = "outer";
       btn.dataset.orbView = view.id;
-      btn.dataset.compactWidth = viewCompactWidths[view.id] || "52";
       btn.setAttribute("aria-pressed", uiState.appView === view.id ? "true" : "false");
       btn.setAttribute("title", view.title);
       btn.textContent = view.label;
@@ -1675,44 +1522,93 @@ export function createDesktopInstruments(deps = {}) {
         if (typeof deps.onSelectView === "function") {
           deps.onSelectView(nextView);
         }
+        closeViewOrb();
       });
-      stage.appendChild(btn);
+      viewRow.group.appendChild(btn);
     }
+    stage.appendChild(viewRow.row);
 
-    const compactBreak = document.createElement("span");
-    compactBreak.className = "view-orb-compact-break";
-    compactBreak.setAttribute("aria-hidden", "true");
-    stage.appendChild(compactBreak);
+    // 6. Text Size Scrubber Row (`A- [hairline ruler] A+ 100%`)
+    const textRow = buildStackedRow("Text", "d-orb-row--text");
+    textRow.group.classList.add("d-orb-text-controls");
+    textRow.group.innerHTML = `
+      <button type="button" class="d-orb-text-step" data-d-orb-text-step="-1" aria-label="Smaller reading text">A&minus;</button>
+      <div class="d-orb-text-ruler" role="slider" tabindex="0" aria-label="Reading text size" aria-valuemin="85" aria-valuemax="150" aria-valuenow="100">
+        <span class="d-orb-text-track" aria-hidden="true"></span>
+        <span class="d-orb-text-thumb" aria-hidden="true"></span>
+      </div>
+      <button type="button" class="d-orb-text-step" data-d-orb-text-step="1" aria-label="Larger reading text">A+</button>
+      <span class="d-orb-text-pct">100%</span>
+    `;
+    els.orbTextRuler = textRow.group.querySelector(".d-orb-text-ruler");
+    els.orbTextThumb = textRow.group.querySelector(".d-orb-text-thumb");
+    els.orbTextReadout = textRow.group.querySelector(".d-orb-text-pct");
+    els.orbTextDec = textRow.group.querySelector("[data-d-orb-text-step='-1']");
+    els.orbTextInc = textRow.group.querySelector("[data-d-orb-text-step='1']");
 
-    const compactThemesBtn = document.createElement("button");
-    compactThemesBtn.type = "button";
-    compactThemesBtn.className = "view-orb-chip view-orb-chip--themes-toggle";
-    compactThemesBtn.dataset.orbAction = "toggle-compact-themes";
-    compactThemesBtn.dataset.compactWidth = "64";
-    compactThemesBtn.hidden = true;
-    compactThemesBtn.style.display = "none";
-    compactThemesBtn.setAttribute("aria-expanded", "false");
-    compactThemesBtn.setAttribute("title", "Peek at plate themes above Compass");
-    compactThemesBtn.innerHTML = `<span class="orb-chip-glyph" aria-hidden="true">\u2726</span><span>Themes</span>`;
-    compactThemesBtn.addEventListener("click", (e) => {
+    const applyDesktopTextScale = (rawScale) => {
+      const clamped = clampTextScale(rawScale);
+      if (clamped === null) return;
+      if (textScaleController && typeof textScaleController.setScale === "function") {
+        textScaleController.setScale(clamped);
+      } else {
+        syncTextScale(clamped);
+      }
+    };
+
+    els.orbTextDec?.addEventListener("click", (e) => {
       e.stopPropagation();
-      uiState.compactThemesOpen = !uiState.compactThemesOpen;
-      updateViewOrbLayout();
+      handleStepTextScale(-1);
     });
-    stage.appendChild(compactThemesBtn);
-
-    const orbLockNote = document.createElement("button");
-    orbLockNote.type = "button";
-    orbLockNote.className = "view-orb-theme-lock-note";
-    orbLockNote.dataset.orbThemeLockNote = "true";
-    orbLockNote.hidden = !uiState.themesLocked;
-    orbLockNote.innerHTML = `<span class="vo-lock-copy">Hover or click any theme to preview</span> <span class="vo-lock-cta">Unlock all 10 ($3) &rarr;</span>`;
-    orbLockNote.addEventListener("click", (e) => {
+    els.orbTextInc?.addEventListener("click", (e) => {
       e.stopPropagation();
-      closeViewOrb();
-      deps.onOpenUpgrade?.({ featureKey: "all_finishes" });
+      handleStepTextScale(1);
     });
-    stage.appendChild(orbLockNote);
+    if (els.orbTextRuler) {
+      let draggingText = false;
+      let dragPointerId = null;
+      const minScale = TEXT_SCALE_PRESETS[0].value;
+      const maxScale = TEXT_SCALE_PRESETS[TEXT_SCALE_PRESETS.length - 1].value;
+      const applyFromClientX = (clientX) => {
+        const rect = els.orbTextRuler.getBoundingClientRect();
+        if (!rect || rect.width < 12) return;
+        const frac = clamp((clientX - rect.left) / rect.width, 0, 1);
+        const raw = minScale + frac * (maxScale - minScale);
+        applyDesktopTextScale(raw);
+      };
+      els.orbTextRuler.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        draggingText = true;
+        dragPointerId = e.pointerId;
+        els.orbTextRuler.classList.add("is-scrubbing");
+        try { els.orbTextRuler.setPointerCapture(e.pointerId); } catch {}
+        applyFromClientX(e.clientX);
+      });
+      els.orbTextRuler.addEventListener("pointermove", (e) => {
+        if (!draggingText || e.pointerId !== dragPointerId) return;
+        e.stopPropagation();
+        applyFromClientX(e.clientX);
+      });
+      const finishTextDrag = (e) => {
+        if (!draggingText || (e.pointerId != null && e.pointerId !== dragPointerId)) return;
+        draggingText = false;
+        dragPointerId = null;
+        els.orbTextRuler.classList.remove("is-scrubbing");
+        try { els.orbTextRuler.releasePointerCapture(e.pointerId); } catch {}
+      };
+      els.orbTextRuler.addEventListener("pointerup", finishTextDrag);
+      els.orbTextRuler.addEventListener("pointercancel", finishTextDrag);
+      els.orbTextRuler.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          e.preventDefault();
+          handleStepTextScale(1);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          e.preventDefault();
+          handleStepTextScale(-1);
+        }
+      });
+    }
+    stage.appendChild(textRow.row);
 
     hubBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1727,6 +1623,7 @@ export function createDesktopInstruments(deps = {}) {
 
     updateViewOrbLayout();
     syncViewState();
+    syncTextScale(uiState.textScale);
 
     // Outside click & Escape dismissal (ignore interactions inside active guided tour card)
     if (typeof document !== "undefined") {
@@ -3171,10 +3068,9 @@ export function createDesktopInstruments(deps = {}) {
       if (fromCtrl !== null) uiState.textScale = fromCtrl;
     }
 
-    if (!els.contextRoot) return uiState.textScale;
-    const groupEl = els.contextRoot.querySelector(".scs-text-scale");
-    const decBtn = els.contextRoot.querySelector("[data-scs-text-step='-1']");
-    const incBtn = els.contextRoot.querySelector("[data-scs-text-step='1']");
+    const groupEl = els.contextRoot?.querySelector?.(".scs-text-scale") || null;
+    const decBtn = els.contextRoot?.querySelector?.("[data-scs-text-step='-1']") || null;
+    const incBtn = els.contextRoot?.querySelector?.("[data-scs-text-step='1']") || null;
     const preset = resolveTextScalePreset(uiState.textScale);
     const pct = Math.round(uiState.textScale * 100);
     const minVal = TEXT_SCALE_PRESETS[0].value;
@@ -3199,6 +3095,27 @@ export function createDesktopInstruments(deps = {}) {
       incBtn.title = atMax
         ? `Largest reading text (${preset.label} · ${pct}%)`
         : `Larger reading text (currently ${preset.label} · ${pct}%)`;
+    }
+
+    // Sync stacked Desktop Third-Eye Text Size ruler & steppers
+    const frac = maxVal > minVal ? clamp((uiState.textScale - minVal) / (maxVal - minVal), 0, 1) : 0.25;
+    if (els.orbTextThumb) {
+      els.orbTextThumb.style.left = `${(frac * 100).toFixed(1)}%`;
+    }
+    if (els.orbTextRuler) {
+      els.orbTextRuler.setAttribute("aria-valuenow", String(pct));
+      els.orbTextRuler.setAttribute("aria-valuetext", `${preset.label} (${pct}%)`);
+    }
+    if (els.orbTextReadout) {
+      els.orbTextReadout.textContent = `${pct}%`;
+    }
+    if (els.orbTextDec) {
+      els.orbTextDec.disabled = atMin;
+      els.orbTextDec.setAttribute("aria-disabled", atMin ? "true" : "false");
+    }
+    if (els.orbTextInc) {
+      els.orbTextInc.disabled = atMax;
+      els.orbTextInc.setAttribute("aria-disabled", atMax ? "true" : "false");
     }
     return uiState.textScale;
   }
@@ -3385,6 +3302,11 @@ export function createDesktopInstruments(deps = {}) {
       stagesRow.appendChild(btn);
     }
     containerEl.appendChild(stagesRow);
+
+    const toolbarDivider = document.createElement("span");
+    toolbarDivider.className = "dvt-divider";
+    toolbarDivider.setAttribute("aria-hidden", "true");
+    containerEl.appendChild(toolbarDivider);
 
     const layersRow = document.createElement("div");
     layersRow.className = "dvt-row dvt-row--layers";

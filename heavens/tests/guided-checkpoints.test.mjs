@@ -136,11 +136,11 @@ test("M2-T2: Zero legacy Kyle PII strings across collar, board, onboarding, inde
 test("M2-T1: heavens/index.html bumps all stylesheet and app.js cache-bust tokens to ?v=20261219m8", () => {
   const html = fs.readFileSync(path.join(HEAVENS_DIR, "index.html"), "utf8");
   const expectedAssets = [
-    './styles.css?v=20261220b8',
-    './themes-extra.css?v=20261220b8',
-    './onboarding-tour.css?v=20261220b8',
-    './src/sky-sight/sky-sight-ui.css?v=20261220b8',
-    './src/app.js?v=20261220b8',
+    './styles.css?v=20261220b9',
+    './themes-extra.css?v=20261220b9',
+    './onboarding-tour.css?v=20261220b9',
+    './src/sky-sight/sky-sight-ui.css?v=20261220b9',
+    './src/app.js?v=20261220b9',
   ];
   for (const asset of expectedAssets) {
     assert.ok(
