@@ -129,6 +129,10 @@
       "dest": "/api/track?kind=open"
     },
     {
+      "src": "^/$",
+      "dest": "/heavens/index.html"
+    },
+    {
       "handle": "filesystem"
     },
     {

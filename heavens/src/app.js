@@ -19955,12 +19955,12 @@ async function main() {
 
   // Non-blocking Consent + Live-Sky Leda Onboarding Sequence (ZERO stacked blocking modals!)
   // Consent is Privacy-by-Default (fail-closed) and only prompts once a user enters personal info or signs in.
-  // Auto-launching the initial guide is paused on mobile while the guide UX & voice are being redesigned
+  // Auto-launching the initial guide is paused across desktop & mobile while the guide UX & voice are being redesigned
   // (manual Guide / Replay & ?onboarding=1 / ?tour=1 remain fully intact).
   const hasDuneDeepLink = Boolean(activeDuneShowing) || params.has("theater") || params.has("dune");
   const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
   const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink &&
-    (!isMobileViewport() || explicitOnboardingParam) &&
+    explicitOnboardingParam &&
     shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
   if (shouldAutoOnboard) {
     const forceTourOnly = params.get("tour") === "1" && params.get("onboarding") !== "1";

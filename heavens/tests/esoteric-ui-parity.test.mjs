@@ -77,7 +77,7 @@ function createClassListStub(initial = []) {
 }
 
 function createTarotOverlayStub() {
-  const enterLabelEl = { textContent: "Enter the Sky" };
+  const enterLabelEl = { textContent: "See Your Sky" };
   const enterBtn = {
     dataset: { tarotSurface: "intro", fullscreenReturn: "false" },
     querySelector(sel) {
@@ -150,7 +150,7 @@ function createTarotOverlayStub() {
 test("tarot-card-view.js exports canonical tokens, presets, 1px frame SVG, and 100% intro/in_app structural parity", () => {
   assert.equal(TAROT_CARD_VERSION, "heavens.tarot-card.v1");
   assert.equal(TAROT_CARD_DESIGN_TOKENS.hairlineStrokePx, 1);
-  assert.equal(TAROT_CARD_DESIGN_TOKENS.ctaCopy.intro, "Enter the Sky");
+  assert.equal(TAROT_CARD_DESIGN_TOKENS.ctaCopy.intro, "See Your Sky");
   assert.equal(TAROT_CARD_DESIGN_TOKENS.ctaCopy.in_app, "Return to Explorer");
 
   const presetIds = TAROT_CARD_THEME_PRESETS.map((p) => p.presetId);
@@ -190,13 +190,13 @@ test("tarot-card-view.js exports canonical tokens, presets, 1px frame SVG, and 1
     mode: "local",
   });
 
-  assert.ok(introMarkup.includes(">Enter the Sky<"), "intro surface must show 'Enter the Sky'");
+  assert.ok(introMarkup.includes(">See Your Sky<"), "intro surface must show 'See Your Sky'");
   assert.ok(inAppMarkup.includes(">Return to Explorer<"), "in_app surface must show 'Return to Explorer'");
 
   // Structural parity: normalizing only the surface tag and primary CTA label yields 100% identical markup
   const normalizedInApp = inAppMarkup
     .replace('data-tarot-surface="in_app"', 'data-tarot-surface="intro"')
-    .replace(">Return to Explorer<", ">Enter the Sky<");
+    .replace(">Return to Explorer<", ">See Your Sky<");
   assert.equal(
     normalizedInApp,
     introMarkup,
@@ -269,7 +269,7 @@ test("syncTarotCardSurface & initSharedTarotCardSync synchronize intro <-> in_ap
       detail: { surface: "intro", presetId: "DUNE_TAROT", mode: "local", isFullScreenReturn: false },
     });
     assert.equal(overlay.dataset.tarotSurface, "intro");
-    assert.equal(enterLabelEl.textContent, "Enter the Sky");
+    assert.equal(enterLabelEl.textContent, "See Your Sky");
     assert.equal(overlay.dataset.preset, "DUNE_TAROT");
     assert.equal(overlay.dataset.archivalLight, "false");
     controller.destroy();
@@ -465,11 +465,11 @@ test("heavens/index.html renders all 5 showcase persona buttons in both strips a
   }
 
   for (const asset of [
-    "./styles.css?v=20261220b7",
-    "./themes-extra.css?v=20261220b7",
-    "./onboarding-tour.css?v=20261220b7",
-    "./src/sky-sight/sky-sight-ui.css?v=20261220b7",
-    "./src/app.js?v=20261220b7",
+    "./styles.css?v=20261220b8",
+    "./themes-extra.css?v=20261220b8",
+    "./onboarding-tour.css?v=20261220b8",
+    "./src/sky-sight/sky-sight-ui.css?v=20261220b8",
+    "./src/app.js?v=20261220b8",
   ]) {
     assert.ok(INDEX_HTML.includes(asset), `index.html must include ${asset}`);
   }

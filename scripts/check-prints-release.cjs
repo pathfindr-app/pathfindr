@@ -39,12 +39,13 @@ async function request(path){if(process.env.PATHFINDR_RELEASE_BYPASS_FILE&&new U
  }
  const homeResponse=await request('/'),home=await homeResponse.text();
  if(!homeResponse.ok)throw Error('Homepage failed ('+homeResponse.status+')');
+ const isHeavensRoot=home.includes('first-sky-guide.css')&&home.includes('tarot-intro-overlay');
  const isCelestialLobby=home.includes('celestial-studio.css')&&home.includes('home-studio-boot.js')&&home.includes('/heavens/')&&home.includes('/prints/');
- if(isCelestialLobby){
+ if(isHeavensRoot||isCelestialLobby){
   for(const asset of ['/prints/celestial-studio.css','/prints/home-studio-boot.js','/prints/art-generator-studio.js','/prints/merch-engine.js','/prints/saved-skies.js','/prints/celestial-mockup-compositor.js','/prints/catalog-ssot.mjs','/prints/assets/mockups/bedside-tarot-scene-v1.jpg','/prints/assets/mockups/tarot-blender-scene-v2.jpg','/prints/assets/mockups/tarot-blender-hero-v2.jpg','/prints/assets/mockups/tarot-blender-duo-v2.jpg','/prints/assets/mockups/tarot-foil-turntable-v2.mp4','/prints/assets/media/heavens-ui-hero.jpg','/prints/assets/mockups/celestial-wall-scene-v1.jpg','/prints/assets/mockups/tee-cc1717-front-v1.jpg','/prints/assets/mockups/tee-cc1717-back-v1.jpg','/prints/assets/mockups/tee-cc1717-front-mask.png','/prints/assets/mockups/tee-cc1717-back-mask.png']){
    const r=await request(asset);if(!r.ok)throw Error('Missing homepage/storefront asset: '+asset+' ('+r.status+')');
   }
-  console.log('PASS Celestial Atelier lobby homepage and verified scale-calibrated mockup assets');
+  console.log(isHeavensRoot?'PASS Map of the Heavens root homepage and verified storefront mockup assets':'PASS Celestial Atelier lobby homepage and verified scale-calibrated mockup assets');
  }else{
   if(require('./lib/home-gallery.cjs').rewrite(home)!==home)throw Error('Homepage map cards reference stale artwork');
   const homeImages=[...home.matchAll(/src="(\/prints\/assets\/home\/[^"?]+\.jpg)\?v=[^"]+"/g)].map(m=>m[1]);

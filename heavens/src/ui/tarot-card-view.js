@@ -131,7 +131,7 @@ export const TAROT_CARD_DESIGN_TOKENS = Object.freeze({
     subLinkSizePx: 12,
   }),
   ctaCopy: Object.freeze({
-    intro: "Enter the Sky",
+    intro: "See Your Sky",
     in_app: "Return to Explorer",
   }),
   palettes: Object.freeze({

@@ -203,7 +203,103 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     display: none !important;
   }
 
-  /* Match Tarot secondary Sign-In CTA height cleanly to tightened Enter CTA on Desktop */
+  /* Clean Desktop Front-Page Intro (`data-tarot-surface="intro"`):
+   * Mirror mobile's decluttered chalkboard elegance — show ONLY the live Tarot card,
+   * "See Your Sky ->", and a quiet "Print & Merch" storefront link directly beneath. */
+  #tarot-intro-overlay[data-tarot-surface="intro"] {
+    justify-content: flex-end;
+    padding: 20px 24px 22px;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] .tarot-card-hairline-frame,
+  #tarot-intro-overlay[data-tarot-surface="intro"] .tarot-intro-top,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-signin-cta,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter-3d,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-share,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-guide,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-skysight,
+  #tarot-intro-overlay[data-tarot-surface="intro"] .tarot-intro-subactions .top-mode-sep {
+    display: none !important;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] .tarot-intro-footer {
+    gap: 8px;
+    padding: 4px 16px 2px;
+    background: transparent;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter {
+    border: none;
+    border-top: 1px solid var(--line-mid);
+    border-bottom: 1.5px solid var(--ink-gold-bright);
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    color: var(--ink-gold-bright);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 14px;
+    letter-spacing: 0.22em;
+    padding: 8px 20px;
+    min-height: 38px;
+    transition: color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter:hover,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter:focus-visible {
+    transform: translateY(-1px);
+    color: var(--ink-cream);
+    border-top-color: var(--ink-gold-bright);
+    border-bottom-color: var(--ink-cyan, var(--ink-gold-bright));
+    box-shadow: none;
+  }
+
+  body.is-sun #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter {
+    color: #165d7a;
+    border-top-color: rgba(58, 44, 22, 0.38);
+    border-bottom-color: #165d7a;
+  }
+
+  body.is-sun #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter:hover,
+  body.is-sun #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-enter:focus-visible {
+    color: #1f170c;
+    border-top-color: #165d7a;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] .tarot-intro-subactions {
+    gap: 0;
+    padding-top: 0;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-print {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    opacity: 0.72;
+    color: var(--ink-muted);
+    padding: 3px 8px;
+    border-bottom: 1px solid transparent;
+    transition: opacity 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-print:hover,
+  #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-print:focus-visible {
+    opacity: 1;
+    color: var(--ink-gold-bright);
+    border-bottom-color: var(--line-mid);
+  }
+
+  body.is-sun #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-print {
+    color: #4e3e24;
+  }
+
+  body.is-sun #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-print:hover,
+  body.is-sun #tarot-intro-overlay[data-tarot-surface="intro"] #btn-tarot-print:focus-visible {
+    color: #165d7a;
+    border-bottom-color: rgba(22, 93, 122, 0.52);
+  }
+
+  /* Match Tarot secondary Sign-In CTA height cleanly on In-App Tarot surface */
   #tarot-intro-overlay .tarot-signin-cta {
     padding: 8px 18px;
     font-size: 12.5px;
@@ -4835,5 +4931,61 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   #compass-drawer .cds-con-chip,
   #compass-drawer .compass-qp-chip {
     font-size: calc(13.8px * var(--heavens-text-scale, 1));
+  }
+
+  /* Desktop parity with Mobile Round 11: lit active Compass indicator & plain-English Reading lead line */
+  #desktop-compass-orb.is-active .dco-dial,
+  body.is-compass-open #desktop-compass-orb .dco-dial,
+  body:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-dial {
+    position: relative;
+    background: radial-gradient(circle at 46% 42%, rgba(124, 238, 255, 0.24) 0%, rgba(246, 212, 121, 0.14) 56%, var(--bg-vellum) 88%);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.42),
+      0 0 16px rgba(124, 238, 255, 0.34),
+      inset 0 0 0 1.25px var(--ink-cyan, var(--ink-gold-bright));
+  }
+
+  #desktop-compass-orb.is-active .dco-dial::after,
+  body.is-compass-open #desktop-compass-orb .dco-dial::after,
+  body:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-dial::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: var(--ink-cyan, #7ceeff);
+    box-shadow: 0 0 8px var(--ink-cyan, #7ceeff);
+  }
+
+  body.is-sun #desktop-compass-orb.is-active .dco-dial,
+  body.is-sun.is-compass-open #desktop-compass-orb .dco-dial,
+  body.is-sun:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-dial {
+    background: radial-gradient(circle at 46% 42%, rgba(22, 93, 122, 0.20) 0%, rgba(182, 134, 42, 0.12) 60%, rgba(244, 235, 196, 0.96) 90%);
+    box-shadow:
+      0 4px 14px rgba(64, 48, 20, 0.18),
+      0 0 10px rgba(22, 93, 122, 0.30),
+      inset 0 0 0 1.25px #165d7a;
+  }
+
+  body.is-sun #desktop-compass-orb.is-active .dco-dial::after,
+  body.is-sun.is-compass-open #desktop-compass-orb .dco-dial::after,
+  body.is-sun:has(#compass-drawer:not([hidden])) #desktop-compass-orb .dco-dial::after {
+    background: #165d7a;
+    box-shadow: 0 0 6px rgba(22, 93, 122, 0.55);
+  }
+
+  #fs-floating-body .now-feed-lead-transit {
+    margin: 5px 0 0;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: calc(12.5px * var(--heavens-text-scale, 1));
+    letter-spacing: 0.03em;
+    color: var(--ink-gold-bright);
+    opacity: 0.94;
+  }
+
+  body.is-sun #fs-floating-body .now-feed-lead-transit {
+    color: #165d7a;
   }
 }

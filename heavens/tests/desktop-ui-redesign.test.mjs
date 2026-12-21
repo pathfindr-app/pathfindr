@@ -164,7 +164,7 @@ test("Orbital View catalogs all 10 plates with Archival, Rose, Gilded, Ahsoka he
 
 test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or Pause Tour, and Desktop Keepsake Step 6", () => {
   // Desktop-only stylesheet linked in index.html & scopes layout rules to >= 1040px
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b7"));
+  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b8"));
   assert.match(DESKTOP_CSS, /@media\s*\(min-width:\s*1040px\)/);
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
@@ -395,4 +395,26 @@ test("Desktop Surgical Craft Round 3: Compass double-click Tarot bug fix, top-ri
   for (const cls of ["body.is-archival", "body.is-gilded", "body.is-rose", "body.is-dune", "body.is-emerald", "body.is-sky", "body.is-sun"]) {
     assert.ok(stylesCss.includes(`${cls} {\n  --agi-gold:`), `styles.css must define --agi-* diagram palette for ${cls}`);
   }
+});
+
+test("Desktop Front Page, Root Heavens Routing, V3 Storefront Wiring & Mobile Parity", () => {
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+  const rootRoute = (vercelCfg.routes || []).find((r) => r.src === "^/$");
+  assert.ok(rootRoute && rootRoute.dest === "/heavens/index.html", "vercel.json must route root / directly to /heavens/index.html");
+
+  // CTA copy updated to "See Your Sky" for both mobile and desktop
+  assert.ok(INDEX_HTML.includes('<span class="tarot-enter-label">See Your Sky</span>'));
+
+  // Desktop front page intro declutter: hides top bar, frame, sign-in pill, and non-store subactions while keeping Print & Merch
+  assert.match(DESKTOP_CSS, /#tarot-intro-overlay\[data-tarot-surface="intro"\]\s+\.tarot-intro-top/);
+  assert.match(DESKTOP_CSS, /#tarot-intro-overlay\[data-tarot-surface="intro"\]\s+#btn-tarot-print/);
+
+  // Print & Merch / Order Print & Shirt wired directly to Celestial Storefront V3 (/prints/)
+  assert.ok(APP_SRC.includes("function buildCelestialStorefrontUrl"), "app.js must define buildCelestialStorefrontUrl");
+  assert.ok(APP_SRC.includes("function openCelestialStorefront"), "app.js must define openCelestialStorefront");
+  assert.equal(APP_SRC.includes('heavensCommerceStudio.open({ tab: "poster" })'), false, "Order Print & Shirt must route to /prints/ V3 storefront, not the legacy modal");
+
+  // Desktop parity with Mobile Round 11: lit Compass indicator & plain-English Reading lead line
+  assert.match(DESKTOP_CSS, /#desktop-compass-orb\.is-active\s+\.dco-dial::after/);
+  assert.match(DESKTOP_CSS, /#fs-floating-body\s+\.now-feed-lead-transit/);
 });

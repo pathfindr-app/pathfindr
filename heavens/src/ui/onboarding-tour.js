@@ -1462,11 +1462,14 @@ export function createOnboardingTourController(options = {}) {
       a.pause();
       a.muted = false;
       a.volume = 1.0;
-      const targetHref = typeof window !== "undefined" && window.location
-        ? new URL(step.audioUrl, window.location.href).href
+      const baseHref = typeof document !== "undefined" && document.baseURI
+        ? document.baseURI
+        : (typeof window !== "undefined" && window.location ? window.location.href : "");
+      const targetHref = baseHref
+        ? new URL(step.audioUrl, baseHref).href
         : step.audioUrl;
       if (a.src !== targetHref) {
-        a.src = step.audioUrl;
+        a.src = targetHref;
       }
       a.currentTime = 0;
       const playPromise = a.play();

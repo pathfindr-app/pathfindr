@@ -2374,7 +2374,7 @@ export function createDesktopInstruments(deps = {}) {
         } else {
           const empty = document.createElement("div");
           empty.className = "cds-metric-empty";
-          empty.textContent = "Tap any two targets on the sky \u2014 or pick from above. Click outside the circle to clear.";
+          empty.textContent = "Pick any two targets in the sky.";
           metricsGrid.appendChild(empty);
         }
       }
@@ -2898,7 +2898,7 @@ export function createDesktopInstruments(deps = {}) {
       printBtn.type = "button";
       printBtn.className = "sm-print-btn";
       printBtn.textContent = "Print Keepsake";
-      printBtn.title = "Open Print Studio for this exact sky";
+      printBtn.title = "Order this exact sky in the Celestial Shop";
       printBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (typeof deps.onPrintMoment === "function") {
