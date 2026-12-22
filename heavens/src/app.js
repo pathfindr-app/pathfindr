@@ -2860,10 +2860,15 @@ async function main() {
         selectView("macro3q");
         syncAppViewButtons();
         syncFullScreenHud();
+        refreshMarkerLayerOverlay();
         dispatchTarotSurfaceSync();
         stateBus.dispatch(ACTION_TYPES.SET_VIEW, { activeView: "relief3d" });
         syncNatalWheel?.({ force: true });
         soundEngine.play("viewSwitch");
+        requestAnimationFrame(() => {
+          syncGuidedOrreryBounds();
+          engine.renderOnce(0);
+        });
       }
     } else {
       if (isTarotIntro) {
@@ -2875,10 +2880,15 @@ async function main() {
         selectView("zenith");
         syncAppViewButtons();
         syncFullScreenHud();
+        refreshMarkerLayerOverlay();
         dispatchTarotSurfaceSync();
         stateBus.dispatch(ACTION_TYPES.SET_VIEW, { activeView: "sky" });
         syncNatalWheel?.({ force: true });
         soundEngine.play("viewSwitch");
+        requestAnimationFrame(() => {
+          syncGuidedOrreryBounds();
+          engine.renderOnce(0);
+        });
       }
     }
     if (isMobileViewport() && activeMobileSheet === "views") {
@@ -5566,6 +5576,7 @@ async function main() {
       overlayMode: effectiveOverlay,
       ringMode: wheelRingMode,
     });
+    engine.renderOnce?.(0);
   }
 
   function toggleSkyOverlayLayer(layerKey) {
@@ -5579,18 +5590,28 @@ async function main() {
       return;
     }
     if (layerKey === "birth") {
-      const nextGold = !(showMyAspectsOnSky && showGoldMarkers);
+      // Clicking Natal from standalone Wheel View exits smoothly back to Sky with Natal visible (never silently hiding behind wheel!)
+      const wasInWheel = appView === "wheel";
+      const nextGold = wasInWheel ? true : !(showMyAspectsOnSky && showGoldMarkers);
       showGoldMarkers = nextGold;
       showMyAspectsOnSky = showGoldMarkers || showCyanMarkers;
       if (!nextGold && activeDemo?.kind === "natal_placement") {
         clearSkyDemo({ preservePersonalOverlay: false });
         stearnsMargins.clearReadingContext?.();
+      } else if (nextGold && activeDemo) {
+        clearSkyDemo({ preservePersonalOverlay: false });
+      }
+      if (wasInWheel) {
+        setAppView("sky");
+        return;
       }
       refreshMarkerLayerOverlay();
       return;
     }
     if (layerKey === "tonight") {
-      const nextCyan = !isLivePlanetsLayerOn();
+      // Clicking Planets from standalone Wheel View exits smoothly back to Sky with Planets visible
+      const wasInWheel = appView === "wheel";
+      const nextCyan = wasInWheel ? true : !isLivePlanetsLayerOn();
       showCyanMarkers = nextCyan;
       if (activeMode !== "birth") {
         showMyAspectsOnSky = showGoldMarkers || showCyanMarkers;
@@ -5598,6 +5619,12 @@ async function main() {
       if (!nextCyan && inspectedEntityIndex != null) {
         const isLivePl = (currentSkyState?.planets || []).some((p) => p.entityIndex === inspectedEntityIndex);
         if (isLivePl) clearAllIsolation();
+      } else if (nextCyan && activeDemo) {
+        clearSkyDemo({ preservePersonalOverlay: false });
+      }
+      if (wasInWheel) {
+        setAppView("sky");
+        return;
       }
       refreshMarkerLayerOverlay();
       return;
@@ -13537,6 +13564,9 @@ async function main() {
     }
     const changed = norm !== skyVeilMode;
     skyVeilMode = norm;
+    if (!bypassGate && appView === "wheel") {
+      setAppView("sky");
+    }
     engine.setSkyVeilMode?.(norm);
     skySight?.handleSkyVeilChange?.(norm);
     if (norm === "focus" && atlasStack.length === 0 && !activeDemo) {
@@ -16303,6 +16333,9 @@ async function main() {
       lastLiveSkyComputedMs = Date.now();
       lastLiveSkyLocKey = `${toFiniteNumberOrNull(localProfile?.latDeg) ?? ""}|${toFiniteNumberOrNull(localProfile?.lonDeg) ?? ""}`;
       lastLiveObservationLabel = readoutText || "";
+    }
+    if (appView === "wheel" && !isTarotIntro) {
+      syncNatalWheel?.({ force: !scrubbing });
     }
     skySight?.handleSkyStateUpdate?.(skyState);
 

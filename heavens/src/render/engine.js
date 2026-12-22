@@ -2180,6 +2180,7 @@ export function createHeavensEngine({
       hidePlanets: !showPlanets,
       hideNatal: cleanPrintActive && !cleanPrintShowNatal,
     });
+    renderOnce(0);
   }
 
   function setSkyDemoElapsed(sec) {
@@ -2213,6 +2214,7 @@ export function createHeavensEngine({
     skyDemoLayer.group.visible = !cleanPrintActive;
     skyDemoLayer.applyZState(currentZStack);
     skyDemoLayer.update(sharedUniforms.uSkyMatrix.value, 0.0, getSkyDemoResolverCtx());
+    renderOnce(0);
     return skyDemoLayer.getState();
   }
 
@@ -2239,6 +2241,7 @@ export function createHeavensEngine({
   function clearSkyDemo() {
     skyDemoLayer.clearDemo();
     demoDimTarget = 1.0;
+    renderOnce(0);
   }
 
   function getSkyDemoState() {

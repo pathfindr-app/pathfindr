@@ -2539,11 +2539,11 @@ export function createStearnsMargins({
 
       if (isLiveCtx) {
         const bodySvg = svgBodyGlyph(ctx.bodyName, {
-          size: 26,
+          size: 36,
           glowing: false,
           isRetrograde: ctx.isRetrograde,
         });
-        const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 17 }) : "";
+        const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 22 }) : "";
         const liveTitle = `Live ${desc.headline}`;
         const obsNote = ctx.observationLabel ? `Current sky at ${ctx.observationLabel}` : "Current Live Sky Position";
         const wheelSvg = lonDeg != null
@@ -2555,7 +2555,7 @@ export function createStearnsMargins({
               isRetrograde: ctx.isRetrograde,
               allNatalPoints: [],
               ascLonDeg: null,
-              size: 232,
+              size: 256,
             })
           : "";
         const liveSummary = [
@@ -2617,11 +2617,11 @@ export function createStearnsMargins({
       const natalWheelPts = getNatalWheelPoints();
 
       const bodySvg = svgBodyGlyph(ctx.bodyName, {
-        size: 26,
+        size: 36,
         glowing: ctx.bodyName === "Sun" || ctx.bodyName === "Moon",
         isRetrograde: ctx.isRetrograde,
       });
-      const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 17 }) : "";
+      const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 22 }) : "";
       const wheelSvg = lonDeg != null
         ? svgAspectGeometryWheel({
             transitBody: ctx.bodyName,
@@ -2631,7 +2631,7 @@ export function createStearnsMargins({
             isRetrograde: ctx.isRetrograde,
             allNatalPoints: natalWheelPts,
             ascLonDeg,
-            size: 232,
+            size: 256,
           })
         : "";
       const rxDiagramSvg = ctx.isRetrograde
@@ -2708,9 +2708,9 @@ export function createStearnsMargins({
         ) && bodyAName !== "Sun" && bodyAName !== "Moon";
         const bodyBRx = Boolean(hit.bodyBRx) && bodyBName !== "Sun" && bodyBName !== "Moon";
 
-        const actorSvg = svgBodyGlyph(bodyAName, { size: 22, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: bodyARx });
-        const targetSvg = svgBodyGlyph(bodyBName, { size: 20, glowing: bodyBName === "Sun" || bodyBName === "Moon", isRetrograde: bodyBRx });
-        const angleBadgeSvg = svgAspectAngleBadge(hit.aspectName || "Conjunction", { size: 30 });
+        const actorSvg = svgBodyGlyph(bodyAName, { size: 30, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: bodyARx });
+        const targetSvg = svgBodyGlyph(bodyBName, { size: 28, glowing: bodyBName === "Sun" || bodyBName === "Moon", isRetrograde: bodyBRx });
+        const angleBadgeSvg = svgAspectAngleBadge(hit.aspectName || "Conjunction", { size: 38 });
         const connectorSub = angleNum !== null
           ? `${angleNum}\u00b0${orbNum !== null ? ` \u00b7 ${orbNum.toFixed(1)}\u00b0 orb` : ""}`
           : "Live Sky Alignment";
@@ -2742,7 +2742,7 @@ export function createStearnsMargins({
               natalIsRetrograde: bodyBRx,
               allNatalPoints: [],
               ascLonDeg: liveAsc,
-              size: 238,
+              size: 256,
             })
           : "";
 
@@ -2754,7 +2754,7 @@ export function createStearnsMargins({
 
         readingBodyEl.innerHTML = `
           <div class="reading-hero">
-            <span class="reading-sigil">${svgBodyGlyph(bodyAName, { size: 25, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: Boolean(hit.bodyARx) })}</span>
+            <span class="reading-sigil">${svgBodyGlyph(bodyAName, { size: 35, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: Boolean(hit.bodyARx) })}</span>
             <div class="reading-head-copy">
               <div class="reading-title">${escHtml(hit.headline || `${bodyAName} ${hit.aspectName || ""} ${bodyBName}`)}</div>
               <div class="reading-role">Live Overhead Sky Alignment &middot; ${escHtml(connectorSub)}</div>
@@ -2856,18 +2856,18 @@ export function createStearnsMargins({
       ) && targetKey !== "Sun" && targetKey !== "Moon";
       const badgeKey = hit.kind === "natal_retrograde" ? "Retrograde" : (hit.aspectName || "Conjunction");
       const actorSvg = svgBodyGlyph(actorKey, {
-        size: 22,
+        size: 30,
         glowing: actorKey === "Sun" || actorKey === "Moon",
         isRetrograde: isRx,
       });
       const targetSvg = hit.kind === "natal_retrograde" && reading.formula.target.sign
-        ? svgZodiacGlyph(reading.formula.target.sign, { size: 20 })
+        ? svgZodiacGlyph(reading.formula.target.sign, { size: 26 })
         : svgBodyGlyph(targetKey, {
-            size: 20,
+            size: 28,
             glowing: targetKey === "Sun" || targetKey === "Moon",
             isRetrograde: natalRx,
           });
-      const angleBadgeSvg = svgAspectAngleBadge(badgeKey, { size: 30 });
+      const angleBadgeSvg = svgAspectAngleBadge(badgeKey, { size: 38 });
       const connectorAngle = toFiniteNumberOrNull(reading.formula.connector.angleDeg);
       const connectorOrb = toFiniteNumberOrNull(reading.formula.connector.orbDeg);
       const connectorSub = connectorAngle !== null
@@ -2923,7 +2923,7 @@ export function createStearnsMargins({
             peakTransitLonDeg: toFiniteNumberOrNull(hit.peakTransitLonDeg),
             allNatalPoints: getNatalWheelPoints(),
             ascLonDeg,
-            size: 238,
+            size: 256,
           })
         : "";
 
@@ -2949,7 +2949,7 @@ export function createStearnsMargins({
 
       readingBodyEl.innerHTML = `
         <div class="reading-hero">
-          <span class="reading-sigil">${svgBodyGlyph(actorKey, { size: 25, glowing: actorKey === "Sun" || actorKey === "Moon", isRetrograde: isRx })}</span>
+          <span class="reading-sigil">${svgBodyGlyph(actorKey, { size: 35, glowing: actorKey === "Sun" || actorKey === "Moon", isRetrograde: isRx })}</span>
           <div class="reading-head-copy">
             <div class="reading-title">${escHtml(reading.headline)}</div>
             <div class="reading-role">${escHtml(reading.formula.connector.label)} &middot; ${escHtml(connectorSub)}</div>
@@ -3706,8 +3706,8 @@ export function createStearnsMargins({
           const ids = Array.isArray(it.entityIds) && it.entityIds.length
             ? it.entityIds.filter((x) => x != null)
             : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
-          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = it.title || it.headline || "Celestial Event";
           const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
 
@@ -3750,8 +3750,8 @@ export function createStearnsMargins({
           const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
           const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
           const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
-          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
           const detailText = transparent.plainTheme || explained.plainExplanation || h.detail || "";
 
@@ -5234,7 +5234,7 @@ export function createStearnsMargins({
         : "Radix \u00b7 Bi-Wheel \u00b7 12 Houses";
       wheelLauncher.innerHTML = `
         <div class="natal-wheel-launcher-meta">
-          <span class="natal-wheel-launcher-glyph" aria-hidden="true">${svgUiGlyph("wheel", { size: 17 })}</span>
+          <span class="natal-wheel-launcher-glyph" aria-hidden="true">${svgUiGlyph("wheel", { size: 21 })}</span>
           <div class="natal-wheel-launcher-copy">
             <span class="natal-wheel-launcher-title">Natal Wheel</span>
             <span class="natal-wheel-launcher-sub">${escHtml(wheelSub)}</span>
@@ -5310,11 +5310,11 @@ export function createStearnsMargins({
           : `Natal ${angleDisplayName} \u00b7 ${item.role} (${item.shortRole}): ${item.sign.name} ${item.sign.degFormatted}`;
 
         const bodySvg = item.bodyName === "Sun"
-          ? svgRadiantSun({ size: 22, glowing: true })
+          ? svgRadiantSun({ size: 28, glowing: true })
           : (item.bodyName === "Moon"
-              ? svgLuminousMoon({ size: 22, glowing: true })
-              : svgBodyGlyph(item.bodyName, { size: 19 }));
-        const zodSvg = svgZodiacGlyph(item.sign.name, { size: 15 });
+              ? svgLuminousMoon({ size: 28, glowing: true })
+              : svgBodyGlyph(item.bodyName, { size: 25 }));
+        const zodSvg = svgZodiacGlyph(item.sign.name, { size: 19 });
         const compassBadge = isCompA
           ? `<span class="ephem-compass-badge">A</span>`
           : (isCompB ? `<span class="ephem-compass-badge">B</span>` : "");
@@ -5402,8 +5402,8 @@ export function createStearnsMargins({
             ? `Measure Natal ${p.title} (${p.signName} ${p.degFormatted}) with Brass Compass`
             : `${p.title} in ${p.signName} \u00b7 ${p.shortRole}${showRxBadge ? " \u00b7 Retrograde" : ""}`;
 
-          const pSvg = svgBodyGlyph(p.bodyName, { size: 17, isRetrograde: showRxBadge });
-          const zSvg = svgZodiacGlyph(p.signName, { size: 14 });
+          const pSvg = svgBodyGlyph(p.bodyName, { size: 23, isRetrograde: showRxBadge });
+          const zSvg = svgZodiacGlyph(p.signName, { size: 18 });
 
           btn.innerHTML = `
             <span class="natal-planet-body">${pSvg}${compassBadge}</span>
@@ -5663,8 +5663,8 @@ export function createStearnsMargins({
             : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
           const isLit = (activeReadingContext?.kind === "natal_aspect" && activeReadingContext.hit === it)
             || ids.some((id) => currentSelectedSet.has(id));
-          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = it.title || it.headline || "Active Transit";
           const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
           const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
@@ -5715,8 +5715,8 @@ export function createStearnsMargins({
           const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
           const isLit = (activeReadingContext?.kind === "natal_aspect" && activeReadingContext.hit === h)
             || ids.some((id) => currentSelectedSet.has(id));
-          const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+          const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
+          const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = h.headline || transparent.headline || explained.headline || h.title;
           const detailText = transparent.plainTheme || explained.plainExplanation || h.detail;
 
@@ -6085,8 +6085,8 @@ export function createStearnsMargins({
         const ids = Array.isArray(it.entityIds) && it.entityIds.length
           ? it.entityIds.filter((x) => x != null)
           : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
-        const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
-        const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
+        const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
+        const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
         const titleText = it.title || it.headline || "Active Aspect";
         const detailText = [it.subtitle, it.summary].filter(Boolean).join(" — ");
         const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"

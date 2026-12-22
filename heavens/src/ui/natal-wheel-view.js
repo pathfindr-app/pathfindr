@@ -597,8 +597,8 @@ export function buildNatalWheelModel({
     };
   };
 
-  const innerBodies = spreadWheelAngles(innerBodiesRaw.map(tagHouse), 12.2, 18.0);
-  const outerBodies = spreadWheelAngles(outerBodiesRaw.map(tagHouse), 11.2, 16.5);
+  const innerBodies = spreadWheelAngles(innerBodiesRaw.map(tagHouse), 13.6, 20.0);
+  const outerBodies = spreadWheelAngles(outerBodiesRaw.map(tagHouse), 12.6, 18.5);
 
   // Compute aspects strictly via Law 3 & Law 4 (`findCompassAspectForDelta` in compass-engine.js)
   // Include verified ASC, DSC, MC & IC angles in ALL modes (omitted honestly on Noon Charts!)
@@ -696,8 +696,8 @@ function computeBodyDegPos(body, { cx, cy, rMedallion, rTickInner, rChordRim, an
   const degAngleRad = lonToWheelPoint(cx, cy, rMedallion, degLon, anchorLon).rad;
   const horizFactor = Math.abs(Math.cos(degAngleRad));
   const degRadius = isLiveRing
-    ? Math.min(rTickInner - 8, rMedallion + (compactLabels ? 24 : 22) + horizFactor * (compactLabels ? 6 : 11))
-    : Math.max(rChordRim + 12, rMedallion - (compactLabels ? 27 : 25) - horizFactor * (compactLabels ? 5 : 8));
+    ? Math.min(rTickInner - 7, rMedallion + (compactLabels ? 27 : 25) + horizFactor * (compactLabels ? 5 : 9))
+    : Math.max(rChordRim + 11, rMedallion - (compactLabels ? 30 : 28) - horizFactor * (compactLabels ? 4 : 7));
   return lonToWheelPoint(cx, cy, degRadius, degLon, anchorLon);
 }
 
@@ -727,11 +727,11 @@ function renderBodyMedallion(body, {
   const canonKey = normalizeCanonicalBodyName(body.name);
   const sigilPaths = CANONICAL_SIGIL_PATHS_24[canonKey] || CANONICAL_SIGIL_PATHS_24.Sun;
   const medSize = compactLabels
-    ? (isLiveRing ? 27 : 32)
-    : (isLiveRing ? 26 : 30);
+    ? (isLiveRing ? 33 : 38)
+    : (isLiveRing ? 32 : 36);
   const half = medSize * 0.5;
-  const sigilScale = (medSize * 0.62) / 24;
-  const sigilOff = -(medSize * 0.62) * 0.5;
+  const sigilScale = (medSize * 0.68) / 24;
+  const sigilOff = -(medSize * 0.68) * 0.5;
 
   const degPos = computeBodyDegPos(body, {
     cx,
@@ -874,8 +874,8 @@ export function renderNatalWheelSvg(model, { compact = false } = {}) {
     const divOut = lonToWheelPoint(CX, CY, R_BEZEL_IN, startLon, anchorLon);
     const divIn = lonToWheelPoint(CX, CY, R_ZOD_IN, startLon, anchorLon);
     const glyphPt = lonToWheelPoint(CX, CY, R_ZOD_GLYPH, startLon + 15, anchorLon);
-    const signGlyphScale = (compact ? 22 : 19.5) / 24;
-    const signGlyphOff = -(compact ? 22 : 19.5) * 0.5;
+    const signGlyphScale = (compact ? 25.5 : 23.5) / 24;
+    const signGlyphOff = -(compact ? 25.5 : 23.5) * 0.5;
 
     zodiacSectors.push(`
       <g class="nw-sign-sector nw-sign-sector--${sign.element.toLowerCase()}${isSelectedSign ? " is-selected" : ""}" role="button" tabindex="0" aria-label="${esc(sign.name)} (${esc(sign.element)} · ${esc(sign.modality)})" data-nw-sign-index="${i}" data-nw-sign-name="${esc(sign.name)}">
@@ -1136,7 +1136,7 @@ export function renderNatalWheelSvg(model, { compact = false } = {}) {
           if (candR < 42) break;
           for (const dAng of tanOffsets) {
             const cand = lonToWheelPoint(CX, CY, candR, strictMod360(conjLon + dAng), anchorLon);
-            const ok = placedBadges.every((p) => Math.hypot(p.x - cand.x, p.y - cand.y) >= 19.5);
+            const ok = placedBadges.every((p) => Math.hypot(p.x - cand.x, p.y - cand.y) >= 22.5);
             if (ok) {
               badgePt = cand;
               placed = true;
@@ -1150,9 +1150,9 @@ export function renderNatalWheelSvg(model, { compact = false } = {}) {
           <g class="${chordCls}" role="button" tabindex="0" aria-label="${esc(label)}" data-nw-aspect-id="${esc(asp.id)}" data-nw-aspect-a="${esc(asp.a.id)}" data-nw-aspect-b="${esc(asp.b.id)}" data-nw-aspect-name="${esc(asp.aspectName)}" data-nw-orb="${asp.orbDeg.toFixed(2)}">
             <line class="nw-chord-core" x1="${fmt(p1.x)}" y1="${fmt(p1.y)}" x2="${fmt(badgePt.x)}" y2="${fmt(badgePt.y)}" stroke-width="0.9" opacity="${chordOp.toFixed(2)}"/>
             <line class="nw-chord-core" x1="${fmt(p2.x)}" y1="${fmt(p2.y)}" x2="${fmt(badgePt.x)}" y2="${fmt(badgePt.y)}" stroke-width="0.9" opacity="${chordOp.toFixed(2)}"/>
-            <circle cx="${fmt(badgePt.x)}" cy="${fmt(badgePt.y)}" r="10.5" fill="transparent" class="nw-chord-hit"/>
-            <circle cx="${fmt(badgePt.x)}" cy="${fmt(badgePt.y)}" r="8.4" class="nw-conj-badge-well" opacity="${chordOp.toFixed(2)}"/>
-            <text x="${fmt(badgePt.x)}" y="${fmt(badgePt.y + 3.4)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="10.5" class="nw-conj-badge-glyph" opacity="${chordOp.toFixed(2)}">${esc(asp.symbol)}</text>
+            <circle cx="${fmt(badgePt.x)}" cy="${fmt(badgePt.y)}" r="12" fill="transparent" class="nw-chord-hit"/>
+            <circle cx="${fmt(badgePt.x)}" cy="${fmt(badgePt.y)}" r="9.8" class="nw-conj-badge-well" opacity="${chordOp.toFixed(2)}"/>
+            <text x="${fmt(badgePt.x)}" y="${fmt(badgePt.y + 4.0)}" text-anchor="middle" font-family="${FONT_SERIF}" font-size="12" class="nw-conj-badge-glyph" opacity="${chordOp.toFixed(2)}">${esc(asp.symbol)}</text>
           </g>
         `);
         return "";
@@ -1175,8 +1175,8 @@ export function renderNatalWheelSvg(model, { compact = false } = {}) {
           const bx = omt * omt * p1.x + 2 * omt * t * ctrlX + t * t * p2.x;
           const by = omt * omt * p1.y + 2 * omt * t * ctrlY + t * t * p2.y;
           const distCenter = Math.hypot(bx - CX, by - CY);
-          if (distCenter < 36) continue;
-          const clear = placedBadges.every((p) => Math.hypot(p.x - bx, p.y - by) >= 20);
+          if (distCenter < 38) continue;
+          const clear = placedBadges.every((p) => Math.hypot(p.x - bx, p.y - by) >= 23);
           if (clear) {
             chosenPt = { x: bx, y: by };
             break;
@@ -1186,8 +1186,8 @@ export function renderNatalWheelSvg(model, { compact = false } = {}) {
           placedBadges.push(chosenPt);
           aspectBadgesMarkup.push(`
             <g class="nw-chord-badge nw-aspect-chord--${asp.tone}${isLit ? " is-selected" : ""}${isDimmed ? " is-dimmed" : ""}" transform="translate(${fmt(chosenPt.x)}, ${fmt(chosenPt.y)})" style="pointer-events:none">
-              <circle cx="0" cy="0" r="9.5" class="nw-chord-badge-well"/>
-              <text x="0" y="3.6" text-anchor="middle" font-family="${FONT_SERIF}" font-size="11.5" class="nw-chord-badge-glyph">${esc(asp.symbol)}</text>
+              <circle cx="0" cy="0" r="11" class="nw-chord-badge-well"/>
+              <text x="0" y="4.2" text-anchor="middle" font-family="${FONT_SERIF}" font-size="13" class="nw-chord-badge-glyph">${esc(asp.symbol)}</text>
             </g>
           `);
         }
@@ -1363,10 +1363,91 @@ export function renderNatalWheelSvg(model, { compact = false } = {}) {
 }
 
 /**
+ * Compact, nestable, engraved Symbol Key markup (Wheel Mode ONLY).
+ * Pure & Node-testable — shares canonical sigils, mineral inks, and element washes with the wheel.
+ */
+export const WHEEL_SYMBOL_KEY_BODIES = Object.freeze([
+  { name: "Sun", label: "Sun" },
+  { name: "Moon", label: "Moon" },
+  { name: "Mercury", label: "Mercury" },
+  { name: "Venus", label: "Venus" },
+  { name: "Mars", label: "Mars" },
+  { name: "Jupiter", label: "Jupiter" },
+  { name: "Saturn", label: "Saturn" },
+  { name: "Uranus", label: "Uranus" },
+  { name: "Neptune", label: "Neptune" },
+  { name: "Pluto", label: "Pluto" },
+  { name: "North Node", label: "N. Node" },
+  { name: "South Node", label: "S. Node" },
+]);
+
+export const WHEEL_SYMBOL_KEY_ELEMENTS = Object.freeze([
+  { key: "fire", label: "Fire", signs: "Ari \u00b7 Leo \u00b7 Sag" },
+  { key: "earth", label: "Earth", signs: "Tau \u00b7 Vir \u00b7 Cap" },
+  { key: "air", label: "Air", signs: "Gem \u00b7 Lib \u00b7 Aqu" },
+  { key: "water", label: "Water", signs: "Can \u00b7 Sco \u00b7 Pis" },
+]);
+
+export function renderNatalWheelSymbolKeyHtml({
+  isLightPaper = false,
+  selectedBodyName = null,
+  openGroups = { bodies: true, elements: false, aspects: false },
+} = {}) {
+  const bodiesHtml = WHEEL_SYMBOL_KEY_BODIES.map((item) => {
+    const canon = normalizeCanonicalBodyName(item.name);
+    const hex = getCanonicalPlanetColor(item.name, isLightPaper);
+    const paths = CANONICAL_SIGIL_PATHS_24[canon] || CANONICAL_SIGIL_PATHS_24.Sun;
+    const isSel = selectedBodyName && normalizeCanonicalBodyName(selectedBodyName) === canon;
+    return `<button type="button" class="nw-key-body-btn${isSel ? " is-active" : ""}" data-nw-key-body="${esc(item.name)}" aria-pressed="${isSel ? "true" : "false"}" title="Highlight ${esc(item.name)} on wheel">
+      <svg class="nw-key-sigil" viewBox="0 0 24 24" width="17" height="17" style="color:${hex}" aria-hidden="true">${paths}</svg>
+      <span class="nw-key-body-name">${esc(item.label)}</span>
+    </button>`;
+  }).join("");
+
+  const elementsHtml = WHEEL_SYMBOL_KEY_ELEMENTS.map((el) => `
+    <div class="nw-key-el-row">
+      <span class="nw-key-swatch nw-key-swatch--${el.key}" aria-hidden="true"></span>
+      <span class="nw-key-el-name">${esc(el.label)}</span>
+      <span class="nw-key-el-signs">${esc(el.signs)}</span>
+    </div>
+  `).join("");
+
+  return `
+    <div class="nw-key-head">
+      <span class="nw-key-title">Symbol Key</span>
+      <button type="button" class="nw-key-close" data-nw-key-close="1" aria-label="Collapse symbol key" title="Collapse symbol key">&times;</button>
+    </div>
+    <div class="nw-key-rings" aria-label="Ring shapes">
+      <span class="nw-key-ring-item"><span class="nw-key-mark nw-key-mark--natal" aria-hidden="true">&#x25C6;</span>Natal</span>
+      <span class="nw-key-dot" aria-hidden="true">&middot;</span>
+      <span class="nw-key-ring-item"><span class="nw-key-mark nw-key-mark--live" aria-hidden="true">&#x25CE;</span>Live</span>
+      <span class="nw-key-dot" aria-hidden="true">&middot;</span>
+      <span class="nw-key-ring-item"><span class="nw-key-mark nw-key-mark--rx" aria-hidden="true">R</span>Rx</span>
+    </div>
+    <details class="nw-key-group" data-nw-key-group="bodies"${openGroups.bodies ? " open" : ""}>
+      <summary class="nw-key-summary"><span>Planets &amp; Nodes</span><span class="nw-key-caret" aria-hidden="true">&#x25BE;</span></summary>
+      <div class="nw-key-bodies-grid">${bodiesHtml}</div>
+    </details>
+    <details class="nw-key-group" data-nw-key-group="elements"${openGroups.elements ? " open" : ""}>
+      <summary class="nw-key-summary"><span>Zodiac Colors</span><span class="nw-key-caret" aria-hidden="true">&#x25BE;</span></summary>
+      <div class="nw-key-elements">${elementsHtml}</div>
+    </details>
+    <details class="nw-key-group" data-nw-key-group="aspects"${openGroups.aspects ? " open" : ""}>
+      <summary class="nw-key-summary"><span>Aspects</span><span class="nw-key-caret" aria-hidden="true">&#x25BE;</span></summary>
+      <div class="nw-key-aspects">
+        <div class="nw-key-asp-row"><span class="nw-key-asp-sym nw-key-asp-sym--fusion" aria-hidden="true">&#x260C;</span><span class="nw-key-asp-name">Conjunction</span><span class="nw-key-asp-deg">0&deg;</span></div>
+        <div class="nw-key-asp-row"><span class="nw-key-asp-sym nw-key-asp-sym--flow" aria-hidden="true">&#x25B3; &#x26B9;</span><span class="nw-key-asp-name">Flow</span><span class="nw-key-asp-deg">120&deg; / 60&deg;</span></div>
+        <div class="nw-key-asp-row"><span class="nw-key-asp-sym nw-key-asp-sym--tension" aria-hidden="true">&#x25A1; &#x260D;</span><span class="nw-key-asp-name">Tension</span><span class="nw-key-asp-deg">90&deg; / 180&deg;</span></div>
+      </div>
+    </details>
+  `;
+}
+
+/**
  * Interactive DOM Controller for `#natal-wheel-stage`.
  * Locks 1:1 to `engine.getPosterScreenBounds()`, renders the SVG wheel + boxless
- * engraved controls + live whisper, and routes every tap directly into Pathfindr's
- * shared engines (`stateBus`, `stearnsMargins`, `Brass Compass`, `soundEngine`).
+ * engraved controls + live whisper + Wheel-mode-only compact nestable Symbol Key,
+ * and routes every tap directly into Pathfindr's shared engines.
  */
 export function createNatalWheelController({
   stageEl,
@@ -1387,6 +1468,9 @@ export function createNatalWheelController({
     ringMode: "biwheel",
     aspectFilter: "major",
     showHouses: true,
+    symbolKeyOpen: false,
+    symbolKeyUserToggled: false,
+    keyGroups: { bodies: true, elements: false, aspects: false },
     selectedBodyId: null,
     selectedAspectId: null,
     selectedSignIndex: null,
@@ -1411,6 +1495,7 @@ export function createNatalWheelController({
   let bottomBarEl = null;
   let whisperEl = null;
   let discFrameEl = null;
+  let keyPanelEl = null;
 
   function ensureStructure() {
     if (!stageEl || discFrameEl) return;
@@ -1437,10 +1522,16 @@ export function createNatalWheelController({
     whisperEl.className = "nw-whisper";
     whisperEl.setAttribute("aria-live", "polite");
 
+    keyPanelEl = document.createElement("aside");
+    keyPanelEl.className = "nw-symbol-key";
+    keyPanelEl.setAttribute("aria-label", "Natal wheel symbol key");
+    keyPanelEl.hidden = true;
+
     stageEl.appendChild(topBarEl);
     stageEl.appendChild(discFrameEl);
     stageEl.appendChild(bottomBarEl);
     stageEl.appendChild(whisperEl);
+    stageEl.appendChild(keyPanelEl);
 
     // Delegate pointer & keyboard events cleanly on svgHostEl (survives SVG re-renders!)
     svgHostEl.addEventListener("click", handleSvgActivate);
@@ -1456,7 +1547,76 @@ export function createNatalWheelController({
       renderWhisper();
     });
 
+    keyPanelEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (e.target?.closest?.("[data-nw-key-close]")) {
+        setSymbolKeyOpen(false, { userAction: true });
+        return;
+      }
+      const bodyBtn = e.target?.closest?.("[data-nw-key-body]");
+      if (bodyBtn && ui.lastModel) {
+        const targetName = normalizeCanonicalBodyName(bodyBtn.dataset.nwKeyBody);
+        const pool = ui.lastModel.ringMode === "live"
+          ? [...(ui.lastModel.innerBodies || [])]
+          : [...(ui.lastModel.innerBodies || []), ...(ui.lastModel.outerBodies || [])];
+        const match = pool.find((b) => normalizeCanonicalBodyName(b.name) === targetName);
+        if (match) {
+          ui.selectedAspectId = null;
+          ui.selectedSignIndex = null;
+          ui.selectedBodyId = ui.selectedBodyId === match.id ? null : match.id;
+          renderNow({ force: true });
+          if (ui.selectedBodyId) {
+            if (match.isNatal || match.ring === "natal") onSelectNatalBody?.(match, ui.lastModel);
+            else onSelectLiveBody?.(match, ui.lastModel);
+          } else {
+            onClearSelection?.();
+          }
+          if (typeof window !== "undefined" && window.innerWidth <= 1039) {
+            setSymbolKeyOpen(false, { userAction: true });
+          }
+        }
+      }
+    });
+
+    keyPanelEl.addEventListener("toggle", (e) => {
+      const grp = e.target?.dataset?.nwKeyGroup;
+      if (grp && Object.prototype.hasOwnProperty.call(ui.keyGroups, grp)) {
+        ui.keyGroups[grp] = Boolean(e.target.open);
+      }
+    }, true);
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && ui.visible && ui.symbolKeyOpen) {
+          setSymbolKeyOpen(false, { userAction: true });
+        }
+      });
+    }
+
     renderControlsBar();
+  }
+
+  function setSymbolKeyOpen(nextOpen, { userAction = false } = {}) {
+    ui.symbolKeyOpen = Boolean(nextOpen) && Boolean(ui.visible);
+    if (userAction) ui.symbolKeyUserToggled = true;
+    syncSymbolKeyDom();
+    syncControlsBarState();
+  }
+
+  function syncSymbolKeyDom() {
+    if (!keyPanelEl) return;
+    const show = Boolean(ui.visible && ui.symbolKeyOpen);
+    keyPanelEl.hidden = !show;
+    keyPanelEl.classList.toggle("is-open", show);
+    keyPanelEl.setAttribute("aria-hidden", show ? "false" : "true");
+    if (!show) return;
+    const isLight = Boolean(ui.lastModel?.isLightPaper);
+    const selName = ui.selectedBodyId ? String(ui.selectedBodyId).split(":").slice(1).join(":") : null;
+    keyPanelEl.innerHTML = renderNatalWheelSymbolKeyHtml({
+      isLightPaper: isLight,
+      selectedBodyName: selName,
+      openGroups: ui.keyGroups,
+    });
   }
 
   function handleSvgActivate(e) {
@@ -1580,6 +1740,12 @@ export function createNatalWheelController({
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
+    const keyBtn = topBarEl.querySelector('[data-nw-action="toggle-key"]');
+    if (keyBtn) {
+      const kOpen = Boolean(ui.visible && ui.symbolKeyOpen);
+      keyBtn.classList.toggle("is-active", kOpen);
+      keyBtn.setAttribute("aria-expanded", kOpen ? "true" : "false");
+    }
   }
 
   function renderControlsBar() {
@@ -1616,7 +1782,9 @@ export function createNatalWheelController({
       <span class="nw-ctrl-sep nw-ctrl-sep--desktop-only" aria-hidden="true">|</span>
       <span class="nw-desktop-aspects-slot">${filterHtml}</span>
       <span class="nw-ctrl-sep" aria-hidden="true">|</span>
-      <div class="nw-ctrl-group" role="group" aria-label="Wheel view">
+      <div class="nw-ctrl-group" role="group" aria-label="Wheel symbol key and close">
+        <button type="button" class="nw-ctrl-btn nw-ctrl-btn--key${ui.symbolKeyOpen ? " is-active" : ""}" data-nw-action="toggle-key" aria-expanded="${ui.symbolKeyOpen ? "true" : "false"}" title="Toggle compact wheel symbol key">Key</button>
+        <span class="nw-ctrl-dot" aria-hidden="true">&middot;</span>
         <button type="button" class="nw-ctrl-btn nw-ctrl-btn--close" data-nw-action="close" title="Return to Sky" aria-label="Return to Sky">&times;</button>
       </div>
     `;
@@ -1655,6 +1823,11 @@ export function createNatalWheelController({
     topBarEl.querySelector('[data-nw-action="toggle-display"]')?.addEventListener("click", (e) => {
       e.stopPropagation();
       onToggleModeView?.(!ui.overlayMode);
+    });
+
+    topBarEl.querySelector('[data-nw-action="toggle-key"]')?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setSymbolKeyOpen(!ui.symbolKeyOpen, { userAction: true });
     });
 
     topBarEl.querySelector('[data-nw-action="close"]')?.addEventListener("click", (e) => {
@@ -1823,6 +1996,7 @@ export function createNatalWheelController({
       svgHostEl.querySelector(focusedSelector)?.focus?.({ preventScroll: true });
     }
     renderWhisper();
+    syncSymbolKeyDom();
 
     stateBus?.dispatch?.("SET_NATAL_WHEEL", {
       visible: ui.visible,
@@ -1921,10 +2095,18 @@ export function createNatalWheelController({
 
     if (ui.visible) {
       ensureStructure();
+      // Default open ONLY on wide desktop (>= 1220px) unless user explicitly toggled; ALWAYS collapsed on mobile for minimal clean wheel!
+      if (!ui.symbolKeyUserToggled) {
+        const vwNow = typeof window !== "undefined" ? window.innerWidth : 1440;
+        ui.symbolKeyOpen = vwNow >= 1220;
+      }
       renderControlsBar();
       renderNow({ force: true });
+      syncSymbolKeyDom();
     } else {
       ui.hoveredWhisper = "";
+      ui.symbolKeyOpen = false;
+      syncSymbolKeyDom();
     }
   }
 

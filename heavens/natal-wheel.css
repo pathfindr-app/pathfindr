@@ -995,9 +995,23 @@ body.is-sun .theme-preview-whisper button {
  * 6. Mobile Responsive Overrides (<= 1039px)
  * -------------------------------------------------------------------------- */
 @media (max-width: 1039px) {
-  /* Sit cleanly ABOVE mobile #poster-viewport-slot (z-index: 30) and strictly BELOW mobile sheets (34+) */
+  /* Sit cleanly ABOVE mobile #poster-viewport-slot (z-index: 30, earlier DOM) and strictly BELOW #mobile-sheet (z-index: 31 !important)! */
   #natal-wheel-stage.natal-wheel-stage {
-    z-index: 32;
+    z-index: 30;
+    isolation: isolate;
+  }
+
+  /* Wheel View has its own engraved selection readout — suppress overlapping mobile sky focus whisper */
+  body.is-wheel-view #mobile-focus-whisper {
+    display: none !important;
+  }
+
+  /* When a Mobile Sheet (Reading / Chart / Aspects) is open over Wheel View, cleanly tuck wheel bars so zero text bleeds into the sheet */
+  body.is-wheel-view:has(#mobile-sheet:not([hidden])) #natal-wheel-stage .nw-mobile-filter-bar,
+  body.is-wheel-view:has(#mobile-sheet:not([hidden])) #natal-wheel-stage .nw-whisper,
+  body.is-wheel-view:has(#mobile-sheet:not([hidden])) #natal-wheel-stage .nw-symbol-key {
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 
   .nw-desktop-aspects-slot,
@@ -1078,4 +1092,396 @@ body.is-sun .theme-preview-whisper button {
 /* Standalone Wheel View sits directly on the pure WebGL cotton-rag substrate (zero artificial darkening!) */
 body.is-wheel-view #heavens-canvas {
   filter: none;
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Compact Nestable Wheel-Mode-Only Engraved Symbol Key (`.nw-symbol-key`)
+ * -------------------------------------------------------------------------- */
+.nw-symbol-key {
+  position: fixed;
+  z-index: 44;
+  pointer-events: auto;
+  font-family: "EB Garamond", Georgia, serif;
+  color: var(--nw-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nw-symbol-key[hidden],
+body:not(.is-wheel-view) .nw-symbol-key,
+body.is-fs-pure-sky .nw-symbol-key {
+  display: none !important;
+}
+
+/* Desktop right cotton-rag margin: whisper-light engraved hairlines, zero bulky SaaS box, auto-yields to Compass & Saved */
+@media (min-width: 1040px) {
+  .nw-symbol-key {
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 214px;
+    max-height: calc(100dvh - 188px);
+    overflow-y: auto;
+    padding: 9px 10px 10px;
+    border-top: 1px solid var(--nw-line-soft);
+    border-bottom: 1px solid var(--nw-line-soft);
+    border-left: 1px solid var(--nw-line-faint);
+    background: color-mix(in srgb, var(--nw-well) 74%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    scrollbar-width: thin;
+    scrollbar-color: var(--nw-line-faint) transparent;
+  }
+
+  body.is-compass-open .nw-symbol-key,
+  body:has(#compass-drawer:not([hidden])) .nw-symbol-key,
+  body:has(#saved-moments-drawer:not([hidden])) .nw-symbol-key {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+}
+
+/* Mobile (<= 1039px): ultra-clean minimal engraved floating sheet — collapsed by default, toggled via Key button */
+@media (max-width: 1039px) {
+  .nw-symbol-key {
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+    transform: translateX(-50%);
+    width: min(92vw, 356px);
+    max-height: 52dvh;
+    overflow-y: auto;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--nw-line);
+    border-bottom: 1px solid var(--nw-line-soft);
+    background: color-mix(in srgb, var(--nw-well) 93%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  }
+}
+
+.nw-key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--nw-line-faint);
+}
+
+.nw-key-title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--nw-gold-bright);
+}
+
+.nw-key-close {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--nw-ink-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 17px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.nw-key-close:hover {
+  color: var(--nw-gold-bright);
+}
+
+.nw-key-rings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--nw-ink-soft);
+  padding: 2px 0 4px;
+  border-bottom: 1px solid var(--nw-line-faint);
+}
+
+.nw-key-ring-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nw-key-mark {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nw-key-mark--natal { color: var(--nw-gold-bright); }
+.nw-key-mark--live { color: var(--nw-cyan); }
+.nw-key-mark--rx {
+  color: var(--nw-tension);
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.nw-key-dot {
+  color: var(--nw-line-soft);
+}
+
+.nw-key-group {
+  border-bottom: 1px solid var(--nw-line-faint);
+  padding-bottom: 5px;
+}
+
+.nw-key-group:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.nw-key-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  padding: 2px 0;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--nw-ink-soft);
+  user-select: none;
+  transition: color 0.16s ease;
+}
+
+.nw-key-summary::-webkit-details-marker {
+  display: none;
+}
+
+.nw-key-summary:hover {
+  color: var(--nw-gold-bright);
+}
+
+.nw-key-caret {
+  font-size: 10px;
+  opacity: 0.72;
+  transition: transform 0.18s ease;
+}
+
+.nw-key-group[open] > .nw-key-summary .nw-key-caret {
+  transform: rotate(180deg);
+}
+
+.nw-key-bodies-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+  padding-top: 5px;
+}
+
+@media (max-width: 1039px) {
+  .nw-key-bodies-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px 6px;
+  }
+}
+
+.nw-key-body-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 3px 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--nw-ink);
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.nw-key-body-btn:hover,
+.nw-key-body-btn.is-active {
+  color: var(--nw-gold-bright);
+  border-bottom-color: var(--nw-gold);
+}
+
+.nw-key-sigil {
+  flex-shrink: 0;
+  display: block;
+}
+
+.nw-key-body-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw-key-elements,
+.nw-key-aspects {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 5px;
+}
+
+.nw-key-el-row,
+.nw-key-asp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.nw-key-swatch {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 1px solid var(--nw-line-soft);
+}
+
+.nw-key-swatch--fire { background: color-mix(in srgb, #f09a5e 38%, var(--nw-well)); }
+.nw-key-swatch--earth { background: color-mix(in srgb, #d9b970 36%, var(--nw-well)); }
+.nw-key-swatch--air { background: color-mix(in srgb, #7ceeff 36%, var(--nw-well)); }
+.nw-key-swatch--water { background: color-mix(in srgb, #5ea8f5 38%, var(--nw-well)); }
+
+body.is-sun .nw-key-swatch--fire { background: rgba(184, 83, 24, 0.26); }
+body.is-sun .nw-key-swatch--earth { background: rgba(122, 91, 30, 0.24); }
+body.is-sun .nw-key-swatch--air { background: rgba(22, 93, 122, 0.24); }
+body.is-sun .nw-key-swatch--water { background: rgba(31, 78, 140, 0.26); }
+
+.nw-key-el-name,
+.nw-key-asp-name {
+  color: var(--nw-ink);
+  font-weight: 500;
+}
+
+.nw-key-el-signs,
+.nw-key-asp-deg {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-style: italic;
+  color: var(--nw-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.nw-key-asp-sym {
+  min-width: 24px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.nw-key-asp-sym--fusion { color: var(--nw-gold-bright); }
+.nw-key-asp-sym--flow { color: var(--nw-flow); }
+.nw-key-asp-sym--tension { color: var(--nw-tension); }
+
+/* --------------------------------------------------------------------------
+ * 8. Proportional Icon Scaling in Left Reading & Chart Info View (Desktop & Mobile)
+ *    Scales icons cleanly alongside `--heavens-text-scale` (A- / A+)!
+ * -------------------------------------------------------------------------- */
+#fs-floating-panel .reading-sigil svg,
+#stearns-left .reading-sigil svg,
+#mobile-sheet .reading-sigil svg {
+  width: calc(36px * var(--heavens-text-scale, 1));
+  height: calc(36px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .reading-role svg,
+#stearns-left .reading-role svg,
+#mobile-sheet .reading-role svg {
+  width: calc(21px * var(--heavens-text-scale, 1));
+  height: calc(21px * var(--heavens-text-scale, 1));
+  flex-shrink: 0;
+}
+
+#fs-floating-panel .formula-node-glyph svg,
+#stearns-left .formula-node-glyph svg,
+#mobile-sheet .formula-node-glyph svg {
+  width: calc(30px * var(--heavens-text-scale, 1));
+  height: calc(30px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .formula-connector svg,
+#stearns-left .formula-connector svg,
+#mobile-sheet .formula-connector svg {
+  width: calc(38px * var(--heavens-text-scale, 1));
+  height: calc(38px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .natal-triad-icon svg,
+#stearns-left .natal-triad-icon svg,
+#mobile-sheet .natal-triad-icon svg {
+  width: calc(27px * var(--heavens-text-scale, 1));
+  height: calc(27px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .natal-triad-sign svg,
+#stearns-left .natal-triad-sign svg,
+#mobile-sheet .natal-triad-sign svg {
+  width: calc(19px * var(--heavens-text-scale, 1));
+  height: calc(19px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .natal-planet-body svg,
+#stearns-left .natal-planet-body svg,
+#mobile-sheet .natal-planet-body svg {
+  width: calc(23px * var(--heavens-text-scale, 1));
+  height: calc(23px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .natal-planet-sign svg,
+#stearns-left .natal-planet-sign svg,
+#mobile-sheet .natal-planet-sign svg {
+  width: calc(18px * var(--heavens-text-scale, 1));
+  height: calc(18px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .st-transit-badges svg:first-child,
+#stearns-left .st-transit-badges svg:first-child,
+#mobile-sheet .st-transit-badges svg:first-child {
+  width: calc(22px * var(--heavens-text-scale, 1));
+  height: calc(22px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .st-transit-badges svg:last-child,
+#stearns-left .st-transit-badges svg:last-child,
+#mobile-sheet .st-transit-badges svg:last-child {
+  width: calc(27px * var(--heavens-text-scale, 1));
+  height: calc(27px * var(--heavens-text-scale, 1));
+}
+
+#fs-floating-panel .reading-wheel-wrap svg,
+#stearns-left .reading-wheel-wrap svg,
+#mobile-sheet .reading-wheel-wrap svg {
+  width: min(100%, calc(256px * min(var(--heavens-text-scale, 1), 1.25)));
+  height: auto;
+}
+
+@media (max-width: 1039px) {
+  .nw-key-close {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nw-key-body-btn {
+    min-height: 34px;
+    font-size: 12.5px;
+  }
+
+  .nw-key-summary {
+    min-height: 32px;
+  }
 }

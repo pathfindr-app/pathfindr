@@ -19,13 +19,16 @@ import { fileURLToPath } from "node:url";
 
 import {
   NATAL_WHEEL_VERSION,
+  WHEEL_SYMBOL_KEY_BODIES,
+  WHEEL_SYMBOL_KEY_ELEMENTS,
   buildNatalWheelModel,
   computeWheelAspects,
   lonToWheelPoint,
   renderNatalWheelSvg,
+  renderNatalWheelSymbolKeyHtml,
   spreadWheelAngles,
 } from "../src/ui/natal-wheel-view.js";
-import { SHOWCASE_PERSONAS, computeBirthChart } from "../src/ephemeris/astrology.js";
+import { SHOWCASE_PERSONAS, computeBirthChart, lonToTropicalSignParts } from "../src/ephemeris/astrology.js";
 import { computeSolarSystem, computeTimeState } from "../src/ephemeris/ephemeris.js";
 import { COMPASS_ASPECTS } from "../src/ephemeris/compass-engine.js";
 import { ASPECT_EXPLAINERS, buildTransparentTransitReading } from "../src/data/astrology-primer.js";
@@ -179,7 +182,7 @@ test("StateBus, HTML, CSS 10-theme tokens, and Desktop/Mobile/App integration co
   assert.equal(bus.getState().natalWheel.aspectCount, 9);
 
   // 2. HTML mounts stage, stylesheet, and Wheel view triggers across Desktop, Fullscreen & Mobile
-  assert.ok(INDEX_HTML.includes('href="./natal-wheel.css?v=20261222nw5"'), "index.html must link natal-wheel.css");
+  assert.ok(INDEX_HTML.includes('href="./natal-wheel.css?v=20261222nw6"'), "index.html must link natal-wheel.css");
   assert.ok(INDEX_HTML.includes('id="natal-wheel-stage"'), "index.html must mount #natal-wheel-stage");
   assert.ok(INDEX_HTML.includes('data-app-view="wheel"'), "index.html must include top Wheel view button");
   assert.ok(INDEX_HTML.includes('data-fs-view="wheel"'), "index.html must include fullscreen Wheel view button");
@@ -356,7 +359,7 @@ test("Layer 3 QA Tier 2 Regression Guards: 0° wraparound Jacobi spread, >= 19px
   const liveSky = makeLiveSkyState("2026-12-22", "12:00:00", 20.7984, -156.3319);
   const rowanBi = buildNatalWheelModel({ natalChart: rowanChart, skyState: liveSky, ringMode: "biwheel", aspectFilter: "major" });
   const biSvg = renderNatalWheelSvg(rowanBi);
-  const conjCenters = [...biSvg.matchAll(/<circle cx="([0-9.]+)" cy="([0-9.]+)" r="8\.4" class="nw-conj-badge-well"/g)]
+  const conjCenters = [...biSvg.matchAll(/<circle cx="([0-9.]+)" cy="([0-9.]+)" r="9\.8" class="nw-conj-badge-well"/g)]
     .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
   for (let i = 0; i < conjCenters.length; i += 1) {
     for (let j = i + 1; j < conjCenters.length; j += 1) {
@@ -455,4 +458,43 @@ test("Layer 4 Red-Team 2 Regression Guards: minor aspects in ASPECT_EXPLAINERS, 
   // 5. No flat r=690 halo blob in standalone SVG; engine.setWheelViewPaperOnly wired in app.js
   assert.equal(biSvg.includes("nw-standalone-paper-halo"), false, "Standalone wheel must sit directly on genuine WebGL cotton-rag paper without flat halo blob");
   assert.ok(APP_SRC.includes("setWheelViewPaperOnly"), "app.js must toggle engine.setWheelViewPaperOnly in Standalone Wheel View");
+});
+
+test("Compact Nestable Wheel-Only Symbol Key, Enlarged Icons, Visibility Toggle & Sky<->Wheel Placement Parity", () => {
+  // 1. Symbol Key contains all 12 canonical bodies, 4 zodiac elements, rings, aspects & nestable <details> groups
+  const keyHtml = renderNatalWheelSymbolKeyHtml({ isLightPaper: false, selectedBodyName: "Sun" });
+  assert.equal(WHEEL_SYMBOL_KEY_BODIES.length, 12);
+  assert.equal(WHEEL_SYMBOL_KEY_ELEMENTS.length, 4);
+  for (const b of WHEEL_SYMBOL_KEY_BODIES) {
+    assert.ok(keyHtml.includes(`data-nw-key-body="${b.name}"`), `Symbol key missing ${b.name}`);
+  }
+  for (const el of ["Fire", "Earth", "Air", "Water"]) {
+    assert.ok(keyHtml.includes(el), `Symbol key missing element ${el}`);
+  }
+  assert.ok(keyHtml.includes('class="nw-key-group" data-nw-key-group="bodies" open'), "Planets group should be nestable");
+  assert.ok(keyHtml.includes('class="nw-key-group" data-nw-key-group="elements"'), "Zodiac Colors group should be nestable");
+  assert.ok(keyHtml.includes('class="nw-key-group" data-nw-key-group="aspects"'), "Aspects group should be nestable");
+  assert.ok(WHEEL_CSS.includes("body:not(.is-wheel-view) .nw-symbol-key"), "Symbol key must strictly hide outside Wheel View");
+
+  // 2. Exact < 0.001° placement parity between Sky planets & Wheel live bodies across BOTH today and custom paused date
+  const rowanChart = computeBirthChart(SHOWCASE_PERSONAS.rowan);
+  for (const [dateStr, timeStr] of [["2026-12-22", "18:30:00"], ["2026-12-29", "04:15:00"]]) {
+    const sky = makeLiveSkyState(dateStr, timeStr, 20.7984, -156.3319);
+    const wheel = buildNatalWheelModel({ natalChart: rowanChart, skyState: sky, ringMode: "biwheel" });
+    for (const p of sky.planets) {
+      const wb = wheel.outerBodies.find((b) => b.name === p.name);
+      assert.ok(wb, `Wheel missing live ${p.name} for ${dateStr} ${timeStr}`);
+      const diff = Math.abs(((wb.eclLonDeg - p.eclLonDeg + 540) % 360) - 180);
+      assert.ok(diff < 0.001, `${p.name} Sky vs Wheel longitude drift ${diff.toFixed(5)}° exceeds 0.001°`);
+      assert.equal(wb.signName, lonToTropicalSignParts(p.eclLonDeg)?.sign?.name, `${p.name} sign mismatch between Sky and Wheel`);
+    }
+  }
+
+  // 3. Visibility toggle & paused-canvas guards in engine.js and app.js
+  const engineSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/render/engine.js"), "utf8");
+  const suppIdx = engineSrc.indexOf("function setPlanetsSuppressed");
+  assert.ok(suppIdx > 0 && engineSrc.slice(suppIdx, suppIdx + 600).includes("renderOnce(0)"), "setPlanetsSuppressed must call renderOnce(0)");
+  const clearIdx = engineSrc.indexOf("function clearSkyDemo()");
+  assert.ok(clearIdx > 0 && engineSrc.slice(clearIdx, clearIdx + 160).includes("renderOnce(0)"), "clearSkyDemo must call renderOnce(0)");
+  assert.ok(APP_SRC.includes("wasInWheel ? true :"), "Clicking Planets/Natal from Wheel View must return to Sky with layer visible");
 });

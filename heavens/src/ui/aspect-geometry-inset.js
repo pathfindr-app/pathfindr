@@ -1018,7 +1018,7 @@ export function svgAspectGeometryWheel({
     const gx = midPt.x;
     const gy = midPt.y;
     zodiacGlyphs.push(
-      `<g class="agi-glyph-upright" data-cx="${gx.toFixed(2)}" data-cy="${gy.toFixed(2)}">${renderMiniGlyph(MINI_ZODIAC_PATHS_24[sign.key], gx, gy, 10.6, glyphColor, glyphOpacity)}</g>`
+      `<g class="agi-glyph-upright" data-cx="${gx.toFixed(2)}" data-cy="${gy.toFixed(2)}">${renderMiniGlyph(MINI_ZODIAC_PATHS_24[sign.key], gx, gy, 12.8, glyphColor, glyphOpacity)}</g>`
     );
   }
 
@@ -1215,19 +1215,19 @@ export function svgAspectGeometryWheel({
       ${rxArcMarkup}
       <!-- Highlighted Natal Node -->
       <g class="agi-node agi-node--natal">
-        <circle class="agi-anim-natal-wave" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="6.0" fill="none" stroke="${PALETTE.goldBright}" stroke-width="0.85" stroke-opacity="0"/>
-        <circle class="agi-anim-natal-ring" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="7.4" fill="none" stroke="${PALETTE.gold}" stroke-width="0.65" stroke-opacity="0.52"/>
-        <circle class="agi-anim-natal-halo" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="9.5" fill="url(#${goldHaloId})"/>
-        <circle class="agi-anim-natal-shell" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="5.2" fill="${PALETTE.void}" stroke="${PALETTE.goldBright}" stroke-width="1.15"/>
-        <circle class="agi-anim-natal-core" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="2.75" fill="${PALETTE.goldBright}"/>
+        <circle class="agi-anim-natal-wave" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="6.8" fill="none" stroke="${PALETTE.goldBright}" stroke-width="0.9" stroke-opacity="0"/>
+        <circle class="agi-anim-natal-ring" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="8.2" fill="none" stroke="${PALETTE.gold}" stroke-width="0.7" stroke-opacity="0.56"/>
+        <circle class="agi-anim-natal-halo" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="10.5" fill="url(#${goldHaloId})"/>
+        <circle class="agi-anim-natal-shell" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="6.0" fill="${PALETTE.void}" stroke="${PALETTE.goldBright}" stroke-width="1.25"/>
+        <circle class="agi-anim-natal-core" cx="${fmt(nPt.x)}" cy="${fmt(nPt.y)}" r="3.2" fill="${PALETTE.goldBright}"/>
       </g>
       <!-- Highlighted Transiting Planet Node -->
       <g class="agi-node agi-node--transit">
-        <circle class="agi-anim-transit-wave" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="6.2" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.9" stroke-opacity="0"/>
-        <circle class="agi-anim-transit-ring" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="7.8" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.65" stroke-opacity="0.54"/>
-        <circle class="agi-anim-transit-halo" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="10.5" fill="url(#${cyanHaloId})"/>
-        <circle class="agi-anim-transit-shell" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="5.4" fill="${PALETTE.void}" stroke="${PALETTE.cyan}" stroke-width="1.2"/>
-        <circle class="agi-anim-transit-core" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="2.85" fill="${PALETTE.cyan}"/>
+        <circle class="agi-anim-transit-wave" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="7.0" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.95" stroke-opacity="0"/>
+        <circle class="agi-anim-transit-ring" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="8.6" fill="none" stroke="${PALETTE.cyan}" stroke-width="0.7" stroke-opacity="0.58"/>
+        <circle class="agi-anim-transit-halo" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="11.5" fill="url(#${cyanHaloId})"/>
+        <circle class="agi-anim-transit-shell" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="6.2" fill="${PALETTE.void}" stroke="${PALETTE.cyan}" stroke-width="1.25"/>
+        <circle class="agi-anim-transit-core" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="3.3" fill="${PALETTE.cyan}"/>
       </g>
       ${centerBadge}
     `;
@@ -1288,8 +1288,8 @@ export function svgAspectGeometryWheel({
 
     const bodyKey = resolveBodyKey(transitBody);
     const centerEmblem = effSingleRx
-      ? renderMiniGlyph(MINI_BODY_PATHS_24.Retrograde, CX, CY - 7.2, 13.5, PALETTE.cinnabar, 0.96)
-      : renderMiniGlyph(MINI_BODY_PATHS_24[bodyKey] || MINI_BODY_PATHS_24.Sun, CX, CY - 7.5, 13.5, PALETTE.cyan, 0.96);
+      ? renderMiniGlyph(MINI_BODY_PATHS_24.Retrograde, CX, CY - 7.4, 16.5, PALETTE.cinnabar, 0.96)
+      : renderMiniGlyph(MINI_BODY_PATHS_24[bodyKey] || MINI_BODY_PATHS_24.Sun, CX, CY - 7.8, 16.5, PALETTE.cyan, 0.96);
     const tAbbr = resolveSignAbbr(transitSign, tLon);
 
     const centerBadge = `
@@ -1317,11 +1317,11 @@ export function svgAspectGeometryWheel({
       <line class="agi-anim-leg-transit" x1="${CX}" y1="${CY}" x2="${fmt(pRim.x)}" y2="${fmt(pRim.y)}" stroke="${nodeAccent}" stroke-width="0.8" stroke-dasharray="2.2 2.0" stroke-opacity="0.72"/>
       <line class="agi-anim-transit-tick" x1="${fmt(pTick.x)}" y1="${fmt(pTick.y)}" x2="${fmt(pRim.x)}" y2="${fmt(pRim.y)}" stroke="${nodeAccent}" stroke-width="1.6"/>
       <g class="agi-node agi-node--single">
-        <circle class="agi-anim-transit-wave" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="6.4" fill="none" stroke="${nodeAccent}" stroke-width="0.95" stroke-opacity="0"/>
-        <circle class="agi-anim-transit-ring" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="8.0" fill="none" stroke="${nodeAccent}" stroke-width="0.7" stroke-opacity="0.54"/>
-        <circle class="agi-anim-transit-halo" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="10.8" fill="url(#${nodeHalo})"/>
-        <circle class="agi-anim-transit-shell" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="5.4" fill="${PALETTE.void}" stroke="${nodeAccent}" stroke-width="1.25"/>
-        <circle class="agi-anim-transit-core" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="2.8" fill="${nodeAccent}"/>
+        <circle class="agi-anim-transit-wave" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="7.2" fill="none" stroke="${nodeAccent}" stroke-width="0.95" stroke-opacity="0"/>
+        <circle class="agi-anim-transit-ring" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="8.8" fill="none" stroke="${nodeAccent}" stroke-width="0.72" stroke-opacity="0.58"/>
+        <circle class="agi-anim-transit-halo" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="11.6" fill="url(#${nodeHalo})"/>
+        <circle class="agi-anim-transit-shell" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="6.2" fill="${PALETTE.void}" stroke="${nodeAccent}" stroke-width="1.3"/>
+        <circle class="agi-anim-transit-core" cx="${fmt(tPt.x)}" cy="${fmt(tPt.y)}" r="3.3" fill="${nodeAccent}"/>
       </g>
       ${centerBadge}
     `;
@@ -1336,9 +1336,9 @@ export function svgAspectGeometryWheel({
     calloutMarkup = pills.map((b) => renderCalloutPill(b, CX, CY, anchorLon)).join("");
   } else {
     // Full Natal Chart Overview mode
-    const spreadPts = spreadWheelAngles(natalPts, 12.5);
-    const R_OVERVIEW_CHORD = 52;
-    const R_OVERVIEW_GLYPH = 63.5;
+    const spreadPts = spreadWheelAngles(natalPts, 14.2);
+    const R_OVERVIEW_CHORD = 50;
+    const R_OVERVIEW_GLYPH = 63.0;
 
     // Detect major natal aspects between planets
     const aspectCandidates = [];
@@ -1393,17 +1393,17 @@ export function svgAspectGeometryWheel({
         const paths = MINI_BODY_PATHS_24[pt.bodyKey];
 
         const badge = paths
-          ? renderMiniGlyph(paths, glyphPos.x, glyphPos.y, isLuminary ? 10.2 : 9.4, color, 0.94)
-          : `<circle cx="${fmt(glyphPos.x)}" cy="${fmt(glyphPos.y)}" r="2.2" fill="${color}"/>`;
+          ? renderMiniGlyph(paths, glyphPos.x, glyphPos.y, isLuminary ? 12.6 : 11.4, color, 0.96)
+          : `<circle cx="${fmt(glyphPos.x)}" cy="${fmt(glyphPos.y)}" r="2.6" fill="${color}"/>`;
 
         const rxMicroDot = pt.isRetrograde
-          ? `<circle cx="${fmt(glyphPos.x + 4.4)}" cy="${fmt(glyphPos.y + 3.8)}" r="1.25" fill="${PALETTE.cinnabar}"/>`
+          ? `<circle cx="${fmt(glyphPos.x + 5.2)}" cy="${fmt(glyphPos.y + 4.4)}" r="1.45" fill="${PALETTE.cinnabar}"/>`
           : "";
 
         return `
           <line x1="${fmt(tickIn.x)}" y1="${fmt(tickIn.y)}" x2="${fmt(tickOut.x)}" y2="${fmt(tickOut.y)}" stroke="${color}" stroke-width="0.95" stroke-opacity="0.82"/>
-          <circle cx="${fmt(chordAnchor.x)}" cy="${fmt(chordAnchor.y)}" r="1.45" fill="${color}" opacity="0.82"/>
-          <circle cx="${fmt(glyphPos.x)}" cy="${fmt(glyphPos.y)}" r="5.3" fill="${PALETTE.void}" fill-opacity="0.82" stroke="${color}" stroke-width="0.4" stroke-opacity="0.34"/>
+          <circle cx="${fmt(chordAnchor.x)}" cy="${fmt(chordAnchor.y)}" r="1.55" fill="${color}" opacity="0.82"/>
+          <circle cx="${fmt(glyphPos.x)}" cy="${fmt(glyphPos.y)}" r="6.6" fill="${PALETTE.void}" fill-opacity="0.84" stroke="${color}" stroke-width="0.48" stroke-opacity="0.38"/>
           ${badge}
           ${rxMicroDot}
         `;
