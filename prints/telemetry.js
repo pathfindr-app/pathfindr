@@ -518,6 +518,7 @@
     track('heavens_landed', {
       is_root: pageType === 'home',
       is_entry: pageIndex === 1,
+      direct_sky: !/[?&](?:intro|tarotIntro)=1(?:&|$)/.test(location.search || ''),
       standalone_pwa: Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator?.standalone)
     }, { funnelStep: 'heavens_landed' });
   }

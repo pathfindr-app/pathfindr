@@ -2751,6 +2751,9 @@ export function createMobileInstruments(deps = {}) {
           </div>
         </div>
         <div class="m-log-rule" aria-hidden="true"></div>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="share-card">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2197;</span><span>Share Card</span></span>
+        </button>
         <button type="button" class="m-log-item" role="menuitem" data-m-log-action="print">
           <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25C7;</span><span>Print Keepsake</span></span>
         </button>
@@ -2789,6 +2792,7 @@ export function createMobileInstruments(deps = {}) {
           openSourcesDrawer();
           deps.onOpenSources?.();
         }
+        else if (action === "share-card") deps.onShareCard?.();
         else if (action === "print") deps.onOpenPrintStudio?.();
         else if (action === "privacy") deps.onOpenPrivacy?.();
       });

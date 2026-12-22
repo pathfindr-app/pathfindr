@@ -5241,6 +5241,13 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     }
   }
 
+  @media (max-width: 1180px) {
+    #fs-control-bar #btn-fs-share-card,
+    #fs-control-bar .fs-sep:has(+ #btn-fs-share-card) {
+      display: none !important;
+    }
+  }
+
   /* Standalone Theme Selector in Top Bar (mirrors Mobile's Theme picker) */
   #desktop-theme-dropdown.desktop-theme-dropdown {
     position: relative;

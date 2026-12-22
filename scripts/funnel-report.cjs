@@ -26,7 +26,7 @@ const FUNNEL_ORDER = [
 
 const HEAVENS_FUNNEL_ORDER = [
   ['heavens_landed', 'Landed on / or /heavens/'],
-  ['heavens_entered_sky', 'Entered Sky (clicked See Your Sky)'],
+  ['heavens_entered_sky', 'Entered Live Sky (direct or CTA)'],
   ['heavens_birth_sky_opened', 'Opened Birth Sky'],
   ['heavens_theme_changed', 'Changed Theme'],
   ['heavens_shop_clicked', 'Clicked Shop from Atlas'],

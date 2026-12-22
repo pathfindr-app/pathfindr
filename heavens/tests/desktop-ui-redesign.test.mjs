@@ -164,7 +164,7 @@ test("Orbital View catalogs all 10 plates with Archival, Rose, Gilded, Ahsoka he
 
 test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or Pause Tour, and Desktop Keepsake Step 6", () => {
   // Desktop-only stylesheet linked in index.html & scopes layout rules to >= 1040px
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261220b11"));
+  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261222ds1"));
   assert.match(DESKTOP_CSS, /@media\s*\(min-width:\s*1040px\)/);
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
@@ -439,4 +439,37 @@ test("Desktop Front Page, Root Heavens Routing, V3 Storefront Wiring & Mobile Pa
   assert.match(engineSrc, /showOuter\s*=\s*skyState\.showOuterPlanets\s*!==\s*false/, "Engine must render Uranus, Neptune & Pluto by default unless explicitly hidden");
   assert.match(planetMeshesSrc, /showOuter\s*=\s*skyState\.showOuterPlanets\s*!==\s*false/, "Planet meshes must render outer planet glyphs by default");
   assert.match(labelSolverSrc, /skyState\?\.showOuterPlanets\s*!==\s*false/, "Label solver must place outer planet symbol+name labels by default");
+});
+
+test("Direct Live Sky Entry: root / bypasses locked Tarot intro gate while keeping Tarot & Share Card on demand", () => {
+  const telemetrySrc = fs.readFileSync(path.join(ROOT, "prints/telemetry.js"), "utf8");
+  const mobileInstrumentsSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/ui/mobile-instruments.js"), "utf8");
+  const swSrc = fs.readFileSync(path.join(HEAVENS_DIR, "sw.js"), "utf8");
+
+  // 1. Static HTML hides #tarot-intro-overlay from byte 0 (zero flash over live sky)
+  assert.match(INDEX_HTML, /<section id="tarot-intro-overlay"[^>]*\bhidden\b/, "#tarot-intro-overlay must start hidden in static HTML");
+
+  // 2. app.js defaults directly to live interactive sky & stage frame (intro gate opt-in via ?intro=1)
+  assert.match(APP_SRC, /const showIntroOverlayParam = params\.get\("intro"\) === "1" \|\| params\.get\("tarotIntro"\) === "1";/);
+  assert.match(APP_SRC, /let isTarotIntro = showIntroOverlayParam\s*&&\s*!cleanMode/);
+  assert.match(APP_SRC, /const isExplicitTarotCardView = viewParam === "tarot" \|\| params\.get\("card"\) === "1";/);
+  assert.match(APP_SRC, /engine\.setFullScreenFraming\(isFullScreenMode && appView !== "tarot"\);/);
+  assert.match(APP_SRC, /entry_source:\s*"direct_sky"/, "app.js must record direct_sky entry telemetry after first paint");
+
+  // 3. Share Card remains accessible on both desktop and mobile live views
+  assert.ok(INDEX_HTML.includes('id="btn-fs-share-card"'), "Desktop top bar must expose #btn-fs-share-card");
+  assert.ok(APP_SRC.includes('document.getElementById("btn-fs-share-card")'), "app.js must wire #btn-fs-share-card");
+  assert.match(DESKTOP_CSS, /#fs-control-bar #btn-fs-share-card/, "desktop-ui.css must gracefully hide #btn-fs-share-card at narrow widths");
+  assert.ok(mobileInstrumentsSrc.includes('data-m-log-action="share-card"'), "Mobile menu must expose Share Card action");
+  assert.ok(APP_SRC.includes("onShareCard:"), "app.js must wire onShareCard into createMobileInstruments");
+
+  // 4. First-party telemetry marks direct_sky landings and preserves root home page_type
+  assert.ok(telemetrySrc.includes("direct_sky:"), "prints/telemetry.js must tag heavens_landed with direct_sky");
+  assert.match(telemetrySrc, /if \(p === '\/'\) return 'home';/);
+
+  // 5. Cache busting aligned between index.html and sw.js
+  assert.ok(INDEX_HTML.includes("./src/app.js?v=20261222ds1"));
+  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261222ds1"));
+  assert.ok(swSrc.includes('"./src/app.js?v=20261222ds1"'));
+  assert.ok(swSrc.includes('"./desktop-ui.css?v=20261222ds1"'));
 });

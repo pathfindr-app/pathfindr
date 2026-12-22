@@ -702,8 +702,13 @@ async function main() {
   const initialPreset = params.has("preset")
     ? parsePresetParam(params.get("preset"))
     : (initialDuneShowing ? "DUNE_TAROT" : "ASA_SMITH_1850");
-  const initialView = params.get("view") === "macro3q" ? "macro3q" : "zenith";
-  const initialFrame = params.get("frame") === "stage" ? "stage" : "plate";
+  const viewParam = (params.get("view") || "").toLowerCase();
+  const showIntroOverlayParam = params.get("intro") === "1" || params.get("tarotIntro") === "1";
+  const isExplicitTarotCardView = viewParam === "tarot" || params.get("card") === "1";
+  const initialView = viewParam === "macro3q" ? "macro3q" : "zenith";
+  const initialFrame = params.has("frame")
+    ? (params.get("frame") === "stage" ? "stage" : "plate")
+    : ((isExplicitTarotCardView || showIntroOverlayParam) ? "plate" : "stage");
   const initialMode = ["local", "birth", "outlook"].includes((params.get("mode") || "").toLowerCase())
     ? params.get("mode").toLowerCase()
     : "local";
@@ -1104,22 +1109,20 @@ async function main() {
   // State
   // ---------------------------------------------------------------------------
   const soundEngine = createSoundEngine();
-  const skipIntroParam = params.get("skipIntro") === "1"
-    || params.get("view") === "sky"
-    || params.get("view") === "wheel"
-    || params.get("view") === "3d"
-    || params.get("view") === "relief3d"
-    || cleanMode
-    || isStudioRender
-    || isShopMode
-    || isBenchmarkMode
-    || Boolean(isolateParam);
-  let isTarotIntro = !skipIntroParam;
+  const skipIntroParam = !showIntroOverlayParam;
+  let isTarotIntro = showIntroOverlayParam
+    && !cleanMode
+    && !isStudioRender
+    && !isShopMode
+    && !isBenchmarkMode
+    && !isolateParam;
   let appView = isTarotIntro
     ? "tarot"
-    : (params.get("view") === "wheel"
-        ? "wheel"
-        : ((params.get("view") === "3d" || params.get("view") === "relief3d" || initialView === "macro3q") ? "relief3d" : "sky"));
+    : (isExplicitTarotCardView
+        ? "tarot"
+        : (viewParam === "wheel"
+            ? "wheel"
+            : ((viewParam === "3d" || viewParam === "relief3d" || initialView === "macro3q") ? "relief3d" : "sky")));
   let showWheelOverlay = params.get("wheelOverlay") === "1";
   let wheelRingMode = initialMode === "birth" ? "natal" : "biwheel";
   let natalWheelController = null;
@@ -1376,7 +1379,7 @@ async function main() {
     },
     observer: localProfile,
     activeMode: initialMode,
-    activeView: isTarotIntro ? "tarot" : "sky",
+    activeView: isTarotIntro ? "tarot" : appView,
   });
 
   let tarotSurface = "intro";
@@ -2856,7 +2859,7 @@ async function main() {
       } else {
         appView = "wheel";
         engine.setLayoutMode("stage");
-        engine.setFullScreenFraming(isFullScreenMode);
+        engine.setFullScreenFraming(isFullScreenMode && appView !== "tarot");
         selectView("zenith");
         syncAppViewButtons();
         syncFullScreenHud();
@@ -2878,7 +2881,7 @@ async function main() {
       } else {
         appView = "relief3d";
         engine.setLayoutMode("stage");
-        engine.setFullScreenFraming(isFullScreenMode);
+        engine.setFullScreenFraming(isFullScreenMode && appView !== "tarot");
         selectView("macro3q");
         syncAppViewButtons();
         syncFullScreenHud();
@@ -2898,7 +2901,7 @@ async function main() {
       } else {
         appView = "sky";
         engine.setLayoutMode("stage");
-        engine.setFullScreenFraming(isFullScreenMode);
+        engine.setFullScreenFraming(isFullScreenMode && appView !== "tarot");
         selectView("zenith");
         syncAppViewButtons();
         syncFullScreenHud();
@@ -14724,6 +14727,11 @@ async function main() {
   window.addEventListener("afterprint", cleanupPrintSnapshot);
   btnPrintPlate?.addEventListener("click", () => openCelestialStorefront());
   document.getElementById("btn-fs-print-shop")?.addEventListener("click", () => openCelestialStorefront());
+  document.getElementById("btn-fs-share-card")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    spawnTapRipple(e, { variant: "gold" });
+    shareTarotCard();
+  });
   document.getElementById("order-full-store-link")?.addEventListener("click", (e) => {
     e.preventDefault();
     openCelestialStorefront();
@@ -16795,8 +16803,14 @@ async function main() {
   setMode(activeMode, { immediate: true, bypassGate: true });
   applyTarotIntroChrome();
   if (!isTarotIntro) {
-    engine.setLayoutMode("stage");
-    syncFrameButtons("stage");
+    if (appView === "tarot") {
+      engine.setLayoutMode("plate");
+      syncFrameButtons("plate");
+      engine.setStageShiftY(0);
+    } else {
+      engine.setLayoutMode("stage");
+      syncFrameButtons("stage");
+    }
     if (appView === "relief3d") {
       engine.setCameraMode("macro3q", { immediate: true });
       currentView = "macro3q";
@@ -16804,6 +16818,9 @@ async function main() {
     // Default explorer into our clean Full-Screen Instrument UI on desktop & mobile!
     if (!cleanMode && !isBenchmarkMode && params.get("layout") !== "margins") {
       setFullScreenMode(true, { requestBrowserFs: false, silent: true });
+      if (appView === "tarot") {
+        engine.setFullScreenFraming(false);
+      }
     }
   } else {
     engine.setLayoutMode("plate");
@@ -16979,6 +16996,23 @@ async function main() {
 
   loadingVeil.classList.add("is-hidden");
   setTimeout(() => loadingVeil.remove(), 360);
+
+  if (!isTarotIntro && !cleanMode && !isBenchmarkMode && !isStudioRender) {
+    const reportDirectSky = () => {
+      trackHeavensEvent("heavens_entered_sky", {
+        target_view: appView,
+        sky_mode: activeMode,
+        preset: activePresetId,
+        entry_source: "direct_sky",
+        boot_ms: bootMs,
+      }, { funnelStep: "heavens_entered_sky" });
+    };
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(reportDirectSky, { timeout: 1500 });
+    } else {
+      setTimeout(reportDirectSky, 600);
+    }
+  }
 
   // Start gentle continuous looping playback by default (unless ?clean=1, ?benchmark=1, or ?play=0)
   // Playback stays locked & continuously looping unless user explicitly pauses or presses Space!
@@ -17655,7 +17689,7 @@ async function main() {
     document.documentElement.classList.toggle("is-fullscreen", isFullScreenMode);
     document.body.classList.toggle("is-fullscreen", isFullScreenMode);
     if (engine.setFullScreenFraming) {
-      engine.setFullScreenFraming(isFullScreenMode);
+      engine.setFullScreenFraming(isFullScreenMode && appView !== "tarot");
     }
     syncMarginBounds();
     syncAppViewButtons();
@@ -18194,7 +18228,7 @@ async function main() {
 
     document.body.classList.toggle("is-mobile-broadsheet", isMobileBroadsheet());
     engine.setMobileBroadsheet?.(isMobileBroadsheet());
-    engine.setFullScreenFraming(isFullScreenMode);
+    engine.setFullScreenFraming(isFullScreenMode && appView !== "tarot");
     if (!onSmallViewport) syncMarginBounds();
 
     // Single clean WebGL resize after CSS layout applies
@@ -20378,6 +20412,10 @@ async function main() {
       mobileInstruments?.closeAllPopovers?.();
       openCelestialStorefront();
     },
+    onShareCard: () => {
+      mobileInstruments?.closeAllPopovers?.();
+      shareTarotCard();
+    },
     onStepTextScale: (dir) => {
       if (dir > 0) textScaleController.stepUp();
       else textScaleController.stepDown();
@@ -21031,6 +21069,7 @@ async function main() {
   const hasDuneDeepLink = Boolean(activeDuneShowing) || params.has("theater") || params.has("dune");
   const explicitOnboardingParam = params.get("onboarding") === "1" || params.get("tour") === "1";
   const shouldAutoOnboard = !cleanMode && !isStudioRender && !isShopMode && !hasDuneDeepLink &&
+    (explicitOnboardingParam || isTarotIntro) &&
     shouldAutoLaunchOnboarding({ searchParams: params, isBenchmarkMode });
   if (shouldAutoOnboard) {
     const forceTourOnly = params.get("tour") === "1" && params.get("onboarding") !== "1";

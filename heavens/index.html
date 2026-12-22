@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="./themes-extra.css?v=20261222ac1" />
   <link rel="stylesheet" href="./onboarding-tour.css?v=20261221g2" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b11" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261220b11" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261222ds1" />
   <link rel="stylesheet" href="./mobile-ui.css?v=20261222nw7" />
   <link rel="stylesheet" href="./natal-wheel.css?v=20261222nw7" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
@@ -61,7 +61,7 @@
          LOCKED TAROT POSTER INTRO OVERLAY (Initial View & Shareable Card View)
          First tap/click dissolves borders smoothly into Open Sky Explorer!
          =================================================================== -->
-    <section id="tarot-intro-overlay" class="tarot-intro-overlay" data-tarot-surface="intro" data-tarot-version="heavens.tarot-card.v1" data-preset="ASA_SMITH_1850" data-sky-mode="local" data-fullscreen-return="false" data-archival-light="false" aria-label="Celestial Tarot Card Welcome">
+    <section id="tarot-intro-overlay" class="tarot-intro-overlay" hidden data-tarot-surface="intro" data-tarot-version="heavens.tarot-card.v1" data-preset="ASA_SMITH_1850" data-sky-mode="local" data-fullscreen-return="false" data-archival-light="false" aria-label="Celestial Tarot Card Welcome">
       <div id="mobile-tarot-bokeh-wrap" class="mobile-tarot-bokeh-wrap" aria-hidden="true" hidden>
         <canvas id="mobile-tarot-bokeh-bg" class="mobile-tarot-bokeh-bg" aria-hidden="true"></canvas>
       </div>
@@ -758,6 +758,8 @@
           </svg>
           <span>Shop</span>
         </button>
+        <span class="fs-sep" aria-hidden="true">|</span>
+        <button id="btn-fs-share-card" class="fs-ctrl-btn" type="button" title="Share Tarot Card link for this sky">Share</button>
         <span class="fs-sep" aria-hidden="true">|</span>
         <button id="btn-fs-account" class="fs-ctrl-btn top-account-btn" type="button" title="Account &amp; Sign In">
           <span class="account-status-dot" aria-hidden="true"></span>
@@ -2884,6 +2886,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261222nw7"></script>
+  <script type="module" src="./src/app.js?v=20261222ds1"></script>
 </body>
 </html>
