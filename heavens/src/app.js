@@ -3538,25 +3538,14 @@ async function main() {
       });
     },
     onOpenWheelView: () => {
-      if (appView === "wheel") {
-        setAppView("sky");
-      } else {
-        setAppView("wheel");
-      }
-      if (isMobileViewport() && activeMobileSheet) {
-        closeMobileSheet({ silent: true });
-      }
-    },
-    onToggleWheelOverlay: () => {
-      toggleSkyOverlayLayer("wheel");
-      soundEngine.play("tapSoft");
+      setAppView(appView === "wheel" ? "sky" : "wheel");
       if (isMobileViewport() && activeMobileSheet) {
         closeMobileSheet({ silent: true });
       }
     },
     getWheelState: () => ({
       isWheelView: appView === "wheel",
-      isOverlay: isWheelOverlayEffectivelyVisible(),
+      isOverlay: false,
       ringMode: wheelRingMode,
     }),
     onReadingContextActivated: (meta = null) => {
@@ -5581,13 +5570,9 @@ async function main() {
 
   function toggleSkyOverlayLayer(layerKey) {
     if (layerKey === "wheel") {
-      if (appView !== "sky") {
-        // Turning Overlay ON from Wheel, 3D Relief, or Tarot immediately switches to Sky View so the overlay is visibly active
-        showWheelOverlay = true;
-        setAppView("sky");
-      } else {
-        showWheelOverlay = !showWheelOverlay;
-      }
+      // Dedicated standalone Wheel View (cancels out the underlying sky map cleanly; tap again to return to Sky)
+      showWheelOverlay = false;
+      setAppView(appView === "wheel" ? "sky" : "wheel");
       refreshMarkerLayerOverlay();
       syncNatalWheel?.({ force: true });
       recordMobileUndoSnapshot();
@@ -20480,7 +20465,8 @@ async function main() {
   // Tied 1:1 to StateBus, Ephemeris, Astrology, Brass Compass & 10-Theme Engine
   // ---------------------------------------------------------------------------
   function isWheelOverlayEffectivelyVisible() {
-    return Boolean(showWheelOverlay) && appView === "sky" && !isTarotIntro;
+    // Dedicated standalone Wheel View only — never overlays on top of the sky map!
+    return false;
   }
 
   function resolveTrueLiveSkyStateForWheel() {

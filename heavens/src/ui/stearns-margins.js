@@ -5219,7 +5219,7 @@ export function createStearnsMargins({
         <div class="natal-foundation-note">Gold markers on the sky disc mark where the planets stood when you were born &middot; <span class="natal-foundation-cyan">&#x25CE; Cyan = Tonight&#x2019;s Live Sky</span></div>
       `;
 
-      // Engraved Natal Wheel Launcher directly inside the Chart panel (1-click Wheel View or Sky Overlay!)
+      // Engraved Natal Wheel Launcher directly inside the Chart panel (1-click dedicated Wheel View!)
       let wheelLauncher = natalPlateEl.querySelector("#st-natal-wheel-launcher");
       if (!wheelLauncher) {
         wheelLauncher = document.createElement("div");
@@ -5229,7 +5229,6 @@ export function createStearnsMargins({
       }
       const wState = typeof getWheelState === "function" ? getWheelState() : null;
       const isWheelViewActive = Boolean(wState?.isWheelView);
-      const isWheelOverlayActive = Boolean(wState?.isOverlay);
       const wheelSub = currentNatalChart?.timeUnknown
         ? "0\u00b0 Aries Anchor \u00b7 Aspects"
         : "Radix \u00b7 Bi-Wheel \u00b7 12 Houses";
@@ -5242,18 +5241,12 @@ export function createStearnsMargins({
           </div>
         </div>
         <div class="natal-wheel-launcher-actions">
-          <button type="button" class="natal-wheel-launch-btn${isWheelViewActive ? " is-active" : ""}" data-natal-wheel-action="view" aria-pressed="${isWheelViewActive ? "true" : "false"}" title="Open full engraved Natal Wheel view">${isWheelViewActive ? "In Wheel" : "Wheel"}</button>
-          <span class="natal-wheel-launcher-dot" aria-hidden="true">&middot;</span>
-          <button type="button" class="natal-wheel-launch-btn${isWheelOverlayActive ? " is-active" : ""}" data-natal-wheel-action="overlay" aria-pressed="${isWheelOverlayActive ? "true" : "false"}" title="Overlay engraved Natal Wheel directly on the live sky">${isWheelOverlayActive ? "Overlay On" : "Overlay"}</button>
+          <button type="button" class="natal-wheel-launch-btn${isWheelViewActive ? " is-active" : ""}" data-natal-wheel-action="view" aria-pressed="${isWheelViewActive ? "true" : "false"}" title="${isWheelViewActive ? "Return to Sky view" : "Open dedicated engraved Natal Wheel view"}">${isWheelViewActive ? "Close Wheel" : "Open Wheel"}</button>
         </div>
       `;
       wheelLauncher.querySelector('[data-natal-wheel-action="view"]')?.addEventListener("click", (e) => {
         e.stopPropagation();
         onOpenWheelView?.();
-      });
-      wheelLauncher.querySelector('[data-natal-wheel-action="overlay"]')?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        onToggleWheelOverlay?.();
       });
     }
 

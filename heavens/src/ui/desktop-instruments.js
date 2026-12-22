@@ -1578,12 +1578,11 @@ export function createDesktopInstruments(deps = {}) {
     }
     stage.appendChild(veilRow.row);
 
-    // 2. Planetary Layers Row (`Planets · Natal · Wheel · Rx`) — Arcs cleanly removed
+    // 2. Planetary Layers Row (`Planets · Natal · Rx`) — Natal Wheel lives cleanly in dedicated Plate Views (`Wheel`)
     const layersRow = buildStackedRow("Layers");
     const desktopPanelLayers = [
       { key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets (including Uranus, Neptune & Pluto)" },
       { key: "birth", glyph: "\u25C6", label: "Natal", title: "Toggle Natal Birth Planets (gold medallions)" },
-      { key: "wheel", glyph: "\u235F", label: "Overlay", title: "Overlay engraved Natal Wheel directly onto the sky map" },
       { key: "rx", glyph: "\u211E", label: "Rx", title: "Highlight retrograde planets & orbital loop" },
     ];
     for (const layer of desktopPanelLayers) {
@@ -3573,12 +3572,6 @@ export function createDesktopInstruments(deps = {}) {
         label: "Natal",
         title: "Toggle Natal Birth Planets (warm amber-gold medallions)",
         svg: `<svg class="dvt-glyph-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.82" /><path d="M8 3.2 L12.2 8 L8 12.8 L3.8 8 Z" fill="currentColor" /></svg>`,
-      },
-      {
-        key: "wheel",
-        label: "Overlay",
-        title: "Overlay engraved Natal & Transit Wheel over the live sky map",
-        svg: svgUiGlyph("wheel", { size: 14, className: "dvt-glyph-svg" }),
       },
       {
         key: "rx",

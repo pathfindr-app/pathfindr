@@ -1569,8 +1569,6 @@ export function createNatalWheelController({
     if (!stageEl || !topBarEl) return;
     const rm = ui.ringMode;
     const af = ui.aspectFilter;
-    const modeSwitchLabel = ui.overlayMode ? "Wheel View" : "Overlay on Sky";
-    const closeLabel = ui.overlayMode ? "Hide Wheel" : "Return to Sky";
 
     stageEl.querySelectorAll("[data-nw-ring-mode]").forEach((btn) => {
       const active = btn.dataset.nwRingMode === rm;
@@ -1582,13 +1580,6 @@ export function createNatalWheelController({
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
-    const toggleBtn = topBarEl.querySelector('[data-nw-action="toggle-display"]');
-    if (toggleBtn) toggleBtn.textContent = modeSwitchLabel;
-    const closeBtn = topBarEl.querySelector('[data-nw-action="close"]');
-    if (closeBtn) {
-      closeBtn.title = closeLabel;
-      closeBtn.setAttribute("aria-label", closeLabel);
-    }
   }
 
   function renderControlsBar() {
@@ -1601,8 +1592,6 @@ export function createNatalWheelController({
     topBarEl.dataset.nwMounted = "1";
     const rm = ui.ringMode;
     const af = ui.aspectFilter;
-    const modeSwitchLabel = ui.overlayMode ? "Wheel View" : "Overlay on Sky";
-    const closeLabel = ui.overlayMode ? "Hide Wheel" : "Return to Sky";
 
     const filterHtml = `
       <div class="nw-ctrl-group nw-ctrl-group--aspects" role="group" aria-label="Aspect chord filter">
@@ -1627,10 +1616,8 @@ export function createNatalWheelController({
       <span class="nw-ctrl-sep nw-ctrl-sep--desktop-only" aria-hidden="true">|</span>
       <span class="nw-desktop-aspects-slot">${filterHtml}</span>
       <span class="nw-ctrl-sep" aria-hidden="true">|</span>
-      <div class="nw-ctrl-group" role="group" aria-label="Wheel display">
-        <button type="button" class="nw-ctrl-btn nw-ctrl-btn--accent" data-nw-action="toggle-display">${esc(modeSwitchLabel)}</button>
-        <span class="nw-ctrl-dot" aria-hidden="true">&middot;</span>
-        <button type="button" class="nw-ctrl-btn nw-ctrl-btn--close" data-nw-action="close" title="${esc(closeLabel)}" aria-label="${esc(closeLabel)}">&times;</button>
+      <div class="nw-ctrl-group" role="group" aria-label="Wheel view">
+        <button type="button" class="nw-ctrl-btn nw-ctrl-btn--close" data-nw-action="close" title="Return to Sky" aria-label="Return to Sky">&times;</button>
       </div>
     `;
 
@@ -1919,16 +1906,16 @@ export function createNatalWheelController({
     }
   }
 
-  function setVisibility({ visible, overlayMode = false, ringMode = null } = {}) {
+  function setVisibility({ visible, ringMode = null } = {}) {
     ui.visible = Boolean(visible);
-    ui.overlayMode = Boolean(overlayMode);
+    ui.overlayMode = false;
     if (ringMode) ui.ringMode = normRingMode(ringMode);
 
     if (stageEl) {
       stageEl.hidden = !ui.visible;
       stageEl.classList.toggle("is-visible", ui.visible);
-      stageEl.classList.toggle("is-overlay", ui.visible && ui.overlayMode);
-      stageEl.classList.toggle("is-standalone", ui.visible && !ui.overlayMode);
+      stageEl.classList.remove("is-overlay");
+      stageEl.classList.toggle("is-standalone", ui.visible);
       stageEl.setAttribute("aria-hidden", ui.visible ? "false" : "true");
     }
 

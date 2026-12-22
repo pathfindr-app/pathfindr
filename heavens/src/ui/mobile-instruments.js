@@ -100,7 +100,6 @@ const ORBITAL_VEIL_ITEMS = Object.freeze([
 const ORBITAL_LAYER_ITEMS = Object.freeze([
   Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets on the sky" }),
   Object.freeze({ key: "birth", glyph: "\u2609", label: "Natal", title: "Show or hide Gold natal birth icons on the sky" }),
-  Object.freeze({ key: "wheel", glyph: "\u235F", label: "Overlay", title: "Overlay engraved Natal Wheel directly onto the sky map" }),
 ]);
 
 const ORBITAL_VIEW_ITEMS = Object.freeze([
@@ -1074,7 +1073,7 @@ export function createMobileInstruments(deps = {}) {
           ? uiState.showLivePlanets
           : k === "birth"
             ? uiState.showNatalGold
-            : (k === "wheel" ? Boolean(uiState.showWheelOverlay) : uiState.showAspects);
+            : (k === "wheel" ? uiState.appView === "wheel" : uiState.showAspects);
         btn.classList.toggle("is-active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -1796,7 +1795,7 @@ export function createMobileInstruments(deps = {}) {
     const stageLayers = [
       { key: "tonight", label: "Planets", title: "Toggle Current Planets Overhead (cyan collar rings)" },
       { key: "birth", label: "Natal", title: "Toggle Natal Birth Planets (warm gold medallions)" },
-      { key: "wheel", label: "Overlay", title: "Overlay engraved Natal Wheel directly onto the sky map" },
+      { key: "wheel", label: "Wheel", title: "Switch to dedicated engraved Natal Wheel view" },
     ];
     for (const layer of stageLayers) {
       const btn = document.createElement("button");
@@ -1807,7 +1806,7 @@ export function createMobileInstruments(deps = {}) {
         ? uiState.showLivePlanets
         : layer.key === "birth"
           ? uiState.showNatalGold
-          : (layer.key === "wheel" ? Boolean(uiState.showWheelOverlay) : uiState.showAspects);
+          : (layer.key === "wheel" ? uiState.appView === "wheel" : uiState.showAspects);
       btn.classList.toggle("is-active", isOn);
       btn.setAttribute("aria-pressed", isOn ? "true" : "false");
       btn.title = layer.title;
@@ -1818,10 +1817,10 @@ export function createMobileInstruments(deps = {}) {
           ? !uiState.showLivePlanets
           : layer.key === "birth"
             ? !uiState.showNatalGold
-            : (layer.key === "wheel" ? !uiState.showWheelOverlay : !uiState.showAspects);
+            : (layer.key === "wheel" ? uiState.appView !== "wheel" : !uiState.showAspects);
         if (layer.key === "tonight") uiState.showLivePlanets = nextOn;
         else if (layer.key === "birth") uiState.showNatalGold = nextOn;
-        else if (layer.key === "wheel") uiState.showWheelOverlay = nextOn;
+        else if (layer.key === "wheel") uiState.appView = nextOn ? "wheel" : "sky";
         else uiState.showAspects = nextOn;
         syncViewState();
         deps.onToggleLayer?.(layer.key, nextOn);

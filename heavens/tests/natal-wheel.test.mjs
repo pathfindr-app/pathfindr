@@ -179,7 +179,7 @@ test("StateBus, HTML, CSS 10-theme tokens, and Desktop/Mobile/App integration co
   assert.equal(bus.getState().natalWheel.aspectCount, 9);
 
   // 2. HTML mounts stage, stylesheet, and Wheel view triggers across Desktop, Fullscreen & Mobile
-  assert.ok(INDEX_HTML.includes('href="./natal-wheel.css?v=20261222nw4"'), "index.html must link natal-wheel.css");
+  assert.ok(INDEX_HTML.includes('href="./natal-wheel.css?v=20261222nw5"'), "index.html must link natal-wheel.css");
   assert.ok(INDEX_HTML.includes('id="natal-wheel-stage"'), "index.html must mount #natal-wheel-stage");
   assert.ok(INDEX_HTML.includes('data-app-view="wheel"'), "index.html must include top Wheel view button");
   assert.ok(INDEX_HTML.includes('data-fs-view="wheel"'), "index.html must include fullscreen Wheel view button");
@@ -201,12 +201,12 @@ test("StateBus, HTML, CSS 10-theme tokens, and Desktop/Mobile/App integration co
     assert.ok(WHEEL_CSS.includes(sel), `natal-wheel.css must theme ${sel}`);
   }
 
-  // 4. Desktop, Mobile, Stearns Chart panel & App wiring
-  assert.ok(DESKTOP_SRC.includes('key: "wheel"'), "desktop-instruments.js must include Wheel overlay layer");
+  // 4. Desktop, Mobile, Stearns Chart panel & App wiring (dedicated standalone Wheel View — zero sky overlay clutter!)
   assert.ok(DESKTOP_SRC.includes('id: "wheel"'), "desktop-instruments.js must include Wheel plate view");
-  assert.ok(MOBILE_SRC.includes('key: "wheel"'), "mobile-instruments.js must include Wheel overlay layer");
+  assert.ok(MOBILE_SRC.includes('key: "wheel"'), "mobile-instruments.js must include front-and-center Wheel stage toggle");
   assert.ok(MOBILE_SRC.includes('id: "wheel"'), "mobile-instruments.js must include Wheel plate view");
   assert.ok(STEARNS_SRC.includes("st-natal-wheel-launcher"), "stearns-margins.js must render Natal Wheel launcher inside Chart panel");
+  assert.equal(WHEEL_JS.includes("Overlay on Sky"), false, "natal-wheel-view.js must not show Overlay on Sky toggle in dedicated Wheel View");
   assert.ok(APP_SRC.includes("createNatalWheelController"), "app.js must instantiate createNatalWheelController");
   assert.ok(APP_SRC.includes("#natal-wheel-stage"), "app.js OUTSIDE_TAP_IGNORE_SELECTOR must include #natal-wheel-stage");
 
@@ -327,9 +327,9 @@ test("Layer 2 Red-Team Regression Guards: 12-body super-stellium, DSC/IC conjunc
   });
   assert.ok(rowanBiAll.aspects.length > 64, `Bi-Wheel all-aspects (${rowanBiAll.aspects.length}) must not silently truncate at 64`);
 
-  // 6. Integration guards: true live sky in BIRTH mode, overlay gated to sky view, live placement honesty, SkySight sync
+  // 6. Integration guards: true live sky in BIRTH mode, standalone-only wheel view (cancels out sky map), live placement honesty
   assert.ok(APP_SRC.includes("resolveTrueLiveSkyStateForWheel"), "app.js must supply true live sky state even in BIRTH mode");
-  assert.ok(APP_SRC.includes('Boolean(showWheelOverlay) && appView === "sky"'), "app.js must restrict wheel overlay strictly to sky view");
+  assert.ok(APP_SRC.includes('setAppView(appView === "wheel" ? "sky" : "wheel")'), "app.js must toggle dedicated standalone Wheel View cleanly");
   assert.ok(APP_SRC.includes('appView !== "sky" && appView !== "wheel"'), "onGlobalAspectClick must preserve Wheel View");
   assert.ok(STEARNS_SRC.includes("isLiveCtx"), "stearns-margins.js must render honest live placement readings for live nodes/angles");
 });
