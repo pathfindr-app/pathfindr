@@ -45,7 +45,7 @@ import {
   clampTextScale,
 } from "./text-scale.js";
 
-import { svgSkyVeilGlyph } from "./esoteric-glyphs.js";
+import { svgSkyVeilGlyph, svgUiGlyph } from "./esoteric-glyphs.js";
 
 export {
   SAVED_MOMENTS_KEY,
@@ -100,9 +100,11 @@ const ORBITAL_VEIL_ITEMS = Object.freeze([
 const ORBITAL_LAYER_ITEMS = Object.freeze([
   Object.freeze({ key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets on the sky" }),
   Object.freeze({ key: "birth", glyph: "\u2609", label: "Natal", title: "Show or hide Gold natal birth icons on the sky" }),
+  Object.freeze({ key: "wheel", glyph: "\u235F", label: "Overlay", title: "Overlay engraved Natal Wheel directly onto the sky map" }),
 ]);
 
 const ORBITAL_VIEW_ITEMS = Object.freeze([
+  Object.freeze({ id: "wheel", label: "Wheel", title: "Open engraved Natal & Transit Wheel view" }),
   Object.freeze({ id: "relief3d", label: "3D Foil", title: "Toggle 3D celestial relief plate" }),
   Object.freeze({ id: "tarot", label: "Tarot", title: "View framed Tarot poster card" }),
 ]);
@@ -983,6 +985,9 @@ export function createMobileInstruments(deps = {}) {
     if (typeof next.showAspects === "boolean") {
       uiState.showAspects = next.showAspects;
     }
+    if (typeof next.showWheelOverlay === "boolean") {
+      uiState.showWheelOverlay = next.showWheelOverlay;
+    }
     if (typeof next.appView === "string" && next.appView) {
       uiState.appView = next.appView;
     }
@@ -1038,7 +1043,9 @@ export function createMobileInstruments(deps = {}) {
         const k = btn.dataset.mOrbLayer;
         const on = k === "tonight"
           ? uiState.showLivePlanets
-          : (k === "birth" ? uiState.showNatalGold : uiState.showAspects);
+          : k === "birth"
+            ? uiState.showNatalGold
+            : (k === "wheel" ? Boolean(uiState.showWheelOverlay) : uiState.showAspects);
         btn.classList.toggle("is-active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -1065,7 +1072,9 @@ export function createMobileInstruments(deps = {}) {
         const k = btn.dataset.mStageLayer;
         const on = k === "tonight"
           ? uiState.showLivePlanets
-          : (k === "birth" ? uiState.showNatalGold : uiState.showAspects);
+          : k === "birth"
+            ? uiState.showNatalGold
+            : (k === "wheel" ? Boolean(uiState.showWheelOverlay) : uiState.showAspects);
         btn.classList.toggle("is-active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -1279,9 +1288,12 @@ export function createMobileInstruments(deps = {}) {
         b.addEventListener("click", () => {
           const nextOn = item.key === "tonight"
             ? !uiState.showLivePlanets
-            : (item.key === "birth" ? !uiState.showNatalGold : !uiState.showAspects);
+            : item.key === "birth"
+              ? !uiState.showNatalGold
+              : (item.key === "wheel" ? !uiState.showWheelOverlay : !uiState.showAspects);
           if (item.key === "tonight") uiState.showLivePlanets = nextOn;
           else if (item.key === "birth") uiState.showNatalGold = nextOn;
+          else if (item.key === "wheel") uiState.showWheelOverlay = nextOn;
           else uiState.showAspects = nextOn;
           syncViewState();
           deps.onToggleLayer?.(item.key, nextOn);
@@ -1730,6 +1742,9 @@ export function createMobileInstruments(deps = {}) {
       // Warm amber-gold engraved medallion/diamond matching natal placements on the sky map
       return `<svg class="m-stage-key-svg m-stage-key-svg--natal" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.82" /><path d="M8 3.2 L12.2 8 L8 12.8 L3.8 8 Z" fill="currentColor" /></svg>`;
     }
+    if (key === "wheel") {
+      return svgUiGlyph("wheel", { size: 13, className: "m-stage-key-svg m-stage-key-svg--wheel" });
+    }
     // Aspect arcs sightline key
     return `<svg class="m-stage-key-svg m-stage-key-svg--arcs" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 11.5 Q8 3.2 13.5 11.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.2 1.8" stroke-linecap="round" /><circle cx="2.5" cy="11.5" r="1.4" fill="currentColor" /><circle cx="13.5" cy="11.5" r="1.4" fill="currentColor" /></svg>`;
   }
@@ -1781,6 +1796,7 @@ export function createMobileInstruments(deps = {}) {
     const stageLayers = [
       { key: "tonight", label: "Planets", title: "Toggle Current Planets Overhead (cyan collar rings)" },
       { key: "birth", label: "Natal", title: "Toggle Natal Birth Planets (warm gold medallions)" },
+      { key: "wheel", label: "Overlay", title: "Overlay engraved Natal Wheel directly onto the sky map" },
     ];
     for (const layer of stageLayers) {
       const btn = document.createElement("button");
@@ -1789,7 +1805,9 @@ export function createMobileInstruments(deps = {}) {
       btn.dataset.mStageLayer = layer.key;
       const isOn = layer.key === "tonight"
         ? uiState.showLivePlanets
-        : (layer.key === "birth" ? uiState.showNatalGold : uiState.showAspects);
+        : layer.key === "birth"
+          ? uiState.showNatalGold
+          : (layer.key === "wheel" ? Boolean(uiState.showWheelOverlay) : uiState.showAspects);
       btn.classList.toggle("is-active", isOn);
       btn.setAttribute("aria-pressed", isOn ? "true" : "false");
       btn.title = layer.title;
@@ -1798,9 +1816,12 @@ export function createMobileInstruments(deps = {}) {
         e.stopPropagation();
         const nextOn = layer.key === "tonight"
           ? !uiState.showLivePlanets
-          : (layer.key === "birth" ? !uiState.showNatalGold : !uiState.showAspects);
+          : layer.key === "birth"
+            ? !uiState.showNatalGold
+            : (layer.key === "wheel" ? !uiState.showWheelOverlay : !uiState.showAspects);
         if (layer.key === "tonight") uiState.showLivePlanets = nextOn;
         else if (layer.key === "birth") uiState.showNatalGold = nextOn;
+        else if (layer.key === "wheel") uiState.showWheelOverlay = nextOn;
         else uiState.showAspects = nextOn;
         syncViewState();
         deps.onToggleLayer?.(layer.key, nextOn);

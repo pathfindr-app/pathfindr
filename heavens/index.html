@@ -42,7 +42,8 @@
   <link rel="stylesheet" href="./onboarding-tour.css?v=20261221g2" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b11" />
   <link rel="stylesheet" href="./desktop-ui.css?v=20261220b11" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261220b11" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261222nw4" />
+  <link rel="stylesheet" href="./natal-wheel.css?v=20261222nw4" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -445,6 +446,9 @@
       <canvas id="heavens-canvas" class="heavens-canvas"></canvas>
     </div>
 
+    <!-- Engraved Esoteric Natal Wheel & Bi-Wheel Stage (1:1 locked to circular sky aperture) -->
+    <section id="natal-wheel-stage" class="natal-wheel-stage" hidden aria-hidden="true" aria-label="Engraved Celestial Natal Wheel"></section>
+
     <!-- Drawer Trigger (visible only on narrow desktop / oblique relief where side gutters are narrow) -->
     <button id="btn-menu" class="corner-trigger corner-trigger--left" type="button" aria-expanded="false" aria-controls="stearns-left" title="Open celestial folio (M)">
       <svg class="trigger-glyph" viewBox="0 0 18 12" width="15" height="10" aria-hidden="true">
@@ -554,6 +558,10 @@
         <button class="top-view-btn is-active" type="button" data-app-view="sky" aria-pressed="true" title="Open Sky Explorer">
           <span class="ui-glyph-host" data-ui-glyph="sky" data-ui-glyph-size="13" aria-hidden="true"></span>
           <span>Sky</span>
+        </button>
+        <button class="top-view-btn" type="button" data-app-view="wheel" aria-pressed="false" title="Engraved Natal &amp; Transit Wheel">
+          <span class="ui-glyph-host" data-ui-glyph="wheel" data-ui-glyph-size="13" aria-hidden="true"></span>
+          <span>Wheel</span>
         </button>
         <button class="top-view-btn" type="button" data-app-view="relief3d" aria-pressed="false" title="3D Gold-Foil Relief">
           <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="13" aria-hidden="true"></span>
@@ -674,6 +682,8 @@
           <button class="fs-ctrl-btn" type="button" data-fs-view="tarot">Tarot</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn is-active" type="button" data-fs-view="sky">Sky</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-view="wheel" title="Engraved Natal &amp; Transit Wheel View">Wheel</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn" type="button" data-fs-view="relief3d">3D</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
@@ -1337,6 +1347,11 @@
               <span class="ui-glyph-host" data-ui-glyph="sky" data-ui-glyph-size="20" aria-hidden="true"></span>
               <span class="mobile-view-name">Open Sky</span>
               <span class="mobile-view-sub">Full Circle</span>
+            </button>
+            <button class="mobile-view-tile" type="button" data-mobile-view="wheel">
+              <span class="ui-glyph-host" data-ui-glyph="wheel" data-ui-glyph-size="20" aria-hidden="true"></span>
+              <span class="mobile-view-name">Natal Wheel</span>
+              <span class="mobile-view-sub">Radix &amp; Transits</span>
             </button>
             <button class="mobile-view-tile" type="button" data-mobile-view="relief3d">
               <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="20" aria-hidden="true"></span>
@@ -2854,6 +2869,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261221g3"></script>
+  <script type="module" src="./src/app.js?v=20261222nw4"></script>
 </body>
 </html>

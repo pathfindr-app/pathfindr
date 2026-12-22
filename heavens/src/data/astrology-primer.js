@@ -158,6 +158,61 @@ export const ASPECT_EXPLAINERS = Object.freeze({
       "Astrologers read an opposition as heightened contrast and perspective. Seeing two competing needs clearly at once invites steady balance rather than swinging to either extreme.",
     tone: "tension",
   }),
+  "Semi-Sextile": Object.freeze({
+    name: "Semi-Sextile",
+    angleDeg: 30,
+    fractionOfCircle: "1/12 of the 360-degree circle",
+    plainTag: "Subtle Friction",
+    geometryNote:
+      "Two bodies stand 30 degrees apart in neighboring signs that share neither element nor modality, creating a quiet side-by-side contrast.",
+    howAstrologersReadIt:
+      "Astrologers read a semi-sextile as a subtle adjustment between adjacent styles. Small everyday shifts help bridge two different modes of action.",
+    tone: "subtle",
+  }),
+  "Semi-Square": Object.freeze({
+    name: "Semi-Square",
+    angleDeg: 45,
+    fractionOfCircle: "1/8 of the 360-degree circle",
+    plainTag: "Quiet Friction",
+    geometryNote:
+      "Two bodies meet at a 45-degree eighth-circle angle (half of a square), producing a crisp, focused nudge toward course correction.",
+    howAstrologersReadIt:
+      "Astrologers read a semi-square as mild, nagging friction that surfaces small bottlenecks before they grow into larger obstacles.",
+    tone: "tension",
+  }),
+  Quintile: Object.freeze({
+    name: "Quintile",
+    angleDeg: 72,
+    fractionOfCircle: "1/5 of the 360-degree circle",
+    plainTag: "Creative Craft",
+    geometryNote:
+      "Two bodies stand 72 degrees apart, dividing the zodiac into fivefold golden symmetry associated with deliberate pattern-making.",
+    howAstrologersReadIt:
+      "Astrologers read a quintile as inventive skill and conscious craft—an invitation to combine two planetary themes in an original way.",
+    tone: "flow",
+  }),
+  Sesquiquadrate: Object.freeze({
+    name: "Sesquiquadrate",
+    angleDeg: 135,
+    fractionOfCircle: "3/8 of the 360-degree circle",
+    plainTag: "Persistent Edge",
+    geometryNote:
+      "Two bodies stand 135 degrees apart (a square plus a half-square), creating an off-axis tension that asks for practical refinement.",
+    howAstrologersReadIt:
+      "Astrologers read a sesquiquadrate as persistent agitation that rewards concrete adjustments and clearing out half-finished compromises.",
+    tone: "tension",
+  }),
+  Quincunx: Object.freeze({
+    name: "Quincunx",
+    angleDeg: 150,
+    fractionOfCircle: "5/12 of the 360-degree circle",
+    plainTag: "Realignment",
+    geometryNote:
+      "Two bodies stand 150 degrees apart (an inconjunct) in signs sharing neither element, modality, nor polarity.",
+    howAstrologersReadIt:
+      "Astrologers read a quincunx as an asymmetric puzzle calling for flexible recalibration rather than forcing two unrelated priorities to match.",
+    tone: "tension",
+  }),
   Retrograde: Object.freeze({
     name: "Retrograde",
     angleDeg: null,
@@ -857,10 +912,13 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
     };
   }
 
-  const birthEpoch =
-    hit.isTransit === false ||
-    /^Natal\s+.*\u211E/i.test(hit.title || "") ||
-    isBirthEpochSky(skyState, natalChart);
+  const birthEpoch = hit.isTransit === true
+    ? false
+    : (
+        hit.isTransit === false ||
+        /^Natal\s+.*\u211E/i.test(hit.title || "") ||
+        isBirthEpochSky(skyState, natalChart)
+      );
 
   // ---------------------------------------------------------------------------
   // CASE A: Active Retrograde Pass (`kind === "natal_retrograde"`)
@@ -1007,9 +1065,21 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
   const targetPlainName = targetBody?.title || String(rawTarget).replace(/^Natal\s+/i, "") || "Point";
   const targetDisplayName = birthEpoch ? targetPlainName : `Your ${targetPlainName}`;
 
-  const aspectName = getAspectMeaning(hit.aspectName || hit.name)?.name || hit.aspectName || "Conjunction";
-  const aspectExplainer = ASPECT_EXPLAINERS[aspectName] || ASPECT_EXPLAINERS.Conjunction;
-  const angleDeg = aspectExplainer.angleDeg;
+  const rawAspectName = String(hit.aspectName || hit.name || "").trim();
+  const aspectName = ASPECT_EXPLAINERS[rawAspectName]?.name
+    || getAspectMeaning(rawAspectName)?.name
+    || rawAspectName
+    || "Conjunction";
+  const aspectExplainer = ASPECT_EXPLAINERS[aspectName] || {
+    name: aspectName,
+    angleDeg: toFiniteNumberOrNull(hit.angleDeg) ?? 0,
+    fractionOfCircle: "Ecliptic angular separation",
+    plainTag: "Ecliptic Aspect",
+    geometryNote: `Two points form a ${toFiniteNumberOrNull(hit.angleDeg) ?? 0}-degree ecliptic aspect along the zodiac band.`,
+    howAstrologersReadIt: `Astrologers read this ${aspectName.toLowerCase()} as a focused dialogue between two planetary themes.`,
+    tone: "subtle",
+  };
+  const angleDeg = toFiniteNumberOrNull(hit.angleDeg) ?? aspectExplainer.angleDeg;
   const rawOrbVal = toFiniteNumberOrNull(hit.orbDeg);
   const orbDeg = rawOrbVal !== null ? Number(rawOrbVal.toFixed(1)) : null;
 
@@ -1024,23 +1094,32 @@ export function buildTransparentTransitReading(hit, natalChart, skyState = null,
       (birthEpoch ? natalActorMeta?.isRetrograde : skyPlanet?.isRetrograde)
   );
 
-  // Resolve actor sign & degree accurately
+  // Resolve actor sign & degree accurately (honoring explicit hit.transitLonDeg for Live Lunar Nodes & live transits in BIRTH mode!)
   let actorLonDeg = null;
   const natalActorLon = toFiniteNumberOrNull(natalActorMeta?.eclLonDeg);
+  const explicitTransitLon = toFiniteNumberOrNull(hit.transitLonDeg ?? hit.lonADeg);
   const skyActorLon = toFiniteNumberOrNull(skyPlanet?.eclLonDeg);
   if (birthEpoch && natalActorLon !== null) {
     actorLonDeg = natalActorLon;
+  } else if (hit.isTransit === true && explicitTransitLon !== null) {
+    actorLonDeg = explicitTransitLon;
   } else if (skyActorLon !== null) {
     actorLonDeg = skyActorLon;
+  } else if (explicitTransitLon !== null) {
+    actorLonDeg = explicitTransitLon;
   }
   const actorTrop = actorLonDeg !== null ? lonToTropicalSign(actorLonDeg) : null;
   const actorSignName =
     actorTrop?.name ||
+    hit.transitSign ||
     parsedDetail.signName ||
     hit.signA ||
     (birthEpoch ? natalActorMeta?.sign : null) ||
     "";
-  const actorDegLabel = formatWholeDeg(actorTrop?.degInSign, parsedDetail.degText || natalActorMeta?.degFormatted);
+  const actorDegLabel = formatWholeDeg(
+    actorTrop?.degInSign,
+    hit.transitDegFormatted || parsedDetail.degText || (birthEpoch ? natalActorMeta?.degFormatted : null)
+  );
 
   // Resolve target sign, degree & house accurately
   const targetSignName = natalTargetMeta?.sign || hit.signB || "";

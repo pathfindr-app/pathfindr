@@ -1473,6 +1473,9 @@ export function createStearnsMargins({
   onCompassPickBody = null,
   onCompassPickNatal = null,
   onCompassPickConstellation = null,
+  onOpenWheelView = null,
+  onToggleWheelOverlay = null,
+  getWheelState = null,
   getCompassSelection = null,
   stateBus = null,
 }) {
@@ -2035,7 +2038,7 @@ export function createStearnsMargins({
 
   function makeReadingContextKey(ctx) {
     if (!ctx) return null;
-    if (ctx.kind === "natal_placement") return `placement:${ctx.bodyName || ""}`;
+    if (ctx.kind === "natal_placement") return `${ctx.isLive ? "live_placement" : "placement"}:${ctx.bodyName || ""}`;
     if (ctx.kind === "natal_aspect") {
       const h = ctx.hit || {};
       return `aspect:${h.kind || "asp"}:${h.transitBodyName || h.transitPlanet || h.bodyA || ""}:${h.natalBodyName || h.bodyB || ""}:${h.aspectName || h.headline || ""}`;
@@ -2519,16 +2522,85 @@ export function createStearnsMargins({
     }
     syncPanelLiveClocks();
 
-    // Priority 1: Explicit Natal Placement Reading Context (Transparent 4-Part Building Blocks + Zodiac Wheel!)
+    // Priority 1: Explicit Natal OR Live Sky Placement Reading Context (Transparent 4-Part Building Blocks + Zodiac Wheel!)
     if (activeReadingContext?.kind === "natal_placement") {
       const ctx = activeReadingContext;
+      const isLiveCtx = Boolean(ctx.isLive);
       const desc = describeNatalPlacement({
         bodyName: ctx.bodyName,
         signName: ctx.signName,
         degFormatted: ctx.degFormatted,
-        houseNum: ctx.houseNum,
+        houseNum: isLiveCtx ? null : ctx.houseNum,
         isRetrograde: ctx.isRetrograde,
       });
+      const bodyMeaning = getBodyMeaning(ctx.bodyName);
+      const signMeaning = getSignMeaning(ctx.signName);
+      const lonDeg = resolvePlacementLonDeg(ctx.signName, ctx.degFormatted, ctx.eclLonDeg);
+
+      if (isLiveCtx) {
+        const bodySvg = svgBodyGlyph(ctx.bodyName, {
+          size: 26,
+          glowing: false,
+          isRetrograde: ctx.isRetrograde,
+        });
+        const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 17 }) : "";
+        const liveTitle = `Live ${desc.headline}`;
+        const obsNote = ctx.observationLabel ? `Current sky at ${ctx.observationLabel}` : "Current Live Sky Position";
+        const wheelSvg = lonDeg != null
+          ? svgAspectGeometryWheel({
+              transitBody: ctx.bodyName,
+              transitLonDeg: lonDeg,
+              transitSign: ctx.signName,
+              natalLonDeg: null,
+              isRetrograde: ctx.isRetrograde,
+              allNatalPoints: [],
+              ascLonDeg: null,
+              size: 232,
+            })
+          : "";
+        const liveSummary = [
+          bodyMeaning?.plainIntro ? `${bodyMeaning.title} (${bodyMeaning.plainIntro})` : `${ctx.bodyName} in the live sky`,
+          signMeaning ? `is currently moving through ${signMeaning.name} (${ctx.degFormatted || ""}) — ${signMeaning.plainSummary}` : `is currently at ${ctx.degFormatted || ""} ${ctx.signName || ""}.`,
+        ].join(" ");
+
+        readingBodyEl.innerHTML = `
+          <div class="reading-hero">
+            <span class="reading-sigil">${bodySvg}</span>
+            <div class="reading-head-copy">
+              <div class="reading-title">${escHtml(liveTitle)}</div>
+              <div class="reading-role">${signSvg}<span>${escHtml(desc.roleCaption)}</span></div>
+              <div class="reading-house">${escHtml(obsNote)}</div>
+            </div>
+          </div>
+          <p class="reading-prose">${escHtml(liveSummary)}</p>
+          ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+          <div class="reading-section-label">LIVE SKY POSITION</div>
+          <div class="reading-blocks-list">
+            ${bodyMeaning ? `
+              <div class="reading-block-item">
+                <div class="reading-block-head">
+                  <span class="reading-block-label">POINT</span>
+                  <span class="reading-block-val">${escHtml(bodyMeaning.title)}</span>
+                </div>
+                <p class="reading-block-meaning">${escHtml(bodyMeaning.plainIntro)}</p>
+              </div>
+            ` : ""}
+            ${signMeaning ? `
+              <div class="reading-block-item">
+                <div class="reading-block-head">
+                  <span class="reading-block-label">CURRENT SIGN</span>
+                  <span class="reading-block-val">${escHtml(signMeaning.name)} ${escHtml(ctx.degFormatted || "")}</span>
+                </div>
+                <p class="reading-block-meaning">${escHtml(signMeaning.plainSummary)}</p>
+              </div>
+            ` : ""}
+          </div>
+        `;
+        if (readingFooterEl) readingFooterEl.hidden = false;
+        if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
+        return;
+      }
+
       const primer = buildTransparentPlacementReading(
         {
           bodyName: ctx.bodyName,
@@ -2540,10 +2612,7 @@ export function createStearnsMargins({
         currentNatalChart,
         currentCatalogs
       );
-      const bodyMeaning = getBodyMeaning(ctx.bodyName);
-      const signMeaning = getSignMeaning(ctx.signName);
       const houseMeaning = getHouseMeaning(ctx.houseNum);
-      const lonDeg = resolvePlacementLonDeg(ctx.signName, ctx.degFormatted, ctx.eclLonDeg);
       const ascLonDeg = getAscLonDeg();
       const natalWheelPts = getNatalWheelPoints();
 
@@ -2646,10 +2715,11 @@ export function createStearnsMargins({
           ? `${angleNum}\u00b0${orbNum !== null ? ` \u00b7 ${orbNum.toFixed(1)}\u00b0 orb` : ""}`
           : "Live Sky Alignment";
 
-        const liveLst = toFiniteNumberOrNull(currentSkyState?.timeState?.lstDeg);
-        const liveLat = toFiniteNumberOrNull(currentSkyState?.latDeg ?? currentSkyState?.timeState?.latDeg);
-        const liveJdTt = toFiniteNumberOrNull(currentSkyState?.timeState?.jdTt);
-        const liveObl = toFiniteNumberOrNull(currentSkyState?.timeState?.obliquityDeg)
+        const effLiveSky = hit._liveSkyState || currentSkyState;
+        const liveLst = toFiniteNumberOrNull(effLiveSky?.timeState?.lstDeg);
+        const liveLat = toFiniteNumberOrNull(effLiveSky?.latDeg ?? effLiveSky?.timeState?.latDeg);
+        const liveJdTt = toFiniteNumberOrNull(effLiveSky?.timeState?.jdTt);
+        const liveObl = toFiniteNumberOrNull(effLiveSky?.timeState?.obliquityDeg)
           ?? trueObliquityDeg(liveJdTt ?? 2451545.0);
         const liveAsc = (liveLst !== null && liveLat !== null)
           ? toFiniteNumberOrNull(computeAscendantAndMc(liveLst, liveLat, liveObl)?.ascendantLonDeg)
@@ -2761,7 +2831,7 @@ export function createStearnsMargins({
         return;
       }
 
-      const reading = buildTransparentTransitReading(hit, currentNatalChart, currentSkyState, currentCatalogs);
+      const reading = buildTransparentTransitReading(hit, currentNatalChart, hit._liveSkyState || currentSkyState, currentCatalogs);
       const actorKey = reading.formula.actor.bodyKey || hit.transitBodyName || hit.transitPlanet || "Sun";
       const targetKey = reading.formula.target.bodyKey || hit.natalBodyName || "Ascendant";
       const isRx = Boolean(
@@ -4955,20 +5025,22 @@ export function createStearnsMargins({
   // -------------------------------------------------------------------------
   // 5. Right Complete Plain-English Natal Folio (`NATAL CHART`)
   // -------------------------------------------------------------------------
-  function focusNatalPlacement({ bodyName, signName, degFormatted, eclLonDeg, houseNum, isRetrograde, entityIds, primaryEntityId }) {
+  function focusNatalPlacement({ bodyName, signName, degFormatted, eclLonDeg, houseNum, isRetrograde, entityIds, primaryEntityId, isLive = false, observationLabel = "", forceOpen = false, skipSkyDemo = false }) {
     const resolvedLon = resolvePlacementLonDeg(signName, degFormatted, eclLonDeg);
     const nextCtx = {
       kind: "natal_placement",
+      isLive: Boolean(isLive),
+      observationLabel: String(observationLabel || ""),
       bodyName,
       signName,
       degFormatted,
       eclLonDeg: resolvedLon,
-      houseNum,
+      houseNum: isLive ? null : houseNum,
       isRetrograde: Boolean(isRetrograde),
     };
     const nextKey = makeReadingContextKey(nextCtx);
-    // Re-tapping the currently focused placement collapses it cleanly back to the list!
-    if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+    // Re-tapping the currently focused placement collapses it cleanly back to the list (unless forceOpen from Wheel)!
+    if (!forceOpen && activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
       onCollapseFocusedReading?.();
       return;
     }
@@ -4979,7 +5051,7 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
-    onReadingContextActivated?.({ kind: "natal_placement", itemKey: nextKey, label: `${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
+    onReadingContextActivated?.({ kind: isLive ? "live_placement" : "natal_placement", bodyName, isLive: Boolean(isLive), itemKey: nextKey, label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
     if (!document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -4995,32 +5067,33 @@ export function createStearnsMargins({
       onClearAstroSelection();
     }
 
-    // Trigger calibrated 0° -> degInSign animated degree sweep (and Horizon Pull Shader if below horizon!)
-    if (Number.isFinite(resolvedLon) && typeof onStartSkyDemo === "function") {
+    // Trigger calibrated 0° -> degInSign animated degree sweep (skipped behind opaque Standalone Wheel View!)
+    if (!skipSkyDemo && Number.isFinite(resolvedLon) && typeof onStartSkyDemo === "function") {
       const signIdx = Math.floor((((resolvedLon % 360) + 360) % 360) / 30);
       const degInSign = (((resolvedLon % 360) + 360) % 360) - signIdx * 30;
       onStartSkyDemo({
         kind: "natal_placement",
+        isLive: Boolean(isLive),
         bodyName,
         signName,
         targetLonDeg: resolvedLon,
         signIndex: signIdx,
         degreeInSign: degInSign,
-        label: `${bodyName} · ${signName} ${degFormatted || `${Math.floor(degInSign)}°`}`,
+        label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || `${Math.floor(degInSign)}°`}`,
         isRetrograde: Boolean(isRetrograde),
       });
     }
   }
 
-  function focusNatalAspect(hit, entityIds, primaryEntityId, { isGlobalAspect = false } = {}) {
+  function focusNatalAspect(hit, entityIds, primaryEntityId, { isGlobalAspect = false, forceOpen = false, skipSkyDemo = false } = {}) {
     const nextCtx = {
       kind: "natal_aspect",
       hit,
     };
     const nextKey = makeReadingContextKey(nextCtx);
-    // Re-tapping the same focused aspect/retrograde collapses it smoothly back down to the list!
+    // Re-tapping the same focused aspect/retrograde collapses it smoothly back down to the list (unless forceOpen from Wheel)!
     // Guard runs BEFORE syncing Brass Compass so collapsing never re-opens/corrupts the compass.
-    if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+    if (!forceOpen && activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
       onCollapseFocusedReading?.();
       return false;
     }
@@ -5066,8 +5139,8 @@ export function createStearnsMargins({
       onClearAstroSelection();
     }
 
-    // Automatically project the live 3D Aspect Beam or Retrograde S-Loop onto the sky map!
-    if (typeof onStartSkyDemo === "function") {
+    // Automatically project the live 3D Aspect Beam or Retrograde S-Loop onto the sky map (skipped behind opaque Standalone Wheel View!)
+    if (!skipSkyDemo && typeof onStartSkyDemo === "function") {
       if (hit?.kind === "natal_retrograde") {
         onStartSkyDemo({
           kind: "retrograde",
@@ -5145,6 +5218,43 @@ export function createStearnsMargins({
         <div class="natal-foundation-main">&#x25C6; YOUR FIXED BIRTH CHART &middot; ${escHtml(firstPrefix)}${escHtml(birthBaseStamp)}${escHtml(noonTag)}</div>
         <div class="natal-foundation-note">Gold markers on the sky disc mark where the planets stood when you were born &middot; <span class="natal-foundation-cyan">&#x25CE; Cyan = Tonight&#x2019;s Live Sky</span></div>
       `;
+
+      // Engraved Natal Wheel Launcher directly inside the Chart panel (1-click Wheel View or Sky Overlay!)
+      let wheelLauncher = natalPlateEl.querySelector("#st-natal-wheel-launcher");
+      if (!wheelLauncher) {
+        wheelLauncher = document.createElement("div");
+        wheelLauncher.id = "st-natal-wheel-launcher";
+        wheelLauncher.className = "natal-wheel-launcher";
+        foundPill.insertAdjacentElement("afterend", wheelLauncher);
+      }
+      const wState = typeof getWheelState === "function" ? getWheelState() : null;
+      const isWheelViewActive = Boolean(wState?.isWheelView);
+      const isWheelOverlayActive = Boolean(wState?.isOverlay);
+      const wheelSub = currentNatalChart?.timeUnknown
+        ? "0\u00b0 Aries Anchor \u00b7 Aspects"
+        : "Radix \u00b7 Bi-Wheel \u00b7 12 Houses";
+      wheelLauncher.innerHTML = `
+        <div class="natal-wheel-launcher-meta">
+          <span class="natal-wheel-launcher-glyph" aria-hidden="true">${svgUiGlyph("wheel", { size: 17 })}</span>
+          <div class="natal-wheel-launcher-copy">
+            <span class="natal-wheel-launcher-title">Natal Wheel</span>
+            <span class="natal-wheel-launcher-sub">${escHtml(wheelSub)}</span>
+          </div>
+        </div>
+        <div class="natal-wheel-launcher-actions">
+          <button type="button" class="natal-wheel-launch-btn${isWheelViewActive ? " is-active" : ""}" data-natal-wheel-action="view" aria-pressed="${isWheelViewActive ? "true" : "false"}" title="Open full engraved Natal Wheel view">${isWheelViewActive ? "In Wheel" : "Wheel"}</button>
+          <span class="natal-wheel-launcher-dot" aria-hidden="true">&middot;</span>
+          <button type="button" class="natal-wheel-launch-btn${isWheelOverlayActive ? " is-active" : ""}" data-natal-wheel-action="overlay" aria-pressed="${isWheelOverlayActive ? "true" : "false"}" title="Overlay engraved Natal Wheel directly on the live sky">${isWheelOverlayActive ? "Overlay On" : "Overlay"}</button>
+        </div>
+      `;
+      wheelLauncher.querySelector('[data-natal-wheel-action="view"]')?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onOpenWheelView?.();
+      });
+      wheelLauncher.querySelector('[data-natal-wheel-action="overlay"]')?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onToggleWheelOverlay?.();
+      });
     }
 
     const allAngles = resolveAllNatalAngles(currentNatalChart, currentCatalogs);
@@ -6394,6 +6504,7 @@ export function createStearnsMargins({
     getActiveReadingKey,
     setReadingBackLabel,
     focusNatalPlacement,
+    focusNatalAspect,
     renderEphemerisGrid,
     renderSymbolsLegend,
     getActiveClusterInset: () => activeClusterCode,

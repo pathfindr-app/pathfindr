@@ -1,0 +1,1081 @@
+/* ============================================================================
+ * Map of the Heavens — Engraved Esoteric Natal Wheel & Bi-Wheel Stylesheet
+ * ============================================================================
+ * Follows `ENGRAVED_INSTRUMENT_DESIGN_SPEC.md`:
+ *   - Inked directly onto the cotton-rag paper plate (zero dark SaaS modals,
+ *     zero rounded pills, uniform EB Garamond typography, crisp hairline inks).
+ *   - Full 10-theme token coverage (Archival, Indigo, Gilded, Rose, Dune,
+ *     Emerald, Sky, Sun Light Rag, Cosmic Rose / Orchid, Cosmic Emerald / Jade).
+ *   - Supports both Standalone Wheel View (`is-standalone`) and Translucent
+ *     On-Sky Overlay (`is-overlay`), across Desktop (>= 1040px) & Mobile.
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. 10-Theme Engraved Natal Wheel Token System (`--nw-*`)
+ * -------------------------------------------------------------------------- */
+:root,
+body.is-ahsoka {
+  --nw-ink: #f6ead0;
+  --nw-ink-soft: #d5c59f;
+  --nw-gold: #e8c468;
+  --nw-gold-bright: #f9dc84;
+  --nw-cyan: #7ceeff;
+  --nw-flow: #6ee2a8;
+  --nw-tension: #e86b58;
+  --nw-line: rgba(232, 196, 104, 0.72);
+  --nw-line-soft: rgba(232, 196, 104, 0.34);
+  --nw-line-faint: rgba(232, 196, 104, 0.16);
+  --nw-dial-0: rgba(9, 23, 35, 0.94);
+  --nw-dial-1: rgba(5, 14, 22, 0.96);
+  --nw-dial-2: rgba(4, 11, 17, 0.98);
+  --nw-sanctum-0: rgba(11, 27, 40, 0.90);
+  --nw-sanctum-1: rgba(5, 13, 21, 0.95);
+  --nw-overlay-dial: rgba(4, 11, 17, 0.34);
+  --nw-overlay-sanctum: rgba(4, 11, 17, 0.14);
+  --nw-well: #06111b;
+  --nw-paper-mask: #081520;
+  --nw-halo: rgba(4, 11, 17, 0.84);
+  --nw-wash-fire: rgba(240, 154, 94, 0.075);
+  --nw-wash-earth: rgba(217, 185, 112, 0.06);
+  --nw-wash-air: rgba(124, 238, 255, 0.06);
+  --nw-wash-water: rgba(94, 168, 245, 0.07);
+}
+
+body.is-archival {
+  --nw-ink: #f4ebd4;
+  --nw-ink-soft: #cfc4ac;
+  --nw-gold: #e5d09b;
+  --nw-gold-bright: #f7e4b6;
+  --nw-cyan: #8ce2f0;
+  --nw-flow: #89d8ae;
+  --nw-tension: #e8725e;
+  --nw-line: rgba(229, 208, 155, 0.74);
+  --nw-line-soft: rgba(229, 208, 155, 0.36);
+  --nw-line-faint: rgba(229, 208, 155, 0.17);
+  --nw-dial-0: rgba(34, 32, 27, 0.94);
+  --nw-dial-1: rgba(26, 25, 21, 0.96);
+  --nw-dial-2: rgba(20, 19, 16, 0.98);
+  --nw-sanctum-0: rgba(39, 37, 32, 0.90);
+  --nw-sanctum-1: rgba(23, 22, 18, 0.96);
+  --nw-overlay-dial: rgba(20, 19, 16, 0.36);
+  --nw-overlay-sanctum: rgba(20, 19, 16, 0.14);
+  --nw-well: #191814;
+  --nw-paper-mask: #1e1d19;
+  --nw-halo: rgba(14, 14, 13, 0.84);
+}
+
+body.is-gilded {
+  --nw-ink: #fbf0d4;
+  --nw-ink-soft: #d8c69e;
+  --nw-gold: #f0c966;
+  --nw-gold-bright: #ffe28c;
+  --nw-cyan: #8ceaff;
+  --nw-flow: #78e2aa;
+  --nw-tension: #ee705c;
+  --nw-line: rgba(248, 215, 127, 0.78);
+  --nw-line-soft: rgba(248, 215, 127, 0.36);
+  --nw-line-faint: rgba(248, 215, 127, 0.17);
+  --nw-dial-0: rgba(26, 22, 16, 0.95);
+  --nw-dial-1: rgba(17, 15, 11, 0.97);
+  --nw-dial-2: rgba(12, 11, 8, 0.98);
+  --nw-sanctum-0: rgba(30, 25, 18, 0.92);
+  --nw-sanctum-1: rgba(14, 12, 9, 0.96);
+  --nw-overlay-dial: rgba(12, 11, 8, 0.38);
+  --nw-overlay-sanctum: rgba(12, 11, 8, 0.15);
+  --nw-well: #100e0a;
+  --nw-paper-mask: #12100c;
+  --nw-halo: rgba(10, 9, 7, 0.86);
+}
+
+body.is-rose,
+body.is-cosmic-rose {
+  --nw-ink: #fff8fc;
+  --nw-ink-soft: #f5dbe7;
+  --nw-gold: #ffe4a0;
+  --nw-gold-bright: #fff4cc;
+  --nw-cyan: #a8f4ff;
+  --nw-flow: #9cf0c8;
+  --nw-tension: #ffb499;
+  --nw-line: rgba(255, 232, 242, 0.76);
+  --nw-line-soft: rgba(255, 232, 242, 0.38);
+  --nw-line-faint: rgba(255, 232, 242, 0.18);
+  --nw-dial-0: rgba(62, 33, 47, 0.94);
+  --nw-dial-1: rgba(46, 24, 35, 0.96);
+  --nw-dial-2: rgba(36, 18, 27, 0.98);
+  --nw-sanctum-0: rgba(68, 36, 52, 0.90);
+  --nw-sanctum-1: rgba(42, 21, 32, 0.95);
+  --nw-overlay-dial: rgba(38, 19, 29, 0.34);
+  --nw-overlay-sanctum: rgba(38, 19, 29, 0.14);
+  --nw-well: #2c1621;
+  --nw-paper-mask: #341a27;
+  --nw-halo: rgba(36, 16, 26, 0.78);
+}
+
+body.is-dune {
+  --nw-ink: #fdecc8;
+  --nw-ink-soft: #dec296;
+  --nw-gold: #f0b85c;
+  --nw-gold-bright: #ffe094;
+  --nw-cyan: #68d4ff;
+  --nw-flow: #8ae0a8;
+  --nw-tension: #f27a58;
+  --nw-line: rgba(246, 200, 114, 0.78);
+  --nw-line-soft: rgba(246, 200, 114, 0.38);
+  --nw-line-faint: rgba(246, 200, 114, 0.17);
+  --nw-dial-0: rgba(38, 23, 12, 0.95);
+  --nw-dial-1: rgba(25, 15, 8, 0.97);
+  --nw-dial-2: rgba(18, 10, 5, 0.98);
+  --nw-sanctum-0: rgba(42, 25, 13, 0.92);
+  --nw-sanctum-1: rgba(20, 12, 6, 0.96);
+  --nw-overlay-dial: rgba(20, 12, 6, 0.36);
+  --nw-overlay-sanctum: rgba(20, 12, 6, 0.15);
+  --nw-well: #160d07;
+  --nw-paper-mask: #1a1008;
+  --nw-halo: rgba(18, 10, 5, 0.84);
+}
+
+body.is-emerald,
+body.is-cosmic-emerald {
+  --nw-ink: #fffdf5;
+  --nw-ink-soft: #dff2e8;
+  --nw-gold: #ffe294;
+  --nw-gold-bright: #fff4c8;
+  --nw-cyan: #a8fce0;
+  --nw-flow: #8ff5c8;
+  --nw-tension: #ffad8a;
+  --nw-line: rgba(246, 238, 212, 0.78);
+  --nw-line-soft: rgba(246, 238, 212, 0.38);
+  --nw-line-faint: rgba(246, 238, 212, 0.18);
+  --nw-dial-0: rgba(31, 61, 49, 0.94);
+  --nw-dial-1: rgba(23, 46, 37, 0.96);
+  --nw-dial-2: rgba(17, 35, 28, 0.98);
+  --nw-sanctum-0: rgba(35, 68, 55, 0.90);
+  --nw-sanctum-1: rgba(20, 40, 32, 0.95);
+  --nw-overlay-dial: rgba(18, 38, 30, 0.34);
+  --nw-overlay-sanctum: rgba(18, 38, 30, 0.14);
+  --nw-well: #142a21;
+  --nw-paper-mask: #1d382d;
+  --nw-halo: rgba(14, 34, 26, 0.78);
+}
+
+body.is-sky {
+  --nw-ink: #ffffff;
+  --nw-ink-soft: #e4f3ff;
+  --nw-gold: #ffea9c;
+  --nw-gold-bright: #fff6c8;
+  --nw-cyan: #c8f4ff;
+  --nw-flow: #a4f4cc;
+  --nw-tension: #ffbe9e;
+  --nw-line: rgba(255, 255, 255, 0.80);
+  --nw-line-soft: rgba(255, 255, 255, 0.40);
+  --nw-line-faint: rgba(255, 255, 255, 0.19);
+  --nw-dial-0: rgba(31, 60, 84, 0.94);
+  --nw-dial-1: rgba(23, 46, 65, 0.96);
+  --nw-dial-2: rgba(18, 36, 51, 0.98);
+  --nw-sanctum-0: rgba(35, 66, 92, 0.90);
+  --nw-sanctum-1: rgba(20, 40, 56, 0.95);
+  --nw-overlay-dial: rgba(18, 38, 56, 0.34);
+  --nw-overlay-sanctum: rgba(18, 38, 56, 0.14);
+  --nw-well: #152b3c;
+  --nw-paper-mask: #1d394f;
+  --nw-halo: rgba(14, 34, 52, 0.76);
+}
+
+body.is-sun {
+  --nw-ink: #22170a;
+  --nw-ink-soft: #4a371b;
+  --nw-gold: #7d4c08;
+  --nw-gold-bright: #5a3405;
+  --nw-cyan: #0d5470;
+  --nw-flow: #146642;
+  --nw-tension: #a62c14;
+  --nw-line: rgba(66, 44, 14, 0.78);
+  --nw-line-soft: rgba(66, 44, 14, 0.38);
+  --nw-line-faint: rgba(66, 44, 14, 0.18);
+  --nw-dial-0: rgba(245, 236, 198, 0.96);
+  --nw-dial-1: rgba(239, 227, 180, 0.97);
+  --nw-dial-2: rgba(232, 217, 162, 0.98);
+  --nw-sanctum-0: rgba(248, 240, 206, 0.94);
+  --nw-sanctum-1: rgba(236, 222, 172, 0.96);
+  --nw-overlay-dial: rgba(245, 236, 198, 0.42);
+  --nw-overlay-sanctum: rgba(245, 236, 198, 0.16);
+  --nw-well: #f6eed4;
+  --nw-paper-mask: #d9d6a2;
+  --nw-halo: rgba(246, 238, 200, 0.96);
+  --nw-wash-fire: rgba(184, 83, 24, 0.08);
+  --nw-wash-earth: rgba(122, 91, 30, 0.065);
+  --nw-wash-air: rgba(22, 93, 122, 0.065);
+  --nw-wash-water: rgba(31, 78, 140, 0.075);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Stage & 1:1 Aperture Lock (`#natal-wheel-stage`)
+ * -------------------------------------------------------------------------- */
+#natal-wheel-stage.natal-wheel-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  font-family: "EB Garamond", Georgia, serif;
+  color: var(--nw-ink);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+#natal-wheel-stage.natal-wheel-stage.is-visible {
+  opacity: 1;
+}
+
+#natal-wheel-stage.natal-wheel-stage[hidden] {
+  display: none !important;
+}
+
+.nw-disc-frame {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, width, height, left, top;
+  transition: opacity 0.25s ease;
+}
+
+.nw-svg-host {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.nw-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 8px var(--nw-halo));
+  pointer-events: none;
+}
+
+/* Standalone Wheel View: ONLY the wheel disc & interactive elements capture pointer events (clicking open parchment outside the rim collapses panels & Compass!) */
+#natal-wheel-stage.is-standalone .nw-dial-backdrop,
+#natal-wheel-stage.is-standalone .nw-sign-sector,
+#natal-wheel-stage.is-standalone .nw-planet-node,
+#natal-wheel-stage.is-standalone .nw-aspect-chord,
+#natal-wheel-stage.is-standalone .nw-angle-axis {
+  pointer-events: auto;
+}
+
+#natal-wheel-stage.is-overlay .nw-planet-node,
+#natal-wheel-stage.is-overlay .nw-aspect-chord,
+#natal-wheel-stage.is-overlay .nw-angle-axis {
+  pointer-events: auto;
+}
+
+/* Hide behind Guided Tour, Print Studio, Tarot Intro, or Hide UI */
+body.is-tarot-intro #natal-wheel-stage,
+body.is-guided-tour #natal-wheel-stage,
+body.is-print-studio #natal-wheel-stage,
+body.is-fs-pure-sky #natal-wheel-stage .nw-controls-bar,
+body.is-fs-pure-sky #natal-wheel-stage .nw-mobile-filter-bar,
+body.is-fs-pure-sky #natal-wheel-stage .nw-whisper {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Keep floating Leda welcome card & Local Horizon mobile prompt from colliding with Wheel View or Overlay */
+body.is-wheel-view #ob-app-tour,
+body.is-wheel-view #ob-birth-modal:has([data-ob-view="welcome"]:not([hidden])),
+body.is-wheel-view .ob-welcome-floating,
+body.is-wheel-view #fsg-welcome-card,
+body.is-wheel-view .fsg-welcome-card,
+body.is-wheel-view .first-sky-guide-card,
+body.is-wheel-view .mobile-geo-prompt,
+body.is-wheel-overlay .mobile-geo-prompt {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Subtly mute starfield-only veil & sky-marker buttons while in Standalone Wheel View (remain hoverable/clickable) */
+body.is-wheel-view #desktop-veil-toolbar [data-desktop-veil],
+body.is-wheel-view #desktop-veil-toolbar [data-desktop-layer="tonight"],
+body.is-wheel-view #desktop-veil-toolbar [data-desktop-layer="birth"],
+body.is-wheel-view #mobile-chalk-stage-bar .m-stage-btn--veil,
+body.is-wheel-view #mobile-chalk-stage-bar .m-stage-btn--tonight,
+body.is-wheel-view #mobile-chalk-stage-bar .m-stage-btn--birth {
+  opacity: 0.48;
+  transition: opacity 0.2s ease;
+}
+body.is-wheel-view #desktop-veil-toolbar [data-desktop-veil]:hover,
+body.is-wheel-view #desktop-veil-toolbar [data-desktop-layer="tonight"]:hover,
+body.is-wheel-view #desktop-veil-toolbar [data-desktop-layer="birth"]:hover,
+body.is-wheel-view #mobile-chalk-stage-bar .m-stage-btn--veil:hover,
+body.is-wheel-view #mobile-chalk-stage-bar .m-stage-btn--tonight:hover,
+body.is-wheel-view #mobile-chalk-stage-bar .m-stage-btn--birth:hover {
+  opacity: 0.95;
+}
+
+/* Ensure fresh `.dvt-btn--wheel` desktop toolbar styles always ship with cache-busted natal-wheel.css */
+#desktop-veil-toolbar .dvt-btn--wheel {
+  color: rgba(232, 196, 104, 0.72);
+}
+#desktop-veil-toolbar .dvt-btn--wheel.is-active {
+  color: #f9dc84;
+}
+#desktop-veil-toolbar .dvt-btn--wheel.is-active::before {
+  background: #f0c966;
+}
+body.is-sun #desktop-veil-toolbar .dvt-btn--wheel,
+body.is-sun #desktop-veil-toolbar .dvt-btn--wheel.is-active {
+  color: #6e4209;
+}
+body.is-sun #desktop-veil-toolbar .dvt-btn--wheel.is-active::before {
+  background: #6e4209;
+}
+
+/* Harmonize Archival Sun preview whisper close button contrast */
+body.is-sun .theme-preview-whisper button {
+  color: #4a3a1e !important;
+  opacity: 0.85;
+}
+
+/* Keep theme-preview whisper in the open right parchment margin beside the wheel, completely clear of both wheel controls AND timeline scrubber */
+@media (min-width: 1040px) {
+  body.is-wheel-view .theme-preview-whisper,
+  body.is-wheel-overlay .theme-preview-whisper {
+    top: 108px !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: 20px !important;
+    max-width: 340px !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    text-align: right !important;
+    white-space: normal !important;
+    line-height: 1.35 !important;
+    transform: none !important;
+  }
+
+  body.is-wheel-view .theme-preview-whisper *,
+  body.is-wheel-overlay .theme-preview-whisper * {
+    white-space: normal !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Boxless Engraved Controls Bar & Live Marginalia Whisper
+ * -------------------------------------------------------------------------- */
+.nw-controls-bar {
+  position: fixed;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 6px;
+  pointer-events: auto;
+  z-index: 42;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  text-shadow: 0 1px 4px var(--nw-halo), 0 0 10px var(--nw-halo);
+}
+
+.nw-ctrl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nw-ctrl-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 3px 3px 2px;
+  margin: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nw-ink-soft);
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+}
+
+.nw-ctrl-btn:hover,
+.nw-ctrl-btn:focus-visible {
+  color: var(--nw-ink);
+  border-bottom-color: var(--nw-line-soft);
+  outline: none;
+}
+
+.nw-ctrl-btn.is-active {
+  color: var(--nw-gold-bright);
+  border-bottom-color: var(--nw-gold);
+  font-weight: 600;
+}
+
+.nw-ctrl-btn--accent {
+  color: var(--nw-cyan);
+}
+
+.nw-ctrl-btn--accent:hover {
+  border-bottom-color: var(--nw-cyan);
+}
+
+.nw-ctrl-btn--close {
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  padding: 1px 4px;
+}
+
+.nw-ctrl-dot,
+.nw-ctrl-sep {
+  color: var(--nw-line-soft);
+  font-size: 10px;
+  user-select: none;
+}
+
+.nw-whisper {
+  position: fixed;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 41;
+  max-width: min(88vw, 680px);
+  text-align: center;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: var(--nw-ink-soft);
+  text-shadow: 0 1px 5px var(--nw-halo), 0 0 12px var(--nw-halo);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.18s ease;
+}
+
+.nw-whisper.is-active {
+  color: var(--nw-gold-bright);
+  font-style: normal;
+  letter-spacing: 0.06em;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. SVG Copperplate Engraving Styling (Standalone vs Translucent Overlay)
+ * -------------------------------------------------------------------------- */
+.nw-grad-dial-0 { stop-color: var(--nw-dial-0); }
+.nw-grad-dial-1 { stop-color: var(--nw-dial-1); }
+.nw-grad-dial-2 { stop-color: var(--nw-dial-2); }
+.nw-grad-mask-0 { stop-color: var(--nw-paper-mask, #1e1d19); }
+.nw-grad-sanctum-0 { stop-color: var(--nw-sanctum-0); }
+.nw-grad-sanctum-1 { stop-color: var(--nw-sanctum-1); }
+
+.nw-mobile-filter-bar {
+  display: none;
+  position: fixed;
+  transform: translateX(-50%);
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  z-index: 42;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px var(--nw-halo), 0 0 10px var(--nw-halo);
+}
+
+.nw-desktop-aspects-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nw-svg--overlay .nw-dial-backdrop {
+  fill: var(--nw-overlay-dial);
+}
+
+.nw-svg--overlay .nw-sanctum-bg {
+  fill: var(--nw-overlay-sanctum);
+}
+
+.nw-transit-spoke {
+  stroke-dasharray: 2.5 3.5;
+  pointer-events: none;
+}
+
+.nw-conj-badge-well {
+  fill: var(--nw-well);
+  fill-opacity: 0.94;
+  stroke: var(--nw-gold-bright);
+  stroke-width: 1.0;
+}
+
+.nw-conj-badge-glyph {
+  fill: var(--nw-gold-bright);
+  font-weight: 600;
+}
+
+.nw-ring--bezel-out {
+  stroke: var(--nw-gold-bright);
+  stroke-width: 1.85;
+  stroke-opacity: 0.92;
+}
+
+.nw-ring--bezel-in {
+  stroke: var(--nw-line);
+  stroke-width: 0.85;
+  stroke-opacity: 0.72;
+}
+
+.nw-ring--zod-out {
+  stroke: var(--nw-line);
+  stroke-width: 1.15;
+  stroke-opacity: 0.82;
+}
+
+.nw-ring--zod-in {
+  stroke: var(--nw-gold);
+  stroke-width: 1.35;
+  stroke-opacity: 0.88;
+}
+
+.nw-ring--vernier-in {
+  stroke: var(--nw-line-soft);
+  stroke-width: 0.7;
+}
+
+.nw-ring--transit-track {
+  stroke: var(--nw-cyan);
+  stroke-width: 0.75;
+  stroke-dasharray: 2.5 4.5;
+  stroke-opacity: 0.42;
+}
+
+.nw-ring--house-out,
+.nw-ring--house-in {
+  stroke: var(--nw-line-soft);
+  stroke-width: 0.9;
+}
+
+.nw-ring--natal-track {
+  stroke: var(--nw-gold);
+  stroke-width: 0.75;
+  stroke-dasharray: 2.5 4.5;
+  stroke-opacity: 0.40;
+}
+
+.nw-ring--sanctum {
+  stroke: var(--nw-line);
+  stroke-width: 1.15;
+  stroke-opacity: 0.78;
+}
+
+.nw-bezel-finial {
+  fill: var(--nw-gold-bright);
+  opacity: 0.88;
+}
+
+/* 360° Vernier Protractor Ticks */
+.nw-tick {
+  stroke: var(--nw-gold);
+  stroke-linecap: round;
+}
+.nw-tick--sign {
+  stroke-width: 1.35;
+  stroke-opacity: 0.86;
+}
+.nw-tick--decan {
+  stroke-width: 1.0;
+  stroke-opacity: 0.66;
+}
+.nw-tick--five {
+  stroke-width: 0.75;
+  stroke-opacity: 0.48;
+}
+.nw-tick--one {
+  stroke-width: 0.5;
+  stroke-opacity: 0.26;
+}
+
+/* 12 Zodiac Sign Sectors */
+.nw-sign-sector {
+  cursor: pointer;
+}
+
+.nw-sign-sector--fire .nw-sign-fill { fill: var(--nw-wash-fire); }
+.nw-sign-sector--earth .nw-sign-fill { fill: var(--nw-wash-earth); }
+.nw-sign-sector--air .nw-sign-fill { fill: var(--nw-wash-air); }
+.nw-sign-sector--water .nw-sign-fill { fill: var(--nw-wash-water); }
+
+.nw-svg--overlay .nw-sign-fill {
+  opacity: 0.55;
+}
+
+.nw-sign-sector:hover .nw-sign-fill,
+.nw-sign-sector.is-selected .nw-sign-fill {
+  fill: var(--nw-gold);
+  fill-opacity: 0.16;
+}
+
+.nw-sign-divider {
+  stroke: var(--nw-line);
+  stroke-width: 1.0;
+  stroke-opacity: 0.74;
+}
+
+.nw-sign-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 3.2px;
+  fill: var(--nw-ink);
+  opacity: 0.90;
+  transition: fill 0.18s ease, opacity 0.18s ease;
+}
+
+.nw-sign-sector:hover .nw-sign-name,
+.nw-sign-sector.is-selected .nw-sign-name {
+  fill: var(--nw-gold-bright);
+  opacity: 1;
+}
+
+.nw-sign-glyph {
+  color: var(--nw-gold-bright);
+  opacity: 0.90;
+}
+
+/* Whole-Sign 12 Houses */
+.nw-house-cusp {
+  stroke: var(--nw-line-soft);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 4;
+}
+
+.nw-house-cusp--angular {
+  stroke: var(--nw-line);
+  stroke-width: 1.05;
+  stroke-dasharray: none;
+  stroke-opacity: 0.62;
+}
+
+.nw-house-roman {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  fill: var(--nw-ink-soft);
+  opacity: 0.82;
+  paint-order: stroke;
+  stroke: var(--nw-halo);
+  stroke-width: 3.4px;
+  stroke-linejoin: round;
+}
+
+.nw-house-roman.is-angular {
+  fill: var(--nw-gold-bright);
+  font-weight: 600;
+  opacity: 0.94;
+}
+
+/* Cardinal Angle Axes (ASC/DSC/MC/IC) & Honest Noon Chart Anchor */
+.nw-angle-axis {
+  cursor: pointer;
+}
+
+.nw-angle-axis--horizon .nw-angle-line {
+  stroke: var(--nw-gold-bright);
+  stroke-width: 1.55;
+  stroke-opacity: 0.86;
+}
+
+.nw-angle-axis--meridian .nw-angle-line {
+  stroke: var(--nw-gold);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 3.5;
+  stroke-opacity: 0.72;
+}
+
+.nw-angle-spear {
+  fill: var(--nw-gold-bright);
+  opacity: 0.95;
+}
+
+.nw-angle-dot {
+  fill: var(--nw-well);
+  stroke: var(--nw-gold-bright);
+  stroke-width: 1.35;
+}
+
+.nw-angle-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  fill: var(--nw-gold-bright);
+  paint-order: stroke;
+  stroke: var(--nw-halo);
+  stroke-width: 3px;
+}
+
+.nw-noon-anchor-line {
+  stroke: var(--nw-gold);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+  stroke-opacity: 0.8;
+}
+
+.nw-noon-anchor-text {
+  font-size: 11.5px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  fill: var(--nw-ink-soft);
+  opacity: 0.82;
+}
+
+/* Sacred Geometry Reticle & Center Navel */
+.nw-sacred-ray {
+  stroke: var(--nw-line-faint);
+  stroke-width: 0.6;
+}
+
+.nw-sacred-circle {
+  stroke: var(--nw-line-faint);
+  stroke-width: 0.65;
+  stroke-dasharray: 2 5;
+}
+
+.nw-svg--overlay .nw-sacred-reticle {
+  opacity: 0.45;
+}
+
+.nw-center-well {
+  fill: var(--nw-well);
+  fill-opacity: 0.86;
+  stroke: var(--nw-line);
+  stroke-width: 0.9;
+}
+
+.nw-svg--overlay .nw-center-well {
+  fill-opacity: 0.48;
+}
+
+.nw-center-ring {
+  stroke: var(--nw-line-soft);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2.5;
+}
+
+.nw-center-star {
+  fill: var(--nw-gold-bright);
+  opacity: 0.88;
+}
+
+.nw-center-pip {
+  fill: var(--nw-well);
+}
+
+/* Aspect Chords */
+.nw-aspect-chord {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.nw-aspect-chord--fusion .nw-chord-core,
+.nw-aspect-chord--fusion .nw-chord-aura {
+  stroke: var(--nw-gold-bright);
+}
+
+.nw-aspect-chord--flow .nw-chord-core,
+.nw-aspect-chord--flow .nw-chord-aura {
+  stroke: var(--nw-flow);
+}
+
+.nw-aspect-chord--tension .nw-chord-core,
+.nw-aspect-chord--tension .nw-chord-aura {
+  stroke: var(--nw-tension);
+}
+
+.nw-aspect-chord--subtle .nw-chord-core,
+.nw-aspect-chord--subtle .nw-chord-aura {
+  stroke: var(--nw-cyan);
+}
+
+.nw-aspect-chord:hover .nw-chord-core {
+  opacity: 1 !important;
+  stroke-width: 2.5;
+}
+
+.nw-chord-badge-well {
+  fill: var(--nw-well);
+  fill-opacity: 0.92;
+  stroke: var(--nw-line-soft);
+  stroke-width: 0.8;
+}
+
+.nw-chord-badge-glyph {
+  fill: var(--nw-ink);
+  font-weight: 600;
+}
+
+.nw-aspect-chord--tension .nw-chord-badge-glyph { fill: var(--nw-tension); }
+.nw-aspect-chord--flow .nw-chord-badge-glyph { fill: var(--nw-flow); }
+.nw-aspect-chord--fusion .nw-chord-badge-glyph { fill: var(--nw-gold-bright); }
+
+/* Planetary Medallions */
+.nw-planet-node {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.nw-planet-node.is-dimmed {
+  opacity: 0.24;
+}
+
+.nw-planet-node:hover .nw-medallion,
+.nw-planet-node:focus-visible .nw-medallion {
+  filter: drop-shadow(0 0 6px var(--nw-gold-bright));
+}
+
+.nw-planet-node:focus-visible,
+.nw-sign-sector:focus-visible,
+.nw-aspect-chord:focus-visible,
+.nw-angle-axis:focus-visible {
+  outline: none;
+}
+
+.nw-sign-sector:focus-visible .nw-sign-fill {
+  stroke: var(--nw-gold-bright);
+  stroke-width: 2.2;
+}
+
+.nw-aspect-chord:focus-visible .nw-chord-core,
+.nw-aspect-chord:focus-visible .nw-conj-badge-well {
+  filter: drop-shadow(0 0 6px var(--nw-gold-bright));
+  opacity: 1 !important;
+}
+
+.nw-angle-axis:focus-visible .nw-angle-tag,
+.nw-angle-axis:focus-visible .nw-angle-spear {
+  filter: drop-shadow(0 0 6px var(--nw-gold-bright));
+}
+
+.nw-angle-tag--overlay {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+.nw-med-well {
+  fill: var(--nw-well);
+  fill-opacity: 0.94;
+}
+
+.nw-med-well--natal {
+  stroke: var(--nw-gold);
+  stroke-width: 1.45;
+}
+
+.nw-med-well--live {
+  stroke: var(--nw-cyan);
+  stroke-width: 1.45;
+}
+
+.nw-deg-label {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  paint-order: stroke;
+  stroke: var(--nw-halo);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+}
+
+.nw-rx-well {
+  fill: var(--nw-well);
+  stroke: var(--nw-tension);
+  stroke-width: 1.0;
+}
+
+.nw-rx-txt {
+  fill: var(--nw-tension);
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Chart Panel Engraved Natal Wheel Launcher Strip (`#st-natal-plate`)
+ * -------------------------------------------------------------------------- */
+.natal-wheel-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px 7px;
+  margin: 4px 0 6px;
+  border-top: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.22));
+  background: transparent;
+}
+
+.natal-wheel-launcher-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.natal-wheel-launcher-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-gold-bright, #f8d77f);
+  flex-shrink: 0;
+}
+
+.natal-wheel-launcher-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.natal-wheel-launcher-title {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-gold-bright, #f8d77f);
+}
+
+.natal-wheel-launcher-sub {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-muted, #c8b892);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.natal-wheel-launcher-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.natal-wheel-launcher-dot {
+  color: var(--line-mid, rgba(232, 196, 104, 0.48));
+  font-size: 11px;
+  user-select: none;
+}
+
+.natal-wheel-launch-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line-faint, rgba(232, 196, 104, 0.36));
+  border-radius: 0;
+  padding: 2px 3px 2px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-gold, #e8c468);
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.natal-wheel-launch-btn:hover {
+  color: var(--ink-gold-bright, #f8d77f);
+  border-bottom-color: var(--ink-gold-bright, #f8d77f);
+}
+
+.natal-wheel-launch-btn.is-active {
+  color: var(--ink-cyan, #7ceeff);
+  border-bottom-color: var(--ink-cyan, #7ceeff);
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Mobile Responsive Overrides (<= 1039px)
+ * -------------------------------------------------------------------------- */
+@media (max-width: 1039px) {
+  /* Sit cleanly ABOVE mobile #poster-viewport-slot (z-index: 30) and strictly BELOW mobile sheets (34+) */
+  #natal-wheel-stage.natal-wheel-stage {
+    z-index: 32;
+  }
+
+  .nw-desktop-aspects-slot,
+  .nw-ctrl-sep--desktop-only {
+    display: none !important;
+  }
+
+  .nw-mobile-filter-bar {
+    display: inline-flex;
+  }
+
+  .nw-controls-bar {
+    gap: 5px;
+    padding: 0 6px;
+    max-width: 96vw;
+    flex-wrap: nowrap;
+  }
+
+  /* 44px transparent touch targets per ENGRAVED_INSTRUMENT_DESIGN_SPEC.md §1.2 */
+  .nw-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    letter-spacing: 0.09em;
+    padding: 0 4px;
+    min-height: 44px;
+  }
+
+  .nw-whisper {
+    font-size: 11.5px;
+    max-width: 94vw;
+  }
+
+  /* Tablet / Narrow-desktop (521px-1039px): proportional sizing matching full degree strings */
+  .nw-sign-name {
+    font-size: 14.5px;
+    letter-spacing: 2.6px;
+  }
+
+  .nw-house-roman {
+    font-size: 13.5px;
+  }
+
+  .nw-angle-tag {
+    font-size: 12.5px;
+  }
+
+  .nw-deg-label {
+    font-size: 12px;
+  }
+}
+
+/* Compact Mobile (<= 520px): exact breakpoint match to JS compact=true short degree labels */
+@media (max-width: 520px) {
+  .nw-sign-name {
+    font-size: 17px;
+    letter-spacing: 2.0px;
+  }
+
+  .nw-house-roman {
+    font-size: 16.5px;
+  }
+
+  .nw-angle-tag {
+    font-size: 15px;
+  }
+
+  .nw-angle-tag--overlay {
+    font-size: 13.5px;
+  }
+
+  .nw-deg-label {
+    font-size: 13.5px;
+  }
+}
+
+/* Standalone Wheel View sits directly on the pure WebGL cotton-rag substrate (zero artificial darkening!) */
+body.is-wheel-view #heavens-canvas {
+  filter: none;
+}

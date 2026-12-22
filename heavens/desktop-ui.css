@@ -2153,6 +2153,18 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     background: #ffbf47;
   }
 
+  #desktop-veil-toolbar .dvt-btn--wheel {
+    color: rgba(232, 196, 104, 0.72);
+  }
+
+  #desktop-veil-toolbar .dvt-btn--wheel.is-active {
+    color: #f9dc84;
+  }
+
+  #desktop-veil-toolbar .dvt-btn--wheel.is-active::before {
+    background: #f0c966;
+  }
+
   #desktop-veil-toolbar .dvt-btn--rx {
     color: var(--ink-muted);
   }
@@ -2194,6 +2206,15 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   body.is-sun #desktop-veil-toolbar .dvt-btn--birth.is-active::before {
     background: #8c520a;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--wheel,
+  body.is-sun #desktop-veil-toolbar .dvt-btn--wheel.is-active {
+    color: #6e4209;
+  }
+
+  body.is-sun #desktop-veil-toolbar .dvt-btn--wheel.is-active::before {
+    background: #6e4209;
   }
 
   body.is-sun #desktop-veil-toolbar.desktop-veil-toolbar {

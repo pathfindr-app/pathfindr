@@ -1766,6 +1766,18 @@
     background: var(--cmp-a);
   }
 
+  .m-stage-btn--wheel .m-stage-key-dot {
+    color: var(--cmp-aspect, #f8d474);
+  }
+
+  .m-stage-btn--wheel.is-active {
+    color: var(--cmp-aspect, #f8d474);
+  }
+
+  .m-stage-btn--wheel.is-active::after {
+    background: var(--cmp-aspect, #f8d474);
+  }
+
   .m-stage-btn--arcs .m-stage-key-dot {
     color: var(--cmp-arc);
   }
@@ -1803,6 +1815,15 @@
 
   body.is-sun .m-stage-btn--birth.is-active::after {
     background: #8c520a;
+  }
+
+  body.is-sun .m-stage-btn--wheel .m-stage-key-dot,
+  body.is-sun .m-stage-btn--wheel.is-active {
+    color: #6e4209;
+  }
+
+  body.is-sun .m-stage-btn--wheel.is-active::after {
+    background: #6e4209;
   }
 
   /* -----------------------------------------------------------------------

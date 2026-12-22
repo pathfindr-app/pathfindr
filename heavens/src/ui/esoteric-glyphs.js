@@ -422,7 +422,7 @@ const ZODIAC_ALIASES = Object.freeze({
   pisces: "Pisces", psc: "Pisces", "\u2653": "Pisces",
 });
 
-const ZODIAC_PATHS_24 = Object.freeze({
+export const ZODIAC_PATHS_24 = Object.freeze({
   Aries: `
     <path d="M5.4 9.2 C4.6 6.2 7.2 4.6 9.4 5.8 C11.1 6.7 11.8 9.2 12 19.4" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
     <path d="M18.6 9.2 C19.4 6.2 16.8 4.6 14.6 5.8 C12.9 6.7 12.2 9.2 12 19.4" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
@@ -798,6 +798,7 @@ export const UI_GLYPH_NAMES = Object.freeze([
   "reading",
   "aspects",
   "chart",
+  "wheel",
   "ephemeris",
   "retrograde",
   "belowHorizon",
@@ -833,6 +834,11 @@ const UI_GLYPH_ALIASES = Object.freeze({
   chart: "chart",
   natal: "chart",
   mychart: "chart",
+  wheel: "wheel",
+  natalwheel: "wheel",
+  radix: "wheel",
+  biwheel: "wheel",
+  astrolabe: "wheel",
   ephemeris: "ephemeris",
   ledger: "ephemeris",
   table: "ephemeris",
@@ -927,6 +933,17 @@ const UI_GLYPH_PATHS_20 = Object.freeze({
     <line x1="15.5" y1="15.5" x2="13.6" y2="13.6" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" opacity="0.52"/>
     <circle cx="10" cy="10" r="2.15" fill="none" stroke="currentColor" stroke-width="1.15"/>
     <circle cx="10" cy="10" r="0.9" fill="currentColor"/>
+  `,
+  wheel: `
+    <circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.15"/>
+    <circle cx="10" cy="10" r="5.6" fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.72"/>
+    <line x1="1.8" y1="10" x2="4.4" y2="10" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="15.6" y1="10" x2="18.2" y2="10" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+    <line x1="10" y1="1.8" x2="10" y2="4.4" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+    <line x1="10" y1="15.6" x2="10" y2="18.2" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+    <polygon points="10,4.6 14.7,12.7 5.3,12.7" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linejoin="round" opacity="0.88"/>
+    <line x1="5.2" y1="7.2" x2="14.8" y2="12.8" stroke="currentColor" stroke-width="0.85" stroke-dasharray="1.6 1.4" opacity="0.72"/>
+    <circle cx="10" cy="10" r="1.25" fill="currentColor"/>
   `,
   ephemeris: `
     <rect x="2.6" y="2.6" width="14.8" height="14.8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.15"/>

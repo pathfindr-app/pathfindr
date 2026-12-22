@@ -63,12 +63,13 @@ export const ACTION_TYPES = Object.freeze({
   SET_LEDA_STATE: "SET_LEDA_STATE",
   SET_CHRONOMETER: "SET_CHRONOMETER",
   SET_VIEW_TRANSFORM: "SET_VIEW_TRANSFORM",
+  SET_NATAL_WHEEL: "SET_NATAL_WHEEL",
   RESET_VIEW: "RESET_VIEW",
   SYNC_ALL: "SYNC_ALL",
 });
 
 const VALID_MODES = new Set(["local", "birth", "outlook", "guided", "compass"]);
-const VALID_VIEWS = new Set(["tarot", "sky", "relief3d", "skysight"]);
+const VALID_VIEWS = new Set(["tarot", "sky", "wheel", "relief3d", "skysight"]);
 const VALID_VEILS = new Set(["figures", "veiled", "stars", "planets", "focus"]);
 const VALID_TARGET_KINDS = new Set(["planet", "star", "constellation", "natal", "aspect"]);
 
@@ -655,6 +656,31 @@ function sanitizeLayers(raw, prev = null) {
   };
 }
 
+function sanitizeNatalWheelState(raw, prev = null) {
+  const base = prev && typeof prev === "object"
+    ? prev
+    : {
+        visible: false,
+        overlayMode: false,
+        ringMode: "biwheel",
+        aspectFilter: "major",
+        aspectCount: 0,
+      };
+  if (!raw || typeof raw !== "object") return { ...base };
+  const rawRing = cleanString(raw.ringMode ?? base.ringMode ?? "biwheel").toLowerCase();
+  const ringMode = rawRing === "natal" || rawRing === "live" || rawRing === "biwheel" ? rawRing : "biwheel";
+  const rawFilter = cleanString(raw.aspectFilter ?? base.aspectFilter ?? "major").toLowerCase();
+  const aspectFilter = ["major", "all", "flow", "tension", "off"].includes(rawFilter) ? rawFilter : "major";
+  const cnt = toFiniteNumberOrNull(raw.aspectCount);
+  return {
+    visible: raw.visible !== undefined ? Boolean(raw.visible) : Boolean(base.visible),
+    overlayMode: raw.overlayMode !== undefined ? Boolean(raw.overlayMode) : Boolean(base.overlayMode),
+    ringMode,
+    aspectFilter,
+    aspectCount: cnt !== null ? Math.max(0, Math.round(cnt)) : Math.max(0, Math.round(base.aspectCount || 0)),
+  };
+}
+
 function sanitizeObserver(raw, prev = null) {
   if (!raw || typeof raw !== "object") {
     return prev && typeof prev === "object" ? { ...prev } : null;
@@ -724,6 +750,7 @@ export function createHeavensStateBus(initialState = {}) {
     ledaState: sanitizeLedaState(init.ledaState),
     chronometer: sanitizeChronometer(init.chronometer),
     viewTransform: sanitizeViewTransform(init.viewTransform),
+    natalWheel: sanitizeNatalWheelState(init.natalWheel),
     surfaces: {
       sidePanel: { syncedRevision: 0, headline: "", birthStamp: "", targetKey: null, timeUnknown: false },
       outerCollar: { syncedRevision: 0, mode: null, activeSign: null, activeBody: null, activeHouse: null },
@@ -1143,6 +1170,11 @@ export function createHeavensStateBus(initialState = {}) {
         break;
       }
 
+      case ACTION_TYPES.SET_NATAL_WHEEL: {
+        state.natalWheel = sanitizeNatalWheelState(p, state.natalWheel);
+        break;
+      }
+
       case ACTION_TYPES.SET_THEME: {
         const nextTheme = cleanString(p.theme ?? p.presetId ?? p.activePresetId ?? "");
         if (nextTheme) {
@@ -1319,6 +1351,7 @@ export function createHeavensStateBus(initialState = {}) {
         if (p.observer !== undefined) state.observer = sanitizeObserver(p.observer, state.observer);
         if (p.skyState !== undefined) state.skyState = p.skyState && typeof p.skyState === "object" ? p.skyState : null;
         if (p.natalChart !== undefined) state.natalChart = p.natalChart && typeof p.natalChart === "object" ? p.natalChart : null;
+        if (p.natalWheel !== undefined) state.natalWheel = sanitizeNatalWheelState(p.natalWheel, state.natalWheel);
         if (p.activeDemo !== undefined) state.activeDemo = sanitizeActiveDemo(p.activeDemo);
         if (p.atlasStack !== undefined) state.atlasStack = sanitizeAtlasStack(p.atlasStack);
         if (p.activeBeatId !== undefined) state.activeBeatId = cleanNullableString(p.activeBeatId);
@@ -1440,6 +1473,7 @@ export function createHeavensStateBus(initialState = {}) {
       observer: state.observer,
       hasSkyState: Boolean(state.skyState),
       hasNatalChart: Boolean(state.natalChart),
+      natalWheel: state.natalWheel,
       activeDemo: state.activeDemo,
       atlasStack: state.atlasStack,
       activeBeatId: state.activeBeatId,

@@ -3235,14 +3235,37 @@ export function createHeavensEngine({
   let contextLost = false;
   let wasRunningBeforeContextLoss = false;
   let wasRunningBeforeHidden = false;
+  let wheelViewPaperOnly = false;
+
+  function setWheelViewPaperOnly(active) {
+    const next = Boolean(active);
+    if (next === wheelViewPaperOnly) return;
+    wheelViewPaperOnly = next;
+    renderOnce(0);
+  }
 
   function renderOnce(dtSec = 0) {
     if (disposed || contextLost) return;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     stepAnimations(dtSec);
 
+    // Standalone Wheel View renders pure textured cotton-rag paper substrate (hiding ALL sky/horizon/layout children atomically!)
+    let savedSkyVis = null;
+    if (wheelViewPaperOnly) {
+      savedSkyVis = [];
+      for (const child of scene.children) {
+        if (child === paperPlate || child === stageBackdropMesh || child === holoDustPoints) continue;
+        savedSkyVis.push([child, child.visible]);
+        child.visible = false;
+      }
+    }
+
     renderer.info.reset();
     bloomPipeline.render();
+
+    if (savedSkyVis) {
+      for (const [obj, vis] of savedSkyVis) obj.visible = vis;
+    }
 
     drawCalls = renderer.info.render.calls;
     triangles = renderer.info.render.triangles;
@@ -3487,6 +3510,7 @@ export function createHeavensEngine({
     getCameraMode: () => cameraMode,
     getEntityWorldXY,
     setLayoutMode,
+    setWheelViewPaperOnly,
     getLayoutMode: () => layoutMode,
     setSkyVeilMode,
     getSkyVeilMode,

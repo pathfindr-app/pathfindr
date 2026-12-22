@@ -147,6 +147,7 @@ const ORBITAL_LAYER_ITEMS = Object.freeze([
 ]);
 
 const ORBITAL_VIEW_ITEMS = Object.freeze([
+  Object.freeze({ id: "wheel", label: "Wheel", title: "Open engraved Natal & Transit Wheel view" }),
   Object.freeze({ id: "relief3d", label: "3D Foil", title: "Toggle 3D celestial relief" }),
   Object.freeze({ id: "tarot", label: "Tarot", title: "View framed Tarot poster card" }),
 ]);
@@ -1195,6 +1196,9 @@ export function createDesktopInstruments(deps = {}) {
     if (typeof next.rxActive === "boolean") {
       uiState.rxActive = next.rxActive;
     }
+    if (typeof next.showWheelOverlay === "boolean") {
+      uiState.showWheelOverlay = next.showWheelOverlay;
+    }
     if (typeof next.appView === "string" && next.appView) {
       uiState.appView = next.appView;
     }
@@ -1278,7 +1282,9 @@ export function createDesktopInstruments(deps = {}) {
           ? uiState.showLivePlanets
           : key === "birth"
             ? uiState.showNatalGold
-            : (key === "rx" ? uiState.rxActive : uiState.showAspects);
+            : key === "wheel"
+              ? Boolean(uiState.showWheelOverlay)
+              : (key === "rx" ? uiState.rxActive : uiState.showAspects);
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
@@ -1309,7 +1315,11 @@ export function createDesktopInstruments(deps = {}) {
         const k = btn.dataset.desktopLayer;
         const on = k === "tonight"
           ? uiState.showLivePlanets
-          : (k === "birth" ? uiState.showNatalGold : (k === "rx" ? uiState.rxActive : uiState.showAspects));
+          : k === "birth"
+            ? uiState.showNatalGold
+            : k === "wheel"
+              ? Boolean(uiState.showWheelOverlay)
+              : (k === "rx" ? uiState.rxActive : uiState.showAspects);
         btn.classList.toggle("is-active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
       });
@@ -1568,11 +1578,12 @@ export function createDesktopInstruments(deps = {}) {
     }
     stage.appendChild(veilRow.row);
 
-    // 2. Planetary Layers Row (`Planets · Natal · Rx`) — Arcs cleanly removed
+    // 2. Planetary Layers Row (`Planets · Natal · Wheel · Rx`) — Arcs cleanly removed
     const layersRow = buildStackedRow("Layers");
     const desktopPanelLayers = [
       { key: "tonight", glyph: "\u25CE", label: "Planets", title: "Show or hide all planets (including Uranus, Neptune & Pluto)" },
       { key: "birth", glyph: "\u25C6", label: "Natal", title: "Toggle Natal Birth Planets (gold medallions)" },
+      { key: "wheel", glyph: "\u235F", label: "Overlay", title: "Overlay engraved Natal Wheel directly onto the sky map" },
       { key: "rx", glyph: "\u211E", label: "Rx", title: "Highlight retrograde planets & orbital loop" },
     ];
     for (const layer of desktopPanelLayers) {
@@ -1581,7 +1592,7 @@ export function createDesktopInstruments(deps = {}) {
       btn.className = `view-orb-chip d-orb-btn d-orb-btn--${layer.key}`;
       btn.dataset.orbRing = "outer";
       btn.dataset.orbLayer = layer.key;
-      btn.setAttribute("aria-pressed", layer.key === "rx" ? "false" : "true");
+      btn.setAttribute("aria-pressed", (layer.key === "rx" || layer.key === "wheel") ? "false" : "true");
       btn.setAttribute("title", layer.title);
       btn.innerHTML = `<span class="orb-chip-glyph" aria-hidden="true">${layer.glyph}</span><span>${escapeXml(layer.label)}</span>`;
       btn.addEventListener("click", (e) => {
@@ -1590,9 +1601,12 @@ export function createDesktopInstruments(deps = {}) {
           ? !uiState.showLivePlanets
           : layer.key === "birth"
             ? !uiState.showNatalGold
-            : (layer.key === "rx" ? !uiState.rxActive : !uiState.showAspects);
+            : layer.key === "wheel"
+              ? !uiState.showWheelOverlay
+              : (layer.key === "rx" ? !uiState.rxActive : !uiState.showAspects);
         if (layer.key === "tonight") uiState.showLivePlanets = nextVal;
         else if (layer.key === "birth") uiState.showNatalGold = nextVal;
+        else if (layer.key === "wheel") uiState.showWheelOverlay = nextVal;
         else if (layer.key === "rx") uiState.rxActive = nextVal;
         else uiState.showAspects = nextVal;
         syncViewState();
@@ -3561,6 +3575,12 @@ export function createDesktopInstruments(deps = {}) {
         svg: `<svg class="dvt-glyph-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.82" /><path d="M8 3.2 L12.2 8 L8 12.8 L3.8 8 Z" fill="currentColor" /></svg>`,
       },
       {
+        key: "wheel",
+        label: "Overlay",
+        title: "Overlay engraved Natal & Transit Wheel over the live sky map",
+        svg: svgUiGlyph("wheel", { size: 14, className: "dvt-glyph-svg" }),
+      },
+      {
         key: "rx",
         label: "Rx",
         title: "Highlight retrograde planets and show retrograde loop",
@@ -3574,7 +3594,11 @@ export function createDesktopInstruments(deps = {}) {
       btn.dataset.desktopLayer = layer.key;
       const on = layer.key === "tonight"
         ? uiState.showLivePlanets
-        : (layer.key === "birth" ? uiState.showNatalGold : (layer.key === "rx" ? uiState.rxActive : uiState.showAspects));
+        : layer.key === "birth"
+          ? uiState.showNatalGold
+          : layer.key === "wheel"
+            ? Boolean(uiState.showWheelOverlay)
+            : (layer.key === "rx" ? uiState.rxActive : uiState.showAspects);
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.setAttribute("title", layer.title);
@@ -3583,9 +3607,14 @@ export function createDesktopInstruments(deps = {}) {
         e.stopPropagation();
         const nextOn = layer.key === "tonight"
           ? !uiState.showLivePlanets
-          : (layer.key === "birth" ? !uiState.showNatalGold : (layer.key === "rx" ? !uiState.rxActive : !uiState.showAspects));
+          : layer.key === "birth"
+            ? !uiState.showNatalGold
+            : layer.key === "wheel"
+              ? !uiState.showWheelOverlay
+              : (layer.key === "rx" ? !uiState.rxActive : !uiState.showAspects);
         if (layer.key === "tonight") uiState.showLivePlanets = nextOn;
         else if (layer.key === "birth") uiState.showNatalGold = nextOn;
+        else if (layer.key === "wheel") uiState.showWheelOverlay = nextOn;
         else if (layer.key === "rx") uiState.rxActive = nextOn;
         else uiState.showAspects = nextOn;
         syncViewState();
