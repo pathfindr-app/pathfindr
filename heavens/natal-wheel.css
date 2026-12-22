@@ -234,8 +234,14 @@ body.is-sun {
   position: fixed;
   border-radius: 50%;
   pointer-events: none;
-  will-change: transform, width, height, left, top;
+  transform-origin: center center;
+  will-change: transform;
   transition: opacity 0.25s ease;
+}
+
+/* Drop heavy SVG drop-shadow filter during active mobile sheet drag/spring so wheel composites at locked 60fps */
+body.is-mobile-sheet-dragging #natal-wheel-stage .nw-svg {
+  filter: none !important;
 }
 
 .nw-svg-host {
@@ -1006,12 +1012,32 @@ body.is-sun .theme-preview-whisper button {
     display: none !important;
   }
 
+  /* When Mobile View/Theme Orb is open, cleanly yield wheel chrome so themes & view options never collide */
+  body.is-mobile-orb-open #natal-wheel-stage .nw-controls-bar,
+  body.is-mobile-orb-open #natal-wheel-stage .nw-mobile-filter-bar,
+  body.is-mobile-orb-open #natal-wheel-stage .nw-whisper {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
   /* When a Mobile Sheet (Reading / Chart / Aspects) is open over Wheel View, cleanly tuck wheel bars so zero text bleeds into the sheet */
   body.is-wheel-view:has(#mobile-sheet:not([hidden])) #natal-wheel-stage .nw-mobile-filter-bar,
   body.is-wheel-view:has(#mobile-sheet:not([hidden])) #natal-wheel-stage .nw-whisper,
   body.is-wheel-view:has(#mobile-sheet:not([hidden])) #natal-wheel-stage .nw-symbol-key {
     opacity: 0 !important;
     pointer-events: none !important;
+  }
+
+  body.is-wheel-view.has-mobile-sheet #natal-wheel-stage .nw-controls-bar {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  body.is-wheel-view.has-mobile-sheet #natal-wheel-stage .nw-ctrl-btn {
+    min-height: 28px;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    padding: 0 3px;
   }
 
   .nw-desktop-aspects-slot,

@@ -1720,6 +1720,7 @@ async function main() {
       mobileSheetAnimRaf = null;
     }
     mobileSheetEl?.classList?.remove("is-animating");
+    document.body.classList.remove("is-mobile-sheet-dragging");
   }
 
   function snapshotMobileSheetMetrics() {
@@ -1756,6 +1757,7 @@ async function main() {
     if (!mobileSheetEl || !metrics) return;
     const clampedH = Math.max(metrics.peek, Math.min(metrics.full, visibleH));
     mobileSheetCurrentH = clampedH;
+    document.body.classList.toggle("is-mobile-sheet-dragging", Boolean(isActiveMotion));
     if (isActiveMotion) {
       // 100% GPU-composited translate3d + clip-path during active drag & spring motion:
       // ZERO height reflow, ZERO ResizeObserver fire, ZERO dock bleed!
@@ -1781,6 +1783,7 @@ async function main() {
     mobileSheetCustomHeightPx = valid === "full" ? clampedH : null;
     if (valid === "full") mobileSheetLastExpandedH = clampedH;
     mobileSheetActiveMetrics = null;
+    document.body.classList.remove("is-mobile-sheet-dragging");
     if (mobileSheetEl) {
       mobileSheetEl.classList.remove("is-dragging", "is-animating");
       mobileSheetEl.dataset.detent = valid;
@@ -1904,26 +1907,40 @@ async function main() {
   }
 
   function syncMobileDynamicMapScale(currentSheetH = null, metricsOverride = null) {
+    const isMotion = Boolean(mobileSheetDragging || mobileSheetAnimRaf !== null);
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) {
       if (mobileDynamicFrameActive) {
         mobileDynamicFrameActive = false;
         engine.setMobileSheetDynamicFrame?.(null);
       }
+      if (appView === "wheel" && natalWheelController) {
+        const b = engine.getPosterScreenBounds?.();
+        if (b) natalWheelController.syncBounds(b, { dynamicFrame: null, isActiveMotion: false });
+      }
       return;
     }
     const metrics = metricsOverride || mobileSheetActiveMetrics || snapshotMobileSheetMetrics();
     const sheetH = toFiniteNumberOrNull(currentSheetH) ?? mobileSheetCurrentH ?? mobileSheetEl.getBoundingClientRect().height;
-    // Exact bottom edge available for sky disc: vh - dockH - sheetH (ZERO mismatched offsets!).
+    // Exact bottom edge available for sky disc & wheel: vh - dockH - sheetH (ZERO mismatched offsets!).
     const botEdgePx = Math.max(metrics.topSafePx + 124, Math.floor(metrics.vh - metrics.dockH - sheetH));
     if (botEdgePx >= metrics.restingClearBottomY) {
       if (mobileDynamicFrameActive) {
         mobileDynamicFrameActive = false;
         engine.setMobileSheetDynamicFrame?.(null);
       }
+      if (appView === "wheel" && natalWheelController) {
+        const b = engine.getPosterScreenBounds?.();
+        if (b) natalWheelController.syncBounds(b, { dynamicFrame: null, isActiveMotion: isMotion });
+      }
       return;
     }
     mobileDynamicFrameActive = true;
-    engine.setMobileSheetDynamicFrame?.({ topSafePx: metrics.topSafePx, bottomEdgePx: botEdgePx });
+    const dynFrame = { topSafePx: metrics.topSafePx, bottomEdgePx: botEdgePx };
+    engine.setMobileSheetDynamicFrame?.(dynFrame);
+    if (appView === "wheel" && natalWheelController) {
+      const b = engine.getPosterScreenBounds?.();
+      if (b) natalWheelController.syncBounds(b, { dynamicFrame: dynFrame, isActiveMotion: isMotion });
+    }
   }
 
   function setMobileSheetDetent(detent, { silent = false, customHeightPx = null } = {}) {
@@ -2070,6 +2087,11 @@ async function main() {
     if (mobileDynamicFrameActive) {
       mobileDynamicFrameActive = false;
       engine.setMobileSheetDynamicFrame?.(null);
+    }
+    document.body.classList.remove("is-mobile-sheet-dragging");
+    if (appView === "wheel" && natalWheelController) {
+      const b = engine.getPosterScreenBounds?.();
+      if (b) natalWheelController.syncBounds(b, { dynamicFrame: null, isActiveMotion: false });
     }
     if (mobileSheetBackdropEl) mobileSheetBackdropEl.hidden = true;
     document.body.classList.remove("has-mobile-sheet");
@@ -2958,9 +2980,8 @@ async function main() {
     if (currentBroadsheetMounted !== mobileDom) {
       currentBroadsheetMounted = mobileDom;
       if (mobileDom) {
-        if (birthQuickRibbon && mobileBirthRibbonSlot && birthQuickRibbon.parentElement !== mobileBirthRibbonSlot) {
-          mobileBirthRibbonSlot.appendChild(birthQuickRibbon);
-        }
+        // Never show legacy desktop birth quick ribbon on mobile — #mobile-chalk-top-readout owns Birth context!
+        if (birthQuickRibbon) birthQuickRibbon.hidden = true;
         // Park plates cleanly inside hidden mobileFoliosEl until opened inside the floating sheet
         // (Keep `#studio-rail` always docked on `.stage` so the esoteric Vernier scrubber stays ALWAYS ON on mobile!)
         if (mobileFoliosEl) {
@@ -6601,7 +6622,11 @@ async function main() {
       guidedCollarPortalEl.style.left = `${Math.round(b.discCenterX - half)}px`;
       guidedCollarPortalEl.style.top = `${Math.round(b.discCenterY - half)}px`;
     }
-    natalWheelController?.syncBounds?.(b);
+    if (isMobileViewport() && activeMobileSheet && mobileSheetEl && !mobileSheetEl.hidden && appView === "wheel") {
+      syncMobileDynamicMapScale();
+    } else {
+      natalWheelController?.syncBounds?.(b);
+    }
   }
 
   function setGuidedPortalState(kind, ctx = {}) {
@@ -16600,7 +16625,7 @@ async function main() {
       mBtn.setAttribute("aria-selected", String(active));
     }
 
-    if (birthQuickRibbon) birthQuickRibbon.hidden = nextMode !== "birth";
+    if (birthQuickRibbon) birthQuickRibbon.hidden = nextMode !== "birth" || isMobileViewport();
     syncTopLocationLabel();
     if (menuModeTag) {
       menuModeTag.textContent = nextMode === "local"
@@ -20469,6 +20494,7 @@ async function main() {
     triggerEl: document.getElementById("btn-mobile-log-menu"),
     popoverEl: document.getElementById("mobile-log-popover"),
   });
+  heavensAccount?.sync?.();
   mobileInstruments.mountSheetEnhancements({
     sheetBodyEl: document.getElementById("mobile-sheet-body"),
     sheetHeadEl: document.getElementById("mobile-sheet-head"),
@@ -20568,8 +20594,12 @@ async function main() {
     });
 
     if (visible) {
-      const b = engine.getPosterScreenBounds?.();
-      if (b) natalWheelController.syncBounds(b);
+      if (isMobileViewport() && activeMobileSheet && mobileSheetEl && !mobileSheetEl.hidden) {
+        syncMobileDynamicMapScale();
+      } else {
+        const b = engine.getPosterScreenBounds?.();
+        if (b) natalWheelController.syncBounds(b);
+      }
     }
 
     const snap = {

@@ -948,7 +948,8 @@ export function createMobileInstruments(deps = {}) {
         : (isShort ? 54 : 63);
       const nestWidth = Math.min(vw - 20, 326);
       const desiredLeft = clamp(vw * 0.5 - nestWidth * 0.5, 10, vw - nestWidth - 10);
-      const maxNestH = Math.max(58, Math.floor(availRelH - nestTop));
+      // Always guarantee enough vertical room so Veil, Layers, Plate & Text rows never clip even when a bottom sheet is open
+      const maxNestH = Math.max(132, Math.min(260, Math.floor(vh - hubCy - nestTop - 28)));
       outerNest.style.setProperty("--m-nest-x", `${(desiredLeft - hubCx).toFixed(1)}px`);
       outerNest.style.setProperty("--m-nest-y", `${nestTop}px`);
       outerNest.style.setProperty("--m-nest-w", `${nestWidth}px`);
@@ -959,6 +960,7 @@ export function createMobileInstruments(deps = {}) {
   function openOrbitalView() {
     closeAllPopovers("viewOrb");
     uiState.viewOrbOpen = true;
+    syncViewState();
     updateOrbitalLayout();
   }
 
@@ -1396,6 +1398,10 @@ export function createMobileInstruments(deps = {}) {
 
     els.viewOrbHub = hubBtn;
     els.viewOrbStage = stage;
+
+    containerEl.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    });
 
     hubBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -2641,9 +2647,34 @@ export function createMobileInstruments(deps = {}) {
   // 7. FOLIO LOG MENU (`#btn-mobile-log-menu`, `#mobile-log-popover`)
   // ---------------------------------------------------------------------------
 
+  function syncLogAccountItem() {
+    if (!els.logPopover) return;
+    const accBtn = els.logPopover.querySelector("[data-m-log-action='account']");
+    if (!accBtn) return;
+    const auth = typeof window !== "undefined" ? window.PathfindrAuth : null;
+    const user = auth?.currentUser || null;
+    const displayName = user
+      ? String(
+          auth?.currentProfile?.display_name ||
+          auth?.currentProfile?.username ||
+          user.user_metadata?.full_name ||
+          user.user_metadata?.name ||
+          (user.email ? user.email.split("@")[0] : "") ||
+          "Signed In"
+        ).trim().slice(0, 18)
+      : "";
+    accBtn.classList.toggle("is-signed-in", Boolean(user));
+    accBtn.dataset.authState = user ? "signed_in" : "guest";
+    const lbl = accBtn.querySelector(".account-btn-label");
+    if (lbl) lbl.textContent = user ? displayName : "Sign In";
+    const stateEl = accBtn.querySelector(".m-log-item-state");
+    if (stateEl) stateEl.textContent = user ? "Signed In" : "Account";
+  }
+
   function openLogMenu() {
     closeAllPopovers("logMenu");
     uiState.logMenuOpen = true;
+    syncLogAccountItem();
     if (els.logPopover) {
       els.logPopover.hidden = false;
       els.logPopover.classList.add("is-open");
@@ -2684,7 +2715,7 @@ export function createMobileInstruments(deps = {}) {
       popoverEl.hidden = true;
       popoverEl.setAttribute("role", "menu");
       popoverEl.innerHTML = `
-        <button type="button" class="m-log-item m-log-item--account" role="menuitem" data-m-log-action="account">
+        <button type="button" class="m-log-item m-log-item--account" role="menuitem" data-m-log-action="account" data-account-trigger="true" data-auth-state="guest">
           <span class="m-log-item-lead">
             <span class="account-status-dot" aria-hidden="true"></span>
             <span class="account-btn-label">Sign In</span>
@@ -2772,11 +2803,14 @@ export function createMobileInstruments(deps = {}) {
           closeLogMenu();
         }
       });
+
+      syncLogAccountItem();
     }
 
     return {
       openLogMenu,
       closeLogMenu,
+      syncLogAccountItem,
     };
   }
 

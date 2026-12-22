@@ -17,6 +17,155 @@
 
 import { HEAVENS_PRICING, getMaxSavedBirthCharts } from "./entitlements.js";
 
+export const CONSENT_SYNCED_SIG_STORAGE_KEY = "pathfindr_consent_synced_sig_v1";
+
+/**
+ * Compute a deterministic privacy-consent sync signature so `PROFILE_LOADED`
+ * only writes to `user_privacy_consents` when the user's consent decision changed.
+ */
+export function buildConsentSyncSignature(userId, consentState) {
+  if (!userId || !consentState || !consentState.decided) return null;
+  const uid = String(userId).trim();
+  if (!uid) return null;
+  const version = String(consentState.version ?? "");
+  const analytics = consentState.analytics ? "1" : "0";
+  const ads = consentState.ads ? "1" : "0";
+  const updatedAt = String(consentState.updatedAt ?? "");
+  return `${uid}|${version}|${analytics}|${ads}|${updatedAt}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * Build the accurate, entitlements-locked membership summary & perks breakdown
+ * for the active user level (`guest`, `free`, `full_folio`, or `daily_oracle`).
+ */
+export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } = {}) {
+  const fullFolioMeta = HEAVENS_PRICING.tiers.full_folio;
+  const oracleMeta = HEAVENS_PRICING.tiers.daily_oracle;
+  const effectiveLevel =
+    tier === "daily_oracle"
+      ? "daily_oracle"
+      : tier === "full_folio"
+        ? "full_folio"
+        : isSignedIn
+          ? "free"
+          : "guest";
+
+  if (effectiveLevel === "daily_oracle") {
+    return {
+      level: "daily_oracle",
+      tierSummaryText: `${oracleMeta.name} · Active`,
+      kicker: `Active with ${oracleMeta.name}`,
+      activePerks: [
+        "Everything in Early Access — all 10 engraved plate themes & all sky veils",
+        "Up to 10 saved birth charts on this device & full time travel (6h–1y)",
+        "30–60s animated & narrated natal & daily sky briefings",
+        `Synastry & ${oracleMeta.physicalDiscountPct}% store savings (code ${oracleMeta.discountCode})`,
+      ],
+      nextTiers: [],
+      comingSoonNote: null,
+      softenUpgradeAction: true,
+    };
+  }
+
+  if (effectiveLevel === "full_folio") {
+    return {
+      level: "full_folio",
+      tierSummaryText: `${fullFolioMeta.name} · Full Folio Active`,
+      kicker: `Active with ${fullFolioMeta.name} · Full Folio`,
+      activePerks: [
+        "All 10 engraved plate themes (with more added regularly)",
+        "All sky veils — Figures, Veiled, Stars, Planets & Focus",
+        "Up to 10 saved birth charts on this device & Natal / Transit Wheel",
+        "Full time travel (6h, 24h, 7d, 30d & 1 year) & all 6 Leda lessons",
+        `${fullFolioMeta.physicalDiscountPct}% lifetime store savings — code ${fullFolioMeta.discountCode}`,
+      ],
+      nextTiers: [],
+      comingSoonNote: `${oracleMeta.name} (30–60s animated & narrated natal & daily sky briefings, synastry & ${oracleMeta.physicalDiscountPct}% store savings via ${oracleMeta.discountCode}) — Coming Soon.`,
+      softenUpgradeAction: true,
+    };
+  }
+
+  if (effectiveLevel === "free") {
+    return {
+      level: "free",
+      tierSummaryText: `${HEAVENS_PRICING.tiers.free.name} · $0`,
+      kicker: `Active with ${HEAVENS_PRICING.tiers.free.name} · $0`,
+      activePerks: [
+        "Live geolocated Tonight’s Sky & Today’s Daily Rundown",
+        "1 personal Birth Sky chart (computed & kept on-device) & Natal / Transit Wheel",
+        "Saved sky moments & cross-device account sync",
+        "Archival plate theme (live previews of all 10), Brass Compass, Sky Sight & White-Label Print checkout",
+      ],
+      nextTiers: [
+        {
+          label: `${fullFolioMeta.name} (${fullFolioMeta.priceLabel})`,
+          detail: `All 10 engraved plate themes (more added regularly), all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% lifetime store savings (${fullFolioMeta.discountCode}).`,
+        },
+      ],
+      comingSoonNote: null,
+      softenUpgradeAction: false,
+    };
+  }
+
+  return {
+    level: "guest",
+    tierSummaryText: "Guest · $0 · No Account",
+    kicker: "Included as Guest · $0",
+    activePerks: [
+      "Live geolocated Tonight’s Sky & Today’s Daily Rundown",
+      "Archival engraved plate theme (plus live previews of all 10)",
+      "Brass Compass, Sky Sight & White-Label Print checkout",
+    ],
+    nextTiers: [
+      {
+        label: "Free Account ($0)",
+        detail: "1 personal Birth Sky chart, Interactive Natal & Transit Wheel, saved sky moments & cross-device sync.",
+      },
+      {
+        label: `${fullFolioMeta.name} (${fullFolioMeta.priceLabel})`,
+        detail: `All 10 engraved plate themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% store savings (${fullFolioMeta.discountCode}).`,
+      },
+    ],
+    comingSoonNote: null,
+    softenUpgradeAction: false,
+  };
+}
+
+function highlightDiscountCodes(escapedText) {
+  return escapedText.replace(/\b(FOLIO10|ORACLE15)\b/g, "<code>$1</code>");
+}
+
+export function renderMembershipPerksMarkup({ isSignedIn = false, tier = "free" } = {}) {
+  const model = buildMembershipPerksModel({ isSignedIn, tier });
+  const parts = [
+    `<p class="archival-perks-kicker">${escapeHtml(model.kicker)}</p>`,
+    `<ul class="archival-perks-list">`,
+    ...model.activePerks.map((item) => `  <li>${highlightDiscountCodes(escapeHtml(item))}</li>`),
+    `</ul>`,
+  ];
+  if (model.nextTiers.length > 0) {
+    parts.push(`<div class="archival-perks-next">`);
+    for (const next of model.nextTiers) {
+      parts.push(
+        `  <p class="archival-perks-next-item"><strong>${escapeHtml(next.label)}:</strong> ${highlightDiscountCodes(escapeHtml(next.detail))}</p>`
+      );
+    }
+    parts.push(`</div>`);
+  }
+  if (model.comingSoonNote) {
+    parts.push(`<p class="archival-perks-footnote">${highlightDiscountCodes(escapeHtml(model.comingSoonNote))}</p>`);
+  }
+  return parts.join("\n");
+}
+
 /**
  * Render the minimalist archival geometric astrolabe & crescent emblem SVG
  * for the calm `.archival-account-sheet` header (thin 1px strokes, zero glow/emboss).
@@ -73,8 +222,10 @@ export function createHeavensAccountDrawer({
     emblemHostEl.innerHTML = renderArchivalAccountEmblemSvg();
   }
 
+  const scrollEl = drawerEl.querySelector(".archival-account-scroll");
   const userSummaryEl = drawerEl.querySelector("#account-user-summary");
   const tierSummaryEl = drawerEl.querySelector("#account-tier-summary");
+  const tierPerksEl = drawerEl.querySelector("#account-tier-perks");
   const savedChartsSummaryEl = drawerEl.querySelector("#account-saved-charts-summary");
   const btnManageCharts = drawerEl.querySelector("#btn-account-manage-charts");
   const signedOutBlock = drawerEl.querySelector("#account-signed-out-block");
@@ -121,7 +272,12 @@ export function createHeavensAccountDrawer({
     const auth = getAuth();
     const user = auth?.currentUser || null;
     const entState = entitlements?.getState?.() || { tier: "free" };
-    const tierMeta = HEAVENS_PRICING.tiers[entState.tier] || HEAVENS_PRICING.tiers.free;
+    const perksModel = buildMembershipPerksModel({
+      isSignedIn: Boolean(user),
+      tier: entState.tier,
+    });
+
+    drawerEl.dataset.membershipLevel = perksModel.level;
 
     if (userSummaryEl) {
       const label = user
@@ -129,7 +285,7 @@ export function createHeavensAccountDrawer({
         : "";
       userSummaryEl.textContent = user
         ? `Signed in as ${label} — birth details remain strictly on this device.`
-        : "Exploring as Guest — Tonight\u2019s live sky, local client charts, and White-Label print exports stay strictly on this device; sign in free to cast your personal Birth Sky.";
+        : "Exploring as Guest — local client charts and White-Label print exports work freely; birth details stay strictly on this device.";
     }
     const shortIdentity = user
       ? String(
@@ -139,13 +295,22 @@ export function createHeavensAccountDrawer({
           "Member"
         ).trim().slice(0, 14)
       : "";
-    for (const btn of openBtns) {
-      if (!btn) continue;
+    const triggerSet = new Set(Array.isArray(openBtns) ? openBtns.filter(Boolean) : []);
+    if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+      for (const el of document.querySelectorAll('[data-m-log-action="account"], [data-account-trigger="true"]')) {
+        if (el) triggerSet.add(el);
+      }
+    }
+    for (const btn of triggerSet) {
       btn.classList.toggle("is-signed-in", Boolean(user));
       btn.dataset.authState = user ? "signed_in" : "guest";
       const lbl = btn.querySelector(".account-btn-label");
       if (lbl) {
         lbl.textContent = user ? shortIdentity : "Sign In";
+      }
+      const stateEl = btn.querySelector(".m-log-item-state");
+      if (stateEl) {
+        stateEl.textContent = user ? "Signed in" : "Account";
       }
       btn.title = user
         ? `Signed in as ${auth?.currentProfile?.display_name || user.email || shortIdentity} · Account & Membership`
@@ -153,7 +318,19 @@ export function createHeavensAccountDrawer({
       btn.setAttribute("aria-label", btn.title);
     }
     if (tierSummaryEl) {
-      tierSummaryEl.textContent = `Membership: ${tierMeta.name} (${tierMeta.priceLabel || tierMeta.monthlyLabel})`;
+      tierSummaryEl.textContent = perksModel.tierSummaryText;
+    }
+    if (tierPerksEl) {
+      tierPerksEl.innerHTML = renderMembershipPerksMarkup({
+        isSignedIn: Boolean(user),
+        tier: entState.tier,
+      });
+    }
+    if (btnOpenTiers) {
+      btnOpenTiers.classList.toggle("archival-quiet-link--accent", !perksModel.softenUpgradeAction);
+      btnOpenTiers.textContent = perksModel.softenUpgradeAction
+        ? "Explore All 10 Plate Finishes"
+        : "Folio Tiers & Upgrades";
     }
     if (savedChartsSummaryEl) {
       const count = typeof getSavedChartsCount === "function" ? Math.max(0, Number(getSavedChartsCount()) || 0) : 0;
@@ -269,6 +446,11 @@ export function createHeavensAccountDrawer({
   }
   closeBtn?.addEventListener("click", () => setOpen(false));
   backdropEl?.addEventListener("click", () => setOpen(false));
+  drawerEl.addEventListener("click", (e) => {
+    if (e.target === drawerEl || e.target === scrollEl) {
+      setOpen(false);
+    }
+  });
 
   async function startSocialSignIn(providerLabel, invokeFn) {
     if (busy) return;
@@ -585,7 +767,27 @@ export function createHeavensAccountDrawer({
             }
             const consentState = window.PathfindrConsent?.getState?.();
             if (consentState?.decided && typeof auth.recordPrivacyConsent === "function") {
-              auth.recordPrivacyConsent(consentState).catch?.(() => {});
+              const userId = auth.currentUser?.id || loadedProfile?.id || "";
+              const nextSig = buildConsentSyncSignature(userId, consentState);
+              let prevSig = null;
+              try {
+                if (typeof localStorage !== "undefined") {
+                  prevSig = localStorage.getItem(CONSENT_SYNCED_SIG_STORAGE_KEY);
+                }
+              } catch {}
+              if (nextSig && nextSig !== prevSig) {
+                Promise.resolve(auth.recordPrivacyConsent(consentState))
+                  .then((res) => {
+                    if (res === undefined || res?.success !== false) {
+                      try {
+                        if (typeof localStorage !== "undefined") {
+                          localStorage.setItem(CONSENT_SYNCED_SIG_STORAGE_KEY, nextSig);
+                        }
+                      } catch {}
+                    }
+                  })
+                  .catch(() => {});
+              }
             }
             if (typeof onProfileLoaded === "function") {
               onProfileLoaded(payload?.profile || auth.currentProfile || null);

@@ -2007,13 +2007,17 @@ export function createNatalWheelController({
     });
   }
 
-  function syncBounds(bounds) {
+  let cachedBarH = null;
+  let cachedFiltH = null;
+  let baseDiscLayout = null; // { cx, cy, r, d, vw, vh }
+
+  function syncBounds(bounds, { dynamicFrame = null, isActiveMotion = false } = {}) {
     if (!stageEl || !discFrameEl || !ui.visible) return;
-    const valid = Boolean(bounds && Number.isFinite(bounds.discRadiusPx) && bounds.discRadiusPx >= 60);
+    const valid = Boolean(bounds && Number.isFinite(bounds.discRadiusPx) && bounds.discRadiusPx >= 40);
     if (!valid) return;
 
     const nowCompact = typeof window !== "undefined" && window.innerWidth <= 520;
-    if (ui.lastCompact !== null && nowCompact !== ui.lastCompact) {
+    if (!isActiveMotion && ui.lastCompact !== null && nowCompact !== ui.lastCompact) {
       renderNow({ force: true });
     }
 
@@ -2021,52 +2025,100 @@ export function createNatalWheelController({
     const vh = typeof window !== "undefined" ? window.innerHeight : 900;
     const isNarrow = vw <= 1039;
 
-    // In Standalone Wheel View, leave clean vertical & horizontal breathing room for outside-bezel MC/IC/ASC/DSC tags + bottom whisper (never overlapping timeline!)
-    const effDiscRadius = ui.overlayMode
-      ? bounds.discRadiusPx
-      : isNarrow
-        ? Math.max(96, Math.min(bounds.discRadiusPx, Math.floor((vw - 78) * 0.5), Math.floor((vh - 340) * 0.5)))
-        : Math.max(160, Math.min(bounds.discRadiusPx, Math.floor((vh - 224) * 0.5)));
-    const targetMinTop = isNarrow ? 210 : 102;
-    const targetMaxBottom = isNarrow ? (vh - 134) : (vh - 114);
-    const centerY = ui.overlayMode
-      ? bounds.discCenterY
-      : Math.round(Math.max(targetMinTop + effDiscRadius, Math.min(targetMaxBottom - effDiscRadius, bounds.discCenterY)));
+    const dynTop = toFiniteNumberOrNull(dynamicFrame?.topSafePx);
+    const dynBot = toFiniteNumberOrNull(dynamicFrame?.bottomEdgePx);
+    const hasDynamicMobileBand = Boolean(isNarrow && !ui.overlayMode && dynTop !== null && dynBot !== null && dynBot > dynTop + 40);
+
+    // Measure bar heights ONLY when resting (zero forced synchronous layout thrash during 60fps sheet drag!)
+    if (!isActiveMotion) {
+      if (topBarEl) cachedBarH = topBarEl.offsetHeight || (isNarrow ? 44 : 24);
+      if (bottomBarEl) cachedFiltH = bottomBarEl.offsetHeight || (isNarrow ? 44 : 0);
+    }
+    const barH = cachedBarH ?? (isNarrow ? (hasDynamicMobileBand ? 28 : 44) : 24);
+    const filtH = cachedFiltH ?? (isNarrow ? 44 : 0);
+
+    let effDiscRadius;
+    let centerY;
+    let barTop;
+
+    if (hasDynamicMobileBand) {
+      // Dynamically glide & scale the Natal Wheel cleanly inside [dynTop, dynBot] strictly ABOVE the rising mobile sheet!
+      const compactBarH = Math.min(barH, 30);
+      barTop = Math.round(dynTop + 1);
+      const wheelBandTop = barTop + compactBarH + 8;
+      const wheelBandBot = Math.max(wheelBandTop + 84, dynBot - 10);
+      const availH = Math.max(84, wheelBandBot - wheelBandTop);
+      const maxRByWidth = Math.floor((vw - 68) * 0.5);
+      const maxRByHeight = Math.floor(availH * 0.48);
+      effDiscRadius = Math.max(44, Math.min(bounds.discRadiusPx, maxRByWidth, maxRByHeight));
+      centerY = Math.round(wheelBandTop + availH * 0.5);
+    } else {
+      const isBirthNarrow = Boolean(isNarrow && typeof document !== "undefined" && document.body?.classList?.contains("is-birth-mode"));
+      const narrowTopFloor = isBirthNarrow ? 216 : 196;
+      const narrowMinBarTop = isBirthNarrow ? 162 : 144;
+      effDiscRadius = ui.overlayMode
+        ? bounds.discRadiusPx
+        : isNarrow
+          ? Math.max(96, Math.min(bounds.discRadiusPx, Math.floor((vw - 78) * 0.5), Math.floor((vh - (isBirthNarrow ? 364 : 340)) * 0.5)))
+          : Math.max(160, Math.min(bounds.discRadiusPx, Math.floor((vh - 224) * 0.5)));
+      const targetMinTop = isNarrow ? narrowTopFloor : 102;
+      const targetMaxBottom = isNarrow ? (vh - 134) : (vh - 114);
+      centerY = ui.overlayMode
+        ? bounds.discCenterY
+        : Math.round(Math.max(targetMinTop + effDiscRadius, Math.min(targetMaxBottom - effDiscRadius, bounds.discCenterY)));
+      const topGap = ui.overlayMode ? (isNarrow ? 18 : 28) : (isNarrow ? 20 : 28);
+      const minTop = isNarrow
+        ? (ui.overlayMode ? Math.min(narrowMinBarTop, Math.max(106, Math.round(centerY - effDiscRadius) - barH - 8)) : narrowMinBarTop)
+        : 42;
+      barTop = Math.max(minTop, Math.round(centerY - effDiscRadius) - barH - topGap);
+    }
 
     // Expand frame by 552/492 so viewBox="-52 -52 1104 1104" maps the r=492 wheel rim 1:1 onto effDiscRadius!
-    const r = Math.round(effDiscRadius * (552 / 492));
+    const r = effDiscRadius * (552 / 492);
     const d = r * 2;
-    const left = Math.round(bounds.discCenterX - r);
-    const top = Math.round(centerY - r);
-    const visualRimTop = Math.round(centerY - effDiscRadius);
     const visualRimBottom = Math.round(centerY + effDiscRadius);
 
-    discFrameEl.style.width = `${d}px`;
-    discFrameEl.style.height = `${d}px`;
-    discFrameEl.style.left = `${left}px`;
-    discFrameEl.style.top = `${top}px`;
+    // Establish stable resting layout box so dynamic mobile sheet dragging uses 100% GPU-composited transform (ZERO layout reflow / SVG re-rasterization!)
+    const needsBaseReset = !baseDiscLayout || baseDiscLayout.vw !== vw || baseDiscLayout.vh !== vh || (!hasDynamicMobileBand && !isActiveMotion);
+    if (needsBaseReset) {
+      const roundR = Math.round(r);
+      const roundD = roundR * 2;
+      const roundLeft = Math.round(bounds.discCenterX - roundR);
+      const roundTop = Math.round(centerY - roundR);
+      baseDiscLayout = {
+        cx: bounds.discCenterX,
+        cy: centerY,
+        r: roundR,
+        d: roundD,
+        vw,
+        vh,
+      };
+      discFrameEl.style.width = `${roundD}px`;
+      discFrameEl.style.height = `${roundD}px`;
+      discFrameEl.style.left = `${roundLeft}px`;
+      discFrameEl.style.top = `${roundTop}px`;
+      discFrameEl.style.transform = "translate3d(0px, 0px, 0) scale(1)";
+    } else {
+      const dx = bounds.discCenterX - baseDiscLayout.cx;
+      const dy = centerY - baseDiscLayout.cy;
+      const scale = Math.max(0.25, Math.min(2.0, d / Math.max(1, baseDiscLayout.d)));
+      discFrameEl.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+    }
 
-    // Position top engraved controls & bottom whisper with zero collisions across 1440×900, 1280×720, 1024×768, 390×844 & 375×667!
+    // Position top engraved controls & bottom whisper cleanly across all viewports
     if (topBarEl) {
-      const barH = topBarEl.offsetHeight || (isNarrow ? 44 : 24);
-      const topGap = ui.overlayMode ? (isNarrow ? 18 : 28) : (isNarrow ? 22 : 28);
-      const minTop = isNarrow
-        ? (ui.overlayMode ? Math.min(142, Math.max(106, visualRimTop - barH - 8)) : 142)
-        : 42;
-      const barTop = Math.max(minTop, visualRimTop - barH - topGap);
       topBarEl.style.left = `${Math.round(bounds.discCenterX)}px`;
       topBarEl.style.top = `${barTop}px`;
     }
     let filtBottom = visualRimBottom;
-    if (bottomBarEl) {
+    if (bottomBarEl && !hasDynamicMobileBand) {
       const botGap = ui.overlayMode ? 14 : 24;
-      const filtH = bottomBarEl.offsetHeight || (isNarrow ? 44 : 0);
       const filtTop = Math.min(vh - 104, visualRimBottom + botGap);
       bottomBarEl.style.left = `${Math.round(bounds.discCenterX)}px`;
       bottomBarEl.style.top = `${filtTop}px`;
       if (isNarrow) filtBottom = filtTop + filtH;
     }
-    if (whisperEl) {
+    if (whisperEl && !hasDynamicMobileBand) {
       const naturalWhTop = isNarrow
         ? Math.max(filtBottom + 4, visualRimBottom + (ui.overlayMode ? 58 : 66))
         : visualRimBottom + (ui.overlayMode ? 22 : 24);

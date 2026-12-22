@@ -2830,38 +2830,89 @@ body.is-sun .tarot-intro-overlay .esoteric-icon-btn:hover {
   border-color: rgba(22, 93, 122, 0.64);
 }
 
+/* All 10-Theme Chalkboard & Cotton-Rag Harmonization for .archival-account-sheet */
+body.is-archival .archival-account-sheet {
+  --acct-veil-core: rgba(13, 13, 12, 0.82);
+  --acct-veil-edge: rgba(13, 13, 12, 0.68);
+}
+
+body.is-gilded .archival-account-sheet {
+  --acct-veil-core: rgba(14, 13, 11, 0.84);
+  --acct-veil-edge: rgba(14, 13, 11, 0.70);
+}
+
+body.is-ahsoka .archival-account-sheet {
+  --acct-veil-core: rgba(4, 11, 17, 0.82);
+  --acct-veil-edge: rgba(4, 11, 17, 0.68);
+}
+
+body.is-rose .archival-account-sheet {
+  --acct-veil-core: rgba(35, 21, 27, 0.84);
+  --acct-veil-edge: rgba(35, 21, 27, 0.70);
+  --acct-accent: #fff4f8;
+  --acct-danger: #ffb2c2;
+}
+
+body.is-cosmic-rose .archival-account-sheet {
+  --acct-veil-core: rgba(28, 13, 24, 0.84);
+  --acct-veil-edge: rgba(20, 9, 18, 0.70);
+  --acct-accent: #ffe8f2;
+  --acct-danger: #ffb2c2;
+}
+
+body.is-dune .archival-account-sheet {
+  --acct-veil-core: rgba(18, 11, 6, 0.84);
+  --acct-veil-edge: rgba(18, 11, 6, 0.70);
+  --acct-danger: #f5906e;
+}
+
+body.is-emerald .archival-account-sheet {
+  --acct-veil-core: rgba(24, 46, 38, 0.84);
+  --acct-veil-edge: rgba(19, 37, 30, 0.72);
+  --acct-accent: #fff7dc;
+  --acct-danger: #ffe08a;
+}
+
+body.is-cosmic-emerald .archival-account-sheet {
+  --acct-veil-core: rgba(14, 32, 26, 0.84);
+  --acct-veil-edge: rgba(10, 24, 19, 0.72);
+  --acct-accent: #fff4cc;
+  --acct-danger: #ffe08a;
+}
+
+body.is-sky .archival-account-sheet {
+  --acct-veil-core: rgba(21, 40, 54, 0.84);
+  --acct-veil-edge: rgba(17, 34, 47, 0.72);
+  --acct-accent: #fff2b8;
+  --acct-danger: #ffbaac;
+}
+
 body.is-sun .archival-account-sheet {
-  background: rgba(246, 238, 202, 0.98);
-  border: 1px solid rgba(58, 44, 22, 0.24);
+  --acct-veil-core: rgba(246, 238, 204, 0.88);
+  --acct-veil-edge: rgba(238, 228, 186, 0.78);
+  --acct-ink: #1f170c;
+  --acct-accent: #165d7a;
+  --acct-gold: #5c3d0e;
+  --acct-muted: #4a3920;
+  --acct-hair: rgba(58, 44, 22, 0.22);
+  --acct-hair-mid: rgba(58, 44, 22, 0.44);
+  --acct-danger: #9c2c19;
+  border: 0;
+  box-shadow: none;
   color: #1f170c;
-}
-
-body.is-sun .archival-account-sheet .archival-hairline {
-  background: rgba(58, 44, 22, 0.20);
-}
-
-body.is-sun .archival-account-sheet .account-oauth-btn,
-body.is-sun .archival-account-sheet .archival-hairline-btn {
-  border: 1px solid rgba(58, 44, 22, 0.26);
-  background: rgba(255, 251, 234, 0.58);
-  color: #1f170c;
+  text-shadow: none;
 }
 
 body.is-sun .archival-account-sheet .account-oauth-btn:hover:not(:disabled),
-body.is-sun .archival-account-sheet .archival-hairline-btn:hover:not(:disabled) {
-  border-color: rgba(22, 93, 122, 0.68);
-  background: rgba(22, 93, 122, 0.09);
-  color: #165d7a;
-}
-
+body.is-sun .archival-account-sheet .archival-hairline-btn:hover:not(:disabled),
 body.is-sun .archival-account-sheet .archival-quiet-link:hover {
   color: #165d7a;
-  border-bottom-color: rgba(22, 93, 122, 0.52);
+  border-bottom-color: rgba(22, 93, 122, 0.58);
 }
 
 body.is-sun .archival-account-sheet .archival-quiet-link--danger:hover {
   color: #7d1f0f;
-  border-bottom-color: rgba(156, 44, 25, 0.58);
+  border-bottom-color: rgba(156, 44, 25, 0.62);
 }
 
 /* ============================================================================

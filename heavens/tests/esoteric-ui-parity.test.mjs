@@ -35,7 +35,14 @@ import {
   syncTarotCardSurface,
   initSharedTarotCardSync,
 } from "../src/ui/tarot-card-view.js";
-import { renderArchivalAccountEmblemSvg } from "../src/ui/account-drawer.js";
+import {
+  renderArchivalAccountEmblemSvg,
+  buildMembershipPerksModel,
+  renderMembershipPerksMarkup,
+  buildConsentSyncSignature,
+  CONSENT_SYNCED_SIG_STORAGE_KEY,
+  createHeavensAccountDrawer,
+} from "../src/ui/account-drawer.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HEAVENS_DIR = path.resolve(__dirname, "..");
@@ -354,6 +361,10 @@ test("#heavens-account-drawer strips all RPG chrome, uses .archival-account-shee
     "btn-account-drawer-close",
     "account-user-summary",
     "account-tier-summary",
+    "account-tier-perks",
+    "account-saved-charts-row",
+    "account-saved-charts-summary",
+    "btn-account-manage-charts",
     "account-signed-out-block",
     "account-signed-in-block",
     "btn-account-apple",
@@ -410,9 +421,32 @@ test("#heavens-account-drawer strips all RPG chrome, uses .archival-account-shee
 test("styles.css and themes-extra.css cover dark & body.is-sun 1px hairlines and single-row mobile .account-mode-tabs", () => {
   const combinedCss = `${STYLES_CSS}\n${THEMES_EXTRA_CSS}`;
 
-  // Dark + archival 1px hairlines on account sheet
-  assert.match(STYLES_CSS, /\.archival-account-sheet\s*\{[\s\S]*?border:\s*1px solid rgba\([^)]*0\.16\)/);
+  // Ultra-minimal containerless chalkboard veil + 1px hairlines on account sheet
+  assert.match(STYLES_CSS, /\.archival-account-sheet\s*\{[\s\S]*?border:\s*0;/);
+  assert.match(STYLES_CSS, /\.archival-account-sheet\s*\{[\s\S]*?backdrop-filter:\s*blur\(/);
+  assert.match(STYLES_CSS, /\.archival-account-sheet\s*\{[\s\S]*?var\(--bg-gallery/);
   assert.match(STYLES_CSS, /\.archival-hairline\s*\{[\s\S]*?height:\s*1px;/);
+  assert.equal(/\.archival-account-sheet[\s\S]{0,600}border-radius:\s*999px/.test(STYLES_CSS), false, "account veil must have zero pills");
+
+  // All 10 themes harmonize .archival-account-sheet in themes-extra.css
+  for (const themeClass of [
+    "is-archival",
+    "is-gilded",
+    "is-ahsoka",
+    "is-rose",
+    "is-cosmic-rose",
+    "is-dune",
+    "is-emerald",
+    "is-cosmic-emerald",
+    "is-sky",
+    "is-sun",
+  ]) {
+    assert.match(
+      THEMES_EXTRA_CSS,
+      new RegExp(`body\\.${themeClass}\\s+\\.archival-account-sheet\\s*\\{`),
+      `themes-extra.css must harmonize .archival-account-sheet for body.${themeClass}`
+    );
+  }
 
   // Single-row auth mode tabs without wrapping (desktop + mobile <= 430px)
   assert.match(
@@ -464,14 +498,14 @@ test("heavens/index.html renders all 5 showcase persona buttons in both strips a
     );
   }
 
-  for (const asset of [
-    "./styles.css?v=20261220b11",
-    "./themes-extra.css?v=20261220b11",
-    "./onboarding-tour.css?v=20261220b11",
-    "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
-    "./src/app.js?v=20261220b11",
+  for (const assetPattern of [
+    /\.\/styles\.css\?v=2026\d{4}[a-z0-9]+/i,
+    /\.\/themes-extra\.css\?v=2026\d{4}[a-z0-9]+/i,
+    /\.\/onboarding-tour\.css\?v=2026\d{4}[a-z0-9]+/i,
+    /\.\/src\/sky-sight\/sky-sight-ui\.css\?v=2026\d{4}[a-z0-9]+/i,
+    /\.\/src\/app\.js\?v=2026\d{4}[a-z0-9]+/i,
   ]) {
-    assert.ok(INDEX_HTML.includes(asset), `index.html must include ${asset}`);
+    assert.match(INDEX_HTML, assetPattern, `index.html must include cache-busted asset matching ${assetPattern}`);
   }
   assert.equal(/\?v=20261218m3/.test(INDEX_HTML), false, "index.html must not contain stale ?v=20261218m3 tokens");
 });
@@ -502,5 +536,223 @@ test("Zero legacy Kyle PII across tarot-card-view.js, account-drawer.js, onboard
         `${label} must not contain legacy Kyle PII matching ${pattern}`
       );
     }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 7. Dynamic Membership Perks Accuracy, Hamburger Trigger Sync & Consent Dedup
+// ---------------------------------------------------------------------------
+test("buildMembershipPerksModel & renderMembershipPerksMarkup accurately reflect Guest, Free, Early Access & Guided Briefings", () => {
+  const guest = buildMembershipPerksModel({ isSignedIn: false, tier: "free" });
+  assert.equal(guest.level, "guest");
+  assert.equal(guest.softenUpgradeAction, false);
+  assert.match(guest.tierSummaryText, /Guest/i);
+  assert.equal(guest.nextTiers.length, 2);
+  const guestHtml = renderMembershipPerksMarkup({ isSignedIn: false, tier: "free" });
+  assert.match(guestHtml, /Tonight’s Sky/);
+  assert.match(guestHtml, /\$3 one-time/);
+  assert.match(guestHtml, /<code>FOLIO10<\/code>/);
+
+  const free = buildMembershipPerksModel({ isSignedIn: true, tier: "free" });
+  assert.equal(free.level, "free");
+  assert.equal(free.softenUpgradeAction, false);
+  assert.equal(free.nextTiers.length, 1);
+  const freeHtml = renderMembershipPerksMarkup({ isSignedIn: true, tier: "free" });
+  assert.match(freeHtml, /1 personal Birth Sky chart/);
+  assert.match(freeHtml, /Natal \/ Transit Wheel/);
+  assert.match(freeHtml, /Early Access Pass \(\$3 one-time\)/);
+
+  const folio = buildMembershipPerksModel({ isSignedIn: true, tier: "full_folio" });
+  assert.equal(folio.level, "full_folio");
+  assert.equal(folio.softenUpgradeAction, true);
+  assert.equal(folio.nextTiers.length, 0);
+  assert.match(folio.tierSummaryText, /Early Access Pass · Full Folio Active/);
+  assert.match(folio.comingSoonNote, /Coming Soon/i);
+  const folioHtml = renderMembershipPerksMarkup({ isSignedIn: true, tier: "full_folio" });
+  assert.match(folioHtml, /All 10 engraved plate themes/);
+  assert.match(folioHtml, /Up to 10 saved birth charts/);
+  assert.match(folioHtml, /<code>FOLIO10<\/code>/);
+  assert.match(folioHtml, /<code>ORACLE15<\/code>/);
+  assert.match(folioHtml, /Coming Soon/);
+
+  const oracle = buildMembershipPerksModel({ isSignedIn: true, tier: "daily_oracle" });
+  assert.equal(oracle.level, "daily_oracle");
+  assert.equal(oracle.softenUpgradeAction, true);
+  assert.equal(oracle.nextTiers.length, 0);
+  const oracleHtml = renderMembershipPerksMarkup({ isSignedIn: true, tier: "daily_oracle" });
+  assert.match(oracleHtml, /30–60s animated &amp; narrated/);
+  assert.match(oracleHtml, /<code>ORACLE15<\/code>/);
+});
+
+test("account-drawer.js syncs hamburger account triggers and deduplicates recordPrivacyConsent on PROFILE_LOADED", async () => {
+  assert.equal(CONSENT_SYNCED_SIG_STORAGE_KEY, "pathfindr_consent_synced_sig_v1");
+  const sigA = buildConsentSyncSignature("user-42", {
+    decided: true,
+    version: "2026-01",
+    analytics: true,
+    ads: false,
+    updatedAt: "2026-12-20T00:00:00Z",
+  });
+  const sigB = buildConsentSyncSignature("user-42", {
+    decided: true,
+    version: "2026-01",
+    analytics: true,
+    ads: true,
+    updatedAt: "2026-12-20T00:05:00Z",
+  });
+  assert.ok(sigA && sigB && sigA !== sigB);
+  assert.equal(buildConsentSyncSignature("user-42", { decided: false }), null);
+
+  // Stub DOM, window, and localStorage to test hamburger sync & consent deduplication end-to-end
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const prevLocalStorage = globalThis.localStorage;
+
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => { store.set(k, String(v)); },
+    removeItem: (k) => { store.delete(k); },
+  };
+
+  function makeTriggerStub() {
+    const labelEl = { textContent: "Sign In" };
+    const stateEl = { textContent: "Account" };
+    const attrs = {};
+    return {
+      dataset: {},
+      title: "",
+      classList: createClassListStub(),
+      labelEl,
+      stateEl,
+      attrs,
+      setAttribute(k, v) { attrs[k] = String(v); },
+      addEventListener() {},
+      querySelector(sel) {
+        if (sel === ".account-btn-label") return labelEl;
+        if (sel === ".m-log-item-state") return stateEl;
+        return null;
+      },
+    };
+  }
+
+  const hamburgerBtn = makeTriggerStub();
+  const tierPerksEl = { innerHTML: "" };
+  const tierSummaryEl = { textContent: "" };
+  const userSummaryEl = { textContent: "" };
+  const openTiersBtn = { textContent: "", classList: createClassListStub(), addEventListener() {} };
+
+  const drawerEl = {
+    hidden: true,
+    dataset: {},
+    addEventListener() {},
+    querySelector(sel) {
+      if (sel === "#account-tier-perks") return tierPerksEl;
+      if (sel === "#account-tier-summary") return tierSummaryEl;
+      if (sel === "#account-user-summary") return userSummaryEl;
+      if (sel === "#btn-account-open-tiers") return openTiersBtn;
+      return null;
+    },
+    querySelectorAll() { return []; },
+  };
+
+  let authCallback = null;
+  let consentCalls = 0;
+  let currentTier = "free";
+  const authMock = {
+    currentUser: null,
+    currentProfile: null,
+    onAuthStateChange(fn) { authCallback = fn; },
+    recordPrivacyConsent() {
+      consentCalls += 1;
+      return Promise.resolve({ success: true });
+    },
+  };
+
+  globalThis.document = {
+    querySelectorAll(sel) {
+      if (sel.includes('data-m-log-action="account"')) return [hamburgerBtn];
+      return [];
+    },
+  };
+  globalThis.window = {
+    PathfindrAuth: authMock,
+    PathfindrConsent: {
+      getState: () => ({
+        decided: true,
+        version: "2026-01",
+        analytics: true,
+        ads: false,
+        updatedAt: "2026-12-20T00:00:00Z",
+      }),
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  try {
+    const controller = createHeavensAccountDrawer({
+      drawerEl,
+      entitlements: {
+        getState: () => ({ tier: currentTier }),
+        syncFromServerProfile(p) {
+          currentTier = p?.heavens_full_folio ? "full_folio" : "free";
+        },
+        setTier(t) { currentTier = t; },
+      },
+    });
+
+    // Initial guest state
+    assert.equal(hamburgerBtn.classList.contains("is-signed-in"), false);
+    assert.equal(hamburgerBtn.labelEl.textContent, "Sign In");
+    assert.equal(hamburgerBtn.stateEl.textContent, "Account");
+    assert.equal(drawerEl.dataset.membershipLevel, "guest");
+
+    // Sign in + PROFILE_LOADED twice with identical consent state
+    authMock.currentUser = { id: "user-42", email: "rowan@example.com" };
+    authMock.currentProfile = { id: "user-42", display_name: "Rowan", heavens_full_folio: true };
+    authCallback("PROFILE_LOADED", { profile: authMock.currentProfile });
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.equal(hamburgerBtn.classList.contains("is-signed-in"), true);
+    assert.equal(hamburgerBtn.labelEl.textContent, "Rowan");
+    assert.equal(hamburgerBtn.stateEl.textContent, "Signed in");
+    assert.equal(drawerEl.dataset.membershipLevel, "full_folio");
+    assert.match(tierPerksEl.innerHTML, /<code>FOLIO10<\/code>/);
+    assert.equal(openTiersBtn.classList.contains("archival-quiet-link--accent"), false);
+    assert.equal(consentCalls, 1, "First PROFILE_LOADED must record consent once");
+
+    // Second PROFILE_LOADED with unchanged consent signature must NOT re-insert
+    authCallback("PROFILE_LOADED", { profile: authMock.currentProfile });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(consentCalls, 1, "Unchanged consent signature must skip duplicate recordPrivacyConsent");
+
+    // Changed consent decision DOES sync once more
+    globalThis.window.PathfindrConsent.getState = () => ({
+      decided: true,
+      version: "2026-01",
+      analytics: false,
+      ads: false,
+      updatedAt: "2026-12-22T12:00:00Z",
+    });
+    authCallback("PROFILE_LOADED", { profile: authMock.currentProfile });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(consentCalls, 2, "Updated consent signature must sync once");
+
+    // Sign out resets hamburger trigger back to guest
+    authMock.currentUser = null;
+    authMock.currentProfile = null;
+    authCallback("SIGNED_OUT", {});
+    controller.sync();
+    assert.equal(hamburgerBtn.classList.contains("is-signed-in"), false);
+    assert.equal(hamburgerBtn.labelEl.textContent, "Sign In");
+    assert.equal(hamburgerBtn.stateEl.textContent, "Account");
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+    if (prevDocument === undefined) delete globalThis.document;
+    else globalThis.document = prevDocument;
+    if (prevLocalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevLocalStorage;
   }
 });

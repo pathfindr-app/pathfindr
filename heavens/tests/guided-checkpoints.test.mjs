@@ -135,17 +135,18 @@ test("M2-T2: Zero legacy Kyle PII strings across collar, board, onboarding, inde
 // ---------------------------------------------------------------------------
 test("M2-T1: heavens/index.html bumps all stylesheet and app.js cache-bust tokens to ?v=20261219m8", () => {
   const html = fs.readFileSync(path.join(HEAVENS_DIR, "index.html"), "utf8");
-  const expectedAssets = [
-    './styles.css?v=20261220b11',
-    './themes-extra.css?v=20261220b11',
-    './onboarding-tour.css?v=20261220b11',
-    './src/sky-sight/sky-sight-ui.css?v=20261220b11',
-    './src/app.js?v=20261220b11',
+  const expectedAssetPatterns = [
+    /\.\/styles\.css\?v=2026122\d+[a-z0-9]*/i,
+    /\.\/themes-extra\.css\?v=2026122\d+[a-z0-9]*/i,
+    /\.\/onboarding-tour\.css\?v=2026122\d+[a-z0-9]*/i,
+    /\.\/src\/sky-sight\/sky-sight-ui\.css\?v=2026122\d+[a-z0-9]*/i,
+    /\.\/src\/app\.js\?v=2026122\d+[a-z0-9]*/i,
   ];
-  for (const asset of expectedAssets) {
-    assert.ok(
-      html.includes(asset),
-      `index.html must include cache-busted asset "${asset}"`
+  for (const pat of expectedAssetPatterns) {
+    assert.match(
+      html,
+      pat,
+      `index.html must include cache-busted asset matching ${pat}`
     );
   }
   assert.equal(

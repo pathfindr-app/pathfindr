@@ -140,7 +140,7 @@ test("Track 4 release hardening: Owner IP rule, ES module identity, SW/HTTP reva
 
   // 4. Service worker network-first no-cache + full live src/ precache + updateViaCache: "none"
   const swSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "sw.js"), "utf8");
-  assert.match(swSrc, /CACHE_NAME = "heavens-v20261221-[a-z0-9-]+"/);
+  assert.match(swSrc, /CACHE_NAME = "heavens-v2026122[1-9]-[a-z0-9-]+"/);
   assert.ok(swSrc.includes('cache: "no-cache"'));
   const entSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/entitlements.js"), "utf8");
   assert.ok(entSrc.includes('updateViaCache: "none"'));

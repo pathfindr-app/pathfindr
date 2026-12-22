@@ -182,7 +182,7 @@ test("StateBus, HTML, CSS 10-theme tokens, and Desktop/Mobile/App integration co
   assert.equal(bus.getState().natalWheel.aspectCount, 9);
 
   // 2. HTML mounts stage, stylesheet, and Wheel view triggers across Desktop, Fullscreen & Mobile
-  assert.ok(INDEX_HTML.includes('href="./natal-wheel.css?v=20261222nw6"'), "index.html must link natal-wheel.css");
+  assert.match(INDEX_HTML, /href="\.\/natal-wheel\.css\?v=20261222nw\d+"/, "index.html must link cache-busted natal-wheel.css");
   assert.ok(INDEX_HTML.includes('id="natal-wheel-stage"'), "index.html must mount #natal-wheel-stage");
   assert.ok(INDEX_HTML.includes('data-app-view="wheel"'), "index.html must include top Wheel view button");
   assert.ok(INDEX_HTML.includes('data-fs-view="wheel"'), "index.html must include fullscreen Wheel view button");

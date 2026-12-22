@@ -11013,67 +11013,111 @@ body.is-sun .fs-ctrl-btn.is-active {
 }
 
 /* ============================================================================
- * MODULE 4B: MINIMAL ARCHIVAL ESOTERIC ACCOUNT SHEET & TAROT CARD PARITY
- * Zero chunky RPG/Elder Scrolls corners, zero heavy bevels or glowing slabs.
- * Crisp single 1px hairlines, generous whitespace, calm EB Garamond serif.
+ * MODULE 4B: ULTRA-MINIMAL CHALKBOARD / COTTON-RAG ACCOUNT & MEMBERSHIP VEIL
+ * Pure engraved typography floating directly over the live star map.
+ * Zero cards, zero pills, zero heavy boxes — 100% tied into all 10 themes.
  * ============================================================================ */
 
 .heavens-account-backdrop {
-  background: rgba(6, 7, 10, 0.62);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  z-index: 10078;
+  background: color-mix(in srgb, var(--bg-gallery, #06070a) 34%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+body:has(#heavens-account-drawer:not([hidden])) #pathfindr-consent-modal {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 160ms ease;
 }
 
 .archival-account-sheet {
-  width: min(448px, calc(100vw - 24px));
-  max-height: min(92dvh, 800px);
-  padding: 22px 28px 20px;
+  --acct-veil-core: color-mix(in srgb, var(--bg-gallery, #0a0b0e) 82%, transparent);
+  --acct-veil-edge: color-mix(in srgb, var(--bg-gallery, #0a0b0e) 68%, transparent);
+  --acct-ink: var(--ink-cream, #f4e6c4);
+  --acct-accent: var(--ink-gold-bright, #f6d479);
+  --acct-gold: var(--ink-gold, #e8c468);
+  --acct-muted: var(--ink-muted, #d2c29d);
+  --acct-hair: var(--line-hair, rgba(232, 196, 104, 0.22));
+  --acct-hair-mid: var(--line-mid, rgba(232, 196, 104, 0.52));
+  --acct-danger: var(--ink-rx, #e86b58);
+
+  position: fixed;
+  inset: 0;
+  top: 0;
+  left: 0;
+  transform: none;
+  z-index: 10079;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
   gap: 0;
-  border-radius: 2px;
-  background: var(--drawer-bg, rgba(14, 15, 19, 0.96));
-  border: 1px solid rgba(232, 214, 174, 0.16);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.46);
-  color: var(--ink-cream);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(72% 62% at 50% 42%, var(--acct-veil-core) 0%, var(--acct-veil-edge) 100%);
+  backdrop-filter: blur(18px) saturate(1.04);
+  -webkit-backdrop-filter: blur(18px) saturate(1.04);
+  color: var(--acct-ink);
   font-family: "EB Garamond", Georgia, serif;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.34);
   overflow: hidden;
 }
 
 .archival-account-scroll {
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: safe center;
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding-right: 2px;
-  padding-bottom: 4px;
+  touch-action: pan-y;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) clamp(20px, 6vw, 40px) calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.archival-account-column {
+  width: min(428px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .archival-sheet-close {
-  position: absolute;
-  top: 14px;
-  right: 16px;
-  z-index: 2;
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  z-index: 4;
   appearance: none;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--acct-muted);
   font-family: "EB Garamond", Georgia, serif;
-  font-size: 22px;
+  font-size: 28px;
   line-height: 1;
-  width: 34px;
-  height: 34px;
-  border-radius: 2px;
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease;
+  transition: color 160ms ease, opacity 160ms ease;
 }
 
 .archival-sheet-close:hover,
 .archival-sheet-close:focus-visible {
-  color: var(--ink-gold-bright);
-  border-color: rgba(232, 214, 174, 0.16);
+  color: var(--acct-accent);
   outline: none;
 }
 
@@ -11083,15 +11127,15 @@ body.is-sun .fs-ctrl-btn.is-active {
   align-items: center;
   text-align: center;
   gap: 3px;
-  padding: 2px 20px 0;
+  padding: 2px 12px 0;
 }
 
 .archival-account-emblem {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink-gold);
-  margin-bottom: 2px;
+  color: var(--acct-gold);
+  margin-bottom: 3px;
   filter: none;
 }
 
@@ -11103,33 +11147,36 @@ body.is-sun .fs-ctrl-btn.is-active {
 .archival-account-kicker {
   margin: 0;
   font-size: 10px;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--acct-muted);
+  opacity: 0.86;
 }
 
 .archival-account-title {
   margin: 0;
-  font-size: 22px;
+  font-size: clamp(23px, 4.4vw, 27px);
   font-weight: 400;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  color: var(--ink-cream);
+  letter-spacing: 0.04em;
+  line-height: 1.18;
+  color: var(--acct-ink);
 }
 
 .archival-account-tier {
   margin: 2px 0 0;
-  font-size: 12.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-gold);
+  font-size: 13.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--acct-accent);
 }
 
 .archival-hairline {
-  width: 100%;
+  width: min(280px, 84%);
   height: 1px;
-  margin: 2px 0;
+  margin: 2px auto;
   border: 0;
-  background: rgba(232, 214, 174, 0.16);
+  background: linear-gradient(90deg, transparent 0%, var(--acct-hair-mid) 50%, transparent 100%);
+  opacity: 0.72;
   flex-shrink: 0;
 }
 
@@ -11139,11 +11186,140 @@ body.is-sun .fs-ctrl-btn.is-active {
 }
 
 .archival-account-summary {
-  margin: 0;
+  margin: 3px 0 0;
+  max-width: 380px;
   font-size: 13px;
   line-height: 1.46;
   text-align: center;
-  color: var(--ink-muted);
+  color: var(--acct-muted);
+}
+
+/* Dynamic Membership Perks Breakdown — pure chalkboard typography */
+.archival-tier-perks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+}
+
+.archival-perks-kicker {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--acct-gold);
+  opacity: 0.92;
+  text-align: center;
+}
+
+.archival-perks-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4.5px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.42;
+  color: var(--acct-ink);
+}
+
+.archival-perks-list li {
+  margin: 0;
+  padding: 0;
+}
+
+.archival-perks-list li::before {
+  content: "\2726\00A0";
+  font-size: 9.5px;
+  color: var(--acct-accent);
+  opacity: 0.85;
+}
+
+.archival-perks-list code,
+.archival-perks-next code,
+.archival-perks-footnote code {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 0.95em;
+  letter-spacing: 0.1em;
+  color: var(--acct-accent);
+  background: transparent;
+  padding: 0;
+}
+
+.archival-perks-next {
+  width: 100%;
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid var(--acct-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: center;
+}
+
+.archival-perks-next-item {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.44;
+  color: var(--acct-muted);
+}
+
+.archival-perks-next-item strong {
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--acct-accent);
+}
+
+.archival-perks-footnote {
+  margin: 3px 0 0;
+  max-width: 380px;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.44;
+  color: var(--acct-muted);
+  opacity: 0.86;
+  text-align: center;
+}
+
+.archival-account-sheet .archival-saved-charts-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--acct-muted);
+}
+
+.archival-account-sheet .archival-link-btn {
+  appearance: none;
+  border: 0;
+  border-bottom: 1px solid var(--acct-hair-mid);
+  border-radius: 0;
+  background: transparent;
+  color: var(--acct-accent);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 1px 0;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.archival-account-sheet .archival-link-btn:hover,
+.archival-account-sheet .archival-link-btn:focus-visible {
+  color: var(--acct-ink);
+  border-bottom-color: var(--acct-ink);
+  outline: none;
 }
 
 .archival-auth-stack {
@@ -11155,7 +11331,7 @@ body.is-sun .fs-ctrl-btn.is-active {
 .archival-oauth-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px 16px;
 }
 
 .archival-account-sheet .archival-hairline-btn,
@@ -11165,28 +11341,29 @@ body.is-sun .fs-ctrl-btn.is-active {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 38px;
-  padding: 7px 11px;
-  border-radius: 2px;
-  border: 1px solid rgba(232, 214, 174, 0.16);
+  min-height: 34px;
+  padding: 5px 4px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--acct-hair);
+  border-radius: 0;
   background: transparent;
-  color: var(--ink-cream);
+  color: var(--acct-ink);
   font-family: "EB Garamond", Georgia, serif;
-  font-size: 13px;
+  font-size: 13.5px;
   letter-spacing: 0.03em;
   white-space: nowrap;
   cursor: pointer;
   box-shadow: none;
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  transition: border-color 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 
 .archival-account-sheet .archival-hairline-btn:hover:not(:disabled),
 .archival-account-sheet .archival-hairline-btn:focus-visible,
 .archival-account-sheet .account-oauth-btn:hover:not(:disabled),
 .archival-account-sheet .account-oauth-btn:focus-visible {
-  border-color: rgba(232, 214, 174, 0.42);
-  background: rgba(232, 214, 174, 0.06);
-  color: var(--ink-gold-bright);
+  border-bottom-color: var(--acct-accent);
+  background: transparent;
+  color: var(--acct-accent);
   outline: none;
 }
 
@@ -11198,8 +11375,8 @@ body.is-sun .fs-ctrl-btn.is-active {
   align-items: center;
   justify-items: center;
   gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(232, 214, 174, 0.16);
+  padding-top: 6px;
+  border-top: 1px solid var(--acct-hair);
 }
 
 .archival-mode-tab {
@@ -11207,7 +11384,7 @@ body.is-sun .fs-ctrl-btn.is-active {
   border: none;
   border-bottom: 1px solid transparent;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--acct-muted);
   font-family: "EB Garamond", Georgia, serif;
   font-size: 11px;
   letter-spacing: 0.14em;
@@ -11221,86 +11398,92 @@ body.is-sun .fs-ctrl-btn.is-active {
 
 .archival-mode-tab:hover,
 .archival-mode-tab:focus-visible {
-  color: var(--ink-cream);
+  color: var(--acct-ink);
   outline: none;
 }
 
 .archival-mode-tab.is-active {
-  color: var(--ink-gold-bright);
-  border-bottom-color: var(--ink-gold);
+  color: var(--acct-accent);
+  border-bottom-color: var(--acct-gold);
 }
 
 .archival-email-form {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 9px;
 }
 
 .archival-input {
-  width: 100%;
+  width: min(340px, 100%);
   box-sizing: border-box;
-  min-height: 38px;
-  padding: 8px 11px;
-  border-radius: 2px;
-  border: 1px solid rgba(232, 214, 174, 0.16);
-  background: rgba(255, 255, 255, 0.025);
-  color: var(--ink-cream);
+  min-height: 36px;
+  padding: 7px 4px 5px;
+  border: 0;
+  border-bottom: 1px solid var(--acct-hair-mid);
+  border-radius: 0;
+  background: transparent;
+  color: var(--acct-ink);
   font-family: "EB Garamond", Georgia, serif;
-  font-size: 15px;
+  font-size: 15.5px;
   letter-spacing: 0.02em;
-  transition: border-color 160ms ease, background-color 160ms ease;
+  text-align: center;
+  transition: border-color 160ms ease;
 }
 
 .archival-input::placeholder {
-  color: var(--ink-muted);
-  opacity: 0.78;
+  color: var(--acct-muted);
+  opacity: 0.7;
 }
 
 .archival-input:focus {
   outline: none;
-  border-color: rgba(232, 214, 174, 0.48);
-  background: rgba(255, 255, 255, 0.04);
+  border-bottom-color: var(--acct-accent);
+  background: transparent;
 }
 
 .archival-action-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 18px;
   margin-top: 2px;
 }
 
 .archival-action-row--spread {
-  justify-content: space-between;
+  justify-content: center;
+  gap: 10px 24px;
 }
 
 .archival-primary-btn {
   appearance: none;
-  flex: 1 1 auto;
-  min-height: 38px;
-  padding: 8px 14px;
-  border-radius: 2px;
-  border: 1px solid rgba(232, 214, 174, 0.36);
-  background: rgba(232, 214, 174, 0.09);
-  color: var(--ink-gold-bright);
+  flex: 0 1 auto;
+  min-height: 34px;
+  padding: 5px 2px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--acct-accent);
+  border-radius: 0;
+  background: transparent;
+  color: var(--acct-accent);
   font-family: "EB Garamond", Georgia, serif;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition: border-color 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 
 .archival-primary-btn:hover:not(:disabled),
 .archival-primary-btn:focus-visible {
-  border-color: var(--ink-gold-bright);
-  background: rgba(232, 214, 174, 0.15);
+  border-bottom-color: var(--acct-ink);
+  color: var(--acct-ink);
+  background: transparent;
   outline: none;
 }
 
 .archival-primary-btn:disabled {
-  opacity: 0.52;
+  opacity: 0.5;
   cursor: wait;
 }
 
@@ -11308,44 +11491,37 @@ body.is-sun .fs-ctrl-btn.is-active {
   appearance: none;
   border: none;
   border-bottom: 1px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--acct-muted);
   font-family: "EB Garamond", Georgia, serif;
   font-size: 12.5px;
   letter-spacing: 0.06em;
-  padding: 4px 1px;
+  padding: 3px 1px;
   cursor: pointer;
   transition: color 160ms ease, border-color 160ms ease;
 }
 
 .archival-quiet-link:hover,
 .archival-quiet-link:focus-visible {
-  color: var(--ink-cream);
-  border-bottom-color: rgba(232, 214, 174, 0.32);
+  color: var(--acct-ink);
+  border-bottom-color: var(--acct-hair-mid);
   outline: none;
 }
 
 .archival-quiet-link--accent {
-  color: var(--ink-gold-bright);
+  color: var(--acct-accent);
+  border-bottom-color: var(--acct-hair-mid);
 }
 
 .archival-quiet-link--danger {
-  color: #dfa093;
+  color: var(--acct-danger);
 }
 
 .archival-quiet-link--danger:hover,
 .archival-quiet-link--danger:focus-visible {
-  color: #f0b6a9;
-  border-bottom-color: rgba(223, 160, 147, 0.55);
-}
-
-.archival-decoupling-note {
-  margin: 0;
-  padding: 10px 12px;
-  border-left: 1px solid rgba(232, 214, 174, 0.24);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--ink-muted);
+  color: var(--acct-danger);
+  border-bottom-color: var(--acct-danger);
 }
 
 .archival-section-links {
@@ -11353,30 +11529,35 @@ body.is-sun .fs-ctrl-btn.is-active {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px 18px;
+  gap: 6px 18px;
 }
 
 .archival-section-links--utility {
-  gap: 6px 14px;
+  gap: 4px 14px;
 }
 
 .archival-legal-links {
-  margin: 2px 0 0;
+  margin: 0;
+  text-align: center;
   font-family: "EB Garamond", Georgia, serif;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--acct-muted);
+  opacity: 0.82;
 }
 
 .archival-legal-links a {
-  color: var(--ink-muted);
+  color: inherit;
   text-decoration: none;
-  border-bottom: 1px solid rgba(232, 214, 174, 0.22);
+  border-bottom: 1px solid transparent;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
-.archival-legal-links a:hover {
-  color: var(--ink-cream);
-  border-bottom-color: var(--ink-gold);
+.archival-legal-links a:hover,
+.archival-legal-links a:focus-visible {
+  color: var(--acct-ink);
+  border-bottom-color: var(--acct-gold);
+  outline: none;
 }
 
 .archival-status-msg {
@@ -11384,7 +11565,7 @@ body.is-sun .fs-ctrl-btn.is-active {
   text-align: center;
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--ink-gold);
+  color: var(--acct-accent);
 }
 
 .archival-status-msg:empty {
@@ -11392,18 +11573,20 @@ body.is-sun .fs-ctrl-btn.is-active {
 }
 
 @media (max-width: 640px) {
-  .archival-account-sheet {
-    padding: 18px 16px 18px;
-    max-height: min(92dvh, 776px);
+  .archival-account-scroll {
+    padding: calc(22px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
   }
 
-  .archival-account-scroll {
+  .archival-account-column {
     gap: 9px;
-    padding-bottom: 10px;
   }
 
   .archival-account-title {
-    font-size: 20px;
+    font-size: 22px;
+  }
+
+  .archival-account-tier {
+    font-size: 12.5px;
   }
 
   .archival-account-summary {
@@ -11411,29 +11594,37 @@ body.is-sun .fs-ctrl-btn.is-active {
     line-height: 1.42;
   }
 
+  .archival-perks-list {
+    font-size: 13.5px;
+    gap: 4px;
+  }
+
+  .archival-perks-next-item {
+    font-size: 12px;
+  }
+
   .archival-account-sheet .archival-oauth-grid {
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 4px 12px;
   }
 
   .archival-account-sheet .account-oauth-btn {
-    min-height: 36px;
-    padding: 6px 6px;
+    min-height: 34px;
+    padding: 4px 2px;
     gap: 5px;
-    font-size: 12px;
+    font-size: 12.5px;
     letter-spacing: 0.01em;
   }
 
   .archival-input {
     font-size: 16px;
-    min-height: 38px;
-    padding: 7px 10px;
+    min-height: 36px;
+    padding: 6px 2px 4px;
   }
 
   .archival-primary-btn {
-    min-height: 36px;
-    padding: 7px 12px;
-    font-size: 11.5px;
+    min-height: 34px;
+    font-size: 12px;
     letter-spacing: 0.11em;
   }
 }
@@ -11506,111 +11697,34 @@ body.is-sun .fs-ctrl-btn.is-active {
   z-index: 1;
 }
 
-/* ARCHIVAL SUN (`body.is-sun`) Light Cotton-Rag Parity for Account Sheet & Tarot Overlay */
+/* ARCHIVAL SUN (`body.is-sun`) Light Cotton-Rag Parity for Account Veil & Tarot Overlay */
 body.is-sun .heavens-account-backdrop {
-  background: rgba(46, 36, 18, 0.42);
+  background: rgba(46, 36, 18, 0.24);
 }
 
 body.is-sun .archival-account-sheet {
-  background: rgba(246, 238, 202, 0.98);
-  border: 1px solid rgba(58, 44, 22, 0.24);
-  box-shadow: 0 20px 54px rgba(58, 44, 22, 0.22);
-  color: #1f170c;
+  --acct-veil-core: rgba(246, 238, 204, 0.88);
+  --acct-veil-edge: rgba(238, 228, 186, 0.78);
+  --acct-ink: #1f170c;
+  --acct-accent: #165d7a;
+  --acct-gold: #5c3d0e;
+  --acct-muted: #4a3920;
+  --acct-hair: rgba(58, 44, 22, 0.22);
+  --acct-hair-mid: rgba(58, 44, 22, 0.42);
+  --acct-danger: #9c2c19;
+  border: 0;
+  box-shadow: none;
+  text-shadow: none;
 }
 
-body.is-sun .archival-account-emblem {
-  color: #3d2e17;
+body.is-sun .archival-account-sheet .archival-hairline {
+  opacity: 0.84;
 }
 
-body.is-sun .archival-account-title {
-  color: #1f170c;
-}
-
-body.is-sun .archival-account-kicker,
-body.is-sun .archival-account-summary,
-body.is-sun .archival-decoupling-note,
-body.is-sun .archival-quiet-link,
-body.is-sun .archival-mode-tab,
-body.is-sun .archival-legal-links,
-body.is-sun .archival-legal-links a {
-  color: #4a3920;
-}
-
-body.is-sun .archival-account-tier,
-body.is-sun .archival-status-msg {
-  color: #165d7a;
-}
-
-body.is-sun .archival-hairline {
-  background: rgba(58, 44, 22, 0.20);
-}
-
-body.is-sun .archival-email-tabs {
-  border-top-color: rgba(58, 44, 22, 0.20);
-}
-
-body.is-sun .archival-decoupling-note {
-  border-left-color: rgba(58, 44, 22, 0.34);
-}
-
-body.is-sun .archival-account-sheet .archival-hairline-btn,
-body.is-sun .archival-account-sheet .account-oauth-btn {
-  border-color: rgba(58, 44, 22, 0.26);
-  background: rgba(255, 251, 234, 0.55);
-  color: #1f170c;
-}
-
-body.is-sun .archival-account-sheet .archival-hairline-btn:hover:not(:disabled),
-body.is-sun .archival-account-sheet .account-oauth-btn:hover:not(:disabled) {
-  border-color: rgba(22, 93, 122, 0.68);
-  background: rgba(22, 93, 122, 0.08);
-  color: #165d7a;
-}
-
-body.is-sun .archival-input {
-  border-color: rgba(58, 44, 22, 0.28);
-  background: rgba(255, 252, 238, 0.72);
-  color: #1f170c;
-}
-
-body.is-sun .archival-input::placeholder {
-  color: #6b5636;
-}
-
-body.is-sun .archival-input:focus {
-  border-color: rgba(22, 93, 122, 0.72);
-  background: rgba(255, 253, 242, 0.95);
-}
-
-body.is-sun .archival-primary-btn {
-  border-color: rgba(42, 31, 14, 0.66);
-  background: rgba(42, 31, 14, 0.08);
-  color: #1f170c;
-}
-
-body.is-sun .archival-primary-btn:hover:not(:disabled) {
-  border-color: #165d7a;
-  background: rgba(22, 93, 122, 0.12);
-  color: #165d7a;
-}
-
-body.is-sun .archival-mode-tab.is-active,
-body.is-sun .archival-quiet-link--accent {
-  color: #165d7a;
-  border-bottom-color: #165d7a;
-}
-
-body.is-sun .archival-quiet-link--danger {
-  color: #9c2c19;
-}
-
-body.is-sun .archival-sheet-close {
-  color: #4a3920;
-}
-
-body.is-sun .archival-sheet-close:hover {
-  color: #1f170c;
-  border-color: rgba(58, 44, 22, 0.24);
+body.is-sun .archival-account-sheet .archival-quiet-link--danger:hover,
+body.is-sun .archival-account-sheet .archival-quiet-link--danger:focus-visible {
+  color: #7d1f0f;
+  border-bottom-color: rgba(156, 44, 25, 0.62);
 }
 
 body.is-sun .tarot-card-hairline-frame {

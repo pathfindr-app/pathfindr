@@ -9,19 +9,19 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261221-natal-wheel-6";
+const CACHE_NAME = "heavens-v20261222-natal-wheel-7";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
-  "./styles.css?v=20261221g2",
-  "./themes-extra.css?v=20261220b11",
+  "./styles.css?v=20261222ac1",
+  "./themes-extra.css?v=20261222ac1",
   "./onboarding-tour.css?v=20261221g2",
   "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
   "./desktop-ui.css?v=20261220b11",
-  "./mobile-ui.css?v=20261222nw6",
-  "./natal-wheel.css?v=20261222nw6",
+  "./mobile-ui.css?v=20261222nw7",
+  "./natal-wheel.css?v=20261222nw7",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261222nw6",
+  "./src/app.js?v=20261222nw7",
   "./src/contracts.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",
