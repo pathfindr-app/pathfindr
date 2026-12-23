@@ -765,6 +765,28 @@ body.has-stearns-margins .corner-trigger--right {
   color: var(--ink-gold-bright);
 }
 
+.fs-birth-save-btn {
+  color: var(--ink-gold-bright);
+  border-bottom: 1px solid rgba(232, 196, 104, 0.45);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fs-birth-save-btn:hover,
+.fs-birth-save-btn:focus-visible {
+  color: #fff6dc;
+  border-bottom-color: var(--ink-gold-bright);
+}
+.natal-showcase-pill--save {
+  color: var(--ink-gold-bright);
+  border-bottom: 1px solid rgba(232, 196, 104, 0.55);
+  letter-spacing: 0.06em;
+}
+.natal-showcase-pill--save:hover,
+.natal-showcase-pill--save:focus-visible {
+  color: #fff6dc;
+  border-bottom-color: var(--ink-gold-bright);
+}
+
 .top-mode-tab {
   appearance: none;
   border: none;

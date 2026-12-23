@@ -15,6 +15,7 @@ import { HEAVENS_PRICING, getDigitalDisplayPrice, isNativeIOS, resolveHeavensApi
 import { renderArchivalAccountEmblemSvg } from "./account-drawer.js";
 
 export const PENDING_BIRTH_AUTH_STORAGE_KEY = "pathfindr_pending_birth_after_auth_v1";
+export const PENDING_GUEST_BIRTH_STORAGE_KEY = "pathfindr_pending_guest_birth_v1";
 export const PENDING_INVITE_STORAGE_KEY = "pathfindr_pending_invite_code_v1";
 const INVITE_CODE_RE = /^[A-Z0-9_-]{3,40}$/;
 
@@ -149,6 +150,61 @@ export function markPendingBirthAfterAuth() {
   } catch {}
 }
 
+export function stashPendingGuestBirthProfile(profile) {
+  if (!profile || typeof profile !== "object" || !profile.dateStr) return false;
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(
+        PENDING_GUEST_BIRTH_STORAGE_KEY,
+        JSON.stringify({
+          firstName: String(profile.firstName || "").trim(),
+          dateStr: String(profile.dateStr || "").trim(),
+          timeStr: String(profile.timeStr || "12:00:00").trim(),
+          timeUnknown: Boolean(profile.timeUnknown),
+          label: String(profile.label || "").trim(),
+          locationName: String(profile.locationName || "").trim(),
+          titleLocation: String(profile.titleLocation || "").trim(),
+          latDeg: profile.latDeg,
+          lonDeg: profile.lonDeg,
+          ianaTz: profile.ianaTz || null,
+          tzOffsetStr: profile.tzOffsetStr || null,
+          tzLabel: profile.tzLabel || null,
+          isSample: false,
+        })
+      );
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+export function peekPendingGuestBirthProfile() {
+  try {
+    if (typeof sessionStorage === "undefined") return null;
+    const raw = sessionStorage.getItem(PENDING_GUEST_BIRTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.dateStr) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function consumePendingGuestBirthProfile() {
+  const prof = peekPendingGuestBirthProfile();
+  clearPendingGuestBirthProfile();
+  return prof;
+}
+
+export function clearPendingGuestBirthProfile() {
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.removeItem(PENDING_GUEST_BIRTH_STORAGE_KEY);
+    }
+  } catch {}
+}
+
 export function createHeavensMembershipVeils({
   upgradeVeilEl,
   birthGateVeilEl,
@@ -242,6 +298,7 @@ export function createHeavensMembershipVeils({
   const birthEmailInput = birthGateVeilEl?.querySelector("#birth-gate-email");
   const birthOtpInput = birthGateVeilEl?.querySelector("#birth-gate-otp");
   const birthEmailSubmitBtn = birthGateVeilEl?.querySelector("#btn-birth-gate-email-submit");
+  const birthHeadingEl = birthGateVeilEl?.querySelector("#birth-gate-heading");
   const birthSubtitleEl = birthGateVeilEl?.querySelector("#birth-gate-subtitle");
   const birthStatusEl = birthGateVeilEl?.querySelector("#birth-gate-status");
 
@@ -636,14 +693,34 @@ export function createHeavensMembershipVeils({
     if (birthEmailSubmitBtn) {
       birthEmailSubmitBtn.textContent = birthOtpSent ? "Verify 6-Digit Code" : "Continue with Email";
     }
+    const isSaveBirth = activeBirthIntent === "save_birth";
+    if (birthHeadingEl) {
+      birthHeadingEl.textContent = isSaveBirth
+        ? "Save your Birth Sky"
+        : "One quiet step to your custom star map";
+    }
+    if (birthSampleBtn) {
+      birthSampleBtn.hidden = isSaveBirth;
+      const nextSep = birthSampleBtn.nextElementSibling;
+      if (nextSep && nextSep.classList?.contains("veil-sep")) {
+        nextSep.hidden = isSaveBirth;
+      }
+    }
+    if (birthStayBtn) {
+      birthStayBtn.textContent = isSaveBirth ? "Keep exploring without saving" : "Stay on Today";
+    }
     if (birthSubtitleEl) {
       const pendingInvite = isNativeIOS() ? null : getPendingInviteCode();
       const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
       birthSubtitleEl.textContent = pendingInvite
-        ? `Your free Early Access invite (${pendingInvite}) is ready. Sign in free to cast your Birth Sky and unlock the ${sp} Early Access edition for life.`
-        : activeBirthIntent === "edit_birth"
-          ? "Sign in free to cast and save your personal Birth Sky. Computed locally on this device and never sold."
-          : "Sign in free to cast your personal Birth Sky, like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
+        ? isSaveBirth
+          ? `Your free Early Access invite (${pendingInvite}) is ready. Sign in free to save your Birth Sky and unlock the ${sp} Early Access edition for life.`
+          : `Your free Early Access invite (${pendingInvite}) is ready. Sign in free to cast your Birth Sky and unlock the ${sp} Early Access edition for life.`
+        : isSaveBirth
+          ? "Sign in free to save your personal Birth Sky on this device and keep your preferences synced across devices."
+          : activeBirthIntent === "edit_birth"
+            ? "Sign in free to cast and save your personal Birth Sky. Computed locally on this device and never sold."
+            : "Sign in free to cast your personal Birth Sky, like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
     }
   }
 

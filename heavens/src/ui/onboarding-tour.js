@@ -1233,6 +1233,7 @@ export function createOnboardingTourController(options = {}) {
     onSaveNewChart = null,
     onSelectSavedChart = null,
     onDeleteSavedChart = null,
+    isUserSignedIn = null,
     onModalClosedCleanly = null,
     getNatalSummary = null,
     getDefaultLocation = null,
@@ -2874,30 +2875,41 @@ export function createOnboardingTourController(options = {}) {
           }
         }
       } else {
-        const activeNow = typeof getActiveBirthProfile === "function"
-          ? getActiveBirthProfile()
-          : loadLocalBirthProfile(storage);
-        const fallbackEditId = birthModalMode === "edit"
-          ? (editingChartId || (activeNow && !activeNow.isSample ? activeNow.chartId : null))
-          : (activeNow && !activeNow.isSample ? activeNow.chartId : null);
-        let upRes = upsertSavedBirthChart(profile, {
-          maxCharts,
-          activeChartId: fallbackEditId,
-          storage,
-        });
-        if (!upRes.ok && upRes.reason === "limit_reached" && upRes.charts.length > 0) {
-          // Editing/casting personal chart when already at Free cap updates existing personal chart in-place
-          upRes = upsertSavedBirthChart(profile, {
+        const signedInNow = typeof isUserSignedIn === "function" ? Boolean(isUserSignedIn()) : true;
+        if (signedInNow) {
+          const activeNow = typeof getActiveBirthProfile === "function"
+            ? getActiveBirthProfile()
+            : loadLocalBirthProfile(storage);
+          const fallbackEditId = birthModalMode === "edit"
+            ? (editingChartId || (activeNow && !activeNow.isSample ? activeNow.chartId : null))
+            : (activeNow && !activeNow.isSample ? activeNow.chartId : null);
+          let upRes = upsertSavedBirthChart(profile, {
             maxCharts,
-            activeChartId: upRes.charts[0].chartId,
+            activeChartId: fallbackEditId,
             storage,
           });
-        }
-        if (upRes.ok && upRes.chart) {
-          profile = upRes.chart;
-          editingChartId = profile.chartId || null;
+          if (!upRes.ok && upRes.reason === "limit_reached" && upRes.charts.length > 0) {
+            // Editing/casting personal chart when already at Free cap updates existing personal chart in-place
+            upRes = upsertSavedBirthChart(profile, {
+              maxCharts,
+              activeChartId: upRes.charts[0].chartId,
+              storage,
+            });
+          }
+          if (upRes.ok && upRes.chart) {
+            profile = upRes.chart;
+            editingChartId = profile.chartId || null;
+          } else {
+            saveLocalBirthProfile(profile, storage);
+          }
         } else {
-          saveLocalBirthProfile(profile, storage);
+          // Guest cast: compute & preview live without saving permanently until user clicks Save & signs in
+          profile = {
+            ...profile,
+            chartId: null,
+            isUnsavedGuestCast: true,
+          };
+          editingChartId = null;
         }
         saveOnboardingState(
           {

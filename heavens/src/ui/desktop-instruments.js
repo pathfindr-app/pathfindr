@@ -1088,6 +1088,7 @@ export function createDesktopInstruments(deps = {}) {
       locationLabel: "Local Horizon",
       birthLabel: "Birth Chart",
       timeUnknown: false,
+      isUnsavedBirth: false,
       hasRetrograde: false,
     },
   };
@@ -3235,6 +3236,12 @@ export function createDesktopInstruments(deps = {}) {
       }
     }
 
+    const saveBirthSep = els.contextRoot.querySelector(".scs-save-birth-sep");
+    const saveBirthBtn = els.contextRoot.querySelector(".scs-save-birth-btn");
+    const showSaveBirth = Boolean(isBirth && uiState.context.isUnsavedBirth);
+    if (saveBirthSep) saveBirthSep.hidden = !showSaveBirth;
+    if (saveBirthBtn) saveBirthBtn.hidden = !showSaveBirth;
+
     const tonightKey = els.contextRoot.querySelector("[data-scs-key='tonight']");
     if (tonightKey) {
       const on = Boolean(uiState.showLivePlanets);
@@ -3348,6 +3355,8 @@ export function createDesktopInstruments(deps = {}) {
         </span>
         <span class="scs-sep" aria-hidden="true">\u00B7</span>
         <button type="button" class="scs-mode-detail" title="Open timeline or birth details">Live Sky</button>
+        <span class="scs-sep scs-save-birth-sep" hidden aria-hidden="true">\u00B7</span>
+        <button type="button" class="scs-save-birth-btn" hidden title="Sign in free to save your Birth Sky">Save</button>
         <span class="scs-sep scs-text-scale-sep" aria-hidden="true">\u00B7</span>
         <span class="scs-text-scale" role="group" aria-label="Reading text size">
           <button type="button" class="scs-text-scale-btn" data-scs-text-step="-1" aria-label="Decrease reading text size" title="Smaller reading text">A\u2212</button>
@@ -3385,6 +3394,16 @@ export function createDesktopInstruments(deps = {}) {
           deps.onOpenTimeline();
         } else if (typeof deps.onOpenLocationPicker === "function") {
           deps.onOpenLocationPicker();
+        }
+      });
+    }
+
+    const saveBirthBtn = containerEl.querySelector(".scs-save-birth-btn");
+    if (saveBirthBtn) {
+      saveBirthBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (typeof deps.onSaveBirthChart === "function") {
+          deps.onSaveBirthChart();
         }
       });
     }

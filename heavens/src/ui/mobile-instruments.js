@@ -745,6 +745,7 @@ export function createMobileInstruments(deps = {}) {
       locationLabel: "Local Horizon",
       dateTimeLabel: "Live Sky",
       birthLabel: "",
+      isUnsavedBirth: false,
       timeUnknown: false,
       moon: null,
       moonSign: "",
@@ -1684,11 +1685,14 @@ export function createMobileInstruments(deps = {}) {
       const noonBadgeHtml = isNoonChart
         ? `<span class="m-chalk-dot" aria-hidden="true">&middot;</span><span class="m-chalk-noon-badge" title="Birth time unknown \u2014 Noon Chart (no Rising Sign or Houses)">Noon Chart</span>`
         : "";
+      const saveBirthHtml = !isSampleBirth && ctx.isUnsavedBirth
+        ? `<span class="m-chalk-dot" aria-hidden="true">&middot;</span><button type="button" class="m-chalk-save-btn" data-m-top-action="save-birth" title="Sign in free to save your Birth Sky">Save</button>`
+        : "";
       const metaParts = [detailBtnHtml, moonChip].filter(Boolean);
       ctxHtml = `
         <div class="m-chalk-line m-chalk-line--context">
           <div class="m-chalk-kicker-row">
-            <span class="m-chalk-mode-btn m-chalk-mode-label is-birth">${escapeHtml(modeLabel)}</span>${noonBadgeHtml}
+            <span class="m-chalk-mode-btn m-chalk-mode-label is-birth">${escapeHtml(modeLabel)}</span>${noonBadgeHtml}${saveBirthHtml}
           </div>
           ${metaParts.length > 0 ? `<div class="m-chalk-meta-row">${metaParts.join(`<span class="m-chalk-dot" aria-hidden="true">&middot;</span>`)}</div>` : ""}
         </div>
@@ -1708,6 +1712,12 @@ export function createMobileInstruments(deps = {}) {
     el.querySelector("[data-m-top-action='birth-edit']")?.addEventListener("click", () => {
       if (typeof deps.onOpenBirthEditor === "function") {
         deps.onOpenBirthEditor();
+      }
+    });
+    el.querySelector("[data-m-top-action='save-birth']")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (typeof deps.onSaveBirthChart === "function") {
+        deps.onSaveBirthChart();
       }
     });
     el.querySelector("[data-m-top-action='locate-moon']")?.addEventListener("click", (e) => {
@@ -1852,6 +1862,7 @@ export function createMobileInstruments(deps = {}) {
     if (typeof ctx.dateTimeLabel === "string") uiState.skyContext.dateTimeLabel = ctx.dateTimeLabel;
     if (typeof ctx.birthLabel === "string") uiState.skyContext.birthLabel = ctx.birthLabel;
     if (typeof ctx.isSampleBirth === "boolean") uiState.skyContext.isSampleBirth = ctx.isSampleBirth;
+    if (typeof ctx.isUnsavedBirth === "boolean") uiState.skyContext.isUnsavedBirth = ctx.isUnsavedBirth;
     if (typeof ctx.timeUnknown === "boolean") uiState.skyContext.timeUnknown = ctx.timeUnknown;
     if (ctx.moon !== undefined) uiState.skyContext.moon = ctx.moon;
     if (typeof ctx.moonSign === "string") uiState.skyContext.moonSign = ctx.moonSign;

@@ -5,8 +5,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  clearPendingGuestBirthProfile,
+  consumePendingGuestBirthProfile,
   describeLockedFeatureContext,
+  peekPendingGuestBirthProfile,
   PENDING_BIRTH_AUTH_STORAGE_KEY,
+  PENDING_GUEST_BIRTH_STORAGE_KEY,
+  stashPendingGuestBirthProfile,
 } from "../src/ui/membership-veils.js";
 import { createEntitlementController, HEAVENS_PRICING } from "../src/ui/entitlements.js";
 
@@ -219,6 +224,60 @@ test("Free entry splash, unlocked Veiled landing, guest 1-chart access, and Path
     const html = fs.readFileSync(path.join(repoRoot, relPath), "utf8");
     assert.ok(html.includes('<meta property="og:title" content="Pathfindr · See Your Stars" />'), `${relPath} missing og:title Pathfindr · See Your Stars`);
     assert.ok(html.includes('<meta name="twitter:title" content="Pathfindr · See Your Stars" />'), `${relPath} missing twitter:title Pathfindr · See Your Stars`);
+  }
+});
+
+test("Guest Birth Sky cast stashes pending profile for Save-to-Sign-In and clears cleanly on consume", () => {
+  const store = new Map();
+  const prevSession = globalThis.sessionStorage;
+  try {
+    globalThis.sessionStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    };
+    assert.equal(PENDING_GUEST_BIRTH_STORAGE_KEY, "pathfindr_pending_guest_birth_v1");
+    assert.equal(peekPendingGuestBirthProfile(), null);
+    const ok = stashPendingGuestBirthProfile({
+      firstName: "Avery",
+      dateStr: "1994-07-19",
+      timeStr: "08:42:00",
+      timeUnknown: false,
+      label: "Maui, Hawaiʻi",
+      locationName: "MAUI, HAWAIʻI",
+      titleLocation: "MAUI",
+      latDeg: 20.8893,
+      lonDeg: -156.4729,
+      ianaTz: "Pacific/Honolulu",
+    });
+    assert.equal(ok, true);
+    const peeked = peekPendingGuestBirthProfile();
+    assert.equal(peeked?.firstName, "Avery");
+    assert.equal(peeked?.dateStr, "1994-07-19");
+    assert.equal(peeked?.isSample, false);
+    const consumed = consumePendingGuestBirthProfile();
+    assert.equal(consumed?.firstName, "Avery");
+    assert.equal(peekPendingGuestBirthProfile(), null);
+
+    stashPendingGuestBirthProfile({ dateStr: "1990-01-01", firstName: "Kai" });
+    clearPendingGuestBirthProfile();
+    assert.equal(peekPendingGuestBirthProfile(), null);
+
+    const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+    const tourSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/onboarding-tour.js"), "utf8");
+    const veilSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/membership-veils.js"), "utf8");
+    const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+    assert.ok(appSrc.includes("promptSignInToSaveGuestBirth"));
+    assert.ok(appSrc.includes("commitPendingGuestBirthOnAuth"));
+    assert.ok(appSrc.includes('intent: "save_birth"'));
+    assert.ok(tourSrc.includes("isUnsavedGuestCast"));
+    assert.ok(veilSrc.includes('activeBirthIntent === "save_birth"'));
+    assert.ok(veilSrc.includes("Save your Birth Sky"));
+    assert.ok(html.includes('id="btn-fs-save-birth"'));
+    assert.ok(html.includes('id="btn-ribbon-save-birth"'));
+  } finally {
+    if (prevSession === undefined) delete globalThis.sessionStorage;
+    else globalThis.sessionStorage = prevSession;
   }
 });
 

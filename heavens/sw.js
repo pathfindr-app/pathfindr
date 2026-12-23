@@ -9,20 +9,20 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261223-cj-3";
+const CACHE_NAME = "heavens-v20261223-sb-1";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
-  "./styles.css?v=20261223cj3",
-  "./themes-extra.css?v=20261223cj3",
+  "./styles.css?v=20261223sb1",
+  "./themes-extra.css?v=20261223sb1",
   "./onboarding-tour.css?v=20261221g2",
   "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
-  "./desktop-ui.css?v=20261223cj3",
-  "./mobile-ui.css?v=20261223cj3",
-  "./natal-wheel.css?v=20261223cj3",
-  "./calendar-journal.css?v=20261223cj3",
+  "./desktop-ui.css?v=20261223sb1",
+  "./mobile-ui.css?v=20261223sb1",
+  "./natal-wheel.css?v=20261223sb1",
+  "./calendar-journal.css?v=20261223sb1",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261223cj3",
+  "./src/app.js?v=20261223sb1",
   "./src/contracts.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",
@@ -117,9 +117,9 @@ const PRECACHE_URLS = [
   "../vendor/three.module.js",
   "../vendor/supabase.js?v=2.118.0",
   "../config.js?v=59",
-  "../consent.js?v=20261223cj3",
-  "../auth.js?v=20261223cj3",
-  "../payments.js?v=20261223cj3",
+  "../consent.js?v=20261223sb1",
+  "../auth.js?v=20261223sb1",
+  "../payments.js?v=20261223sb1",
   "../prints/catalog-ssot.mjs",
   "./assets/icon-192.png?v=eye1",
   "./assets/icon-512.png",

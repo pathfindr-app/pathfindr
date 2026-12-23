@@ -553,6 +553,31 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     border-bottom-color: var(--line-mid);
   }
 
+  .sky-context-strip .scs-save-birth-btn {
+    appearance: none;
+    border: none;
+    border-bottom: 1px solid rgba(232, 196, 104, 0.55);
+    background: transparent;
+    padding: 1px 2px;
+    cursor: pointer;
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--ink-gold-bright);
+  }
+  .sky-context-strip .scs-save-birth-btn:hover,
+  .sky-context-strip .scs-save-birth-btn:focus-visible {
+    color: #fff6dc;
+    border-bottom-color: var(--ink-gold-bright);
+    outline: none;
+  }
+  body.is-sun .sky-context-strip .scs-save-birth-btn {
+    color: #7c5412;
+    border-bottom-color: rgba(124, 84, 18, 0.55);
+  }
+
   .sky-context-strip .scs-sep {
     color: var(--line-mid);
     font-size: 11px;

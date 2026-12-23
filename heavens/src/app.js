@@ -135,8 +135,12 @@ import { createHeavensCommerceStudio } from "./ui/commerce-studio.js";
 import { createHeavensAccountDrawer } from "./ui/account-drawer.js";
 import {
   captureInviteCodeFromLocation,
+  clearPendingGuestBirthProfile,
   consumePendingBirthAfterAuth,
+  consumePendingGuestBirthProfile,
   createHeavensMembershipVeils,
+  peekPendingGuestBirthProfile,
+  stashPendingGuestBirthProfile,
 } from "./ui/membership-veils.js";
 import {
   renderGuidedDivider,
@@ -762,6 +766,11 @@ async function main() {
     });
   }
 
+  function isAuthSignedInNow() {
+    const auth = typeof window !== "undefined" ? window.PathfindrAuth : null;
+    return Boolean(auth?.currentUser || auth?.isLoggedIn?.());
+  }
+
   function requiresBirthAccountGate({ bypassGate = false, intent = "birth_mode" } = {}) {
     // Guests may freely cast, view, and explore their 1 personal on-device Birth Sky chart
     // without leaving the screen or hitting a login wall. Additional charts (+ button beyond 1)
@@ -1267,20 +1276,23 @@ async function main() {
     loadSavedBirthCharts();
   }
   const savedLocalBirth = isBenchmarkMode ? null : loadLocalBirthProfile();
-  let isSampleBirthProfile = !savedLocalBirth || Boolean(savedLocalBirth.isSample);
-  let birthProfile = savedLocalBirth
+  const pendingGuestBirth = isBenchmarkMode || savedLocalBirth ? null : peekPendingGuestBirthProfile();
+  let hasUnsavedGuestBirth = Boolean(pendingGuestBirth && !savedLocalBirth);
+  const initialBirthSource = savedLocalBirth || pendingGuestBirth;
+  let isSampleBirthProfile = !initialBirthSource || Boolean(initialBirthSource.isSample);
+  let birthProfile = initialBirthSource
     ? {
         ...DEFAULT_BIRTH_PROFILE,
-        ...savedLocalBirth,
-        firstName: savedLocalBirth.isSample ? "" : (savedLocalBirth.firstName || ""),
-        isSample: Boolean(savedLocalBirth.isSample),
+        ...initialBirthSource,
+        firstName: initialBirthSource.isSample ? "" : (initialBirthSource.firstName || ""),
+        isSample: Boolean(initialBirthSource.isSample),
       }
     : {
         ...DEFAULT_BIRTH_PROFILE,
         firstName: "",
         isSample: true,
       };
-  if (savedLocalBirth && !savedLocalBirth.isSample) {
+  if (initialBirthSource && !initialBirthSource.isSample) {
     if (birthDateInput) birthDateInput.value = birthProfile.dateStr;
     if (birthTimeInput) birthTimeInput.value = String(birthProfile.timeStr || "12:00:00").slice(0, 5);
     if (birthLocationInput) birthLocationInput.value = birthProfile.label || birthProfile.locationName || "";
@@ -12003,6 +12015,41 @@ async function main() {
     savedClientChartsStripEl.innerHTML = "";
 
     if (clients.length === 0) {
+      if (hasUnsavedGuestBirth && !isSampleBirthProfile && !isAuthSignedInNow()) {
+        const displayLabel = String(birthProfile?.firstName || birthProfile?.titleLocation || birthProfile?.dateStr || "Birth Sky").trim();
+        const activeChip = document.createElement("button");
+        activeChip.type = "button";
+        activeChip.className = "natal-showcase-pill is-active";
+        activeChip.textContent = displayLabel;
+        activeChip.title = `${displayLabel} \u00b7 ${birthProfile?.dateStr || ""} (unsaved preview — click Edit to adjust)`;
+        activeChip.setAttribute("aria-pressed", "true");
+        activeChip.addEventListener("click", () => {
+          soundEngine.play("tapSoft");
+          if (isMobileViewport() && activeMobileSheet) {
+            closeMobileSheet({ silent: true });
+          }
+          onboardingController?.openBirthSetup?.({
+            replayTour: false,
+            prefillSaved: true,
+            mode: "edit",
+          });
+        });
+        savedClientChartsStripEl.appendChild(activeChip);
+
+        const saveBtn = document.createElement("button");
+        saveBtn.id = "btn-save-guest-birth-chart";
+        saveBtn.type = "button";
+        saveBtn.className = "natal-showcase-pill natal-showcase-pill--save";
+        saveBtn.textContent = "Save Birth Sky";
+        saveBtn.title = "Sign in free to save your Birth Sky";
+        saveBtn.addEventListener("click", () => {
+          promptSignInToSaveGuestBirth();
+        });
+        savedClientChartsStripEl.appendChild(saveBtn);
+        heavensAccountRef?.sync?.();
+        return;
+      }
+
       const castBtn = document.createElement("button");
       castBtn.type = "button";
       castBtn.className = "natal-showcase-pill natal-showcase-pill--add";
@@ -12116,6 +12163,10 @@ async function main() {
   });
   btnSaveClientChart?.addEventListener("click", () => {
     soundEngine.play("tapSoft");
+    if (!isAuthSignedInNow() && hasUnsavedGuestBirth && !isSampleBirthProfile) {
+      promptSignInToSaveGuestBirth();
+      return;
+    }
     if (requiresBirthAccountGate({ intent: "edit_birth" })) {
       heavensMembershipVeils?.openBirthGate?.({ intent: "edit_birth" });
       return;
@@ -14073,6 +14124,12 @@ async function main() {
       });
     }
   });
+  document.getElementById("btn-fs-save-birth")?.addEventListener("click", () => {
+    promptSignInToSaveGuestBirth();
+  });
+  document.getElementById("btn-ribbon-save-birth")?.addEventListener("click", () => {
+    promptSignInToSaveGuestBirth();
+  });
   btnCloseBirthEditor?.addEventListener("click", () => {
     stearnsMargins.setBirthEditorOpen(false);
   });
@@ -14092,6 +14149,8 @@ async function main() {
     }
     inlineEraseArmed = false;
     btnInlineEraseBirth.textContent = "Erase On-Device Birth Data";
+    hasUnsavedGuestBirth = false;
+    clearPendingGuestBirthProfile();
     clearLocalBirthProfile();
     stearnsMargins.setBirthEditorOpen(false);
     applyBirthProfileUpdate(
@@ -14676,6 +14735,8 @@ async function main() {
       openCelestialStorefront();
     },
     onEraseLocalData: () => {
+      hasUnsavedGuestBirth = false;
+      clearPendingGuestBirthProfile();
       calendarJournalController?.reloadFromStorage?.();
       if (guidedPersonalizeNameEl) guidedPersonalizeNameEl.value = "";
       if (birthFirstNameInput) birthFirstNameInput.value = "";
@@ -14724,11 +14785,17 @@ async function main() {
     },
     onAuthChange: (_event, _payload, user) => {
       heavensMembershipVeils?.handleAuthStateUpdate?.(user);
-      if (user && consumePendingBirthAfterAuth()) {
-        setMode("birth", { bypassGate: true, autoFocusNatal: true });
-        if (isSampleBirthProfile && onboardingController?.openBirthSetup) {
-          onboardingController.openBirthSetup({ replayTour: false, prefillSaved: false, mode: "first" });
+      if (user) {
+        const savedPending = commitPendingGuestBirthOnAuth(user);
+        if (consumePendingBirthAfterAuth() && !savedPending) {
+          setMode("birth", { bypassGate: true, autoFocusNatal: true });
+          if (isSampleBirthProfile && onboardingController?.openBirthSetup) {
+            onboardingController.openBirthSetup({ replayTour: false, prefillSaved: false, mode: "first" });
+          }
         }
+      } else {
+        syncBirthSaveButtons();
+        syncShowcaseAndClientPills(isSampleBirthProfile ? resolveActivePersonaId(birthProfile) : "");
       }
       if (user && isGuidedTourOpen && guidedState.playing) {
         if (btnGuidedSignInVoice) btnGuidedSignInVoice.hidden = true;
@@ -14753,6 +14820,11 @@ async function main() {
       calendarJournalController?.closeDesktop?.({ silent: true });
     },
     onBirthAuthenticated: ({ intent } = {}) => {
+      const savedPending = commitPendingGuestBirthOnAuth(window.PathfindrAuth?.currentUser || { ok: true });
+      if (savedPending || intent === "save_birth") {
+        setMode("birth", { bypassGate: true, autoFocusNatal: true });
+        return;
+      }
       setMode("birth", { bypassGate: true, autoFocusNatal: true });
       if ((intent === "edit_birth" || isSampleBirthProfile) && onboardingController?.openBirthSetup) {
         onboardingController.openBirthSetup({
@@ -14905,11 +14977,17 @@ async function main() {
           heavensMembershipVeils?.sync?.();
         }
       } catch {}
-      if ((window.PathfindrAuth?.currentUser || window.PathfindrAuth?.isLoggedIn?.()) && consumePendingBirthAfterAuth()) {
-        setMode("birth", { bypassGate: true, autoFocusNatal: true });
-        if (isSampleBirthProfile && onboardingController?.openBirthSetup) {
-          onboardingController.openBirthSetup({ replayTour: false, prefillSaved: false, mode: "first" });
+      const signedInStartup = Boolean(window.PathfindrAuth?.currentUser || window.PathfindrAuth?.isLoggedIn?.());
+      if (signedInStartup) {
+        const savedPending = commitPendingGuestBirthOnAuth(window.PathfindrAuth?.currentUser || { ok: true });
+        if (consumePendingBirthAfterAuth() && !savedPending) {
+          setMode("birth", { bypassGate: true, autoFocusNatal: true });
+          if (isSampleBirthProfile && onboardingController?.openBirthSetup) {
+            onboardingController.openBirthSetup({ replayTour: false, prefillSaved: false, mode: "first" });
+          }
         }
+      } else {
+        syncBirthSaveButtons();
       }
     });
   }
@@ -15881,8 +15959,77 @@ async function main() {
       }
     }
   }
+  function syncBirthSaveButtons() {
+    const showSave = Boolean(hasUnsavedGuestBirth && !isSampleBirthProfile && !isAuthSignedInNow());
+    const btnFsSave = document.getElementById("btn-fs-save-birth");
+    const btnRibbonSave = document.getElementById("btn-ribbon-save-birth");
+    const sepRibbonSave = document.getElementById("birth-ribbon-save-sep");
+    if (btnFsSave) btnFsSave.hidden = !(showSave && activeMode === "birth");
+    if (btnRibbonSave) btnRibbonSave.hidden = !showSave;
+    if (sepRibbonSave) sepRibbonSave.hidden = !showSave;
+    desktopInstruments?.syncSkyContext?.({ isUnsavedBirth: showSave });
+    mobileInstruments?.syncSkyContext?.({ isUnsavedBirth: showSave });
+  }
+
+  function promptSignInToSaveGuestBirth() {
+    soundEngine.play("tapSoft");
+    if (!isSampleBirthProfile && birthProfile?.dateStr) {
+      stashPendingGuestBirthProfile(birthProfile);
+    }
+    trackHeavensEvent("heavens_save_birth_clicked", {
+      signed_in: isAuthSignedInNow(),
+      is_unsaved_guest: Boolean(hasUnsavedGuestBirth),
+    }, { urgent: true });
+    if (isAuthSignedInNow()) {
+      commitPendingGuestBirthOnAuth(window.PathfindrAuth?.currentUser || { ok: true });
+      return;
+    }
+    if (isMobileViewport() && activeMobileSheet) {
+      closeMobileSheet({ silent: true });
+    }
+    heavensMembershipVeils?.openBirthGate?.({ intent: "save_birth" });
+  }
+
+  function commitPendingGuestBirthOnAuth(user) {
+    if (!user) return false;
+    const candidate = (hasUnsavedGuestBirth && !isSampleBirthProfile && birthProfile?.dateStr)
+      ? { ...birthProfile }
+      : consumePendingGuestBirthProfile();
+    if (!candidate || !candidate.dateStr) return false;
+    clearPendingGuestBirthProfile();
+    hasUnsavedGuestBirth = false;
+    const maxCharts = getMaxSavedBirthCharts(heavensEntitlements);
+    const existing = loadSavedBirthCharts();
+    const upRes = upsertSavedBirthChart(
+      { ...candidate, isSample: false },
+      {
+        maxCharts,
+        activeChartId: existing.length >= maxCharts && existing[0]?.chartId ? existing[0].chartId : null,
+      }
+    );
+    const savedChart = upRes.ok && upRes.chart ? upRes.chart : { ...candidate, isSample: false };
+    if (!upRes.ok) saveLocalBirthProfile(savedChart);
+    if (birthFirstNameInput) birthFirstNameInput.value = savedChart.firstName || "";
+    applyBirthProfileUpdate(savedChart, {
+      isSample: false,
+      persistLocal: true,
+      skipServerSync: true,
+    });
+    setMode("birth", { bypassGate: true, autoFocusNatal: true });
+    syncBirthSaveButtons();
+    syncShowcaseAndClientPills("");
+    heavensAccountRef?.sync?.();
+    const who = String(savedChart.firstName || "").trim();
+    showShareToast(who ? `Saved ${who}\u2019s Birth Sky` : "Birth Sky saved");
+    trackHeavensEvent("heavens_birth_sky_saved", {
+      has_name: Boolean(who),
+    }, { urgent: true });
+    return true;
+  }
+
   syncTopLocationLabel();
   syncBirthRibbonText();
+  syncBirthSaveButtons();
 
   function applyBirthProfileUpdate(
     overrides = {},
@@ -15938,14 +16085,21 @@ async function main() {
       if (birthTimeInput.value !== hhmm) birthTimeInput.value = hhmm;
     }
     if (persistLocal && !isSampleBirthProfile && !isBenchmarkMode) {
-      const upRes = upsertSavedBirthChart(birthProfile, {
-        maxCharts: getMaxSavedBirthCharts(heavensEntitlements),
-        activeChartId: birthProfile.chartId || null,
-      });
-      if (upRes.ok && upRes.chart) {
-        birthProfile.chartId = upRes.chart.chartId;
-      } else if (upRes.reason !== "limit_reached") {
-        saveLocalBirthProfile(birthProfile);
+      if (!isAuthSignedInNow() && loadSavedBirthCharts().length === 0) {
+        hasUnsavedGuestBirth = true;
+        stashPendingGuestBirthProfile(birthProfile);
+      } else {
+        hasUnsavedGuestBirth = false;
+        clearPendingGuestBirthProfile();
+        const upRes = upsertSavedBirthChart(birthProfile, {
+          maxCharts: getMaxSavedBirthCharts(heavensEntitlements),
+          activeChartId: birthProfile.chartId || null,
+        });
+        if (upRes.ok && upRes.chart) {
+          birthProfile.chartId = upRes.chart.chartId;
+        } else if (upRes.reason !== "limit_reached") {
+          saveLocalBirthProfile(birthProfile);
+        }
       }
       // Show privacy/age consent prompt only when the user actually submits their personal birth info (fail-closed by default before then)
       if (!fromServer) {
@@ -16025,6 +16179,7 @@ async function main() {
     }
 
     onboardingController?.syncSampleBanner?.();
+    syncBirthSaveButtons();
     syncShowcaseAndClientPills(resolveActivePersonaId(birthProfile));
     heavensAccountRef?.sync?.();
     natalWheelController?.clearSelection?.();
@@ -18369,6 +18524,7 @@ async function main() {
     const showFsBirthEdit = activeMode === "birth";
     if (btnFsEditBirth) btnFsEditBirth.hidden = !showFsBirthEdit;
     if (sepFsEditBirth) sepFsEditBirth.hidden = !showFsBirthEdit;
+    syncBirthSaveButtons();
     for (const b of fsModeBtns) {
       const on = b.dataset.fsMode === (activeMode === "birth" ? "birth" : "local");
       b.classList.toggle("is-active", on);
@@ -19416,9 +19572,12 @@ async function main() {
   }
 
   onboardingController = createOnboardingTourController({
+    isUserSignedIn: () => isAuthSignedInNow(),
     onApplyBirthProfile: (profileObj) => {
       const sample = Boolean(profileObj?.isSample);
       if (sample) {
+        hasUnsavedGuestBirth = false;
+        clearPendingGuestBirthProfile();
         applyBirthProfileUpdate(
           {
             ...DEFAULT_BIRTH_PROFILE,
@@ -19429,7 +19588,22 @@ async function main() {
           },
           { isSample: true, persistLocal: false, skipServerSync: true }
         );
+      } else if (profileObj?.isUnsavedGuestCast || (!isAuthSignedInNow() && loadSavedBirthCharts().length === 0)) {
+        hasUnsavedGuestBirth = true;
+        applyBirthProfileUpdate(profileObj, {
+          isSample: false,
+          persistLocal: false,
+          skipServerSync: true,
+        });
+        stashPendingGuestBirthProfile(birthProfile);
+        setTimeout(() => triggerConsentPromptIfNeeded(), 450);
+        if (activeMode !== "birth") {
+          setMode("birth", { bypassGate: true, autoFocusNatal: true });
+        }
+        syncBirthSaveButtons();
       } else {
+        hasUnsavedGuestBirth = false;
+        clearPendingGuestBirthProfile();
         applyBirthProfileUpdate(profileObj, {
           isSample: false,
           persistLocal: true,
@@ -19501,6 +19675,8 @@ async function main() {
       }
     },
     onClearLocalBirthProfile: () => {
+      hasUnsavedGuestBirth = false;
+      clearPendingGuestBirthProfile();
       clearLocalBirthProfile();
       if (guidedPersonalizeNameEl) guidedPersonalizeNameEl.value = "";
       applyBirthProfileUpdate(
@@ -20214,6 +20390,9 @@ async function main() {
         mode: isSampleBirthProfile ? "first" : "edit",
       });
     },
+    onSaveBirthChart: () => {
+      promptSignInToSaveGuestBirth();
+    },
   });
 
   desktopInstruments.mountThemeSelector?.(document.getElementById("desktop-theme-dropdown"));
@@ -20244,6 +20423,7 @@ async function main() {
     locationLabel: localProfile.label || localProfile.locationName || "",
     birthLabel: formatBirthContextLabel(birthProfile, { includeTime: true }),
     timeUnknown: Boolean(birthProfile?.timeUnknown),
+    isUnsavedBirth: Boolean(hasUnsavedGuestBirth && !isSampleBirthProfile && !isAuthSignedInNow()),
     showLivePlanets: showMyAspectsOnSky && showCyanMarkers,
     showNatalGold: showMyAspectsOnSky && showGoldMarkers,
     showAspects: showMyAspectsOnSky && showAspectBeams,
@@ -20647,6 +20827,10 @@ async function main() {
         prefillSaved: !isSampleBirthProfile,
         mode: isSampleBirthProfile ? "first" : "edit",
       });
+    },
+    onSaveBirthChart: () => {
+      mobileInstruments?.closeAllPopovers?.();
+      promptSignInToSaveGuestBirth();
     },
     onOpenAccount: () => {
       mobileInstruments?.closeAllPopovers?.();
