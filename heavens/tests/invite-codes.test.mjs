@@ -240,10 +240,16 @@ test("Migration 005 SQL, live /invite page, and vercel.json routes are wired con
   assert.ok(inviteHtml.includes("plate-birth-setup.jpg"));
   assert.ok(inviteHtml.includes("plate-multi-charts.jpg"));
   assert.ok(inviteHtml.includes("plate-detailed-reading.jpg"));
-  assert.ok(inviteHtml.includes("plate-veil-figures.jpg"));
-  assert.ok(inviteHtml.includes("room-36x24-unframed.jpg"));
+  assert.ok(inviteHtml.includes("plate-layer-rx.jpg"));
+  assert.ok(inviteHtml.includes("tarot-theme-archival.jpg"));
+  assert.ok(inviteHtml.includes("mobile-theme-archival.jpg"));
+  assert.ok(inviteHtml.includes("craft-wall-tarot-couch.jpg"));
+  assert.ok(inviteHtml.includes("craft-tee-storefront.jpg"));
+  assert.ok(inviteHtml.includes("craft-storefront-mobile.jpg"));
   assert.ok(inviteHtml.includes("/api/heavens-redeem-invite?code="));
-  // Anti-AI-Slop regression guards
+  // Anti-AI-Slop & product copy regression guards
+  assert.equal(/up to 10/i.test(inviteHtml), false, "invite/index.html must not cap saved birth charts at 'up to 10'");
+  assert.equal(/plate-veil-figures/i.test(inviteHtml), false, "invite/index.html must not display messy full constellation figures");
   assert.equal(/kickback/i.test(inviteHtml), false);
   assert.equal(/engraved plate/i.test(inviteHtml), false, "invite/index.html must not use 'engraved plate' copy");
   assert.equal(/<(?:em|i|strong|b)\b/i.test(inviteHtml), false, "invite/index.html must not contain AI italic or bold-sprinkling tags");
@@ -252,7 +258,7 @@ test("Migration 005 SQL, live /invite page, and vercel.json routes are wired con
   assert.equal(inviteHtml.includes("#12110e") || inviteHtml.includes("#100f0d"), false, "invite/index.html must not use muddy brown #12110e/#100f0d");
   assert.equal(inviteHtml.includes("border-radius: 999px"), false, "invite/index.html must remain pill-free");
   // Cosmic themes strictly last in THEMES array
-  const themeNames = [...inviteHtml.matchAll(/\{\s*name:\s*"([^"]+)",\s*file:\s*"theme-/g)].map((m) => m[1]);
+  const themeNames = [...inviteHtml.matchAll(/\{\s*name:\s*"([^"]+)",\s*slug:\s*"[^"]+",\s*orb:\s*"theme-/g)].map((m) => m[1]);
   assert.equal(themeNames.length, 10, "invite/index.html must list all 10 themes");
   assert.deepEqual(themeNames.slice(-2), ["Cosmic Rose", "Cosmic Emerald"], "Cosmic Rose and Cosmic Emerald must remain strictly last");
 

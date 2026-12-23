@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#03050a" />
   <title>Pathfindr · Map of the Heavens</title>
-  <meta name="description" content="Open the live rotating sky in your browser with no account and no download. Natal Wheel, Bi-Wheel transits, daily readings, detailed daily readings, up to 10 birth charts, sky veils, all 10 themes, and Leda's App Guide and Astrology 101." />
+  <meta name="description" content="Open the live rotating sky in your browser with no account and no download. Natal Wheel, Bi-Wheel transits, daily readings, detailed daily readings, unlimited saved birth charts, veiled sky and retrograde filters, all 10 themes, and Leda's educational daily chart engine." />
   <link rel="canonical" href="https://www.pathfindr.world/invite" />
 
   <meta property="og:title" content="Pathfindr · Map of the Heavens" />
-  <meta property="og:description" content="Live rotating sky, Natal Wheel, Bi-Wheel transits, daily readings, detailed daily readings, up to 10 birth charts, sky veils, all 10 themes, and Leda's App Guide and Astrology 101." />
+  <meta property="og:description" content="Live rotating sky, Natal Wheel, Bi-Wheel transits, daily readings, detailed daily readings, unlimited saved birth charts, veiled sky and retrograde filters, all 10 themes, and Leda's daily chart engine." />
   <meta property="og:image" content="https://www.pathfindr.world/invite/media/app-bi-wheel.jpg" />
   <meta property="og:image:width" content="1440" />
   <meta property="og:image:height" content="900" />
@@ -18,7 +18,7 @@
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Pathfindr · Map of the Heavens" />
-  <meta name="twitter:description" content="Live rotating sky, Natal Wheel, Bi-Wheel transits, daily and detailed readings, up to 10 birth charts, sky veils, and all 10 themes. Try free in your browser with no account and no download." />
+  <meta name="twitter:description" content="Live rotating sky, Natal Wheel, Bi-Wheel transits, daily and detailed readings, unlimited saved birth charts, and all 10 themes. Try free in your browser with no account and no download." />
   <meta name="twitter:image" content="https://www.pathfindr.world/invite/media/app-bi-wheel.jpg" />
 
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=eye1" />
@@ -55,7 +55,7 @@
       --line: rgba(235, 209, 141, 0.28);
       --line-hi: rgba(250, 230, 173, 0.72);
       --serif: "EB Garamond", Georgia, "Times New Roman", serif;
-      --ambient-hue: rgba(66, 124, 178, 0.2);
+      --ambient-hue: rgba(186, 166, 132, 0.16);
     }
 
     *, *::before, *::after {
@@ -355,7 +355,6 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scale(1.06);
     }
 
     /* =========================================================================
@@ -395,7 +394,7 @@
     }
 
     /* =========================================================================
-       SPREAD B: MONUMENTAL NATAL WHEEL MONOGRAPH + LEGIBLE 2-COL BIRTH & 10-CHART DIPTYCH
+       SPREAD B: MONUMENTAL NATAL WHEEL MONOGRAPH + LEGIBLE 2-COL BIRTH & MULTI-CHART DIPTYCH
        ========================================================================= */
     .wheel-monograph {
       max-width: 1520px;
@@ -623,36 +622,109 @@
       color: var(--gold-hi);
     }
 
-    /* Native 4:5 crisp stage matching 400x500 plate & 600x750 cropped video */
+    /* Uncropped Vertical Tarot Card + Synchronized Dynamic Mobile iPhone Stage */
     .chromatic-stage {
-      max-width: 960px;
+      max-width: 1080px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(24px, 4vw, 56px);
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: clamp(28px, 5vw, 72px);
       align-items: center;
     }
 
-    .chromatic-plate,
-    .chromatic-motion {
+    .chromatic-plate {
       width: 100%;
-      aspect-ratio: 4 / 5;
-      max-height: 540px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    .chromatic-plate img {
+      width: 100%;
+      max-width: 470px;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 24px 56px rgba(0, 0, 0, 0.58));
+    }
+
+    .chromatic-phone-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 0;
+    }
+
+    /* Hardware iPhone 16 Pro Titanium Bezel (Shared by Themes Mobile Demo & Storefront iPhone) */
+    .iphone-device {
+      position: relative;
+      width: 100%;
+      max-width: 304px;
+      padding: 10px;
+      border-radius: 44px;
+      background: linear-gradient(145deg, #2b2f38 0%, #10131a 46%, #1f242e 100%);
+      box-shadow:
+        0 28px 68px rgba(0, 0, 0, 0.66),
+        inset 0 0 0 1px rgba(244, 240, 230, 0.22),
+        inset 0 0 0 3px rgba(6, 8, 12, 0.92);
+    }
+
+    .iphone-screen {
+      position: relative;
+      width: 100%;
+      border-radius: 35px;
       overflow: hidden;
-      background: #04070e;
+      background: #06090f;
+      display: flex;
+      flex-direction: column;
     }
 
-    .chromatic-plate img,
-    .chromatic-motion video {
+    .iphone-notch-bar {
+      height: 28px;
       width: 100%;
-      height: 100%;
-      object-fit: cover;
+      background: #06090f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    /* Dedicated 3-plate Retina Sky Veils comparison */
+    .iphone-notch-pill {
+      width: 74px;
+      height: 16px;
+      border-radius: 10px;
+      background: #000000;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .iphone-screen img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .iphone-home-bar {
+      height: 16px;
+      width: 100%;
+      background: #06090f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .iphone-home-bar::after {
+      content: "";
+      width: 96px;
+      height: 3.5px;
+      border-radius: 2px;
+      background: rgba(244, 240, 230, 0.28);
+    }
+
+    /* Combined Layer & Filter Controls Showcase (Veiled, Retrogrades, Wheel Shapes) */
     .veils-triptych-band {
       max-width: 1520px;
-      margin: clamp(68px, 8.5vw, 112px) auto 0;
+      margin: clamp(72px, 9vw, 120px) auto 0;
     }
 
     .veils-header-row {
@@ -708,6 +780,21 @@
       object-fit: cover;
     }
 
+    .veil-disc-wrap--wheel {
+      border-radius: 0;
+      -webkit-mask-image: none;
+      mask-image: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .veil-disc-wrap--wheel img {
+      object-fit: contain;
+      width: 98%;
+      height: 98%;
+    }
+
     .veil-figure figcaption {
       text-align: center;
     }
@@ -733,7 +820,7 @@
     .leda-spread {
       max-width: 1520px;
       margin: 0 auto;
-      padding: clamp(64px, 8.5vw, 112px) clamp(20px, 5vw, 72px) 0;
+      padding: clamp(48px, 6.5vw, 84px) clamp(20px, 5vw, 72px) 0;
     }
 
     .leda-layout {
@@ -916,24 +1003,60 @@
     }
 
     .craft-tee-wrap,
-    .craft-phone-wrap {
+    .craft-storefront-stage {
       aspect-ratio: 4 / 3;
       overflow: hidden;
-      background: #060910;
+      background: #0e0e0d;
+    }
+
+    .craft-tee-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .craft-tee-wrap img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      object-position: center 78%;
+      object-fit: contain;
     }
 
-    .craft-phone-wrap video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 32%;
+    .craft-storefront-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 2vw, 24px);
+      background:
+        radial-gradient(ellipse 68% 68% at 50% 50%, rgba(235, 209, 141, 0.11), transparent 72%),
+        #070a12;
+    }
+
+    .craft-storefront-stage .iphone-device {
+      max-width: 192px;
+      border-radius: 32px;
+      padding: 7px;
+    }
+
+    .craft-storefront-stage .iphone-screen {
+      border-radius: 25px;
+    }
+
+    .craft-storefront-stage .iphone-notch-bar {
+      height: 20px;
+    }
+
+    .craft-storefront-stage .iphone-notch-pill {
+      width: 52px;
+      height: 11px;
+    }
+
+    .craft-storefront-stage .iphone-home-bar {
+      height: 12px;
+    }
+
+    .craft-storefront-stage .iphone-home-bar::after {
+      width: 68px;
+      height: 3px;
     }
 
     /* =========================================================================
@@ -1247,7 +1370,7 @@
           <p class="opening-label" id="opening-kicker">Map of the Heavens</p>
           <h1 class="opening-title">Your Live Sky and Full Natal Wheel</h1>
           <p class="opening-deck">
-            Open the live rotating sky in your browser with no account and no download. Enter your name, birth date, time, and birthplace to cast your Natal Wheel and live Bi-Wheel, check daily and detailed daily readings, and save up to 10 birth charts.
+            Open the live rotating sky in your browser with no account and no download. Enter your name, birth date, time, and birthplace to cast your Natal Wheel and live Bi-Wheel, check daily and detailed daily readings, and save as many birth charts as you want.
           </p>
 
           <div class="opening-actions">
@@ -1287,16 +1410,16 @@
     </section>
 
     <!-- =======================================================================
-         SPREAD B: MONUMENTAL NATAL WHEEL MONOGRAPH + BIRTH SETUP & 10-CHART DIPTYCH
+         SPREAD B: MONUMENTAL NATAL WHEEL MONOGRAPH + BIRTH SETUP & MULTI-CHART DIPTYCH
          ======================================================================= -->
     <section class="wheel-monograph" id="wheel">
       <div class="wheel-monograph-head">
         <div>
           <p class="marginalia-kicker">Natal Wheel and Live Transits</p>
-          <h2 class="marginalia-title" style="margin-bottom:0;">Your birth sky, Natal Wheel, and up to 10 saved charts.</h2>
+          <h2 class="marginalia-title" style="margin-bottom:0;">Your birth sky, Natal Wheel, and every chart you want to save.</h2>
         </div>
         <p class="marginalia-body" style="margin-bottom:0;">
-          Switch between the live rotating sky, the Whole-Sign Natal Wheel, and the live transit Bi-Wheel. Filter Major, Flow, and Tension aspects and trace every planet straight back to the real night sky.
+          Switch between the live rotating sky, the Whole-Sign Natal Wheel, and the live transit Bi-Wheel. Select Major, Flow, or Tension aspect shapes and trace every planet straight back to the real night sky.
         </p>
       </div>
 
@@ -1336,7 +1459,7 @@
           <div class="diptych-text">
             <h3>Multiple Birth Charts</h3>
             <p>
-              Save up to 10 birth charts on your device for yourself, partners, friends, or clients. Jump between charts, inspect every planet and angle, highlight the Sun-Moon-Rising triad, or open any chart straight in the Natal Wheel.
+              Save as many birth charts as you want on your device for yourself, partners, friends, or clients. Jump between charts, inspect every planet and angle, highlight the Sun-Moon-Rising triad, or open any chart straight in the Natal Wheel.
             </p>
           </div>
         </article>
@@ -1390,48 +1513,52 @@
 
         <div class="chromatic-stage">
           <div class="chromatic-plate">
-            <img id="active-theme-img" src="/heavens/assets/showcase/theme-archival.jpg" alt="Archival sky theme" loading="lazy" />
+            <img id="active-theme-img" src="/invite/media/tarot-theme-archival.jpg" alt="Archival vertical celestial tarot card" loading="lazy" />
           </div>
-          <div class="chromatic-motion">
-            <video autoplay muted loop playsinline preload="metadata" poster="/invite/media/closeup-themes-poster.jpg">
-              <source src="/invite/media/closeup-themes.mp4" type="video/mp4" />
-            </video>
+          <div class="chromatic-phone-stage">
+            <div class="iphone-device" aria-label="Live mobile app preview in selected theme">
+              <div class="iphone-screen">
+                <div class="iphone-notch-bar" aria-hidden="true"><span class="iphone-notch-pill"></span></div>
+                <img id="active-mobile-img" src="/invite/media/mobile-theme-archival.jpg" alt="Pathfindr mobile app in Archival theme" loading="lazy" />
+                <div class="iphone-home-bar" aria-hidden="true"></div>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="veils-triptych-band" id="veils">
           <div class="veils-header-row">
-            <h3>Figures, Veiled, and Pure Stars</h3>
-            <p>Step through three sky veils without losing your chart or active compass measurement: full IAU constellation figures, softened veiled figures behind bright planets, or pure stars.</p>
+            <h3>Veiled Sky, Retrogrades, and Wheel Shapes</h3>
+            <p>Switch cleanly between veiled constellations and pure stars, isolate active retrogrades in one tap, or filter Major, Flow, and Tension aspect shapes across your Natal Wheel.</p>
           </div>
           <div class="veils-grid">
             <figure class="veil-figure">
               <div class="veil-disc-wrap">
-                <img src="/invite/media/plate-veil-figures.jpg" alt="Figures sky veil showing full IAU constellation artwork, ecliptic, and active planets" loading="lazy" />
+                <img src="/invite/media/plate-veil-veiled.jpg" alt="Veiled sky view softening constellation figures behind glowing planets, stars, and zodiac placements" loading="lazy" />
               </div>
               <figcaption>
-                <span class="veil-cap-title">Figures</span>
-                <span class="veil-cap-desc">Full IAU constellation artwork and sky coordinates</span>
+                <span class="veil-cap-title">Veiled &amp; Pure Stars</span>
+                <span class="veil-cap-desc">Focused constellations and pure stars with zero visual clutter</span>
               </figcaption>
             </figure>
 
             <figure class="veil-figure">
               <div class="veil-disc-wrap">
-                <img src="/invite/media/plate-veil-veiled.jpg" alt="Veiled sky veil softening constellation figures behind glowing planets and zodiac placements" loading="lazy" />
+                <img src="/invite/media/plate-layer-rx.jpg" alt="Retrogrades only filter isolating Jupiter Retrograde and Uranus Retrograde on an Indigo veiled sky" loading="lazy" />
               </div>
               <figcaption>
-                <span class="veil-cap-title">Veiled</span>
-                <span class="veil-cap-desc">Softened figures receding behind active planets</span>
+                <span class="veil-cap-title">Retrogrades Only (Rx)</span>
+                <span class="veil-cap-desc">Select Rx to isolate active retrograde planets and motion paths</span>
               </figcaption>
             </figure>
 
             <figure class="veil-figure">
-              <div class="veil-disc-wrap">
-                <img src="/invite/media/plate-veil-stars.jpg" alt="Pure Stars sky veil displaying crisp starfield, Milky Way, ecliptic, and planetary markers" loading="lazy" />
+              <div class="veil-disc-wrap veil-disc-wrap--wheel">
+                <img src="/invite/media/plate-natal-wheel.png" alt="Natal Wheel highlighting Major, Flow, and Tension geometric aspect shapes across all 12 signs and houses" loading="lazy" />
               </div>
               <figcaption>
-                <span class="veil-cap-title">Pure Stars</span>
-                <span class="veil-cap-desc">Unobstructed starfield, Milky Way, and exact transits</span>
+                <span class="veil-cap-title">Natal Wheel Aspect Shapes</span>
+                <span class="veil-cap-desc">Select Major, Flow, or Tension geometry directly on the wheel</span>
               </figcaption>
             </figure>
           </div>
@@ -1444,7 +1571,10 @@
          ======================================================================= -->
     <section class="leda-spread" id="leda">
       <p class="marginalia-kicker">Meet Leda</p>
-      <h2 class="marginalia-title" style="max-width:860px;">Leda guides you through your real sky, step by step.</h2>
+      <h2 class="marginalia-title" style="max-width:900px;">A daily narrated reading built to teach you your own chart.</h2>
+      <p class="marginalia-body" style="max-width:760px;">
+        Get a daily reading of your chart narrated directly over the live sky. Our astronomy and astrology engine walks through the exact whys and hows behind your transits, houses, retrogrades, and sky angles every day, turning each alignment into an interactive visual lesson.
+      </p>
 
       <div class="leda-layout">
         <div class="leda-frame-wrap">
@@ -1468,7 +1598,7 @@
       <div class="leda-tier-split">
         <div class="leda-tier-col">
           <h4 id="leda-included-head">Included in the Early Access Pass (Free in Phase I, Then $3 One-Time)</h4>
-          <p>All 10 themes with more coming soon, sky veils, daily readings, detailed daily readings, up to 10 saved birth charts, Natal Wheel and Bi-Wheel, Leda's App Guide and Astrology 101, and 10% off the shop for life.</p>
+          <p>All 10 themes with more on the way, veiled and pure-star sky views, retrograde and wheel shape filters, daily readings, detailed daily readings, save as many birth charts as you want, Natal Wheel and Bi-Wheel, Leda's App Guide and Astrology 101, and 10% off the shop for life.</p>
         </div>
         <div class="leda-tier-col">
           <h4>Separate Upcoming Subscription (In Development)</h4>
@@ -1484,10 +1614,10 @@
       <div class="craft-inner">
         <div class="craft-top">
           <div class="craft-top-copy">
-            <p class="marginalia-kicker">Physical Editions and Shop</p>
-            <h2 class="marginalia-title">22k gold-foil tarot cards, wall prints, and heavyweight tees.</h2>
+            <p class="marginalia-kicker">Custom Storefront</p>
+            <h2 class="marginalia-title">One-of-a-kind custom merchandise, printed straight from your charts.</h2>
             <p class="marginalia-body" style="margin-bottom:0;">
-              Turn your exact birth moment or any night sky into a 22k gold-foil tarot card (sky map on the front, Natal Square on the back), or browse archival wall prints, 3D geological relief maps, and heavyweight tees. Early Access includes 10% off the shop for life.
+              Pick your own birth sky or any person saved in your chart list and print it straight from the app onto custom 22k gold-foil tarot cards, framed celestial wall prints, and heavyweight Comfort Colors tees. Every coordinate carries directly into the storefront, and Early Access includes 10% off the shop for life.
             </p>
           </div>
           <a class="cta-primary" href="https://www.pathfindr.world/prints/">
@@ -1512,18 +1642,22 @@
               </video>
             </div>
             <div class="craft-wall-wrap">
-              <img src="/prints/assets/studio/gallery/maui-1942-geology/room-36x24-unframed.jpg" alt="Pathfindr 1942 Maui 3D geological relief wall print displayed in a living room" loading="lazy" />
+              <img src="/invite/media/craft-wall-tarot-couch.jpg" alt="Framed Pathfindr Celestial Sky tarot wall print hanging above a sunlit living-room couch" loading="lazy" />
             </div>
           </div>
 
           <div class="craft-row-secondary">
             <div class="craft-tee-wrap">
-              <img src="/prints/assets/mockups/tee-real-material-v3.jpg" alt="Heavyweight Pathfindr tee showing gold Natal Square chest print" loading="lazy" />
+              <img src="/invite/media/craft-tee-storefront.jpg" alt="Garment-dyed heavyweight Comfort Colors Pathfindr tee showing 22k gold Celestial Sky and Ephemeris back print" loading="lazy" />
             </div>
-            <div class="craft-phone-wrap">
-              <video autoplay muted loop playsinline preload="metadata" poster="/links/solstice-phone-demo-poster.jpg">
-                <source src="/links/solstice-phone-demo.mp4" type="video/mp4" />
-              </video>
+            <div class="craft-storefront-stage">
+              <div class="iphone-device" aria-label="Pathfindr custom storefront on mobile">
+                <div class="iphone-screen">
+                  <div class="iphone-notch-bar" aria-hidden="true"><span class="iphone-notch-pill"></span></div>
+                  <img src="/invite/media/craft-storefront-mobile.jpg" alt="Pathfindr custom storefront on iPhone showing Tarot, T-Shirt, and Print customizer" loading="lazy" />
+                  <div class="iphone-home-bar" aria-hidden="true"></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1759,7 +1893,7 @@
         }
 
         if (cBody) {
-          cBody.textContent = "Open Pathfindr in your browser right now with no account and no download. The Early Access Pass is available for a $3 one-time purchase, covering all 10 themes with more coming soon, sky veils, daily and detailed readings, up to 10 birth charts, Natal Wheel and Bi-Wheel, Leda's App Guide and Astrology 101, and 10% off the shop for life.";
+          cBody.textContent = "Open Pathfindr in your browser right now with no account and no download. The Early Access Pass is available for a $3 one-time purchase, covering all 10 themes with more on the way, veiled and pure-star sky views, retrograde and wheel shape filters, daily and detailed readings, unlimited saved birth charts, Natal Wheel and Bi-Wheel, Leda's App Guide and Astrology 101, and 10% off the shop for life.";
         }
         if (hTxt) hTxt.textContent = "Get Early Access ($3)";
         if (cTxt) cTxt.textContent = "Get Early Access ($3)";
@@ -1856,20 +1990,21 @@
 
       // Spread D: All 10 Themes (Classic & Archival first, Cosmic Rose & Cosmic Emerald strictly LAST)
       var THEMES = [
-        { name: "Archival", file: "theme-archival.jpg", hue: "rgba(186, 166, 132, 0.16)" },
-        { name: "Obsidian", file: "theme-gilded.jpg", hue: "rgba(235, 209, 141, 0.17)" },
-        { name: "Sky", file: "theme-sky.jpg", hue: "rgba(74, 152, 224, 0.24)" },
-        { name: "Indigo", file: "theme-indigo.jpg", hue: "rgba(76, 114, 188, 0.22)" },
-        { name: "Rose", file: "theme-rose.jpg", hue: "rgba(184, 102, 146, 0.20)" },
-        { name: "Emerald", file: "theme-emerald.jpg", hue: "rgba(62, 164, 126, 0.20)" },
-        { name: "Dune", file: "theme-dune.jpg", hue: "rgba(196, 138, 84, 0.18)" },
-        { name: "Sun", file: "theme-sun.jpg", hue: "rgba(226, 186, 102, 0.19)" },
-        { name: "Cosmic Rose", file: "theme-cosmic-rose.jpg", hue: "rgba(176, 94, 156, 0.20)" },
-        { name: "Cosmic Emerald", file: "theme-cosmic-emerald.jpg", hue: "rgba(56, 154, 124, 0.20)" }
+        { name: "Archival", slug: "archival", orb: "theme-archival.jpg", hue: "rgba(186, 166, 132, 0.16)" },
+        { name: "Obsidian", slug: "obsidian", orb: "theme-gilded.jpg", hue: "rgba(235, 209, 141, 0.17)" },
+        { name: "Sky", slug: "sky", orb: "theme-sky.jpg", hue: "rgba(74, 152, 224, 0.24)" },
+        { name: "Indigo", slug: "indigo", orb: "theme-indigo.jpg", hue: "rgba(76, 114, 188, 0.22)" },
+        { name: "Rose", slug: "rose", orb: "theme-rose.jpg", hue: "rgba(184, 102, 146, 0.20)" },
+        { name: "Emerald", slug: "emerald", orb: "theme-emerald.jpg", hue: "rgba(62, 164, 126, 0.20)" },
+        { name: "Dune", slug: "dune", orb: "theme-dune.jpg", hue: "rgba(196, 138, 84, 0.18)" },
+        { name: "Sun", slug: "sun", orb: "theme-sun.jpg", hue: "rgba(226, 186, 102, 0.19)" },
+        { name: "Cosmic Rose", slug: "cosmic-rose", orb: "theme-cosmic-rose.jpg", hue: "rgba(176, 94, 156, 0.20)" },
+        { name: "Cosmic Emerald", slug: "cosmic-emerald", orb: "theme-cosmic-emerald.jpg", hue: "rgba(56, 154, 124, 0.20)" }
       ];
 
       var orbsRoot = document.getElementById("theme-orbs");
       var themeImg = document.getElementById("active-theme-img");
+      var mobileImg = document.getElementById("active-mobile-img");
       var chromaticBand = document.getElementById("themes");
 
       if (orbsRoot && themeImg) {
@@ -1883,7 +2018,7 @@
           var disc = document.createElement("span");
           disc.className = "theme-orb-disc";
           var thumb = document.createElement("img");
-          thumb.src = "/heavens/assets/showcase/" + t.file;
+          thumb.src = "/heavens/assets/showcase/" + t.orb;
           thumb.alt = "";
           thumb.loading = "lazy";
           disc.appendChild(thumb);
@@ -1901,8 +2036,12 @@
             });
             btn.classList.add("is-active");
             btn.setAttribute("aria-selected", "true");
-            themeImg.src = "/heavens/assets/showcase/" + t.file;
-            themeImg.alt = t.name + " sky theme";
+            themeImg.src = "/invite/media/tarot-theme-" + t.slug + ".jpg";
+            themeImg.alt = t.name + " vertical celestial tarot card";
+            if (mobileImg) {
+              mobileImg.src = "/invite/media/mobile-theme-" + t.slug + ".jpg";
+              mobileImg.alt = "Pathfindr mobile app in " + t.name + " theme";
+            }
             if (chromaticBand) chromaticBand.style.setProperty("--ambient-hue", t.hue);
           });
           orbsRoot.appendChild(btn);
