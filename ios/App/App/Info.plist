@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Map of the Heavens</string>
+	<string>Pathfindr</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,25 +33,16 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-9697527729469740~7875900172</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Map of the Heavens uses the camera only when you enable optional Sky Sight AR mode to align constellations with the real sky.</string>
+	<string>Pathfindr uses the camera strictly on-device when you enable optional Sky Sight AR mode to align constellations with the real sky.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Map of the Heavens uses your location only when requested to calculate tonight's local horizon, constellations, and sky chart.</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>This identifier will be used to deliver more relevant ads and measure ad performance on the free tier.</string>
-	<key>SKAdNetworkItems</key>
-	<array>
-		<dict>
-			<key>SKAdNetworkIdentifier</key>
-			<string>cstr6suwn9.skadnetwork</string>
-		</dict>
-	</array>
+	<string>Pathfindr uses your location strictly on-device when requested to calculate tonight's local horizon, constellations, and sky chart.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Pathfindr uses device motion strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -63,13 +54,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations~ipad</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>

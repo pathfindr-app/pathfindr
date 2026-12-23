@@ -112,6 +112,56 @@ export function isNativeCapacitor() {
   return false;
 }
 
+export function isNativeIOS() {
+  if (!isNativeCapacitor()) return false;
+  if (typeof window === "undefined") return false;
+  if (window.Capacitor?.getPlatform?.() === "ios") return true;
+  if (window.PathfindrConfig?.platform === "ios") return true;
+  return window.location?.protocol === "capacitor:";
+}
+
+/**
+ * Resolve the customer-facing display price for a digital product, keeping Web and iOS cleanly separated.
+ * On native iOS, ALWAYS prefers Apple StoreKit's localized priceString from RevenueCat when loaded.
+ */
+export function getDigitalDisplayPrice(productKey = "heavens_full_folio") {
+  const webDefault = HEAVENS_PRICING.tiers.full_folio?.priceLabel || "$3 one-time";
+  if (!isNativeIOS()) {
+    return {
+      shortPrice: webDefault.split(/\s+/)[0] || "$3",
+      priceLabel: webDefault,
+      source: "web_catalog",
+    };
+  }
+  const targetId =
+    (typeof window !== "undefined" && window.PathfindrConfig?.revenuecat?.products?.[productKey]) ||
+    productKey;
+  const rcProducts =
+    typeof window !== "undefined" && Array.isArray(window.PathfindrPayments?.products)
+      ? window.PathfindrPayments.products
+      : [];
+  const rcMatch = rcProducts.find(
+    (p) => p?.id === targetId || p?.id === productKey || p?.packageId === productKey
+  );
+  if (rcMatch?.price) {
+    const shortPrice = String(rcMatch.price).trim();
+    return {
+      shortPrice,
+      priceLabel: `${shortPrice} one-time`,
+      source: "app_store_storekit",
+    };
+  }
+  const iosFallback =
+    (typeof window !== "undefined" &&
+      window.PathfindrConfig?.catalog?.digital?.[productKey]?.iosFallbackPriceDisplay) ||
+    "$1.99";
+  return {
+    shortPrice: iosFallback,
+    priceLabel: `${iosFallback} one-time`,
+    source: "ios_fallback",
+  };
+}
+
 /**
  * Resolve `/api/prints` safely for BOTH web origins and Capacitor native WebView origins
  * (`capacitor://localhost` / `https://localhost` inside native iOS/Android shells).

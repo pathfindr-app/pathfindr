@@ -104,3 +104,16 @@ On any complex multi-step, cartographic, or multi-agent build, enforce a **3-tie
 - Every agent or developer editing anything under `heavens/` **MUST** read and obey `heavens/AGENTS.md` and `heavens/ASTRONOMY_ASTROLOGY_CONTRACT.md` before modifying code or copy.
 - Enforce real astronomical catalog/ephemeris provenance (Law 1), zero null-to-zero coercion via `toFiniteNumberOrNull` (Law 2), strict separation between astronomy (constellations/stars/sky arcs) and astrology (tropical planetary/natal aspects) (Law 3), and single-engine routing in `heavens/src/ephemeris/compass-engine.js` (Law 4).
 - Every change touching `heavens/src/ephemeris/*`, `heavens/src/render/sky-demo-layer.js`, or compass/chart flows **MUST** run and pass `node --test heavens/tests/*.test.mjs`.
+
+## Pathfindr iOS App Store Parity & Compliance (`ios/AGENTS.md`)
+
+- Every agent editing `heavens/`, `auth.js`, `payments.js`, `config.js`, `consent.js`, `api/heavens-*`, `api/prints.js`, `scripts/build.js`, or `ios/` **MUST** read and obey `ios/AGENTS.md`.
+- **Web ↔ iPhone Single Source of Truth:** Mobile web and the iOS app (`Pathfindr`, bundle `world.pathfindr.app`) share one `heavens/` codebase. Never fork platform UI trees; isolate Apple-mandated differences strictly behind `isNativeIOS()` / `isNativeCapacitor()` / `body.is-ios-native`.
+- **Hard Guardrails:**
+  - Zero bare `fetch('/api/...')` in `heavens/` (always use `resolveHeavensApiUrl()` / `resolvePrintsApiUrl()`), and allow `capacitor://localhost` + `https://localhost` CORS on all Heavens/Prints API routes.
+  - Zero AdMob / ATT tracking on iOS (`enabledOnIOS: false`, `NSPrivacyTracking: false`).
+  - Digital unlocks on iOS MUST use RevenueCat IAP + localized StoreKit `priceString` + Restore Purchases with zero mention of Stripe/Google Play or web-only pricing.
+  - Physical prints, tarot, and heavyweight tees stay prominently advertised and synced with `prints/catalog-ssot.mjs` using `Easy Checkout · Apple Pay & Card` (Apple 3.1.3(e)), without claiming physical purchases unlock digital features inside the iOS shell.
+  - Always verify `npm run build` (which runs the fail-closed iOS parity & security gate) and `node --test heavens/tests/*.test.mjs` before deploying.
+- **Dev & Staging Workflow:** Use `npm run dev` (`npx vercel dev`) + `npm run dev:check` for full local `/api/*` + Supabase testing, and push to the `dev` branch for an HTTPS Vercel Preview staging URL before promoting to production.
+

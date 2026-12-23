@@ -15,7 +15,7 @@
  *     so offline / sandboxed WebGL sessions never throw errors.
  */
 
-import { HEAVENS_PRICING, getMaxSavedBirthCharts } from "./entitlements.js";
+import { HEAVENS_PRICING, getDigitalDisplayPrice, getMaxSavedBirthCharts } from "./entitlements.js";
 
 export const CONSENT_SYNCED_SIG_STORAGE_KEY = "pathfindr_consent_synced_sig_v1";
 
@@ -48,6 +48,7 @@ function escapeHtml(str) {
  */
 export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } = {}) {
   const fullFolioMeta = HEAVENS_PRICING.tiers.full_folio;
+  const fullFolioDisplayPrice = getDigitalDisplayPrice("heavens_full_folio").priceLabel;
   const oracleMeta = HEAVENS_PRICING.tiers.daily_oracle;
   const effectiveLevel =
     tier === "daily_oracle"
@@ -106,7 +107,7 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
       ],
       nextTiers: [
         {
-          label: `${fullFolioMeta.name} (${fullFolioMeta.priceLabel})`,
+          label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
           detail: `All 10 engraved plate themes (more added regularly), all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% lifetime store savings (${fullFolioMeta.discountCode}).`,
         },
       ],
@@ -130,7 +131,7 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
         detail: "1 personal Birth Sky chart, Interactive Natal & Transit Wheel, saved sky moments & cross-device sync.",
       },
       {
-        label: `${fullFolioMeta.name} (${fullFolioMeta.priceLabel})`,
+        label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
         detail: `All 10 engraved plate themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% store savings (${fullFolioMeta.discountCode}).`,
       },
     ],

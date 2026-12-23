@@ -22,6 +22,7 @@ import {
   normalizeLocationSearchText,
 } from "../data/world-cities.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { resolveHeavensApiUrl } from "./personal-guide-client.js";
 
 const ONLINE_CACHE_MAX = 160;
 const onlineGeocodeCache = new Map();
@@ -514,7 +515,8 @@ async function fetchOnlineGeocode(query, normQ, { dateStr, timeStr = "12:00:00",
   }
 
   try {
-    const resp = await fetch(`/api/heavens-geocode?q=${encodeURIComponent(query)}`, {
+    const geocodeUrl = resolveHeavensApiUrl(`/api/heavens-geocode?q=${encodeURIComponent(query)}`);
+    const resp = await fetch(geocodeUrl, {
       method: "GET",
       headers: { Accept: "application/json" },
       signal,
@@ -569,7 +571,10 @@ export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-1
   if (typeof fetch !== "function" || typeof window === "undefined") return null;
 
   try {
-    const resp = await fetch(`/api/heavens-geocode?lat=${encodeURIComponent(lat.toFixed(5))}&lon=${encodeURIComponent(lon.toFixed(5))}`, {
+    const reverseUrl = resolveHeavensApiUrl(
+      `/api/heavens-geocode?lat=${encodeURIComponent(lat.toFixed(5))}&lon=${encodeURIComponent(lon.toFixed(5))}`
+    );
+    const resp = await fetch(reverseUrl, {
       method: "GET",
       headers: { Accept: "application/json" },
       signal,

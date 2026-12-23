@@ -128,6 +128,8 @@ import {
   createEntitlementController,
   createPwaController,
   getMaxSavedBirthCharts,
+  isNativeCapacitor,
+  isNativeIOS,
 } from "./ui/entitlements.js";
 import { createHeavensCommerceStudio } from "./ui/commerce-studio.js";
 import { createHeavensAccountDrawer } from "./ui/account-drawer.js";
@@ -179,7 +181,10 @@ import {
   buildPersonalizedChartAndAppTour,
   applyAlignedBeatsToStep,
 } from "./ui/personal-guide-compiler.js";
-import { createPersonalGuideClient } from "./ui/personal-guide-client.js";
+import {
+  createPersonalGuideClient,
+  resolveHeavensApiUrl,
+} from "./ui/personal-guide-client.js";
 
 const MAX_ATLAS_STACK = 10;
 const SIDEREAL_DRIFT_DEG_PER_SOLAR_DAY = 0.98564736629;
@@ -21014,10 +21019,15 @@ async function main() {
     });
   }
 
-  // Non-blocking IP geolocation upgrade on first load (falls back cleanly to today's rotating iconic landmark!)
-  const isLocalStaticHost = typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/i.test(window.location?.hostname || "");
+  // Non-blocking IP geolocation upgrade on first load (works on BOTH web and Capacitor iOS/Android!)
+  const nativeShell = isNativeCapacitor();
+  if (typeof document !== "undefined" && document.body) {
+    document.body.classList.toggle("is-native-app", nativeShell);
+    document.body.classList.toggle("is-ios-native", isNativeIOS());
+  }
+  const isLocalStaticHost = !nativeShell && typeof window !== "undefined" && /^(localhost|127\.0\.0\.1)$/i.test(window.location?.hostname || "");
   if (!isBenchmarkMode && !isLocalStaticHost && !params.has("lat") && !params.has("lon") && typeof fetch === "function") {
-    fetch("/api/heavens-geo", { cache: "no-store" })
+    fetch(resolveHeavensApiUrl("/api/heavens-geo"), { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((geo) => {
         if (!geo?.ok || userManuallyPickedLocation) return;

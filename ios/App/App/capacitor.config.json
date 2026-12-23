@@ -12,10 +12,10 @@
 		}
 	},
 	"packageClassList": [
-		"AdMobPlugin",
 		"AppPlugin",
 		"CAPBrowserPlugin",
 		"HapticsPlugin",
-		"PurchasesPlugin"
+		"PurchasesPlugin",
+		"SignInWithApple"
 	]
 }

@@ -11,7 +11,7 @@
  *     - Clear billing disclosures, on-device birth privacy guarantee, Privacy/Terms/Retention links.
  */
 
-import { HEAVENS_PRICING } from "./entitlements.js";
+import { HEAVENS_PRICING, getDigitalDisplayPrice, isNativeIOS } from "./entitlements.js";
 import { renderArchivalAccountEmblemSvg } from "./account-drawer.js";
 
 export const PENDING_BIRTH_AUTH_STORAGE_KEY = "pathfindr_pending_birth_after_auth_v1";
@@ -212,6 +212,8 @@ export function createHeavensMembershipVeils({
   const upgradeRestoreBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore");
   const upgradeRestoreMobileBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore-mobile");
   const upgradeStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-status");
+  const upgradeDisclosureEl = upgradeVeilEl?.querySelector(".veil-disclosure");
+  const upgradeInviteBlockEl = upgradeVeilEl?.querySelector(".veil-invite-block");
   const upgradeInviteToggleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-invite-toggle");
   const upgradeInviteForm = upgradeVeilEl?.querySelector("#upgrade-veil-invite-form");
   const upgradeInviteInput = upgradeVeilEl?.querySelector("#upgrade-veil-invite-code");
@@ -350,10 +352,20 @@ export function createHeavensMembershipVeils({
     const entState = entitlements?.getState?.() || { tier: "free" };
     const hasEarlyAccess = entState.tier === "full_folio" || entState.tier === "daily_oracle";
     const tierMeta = HEAVENS_PRICING.tiers[entState.tier] || HEAVENS_PRICING.tiers.free;
-    const folioPriceLabel = HEAVENS_PRICING.tiers.full_folio?.priceLabel || "$3 one-time";
-    const folioShortPrice = folioPriceLabel.split(/\s+/)[0] || "$3";
+    const nativeIOS = isNativeIOS();
+    const displayPrice = getDigitalDisplayPrice("heavens_full_folio");
+    const folioPriceLabel = displayPrice.priceLabel;
+    const folioShortPrice = displayPrice.shortPrice;
 
-    const pendingInvite = getPendingInviteCode();
+    if (upgradeDisclosureEl && nativeIOS) {
+      upgradeDisclosureEl.textContent =
+        "One-time App Store purchase with no recurring billing. Charged to your Apple Account. Use Restore Purchases anytime to sync across devices.";
+    }
+    if (upgradeInviteBlockEl) {
+      upgradeInviteBlockEl.hidden = nativeIOS || hasEarlyAccess;
+    }
+
+    const pendingInvite = nativeIOS ? null : getPendingInviteCode();
     if (upgradeOfferPriceEl) {
       upgradeOfferPriceEl.textContent = pendingInvite && !hasEarlyAccess
         ? `$0 with invite ${pendingInvite} (normally ${folioPriceLabel})`

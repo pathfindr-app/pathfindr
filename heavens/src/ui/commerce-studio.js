@@ -12,7 +12,7 @@
  *     compliant, preserving mandatory live physical-order owner review hold!).
  */
 
-import { HEAVENS_PRICING, isNativeCapacitor, resolvePrintsApiUrl } from "./entitlements.js";
+import { HEAVENS_PRICING, isNativeCapacitor, isNativeIOS, resolvePrintsApiUrl } from "./entitlements.js";
 import {
   collectHeavensAttribution,
   trackHeavensCheckout,
@@ -437,12 +437,20 @@ export function createHeavensCommerceStudio({
         ? (selection.country === "US" ? "Free US Shipping" : "Shipping included")
         : `+ ${formatUsd(q.shipping)} shipping`;
       const discTxt = q.discount ? ` \u00b7 Saved ${formatUsd(q.discount)}` : "";
-      priceMetaEl.textContent = `${shipTxt}${discTxt} \u00b7 Apple Pay & Card via Stripe`;
+      priceMetaEl.textContent = `${shipTxt}${discTxt} \u00b7 Easy Checkout (Apple Pay & Card)`;
     }
     if (flywheelBadgeEl) {
-      flywheelBadgeEl.hidden = !q.unlocksFullFolio;
-      if (q.unlocksFullFolio) {
-        flywheelBadgeEl.textContent = "\u2726 Orders $49+ unlock Early Access ($3) free + Free US Shipping";
+      if (isNativeIOS()) {
+        // Keep archival print & free shipping perks visible while avoiding Apple 3.1.1 digital-unlock steering
+        flywheelBadgeEl.hidden = !q.unlocksFullFolio;
+        if (q.unlocksFullFolio) {
+          flywheelBadgeEl.textContent = "\u2726 Free US Shipping included on archival orders $49+";
+        }
+      } else {
+        flywheelBadgeEl.hidden = !q.unlocksFullFolio;
+        if (q.unlocksFullFolio) {
+          flywheelBadgeEl.textContent = "\u2726 Orders $49+ unlock Early Access ($3) free + Free US Shipping";
+        }
       }
     }
   }
@@ -670,7 +678,11 @@ export function createHeavensCommerceStudio({
     if (memberStatusEl && entitlements) {
       const st = entitlements.getState();
       const tierInfo = HEAVENS_PRICING.tiers[st.tier] || HEAVENS_PRICING.tiers.free;
-      memberStatusEl.textContent = `Current Tier: ${tierInfo.name} (${tierInfo.priceLabel || tierInfo.monthlyLabel}) \u00b7 Digital Rail: ${st.digitalPaymentRail === "revenuecat_iap" ? "App Store / Google Play IAP" : "Stripe Checkout"} \u00b7 Physical Rail: Stripe + Apple Pay (3.1.3(e))`;
+      if (isNativeIOS()) {
+        memberStatusEl.textContent = `Current Tier: ${tierInfo.name} \u00b7 Digital membership billed via App Store \u00b7 Archival prints & tees via Easy Checkout`;
+      } else {
+        memberStatusEl.textContent = `Current Tier: ${tierInfo.name} (${tierInfo.priceLabel || tierInfo.monthlyLabel}) \u00b7 Digital Rail: ${st.digitalPaymentRail === "revenuecat_iap" ? "App Store / Google Play IAP" : "Stripe Checkout"} \u00b7 Physical Rail: Easy Checkout (Apple Pay & Card)`;
+      }
     }
     if (btnRestorePurchases) {
       btnRestorePurchases.hidden = false;
@@ -688,7 +700,7 @@ export function createHeavensCommerceStudio({
     checkoutBusy = true;
     if (checkoutBtn) {
       checkoutBtn.disabled = true;
-      checkoutBtn.textContent = "Preparing Stripe / Apple Pay\u2026";
+      checkoutBtn.textContent = "Opening Easy Checkout\u2026";
     }
     if (statusEl) statusEl.textContent = "Uploading your custom celestial plate for archival review\u2026";
 
@@ -762,7 +774,7 @@ export function createHeavensCommerceStudio({
       if (checkoutUrl.protocol !== "https:" || !checkoutUrl.href.startsWith("https://checkout.stripe.com/")) {
         throw Error("Checkout URL must use verified Stripe HTTPS checkout.");
       }
-      if (statusEl) statusEl.textContent = "Opening secure Stripe Checkout (Apple Pay enabled)\u2026";
+      if (statusEl) statusEl.textContent = "Opening Easy Checkout (Apple Pay & Card)\u2026";
       if (isNativeCapacitor()) {
         // Keep Capacitor WebView intact (Apple 3.1.3(e) external/system browser sheet)
         if (typeof window.PathfindrPayments?.purchasePhysicalProduct === "function") {
@@ -782,7 +794,7 @@ export function createHeavensCommerceStudio({
       checkoutBusy = false;
       if (checkoutBtn) {
         checkoutBtn.disabled = false;
-        checkoutBtn.textContent = "Checkout with Stripe / Apple Pay";
+        checkoutBtn.textContent = "Easy Checkout \u00b7 Apple Pay & Card";
       }
     }
   }
@@ -870,6 +882,20 @@ export function createHeavensCommerceStudio({
     updatePriceDisplay();
     refreshLiveQuote();
   });
+  fullStoreLinkEl?.addEventListener("click", async (e) => {
+    if (!isNativeCapacitor()) return;
+    e.preventDefault();
+    const rawHref = fullStoreLinkEl.getAttribute("href") || "/prints/";
+    const prodOrigin = (window.PathfindrConfig?.heavensApiOrigin || "https://www.pathfindr.world").replace(/\/$/, "");
+    const targetUrl = /^https?:\/\//i.test(rawHref)
+      ? rawHref
+      : `${prodOrigin}${rawHref.startsWith("/") ? rawHref : `/${rawHref}`}`;
+    if (window.Capacitor?.Plugins?.Browser?.open) {
+      await window.Capacitor.Plugins.Browser.open({ url: targetUrl, presentationStyle: "popover" });
+    } else {
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    }
+  });
   checkoutBtn?.addEventListener("click", startStripeCheckout);
   closeBtn?.addEventListener("click", () => setOpen(false));
   backdropEl?.addEventListener("click", () => setOpen(false));
@@ -884,7 +910,7 @@ export function createHeavensCommerceStudio({
     if (outEl) {
       outEl.textContent = res.restored
         ? `Restored ${res.tier.replace("_", " ")} entitlement.`
-        : (res.error || "No prior App Store, Google Play, or account purchases found.");
+        : (res.error || (isNativeIOS() ? "No prior App Store or account purchases found." : "No prior App Store, Google Play, or account purchases found."));
     }
     render();
   });

@@ -48,13 +48,14 @@ const PathfindrConfig = {
   },
 
   // ===========================================
-  // GOOGLE ADMOB - Ads (iOS & Android)
-  // Get these from: https://admob.google.com/home/
+  // GOOGLE ADMOB - Legacy Road-Game Ads (DISABLED ON PATHFINDR iOS)
+  // Pathfindr iOS ships with zero third-party ads and zero ATT tracking.
   // ===========================================
   admob: {
-    // App IDs (one per platform)
+    enabledOnIOS: false,
+    // App IDs (Android legacy only)
     appId: {
-      ios: 'ca-app-pub-9697527729469740~7875900172',
+      ios: '',
       android: 'ca-app-pub-9697527729469740~6163363259',
     },
     // Ad Unit IDs
@@ -126,10 +127,12 @@ const PathfindrConfig = {
       heavens_full_folio: {
         id: 'heavens_full_folio',
         entitlement: 'heavens_full_folio',
-        title: 'Map of the Heavens — Early Access Beta Pass',
+        title: 'Pathfindr — Early Access Pass',
         description: 'Early access introductory unlock: all 10 engraved plate themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101, plus 10% lifetime store savings.',
         priceDisplay: '$3.00',
+        iosFallbackPriceDisplay: '$1.99',
         priceCents: 300,
+        iosPriceCents: 199,
         billingType: 'one_time',
         nativeChannel: 'revenuecat_iap',
         webChannel: 'stripe',
@@ -193,11 +196,12 @@ const PathfindrConfig = {
   // ===========================================
   // APP SETTINGS
   // ===========================================
+  heavensApiOrigin: 'https://www.pathfindr.world',
   app: {
-    name: 'Map of the Heavens',
+    name: 'Pathfindr',
     bundleId: 'world.pathfindr.app',
     version: '1.1.0',
-    buildId: 'pathfindr-20261216.01',
+    buildId: 'pathfindr-20261222.01',
     releaseBuild: false, // Stamped to true by scripts/build.js for native store builds
   },
 

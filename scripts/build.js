@@ -135,7 +135,7 @@ function writeMobileRootEntrypoint() {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="refresh" content="0;url=/heavens/" />
-  <title>Map of the Heavens — Pathfindr</title>
+  <title>Pathfindr</title>
   <style>
     html, body {
       margin: 0;
@@ -165,6 +165,21 @@ function writeMobileRootEntrypoint() {
 `;
   fs.writeFileSync(path.join(DIST, 'index.html'), html, 'utf8');
   console.log('  Generated: dist/index.html -> /heavens/');
+}
+
+function sanitizeDistHeavensIndex() {
+  const indexPath = path.join(DIST, 'heavens/index.html');
+  if (!fs.existsSync(indexPath)) return;
+  let html = fs.readFileSync(indexPath, 'utf8');
+  // Strip web-only root-relative telemetry/Vercel scripts that do not exist inside Capacitor dist/
+  // so the iOS/Android WebView boots with zero 404 console noise.
+  html = html
+    .replace(/\s*<script>window\.va=window\.va\|\|function\(\)\{\(window\.vaq=window\.vaq\|\|\[\]\)\.push\(arguments\)\};<\/script>\r?\n?/g, '\n')
+    .replace(/\s*<script[^>]*src=["']\/_vercel\/insights\/script\.js["'][^>]*><\/script>\r?\n?/g, '\n')
+    .replace(/\s*<script[^>]*src=["']\/prints\/telemetry\.js["'][^>]*><\/script>\r?\n?/g, '\n')
+    .replace(/\s*<script[^>]*src=["']\/analytics-providers\.js["'][^>]*><\/script>\r?\n?/g, '\n');
+  fs.writeFileSync(indexPath, html, 'utf8');
+  console.log('  Sanitized dist/heavens/index.html (stripped web-only root telemetry tags for native WebView)');
 }
 
 function stampReleaseConfig() {
@@ -302,12 +317,29 @@ function verifyDistSecurityGate() {
     }
   }
 
-  // Verify production config never leaks releaseBuild: false unless --debug-ads was explicitly requested
-  if (!DEBUG_ADS) {
-    const cfg = fs.readFileSync(path.join(DIST, 'config.js'), 'utf8');
-    if (!/releaseBuild:\s*true/.test(cfg)) {
-      violations.push('dist/config.js does not have releaseBuild: true');
+  // Verify iOS App Store parity invariants across dist/heavens/ JS files:
+  // 1) ZERO bare relative fetch('/api/...') calls (would hit capacitor://localhost and fail silently on iOS!)
+  const bareApiFetchRe = /\bfetch\s*\(\s*["'`]\/api\//g;
+  for (const rel of files) {
+    if (!rel.startsWith('heavens/src/') || !rel.endsWith('.js')) continue;
+    const cleaned = stripComments(fs.readFileSync(path.join(DIST, rel), 'utf8'));
+    if (bareApiFetchRe.test(cleaned)) {
+      violations.push(`Bare relative fetch("/api/...") in dist/${rel} — MUST use resolveHeavensApiUrl() or resolvePrintsApiUrl() for Capacitor iOS parity`);
     }
+    bareApiFetchRe.lastIndex = 0;
+  }
+
+  // Verify production config never leaks releaseBuild: false unless --debug-ads was explicitly requested,
+  // and confirms Pathfindr iOS identity + AdMob disabled on iOS.
+  const cfg = fs.readFileSync(path.join(DIST, 'config.js'), 'utf8');
+  if (!DEBUG_ADS && !/releaseBuild:\s*true/.test(cfg)) {
+    violations.push('dist/config.js does not have releaseBuild: true');
+  }
+  if (!/name:\s*['"]Pathfindr['"]/.test(cfg)) {
+    violations.push("dist/config.js app.name must be 'Pathfindr'");
+  }
+  if (!/enabledOnIOS:\s*false/.test(cfg)) {
+    violations.push('dist/config.js admob.enabledOnIOS must be false (Pathfindr iOS ships ad-free / zero ATT)');
   }
 
   if (violations.length > 0) {
@@ -351,7 +383,8 @@ for (const vendorDir of VENDOR_DIRS) {
   console.log(`  Copied ${vendorCount} vendor files into dist/${vendorDir}/`);
 }
 
-console.log('\n4. Applying release configuration:');
+console.log('\n4. Applying release configuration & native WebView sanitization:');
+sanitizeDistHeavensIndex();
 stampReleaseConfig();
 
 console.log('\n5. Running post-build security & compliance gate:');

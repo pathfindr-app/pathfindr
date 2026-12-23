@@ -33,6 +33,13 @@ const PathfindrAds = {
       return;
     }
 
+    if (platform === 'ios' && PathfindrConfig.admob?.enabledOnIOS !== true) {
+      // Pathfindr iOS intentionally ships ad-free with zero AdMob SDK and zero ATT tracking.
+      console.log('[Ads] iOS ads disabled by design (no AdMob / no ATT)');
+      this.initialized = true;
+      return;
+    }
+
     // Native platforms use AdMob via Capacitor plugin bridge (never bare npm import in dist/)
     try {
       const AdMob = (typeof window !== 'undefined' && (window.Capacitor?.Plugins?.AdMob || window.AdMob)) || null;

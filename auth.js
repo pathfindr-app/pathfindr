@@ -1313,9 +1313,86 @@ const PathfindrAuth = {
   },
 
   /**
-   * Sign in with Apple (Apple Guideline 4.8 parity)
+   * Generate a cryptographically secure nonce and SHA-256 hex digest for Native Sign in with Apple.
+   */
+  async _createAppleNoncePair() {
+    const bytes = new Uint8Array(24);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    const rawNonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    let hashedNonce = rawNonce;
+    try {
+      if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+        hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (_) {
+      hashedNonce = rawNonce;
+    }
+    return { rawNonce, hashedNonce };
+  },
+
+  /**
+   * Native iOS Sign in with Apple (Face ID / Touch ID sheet via @capacitor-community/apple-sign-in)
+   * Exchanges Apple identityToken directly with Supabase Auth via signInWithIdToken.
+   * Returns null if native plugin is unavailable so caller cleanly falls back to web OAuth.
+   */
+  async _tryNativeAppleSignIn() {
+    if (typeof window === 'undefined') return null;
+    const isIOS =
+      window.Capacitor?.isNativePlatform?.() &&
+      window.Capacitor?.getPlatform?.() === 'ios';
+    const applePlugin = window.Capacitor?.Plugins?.SignInWithApple;
+    if (!isIOS || !applePlugin || typeof applePlugin.authorize !== 'function') {
+      return null;
+    }
+    if (!this.client?.auth?.signInWithIdToken) {
+      return null;
+    }
+    try {
+      const { rawNonce, hashedNonce } = await this._createAppleNoncePair();
+      const response = await applePlugin.authorize({
+        clientId: PathfindrConfig?.app?.bundleId || 'world.pathfindr.app',
+        redirectURI: this._getRedirectUrl(),
+        scopes: 'email name',
+        nonce: hashedNonce,
+      });
+      const identityToken = response?.response?.identityToken || response?.identityToken;
+      if (!identityToken) {
+        return { success: false, error: 'Apple Sign-In did not return an identity token.' };
+      }
+      const { data, error } = await this.client.auth.signInWithIdToken({
+        provider: 'apple',
+        token: identityToken,
+        nonce: rawNonce,
+      });
+      if (error) {
+        return { success: false, error: error.message };
+      }
+      if (data?.user) {
+        this.currentUser = data.user;
+        await this.loadProfile(data.user.id);
+      }
+      return { success: true, nativeApple: true, data };
+    } catch (error) {
+      const msg = String(error?.message || error || '');
+      if (/cancel|1001|dismiss/i.test(msg)) {
+        return { success: false, cancelled: true, error: 'Sign in with Apple was cancelled.' };
+      }
+      console.warn('[Auth] Native Apple Sign-In failed, falling back to web OAuth:', msg);
+      return null;
+    }
+  },
+
+  /**
+   * Sign in with Apple (Apple Guideline 4.8 parity — uses native Face ID/Touch ID sheet on iOS)
    */
   async signInWithApple() {
+    const nativeRes = await this._tryNativeAppleSignIn();
+    if (nativeRes) return nativeRes;
     return await this.signInWithProvider('apple');
   },
 

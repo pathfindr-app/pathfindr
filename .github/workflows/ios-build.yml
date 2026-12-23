@@ -1,6 +1,9 @@
 name: iOS Cloud Build & TestFlight Archive
 
 on:
+  push:
+    tags:
+      - 'ios-v*'
   workflow_dispatch:
     inputs:
       upload_testflight:
@@ -27,14 +30,13 @@ permissions:
 
 jobs:
   build-ios:
-    name: Build & Archive iOS (Map of the Heavens)
+    name: Build & Archive iOS (Pathfindr)
     runs-on: macos-15
     timeout-minutes: 45
 
     env:
       BUNDLE_ID: world.pathfindr.app
       SCHEME: App
-      ADMOB_IOS_APP_ID: ca-app-pub-9697527729469740~7875900172
 
     steps:
       - name: Checkout repository
@@ -57,7 +59,7 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Build Map of the Heavens mobile web bundle (dist/)
+      - name: Build Pathfindr mobile web bundle (dist/)
         run: npm run build
 
       - name: Inject RevenueCat iOS public API key (if configured in secrets)
@@ -85,7 +87,7 @@ jobs:
           fi
           npx cap sync ios
 
-      - name: Configure iOS Info.plist & Privacy Manifest (PrivacyInfo.xcprivacy)
+      - name: Configure iOS Info.plist, Sign in with Apple Entitlements & Privacy Manifest
         run: |
           PLIST="ios/App/App/Info.plist"
           BUILD_NUM="${{ inputs.build_number }}"
@@ -94,8 +96,8 @@ jobs:
           fi
           MARKETING_VER="${{ inputs.marketing_version || '1.1.0' }}"
 
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Map of the Heavens'" "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Map of the Heavens'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Pathfindr'" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Pathfindr'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString '$MARKETING_VER'" "$PLIST" || \
             /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string '$MARKETING_VER'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion '$BUILD_NUM'" "$PLIST" || \
@@ -105,19 +107,15 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST" || \
             /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST"
 
-          # AdMob iOS App ID
-          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier '$ADMOB_IOS_APP_ID'" "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Add :GADApplicationIdentifier string '$ADMOB_IOS_APP_ID'" "$PLIST"
-
-          # App Tracking Transparency (ATT) usage description
-          ATT_MSG="Allow Map of the Heavens to display more relevant ads on the free tier. You can decline and continue with non-personalized ads."
-          /usr/libexec/PlistBuddy -c "Set :NSUserTrackingUsageDescription '$ATT_MSG'" "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Add :NSUserTrackingUsageDescription string '$ATT_MSG'" "$PLIST"
+          # Ensure zero AdMob / ATT tracking keys ship in Pathfindr iOS
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Delete :NSUserTrackingUsageDescription" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
 
           # Optional user-triggered Sky Sight usage descriptions (on-device Camera AR, GPS horizon, Motion/Compass)
-          CAM_MSG="Used strictly on-device for live Sky Sight Camera AR overlay behind engraved constellations when enabled."
-          LOC_MSG="Used strictly on-device to orient the Sky Sight horizon and ephemeris to your current coordinates when requested."
-          MOT_MSG="Used strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation."
+          CAM_MSG="Pathfindr uses the camera strictly on-device when you enable optional Sky Sight AR mode to align constellations with the real sky."
+          LOC_MSG="Pathfindr uses your location strictly on-device when requested to calculate tonight's local horizon, constellations, and sky chart."
+          MOT_MSG="Pathfindr uses device motion strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation."
           /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription '$CAM_MSG'" "$PLIST" || \
             /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string '$CAM_MSG'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription '$LOC_MSG'" "$PLIST" || \
@@ -133,26 +131,29 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string 'pathfindr'" "$PLIST"
 
-          # Google AdMob SKAdNetworkItems (required for iOS ad attribution & Store validation)
-          /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
-          /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems array" "$PLIST"
-          SKAD_IDS="cstr6suwn9.skadnetwork 4fzdc2evr5.skadnetwork 2fnua5tdw4.skadnetwork ydx93a7ass.skadnetwork p78axxw29g.skadnetwork v72qych5uu.skadnetwork ludvb6z3bs.skadnetwork cp8zw746q7.skadnetwork 3sh42y64q3.skadnetwork c6k4g5qg8m.skadnetwork s39g8k73mm.skadnetwork 3qy4746246.skadnetwork f38h382jlk.skadnetwork hs6bdukanm.skadnetwork v4nxqhlyqp.skadnetwork wzmmz9fp6w.skadnetwork su67r6k2v3.skadnetwork yclnxrl5pm.skadnetwork 7ug5zh24hu.skadnetwork gta9lk7p23.skadnetwork vutu7akeur.skadnetwork y5ghdn5j9k.skadnetwork v9wttpbfk9.skadnetwork n38lu8286q.skadnetwork 47vhws6wlr.skadnetwork kbd757ywx3.skadnetwork 9t245vhmpl.skadnetwork a2p9lx4jpn.skadnetwork 22mmun2rn5.skadnetwork 4468km3ulz.skadnetwork 2u9pt9hc89.skadnetwork 8s468mfl3y.skadnetwork ppxm28t8ap.skadnetwork uw77j35x4d.skadnetwork pwa73g5rt2.skadnetwork 578prtvx9j.skadnetwork 4dzt52r2t5.skadnetwork tlf5s53per.skadnetwork e5fvkxwrpn.skadnetwork 8c4e2ghe7u.skadnetwork 3rd42ekr43.skadnetwork 3qcr597p9d.skadnetwork"
-          IDX=0
-          for SKID in $SKAD_IDS; do
-            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:${IDX} dict" "$PLIST"
-            /usr/libexec/PlistBuddy -c "Add :SKAdNetworkItems:${IDX}:SKAdNetworkIdentifier string '${SKID}'" "$PLIST"
-            IDX=$((IDX + 1))
-          done
+          # Native Sign in with Apple entitlement (Apple Guideline 4.8)
+          cat <<'EOF' > ios/App/App/App.entitlements
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>com.apple.developer.applesignin</key>
+            <array>
+              <string>Default</string>
+            </array>
+          </dict>
+          </plist>
+          EOF
 
           # Apple Required Reason API Privacy Manifest (iOS 17+/18+/26+ mandatory)
-          # Aligned with App Store Connect App Privacy labels & AdMob ATT/UMP behavior
+          # Zero third-party ads & zero cross-app tracking (NSPrivacyTracking = false)
           cat <<'EOF' > ios/App/App/PrivacyInfo.xcprivacy
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>NSPrivacyTracking</key>
-            <true/>
+            <false/>
             <key>NSPrivacyTrackingDomains</key>
             <array/>
             <key>NSPrivacyCollectedDataTypes</key>
@@ -219,30 +220,6 @@ jobs:
               </dict>
               <dict>
                 <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeDeviceID</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeAdvertisingData</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
                 <string>NSPrivacyCollectedDataTypeCrashData</string>
                 <key>NSPrivacyCollectedDataTypeLinked</key>
                 <false/>
@@ -256,18 +233,6 @@ jobs:
               <dict>
                 <key>NSPrivacyCollectedDataType</key>
                 <string>NSPrivacyCollectedDataTypePerformanceData</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeOtherDataTypes</string>
                 <key>NSPrivacyCollectedDataTypeLinked</key>
                 <false/>
                 <key>NSPrivacyCollectedDataTypeTracking</key>
@@ -366,7 +331,7 @@ jobs:
           cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
           echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
 
-      - name: Archive iOS app (Signed Release)
+      - name: Archive iOS app (Signed Release — iPhone v1.0)
         if: steps.signing_check.outputs.signed == 'true'
         working-directory: ios/App
         env:
@@ -381,7 +346,9 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/PathfindrHeavens.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Pathfindr.xcarchive" \
+            TARGETED_DEVICE_FAMILY=1 \
+            CODE_SIGN_ENTITLEMENTS=App/App.entitlements \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CODE_SIGN_STYLE=Manual \
             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
@@ -412,11 +379,11 @@ jobs:
           EOF
 
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/PathfindrHeavens.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Pathfindr.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export"
 
-      - name: Archive iOS app (Unsigned CI Verification)
+      - name: Archive iOS app (Unsigned CI Verification — iPhone v1.0)
         if: steps.signing_check.outputs.signed == 'false'
         working-directory: ios/App
         run: |
@@ -429,13 +396,14 @@ jobs:
             -scheme "$SCHEME" \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/PathfindrHeavens-unsigned.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Pathfindr-unsigned.xcarchive" \
+            TARGETED_DEVICE_FAMILY=1 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             archive
 
       - name: Upload signed IPA to TestFlight (optional)
-        if: steps.signing_check.outputs.signed == 'true' && inputs.upload_testflight == 'true'
+        if: steps.signing_check.outputs.signed == 'true' && (inputs.upload_testflight == 'true' || startsWith(github.ref, 'refs/tags/ios-v'))
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -453,9 +421,9 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ios-build-${{ github.run_number }}
+          name: pathfindr-ios-build-${{ github.run_number }}
           path: |
             ${{ runner.temp }}/export/*.ipa
-            ${{ runner.temp }}/PathfindrHeavens-unsigned.xcarchive
+            ${{ runner.temp }}/Pathfindr-unsigned.xcarchive
           retention-days: 7
           if-no-files-found: warn

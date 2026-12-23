@@ -124,7 +124,27 @@ test('ads.js runs Google UMP before ATT and enforces npa:true on both iOS and An
     },
   };
 
-  // Test iOS: UMP -> ATT -> Initialize; denied ATT forces npa: true
+  // Default Pathfindr iOS ships ad-free (enabledOnIOS !== true) -> zero AdMob init / zero ATT prompt
+  const iosDefaultEnv = {
+    window: {
+      Capacitor: { Plugins: { AdMob: mockAdMob } },
+      PathfindrConsent: loadConsent({ tz: 'Europe/Paris' }).consent,
+    },
+    navigator: { globalPrivacyControl: false },
+    PathfindrConfig: {
+      platform: 'ios',
+      admob: { enabledOnIOS: false, testing: false, banner: { ios: '' }, interstitial: { ios: '' }, rewarded: { ios: '' } },
+      features: { rewardedAds: false },
+      isAdFree: () => false,
+    },
+    console: { log() {}, warn() {}, error() {} },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'ads.js'), 'utf8') + ';globalThis.ads = PathfindrAds;', iosDefaultEnv);
+  await iosDefaultEnv.ads.init();
+  await iosDefaultEnv.ads.showBanner('bottom');
+  assert.equal(callOrder.length, 0);
+
+  // If iOS ads are explicitly opted in, UMP -> ATT -> Initialize still enforces npa: true
   const env = {
     window: {
       Capacitor: { Plugins: { AdMob: mockAdMob } },
@@ -133,7 +153,7 @@ test('ads.js runs Google UMP before ATT and enforces npa:true on both iOS and An
     navigator: { globalPrivacyControl: false },
     PathfindrConfig: {
       platform: 'ios',
-      admob: { testing: false, banner: { ios: 'ca-test-banner' }, interstitial: { ios: 'ca-test-int' }, rewarded: { ios: 'ca-test-rew' } },
+      admob: { enabledOnIOS: true, testing: false, banner: { ios: 'ca-test-banner' }, interstitial: { ios: 'ca-test-int' }, rewarded: { ios: 'ca-test-rew' } },
       features: { rewardedAds: true },
       isAdFree: () => false,
     },
