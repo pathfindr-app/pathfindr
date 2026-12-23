@@ -11,6 +11,29 @@
 - Before showing any finished visual, inspect it with the question: "Does this look generic, awkward, or like AI slop?" Reject and rework it if the answer is yes. A valid render, correct data, or on-land label anchor is not visual approval.
 - Do not invent a series name, brand rubric, subtitle, explanatory footer, or on-artwork copy when the user asked for a map. Every word must have a clear purpose and be approved by visual review; omit filler.
 
+## Mandatory Anti-AI-Slop Web, Editorial & Copy Laws (Zero Exceptions — All Pathfindr Pages & Surfaces)
+
+Every agent designing, writing, or editing ANY Pathfindr web page, landing page, showcase, promo surface, or copy **MUST** obey these hard rules without exception:
+
+1. **ZERO AI Typographic Clichés & ZERO Italic Emphasis Slop:**
+   - **BANNED:** Splitting headlines with italic emphasis (`The Sky, <em>Unveiled.</em>`, `Ten distinct worlds. <em>All included.</em>`).
+   - **BANNED:** Italicized subtitle blurbs, italicized captions underneath headlines/counters, and italicized comparative or qualitative emphasis words anywhere in marketing/web copy.
+   - **BANNED:** Muddy brownish-green / mustardy backgrounds (`#12110e` + dull olive-brown tints). Always build from Pathfindr's real artwork, deep midnight celestial cosmos, and actual live product captures.
+2. **ZERO AI Copy Patterns:**
+   - **BANNED:** `"Not X — Y"` / `"shouldn't feel like cryptic jargon or copy-paste AI text"` / `"It's not just X, it's Y"` constructions.
+   - **BANNED:** `"If [this], then [that]"` conditional fluff. Write direct, grounded, human, declarative sentences.
+   - **BANNED:** Em-dash chains and corporate/SaaS AI filler (`"designed to inspire genuine wonder"`, `"seamlessly"`, `"unlock the power of"`, `"elevate your"`, `"reimagined"`).
+   - **BANNED:** Extra robotic micro-captions and metadata clutter under images/videos (`"Layer 01 · Full Figures"`, `"Rose Amethyst · 60° Sextile & Horizon Profile"`, `"Live Celestial Compass · Sweeping Real J2000 Constellations"`). Let the artwork speak; every visible word must earn its place.
+3. **ZERO SaaS Scrolling Templates & ZERO Boxes / Containers:**
+   - **BANNED:** Generic SaaS page skeletons (sticky topbar → split hero → 4-column feature grid → alternating 2-column sections → centered closing CTA).
+   - **BANNED:** Cards, bordered boxes, rounded rectangles, pill badges (`border-radius: 999px`), and decorative random divider lines.
+   - **MANDATORY:** Draw directly from Pathfindr's actual product design language (full-bleed real sky artwork, rotating celestial geometry, engraved Natal Wheel, live interactive controls, bold magazine/art-book editorial pacing, dramatic scale contrast, and real product screenshots/videos showing every flagship feature: Natal Wheel, Daily Readings, Detailed Daily Readings, Birth Name/Date/Location entry & Multiple Birth Charts, Live Sky & Compass, Veils, Themes, Leda Guided Tours, and Physical Foil/Print Craft).
+4. **Theme Ordering Rule:**
+   - Whenever displaying Pathfindr themes, place the cosmic nebula themes (`Cosmic Rose`, `Cosmic Emerald`) **at the very end** of the list — lead with the classic astronomical/archival/mineral themes first.
+   - Never call themes `"engraved plates"` in user-facing copy — simply refer to them as **themes** (`all 10 themes, more coming soon`).
+5. **Mandatory 3-Level × 3-Agent Blind-Context QA Gate on Flagship Web/Editorial Surfaces:**
+   - Every major web/editorial page MUST pass **3 sequential levels of 3 independent blind-context QA subagents** (Level 1 → fix → Level 2 → fix → Level 3 final PASS/VETO) inspecting both raw source AND rendered desktop + mobile screenshots directly before presentation or deploy.
+
 ## Print-shop changes apply across the catalog
 
 - Implement shared interaction and visual changes across every applicable island, edition, and format, including catalog extensions such as Ibiza. Do not validate only Maui.
