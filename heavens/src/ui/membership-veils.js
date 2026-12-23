@@ -15,6 +15,70 @@ import { HEAVENS_PRICING } from "./entitlements.js";
 import { renderArchivalAccountEmblemSvg } from "./account-drawer.js";
 
 export const PENDING_BIRTH_AUTH_STORAGE_KEY = "pathfindr_pending_birth_after_auth_v1";
+export const PENDING_INVITE_STORAGE_KEY = "pathfindr_pending_invite_code_v1";
+const INVITE_CODE_RE = /^[A-Z0-9_-]{3,40}$/;
+
+export function normalizeClientInviteCode(raw) {
+  const s = String(raw || "").trim().toUpperCase();
+  return INVITE_CODE_RE.test(s) ? s : null;
+}
+
+export function getPendingInviteCode() {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    return normalizeClientInviteCode(localStorage.getItem(PENDING_INVITE_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function setPendingInviteCode(raw) {
+  const code = normalizeClientInviteCode(raw);
+  if (!code) return null;
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(PENDING_INVITE_STORAGE_KEY, code);
+    }
+  } catch {}
+  return code;
+}
+
+export function clearPendingInviteCode() {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem(PENDING_INVITE_STORAGE_KEY);
+    }
+  } catch {}
+}
+
+export function captureInviteCodeFromLocation(searchStr = null) {
+  try {
+    const rawSearch = typeof searchStr === "string"
+      ? searchStr
+      : (typeof window !== "undefined" ? window.location?.search || "" : "");
+    const sp = new URLSearchParams(rawSearch);
+    const fromUrl = normalizeClientInviteCode(sp.get("invite") || sp.get("invite_code"));
+    if (fromUrl) {
+      setPendingInviteCode(fromUrl);
+      return { code: fromUrl, capturedFromUrl: true };
+    }
+  } catch {}
+  const stored = getPendingInviteCode();
+  return { code: stored, capturedFromUrl: false };
+}
+
+export function resolveInviteApiUrl(code = null) {
+  const qs = code ? `?code=${encodeURIComponent(code)}` : "";
+  if (typeof window !== "undefined") {
+    const isNative = Boolean(
+      window.Capacitor?.isNativePlatform?.() || window.location?.protocol === "capacitor:"
+    );
+    if (isNative) {
+      return `https://www.pathfindr.world/api/heavens-redeem-invite${qs}`;
+    }
+  }
+  return `/api/heavens-redeem-invite${qs}`;
+}
 
 const FEATURE_LOCK_COPY = Object.freeze({
   all_finishes: {
@@ -90,6 +154,7 @@ export function createHeavensMembershipVeils({
   upgradeVeilEl,
   birthGateVeilEl,
   whisperEl,
+  inviteWhisperEl = null,
   entitlements,
   getThemeMeta = null,
   onOpen = null,
@@ -97,6 +162,7 @@ export function createHeavensMembershipVeils({
   onPreviewSampleBirth = null,
   onWhisperHoverChange = null,
   onDismissWhisper = null,
+  onInviteClaimed = null,
 } = {}) {
   let upgradeOpen = false;
   let birthGateOpen = false;
@@ -108,6 +174,10 @@ export function createHeavensMembershipVeils({
   let activeBirthIntent = "birth_mode";
   let lastFocusedEl = null;
   let activeWhisperOnUnlock = null;
+  let inviteCodeExpanded = false;
+  let inviteWhisperDismissed = false;
+  let inviteRedeemInFlight = false;
+  let activeInviteMeta = null;
 
   // Render astrolabe emblems cleanly if hosts exist
   for (const host of [
@@ -142,11 +212,20 @@ export function createHeavensMembershipVeils({
   const upgradeRestoreBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore");
   const upgradeRestoreMobileBtn = upgradeVeilEl?.querySelector("#btn-upgrade-restore-mobile");
   const upgradeStatusEl = upgradeVeilEl?.querySelector("#upgrade-veil-status");
+  const upgradeInviteToggleBtn = upgradeVeilEl?.querySelector("#btn-upgrade-invite-toggle");
+  const upgradeInviteForm = upgradeVeilEl?.querySelector("#upgrade-veil-invite-form");
+  const upgradeInviteInput = upgradeVeilEl?.querySelector("#upgrade-veil-invite-code");
+  const upgradeInviteSubmitBtn = upgradeVeilEl?.querySelector("#btn-upgrade-invite-submit");
   const upgradePlateBtns = Array.from(upgradeVeilEl?.querySelectorAll("[data-veil-preset]") || []);
   const upgradeVeilPreviewBtns = Array.from(upgradeVeilEl?.querySelectorAll("[data-veil-preview-src]") || []);
   const upgradeSpotlightImg = upgradeVeilEl?.querySelector("#upgrade-spotlight-img");
   const upgradeSpotlightName = upgradeVeilEl?.querySelector("#upgrade-spotlight-name");
   const upgradeSpotlightNote = upgradeVeilEl?.querySelector("#upgrade-spotlight-note");
+
+  // Invite active whisper refs
+  const inviteWhisperTextEl = inviteWhisperEl?.querySelector("#invite-active-whisper-text");
+  const inviteWhisperCtaBtn = inviteWhisperEl?.querySelector("#btn-invite-active-claim");
+  const inviteWhisperDismissBtn = inviteWhisperEl?.querySelector("#btn-invite-active-dismiss");
 
   // Birth-gate veil refs
   const birthScrollEl = birthGateVeilEl?.querySelector("#birth-gate-scroll");
@@ -274,11 +353,16 @@ export function createHeavensMembershipVeils({
     const folioPriceLabel = HEAVENS_PRICING.tiers.full_folio?.priceLabel || "$3 one-time";
     const folioShortPrice = folioPriceLabel.split(/\s+/)[0] || "$3";
 
+    const pendingInvite = getPendingInviteCode();
     if (upgradeOfferPriceEl) {
-      upgradeOfferPriceEl.textContent = folioPriceLabel;
+      upgradeOfferPriceEl.textContent = pendingInvite && !hasEarlyAccess
+        ? `$0 with invite ${pendingInvite} (normally ${folioPriceLabel})`
+        : folioPriceLabel;
     }
     if (upgradeContextEl) {
-      upgradeContextEl.textContent = describeLockedFeatureContext(activeLockInfo, getThemeMeta);
+      upgradeContextEl.textContent = pendingInvite && !hasEarlyAccess
+        ? `Your free Early Access invite (${pendingInvite}) unlocks the $3 edition for life — all 10 engraved plate themes, sky veils, up to 10 saved birth charts, full time travel, and Leda’s 6 lessons.`
+        : describeLockedFeatureContext(activeLockInfo, getThemeMeta);
     }
     if (upgradeTierStatusEl) {
       const auth = getAuth();
@@ -301,15 +385,214 @@ export function createHeavensMembershipVeils({
     if (upgradeEmailSubmitBtn) {
       upgradeEmailSubmitBtn.textContent = upgradeOtpSent ? "Verify 6-Digit Code" : "Send Sign-In Link";
     }
-    const ctaText = signedIn
-      ? `Unlock Early Access \u2014 ${folioPriceLabel}`
-      : `Unlock Early Access \u2014 ${folioShortPrice} one-time`;
+    if (upgradeInviteToggleBtn) {
+      upgradeInviteToggleBtn.hidden = hasEarlyAccess;
+      upgradeInviteToggleBtn.setAttribute("aria-expanded", String(inviteCodeExpanded));
+    }
+    if (upgradeInviteForm) {
+      upgradeInviteForm.hidden = hasEarlyAccess || !inviteCodeExpanded;
+    }
+    if (upgradeInviteInput && pendingInvite && !upgradeInviteInput.value) {
+      upgradeInviteInput.value = pendingInvite;
+    }
+    const ctaText = pendingInvite
+      ? (signedIn
+          ? `Claim Free Early Access \u2014 Invite ${pendingInvite}`
+          : `Sign in above to claim Free Early Access`)
+      : (signedIn
+          ? `Unlock Early Access \u2014 ${folioPriceLabel}`
+          : `Unlock Early Access \u2014 ${folioShortPrice} one-time`);
     for (const btn of [upgradeCheckoutBtn, upgradeCheckoutMobileBtn]) {
       if (!btn) continue;
       btn.hidden = hasEarlyAccess;
       btn.disabled = upgradeBusy;
       btn.textContent = ctaText;
     }
+    syncInviteWhisperUi();
+  }
+
+  function syncInviteWhisperUi({ customMessage = null, celebrate = false } = {}) {
+    if (!inviteWhisperEl) return;
+    if (customMessage) {
+      inviteWhisperEl.hidden = false;
+      inviteWhisperEl.dataset.state = celebrate ? "claimed" : "notice";
+      if (inviteWhisperTextEl) inviteWhisperTextEl.textContent = customMessage;
+      if (inviteWhisperCtaBtn) inviteWhisperCtaBtn.hidden = true;
+      if (inviteWhisperDismissBtn) inviteWhisperDismissBtn.hidden = false;
+      return;
+    }
+    const entState = entitlements?.getState?.() || { tier: "free" };
+    const hasEarlyAccess = entState.tier === "full_folio" || entState.tier === "daily_oracle";
+    const pendingInvite = getPendingInviteCode();
+    if (!pendingInvite || hasEarlyAccess || inviteWhisperDismissed || upgradeOpen || birthGateOpen) {
+      inviteWhisperEl.hidden = true;
+      return;
+    }
+    const signedIn = isUserSignedIn();
+    const seatsNote = activeInviteMeta && Number.isFinite(activeInviteMeta.seatsRemaining) && activeInviteMeta.seatsRemaining > 1
+      ? ` \u00b7 ${activeInviteMeta.seatsRemaining} spots left`
+      : "";
+    inviteWhisperEl.hidden = false;
+    inviteWhisperEl.dataset.state = "pending";
+    if (inviteWhisperTextEl) {
+      inviteWhisperTextEl.textContent = signedIn
+        ? `Free Early Access invite (${pendingInvite}) ready${seatsNote}`
+        : `Free Early Access invite (${pendingInvite})${seatsNote} \u00b7 Try now or sign in free to unlock ($3 edition)`;
+    }
+    if (inviteWhisperCtaBtn) {
+      inviteWhisperCtaBtn.hidden = false;
+      inviteWhisperCtaBtn.textContent = signedIn ? "Activate Free Access" : "Claim Free Access";
+    }
+    if (inviteWhisperDismissBtn) {
+      inviteWhisperDismissBtn.hidden = false;
+    }
+  }
+
+  async function validatePendingInviteStatus(codeOverride = null) {
+    const code = normalizeClientInviteCode(codeOverride || getPendingInviteCode());
+    if (!code) return null;
+    try {
+      const res = await fetch(resolveInviteApiUrl(code), { method: "GET" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) return null;
+      if (json.valid === false) {
+        clearPendingInviteCode();
+        activeInviteMeta = null;
+        const msg = json.exhausted
+          ? `All spots for invite ${code} have been claimed.`
+          : json.expired
+            ? `Invite ${code} has expired.`
+            : `Invite code ${code} is not active.`;
+        syncInviteWhisperUi({ customMessage: msg });
+        setTimeout(() => {
+          if (inviteWhisperEl?.dataset?.state === "notice") inviteWhisperEl.hidden = true;
+        }, 5000);
+        return json;
+      }
+      activeInviteMeta = json;
+      syncUpgradeUi();
+      return json;
+    } catch {
+      return null;
+    }
+  }
+
+  async function redeemInviteCodeNow(rawCode = null, { silent = false } = {}) {
+    const code = normalizeClientInviteCode(rawCode || getPendingInviteCode());
+    if (!code) {
+      if (!silent) setUpgradeStatus("Enter a valid invite code (letters, numbers, dashes or underscores).");
+      return { ok: false, reason: "invalid_format" };
+    }
+    if (inviteRedeemInFlight) return { ok: false, reason: "in_flight" };
+    const auth = await ensureAuthReady(silent ? () => {} : setUpgradeStatus);
+    if (!auth) return { ok: false, reason: "auth_unavailable" };
+    if (!isUserSignedIn()) {
+      setPendingInviteCode(code);
+      if (!silent) {
+        setUpgradeStatus(`Invite ${code} saved — sign in above with Apple, Google, Facebook, X, or Email to claim Early Access ($3 edition) free for life.`);
+      }
+      syncUpgradeUi();
+      return { ok: false, reason: "auth_required", saved: true };
+    }
+    const entState = entitlements?.getState?.() || { tier: "free" };
+    if (entState.tier === "full_folio" || entState.tier === "daily_oracle") {
+      clearPendingInviteCode();
+      syncUpgradeUi();
+      if (!silent) setUpgradeStatus("Early Access is already active on your account.");
+      return { ok: true, alreadyUnlocked: true, tier: entState.tier };
+    }
+
+    inviteRedeemInFlight = true;
+    upgradeBusy = true;
+    if (!silent) setUpgradeStatus(`Claiming free Early Access with invite ${code}\u2026`);
+    syncUpgradeUi();
+    try {
+      const sessRes = await auth.client?.auth?.getSession?.();
+      const accessToken = sessRes?.data?.session?.access_token || "";
+      if (!accessToken) {
+        if (!silent) setUpgradeStatus("Please sign in again to claim your invite.");
+        return { ok: false, reason: "missing_token" };
+      }
+      const res = await fetch(resolveInviteApiUrl(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ code }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok || !json?.unlocked) {
+        if (["INVALID_INVITE", "INVITE_EXHAUSTED", "INVITE_EXPIRED", "INVITE_INACTIVE"].includes(json?.code)) {
+          clearPendingInviteCode();
+          activeInviteMeta = null;
+        }
+        const errMsg = json?.error || "Could not redeem that invite code right now.";
+        if (!silent) setUpgradeStatus(errMsg);
+        else {
+          syncInviteWhisperUi({ customMessage: errMsg });
+          setTimeout(() => {
+            if (inviteWhisperEl?.dataset?.state === "notice") inviteWhisperEl.hidden = true;
+          }, 5500);
+        }
+        return { ok: false, error: errMsg, code: json?.code || "FAILED" };
+      }
+
+      clearPendingInviteCode();
+      activeInviteMeta = null;
+      inviteCodeExpanded = false;
+      if (typeof auth.refreshProfile === "function") {
+        await auth.refreshProfile().catch(() => {});
+      }
+      if (auth.currentProfile && typeof entitlements?.syncFromServerProfile === "function") {
+        entitlements.syncFromServerProfile(auth.currentProfile, { source: "invite_code" });
+      } else {
+        entitlements?.setTier?.(json.tier === "daily_oracle" ? "daily_oracle" : "full_folio", {
+          unlockedVia: "invite_code",
+        });
+      }
+      const successMsg = json.alreadyUnlocked
+        ? "Early Access ($3 edition) is already active on your account."
+        : "Early Access ($3 edition) unlocked free for life \u2014 welcome to the full folio.";
+      if (!silent) setUpgradeStatus(successMsg);
+      if (upgradeOpen) {
+        setTimeout(() => closeUpgrade(), 950);
+      }
+      syncInviteWhisperUi({ customMessage: successMsg, celebrate: true });
+      setTimeout(() => {
+        if (inviteWhisperEl?.dataset?.state === "claimed") inviteWhisperEl.hidden = true;
+      }, 6500);
+      try {
+        window.PathfindrTelemetry?.track?.("heavens_invite_redeemed", {
+          invite_code: code,
+          already_unlocked: Boolean(json.alreadyUnlocked),
+        }, { funnelStep: "invite_redeemed", urgent: true });
+      } catch {}
+      if (typeof onInviteClaimed === "function") {
+        try { onInviteClaimed(json); } catch {}
+      }
+      return json;
+    } catch (err) {
+      const msg = err?.message || "Could not reach invite verification right now.";
+      if (!silent) setUpgradeStatus(msg);
+      return { ok: false, error: msg };
+    } finally {
+      inviteRedeemInFlight = false;
+      upgradeBusy = false;
+      syncUpgradeUi();
+    }
+  }
+
+  async function tryAutoRedeemPendingInvite() {
+    const code = getPendingInviteCode();
+    if (!code || !isUserSignedIn()) return null;
+    const entState = entitlements?.getState?.() || { tier: "free" };
+    if (entState.tier === "full_folio" || entState.tier === "daily_oracle") {
+      clearPendingInviteCode();
+      syncUpgradeUi();
+      return null;
+    }
+    return redeemInviteCodeNow(code, { silent: !upgradeOpen });
   }
 
   function syncBirthGateUi() {
@@ -321,9 +604,12 @@ export function createHeavensMembershipVeils({
       birthEmailSubmitBtn.textContent = birthOtpSent ? "Verify 6-Digit Code" : "Continue with Email";
     }
     if (birthSubtitleEl) {
-      birthSubtitleEl.textContent = activeBirthIntent === "edit_birth"
-        ? "Sign in free to cast and save your personal Birth Sky — computed locally on this device and never sold."
-        : "Sign in free to cast your personal Birth Sky — like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
+      const pendingInvite = getPendingInviteCode();
+      birthSubtitleEl.textContent = pendingInvite
+        ? `Your free Early Access invite (${pendingInvite}) is ready — sign in free to cast your Birth Sky and unlock the $3 Early Access edition for life.`
+        : activeBirthIntent === "edit_birth"
+          ? "Sign in free to cast and save your personal Birth Sky — computed locally on this device and never sold."
+          : "Sign in free to cast your personal Birth Sky — like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
     }
   }
 
@@ -667,16 +953,25 @@ export function createHeavensMembershipVeils({
     }
   });
 
-  // Early Access ($3 one-time) Checkout CTA (shared by Desktop inline CTA & Mobile pinned bar)
+  // Early Access ($3 one-time) Checkout CTA (or Free Invite Claim when invite code is active!)
   async function handleUpgradeCheckout() {
     if (upgradeBusy) return;
+    const pendingInvite = getPendingInviteCode();
     if (!isUserSignedIn()) {
-      setUpgradeStatus("Sign in with Apple, Google, Facebook, X, or Email above so Early Access stays linked to your account.");
+      setUpgradeStatus(
+        pendingInvite
+          ? `Sign in with Apple, Google, Facebook, X, or Email above to claim Early Access ($3 edition) free with invite ${pendingInvite}.`
+          : "Sign in with Apple, Google, Facebook, X, or Email above so Early Access stays linked to your account."
+      );
       if (upgradeAuthBlockEl && !upgradeAuthBlockEl.hidden) {
         try {
           upgradeAuthBlockEl.scrollIntoView({ behavior: "smooth", block: "center" });
         } catch {}
       }
+      return;
+    }
+    if (pendingInvite) {
+      await redeemInviteCodeNow(pendingInvite, { silent: false });
       return;
     }
     upgradeBusy = true;
@@ -742,6 +1037,44 @@ export function createHeavensMembershipVeils({
   upgradeRestoreBtn?.addEventListener("click", handleUpgradeRestore);
   upgradeRestoreMobileBtn?.addEventListener("click", handleUpgradeRestore);
 
+  upgradeInviteToggleBtn?.addEventListener("click", () => {
+    inviteCodeExpanded = !inviteCodeExpanded;
+    syncUpgradeUi();
+    if (inviteCodeExpanded) upgradeInviteInput?.focus?.();
+  });
+
+  upgradeInviteForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const entered = normalizeClientInviteCode(upgradeInviteInput?.value || "");
+    if (!entered) {
+      setUpgradeStatus("Enter a valid invite code (letters, numbers, dashes or underscores).");
+      return;
+    }
+    setPendingInviteCode(entered);
+    await redeemInviteCodeNow(entered, { silent: false });
+  });
+
+  inviteWhisperCtaBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pendingInvite = getPendingInviteCode();
+    if (isUserSignedIn() && pendingInvite) {
+      redeemInviteCodeNow(pendingInvite, { silent: false });
+    } else {
+      openUpgrade({
+        featureKey: "all_finishes",
+        reason: pendingInvite
+          ? `Sign in free below to claim our $3 Early Access edition for life with invite ${pendingInvite}.`
+          : null,
+      });
+    }
+  });
+
+  inviteWhisperDismissBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    inviteWhisperDismissed = true;
+    if (inviteWhisperEl) inviteWhisperEl.hidden = true;
+  });
+
   // Theme preview whisper events
   whisperEl?.addEventListener("pointerenter", () => {
     if (typeof onWhisperHoverChange === "function") onWhisperHoverChange(true);
@@ -767,6 +1100,9 @@ export function createHeavensMembershipVeils({
   function handleAuthStateUpdate(user) {
     syncUpgradeUi();
     syncBirthGateUi();
+    if (user && getPendingInviteCode()) {
+      tryAutoRedeemPendingInvite().catch(() => {});
+    }
     if (user && birthGateOpen) {
       closeBirthGate({ restoreFocus: false });
       if (typeof onBirthAuthenticated === "function") {
@@ -785,6 +1121,9 @@ export function createHeavensMembershipVeils({
     showThemePreviewWhisper,
     hideThemePreviewWhisper,
     handleAuthStateUpdate,
+    validatePendingInviteStatus,
+    redeemInviteCodeNow,
+    tryAutoRedeemPendingInvite,
     sync: () => {
       syncUpgradeUi();
       syncBirthGateUi();

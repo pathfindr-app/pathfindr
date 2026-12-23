@@ -132,6 +132,7 @@ import {
 import { createHeavensCommerceStudio } from "./ui/commerce-studio.js";
 import { createHeavensAccountDrawer } from "./ui/account-drawer.js";
 import {
+  captureInviteCodeFromLocation,
   consumePendingBirthAfterAuth,
   createHeavensMembershipVeils,
 } from "./ui/membership-veils.js";
@@ -14544,6 +14545,7 @@ async function main() {
     upgradeVeilEl: document.getElementById("heavens-upgrade-veil"),
     birthGateVeilEl: document.getElementById("heavens-birth-gate-veil"),
     whisperEl: document.getElementById("theme-preview-whisper"),
+    inviteWhisperEl: document.getElementById("invite-active-whisper"),
     entitlements: heavensEntitlements,
     getThemeMeta: (pid) => THEME_DISPLAY_META[pid] || null,
     onOpen: () => {
@@ -14683,6 +14685,26 @@ async function main() {
       } catch {}
       heavensAccount.sync();
       heavensMembershipVeils?.sync?.();
+      try {
+        const inviteCapture = captureInviteCodeFromLocation(window.location.search);
+        if (inviteCapture.capturedFromUrl) {
+          try {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("invite");
+            cleanUrl.searchParams.delete("invite_code");
+            window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+          } catch {}
+        }
+        if (inviteCapture.code) {
+          if (window.PathfindrAuth?.currentUser || window.PathfindrAuth?.isLoggedIn?.()) {
+            await heavensMembershipVeils?.tryAutoRedeemPendingInvite?.();
+          } else {
+            heavensMembershipVeils?.validatePendingInviteStatus?.(inviteCapture.code).catch(() => {});
+          }
+          heavensAccount.sync();
+          heavensMembershipVeils?.sync?.();
+        }
+      } catch {}
       if ((window.PathfindrAuth?.currentUser || window.PathfindrAuth?.isLoggedIn?.()) && consumePendingBirthAfterAuth()) {
         setMode("birth", { bypassGate: true, autoFocusNatal: true });
         if (isSampleBirthProfile && onboardingController?.openBirthSetup) {

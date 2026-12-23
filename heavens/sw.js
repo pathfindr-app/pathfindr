@@ -9,7 +9,7 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261222-direct-sky-1";
+const CACHE_NAME = "heavens-v20261222-invite-1";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",

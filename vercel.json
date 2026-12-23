@@ -9,6 +9,9 @@
     "api/heavens-personal-guide.js": {
       "maxDuration": 60
     },
+    "api/heavens-redeem-invite.js": {
+      "maxDuration": 30
+    },
     "api/prints.js": {
       "maxDuration": 60
     },
@@ -119,6 +122,13 @@
     {
       "src": "^/(?:follow|social|socials)/?$",
       "dest": "/follow/index.html"
+    },
+    {
+      "src": "^/(?:invite|creators)/?$",
+      "headers": {
+        "Cache-Control": "public, max-age=0, must-revalidate"
+      },
+      "dest": "/invite/index.html"
     },
     {
       "src": "^/heaven/?$",

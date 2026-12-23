@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#12110e" />
+  <title>Pathfindr · Free Early Access Invite &amp; Astrologer One-Pager</title>
+  <meta name="description" content="Try Pathfindr Map of the Heavens right in your browser with no account and no download — or use your invite link to unlock our $3 Early Access Pass free for life." />
+  <link rel="canonical" href="https://www.pathfindr.world/invite" />
+
+  <meta property="og:title" content="Pathfindr · Real Sky. Honest Math. Free Early Access Invite" />
+  <meta property="og:description" content="Try the live interactive sky right in your browser with no account and no download — or claim our $3 Early Access edition free for life." />
+  <meta property="og:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:url" content="https://www.pathfindr.world/invite" />
+  <meta property="og:type" content="website" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Pathfindr · Free Early Access Invite" />
+  <meta name="twitter:description" content="Try Pathfindr Map of the Heavens right in your browser with no account and no download — or claim our $3 Early Access edition free for life." />
+  <meta name="twitter:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg" />
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=eye1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=eye1" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=eye1" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=eye1" />
+  <link rel="shortcut icon" href="/favicon.ico?v=eye1" />
+
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="/heavens/assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
+  <script defer src="/config.js?v=58"></script>
+  <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/prints/telemetry.js"></script>
+  <script defer src="/analytics-providers.js"></script>
+
+  <style>
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "EB Garamond";
+      src: url("/heavens/assets/fonts/EBGaramond-Italic.ttf") format("truetype");
+      font-weight: 400 700;
+      font-style: italic;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #12110e;
+      --surface: rgba(24, 22, 18, 0.72);
+      --ink: #f5efe2;
+      --ink-muted: #c9bfab;
+      --ink-dim: #928876;
+      --gold: #f4d27e;
+      --gold-deep: #c99d4a;
+      --rule: rgba(244, 210, 126, 0.19);
+      --rule-strong: rgba(244, 210, 126, 0.44);
+      --sage: #9fc2a4;
+      --font: "EB Garamond", Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      line-height: 1.55;
+    }
+
+    body {
+      position: relative;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(ellipse 88% 36% at 50% 0%, rgba(244, 210, 126, 0.12), transparent 68%),
+        radial-gradient(circle at 14% 26%, rgba(126, 154, 244, 0.045), transparent 44%),
+        radial-gradient(circle at 86% 74%, rgba(201, 157, 74, 0.07), transparent 48%);
+    }
+
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.48;
+      background-image:
+        radial-gradient(1px 1px at 11% 14%, rgba(244, 210, 126, 0.85), transparent),
+        radial-gradient(1.4px 1.4px at 82% 10%, rgba(245, 239, 226, 0.78), transparent),
+        radial-gradient(1px 1px at 26% 39%, rgba(245, 239, 226, 0.52), transparent),
+        radial-gradient(1.2px 1.2px at 90% 34%, rgba(244, 210, 126, 0.68), transparent),
+        radial-gradient(1px 1px at 8% 66%, rgba(245, 239, 226, 0.48), transparent),
+        radial-gradient(1.4px 1.4px at 68% 82%, rgba(244, 210, 126, 0.72), transparent),
+        radial-gradient(1px 1px at 42% 91%, rgba(245, 239, 226, 0.45), transparent),
+        radial-gradient(1px 1px at 94% 62%, rgba(245, 239, 226, 0.56), transparent);
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(40px, env(safe-area-inset-top)) 22px max(64px, env(safe-area-inset-bottom));
+    }
+
+    .hero {
+      text-align: center;
+      padding-bottom: 30px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .third-eye-mark {
+      display: block;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 12px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(244, 210, 126, 0.28));
+    }
+
+    .kicker {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    h1 {
+      margin: 10px 0 12px;
+      font-size: clamp(34px, 6vw, 48px);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .one-liner {
+      margin: 0 auto;
+      max-width: 590px;
+      font-size: 21px;
+      font-style: italic;
+      line-height: 1.42;
+      color: var(--ink-muted);
+    }
+
+    .personal-banner {
+      margin: 22px auto 0;
+      max-width: 600px;
+      padding: 18px 20px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 4px;
+      background: linear-gradient(180deg, rgba(244, 210, 126, 0.09), rgba(20, 18, 14, 0.85));
+      text-align: left;
+    }
+
+    .personal-banner-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .personal-label {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .live-seat-status {
+      font-size: 14px;
+      color: var(--sage);
+    }
+
+    .invite-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .code-chip {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      padding: 7px 12px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 3px;
+      background: rgba(12, 11, 9, 0.85);
+      word-break: break-all;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font);
+      font-size: 16px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, rgba(244, 210, 126, 0.24), rgba(201, 157, 74, 0.15));
+      border: 1px solid var(--rule-strong);
+      color: var(--gold);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, rgba(244, 210, 126, 0.32), rgba(201, 157, 74, 0.22));
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink);
+      font-size: 14px;
+      padding: 7px 14px;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--rule-strong);
+      color: var(--gold);
+    }
+
+    .hero-actions {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    section {
+      padding: 30px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-kicker {
+      margin: 0 0 6px;
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.18;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: var(--ink-muted);
+    }
+
+    p strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .card {
+      padding: 18px 16px;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      background: var(--surface);
+    }
+
+    .card-num {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.22;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.45;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 17px;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+
+    .spec-table th {
+      width: 31%;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 500;
+      padding-top: 13px;
+    }
+
+    .spec-table td {
+      color: var(--ink-muted);
+    }
+
+    .spec-table td strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 5px 12px;
+      border: 1px solid rgba(159, 194, 164, 0.35);
+      border-radius: 3px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sage);
+      background: rgba(159, 194, 164, 0.07);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 8px var(--sage);
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .roadmap-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+    }
+
+    .roadmap-list li {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 9px;
+      font-size: 17px;
+      color: var(--ink-muted);
+      line-height: 1.42;
+    }
+
+    .roadmap-list li::before {
+      content: "✦";
+      position: absolute;
+      left: 0;
+      top: 1px;
+      font-size: 11px;
+      color: var(--gold);
+    }
+
+    .callout {
+      margin-top: 18px;
+      padding: 20px 22px;
+      border-left: 2px solid var(--gold);
+      background: linear-gradient(90deg, rgba(244, 210, 126, 0.09), transparent 85%);
+    }
+
+    .callout p {
+      margin: 0;
+      font-size: 19px;
+      color: var(--ink);
+    }
+
+    footer {
+      margin-top: 26px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule);
+      text-align: center;
+      color: var(--ink-dim);
+      font-size: 15px;
+    }
+
+    footer a {
+      color: var(--gold);
+      text-decoration: none;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    footer a:hover {
+      border-bottom-color: var(--gold);
+    }
+
+    @media (max-width: 680px) {
+      .grid-3, .roadmap-grid {
+        grid-template-columns: 1fr;
+      }
+      .spec-table th, .spec-table td {
+        display: block;
+        width: 100%;
+        padding: 6px 0;
+        border-bottom: none;
+      }
+      .spec-table tr {
+        display: block;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .personal-banner {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true"></div>
+
+  <main class="page">
+    <header class="hero">
+      <img class="third-eye-mark" src="/heavens/assets/icons/mobile-third-eye.png" alt="Pathfindr" width="64" height="64" />
+      <p class="kicker">Pathfindr &middot; Map of the Heavens</p>
+      <h1 id="hero-heading">Real Sky. Honest Math.<br />Built to Inspire Curiosity.</h1>
+      <p class="one-liner">
+        Try the live interactive sky right in your browser with no account and no download &mdash; or use your invite link below to unlock our $3 Early Access edition free for life.
+      </p>
+
+      <div class="personal-banner">
+        <div class="personal-banner-top">
+          <span class="personal-label" id="invite-label">Free Early Access Invite</span>
+          <span class="live-seat-status" id="live-seat-status">No download &middot; No credit card &middot; Zero strings</span>
+        </div>
+        <p style="margin:0; font-size:17.5px;" id="invite-copy">
+          Explore the live sky immediately without creating an account. Whenever you want to unlock our <strong>Early Access Pass (normally $3 one-time)</strong> &mdash; all 10 engraved plate themes, all sky veils, up to 10 saved birth charts, full time travel (24H&ndash;1Y), Leda's 6 guided lessons, the engraved Natal Wheel, and 10% store savings &mdash; use your invite link to claim <strong>lifetime Early Access for free</strong>.
+        </p>
+        <div class="invite-pills">
+          <span class="code-chip" id="display-link">pathfindr.world/?invite=FOUNDER</span>
+          <button type="button" class="btn btn-ghost" id="copy-link-btn">Copy Invite Link</button>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" id="claim-btn" href="https://www.pathfindr.world/?invite=FOUNDER">Open App &amp; Claim Free Early Access</a>
+        <a class="btn btn-ghost" href="https://www.pathfindr.world/">Try Now Without an Account</a>
+      </div>
+    </header>
+
+    <section id="mentality">
+      <p class="section-kicker">Why We Built This</p>
+      <h2>Education, knowledge, and wonder &mdash; not generic AI horoscopes</h2>
+      <p>
+        New astrology apps are popping up every week, and people are already lighting up the comments over wrong placements, sloppy sky math, and copy-paste AI fluff. We built <strong>Pathfindr &middot; Map of the Heavens</strong> from the opposite direction.
+      </p>
+      <p>
+        Our mentality is simple: <strong>education, real knowledge, and inspiring people to look up again</strong>. Show the real celestial geometry behind every placement and transit, make it tactile and beautiful, and teach how the sky actually works without fear-bait or fake mysticism.
+      </p>
+      <div class="callout">
+        <p>
+          <strong>Zero friction to start:</strong> Anyone can open <a href="https://www.pathfindr.world/" style="color:var(--gold); text-decoration:none; border-bottom:1px solid var(--rule-strong);">pathfindr.world</a> in a browser and explore the live geolocated sky right away &mdash; no app store download, no signup wall. Signing up through your invite link unlocks our $3 Early Access edition free for life.
+        </p>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <p class="section-kicker">How Your Invite Works</p>
+      <h2>Explore first. Unlock the $3 Early Access edition free in one tap.</h2>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-num">01 &middot; Instant Preview</div>
+          <h3>No Account. No Download.</h3>
+          <p>Open the live sky straight in your mobile or desktop browser. Spin the engraved celestial vault, inspect tonight's planets, and check the real star field immediately.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">02 &middot; Free Early Access</div>
+          <h3>Unlock the $3 Edition Free</h3>
+          <p>Sign up through your invite link for free lifetime Early Access: all 10 engraved plate themes, all sky veils, up to 10 saved birth charts, full time travel (24H&ndash;1Y), Leda's 6 lessons, Natal Wheel, and 10% store savings.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-num">03 &middot; Co-Build With Us</div>
+          <h3>Help Shape Pro Features</h3>
+          <p>We want practicing astrologers and creators in the loop. Tear into our math, flag edge cases, and tell us which house systems and charting tools to build next.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="accuracy">
+      <p class="section-kicker">Calculation Parity &amp; Ongoing Testing</p>
+      <h2>Checked against astronomical ground truth &mdash; and continuously tested</h2>
+      <p>
+        We do not cut corners on the sky. We maintain a <strong>running verification database and 31 automated test suites</strong> that continuously test our ephemeris, chart angles, timezones, and reading claims against external astronomical references.
+      </p>
+      <p>
+        For the specific system we run today, <strong>Pathfindr is at calculation parity with established astronomy and astrology software</strong> &mdash; and we are completely upfront about both what is live right now and what we are building next with astrologers.
+      </p>
+      <div class="status-line">
+        <span class="status-dot"></span>
+        Running Verification DB &middot; 31 Automated Accuracy Suites &middot; Ongoing Testing
+      </div>
+
+      <table class="spec-table" aria-label="Pathfindr Calculation and Parity Specifications">
+        <tbody>
+          <tr>
+            <th>Astrology System (Live Now)</th>
+            <td><strong>Western Tropical Zodiac</strong> (0&deg; Aries = Vernal Equinox) + <strong>Whole-Sign Houses</strong>, exact eastern-horizon Ascendant / Descendant / Midheaven / IC, Sun through Pluto + True &amp; Mean Lunar Nodes, retrograde &amp; station bisection, and honest Noon-Chart mode when birth time is unknown (never faking a Rising sign).</td>
+          </tr>
+          <tr>
+            <th>Astronomical Ephemeris</th>
+            <td><strong>VSOP87B</strong> planetary series + <strong>Meeus Ch. 47 ELP-2000/82</strong> topocentric Moon + <strong>NASA Espenak&ndash;Meeus dynamic &Delta;T</strong> + <strong>IAU 1976</strong> precession &amp; nutation, benchmarked against <strong>NASA JPL Horizons DE441</strong>, USNO, and Jean Meeus (GMST within 0.5&Prime;, Moon within 5&Prime; of DE441, eclipses/transits/conjunctions, Southern Hemisphere &amp; polar latitudes, historical DST/LMT).</td>
+          </tr>
+          <tr>
+            <th>Classical Source Rules</th>
+            <td>Structured Hellenistic &amp; Renaissance ruleset citing <strong>Valens, Ptolemy, Dorotheus, Bonatti &amp; Lilly</strong> &mdash; essential dignities, Egyptian bounds, sect (including Mercury dual sect), Cazimi / Combust / Under the Beams, and applying/separating aspect directionality.</td>
+          </tr>
+          <tr>
+            <th>Precession Honesty</th>
+            <td>Strict separation between <strong>positional astronomy</strong> (exact 88 IAU constellation spherical boundaries &amp; Hipparcos stars) and <strong>tropical astrology</strong> (30&deg; seasonal zodiac wedges). Both are shown side by side so learners see <em>why</em> they differ &mdash; backed by a 5-Tier fail-closed Truth Engine that vetoes hallucinated signs or fake aspects.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="co-build">
+      <p class="section-kicker">What We Are Building Down the Road</p>
+      <h2>We want working astrologers involved from the ground up</h2>
+      <p>
+        We know serious astrologers care deeply about house systems, orb rules, traditional vs. modern techniques, and chart legibility. Instead of guessing in a vacuum, <strong>we want to work closely with astrologers and educators</strong> as we build the next layer.
+      </p>
+
+      <div class="roadmap-grid">
+        <div class="card">
+          <div class="card-num">Coming Next</div>
+          <h3>Platform &amp; Guided Learning</h3>
+          <ul class="roadmap-list">
+            <li>Native iOS &amp; Android apps (browser app live today)</li>
+            <li>Short animated &amp; narrated Leda chart walkthroughs</li>
+            <li>Daily personalized sky briefings &amp; transit alerts</li>
+            <li>Heirloom 22k gold-foil celestial tarot &amp; custom star map prints</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-num">Co-Built With Astrologers</div>
+          <h3>Pro Charting &amp; Study Tools</h3>
+          <ul class="roadmap-list">
+            <li>Additional house systems (Placidus, Porphyry, Equal, Regiomontanus, Campanus)</li>
+            <li>Sidereal / Vedic mode with selectable Ayanamsas</li>
+            <li>Synastry, composite wheels &amp; transit bi-wheels</li>
+            <li>Secondary progressions, solar/lunar returns &amp; annual profections</li>
+            <li>Chiron, asteroids, Arabic Parts / Lots &amp; custom orb settings</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:22px;">
+        <p>
+          <strong>Want to test our accuracy or help shape what gets built next?</strong> Reply directly to the message that sent you this page &mdash; tell us what you loved, what felt off, or what feature would make this your go-to sky &amp; chart tool.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      <p style="margin:0 0 8px; font-size:16px; color:var(--ink-muted);">
+        <a href="https://www.pathfindr.world/">pathfindr.world</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://www.pathfindr.world/follow">Follow Daily Sky Content</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://www.pathfindr.world/links">Links &amp; Celestial Shop</a>
+      </p>
+      <p style="margin:0; font-size:14px;">Pathfindr &middot; Map of the Heavens &mdash; Built for curiosity, accuracy, and the night sky.</p>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const sp = new URLSearchParams(window.location.search);
+      const name = (sp.get("name") || "").trim();
+      const rawInvite = (sp.get("invite") || sp.get("code") || "FOUNDER").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      const activeCode = rawInvite.length >= 3 ? rawInvite.slice(0, 40) : "FOUNDER";
+      const seatsParam = (sp.get("seats") || "").trim();
+
+      if (name) {
+        const label = document.getElementById("invite-label");
+        if (label) label.textContent = "Free Early Access Invite for " + name;
+      }
+
+      if (seatsParam && /^\d+$/.test(seatsParam) && Number(seatsParam) > 1) {
+        const copy = document.getElementById("invite-copy");
+        if (copy) {
+          copy.innerHTML =
+            "Explore the live sky immediately with no account and no download. Use your link below to claim our <strong>Early Access Pass (normally $3 one-time) free for life</strong> &mdash; and if you want, this link also covers up to <strong>" +
+            seatsParam +
+            " free Early Access spots</strong> you can share with friends or your audience.";
+        }
+      }
+
+      const inviteUrl = "https://www.pathfindr.world/?invite=" + encodeURIComponent(activeCode);
+      const linkEl = document.getElementById("display-link");
+      const claimBtn = document.getElementById("claim-btn");
+      const copyBtn = document.getElementById("copy-link-btn");
+      const statusEl = document.getElementById("live-seat-status");
+
+      if (linkEl) linkEl.textContent = "pathfindr.world/?invite=" + activeCode;
+      if (claimBtn) claimBtn.href = inviteUrl;
+
+      if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(inviteUrl);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => { copyBtn.textContent = "Copy Invite Link"; }, 1800);
+          } catch {
+            copyBtn.textContent = inviteUrl;
+          }
+        });
+      }
+
+      // Live non-PII check of invite availability
+      fetch("/api/heavens-redeem-invite?code=" + encodeURIComponent(activeCode))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !statusEl) return;
+          if (data.valid) {
+            statusEl.textContent = data.seatsRemaining > 1
+              ? "Active \u00b7 " + data.seatsRemaining + " free spots remaining"
+              : "Active \u00b7 Free Early Access ready to claim";
+          } else if (data.exhausted) {
+            statusEl.style.color = "#e5a37b";
+            statusEl.textContent = "All spots for this invite have been claimed";
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

@@ -2522,6 +2522,14 @@
 
             <p id="upgrade-veil-status" class="veil-status" aria-live="polite"></p>
 
+            <div class="veil-invite-block">
+              <button id="btn-upgrade-invite-toggle" class="veil-quiet-link" type="button" aria-expanded="false">Have an invite code?</button>
+              <form id="upgrade-veil-invite-form" class="veil-email-form veil-invite-form" hidden novalidate>
+                <input id="upgrade-veil-invite-code" class="veil-input" type="text" placeholder="INVITE CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-label="Invite code" />
+                <button id="btn-upgrade-invite-submit" class="veil-text-link veil-text-link--accent" type="submit">Claim Free Pass</button>
+              </form>
+            </div>
+
             <p class="veil-coming-inline">
               <span class="veil-coming-name">Personal Guided Briefings</span>
               <span class="veil-sep" aria-hidden="true">&middot;</span>
@@ -2644,6 +2652,14 @@
         <button id="btn-theme-preview-dismiss" class="theme-preview-whisper-close" type="button" hidden aria-label="End theme preview">&times;</button>
       </div>
       <div id="theme-preview-whisper-progress" class="theme-preview-whisper-progress" hidden aria-hidden="true"></div>
+    </aside>
+
+    <aside id="invite-active-whisper" class="theme-preview-whisper invite-active-whisper" hidden aria-live="polite" aria-label="Free Early Access invite">
+      <div class="theme-preview-whisper-row">
+        <span id="invite-active-whisper-text" class="theme-preview-whisper-text">Free Early Access invite active</span>
+        <button id="btn-invite-active-claim" class="theme-preview-whisper-cta" type="button">Claim Free Access</button>
+        <button id="btn-invite-active-dismiss" class="theme-preview-whisper-close" type="button" aria-label="Dismiss invite notice">&times;</button>
+      </div>
     </aside>
 
     <!-- ===================================================================

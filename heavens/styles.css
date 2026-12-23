@@ -13230,4 +13230,24 @@ body.is-sun .theme-preview-whisper-progress {
   }
 }
 
+.veil-invite-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.veil-invite-form {
+  margin-top: 2px;
+}
+
+.invite-active-whisper {
+  z-index: 10055;
+}
+
+.invite-active-whisper[data-state="claimed"] {
+  border-top-color: #9fc2a4;
+}
+
 
