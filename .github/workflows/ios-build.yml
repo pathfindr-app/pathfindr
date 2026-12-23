@@ -31,7 +31,7 @@ permissions:
 jobs:
   build-ios:
     name: Build & Archive iOS (Pathfindr)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
 
     env:
@@ -48,9 +48,9 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Select Xcode 16
+      - name: Select latest Xcode
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$XCODE_APP" ]; then
             sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           fi
