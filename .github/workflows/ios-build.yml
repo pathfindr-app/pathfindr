@@ -87,6 +87,36 @@ jobs:
           fi
           npx cap sync ios
 
+      - name: Generate 1024x1024 opaque App Store icon & dark launch background
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const sharp = require("sharp");
+            (async () => {
+              const src = fs.existsSync("ios-assets/AppIcon-1024.png")
+                ? "ios-assets/AppIcon-1024.png"
+                : "heavens/assets/icon-512.png";
+              const iconDir = "ios/App/App/Assets.xcassets/AppIcon.appiconset";
+              fs.mkdirSync(iconDir, { recursive: true });
+              const outPng = path.join(iconDir, "AppIcon-512@2x.png");
+              await sharp(src)
+                .resize(1024, 1024, { fit: "cover" })
+                .flatten({ background: "#040b11" })
+                .removeAlpha()
+                .png({ compressionLevel: 9 })
+                .toFile(outPng);
+              const contents = {
+                images: [
+                  { filename: "AppIcon-512@2x.png", idiom: "universal", platform: "ios", size: "1024x1024" }
+                ],
+                info: { author: "xcode", version: 1 }
+              };
+              fs.writeFileSync(path.join(iconDir, "Contents.json"), JSON.stringify(contents, null, 2));
+              console.log("Generated 1024x1024 opaque AppIcon from", src);
+            })();
+          '
+
       - name: Configure iOS Info.plist, Sign in with Apple Entitlements & Privacy Manifest
         run: |
           PLIST="ios/App/App/Info.plist"
@@ -337,6 +367,23 @@ jobs:
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          # Patch ONLY the App target build settings in project.pbxproj so CocoaPods/SPM targets
+          # never inherit manual provisioning profiles (avoids Xcode 16 "does not support provisioning profiles" error).
+          node -e '
+            const fs = require("fs");
+            const pbxPath = "App.xcodeproj/project.pbxproj";
+            let pbx = fs.readFileSync(pbxPath, "utf8");
+            const teamId = process.env.APPLE_TEAM_ID;
+            const profName = process.env.PROFILE_NAME;
+            const bundleId = process.env.BUNDLE_ID;
+            pbx = pbx.replace(
+              /(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/g,
+              `PRODUCT_BUNDLE_IDENTIFIER = ${bundleId};\n\t\t\t\tDEVELOPMENT_TEAM = ${teamId};\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "${profName}";\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tTARGETED_DEVICE_FAMILY = 1;`
+            );
+            fs.writeFileSync(pbxPath, pbx, "utf8");
+            console.log("Patched App.xcodeproj/project.pbxproj for signed App Store release");
+          '
+
           WORKSPACE_FLAG="-project App.xcodeproj"
           if [ -d "App.xcworkspace" ]; then
             WORKSPACE_FLAG="-workspace App.xcworkspace"
@@ -347,11 +394,6 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Pathfindr.xcarchive" \
-            TARGETED_DEVICE_FAMILY=1 \
-            CODE_SIGN_ENTITLEMENTS=App/App.entitlements \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             archive
 
           cat <<EOF > "$RUNNER_TEMP/ExportOptions.plist"

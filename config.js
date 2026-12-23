@@ -101,7 +101,7 @@ const PathfindrConfig = {
   revenuecat: {
     // Public SDK API Keys (one per platform; never put secret keys here)
     apiKey: {
-      ios: 'YOUR_REVENUECAT_IOS_API_KEY',          // Populate from RevenueCat dashboard before iOS TestFlight
+      ios: 'appl_WeLOzrQODDTZKebTnCyLCmjZftt',     // RevenueCat public API key for iOS (App Store)
       android: 'goog_YtSHMcSsmTibhXcGCPvHccYJIwB', // RevenueCat public API key for Android
     },
     // Store Product IDs (must match App Store Connect & Google Play Console)
