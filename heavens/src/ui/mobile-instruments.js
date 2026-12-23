@@ -1226,9 +1226,13 @@ export function createMobileInstruments(deps = {}) {
     themeLockNote.dataset.mOrbThemeLockNote = "true";
     themeLockNote.hidden = !uiState.themesLocked;
     const folioShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
+    const isIosNative = Boolean(typeof window !== "undefined" && (window.Capacitor?.getPlatform?.() === "ios" || window.location?.protocol === "capacitor:"));
+    const lockCtaLabel = isIosNative
+      ? (folioShortPrice ? `Pathfindr Pass (${escapeHtml(folioShortPrice)})` : "Pathfindr Pass")
+      : `Early Access (${escapeHtml(folioShortPrice)})`;
     themeLockNote.innerHTML = `
       <span class="m-orb-lock-copy">Preview &middot; Keep all 10 with</span>
-      <button type="button" class="m-orb-lock-cta" data-m-orb-action="open-upgrade" data-theme-lock-cta="true">Early Access (${escapeHtml(folioShortPrice)})</button>
+      <button type="button" class="m-orb-lock-cta" data-m-orb-action="open-upgrade" data-theme-lock-cta="true">${lockCtaLabel}</button>
     `;
     themeLockNote.querySelector("[data-m-orb-action='open-upgrade']")?.addEventListener("click", (e) => {
       e.stopPropagation();

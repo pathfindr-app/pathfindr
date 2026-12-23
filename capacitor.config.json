@@ -2,6 +2,11 @@
   "appId": "world.pathfindr.app",
   "appName": "Pathfindr",
   "webDir": "dist",
+  "backgroundColor": "#040b11",
+  "ios": {
+    "backgroundColor": "#040b11",
+    "allowsLinkPreview": false
+  },
   "server": {
     "androidScheme": "https"
   },

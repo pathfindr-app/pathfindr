@@ -2649,11 +2649,14 @@ export async function mountStorefrontV3() {
       activeEmbeddedCheckout.mount(mountDiv);
     } catch (err) {
       console.error("Stripe Embedded Checkout init error:", err);
+      const isIosStore = detectIosAppStorefront();
       renderStripeFallbackCard({
-        title: "Continue to Stripe Checkout",
+        title: isIosStore ? "Continue to Easy Checkout" : "Continue to Stripe Checkout",
         message: fallbackUrl
-          ? "Your browser blocked the embedded payment frame. Click below to finish securely on checkout.stripe.com."
-          : (err?.message || "Could not load Stripe payment form right now."),
+          ? (isIosStore
+              ? "The embedded checkout sheet could not open. Tap below to complete your physical order securely."
+              : "Your browser blocked the embedded payment frame. Click below to finish securely on checkout.stripe.com.")
+          : (err?.message || (isIosStore ? "Could not load Easy Checkout right now." : "Could not load Stripe payment form right now.")),
         redirectUrl: fallbackUrl,
       });
     }
@@ -2788,7 +2791,7 @@ export async function mountStorefrontV3() {
     } catch (err) {
       renderStripeFallbackCard({
         title: "Custom Date Unlock",
-        message: err?.message || "Could not connect to Stripe right now. Please try again in a moment.",
+        message: err?.message || (detectIosAppStorefront() ? "Could not connect to Easy Checkout right now. Please try again in a moment." : "Could not connect to Stripe right now. Please try again in a moment."),
       });
     }
   }
@@ -2808,7 +2811,9 @@ export async function mountStorefrontV3() {
     }, { funnelStep: "started_checkout", urgent: true });
     openStripeModalShell(
       `${pricing.label} · ${formatUsd(pricing.itemCents)}`,
-      "Rendering print-ready celestial master & connecting to Stripe…"
+      detectIosAppStorefront()
+        ? "Rendering print-ready celestial master & opening Easy Checkout…"
+        : "Rendering print-ready celestial master & connecting to Stripe…"
     );
 
     try {
@@ -3053,7 +3058,7 @@ export async function mountStorefrontV3() {
             // Ignore storage errors
           }
           state.customDateToken = "";
-          state.customDateUnlocked = hasLocalFolioEntitlement();
+          state.customDateUnlocked = detectIosAppStorefront() || hasLocalFolioEntitlement();
           syncCustomLockBadge();
     const savedList = loadAppSavedSkies();
     if (savedCountEl) {

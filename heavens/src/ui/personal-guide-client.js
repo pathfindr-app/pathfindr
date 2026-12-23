@@ -18,7 +18,7 @@
  *     can prompt sign-in or upgrade cleanly.
  */
 
-import { PROD_HEAVENS_ORIGIN, resolveHeavensApiUrl } from "./entitlements.js";
+import { PROD_HEAVENS_ORIGIN, isNativeIOS, resolveHeavensApiUrl } from "./entitlements.js";
 import { applyAlignedBeatsToStep } from "./personal-guide-compiler.js";
 
 const CACHE_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // Refresh 5 minutes before signed URL expires
@@ -79,6 +79,12 @@ export function createPersonalGuideClient({
       }
     }
     if (token) headers.Authorization = `Bearer ${token}`;
+    if (!token && isNativeIOS() && typeof window !== "undefined" && window.PathfindrPayments?.getRevenueCatAppUserId) {
+      try {
+        const rcUserId = await window.PathfindrPayments.getRevenueCatAppUserId();
+        if (rcUserId) headers["X-RevenueCat-App-User-Id"] = String(rcUserId);
+      } catch {}
+    }
     if (previewKey) headers["X-Heavens-Preview-Key"] = String(previewKey);
     return headers;
   }
@@ -173,7 +179,8 @@ export function createPersonalGuideClient({
             typeof window !== "undefined" &&
             window.PathfindrAuth?.initialized &&
             !headers.Authorization &&
-            !headers["X-Heavens-Preview-Key"]
+            !headers["X-Heavens-Preview-Key"] &&
+            !headers["X-RevenueCat-App-User-Id"]
           ) {
             return buildPrebakedSampleResult() || fallback("auth_required", 401, "UNAUTHORIZED");
           }

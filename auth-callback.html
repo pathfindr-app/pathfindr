@@ -112,7 +112,11 @@
                     window.location.href = appErrUrl;
                     setTimeout(() => {
                         errorEl.appendChild(document.createElement('br'));
-                        errorEl.appendChild(renderWebFallbackLink('Continue on web'));
+                        const retryErrLink = document.createElement('a');
+                        retryErrLink.href = appErrUrl;
+                        retryErrLink.className = 'fallback-link';
+                        retryErrLink.textContent = 'Return to Pathfindr';
+                        errorEl.appendChild(retryErrLink);
                     }, 1800);
                 } else {
                     setTimeout(() => {
@@ -135,17 +139,15 @@
                 window.location.href = appUrl;
 
                 setTimeout(() => {
-                    messageEl.textContent = isHeavens ? 'Return to Map of the Heavens' : 'Return to Pathfindr app';
+                    messageEl.textContent = 'Return to Pathfindr';
                     loaderEl.style.display = 'none';
-                    errorEl.textContent = "If the app didn't open automatically, return to it manually.";
+                    errorEl.textContent = "If the app didn't open automatically, tap below to return to Pathfindr.";
                     errorEl.appendChild(document.createElement('br'));
                     const appRetryLink = document.createElement('a');
                     appRetryLink.href = appUrl;
                     appRetryLink.className = 'fallback-link';
-                    appRetryLink.textContent = 'Open App';
+                    appRetryLink.textContent = 'Open Pathfindr';
                     errorEl.appendChild(appRetryLink);
-                    errorEl.appendChild(document.createTextNode(' \u00b7 '));
-                    errorEl.appendChild(renderWebFallbackLink('Continue on web'));
                 }, 2000);
             } else {
                 setTimeout(() => {

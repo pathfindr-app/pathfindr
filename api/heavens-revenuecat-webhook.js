@@ -130,11 +130,25 @@ async function userHasSeparateLifetimeFolio(hDb, userId, excludeProductId = null
     .select('product_id, status, metadata')
     .eq('user_id', userId)
     .eq('status', 'completed');
-  if (error || !Array.isArray(data)) return false;
-  return data.some((tx) => {
-    if (excludeProductId && tx.product_id === excludeProductId) return false;
-    return LIFETIME_FOLIO_PRODUCTS.has(tx.product_id) || tx.metadata?.unlocks_full_folio === 'true';
-  });
+  if (!error && Array.isArray(data)) {
+    const fromTx = data.some((tx) => {
+      if (excludeProductId && tx.product_id === excludeProductId) return false;
+      return LIFETIME_FOLIO_PRODUCTS.has(tx.product_id) || tx.metadata?.unlocks_full_folio === 'true';
+    });
+    if (fromTx) return true;
+  }
+  // Preserve non-transaction lifetime unlocks (e.g. invite code redemptions) when revoking a separate Daily Oracle subscription
+  if (!excludeProductId) {
+    try {
+      const { data: redemptions } = await hDb
+        .from('coupon_redemptions')
+        .select('id')
+        .eq('user_id', userId)
+        .limit(1);
+      if (Array.isArray(redemptions) && redemptions.length > 0) return true;
+    } catch {}
+  }
+  return false;
 }
 
 function classifyRevenueCatEvent(event) {
@@ -323,6 +337,64 @@ function createHeavensRevenueCatWebhookHandler(deps = {}) {
           userId,
           revokedAt: revokedIso,
           keptFullFolio,
+        });
+      }
+
+      if (eventType === 'TRANSFER') {
+        const transferredTo = Array.isArray(event.transferred_to) ? event.transferred_to : [];
+        const transferredFrom = Array.isArray(event.transferred_from) ? event.transferred_from : [];
+        const targetUuid = transferredTo.map((v) => String(v || '').trim()).find((v) => UUID_RE.test(v)) || userId;
+        if (!targetUuid) {
+          return reply(200, { received: true, handled: 'TRANSFER', skipped: 'no_target_user_uuid' });
+        }
+        let grantFolio = isFullFolioLifetime || entIds.includes('heavens_full_folio');
+        let grantOracleExpiresAt = null;
+        // Check prior anonymous RevenueCat transactions or live RevenueCat subscriber API so Guest -> Signed-In transfers always unlock server-side!
+        const rcSecret = String(env.REVENUECAT_SECRET_API_KEY || '').trim();
+        if (!grantFolio && rcSecret && typeof fetch === 'function') {
+          try {
+            const subResp = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(targetUuid)}`, {
+              method: 'GET',
+              headers: { Authorization: `Bearer ${rcSecret}`, Accept: 'application/json' },
+            });
+            if (subResp.ok) {
+              const subJson = await subResp.json().catch(() => null);
+              const ents = subJson?.subscriber?.entitlements || {};
+              const isEntLive = (ent) => Boolean(ent && (!ent.expires_date || Date.parse(ent.expires_date) > Date.now()));
+              if (isEntLive(ents.heavens_full_folio) || isEntLive(ents.premium)) grantFolio = true;
+              if (isEntLive(ents.heavens_daily_oracle)) {
+                grantFolio = true;
+                grantOracleExpiresAt = ents.heavens_daily_oracle.expires_date || null;
+              }
+            }
+          } catch {}
+        }
+        if (!grantFolio && transferredFrom.length > 0) {
+          try {
+            const { data: anonTxs } = await hDb
+              .from('transactions')
+              .select('id, product_id, status')
+              .eq('status', 'completed')
+              .in('product_id', Array.from(LIFETIME_FOLIO_PRODUCTS))
+              .is('user_id', null)
+              .limit(20);
+            if (Array.isArray(anonTxs) && anonTxs.length > 0) grantFolio = true;
+          } catch {}
+        }
+        const transferUpdate = {
+          revenuecat_app_user_id: targetUuid,
+          ...(grantFolio ? { heavens_full_folio: true, has_purchased: true } : {}),
+          ...(grantOracleExpiresAt ? { heavens_daily_oracle_expires_at: grantOracleExpiresAt } : {}),
+        };
+        const userRes = await hDb.from('users').update(transferUpdate).eq('id', targetUuid);
+        if (userRes?.error) {
+          throw new Error(`Failed to apply RevenueCat TRANSFER to user: ${userRes.error.message}`);
+        }
+        return reply(200, {
+          received: true,
+          handled: 'TRANSFER',
+          userId: targetUuid,
+          grantedFullFolio: grantFolio,
         });
       }
 

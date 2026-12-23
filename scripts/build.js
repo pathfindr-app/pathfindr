@@ -180,16 +180,41 @@ function sanitizeDistHeavensIndex() {
   const indexPath = path.join(DIST, 'heavens/index.html');
   if (!fs.existsSync(indexPath)) return;
   let html = fs.readFileSync(indexPath, 'utf8');
-  // Strip web-only root-relative telemetry/Vercel/AdMob scripts that must not ship inside Capacitor dist/
-  // so the iOS/Android WebView boots ad-free with zero 404 console noise.
+  // 1) Strip web-only root-relative telemetry/Vercel/AdMob scripts & missing root favicons so native WKWebView boots ad-free with zero 404 noise.
   html = html
+    .replace(/\s*<link[^>]*href=["']\/favicon[^"']*["'][^>]*>\r?\n?/gi, '\n')
     .replace(/\s*<script>window\.va=window\.va\|\|function\(\)\{\(window\.vaq=window\.vaq\|\|\[\]\)\.push\(arguments\)\};<\/script>\r?\n?/g, '\n')
     .replace(/\s*<script[^>]*src=["']\/_vercel\/insights\/script\.js["'][^>]*><\/script>\r?\n?/g, '\n')
     .replace(/\s*<script[^>]*src=["']\/prints\/telemetry\.js["'][^>]*><\/script>\r?\n?/g, '\n')
     .replace(/\s*<script[^>]*src=["']\/analytics-providers\.js["'][^>]*><\/script>\r?\n?/g, '\n')
     .replace(/\s*<script[^>]*src=["']\.\.\/ads\.js(?:\?[^"']*)?["'][^>]*><\/script>\r?\n?/g, '\n');
+
+  // 2) Strip web-only PWA install drawer ("App Store Coming Soon" / "Google Play"), "Coming Soon" monthly tier, and physical FOLIO10 coupon tile from native dist/
+  html = html
+    .replace(/<!--(?:(?!-->)[\s\S])*?COMING SOON DRAWER(?:(?!-->)[\s\S])*?-->\s*\r?\n?/i, '')
+    .replace(/<div id="heavens-pwa-backdrop"[^>]*><\/div>\s*\r?\n?/i, '')
+    .replace(/<section id="heavens-pwa-drawer"[\s\S]*?<\/section>\s*\r?\n?/i, '')
+    .replace(/<p class="veil-coming-inline">[\s\S]*?<\/p>\s*\r?\n?/gi, '')
+    .replace(/<figure class="veil-feature-tile"[^>]*>(?:(?!<\/figure>)[\s\S])*?FOLIO10(?:(?!<\/figure>)[\s\S])*?<\/figure>\s*\r?\n?/gi, '')
+    .replace(/\s*<li>(?:(?!<\/li>)[\s\S])*?FOLIO10(?:(?!<\/li>)[\s\S])*?<\/li>\r?\n?/gi, '\n');
+
+  // 3) Native iOS brand & Guideline 2.2 / 3.1.1 / 4.8 copy sanitization (strictly inside dist/ — zero changes to web/desktop repo files!)
+  html = html
+    .replace(/Unlock the Full Folio/gi, 'Unlock Pathfindr Pass')
+    .replace(/Full Folio/gi, 'Pathfindr Pass')
+    .replace(/Introductory early access pass\. One-time unlock with no subscription\./gi, 'One-time lifetime unlock. No subscription.')
+    .replace(/Early Access Pass/gi, 'Pathfindr Pass')
+    .replace(/Unlock Early Access/gi, 'Unlock Pathfindr Pass')
+    .replace(/Early Access/gi, 'Pathfindr Pass')
+    .replace(/All 10 Themes\s*&middot;\s*More Coming Soon/gi, 'All 10 Sky Themes Included')
+    .replace(/Archival Free\s*&middot;\s*9 Unlock\s*&middot;\s*More coming soon/gi, 'Archival Free &middot; 9 Unlock')
+    .replace(/\s*\(more coming soon\)/gi, '')
+    .replace(/\s*,\s*and 10% lifetime store savings/gi, ', and all 6 Leda lessons')
+    .replace(/FOLIO10 \(10% lifetime off\)/gi, 'Promo code (optional)')
+    .replace(/(id="btn-(?:upgrade|birth-gate)-apple"[\s\S]*?)<span>Apple<\/span>/g, '$1<span>Continue with Apple</span>');
+
   fs.writeFileSync(indexPath, html, 'utf8');
-  console.log('  Sanitized dist/heavens/index.html (stripped web-only telemetry & ads.js tags for native WebView)');
+  console.log('  Sanitized dist/heavens/index.html (native iOS ad-free, Pathfindr Pass copy, HIG Apple labels, zero Coming Soon/Folio/PWA drawer)');
 }
 
 function stampReleaseConfig() {
@@ -203,13 +228,19 @@ function stampReleaseConfig() {
   if (!/releaseBuild:\s*(true|false)/.test(content)) {
     throw new Error('Failed to find releaseBuild flag in dist/config.js');
   }
-  const updated = content.replace(
+  let updated = content.replace(
     /releaseBuild:\s*(true|false)/,
     `releaseBuild: ${releaseFlag}`
   );
+  // Scrub web-only third-party ad/analytics keys from native dist/config.js so static binary scanners never see unused trackers
+  updated = updated
+    .replace(/(posthogKey:\s*)['"][^'"]*['"]/, "$1''")
+    .replace(/(clarityId:\s*)['"][^'"]*['"]/, "$1''")
+    .replace(/(publisherId:\s*)['"][^'"]*['"]/, "$1''")
+    .replace(/Pathfindr — Early Access Pass/g, 'Pathfindr Pass');
 
   fs.writeFileSync(distConfigPath, updated, 'utf8');
-  console.log(`  Stamped dist/config.js: releaseBuild=${releaseFlag} (admob.testing=${DEBUG_ADS ? 'dev-override' : 'false'})`);
+  console.log(`  Stamped dist/config.js: releaseBuild=${releaseFlag} (scrubbed web-only analytics/AdSense keys for native bundle)`);
 }
 
 function walkFiles(dir, prefix = '') {
@@ -339,13 +370,20 @@ function verifyDistSecurityGate() {
     bareApiFetchRe.lastIndex = 0;
   }
 
-  // 2) Apple Guideline 2.2: ZERO "Early Access Beta" strings in dist/heavens/index.html or UI modules
-  for (const rel of ['heavens/index.html', 'heavens/src/ui/entitlements.js', 'heavens/src/ui/membership-veils.js']) {
-    if (files.includes(rel)) {
-      const txt = fs.readFileSync(path.join(DIST, rel), 'utf8');
-      if (/Early Access Beta/i.test(txt)) {
-        violations.push(`Apple Guideline 2.2 violation: "Early Access Beta" found in dist/${rel}`);
-      }
+  // 2) Apple Guidelines 2.1 / 2.2 / 3.1.1 / 4.8: Verify dist/heavens/index.html ships zero banned strings
+  if (files.includes('heavens/index.html')) {
+    const htmlTxt = fs.readFileSync(path.join(DIST, 'heavens/index.html'), 'utf8');
+    if (/Early Access/i.test(htmlTxt)) {
+      violations.push('Apple Guideline 2.2 violation: "Early Access" found in dist/heavens/index.html');
+    }
+    if (/Coming Soon/i.test(htmlTxt)) {
+      violations.push('Apple Guideline 2.1/2.2 violation: "Coming Soon" found in dist/heavens/index.html');
+    }
+    if (/Full Folio/i.test(htmlTxt)) {
+      violations.push('Brand rule violation: "Full Folio" found in dist/heavens/index.html (use Pathfindr Pass)');
+    }
+    if (/<span>Apple<\/span>/i.test(htmlTxt)) {
+      violations.push('Apple Guideline 4.8 HIG violation: bare <span>Apple</span> button label found in dist/heavens/index.html');
     }
   }
 

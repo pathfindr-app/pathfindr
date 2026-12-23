@@ -173,7 +173,53 @@ function createSupabaseDeliveryStore({
     throw new Error('Supabase client (`db`) is required for createSupabaseDeliveryStore.');
   }
 
-  async function authorizeRequest({ authHeader, previewHeader } = {}) {
+  const rcVerifyCache = new Map();
+  const rcGuestDailyUsage = new Map();
+
+  async function verifyRevenueCatGuestEntitlement(rawAppUserId) {
+    const rcId = String(rawAppUserId || '').trim();
+    if (!rcId || rcId.length > 160 || !/^[a-zA-Z0-9._:@$-]+$/.test(rcId)) return null;
+    const rcSecret = String(process.env.REVENUECAT_SECRET_API_KEY || '').trim();
+    if (!rcSecret || typeof fetch !== 'function') return null;
+
+    const now = Date.now();
+    const cached = rcVerifyCache.get(rcId);
+    if (cached && cached.expiresAt > now) {
+      return cached.entitlement;
+    }
+    try {
+      const resp = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(rcId)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${rcSecret}`,
+          Accept: 'application/json',
+        },
+      });
+      if (!resp.ok) return null;
+      const payload = await resp.json().catch(() => null);
+      const ents = payload?.subscriber?.entitlements || {};
+      const isEntActive = (ent) => {
+        if (!ent || typeof ent !== 'object') return false;
+        if (!ent.expires_date) return true;
+        const exp = Date.parse(ent.expires_date);
+        return Number.isFinite(exp) && exp > now;
+      };
+      const hasDailyOracle = isEntActive(ents.heavens_daily_oracle);
+      const hasFullFolio = hasDailyOracle || isEntActive(ents.heavens_full_folio) || isEntActive(ents.premium);
+      const entitlement = {
+        tier: hasDailyOracle ? 'daily_oracle' : (hasFullFolio ? 'full_folio' : 'free'),
+        hasFullFolio,
+        hasDailyOracle,
+      };
+      if (rcVerifyCache.size >= 250) rcVerifyCache.clear();
+      rcVerifyCache.set(rcId, { entitlement, expiresAt: now + 5 * 60 * 1000 });
+      return entitlement;
+    } catch {
+      return null;
+    }
+  }
+
+  async function authorizeRequest({ authHeader, previewHeader, revenueCatAppUserId } = {}) {
     if (previewHeader && previewKey && timingSafeMatch(previewHeader, previewKey)) {
       return {
         authorized: true,
@@ -184,8 +230,25 @@ function createSupabaseDeliveryStore({
     }
 
     const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+    if (!token && revenueCatAppUserId) {
+      const rcEntitlement = await verifyRevenueCatGuestEntitlement(revenueCatAppUserId);
+      if (rcEntitlement?.hasFullFolio) {
+        return {
+          authorized: true,
+          isPreviewKey: false,
+          isRevenueCatGuest: true,
+          revenueCatAppUserId: String(revenueCatAppUserId).trim(),
+          user: null,
+          entitlement: rcEntitlement,
+        };
+      }
+      const err = new Error('Pathfindr Pass is required for voiced Leda lessons.');
+      err.status = 403;
+      err.code = 'ENTITLEMENT_REQUIRED';
+      throw err;
+    }
     if (!token) {
-      const err = new Error('Sign in to your Map of the Heavens account to generate personalized Leda narration.');
+      const err = new Error('Sign in to your account to generate personalized Leda narration.');
       err.status = 401;
       throw err;
     }
@@ -247,6 +310,20 @@ function createSupabaseDeliveryStore({
   } = {}) {
     if (authCtx?.isPreviewKey) {
       return { allowed: true, bypassed: true, reason: 'preview_key' };
+    }
+    if (authCtx?.isRevenueCatGuest && authCtx?.revenueCatAppUserId) {
+      const dayKey = `${authCtx.revenueCatAppUserId}:${new Date().toISOString().slice(0, 10)}`;
+      const used = Number(rcGuestDailyUsage.get(dayKey) || 0);
+      const guestDailyCap = 24;
+      if (used + units > guestDailyCap) {
+        const err = new Error('Daily Leda audio limit reached for today. Please try again tomorrow.');
+        err.status = 429;
+        err.code = 'AI_DAILY_LIMIT_EXCEEDED';
+        throw err;
+      }
+      if (rcGuestDailyUsage.size >= 500) rcGuestDailyUsage.clear();
+      rcGuestDailyUsage.set(dayKey, used + units);
+      return { allowed: true, bypassed: false, reason: 'revenuecat_guest', remaining: guestDailyCap - (used + units) };
     }
     const userId = authCtx?.user?.id || null;
     if (!userId) {
@@ -665,6 +742,20 @@ function createMemoryDeliveryStore({
   } = {}) {
     if (authCtx?.isPreviewKey) {
       return { allowed: true, bypassed: true, reason: 'preview_key' };
+    }
+    if (authCtx?.isRevenueCatGuest && authCtx?.revenueCatAppUserId) {
+      const dayKey = `${authCtx.revenueCatAppUserId}:${new Date().toISOString().slice(0, 10)}`;
+      const used = Number(rcGuestDailyUsage.get(dayKey) || 0);
+      const guestDailyCap = 24;
+      if (used + units > guestDailyCap) {
+        const err = new Error('Daily Leda audio limit reached for today. Please try again tomorrow.');
+        err.status = 429;
+        err.code = 'AI_DAILY_LIMIT_EXCEEDED';
+        throw err;
+      }
+      if (rcGuestDailyUsage.size >= 500) rcGuestDailyUsage.clear();
+      rcGuestDailyUsage.set(dayKey, used + units);
+      return { allowed: true, bypassed: false, reason: 'revenuecat_guest', remaining: guestDailyCap - (used + units) };
     }
     const userId = authCtx?.user?.id || null;
     if (!userId) {

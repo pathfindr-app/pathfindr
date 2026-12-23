@@ -329,11 +329,20 @@
   function shouldSkipBanner() {
     try {
       if (typeof root.location === 'undefined') return true;
+      // Pathfindr iOS ships 100% ad-free & analytics-free; never auto-pop a web cookie/analytics consent banner on iOS launch
+      const isIosNative = Boolean(
+        root.Capacitor?.getPlatform?.() === 'ios' ||
+        root.location?.protocol === 'capacitor:' ||
+        (root.Capacitor?.isNativePlatform?.() && root.PathfindrConfig?.platform === 'ios')
+      );
+      if (isIosNative && root.PathfindrConfig?.admob?.enabledOnIOS === false) {
+        return true;
+      }
       const params = new URLSearchParams(root.location.search || '');
       if (params.get('clean') === '1' || params.get('benchmark') === '1' || params.get('qa_no_consent') === '1') {
         return true;
       }
-      if (/^\/(website\/)?(privacy|terms|data-retention)(\.html)?$/i.test(root.location.pathname || '')) {
+      if (/^\/(website\/)?(privacy|terms|data-retention|support)(\.html)?$/i.test(root.location.pathname || '')) {
         return true;
       }
       return false;
@@ -1005,7 +1014,14 @@
         a.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          const url = /^https?:/i.test(href) ? href : `https://www.pathfindr.world${href.startsWith('/') ? href : `/${href.replace(/^\.\.\//, '')}`}`;
+          let url = /^https?:/i.test(href) ? href : `https://www.pathfindr.world${href.startsWith('/') ? href : `/${href.replace(/^\.\.\//, '')}`}`;
+          url = url
+            .replace(/\/website\/privacy\.html/i, '/privacy')
+            .replace(/\/website\/terms\.html/i, '/terms')
+            .replace(/\/website\/data-retention\.html/i, '/data-retention');
+          if (isIosAdFree && !/[?&]platform=ios\b/i.test(url)) {
+            url += (url.includes('?') ? '&' : '?') + 'platform=ios';
+          }
           root.Capacitor.Plugins.Browser.open({ url, presentationStyle: 'popover' }).catch(() => {
             root.open?.(url, '_blank', 'noopener,noreferrer');
           });
@@ -1029,12 +1045,19 @@
 
   function eraseLocalDeviceData() {
     const removed = [];
+    const isIosNative = Boolean(
+      root.Capacitor?.getPlatform?.() === 'ios' ||
+      root.location?.protocol === 'capacitor:' ||
+      (root.Capacitor?.isNativePlatform?.() && root.PathfindrConfig?.platform === 'ios')
+    );
     try {
       if (typeof localStorage !== 'undefined') {
         const keys = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith('pathfindr') || k.startsWith('heavens') || k.startsWith('pf_') || k.startsWith('sb-'))) {
+          // On iOS, preserve active Supabase session keys (`sb-*`) so Erase Local Data never silently corrupts signed-in state
+          const matchAuth = !isIosNative && k && k.startsWith('sb-');
+          if (k && (k.startsWith('pathfindr') || k.startsWith('heavens') || k.startsWith('pf_') || matchAuth)) {
             keys.push(k);
           }
         }

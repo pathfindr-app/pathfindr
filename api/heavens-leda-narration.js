@@ -107,7 +107,7 @@ function applyCors(req, res) {
   applyApiCors(req, res, {
     env: process.env,
     methods: 'POST, OPTIONS',
-    headers: 'Content-Type, Authorization, X-Heavens-Preview-Key',
+    headers: 'Content-Type, Authorization, X-Heavens-Preview-Key, X-RevenueCat-App-User-Id',
     cacheControl: 'no-store',
     contentType: 'application/json',
   });
@@ -314,6 +314,7 @@ function createNarrationHandler(deps = {}) {
       const authCtx = await store.authorizeRequest({
         authHeader: req.headers?.authorization,
         previewHeader: req.headers?.['x-heavens-preview-key'],
+        revenueCatAppUserId: req.headers?.['x-revenuecat-app-user-id'],
       });
       const resolvedMode = parsedKey.mode;
       store.assertCanGenerate(authCtx, resolvedMode);

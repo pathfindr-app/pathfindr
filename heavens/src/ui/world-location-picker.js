@@ -556,6 +556,48 @@ async function fetchOnlineGeocode(query, normQ, { dateStr, timeStr = "12:00:00",
 }
 
 /**
+ * Offline nearest-city resolver using the bundled `WORLD_CITIES` gazetteer.
+ * Used on native iOS for live GPS so precise coordinates stay 100% on-device.
+ */
+export function findOfflineNearestCityProfile(latDeg, lonDeg, { dateStr = "2026-12-13", timeStr = "12:00:00", maxKm = 250 } = {}) {
+  const lat = toFiniteNumberOrNull(latDeg);
+  const lon = toFiniteNumberOrNull(lonDeg);
+  if (lat === null || lon === null || !Array.isArray(WORLD_CITIES) || WORLD_CITIES.length === 0) return null;
+  const toRad = Math.PI / 180;
+  const lat1 = lat * toRad;
+  let best = null;
+  let bestKm = Infinity;
+  for (const c of WORLD_CITIES) {
+    const cLat = Number(c.latDeg ?? c.lat);
+    const cLon = Number(c.lonDeg ?? c.lon);
+    if (!Number.isFinite(cLat) || !Number.isFinite(cLon)) continue;
+    const dLat = (cLat - lat) * toRad;
+    const dLon = (cLon - lon) * toRad;
+    const a =
+      Math.sin(dLat * 0.5) ** 2 +
+      Math.cos(lat1) * Math.cos(cLat * toRad) * Math.sin(dLon * 0.5) ** 2;
+    const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+    if (km < bestKm) {
+      bestKm = km;
+      best = c;
+    }
+  }
+  if (!best || bestKm > maxKm) return null;
+  return buildLocationProfile(
+    {
+      name: best.name,
+      admin1: best.admin1 || best.region || "",
+      country: best.country || "",
+      latDeg: lat,
+      lonDeg: lon,
+      ianaTz: best.ianaTz || best.tz || inferNearestIanaTz(lat, lon),
+    },
+    dateStr,
+    timeStr
+  );
+}
+
+/**
  * Reverse geocode a clicked map point via `/api/heavens-geocode?lat=...&lon=...`.
  * Returns a normalized location profile or `null` if unavailable.
  */
@@ -563,6 +605,11 @@ export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-1
   const lat = toFiniteNumberOrNull(latDeg);
   const lon = toFiniteNumberOrNull(lonDeg);
   if (lat === null || lon === null) return null;
+  const isIosNative = Boolean(
+    typeof window !== "undefined" &&
+    (window.Capacitor?.getPlatform?.() === "ios" || window.location?.protocol === "capacitor:")
+  );
+  const queryDecimals = isIosNative ? 2 : 5;
   const key = `${lat.toFixed(3)},${lon.toFixed(3)}`;
   if (reverseGeocodeCache.has(key)) {
     const cached = reverseGeocodeCache.get(key);
@@ -572,7 +619,7 @@ export async function reverseGeocodeLocation(latDeg, lonDeg, { dateStr = "2026-1
 
   try {
     const reverseUrl = resolveHeavensApiUrl(
-      `/api/heavens-geocode?lat=${encodeURIComponent(lat.toFixed(5))}&lon=${encodeURIComponent(lon.toFixed(5))}`
+      `/api/heavens-geocode?lat=${encodeURIComponent(lat.toFixed(queryDecimals))}&lon=${encodeURIComponent(lon.toFixed(queryDecimals))}`
     );
     const resp = await fetch(reverseUrl, {
       method: "GET",

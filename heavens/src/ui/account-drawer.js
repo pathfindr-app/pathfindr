@@ -48,8 +48,11 @@ function escapeHtml(str) {
  * for the active user level (`guest`, `free`, `full_folio`, or `daily_oracle`).
  */
 export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } = {}) {
+  const nativeIOS = isNativeIOS();
   const fullFolioMeta = HEAVENS_PRICING.tiers.full_folio;
-  const fullFolioDisplayPrice = getDigitalDisplayPrice("heavens_full_folio").priceLabel;
+  const displayPrice = getDigitalDisplayPrice("heavens_full_folio");
+  const fullFolioDisplayPrice = displayPrice.priceLabel;
+  const iosPassLabel = displayPrice.shortPrice ? `Pathfindr Pass (${fullFolioDisplayPrice})` : "Pathfindr Pass";
   const oracleMeta = HEAVENS_PRICING.tiers.daily_oracle;
   const effectiveLevel =
     tier === "daily_oracle"
@@ -65,12 +68,18 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
       level: "daily_oracle",
       tierSummaryText: `${oracleMeta.name} · Active`,
       kicker: `Active with ${oracleMeta.name}`,
-      activePerks: [
-        "Everything in Early Access, including all 10 themes & all sky veils",
-        "Up to 10 saved birth charts on this device & full time travel (6h–1y)",
-        "30–60s animated & narrated natal & daily sky briefings",
-        `Synastry & ${oracleMeta.physicalDiscountPct}% store savings (code ${oracleMeta.discountCode})`,
-      ],
+      activePerks: nativeIOS
+        ? [
+            "Everything in Pathfindr Pass, including all 10 sky themes & all sky veils",
+            "Up to 10 saved birth charts on this device & full time travel (6h–1y)",
+            "30–60s animated & narrated natal & daily sky briefings",
+          ]
+        : [
+            "Everything in Early Access, including all 10 themes & all sky veils",
+            "Up to 10 saved birth charts on this device & full time travel (6h–1y)",
+            "30–60s animated & narrated natal & daily sky briefings",
+            `Synastry & ${oracleMeta.physicalDiscountPct}% store savings (code ${oracleMeta.discountCode})`,
+          ],
       nextTiers: [],
       comingSoonNote: null,
       softenUpgradeAction: true,
@@ -78,6 +87,22 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
   }
 
   if (effectiveLevel === "full_folio") {
+    if (nativeIOS) {
+      return {
+        level: "full_folio",
+        tierSummaryText: "Pathfindr Pass · Active",
+        kicker: "Active with Pathfindr Pass",
+        activePerks: [
+          "All 10 sky themes unlocked forever",
+          "All sky veils — Figures, Veiled, Stars, Planets & Focus",
+          "Up to 10 saved birth charts on this device & Natal / Transit Wheel",
+          "Full time travel (6h, 24h, 7d, 30d & 1 year) & all 6 Leda lessons",
+        ],
+        nextTiers: [],
+        comingSoonNote: null,
+        softenUpgradeAction: true,
+      };
+    }
     return {
       level: "full_folio",
       tierSummaryText: `${fullFolioMeta.name} · Full Folio Active`,
@@ -107,10 +132,15 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
         "Archival theme (live previews of all 10), Figures & Veiled skies, Brass Compass, Sky Sight & Calendar Journal",
       ],
       nextTiers: [
-        {
-          label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
-          detail: `All 10 themes (more added regularly), all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% lifetime store savings (${fullFolioMeta.discountCode}).`,
-        },
+        nativeIOS
+          ? {
+              label: iosPassLabel,
+              detail: "All 10 sky themes, all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), and all 6 Leda lessons.",
+            }
+          : {
+              label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
+              detail: `All 10 themes (more added regularly), all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% lifetime store savings (${fullFolioMeta.discountCode}).`,
+            },
       ],
       comingSoonNote: null,
       softenUpgradeAction: false,
@@ -131,10 +161,15 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
         label: "Free Account ($0)",
         detail: "Cross-device account sync, saved sky moments & personalized voiced tours.",
       },
-      {
-        label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
-        detail: `All 10 themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% store savings (${fullFolioMeta.discountCode}).`,
-      },
+      nativeIOS
+        ? {
+            label: iosPassLabel,
+            detail: "All 10 sky themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), and all 6 Leda lessons.",
+          }
+        : {
+            label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
+            detail: `All 10 themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% store savings (${fullFolioMeta.discountCode}).`,
+          },
     ],
     comingSoonNote: null,
     softenUpgradeAction: false,
@@ -586,7 +621,11 @@ export function createHeavensAccountDrawer({
             if (otpInput) otpInput.value = "";
             otpSent = false;
             setStatus("Signed in cleanly.");
-            await entitlements?.restorePurchases?.();
+            if (isNativeIOS()) {
+              await entitlements?.refreshNativeEntitlements?.();
+            } else {
+              await entitlements?.restorePurchases?.();
+            }
           } else {
             setStatus(res?.error || "Verification code did not match.");
           }
@@ -632,7 +671,11 @@ export function createHeavensAccountDrawer({
       if (res?.success) {
         if (passwordInput) passwordInput.value = "";
         setStatus(emailAuthMode === "signup" ? "Account created! Check your inbox if confirmation is required." : "Signed in cleanly.");
-        await entitlements?.restorePurchases?.();
+        if (isNativeIOS()) {
+          await entitlements?.refreshNativeEntitlements?.();
+        } else {
+          await entitlements?.restorePurchases?.();
+        }
       } else {
         setStatus(res?.error || (emailAuthMode === "signup" ? "Could not create account." : "Sign-in failed. Verify your email and password."));
       }
@@ -728,12 +771,12 @@ export function createHeavensAccountDrawer({
     setOpen(false);
     if (typeof window !== "undefined" && typeof window.PathfindrConsent?.showPreferences === "function") {
       window.PathfindrConsent.showPreferences({ mode: "settings" });
-    } else if (typeof window !== "undefined" && typeof window.PathfindrAds?.showPrivacyOptionsForm === "function") {
+    } else if (!isNativeIOS() && typeof window !== "undefined" && typeof window.PathfindrAds?.showPrivacyOptionsForm === "function") {
       window.PathfindrAds.showPrivacyOptionsForm();
-    } else if (typeof window !== "undefined" && typeof window.PrintAds?.preferences === "function") {
+    } else if (!isNativeIOS() && typeof window !== "undefined" && typeof window.PrintAds?.preferences === "function") {
       window.PrintAds.preferences();
     } else {
-      setStatus("Privacy settings are managed in your browser or device settings.");
+      setStatus(isNativeIOS() ? "Privacy settings are managed in your device settings." : "Privacy settings are managed in your browser or device settings.");
     }
   });
 

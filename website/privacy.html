@@ -456,7 +456,24 @@
         padding: 24px 18px 40px;
       }
     }
+    .is-ios-webview .topnav a[href="/"],
+    .is-ios-webview .topnav a[href="/heavens/"],
+    .is-ios-webview .topnav a[href="/prints/"],
+    .is-ios-webview .footer-links a[href="/"],
+    .is-ios-webview .footer-links a[href="/heavens/"],
+    .is-ios-webview .footer-links a[href="/prints/"] { display: none !important; }
+    .is-ios-webview a.brand { pointer-events: none; }
   </style>
+  <script>
+    (function () {
+      try {
+        var sp = new URLSearchParams(window.location.search);
+        if (sp.get('platform') === 'ios' || sp.get('app') === 'ios') {
+          document.documentElement.classList.add('is-ios-webview');
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to policy content</a>
@@ -466,8 +483,9 @@
       <a class="brand" href="/">Pathfindr <span>Legal &amp; Privacy</span></a>
       <nav class="topnav" aria-label="Site navigation">
         <a href="/">Home</a>
-        <a href="/heavens/">Map of the Heavens</a>
+        <a href="/heavens/">Sky Map</a>
         <a href="/prints/">Prints</a>
+        <a href="/support">Support</a>
         <a href="/privacy" aria-current="page">Privacy</a>
         <a href="/data-retention">Data Retention</a>
         <a href="/terms">Terms</a>
@@ -476,9 +494,9 @@
   </header>
 
   <main id="main" class="folio">
-    <p class="kicker">Pathfindr &middot; Map of the Heavens &middot; Pathfindr Prints</p>
+    <p class="kicker">Pathfindr &middot; Pathfindr Prints</p>
     <h1>Global Privacy Policy</h1>
-    <p class="meta">Effective &amp; Last Updated: December 19, 2026 &middot; Policy Version 2026-12-19</p>
+    <p class="meta">Effective &amp; Last Updated: December 23, 2026 &middot; Policy Version 2026-12-23</p>
 
     <section id="plain-english" aria-labelledby="plain-english-heading">
       <h2 id="plain-english-heading" class="first-section-heading">Your Birth Details &amp; Custom Print Data &mdash; Plain-English Summary</h2>
@@ -490,8 +508,8 @@
           <strong>Calculated 100% locally in your browser.</strong> Star positions, constellations, planetary charts, and live artwork previews run directly on your device from bundled star catalogs and ephemeris math. Nothing is sent to our servers while you experiment with dates, times, and cities (unless you search for a town outside our bundled 435-city catalog, in which case only the city search text is sent to look up coordinates).
         </li>
         <li>
-          <span class="pillar-label">2. Saving Your Skies (Free Account &mdash; Up to 10 Entries)</span>
-          <strong>Completely optional and private to you.</strong> If you create a free account to save up to 10 birth skies or anniversaries for yourself or family members, those saved entries are stored privately in encrypted <strong>Supabase PostgreSQL</strong> protected by Row Level Security (<code>auth.uid() = user_id</code>). Only your signed-in account can read them, and you can delete any entry or your entire account in 1 click at any time.
+          <span class="pillar-label">2. Saving Your Skies (1 Personal Chart Free &middot; Up to 10 With Pathfindr Pass)</span>
+          <strong>Completely optional and private to you.</strong> Core sky exploration and 1 personal birth chart work locally on your device without an account. When you sign in to sync saved birth skies (up to 10 with Pathfindr Pass), those entries are stored privately in encrypted <strong>Supabase PostgreSQL</strong> protected by Row Level Security (<code>auth.uid() = user_id</code>). Only your signed-in account can read them, and you can delete any entry or your entire account in 1 click at any time.
         </li>
         <li>
           <span class="pillar-label">3. Placing a Custom Print, Gold-Foil Tarot Card, or Magic Square Tee Order</span>
@@ -525,17 +543,17 @@
     </nav>
 
     <h2 id="collection">1. Information We Collect (Itemized Notice)</h2>
-    <p>Pathfindr ("we," "our," or "us") operates the <strong>Map of the Heavens</strong> mobile app (iOS &amp; Android) and web app (<code>pathfindr.world/heavens</code>), the <strong>Pathfindr Prints &amp; Apparel Store</strong> (<code>pathfindr.world/prints</code>), and the <strong>Pathfindr</strong> web game (<code>pathfindr.world/game</code>). We collect only the personal data reasonably necessary for the specific features you choose to use:</p>
+    <p>Pathfindr ("we," "our," or "us") operates the <strong>Pathfindr</strong> iOS app (<code>world.pathfindr.app</code>), the Pathfindr web app (<code>pathfindr.world</code>), and the <strong>Pathfindr Prints &amp; Apparel Store</strong> (<code>pathfindr.world/prints</code>). <strong>Pathfindr for iOS ships 100% ad-free with zero Google AdMob SDK, zero IDFA access, zero App Tracking Transparency (ATT) tracking, and zero third-party web analytics pixels.</strong> We collect only the personal data reasonably necessary for the specific features you choose to use:</p>
     <ul>
-      <li><strong>Astrology &amp; Birth-Chart Inputs (Map of the Heavens &amp; Sky Art Generator):</strong> Birth date, optional birth time, birth city/coordinates, and optional chart label. All ephemeris and star-chart calculations run locally on your device from bundled catalogs. Inputs stay on your device unless you choose to save them to an account or submit a custom physical order. Optional Sky Sight mode reads live GPS coordinates, orientation sensors, or rear camera frames ephemerally in device memory only when you explicitly turn it on &mdash; never uploaded or stored on our servers.</li>
-      <li><strong>Optional Account &amp; Saved Sky Entries (Up to 10 Entries on Free Accounts):</strong> If you sign in with Email, Sign in with Apple, Google Sign-In, Facebook, or X, we store your Supabase user ID, email address, optional callsign, and any saved birth skies, anniversaries, or custom map designs you explicitly save. All account tables enforce PostgreSQL Row Level Security (<code>auth.uid() = user_id</code>).</li>
+      <li><strong>Astrology &amp; Birth-Chart Inputs:</strong> Birth date, optional birth time, birth city/coordinates, and optional chart label. All ephemeris and star-chart calculations run locally on your device from bundled catalogs. Inputs stay on your device unless you choose to save them to an account or submit a custom physical order. Optional live GPS and Sky Sight mode read live GPS coordinates, orientation sensors, or rear camera frames strictly on-device (resolving nearest city locally from our bundled offline city catalog on iOS) &mdash; never uploaded, recorded, or shared for advertising.</li>
+      <li><strong>Optional Account &amp; Saved Sky Entries:</strong> If you sign in with Sign in with Apple, Google, Facebook, X, or Email, we store your Supabase user ID, email address, optional display name, and any saved birth skies or anniversaries you choose to sync (1 personal chart free; up to 10 saved charts with Pathfindr Pass). All account tables enforce PostgreSQL Row Level Security (<code>auth.uid() = user_id</code>).</li>
       <li><strong>Optional Voiced Leda Guides (Paid / Entitlement-Gated):</strong> When you explicitly request a personalized voiced Leda walkthrough, your chart narration script is sent to Google's Gemini API (requested with <code>store: false</code>) to synthesize voice audio and word timings. Delivered guides are stored privately in <code>personalized_guides</code> (auto-purged after 30 days) and synthesized audio files are stored under zero-PII hashed keys in our private <code>heavens-leda-audio</code> bucket (auto-purged within 7 days).</li>
-      <li><strong>Digital In-App Purchases &amp; Subscriptions:</strong> On iOS and Android, digital unlocks (<em>Full Folio</em> and <em>Daily Oracle</em>) are processed by Apple App Store or Google Play and synced via <strong>RevenueCat</strong>. We receive purchase receipts, product identifiers, entitlement status, and app user IDs &mdash; never your payment card number.</li>
+      <li><strong>Digital In-App Purchases:</strong> On iOS, digital unlocks (<em>Pathfindr Pass</em>) are processed by Apple In-App Purchase and synced via <strong>RevenueCat</strong>. We receive purchase receipts, product identifiers, entitlement status, and app user IDs &mdash; never your payment card number.</li>
       <li><strong>Physical Prints, Gold-Foil Tarot Cards, 3D Relief Maps &amp; Heavyweight Tees:</strong> Checkout on our website is processed by <strong>Stripe</strong> (including Apple Pay / Google Pay). We collect your recipient name, shipping address, email address (and optional phone number where required by a carrier or tee fulfiller), and custom artwork configuration strictly to inspect, manufacture, ship, and support your order. If you buy directly on <strong>TikTok Shop US</strong>, TikTok processes checkout and transmits your shipping address and personalization note to our Printify MTO fulfillment pipeline strictly to produce and ship your tee.</li>
-      <li><strong>Optional Island-Map Builder AI Assistance:</strong> In the Hawai&#699;i / island map builder, optional place-fact research and spellcheck use <strong>OpenAI</strong> (requested with <code>store: false</code>). It sends only the selected map place name or edited entry text; OpenAI never receives Map of the Heavens birth dates.</li>
-      <li><strong>City Lookup &amp; Initial Sky Approximation:</strong> When you first open Map of the Heavens on the web, a lightweight edge endpoint reads Vercel's coarse IP region headers to point the initial sky near your general region without requesting GPS; IP addresses are never stored. When you search for a city not in our bundled 435-city offline catalog, only the city search string is sent to geocoding providers to return coordinates and timezone.</li>
-      <li><strong>Privacy Consent &amp; Age Confirmation Receipts:</strong> When you configure consent settings, we store your consent choices, policy version, timestamp, and broad region code locally (and in Supabase if signed in) to honor your preferences and maintain statutory compliance proof.</li>
-      <li><strong>Advertising &amp; Campaign Measurement (Strictly Opt-In / Consent-Gated):</strong> Free-tier mobile apps may display ads via <strong>Google AdMob</strong> governed by Google UMP consent, Apple ATT, and minor blocks. Web pages may load optional <strong>Meta Pixel / Conversions API</strong> or <strong>TikTok Pixel</strong> measurement strictly after affirmative opt-in consent, never when Global Privacy Control (GPC) or Do Not Track is active, never for minors, and never inside native iOS/Android app builds.</li>
+      <li><strong>Optional Island-Map Builder AI Assistance:</strong> In the Hawai&#699;i / island map builder, optional place-fact research and spellcheck use <strong>OpenAI</strong> (requested with <code>store: false</code>). It sends only the selected map place name or edited entry text; OpenAI never receives birth dates.</li>
+      <li><strong>City Lookup &amp; Initial Sky Approximation:</strong> When you first open Pathfindr, a lightweight edge endpoint (<code>/api/heavens-geo</code>) reads coarse IP region headers transiently to orient the initial sky near your general region without requesting GPS; IP addresses are never stored and are not linked to your identity. When you search for a city outside our bundled offline city catalog, only the city search text is sent to geocoding providers to return coordinates and timezone.</li>
+      <li><strong>Privacy Consent &amp; Age Confirmation Receipts:</strong> When you configure consent settings on the web, we store your consent choices, policy version, timestamp, and broad region code locally (and in Supabase if signed in) to honor your preferences and maintain statutory compliance proof.</li>
+      <li><strong>Advertising &amp; Campaign Measurement (Web Only &mdash; Strictly Opt-In; Zero Ads/Tracking on iOS):</strong> The <strong>Pathfindr iOS app</strong> contains <strong>zero ads, zero AdMob SDK, zero IDFA collection, and zero cross-app tracking</strong>. On the web, optional <strong>Meta Pixel / Conversions API</strong>, <strong>TikTok Pixel</strong>, <strong>PostHog</strong>, or <strong>Microsoft Clarity</strong> run strictly after affirmative opt-in consent, never when Global Privacy Control (GPC) or Do Not Track is active, never for minors, and never inside the native iOS app build.</li>
       <li><strong>First-Party Diagnostics &amp; Site Telemetry:</strong> Privacy-respecting page telemetry, Core Web Vitals, error logs, and storefront funnel events (scrubbed of emails, tokens, private map text, and birth details) to keep the site fast and catch broken previews or checkout issues.</li>
       <li><strong>Optional Waitlist Emails &amp; Support Messages:</strong> Emails you voluntarily send to <code>help@</code>, <code>hello@</code>, <code>privacy@</code>, or <code>printshop@pathfindr.world</code>, or submit to a product drop waitlist, are used solely to answer your request or send the notification you asked for.</li>
     </ul>
@@ -666,13 +684,12 @@
       </table>
     </div>
 
-    <h2 id="consent-ads">4. Consent, Cookies, Mobile Tracking (ATT &amp; UMP) &amp; Global Privacy Control</h2>
+    <h2 id="consent-ads">4. Consent, Cookies, Zero-Tracking iOS &amp; Global Privacy Control</h2>
     <ul>
-      <li><strong>Affirmative Opt-In &amp; Easy Withdrawal:</strong> You can accept all, select <em>Essential Only</em>, or toggle Analytics and Advertising independently in our Privacy &amp; Consent settings. Withdrawing consent is just as simple as giving it via <em>Account &rarr; Privacy &amp; Consent Settings</em> (or <em>Your Privacy Choices</em> on the web).</li>
-      <li><strong>Google UMP (EEA, UK, Switzerland &amp; US States):</strong> Native mobile apps run Google's certified User Messaging Platform (UMP) before initializing AdMob. You can revisit regional ad consent anytime in settings.</li>
-      <li><strong>Apple App Tracking Transparency (ATT):</strong> On iOS, we ask permission through Apple's ATT prompt before accessing the IDFA for personalized ads. If you decline ATT, decline consent, or are under the minimum age, we strictly request <strong>non-personalized ads (<code>npa: true</code>)</strong>.</li>
-      <li><strong>Global Privacy Control (GPC) &amp; Do Not Track:</strong> Our web and app consent controls automatically detect <code>Sec-GPC</code> / <code>navigator.globalPrivacyControl</code> and <code>Do Not Track</code> signals and keep cross-context behavioral advertising and third-party ad pixels disabled automatically.</li>
-      <li><strong>No "Sale" of Personal Information / CPRA "Sharing" Opt-Out:</strong> We never sell your personal information for money. Enabling optional third-party ad measurement (Google AdMob personalized ads, Meta Pixel / Conversions API, or TikTok Pixel) may constitute "sharing" or "targeted advertising" under US state privacy laws. Those tools are <strong>disabled by default</strong> until you opt in and can be turned off anytime.</li>
+      <li><strong>Zero Ads &amp; Zero Tracking on Pathfindr iOS:</strong> Pathfindr for iOS (<code>world.pathfindr.app</code>) ships 100% ad-free with zero Google AdMob SDK, zero IDFA access, zero Apple App Tracking Transparency (ATT) tracking, and zero third-party web analytics pixels.</li>
+      <li><strong>Affirmative Opt-In &amp; Easy Withdrawal (Web):</strong> On the web, you can accept all, select <em>Essential Only</em>, or toggle Analytics and Advertising independently in our Privacy &amp; Consent settings. Withdrawing consent is just as simple as giving it via <em>Account &rarr; Privacy &amp; Consent Settings</em> (or <em>Your Privacy Choices</em> on the web).</li>
+      <li><strong>Global Privacy Control (GPC) &amp; Do Not Track:</strong> Our web consent controls automatically detect <code>Sec-GPC</code> / <code>navigator.globalPrivacyControl</code> and <code>Do Not Track</code> signals and keep cross-context behavioral advertising and third-party ad pixels disabled automatically.</li>
+      <li><strong>No "Sale" of Personal Information / CPRA "Sharing" Opt-Out:</strong> We never sell your personal information for money. On the web, enabling optional third-party ad measurement (Meta Pixel / Conversions API or TikTok Pixel) may constitute "sharing" or "targeted advertising" under US state privacy laws; those tools are <strong>disabled by default</strong> until you opt in, are never bundled in the iOS app, and can be turned off anytime.</li>
     </ul>
 
     <h2 id="subprocessors">5. Complete Third-Party Subprocessor &amp; Storage Matrix</h2>
@@ -732,10 +749,10 @@
             <td>United States (SCCs, TLS encryption).</td>
           </tr>
           <tr>
-            <td><strong>8. Google LLC</strong><br>Gemini API, Google Sign-In, Google Play &amp; AdMob / AdSense</td>
-            <td><em>Gemini API:</em> Optional voiced Leda guide narration scripts only when you request a guide (requested with <code>store: false</code>). <em>Sign-In / Play:</em> OAuth identity token or Android purchase receipts. <em>AdMob / AdSense:</em> Device/ad identifiers strictly when UMP/ATT/consent-approved (non-personalized fallback or disabled for minors).</td>
-            <td>Gemini API calls request <code>store: false</code> (no persistent prompt/response storage for model training); Play billing and Sign-In records follow Google platform retention; ad data governed by Google EU User Consent Policy and UMP/ATT choices.</td>
-            <td>United States / Global (SCCs, DPF, Google EU User Consent Policy).</td>
+            <td><strong>8. Google LLC</strong><br>Gemini API &amp; Google Sign-In (plus Web-Only AdSense)</td>
+            <td><em>Gemini API:</em> Optional voiced Leda guide narration scripts only when you request a guide (requested with <code>store: false</code>). <em>Google Sign-In:</em> OAuth identity token if you choose Google login. <em>Not used for ads in Pathfindr iOS</em> (iOS ships zero AdMob/ATT).</td>
+            <td>Gemini API calls request <code>store: false</code> (no persistent prompt/response storage for model training); Sign-In records follow Google platform retention.</td>
+            <td>United States / Global (SCCs, DPF).</td>
           </tr>
           <tr>
             <td><strong>9. OpenAI, L.L.C.</strong><br>Island-Map Builder Research &amp; Spellcheck Only</td>
@@ -757,7 +774,7 @@
           </tr>
           <tr>
             <td><strong>12. RevenueCat, Inc. &amp; Apple Inc.</strong><br>Mobile IAPs &amp; Sign in with Apple</td>
-            <td>Mobile app user IDs, Apple App Store / Google Play purchase receipts, entitlement status (<em>Full Folio</em> / <em>Daily Oracle</em>), and Sign in with Apple authentication tokens (including Apple Private Relay emails if chosen).</td>
+            <td>Mobile app user IDs, Apple App Store purchase receipts, entitlement status (<em>Pathfindr Pass</em>), and Sign in with Apple authentication tokens (including Apple Private Relay emails if chosen).</td>
             <td>Subscription and purchase-restoration entitlement history retained to verify active access and support Restore Purchases; deleted or disassociated upon account deletion.</td>
             <td>United States / Global (SCCs, DPF, Apple/RevenueCat agreements).</td>
           </tr>
@@ -774,7 +791,13 @@
             <td>United States / Global (SCCs; strictly opt-in &amp; GPC-blocked).</td>
           </tr>
           <tr>
-            <td><strong>15. Privacy.com</strong><br>Internal Merchant Settlement</td>
+            <td><strong>15. PostHog, Inc. &amp; Microsoft Clarity</strong><br>Web Only &mdash; Strictly Opt-In Analytics (Disabled in iOS App)</td>
+            <td>Disabled by default on the web and completely excluded from the native iOS app binary. On the web, loads strictly after affirmative analytics opt-in consent to diagnose UI usability and storefront flow errors (never receives birth dates or payment credentials).</td>
+            <td>Aggregated web UX diagnostics governed by PostHog and Microsoft Clarity standard retention for opted-in web visitors; opting out disables loading immediately.</td>
+            <td>United States / EU (SCCs, DPF; web-only, strictly opt-in).</td>
+          </tr>
+          <tr>
+            <td><strong>16. Privacy.com</strong><br>Internal Merchant Settlement</td>
             <td><strong>Zero customer personal information.</strong> Used strictly by Pathfindr internally as a merchant virtual-card settlement tool to pay Prodigi wholesale print invoices.</td>
             <td>Internal Pathfindr business billing records only; no customer names, emails, addresses, or artwork are ever transmitted to Privacy.com.</td>
             <td>United States (zero customer PII processed).</td>

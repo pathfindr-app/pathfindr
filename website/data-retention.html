@@ -357,7 +357,24 @@
         padding: 24px 18px 40px;
       }
     }
+    .is-ios-webview .topnav a[href="/"],
+    .is-ios-webview .topnav a[href="/heavens/"],
+    .is-ios-webview .topnav a[href="/prints/"],
+    .is-ios-webview .footer-links a[href="/"],
+    .is-ios-webview .footer-links a[href="/heavens/"],
+    .is-ios-webview .footer-links a[href="/prints/"] { display: none !important; }
+    .is-ios-webview a.brand { pointer-events: none; }
   </style>
+  <script>
+    (function () {
+      try {
+        var sp = new URLSearchParams(window.location.search);
+        if (sp.get('platform') === 'ios' || sp.get('app') === 'ios') {
+          document.documentElement.classList.add('is-ios-webview');
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to retention schedule</a>
@@ -367,8 +384,9 @@
       <a class="brand" href="/">Pathfindr <span>Legal &amp; Privacy</span></a>
       <nav class="topnav" aria-label="Site navigation">
         <a href="/">Home</a>
-        <a href="/heavens/">Map of the Heavens</a>
+        <a href="/heavens/">Sky Map</a>
         <a href="/prints/">Prints</a>
+        <a href="/support">Support</a>
         <a href="/privacy">Privacy</a>
         <a href="/data-retention" aria-current="page">Data Retention</a>
         <a href="/terms">Terms</a>
@@ -379,9 +397,9 @@
   <main id="main" class="folio">
     <p class="kicker">Pathfindr &middot; Storage Limitation &amp; Deletion</p>
     <h1>Data Retention &amp; Deletion Schedule</h1>
-    <p class="meta">Effective &amp; Last Updated: December 19, 2026 &middot; Version 2026-12-19</p>
+    <p class="meta">Effective &amp; Last Updated: December 23, 2026 &middot; Version 2026-12-23</p>
 
-    <p>This Data Retention &amp; Deletion Schedule supplements our <a href="/privacy">Global Privacy Policy</a> and documents exact retention periods, automated purging mechanisms, and user-initiated deletion flows across <strong>Map of the Heavens</strong>, <strong>Pathfindr Prints &amp; Apparel</strong>, and the <strong>Pathfindr</strong> web experience. It is maintained to satisfy storage limitation and transparency standards under EU/UK GDPR (Art. 5(1)(e)), California CPRA (&sect;1798.100), India's DPDP Act 2023 &amp; Rules (Rule 8), Brazil's LGPD (Art. 15 &amp; 16), and Apple App Store / Google Play guidelines.</p>
+    <p>This Data Retention &amp; Deletion Schedule supplements our <a href="/privacy">Global Privacy Policy</a> and documents exact retention periods, automated purging mechanisms, and user-initiated deletion flows across the <strong>Pathfindr</strong> iOS app, <strong>Pathfindr Prints &amp; Apparel</strong>, and the <strong>Pathfindr</strong> web experience. It is maintained to satisfy storage limitation and transparency standards under EU/UK GDPR (Art. 5(1)(e)), California CPRA (&sect;1798.100), India's DPDP Act 2023 &amp; Rules (Rule 8), Brazil's LGPD (Art. 15 &amp; 16), and Apple App Store guidelines.</p>
 
     <h2>1. Retention Schedule by Data Category</h2>
     <div class="table-scroll">
@@ -402,7 +420,7 @@
             <td>Instant 1-tap erasure via <em>Account &rarr; Erase Local Data</em>, clearing browser storage, or uninstalling the app.</td>
           </tr>
           <tr>
-            <td>Saved Sky Entries (free account, up to 10 birth skies/anniversaries)</td>
+            <td>Saved Sky Entries (1 personal birth chart free; up to 10 saved birth charts with Pathfindr Pass)</td>
             <td>Supabase PostgreSQL (US) with Row Level Security (<code>auth.uid() = user_id</code>)</td>
             <td>Active account lifetime (inactive accounts flagged for erasure after 36 months of zero sign-in/activity, with prior notice)</td>
             <td><strong>1-click individual entry delete</strong> anytime inside your saved skies list, or instant permanent erasure via <em>Delete Account</em> (<code>delete_own_account()</code>).</td>

@@ -56,11 +56,13 @@ const PathfindrPayments = {
     try {
       if (platform === 'web') {
         await this.initStripe();
+        this.initialized = true;
       } else if (platform === 'ios' || platform === 'android') {
-        await this.initRevenueCat();
+        const ok = await this.initRevenueCat();
+        if (ok) this.initialized = true;
+      } else {
+        this.initialized = true;
       }
-
-      this.initialized = true;
     } catch (error) {
       console.error('[Payments] Failed to initialize:', error);
     }
@@ -90,9 +92,8 @@ const PathfindrPayments = {
       const Purchases = this._resolveNativePurchasesPlugin();
       if (!Purchases) {
         console.warn('[Payments] Native RevenueCat Purchases plugin not found on Capacitor bridge');
-        return;
+        return false;
       }
-      this.Purchases = Purchases;
 
       const platform = PathfindrConfig.platform;
       const apiKey = platform === 'ios'
@@ -102,13 +103,14 @@ const PathfindrPayments = {
       // Check if API key is configured
       if (!apiKey || apiKey.startsWith('YOUR_')) {
         console.warn('[Payments] RevenueCat API key not configured for platform:', platform);
-        return;
+        return false;
       }
 
-      // Configure RevenueCat
+      // Configure RevenueCat BEFORE exposing this.Purchases (prevents calling methods on unconfigured native SDK)
       await Purchases.configure({
         apiKey: apiKey,
       });
+      this.Purchases = Purchases;
 
       // Set user ID if logged in (for cross-platform purchase sync)
       if (typeof PathfindrAuth !== 'undefined' && PathfindrAuth.currentUser?.id) {
@@ -120,9 +122,34 @@ const PathfindrPayments = {
       await this.loadProducts();
 
       console.log('[Payments] RevenueCat initialized successfully');
+      return true;
     } catch (error) {
+      this.Purchases = null;
       console.error('[Payments] RevenueCat initialization failed:', error);
+      return false;
     }
+  },
+
+  /**
+   * Return the active native RevenueCat appUserID (supports anonymous Guest IAP verification for iOS Leda audio)
+   */
+  async getRevenueCatAppUserId() {
+    if (!this.isNativeStorePlatform()) return null;
+    try {
+      if (!this.initialized || !this.Purchases) await this.init();
+      if (!this.Purchases) return null;
+      if (typeof this.Purchases.getAppUserID === 'function') {
+        const res = await this.Purchases.getAppUserID();
+        const id = typeof res === 'string' ? res : res?.appUserID;
+        if (id) return String(id);
+      }
+      if (typeof this.Purchases.getCustomerInfo === 'function') {
+        const res = await this.Purchases.getCustomerInfo();
+        const id = res?.customerInfo?.originalAppUserId || res?.originalAppUserId;
+        if (id) return String(id);
+      }
+    } catch (_) {}
+    return null;
   },
 
   /**
@@ -675,7 +702,14 @@ const PathfindrPayments = {
         error: 'Purchase completed but entitlement not yet active. Try Restore Purchases.',
       };
     } catch (error) {
-      if (error?.code === 'PURCHASE_CANCELLED' || error?.userCancelled === true) {
+      const errCode = String(error?.code ?? '');
+      if (
+        errCode === '1' ||
+        errCode === 'PURCHASE_CANCELLED' ||
+        errCode === 'PURCHASE_CANCELLED_ERROR' ||
+        error?.userCancelled === true ||
+        /cancel/i.test(String(error?.message || ''))
+      ) {
         console.log('[Payments] Purchase cancelled by user');
         return { success: false, channel: 'revenuecat_iap', error: 'cancelled', cancelled: true };
       }

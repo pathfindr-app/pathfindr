@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Support | Pathfindr</title>
+  <meta name="description" content="Official support, Restore Purchases instructions, account deletion help, and contact information for the Pathfindr iOS app and custom physical print orders." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090e;
+      --paper: #0d1018;
+      --ink: #ece6da;
+      --ink-dim: #b5ae9f;
+      --ink-muted: #8b8577;
+      --gold: #c9a66b;
+      --gold-soft: rgba(201, 166, 107, 0.22);
+      --rule: rgba(236, 230, 218, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-soft); }
+    a:hover { border-bottom-color: var(--gold); }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(7, 9, 14, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .topbar-inner {
+      max-width: 900px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand {
+      font-family: 'Cinzel', Georgia, serif; font-size: 14px; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--ink); border: 0;
+    }
+    .brand span { color: var(--gold); font-size: 11px; letter-spacing: 0.14em; margin-left: 8px; }
+    .topnav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; letter-spacing: 0.05em; }
+    .topnav a { color: var(--ink-dim); border: 0; }
+    .topnav a[aria-current="page"], .topnav a:hover { color: var(--gold); }
+    .is-ios-webview .topnav a[href="/"],
+    .is-ios-webview .topnav a[href="/heavens/"],
+    .is-ios-webview .topnav a[href="/prints/"],
+    .is-ios-webview .footer-links a[href="/"],
+    .is-ios-webview .footer-links a[href="/heavens/"],
+    .is-ios-webview .footer-links a[href="/prints/"] { display: none !important; }
+    .is-ios-webview a.brand { pointer-events: none; }
+    main { max-width: 820px; margin: 0 auto; padding: 48px 24px 80px; }
+    .kicker {
+      font-family: 'Cinzel', Georgia, serif; font-size: 11px; letter-spacing: 0.22em;
+      text-transform: uppercase; color: var(--gold); margin: 0 0 12px;
+    }
+    h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(32px, 5vw, 44px);
+      font-weight: 500; line-height: 1.12; margin: 0 0 12px; color: var(--ink);
+    }
+    .meta { font-size: 13px; color: var(--ink-muted); margin: 0 0 32px; }
+    h2 {
+      font-family: 'Cinzel', Georgia, serif; font-size: 14px; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--gold); margin: 36px 0 12px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--rule);
+    }
+    p, li { color: var(--ink-dim); }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    strong { color: var(--ink); font-weight: 500; }
+    footer {
+      border-top: 1px solid var(--rule); padding: 28px 24px 48px;
+      max-width: 820px; margin: 0 auto; color: var(--ink-muted); font-size: 12.5px;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 12px; }
+    .footer-links a { color: var(--ink-dim); border: 0; }
+    .footer-links a:hover { color: var(--gold); }
+  </style>
+  <script>
+    (function () {
+      try {
+        var sp = new URLSearchParams(window.location.search);
+        if (sp.get('platform') === 'ios' || sp.get('app') === 'ios') {
+          document.documentElement.classList.add('is-ios-webview');
+        }
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Pathfindr <span>Support</span></a>
+      <nav class="topnav" aria-label="Site navigation">
+        <a href="/">Home</a>
+        <a href="/heavens/">Sky Map</a>
+        <a href="/prints/">Prints</a>
+        <a href="/support" aria-current="page">Support</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/data-retention">Data Retention</a>
+        <a href="/terms">Terms</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <p class="kicker">Pathfindr · Customer Support</p>
+    <h1>How Can We Help?</h1>
+    <p class="meta">Pathfindr iOS App &middot; Custom Prints &amp; Apparel &middot; Maui, Hawai&#699;i</p>
+
+    <p>Direct human support for the Pathfindr iOS app, Pathfindr Pass purchases, account questions, and custom archival print orders.</p>
+
+    <h2>Direct Contact</h2>
+    <ul>
+      <li><strong>App &amp; Order Support:</strong> <a href="mailto:help@pathfindr.world">help@pathfindr.world</a> (typical response within 1 business day)</li>
+      <li><strong>General Inquiries:</strong> <a href="mailto:hello@pathfindr.world">hello@pathfindr.world</a></li>
+      <li><strong>Privacy &amp; Data Requests:</strong> <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a></li>
+    </ul>
+
+    <h2>Restore Purchases on iPhone</h2>
+    <p>Your one-time Pathfindr Pass purchase is tied to your Apple Account and can be restored anytime on any iPhone signed into the same Apple Account:</p>
+    <ul>
+      <li>Open <strong>Pathfindr</strong> and tap the <strong>Account</strong> button in the top bar (or open the upgrade screen).</li>
+      <li>Tap <strong>Restore Purchases</strong>.</li>
+      <li>Your Pathfindr Pass features (all 10 sky themes, all sky veils, up to 10 saved birth charts, full time travel, and all 6 Leda lessons) will unlock immediately.</li>
+    </ul>
+
+    <h2>Account Deletion &amp; Data Export</h2>
+    <p>You can permanently delete your Pathfindr account or export a JSON copy of your data directly inside the app at any time:</p>
+    <ul>
+      <li>Open <strong>Account &rarr; Export My Data</strong> to download your records.</li>
+      <li>Open <strong>Account &rarr; Delete Account</strong> and type <code>DELETE</code> to permanently erase your account, saved charts, and synced records, and revoke Sign in with Apple access.</li>
+      <li>You can also email <a href="mailto:privacy@pathfindr.world">privacy@pathfindr.world</a> from your account email address for verified deletion within 7 days.</li>
+    </ul>
+
+    <h2>Sky Sight &amp; Permissions</h2>
+    <ul>
+      <li><strong>Location (Optional):</strong> Used on-device to orient Tonight's Sky and your local horizon. You can also choose any city manually without granting GPS access.</li>
+      <li><strong>Camera &amp; Motion (Optional):</strong> Used only when you turn on Sky Sight AR to point your phone at constellations. Camera frames stay strictly on-device and are never recorded or uploaded.</li>
+      <li>To re-enable a previously declined permission, open iOS <strong>Settings &rarr; Pathfindr</strong>.</li>
+    </ul>
+
+    <h2>Custom Prints, Tarot Cards &amp; Apparel Orders</h2>
+    <p>For shipping updates, address changes before production, or damaged/misprinted items, email <a href="mailto:help@pathfindr.world">help@pathfindr.world</a> with your order number (and photos within 14 days of delivery for damaged items) for a free replacement or full refund.</p>
+  </main>
+
+  <footer>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/heavens/">Sky Map</a>
+      <a href="/prints/">Prints</a>
+      <a href="/support">Support</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/data-retention">Data Retention</a>
+      <a href="/terms">Terms of Service</a>
+    </div>
+    <p>&copy; 2026 Pathfindr. All rights reserved.</p>
+  </footer>
+</body>
+</html>

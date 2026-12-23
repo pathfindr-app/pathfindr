@@ -95,7 +95,7 @@ test('getDigitalDisplayPrice cleanly separates Web ($3) from iOS StoreKit locali
   assert.equal(webPrice.source, 'web_catalog');
   assert.equal(webPrice.shortPrice, '$3');
 
-  // iOS native before RevenueCat loads -> ios fallback ($1.99), never $3
+  // iOS native before RevenueCat loads -> neutral storekit_pending (never flashes hardcoded USD $1.99 or $3)
   global.window = {
     location: { protocol: 'capacitor:', hostname: 'localhost' },
     Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' },
@@ -104,9 +104,10 @@ test('getDigitalDisplayPrice cleanly separates Web ($3) from iOS StoreKit locali
       catalog: { digital: { heavens_full_folio: { iosFallbackPriceDisplay: '$1.99' } } },
     },
   };
-  const iosFallback = mod.getDigitalDisplayPrice('heavens_full_folio');
-  assert.equal(iosFallback.source, 'ios_fallback');
-  assert.equal(iosFallback.shortPrice, '$1.99');
+  const iosPending = mod.getDigitalDisplayPrice('heavens_full_folio');
+  assert.equal(iosPending.source, 'storekit_pending');
+  assert.equal(iosPending.shortPrice, '');
+  assert.equal(iosPending.priceLabel, 'One-time unlock');
 
   // iOS native with StoreKit localized price loaded via RevenueCat
   global.window.PathfindrPayments = {

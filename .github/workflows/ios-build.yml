@@ -17,7 +17,7 @@ on:
       marketing_version:
         description: 'Marketing version (CFBundleShortVersionString)'
         required: false
-        default: '1.1.0'
+        default: '1.0'
         type: string
       build_number:
         description: 'Build number (CFBundleVersion — defaults to github.run_number)'
@@ -72,7 +72,8 @@ jobs:
               const p = "dist/config.js";
               const key = process.env.REVENUECAT_IOS_API_KEY;
               const src = fs.readFileSync(p, "utf8");
-              fs.writeFileSync(p, src.replace("YOUR_REVENUECAT_IOS_API_KEY", key));
+              const next = src.replace(/(revenuecat:\s*\{[\s\S]*?apiKey:\s*\{[\s\S]*?ios:\s*)["'\''][^"'\'']*["'\'']/, `$1'\''${key}'\''`);
+              fs.writeFileSync(p, next);
             '
             echo "Injected RevenueCat iOS public key into dist/config.js"
           else
@@ -87,7 +88,7 @@ jobs:
           fi
           npx cap sync ios
 
-      - name: Generate 1024x1024 opaque App Store icon & dark launch background
+      - name: Generate 1024x1024 opaque App Store icon & dark launch splash
         run: |
           node -e '
             const fs = require("fs");
@@ -114,6 +115,30 @@ jobs:
               };
               fs.writeFileSync(path.join(iconDir, "Contents.json"), JSON.stringify(contents, null, 2));
               console.log("Generated 1024x1024 opaque AppIcon from", src);
+
+              // Replace Capacitor default white Splash.imageset with Pathfindr dark #040b11 launch splash
+              const splashDir = "ios/App/App/Assets.xcassets/Splash.imageset";
+              fs.mkdirSync(splashDir, { recursive: true });
+              const emblemBuf = await sharp(src).resize(420, 420, { fit: "contain", background: "#040b11" }).png().toBuffer();
+              const splashBuf = await sharp({
+                create: { width: 2732, height: 2732, channels: 3, background: "#040b11" }
+              })
+                .composite([{ input: emblemBuf, gravity: "center" }])
+                .png({ compressionLevel: 9 })
+                .toBuffer();
+              for (const fname of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
+                fs.writeFileSync(path.join(splashDir, fname), splashBuf);
+              }
+              const sbPath = "ios/App/App/Base.lproj/LaunchScreen.storyboard";
+              if (fs.existsSync(sbPath)) {
+                let sb = fs.readFileSync(sbPath, "utf8");
+                sb = sb.replace(
+                  /<color key="backgroundColor" systemColor="systemBackgroundColor"\/>/,
+                  `<color key="backgroundColor" red="0.01568627451" green="0.0431372549" blue="0.06666666667" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>`
+                );
+                fs.writeFileSync(sbPath, sb, "utf8");
+              }
+              console.log("Generated dark #040b11 Splash.imageset and patched LaunchScreen.storyboard");
             })();
           '
 
@@ -124,7 +149,9 @@ jobs:
           if [ -z "$BUILD_NUM" ]; then
             BUILD_NUM="${{ github.run_number }}"
           fi
-          MARKETING_VER="${{ inputs.marketing_version || '1.1.0' }}"
+          MARKETING_VER="${{ inputs.marketing_version || '1.0' }}"
+          echo "BUILD_NUM=$BUILD_NUM" >> "$GITHUB_ENV"
+          echo "MARKETING_VER=$MARKETING_VER" >> "$GITHUB_ENV"
 
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Pathfindr'" "$PLIST" || \
             /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Pathfindr'" "$PLIST"
@@ -132,6 +159,8 @@ jobs:
             /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string '$MARKETING_VER'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion '$BUILD_NUM'" "$PLIST" || \
             /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string '$BUILD_NUM'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :UIStatusBarStyle 'UIStatusBarStyleLightContent'" "$PLIST" || \
+            /usr/libexec/PlistBuddy -c "Add :UIStatusBarStyle string 'UIStatusBarStyleLightContent'" "$PLIST"
 
           # Export compliance: standard HTTPS/TLS only (exempt)
           /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST" || \
@@ -157,6 +186,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleTypeRole string 'Editor'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string 'world.pathfindr.app'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string 'pathfindr'" "$PLIST"
@@ -214,18 +244,6 @@ jobs:
               </dict>
               <dict>
                 <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypePhysicalAddress</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
                 <string>NSPrivacyCollectedDataTypeUserID</string>
                 <key>NSPrivacyCollectedDataTypeLinked</key>
                 <true/>
@@ -250,7 +268,7 @@ jobs:
               </dict>
               <dict>
                 <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeCrashData</string>
+                <string>NSPrivacyCollectedDataTypeCoarseLocation</string>
                 <key>NSPrivacyCollectedDataTypeLinked</key>
                 <false/>
                 <key>NSPrivacyCollectedDataTypeTracking</key>
@@ -262,9 +280,9 @@ jobs:
               </dict>
               <dict>
                 <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypePerformanceData</string>
+                <string>NSPrivacyCollectedDataTypeOtherUserContent</string>
                 <key>NSPrivacyCollectedDataTypeLinked</key>
-                <false/>
+                <true/>
                 <key>NSPrivacyCollectedDataTypeTracking</key>
                 <false/>
                 <key>NSPrivacyCollectedDataTypePurposes</key>
@@ -311,6 +329,35 @@ jobs:
           </dict>
           </plist>
           EOF
+
+          # Register PrivacyInfo.xcprivacy in App.xcodeproj/project.pbxproj so Xcode copies it into App.app/ (prevents ITMS-91053!)
+          node -e '
+            const fs = require("fs");
+            const pbxPath = "ios/App/App.xcodeproj/project.pbxproj";
+            let pbx = fs.readFileSync(pbxPath, "utf8");
+            if (!pbx.includes("PrivacyInfo.xcprivacy")) {
+              const buildId = "A1B2C3D42026122300000001";
+              const refId   = "A1B2C3D42026122300000002";
+              pbx = pbx.replace(
+                "/* Begin PBXBuildFile section */",
+                `/* Begin PBXBuildFile section */\n\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ${refId} /* PrivacyInfo.xcprivacy */; };`
+              );
+              pbx = pbx.replace(
+                "/* Begin PBXFileReference section */",
+                `/* Begin PBXFileReference section */\n\t\t${refId} /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };`
+              );
+              pbx = pbx.replace(
+                "504EC3131FED79650016851F /* Info.plist */,",
+                `504EC3131FED79650016851F /* Info.plist */,\n\t\t\t\t${refId} /* PrivacyInfo.xcprivacy */,`
+              );
+              pbx = pbx.replace(
+                "504EC30F1FED79650016851F /* Assets.xcassets in Resources */,",
+                `504EC30F1FED79650016851F /* Assets.xcassets in Resources */,\n\t\t\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */,`
+              );
+              fs.writeFileSync(pbxPath, pbx, "utf8");
+              console.log("Registered PrivacyInfo.xcprivacy in App.xcodeproj/project.pbxproj Resources phase");
+            }
+          '
 
       - name: Install CocoaPods dependencies
         working-directory: ios/App
@@ -376,12 +423,19 @@ jobs:
             const teamId = process.env.APPLE_TEAM_ID;
             const profName = process.env.PROFILE_NAME;
             const bundleId = process.env.BUNDLE_ID;
+            const mVer = process.env.MARKETING_VER || "1.0";
+            const bNum = process.env.BUILD_NUM || "1";
+            // Remove existing duplicate-prone keys in App target buildSettings before injecting canonical Release settings (prevents trailing TARGETED_DEVICE_FAMILY = "1,2" override!)
+            pbx = pbx.replace(/^\s*CODE_SIGN_STYLE = [^;]+;\r?\n/gm, "");
+            pbx = pbx.replace(/^\s*TARGETED_DEVICE_FAMILY = [^;]+;\r?\n/gm, "");
+            pbx = pbx.replace(/^\s*MARKETING_VERSION = [^;]+;\r?\n/gm, "");
+            pbx = pbx.replace(/^\s*CURRENT_PROJECT_VERSION = [^;]+;\r?\n/gm, "");
             pbx = pbx.replace(
               /(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/g,
-              `PRODUCT_BUNDLE_IDENTIFIER = ${bundleId};\n\t\t\t\tDEVELOPMENT_TEAM = ${teamId};\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "${profName}";\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tTARGETED_DEVICE_FAMILY = 1;`
+              `PRODUCT_BUNDLE_IDENTIFIER = ${bundleId};\n\t\t\t\tMARKETING_VERSION = ${mVer};\n\t\t\t\tCURRENT_PROJECT_VERSION = ${bNum};\n\t\t\t\tDEVELOPMENT_TEAM = ${teamId};\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "${profName}";\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tTARGETED_DEVICE_FAMILY = 1;`
             );
             fs.writeFileSync(pbxPath, pbx, "utf8");
-            console.log("Patched App.xcodeproj/project.pbxproj for signed App Store release");
+            console.log("Patched App.xcodeproj/project.pbxproj cleanly (TARGETED_DEVICE_FAMILY=1, MARKETING_VERSION=" + mVer + ", BUILD=" + bNum + ")");
           '
 
           WORKSPACE_FLAG="-project App.xcodeproj"
@@ -424,6 +478,24 @@ jobs:
             -archivePath "$RUNNER_TEMP/Pathfindr.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export"
+
+          # Fail-closed IPA binary verification before TestFlight upload
+          IPA_FILE=$(ls "$RUNNER_TEMP"/export/*.ipa | head -n 1)
+          VERIFY_DIR="$RUNNER_TEMP/ipa-verify"
+          rm -rf "$VERIFY_DIR"
+          unzip -q "$IPA_FILE" -d "$VERIFY_DIR"
+          APP_DIR=$(ls -d "$VERIFY_DIR"/Payload/*.app | head -n 1)
+          echo "Verifying exported App bundle: $APP_DIR"
+          test -f "$APP_DIR/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy MISSING from exported .ipa!"; exit 1; }
+          plutil -lint "$APP_DIR/PrivacyInfo.xcprivacy"
+          DEV_FAM=$(/usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "$APP_DIR/Info.plist")
+          echo "UIDeviceFamily: $DEV_FAM"
+          if echo "$DEV_FAM" | grep -q "2"; then
+            echo "::error::Exported .ipa contains iPad UIDeviceFamily 2 (expected iPhone-only [1])!"
+            exit 1
+          fi
+          SHORT_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_DIR/Info.plist")
+          echo "Verified IPA: PrivacyInfo.xcprivacy present, iPhone-only UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER"
 
       - name: Archive iOS app (Unsigned CI Verification — iPhone v1.0)
         if: steps.signing_check.outputs.signed == 'false'

@@ -149,17 +149,16 @@ export function getDigitalDisplayPrice(productKey = "heavens_full_folio") {
     return {
       shortPrice,
       priceLabel: `${shortPrice} one-time`,
+      loading: false,
       source: "app_store_storekit",
     };
   }
-  const iosFallback =
-    (typeof window !== "undefined" &&
-      window.PathfindrConfig?.catalog?.digital?.[productKey]?.iosFallbackPriceDisplay) ||
-    "$1.99";
+  // Apple Guideline 2.3 / 3.1.1: Never flash a hardcoded USD fallback price on iOS before StoreKit returns localized priceString.
   return {
-    shortPrice: iosFallback,
-    priceLabel: `${iosFallback} one-time`,
-    source: "ios_fallback",
+    shortPrice: "",
+    priceLabel: "One-time unlock",
+    loading: true,
+    source: "storekit_pending",
   };
 }
 
@@ -419,16 +418,44 @@ export function createEntitlementController({ enforceGate = true } = {}) {
     return finalTier;
   }
 
+  async function refreshNativeEntitlements() {
+    if (!isNativeIOS()) {
+      return { restored: state.tier !== "free", rail: getPaymentRail("digital"), tier: state.tier };
+    }
+    try {
+      if (typeof window !== "undefined" && window.PathfindrPayments?.refreshNativeEntitlements) {
+        const res = await window.PathfindrPayments.refreshNativeEntitlements();
+        if (res && res.success) {
+          applyPaymentsEntitlementResult(res, "revenuecat_refresh", { authoritative: false });
+        }
+      }
+      const profile = typeof window !== "undefined" ? window.PathfindrAuth?.currentProfile : null;
+      if (profile) {
+        syncFromServerProfile(profile);
+      }
+      return { restored: state.tier !== "free", rail: getPaymentRail("digital"), tier: state.tier };
+    } catch (err) {
+      return { restored: state.tier !== "free", rail: getPaymentRail("digital"), tier: state.tier, error: err?.message || null };
+    }
+  }
+
   async function restorePurchases() {
     if (typeof window !== "undefined" && window.PathfindrPayments?.restorePurchases) {
       try {
         const restored = await window.PathfindrPayments.restorePurchases();
         const authoritative = Boolean(restored && restored.success === true && !restored.error);
+        const nativeIOS = isNativeIOS();
         const mappedTier = applyPaymentsEntitlementResult(
           restored,
           isNativeCapacitor() ? "revenuecat_restore" : "account_restore",
-          { authoritative }
+          // On iOS, never wipe a valid server-synced web entitlement when StoreKit returns free
+          { authoritative: nativeIOS ? false : authoritative }
         );
+        if (nativeIOS && window.PathfindrAuth?.currentProfile) {
+          syncFromServerProfile(window.PathfindrAuth.currentProfile);
+        } else if (nativeIOS && authoritative && (!mappedTier || mappedTier === "free") && !window.PathfindrAuth?.currentUser) {
+          setTier("free", { unlockedVia: "revenuecat_restore" });
+        }
         return {
           restored: Boolean((mappedTier && mappedTier !== "free") || state.tier !== "free"),
           rail: getPaymentRail("digital"),
@@ -473,6 +500,11 @@ export function createEntitlementController({ enforceGate = true } = {}) {
 
     if (pendingCheckoutVerify || state.tier !== "free") {
       window.addEventListener("load", () => {
+        // Apple 3.1.1: Never auto-call Purchases.restorePurchases() on cold iOS launch (pops Apple ID prompts & can overwrite web tiers).
+        if (isNativeIOS()) {
+          refreshNativeEntitlements().catch(() => {});
+          return;
+        }
         // Avoid racing before PathfindrAuth.init() finishes on web (app.js handles post-init checkout verification)
         if (!isNativeCapacitor() && window.PathfindrAuth && !window.PathfindrAuth.initialized) return;
         restorePurchases().catch(() => {});
@@ -490,6 +522,7 @@ export function createEntitlementController({ enforceGate = true } = {}) {
     syncFromServerProfile,
     setTier,
     setGateEnforced(v) { gateEnforced = Boolean(v); emit(); },
+    refreshNativeEntitlements,
     restorePurchases,
     needsCheckoutVerify: () => pendingCheckoutVerify,
     onChange,

@@ -104,6 +104,10 @@
       "dest": "/website/data-retention.html"
     },
     {
+      "src": "^/support/?$",
+      "dest": "/website/support.html"
+    },
+    {
       "src": "^/auth-callback/?$",
       "dest": "/auth-callback.html"
     },

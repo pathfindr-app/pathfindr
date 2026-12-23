@@ -112,6 +112,7 @@ import {
   buildLocationProfile,
   getIanaOffsetMinAtUtc,
   resolveTimezoneForDate,
+  findOfflineNearestCityProfile,
   reverseGeocodeLocation,
   searchWorldwideLocations,
 } from "./ui/world-location-picker.js";
@@ -1686,10 +1687,13 @@ async function main() {
         showShareToast("Card link copied · Ready to share");
         return;
       }
-    } catch {
+    } catch (err) {
       // User cancelled share or clipboard blocked
+      if (isNativeIOS() && err?.name === "AbortError") return;
     }
-    showShareToast("Tarot plate ready — copy the URL to share");
+    if (!isNativeIOS()) {
+      showShareToast("Tarot plate ready — copy the URL to share");
+    }
   }
 
   function restorePanelsToDesktopHome() {
@@ -8120,16 +8124,49 @@ async function main() {
     return l?.kind === "elements" ? "zodiac_belt" : "spotlight";
   }
 
+  const IOS_SILENT_WAV_DATA_URI =
+    "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+  let iosGuidedAudioPrimed = false;
+
   function ensureGuidedAudio() {
     if (!guidedAudio && typeof Audio !== "undefined") {
       guidedAudio = new Audio();
       guidedAudio.preload = "auto";
+      if (isNativeIOS()) {
+        guidedAudio.playsInline = true;
+        guidedAudio.setAttribute?.("playsinline", "");
+      }
     }
     if (!guidedPreloadAudio && typeof Audio !== "undefined") {
       guidedPreloadAudio = new Audio();
       guidedPreloadAudio.preload = "auto";
+      if (isNativeIOS()) {
+        guidedPreloadAudio.playsInline = true;
+        guidedPreloadAudio.setAttribute?.("playsinline", "");
+      }
     }
     return guidedAudio;
+  }
+
+  function primeGuidedAudioForIOS() {
+    if (!isNativeIOS() || iosGuidedAudioPrimed) return;
+    const audioEl = ensureGuidedAudio();
+    if (!audioEl) return;
+    iosGuidedAudioPrimed = true;
+    try {
+      const prevSrc = audioEl.src;
+      if (!prevSrc) {
+        audioEl.src = IOS_SILENT_WAV_DATA_URI;
+        const p = audioEl.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            try { audioEl.pause(); audioEl.currentTime = 0; } catch {}
+          }).catch(() => { iosGuidedAudioPrimed = false; });
+        }
+      }
+    } catch {
+      iosGuidedAudioPrimed = false;
+    }
   }
 
   function ensureGuidedMusic() {
@@ -8138,12 +8175,18 @@ async function main() {
       guidedMusicAudio.loop = true;
       guidedMusicAudio.preload = "auto";
       guidedMusicAudio.volume = 0.0;
+      if (isNativeIOS()) {
+        guidedMusicAudio.playsInline = true;
+        guidedMusicAudio.setAttribute?.("playsinline", "");
+      }
     }
     return guidedMusicAudio;
   }
 
   function startGuidedMusicIfEnabled() {
     if (!isGuidedTourOpen || !guidedState.musicEnabled || isBrowserAudioInactive()) return;
+    // On iOS WebKit, HTMLMediaElement.volume is read-only 1.0, so pause background music while Leda voice is active to avoid blasting over narration.
+    if (isNativeIOS() && guidedState.voiceEnabled) return;
     const m = ensureGuidedMusic();
     if (!m) return;
     if (m.paused) {
@@ -8186,6 +8229,14 @@ async function main() {
     const isSpeaking = Boolean(
       active && (guidedState.playing || guidedState.completed) && guidedState.voiceEnabled && guidedAudio && !guidedAudio.paused
     );
+    // On iOS WebKit, HTMLMediaElement.volume is read-only (1.0); pause ambient music during voice playback so Leda stays clear.
+    if (isNativeIOS() && (isSpeaking || (active && guidedState.voiceEnabled))) {
+      if (!guidedMusicAudio.paused) {
+        try { guidedMusicAudio.pause(); } catch {}
+      }
+      guidedMusicCurVol = 0.0;
+      return;
+    }
     const targetVol = !active ? 0.0 : (isSpeaking ? 0.055 : 0.145);
     const alpha = 1.0 - Math.exp(-3.0 * Math.max(0.005, dtSec));
     guidedMusicCurVol += (targetVol - guidedMusicCurVol) * alpha;
@@ -11436,6 +11487,7 @@ async function main() {
 
   function openGuidedTour(lessonIdx = 0, { lessonsOverride = null, bypassGate = false } = {}) {
     if (!guidedTourOverlay) return;
+    primeGuidedAudioForIOS();
     if (!bypassGate && Number(lessonIdx) > 0 && !requirePaidFeature("all_guide_lessons")) {
       return;
     }
@@ -19501,6 +19553,11 @@ async function main() {
   function openPersonalizedLeda(mode = LEDA_SESSION_MODES.DAILY_LEDA, opts = {}) {
     const compiled = ledaPersonalizer.compileTrack(mode, opts);
     if (!compiled || compiled.access?.locked) {
+      // On iOS, never open the Pathfindr Pass IAP sheet for an unshipped daily_ai_oracle tier (Apple 2.1 / 3.1.1)
+      if (isNativeIOS()) {
+        openGuidedTour(0);
+        return { opened: false, locked: true, compiled };
+      }
       openUpgradeDrawer({ featureKey: "daily_ai_oracle" });
       return { opened: false, locked: true, compiled };
     }
@@ -20047,6 +20104,8 @@ async function main() {
       const dailyTrack = tracks.find((t) => t.mode === LEDA_SESSION_MODES.DAILY_LEDA);
       if (dailyTrack?.allowed) {
         openPersonalizedLeda(LEDA_SESSION_MODES.DAILY_LEDA);
+      } else if (isNativeIOS()) {
+        openGuidedTour(0);
       } else {
         openUpgradeDrawer({ featureKey: "daily_ai_oracle" });
       }
@@ -20938,39 +20997,65 @@ async function main() {
       syncMobileStageShift();
     },
     onRequestGeolocation: () => {
-      return new Promise((resolve) => {
+      return new Promise(async (resolve) => {
+        const handleCoords = async (pos) => {
+          const lat = toFiniteNumberOrNull(pos?.coords?.latitude);
+          const lon = toFiniteNumberOrNull(pos?.coords?.longitude);
+          if (lat === null || lon === null) {
+            resolve(false);
+            return;
+          }
+          userManuallyPickedLocation = true;
+          const todayIso = formatLocalDateIso(new Date());
+          let resolvedProfile = null;
+          if (isNativeIOS()) {
+            // Keep live GPS 100% on-device on iOS using bundled worldwide cities gazetteer (zero GPS coordinate upload)
+            resolvedProfile = findOfflineNearestCityProfile(lat, lon, { dateStr: todayIso });
+          } else {
+            try {
+              resolvedProfile = await reverseGeocodeLocation(lat, lon, { dateStr: todayIso });
+            } catch {}
+          }
+          const fallbackLabel = `${Math.abs(lat).toFixed(2)}\u00B0${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}\u00B0${lon >= 0 ? "E" : "W"}`;
+          const label = resolvedProfile?.label || fallbackLabel;
+          const ianaTz = resolvedProfile?.ianaTz || Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+          applyLocalLocation({
+            label,
+            locationName: label.toUpperCase(),
+            titleLocation: label.split(",")[0].trim().toUpperCase().slice(0, 26),
+            latDeg: lat,
+            lonDeg: lon,
+            ianaTz,
+          });
+          soundEngine.play("tapSoft");
+          resolve(true);
+        };
+
+        // On native iOS, use @capacitor/geolocation so the native iOS prompt ("Pathfindr") appears without WKWebView's "capacitor://localhost" alert
+        const nativeGeo = isNativeIOS() ? window.Capacitor?.Plugins?.Geolocation : null;
+        if (nativeGeo && typeof nativeGeo.getCurrentPosition === "function") {
+          try {
+            if (typeof nativeGeo.requestPermissions === "function") {
+              await nativeGeo.requestPermissions().catch(() => {});
+            }
+            const pos = await nativeGeo.getCurrentPosition({
+              enableHighAccuracy: false,
+              timeout: 9000,
+              maximumAge: 300000,
+            });
+            await handleCoords(pos);
+          } catch {
+            resolve(false);
+          }
+          return;
+        }
+
         if (typeof navigator === "undefined" || !navigator.geolocation) {
           resolve(false);
           return;
         }
         navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const lat = toFiniteNumberOrNull(pos?.coords?.latitude);
-            const lon = toFiniteNumberOrNull(pos?.coords?.longitude);
-            if (lat === null || lon === null) {
-              resolve(false);
-              return;
-            }
-            userManuallyPickedLocation = true;
-            let resolvedProfile = null;
-            try {
-              const todayIso = formatLocalDateIso(new Date());
-              resolvedProfile = await reverseGeocodeLocation(lat, lon, { dateStr: todayIso });
-            } catch {}
-            const fallbackLabel = `${Math.abs(lat).toFixed(2)}\u00B0${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}\u00B0${lon >= 0 ? "E" : "W"}`;
-            const label = resolvedProfile?.label || fallbackLabel;
-            const ianaTz = resolvedProfile?.ianaTz || Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-            applyLocalLocation({
-              label,
-              locationName: label.toUpperCase(),
-              titleLocation: label.split(",")[0].trim().toUpperCase().slice(0, 26),
-              latDeg: lat,
-              lonDeg: lon,
-              ianaTz,
-            });
-            soundEngine.play("tapSoft");
-            resolve(true);
-          },
+          handleCoords,
           () => resolve(false),
           { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 }
         );
@@ -21472,15 +21557,27 @@ async function main() {
       hasRetrograde: Boolean(initAllLive.some((p) => p.isRetrograde)),
     });
   }
-  // Intercept external legal links inside Capacitor WKWebView so Privacy/Terms/Retention open in native SFSafariViewController popover (never trapping the WebView!)
+  // Intercept external legal & storefront links inside Capacitor WKWebView so they open cleanly in native SFSafariViewController popover (never trapping the WebView!)
   if (isNativeCapacitor() && typeof document !== "undefined") {
     document.addEventListener("click", (ev) => {
-      const a = ev.target?.closest?.('a[href*="website/privacy"], a[href*="website/terms"], a[href*="website/data-retention"]');
+      const a = ev.target?.closest?.("a[href]");
       if (!a) return;
+      const rawHref = String(a.getAttribute("href") || "").trim();
+      if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("javascript:") || rawHref.startsWith("mailto:")) return;
+      const isLegal = /(?:website\/)?(privacy|terms|data-retention|support)(?:\.html)?(?:$|[?#])/i.test(rawHref);
+      const isExternal = /^https?:/i.test(rawHref) || a.getAttribute("target") === "_blank" || /^(\.\.\/)?prints(\/|$|\?)/i.test(rawHref);
+      if (!isLegal && !isExternal) return;
       ev.preventDefault();
-      const rawHref = a.getAttribute("href") || "";
-      const cleanPath = rawHref.replace(/^\.\.\//, "/").replace(/^\/+/, "/");
-      const url = /^https?:/i.test(rawHref) ? rawHref : `https://www.pathfindr.world${cleanPath}`;
+      let cleanPath = rawHref.replace(/^\.\.\//, "/").replace(/^\/+/, "/");
+      cleanPath = cleanPath
+        .replace(/^\/website\/privacy\.html/i, "/privacy")
+        .replace(/^\/website\/terms\.html/i, "/terms")
+        .replace(/^\/website\/data-retention\.html/i, "/data-retention")
+        .replace(/^\/website\/support\.html/i, "/support");
+      let url = /^https?:/i.test(rawHref) ? rawHref : `https://www.pathfindr.world${cleanPath}`;
+      if (isNativeIOS() && /pathfindr\.world/i.test(url) && !/[?&]platform=ios\b/i.test(url)) {
+        url += (url.includes("?") ? "&" : "?") + "platform=ios";
+      }
       if (window.Capacitor?.Plugins?.Browser?.open) {
         window.Capacitor.Plugins.Browser.open({ url, presentationStyle: "popover" }).catch(() => {
           window.open(url, "_blank", "noopener,noreferrer");
