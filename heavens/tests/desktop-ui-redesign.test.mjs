@@ -468,8 +468,8 @@ test("Direct Live Sky Entry: root / bypasses locked Tarot intro gate while keepi
   assert.match(telemetrySrc, /if \(p === '\/'\) return 'home';/);
 
   // 5. Cache busting aligned between index.html and sw.js
-  assert.ok(INDEX_HTML.includes("./src/app.js?v=20261222ds1"));
+  assert.ok(INDEX_HTML.includes("./src/app.js?v=20261223sv1"));
   assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261222ds1"));
-  assert.ok(swSrc.includes('"./src/app.js?v=20261222ds1"'));
+  assert.ok(swSrc.includes('"./src/app.js?v=20261223sv1"'));
   assert.ok(swSrc.includes('"./desktop-ui.css?v=20261222ds1"'));
 });

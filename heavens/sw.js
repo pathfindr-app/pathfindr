@@ -9,19 +9,20 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261222-invite-1";
+const CACHE_NAME = "heavens-v20261223-cj-3";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
-  "./styles.css?v=20261222ac1",
-  "./themes-extra.css?v=20261222ac1",
+  "./styles.css?v=20261223cj3",
+  "./themes-extra.css?v=20261223cj3",
   "./onboarding-tour.css?v=20261221g2",
   "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
-  "./desktop-ui.css?v=20261222ds1",
-  "./mobile-ui.css?v=20261222nw7",
-  "./natal-wheel.css?v=20261222nw7",
+  "./desktop-ui.css?v=20261223cj3",
+  "./mobile-ui.css?v=20261223cj3",
+  "./natal-wheel.css?v=20261223cj3",
+  "./calendar-journal.css?v=20261223cj3",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261222ds1",
+  "./src/app.js?v=20261223cj3",
   "./src/contracts.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",
@@ -46,6 +47,7 @@ const PRECACHE_URLS = [
   "./src/ephemeris/compass-engine.js",
   "./src/ephemeris/ephemeris.js",
   "./src/ephemeris/readings-engine.js",
+  "./src/ephemeris/solar-lunar-calendar.js",
   "./src/ephemeris/truth-engine.js",
   "./src/ephemeris/vsop87b-data.js",
   "./src/layout/focused-orbit-solver.js",
@@ -76,6 +78,7 @@ const PRECACHE_URLS = [
   "./src/ui/account-drawer.js",
   "./src/ui/analytics.js",
   "./src/ui/aspect-geometry-inset.js",
+  "./src/ui/calendar-journal.js",
   "./src/ui/celestial-date-picker.js",
   "./src/ui/cluster-inset.js",
   "./src/ui/commerce-studio.js",
@@ -95,6 +98,7 @@ const PRECACHE_URLS = [
   "./src/ui/onboarding-tour.js",
   "./src/ui/personal-guide-client.js",
   "./src/ui/personal-guide-compiler.js",
+  "./src/ui/planisphere-spandrels.js",
   "./src/ui/scene-directive.js",
   "./src/ui/sound-engine.js",
   "./src/ui/state-bus.js",
@@ -107,9 +111,21 @@ const PRECACHE_URLS = [
   "./assets/audio/onboarding/step_1_your_sky.mp3",
   "./data/sky_meta.json",
   "./data/merch-catalog.json",
-  "./assets/icon-192.png",
+  "./data/stars.bin",
+  "./data/constellations.bin",
+  "./data/milkyway.bin",
+  "../vendor/three.module.js",
+  "../vendor/supabase.js?v=2.118.0",
+  "../config.js?v=59",
+  "../consent.js?v=20261223cj3",
+  "../auth.js?v=20261223cj3",
+  "../payments.js?v=20261223cj3",
+  "../prints/catalog-ssot.mjs",
+  "./assets/icon-192.png?v=eye1",
   "./assets/icon-512.png",
-  "./assets/apple-touch-icon.png",
+  "./assets/apple-touch-icon.png?v=eye1",
+  "./assets/icons/calendar-journal.png",
+  "./assets/icons/mobile-third-eye.png",
   "./assets/fonts/EBGaramond.ttf",
   "./assets/fonts/EBGaramond-Italic.ttf",
 ];
@@ -173,7 +189,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
-  if (!url.pathname.startsWith("/heavens/") && !url.pathname.startsWith("/vendor/")) return;
+  const isAllowedRootRuntime =
+    url.pathname === "/config.js" ||
+    url.pathname === "/consent.js" ||
+    url.pathname === "/auth.js" ||
+    url.pathname === "/payments.js" ||
+    url.pathname === "/prints/catalog-ssot.mjs" ||
+    url.pathname === "/prints/merch-engine.js";
+  if (!url.pathname.startsWith("/heavens/") && !url.pathname.startsWith("/vendor/") && !isAllowedRootRuntime) return;
 
   // Network-first with HTTP revalidation (`cache: "no-cache"`) for HTML, JS, CSS, JSON & Guide MP3s
   if (isNavigationRequest(request) || isCodeOrGuideAsset(url.pathname)) {

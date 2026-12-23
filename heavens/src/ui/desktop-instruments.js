@@ -36,6 +36,7 @@ import {
   renderPlanetMedallionSvg,
 } from "../data/celestial-tokens.js";
 import { svgSkyVeilGlyph, svgUiGlyph } from "./esoteric-glyphs.js";
+import { getDigitalDisplayPrice } from "./entitlements.js";
 
 export const SAVED_MOMENTS_KEY = "pathfindr.heavens.savedMoments.v1";
 
@@ -1070,7 +1071,7 @@ export function createDesktopInstruments(deps = {}) {
     compassDrawerOpen: false,
     hasActiveCompassLock: false,
     presetId: "ASA_SMITH_1850",
-    skyVeil: "figures",
+    skyVeil: "veiled",
     showLivePlanets: true,
     showNatalGold: true,
     showAspects: false,
@@ -1337,6 +1338,7 @@ export function createDesktopInstruments(deps = {}) {
   function openThemeMenu() {
     if (uiState.viewOrbOpen) closeViewOrb();
     if (uiState.savedDrawerOpen) closeSavedMoments();
+    deps.onOpenThemeMenu?.();
     uiState.themeMenuOpen = true;
     if (els.themeRoot) els.themeRoot.classList.add("is-open");
     if (els.themeTrigger) els.themeTrigger.setAttribute("aria-expanded", "true");
@@ -1388,7 +1390,7 @@ export function createDesktopInstruments(deps = {}) {
     menu.id = "desktop-theme-menu";
     menu.className = "d-theme-menu";
     menu.setAttribute("role", "group");
-    menu.setAttribute("aria-label", "Choose sky plate theme");
+    menu.setAttribute("aria-label", "Choose sky theme");
     menu.setAttribute("aria-hidden", "true");
     menu.hidden = true;
     menu.addEventListener("click", (e) => e.stopPropagation());
@@ -1402,7 +1404,8 @@ export function createDesktopInstruments(deps = {}) {
     lockBtn.className = "d-orb-lock-btn";
     lockBtn.dataset.desktopThemeLockNote = "true";
     lockBtn.hidden = !uiState.themesLocked;
-    lockBtn.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta">All 10 ($3) &rarr;</span>`;
+    const lockShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
+    lockBtn.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta" data-theme-lock-cta="all10">All 10 (${escapeXml(lockShortPrice)}) &rarr;</span>`;
     lockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closeThemeMenu();
@@ -1490,6 +1493,7 @@ export function createDesktopInstruments(deps = {}) {
     if (uiState.savedDrawerOpen) {
       closeSavedMoments();
     }
+    deps.onOpenViewOrb?.();
     uiState.viewOrbOpen = true;
     updateViewOrbLayout();
   }
@@ -2966,6 +2970,7 @@ export function createDesktopInstruments(deps = {}) {
       closeViewOrb();
     }
     uiState.savedDrawerOpen = true;
+    deps.onOpenSavedMoments?.();
     if (els.savedDrawer) els.savedDrawer.hidden = false;
     if (els.savedTrigger) {
       els.savedTrigger.classList.add("is-active");

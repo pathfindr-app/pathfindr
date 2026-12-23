@@ -938,9 +938,9 @@ test("Wave 2 Team D: Real Push-Down SSOT StateBus slices, zero Pluto/obliquity/M
   // Mean Node must not silently alias to True Node in stearns-margins.js
   assert.ok(marginsSrc.includes("meanNorthNodeSign?.eclLonDeg"), "stearns-margins.js must resolve mean node from meanNorthNodeSign");
 
-  // Desktop & Mobile default parity (skyVeil: 'figures', showAspects: false) + Commerce Studio stateBus reactivity
-  assert.ok(desktopSrc.includes('skyVeil: "figures"'), "desktop-instruments.js must default skyVeil to 'figures'");
-  assert.ok(mobileSrc.includes('skyVeil: "figures"'), "mobile-instruments.js must default skyVeil to 'figures'");
+  // Desktop & Mobile default parity (skyVeil: 'veiled', showAspects: false) + Commerce Studio stateBus reactivity
+  assert.ok(desktopSrc.includes('skyVeil: "veiled"'), "desktop-instruments.js must default skyVeil to 'veiled'");
+  assert.ok(mobileSrc.includes('skyVeil: "veiled"'), "mobile-instruments.js must default skyVeil to 'veiled'");
   assert.ok(mobileSrc.includes("showAspects: false"), "mobile-instruments.js must default showAspects to false");
   assert.ok(commerceSrc.includes("syncFromContext"), "commerce-studio.js must expose syncFromContext for live stateBus updates");
 });

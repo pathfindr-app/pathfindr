@@ -46,6 +46,7 @@ import {
 } from "./text-scale.js";
 
 import { svgSkyVeilGlyph, svgUiGlyph } from "./esoteric-glyphs.js";
+import { getDigitalDisplayPrice } from "./entitlements.js";
 
 export {
   SAVED_MOMENTS_KEY,
@@ -723,7 +724,7 @@ export function createMobileInstruments(deps = {}) {
     dockCollapsed: false,
     compassActive: false,
     presetId: "ASA_SMITH_1850",
-    skyVeil: "figures",
+    skyVeil: "veiled",
     showLivePlanets: true,
     showNatalGold: true,
     showAspects: false,
@@ -1223,9 +1224,10 @@ export function createMobileInstruments(deps = {}) {
     themeLockNote.className = "m-orb-theme-lock-note";
     themeLockNote.dataset.mOrbThemeLockNote = "true";
     themeLockNote.hidden = !uiState.themesLocked;
+    const folioShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
     themeLockNote.innerHTML = `
       <span class="m-orb-lock-copy">Preview &middot; Keep all 10 with</span>
-      <button type="button" class="m-orb-lock-cta" data-m-orb-action="open-upgrade">Early Access ($3)</button>
+      <button type="button" class="m-orb-lock-cta" data-m-orb-action="open-upgrade" data-theme-lock-cta="true">Early Access (${escapeHtml(folioShortPrice)})</button>
     `;
     themeLockNote.querySelector("[data-m-orb-action='open-upgrade']")?.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1602,11 +1604,14 @@ export function createMobileInstruments(deps = {}) {
     el.dataset.state = "context";
     const ctx = uiState.skyContext;
     const isBirth = ctx.mode === "birth";
-    const modeLabel = isBirth ? "YOUR BIRTH CHART" : "TODAY\u2019S SKY";
+    const isSampleBirth = Boolean(ctx.isSampleBirth);
+    const modeLabel = isBirth ? (isSampleBirth ? "SAMPLE BIRTH SKY" : "YOUR BIRTH CHART") : "TODAY\u2019S SKY";
 
     const busState = stateBus?.getState?.() || null;
     const busProf = busState?.activeProfile || null;
-    const rawBirthLabel = String(ctx.birthLabel || ctx.locationLabel || "Edit Birth Details").trim();
+    const rawBirthLabel = isSampleBirth
+      ? "Enter Your Birth Details"
+      : String(ctx.birthLabel || ctx.locationLabel || "Edit Birth Details").trim();
     const isNoonChart = Boolean(
       isBirth && (
         ctx.timeUnknown === true ||
@@ -1846,6 +1851,7 @@ export function createMobileInstruments(deps = {}) {
     if (typeof ctx.locationLabel === "string") uiState.skyContext.locationLabel = ctx.locationLabel;
     if (typeof ctx.dateTimeLabel === "string") uiState.skyContext.dateTimeLabel = ctx.dateTimeLabel;
     if (typeof ctx.birthLabel === "string") uiState.skyContext.birthLabel = ctx.birthLabel;
+    if (typeof ctx.isSampleBirth === "boolean") uiState.skyContext.isSampleBirth = ctx.isSampleBirth;
     if (typeof ctx.timeUnknown === "boolean") uiState.skyContext.timeUnknown = ctx.timeUnknown;
     if (ctx.moon !== undefined) uiState.skyContext.moon = ctx.moon;
     if (typeof ctx.moonSign === "string") uiState.skyContext.moonSign = ctx.moonSign;
@@ -2418,7 +2424,7 @@ export function createMobileInstruments(deps = {}) {
     if (moments.length === 0) {
       const empty = document.createElement("p");
       empty.className = "m-moments-empty";
-      empty.textContent = "No saved skies yet. Save today\u2019s sky or a birth moment to revisit or print anytime.";
+      empty.textContent = "No saved skies yet. Save today\u2019s sky or a birth moment to revisit anytime.";
       els.momentsList.appendChild(empty);
       return;
     }
@@ -2441,22 +2447,12 @@ export function createMobileInstruments(deps = {}) {
         </div>
         <div class="m-moment-actions">
           <button type="button" class="m-moment-act-btn" data-m-act="restore">Restore</button>
-          <button type="button" class="m-moment-act-btn m-moment-act-btn--accent" data-m-act="print">Print Keepsake</button>
           <button type="button" class="m-moment-act-btn m-moment-act-btn--del" data-m-act="delete" aria-label="Delete saved moment">&times;</button>
         </div>
       `;
 
       item.querySelector("[data-m-act='restore']")?.addEventListener("click", () => {
         deps.onRestoreMoment?.(m);
-        closeSavedMoments();
-      });
-      item.querySelector("[data-m-act='print']")?.addEventListener("click", () => {
-        if (typeof deps.onPrintMoment === "function") {
-          deps.onPrintMoment(m);
-        } else {
-          deps.onRestoreMoment?.(m);
-          deps.onOpenPrintStudio?.();
-        }
         closeSavedMoments();
       });
       item.querySelector("[data-m-act='delete']")?.addEventListener("click", () => {
@@ -2743,7 +2739,7 @@ export function createMobileInstruments(deps = {}) {
           <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2727;</span><span>Sources &amp; Teachers</span></span>
         </button>
         <div class="m-log-textsize-row" role="group" aria-label="Text Size">
-          <span class="m-log-textsize-label">Text Size</span>
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">Aa</span><span class="m-log-textsize-label">Text Size</span></span>
           <div class="m-log-textsize-controls">
             <button type="button" class="m-text-step-btn" data-m-text-step="-1" aria-label="Decrease text size">A&minus;</button>
             <span class="m-text-scale-readout">${escapeHtml(uiState.textScaleLabel)}</span>
@@ -2751,11 +2747,11 @@ export function createMobileInstruments(deps = {}) {
           </div>
         </div>
         <div class="m-log-rule" aria-hidden="true"></div>
+        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="manage-charts">
+          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2609;</span><span>Manage Saved Charts</span></span>
+        </button>
         <button type="button" class="m-log-item" role="menuitem" data-m-log-action="share-card">
           <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2197;</span><span>Share Card</span></span>
-        </button>
-        <button type="button" class="m-log-item" role="menuitem" data-m-log-action="print">
-          <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x25C7;</span><span>Print Keepsake</span></span>
         </button>
         <button type="button" class="m-log-item" role="menuitem" data-m-log-action="privacy">
           <span class="m-log-item-lead"><span class="m-log-glyph" aria-hidden="true">&#x2699;</span><span>Privacy Settings</span></span>
@@ -2792,8 +2788,8 @@ export function createMobileInstruments(deps = {}) {
           openSourcesDrawer();
           deps.onOpenSources?.();
         }
+        else if (action === "manage-charts") deps.onOpenManageCharts?.();
         else if (action === "share-card") deps.onShareCard?.();
-        else if (action === "print") deps.onOpenPrintStudio?.();
         else if (action === "privacy") deps.onOpenPrivacy?.();
       });
 
@@ -4430,19 +4426,25 @@ export function createMobileInstruments(deps = {}) {
       }
       if (busState.activeProfile && typeof busState.activeProfile === "object") {
         const prof = busState.activeProfile;
-        const firstName = String(prof.firstName || "").trim();
-        const dateStr = String(prof.dateStr || "").trim();
-        const cityLabel = String(prof.label || prof.locationName || "").trim();
+        const isSample = Boolean(prof.isSample);
+        if (uiState.skyContext.isSampleBirth !== isSample) {
+          ctxPatch.isSampleBirth = isSample;
+        }
+        const firstName = isSample ? "" : String(prof.firstName || "").trim();
+        const dateStr = isSample ? "" : String(prof.dateStr || "").trim();
+        const cityLabel = isSample ? "" : String(prof.label || prof.locationName || "").trim();
         const isTimeUnknown = Boolean(prof.timeUnknown === true || busState.surfaces?.sidePanel?.timeUnknown === true);
         // Canonical format matching app.js formatBirthContextLabel({ includeTime: false }) — zero tick oscillation!
-        const birthLabel = [firstName, dateStr, isTimeUnknown ? "Noon Chart" : "", cityLabel].filter(Boolean).join(" \u00b7 ");
-        if (birthLabel && uiState.skyContext.birthLabel !== birthLabel) {
+        const birthLabel = isSample
+          ? ""
+          : [firstName, dateStr, isTimeUnknown ? "Noon Chart" : "", cityLabel].filter(Boolean).join(" \u00b7 ");
+        if (uiState.skyContext.birthLabel !== birthLabel) {
           ctxPatch.birthLabel = birthLabel;
         }
         if (uiState.skyContext.timeUnknown !== isTimeUnknown) {
           ctxPatch.timeUnknown = isTimeUnknown;
         }
-        if (isBirth && cityLabel && uiState.skyContext.locationLabel !== cityLabel) {
+        if (isBirth && !isSample && cityLabel && uiState.skyContext.locationLabel !== cityLabel) {
           ctxPatch.locationLabel = cityLabel;
         }
       }

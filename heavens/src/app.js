@@ -185,6 +185,7 @@ import {
   createPersonalGuideClient,
   resolveHeavensApiUrl,
 } from "./ui/personal-guide-client.js";
+import { createCalendarJournalController } from "./ui/calendar-journal.js";
 
 const MAX_ATLAS_STACK = 10;
 const SIDEREAL_DRIFT_DEG_PER_SOLAR_DAY = 0.98564736629;
@@ -738,7 +739,7 @@ async function main() {
 
   // Free Stargazer ($0) unlocked defaults vs Early Access ($3 one-time) gated features
   const FREE_PLATE_PRESETS = new Set(["ASA_SMITH_1850"]);
-  const FREE_SKY_VEILS = new Set(["figures"]);
+  const FREE_SKY_VEILS = new Set(["figures", "veiled"]);
   const FREE_TIMELINE_SPANS = new Set(["6h", "24h"]);
   let heavensCommerceStudio = null;
   let heavensMembershipVeils = null;
@@ -761,20 +762,20 @@ async function main() {
   }
 
   function requiresBirthAccountGate({ bypassGate = false, intent = "birth_mode" } = {}) {
+    // Guests may freely cast, view, and explore their 1 personal on-device Birth Sky chart
+    // without leaving the screen or hitting a login wall. Additional charts (+ button beyond 1)
+    // remain gated behind Early Access (`unlimited_profiles` via canAddAnotherBirthChart).
     if (bypassGate || isStudioRender || isBenchmarkMode || !heavensEntitlements.getState().gateEnforced) {
+      return false;
+    }
+    if (intent === "birth_mode" || intent === "edit_birth" || intent === "first_birth") {
       return false;
     }
     const auth = typeof window !== "undefined" ? window.PathfindrAuth : null;
     if (auth?.currentUser || auth?.isLoggedIn?.()) {
       return false;
     }
-    if (intent === "birth_mode" && guestAllowedSampleBirth) {
-      return false;
-    }
-    if (intent === "birth_mode" && !isSampleBirthProfile && Boolean(loadLocalBirthProfile())) {
-      return false;
-    }
-    return true;
+    return false;
   }
 
   // DOM References
@@ -789,13 +790,11 @@ async function main() {
   const mobileFolioNavEl = document.getElementById("mobile-folio-nav");
   const mobileFoliosEl = document.getElementById("mobile-folios");
   const btnMobileSearchToggle = document.getElementById("btn-mobile-search-toggle");
-  const btnMobileFullscreen = document.getElementById("btn-mobile-fullscreen");
   const btnMobileIndex = document.getElementById("btn-mobile-index");
   const btnMobileStickyIndex = document.getElementById("btn-mobile-sticky-index");
   const mobileIndexBackdrop = document.getElementById("mobile-index-backdrop");
   const mobileIndexSheet = document.getElementById("mobile-index-sheet");
   const btnMobileIndexClose = document.getElementById("btn-mobile-index-close");
-  const btnIndexFullscreen = document.getElementById("btn-index-fullscreen");
   const btnIndexSearch = document.getElementById("btn-index-search");
   const btnIndexFilterAll = document.getElementById("btn-index-filter-all");
   const btnIndexFilterPlanets = document.getElementById("btn-index-filter-planets");
@@ -895,7 +894,6 @@ async function main() {
   const btnMobileLocation = document.getElementById("btn-mobile-location");
   const mobileLocationLabel = document.getElementById("mobile-location-label");
   const btnPrintPlate = document.getElementById("btn-print-plate");
-  const btnMobilePrintPlate = document.getElementById("btn-mobile-print-plate");
 
   const placeFinishPopover = document.getElementById("place-finish-popover");
   const btnClosePlacePopover = document.getElementById("btn-close-place-popover");
@@ -1137,7 +1135,7 @@ async function main() {
   let activeFsPanel = null; // null | "reading" | "chart" | "ephemeris" | "place"
   let fsReturnPanelId = null; // Origin panel to return to when exiting a nested Reading detail in FS mode
   let activeMode = initialMode;
-  let skyVeilMode = "figures";
+  let skyVeilMode = "veiled";
   let previousVeilBeforePreview = null;
   let lastCompassArcLabelSig = "";
   let lastFocusPinBusSig = "";
@@ -1273,10 +1271,12 @@ async function main() {
     ? {
         ...DEFAULT_BIRTH_PROFILE,
         ...savedLocalBirth,
+        firstName: savedLocalBirth.isSample ? "" : (savedLocalBirth.firstName || ""),
         isSample: Boolean(savedLocalBirth.isSample),
       }
     : {
         ...DEFAULT_BIRTH_PROFILE,
+        firstName: "",
         isSample: true,
       };
   if (savedLocalBirth && !savedLocalBirth.isSample) {
@@ -1485,6 +1485,8 @@ async function main() {
   const mobileSheetDetailSlotEl = document.getElementById("mobile-sheet-detail-slot");
   const mobileViewsPaneEl = document.getElementById("mobile-views-pane");
   const mobileAspectsPaneEl = document.getElementById("mobile-aspects-pane");
+  const mobileCalendarJournalPaneEl = document.getElementById("mobile-calendar-journal-pane");
+  let calendarJournalController = null;
   const btnMobileSheetClose = document.getElementById("btn-mobile-sheet-close");
   const btnMobileSheetHandle = document.getElementById("mobile-sheet-handle");
   const btnMobileTarot = document.getElementById("btn-mobile-tarot");
@@ -1634,7 +1636,10 @@ async function main() {
 
   async function shareTarotCard() {
     soundEngine.play("viewSwitch");
-    const url = new URL(window.location.href);
+    const isCapacitorOrigin = isNativeCapacitor() || window.location?.protocol === "capacitor:";
+    const url = isCapacitorOrigin
+      ? new URL("https://www.pathfindr.world/heavens/")
+      : new URL(window.location.href);
     url.searchParams.set("view", "tarot");
     url.searchParams.set("mode", activeMode === "birth" ? "birth" : "local");
     url.searchParams.set("preset", activePresetId);
@@ -1860,16 +1865,48 @@ async function main() {
     mobileSheetAnimRaf = requestAnimationFrame(step);
   }
 
+  let preKeyboardMobileSheetH = null;
+
+  function isVirtualKeyboardOpenInSheet() {
+    if (typeof window === "undefined" || !isMobileViewport()) return false;
+    const vvH = window.visualViewport?.height;
+    const winH = window.innerHeight;
+    const ae = document.activeElement;
+    const focusedInsideSheet = Boolean(
+      ae && mobileSheetEl && mobileSheetEl.contains(ae) &&
+      /^(INPUT|TEXTAREA|SELECT)$/i.test(String(ae.tagName || ""))
+    );
+    const viewportShrunk = Number.isFinite(vvH) && Number.isFinite(winH) && (winH - vvH) > 110;
+    return focusedInsideSheet && viewportShrunk;
+  }
+
   function reclampExpandedMobileSheet() {
     if (!isMobileViewport() || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) return;
     // NEVER overwrite height mid-drag or mid-spring!
     if (mobileSheetDragging || mobileSheetAnimRaf !== null) return;
     if (sheetDetent !== "full") return;
+    if (isVirtualKeyboardOpenInSheet()) {
+      // Preserve pre-keyboard height and keep sheet comfortably sized above the virtual keyboard without reserving mini-map clearance
+      if (preKeyboardMobileSheetH === null) {
+        preKeyboardMobileSheetH = Number.isFinite(mobileSheetCustomHeightPx)
+          ? mobileSheetCustomHeightPx
+          : (mobileSheetCurrentH || mobileSheetEl.getBoundingClientRect().height);
+      }
+      const vvH = Math.round(window.visualViewport?.height || window.innerHeight || 520);
+      const dockH = 52;
+      const kbSheetH = Math.max(220, vvH - dockH - 44);
+      mobileSheetEl.style.setProperty("--sheet-h", `${kbSheetH}px`);
+      mobileInstruments?.refreshScrollCue?.();
+      return;
+    }
     const metrics = snapshotMobileSheetMetrics();
-    const curH = Number.isFinite(mobileSheetCustomHeightPx)
-      ? mobileSheetCustomHeightPx
-      : (mobileSheetCurrentH || mobileSheetEl.getBoundingClientRect().height);
-    const clampedH = Math.max(metrics.half, Math.min(metrics.full, Math.round(curH)));
+    const restoreH = preKeyboardMobileSheetH !== null ? preKeyboardMobileSheetH : (
+      Number.isFinite(mobileSheetCustomHeightPx)
+        ? mobileSheetCustomHeightPx
+        : (mobileSheetCurrentH || mobileSheetEl.getBoundingClientRect().height)
+    );
+    preKeyboardMobileSheetH = null;
+    const clampedH = Math.max(metrics.half, Math.min(metrics.full, Math.round(restoreH)));
     commitMobileSheetSettled("full", clampedH, metrics);
   }
 
@@ -2063,6 +2100,9 @@ async function main() {
 
   function closeMobileSheet({ silent = false } = {}) {
     if (!activeMobileSheet) return;
+    if (activeMobileSheet === "journal") {
+      calendarJournalController?.flushPendingSave?.();
+    }
     cancelMobileSheetAnimation();
     activeMobileSheet = null;
     sheetNav.level = 0;
@@ -2088,6 +2128,9 @@ async function main() {
       delete mobileSheetEl.dataset.detent;
       delete mobileSheetEl.dataset.panel;
     }
+    if (mobileCalendarJournalPaneEl) mobileCalendarJournalPaneEl.hidden = true;
+    if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
+    preKeyboardMobileSheetH = null;
     if (mobileSheetBodyEl) mobileSheetBodyEl.style.opacity = "";
     mobileSheetDragging = false;
     mobileSheetCurrentH = 0;
@@ -2139,6 +2182,9 @@ async function main() {
       enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
     }
     // Preserve current expanded reading height when switching tabs or focusing an aspect/item!
+    if (activeMobileSheet === "journal" && panelId !== "journal") {
+      calendarJournalController?.flushPendingSave?.();
+    }
     const wasAlreadyOpen = Boolean(activeMobileSheet);
     const prevDetent = sheetDetent;
     const prevCustomH = mobileSheetCustomHeightPx;
@@ -2177,7 +2223,8 @@ async function main() {
     // Hide optional dedicated panes first
     if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = panelId !== "views";
     if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = panelId !== "aspects";
-    mobileSheetSlotEl.hidden = panelId === "views" || panelId === "aspects";
+    if (mobileCalendarJournalPaneEl) mobileCalendarJournalPaneEl.hidden = panelId !== "journal";
+    mobileSheetSlotEl.hidden = panelId === "views" || panelId === "aspects" || panelId === "journal";
 
     // Park previously mounted children safely inside hidden mobileFoliosEl before mounting requested panel
     while (mobileSheetSlotEl.firstChild) {
@@ -2202,6 +2249,7 @@ async function main() {
       chart: "Chart",
       skykey: "Sky Key",
       time: "Timeline",
+      journal: "Calendar & Journal",
       views: "Folio",
     };
     if (mobileSheetTitleEl) mobileSheetTitleEl.textContent = titles[panelId] || "Heavens";
@@ -2245,6 +2293,11 @@ async function main() {
         cachedVernierTrackW = 0;
         syncVernierNeedle(renderedOffset);
       }, 360);
+    } else if (panelId === "journal") {
+      if (mobileCalendarJournalPaneEl) {
+        mobileCalendarJournalPaneEl.hidden = false;
+        calendarJournalController?.renderMobile?.();
+      }
     } else if (panelId === "views") {
       syncAppViewButtons();
     }
@@ -2600,6 +2653,9 @@ async function main() {
       return;
     }
     if (!fsFloatingPanelEl || !fsFloatingBodyEl) return;
+    if (typeof window !== "undefined" && window.innerWidth < 1360) {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    }
     if (activeFsPanel) parkFsFloatingChildren();
     fsReturnPanelId = null;
     activeFsPanel = panelId;
@@ -2690,7 +2746,7 @@ async function main() {
     dispatchTarotSurfaceSync();
   }
 
-  function enterExplorerFromTarot({ targetView = "sky", requestFsOnMobile = true } = {}) {
+  function enterExplorerFromTarot({ targetView = "sky", requestFsOnMobile = false } = {}) {
     exitSkySightIfActive({ restore: false });
     skySpinAnim = null;
     const wasIntro = isTarotIntro;
@@ -2728,9 +2784,10 @@ async function main() {
     }
 
     // Default directly into our clean Full-Screen Instrument UI on desktop & mobile (or restore FS on return!)
+    // Never request Browser Fullscreen API on mobile viewports (unsupported on iOS Safari and glitchy on mobile browsers).
     if (shouldRestoreFs) {
       setFullScreenMode(true, {
-        requestBrowserFs: Boolean(wasIntro && requestFsOnMobile && isMobileViewport()),
+        requestBrowserFs: false,
         silent: true,
       });
     } else {
@@ -2861,7 +2918,7 @@ async function main() {
       if (onboardingController?.isOpen?.()) onboardingController.close();
       showWheelOverlay = false;
       if (isTarotIntro) {
-        enterExplorerFromTarot({ targetView: "wheel", requestFsOnMobile: true });
+        enterExplorerFromTarot({ targetView: "wheel", requestFsOnMobile: false });
       } else {
         appView = "wheel";
         engine.setLayoutMode("stage");
@@ -2883,7 +2940,7 @@ async function main() {
     } else if (nextView === "relief3d") {
       if (zenithZoom > 1.02) resetSkyZoom({ silent: true });
       if (isTarotIntro) {
-        enterExplorerFromTarot({ targetView: "relief3d", requestFsOnMobile: true });
+        enterExplorerFromTarot({ targetView: "relief3d", requestFsOnMobile: false });
       } else {
         appView = "relief3d";
         engine.setLayoutMode("stage");
@@ -2903,7 +2960,7 @@ async function main() {
       }
     } else {
       if (isTarotIntro) {
-        enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: true });
+        enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
       } else {
         appView = "sky";
         engine.setLayoutMode("stage");
@@ -4882,6 +4939,7 @@ async function main() {
     document.body.classList.toggle("is-compass-open", next);
     if (next) {
       if (isFsPureSky) setFsPureSky(false);
+      calendarJournalController?.closeDesktop?.({ silent: true });
       compassState.prevAtlasStack = [...atlasStack];
       compassState.prevInspected = inspectedEntityIndex;
       if (activeDemo && !isGuidedTourOpen && !preserveSkyDemo) {
@@ -5419,7 +5477,51 @@ async function main() {
     }
     targetOffset = nowMin;
     applySkyAtContinuousOffset(nowMin, false, true);
+    calendarJournalController?.syncObserverChange?.();
     if (!silent) soundEngine.play("tapSoft");
+  }
+
+  function jumpSkyToCalendarDate(dateStr, { openReading = false, surface = "desktop" } = {}) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return;
+    if (isPlaying) setPlaying(false);
+    skySpinAnim = null;
+    if (appView !== "sky") setAppView("sky");
+    if (activeMode !== "local") setMode("local", { bypassGate: true });
+    if (timelineSpan !== "24h") setTimelineSpan("24h");
+    const ianaTz = localProfile?.ianaTz || null;
+    const tzInfo = ianaTz
+      ? resolveTimezoneForDate(ianaTz, dateStr, localProfile.lonDeg, "12:00:00")
+      : { tzOffsetStr: localProfile.tzOffsetStr || "+00:00", tzLabel: localProfile.tzLabel || "UTC" };
+    localProfile = {
+      ...localProfile,
+      dateStr,
+      timeStr: "00:00:00",
+      tzOffsetStr: tzInfo.tzOffsetStr,
+      tzLabel: tzInfo.tzLabel,
+    };
+    localBaseTime = computeTimeState(
+      localProfile.dateStr,
+      localProfile.timeStr,
+      localProfile.tzOffsetStr,
+      localProfile.lonDeg
+    );
+    const keepMinute = Number.isFinite(lastLocalMinuteOfDay) && lastLocalMinuteOfDay >= 0 && lastLocalMinuteOfDay < 1440
+      ? lastLocalMinuteOfDay
+      : 720;
+    lastLocalMinuteOfDay = keepMinute;
+    targetOffset = keepMinute;
+    renderedOffset = keepMinute;
+    syncScrubberBounds();
+    applySkyAtContinuousOffset(keepMinute, false, true);
+    calendarJournalController?.syncObserverChange?.();
+    soundEngine.play("viewSwitch");
+    if (openReading) {
+      if (surface === "mobile" || isMobileViewport()) {
+        openMobileSheet("reading", { toggle: false, detent: "full" });
+      } else {
+        openFsFloatingPanel("reading", { toggle: false });
+      }
+    }
   }
 
   function spinSkyToRevealTarget({ lonDeg = null, vec = null, label = "" } = {}) {
@@ -11294,6 +11396,7 @@ async function main() {
     skySpinAnim = null;
     if (compassState.active) setCompassMeasureActive(false, { silent: true });
     if (activeFsPanel) closeFsFloatingPanel({ silent: true });
+    calendarJournalController?.closeDesktop?.({ silent: true });
     if (isFsPureSky) setFsPureSky(false);
     onboardingController?.close?.();
     stearnsMargins.clearReadingContext?.();
@@ -11709,21 +11812,12 @@ async function main() {
     return `${persona.firstName} \u00b7 ${persona.label} (${detail})`;
   }
 
-  // Idempotently ensure ALL 5 SHOWCASE_PERSONAS exist in both #natal-showcase-strip and .guided-showcase-switcher
+  // Showcase personas remain available only inside the optional Guided Tour switcher,
+  // NEVER cluttering the user's Natal Chart panel with strangers (Rowan/Elena/Soren/Maren/Kenji).
+  if (natalShowcaseStripEl) {
+    natalShowcaseStripEl.hidden = true;
+  }
   for (const persona of Object.values(SHOWCASE_PERSONAS)) {
-    if (natalShowcaseStripEl && !natalShowcaseStripEl.querySelector(`[data-showcase-persona="${persona.id}"]`)) {
-      const btn = document.createElement("button");
-      btn.className = "natal-showcase-pill";
-      btn.type = "button";
-      btn.dataset.showcasePersona = persona.id;
-      btn.title = formatShowcaseButtonTitle(persona, false);
-      btn.textContent = persona.firstName;
-      if (btnSaveClientChart && btnSaveClientChart.parentElement === natalShowcaseStripEl) {
-        natalShowcaseStripEl.insertBefore(btn, btnSaveClientChart);
-      } else {
-        natalShowcaseStripEl.appendChild(btn);
-      }
-    }
     if (guidedShowcaseSwitcherEl && !guidedShowcaseSwitcherEl.querySelector(`[data-guided-showcase="${persona.id}"]`)) {
       const gBtn = document.createElement("button");
       gBtn.className = "guided-ghost-btn";
@@ -11833,7 +11927,7 @@ async function main() {
         applyBirthProfileUpdate(
           {
             ...DEFAULT_BIRTH_PROFILE,
-            firstName: DEFAULT_BIRTH_PROFILE.firstName,
+            firstName: "",
             ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz,
             isSample: true,
             timeUnknown: Boolean(DEFAULT_BIRTH_PROFILE.timeUnknown),
@@ -11866,20 +11960,30 @@ async function main() {
     ensureSavedClientStripStyles();
     const clients = loadSavedClientCharts();
     const maxCharts = getMaxSavedBirthCharts(heavensEntitlements);
-    savedClientChartsStripEl.hidden = clients.length === 0;
+    savedClientChartsStripEl.hidden = false;
     savedClientChartsStripEl.innerHTML = "";
+
     if (clients.length === 0) {
+      const castBtn = document.createElement("button");
+      castBtn.type = "button";
+      castBtn.className = "natal-showcase-pill natal-showcase-pill--add";
+      castBtn.textContent = "+ Cast Your Birth Chart";
+      castBtn.title = "Enter your birth date, time, and place — calculated privately on this device";
+      castBtn.addEventListener("click", () => {
+        soundEngine.play("tapSoft");
+        if (isMobileViewport() && activeMobileSheet) {
+          closeMobileSheet({ silent: true });
+        }
+        onboardingController?.openBirthSetup?.({
+          replayTour: false,
+          prefillSaved: false,
+          mode: "first",
+        });
+      });
+      savedClientChartsStripEl.appendChild(castBtn);
       heavensAccountRef?.sync?.();
       return;
     }
-
-    const counter = document.createElement("span");
-    counter.className = "saved-client-charts-count";
-    counter.textContent = maxCharts > 1 ? `${clients.length} / ${maxCharts}` : `${Math.min(clients.length, 1)} / 1`;
-    counter.title = maxCharts > 1
-      ? `${clients.length} of ${maxCharts} saved birth charts on this device`
-      : `${Math.min(clients.length, 1)} of 1 saved birth chart (Free)`;
-    savedClientChartsStripEl.appendChild(counter);
 
     for (const c of clients) {
       const isCur = !isSampleBirthProfile && Boolean(
@@ -11888,9 +11992,6 @@ async function main() {
           && birthProfile?.dateStr === c.dateStr
           && String(birthProfile?.timeStr || "").slice(0, 5) === String(c.timeStr || "").slice(0, 5))
       );
-      const chipWrap = document.createElement("span");
-      chipWrap.className = "saved-client-chip";
-
       const displayLabel = String(c.firstName || c.titleLocation || c.dateStr).trim();
       const pill = document.createElement("button");
       pill.type = "button";
@@ -11905,22 +12006,24 @@ async function main() {
         dispatchTarotSurfaceSync();
         soundEngine.play("tapSoft");
       });
-      chipWrap.appendChild(pill);
-
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "saved-client-chip-del";
-      delBtn.textContent = "\u00d7";
-      delBtn.setAttribute("aria-label", `Remove ${displayLabel}`);
-      delBtn.title = `Remove ${displayLabel}`;
-      delBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        handleDeleteSavedBirthChart(c);
-      });
-      chipWrap.appendChild(delBtn);
-
-      savedClientChartsStripEl.appendChild(chipWrap);
+      savedClientChartsStripEl.appendChild(pill);
     }
+
+    // Plus button right next to user's saved chart(s) — triggers Early Access paywall when adding beyond 1 chart!
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "natal-showcase-pill natal-showcase-pill--add";
+    addBtn.dataset.chartAddBtn = "true";
+    addBtn.textContent = "+";
+    addBtn.setAttribute("aria-label", "Add another birth chart");
+    addBtn.title = maxCharts > 1
+      ? `Add another birth chart (${clients.length} / ${maxCharts} saved)`
+      : "Add another birth chart (Early Access)";
+    addBtn.addEventListener("click", () => {
+      btnSaveClientChart?.click?.();
+    });
+    savedClientChartsStripEl.appendChild(addBtn);
+
     heavensAccountRef?.sync?.();
   }
 
@@ -13541,7 +13644,7 @@ async function main() {
     const wasActive = Boolean(veilPreviewMode);
     const restoreVeil = previousVeilBeforePreview && SKY_VEIL_ORDER.includes(previousVeilBeforePreview)
       ? previousVeilBeforePreview
-      : "figures";
+      : "veiled";
     veilPreviewMode = null;
     previousVeilBeforePreview = null;
     if (wasActive) {
@@ -13583,8 +13686,8 @@ async function main() {
     return true;
   }
 
-  function setSkyVeilMode(nextMode, { bypassGate = false } = {}) {
-    const norm = SKY_VEIL_ORDER.includes(nextMode) ? nextMode : "figures";
+  function setSkyVeilMode(nextMode, { bypassGate = false, immediate = false } = {}) {
+    const norm = SKY_VEIL_ORDER.includes(nextMode) ? nextMode : "veiled";
     if (!bypassGate && !FREE_SKY_VEILS.has(norm) && !heavensEntitlements.hasFeature("all_veils")) {
       return startLockedVeilPreview(norm);
     }
@@ -13601,7 +13704,7 @@ async function main() {
     if (!bypassGate && appView === "wheel") {
       setAppView("sky");
     }
-    engine.setSkyVeilMode?.(norm);
+    engine.setSkyVeilMode?.(norm, immediate ? { immediate: true } : undefined);
     skySight?.handleSkyVeilChange?.(norm);
     if (norm === "focus" && atlasStack.length === 0 && !activeDemo) {
       const visIds = (currentSkyState?.planets || [])
@@ -13636,7 +13739,9 @@ async function main() {
   for (const btn of skyVeilBtns) {
     btn.addEventListener("click", () => setSkyVeilMode(btn.dataset.skyVeil));
   }
-  setSkyVeilMode(isShopMode ? (params.get("veil") || "veiled") : "figures", { bypassGate: true });
+  const initialVeilParam = (params.get("veil") || "").trim().toLowerCase();
+  const initialVeilMode = SKY_VEIL_ORDER.includes(initialVeilParam) ? initialVeilParam : "veiled";
+  setSkyVeilMode(initialVeilMode, { bypassGate: true, immediate: true });
 
   // Inline Docked Place & Finish Folio (lives calmly inside #stearns-left on desktop; always inline below poster on mobile!)
   function setPlacePopoverOpen(next) {
@@ -13854,10 +13959,6 @@ async function main() {
   for (const btn of folioJumpBtns) {
     btn.addEventListener("click", () => jumpToMobileFolio(btn.dataset.folioJump));
   }
-  btnIndexFullscreen?.addEventListener("click", () => {
-    openMobileIndex(false);
-    setFullScreenMode(true);
-  });
   btnIndexSearch?.addEventListener("click", () => {
     openMobileIndex(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -13957,6 +14058,7 @@ async function main() {
     applyBirthProfileUpdate(
       {
         ...DEFAULT_BIRTH_PROFILE,
+        firstName: "",
         ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz || "America/Los_Angeles",
         isSample: true,
         timeUnknown: false,
@@ -14171,9 +14273,15 @@ async function main() {
       const v = attr[k] || params.get(k);
       if (v && !out.searchParams.has(k)) out.searchParams.set(k, String(v).slice(0, 128));
     }
+    if (isNativeCapacitor()) {
+      if (isNativeIOS()) {
+        out.searchParams.set("platform", "ios");
+      }
+      return `https://www.pathfindr.world${out.pathname}${out.search}`;
+    }
     return /^https?:/i.test(window.location?.origin || "")
       ? `${out.pathname}${out.search}`
-      : out.href;
+      : `https://www.pathfindr.world${out.pathname}${out.search}`;
   }
 
   function openCelestialStorefront({ product = null } = {}) {
@@ -14185,6 +14293,16 @@ async function main() {
       surface: isTarotIntro ? "tarot_intro" : "atlas",
     }, { funnelStep: "heavens_shop_clicked", urgent: true, beacon: true });
     const url = buildCelestialStorefrontUrl({ product });
+    if (isNativeCapacitor()) {
+      if (window.Capacitor?.Plugins?.Browser?.open) {
+        window.Capacitor.Plugins.Browser.open({ url, presentationStyle: "popover" }).catch(() => {
+          window.open(url, "_blank", "noopener,noreferrer");
+        });
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      return;
+    }
     window.location.assign(url);
   }
 
@@ -14195,6 +14313,7 @@ async function main() {
     if (mobileIndexOpen) openMobileIndex(false);
     setPlacePopoverOpen(false);
     closeMobileSheet({ silent: true });
+    calendarJournalController?.closeDesktop?.({ silent: true });
     closeZoomPlate();
     if (menuOpen) setMenuOpen(false);
 
@@ -14510,7 +14629,38 @@ async function main() {
     onOpenTiers: () => {
       openUpgradeDrawer();
     },
+    onOpenStorefront: () => {
+      openCelestialStorefront();
+    },
+    onEraseLocalData: () => {
+      calendarJournalController?.reloadFromStorage?.();
+      if (guidedPersonalizeNameEl) guidedPersonalizeNameEl.value = "";
+      if (birthFirstNameInput) birthFirstNameInput.value = "";
+      applyBirthProfileUpdate(
+        {
+          ...DEFAULT_BIRTH_PROFILE,
+          firstName: "",
+          ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz || "America/Los_Angeles",
+          isSample: true,
+          timeUnknown: false,
+        },
+        { isSample: true, persistLocal: false, skipServerSync: true }
+      );
+      syncShowcaseAndClientPills("");
+    },
     getSavedChartsCount: () => loadSavedBirthCharts().length,
+    getSavedCharts: () => loadSavedBirthCharts(),
+    onSelectSavedChart: (c) => {
+      if (!c) return;
+      applyBirthProfileUpdate({ ...c, isSample: false }, { isSample: false, persistLocal: true, skipServerSync: true });
+      if (birthFirstNameInput) birthFirstNameInput.value = c.firstName || "";
+      syncShowcaseAndClientPills("");
+      dispatchTarotSurfaceSync();
+      soundEngine.play("tapSoft");
+    },
+    onDeleteSavedChart: (c) => {
+      handleDeleteSavedBirthChart(c);
+    },
     onManageBirthCharts: () => {
       if (requiresBirthAccountGate({ intent: "edit_birth" })) {
         heavensMembershipVeils?.openBirthGate?.({ intent: "edit_birth" });
@@ -14639,7 +14789,7 @@ async function main() {
               const sessRes = await window.PathfindrAuth.client?.auth?.getSession?.();
               const accessToken = sessRes?.data?.session?.access_token || "";
               if (accessToken) {
-                const endpoint = window.PathfindrConfig?.stripe?.heavensCheckoutEndpoint || "/api/heavens-checkout";
+                const endpoint = resolveHeavensApiUrl(window.PathfindrConfig?.stripe?.heavensCheckoutEndpoint || "/api/heavens-checkout");
                 const vRes = await fetch(endpoint, {
                   method: "POST",
                   headers: {
@@ -14763,7 +14913,6 @@ async function main() {
     e.preventDefault();
     openCelestialStorefront();
   });
-  btnMobilePrintPlate?.addEventListener("click", () => openCelestialStorefront());
   document.getElementById("btn-mobile-crown-print")?.addEventListener("click", () => openCelestialStorefront());
   btnPlacePrintPlate?.addEventListener("click", () => openCelestialStorefront());
 
@@ -15487,6 +15636,10 @@ async function main() {
       closeFsFloatingPanel({ silent: true });
       didCollapse = true;
     }
+    if (calendarJournalController?.isDesktopOpen?.()) {
+      calendarJournalController.closeDesktop({ silent: true });
+      didCollapse = true;
+    }
     if (activeMobileSheet) {
       closeMobileSheet({ silent: true });
       didCollapse = true;
@@ -15605,6 +15758,7 @@ async function main() {
       });
     }
     skySight?.handleLocationChange?.(localProfile);
+    calendarJournalController?.syncObserverChange?.();
     stateBus.dispatch(ACTION_TYPES.SET_OBSERVER, {
       observer: localProfile,
     });
@@ -15656,9 +15810,7 @@ async function main() {
     const city = String(loc).split(",")[0].trim();
     if (birthRibbonMeta) {
       if (isSampleBirthProfile && !isBenchmarkMode) {
-        birthRibbonMeta.textContent = first
-          ? `${first} (Sample) \u00b7 ${formatBirthPlateDate(birthProfile.dateStr)} \u00b7 ${city}${noonSuffix}`
-          : "Sample Birth Sky \u00b7 Enter Your Birthdate";
+        birthRibbonMeta.textContent = "Sample Birth Sky \u00b7 Enter Your Birthdate";
       } else {
         const hhmm = String(birthProfile.timeStr || "12:00:00").slice(0, 5);
         const firstPrefix = first ? `${first} \u00b7 ` : "";
@@ -15672,9 +15824,7 @@ async function main() {
       ? " \u00b7 Noon Chart"
       : ` \u00b7 ${hhmm}${birthProfile.tzLabel ? ` ${birthProfile.tzLabel}` : ""}`;
     if (stMiniNatalStamp && isSampleBirthProfile && !isBenchmarkMode) {
-      stMiniNatalStamp.textContent = first
-        ? `${first} \u00b7 ${formatBirthPlateDate(birthProfile.dateStr)}${sampleTimeSuffix}${city ? ` \u00b7 ${city}` : ""}`
-        : `Sample Chart \u00b7 ${formatBirthPlateDate(birthProfile.dateStr)}${sampleTimeSuffix}`;
+      stMiniNatalStamp.textContent = "Enter Your Birth Details";
     }
     const fsBirthEditLabel = document.getElementById("fs-birth-edit-label");
     if (fsBirthEditLabel) {
@@ -16579,6 +16729,7 @@ async function main() {
           ? (birthProfile.label || birthProfile.locationName || "Birth Sky")
           : (localProfile.label || localProfile.locationName || "Local Horizon"),
         birthLabel: formatBirthContextLabel(birthProfile, { includeTime: false }),
+        isSampleBirth: Boolean(isSampleBirthProfile),
         timeUnknown: Boolean(birthProfile?.timeUnknown),
         moon: liveMoonForMobile,
         moonSign: liveMoonSignForMobile,
@@ -16606,6 +16757,9 @@ async function main() {
       lastReadoutText = readoutText;
       timeReadout.textContent = readoutText;
       syncSkyLiveClock(readoutText);
+      mobileInstruments?.syncSkyContext?.({
+        dateTimeLabel: readoutText || "",
+      });
       const mCap = document.getElementById("mobile-sky-caption");
       if (mCap) {
         const rawLoc = activeMode === "birth" ? (birthProfile.label || birthProfile.locationName) : (localProfile.label || localProfile.locationName);
@@ -16648,6 +16802,21 @@ async function main() {
         bypass_gate: Boolean(bypassGate),
         from_mode: prevMode,
       }, { funnelStep: "heavens_birth_sky_opened" });
+      if (
+        !bypassGate &&
+        !isBenchmarkMode &&
+        !isStudioRender &&
+        isSampleBirthProfile &&
+        loadSavedBirthCharts().length === 0 &&
+        onboardingController?.openBirthSetup &&
+        !onboardingController?.isOpen?.()
+      ) {
+        onboardingController.openBirthSetup({
+          replayTour: false,
+          prefillSaved: false,
+          mode: "first",
+        });
+      }
     }
     for (const [m, btn] of Object.entries(topModeBtns)) {
       const active = m === nextMode;
@@ -16662,6 +16831,7 @@ async function main() {
 
     if (birthQuickRibbon) birthQuickRibbon.hidden = nextMode !== "birth" || isMobileViewport();
     syncTopLocationLabel();
+    calendarJournalController?.syncObserverChange?.();
     if (menuModeTag) {
       menuModeTag.textContent = nextMode === "local"
         ? "Today"
@@ -17021,8 +17191,19 @@ async function main() {
     slotResizeObserver.observe(posterSlotEl);
   }
 
-  loadingVeil.classList.add("is-hidden");
-  setTimeout(() => loadingVeil.remove(), 360);
+  const isInstantBoot = cleanMode || isBenchmarkMode || isStudioRender;
+  const minSplashMs = isInstantBoot ? 0 : 950;
+  const splashHoldMs = Math.max(0, minSplashMs - (performance.now() - tBoot0));
+  const dismissLoadingVeil = () => {
+    if (!loadingVeil) return;
+    loadingVeil.classList.add("is-hidden");
+    setTimeout(() => loadingVeil.remove(), isInstantBoot ? 0 : 760);
+  };
+  if (splashHoldMs > 0) {
+    setTimeout(dismissLoadingVeil, splashHoldMs);
+  } else {
+    dismissLoadingVeil();
+  }
 
   if (!isTarotIntro && !cleanMode && !isBenchmarkMode && !isStudioRender) {
     const reportDirectSky = () => {
@@ -17446,7 +17627,10 @@ async function main() {
     onApplyShowing: (showing) => applyDuneShowing(showing),
     onClearShowing: () => clearDuneShowing(),
     onShareShowing: async (showing) => {
-      const url = new URL(window.location.href);
+      const isCapOrigin = isNativeCapacitor() || window.location?.protocol === "capacitor:";
+      const url = isCapOrigin
+        ? new URL("https://www.pathfindr.world/heavens/")
+        : new URL(window.location.href);
       url.searchParams.set("view", "tarot");
       url.searchParams.set("mode", "local");
       url.searchParams.set("preset", "DUNE_TAROT");
@@ -17867,13 +18051,13 @@ async function main() {
     e.stopPropagation();
     onboardingController?.primeAudioFromGesture?.();
     spawnTapRipple(e, { variant: "gold" });
-    enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: true });
+    enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
   });
   btnTarotEnter3d?.addEventListener("click", (e) => {
     e.stopPropagation();
     onboardingController?.primeAudioFromGesture?.();
     spawnTapRipple(e, { variant: "gold" });
-    enterExplorerFromTarot({ targetView: "relief3d", requestFsOnMobile: true });
+    enterExplorerFromTarot({ targetView: "relief3d", requestFsOnMobile: false });
   });
   btnTarotShare?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -17936,13 +18120,6 @@ async function main() {
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       const panelId = b.dataset.dockPanel;
-      if (panelId === "guide") {
-        spawnTapRipple(e, { variant: "gold" });
-        if (activeMobileSheet) closeMobileSheet({ silent: true });
-        mobileInstruments?.closeAllPopovers?.();
-        openDefaultGuidedExperience();
-        return;
-      }
       if (panelId) {
         spawnTapRipple(e, { variant: "gold" });
         mobileInstruments?.closeAllPopovers?.();
@@ -18189,6 +18366,9 @@ async function main() {
   function setFsPureSky(next) {
     // Never trap user in hidden UI while Guided Tour is open!
     isFsPureSky = Boolean(next) && isFullScreenMode && !isGuidedTourOpen;
+    if (isFsPureSky) {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    }
     syncFullScreenHud();
     if (compassState.active) {
       syncCompassUi({ refreshGrid: false });
@@ -18199,8 +18379,6 @@ async function main() {
 
   function syncFullScreenButtons(on) {
     btnFullscreen?.setAttribute("aria-pressed", String(on));
-    btnMobileFullscreen?.setAttribute("aria-pressed", String(on));
-    btnMobileFullscreen?.classList.toggle("is-active", on);
     if (!on) isFsPureSky = false;
     syncFullScreenHud();
   }
@@ -18269,7 +18447,7 @@ async function main() {
     });
 
     syncMobileStageShift();
-    if (requestBrowserFs && isFullScreenMode && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+    if (!onSmallViewport && requestBrowserFs && isFullScreenMode && document.documentElement.requestFullscreen && !document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
     } else if (!isFullScreenMode && document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
@@ -18277,7 +18455,6 @@ async function main() {
   }
 
   btnFullscreen.addEventListener("click", () => setFullScreenMode(isDesktopChalkboardLocked() ? true : !isFullScreenMode));
-  btnMobileFullscreen?.addEventListener("click", () => setFullScreenMode(!isFullScreenMode));
   btnExitFullscreen?.addEventListener("click", () => {
     if (!isDesktopChalkboardLocked()) setFullScreenMode(false);
   });
@@ -18691,7 +18868,7 @@ async function main() {
       // First tap/click on the Locked Tarot Poster Intro enters the Sky Explorer smoothly!
       if (isTarotIntro && !isGuidedTourOpen && !isPrintStudioOpen) {
         spawnTapRipple(e, { variant: "gold" });
-        enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: true });
+        enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
         primaryPointerId = null;
         return;
       }
@@ -18811,7 +18988,7 @@ async function main() {
 
   // Capture taps landing on #stage OUTSIDE CSS-clipped #poster-viewport-slot (both Guided Tour & Explorer Stage Zoom!)
   const OUTSIDE_TAP_IGNORE_SELECTOR =
-    ".guided-tour-top, .guided-tour-caption-stage, .guided-personalize-panel, #guided-personalize-bar, #guided-right-wing, #guided-orrery-portal, #natal-wheel-stage, #reading-nested-nav, #mobile-veil-strip, #top-veil-strip, #st-compass-bar, #compass-drawer, #sky-compass-pill, #sky-compass-arc-label, #sky-focus-pin, #sky-zoom-pill, #btn-fs-reveal-ui, #dune-showing-ribbon, #dune-showing-bar, #dune-showing-modal, #stearns-left, #stearns-right, #top-bar, #mobile-crown, #mobile-view-orb, #mobile-chalk-top-readout, #mobile-chalk-stage-bar, #mobile-horizon-collar-hud, #mobile-compass-stage, #mobile-moments-drawer, #mobile-sources-drawer, #mobile-log-popover, #mobile-edge-timeline, #mobile-edge-timeline-panel, #mobile-glyph-dock, #btn-mobile-dock-glyph, #mobile-sheet, #studio-rail, #fs-control-bar, #fs-tools-dock, #fs-floating-panel, #desktop-sky-context-strip, #desktop-veil-toolbar, #desktop-theme-dropdown, #view-orb-instrument, #desktop-compass-orb, #saved-moments-trigger, #saved-moments-drawer, #sky-target-status, #birth-quick-ribbon, #stearns-zoom-overlay, #constellation-overlay, .heavens-drawer-backdrop, #heavens-order-drawer, #heavens-pwa-drawer, #heavens-account-drawer, #heavens-upgrade-veil, #heavens-birth-gate-veil, #theme-preview-whisper, #heavens-shop-bridge, #heavens-webgl-recovery-banner, #mobile-index-sheet, #ob-birth-modal, #ob-app-tour, #ob-sample-pill, #print-studio-overlay, #tarot-intro-overlay, #pathfindr-consent-modal, [role='dialog'], button, a, input, select, textarea, summary";
+    ".guided-tour-top, .guided-tour-caption-stage, .guided-personalize-panel, #guided-personalize-bar, #guided-right-wing, #guided-orrery-portal, #natal-wheel-stage, #reading-nested-nav, #mobile-veil-strip, #top-veil-strip, #st-compass-bar, #compass-drawer, #sky-compass-pill, #sky-compass-arc-label, #sky-focus-pin, #sky-zoom-pill, #btn-fs-reveal-ui, #dune-showing-ribbon, #dune-showing-bar, #dune-showing-modal, #stearns-left, #stearns-right, #top-bar, #mobile-crown, #mobile-view-orb, #mobile-chalk-top-readout, #mobile-chalk-stage-bar, #mobile-horizon-collar-hud, #mobile-compass-stage, #mobile-moments-drawer, #mobile-sources-drawer, #mobile-log-popover, #mobile-edge-timeline, #mobile-edge-timeline-panel, #mobile-glyph-dock, #btn-mobile-dock-glyph, #mobile-sheet, #studio-rail, #fs-control-bar, #fs-tools-dock, #fs-floating-panel, #desktop-sky-context-strip, #desktop-veil-toolbar, #desktop-theme-dropdown, #view-orb-instrument, #desktop-compass-orb, #desktop-calendar-trigger, #desktop-calendar-journal-drawer, #saved-moments-trigger, #saved-moments-drawer, #sky-target-status, #birth-quick-ribbon, #stearns-zoom-overlay, #constellation-overlay, .heavens-drawer-backdrop, #heavens-order-drawer, #heavens-pwa-drawer, #heavens-account-drawer, #heavens-upgrade-veil, #heavens-birth-gate-veil, #theme-preview-whisper, #heavens-shop-bridge, #heavens-webgl-recovery-banner, #mobile-index-sheet, #ob-birth-modal, #ob-app-tour, #ob-sample-pill, #print-studio-overlay, #tarot-intro-overlay, #pathfindr-consent-modal, [role='dialog'], button, a, input, select, textarea, summary";
   let stageOutsideTap = null;
 
   document.addEventListener("pointerdown", (e) => {
@@ -19037,7 +19214,7 @@ async function main() {
       e.preventDefault();
       if (!isFullScreenMode && isDrawerMode()) setMenuOpen(!menuOpen);
     } else if (e.code === "KeyF") {
-      if (skySight?.isActive?.()) return;
+      if (skySight?.isActive?.() || isMobileViewport()) return;
       e.preventDefault();
       if (isGuidedTourOpen) toggleGuidedFullscreen();
       else if (isDesktopChalkboardLocked()) {
@@ -19191,7 +19368,7 @@ async function main() {
         applyBirthProfileUpdate(
           {
             ...DEFAULT_BIRTH_PROFILE,
-            firstName: DEFAULT_BIRTH_PROFILE.firstName,
+            firstName: "",
             ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz,
             isSample: true,
             timeUnknown: Boolean(DEFAULT_BIRTH_PROFILE.timeUnknown),
@@ -19275,7 +19452,7 @@ async function main() {
       applyBirthProfileUpdate(
         {
           ...DEFAULT_BIRTH_PROFILE,
-          firstName: DEFAULT_BIRTH_PROFILE.firstName,
+          firstName: "",
           ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz,
           isSample: true,
           timeUnknown: Boolean(DEFAULT_BIRTH_PROFILE.timeUnknown),
@@ -19931,6 +20108,15 @@ async function main() {
         replaceAtlasStack([entityIndex], entityIndex);
       }
     },
+    onOpenSavedMoments: () => {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    },
+    onOpenThemeMenu: () => {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    },
+    onOpenViewOrb: () => {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    },
     onRestoreMoment: (moment) => {
       restoreSavedSkyMoment(moment);
     },
@@ -20325,6 +20511,15 @@ async function main() {
         isApplyingMobileUndo = false;
       }
     },
+    onOpenSavedMoments: () => {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    },
+    onOpenThemeMenu: () => {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    },
+    onOpenViewOrb: () => {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    },
     onRestoreMoment: (moment) => {
       if (!moment) return;
       recordMobileUndoSnapshot();
@@ -20412,6 +20607,13 @@ async function main() {
       mobileInstruments?.closeAllPopovers?.();
       document.getElementById("btn-mobile-account")?.click?.();
     },
+    onOpenManageCharts: () => {
+      mobileInstruments?.closeAllPopovers?.();
+      heavensAccountRef?.open?.();
+      requestAnimationFrame(() => {
+        document.getElementById("account-saved-charts-row")?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      });
+    },
     onLaunchGuide: () => {
       mobileInstruments?.closeAllPopovers?.();
       if (activeMobileSheet) closeMobileSheet({ silent: true });
@@ -20433,7 +20635,11 @@ async function main() {
     },
     onOpenPrivacy: () => {
       mobileInstruments?.closeAllPopovers?.();
-      window.PathfindrConsent?.showPreferences?.({ mode: "settings" });
+      if (typeof window.PathfindrConsent?.showPreferences === "function") {
+        window.PathfindrConsent.showPreferences({ mode: "settings" });
+      } else {
+        showShareToast("Privacy settings are available in Account settings.");
+      }
     },
     onOpenPrintStudio: () => {
       mobileInstruments?.closeAllPopovers?.();
@@ -20554,7 +20760,6 @@ async function main() {
     triggerEl: document.getElementById("btn-mobile-moments-orb"),
     drawerEl: document.getElementById("mobile-moments-drawer"),
   });
-  mobileInstruments.mountUndoButton(document.getElementById("btn-mobile-undo"));
   mobileInstruments.mountLogMenu({
     triggerEl: document.getElementById("btn-mobile-log-menu"),
     popoverEl: document.getElementById("mobile-log-popover"),
@@ -20581,6 +20786,52 @@ async function main() {
     triggerEl: document.getElementById("btn-mobile-sources"),
     drawerEl: document.getElementById("mobile-sources-drawer"),
   });
+
+  // Minimal Astronomical Calendar & Personal Journal (Desktop Right-Side Panel + Mobile Bottom-Bar View)
+  calendarJournalController = createCalendarJournalController({
+    getObserverContext: () => ({
+      latDeg: localProfile?.latDeg,
+      lonDeg: localProfile?.lonDeg,
+      ianaTz: localProfile?.ianaTz || null,
+      tzOffsetStr: localProfile?.tzOffsetStr || null,
+      locationLabel: localProfile?.label || localProfile?.locationName || "Local Horizon",
+      activeSkyDateStr: activeMode === "local" ? (currentSkyState?.dateStr || localProfile?.dateStr || null) : null,
+      activeSkyUtcMs: activeMode === "local" && Number.isFinite(currentSkyState?.timeState?.jdUtc)
+        ? Math.round((currentSkyState.timeState.jdUtc - 2440587.5) * 86400000)
+        : null,
+    }),
+    onSelectSkyDate: (dateStr, opts) => {
+      jumpSkyToCalendarDate(dateStr, opts);
+    },
+    onReturnToLiveSky: () => {
+      jumpToLiveNow();
+    },
+    onDesktopOpenChange: (isOpenNow) => {
+      if (isOpenNow) {
+        desktopInstruments?.closeSavedMoments?.();
+        desktopInstruments?.closeThemeMenu?.();
+        desktopInstruments?.closeViewOrb?.();
+        if (typeof window !== "undefined" && window.innerWidth < 1360 && activeFsPanel) {
+          closeFsFloatingPanel({ silent: true });
+        }
+        if (compassState.active) {
+          setCompassMeasureActive(false, { silent: true });
+        }
+      }
+      soundEngine.play(isOpenNow ? "panelOpen" : "panelClose");
+    },
+    onMobileLayoutChange: ({ resetScroll = false } = {}) => {
+      if (resetScroll && mobileSheetBodyEl) {
+        mobileSheetBodyEl.scrollTop = 0;
+      }
+      requestAnimationFrame(() => mobileInstruments?.refreshScrollCue?.());
+    },
+  });
+  calendarJournalController.mountDesktop({
+    triggerEl: document.getElementById("desktop-calendar-trigger"),
+    drawerEl: document.getElementById("desktop-calendar-journal-drawer"),
+  });
+  calendarJournalController.mountMobile(mobileCalendarJournalPaneEl);
   mobileInstruments.syncTextScale?.(textScaleController.getScale(), textScaleController.getPreset()?.label || null);
   desktopInstruments.syncTextScale?.(textScaleController.getScale());
 
@@ -20976,10 +21227,29 @@ async function main() {
       locationLabel: localProfile.label || localProfile.locationName || "Local Horizon",
       dateTimeLabel: timeReadout?.textContent?.trim() || "Live Sky",
       birthLabel: formatBirthContextLabel(birthProfile, { includeTime: false }),
+      isSampleBirth: Boolean(isSampleBirthProfile),
       timeUnknown: Boolean(birthProfile?.timeUnknown),
       moon: initMoon,
       moonSign: initMoonSign,
       hasRetrograde: Boolean(initAllLive.some((p) => p.isRetrograde)),
+    });
+  }
+  // Intercept external legal links inside Capacitor WKWebView so Privacy/Terms/Retention open in native SFSafariViewController popover (never trapping the WebView!)
+  if (isNativeCapacitor() && typeof document !== "undefined") {
+    document.addEventListener("click", (ev) => {
+      const a = ev.target?.closest?.('a[href*="website/privacy"], a[href*="website/terms"], a[href*="website/data-retention"]');
+      if (!a) return;
+      ev.preventDefault();
+      const rawHref = a.getAttribute("href") || "";
+      const cleanPath = rawHref.replace(/^\.\.\//, "/").replace(/^\/+/, "/");
+      const url = /^https?:/i.test(rawHref) ? rawHref : `https://www.pathfindr.world${cleanPath}`;
+      if (window.Capacitor?.Plugins?.Browser?.open) {
+        window.Capacitor.Plugins.Browser.open({ url, presentationStyle: "popover" }).catch(() => {
+          window.open(url, "_blank", "noopener,noreferrer");
+        });
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
     });
   }
   mobileInstruments.recordUndoSnapshot(captureMobileUndoSnapshot());
@@ -21076,25 +21346,7 @@ async function main() {
     onboardingController.replayFullOnboarding();
   });
 
-  // Ensure Account Drawer "Erase Local Data" (2nd confirmed tap) clears local birth profile & syncs sample pill
-  document.getElementById("btn-account-erase-local")?.addEventListener("click", () => {
-    const hadLocalBefore = Boolean(loadLocalBirthProfile());
-    setTimeout(() => {
-      if (hadLocalBefore && !loadLocalBirthProfile()) {
-        if (guidedPersonalizeNameEl) guidedPersonalizeNameEl.value = "";
-        applyBirthProfileUpdate(
-          {
-            ...DEFAULT_BIRTH_PROFILE,
-            firstName: "",
-            ianaTz: DEFAULT_BIRTH_PROFILE.ianaTz || "America/Los_Angeles",
-            isSample: true,
-            timeUnknown: false,
-          },
-          { isSample: true, persistLocal: false, skipServerSync: true }
-        );
-      }
-    }, 60);
-  });
+  // Local-data erase callback is handled deterministically via `createHeavensAccountDrawer({ onEraseLocalData })`.
 
   // Non-blocking Consent + Box-Free Voiced Leda Instrument Onboarding (Desktop & Mobile)
   // Launches smoothly right after exiting the Tarot poster on first visit; easy 1-tap Skip at every step.

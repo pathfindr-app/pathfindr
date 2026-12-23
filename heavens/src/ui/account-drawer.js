@@ -15,7 +15,7 @@
  *     so offline / sandboxed WebGL sessions never throw errors.
  */
 
-import { HEAVENS_PRICING, getDigitalDisplayPrice, getMaxSavedBirthCharts } from "./entitlements.js";
+import { ENTITLEMENT_STORAGE_KEY, HEAVENS_PRICING, getDigitalDisplayPrice, getMaxSavedBirthCharts, isNativeIOS } from "./entitlements.js";
 
 export const CONSENT_SYNCED_SIG_STORAGE_KEY = "pathfindr_consent_synced_sig_v1";
 
@@ -27,9 +27,9 @@ export function buildConsentSyncSignature(userId, consentState) {
   if (!userId || !consentState || !consentState.decided) return null;
   const uid = String(userId).trim();
   if (!uid) return null;
-  const version = String(consentState.version ?? "");
+  const version = String(consentState.policyVersion ?? consentState.version ?? "");
   const analytics = consentState.analytics ? "1" : "0";
-  const ads = consentState.ads ? "1" : "0";
+  const ads = (consentState.advertising ?? consentState.ads) ? "1" : "0";
   const updatedAt = String(consentState.updatedAt ?? "");
   return `${uid}|${version}|${analytics}|${ads}|${updatedAt}`;
 }
@@ -39,7 +39,8 @@ function escapeHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 /**
@@ -65,7 +66,7 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
       tierSummaryText: `${oracleMeta.name} · Active`,
       kicker: `Active with ${oracleMeta.name}`,
       activePerks: [
-        "Everything in Early Access — all 10 engraved plate themes & all sky veils",
+        "Everything in Early Access, including all 10 themes & all sky veils",
         "Up to 10 saved birth charts on this device & full time travel (6h–1y)",
         "30–60s animated & narrated natal & daily sky briefings",
         `Synastry & ${oracleMeta.physicalDiscountPct}% store savings (code ${oracleMeta.discountCode})`,
@@ -82,7 +83,7 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
       tierSummaryText: `${fullFolioMeta.name} · Full Folio Active`,
       kicker: `Active with ${fullFolioMeta.name} · Full Folio`,
       activePerks: [
-        "All 10 engraved plate themes (with more added regularly)",
+        "All 10 themes (with more added regularly)",
         "All sky veils — Figures, Veiled, Stars, Planets & Focus",
         "Up to 10 saved birth charts on this device & Natal / Transit Wheel",
         "Full time travel (6h, 24h, 7d, 30d & 1 year) & all 6 Leda lessons",
@@ -103,12 +104,12 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
         "Live geolocated Tonight’s Sky & Today’s Daily Rundown",
         "1 personal Birth Sky chart (computed & kept on-device) & Natal / Transit Wheel",
         "Saved sky moments & cross-device account sync",
-        "Archival plate theme (live previews of all 10), Brass Compass, Sky Sight & White-Label Print checkout",
+        "Archival theme (live previews of all 10), Figures & Veiled skies, Brass Compass, Sky Sight & Calendar Journal",
       ],
       nextTiers: [
         {
           label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
-          detail: `All 10 engraved plate themes (more added regularly), all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% lifetime store savings (${fullFolioMeta.discountCode}).`,
+          detail: `All 10 themes (more added regularly), all sky veils (Figures, Veiled, Stars, Planets & Focus), up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% lifetime store savings (${fullFolioMeta.discountCode}).`,
         },
       ],
       comingSoonNote: null,
@@ -122,17 +123,17 @@ export function buildMembershipPerksModel({ isSignedIn = false, tier = "free" } 
     kicker: "Included as Guest · $0",
     activePerks: [
       "Live geolocated Tonight’s Sky & Today’s Daily Rundown",
-      "Archival engraved plate theme (plus live previews of all 10)",
-      "Brass Compass, Sky Sight & White-Label Print checkout",
+      "1 personal Birth Sky chart (computed & kept on-device) & Natal / Transit Wheel",
+      "Archival theme (plus live previews of all 10), Figures & Veiled skies, Brass Compass, Sky Sight & Calendar Journal",
     ],
     nextTiers: [
       {
         label: "Free Account ($0)",
-        detail: "1 personal Birth Sky chart, Interactive Natal & Transit Wheel, saved sky moments & cross-device sync.",
+        detail: "Cross-device account sync, saved sky moments & personalized voiced tours.",
       },
       {
         label: `${fullFolioMeta.name} (${fullFolioDisplayPrice})`,
-        detail: `All 10 engraved plate themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% store savings (${fullFolioMeta.discountCode}).`,
+        detail: `All 10 themes, all sky veils, up to 10 saved birth charts, full time travel (6h–1y), all 6 Leda lessons & ${fullFolioMeta.physicalDiscountPct}% store savings (${fullFolioMeta.discountCode}).`,
       },
     ],
     comingSoonNote: null,
@@ -204,7 +205,12 @@ export function createHeavensAccountDrawer({
   onProfileLoaded = null,
   onAuthChange = null,
   getSavedChartsCount = null,
+  getSavedCharts = null,
+  onSelectSavedChart = null,
+  onDeleteSavedChart = null,
   onManageBirthCharts = null,
+  onEraseLocalData = null,
+  onOpenStorefront = null,
 } = {}) {
   if (!drawerEl) {
     return { open() {}, close() {}, isOpen: () => false, sync() {} };
@@ -214,6 +220,7 @@ export function createHeavensAccountDrawer({
   let busy = false;
   let deleteConfirmArmed = false;
   let eraseLocalConfirmArmed = false;
+  let armedChartDeleteId = null;
   let emailAuthMode = "magic"; // "magic" | "signin" | "signup"
   let otpSent = false;
   let lastFocusedEl = null;
@@ -228,6 +235,7 @@ export function createHeavensAccountDrawer({
   const tierSummaryEl = drawerEl.querySelector("#account-tier-summary");
   const tierPerksEl = drawerEl.querySelector("#account-tier-perks");
   const savedChartsSummaryEl = drawerEl.querySelector("#account-saved-charts-summary");
+  const savedChartsListEl = drawerEl.querySelector("#account-saved-charts-list");
   const btnManageCharts = drawerEl.querySelector("#btn-account-manage-charts");
   const signedOutBlock = drawerEl.querySelector("#account-signed-out-block");
   const signedInBlock = drawerEl.querySelector("#account-signed-in-block");
@@ -247,6 +255,7 @@ export function createHeavensAccountDrawer({
   const btnRestore = drawerEl.querySelector("#btn-account-restore");
   const btnDelete = drawerEl.querySelector("#btn-account-delete");
   const btnOpenTiers = drawerEl.querySelector("#btn-account-open-tiers");
+  const btnOpenShop = drawerEl.querySelector("#btn-account-open-shop");
   const btnPrivacySettings = drawerEl.querySelector("#btn-account-privacy-settings");
   const btnExportData = drawerEl.querySelector("#btn-account-export-data");
   const btnEraseLocal = drawerEl.querySelector("#btn-account-erase-local");
@@ -264,7 +273,7 @@ export function createHeavensAccountDrawer({
     entitlements?.setTier?.("free", { unlockedVia: reason });
     try {
       if (typeof localStorage !== "undefined") {
-        localStorage.removeItem("pathfindr_heavens_entitlement_v1");
+        localStorage.removeItem(ENTITLEMENT_STORAGE_KEY);
       }
     } catch {}
   }
@@ -285,8 +294,8 @@ export function createHeavensAccountDrawer({
         ? (auth?.currentProfile?.display_name || user.email || auth?.currentProfile?.username || "Pathfindr Member")
         : "";
       userSummaryEl.textContent = user
-        ? `Signed in as ${label} — birth details remain strictly on this device.`
-        : "Exploring as Guest — local client charts and White-Label print exports work freely; birth details stay strictly on this device.";
+        ? `Signed in as ${label}. Birth details and journal notes stay private on this device.`
+        : "Exploring as Guest. Personal birth charts and journal notes stay private on this device.";
     }
     const shortIdentity = user
       ? String(
@@ -330,15 +339,60 @@ export function createHeavensAccountDrawer({
     if (btnOpenTiers) {
       btnOpenTiers.classList.toggle("archival-quiet-link--accent", !perksModel.softenUpgradeAction);
       btnOpenTiers.textContent = perksModel.softenUpgradeAction
-        ? "Explore All 10 Plate Finishes"
+        ? "Explore All 10 Themes"
         : "Folio Tiers & Upgrades";
     }
     if (savedChartsSummaryEl) {
-      const count = typeof getSavedChartsCount === "function" ? Math.max(0, Number(getSavedChartsCount()) || 0) : 0;
+      const chartsList = typeof getSavedCharts === "function" ? (getSavedCharts() || []) : null;
+      const count = chartsList
+        ? chartsList.length
+        : (typeof getSavedChartsCount === "function" ? Math.max(0, Number(getSavedChartsCount()) || 0) : 0);
       const maxCharts = getMaxSavedBirthCharts(entitlements);
       savedChartsSummaryEl.textContent = maxCharts > 1
         ? `Saved Birth Charts: ${count} / ${maxCharts} on this device`
         : `Saved Birth Charts: ${count} / ${maxCharts} (Free)`;
+
+      if (savedChartsListEl) {
+        const rows = Array.isArray(chartsList) ? chartsList : [];
+        savedChartsListEl.hidden = rows.length === 0;
+        savedChartsListEl.innerHTML = "";
+        for (const c of rows) {
+          const cid = String(c.chartId || `${c.firstName || ""}|${c.dateStr || ""}`);
+          const displayName = String(c.firstName || c.titleLocation || c.dateStr || "Birth Chart").trim();
+          const subLine = [c.dateStr || "", c.label || c.titleLocation || ""].filter(Boolean).join(" \u00B7 ");
+          const li = document.createElement("li");
+          li.className = "archival-saved-chart-item";
+          const isArmed = armedChartDeleteId === cid;
+          li.innerHTML = `
+            <div class="archival-saved-chart-meta">
+              <strong class="archival-saved-chart-name">${escapeHtml(displayName)}</strong>
+              ${subLine ? `<span class="archival-saved-chart-sub">${escapeHtml(subLine)}</span>` : ""}
+            </div>
+            <div class="archival-saved-chart-actions">
+              <button type="button" class="archival-quiet-link" data-acct-chart-open="1">Open</button>
+              <button type="button" class="archival-quiet-link archival-quiet-link--danger" data-acct-chart-del="1">${isArmed ? "Confirm Remove" : "Remove"}</button>
+            </div>
+          `;
+          li.querySelector("[data-acct-chart-open]")?.addEventListener("click", () => {
+            armedChartDeleteId = null;
+            setOpen(false);
+            onSelectSavedChart?.(c);
+          });
+          li.querySelector("[data-acct-chart-del]")?.addEventListener("click", () => {
+            if (armedChartDeleteId !== cid) {
+              armedChartDeleteId = cid;
+              setStatus(`Tap "Confirm Remove" to delete ${displayName} from this device.`);
+              sync();
+              return;
+            }
+            armedChartDeleteId = null;
+            onDeleteSavedChart?.(c);
+            setStatus(`Removed ${displayName} from this device.`);
+            sync();
+          });
+          savedChartsListEl.appendChild(li);
+        }
+      }
     }
     if (signedOutBlock) signedOutBlock.hidden = Boolean(user);
     if (signedInBlock) signedInBlock.hidden = !user;
@@ -426,6 +480,7 @@ export function createHeavensAccountDrawer({
     if (isOpen) {
       deleteConfirmArmed = false;
       eraseLocalConfirmArmed = false;
+      armedChartDeleteId = null;
       if (btnDelete) btnDelete.textContent = "Delete Account";
       if (btnEraseLocal) btnEraseLocal.textContent = "Erase Local Data";
       setStatus("");
@@ -659,6 +714,11 @@ export function createHeavensAccountDrawer({
     if (typeof onOpenTiers === "function") onOpenTiers();
   });
 
+  btnOpenShop?.addEventListener("click", () => {
+    setOpen(false);
+    if (typeof onOpenStorefront === "function") onOpenStorefront();
+  });
+
   btnManageCharts?.addEventListener("click", () => {
     setOpen(false);
     if (typeof onManageBirthCharts === "function") onManageBirthCharts();
@@ -702,16 +762,57 @@ export function createHeavensAccountDrawer({
         local_device_data: localExport,
       };
 
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `pathfindr-personal-data-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      setStatus(cloudExport ? "Exported your account and local device data (JSON)." : "Exported your local device data (JSON).");
+      const jsonText = JSON.stringify(bundle, null, 2);
+      const filename = `pathfindr-personal-data-${new Date().toISOString().slice(0, 10)}.json`;
+      const blob = new Blob([jsonText], { type: "application/json" });
+      if (isNativeIOS()) {
+        // Store prepared export so a fresh user-gesture tap on Share / Copy never fails WebKit gesture expiry after async cloud fetch!
+        const shareExportPayload = async () => {
+          let shared = false;
+          try {
+            const file = typeof File === "function" ? new File([blob], filename, { type: "application/json" }) : null;
+            if (file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+              await navigator.share({ title: "Pathfindr Personal Data Export", files: [file] });
+              shared = true;
+            } else if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(jsonText);
+              shared = true;
+              setStatus("Copied your personal data export (JSON) to clipboard.");
+            }
+          } catch {}
+          return shared;
+        };
+        const immediateShared = await shareExportPayload();
+        if (immediateShared) {
+          if (!statusEl?.textContent?.includes("clipboard")) {
+            setStatus("Ready to save or share your personal data export (JSON).");
+          }
+        } else if (statusEl) {
+          statusEl.textContent = "";
+          const readySpan = document.createElement("span");
+          readySpan.textContent = "Export ready. ";
+          const tapBtn = document.createElement("button");
+          tapBtn.type = "button";
+          tapBtn.className = "archival-link-btn";
+          tapBtn.textContent = "Tap to Share or Copy JSON";
+          tapBtn.addEventListener("click", async () => {
+            const ok = await shareExportPayload();
+            if (!ok) setStatus("Email privacy@pathfindr.world for an emailed copy of your data export.");
+          });
+          statusEl.appendChild(readySpan);
+          statusEl.appendChild(tapBtn);
+        }
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setStatus(cloudExport ? "Exported your account and local device data (JSON)." : "Exported your local device data (JSON).");
+      }
     } catch {
       setStatus("Could not generate export right now. Email privacy@pathfindr.world for assistance.");
     } finally {
@@ -733,14 +834,24 @@ export function createHeavensAccountDrawer({
       const res = window.PathfindrConsent.eraseLocalDeviceData();
       setStatus(`Erased ${res.removedCount} local data records from this device.`);
     } else {
-      try { localStorage.clear(); sessionStorage.clear(); } catch {}
+      try {
+        for (const k of Object.keys(localStorage)) {
+          if (/^(pathfindr|heavens|pf_)/i.test(k) && !k.startsWith("sb-")) localStorage.removeItem(k);
+        }
+      } catch {}
       setStatus("Erased local data from this device.");
+    }
+    if (typeof onEraseLocalData === "function") {
+      try { onEraseLocalData(); } catch {}
     }
     sync();
   });
 
-  // Stay synced with auth & entitlement state changes
+  // Stay synced with auth, entitlement & async StoreKit product loads
   entitlements?.onChange?.(() => sync());
+  if (typeof window !== "undefined") {
+    window.addEventListener("pathfindr:products-loaded", () => sync());
+  }
   if (typeof window !== "undefined") {
     const bindAuthListener = () => {
       const auth = getAuth();

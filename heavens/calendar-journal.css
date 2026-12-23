@@ -1,0 +1,1047 @@
+/* ============================================================================
+ * Map of the Heavens — Minimal Astronomical Calendar & Journal Stylesheet
+ * Strict Pathfindr Editorial Law:
+ *   - Clean columns, rows, and delicate 1px hairline work.
+ *   - ZERO card boxes, ZERO rounded pill badges, ZERO shadowed containers.
+ *   - Dynamically inherits Pathfindr's 10-theme CSS tokens across all dark
+ *     plates AND Archival Sun (`body.is-sun`) with WCAG AA legibility.
+ *   - Respects iOS safe-area insets and >=16px mobile inputs (zero iOS zoom).
+ * ============================================================================ */
+
+:root {
+  --cj-surface: var(--drawer-bg, rgba(16, 15, 13, 0.88));
+  --cj-ink: var(--ink-cream, #f2e6cc);
+  --cj-ink-soft: var(--ink-muted, rgba(235, 222, 194, 0.82));
+  --cj-ink-dim: color-mix(in srgb, var(--ink-cream, #f2e6cc) 66%, transparent);
+  --cj-accent: var(--ink-gold-bright, var(--ink-gold, #e8c77a));
+  --cj-hair: var(--line-hair, rgba(228, 196, 117, 0.24));
+  --cj-hair-strong: var(--line-mid, rgba(232, 199, 122, 0.54));
+  --cj-cell-hover: color-mix(in srgb, var(--cj-accent) 10%, transparent);
+  --cj-cell-selected: color-mix(in srgb, var(--cj-accent) 16%, transparent);
+  --cj-danger: var(--ink-rx, #e2877a);
+}
+
+/* Light paper theme (Archival Sun ONLY — high-contrast deep sepia & bronze/teal) */
+body.is-sun {
+  --cj-surface: rgba(246, 238, 212, 0.94);
+  --cj-ink: #1f170c;
+  --cj-ink-soft: #3d2e17;
+  --cj-ink-dim: #574324;
+  --cj-accent: #165d7a;
+  --cj-hair: rgba(58, 44, 22, 0.26);
+  --cj-hair-strong: rgba(22, 93, 122, 0.62);
+  --cj-cell-hover: rgba(22, 93, 122, 0.09);
+  --cj-cell-selected: rgba(22, 93, 122, 0.16);
+  --cj-danger: #9c3024;
+}
+
+/* ----------------------------------------------------------------------------
+ * Crisp Nano Banana Mask Icon (100% genuine artwork, 10-theme currentColor!)
+ * ---------------------------------------------------------------------------- */
+.cj-icon-mask {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-image: url("./assets/icons/calendar-journal.png");
+  mask-image: url("./assets/icons/calendar-journal.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* ----------------------------------------------------------------------------
+ * Desktop Trigger & Right-Side Panel (>= 1040px)
+ * ---------------------------------------------------------------------------- */
+.desktop-calendar-trigger {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-cream, #efe4c8);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 5px 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.9;
+  transition: opacity 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.desktop-calendar-trigger:hover,
+.desktop-calendar-trigger:focus-visible {
+  opacity: 1;
+  color: var(--cj-accent);
+  outline: none;
+}
+
+.desktop-calendar-trigger.is-active,
+.desktop-calendar-trigger[aria-expanded="true"] {
+  opacity: 1;
+  color: var(--cj-accent);
+  border-bottom-color: var(--cj-accent);
+}
+
+body.is-sun .desktop-calendar-trigger {
+  color: #3d2e17;
+}
+
+body.is-sun .desktop-calendar-trigger:hover,
+body.is-sun .desktop-calendar-trigger:focus-visible,
+body.is-sun .desktop-calendar-trigger.is-active {
+  color: #165d7a;
+  border-bottom-color: #165d7a;
+}
+
+.desktop-calendar-trigger-icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1480px) {
+  .desktop-calendar-trigger span:not(.cj-icon-mask) {
+    display: none;
+  }
+}
+
+.desktop-calendar-drawer {
+  position: fixed;
+  top: calc(48px + env(safe-area-inset-top, 0px));
+  right: max(0px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  width: clamp(276px, calc(50vw - 41.5dvh - 14px), 356px);
+  z-index: 44;
+  background: linear-gradient(90deg, transparent 0%, var(--cj-surface) 14%, var(--cj-surface) 100%);
+  color: var(--cj-ink);
+  border-left: 1px solid var(--cj-hair);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(14px * var(--heavens-text-scale, 1));
+}
+
+@media (max-width: 1240px) {
+  .desktop-calendar-drawer {
+    bottom: max(84px, calc(76px + env(safe-area-inset-bottom, 0px)));
+  }
+}
+
+.desktop-calendar-drawer[hidden] {
+  display: none !important;
+}
+
+/* Hide cleanly in pure sky, guided tour, print studio, tarot intro, and clean/studio capture modes */
+body.is-guided-tour #desktop-calendar-trigger,
+body.is-guided-tour #desktop-calendar-journal-drawer,
+body.is-print-studio #desktop-calendar-trigger,
+body.is-print-studio #desktop-calendar-journal-drawer,
+body.is-tarot-intro #desktop-calendar-trigger,
+body.is-tarot-intro #desktop-calendar-journal-drawer,
+body.is-fs-pure-sky #desktop-calendar-trigger,
+body.is-fs-pure-sky #desktop-calendar-journal-drawer,
+body.is-clean #desktop-calendar-trigger,
+body.is-clean #desktop-calendar-journal-drawer,
+body.is-studio-render #desktop-calendar-trigger,
+body.is-studio-render #desktop-calendar-journal-drawer {
+  display: none !important;
+}
+
+@media (max-width: 1039px) {
+  .desktop-calendar-drawer,
+  #desktop-calendar-trigger {
+    display: none !important;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * Mobile Sheet Pane & Dock Icon (<= 1039px)
+ * ---------------------------------------------------------------------------- */
+.mobile-calendar-journal-pane {
+  width: 100%;
+  padding: 0 0 calc(14px + env(safe-area-inset-bottom, 0px));
+  color: var(--cj-ink);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(14px * var(--heavens-text-scale, 1));
+}
+
+.mobile-calendar-journal-pane[hidden] {
+  display: none !important;
+}
+
+.m-dock-cj-icon {
+  width: 21px;
+  height: 21px;
+}
+
+/* ----------------------------------------------------------------------------
+ * Shared Box-Free Hairline Calendar & Journal Layout
+ * ---------------------------------------------------------------------------- */
+.cj-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.cj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 9px;
+  border-bottom: 1px solid var(--cj-hair);
+  flex-shrink: 0;
+}
+
+.cj-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cj-head-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--cj-accent);
+}
+
+.cj-head-title {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cj-accent);
+  font-weight: 500;
+}
+
+.cj-close-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.cj-close-btn:hover,
+.cj-close-btn:focus-visible {
+  color: var(--cj-ink);
+  outline: none;
+}
+
+.cj-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--cj-hair);
+  flex-shrink: 0;
+}
+
+.cj-root--mobile .cj-tabs {
+  padding: 2px 2px 7px;
+}
+
+.cj-tab {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(13px * var(--heavens-text-scale, 1));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 0;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.cj-tab:hover,
+.cj-tab:focus-visible {
+  color: var(--cj-ink);
+  outline: none;
+}
+
+.cj-tab.is-active {
+  color: var(--cj-accent);
+  border-bottom-color: var(--cj-accent);
+}
+
+.cj-tab-sep {
+  color: var(--cj-ink-dim);
+  font-size: 12px;
+}
+
+.cj-tab-spacer {
+  flex: 1 1 auto;
+}
+
+.cj-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 16px 22px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cj-hair-strong) transparent;
+}
+
+.cj-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.cj-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.cj-scroll::-webkit-scrollbar-thumb {
+  background: var(--cj-hair-strong);
+}
+
+.cj-root--mobile .cj-scroll {
+  padding: 6px 2px 10px;
+  overflow-y: visible;
+}
+
+/* Month / Day Navigation Hairline Row */
+.cj-month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0 8px;
+}
+
+.cj-root--mobile .cj-month-nav {
+  padding: 0 0 5px;
+}
+
+.cj-month-label {
+  font-size: calc(16.5px * var(--heavens-text-scale, 1));
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  color: var(--cj-ink);
+}
+
+.cj-nav-arrow {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  min-width: 36px;
+  min-height: 34px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.cj-nav-arrow:hover,
+.cj-nav-arrow:focus-visible {
+  color: var(--cj-accent);
+  outline: none;
+}
+
+/* Weekday Column Headers */
+.cj-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--cj-hair);
+  border-bottom: 1px solid var(--cj-hair);
+  padding: 4px 0;
+}
+
+.cj-weekday {
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cj-ink-dim);
+}
+
+/* Clean Column & Row Architectural Hairline Grid (NO rounded cards!) */
+.cj-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-left: 1px solid var(--cj-hair);
+}
+
+.cj-cell {
+  appearance: none;
+  border: none;
+  border-right: 1px solid var(--cj-hair);
+  border-bottom: 1px solid var(--cj-hair);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink);
+  min-height: 36px;
+  padding: 3px 4px 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  font-family: "EB Garamond", Georgia, serif;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.cj-root--mobile .cj-cell {
+  min-height: 40px;
+  padding: 4px 5px 3px;
+}
+
+.cj-cell--empty {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.cj-cell:not(.cj-cell--empty):hover {
+  background: var(--cj-cell-hover);
+}
+
+.cj-cell.is-today .cj-cell-num {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--cj-accent);
+  font-weight: 600;
+}
+
+.cj-cell.is-selected {
+  background: var(--cj-cell-selected);
+  box-shadow: inset 0 0 0 1px var(--cj-hair-strong);
+}
+
+.cj-cell.is-sky-date:not(.is-selected)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--cj-accent);
+}
+
+.cj-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.cj-cell-num {
+  font-size: 13px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.cj-cell-phase {
+  display: inline-flex;
+  align-items: center;
+  color: var(--cj-accent);
+  opacity: 0.94;
+}
+
+.cj-cell-marks {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 12px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--cj-ink-soft);
+  overflow: hidden;
+}
+
+.cj-cell-mark {
+  line-height: 1;
+}
+
+.cj-cell-more {
+  font-size: 9px;
+  color: var(--cj-ink-dim);
+}
+
+.cj-cell-note-dot {
+  margin-left: auto;
+  width: 4px;
+  height: 4px;
+  background: var(--cj-accent);
+  opacity: 0.92;
+  transform: rotate(45deg);
+}
+
+/* Month Major Moon Phases Index Strip */
+.cj-phases-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  padding: 10px 0 4px;
+  margin-top: 10px;
+  border-top: 1px solid var(--cj-hair);
+}
+
+.cj-phase-item {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--cj-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(12px * var(--heavens-text-scale, 1));
+  cursor: pointer;
+}
+
+.cj-phase-item:hover,
+.cj-phase-item:focus-visible {
+  color: var(--cj-accent);
+  border-bottom-color: var(--cj-hair-strong);
+  outline: none;
+}
+
+.cj-phase-date {
+  color: var(--cj-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selected Day Astronomical & Journal Summary (Hairline-only, zero boxes) */
+.cj-day-detail {
+  padding-top: 10px;
+}
+
+.cj-root--mobile .cj-day-detail {
+  padding-top: 8px;
+}
+
+.cj-day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.cj-day-title {
+  font-size: calc(15.5px * var(--heavens-text-scale, 1));
+  font-weight: 500;
+  color: var(--cj-ink);
+}
+
+.cj-day-loc {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cj-ink-dim);
+  text-align: right;
+}
+
+.cj-astro-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: calc(13.5px * var(--heavens-text-scale, 1));
+  color: var(--cj-ink);
+  line-height: 1.38;
+}
+
+.cj-astro-row--moon {
+  color: var(--cj-ink-soft);
+  font-size: calc(13px * var(--heavens-text-scale, 1));
+  margin-top: 2px;
+}
+
+.cj-astro-k {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cj-ink-dim);
+  margin-right: 2px;
+}
+
+.cj-astro-sub,
+.cj-dot {
+  color: var(--cj-ink-dim);
+}
+
+.cj-chart-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-action-link,
+.cj-text-link {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(12.5px * var(--heavens-text-scale, 1));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 0;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.cj-action-link:hover,
+.cj-action-link:focus-visible,
+.cj-text-link:hover,
+.cj-text-link:focus-visible {
+  color: var(--cj-ink);
+  border-bottom-color: var(--cj-hair-strong);
+  outline: none;
+}
+
+.cj-action-link--accent,
+.cj-text-link--accent {
+  color: var(--cj-accent);
+  border-bottom-color: var(--cj-hair-strong);
+}
+
+.cj-text-link--danger {
+  color: var(--cj-danger);
+}
+
+.cj-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--cj-ink-dim);
+  margin-bottom: 6px;
+}
+
+/* Symbol Legend (Minimal 2-column hairline rows — zero pill badges) */
+.cj-legend-block {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-legend-block--compact {
+  padding: 9px 0;
+}
+
+.cj-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 10px;
+}
+
+.cj-legend-slot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cj-legend-slot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-bottom: 1px solid transparent;
+  transition: border-color 120ms ease;
+}
+
+.cj-legend-slot.is-active {
+  border-bottom-color: var(--cj-accent);
+}
+
+.cj-legend-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(13.5px * var(--heavens-text-scale, 1));
+  transition: color 120ms ease;
+}
+
+.cj-legend-btn:hover,
+.cj-legend-btn:focus-visible {
+  color: var(--cj-ink);
+  outline: none;
+}
+
+.cj-legend-btn.is-active {
+  color: var(--cj-accent);
+}
+
+.cj-legend-glyph {
+  width: 16px;
+  text-align: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.cj-legend-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cj-legend-edit,
+.cj-legend-remove {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--cj-ink-dim);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 3px 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) and (min-width: 1040px) {
+  .cj-legend-edit {
+    opacity: 0;
+  }
+  .cj-legend-slot:hover .cj-legend-edit,
+  .cj-legend-slot:focus-within .cj-legend-edit {
+    opacity: 0.78;
+  }
+}
+
+.cj-root--mobile .cj-legend-edit,
+.cj-root--mobile .cj-legend-remove {
+  min-width: 34px;
+  min-height: 34px;
+}
+
+.cj-legend-edit:hover {
+  color: var(--cj-accent);
+}
+
+.cj-legend-remove:hover,
+.cj-legend-remove.is-armed {
+  color: var(--cj-danger);
+}
+
+.cj-legend-rename-form {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.cj-input--rename {
+  flex: 1 1 auto;
+  min-width: 80px;
+}
+
+/* Inline Custom Symbol Creator (Pure Hairline Inputs) */
+.cj-custom-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cj-hair);
+}
+
+.cj-quick-glyphs {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.cj-quick-glyph-btn {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--cj-ink-soft);
+  font-size: 14px;
+  min-width: 28px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.cj-quick-glyph-btn:hover,
+.cj-quick-glyph-btn:focus-visible {
+  color: var(--cj-accent);
+  border-bottom-color: var(--cj-accent);
+  outline: none;
+}
+
+.cj-input {
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid var(--cj-hair-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  padding: 4px 2px;
+}
+
+.cj-input::placeholder,
+.cj-journal-title-input::placeholder,
+.cj-journal-textarea::placeholder {
+  color: var(--cj-ink-dim);
+  opacity: 0.85;
+}
+
+.cj-input:focus {
+  outline: none;
+  border-bottom-color: var(--cj-accent);
+}
+
+.cj-input--glyph {
+  width: 44px;
+  text-align: center;
+}
+
+.cj-input--label {
+  flex: 1 1 120px;
+  min-width: 100px;
+}
+
+.cj-form-error {
+  width: 100%;
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--cj-danger);
+}
+
+/* Note Preview & Journal Editor */
+.cj-note-preview {
+  padding-top: 10px;
+}
+
+.cj-note-excerpt {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  text-align: left;
+  color: var(--cj-ink);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(14.5px * var(--heavens-text-scale, 1));
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.cj-note-empty {
+  margin: 2px 0 0;
+  font-size: calc(13.5px * var(--heavens-text-scale, 1));
+  color: var(--cj-ink-dim);
+}
+
+.cj-journal-meta {
+  padding-bottom: 2px;
+}
+
+.cj-editor {
+  padding: 10px 0 10px;
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-journal-title-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-bottom: 1px solid var(--cj-hair);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: max(16px, calc(17px * var(--heavens-text-scale, 1)));
+  font-weight: 500;
+  padding: 4px 0 6px;
+  margin-bottom: 8px;
+}
+
+.cj-journal-title-input:focus {
+  outline: none;
+  border-bottom-color: var(--cj-accent);
+}
+
+.cj-journal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cj-ink);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: max(16px, calc(16px * var(--heavens-text-scale, 1)));
+  line-height: 1.62;
+  padding: 2px 0;
+  resize: none;
+  min-height: 104px;
+}
+
+.cj-journal-textarea:focus {
+  outline: none;
+}
+
+.cj-editor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--cj-hair);
+}
+
+.cj-root--mobile .cj-editor-foot {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.cj-save-status {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--cj-ink-dim);
+}
+
+/* Recent Journal Entries Index */
+.cj-history {
+  padding-top: 10px;
+}
+
+.cj-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cj-history-row {
+  border-bottom: 1px solid var(--cj-hair);
+}
+
+.cj-history-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  padding: 7px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  color: var(--cj-ink-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: calc(13.5px * var(--heavens-text-scale, 1));
+  cursor: pointer;
+}
+
+.cj-history-row.is-active .cj-history-btn,
+.cj-history-btn:hover {
+  color: var(--cj-accent);
+}
+
+.cj-history-date {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--cj-ink-dim);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.cj-history-glyphs {
+  color: var(--cj-accent);
+  flex-shrink: 0;
+}
+
+.cj-history-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------------------
+ * Account Drawer Saved Charts Management (Safe Menu-Only Deletion)
+ * ---------------------------------------------------------------------------- */
+.archival-saved-charts-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--acct-hair, var(--cj-hair));
+}
+
+.archival-saved-chart-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--acct-hair, var(--cj-hair));
+}
+
+.archival-saved-chart-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.archival-saved-chart-name {
+  font-size: 14.5px;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archival-saved-chart-sub {
+  font-size: 11.5px;
+  opacity: 0.72;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archival-saved-chart-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 390px) {
+  .cj-chart-links {
+    gap: 6px 10px;
+  }
+  .cj-legend-grid {
+    gap: 1px 6px;
+  }
+}

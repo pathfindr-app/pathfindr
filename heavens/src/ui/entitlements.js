@@ -6,7 +6,7 @@
  *     live hover/tap previews of paid themes, physical print & merch checkout enabled.
  *   - Free Account ($0): Everything in Guest + 1 personal Birth Sky chart (computed locally on-device)
  *     and saved sky syncing across devices.
- *   - Early Access Beta Pass / Full Folio ($3 one-time introductory rate): All 10 engraved plate themes,
+ *   - Early Access Pass / Full Folio ($3 one-time introductory rate): All 10 engraved plate themes,
  *     all sky veils, up to 10 saved birth charts, full time travel (24H-1Y), all 6 Leda
  *     guide lessons, + 10% lifetime store savings (FOLIO10).
  *   - Daily Oracle (Monthly — Coming Soon): Everything in Early Access + brief 30–60s animated &
@@ -34,7 +34,7 @@ export const HEAVENS_PRICING = Object.freeze({
       priceLabel: "$0",
       billing: "free",
       features: ["live_sky", "sun_sign", "lesson_1", "physical_checkout"],
-      summary: "Live geolocated Tonight's Sky, daily rundown, and 1 personal Birth Sky chart with a free account.",
+      summary: "Live geolocated Tonight's Sky, daily rundown, and 1 personal Birth Sky chart on-device (no sign-in required).",
     },
     full_folio: {
       id: "full_folio",
@@ -42,8 +42,8 @@ export const HEAVENS_PRICING = Object.freeze({
       name: "Early Access Pass",
       priceCents: 300,
       priceLabel: "$3 one-time",
-      introductoryLabel: "Early Access Beta · Introductory Price",
-      introductoryNotice: "Early access beta introductory rate — will not last forever.",
+      introductoryLabel: "Early Access · Introductory Price",
+      introductoryNotice: "Introductory early access pass. One-time unlock with no subscription.",
       billing: "one_time",
       discountCode: "FOLIO10",
       physicalDiscountPct: 10,
@@ -53,7 +53,7 @@ export const HEAVENS_PRICING = Object.freeze({
         "unlimited_profiles", "full_time_travel", "all_guide_lessons",
         "physical_discount_10",
       ],
-      summary: "All 10 engraved plate themes, up to 10 saved birth charts, Leda App Guide & Intro to Astrology 101, and 10% lifetime store savings.",
+      summary: "All 10 themes (more coming soon), up to 10 saved birth charts, Leda App Guide & Intro to Astrology 101, and 10% lifetime store savings.",
     },
     daily_oracle: {
       id: "daily_oracle",
@@ -101,9 +101,10 @@ export function getMaxSavedBirthCharts(entitlementsOrHasFeature) {
   return unlocked ? EARLY_ACCESS_MAX_BIRTH_CHARTS : FREE_MAX_BIRTH_CHARTS;
 }
 
-const ENTITLEMENT_STORAGE_KEY = "pathfindr_heavens_entitlement_v1";
+export const ENTITLEMENT_STORAGE_KEY = "pathfindr_heavens_entitlement_v1";
+export const PROD_HEAVENS_ORIGIN = "https://www.pathfindr.world";
 const WAITLIST_STORAGE_KEY = "pathfindr_heavens_waitlist_v1";
-const PROD_PRINTS_API_BASE = "https://www.pathfindr.world/api/prints";
+const PROD_PRINTS_API_BASE = `${PROD_HEAVENS_ORIGIN}/api/prints`;
 
 export function isNativeCapacitor() {
   if (typeof window === "undefined") return false;
@@ -160,6 +161,27 @@ export function getDigitalDisplayPrice(productKey = "heavens_full_folio") {
     priceLabel: `${iosFallback} one-time`,
     source: "ios_fallback",
   };
+}
+
+/**
+ * Single Source of Truth: Resolve `/api/heavens-*` safely for BOTH web origins
+ * and Capacitor native WebView origins (`capacitor://localhost` / `https://localhost`).
+ */
+export function resolveHeavensApiUrl(path = "/api/heavens-leda-narration") {
+  const cleanPath = String(path || "").startsWith("/") ? path : `/${path}`;
+  if (typeof window !== "undefined") {
+    const isNative = isNativeCapacitor();
+    const proto = window.location?.protocol || "";
+    const host = window.location?.hostname || "";
+    if (isNative || proto === "capacitor:" || proto === "file:") {
+      const base = (window.PathfindrConfig?.heavensApiOrigin || "https://www.pathfindr.world").replace(/\/$/, "");
+      return `${base}${cleanPath}`;
+    }
+    if (host === "localhost" || host === "127.0.0.1") {
+      return cleanPath;
+    }
+  }
+  return cleanPath;
 }
 
 /**
@@ -360,24 +382,41 @@ export function createEntitlementController({ enforceGate = true } = {}) {
 
   /**
    * Authoritatively reconcile client entitlement state with a server `public.users` profile.
-   * Always overrides any tampered localStorage tier (including downgrading to `free`).
+   * On web, overrides any tampered localStorage tier (including downgrading to `free`).
+   * On native Capacitor (iOS/Android), takes the UNION (highest tier) of Supabase profile AND
+   * live verified RevenueCat `activeEntitlements` so an Apple/Google IAP is NEVER revoked while
+   * the webhook syncs asynchronously or for Guest-to-Account upgrades!
    */
   function syncFromServerProfile(profile, { source = "server_profile" } = {}) {
-    if (!profile || typeof profile !== "object") {
-      setTier("free", { unlockedVia: source, printCreditAvailable: false });
-      return "free";
+    let serverTier = "free";
+    let printCreditAvailable = false;
+    if (profile && typeof profile === "object") {
+      const oracleExp = profile.heavens_daily_oracle_expires_at
+        ? Date.parse(profile.heavens_daily_oracle_expires_at)
+        : NaN;
+      const hasDailyOracle = Number.isFinite(oracleExp) && oracleExp > Date.now();
+      const hasFullFolio = Boolean(hasDailyOracle || profile.heavens_full_folio || profile.has_purchased);
+      serverTier = hasDailyOracle ? "daily_oracle" : (hasFullFolio ? "full_folio" : "free");
+      printCreditAvailable = serverTier === "full_folio" && profile.print_credit_redeemed !== true;
     }
-    const oracleExp = profile.heavens_daily_oracle_expires_at
-      ? Date.parse(profile.heavens_daily_oracle_expires_at)
-      : NaN;
-    const hasDailyOracle = Number.isFinite(oracleExp) && oracleExp > Date.now();
-    const hasFullFolio = Boolean(hasDailyOracle || profile.heavens_full_folio || profile.has_purchased);
-    const tier = hasDailyOracle ? "daily_oracle" : (hasFullFolio ? "full_folio" : "free");
-    setTier(tier, {
-      unlockedVia: source,
-      printCreditAvailable: tier === "full_folio" && profile.print_credit_redeemed !== true,
+
+    let finalTier = serverTier;
+    let finalSource = source;
+    if (isNativeCapacitor() && typeof window !== "undefined") {
+      const nativeEnts = window.PathfindrPayments?.getActiveEntitlements?.() || window.PathfindrPayments?.activeEntitlements;
+      const nativeTier = mapEntitlementsToTier(nativeEnts);
+      const rank = { free: 0, full_folio: 1, daily_oracle: 2 };
+      if ((rank[nativeTier] || 0) > (rank[finalTier] || 0)) {
+        finalTier = nativeTier;
+        finalSource = "revenuecat_union";
+      }
+    }
+
+    setTier(finalTier, {
+      unlockedVia: finalSource,
+      printCreditAvailable: finalTier === "full_folio" && printCreditAvailable,
     });
-    return tier;
+    return finalTier;
   }
 
   async function restorePurchases() {
@@ -477,6 +516,20 @@ export function createPwaController({
 } = {}) {
   let deferredPrompt = null;
   let isOpen = false;
+
+  // Never expose PWA Home-Screen install or "Native App Store & Google Play Coming Soon" inside a native Capacitor app!
+  if (isNativeCapacitor()) {
+    for (const btn of openBtns) {
+      if (btn) btn.hidden = true;
+    }
+    if (drawerEl) drawerEl.hidden = true;
+    if (backdropEl) backdropEl.hidden = true;
+    return {
+      open: () => {},
+      close: () => {},
+      isOpen: () => false,
+    };
+  }
 
   const ua = typeof navigator !== "undefined" ? navigator.userAgent || "" : "";
   const isIos = /iPad|iPhone|iPod/.test(ua) || (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

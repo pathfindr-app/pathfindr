@@ -11,7 +11,7 @@
  *     - Clear billing disclosures, on-device birth privacy guarantee, Privacy/Terms/Retention links.
  */
 
-import { HEAVENS_PRICING, getDigitalDisplayPrice, isNativeIOS } from "./entitlements.js";
+import { HEAVENS_PRICING, getDigitalDisplayPrice, isNativeIOS, resolveHeavensApiUrl } from "./entitlements.js";
 import { renderArchivalAccountEmblemSvg } from "./account-drawer.js";
 
 export const PENDING_BIRTH_AUTH_STORAGE_KEY = "pathfindr_pending_birth_after_auth_v1";
@@ -52,6 +52,9 @@ export function clearPendingInviteCode() {
 }
 
 export function captureInviteCodeFromLocation(searchStr = null) {
+  if (isNativeIOS()) {
+    return { code: null, capturedFromUrl: false };
+  }
   try {
     const rawSearch = typeof searchStr === "string"
       ? searchStr
@@ -69,26 +72,18 @@ export function captureInviteCodeFromLocation(searchStr = null) {
 
 export function resolveInviteApiUrl(code = null) {
   const qs = code ? `?code=${encodeURIComponent(code)}` : "";
-  if (typeof window !== "undefined") {
-    const isNative = Boolean(
-      window.Capacitor?.isNativePlatform?.() || window.location?.protocol === "capacitor:"
-    );
-    if (isNative) {
-      return `https://www.pathfindr.world/api/heavens-redeem-invite${qs}`;
-    }
-  }
-  return `/api/heavens-redeem-invite${qs}`;
+  return resolveHeavensApiUrl(`/api/heavens-redeem-invite${qs}`);
 }
 
 const FEATURE_LOCK_COPY = Object.freeze({
   all_finishes: {
-    context: "All 10 engraved antique & cosmic plate themes (with more added regularly) unlock with Early Access.",
+    context: "All 10 themes (with more added regularly) unlock with Early Access.",
   },
   all_veils: {
-    context: "Full Tarot & sky veils (Veiled, Stars, Planets & Focus) unlock with Early Access.",
+    context: "Figures and Veiled are free for everyone. Stars, Planets & Focus sky veils unlock with Early Access.",
   },
   unlimited_profiles: {
-    context: "Your free account includes 1 personal birth chart. Save and track up to 10 birth charts for family & friends with Early Access.",
+    context: "You get 1 personal birth chart free on this device. Unlock up to 10 saved birth charts for family and friends with Early Access.",
   },
   full_time_travel: {
     context: "Multi-day, 30-day & yearly time travel unlocks with Early Access.",
@@ -106,19 +101,23 @@ const FEATURE_LOCK_COPY = Object.freeze({
 
 export function describeLockedFeatureContext(lockInfo = null, getThemeMeta = null) {
   if (!lockInfo || typeof lockInfo !== "object") {
-    return "One quiet pass unlocks all 10 engraved plate themes (more added regularly), up to 10 saved birth charts, full Tarot veils, and 10% lifetime store savings.";
+    return "One quiet pass unlocks all 10 themes (more added regularly), up to 10 saved birth charts, full Tarot veils, and 10% lifetime store savings.";
   }
   if (lockInfo.presetId) {
     const meta = typeof getThemeMeta === "function" ? getThemeMeta(lockInfo.presetId) : null;
-    const themeName = lockInfo.label || meta?.fullLabel || meta?.name || "This plate theme";
-    return `${themeName} is part of Early Access — unlock all 10 engraved themes (more added regularly) forever.`;
+    const themeName = lockInfo.label || meta?.fullLabel || meta?.name || "This theme";
+    return `${themeName} is part of Early Access — unlock all 10 themes (more added regularly) forever.`;
   }
-  if (typeof lockInfo.reason === "string" && lockInfo.reason.trim()) {
+  if (
+    typeof lockInfo.reason === "string" &&
+    lockInfo.reason.trim() &&
+    lockInfo.reason.trim() !== "saved_charts_limit"
+  ) {
     return lockInfo.reason.trim();
   }
   const presetCopy = FEATURE_LOCK_COPY[lockInfo.featureKey];
   if (presetCopy?.context) return presetCopy.context;
-  return "One quiet pass unlocks all 10 engraved plate themes (more added regularly), up to 10 saved birth charts, full Tarot veils, and 10% lifetime store savings.";
+  return "One quiet pass unlocks all 10 themes (more added regularly), up to 10 saved birth charts, full Tarot veils, and 10% lifetime store savings.";
 }
 
 function getAuth() {
@@ -312,13 +311,13 @@ export function createHeavensMembershipVeils({
     }
     if (upgradeSpotlightNote) {
       upgradeSpotlightNote.textContent = isFree
-        ? "Included free with every sky — unlock 9 more engraved finishes (more added regularly)."
-        : "Unlocked with Early Access — all 10 finishes forever, with more themes added regularly.";
+        ? "Included free with every sky. Unlock 9 more themes (more coming soon)."
+        : "Unlocked with Early Access. All 10 themes forever, with more coming soon.";
     }
     if (updateContext && upgradeContextEl) {
       upgradeContextEl.textContent = isFree
-        ? `${label} is included free — unlock all 9 remaining engraved plate finishes (more added regularly).`
-        : `${label} is part of Early Access — unlock all 10 engraved themes (more added regularly) forever.`;
+        ? `${label} is included free. Unlock all 9 remaining themes (more coming soon).`
+        : `${label} is part of Early Access. Unlock all 10 themes (more coming soon) forever.`;
     }
   }
 
@@ -361,6 +360,23 @@ export function createHeavensMembershipVeils({
       upgradeDisclosureEl.textContent =
         "One-time App Store purchase with no recurring billing. Charged to your Apple Account. Use Restore Purchases anytime to sync across devices.";
     }
+    // Sync every price-bearing kicker & button across upgrade veil, birth gate, and theme preview whisper (Law 3.1.1 & Apple 2.2)
+    const chromeKicker = upgradeVeilEl?.querySelector?.(".veil-chrome-brand .veil-kicker");
+    if (chromeKicker) {
+      chromeKicker.textContent = `Early Access \u00b7 ${folioPriceLabel}`;
+    }
+    if (typeof document !== "undefined") {
+      const birthEarlyBtn = document.getElementById("btn-birth-gate-early-access");
+      if (birthEarlyBtn) birthEarlyBtn.textContent = `Early Access (${folioShortPrice})`;
+      const previewUnlockBtn = document.getElementById("btn-theme-preview-unlock");
+      if (previewUnlockBtn) previewUnlockBtn.textContent = `Unlock all 10 (${folioShortPrice})`;
+      for (const cta of document.querySelectorAll("[data-theme-lock-cta]")) {
+        const fmt = cta.getAttribute("data-theme-lock-cta");
+        cta.textContent = fmt === "all10"
+          ? `All 10 (${folioShortPrice}) \u2192`
+          : `Early Access (${folioShortPrice})`;
+      }
+    }
     if (upgradeInviteBlockEl) {
       upgradeInviteBlockEl.hidden = nativeIOS || hasEarlyAccess;
     }
@@ -373,7 +389,7 @@ export function createHeavensMembershipVeils({
     }
     if (upgradeContextEl) {
       upgradeContextEl.textContent = pendingInvite && !hasEarlyAccess
-        ? `Your free Early Access invite (${pendingInvite}) unlocks the $3 edition for life — all 10 engraved plate themes, sky veils, up to 10 saved birth charts, full time travel, and Leda’s 6 lessons.`
+        ? `Your free Early Access invite (${pendingInvite}) unlocks the ${folioShortPrice} edition for life — all 10 themes, sky veils, up to 10 saved birth charts, full time travel, and Leda’s 6 lessons.`
         : describeLockedFeatureContext(activeLockInfo, getThemeMeta);
     }
     if (upgradeTierStatusEl) {
@@ -386,7 +402,8 @@ export function createHeavensMembershipVeils({
             : "Guest \u00b7 Tonight\u2019s Sky & Daily Rundown");
     }
     if (upgradeAuthBlockEl) {
-      upgradeAuthBlockEl.hidden = signedIn || hasEarlyAccess;
+      // Apple 5.1.1(v): Never place a sign-in wall above native iOS In-App Purchase!
+      upgradeAuthBlockEl.hidden = nativeIOS || signedIn || hasEarlyAccess;
     }
     if (upgradeEmailForm && upgradeEmailToggleBtn) {
       upgradeEmailForm.hidden = !upgradeEmailExpanded;
@@ -398,22 +415,20 @@ export function createHeavensMembershipVeils({
       upgradeEmailSubmitBtn.textContent = upgradeOtpSent ? "Verify 6-Digit Code" : "Send Sign-In Link";
     }
     if (upgradeInviteToggleBtn) {
-      upgradeInviteToggleBtn.hidden = hasEarlyAccess;
+      upgradeInviteToggleBtn.hidden = nativeIOS || hasEarlyAccess;
       upgradeInviteToggleBtn.setAttribute("aria-expanded", String(inviteCodeExpanded));
     }
     if (upgradeInviteForm) {
-      upgradeInviteForm.hidden = hasEarlyAccess || !inviteCodeExpanded;
+      upgradeInviteForm.hidden = nativeIOS || hasEarlyAccess || !inviteCodeExpanded;
     }
     if (upgradeInviteInput && pendingInvite && !upgradeInviteInput.value) {
       upgradeInviteInput.value = pendingInvite;
     }
     const ctaText = pendingInvite
       ? (signedIn
-          ? `Claim Free Early Access \u2014 Invite ${pendingInvite}`
+          ? `Claim Free Early Access · Invite ${pendingInvite}`
           : `Sign in above to claim Free Early Access`)
-      : (signedIn
-          ? `Unlock Early Access \u2014 ${folioPriceLabel}`
-          : `Unlock Early Access \u2014 ${folioShortPrice} one-time`);
+      : `Unlock Early Access · ${folioPriceLabel}`;
     for (const btn of [upgradeCheckoutBtn, upgradeCheckoutMobileBtn]) {
       if (!btn) continue;
       btn.hidden = hasEarlyAccess;
@@ -435,7 +450,7 @@ export function createHeavensMembershipVeils({
     }
     const entState = entitlements?.getState?.() || { tier: "free" };
     const hasEarlyAccess = entState.tier === "full_folio" || entState.tier === "daily_oracle";
-    const pendingInvite = getPendingInviteCode();
+    const pendingInvite = isNativeIOS() ? null : getPendingInviteCode();
     if (!pendingInvite || hasEarlyAccess || inviteWhisperDismissed || upgradeOpen || birthGateOpen) {
       inviteWhisperEl.hidden = true;
       return;
@@ -447,9 +462,10 @@ export function createHeavensMembershipVeils({
     inviteWhisperEl.hidden = false;
     inviteWhisperEl.dataset.state = "pending";
     if (inviteWhisperTextEl) {
+      const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
       inviteWhisperTextEl.textContent = signedIn
         ? `Free Early Access invite (${pendingInvite}) ready${seatsNote}`
-        : `Free Early Access invite (${pendingInvite})${seatsNote} \u00b7 Try now or sign in free to unlock ($3 edition)`;
+        : `Free Early Access invite (${pendingInvite})${seatsNote} \u00b7 Try now or sign in free to unlock (${sp} edition)`;
     }
     if (inviteWhisperCtaBtn) {
       inviteWhisperCtaBtn.hidden = false;
@@ -461,6 +477,7 @@ export function createHeavensMembershipVeils({
   }
 
   async function validatePendingInviteStatus(codeOverride = null) {
+    if (isNativeIOS()) return null;
     const code = normalizeClientInviteCode(codeOverride || getPendingInviteCode());
     if (!code) return null;
     try {
@@ -490,6 +507,7 @@ export function createHeavensMembershipVeils({
   }
 
   async function redeemInviteCodeNow(rawCode = null, { silent = false } = {}) {
+    if (isNativeIOS()) return { ok: false, reason: "ios_unsupported" };
     const code = normalizeClientInviteCode(rawCode || getPendingInviteCode());
     if (!code) {
       if (!silent) setUpgradeStatus("Enter a valid invite code (letters, numbers, dashes or underscores).");
@@ -501,7 +519,8 @@ export function createHeavensMembershipVeils({
     if (!isUserSignedIn()) {
       setPendingInviteCode(code);
       if (!silent) {
-        setUpgradeStatus(`Invite ${code} saved — sign in above with Apple, Google, Facebook, X, or Email to claim Early Access ($3 edition) free for life.`);
+        const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
+        setUpgradeStatus(`Invite ${code} saved. Sign in above with Apple, Google, Facebook, X, or Email to claim Early Access (${sp} edition) free for life.`);
       }
       syncUpgradeUi();
       return { ok: false, reason: "auth_required", saved: true };
@@ -563,9 +582,10 @@ export function createHeavensMembershipVeils({
           unlockedVia: "invite_code",
         });
       }
+      const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
       const successMsg = json.alreadyUnlocked
-        ? "Early Access ($3 edition) is already active on your account."
-        : "Early Access ($3 edition) unlocked free for life \u2014 welcome to the full folio.";
+        ? `Early Access (${sp} edition) is already active on your account.`
+        : `Early Access (${sp} edition) unlocked free for life. Welcome to the full folio.`;
       if (!silent) setUpgradeStatus(successMsg);
       if (upgradeOpen) {
         setTimeout(() => closeUpgrade(), 950);
@@ -596,6 +616,7 @@ export function createHeavensMembershipVeils({
   }
 
   async function tryAutoRedeemPendingInvite() {
+    if (isNativeIOS()) return null;
     const code = getPendingInviteCode();
     if (!code || !isUserSignedIn()) return null;
     const entState = entitlements?.getState?.() || { tier: "free" };
@@ -616,12 +637,13 @@ export function createHeavensMembershipVeils({
       birthEmailSubmitBtn.textContent = birthOtpSent ? "Verify 6-Digit Code" : "Continue with Email";
     }
     if (birthSubtitleEl) {
-      const pendingInvite = getPendingInviteCode();
+      const pendingInvite = isNativeIOS() ? null : getPendingInviteCode();
+      const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
       birthSubtitleEl.textContent = pendingInvite
-        ? `Your free Early Access invite (${pendingInvite}) is ready — sign in free to cast your Birth Sky and unlock the $3 Early Access edition for life.`
+        ? `Your free Early Access invite (${pendingInvite}) is ready. Sign in free to cast your Birth Sky and unlock the ${sp} Early Access edition for life.`
         : activeBirthIntent === "edit_birth"
-          ? "Sign in free to cast and save your personal Birth Sky — computed locally on this device and never sold."
-          : "Sign in free to cast your personal Birth Sky — like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
+          ? "Sign in free to cast and save your personal Birth Sky. Computed locally on this device and never sold."
+          : "Sign in free to cast your personal Birth Sky, like the living chart shimmering behind this veil. Tonight\u2019s geolocated sky and daily rundown remain free anytime.";
     }
   }
 
@@ -803,7 +825,7 @@ export function createHeavensMembershipVeils({
   birthUpgradeLinkBtn?.addEventListener("click", () => {
     openUpgrade({
       featureKey: "all_finishes",
-      reason: "Early Access unlocks all 10 plate themes (more added regularly), up to 10 saved birth charts, and 10% lifetime store savings.",
+      reason: "Early Access unlocks all 10 themes (more coming soon), up to 10 saved birth charts, and 10% lifetime store savings.",
     });
   });
 
@@ -965,14 +987,16 @@ export function createHeavensMembershipVeils({
     }
   });
 
-  // Early Access ($3 one-time) Checkout CTA (or Free Invite Claim when invite code is active!)
+  // Early Access Checkout CTA (Apple 5.1.1(v): iOS allows direct StoreKit IAP as Guest; Web requires account for Stripe sync)
   async function handleUpgradeCheckout() {
     if (upgradeBusy) return;
-    const pendingInvite = getPendingInviteCode();
-    if (!isUserSignedIn()) {
+    const nativeIOS = isNativeIOS();
+    const pendingInvite = nativeIOS ? null : getPendingInviteCode();
+    if (!nativeIOS && !isUserSignedIn()) {
+      const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
       setUpgradeStatus(
         pendingInvite
-          ? `Sign in with Apple, Google, Facebook, X, or Email above to claim Early Access ($3 edition) free with invite ${pendingInvite}.`
+          ? `Sign in with Apple, Google, Facebook, X, or Email above to claim Early Access (${sp} edition) free with invite ${pendingInvite}.`
           : "Sign in with Apple, Google, Facebook, X, or Email above so Early Access stays linked to your account."
       );
       if (upgradeAuthBlockEl && !upgradeAuthBlockEl.hidden) {
@@ -989,10 +1013,11 @@ export function createHeavensMembershipVeils({
     upgradeBusy = true;
     syncUpgradeUi();
     try {
+      const webUsd = (HEAVENS_PRICING.tiers.full_folio?.priceCents || 300) / 100;
       window.PathfindrTelemetry?.track?.("heavens_checkout_started", {
         product_key: "heavens_full_folio",
-        value_usd: 3,
-        currency: "USD",
+        value_usd: isNativeIOS() ? null : webUsd,
+        currency: isNativeIOS() ? "LOCAL" : "USD",
       }, { funnelStep: "heavens_checkout_started", urgent: true });
     } catch {}
     setUpgradeStatus("Connecting to secure checkout\u2026");
@@ -1068,14 +1093,16 @@ export function createHeavensMembershipVeils({
 
   inviteWhisperCtaBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
+    if (isNativeIOS()) return;
     const pendingInvite = getPendingInviteCode();
+    const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
     if (isUserSignedIn() && pendingInvite) {
       redeemInviteCodeNow(pendingInvite, { silent: false });
     } else {
       openUpgrade({
         featureKey: "all_finishes",
         reason: pendingInvite
-          ? `Sign in free below to claim our $3 Early Access edition for life with invite ${pendingInvite}.`
+          ? `Sign in free below to claim our ${sp} Early Access edition for life with invite ${pendingInvite}.`
           : null,
       });
     }
@@ -1108,11 +1135,16 @@ export function createHeavensMembershipVeils({
   });
 
   entitlements?.onChange?.(() => syncUpgradeUi());
+  if (typeof window !== "undefined") {
+    window.addEventListener("pathfindr:products-loaded", () => syncUpgradeUi());
+  }
+  // Hydrate localized price & iOS guards immediately on mount so pre-hydration text never flashes!
+  syncUpgradeUi();
 
   function handleAuthStateUpdate(user) {
     syncUpgradeUi();
     syncBirthGateUi();
-    if (user && getPendingInviteCode()) {
+    if (!isNativeIOS() && user && getPendingInviteCode()) {
       tryAutoRedeemPendingInvite().catch(() => {});
     }
     if (user && birthGateOpen) {

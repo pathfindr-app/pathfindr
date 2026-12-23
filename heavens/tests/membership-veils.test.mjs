@@ -17,7 +17,8 @@ test("Early Access pricing matrix locks $3 one-time introductory rate, 10% lifet
   assert.equal(HEAVENS_PRICING.tiers.full_folio.priceCents, 300);
   assert.equal(HEAVENS_PRICING.tiers.full_folio.physicalDiscountPct, 10);
   assert.equal(HEAVENS_PRICING.tiers.full_folio.discountCode, "FOLIO10");
-  assert.match(HEAVENS_PRICING.tiers.full_folio.introductoryNotice, /early access beta/i);
+  assert.match(HEAVENS_PRICING.tiers.full_folio.introductoryNotice, /introductory early access/i);
+  assert.equal(/\bbeta\b/i.test(HEAVENS_PRICING.tiers.full_folio.introductoryNotice), false, "Apple 2.2: must not label production pass as beta");
   assert.equal(HEAVENS_PRICING.tiers.daily_oracle.comingSoon, true);
 });
 
@@ -48,8 +49,8 @@ test("index.html decouples Early Access & Birth Gate from the merch drawer with 
   assert.ok(html.includes('id="theme-preview-whisper"'));
 
   // Key copy, visual showcase, all 4 OAuth logins & App Store disclosures present
-  assert.ok(html.includes("$3 one-time"));
-  assert.ok(html.includes("Early access beta introductory price"));
+  assert.ok(html.includes("One-time unlock") || html.includes("One-Time Unlock"));
+  assert.ok(html.includes("Introductory early access pass"));
   assert.ok(html.includes("Leda App Guide &amp; Intro to Astrology 101"));
   assert.ok(html.includes("Personal Guided Briefings"));
   assert.ok(html.includes("Coming Soon"));
@@ -73,7 +74,7 @@ test("index.html decouples Early Access & Birth Gate from the merch drawer with 
   assert.ok(html.includes("./assets/showcase/veils-triptych.jpg"));
   assert.ok(html.includes("./assets/showcase/veil-veiled.jpg"));
   assert.ok(html.includes("./assets/showcase/veil-stars.jpg"));
-  assert.ok(html.includes("More themes added regularly"));
+  assert.ok(html.includes("More coming soon"));
   assert.ok(html.includes("Up to 10 Birth Charts"));
   assert.ok(html.includes('id="account-saved-charts-summary"'));
   assert.ok(html.includes('id="btn-account-manage-charts"'));
@@ -184,5 +185,34 @@ test("Track 4 release hardening: Owner IP rule, ES module identity, SW/HTTP reva
   for (const id of hudIds) {
     assert.ok(css.includes(`body.is-clean ${id}`), `styles.css missing body.is-clean ${id}`);
     assert.ok(css.includes(`body.is-studio-render ${id}`), `styles.css missing body.is-studio-render ${id}`);
+  }
+});
+
+test("Free entry splash, unlocked Veiled landing, guest 1-chart access, and Pathfindr · See Your Stars preview cards", () => {
+  const repoRoot = path.resolve(HEAVENS_ROOT, "..");
+  const heavensHtml = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const stylesCss = fs.readFileSync(path.join(HEAVENS_ROOT, "styles.css"), "utf8");
+
+  // 1. Entry splash shows PATHFINDR + See your stars framed by animated circle SVG
+  assert.ok(heavensHtml.includes('class="loading-circle-svg"'));
+  assert.ok(heavensHtml.includes('<span class="loading-title">PATHFINDR</span>'));
+  assert.ok(heavensHtml.includes('<span class="loading-sub">See your stars</span>'));
+  assert.ok(stylesCss.includes("@keyframes loadingRingSpin"));
+  assert.ok(stylesCss.includes("@keyframes loadingStarTwinkle"));
+
+  // 2. Veiled is unlocked for everybody and is the landing default veil
+  assert.match(appSrc, /FREE_SKY_VEILS\s*=\s*new Set\(\["figures",\s*"veiled"\]\)/);
+  assert.match(appSrc, /let skyVeilMode\s*=\s*"veiled"/);
+  assert.match(appSrc, /const initialVeilMode\s*=\s*SKY_VEIL_ORDER\.includes\(initialVeilParam\)\s*\?\s*initialVeilParam\s*:\s*"veiled"/);
+
+  // 3. Guests can enter 1 birth chart without an account
+  assert.match(appSrc, /if \(intent === "birth_mode" \|\| intent === "edit_birth" \|\| intent === "first_birth"\)\s*\{\s*return false;\s*\}/);
+
+  // 4. Preview card meta tags say Pathfindr · See Your Stars across main entry HTML pages
+  for (const relPath of ["heavens/index.html", "index.html", "links/index.html", "invite/index.html"]) {
+    const html = fs.readFileSync(path.join(repoRoot, relPath), "utf8");
+    assert.ok(html.includes('<meta property="og:title" content="Pathfindr · See Your Stars" />'), `${relPath} missing og:title Pathfindr · See Your Stars`);
+    assert.ok(html.includes('<meta name="twitter:title" content="Pathfindr · See Your Stars" />'), `${relPath} missing twitter:title Pathfindr · See Your Stars`);
   }
 });

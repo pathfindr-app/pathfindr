@@ -11,24 +11,24 @@
   <meta name="pathfindr-app-surface" content="heavens" />
   <meta name="tiktok-pixel-id" content="" />
   <base href="/heavens/" />
-  <title>Pathfindr · Map of the Heavens</title>
+  <title>Pathfindr · See Your Stars</title>
   <meta name="description" content="Explore the live sky above you in real time. Real astronomical star catalogs, live planetary transits, and interactive celestial charts free in your browser." />
   <link rel="canonical" href="https://www.pathfindr.world/" />
   <meta property="og:site_name" content="Pathfindr" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.pathfindr.world/" />
-  <meta property="og:title" content="Pathfindr · Map of the Heavens" />
+  <meta property="og:title" content="Pathfindr · See Your Stars" />
   <meta property="og:description" content="Explore the live sky above you in real time. Real astronomical star catalogs, live planetary transits, and interactive celestial charts free in your browser." />
-  <meta property="og:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261221a" />
-  <meta property="og:image:secure_url" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261221a" />
+  <meta property="og:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261223a" />
+  <meta property="og:image:secure_url" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261223a" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Pathfindr Map of the Heavens live desktop sky view showing engraved constellations, stars, planetary transits, and timeline controls" />
+  <meta property="og:image:alt" content="Pathfindr live sky view showing constellations, stars, planetary transits, and timeline controls" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Pathfindr · Map of the Heavens" />
+  <meta name="twitter:title" content="Pathfindr · See Your Stars" />
   <meta name="twitter:description" content="Explore the live sky above you in real time. Real astronomical star catalogs, live planetary transits, and interactive celestial charts free in your browser." />
-  <meta name="twitter:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261221a" />
+  <meta name="twitter:image" content="https://www.pathfindr.world/heavens/assets/og-desktop-live-sky.jpg?v=20261223a" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=eye1" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=eye1" />
@@ -37,13 +37,14 @@
   <link rel="shortcut icon" href="/favicon.ico?v=eye1" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261222ac1" />
+  <link rel="stylesheet" href="./styles.css?v=20261223sv1" />
   <link rel="stylesheet" href="./themes-extra.css?v=20261222ac1" />
   <link rel="stylesheet" href="./onboarding-tour.css?v=20261221g2" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b11" />
   <link rel="stylesheet" href="./desktop-ui.css?v=20261222ds1" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261222nw7" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261223cj1" />
   <link rel="stylesheet" href="./natal-wheel.css?v=20261222nw7" />
+  <link rel="stylesheet" href="./calendar-journal.css?v=20261223cj1" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -237,7 +238,7 @@
             </div>
             <div class="theme-menu-lock-note" data-theme-lock-note="true" hidden>
               <span>Tap any theme to preview &middot; Keep all 10 with</span>
-              <button type="button" class="theme-menu-lock-cta" data-theme-lock-cta="true">Early Access ($3)</button>
+              <button type="button" class="theme-menu-lock-cta" data-theme-lock-cta="true">Early Access</button>
             </div>
           </div>
         </div>
@@ -262,13 +263,7 @@
               <line x1="15.4" y1="10" x2="18.4" y2="10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
             </svg>
           </button>
-          <button id="btn-mobile-undo" class="m-crown-inst-btn" type="button" disabled data-undo-count="0" title="Undo last sky change" aria-label="Undo last sky change">
-            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
-              <path d="M7.2 6.2 L3.6 9.5 L7.2 12.8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M4.2 9.5 H12.4 A4.2 4.2 0 1 1 12.4 17.4 H9.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-            </svg>
-          </button>
-          <button id="btn-mobile-moments-orb" class="m-crown-inst-btn" type="button" aria-expanded="false" aria-controls="mobile-moments-drawer" title="Saved Moments &amp; Keepsakes" aria-label="Saved Moments">
+          <button id="btn-mobile-moments-orb" class="m-crown-inst-btn" type="button" aria-expanded="false" aria-controls="mobile-moments-drawer" title="Saved Moments" aria-label="Saved Moments">
             <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
               <path d="M5.4 3.2 H14.6 V17.2 L10 13.7 L5.4 17.2 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
             </svg>
@@ -312,9 +307,6 @@
           <button id="btn-mobile-tarot" class="mobile-icon-btn" type="button" title="View Tarot Poster Card" aria-label="View Tarot Poster Card">
             <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="14"></span>
           </button>
-          <button id="btn-mobile-fullscreen" class="mobile-icon-btn" type="button" aria-pressed="false" title="Full Sky view" aria-label="Full Sky view">
-            <span class="ui-glyph-host" data-ui-glyph="fullscreen" data-ui-glyph-size="14"></span>
-          </button>
         </div>
       </div>
 
@@ -330,9 +322,9 @@
 
       <div class="mobile-crown-subrow">
         <div id="mobile-veil-strip" class="veil-inline-strip" role="group" aria-label="Sky Veil">
-          <button class="veil-inline-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures">Figures</button>
+          <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="figures">Figures</button>
           <span class="top-mode-sep" aria-hidden="true">&middot;</span>
-          <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="veiled">Veiled</button>
+          <button class="veil-inline-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled">Veiled</button>
           <span class="top-mode-sep" aria-hidden="true">&middot;</span>
           <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="stars">Stars</button>
           <span class="top-mode-sep" aria-hidden="true">&middot;</span>
@@ -480,12 +472,12 @@
 
       <!-- Compact Top-Bar Theme Dropdown (frees header room so Account, Veil & Status stay crisp!) -->
       <div id="top-theme-dropdown" class="top-theme-dropdown">
-        <button id="btn-top-theme-picker" class="top-theme-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="top-theme-menu" title="Choose engraved plate theme">
+        <button id="btn-top-theme-picker" class="top-theme-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="top-theme-menu" title="Choose sky theme">
           <span id="top-theme-active-seal" class="theme-seal theme-seal--archival" aria-hidden="true"></span>
           <span id="top-theme-active-name">Archival</span>
           <span class="top-theme-caret" aria-hidden="true">&#x25BE;</span>
         </button>
-        <div id="top-theme-menu" class="top-theme-menu" role="group" aria-label="Plate Themes" hidden>
+        <div id="top-theme-menu" class="top-theme-menu" role="group" aria-label="Sky Themes" hidden>
           <div id="top-theme-strip" class="top-theme-grid">
             <button class="theme-swatch-btn top-theme-option is-active" type="button" aria-pressed="true" data-quick-preset="ASA_SMITH_1850" title="Archival theme">
               <span class="theme-seal theme-seal--archival" aria-hidden="true"></span>
@@ -522,7 +514,7 @@
           </div>
           <div class="theme-menu-lock-note" data-theme-lock-note="true" hidden>
             <span>Hover or click any theme to preview &middot; Keep all 10 with</span>
-            <button type="button" class="theme-menu-lock-cta" data-theme-lock-cta="true">Early Access ($3)</button>
+            <button type="button" class="theme-menu-lock-cta" data-theme-lock-cta="true">Early Access</button>
           </div>
         </div>
       </div>
@@ -531,9 +523,9 @@
 
       <!-- Always-Accessible Quick Sky Veil (Figures · Veiled · Stars · Planets + Birth Markers Toggle) -->
       <div id="top-veil-strip" class="veil-inline-strip veil-inline-strip--topbar" role="group" aria-label="Sky Veil">
-        <button class="veil-inline-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures" title="Full engraved constellation figures">Figures</button>
+        <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="figures" title="Full engraved constellation figures">Figures</button>
         <span class="top-mode-sep" aria-hidden="true">&middot;</span>
-        <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="veiled" title="Diminished veiled figures behind stars">Veiled</button>
+        <button class="veil-inline-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled" title="Diminished veiled figures behind stars">Veiled</button>
         <span class="top-mode-sep" aria-hidden="true">&middot;</span>
         <button class="veil-inline-btn" type="button" aria-pressed="false" data-sky-veil="stars" title="Pure stars (toggle Birth Markers anytime)">Stars</button>
         <span class="top-mode-sep" aria-hidden="true">&middot;</span>
@@ -652,7 +644,7 @@
 
     <!-- Single-Line Natal Sky Quick Ribbon (shown cleanly below top bar only in Natal Sky mode) -->
     <div id="birth-quick-ribbon" class="birth-quick-ribbon" hidden>
-      <span id="birth-ribbon-meta" class="birth-ribbon-meta">Oct 14, 1994 &middot; 09:45 PDT &middot; Seattle, Washington</span>
+      <span id="birth-ribbon-meta" class="birth-ribbon-meta">Sample Birth Sky &middot; Enter Your Birthdate</span>
       <span class="top-mode-sep" aria-hidden="true">&middot;</span>
       <button id="btn-ribbon-play6h" class="ribbon-link ribbon-link--accent" type="button">Watch Six Hours Unfold</button>
       <span class="top-mode-sep" aria-hidden="true">&middot;</span>
@@ -702,9 +694,9 @@
         </button>
         <span class="fs-sep" aria-hidden="true">|</span>
         <div class="fs-pill-group" role="group" aria-label="Unified sky view and layers">
-          <button class="fs-ctrl-btn is-active" type="button" data-fs-veil="figures" title="Full engraved sky with figures and stars">All</button>
+          <button class="fs-ctrl-btn" type="button" data-fs-veil="figures" title="Full engraved sky with figures and stars">All</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
-          <button class="fs-ctrl-btn" type="button" data-fs-veil="veiled" title="Softened figures behind starlight">Veiled</button>
+          <button class="fs-ctrl-btn is-active" type="button" data-fs-veil="veiled" title="Softened figures behind starlight">Veiled</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn" type="button" data-fs-veil="stars" title="Pure stars without constellation figures">Stars</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
@@ -748,6 +740,10 @@
         <div id="desktop-theme-dropdown" class="desktop-theme-dropdown" aria-label="Sky theme selector"></div>
         <div id="view-orb-instrument" class="view-orb-instrument" aria-label="View options instrument"></div>
         <button id="desktop-compass-orb" class="desktop-compass-orb" type="button" aria-pressed="false" title="Open Brass Compass Instrument"></button>
+        <button id="desktop-calendar-trigger" class="desktop-calendar-trigger" type="button" aria-expanded="false" aria-controls="desktop-calendar-journal-drawer" title="Open Celestial Calendar &amp; Journal">
+          <span class="cj-icon-mask desktop-calendar-trigger-icon" aria-hidden="true"></span>
+          <span>Journal</span>
+        </button>
         <button id="saved-moments-trigger" class="saved-moments-trigger" type="button" aria-pressed="false" title="Saved Sky Moments &amp; Keepsakes (up to 5 free saved skies for the Shop)"></button>
         <span class="fs-sep fs-sep--instruments" aria-hidden="true">|</span>
         <button id="btn-fs-print-shop" class="fs-ctrl-btn fs-ctrl-btn--shop" type="button" title="Open Celestial Shop: print this exact sky on 5×7 Gold-Foil Tarot, Heavyweight Tee, or Archival Wall Print">
@@ -818,8 +814,9 @@
       <div id="fs-floating-body" class="fs-floating-body"></div>
     </aside>
 
-    <!-- Desktop-Only Saved Moments Drawer (top-bar triggers live inside #fs-control-bar) -->
+    <!-- Desktop-Only Saved Moments & Right-Side Calendar/Journal Drawers -->
     <aside id="saved-moments-drawer" class="saved-moments-drawer" hidden aria-label="Saved Sky Moments Drawer"></aside>
+    <aside id="desktop-calendar-journal-drawer" class="desktop-calendar-drawer" hidden aria-label="Celestial Calendar and Journal"></aside>
 
     <button id="btn-fs-reveal-ui" class="fs-reveal-ui-btn" type="button" hidden title="Show Full-Screen Controls (H or Esc)" aria-label="Show Full-Screen Controls">
       <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
@@ -891,11 +888,11 @@
               <div class="place-finish-veil-section">
                 <div class="st-subhead st-subhead--mt"><span>CONSTELLATION VEIL</span></div>
                 <div class="sky-veil-group" role="group" aria-label="Constellation visibility">
-                  <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures">
+                  <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="figures">
                     <span class="sky-veil-icon" data-veil-icon="figures" aria-hidden="true"></span>
                     <span class="sky-veil-label">Figures</span>
                   </button>
-                  <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="veiled">
+                  <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled">
                     <span class="sky-veil-icon" data-veil-icon="veiled" aria-hidden="true"></span>
                     <span class="sky-veil-label">Veiled</span>
                   </button>
@@ -990,11 +987,11 @@
               <span class="tarot-plate-kicker" id="sky-veil-caption">Figures</span>
             </div>
             <div class="sky-veil-group" role="group" aria-label="Sky Veil modes">
-              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures" title="Full engraved constellation figures and star lines">
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="figures" title="Full engraved constellation figures and star lines">
                 <span class="sky-veil-icon" data-veil-icon="figures" aria-hidden="true"></span>
                 <span class="sky-veil-label">Figures</span>
               </button>
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="veiled" title="Softened mythic figures resting behind the starfield">
+              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled" title="Softened mythic figures resting behind the starfield">
                 <span class="sky-veil-icon" data-veil-icon="veiled" aria-hidden="true"></span>
                 <span class="sky-veil-label">Veiled</span>
               </button>
@@ -1110,21 +1107,16 @@
           <!-- PLATE 1 (PRIMARY): COMPLETE PLAIN-ENGLISH NATAL CHART (Astrology-first!) -->
           <section id="st-natal-plate" class="tarot-plate tarot-plate--natal">
             <div class="tarot-plate-head tarot-plate-head--stacked">
-              <span class="tarot-plate-title">NATAL CHART &amp; PROFILES</span>
+              <span class="tarot-plate-title">NATAL CHART</span>
               <button id="st-mini-natal-stamp" class="natal-birth-stamp-btn" type="button" aria-expanded="false" aria-controls="st-inline-birth-editor" title="Edit birth date, exact minute, and birthplace">
-                Rowan &middot; Oct 14, 1994 &middot; Seattle
+                Enter Birth Details
               </button>
             </div>
-            <!-- Decoupled Multi-Chart Showcase & Client Switcher (never locked to login account!) -->
-            <div id="natal-showcase-strip" class="natal-showcase-strip" role="group" aria-label="Showcase &amp; Client Charts">
-              <button class="natal-showcase-pill is-active" type="button" data-showcase-persona="rowan" title="Rowan · Seattle, WA (Default Example)">Rowan</button>
-              <button class="natal-showcase-pill" type="button" data-showcase-persona="elena" title="Elena · Brooklyn, NY (Example)">Elena</button>
-              <button class="natal-showcase-pill" type="button" data-showcase-persona="soren" title="Soren · London, UK (Example)">Soren</button>
-              <button class="natal-showcase-pill" type="button" data-showcase-persona="maren" title="Maren · Sydney, Australia (Southern Sky Example)">Maren</button>
-              <button class="natal-showcase-pill" type="button" data-showcase-persona="kenji" title="Kenji · Tokyo, Japan (Noon Chart Example)">Kenji</button>
-              <button id="btn-save-client-chart" class="natal-showcase-pill natal-showcase-pill--add" type="button" title="Add a new birth chart">+ New Chart</button>
+            <!-- User Saved Birth Charts Strip (zero pre-seeded strangers; + triggers Early Access for additional charts) -->
+            <div id="natal-showcase-strip" class="natal-showcase-strip" role="group" aria-label="Saved Birth Charts" hidden>
+              <button id="btn-save-client-chart" class="natal-showcase-pill natal-showcase-pill--add" type="button" title="Add another birth chart" aria-label="Add another birth chart">+</button>
             </div>
-            <div id="saved-client-charts-strip" class="natal-showcase-strip natal-showcase-strip--clients" hidden aria-label="Saved Client Charts"></div>
+            <div id="saved-client-charts-strip" class="natal-showcase-strip natal-showcase-strip--clients" aria-label="Your Saved Birth Charts"></div>
             <div class="tarot-divider-host" data-tarot-divider="sun"></div>
 
             <!-- Inline Birth Inscription Editor (unfolds naturally when clicking the date/place engraving!) -->
@@ -1133,25 +1125,25 @@
                 <span>BIRTH DETAILS</span>
                 <button id="btn-close-birth-editor" class="st-mini-clear" type="button" aria-label="Close Birth Details">&times;</button>
               </div>
-              <p class="ob-inline-privacy-note">&#x2726; Calculated 100% on this device &middot; Free accounts include 1 personal birth chart; Early Access saves up to 10 birth charts for family &amp; friends.</p>
+              <p class="ob-inline-privacy-note">&#x2726; Calculated 100% on this device &middot; Everyone gets 1 personal birth chart free without an account; Early Access saves up to 10 birth charts for family &amp; friends.</p>
               <div class="st-field">
-                <label class="st-field-label" for="birth-first-name">Name / Client Label (Optional)</label>
-                <input id="birth-first-name" class="st-input" type="text" maxlength="40" value="Rowan" placeholder="e.g. Rowan, Elena, or Client Name" autocomplete="off" />
+                <label class="st-field-label" for="birth-first-name">Name / Label (Optional)</label>
+                <input id="birth-first-name" class="st-input" type="text" maxlength="40" value="" placeholder="e.g. Your First Name" autocomplete="off" />
               </div>
               <div class="st-birth-grid st-field--mt">
                 <label class="st-field">
                   <span class="st-field-label">Date of Birth</span>
-                  <input id="birth-date" class="st-input" type="date" value="1994-10-14" />
+                  <input id="birth-date" class="st-input" type="date" value="" />
                 </label>
                 <label class="st-field">
                   <span class="st-field-label">Exact Hour &amp; Minute</span>
-                  <input id="birth-time" class="st-input" type="time" value="09:45" />
+                  <input id="birth-time" class="st-input" type="time" value="" />
                 </label>
               </div>
               <div class="st-field st-field--mt">
                 <label class="st-field-label" for="birth-location-input">Birthplace or Coordinates</label>
                 <div class="loc-picker-wrap">
-                  <input id="birth-location-input" class="st-input" type="text" value="Seattle, Washington" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
+                  <input id="birth-location-input" class="st-input" type="text" value="" placeholder="City, town, or latitude, longitude..." autocomplete="off" />
                   <div id="birth-location-results" class="st-dropdown" hidden></div>
                 </div>
               </div>
@@ -1161,9 +1153,6 @@
               </div>
               <button id="btn-birth-to-tonight" class="st-link-full" type="button">
                 Return to Today&#x2019;s Sky
-              </button>
-              <button id="btn-inline-erase-birth" class="st-link-full ob-inline-erase-btn" type="button">
-                Erase On-Device Birth Data
               </button>
               <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="diamond"></div>
             </div>
@@ -1365,9 +1354,9 @@
           <div class="mobile-views-row">
             <span class="mobile-views-label">Sky Veil</span>
             <div class="sky-veil-group sky-veil-group--sheet" role="group" aria-label="Constellation visibility">
-              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="figures"><span class="sky-veil-label">Figures</span></button>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="figures"><span class="sky-veil-label">Figures</span></button>
               <span class="veil-sep" aria-hidden="true">&middot;</span>
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="veiled"><span class="sky-veil-label">Veiled</span></button>
+              <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled"><span class="sky-veil-label">Veiled</span></button>
               <span class="veil-sep" aria-hidden="true">&middot;</span>
               <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars"><span class="sky-veil-label">Stars</span></button>
               <span class="veil-sep" aria-hidden="true">&middot;</span>
@@ -1393,6 +1382,7 @@
           </div>
         </div>
         <div id="mobile-aspects-pane" class="mobile-aspects-pane" hidden></div>
+        <div id="mobile-calendar-journal-pane" class="mobile-calendar-journal-pane" hidden></div>
         <div id="mobile-sheet-slot" class="mobile-sheet-slot"></div>
         <div id="mobile-sheet-detail-slot" class="mobile-sheet-detail-slot" hidden></div>
       </div>
@@ -1427,9 +1417,9 @@
         <span class="ui-glyph-host" data-ui-glyph="time" data-ui-glyph-size="18" aria-hidden="true"></span>
         <span class="mobile-dock-label">Time</span>
       </button>
-      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="guide">
-        <span class="ui-glyph-host" data-ui-glyph="guide" data-ui-glyph-size="18" aria-hidden="true"></span>
-        <span class="mobile-dock-label">Guide</span>
+      <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="journal" title="Calendar &amp; Journal" aria-label="Calendar and Journal">
+        <span class="cj-icon-mask m-dock-cj-icon" aria-hidden="true"></span>
+        <span class="mobile-dock-label">Journal</span>
       </button>
       <button class="mobile-dock-btn" type="button" role="tab" aria-selected="false" data-dock-panel="views" hidden>
         <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="18" aria-hidden="true"></span>
@@ -1521,19 +1511,6 @@
 
         <div class="st-subhead st-subhead--mt"><span>QUICK ACTIONS</span></div>
         <div class="index-actions-row">
-          <button id="btn-index-fullscreen" class="index-action-btn index-action-btn--accent" type="button">
-            <svg class="reticle-svg" viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-              <path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4" fill="none" stroke="currentColor" stroke-width="1.15" />
-            </svg>
-            <span>Full Sky</span>
-          </button>
-          <button id="btn-mobile-print-plate" class="index-action-btn" type="button">
-            <svg class="top-print-glyph" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-              <rect x="2.2" y="1.6" width="11.6" height="12.8" fill="none" stroke="currentColor" stroke-width="1"/>
-              <circle cx="8" cy="7.4" r="2.1" fill="none" stroke="currentColor" stroke-width="0.8"/>
-            </svg>
-            <span>Print &amp; Merch</span>
-          </button>
           <button id="btn-mobile-index-app" class="index-action-btn" type="button">
             <span>Install App</span>
           </button>
@@ -1745,12 +1722,7 @@
           <div class="guided-personalize-actions">
             <button id="btn-guided-edit-birth" class="guided-ghost-btn" type="button" title="Edit birth date, time &amp; place">Edit Birth Chart</button>
             <button id="btn-guided-start-personal" class="guided-personalize-primary guided-personalize-primary--gold" type="submit">&#x2726; Start First Sky</button>
-            <span class="guided-showcase-switcher" role="group" aria-label="Try Showcase Examples">
-              <button class="guided-ghost-btn" type="button" data-guided-showcase="rowan" title="Load Rowan's Seattle showcase tour">Rowan</button>
-              <button class="guided-ghost-btn" type="button" data-guided-showcase="elena" title="Load Elena's New York showcase tour">Elena</button>
-              <button class="guided-ghost-btn" type="button" data-guided-showcase="soren" title="Load Soren's London showcase tour">Soren</button>
-              <button class="guided-ghost-btn" type="button" data-guided-showcase="maren" title="Load Maren's Sydney showcase tour">Maren</button>
-              <button class="guided-ghost-btn" type="button" data-guided-showcase="kenji" title="Load Kenji's Tokyo Noon Chart showcase tour">Kenji</button>
+            <span class="guided-showcase-switcher" role="group" aria-label="Guided Lessons">
               <button id="btn-guided-first-sky" class="guided-ghost-btn guided-ghost-btn--gold" type="button" title="Run interactive First Sky curriculum on this chart &amp; picked date">&#x2726; First Sky</button>
               <button id="btn-guided-original-course" class="guided-ghost-btn" type="button" title="Compare against the original 7-chapter course on this chart &amp; picked date">Original Course</button>
               <button id="btn-guided-cusp-episode" class="guided-ghost-btn guided-ghost-btn--gold" type="button" title="Run modular Cusps Decoded micro-lesson on this chart">&#x2726; Cusps</button>
@@ -2075,7 +2047,7 @@
           </div>
           <button id="order-perk-hint" class="order-perk-link" type="button" hidden></button>
 
-          <p id="order-flywheel-badge" class="order-flywheel-badge">&#x2726; Orders $49+ unlock Early Access ($3) free + Free US Shipping</p>
+          <p id="order-flywheel-badge" class="order-flywheel-badge">&#x2726; Free US Shipping on archival prints, gold-foil tarot &amp; heavyweight tees ($49+)</p>
 
           <label class="order-proof-check">
             <input id="order-proof-approved" type="checkbox" checked />
@@ -2165,7 +2137,7 @@
             <p class="archival-account-kicker">Pathfindr Observatory &middot; Membership</p>
             <h2 id="account-drawer-heading" class="archival-account-title">Account &amp; Membership</h2>
             <p id="account-tier-summary" class="archival-account-tier">Guest &middot; $0 &middot; No Account</p>
-            <p id="account-user-summary" class="archival-account-summary">Exploring as Guest &mdash; local client charts and White-Label print exports work freely; birth details stay strictly on this device.</p>
+            <p id="account-user-summary" class="archival-account-summary">Exploring as Guest. Personal birth charts and journal entries stay private on this device.</p>
           </header>
 
           <hr class="archival-hairline" aria-hidden="true" />
@@ -2174,19 +2146,20 @@
             <p class="archival-perks-kicker">Included as Guest &middot; $0</p>
             <ul class="archival-perks-list">
               <li>Live geolocated Tonight&rsquo;s Sky &amp; Today&rsquo;s Daily Rundown</li>
-              <li>Archival engraved plate theme (plus live previews of all 10)</li>
-              <li>Brass Compass, Sky Sight &amp; White-Label Print checkout</li>
+              <li>1 personal Birth Sky chart &amp; Calendar / Journal (on-device)</li>
+              <li>Archival theme (plus live previews of all 10) &amp; Brass Compass</li>
             </ul>
             <div class="archival-perks-next">
-              <p class="archival-perks-next-item"><strong>Free Account ($0):</strong> 1 personal Birth Sky chart, Interactive Natal &amp; Transit Wheel, saved sky moments &amp; cross-device sync.</p>
-              <p class="archival-perks-next-item"><strong>Early Access ($3 one-time):</strong> All 10 engraved plate themes, all sky veils, up to 10 saved birth charts, full time travel (6h&ndash;1y), all 6 Leda lessons &amp; 10% store savings (<code>FOLIO10</code>).</p>
+              <p class="archival-perks-next-item"><strong>Free Account ($0):</strong> Keep your preferences, saved sky moments &amp; membership synced across devices.</p>
+              <p class="archival-perks-next-item"><strong>Early Access Pass:</strong> All 10 themes (more coming soon), all sky veils, up to 10 saved birth charts, full time travel (6h&ndash;1y), all 6 Leda lessons &amp; 10% store savings (<code>FOLIO10</code>).</p>
             </div>
           </div>
 
           <div id="account-saved-charts-row" class="archival-saved-charts-row">
             <span id="account-saved-charts-summary" class="archival-account-saved-meta">Saved Birth Charts: 0 / 1 on this device</span>
-            <button id="btn-account-manage-charts" class="archival-link-btn" type="button">Manage Charts</button>
+            <button id="btn-account-manage-charts" class="archival-link-btn" type="button">Edit Chart</button>
           </div>
+          <ul id="account-saved-charts-list" class="archival-saved-charts-list" hidden aria-label="Saved birth charts on this device"></ul>
 
           <hr class="archival-hairline" aria-hidden="true" />
 
@@ -2240,6 +2213,7 @@
           <div class="archival-section-links" role="group" aria-label="Membership and purchases">
             <button id="btn-account-open-tiers" class="archival-quiet-link archival-quiet-link--accent" type="button">Folio Tiers &amp; Upgrades</button>
             <button id="btn-account-restore" class="archival-quiet-link" type="button">Restore Purchases</button>
+            <button id="btn-account-open-shop" class="archival-quiet-link" type="button">Physical Prints &amp; Tarot &rarr;</button>
           </div>
 
           <div class="archival-section-links archival-section-links--utility" role="group" aria-label="Device privacy and tour controls">
@@ -2272,7 +2246,7 @@
       <header class="veil-chrome-top">
         <div class="veil-chrome-brand">
           <span class="veil-emblem veil-emblem--sm" data-veil-emblem="true" aria-hidden="true"></span>
-          <span class="veil-kicker">Early Access Beta &middot; $3 one-time</span>
+          <span class="veil-kicker">Early Access &middot; One-Time Unlock</span>
         </div>
         <button id="btn-upgrade-veil-close" class="veil-close-btn veil-close-btn--pinned" type="button" aria-label="Close Early Access view">&times;</button>
       </header>
@@ -2284,82 +2258,82 @@
             <!-- Mobile Interactive Hero Plate Spotlight -->
             <div class="veil-hero-spotlight" id="upgrade-veil-spotlight">
               <figure class="veil-hero-plate">
-                <img id="upgrade-spotlight-img" src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian engraved sky plate" width="400" height="500" />
+                <img id="upgrade-spotlight-img" src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian sky theme" width="400" height="500" />
               </figure>
               <div class="veil-hero-copy">
-                <p class="veil-kicker veil-kicker--spotlight" id="upgrade-spotlight-kicker">10 Engraved Plate Finishes</p>
+                <p class="veil-kicker veil-kicker--spotlight" id="upgrade-spotlight-kicker">All 10 Themes &middot; More Coming Soon</p>
                 <h3 class="veil-hero-plate-name" id="upgrade-spotlight-name">Gilded Obsidian</h3>
-                <p class="veil-hero-plate-note" id="upgrade-spotlight-note">Tap any plate below to inspect all 10 finishes unlocked forever.</p>
+                <p class="veil-hero-plate-note" id="upgrade-spotlight-note">Tap any theme below to preview all 10 unlocked forever.</p>
               </div>
             </div>
 
             <div class="veil-section-head">
-              <span class="veil-kicker veil-kicker--desktop-grid">All 10 Engraved Plate Finishes</span>
-              <span class="veil-kicker veil-kicker--mobile-grid">Tap Any Plate</span>
-              <span class="veil-section-hint">Archival Free &middot; 9 Unlock &middot; More themes added regularly</span>
+              <span class="veil-kicker veil-kicker--desktop-grid">All 10 Themes</span>
+              <span class="veil-kicker veil-kicker--mobile-grid">Tap Any Theme</span>
+              <span class="veil-section-hint">Archival Free &middot; 9 Unlock &middot; More coming soon</span>
             </div>
 
-            <div id="upgrade-plate-grid" class="veil-theme-gallery" role="list" aria-label="All 10 engraved celestial plate themes">
+            <div id="upgrade-plate-grid" class="veil-theme-gallery" role="list" aria-label="All 10 celestial themes">
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ASA_SMITH_1850" data-veil-label="Archival" data-veil-free="true" data-veil-src="./assets/showcase/theme-archival.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-archival.jpg" alt="Archival 1850 engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-archival.jpg" alt="Archival 1850 sky theme" width="400" height="500" />
                   <span class="veil-plate-free-tag">Free</span>
                 </span>
                 <span class="veil-plate-caption">Archival</span>
               </button>
               <button class="veil-plate-shot is-selected" type="button" role="listitem" data-veil-preset="GILDED_OBSIDIAN" data-veil-label="Gilded Obsidian" data-veil-src="./assets/showcase/theme-gilded.jpg" aria-pressed="true">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-gilded.jpg" alt="Gilded Obsidian sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Gilded Obsidian</span>
               </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="AHSOKA_HOLO" data-veil-label="Indigo Holo" data-veil-src="./assets/showcase/theme-indigo.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-indigo.jpg" alt="Indigo Holo engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-indigo.jpg" alt="Indigo Holo sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Indigo Holo</span>
               </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ROSE_AMETHYST" data-veil-label="Rose Amethyst" data-veil-src="./assets/showcase/theme-rose.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-rose.jpg" alt="Rose Amethyst engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-rose.jpg" alt="Rose Amethyst sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Rose Amethyst</span>
               </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="DUNE_TAROT" data-veil-label="Dune Tarot" data-veil-src="./assets/showcase/theme-dune.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-dune.jpg" alt="Dune Tarot engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-dune.jpg" alt="Dune Tarot sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Dune Tarot</span>
               </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="CELESTIAL_EMERALD" data-veil-label="Celestial Emerald" data-veil-src="./assets/showcase/theme-emerald.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-emerald.jpg" alt="Celestial Emerald engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-emerald.jpg" alt="Celestial Emerald sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Celestial Emerald</span>
               </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="CELESTIAL_SKY" data-veil-label="Celestial Sky" data-veil-src="./assets/showcase/theme-sky.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-sky.jpg" alt="Celestial Sky engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-sky.jpg" alt="Celestial Sky sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Celestial Sky</span>
               </button>
+              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ARCHIVAL_SUN" data-veil-label="Archival Sun" data-veil-src="./assets/showcase/theme-sun.jpg" aria-pressed="false">
+                <span class="veil-plate-media">
+                  <img src="./assets/showcase/theme-sun.jpg" alt="Archival Sun sky theme" width="400" height="500" />
+                </span>
+                <span class="veil-plate-caption">Archival Sun</span>
+              </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="COSMIC_ROSE" data-veil-label="Cosmic Rose" data-veil-src="./assets/showcase/theme-cosmic-rose.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-cosmic-rose.jpg" alt="Cosmic Rose engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-cosmic-rose.jpg" alt="Cosmic Rose sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Cosmic Rose</span>
               </button>
               <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="COSMIC_EMERALD" data-veil-label="Cosmic Emerald" data-veil-src="./assets/showcase/theme-cosmic-emerald.jpg" aria-pressed="false">
                 <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-cosmic-emerald.jpg" alt="Cosmic Emerald engraved sky plate" width="400" height="500" />
+                  <img src="./assets/showcase/theme-cosmic-emerald.jpg" alt="Cosmic Emerald sky theme" width="400" height="500" />
                 </span>
                 <span class="veil-plate-caption">Cosmic Emerald</span>
-              </button>
-              <button class="veil-plate-shot" type="button" role="listitem" data-veil-preset="ARCHIVAL_SUN" data-veil-label="Archival Sun" data-veil-src="./assets/showcase/theme-sun.jpg" aria-pressed="false">
-                <span class="veil-plate-media">
-                  <img src="./assets/showcase/theme-sun.jpg" alt="Archival Sun engraved sky plate" width="400" height="500" />
-                </span>
-                <span class="veil-plate-caption">Archival Sun</span>
               </button>
             </div>
 
@@ -2372,8 +2346,8 @@
                   <img src="./assets/showcase/veils-triptych.jpg" alt="Full Tarot plate views comparing Figures, Veiled, and Stars skies" width="660" height="326" />
                   <div class="veil-triptych-labels veil-triptych-controls" role="group" aria-label="Preview full Tarot veil styles">
                     <button type="button" class="veil-mini-preview-btn" data-veil-preview-src="./assets/showcase/theme-gilded.jpg" data-veil-preview-label="Tarot · Figures" data-veil-preview-note="Full engraved constellation figures across all 10 Tarot plate finishes.">Figures</button>
-                    <button type="button" class="veil-mini-preview-btn" data-veil-preview-src="./assets/showcase/veil-veiled.jpg" data-veil-preview-label="Tarot · Veiled" data-veil-preview-note="Softened ethereal engravings behind bright stars — unlocked with Early Access.">Veiled</button>
-                    <button type="button" class="veil-mini-preview-btn" data-veil-preview-src="./assets/showcase/veil-stars.jpg" data-veil-preview-label="Tarot · Stars" data-veil-preview-note="Pure starfield &amp; planets in full engraved Tarot frame — unlocked with Early Access.">Stars</button>
+                    <button type="button" class="veil-mini-preview-btn" data-veil-preview-src="./assets/showcase/veil-veiled.jpg" data-veil-preview-label="Tarot · Veiled" data-veil-preview-note="Softened ethereal engravings behind bright stars. Included free for every sky.">Veiled</button>
+                    <button type="button" class="veil-mini-preview-btn" data-veil-preview-src="./assets/showcase/veil-stars.jpg" data-veil-preview-label="Tarot · Stars" data-veil-preview-note="Pure starfield &amp; planets in full engraved Tarot frame. Unlocked with Early Access.">Stars</button>
                   </div>
                 </div>
                 <figcaption>
@@ -2467,7 +2441,7 @@
           <!-- OFFER, SIGN-IN & CHECKOUT COLUMN -->
           <section class="veil-column">
             <h2 id="upgrade-veil-heading" class="veil-title">Unlock the Full Folio</h2>
-            <p id="upgrade-veil-context" class="veil-lead">One quiet pass unlocks all 10 engraved plate themes (more added regularly), full Tarot &amp; sky veils, up to 10 saved birth charts, and 10% lifetime store savings.</p>
+            <p id="upgrade-veil-context" class="veil-lead">One pass unlocks all 10 themes (more coming soon), full Tarot &amp; sky veils, up to 10 saved birth charts, and 10% lifetime store savings.</p>
             <p id="upgrade-veil-tier-status" class="veil-meta-line">Guest &middot; Tonight&#x2019;s Sky &amp; Daily Rundown</p>
 
             <hr class="veil-hairline" aria-hidden="true" />
@@ -2475,12 +2449,12 @@
             <div class="veil-offer-block">
               <div class="veil-offer-row">
                 <span class="veil-offer-name">Early Access Pass</span>
-                <span class="veil-offer-price" id="upgrade-offer-price">$3 one-time</span>
+                <span class="veil-offer-price" id="upgrade-offer-price">One-time unlock</span>
               </div>
-              <p class="veil-beta-note">Early access beta introductory price &mdash; will not last forever.</p>
+              <p class="veil-beta-note">Introductory early access pass. One-time unlock with no subscription.</p>
 
               <ul class="veil-feature-list veil-feature-list--desktop-only">
-                <li>All 10 engraved plate finishes (more added regularly) &amp; full Tarot Veiled/Stars views</li>
+                <li>All 10 themes (more coming soon) &amp; Stars, Planets &amp; Focus sky veils</li>
                 <li>Save &amp; track <strong>up to 10 birth charts</strong> for family, partners &amp; friends</li>
                 <li>Full time travel (7d, 30d &amp; yearly) &amp; 6 Leda lessons (Leda App Guide &amp; Intro to Astrology 101)</li>
                 <li>10% lifetime savings on gold-foil tarot cards &amp; archival prints (<code>FOLIO10</code>)</li>
@@ -2517,7 +2491,7 @@
                 </form>
               </div>
 
-              <button id="btn-upgrade-early-access" class="veil-primary-action veil-desktop-cta" type="button">Unlock Early Access &mdash; $3 one-time</button>
+              <button id="btn-upgrade-early-access" class="veil-primary-action veil-desktop-cta" type="button">Unlock Early Access</button>
             </div>
 
             <p id="upgrade-veil-status" class="veil-status" aria-live="polite"></p>
@@ -2543,7 +2517,7 @@
             </div>
 
             <p class="veil-disclosure">
-              One-time purchase with no recurring billing. Charged to your Apple ID or Google Play account on mobile, or via Stripe on web. Use Restore Purchases anytime to sync across devices.
+              One-time purchase with no recurring billing. Use Restore Purchases anytime to sync across devices.
             </p>
             <p class="veil-legal-links">
               <a href="../website/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
@@ -2557,7 +2531,7 @@
       </div>
 
       <footer class="veil-chrome-bottom" aria-label="Early Access actions">
-        <button id="btn-upgrade-early-access-mobile" class="veil-primary-action veil-primary-action--sticky" type="button">Unlock Early Access &mdash; $3 one-time</button>
+        <button id="btn-upgrade-early-access-mobile" class="veil-primary-action veil-primary-action--sticky" type="button">Unlock Early Access</button>
         <div class="veil-footer-links">
           <button id="btn-upgrade-restore-mobile" class="veil-quiet-link" type="button">Restore Purchases</button>
           <span class="veil-sep" aria-hidden="true">&middot;</span>
@@ -2581,7 +2555,7 @@
           <div class="veil-emblem" data-veil-emblem="true" aria-hidden="true"></div>
           <p class="veil-kicker">Your Natal Sky &middot; Free Account</p>
           <h2 id="birth-gate-heading" class="veil-title">One quiet step to your custom star map</h2>
-          <p id="birth-gate-subtitle" class="veil-lead">Sign in free to cast your personal Birth Sky &mdash; like the living chart shimmering behind this veil. Today&#x2019;s geolocated sky and daily rundown remain free anytime.</p>
+          <p id="birth-gate-subtitle" class="veil-lead">Sign in free to sync your preferences and saved sky moments across devices. Your personal Birth Sky and today&#x2019;s sky work privately on this device anytime.</p>
 
           <hr class="veil-hairline" aria-hidden="true" />
 
@@ -2617,8 +2591,8 @@
           <hr class="veil-hairline" aria-hidden="true" />
 
           <p class="veil-soft-upsell">
-            Want all 10 plate themes, up to 10 saved birth charts &amp; 10% lifetime store savings?
-            <button id="btn-birth-gate-early-access" class="veil-text-link veil-text-link--accent" type="button">Early Access Beta ($3)</button>
+            Want all 10 themes, up to 10 saved birth charts &amp; 10% lifetime store savings?
+            <button id="btn-birth-gate-early-access" class="veil-text-link veil-text-link--accent" type="button">Early Access Pass</button>
           </p>
 
           <div class="veil-footer-links">
@@ -2648,7 +2622,7 @@
     <aside id="theme-preview-whisper" class="theme-preview-whisper" hidden aria-live="polite" aria-label="Paid theme preview">
       <div class="theme-preview-whisper-row">
         <span id="theme-preview-whisper-text" class="theme-preview-whisper-text">Gilded Obsidian &middot; Paid theme preview</span>
-        <button id="btn-theme-preview-unlock" class="theme-preview-whisper-cta" type="button" hidden>Unlock all 10 ($3)</button>
+        <button id="btn-theme-preview-unlock" class="theme-preview-whisper-cta" type="button" hidden>Unlock all 10</button>
         <button id="btn-theme-preview-dismiss" class="theme-preview-whisper-close" type="button" hidden aria-label="End theme preview">&times;</button>
       </div>
       <div id="theme-preview-whisper-progress" class="theme-preview-whisper-progress" hidden aria-hidden="true"></div>
@@ -2884,7 +2858,49 @@
     </section>
 
     <div id="loading-veil" class="loading-veil" aria-live="polite">
-      <span class="loading-title">MAP OF THE HEAVENS</span>
+      <div class="loading-emblem">
+        <svg class="loading-circle-svg" viewBox="0 0 260 260" width="260" height="260" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="loading-star-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f3dca8" stop-opacity="0.14" />
+              <stop offset="58%" stop-color="#e2be76" stop-opacity="0.04" />
+              <stop offset="100%" stop-color="#040b11" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="130" cy="130" r="120" fill="url(#loading-star-halo)" />
+          <g class="loading-ring-outer">
+            <circle cx="130" cy="130" r="114" fill="none" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.52" />
+            <circle cx="130" cy="130" r="108" fill="none" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.24" stroke-dasharray="2 5" />
+            <line x1="130" y1="8" x2="130" y2="20" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
+            <line x1="130" y1="240" x2="130" y2="252" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
+            <line x1="8" y1="130" x2="20" y2="130" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
+            <line x1="240" y1="130" x2="252" y2="130" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
+            <line x1="49" y1="49" x2="55" y2="55" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
+            <line x1="211" y1="49" x2="205" y2="55" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
+            <line x1="49" y1="211" x2="55" y2="205" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
+            <line x1="211" y1="211" x2="205" y2="205" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
+          </g>
+          <g class="loading-ring-inner">
+            <circle cx="130" cy="130" r="96" fill="none" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.34" stroke-dasharray="1.5 7.5" />
+            <circle cx="130" cy="130" r="88" fill="none" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.16" />
+          </g>
+          <g class="loading-twinkles">
+            <path class="loading-star loading-star--1" d="M130 22 L131.6 26.4 L136 28 L131.6 29.6 L130 34 L128.4 29.6 L124 28 L128.4 26.4 Z" fill="currentColor" />
+            <path class="loading-star loading-star--2" d="M214 78 L215.2 81.2 L218.4 82.4 L215.2 83.6 L214 86.8 L212.8 83.6 L209.6 82.4 L212.8 81.2 Z" fill="currentColor" />
+            <path class="loading-star loading-star--3" d="M52 178 L53.3 181.5 L56.8 182.8 L53.3 184.1 L52 187.6 L50.7 184.1 L47.2 182.8 L50.7 181.5 Z" fill="currentColor" />
+            <path class="loading-star loading-star--4" d="M196 202 L197 204.6 L199.6 205.6 L197 206.6 L196 209.2 L195 206.6 L192.4 205.6 L195 204.6 Z" fill="currentColor" />
+            <circle class="loading-star loading-star--5" cx="68" cy="66" r="1.4" fill="currentColor" />
+            <circle class="loading-star loading-star--6" cx="186" cy="48" r="1.2" fill="currentColor" />
+            <circle class="loading-star loading-star--7" cx="222" cy="156" r="1.3" fill="currentColor" />
+            <circle class="loading-star loading-star--8" cx="38" cy="112" r="1.15" fill="currentColor" />
+            <circle class="loading-star loading-star--9" cx="102" cy="222" r="1.25" fill="currentColor" />
+          </g>
+        </svg>
+        <div class="loading-wordmark">
+          <span class="loading-title">PATHFINDR</span>
+          <span class="loading-sub">See your stars</span>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -2902,6 +2918,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261222ds1"></script>
+  <script type="module" src="./src/app.js?v=20261223sv1"></script>
 </body>
 </html>
