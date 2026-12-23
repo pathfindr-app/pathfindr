@@ -250,7 +250,7 @@ $$;
 REVOKE ALL ON FUNCTION public.redeem_heavens_invite(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.redeem_heavens_invite(UUID, TEXT, TEXT) TO service_role;
 
--- Seed default founder creator invite code (idempotent)
+-- Seed default Phase I early-access batch (100 free passes, idempotent)
 INSERT INTO public.invite_codes (code, label, creator_handle, max_uses, is_active)
-VALUES ('FOUNDER', 'Founding Creator & Astrologer Early Access', 'founder', 50, TRUE)
+VALUES ('EARLY100', 'Early Access — Phase I (100 Free Passes)', NULL, 100, TRUE)
 ON CONFLICT (code) DO NOTHING;

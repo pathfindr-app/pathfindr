@@ -88,12 +88,12 @@ async function main() {
 
   const greet = name ? `Hey ${name}` : 'Hey';
   const dm = [
-    `${greet} — building an interactive sky & astrology app called Pathfindr (pathfindr.world). Our whole mentality is education, real knowledge, and actually inspiring people with how the sky works instead of generic AI horoscopes.`,
+    `${greet} — we're building Pathfindr (pathfindr.world), an interactive live sky & astrology instrument focused on education, real NASA-benchmarked math, and genuine wonder.`,
     ``,
-    `You can try the live sky right now with no account and no download. And if you want to unlock everything in our $3 Early Access edition free for life (all 10 engraved plate themes, 10 saved birth charts, full time travel, Leda's 6 lessons, Natal Wheel), use this link to sign up:`,
+    `You can try the live sky right now with no account and no download. Right now we're opening Early Access for free in this phase (daily readings, detailed daily readings, multiple birth charts, all 10 themes with more coming soon, live compass, Natal Wheel, and Leda's intro lessons — normally $3 one-time once this batch is claimed):`,
     directUrl,
     ``,
-    `Quick 1-minute overview on our accuracy parity & what we're building next with astrologers: ${onePagerUrl}`,
+    `We're reaching out specifically because we'd love your feedback — and if you dig it, feel free to share this overview with your community while spots are still open: ${onePagerUrl}`,
   ].join('\n');
 
   console.log('\n=== PATHFINDR INVITE MINTED ===');

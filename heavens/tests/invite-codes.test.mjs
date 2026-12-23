@@ -229,8 +229,16 @@ test("Migration 005 SQL, live /invite page, and vercel.json routes are wired con
 
   const inviteHtml = fs.readFileSync(path.join(REPO_ROOT, "invite/index.html"), "utf8");
   assert.ok(inviteHtml.includes("$3 one-time"));
+  assert.ok(inviteHtml.includes("EARLY100"));
+  assert.ok(inviteHtml.includes("Daily Readings"));
+  assert.ok(inviteHtml.includes("Detailed Daily Readings"));
+  assert.ok(inviteHtml.includes("Multiple Birth Charts"));
+  assert.ok(inviteHtml.includes("All 10 Themes"));
   assert.ok(inviteHtml.includes("/api/heavens-redeem-invite?code="));
   assert.equal(/kickback/i.test(inviteHtml), false);
+  assert.equal(/engraved plate/i.test(inviteHtml), false, "invite/index.html must not use 'engraved plate' copy");
+  assert.equal(inviteHtml.includes("#12110e"), false, "invite/index.html must not use muddy brown #12110e background");
+  assert.equal(inviteHtml.includes("border-radius: 999px"), false, "invite/index.html must remain pill-free");
 
   const vercel = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "vercel.json"), "utf8"));
   const inviteRoute = (vercel.routes || []).find((r) => r.dest === "/invite/index.html");
