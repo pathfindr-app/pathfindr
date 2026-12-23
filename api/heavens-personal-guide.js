@@ -447,36 +447,16 @@ async function verifyChartFactsAstronomically(chartFacts, birthProfile = null, t
   return { valid: errors.length === 0, ...(reason ? { reason } : {}), errors };
 }
 
-function isOriginAllowed(origin) {
-  if (!origin) return true;
-  const defaults = [
-    'https://www.pathfindr.world',
-    'https://pathfindr.world',
-    'capacitor://localhost',
-    'https://localhost',
-    'http://localhost',
-    'http://127.0.0.1',
-  ];
-  const extra = String(process.env.HEAVENS_ALLOWED_ORIGINS || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if ([...defaults, ...extra].includes(origin)) return true;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
-  return false;
-}
+const { isOriginAllowed, applyApiCors } = require('./_cors.cjs');
 
 function applyCors(req, res) {
-  const origin = req.headers?.origin || '';
-  if (origin && isOriginAllowed(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Heavens-Preview-Key');
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  applyApiCors(req, res, {
+    env: process.env,
+    methods: 'GET, POST, DELETE, OPTIONS',
+    headers: 'Content-Type, Authorization, X-Heavens-Preview-Key',
+    cacheControl: 'no-store',
+    contentType: 'application/json',
+  });
 }
 
 function extractQueryParam(req, key) {

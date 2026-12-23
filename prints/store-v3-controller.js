@@ -853,9 +853,10 @@ export async function mountStorefrontV3() {
       : appliedCoupon === "FOLIO10"
         ? " · 10% Member Savings"
         : "";
+    const isIosAppReferrer = detectIosAppStorefront();
     const isUs = p.country === "US";
     const shipText = (displayShip === 0
-      ? (p.unlocksFolio && !appliedCoupon ? "Free US Shipping · Full Folio Included" : "Free US Shipping")
+      ? (!isIosAppReferrer && p.unlocksFolio && !appliedCoupon ? "Free US Shipping · Full Folio Included" : "Free US Shipping")
       : `+${formatUsd(displayShip)} ${isUs ? "US" : "Intl"} Shipping`) + memberSavingsTag;
 
     for (const el of priceEls) el.textContent = formatUsd(displayItem);
@@ -1464,12 +1465,58 @@ export async function mountStorefrontV3() {
     });
   }
 
+  function detectIosAppStorefront() {
+    if (typeof window === "undefined") return false;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get("platform") === "ios" || sp.get("app") === "ios") {
+        sessionStorage.setItem("pf_ios_app_storefront", "1");
+        return true;
+      }
+      return sessionStorage.getItem("pf_ios_app_storefront") === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  // Apply Apple 3.1.1 / 2.3.10 / 3.1.3(e) walled-garden rules when opened from the iOS app popover:
+  // 1) Never sell a digital-only $1 Custom Date Unlock via Stripe inside the iOS popover (allow free custom date entry for physical prints).
+  // 2) Hide Atlas ↗ (/heavens/) web escape hatch so reviewers stay inside physical storefront.
+  // 3) Use clean "Easy Checkout · Apple Pay & Card" copy (no Google Pay or processor jargon).
+  function applyIosStorefrontCompliance() {
+    if (!detectIosAppStorefront()) return;
+    state.customDateUnlocked = true;
+    for (const a of document.querySelectorAll('a[href="/heavens/"], a[href^="/heavens/?"], a[href="/game"], a[href="/game/"]')) {
+      a.hidden = true;
+      a.setAttribute("aria-hidden", "true");
+    }
+    for (const brandLink of document.querySelectorAll('a.pf-s3-brand[href="/"]')) {
+      brandLink.removeAttribute("href");
+      brandLink.setAttribute("aria-disabled", "true");
+      brandLink.style.pointerEvents = "none";
+    }
+    for (const el of document.querySelectorAll(".pf-trust-line")) {
+      el.textContent = "Easy Checkout \u00b7 Apple Pay & Card";
+      el.classList.add("is-ios-hydrated");
+    }
+    const secureSpan = document.querySelector(".pf-stripe-secure span");
+    if (secureSpan) {
+      secureSpan.textContent = "Pathfindr \u00b7 Easy Checkout";
+      secureSpan.classList.add("is-ios-hydrated");
+    }
+  }
+
   // =========================================================================
-  // SKY SOURCE MODES: TONIGHT | MY BIRTH | CURATED | CUSTOM ($1)
+  // SKY SOURCE MODES: TONIGHT | MY BIRTH | CURATED | CUSTOM
   // =========================================================================
   function syncCustomLockBadge() {
     if (customLockEl) {
-      customLockEl.textContent = state.customDateUnlocked ? "✦" : "· $1";
+      const isIos = detectIosAppStorefront();
+      if (isIos) {
+        customLockEl.textContent = "";
+      } else {
+        customLockEl.textContent = state.customDateUnlocked ? "✦" : `· ${formatUsd(CUSTOM_DATE_UNLOCK_CENTS)}`;
+      }
     }
   }
 
@@ -1590,15 +1637,16 @@ export async function mountStorefrontV3() {
         renderSourceDetail();
       });
 
-      const atlasLink = document.createElement("a");
-      atlasLink.href = "/heavens/";
-      atlasLink.className = "pf-s3-quiet-link";
-      atlasLink.textContent = "Atlas ↗";
-
       row.appendChild(dateLbl);
       row.appendChild(dateIn);
       row.appendChild(saveBtn);
-      row.appendChild(atlasLink);
+      if (!detectIosAppStorefront()) {
+        const atlasLink = document.createElement("a");
+        atlasLink.href = "/heavens/";
+        atlasLink.className = "pf-s3-quiet-link";
+        atlasLink.textContent = "Atlas ↗";
+        row.appendChild(atlasLink);
+      }
       sourceDetailEl.appendChild(row);
       return;
     }
@@ -1777,15 +1825,16 @@ export async function mountStorefrontV3() {
       return;
     }
 
-    // Custom Date Mode — strictly enforce $1 unlock gate
-    if (!state.customDateUnlocked) {
+    // Custom Date Mode — enforce unlock gate on Web; free for physical customization inside iOS popover (Apple 3.1.1)
+    if (!state.customDateUnlocked && !detectIosAppStorefront()) {
+      const customPriceLabel = formatUsd(CUSTOM_DATE_UNLOCK_CENTS);
       const msg = document.createElement("span");
       msg.className = "pf-source-note";
-      msg.textContent = "Unlock any historical date & time for $1.";
+      msg.textContent = `Unlock any historical date & time for ${customPriceLabel}.`;
       const unlockBtn = document.createElement("button");
       unlockBtn.type = "button";
       unlockBtn.className = "pf-hairline-btn is-active";
-      unlockBtn.textContent = "Unlock · $1 →";
+      unlockBtn.textContent = `Unlock · ${customPriceLabel} →`;
       unlockBtn.addEventListener("click", () => openCustomDateUnlockModal());
       sourceDetailEl.append(msg, unlockBtn);
       return;
@@ -2564,8 +2613,10 @@ export async function mountStorefrontV3() {
     if (!clientSecret) {
       if (fallbackUrl) {
         renderStripeFallbackCard({
-          title: "Ready for Stripe Checkout",
-          message: "Complete your order securely on Stripe with Card, Link, Apple Pay, or Google Pay.",
+          title: detectIosAppStorefront() ? "Ready for Easy Checkout" : "Ready for Stripe Checkout",
+          message: detectIosAppStorefront()
+            ? "Complete your physical order securely with Apple Pay or Card."
+            : "Complete your order securely on Stripe with Card, Link, Apple Pay, or Google Pay.",
           redirectUrl: fallbackUrl,
         });
       } else {
@@ -2640,14 +2691,21 @@ export async function mountStorefrontV3() {
   }
 
   async function openCustomDateUnlockModal() {
+    if (detectIosAppStorefront()) {
+      state.customDateUnlocked = true;
+      syncCustomLockBadge();
+      renderSourceDetail();
+      return;
+    }
+    const customPriceLabel = formatUsd(CUSTOM_DATE_UNLOCK_CENTS);
     emitStoreEvent("store_checkout_click", {
       product: "heavens_custom_date",
       total_cents: CUSTOM_DATE_UNLOCK_CENTS,
       currency: "USD",
     }, { funnelStep: "started_checkout", urgent: true });
     openStripeModalShell(
-      `Unlock Any Date in History · ${formatUsd(CUSTOM_DATE_UNLOCK_CENTS)} one-time`,
-      "Preparing $1 Custom Date Unlock…"
+      `Unlock Any Date in History · ${customPriceLabel} one-time`,
+      `Preparing ${customPriceLabel} Custom Date Unlock…`
     );
 
     try {
@@ -2669,7 +2727,7 @@ export async function mountStorefrontV3() {
       const json = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(json.error || "Could not start the $1 Custom Date Unlock.");
+        throw new Error(json.error || `Could not start the ${customPriceLabel} Custom Date Unlock.`);
       }
 
       // Member free unlock ($0)
@@ -2925,11 +2983,12 @@ export async function mountStorefrontV3() {
             : productKind === "heavens_tee"
               ? "Your custom garment-dyed tee is queued for production"
               : "Your custom 5×7\" tarot edition is queued for production";
+          const suppressDigitalUnlockCopy = detectIosAppStorefront();
           renderStripeFallbackCard({
             title: "Order Confirmed — Thank You",
             message: `${fulfillDesc}${
               data?.customerEmail ? ` · Receipt sent to ${data.customerEmail}` : ""
-            }.${data?.unlocksFullFolio ? " Full Folio access in Map of the Heavens is now unlocked." : ""}`,
+            }.${!suppressDigitalUnlockCopy && data?.unlocksFullFolio ? " Full Folio access in Map of the Heavens is now unlocked." : ""}`,
             redirectUrl: data?.receiptUrl || fallbackReceiptUrl,
             ctaText: "View Receipt →",
           });
@@ -3036,6 +3095,8 @@ export async function mountStorefrontV3() {
   // =========================================================================
   // INITIAL HYDRATION & LIVE BOOT
   // =========================================================================
+  applyIosStorefrontCompliance();
+  syncCustomLockBadge();
   setPreset(state.presetId);
   setPrintTier(state.savedStyleSnapshot ? "saved" : state.printTier, { skipCapture: true });
   renderSourceDetail();

@@ -164,7 +164,7 @@ test("Orbital View catalogs all 10 plates with Archival, Rose, Gilded, Ahsoka he
 
 test("Desktop UI enforces clean split, non-blocking consent, no Voice Ready or Pause Tour, and Desktop Keepsake Step 6", () => {
   // Desktop-only stylesheet linked in index.html & scopes layout rules to >= 1040px
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261222ds1"));
+  assert.match(INDEX_HTML, /\.\/desktop-ui\.css\?v=[A-Za-z0-9_-]+/);
   assert.match(DESKTOP_CSS, /@media\s*\(min-width:\s*1040px\)/);
   assert.match(DESKTOP_CSS, /#btn-fs-skysight[\s\S]*?display:\s*none\s*!important/);
   assert.match(DESKTOP_CSS, /\[data-fs-panel="place"\][\s\S]*?display:\s*none\s*!important/);
@@ -467,9 +467,11 @@ test("Direct Live Sky Entry: root / bypasses locked Tarot intro gate while keepi
   assert.ok(telemetrySrc.includes("direct_sky:"), "prints/telemetry.js must tag heavens_landed with direct_sky");
   assert.match(telemetrySrc, /if \(p === '\/'\) return 'home';/);
 
-  // 5. Cache busting aligned between index.html and sw.js
-  assert.ok(INDEX_HTML.includes("./src/app.js?v=20261223sv1"));
-  assert.ok(INDEX_HTML.includes("./desktop-ui.css?v=20261222ds1"));
-  assert.ok(swSrc.includes('"./src/app.js?v=20261223sv1"'));
-  assert.ok(swSrc.includes('"./desktop-ui.css?v=20261222ds1"'));
+  // 5. Cache busting aligned between index.html and sw.js (SSOT parity check)
+  for (const asset of ["./src/app.js", "./desktop-ui.css", "./mobile-ui.css", "./styles.css", "./calendar-journal.css"]) {
+    const escaped = asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = INDEX_HTML.match(new RegExp(`${escaped}\\?v=[A-Za-z0-9_-]+`));
+    assert.ok(m, `index.html must include versioned ${asset}?v=...`);
+    assert.ok(swSrc.includes(`"${m[0]}"`), `sw.js PRECACHE_URLS must match index.html token "${m[0]}"`);
+  }
 });

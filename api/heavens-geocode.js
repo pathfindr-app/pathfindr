@@ -620,28 +620,16 @@ async function handleReverseGeocode(latDeg, lonDeg, res) {
   res.end(JSON.stringify({ ok: true, result }));
 }
 
-function applyGeocodeCors(req, res) {
-  const origin = String(req?.headers?.origin || '').trim();
-  res.setHeader('Vary', 'Origin');
-  if (!origin) return;
-  const allowed =
-    origin === 'https://www.pathfindr.world' ||
-    origin === 'https://pathfindr.world' ||
-    origin === 'capacitor://localhost' ||
-    origin === 'https://localhost' ||
-    origin === 'http://localhost' ||
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin) ||
-    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-  if (allowed) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
-  }
-}
+const { applyApiCors } = require('./_cors.cjs');
 
 module.exports = async function handler(req, res) {
-  applyGeocodeCors(req, res);
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  applyApiCors(req, res, {
+    env: process.env,
+    methods: 'GET, HEAD, OPTIONS',
+    headers: 'Content-Type, Accept',
+    cacheControl: '',
+    contentType: 'application/json; charset=utf-8',
+  });
 
   const method = String(req?.method || 'GET').toUpperCase();
   if (method === 'OPTIONS') {
@@ -653,6 +641,12 @@ module.exports = async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.statusCode = 405;
     res.end(JSON.stringify({ ok: false, results: [], error: 'Method not allowed' }));
+    return;
+  }
+  if (method === 'HEAD') {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.statusCode = 200;
+    res.end();
     return;
   }
 

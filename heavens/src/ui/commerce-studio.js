@@ -449,7 +449,8 @@ export function createHeavensCommerceStudio({
       } else {
         flywheelBadgeEl.hidden = !q.unlocksFullFolio;
         if (q.unlocksFullFolio) {
-          flywheelBadgeEl.textContent = "\u2726 Orders $49+ unlock Early Access ($3) free + Free US Shipping";
+          const shortPrice = HEAVENS_PRICING.tiers.full_folio?.priceLabel?.split(/\s+/)?.[0] || "$3";
+          flywheelBadgeEl.textContent = `\u2726 Orders $49+ unlock Early Access (${shortPrice}) free + Free US Shipping`;
         }
       }
     }
@@ -623,7 +624,10 @@ export function createHeavensCommerceStudio({
         } else if (typeof ctx.storefrontUrl === "string" && ctx.storefrontUrl) {
           const u = new URL(ctx.storefrontUrl, window.location.origin);
           u.searchParams.set("product", activeProduct);
-          fullStoreLinkEl.href = `${u.pathname}${u.search}`;
+          if (isNativeIOS()) u.searchParams.set("platform", "ios");
+          fullStoreLinkEl.href = isNativeCapacitor()
+            ? `https://www.pathfindr.world${u.pathname}${u.search}`
+            : `${u.pathname}${u.search}`;
         } else {
           const u = new URL("/prints/", window.location.origin);
           if (ctx.birthDate) u.searchParams.set("date", ctx.birthDate);
@@ -657,7 +661,10 @@ export function createHeavensCommerceStudio({
             u.searchParams.set("focus", ctx.focusedConstellations.join(","));
           }
           u.searchParams.set("product", activeProduct);
-          fullStoreLinkEl.href = `${u.pathname}${u.search}`;
+          if (isNativeIOS()) u.searchParams.set("platform", "ios");
+          fullStoreLinkEl.href = isNativeCapacitor()
+            ? `https://www.pathfindr.world${u.pathname}${u.search}`
+            : `${u.pathname}${u.search}`;
         }
       } catch {}
     }
@@ -772,14 +779,14 @@ export function createHeavensCommerceStudio({
         throw Error("Checkout returned an invalid redirect URL.");
       }
       if (checkoutUrl.protocol !== "https:" || !checkoutUrl.href.startsWith("https://checkout.stripe.com/")) {
-        throw Error("Checkout URL must use verified Stripe HTTPS checkout.");
+        throw Error("Checkout returned an unverified payment URL.");
       }
       if (statusEl) statusEl.textContent = "Opening Easy Checkout (Apple Pay & Card)\u2026";
       if (isNativeCapacitor()) {
         // Keep Capacitor WebView intact (Apple 3.1.3(e) external/system browser sheet)
         if (typeof window.PathfindrPayments?.purchasePhysicalProduct === "function") {
           const opened = await window.PathfindrPayments.purchasePhysicalProduct({ checkoutUrl: checkoutUrl.href });
-          if (!opened?.success) throw Error(opened?.error || "Could not open external Stripe Checkout.");
+          if (!opened?.success) throw Error(opened?.error || "Could not open external checkout.");
         } else if (window.Capacitor?.Plugins?.Browser?.open) {
           await window.Capacitor.Plugins.Browser.open({ url: checkoutUrl.href, presentationStyle: "popover" });
         } else {
@@ -961,11 +968,15 @@ export function createHeavensCommerceStudio({
             if (outEl) outEl.textContent = "Checkout cancelled.";
           } else {
             if (outEl) {
-              outEl.textContent = result?.error || "Digital checkout is unavailable right now — or order any $49+ Sky Plate / Heavyweight Tee to unlock Full Folio free.";
+              outEl.textContent = result?.error || (isNativeIOS()
+                ? "App Store checkout is unavailable right now. Please try again in a moment."
+                : "Digital checkout is unavailable right now — or order any $49+ Sky Plate / Heavyweight Tee to unlock Full Folio free.");
             }
           }
         } else if (outEl) {
-          outEl.textContent = "Payments module is loading. Try again in a moment, or order any $49+ Sky Plate / Tee to unlock Full Folio free.";
+          outEl.textContent = isNativeIOS()
+            ? "App Store billing is loading. Please try again in a moment."
+            : "Payments module is loading. Try again in a moment, or order any $49+ Sky Plate / Tee to unlock Full Folio free.";
         }
       } catch (err) {
         if (outEl) outEl.textContent = err?.message || "Could not start digital checkout right now.";

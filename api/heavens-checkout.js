@@ -3,7 +3,7 @@
  * Vercel Serverless API — POST /api/heavens-checkout
  * ==================================================
  * Web-only Stripe Checkout session creator for Map of the Heavens digital tiers:
- *   - `heavens_full_folio`           ($3.00 one-time Early Access Beta, mode: 'payment')
+ *   - `heavens_full_folio`           ($3.00 one-time Early Access Pass, mode: 'payment')
  *   - `heavens_daily_oracle_monthly` ($3.99/mo,                          mode: 'subscription')
  *   - `heavens_daily_oracle_annual`  ($29.99/yr,                         mode: 'subscription')
  *
@@ -14,6 +14,8 @@
  *   - Fails CLOSED with 503 if Stripe or Heavens Supabase credentials are missing.
  */
 
+const { getAllowedOrigins, isOriginAllowed, isTrustedReturnOrigin, applyApiCors } = require('./_cors.cjs');
+
 const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
   heavens_full_folio: Object.freeze({
     id: 'heavens_full_folio',
@@ -23,8 +25,8 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
     currency: 'usd',
     envPriceKey: 'STRIPE_PRICE_HEAVENS_FULL_FOLIO',
     entitlement: 'heavens_full_folio',
-    name: 'Map of the Heavens — Early Access Beta Pass',
-    description: 'Introductory early access unlock: all 10 plate themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101 + 10% lifetime print & merch savings.',
+    name: 'Map of the Heavens — Early Access Pass',
+    description: 'Introductory early access unlock: all 10 themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101 + 10% lifetime print & merch savings.',
   }),
   heavens_daily_oracle_monthly: Object.freeze({
     id: 'heavens_daily_oracle_monthly',
@@ -54,39 +56,14 @@ const HEAVENS_DIGITAL_PRODUCTS = Object.freeze({
 
 const MAX_BODY_BYTES = 16384;
 
-function getAllowedOrigins(env = process.env) {
-  const defaults = [
-    'https://www.pathfindr.world',
-    'https://pathfindr.world',
-  ];
-  if (env.PRINTS_ORIGIN) {
-    try { defaults.push(new URL(env.PRINTS_ORIGIN).origin); } catch {}
-  }
-  const extra = String(env.HEAVENS_ALLOWED_ORIGINS || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return new Set([...defaults, ...extra]);
-}
-
-function isOriginAllowed(origin, env = process.env) {
-  if (!origin) return true;
-  if (getAllowedOrigins(env).has(origin)) return true;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
-  return false;
-}
-
 function applyCors(req, res, env = process.env) {
-  const origin = req.headers?.origin || '';
-  if (origin && isOriginAllowed(origin, env)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  applyApiCors(req, res, {
+    env,
+    methods: 'POST, OPTIONS',
+    headers: 'Content-Type, Authorization',
+    cacheControl: 'no-store',
+    contentType: 'application/json',
+  });
 }
 
 function sanitizeReturnUrl(rawUrl, fallbackUrl, env = process.env) {
@@ -94,8 +71,9 @@ function sanitizeReturnUrl(rawUrl, fallbackUrl, env = process.env) {
   try {
     const parsed = new URL(rawUrl.trim());
     const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin);
+    if (isLocal && env.VERCEL_ENV === 'production') return fallbackUrl;
     if (parsed.protocol !== 'https:' && !isLocal) return fallbackUrl;
-    if (!isOriginAllowed(parsed.origin, env)) return fallbackUrl;
+    if (!isTrustedReturnOrigin(parsed.origin, env)) return fallbackUrl;
     return parsed.href;
   } catch {
     return fallbackUrl;
@@ -268,6 +246,15 @@ function createHeavensCheckoutHandler(deps = {}) {
             error: 'This checkout session belongs to a different account.',
           });
         }
+        if (session.status && session.status !== 'complete') {
+          return reply(200, {
+            ok: true,
+            verified: false,
+            unlocked: false,
+            sessionId: session.id,
+            sessionStatus: session.status,
+          });
+        }
         if (!['paid', 'no_payment_required'].includes(session.payment_status)) {
           return reply(200, {
             ok: true,
@@ -275,6 +262,25 @@ function createHeavensCheckoutHandler(deps = {}) {
             unlocked: false,
             sessionId: session.id,
             paymentStatus: session.payment_status || 'unpaid',
+          });
+        }
+
+        const existingTxRes = await hDb
+          .from('transactions')
+          .select('id, status, created_at')
+          .eq('stripe_session_id', session.id)
+          .maybeSingle();
+        if (existingTxRes?.error) {
+          throw new Error(`Failed to check existing transaction: ${existingTxRes.error.message}`);
+        }
+        const existingTxStatus = String(existingTxRes?.data?.status || '').toLowerCase();
+        if (['refunded', 'disputed', 'revoked', 'chargeback'].includes(existingTxStatus)) {
+          return reply(200, {
+            ok: true,
+            verified: false,
+            unlocked: false,
+            sessionId: session.id,
+            reason: 'PAYMENT_REVOKED',
           });
         }
 
@@ -286,9 +292,69 @@ function createHeavensCheckoutHandler(deps = {}) {
         const customerId = typeof session.customer === 'string' ? session.customer : (session.customer?.id || null);
         const subscriptionId = typeof session.subscription === 'string' ? session.subscription : (session.subscription?.id || null);
         const nowIso = new Date().toISOString();
-        const expiresAt = isOracleSub
-          ? new Date(Date.now() + (productKey.includes('annual') ? 367 : 32) * 86400 * 1000).toISOString()
-          : null;
+        let expiresAt = null;
+        if (isOracleSub) {
+          if (!subscriptionId || typeof stripe.subscriptions?.retrieve !== 'function') {
+            return reply(200, {
+              ok: true,
+              verified: false,
+              unlocked: false,
+              sessionId: session.id,
+              reason: 'SUBSCRIPTION_UNVERIFIABLE',
+            });
+          }
+          const sub = await stripe.subscriptions.retrieve(subscriptionId);
+          const subStatus = String(sub?.status || '').toLowerCase();
+          const periodEndSec = Number(sub?.current_period_end);
+          if (!['active', 'trialing'].includes(subStatus) || !Number.isFinite(periodEndSec) || periodEndSec * 1000 <= Date.now()) {
+            return reply(200, {
+              ok: true,
+              verified: false,
+              unlocked: false,
+              sessionId: session.id,
+              subscriptionStatus: subStatus || 'inactive',
+            });
+          }
+          expiresAt = new Date(periodEndSec * 1000).toISOString();
+        } else if (session.payment_intent && typeof stripe.paymentIntents?.retrieve === 'function') {
+          const piId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+          if (piId) {
+            let pi;
+            try {
+              pi = await stripe.paymentIntents.retrieve(piId, { expand: ['latest_charge'] });
+            } catch (piErr) {
+              return reply(503, {
+                ok: false,
+                code: 'PAYMENT_VERIFICATION_UNAVAILABLE',
+                error: 'Could not verify payment status with Stripe. Please retry.',
+              });
+            }
+            if (pi?.status && pi.status !== 'succeeded') {
+              return reply(200, {
+                ok: true,
+                verified: false,
+                unlocked: false,
+                sessionId: session.id,
+                paymentIntentStatus: pi.status,
+              });
+            }
+            const charge = pi?.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null;
+            if (
+              (charge?.status && charge.status !== 'succeeded') ||
+              charge?.refunded ||
+              charge?.disputed ||
+              (Number(charge?.amount_refunded) > 0 && Number(charge?.amount_refunded) >= Number(charge?.amount || 0))
+            ) {
+              return reply(200, {
+                ok: true,
+                verified: false,
+                unlocked: false,
+                sessionId: session.id,
+                reason: 'PAYMENT_REFUNDED',
+              });
+            }
+          }
+        }
 
         const txRow = {
           user_id: user.id,
@@ -311,9 +377,15 @@ function createHeavensCheckoutHandler(deps = {}) {
         if (txRes?.error) {
           throw new Error(`Failed to record verified transaction: ${txRes.error.message}`);
         }
+        const existingUserRes = await hDb
+          .from('users')
+          .select('purchase_date')
+          .eq('id', user.id)
+          .maybeSingle();
+        const preservedPurchaseDate = existingUserRes?.data?.purchase_date || nowIso;
         const userUpdate = {
           has_purchased: true,
-          purchase_date: nowIso,
+          purchase_date: preservedPurchaseDate,
           heavens_full_folio: true,
           ...(customerId ? { stripe_customer_id: customerId } : {}),
           ...(expiresAt ? { heavens_daily_oracle_expires_at: expiresAt } : {}),

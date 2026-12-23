@@ -397,7 +397,7 @@ function ensureStearnsMarginsWs3Styles() {
     }
     .natal-foundation-note {
       font-size: 11.5px;
-      font-style: italic;
+      font-style: normal;
       color: var(--ink-muted, rgba(235, 224, 196, 0.76));
       line-height: 1.35;
     }
@@ -407,14 +407,15 @@ function ensureStearnsMarginsWs3Styles() {
       letter-spacing: 0.04em;
     }
     .natal-triad-row.natal-triad-row--labeled {
-      grid-template-columns: 22px minmax(112px, 1.3fr) minmax(0, 1fr) auto;
+      grid-template-columns: 22px minmax(0, 1.45fr) auto auto;
     }
     .natal-triad-row--labeled .natal-triad-role {
       font-size: 10.4px;
-      letter-spacing: 0.06em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      letter-spacing: 0.05em;
+      white-space: normal;
+      line-height: 1.2;
+      overflow: visible;
+      text-overflow: clip;
     }
     .natal-triad-angle-name {
       color: var(--ink-cream, #f4ead2);
@@ -656,7 +657,7 @@ function ensureStearnsMarginsWs3Styles() {
       flex: 1 1 110px;
       min-width: 100px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 6px;
+      border-radius: 0;
       background: rgba(0, 0, 0, 0.22);
       color: var(--ink-cream, #f4ead2);
       font-family: "EB Garamond", Georgia, serif;
@@ -664,6 +665,11 @@ function ensureStearnsMarginsWs3Styles() {
       padding: 3px 8px;
       min-height: 26px;
       outline: none;
+    }
+    @media (max-width: 1039px) {
+      .st-con-search {
+        font-size: 16px;
+      }
     }
     .st-con-search:focus {
       border-color: rgba(255, 191, 71, 0.58);
@@ -5173,14 +5179,11 @@ export function createStearnsMargins({
   }
 
   function computeBirthStampDisplay() {
-    const base = formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel);
-    const noonSuffix = currentNatalChart?.timeUnknown ? " \u00b7 Noon Chart" : "";
     if (currentIsSampleBirth) {
-      if (currentBirthFirstName) {
-        return `${currentBirthFirstName} \u00b7 ${base}${noonSuffix}`;
-      }
       return "Sample Chart \u00b7 Enter Birthdate";
     }
+    const base = formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel);
+    const noonSuffix = currentNatalChart?.timeUnknown ? " \u00b7 Noon Chart" : "";
     return currentBirthFirstName
       ? `${currentBirthFirstName} \u00b7 ${base}${noonSuffix}`
       : `${base}${noonSuffix}`;
@@ -5214,9 +5217,12 @@ export function createStearnsMargins({
       const birthBaseStamp = formatBirthStamp(currentBirthDateStr, currentBirthLocationLabel);
       const noonTag = currentNatalChart?.timeUnknown ? " \u00b7 Noon Chart" : "";
       const firstPrefix = currentBirthFirstName ? `${currentBirthFirstName} \u00b7 ` : "";
+      const mainLine = currentIsSampleBirth
+        ? "&#x25C6; SAMPLE CHART &middot; CAST YOUR BIRTH SKY"
+        : `&#x25C6; YOUR FIXED BIRTH CHART &middot; ${escHtml(firstPrefix)}${escHtml(birthBaseStamp)}${escHtml(noonTag)}`;
       foundPill.innerHTML = `
-        <div class="natal-foundation-main">&#x25C6; YOUR FIXED BIRTH CHART &middot; ${escHtml(firstPrefix)}${escHtml(birthBaseStamp)}${escHtml(noonTag)}</div>
-        <div class="natal-foundation-note">Gold markers on the sky disc mark where the planets stood when you were born &middot; <span class="natal-foundation-cyan">&#x25CE; Cyan = Tonight&#x2019;s Live Sky</span></div>
+        <div class="natal-foundation-main">${mainLine}</div>
+        <div class="natal-foundation-note">Gold markers show birth positions &middot; <span class="natal-foundation-cyan">&#x25CE; Cyan = Today&#x2019;s Sky</span></div>
       `;
 
       // Engraved Natal Wheel Launcher directly inside the Chart panel (1-click dedicated Wheel View!)

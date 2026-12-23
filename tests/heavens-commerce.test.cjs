@@ -265,7 +265,7 @@ test('PWA manifest, service worker, crisp PNG icons, and HTML meta tags are Frid
   assert.ok(html.includes('id="btn-print-order-studio"'));
   assert.ok(html.includes('src="../vendor/supabase.js'));
   assert.ok(html.includes('src="../config.js'));
-  assert.ok(html.includes('src="../auth.js"'));
+  assert.ok(html.includes('src="../auth.js'));
   assert.ok(html.includes('src="../payments.js'));
   assert.ok(html.includes('id="btn-account-apple"'));
   assert.ok(html.includes('id="btn-account-google"'));

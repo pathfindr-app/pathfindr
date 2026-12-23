@@ -58,13 +58,13 @@ const PathfindrConfig = {
       ios: '',
       android: 'ca-app-pub-9697527729469740~6163363259',
     },
-    // Ad Unit IDs
+    // Ad Unit IDs (iOS ships 100% ad-free / zero ATT per ios/AGENTS.md Law 1)
     banner: {
-      ios: 'ca-app-pub-9697527729469740/9112960222',
+      ios: '',
       android: 'ca-app-pub-9697527729469740/9983188767',
     },
     interstitial: {
-      ios: 'ca-app-pub-9697527729469740/6750698376',
+      ios: '',
       android: 'ca-app-pub-9697527729469740/8615617845',
     },
     rewarded: {
@@ -128,7 +128,7 @@ const PathfindrConfig = {
         id: 'heavens_full_folio',
         entitlement: 'heavens_full_folio',
         title: 'Pathfindr — Early Access Pass',
-        description: 'Early access introductory unlock: all 10 engraved plate themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101, plus 10% lifetime store savings.',
+        description: 'Early access introductory unlock: all 10 themes, all sky veils, multiple saved birth charts, full time travel, Leda App Guide & Intro to Astrology 101, plus 10% lifetime store savings.',
         priceDisplay: '$3.00',
         iosFallbackPriceDisplay: '$1.99',
         priceCents: 300,

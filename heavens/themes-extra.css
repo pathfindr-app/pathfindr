@@ -393,9 +393,9 @@ body.is-sun {
   --ink-muted: #4e3e24;
   --ink-whisper: rgba(66, 52, 29, 0.84);
 
-  /* Deep Antique Cerulean Focus Accent & Vermilion Retrograde Ink */
+  /* Deep Antique Cerulean Focus Accent & High-Contrast Vermilion Retrograde Ink */
   --ink-cyan: #165d7a;
-  --ink-rx: #a6321e;
+  --ink-rx: #8c2214;
 
   /* Fine Engraved Sepia Hairlines */
   --line-hair: rgba(58, 44, 22, 0.22);
@@ -1913,6 +1913,17 @@ body.is-sun .compass-insight-badge.is-astronomical {
   flex-shrink: 0;
 }
 
+body.is-sun .account-status-dot {
+  background: #6e5832;
+  border-color: #292012;
+}
+
+body.is-sun .is-signed-in .account-status-dot {
+  background: #165d7a;
+  border-color: #0e3d52;
+  box-shadow: none;
+}
+
 .is-signed-in .account-status-dot {
   background: #6ee7b7;
   border-color: #d1fae5;
@@ -3336,7 +3347,7 @@ body.is-guided-tour .guided-caption-text {
   transition: max-height 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1039px) {
   body.is-guided-tour .guided-right-wing {
     position: fixed;
     top: max(84px, calc(env(safe-area-inset-top, 0px) + 80px));

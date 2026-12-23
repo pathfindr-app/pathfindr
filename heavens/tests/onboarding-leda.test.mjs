@@ -743,9 +743,10 @@ test("WELCOME_FEATURE_PILLARS & APP_TOUR_STEPS cover all major features, referen
   assert.match(compassStep.body, /astronomical/i);
   assert.match(compassStep.body, /astrological aspects/i);
 
-  // Themes step reflects 10 themes (not outdated 6)
+  // Themes step reflects 10 themes (not outdated 6 and obeying AGENTS.md Rule 4: never "Plate Themes")
   const themesStep = APP_TOUR_STEPS.find((s) => s.id === "themes-veils");
-  assert.match(themesStep.title, /10 Plate Themes/i);
+  assert.match(themesStep.title, /10 Themes/i);
+  assert.equal(/\bplate\b/i.test(themesStep.title), false, "Themes title must not call themes 'plate themes'");
   assert.equal(themesStep.body.includes("6 antique"), false, "Themes copy must not claim outdated 6 themes");
 
   // Final step has isFinal === true and mentions live Leda guide (not 'upcoming')

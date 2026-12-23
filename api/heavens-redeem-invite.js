@@ -30,39 +30,16 @@ function normalizeInviteCode(raw) {
   return s;
 }
 
-function getAllowedOrigins(env = process.env) {
-  const defaults = [
-    'https://www.pathfindr.world',
-    'https://pathfindr.world',
-  ];
-  if (env.PRINTS_ORIGIN) {
-    try { defaults.push(new URL(env.PRINTS_ORIGIN).origin); } catch {}
-  }
-  const extra = String(env.HEAVENS_ALLOWED_ORIGINS || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return new Set([...defaults, ...extra]);
-}
-
-function isOriginAllowed(origin, env = process.env) {
-  if (!origin) return true;
-  if (getAllowedOrigins(env).has(origin)) return true;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
-  return false;
-}
+const { getAllowedOrigins, isOriginAllowed, applyApiCors } = require('./_cors.cjs');
 
 function applyCors(req, res, env = process.env) {
-  const origin = req.headers?.origin || '';
-  if (origin && isOriginAllowed(origin, env)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  applyApiCors(req, res, {
+    env,
+    methods: 'GET, POST, OPTIONS',
+    headers: 'Content-Type, Authorization',
+    cacheControl: 'no-store',
+    contentType: 'application/json',
+  });
 }
 
 function parseEnvInviteMap(env = process.env) {

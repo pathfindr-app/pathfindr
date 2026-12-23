@@ -33,6 +33,7 @@ import {
   CONSENSUS_RETROGRADE,
   CONSENSUS_SIGNS,
 } from "../data/astro-consensus-matrix.js";
+import { resolveHeavensApiUrl } from "./entitlements.js";
 import {
   computeBodyEclipticLonDeg,
   computeDeltaTSec,
@@ -3736,7 +3737,7 @@ export function createPersonalizedLedaAdapter({
   async function requestNarrationAudio(step, { signal, fetchImpl: overrideFetch, chartFacts: providedChartFacts = null } = {}) {
     const audioCfg = step?.audioSource || null;
     const cacheKey = audioCfg?.cacheKey || "";
-    const endpoint = audioCfg?.endpoint || LEDA_AUDIO_DEFAULTS.endpoint;
+    const endpoint = resolveHeavensApiUrl(audioCfg?.endpoint || LEDA_AUDIO_DEFAULTS.endpoint);
     const fallback = (reason, status = null) => ({
       ok: false,
       mode: "captioned_instrument",

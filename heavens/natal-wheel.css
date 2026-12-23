@@ -950,7 +950,7 @@ body.is-sun .theme-preview-whisper button {
 .natal-wheel-launcher-sub {
   font-family: "EB Garamond", Georgia, serif;
   font-size: 11.5px;
-  font-style: italic;
+  font-style: normal;
   color: var(--ink-muted, #c8b892);
   white-space: nowrap;
   overflow: hidden;

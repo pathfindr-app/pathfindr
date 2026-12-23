@@ -778,12 +778,18 @@
     }
     card.appendChild(headerRow);
 
+    const isIosAdFree = Boolean(
+      nativeApp &&
+      (root.Capacitor?.getPlatform?.() === 'ios' || root.PathfindrConfig?.platform === 'ios' || root.location?.protocol === 'capacitor:') &&
+      root.PathfindrConfig?.admob?.enabledOnIOS !== true
+    );
+
     const intro = doc.createElement('p');
     intro.className = 'pf-consent-intro';
     intro.textContent = 'Birth charts stay on your device. Essential security is always on.';
     card.appendChild(intro);
 
-    if (gpc) {
+    if (gpc && !isIosAdFree) {
       const gpcNote = doc.createElement('p');
       gpcNote.className = 'pf-consent-gpc';
       gpcNote.textContent = 'Global Privacy Control / DNT active: advertising pixels are disabled.';
@@ -830,13 +836,15 @@
     let adsInput = null;
 
     if (!isSettings) {
-      const optLabel = gpc
-        ? 'Opt in to analytics & diagnostics (ads blocked by GPC)'
-        : 'Opt in to analytics, diagnostics & advertising';
+      const optLabel = isIosAdFree
+        ? 'Opt in to anonymous product analytics & diagnostics'
+        : (gpc
+          ? 'Opt in to analytics & diagnostics (ads blocked by GPC)'
+          : 'Opt in to analytics, diagnostics & advertising');
       const optRow = makeCompactCheck(
         'pf-consent-optional',
         optLabel,
-        state.decided ? (state.analytics || state.advertising) : false,
+        state.decided ? (isIosAdFree ? state.analytics : (state.analytics || state.advertising)) : false,
         state.isMinor
       );
       optionalInput = optRow.input;
@@ -848,18 +856,20 @@
         state.decided ? state.analytics : false,
         state.isMinor
       );
-      const adsRow = makeCompactCheck(
-        'pf-consent-ads',
-        nativeApp
-          ? 'Personalized ads on free tier (declining serves non-personalized ads)'
-          : 'Advertising & conversion measurement cookies (Meta / TikTok)',
-        state.decided ? state.advertising : false,
-        gpc || state.isMinor
-      );
       analyticsInput = analyticsRow.input;
-      adsInput = adsRow.input;
       togglesWrap.appendChild(analyticsRow.row);
-      togglesWrap.appendChild(adsRow.row);
+      if (!isIosAdFree) {
+        const adsRow = makeCompactCheck(
+          'pf-consent-ads',
+          nativeApp
+            ? 'Personalized ads on free tier (declining serves non-personalized ads)'
+            : 'Advertising & conversion measurement cookies (Meta / TikTok)',
+          state.decided ? state.advertising : false,
+          gpc || state.isMinor
+        );
+        adsInput = adsRow.input;
+        togglesWrap.appendChild(adsRow.row);
+      }
     }
     card.appendChild(togglesWrap);
 
@@ -929,7 +939,7 @@
       saveState({
         decided: true,
         analytics: !minor,
-        advertising: !minor && !gpc,
+        advertising: !minor && !gpc && !isIosAdFree,
         isMinor: minor,
         ageConfirmed: !minor,
       });
@@ -941,13 +951,13 @@
       const analyticsChoice = optionalInput
         ? optionalInput.checked
         : Boolean(analyticsInput?.checked);
-      const adsChoice = optionalInput
-        ? optionalInput.checked
-        : Boolean(adsInput?.checked);
+      const adsChoice = isIosAdFree
+        ? false
+        : (optionalInput ? optionalInput.checked : Boolean(adsInput?.checked));
       saveState({
         decided: true,
         analytics: !minor && analyticsChoice,
-        advertising: !minor && !gpc && adsChoice,
+        advertising: !minor && !gpc && !isIosAdFree && adsChoice,
         isMinor: minor,
         ageConfirmed: !minor,
       });
@@ -959,8 +969,8 @@
     btnRow.appendChild(saveBtn);
     card.appendChild(btnRow);
 
-    // Native Google UMP Privacy Options button (required for EEA/UK/CH AdMob re-consent)
-    if (nativeApp && typeof root.PathfindrAds?.showPrivacyOptionsForm === 'function') {
+    // Native Google UMP Privacy Options button (Android/AdMob only; NEVER shown on ad-free iOS!)
+    if (nativeApp && !isIosAdFree && typeof root.PathfindrAds?.showPrivacyOptionsForm === 'function') {
       const umpBtn = doc.createElement('button');
       umpBtn.type = 'button';
       umpBtn.id = 'btn-consent-ump-options';
@@ -991,6 +1001,16 @@
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = label;
+      if (nativeApp && root.Capacitor?.Plugins?.Browser?.open) {
+        a.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const url = /^https?:/i.test(href) ? href : `https://www.pathfindr.world${href.startsWith('/') ? href : `/${href.replace(/^\.\.\//, '')}`}`;
+          root.Capacitor.Plugins.Browser.open({ url, presentationStyle: 'popover' }).catch(() => {
+            root.open?.(url, '_blank', 'noopener,noreferrer');
+          });
+        });
+      }
       links.appendChild(a);
     });
     card.appendChild(links);
@@ -1075,7 +1095,12 @@
       return saveState(patch);
     },
     acceptAll() {
-      return saveState({ decided: true, analytics: true, advertising: true, isMinor: false, ageConfirmed: true });
+      const iosAdFree = Boolean(
+        isNativePlatform() &&
+        (root.Capacitor?.getPlatform?.() === 'ios' || root.PathfindrConfig?.platform === 'ios' || root.location?.protocol === 'capacitor:') &&
+        root.PathfindrConfig?.admob?.enabledOnIOS !== true
+      );
+      return saveState({ decided: true, analytics: true, advertising: !iosAdFree, isMinor: false, ageConfirmed: true });
     },
     rejectNonEssential() {
       return saveState({ decided: true, analytics: false, advertising: false });

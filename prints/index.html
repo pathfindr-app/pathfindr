@@ -97,6 +97,34 @@
         <a class="pf-s3-quiet-link" href="/heavens/">Atlas ↗</a>
         <button type="button" class="pf-s3-quiet-link pf-top-link--relief" data-relief-open>3D Relief ↗</button>
       </div>
+      <style>
+        .is-ios-storefront a[href="/heavens/"],
+        .is-ios-storefront a[href^="/heavens/?"],
+        .is-ios-storefront a[href="/game"],
+        .is-ios-storefront a[href="/game/"],
+        .is-ios-storefront #pf-custom-lock {
+          display: none !important;
+        }
+        .is-ios-storefront a.pf-s3-brand[href="/"] {
+          pointer-events: none;
+        }
+        .is-ios-storefront .pf-trust-line:not(.is-ios-hydrated),
+        .is-ios-storefront .pf-stripe-secure span:not(.is-ios-hydrated) {
+          visibility: hidden;
+        }
+      </style>
+      <script>
+        (function () {
+          try {
+            var sp = new URLSearchParams(window.location.search);
+            var isIos = sp.get("platform") === "ios" || sp.get("app") === "ios" || sessionStorage.getItem("pf_ios_app_storefront") === "1";
+            if (isIos) {
+              sessionStorage.setItem("pf_ios_app_storefront", "1");
+              document.documentElement.classList.add("is-ios-storefront");
+            }
+          } catch (_) {}
+        })();
+      </script>
     </div>
   </header>
 
@@ -233,7 +261,7 @@
       <footer class="pf-buy-footer">
         <div class="pf-price-row">
           <span class="pf-price-figure" data-buy-price>$49</span>
-          <span class="pf-ship-copy" data-buy-ship>Free US Shipping &middot; Full Folio Included</span>
+          <span class="pf-ship-copy" data-buy-ship>Free US Shipping</span>
         </div>
 
         <button type="button" class="pf-buy-trigger" data-buy-trigger>
@@ -253,7 +281,7 @@
   <div class="pf-mobile-buy-bar" aria-label="Quick purchase bar">
     <div class="pf-mobile-buy-meta">
       <span class="pf-mobile-buy-price" data-buy-price>$49</span>
-      <span class="pf-mobile-buy-ship" data-buy-ship>Free US Shipping &middot; Full Folio Included</span>
+      <span class="pf-mobile-buy-ship" data-buy-ship>Free US Shipping</span>
     </div>
     <button type="button" class="pf-buy-trigger" data-buy-trigger>
       <img class="pf-glyph-img" src="/prints/assets/glyphs/glyph-payment.png" alt="" width="20" height="20" />

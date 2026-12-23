@@ -29,7 +29,6 @@ const CORE_FILES = [
   'consent.js',
   'auth.js',
   'payments.js',
-  'ads.js',
   'vendor/three.module.js',
   'vendor/three-LICENSE.txt',
   'vendor/supabase.js',
@@ -42,6 +41,8 @@ const CORE_FILES = [
   'prints/catalog-ssot.mjs',
   'prints/merch-engine.js',
   'prints/celestial-mockup-compositor.js',
+  'prints/assets/mockups/tarot-blender-duo-v2.jpg',
+  'data/countries-110m.json',
 ];
 
 // Additional vendor subdirectories required by Map of the Heavens (Three.js postprocessing/bloom)
@@ -49,8 +50,9 @@ const VENDOR_DIRS = [
   'vendor/three-addons',
 ];
 
-// Subdirectories inside heavens/ that must NEVER ship in mobile builds
-const HEAVENS_EXCLUDED_DIRS = new Set(['qa', 'tests', '__pycache__', 'node_modules']);
+// Subdirectories & non-runtime backup files inside heavens/ that must NEVER ship in mobile builds
+const HEAVENS_EXCLUDED_DIRS = new Set(['qa', 'tests', 'server', '__pycache__', 'node_modules']);
+const HEAVENS_EXCLUDED_FILES = new Set(['heavens1.html']);
 
 // Forbidden patterns checked against every relative path in dist/ (fail-closed)
 const FORBIDDEN_DIST_PATTERNS = [
@@ -61,8 +63,11 @@ const FORBIDDEN_DIST_PATTERNS = [
   /\.(keystore|jks|p8|p12|mobileprovision|cer|pem)$/i,
   /(^|\/)prints\/server(\/|$)/i,
   /(^|\/)prints\/launch(\/|$)/i,
+  /(^|\/)heavens\/server(\/|$)/i,
   /(^|\/)heavens\/qa(\/|$)/i,
   /(^|\/)heavens\/tests(\/|$)/i,
+  /(^|\/)heavens\/heavens1\.html$/i,
+  /(^|\/)ads\.js$/i,
   /(^|\/)game\.js$/i,
   /\.editor-sync-key$/i,
 ];
@@ -108,9 +113,13 @@ function copyDirRecursive(relDir, excludeRootSubdirs = new Set(), skipMarkdown =
         console.log(`  Excluded non-runtime dir: ${childRel}`);
         continue;
       }
-      copiedCount += copyDirRecursive(childRel, new Set(), skipMarkdown);
+      copiedCount += copyDirRecursive(childRel, excludeRootSubdirs, skipMarkdown);
     } else {
       if (skipMarkdown && entry.name.endsWith('.md')) {
+        continue;
+      }
+      if (HEAVENS_EXCLUDED_FILES.has(entry.name)) {
+        console.log(`  Excluded non-runtime file: ${childRel}`);
         continue;
       }
       copyFile(childRel);
@@ -171,15 +180,16 @@ function sanitizeDistHeavensIndex() {
   const indexPath = path.join(DIST, 'heavens/index.html');
   if (!fs.existsSync(indexPath)) return;
   let html = fs.readFileSync(indexPath, 'utf8');
-  // Strip web-only root-relative telemetry/Vercel scripts that do not exist inside Capacitor dist/
-  // so the iOS/Android WebView boots with zero 404 console noise.
+  // Strip web-only root-relative telemetry/Vercel/AdMob scripts that must not ship inside Capacitor dist/
+  // so the iOS/Android WebView boots ad-free with zero 404 console noise.
   html = html
     .replace(/\s*<script>window\.va=window\.va\|\|function\(\)\{\(window\.vaq=window\.vaq\|\|\[\]\)\.push\(arguments\)\};<\/script>\r?\n?/g, '\n')
     .replace(/\s*<script[^>]*src=["']\/_vercel\/insights\/script\.js["'][^>]*><\/script>\r?\n?/g, '\n')
     .replace(/\s*<script[^>]*src=["']\/prints\/telemetry\.js["'][^>]*><\/script>\r?\n?/g, '\n')
-    .replace(/\s*<script[^>]*src=["']\/analytics-providers\.js["'][^>]*><\/script>\r?\n?/g, '\n');
+    .replace(/\s*<script[^>]*src=["']\/analytics-providers\.js["'][^>]*><\/script>\r?\n?/g, '\n')
+    .replace(/\s*<script[^>]*src=["']\.\.\/ads\.js(?:\?[^"']*)?["'][^>]*><\/script>\r?\n?/g, '\n');
   fs.writeFileSync(indexPath, html, 'utf8');
-  console.log('  Sanitized dist/heavens/index.html (stripped web-only root telemetry tags for native WebView)');
+  console.log('  Sanitized dist/heavens/index.html (stripped web-only telemetry & ads.js tags for native WebView)');
 }
 
 function stampReleaseConfig() {
@@ -190,14 +200,13 @@ function stampReleaseConfig() {
 
   let content = fs.readFileSync(distConfigPath, 'utf8');
   const releaseFlag = !DEBUG_ADS;
+  if (!/releaseBuild:\s*(true|false)/.test(content)) {
+    throw new Error('Failed to find releaseBuild flag in dist/config.js');
+  }
   const updated = content.replace(
     /releaseBuild:\s*(true|false)/,
     `releaseBuild: ${releaseFlag}`
   );
-
-  if (updated === content && releaseFlag) {
-    throw new Error('Failed to stamp releaseBuild flag in dist/config.js');
-  }
 
   fs.writeFileSync(distConfigPath, updated, 'utf8');
   console.log(`  Stamped dist/config.js: releaseBuild=${releaseFlag} (admob.testing=${DEBUG_ADS ? 'dev-override' : 'false'})`);
@@ -275,7 +284,7 @@ function verifyDistSecurityGate() {
     .replace(/(^|[^:\\])\/\/[^\n\r]*/g, '$1');
 
   for (const rel of files) {
-    if (!rel.endsWith('.js')) continue;
+    if (!rel.endsWith('.js') && !rel.endsWith('.mjs')) continue;
     // Skip single-file UMD/ESM third-party bundles that contain internal code comments/strings,
     // while STILL scanning all first-party JS and three-addons ES modules!
     if (rel === 'vendor/supabase.js' || rel === 'vendor/three.module.js' || rel === 'vendor/capacitor.js') continue;
@@ -317,16 +326,27 @@ function verifyDistSecurityGate() {
     }
   }
 
-  // Verify iOS App Store parity invariants across dist/heavens/ JS files:
-  // 1) ZERO bare relative fetch('/api/...') calls (would hit capacitor://localhost and fail silently on iOS!)
+  // Verify iOS App Store parity invariants across dist/ runtime files:
+  // 1) ZERO bare relative fetch('/api/...') calls across dist/heavens/src/, root bridges, or prints/
   const bareApiFetchRe = /\bfetch\s*\(\s*["'`]\/api\//g;
   for (const rel of files) {
-    if (!rel.startsWith('heavens/src/') || !rel.endsWith('.js')) continue;
+    if (!rel.endsWith('.js') && !rel.endsWith('.mjs')) continue;
+    if (rel.startsWith('vendor/')) continue;
     const cleaned = stripComments(fs.readFileSync(path.join(DIST, rel), 'utf8'));
     if (bareApiFetchRe.test(cleaned)) {
       violations.push(`Bare relative fetch("/api/...") in dist/${rel} — MUST use resolveHeavensApiUrl() or resolvePrintsApiUrl() for Capacitor iOS parity`);
     }
     bareApiFetchRe.lastIndex = 0;
+  }
+
+  // 2) Apple Guideline 2.2: ZERO "Early Access Beta" strings in dist/heavens/index.html or UI modules
+  for (const rel of ['heavens/index.html', 'heavens/src/ui/entitlements.js', 'heavens/src/ui/membership-veils.js']) {
+    if (files.includes(rel)) {
+      const txt = fs.readFileSync(path.join(DIST, rel), 'utf8');
+      if (/Early Access Beta/i.test(txt)) {
+        violations.push(`Apple Guideline 2.2 violation: "Early Access Beta" found in dist/${rel}`);
+      }
+    }
   }
 
   // Verify production config never leaks releaseBuild: false unless --debug-ads was explicitly requested,

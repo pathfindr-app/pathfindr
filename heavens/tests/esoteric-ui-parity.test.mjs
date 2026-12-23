@@ -395,24 +395,24 @@ test("#heavens-account-drawer strips all RPG chrome, uses .archival-account-shee
     assert.ok(accountSection.includes(`data-account-mode="${mode}"`), `#heavens-account-drawer must preserve data-account-mode="${mode}"`);
   }
 
-  // Calm decoupling copy: local client charts & White-Label prints work freely without signing in
-  // Single concise decoupling sentence only (zero duplicate lower privacy paragraph)
-  assert.match(accountSection, /White-Label print/i);
-  assert.match(accountSection, /local client charts/i);
-  assert.match(accountSection, /strictly on this device/i);
+  // Calm decoupling copy: personal birth charts & journal notes stay private on this device
+  // Single concise decoupling sentence only (zero duplicate lower privacy paragraph, zero internal jargon)
+  assert.match(accountSection, /Personal birth charts/i);
+  assert.match(accountSection, /private on this device/i);
+  assert.equal(/White-Label/i.test(accountSection), false, "#heavens-account-drawer must not expose internal White-Label jargon");
   assert.equal(
     /archival-decoupling-note/.test(accountSection),
     false,
     "#heavens-account-drawer must not duplicate privacy copy in a second lower callout block"
   );
   assert.equal(
-    (accountSection.match(/strictly on this device/gi) || []).length,
+    (accountSection.match(/private on this device/gi) || []).length,
     1,
     "#heavens-account-drawer must contain exactly one concise on-device privacy sentence"
   );
   assert.match(accountSection, /class="[^"]*\baccount-mode-tabs\b/);
-  assert.match(ACCOUNT_DRAWER_SRC, /White-Label print/i);
-  assert.match(ACCOUNT_DRAWER_SRC, /local client charts/i);
+  assert.match(ACCOUNT_DRAWER_SRC, /private on this device/i);
+  assert.equal(/White-Label/i.test(ACCOUNT_DRAWER_SRC), false, "account-drawer.js must not expose internal White-Label jargon");
 });
 
 // ---------------------------------------------------------------------------
@@ -481,20 +481,22 @@ test("styles.css and themes-extra.css cover dark & body.is-sun 1px hairlines and
 // ---------------------------------------------------------------------------
 // 5. All 5 Showcase Persona Buttons + `?v=20261219m8` Cache-Bust Tokens
 // ---------------------------------------------------------------------------
-test("heavens/index.html renders all 5 showcase persona buttons in both strips and uses ?v=20261219m8", () => {
+test("heavens/index.html removes hardcoded showcase personas from Chart and Guided switchers and uses fresh cache-bust tokens", () => {
   const natalStripMatch = INDEX_HTML.match(/<div id="natal-showcase-strip"[\s\S]*?<\/div>/);
   assert.ok(natalStripMatch, "#natal-showcase-strip must exist in index.html");
   const guidedStripMatch = INDEX_HTML.match(/<span class="guided-showcase-switcher"[\s\S]*?<\/span>/);
   assert.ok(guidedStripMatch, ".guided-showcase-switcher must exist in index.html");
 
   for (const persona of ["rowan", "elena", "soren", "maren", "kenji"]) {
-    assert.ok(
+    assert.equal(
       natalStripMatch[0].includes(`data-showcase-persona="${persona}"`),
-      `#natal-showcase-strip must include static button for "${persona}"`
+      false,
+      `#natal-showcase-strip must NOT show hardcoded stranger persona "${persona}"`
     );
-    assert.ok(
+    assert.equal(
       guidedStripMatch[0].includes(`data-guided-showcase="${persona}"`),
-      `.guided-showcase-switcher must include static button for "${persona}"`
+      false,
+      `.guided-showcase-switcher must NOT show hardcoded stranger persona "${persona}"`
     );
   }
 
@@ -569,7 +571,7 @@ test("buildMembershipPerksModel & renderMembershipPerksMarkup accurately reflect
   assert.match(folio.tierSummaryText, /Early Access Pass · Full Folio Active/);
   assert.match(folio.comingSoonNote, /Coming Soon/i);
   const folioHtml = renderMembershipPerksMarkup({ isSignedIn: true, tier: "full_folio" });
-  assert.match(folioHtml, /All 10 engraved plate themes/);
+  assert.match(folioHtml, /All 10 themes/);
   assert.match(folioHtml, /Up to 10 saved birth charts/);
   assert.match(folioHtml, /<code>FOLIO10<\/code>/);
   assert.match(folioHtml, /<code>ORACLE15<\/code>/);

@@ -701,7 +701,7 @@ export const WELCOME_FEATURE_PILLARS = Object.freeze([
   {
     id: "themes-3d",
     icon: "plates",
-    title: "10 Plate Themes & 3D Relief",
+    title: "10 Themes & 3D Relief",
     desc: "Switch archival & cosmic palettes, Sky Veils, Tarot Cards, and 3D foil.",
   },
   {
@@ -793,11 +793,11 @@ export const APP_TOUR_STEPS = Object.freeze([
   {
     id: "themes-veils",
     audioUrl: "./assets/audio/onboarding/step_5_themes_veils.mp3",
-    kicker: "05 \u00b7 ENGRAVED PLATES & 3D",
-    title: "10 Plate Themes, Sky Veils & 3D",
-    body: "Reshape the entire folio in one tap: try all 10 antique & cosmic plate themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or flip into Tarot Poster and 3D Gold-Foil Relief.",
-    desktopBody: "Open the Orbital View dial to reshape the entire sky in one click: move effortlessly across 10 archival & cosmic plate themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or enter Tarot Poster and 3D Gold-Foil Relief.",
-    mobileBody: "Tap the Mini-Globe Orbital View dial up top to glide across Archival, Rose, Gilded, Ahsoka, and all 10 antique & cosmic plates, or orbit through sky layers, Tarot Card, and 3D Relief.",
+    kicker: "05 \u00b7 SKY THEMES & 3D",
+    title: "10 Themes, Sky Veils & 3D",
+    body: "Reshape the entire folio in one tap: try all 10 archival & cosmic themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or flip into Tarot Poster and 3D Gold-Foil Relief.",
+    desktopBody: "Open the Orbital View dial to reshape the entire sky in one click: move across 10 archival & cosmic themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or enter Tarot Poster and 3D Gold-Foil Relief.",
+    mobileBody: "Tap the Orbital View dial up top to explore all 10 themes, switch sky veils and layers, or flip into Tarot Card and 3D Relief.",
     desktopSelectors: ["#view-orb-instrument", "#fs-control-bar", "#top-theme-strip", "#top-bar"],
     desktopSecondarySelectors: ["#top-veil-strip", "#top-view-nav"],
     desktopSecondaryUnion: true,
@@ -836,15 +836,15 @@ export const APP_TOUR_STEPS = Object.freeze([
     id: "leda-guide",
     audioUrl: "./assets/audio/onboarding/step_7_leda_guide.mp3",
     kicker: "07 \u00b7 VOICED SKY GUIDE",
-    mobileKicker: "07 \u00b7 KEEPSAKES & VOICE GUIDE",
+    mobileKicker: "07 \u00b7 JOURNAL & VOICE GUIDE",
     title: "Meet Leda, Your Voiced Sky Guide",
-    mobileTitle: "Saved Moments & Leda\u2019s Guide",
-    body: "Tap Guide anytime for Leda\u2019s full-screen narrated walkthrough compiled live for your own birth sky \u2014 complete with orbital camera flights, glowing brass dials, and personalized Daily & Monthly briefings.",
-    desktopBody: "Click Guide anytime for my full-screen narrated walkthrough compiled live for your birth sky \u2014 complete with orbital camera flights, glowing brass dials, and personalized Daily & Monthly briefings.",
-    mobileBody: "Tap the Keepsakes orb up top anytime to save meaningful skies and dates, or open Leda\u2019s full-screen narrated walkthrough compiled live for your birth sky.",
+    mobileTitle: "Calendar Journal & Leda\u2019s Guide",
+    body: "Tap Guide anytime for Leda\u2019s narrated walkthrough compiled live for your own birth sky, complete with orbital camera flights, brass dials, and personalized Daily & Monthly briefings.",
+    desktopBody: "Click Guide anytime for my narrated walkthrough compiled live for your birth sky, complete with orbital camera flights, brass dials, and personalized Daily & Monthly briefings.",
+    mobileBody: "Tap Journal in the bottom bar to mark days, track moon phases, sunrise & sunset, and keep dated notes. Open Menu anytime for Leda\u2019s narrated sky walkthrough.",
     desktopSelectors: ['#fs-tools-dock [data-fs-panel="guide"]', "#btn-top-guide", "#fs-tools-dock", "#top-bar"],
     desktopSecondarySelectors: ["#saved-moments-trigger"],
-    mobileSelectors: ["#btn-mobile-moments-orb", "#mobile-glyph-dock"],
+    mobileSelectors: ['#mobile-glyph-dock [data-dock-panel="journal"]', "#mobile-glyph-dock"],
     desktopPreferSide: "right",
     mobileOpensPanel: null,
     mobileCardAnchor: "bottom",
@@ -949,7 +949,7 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     estSec: 18,
     kicker: "06 \u00b7 COMPASS, THEMES & READY",
     title: "Measure & Make It Yours",
-    body: "Up top, open the Brass Compass to measure angles between any two targets right on the live map, or pick them from Sky Key. Switch Plate Themes and Sky Veils up here too. Whenever you want deeper lessons, open Guide on the left.",
+    body: "Up top, open the Brass Compass to measure angles between any two targets right on the live map, or pick them from Sky Key. Switch Themes and Sky Veils up here too. Whenever you want deeper lessons, open Guide on the left.",
     desktopSelectors: ["#desktop-compass-orb"],
     desktopSecondarySelectors: ["#desktop-theme-dropdown", "#view-orb-instrument"],
     desktopSecondaryUnion: true,
@@ -986,7 +986,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     kicker: "02 \u00b7 READING, WEATHER & ASPECTS",
     title: "Your Reading vs. Aspects",
     body: "Reading translates how today\u2019s live sky activates your birth chart over the next 24 hours (7- and 30-day outlooks unlock with full access), plus Sky Weather for everyone. Aspects beside it shows the exact angles and glowing beams behind each reading.",
-    mobileSelectors: ["#mobile-sheet", "#btn-mobile-dock-glyph"],
+    mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
     mobileSecondarySelectors: ["#mobile-glyph-dock"],
     mobileOpensPanel: "reading",
     mobileCardAnchor: "top",
@@ -1002,7 +1002,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     kicker: "03 \u00b7 FIXED BIRTH BLUEPRINT",
     title: "Your Birth Chart",
     body: "Chart holds your fixed birth blueprint \u2014 a permanent snapshot of where the planets stood when you were born. You\u2019re seeing an example chart until you cast your own birth sky right here, or skip ahead for now.",
-    mobileSelectors: ["#mobile-sheet", "#btn-mobile-dock-glyph"],
+    mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
     mobileSecondarySelectors: ["#mobile-glyph-dock"],
     mobileOpensPanel: "chart",
     mobileCardAnchor: "top",
@@ -1018,7 +1018,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     kicker: "04 \u00b7 SKY KEY & LIVE VISIBILITY",
     title: "Find Any Planet Instantly",
     body: "Sky Key jumps straight to any live planet or constellation without hunting around the wheel. Watch for the glowing dot beside a planet \u2014 that means it is above your horizon and visible right this moment.",
-    mobileSelectors: ["#mobile-sheet", "#btn-mobile-dock-glyph"],
+    mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
     mobileSecondarySelectors: ["#mobile-glyph-dock"],
     mobileOpensPanel: "skykey",
     mobileCardAnchor: "top",
@@ -1049,7 +1049,7 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     estSec: 17,
     kicker: "06 \u00b7 COMPASS, VIEWS & READY",
     title: "Measure & Explore",
-    body: "Up top, tap the Brass Compass to measure angles right on the live map, or pick targets straight from Sky Key. Plate Themes, live Sky Sight, and Keepsakes live up here too. Tap Start Exploring whenever you\u2019re ready.",
+    body: "Up top, tap the Brass Compass to measure angles right on the live map, or pick targets straight from Sky Key. Themes and live Sky Sight live up here too. Tap Start Exploring whenever you\u2019re ready.",
     mobileSelectors: ["#btn-mobile-compass-orb"],
     mobileSecondarySelectors: ["#mobile-view-orb", "#btn-mobile-skysight-orb"],
     mobileOpensPanel: null,
@@ -2013,9 +2013,6 @@ export function createOnboardingTourController(options = {}) {
                 <button type="button" id="ob-sample-escape" class="ob-link-btn">
                   Explore sample chart
                 </button>
-                <button type="button" id="ob-erase-local" class="ob-link-btn ob-link-btn--danger" hidden>
-                  Erase Local Data
-                </button>
               </div>
               <p class="ob-privacy-line" role="note">Calculated 100% on this device &middot; never stored in a database.</p>
             </div>
@@ -2321,7 +2318,7 @@ export function createOnboardingTourController(options = {}) {
       }
     });
 
-    eraseDataBtnEl.addEventListener("click", handleEraseLocalDataClick);
+    eraseDataBtnEl?.addEventListener("click", handleEraseLocalDataClick);
 
     // Wire Tour voice controls
     tourVoicePauseBtnEl?.addEventListener("click", () => {
@@ -2472,7 +2469,7 @@ export function createOnboardingTourController(options = {}) {
         flex-basis: 100%;
         font-family: "EB Garamond", Georgia, serif;
         font-size: 12px;
-        font-style: italic;
+        font-style: normal;
         color: var(--ink-muted, rgba(226, 212, 180, 0.78));
         margin-top: 2px;
       }
@@ -2552,40 +2549,8 @@ export function createOnboardingTourController(options = {}) {
         populateBirthForm({ prefillSaved: true, profileOverride: chart });
       });
       itemWrap.appendChild(btn);
-
-      if (typeof onDeleteSavedChart === "function" || storage !== null) {
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "ob-chart-chip-del";
-        del.setAttribute("aria-label", `Remove ${btn.textContent}`);
-        del.title = `Remove ${btn.textContent}`;
-        del.textContent = "\u00d7";
-        del.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const delRes = typeof onDeleteSavedChart === "function"
-            ? onDeleteSavedChart(chart)
-            : deleteSavedBirthChart(chart.chartId || chart, storage);
-          const nextActive = delRes && typeof delRes === "object" ? delRes.nextActive : null;
-          const remainingCount = Array.isArray(delRes?.charts)
-            ? delRes.charts.length
-            : (typeof getSavedCharts === "function" ? (getSavedCharts() || []).length : loadSavedBirthCharts(storage).length);
-
-          if (isActive || (editingChartId && chart.chartId === editingChartId)) {
-            if (nextActive && !nextActive.isSample) {
-              birthModalMode = "edit";
-              editingChartId = nextActive.chartId || null;
-              populateBirthForm({ prefillSaved: true, profileOverride: nextActive });
-            } else if (remainingCount === 0) {
-              birthModalMode = "first";
-              editingChartId = null;
-              populateBirthForm({ prefillSaved: false });
-            }
-          }
-          syncBirthModalModeChrome();
-        });
-        itemWrap.appendChild(del);
-      }
-
+      // Chart deletion lives strictly in Account Menu -> Manage Saved Charts (2-step confirmation)
+      // to prevent accidental 1-tap removal inside the birth setup modal.
       birthChartsStripEl.appendChild(itemWrap);
     }
 
@@ -2626,7 +2591,7 @@ export function createOnboardingTourController(options = {}) {
     if (atTenCap) {
       const limitNote = document.createElement("span");
       limitNote.className = "ob-charts-limit-note";
-      limitNote.textContent = "10 / 10 saved \u2014 remove a chart to add another";
+      limitNote.textContent = "10 / 10 saved. Remove a chart in Account settings to add another.";
       birthChartsStripEl.appendChild(limitNote);
     }
   }
@@ -2660,7 +2625,7 @@ export function createOnboardingTourController(options = {}) {
     if (escapeBtn) {
       if (launchPersonalGuideAfterBirth) {
         escapeBtn.hidden = false;
-        escapeBtn.textContent = "Preview Rowan\u2019s 101 Sample Course instead";
+        escapeBtn.textContent = "Preview 101 Sample Course instead";
       } else if (birthModalMode === "add" || birthModalMode === "edit") {
         escapeBtn.hidden = true;
       } else {
@@ -3463,7 +3428,7 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
       if (!isDesktop) {
-        pulseElementsBriefly(["#btn-mobile-dock-glyph", "#btn-mobile-moments-orb"], 1600);
+        pulseElementsBriefly(["#mobile-glyph-dock", "#btn-mobile-moments-orb"], 1600);
       } else {
         pulseElementsBriefly(["#btn-fs-guide", "#saved-moments-trigger"], 1600);
       }
@@ -3720,8 +3685,8 @@ export function createOnboardingTourController(options = {}) {
       ).join("");
 
       tourInteractiveEl.innerHTML = `
-        <span class="ob-tour-try-label">Try a plate theme live (your pick stays active)</span>
-        <div class="ob-try-theme-grid" role="group" aria-label="Try engraved plate themes">
+        <span class="ob-tour-try-label">Try a theme live (your pick stays active)</span>
+        <div class="ob-try-theme-grid" role="group" aria-label="Try sky themes">
           ${swatchesHtml}
         </div>
         <div class="ob-tour-try-row ob-tour-try-row--spaced">
@@ -3806,7 +3771,7 @@ export function createOnboardingTourController(options = {}) {
                 ${svgSkySightReticle()}
                 <span>Try Sky Sight Now</span>
               </button>` : ""}
-            ${typeof onOpenPrintStudio === "function" ? `
+            ${!isMobileViewport() && typeof onOpenPrintStudio === "function" ? `
               <button type="button" class="ob-try-chip" data-try-print="true">
                 ${svgPrintFrameIcon()}
                 <span>Open Print Studio</span>
@@ -3828,11 +3793,11 @@ export function createOnboardingTourController(options = {}) {
       const mobile = Boolean(isMobileViewport());
       if (mobile && typeof onOpenSavedMoments === "function") {
         tourInteractiveEl.innerHTML = `
-          <span class="ob-tour-try-label">Try your keepsakes</span>
+          <span class="ob-tour-try-label">Try saved sky moments</span>
           <div class="ob-tour-try-row">
             <button type="button" class="ob-try-chip ob-try-chip--accent" data-try-keepsake="true">
               ${svgKeepsakeDrawerIcon()}
-              <span>Open Keepsakes</span>
+              <span>Open Saved Moments</span>
             </button>
           </div>
         `;
@@ -3894,8 +3859,8 @@ export function createOnboardingTourController(options = {}) {
       tourMetaTipEl.hidden = false;
     } else if (step.id === "themes-veils") {
       tourMetaTipEl.textContent = mobile
-        ? "All 10 plate themes \u2014 including Cosmic Rose (Orchid) & Cosmic Emerald (Jade) \u2014 also live in the Folio drawer."
-        : "All 10 plate themes \u2014 including Cosmic Rose (Orchid) & Cosmic Emerald (Jade) \u2014 also live inside the Orbital View dial.";
+        ? "All 10 themes, including Cosmic Rose and Cosmic Emerald, also live in the Folio drawer."
+        : "All 10 themes, including Cosmic Rose and Cosmic Emerald, also live inside the Orbital View dial.";
       tourMetaTipEl.hidden = false;
     } else {
       tourMetaTipEl.hidden = true;
@@ -3996,8 +3961,7 @@ export function createOnboardingTourController(options = {}) {
       el.id === "btn-mobile-view-orb-hub" ||
       el.id === "btn-mobile-compass-orb" ||
       el.id === "btn-mobile-skysight-orb" ||
-      el.id === "btn-mobile-moments-orb" ||
-      el.id === "btn-mobile-dock-glyph"
+      el.id === "btn-mobile-moments-orb"
     ) {
       return true;
     }
@@ -4370,7 +4334,7 @@ export function createOnboardingTourController(options = {}) {
         onLaunchLedaGuide();
       } else if (typeof document !== "undefined") {
         const trigger = isMobileViewport()
-          ? (document.querySelector('#mobile-glyph-dock [data-dock-panel="guide"]') || document.getElementById("btn-mobile-dock-glyph"))
+          ? (document.querySelector('#mobile-log-popover [data-m-log-action="guide"]') || document.getElementById("btn-mobile-log-menu"))
           : (document.getElementById("btn-fs-guide") || document.getElementById("btn-top-guide"));
         trigger?.click();
       }

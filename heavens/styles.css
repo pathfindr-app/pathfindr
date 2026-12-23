@@ -11412,7 +11412,7 @@ body:has(#heavens-account-drawer:not([hidden])) #pathfindr-consent-modal {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  text-align: center;
+  text-align: left;
 }
 
 .archival-perks-next-item {
@@ -11432,11 +11432,11 @@ body:has(#heavens-account-drawer:not([hidden])) #pathfindr-consent-modal {
   margin: 3px 0 0;
   max-width: 380px;
   font-size: 12px;
-  font-style: italic;
+  font-style: normal;
   line-height: 1.44;
   color: var(--acct-muted);
   opacity: 0.86;
-  text-align: center;
+  text-align: left;
 }
 
 .archival-account-sheet .archival-saved-charts-row {
@@ -12982,35 +12982,41 @@ body:has(#heavens-birth-gate-veil:not([hidden])) #pathfindr-consent-modal {
   max-width: calc(100vw - 16px);
 }
 
-/* Mobile: stay cleanly anchored as a single hairline strip above the bottom dock — NEVER burying top readout/stage/timeline */
+/* Mobile: stay cleanly anchored above the bottom dock — AND above #mobile-sheet when a sheet is open so ZERO sheet content is ever covered! */
 @media (max-width: 1039px) {
-  body.has-mobile-sheet .theme-preview-whisper,
   .theme-preview-whisper {
     top: auto;
     bottom: calc(54px + env(safe-area-inset-bottom, 0px));
     width: calc(100vw - 16px);
     padding: 5px 10px 4px;
   }
+  body.has-mobile-sheet .theme-preview-whisper {
+    top: auto;
+    bottom: calc(var(--active-sheet-h, 46vh) + 56px + env(safe-area-inset-bottom, 0px));
+  }
   .guided-personalize-input {
     font-size: 16px !important;
   }
 }
 
-/* Desktop: sit cleanly above the bottom chronometer rail — ZERO overlap with NORTH HORIZON or top control bar */
+/* Desktop: anchor quietly in the unobstructed bottom-left margin — ZERO overlap with NORTH/SOUTH HORIZON, sky disc, or centered chronometer! */
 @media (min-width: 1040px) {
   .theme-preview-whisper {
     top: auto;
-    bottom: 84px;
-    padding: 5px 16px 4px;
+    left: 18px;
+    transform: none;
+    bottom: 18px;
+    padding: 5px 12px 4px;
+    max-width: calc(50vw - 260px);
     background: color-mix(in srgb, var(--drawer-bg, #0d0f14) 94%, transparent);
   }
   .theme-preview-whisper-text,
   .theme-preview-whisper-cta {
-    font-size: 12px;
-    letter-spacing: 0.08em;
+    font-size: 11px;
+    letter-spacing: 0.07em;
   }
   .theme-preview-whisper-row {
-    gap: 12px;
+    gap: 10px;
   }
 }
 

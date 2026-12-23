@@ -849,7 +849,7 @@
     box-shadow: none !important;
     color: var(--ink-cream);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 15px;
+    font-size: 16px;
     min-height: 36px;
     padding: 4px 2px;
   }
@@ -1624,13 +1624,13 @@
   }
 
   body.is-sun .m-lunar-disc {
-    fill: #2c2112;
-    stroke: #2c2112;
+    fill: rgba(22, 93, 122, 0.08);
+    stroke: #165d7a;
     opacity: 1;
   }
 
   body.is-sun .m-lunar-lit {
-    fill: #fbf4d6;
+    fill: #165d7a;
     opacity: 1;
   }
 
@@ -1641,7 +1641,7 @@
 
   body.is-sun .m-lunar-rim {
     fill: none;
-    stroke: #2c2112;
+    stroke: #165d7a;
     stroke-width: 1.2;
     opacity: 0.92;
   }
@@ -2387,7 +2387,7 @@
     background: transparent;
     color: var(--ink-cream);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 13.5px;
+    font-size: 16px;
     padding: 5px 2px;
   }
 
@@ -2520,7 +2520,10 @@
     min-width: 218px;
     max-width: calc(100vw - 20px);
     padding: 6px 12px 8px;
-    background: var(--m-chalk-popover-bg);
+    background: var(--m-chalk-surface-solid, #141310);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
     border-top: 1px solid var(--line-mid);
     border-bottom: 1px solid var(--line-mid);
     border-left: 1px solid var(--line-hair);
@@ -2538,8 +2541,8 @@
     font-family: "EB Garamond", Georgia, serif;
     font-size: 13.5px;
     letter-spacing: 0.04em;
-    min-height: 36px;
-    padding: 5px 2px;
+    min-height: 40px;
+    padding: 6px 2px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2575,6 +2578,11 @@
     flex-shrink: 0;
   }
 
+  .m-log-item--account .account-status-dot {
+    margin: 0 3.75px;
+    flex-shrink: 0;
+  }
+
   .m-log-item--account.is-signed-in .account-btn-label {
     color: var(--ink-gold-bright);
     font-weight: 500;
@@ -2595,16 +2603,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 34px;
+    min-height: 36px;
     padding: 4px 2px;
     border-top: 1px solid var(--line-hair);
     margin-top: 2px;
   }
 
   .m-log-textsize-label {
-    font-size: 12.5px;
-    letter-spacing: 0.05em;
-    color: var(--ink-muted);
+    font-size: 13.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-cream);
   }
 
   .m-log-textsize-controls {
@@ -2622,11 +2630,11 @@
     background: transparent;
     color: var(--ink-cream);
     font-family: "EB Garamond", Georgia, serif;
-    font-size: 12px;
+    font-size: 12.5px;
     letter-spacing: 0.04em;
-    min-width: 26px;
-    min-height: 26px;
-    padding: 1px 3px;
+    min-width: 30px;
+    min-height: 28px;
+    padding: 2px 4px;
     cursor: pointer;
     flex-shrink: 0;
     transition: color 140ms ease, border-color 140ms ease, opacity 140ms ease;
@@ -2886,15 +2894,17 @@
   }
 
   #mobile-glyph-dock .mobile-dock-btn::after {
-    top: -4px;
-    left: 22%;
-    right: 22%;
+    top: auto;
+    bottom: 2px;
+    left: 24%;
+    right: 24%;
     height: 1.5px;
   }
 
   #mobile-glyph-dock .mobile-dock-btn.is-active {
     color: var(--m-chalk-active-ink) !important;
     background: transparent !important;
+    transform: none !important;
   }
 
   #mobile-glyph-dock .mobile-dock-btn.is-active::after {
@@ -2974,6 +2984,16 @@
   #mobile-sheet.mobile-sheet.is-animating {
     background: transparent !important;
     background-image: none !important;
+  }
+
+  /* Virtual-keyboard open state MUST win over both full-detent and body.is-sun transparent rules */
+  #mobile-sheet.mobile-sheet.is-keyboard-open,
+  #mobile-sheet.mobile-sheet[data-detent="full"].is-keyboard-open,
+  body.is-sun #mobile-sheet.mobile-sheet.is-keyboard-open,
+  body.is-sun #mobile-sheet.mobile-sheet[data-detent="full"].is-keyboard-open {
+    bottom: max(calc(var(--sheet-kb-offset, 0px)), calc(52px + env(safe-area-inset-bottom))) !important;
+    z-index: 64 !important;
+    background: var(--m-chalk-surface-solid) !important;
   }
 
   /* Persistent minimized grab bar (`peek`) right above bottom dock (applied ONLY on spring settle!) */
@@ -3084,13 +3104,19 @@
     overscroll-behavior-y: contain;
     scroll-behavior: auto;
     contain: layout style;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  #mobile-sheet #mobile-sheet-body::-webkit-scrollbar {
+    display: none;
   }
 
   /* Plain-English 1-line orientation notes for Reading & Aspects (scales cleanly with --heavens-text-scale) */
   #mobile-sheet-body .mobile-sheet-context-note {
     margin: 0 0 6px;
     font-family: "EB Garamond", Georgia, serif;
-    font-style: italic;
+    font-style: normal;
     font-size: calc(11.5px * var(--heavens-text-scale, 1));
     line-height: 1.32;
     color: var(--cmp-ink-soft);
@@ -3300,7 +3326,7 @@
     justify-content: center;
   }
 
-  /* Strip irrelevant reading chrome (Aa/Compass/Sources/Copy) from Timeline & Location sheets */
+  /* Strip irrelevant reading chrome (Aa/Compass/Sources/Copy) from Timeline, Location & Calendar/Journal sheets */
   #mobile-sheet[data-panel="time"] #btn-mobile-text-dial,
   #mobile-sheet[data-panel="time"] #mobile-text-dial-bar,
   #mobile-sheet[data-panel="time"] #btn-mobile-text-dec,
@@ -3314,7 +3340,10 @@
   #mobile-sheet[data-panel="location"] #btn-mobile-text-inc,
   #mobile-sheet[data-panel="location"] #btn-mobile-sheet-compass,
   #mobile-sheet[data-panel="location"] #btn-mobile-sources,
-  #mobile-sheet[data-panel="location"] #btn-mobile-sheet-copy {
+  #mobile-sheet[data-panel="location"] #btn-mobile-sheet-copy,
+  #mobile-sheet[data-panel="journal"] #btn-mobile-sheet-compass,
+  #mobile-sheet[data-panel="journal"] #btn-mobile-sources,
+  #mobile-sheet[data-panel="journal"] #btn-mobile-sheet-copy {
     display: none !important;
   }
 
@@ -3604,7 +3633,7 @@
     box-shadow: none !important;
     color: var(--cmp-ink) !important;
     font-family: "EB Garamond", Georgia, serif !important;
-    font-size: 13px !important;
+    font-size: 16px !important;
     padding: 2px 0 !important;
     outline: none;
   }
@@ -3807,11 +3836,11 @@
     vertical-align: middle;
   }
 
-  /* Gentle bottom scroll feathering so lines never collide or slice harshly above ↓ MORE BELOW */
+  /* Clean crisp scroll cutoff above ↓ MORE BELOW (zero ghost-text feather washout) */
   #mobile-sheet.has-more-below #mobile-sheet-body {
     padding-bottom: 20px !important;
-    -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%) !important;
-    mask-image: linear-gradient(to bottom, #000 84%, transparent 100%) !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   /* Hide duplicate in-panel Compass button on Mobile (header already offers direct COMPASS switch) */
@@ -4371,6 +4400,7 @@
 
   #mobile-sheet-body #st-natal-plate #st-mini-natal-stamp {
     font-size: 12.5px;
+    font-style: normal !important;
     letter-spacing: 0.04em;
     color: var(--ink-gold-bright);
     padding: 2px 0 3px !important;
@@ -4441,8 +4471,38 @@
   #mobile-sheet-body #st-natal-plate .natal-planets-hint {
     margin: 2px 0 4px;
     font-size: 10.5px;
-    font-style: italic;
+    font-style: normal;
     color: var(--ink-muted);
+  }
+
+  #mobile-sheet-body .natal-foundation-note,
+  #mobile-sheet-body .natal-wheel-launcher-sub,
+  #mobile-sheet-body .natal-foundation-pill,
+  #mobile-sheet-body .m-moment-meta,
+  #mobile-sheet-body .m-moments-empty {
+    font-style: normal !important;
+  }
+
+  #mobile-sheet-body #st-natal-plate .natal-foundation-pill {
+    border-top: none !important;
+    border-bottom: none !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 2px !important;
+  }
+
+  #mobile-sheet-body #st-natal-plate #st-mini-natal-stamp {
+    min-height: 0 !important;
+    max-width: none !important;
+  }
+
+  #btn-mobile-sheet-close {
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+
+  .m-chalk-meta,
+  .m-edge-loc-btn {
+    font-style: normal !important;
   }
 
   /* Gentle Scroll Indicator (`↓ More below`) docked cleanly in flex flow — NEVER overlaps prose! */
@@ -4902,7 +4962,7 @@
   }
 
   .m-geo-text {
-    font-style: italic;
+    font-style: normal;
     color: var(--cmp-ink);
   }
 
@@ -5796,5 +5856,27 @@
     color: #1f170c !important;
     border-color: rgba(58, 44, 22, 0.48) !important;
     background: transparent !important;
+  }
+
+  /* Mobile cleanup: remove browser full-screen note/buttons, legacy undo & mobile location print plate */
+  .tarot-enter-fs-note,
+  #btn-mobile-fullscreen,
+  #btn-index-fullscreen,
+  #btn-mobile-undo,
+  #btn-place-print-plate {
+    display: none !important;
+  }
+
+  /* Mobile Calendar & Journal bottom-dock icon & sheet tuning */
+  #mobile-glyph-dock .mobile-dock-btn[data-dock-panel="journal"] .m-dock-cj-icon {
+    width: 19px;
+    height: 19px;
+    opacity: 0.92;
+    transition: transform 140ms ease, opacity 140ms ease;
+  }
+
+  #mobile-glyph-dock .mobile-dock-btn[data-dock-panel="journal"].is-active .m-dock-cj-icon {
+    opacity: 1;
+    transform: scale(1.06);
   }
 }

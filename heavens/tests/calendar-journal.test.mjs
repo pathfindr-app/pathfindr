@@ -112,7 +112,7 @@ test("computeSolarTimesForDate enforces Law 2 null guards and computes accurate 
   assert.equal(reykjavik.valid, true);
   assert.ok(reykjavik.daylightMin >= 1200 && reykjavik.daylightMin <= 1320, `Unexpected Reykjavik solstice daylight: ${reykjavik.daylightMin}m`);
 
-  // Grazing high-latitude Svalbard day (Feb 16): brief daylight crossing must not collapse to polar_night
+  // Grazing high-latitude Svalbard day (Feb 16): brief daylight crossing must resolve as normal (NOT polar_night)
   const svalbard = computeSolarTimesForDate({
     dateStr: "2026-02-16",
     latDeg: 78.2232,
@@ -120,9 +120,11 @@ test("computeSolarTimesForDate enforces Law 2 null guards and computes accurate 
     ianaTz: "Arctic/Longyearbyen",
   });
   assert.equal(svalbard.valid, true);
-  assert.notEqual(svalbard.status, "polar_day");
+  assert.equal(svalbard.status, "normal");
+  assert.ok(svalbard.sunriseLabel && svalbard.sunsetLabel, "Svalbard Feb 16 must compute both sunrise and sunset");
+  assert.ok(svalbard.daylightMin > 60 && svalbard.daylightMin < 180, `Unexpected Svalbard Feb 16 daylight: ${svalbard.daylightMin}m`);
 
-  // IDL skipped civil date (Kwajalein 1993-08-20) must NOT falsely report tropical polar_night
+  // IDL skipped civil dates (Kwajalein 1993-08-20 & Apia 2011-12-30) must return skipped_date (never phantom daylight or polar_night)
   const kwajalein = computeSolarTimesForDate({
     dateStr: "1993-08-20",
     latDeg: 8.7167,
@@ -131,6 +133,20 @@ test("computeSolarTimesForDate enforces Law 2 null guards and computes accurate 
   });
   assert.equal(kwajalein.valid, false);
   assert.equal(kwajalein.status, "skipped_date");
+
+  const apia = computeSolarTimesForDate({
+    dateStr: "2011-12-30",
+    latDeg: -13.8333,
+    lonDeg: -171.7667,
+    ianaTz: "Pacific/Apia",
+  });
+  assert.equal(apia.valid, false);
+  assert.equal(apia.status, "skipped_date");
+
+  // Out-of-range / invalid instantUtcMs must return null cleanly without throwing RangeError
+  assert.equal(computeMoonSnapshotForDate({ dateStr: "2026-12-23", instantUtcMs: 1e20 }), null);
+  assert.equal(computeMoonSnapshotForDate({ dateStr: "2026-12-23", instantUtcMs: NaN }), null);
+  assert.equal(computeMoonSnapshotForDate({ dateStr: "2026-12-23", instantUtcMs: "invalid" }), null);
 });
 
 test("computeMonthMajorMoonPhases locates exact analytical major phases for December 2026", () => {

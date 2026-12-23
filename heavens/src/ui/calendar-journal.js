@@ -53,35 +53,11 @@ let activeDesktopController = null;
 let activeMobileController = null;
 let globalListenersBound = false;
 
-function isHigherModalOpen() {
-  if (typeof document === "undefined") return false;
-  const selectors = [
-    "#heavens-account-drawer:not([hidden])",
-    "#heavens-upgrade-veil:not([hidden])",
-    "#heavens-birth-gate-veil:not([hidden])",
-    "#heavens-order-drawer:not([hidden])",
-    "#heavens-pwa-drawer:not([hidden])",
-    "#dune-showing-modal:not([hidden])",
-    "#ob-birth-modal:not([hidden])",
-    "#ob-app-tour:not([hidden])",
-    "#pathfindr-consent-modal",
-    "#desktop-theme-menu:not([hidden])",
-    "#view-orb-instrument.is-open",
-    '[role="dialog"][aria-modal="true"]:not([hidden])',
-  ];
-  return selectors.some((sel) => Boolean(document.querySelector(sel)));
-}
-
 function bindGlobalListenersOnce() {
   if (typeof document === "undefined" || globalListenersBound) return;
   globalListenersBound = true;
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented) return;
-    if (!activeDesktopController?.isDesktopOpen?.()) return;
-    if (isEditableTarget(e.target) || isHigherModalOpen()) return;
-    e.preventDefault();
-    activeDesktopController.closeDesktop();
-  });
+  // Note: Desktop Escape key is handled cleanly in `app.js`'s canonical Escape priority chain
+  // (so higher modals & sky shortcuts share ONE single source of truth).
   window?.addEventListener?.("pagehide", () => {
     activeDesktopController?.flushPendingSave?.();
     activeMobileController?.flushPendingSave?.();
@@ -405,7 +381,10 @@ function shiftDateStr(dateStr, deltaDays) {
   const dt = new Date(0);
   dt.setUTCFullYear(p.year, p.month - 1, p.day + deltaDays);
   dt.setUTCHours(12, 0, 0, 0);
-  return formatDateStr(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  const y = dt.getUTCFullYear();
+  if (y < 1850) return "1850-01-01";
+  if (y > 2050) return "2050-12-31";
+  return formatDateStr(y, dt.getUTCMonth() + 1, dt.getUTCDate());
 }
 
 /**
@@ -436,10 +415,15 @@ export function createCalendarJournalController(deps = {}) {
       : null;
     const activeSkyUtcMs = toFiniteNumberOrNull(obs.activeSkyUtcMs);
     const lonFallbackOffset = !ianaTz && !tzOffsetStr && lonDeg !== null
-      ? `${lonDeg >= 0 ? "+" : "-"}${String(Math.floor(Math.abs(Math.round(lonDeg / 15) * 60) / 60)).padStart(2, "0")}:00`
+      ? (() => {
+          const hrs = Math.round(lonDeg / 15);
+          if (hrs === 0) return "+00:00";
+          return `${hrs > 0 ? "+" : "-"}${String(Math.abs(hrs)).padStart(2, "0")}:00`;
+        })()
       : tzOffsetStr;
     const todayDateStr = formatDateInZone(Date.now(), ianaTz, lonFallbackOffset) || new Date().toISOString().slice(0, 10);
-    return { latDeg, lonDeg, ianaTz, tzOffsetStr: lonFallbackOffset, locationLabel, activeSkyDateStr, activeSkyUtcMs, todayDateStr };
+    const activeMode = obs.activeMode === "birth" ? "birth" : "local";
+    return { latDeg, lonDeg, ianaTz, tzOffsetStr: lonFallbackOffset, locationLabel, activeSkyDateStr, activeSkyUtcMs, activeMode, todayDateStr };
   };
 
   const initialObs = getObserver();
@@ -596,7 +580,9 @@ export function createCalendarJournalController(deps = {}) {
     const legendById = new Map(store.legend.map((item) => [item.id, item]));
     const dayEntry = store.days[selDate] || { marks: [], title: "", body: "" };
     const isTodaySelected = selDate === obs.todayDateStr;
-    const isSkyOffLive = Boolean(obs.activeSkyDateStr && obs.activeSkyDateStr !== obs.todayDateStr);
+    const isSkyOffLive = Boolean(
+      obs.activeMode === "birth" || (obs.activeSkyDateStr && obs.activeSkyDateStr !== obs.todayDateStr)
+    );
     const showReturnLive = isSkyOffLive || !isTodaySelected;
 
     const sunReadoutHtml = (() => {
@@ -826,7 +812,7 @@ export function createCalendarJournalController(deps = {}) {
 
         <div class="cj-editor">
           <input type="text" class="cj-journal-title-input" data-cj-field="title" maxlength="120" value="${escapeHtml(dayEntry.title || "")}" placeholder="Heading (optional)\u2026" aria-label="Journal entry heading" />
-          <textarea class="cj-journal-textarea" data-cj-field="body" rows="${surface === "mobile" ? 5 : 7}" placeholder="Observations, reflections, transit notes\u2026" aria-label="Journal entry text">${escapeHtml(dayEntry.body || "")}</textarea>
+          <textarea class="cj-journal-textarea" data-cj-field="body" rows="${surface === "mobile" ? 4 : 5}" placeholder="Observations, reflections, transit notes\u2026" aria-label="Journal entry text">${escapeHtml(dayEntry.body || "")}</textarea>
           <div class="cj-editor-foot">
             <span class="cj-save-status" data-cj-save-status="true">${escapeHtml(ui.statusMessage || "Saved privately on this device")}</span>
             <button type="button" class="cj-text-link cj-text-link--danger" data-cj-action="delete-note"${hasCurrentNote ? "" : " hidden"}>${deleteArmed ? "Confirm Clear Note" : "Clear Note"}</button>
@@ -898,8 +884,16 @@ export function createCalendarJournalController(deps = {}) {
     let y = ui.year;
     while (m < 1) { m += 12; y -= 1; }
     while (m > 12) { m -= 12; y += 1; }
-    ui.year = Math.max(1850, Math.min(2050, y));
-    ui.month = m;
+    if (y < 1850) {
+      ui.year = 1850;
+      ui.month = 1;
+    } else if (y > 2050) {
+      ui.year = 2050;
+      ui.month = 12;
+    } else {
+      ui.year = y;
+      ui.month = m;
+    }
     renderAll({ resetScroll: false });
   }
 
@@ -956,7 +950,8 @@ export function createCalendarJournalController(deps = {}) {
         flushPendingEditorSave(containerEl);
         ui.armedRemoveSymbolId = null;
         store = toggleDayLegendMark(store, ui.selectedDateStr, target.dataset.cjMark);
-        persist();
+        const ok = persist();
+        ui.statusMessage = ok ? "" : "Storage unavailable. Mark kept for this session.";
         renderAll({ resetScroll: false });
         return;
       }
@@ -982,7 +977,8 @@ export function createCalendarJournalController(deps = {}) {
         }
         ui.armedRemoveSymbolId = null;
         store = removeCustomLegendSymbol(store, symId);
-        persist();
+        const ok = persist();
+        ui.statusMessage = ok ? "" : "Storage unavailable. Change kept for this session.";
         renderAll({ resetScroll: false });
         return;
       }
@@ -1038,9 +1034,9 @@ export function createCalendarJournalController(deps = {}) {
         }
         clearSaveTimer();
         store = deleteDayJournalNote(store, ui.selectedDateStr);
-        persist();
+        const ok = persist();
         ui.deleteNoteArmedFor = null;
-        ui.statusMessage = "Note cleared";
+        ui.statusMessage = ok ? "Note cleared" : "Storage unavailable. Cleared for this session.";
         renderAll({ resetScroll: false });
       }
     });
@@ -1050,19 +1046,22 @@ export function createCalendarJournalController(deps = {}) {
       if (ui.editingSymbolId) {
         e.preventDefault();
         e.stopPropagation();
+        const editedId = ui.editingSymbolId;
         flushPendingEditorSave(containerEl);
         ui.editingSymbolId = null;
         ui.editingSymbolDraft = "";
         renderAll({ resetScroll: false });
+        containerEl.querySelector(`[data-cj-rename-symbol="${editedId}"]`)?.focus?.();
         return;
       }
-      if (ui.customFormOpen && e.target?.closest?.('[data-cj-custom-form="true"]')) {
+      if (ui.customFormOpen) {
         e.preventDefault();
         e.stopPropagation();
         flushPendingEditorSave(containerEl);
         ui.customFormOpen = false;
         ui.customFormError = "";
         renderAll({ resetScroll: false });
+        containerEl.querySelector('[data-cj-action="toggle-custom-form"]')?.focus?.();
       }
     });
 
@@ -1075,7 +1074,8 @@ export function createCalendarJournalController(deps = {}) {
         const nextLabel = renameForm.querySelector('[name="renameLabel"]')?.value || "";
         if (nextLabel.trim()) {
           store = renameLegendSymbol(store, symId, nextLabel);
-          persist();
+          const ok = persist();
+          ui.statusMessage = ok ? "" : "Storage unavailable. Rename kept for this session.";
         }
         ui.editingSymbolId = null;
         ui.editingSymbolDraft = "";
@@ -1101,7 +1101,8 @@ export function createCalendarJournalController(deps = {}) {
       if (res.item) {
         store = toggleDayLegendMark(store, ui.selectedDateStr, res.item.id);
       }
-      persist();
+      const ok = persist();
+      ui.statusMessage = ok ? "" : "Storage unavailable. Symbol kept for this session.";
       ui.customFormOpen = false;
       ui.customFormError = "";
       ui.customGlyphDraft = "";
@@ -1151,9 +1152,13 @@ export function createCalendarJournalController(deps = {}) {
   }
 
   function openDesktop({ view = null } = {}) {
+    if (typeof window !== "undefined" && window.innerWidth <= 1039) return;
     if (view === "calendar" || view === "journal") ui.view = view;
     desktopOpen = true;
     activeDesktopController = controllerApi;
+    if (typeof document !== "undefined") {
+      document.body.classList.add("has-desktop-calendar-open");
+    }
     deps.onDesktopOpenChange?.(true);
     if (desktopDrawerEl) {
       desktopDrawerEl.hidden = false;
@@ -1170,6 +1175,9 @@ export function createCalendarJournalController(deps = {}) {
     if (!desktopOpen) return;
     flushPendingEditorSave(desktopDrawerEl);
     desktopOpen = false;
+    if (typeof document !== "undefined") {
+      document.body.classList.remove("has-desktop-calendar-open");
+    }
     if (activeDesktopController === controllerApi) {
       activeDesktopController = null;
     }

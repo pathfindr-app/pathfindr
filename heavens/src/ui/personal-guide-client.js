@@ -18,28 +18,12 @@
  *     can prompt sign-in or upgrade cleanly.
  */
 
-import { isNativeCapacitor } from "./entitlements.js";
+import { PROD_HEAVENS_ORIGIN, resolveHeavensApiUrl } from "./entitlements.js";
 import { applyAlignedBeatsToStep } from "./personal-guide-compiler.js";
 
-const PROD_ORIGIN = "https://www.pathfindr.world";
 const CACHE_EXPIRY_BUFFER_MS = 5 * 60 * 1000; // Refresh 5 minutes before signed URL expires
 
-export function resolveHeavensApiUrl(path = "/api/heavens-leda-narration") {
-  const cleanPath = String(path || "").startsWith("/") ? path : `/${path}`;
-  if (typeof window !== "undefined") {
-    const isNative = isNativeCapacitor();
-    const proto = window.location?.protocol || "";
-    const host = window.location?.hostname || "";
-    if (isNative || proto === "capacitor:" || proto === "file:") {
-      const base = (window.PathfindrConfig?.heavensApiOrigin || PROD_ORIGIN).replace(/\/$/, "");
-      return `${base}${cleanPath}`;
-    }
-    if (host === "localhost" || host === "127.0.0.1") {
-      return cleanPath;
-    }
-  }
-  return cleanPath;
-}
+export { resolveHeavensApiUrl };
 
 function hashScriptKey(str) {
   const s = String(str || "");
@@ -207,7 +191,7 @@ export function createPersonalGuideClient({
             (window.location?.hostname === "localhost" || window.location?.hostname === "127.0.0.1") &&
             url.startsWith("/")
           ) {
-            const prodBase = (window.PathfindrConfig?.heavensApiOrigin || PROD_ORIGIN).replace(/\/$/, "");
+            const prodBase = (window.PathfindrConfig?.heavensApiOrigin || PROD_HEAVENS_ORIGIN).replace(/\/$/, "");
             res = await doFetch(`${prodBase}${url}`, {
               method: "POST",
               headers,

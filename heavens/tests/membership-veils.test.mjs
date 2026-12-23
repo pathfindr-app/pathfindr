@@ -8,7 +8,7 @@ import {
   describeLockedFeatureContext,
   PENDING_BIRTH_AUTH_STORAGE_KEY,
 } from "../src/ui/membership-veils.js";
-import { HEAVENS_PRICING } from "../src/ui/entitlements.js";
+import { createEntitlementController, HEAVENS_PRICING } from "../src/ui/entitlements.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HEAVENS_ROOT = path.resolve(__dirname, "..");
@@ -18,7 +18,12 @@ test("Early Access pricing matrix locks $3 one-time introductory rate, 10% lifet
   assert.equal(HEAVENS_PRICING.tiers.full_folio.physicalDiscountPct, 10);
   assert.equal(HEAVENS_PRICING.tiers.full_folio.discountCode, "FOLIO10");
   assert.match(HEAVENS_PRICING.tiers.full_folio.introductoryNotice, /introductory early access/i);
-  assert.equal(/\bbeta\b/i.test(HEAVENS_PRICING.tiers.full_folio.introductoryNotice), false, "Apple 2.2: must not label production pass as beta");
+  assert.equal(/\bbeta\b/i.test(HEAVENS_PRICING.tiers.full_folio.introductoryNotice), false, "Apple 2.2: introductoryNotice must not say beta");
+  assert.equal(/\bbeta\b/i.test(HEAVENS_PRICING.tiers.full_folio.introductoryLabel), false, "Apple 2.2: introductoryLabel must not say beta");
+  const veilsSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/membership-veils.js"), "utf8");
+  const idxHtml = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  assert.equal(/Early Access Beta/i.test(veilsSrc), false, "Apple 2.2: membership-veils.js must not stamp 'Early Access Beta' onto live DOM");
+  assert.equal(/Early Access Beta/i.test(idxHtml), false, "Apple 2.2: index.html must not contain 'Early Access Beta'");
   assert.equal(HEAVENS_PRICING.tiers.daily_oracle.comingSoon, true);
 });
 
@@ -214,5 +219,30 @@ test("Free entry splash, unlocked Veiled landing, guest 1-chart access, and Path
     const html = fs.readFileSync(path.join(repoRoot, relPath), "utf8");
     assert.ok(html.includes('<meta property="og:title" content="Pathfindr · See Your Stars" />'), `${relPath} missing og:title Pathfindr · See Your Stars`);
     assert.ok(html.includes('<meta name="twitter:title" content="Pathfindr · See Your Stars" />'), `${relPath} missing twitter:title Pathfindr · See Your Stars`);
+  }
+});
+
+test("Native iOS syncFromServerProfile preserves active RevenueCat IAP via union without throwing", () => {
+  const prevWindow = globalThis.window;
+  try {
+    globalThis.window = {
+      Capacitor: { isNativePlatform: () => true, getPlatform: () => "ios" },
+      location: { protocol: "capacitor:", hostname: "localhost" },
+      PathfindrPayments: {
+        activeEntitlements: { heavens_full_folio: true },
+        getActiveEntitlements: async () => ({ heavens_full_folio: true }),
+      },
+    };
+    const ent = createEntitlementController();
+    const resolved = ent.syncFromServerProfile(
+      { has_purchased: false, heavens_full_folio: false },
+      { source: "profile_loaded" }
+    );
+    assert.equal(resolved, "full_folio", "Native RevenueCat IAP must never be downgraded to free by an unsynced Supabase profile");
+    assert.equal(ent.getState().tier, "full_folio");
+    assert.equal(ent.getState().unlockedVia, "revenuecat_union");
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
   }
 });

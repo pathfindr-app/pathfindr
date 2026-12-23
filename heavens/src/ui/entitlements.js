@@ -403,8 +403,8 @@ export function createEntitlementController({ enforceGate = true } = {}) {
     let finalTier = serverTier;
     let finalSource = source;
     if (isNativeCapacitor() && typeof window !== "undefined") {
-      const nativeEnts = window.PathfindrPayments?.getActiveEntitlements?.() || window.PathfindrPayments?.activeEntitlements;
-      const nativeTier = mapEntitlementsToTier(nativeEnts);
+      const nativeEnts = window.PathfindrPayments?.activeEntitlements || null;
+      const nativeTier = resolveTierFromPaymentsResult({ activeEntitlements: nativeEnts }) || "free";
       const rank = { free: 0, full_folio: 1, daily_oracle: 2 };
       if ((rank[nativeTier] || 0) > (rank[finalTier] || 0)) {
         finalTier = nativeTier;

@@ -520,7 +520,7 @@ const PathfindrAuth = {
     }
     try {
       const { data, error } = await this.client.rpc('record_privacy_consent', {
-        p_policy_version: String(details.policyVersion || '2026-12-16'),
+        p_policy_version: String(details.policyVersion || '2026-12-19'),
         p_region_hint: String(details.region || 'GLOBAL'),
         p_analytics: Boolean(details.analytics),
         p_advertising: Boolean(details.advertising),
@@ -648,8 +648,17 @@ const PathfindrAuth = {
     title.textContent = 'Delete Account Permanently';
     title.style.cssText = 'margin:0 0 10px;font-size:1.25rem;color:#ff6b9d;';
 
+    const isIosNative = Boolean(
+      typeof window !== 'undefined' && (
+        window.Capacitor?.getPlatform?.() === 'ios' ||
+        window.location?.protocol === 'capacitor:' ||
+        (window.Capacitor?.isNativePlatform?.() && window.PathfindrConfig?.platform === 'ios')
+      )
+    );
     const desc = document.createElement('p');
-    desc.textContent = 'This permanently deletes your Pathfindr / Map of the Heavens account, saved profiles, and synced data. Active App Store or Google Play subscriptions must also be cancelled in your Apple ID or Google Play subscription settings. Type DELETE below to confirm.';
+    desc.textContent = isIosNative
+      ? 'This permanently deletes your Pathfindr account, saved profiles, and synced data. Active App Store subscriptions must also be cancelled in your Apple Account subscription settings. Type DELETE below to confirm.'
+      : 'This permanently deletes your Pathfindr / Map of the Heavens account, saved profiles, and synced data. Active App Store or Google Play subscriptions must also be cancelled in your Apple ID or Google Play subscription settings. Type DELETE below to confirm.';
     desc.style.cssText = 'margin:0 0 16px;font-size:0.9rem;line-height:1.5;color:rgba(245,242,235,0.78);';
 
     const input = document.createElement('input');

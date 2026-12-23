@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Heavens" />
+  <meta name="apple-mobile-web-app-title" content="Pathfindr" />
   <meta name="pathfindr-app-surface" content="heavens" />
   <meta name="tiktok-pixel-id" content="" />
   <base href="/heavens/" />
@@ -37,14 +37,14 @@
   <link rel="shortcut icon" href="/favicon.ico?v=eye1" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261223sv1" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261222ac1" />
+  <link rel="stylesheet" href="./styles.css?v=20261223cj3" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261223cj3" />
   <link rel="stylesheet" href="./onboarding-tour.css?v=20261221g2" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b11" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261222ds1" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261223cj1" />
-  <link rel="stylesheet" href="./natal-wheel.css?v=20261222nw7" />
-  <link rel="stylesheet" href="./calendar-journal.css?v=20261223cj1" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261223cj3" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261223cj3" />
+  <link rel="stylesheet" href="./natal-wheel.css?v=20261223cj3" />
+  <link rel="stylesheet" href="./calendar-journal.css?v=20261223cj3" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -56,6 +56,19 @@
   </script>
 </head>
 <body class="is-archival" data-heavens-entry="first_sky">
+  <script>
+    (function () {
+      try {
+        var cap = window.Capacitor;
+        var isNative = Boolean((cap && cap.isNativePlatform && cap.isNativePlatform()) || window.location.protocol === "capacitor:");
+        if (isNative) {
+          document.body.classList.add("is-native-app");
+          var plat = (cap && cap.getPlatform && cap.getPlatform()) || (window.location.protocol === "capacitor:" ? "ios" : "");
+          if (plat === "ios") document.body.classList.add("is-ios-native");
+        }
+      } catch (_) {}
+    })();
+  </script>
   <main id="stage" class="stage" aria-label="Map of the Heavens Celestial Folio">
 
     <!-- ===================================================================
@@ -1363,7 +1376,7 @@
               <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="planets"><span class="sky-veil-label">Planets</span></button>
             </div>
           </div>
-          <button id="btn-msheet-account" class="mobile-account-banner" type="button" title="Manage Account, Purchases &amp; White-Label Exports">
+          <button id="btn-msheet-account" class="mobile-account-banner" type="button" title="Manage Account &amp; Purchases">
             <span class="account-status-dot" aria-hidden="true"></span>
             <span class="mobile-account-banner-copy">
               <strong class="account-btn-label">Sign In</strong>
@@ -1377,7 +1390,7 @@
             <button id="btn-msheet-skysight" class="tarot-action-link tarot-action-link--accent" type="button">&#x2316; Sky Sight</button>
             <button id="btn-msheet-tour" class="tarot-action-link" type="button">&#x2726; App Tour</button>
             <button id="btn-msheet-location" class="tarot-action-link" type="button">Location</button>
-            <button id="btn-msheet-print" class="tarot-action-link" type="button">Print &amp; White-Label</button>
+            <button id="btn-msheet-print" class="tarot-action-link" type="button">Prints &amp; Tarot</button>
             <button id="btn-msheet-app" class="tarot-action-link" type="button">Install App</button>
           </div>
         </div>
@@ -1864,8 +1877,8 @@
           <button id="btn-print-whitelabel" class="print-studio-btn" type="button" aria-pressed="false" title="Astrologer White-Label Studio: remove brand watermark and add your own client/studio attribution">White-Label: Off</button>
         </div>
         <div id="print-whitelabel-bar" class="print-whitelabel-bar" hidden>
-          <input id="print-wl-client" class="print-wl-input" type="text" maxlength="48" placeholder="Prepared for (e.g. Elena)" aria-label="Client name for white-label print" />
-          <input id="print-wl-studio" class="print-wl-input" type="text" maxlength="56" placeholder="Studio / Reader credit (optional — leave blank for unbranded)" aria-label="Astrologer or studio attribution" />
+          <input id="print-wl-client" class="print-wl-input" type="text" maxlength="48" placeholder="Prepared for (optional name)" aria-label="Recipient name for custom print" />
+          <input id="print-wl-studio" class="print-wl-input" type="text" maxlength="56" placeholder="Studio / Reader credit (optional, leave blank for unbranded)" aria-label="Astrologer or studio attribution" />
         </div>
         <div class="print-studio-actions">
           <button id="btn-print-order-studio" class="print-studio-action print-studio-action--primary" type="button">&#x2726; Order Print &amp; Shirt</button>
@@ -2814,7 +2827,7 @@
           </div>
           <button id="btn-dune-showing-close" class="st-mini-clear" type="button" title="Close Dune Showing picker" aria-label="Close Dune Showing picker">&times;</button>
         </header>
-        <p class="dune-showing-lead">Enter your movie theater and showtime to cast the exact stars overhead during your screening of Dune. Arrakis orbits <strong>Canopus (&alpha; Carinae)</strong> with twin moons Krelln &amp; Arvon &mdash; highlighted live on your Dune sky plate.</p>
+        <p class="dune-showing-lead">Enter your movie theater and showtime to cast the exact stars overhead during your screening of Dune. Arrakis orbits <strong>Canopus (&alpha; Carinae)</strong> with twin moons Krelln &amp; Arvon, highlighted live on your Dune sky theme.</p>
 
         <div class="st-field">
           <label class="st-field-label" for="dune-theater-input">Movie Theater</label>
@@ -2905,19 +2918,19 @@
   </main>
 
   <script defer src="../vendor/supabase.js?v=2.118.0"></script>
-  <script defer src="../config.js?v=58"></script>
-  <script defer src="../consent.js?v=20261218m5"></script>
+  <script defer src="../config.js?v=59"></script>
+  <script defer src="../consent.js?v=20261223cj3"></script>
   <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
   <script defer src="/_vercel/insights/script.js"></script>
   <script defer src="/prints/telemetry.js"></script>
   <script defer src="/analytics-providers.js"></script>
-  <script defer src="../auth.js"></script>
-  <script defer src="../payments.js?v=55"></script>
+  <script defer src="../auth.js?v=20261223cj3"></script>
+  <script defer src="../payments.js?v=20261223cj3"></script>
   <script defer src="../ads.js"></script>
   <script type="module">
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261223sv1"></script>
+  <script type="module" src="./src/app.js?v=20261223cj3"></script>
 </body>
 </html>

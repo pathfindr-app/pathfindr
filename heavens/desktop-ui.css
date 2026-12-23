@@ -1075,9 +1075,13 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     padding: 6px 10px;
   }
 
-  #fs-floating-panel .reading-owner-badge,
-  #fs-floating-panel .panel-live-clock:not(.fs-floating-clock) {
+  #fs-floating-panel .reading-owner-badge {
     font-size: 12.5px;
+  }
+
+  /* Header already renders the live clock (`#fs-floating-clock`); hide duplicate inline body clock */
+  #fs-floating-panel .panel-live-clock:not(.fs-floating-clock) {
+    display: none !important;
   }
 
   #compass-drawer .cds-stage-head {
@@ -3579,12 +3583,13 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
 
   .saved-moments-trigger .sm-trigger-count {
     position: static;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: var(--bg-vellum);
-    border: 1px solid var(--line-mid);
+    min-width: 14px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-mid);
     color: var(--ink-gold-bright);
     font-size: 10px;
     line-height: 15px;
@@ -4827,13 +4832,17 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
   #fs-floating-panel .natal-triad-role,
   #fs-floating-panel .natal-triad-angle-sub {
     color: var(--cmp-ink-soft) !important;
-    font-size: calc(12.5px * var(--heavens-text-scale, 1)) !important;
+    font-size: calc(11.5px * var(--heavens-text-scale, 1)) !important;
   }
 
-  #fs-floating-panel .natal-triad-angle-name,
+  #fs-floating-panel .natal-triad-angle-name {
+    color: var(--cmp-ink) !important;
+    font-size: calc(13.5px * var(--heavens-text-scale, 1)) !important;
+  }
+
   #fs-floating-panel .natal-triad-sign {
     color: var(--cmp-ink) !important;
-    font-size: calc(16px * var(--heavens-text-scale, 1)) !important;
+    font-size: calc(15px * var(--heavens-text-scale, 1)) !important;
   }
 
   #fs-floating-panel .natal-triad-row.is-active .natal-triad-sign {
@@ -5166,18 +5175,19 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
    * ========================================================================= */
   #fs-control-bar.fs-control-bar {
     z-index: 60;
-    padding: 0 16px;
-    gap: 10px;
+    padding: 0 14px;
+    gap: 8px;
     flex-wrap: nowrap;
     justify-content: space-between;
   }
 
   #fs-control-bar .fs-control-group,
   #fs-control-bar .fs-control-actions {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: nowrap;
   }
 
@@ -5225,26 +5235,54 @@ body.is-sun .wlp-map-cue .wlp-map-pin-dot {
     bottom: 2px;
   }
 
-  @media (max-width: 1280px) {
+  @media (max-width: 1480px) {
     #fs-control-bar.fs-control-bar {
       padding: 0 12px;
       gap: 6px;
     }
-
     #fs-control-bar .fs-control-group,
     #fs-control-bar .fs-control-actions {
       gap: 5px;
     }
+    #fs-control-bar #desktop-veil-toolbar.desktop-veil-toolbar {
+      gap: 6px;
+    }
+    #fs-control-bar .view-orb-label,
+    #fs-control-bar .dco-label {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 1280px) {
+    #fs-control-bar.fs-control-bar {
+      padding: 0 10px;
+      gap: 4px;
+    }
+
+    #fs-control-bar .fs-control-group,
+    #fs-control-bar .fs-control-actions {
+      gap: 4px;
+    }
+
+    #fs-control-bar .d-theme-current-label,
+    #fs-control-bar #btn-fs-print-shop span,
+    #fs-control-bar .fs-sep--instruments {
+      display: none !important;
+    }
 
     #fs-control-bar #btn-fs-edit-birth {
-      max-width: 116px;
+      max-width: 108px;
     }
   }
 
   @media (max-width: 1180px) {
-    #fs-control-bar #btn-fs-share-card,
-    #fs-control-bar .fs-sep:has(+ #btn-fs-share-card) {
+    #fs-control-bar .dvt-label {
       display: none !important;
+    }
+    #fs-control-bar #btn-fs-share-card {
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      padding: 0 3px;
     }
   }
 

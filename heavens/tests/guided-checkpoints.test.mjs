@@ -125,8 +125,8 @@ test("M2-T2: Zero legacy Kyle PII strings across collar, board, onboarding, inde
   const obSrc = fs.readFileSync(path.join(HEAVENS_DIR, "src/ui/onboarding-tour.js"), "utf8");
   assert.match(
     obSrc,
-    /Preview Rowan\\u2019s 101 Sample Course instead/,
-    "onboarding-tour.js escape button must reference Rowan's 101 Sample Course"
+    /Preview 101 Sample Course instead/,
+    "onboarding-tour.js escape button must reference 101 Sample Course without persona leakage"
   );
 });
 

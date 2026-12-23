@@ -205,8 +205,8 @@ const PathfindrPayments = {
       this.products = [
         {
           id: 'heavens_full_folio',
-          title: catalog.heavens_full_folio?.title || 'Map of the Heavens — Early Access Beta Pass',
-          description: catalog.heavens_full_folio?.description || 'All 10 plate themes, sky veils, multiple birth charts & 10% lifetime store savings',
+          title: catalog.heavens_full_folio?.title || 'Map of the Heavens — Early Access Pass',
+          description: catalog.heavens_full_folio?.description || 'All 10 themes, sky veils, multiple birth charts & 10% lifetime store savings',
           price: catalog.heavens_full_folio?.priceDisplay || '$3.00',
           billingType: 'one_time',
           priceId: PathfindrConfig.stripe?.heavensPriceIds?.heavens_full_folio || '',
@@ -271,6 +271,9 @@ const PathfindrPayments = {
 
         this.products = collected;
         console.log('[Payments] RevenueCat products loaded:', this.products.map((p) => p.id));
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('pathfindr:products-loaded', { detail: { products: this.products } }));
+        }
       } catch (error) {
         console.error('[Payments] Failed to load RevenueCat products:', error);
       }
@@ -465,7 +468,14 @@ const PathfindrPayments = {
         };
       }
 
-      const endpoint = options.endpoint || PathfindrConfig?.stripe?.heavensCheckoutEndpoint || '/api/heavens-checkout';
+      const rawEndpoint = options.endpoint || PathfindrConfig?.stripe?.heavensCheckoutEndpoint || '/api/heavens-checkout';
+      const isNativeShell = Boolean(
+        window.Capacitor?.isNativePlatform?.() || window.location?.protocol === 'capacitor:'
+      );
+      const endpoint =
+        isNativeShell && rawEndpoint.startsWith('/')
+          ? `${(PathfindrConfig?.heavensApiOrigin || 'https://www.pathfindr.world').replace(/\/$/, '')}${rawEndpoint}`
+          : rawEndpoint;
       const successUrl = options.successUrl || `${window.location.origin}/heavens/?checkout=success&sku=${encodeURIComponent(productKey)}&session_id={CHECKOUT_SESSION_ID}`;
       const cancelUrl = options.cancelUrl || `${window.location.origin}/heavens/?checkout=cancelled`;
 

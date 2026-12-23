@@ -5,12 +5,7 @@ const StudioEditions = require('../prints/studio-editions.js');
 const Tracking = require('../prints/server/tracking.cjs');
 const TikTokRouter = require('../prints/server/tiktok-fulfillment-router.cjs');
 
-const STATIC_ALLOWED_ORIGINS = [
-  'https://www.pathfindr.world',
-  'https://pathfindr.world',
-  'capacitor://localhost',
-  'https://localhost',
-];
+const { getAllowedOrigins: getCanonicalAllowedOrigins, isOriginAllowed, normalizeOrigin } = require('./_cors.cjs');
 
 // Lightweight per-process rate-limit fallback when Supabase RPC is unavailable (e.g. local/unit waitlist)
 const waitlistFallbackRate = new Map();
@@ -27,18 +22,23 @@ function checkFallbackRate(key, limit = 10, windowMs = 60000) {
 }
 
 function getAllowedOrigins(settingsOrigin) {
-  const set = new Set(STATIC_ALLOWED_ORIGINS);
-  if (settingsOrigin) set.add(settingsOrigin);
-  if (process.env.PRINTS_ORIGIN) {
-    try { set.add(new URL(process.env.PRINTS_ORIGIN).origin); } catch {}
-  }
+  const set = getCanonicalAllowedOrigins(process.env);
+  const norm = normalizeOrigin(settingsOrigin);
+  if (norm) set.add(norm);
   return set;
+}
+
+function isAllowedOrigin(origin, allowedOrigins) {
+  if (!origin) return true;
+  const norm = normalizeOrigin(origin);
+  if (norm && allowedOrigins && allowedOrigins.has(norm)) return true;
+  return isOriginAllowed(origin, process.env);
 }
 
 function applyCorsHeaders(req, res, allowedOrigins) {
   const origin = req.headers?.origin;
   res.setHeader('Vary', 'Origin');
-  if (origin && allowedOrigins.has(origin)) {
+  if (origin && isAllowedOrigin(origin, allowedOrigins)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -50,6 +50,7 @@ function applyCorsHeaders(req, res, allowedOrigins) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   const send = (status, body) => { res.statusCode = status; res.end(body === undefined ? '' : JSON.stringify(body)); };
   const baseAllowedOrigins = getAllowedOrigins(null);
   const originAllowedPre = applyCorsHeaders(req, res, baseAllowedOrigins);
@@ -104,10 +105,12 @@ module.exports = async function handler(req, res) {
 
   if (req.method !== 'POST') return send(405, { error: 'Use POST.' });
 
-  const address = String(req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const address = String(req.headers?.['x-vercel-forwarded-for'] || req.headers?.['x-real-ip'] || req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 
   if (actionParam === 'waitlist') {
     if (!originAllowedPre) return send(403, { error: 'Open signup from Map of the Heavens.' });
+    const rawLen = Number(req.headers?.['content-length'] || 0);
+    if (Number.isFinite(rawLen) && rawLen > 4096) return send(413, { error: 'Payload too large.' });
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       const email = String(body?.email || '').trim().toLowerCase();

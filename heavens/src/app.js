@@ -186,6 +186,7 @@ import {
   resolveHeavensApiUrl,
 } from "./ui/personal-guide-client.js";
 import { createCalendarJournalController } from "./ui/calendar-journal.js";
+import { parseDateStrParts } from "./ephemeris/solar-lunar-calendar.js";
 
 const MAX_ATLAS_STACK = 10;
 const SIDEREAL_DRIFT_DEG_PER_SOLAR_DAY = 0.98564736629;
@@ -1777,6 +1778,7 @@ async function main() {
       // ZERO height reflow, ZERO ResizeObserver fire, ZERO dock bleed!
       const ty = Math.max(0, metrics.full - clampedH);
       mobileSheetEl.style.setProperty("--sheet-h", `${metrics.full}px`);
+      document.body.style.setProperty("--active-sheet-h", `${clampedH}px`);
       mobileSheetEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
       mobileSheetEl.style.clipPath = `inset(0px 0px ${ty.toFixed(2)}px 0px)`;
       mobileSheetEl.style.webkitClipPath = `inset(0px 0px ${ty.toFixed(2)}px 0px)`;
@@ -1806,6 +1808,7 @@ async function main() {
       mobileSheetEl.style.webkitClipPath = "";
       mobileSheetEl.style.opacity = "";
       mobileSheetEl.style.setProperty("--sheet-h", `${clampedH}px`);
+      document.body.style.setProperty("--active-sheet-h", `${clampedH}px`);
     }
     if (mobileSheetBodyEl) {
       mobileSheetBodyEl.style.opacity = "";
@@ -1866,6 +1869,8 @@ async function main() {
   }
 
   let preKeyboardMobileSheetH = null;
+  let preKeyboardMobileDetent = null;
+  let mobileBaselineViewportH = (typeof window !== "undefined" && Number.isFinite(window.innerHeight)) ? window.innerHeight : 844;
 
   function isVirtualKeyboardOpenInSheet() {
     if (typeof window === "undefined" || !isMobileViewport()) return false;
@@ -1876,38 +1881,57 @@ async function main() {
       ae && mobileSheetEl && mobileSheetEl.contains(ae) &&
       /^(INPUT|TEXTAREA|SELECT)$/i.test(String(ae.tagName || ""))
     );
-    const viewportShrunk = Number.isFinite(vvH) && Number.isFinite(winH) && (winH - vvH) > 110;
-    return focusedInsideSheet && viewportShrunk;
+    if (!focusedInsideSheet) {
+      if (Number.isFinite(winH) && winH > 400) mobileBaselineViewportH = Math.max(mobileBaselineViewportH, winH);
+      return false;
+    }
+    const effectiveH = Number.isFinite(vvH) ? Math.min(vvH, winH) : winH;
+    const iosShrunk = Number.isFinite(vvH) && Number.isFinite(winH) && (winH - vvH) > 100;
+    const androidShrunk = Number.isFinite(effectiveH) && (mobileBaselineViewportH - effectiveH) > 120;
+    return iosShrunk || androidShrunk;
   }
 
   function reclampExpandedMobileSheet() {
     if (!isMobileViewport() || !activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden) return;
     // NEVER overwrite height mid-drag or mid-spring!
     if (mobileSheetDragging || mobileSheetAnimRaf !== null) return;
-    if (sheetDetent !== "full") return;
     if (isVirtualKeyboardOpenInSheet()) {
-      // Preserve pre-keyboard height and keep sheet comfortably sized above the virtual keyboard without reserving mini-map clearance
       if (preKeyboardMobileSheetH === null) {
         preKeyboardMobileSheetH = Number.isFinite(mobileSheetCustomHeightPx)
           ? mobileSheetCustomHeightPx
           : (mobileSheetCurrentH || mobileSheetEl.getBoundingClientRect().height);
+        preKeyboardMobileDetent = sheetDetent;
       }
-      const vvH = Math.round(window.visualViewport?.height || window.innerHeight || 520);
-      const dockH = 52;
-      const kbSheetH = Math.max(220, vvH - dockH - 44);
+      const vv = window.visualViewport;
+      const vvH = Math.round(vv?.height || window.innerHeight || 520);
+      const winH = Math.round(window.innerHeight || vvH);
+      const vvOffsetTop = Math.round(vv?.offsetTop || 0);
+      const kbBottomInset = Math.max(0, winH - vvH - vvOffsetTop);
+      const dockH = kbBottomInset > 60 ? 0 : 52;
+      const kbSheetH = Math.max(220, vvH - dockH - 40);
+      mobileSheetEl.classList.add("is-keyboard-open");
+      mobileSheetEl.style.setProperty("--sheet-kb-offset", `${kbBottomInset}px`);
       mobileSheetEl.style.setProperty("--sheet-h", `${kbSheetH}px`);
+      document.body.style.setProperty("--active-sheet-h", `${kbSheetH}px`);
       mobileInstruments?.refreshScrollCue?.();
       return;
     }
+    if (mobileSheetEl.classList.contains("is-keyboard-open")) {
+      mobileSheetEl.classList.remove("is-keyboard-open");
+      mobileSheetEl.style.removeProperty("--sheet-kb-offset");
+    }
     const metrics = snapshotMobileSheetMetrics();
+    const targetDetent = preKeyboardMobileDetent || sheetDetent;
+    if (targetDetent !== "full" && preKeyboardMobileSheetH === null) return;
     const restoreH = preKeyboardMobileSheetH !== null ? preKeyboardMobileSheetH : (
       Number.isFinite(mobileSheetCustomHeightPx)
         ? mobileSheetCustomHeightPx
         : (mobileSheetCurrentH || mobileSheetEl.getBoundingClientRect().height)
     );
     preKeyboardMobileSheetH = null;
+    preKeyboardMobileDetent = null;
     const clampedH = Math.max(metrics.half, Math.min(metrics.full, Math.round(restoreH)));
-    commitMobileSheetSettled("full", clampedH, metrics);
+    commitMobileSheetSettled(targetDetent === "half" ? "half" : "full", clampedH, metrics);
   }
 
   function getMobileFixedTopSafePx() {
@@ -3159,6 +3183,7 @@ async function main() {
         ? Math.min(184, maxClearH)
         : maxClearH;
       mobileSheetEl.style.setProperty("--sheet-h", `${desiredHalf}px`);
+      document.body.style.setProperty("--active-sheet-h", `${desiredHalf}px`);
       syncMobileDynamicMapScale(desiredHalf);
     } else if (!activeMobileSheet && mobileDynamicFrameActive) {
       mobileDynamicFrameActive = false;
@@ -5482,22 +5507,30 @@ async function main() {
   }
 
   function jumpSkyToCalendarDate(dateStr, { openReading = false, surface = "desktop" } = {}) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ""))) return;
+    if (!parseDateStrParts(dateStr)) return;
     if (isPlaying) setPlaying(false);
     skySpinAnim = null;
     if (appView !== "sky") setAppView("sky");
     if (activeMode !== "local") setMode("local", { bypassGate: true });
     if (timelineSpan !== "24h") setTimelineSpan("24h");
+    const keepMinute = Number.isFinite(lastLocalMinuteOfDay) && lastLocalMinuteOfDay >= 0 && lastLocalMinuteOfDay < 1440
+      ? lastLocalMinuteOfDay
+      : 720;
+    const targetHh = String(Math.floor(keepMinute / 60)).padStart(2, "0");
+    const targetMm = String(Math.floor(keepMinute % 60)).padStart(2, "0");
     const ianaTz = localProfile?.ianaTz || null;
-    const tzInfo = ianaTz
-      ? resolveTimezoneForDate(ianaTz, dateStr, localProfile.lonDeg, "12:00:00")
+    const midnightTzInfo = ianaTz
+      ? resolveTimezoneForDate(ianaTz, dateStr, localProfile.lonDeg, "00:00:00")
       : { tzOffsetStr: localProfile.tzOffsetStr || "+00:00", tzLabel: localProfile.tzLabel || "UTC" };
+    const targetTzInfo = ianaTz
+      ? resolveTimezoneForDate(ianaTz, dateStr, localProfile.lonDeg, `${targetHh}:${targetMm}:00`)
+      : midnightTzInfo;
     localProfile = {
       ...localProfile,
       dateStr,
       timeStr: "00:00:00",
-      tzOffsetStr: tzInfo.tzOffsetStr,
-      tzLabel: tzInfo.tzLabel,
+      tzOffsetStr: midnightTzInfo.tzOffsetStr,
+      tzLabel: targetTzInfo.tzLabel,
     };
     localBaseTime = computeTimeState(
       localProfile.dateStr,
@@ -5505,14 +5538,28 @@ async function main() {
       localProfile.tzOffsetStr,
       localProfile.lonDeg
     );
-    const keepMinute = Number.isFinite(lastLocalMinuteOfDay) && lastLocalMinuteOfDay >= 0 && lastLocalMinuteOfDay < 1440
-      ? lastLocalMinuteOfDay
-      : 720;
-    lastLocalMinuteOfDay = keepMinute;
-    targetOffset = keepMinute;
-    renderedOffset = keepMinute;
+    const targetTimeState = computeTimeState(
+      dateStr,
+      `${targetHh}:${targetMm}:00`,
+      targetTzInfo.tzOffsetStr,
+      localProfile.lonDeg
+    );
+    const exactMinuteFromBase = Number.isFinite(targetTimeState?.jdUtc) && Number.isFinite(localBaseTime?.jdUtc)
+      ? Math.max(0, Math.min(1439, (targetTimeState.jdUtc - localBaseTime.jdUtc) * 1440))
+      : keepMinute;
+    lastLocalMinuteOfDay = exactMinuteFromBase;
+    targetOffset = exactMinuteFromBase;
+    renderedOffset = exactMinuteFromBase;
     syncScrubberBounds();
-    applySkyAtContinuousOffset(keepMinute, false, true);
+    applySkyAtContinuousOffset(exactMinuteFromBase, false, true);
+    stateBus.dispatch(ACTION_TYPES.SET_OBSERVER, {
+      latDeg: localProfile.latDeg,
+      lonDeg: localProfile.lonDeg,
+      label: localProfile.label,
+      ianaTz: localProfile.ianaTz,
+      tzOffsetStr: targetTzInfo.tzOffsetStr,
+      dateStr,
+    });
     calendarJournalController?.syncObserverChange?.();
     soundEngine.play("viewSwitch");
     if (openReading) {
@@ -11812,21 +11859,13 @@ async function main() {
     return `${persona.firstName} \u00b7 ${persona.label} (${detail})`;
   }
 
-  // Showcase personas remain available only inside the optional Guided Tour switcher,
-  // NEVER cluttering the user's Natal Chart panel with strangers (Rowan/Elena/Soren/Maren/Kenji).
+  // Showcase stranger personas (Rowan/Elena/Soren/Maren/Kenji) are NOT injected into
+  // either the Chart tab or the Guided Tour switcher (owner requirement: clean personal charts only).
   if (natalShowcaseStripEl) {
     natalShowcaseStripEl.hidden = true;
   }
-  for (const persona of Object.values(SHOWCASE_PERSONAS)) {
-    if (guidedShowcaseSwitcherEl && !guidedShowcaseSwitcherEl.querySelector(`[data-guided-showcase="${persona.id}"]`)) {
-      const gBtn = document.createElement("button");
-      gBtn.className = "guided-ghost-btn";
-      gBtn.type = "button";
-      gBtn.dataset.guidedShowcase = persona.id;
-      gBtn.title = formatShowcaseButtonTitle(persona, true);
-      gBtn.textContent = persona.firstName;
-      guidedShowcaseSwitcherEl.appendChild(gBtn);
-    }
+  if (guidedShowcaseSwitcherEl) {
+    guidedShowcaseSwitcherEl.hidden = true;
   }
 
   const natalShowcaseBtns = Array.from(document.querySelectorAll("[data-showcase-persona]"));
@@ -14286,6 +14325,7 @@ async function main() {
 
   function openCelestialStorefront({ product = null } = {}) {
     if (typeof window === "undefined") return;
+    calendarJournalController?.closeDesktop?.({ silent: true });
     trackHeavensEvent("heavens_shop_clicked", {
       product: product || "all",
       sky_mode: activeMode,
@@ -14595,6 +14635,7 @@ async function main() {
       document.getElementById("btn-top-install-app"),
       document.getElementById("btn-mobile-crown-app"),
       document.getElementById("btn-mobile-index-app"),
+      document.getElementById("btn-msheet-app"),
     ],
     closeBtn: document.getElementById("btn-pwa-drawer-close"),
     installBtn: document.getElementById("btn-pwa-install-now"),
@@ -14605,6 +14646,7 @@ async function main() {
     waitlistStatusEl: document.getElementById("pwa-waitlist-status"),
     onOpen: () => {
       if (mobileIndexOpen) openMobileIndex(false);
+      calendarJournalController?.closeDesktop?.({ silent: true });
     },
   });
 
@@ -14625,6 +14667,7 @@ async function main() {
     entitlements: heavensEntitlements,
     onOpen: () => {
       if (mobileIndexOpen) openMobileIndex(false);
+      calendarJournalController?.closeDesktop?.({ silent: true });
     },
     onOpenTiers: () => {
       openUpgradeDrawer();
@@ -14707,6 +14750,7 @@ async function main() {
       if (mobileIndexOpen) openMobileIndex(false);
       setTopThemeMenuOpen(false);
       setMobileThemeMenuOpen(false);
+      calendarJournalController?.closeDesktop?.({ silent: true });
     },
     onBirthAuthenticated: ({ intent } = {}) => {
       setMode("birth", { bypassGate: true, autoFocusNatal: true });
@@ -14830,11 +14874,12 @@ async function main() {
       try {
         if (window.PathfindrPayments && typeof window.PathfindrPayments.init === "function") {
           await window.PathfindrPayments.init();
-          if (window.PathfindrAuth?.currentProfile && typeof heavensEntitlements.syncFromServerProfile === "function") {
-            heavensEntitlements.syncFromServerProfile(window.PathfindrAuth.currentProfile, { source: "startup_sync" });
-          } else if (typeof window.PathfindrPayments.getActiveEntitlements === "function") {
+          if (typeof window.PathfindrPayments.getActiveEntitlements === "function") {
             const ents = await window.PathfindrPayments.getActiveEntitlements();
             heavensEntitlements.applyPaymentsEntitlementResult({ activeEntitlements: ents }, "startup_sync");
+          }
+          if (window.PathfindrAuth?.currentProfile && typeof heavensEntitlements.syncFromServerProfile === "function") {
+            heavensEntitlements.syncFromServerProfile(window.PathfindrAuth.currentProfile, { source: "startup_sync" });
           }
         }
       } catch {}
@@ -14879,7 +14924,7 @@ async function main() {
         localStorage.setItem(dedupeKey, "1");
         trackHeavensEvent("heavens_purchase_verified", {
           product_key: "heavens_full_folio",
-          value_usd: 3,
+          value_usd: (HEAVENS_PRICING.tiers.full_folio?.priceCents || 300) / 100,
           currency: "USD",
         }, { funnelStep: "purchased", urgent: true });
       }
@@ -15899,7 +15944,7 @@ async function main() {
       });
       if (upRes.ok && upRes.chart) {
         birthProfile.chartId = upRes.chart.chartId;
-      } else {
+      } else if (upRes.reason !== "limit_reached") {
         saveLocalBirthProfile(birthProfile);
       }
       // Show privacy/age consent prompt only when the user actually submits their personal birth info (fail-closed by default before then)
@@ -16112,6 +16157,9 @@ async function main() {
 
   function setMenuOpen(next) {
     menuOpen = Boolean(next);
+    if (menuOpen) {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    }
     menuBackdrop.hidden = !menuOpen;
     document.body.classList.toggle("is-menu-open", menuOpen);
     btnMenu.setAttribute("aria-expanded", String(menuOpen));
@@ -17051,6 +17099,9 @@ async function main() {
 
   function setTopThemeMenuOpen(open) {
     const next = Boolean(open);
+    if (next) {
+      calendarJournalController?.closeDesktop?.({ silent: true });
+    }
     if (topThemeMenuEl && btnTopThemePicker) {
       topThemeMenuEl.hidden = !next;
       btnTopThemePicker.setAttribute("aria-expanded", String(next));
@@ -19105,6 +19156,7 @@ async function main() {
       onboardingController?.isOpen?.() ||
       duneShowingController?.isOpen?.() ||
       constellationInspector?.isMobileOverlayOpen?.() ||
+      calendarJournalController?.isDesktopOpen?.() ||
       Boolean(activeZoomPane) ||
       mobileIndexOpen
     ) {
@@ -19158,6 +19210,8 @@ async function main() {
         collapseFocusedItem();
       } else if (activeMobileSheet) {
         closeMobileSheet();
+      } else if (calendarJournalController?.isDesktopOpen?.()) {
+        calendarJournalController.closeDesktop();
       } else if (activeFsPanel) {
         closeFsFloatingPanel();
       } else if (activeDemo) {
@@ -20511,15 +20565,6 @@ async function main() {
         isApplyingMobileUndo = false;
       }
     },
-    onOpenSavedMoments: () => {
-      calendarJournalController?.closeDesktop?.({ silent: true });
-    },
-    onOpenThemeMenu: () => {
-      calendarJournalController?.closeDesktop?.({ silent: true });
-    },
-    onOpenViewOrb: () => {
-      calendarJournalController?.closeDesktop?.({ silent: true });
-    },
     onRestoreMoment: (moment) => {
       if (!moment) return;
       recordMobileUndoSnapshot();
@@ -20799,6 +20844,7 @@ async function main() {
       activeSkyUtcMs: activeMode === "local" && Number.isFinite(currentSkyState?.timeState?.jdUtc)
         ? Math.round((currentSkyState.timeState.jdUtc - 2440587.5) * 86400000)
         : null,
+      activeMode,
     }),
     onSelectSkyDate: (dateStr, opts) => {
       jumpSkyToCalendarDate(dateStr, opts);
@@ -20811,6 +20857,9 @@ async function main() {
         desktopInstruments?.closeSavedMoments?.();
         desktopInstruments?.closeThemeMenu?.();
         desktopInstruments?.closeViewOrb?.();
+        if (menuOpen) setMenuOpen(false);
+        setTopThemeMenuOpen(false);
+        if (placePopoverOpen) setPlacePopoverOpen(false);
         if (typeof window !== "undefined" && window.innerWidth < 1360 && activeFsPanel) {
           closeFsFloatingPanel({ silent: true });
         }
@@ -20832,6 +20881,11 @@ async function main() {
     drawerEl: document.getElementById("desktop-calendar-journal-drawer"),
   });
   calendarJournalController.mountMobile(mobileCalendarJournalPaneEl);
+  stateBus.subscribe?.((nextState, prevState, action) => {
+    if (action?.type === ACTION_TYPES.SET_OBSERVER || nextState?.mode !== prevState?.mode) {
+      calendarJournalController?.syncObserverChange?.();
+    }
+  });
   mobileInstruments.syncTextScale?.(textScaleController.getScale(), textScaleController.getPreset()?.label || null);
   desktopInstruments.syncTextScale?.(textScaleController.getScale());
 
@@ -21262,6 +21316,9 @@ async function main() {
   };
   window.addEventListener("resize", handleMobileViewportResize, { passive: true });
   window.visualViewport?.addEventListener("resize", handleMobileViewportResize, { passive: true });
+  mobileSheetEl?.addEventListener("focusout", () => {
+    setTimeout(() => reclampExpandedMobileSheet(), 80);
+  });
 
   // Prompt first-time mobile visitors / newly signed-in users once to align the sky to their real GPS location
   if (!isBenchmarkMode && !cleanMode && !params.has("lat") && !params.has("lon")) {
