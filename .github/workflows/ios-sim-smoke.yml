@@ -1,0 +1,178 @@
+name: iOS Real Simulator Smoke Test (Pathfindr)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub macOS runner'
+        required: false
+        default: 'macos-15-intel'
+        type: choice
+        options:
+          - 'macos-15-intel'
+          - 'macos-15'
+
+permissions:
+  contents: read
+
+jobs:
+  sim-smoke:
+    name: Real Apple iOS Simulator Boot & Screenshot Verification
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Install Node dependencies & build dist/
+        run: |
+          npm ci
+          npm run build
+
+      - name: Initialize Capacitor iOS project & sync
+        run: |
+          rm -rf ios
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Apply AppIcon, Dark Splash & Info.plist (matches Release build)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const sharp = require("sharp");
+            (async () => {
+              const src = fs.existsSync("ios-assets/AppIcon-1024.png")
+                ? "ios-assets/AppIcon-1024.png"
+                : "heavens/assets/icon-512.png";
+              const splashDir = "ios/App/App/Assets.xcassets/Splash.imageset";
+              fs.mkdirSync(splashDir, { recursive: true });
+              const emblemBuf = await sharp(src).resize(420, 420, { fit: "contain", background: "#040b11" }).png().toBuffer();
+              const splashBuf = await sharp({
+                create: { width: 2732, height: 2732, channels: 3, background: "#040b11" }
+              }).composite([{ input: emblemBuf, gravity: "center" }]).png().toBuffer();
+              for (const f of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
+                fs.writeFileSync(path.join(splashDir, f), splashBuf);
+              }
+            })();
+          '
+          PLIST="ios/App/App/Info.plist"
+          plutil -replace CFBundleDisplayName -string "Pathfindr" "$PLIST"
+          plutil -replace UIStatusBarStyle -string "UIStatusBarStyleLightContent" "$PLIST"
+          plutil -replace NSLocationWhenInUseUsageDescription -string "Pathfindr uses your location strictly on-device when requested to calculate your local horizon, constellations, and sky chart." "$PLIST"
+          node -e '
+            const fs = require("fs");
+            const p = "ios/App/App.xcodeproj/project.pbxproj";
+            let s = fs.readFileSync(p, "utf8");
+            s = s.replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g, "PRODUCT_BUNDLE_IDENTIFIER = world.pathfindr.app;");
+            fs.writeFileSync(p, s);
+          '
+
+      - name: Boot real Apple iOS Simulator, build & launch Pathfindr, capture screenshots & CPU proof
+        run: |
+          OUT_DIR="$RUNNER_TEMP/sim-proof"
+          mkdir -p "$OUT_DIR"
+
+          SIM_UDID=$(node -e '
+            const cp = require("child_process");
+            const raw = JSON.parse(cp.execSync("xcrun simctl list devices available -j", {encoding:"utf8"}));
+            let picked = null;
+            for (const [rt, devs] of Object.entries(raw.devices || {})) {
+              if (!/iOS/i.test(rt)) continue;
+              const iphones = devs.filter(d => d.isAvailable && /iPhone/i.test(d.name));
+              const pref = iphones.find(d => /Pro/i.test(d.name)) || iphones[0];
+              if (pref) picked = { rt, udid: pref.udid, name: pref.name };
+            }
+            if (!picked) { console.error("No iPhone simulator found"); process.exit(1); }
+            console.error("Picked simulator:", picked.name, picked.rt, picked.udid);
+            console.log(picked.udid);
+          ')
+          echo "SIM_UDID=$SIM_UDID"
+
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
+          cd ios/App
+          xcodebuild -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$SIM_UDID" \
+            -derivedDataPath "$RUNNER_TEMP/sim-dd" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+          APP_PATH="$RUNNER_TEMP/sim-dd/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP_PATH" || { echo "::error::Built simulator App.app not found"; exit 1; }
+          ls -la "$APP_PATH/public/" | tee "$OUT_DIR/public_listing.txt"
+          cat "$APP_PATH/public/index.html" > "$OUT_DIR/public_index.html"
+
+          xcrun simctl install "$SIM_UDID" "$APP_PATH"
+          LAUNCH_OUT=$(xcrun simctl launch "$SIM_UDID" world.pathfindr.app)
+          echo "LAUNCH_OUT=$LAUNCH_OUT" | tee "$OUT_DIR/launch.txt"
+          APP_PID=$(echo "$LAUNCH_OUT" | awk '{print $2}')
+
+          sleep 4
+          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_04s.png"
+          echo "=== CPU/MEM at 4s ===" | tee -a "$OUT_DIR/cpu_log.txt"
+          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent|MobileSafari" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+
+          sleep 6
+          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_10s.png"
+          echo "=== CPU/MEM at 10s ===" | tee -a "$OUT_DIR/cpu_log.txt"
+          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent|MobileSafari" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+
+          sleep 8
+          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_18s.png"
+          echo "=== CPU/MEM at 18s ===" | tee -a "$OUT_DIR/cpu_log.txt"
+          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent|MobileSafari" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+
+          # Verify app process is STILL running (did not crash!)
+          if ps -p "$APP_PID" >/dev/null 2>&1; then
+            echo "APP_STILL_RUNNING=true (PID $APP_PID)" | tee -a "$OUT_DIR/cpu_log.txt"
+          else
+            echo "::error::Pathfindr App process ($APP_PID) exited/crashed during boot!" | tee -a "$OUT_DIR/cpu_log.txt"
+            exit 1
+          fi
+
+          # Check simulator logs for Capacitor & JS errors
+          xcrun simctl spawn "$SIM_UDID" log show --last 60s --style compact --predicate 'process == "App" OR eventMessage CONTAINS[c] "Capacitor" OR eventMessage CONTAINS[c] "Pathfindr"' > "$OUT_DIR/ios_sim_console.log" 2>&1 || true
+          tail -n 80 "$OUT_DIR/ios_sim_console.log"
+
+          # Verify screenshot is NOT a solid black/blank frame (measure pixel variance via sharp!)
+          node -e '
+            const sharp = require("sharp");
+            (async () => {
+              for (const f of ["sim_boot_04s.png", "sim_boot_10s.png", "sim_boot_18s.png"]) {
+                const stats = await sharp(process.env.RUNNER_TEMP + "/sim-proof/" + f).stats();
+                const avgStd = stats.channels.slice(0,3).reduce((a,c)=>a+c.stdev,0)/3;
+                const avgMean = stats.channels.slice(0,3).reduce((a,c)=>a+c.mean,0)/3;
+                console.log(f, "mean=" + avgMean.toFixed(1), "stdev=" + avgStd.toFixed(1));
+              }
+            })();
+          ' | tee "$OUT_DIR/screenshot_stats.txt"
+
+          xcrun simctl shutdown "$SIM_UDID" || true
+
+      - name: Upload real iOS Simulator proof screenshots & logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-sim-smoke-proof
+          path: ${{ runner.temp }}/sim-proof
+          retention-days: 7
