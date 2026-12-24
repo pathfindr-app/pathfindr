@@ -811,6 +811,8 @@ export function createMobileInstruments(deps = {}) {
     edgeTimelineTrack: null,
     edgeTimelineLocBtn: null,
     edgeTimelineTimeBtn: null,
+    edgeTimelineMoonDot: null,
+    edgeTimelineMoonBtn: null,
     edgeTimelineSpanBtn: null,
     edgeTimelineInlinePlayBtn: null,
     edgeTimelinePanel: null,
@@ -1689,9 +1691,21 @@ export function createMobileInstruments(deps = {}) {
 
     let ctxHtml = "";
     if (!isBirth) {
+      if (edgeTimelineMounted && els.edgeTimelineRail) {
+        // Condensed single Location · Date · Time · Lunar Phase strip lives cleanly in #mobile-edge-timeline
+        // (eliminates redundant duplicate clock time & duplicate top bar in Today's Sky mode!).
+        el.hidden = true;
+        if (typeof document !== "undefined") {
+          document.body?.classList?.add("is-mobile-top-condensed");
+        }
+        return;
+      }
+      el.hidden = false;
+      if (typeof document !== "undefined") {
+        document.body?.classList?.remove("is-mobile-top-condensed");
+      }
       const inlineParts = [
         `<span class="m-chalk-mode-btn m-chalk-mode-label is-tonight">${escapeHtml(modeLabel)}</span>`,
-        detailBtnHtml,
         moonChip,
       ].filter(Boolean);
       ctxHtml = `
@@ -1700,6 +1714,10 @@ export function createMobileInstruments(deps = {}) {
         </div>
       `;
     } else {
+      el.hidden = false;
+      if (typeof document !== "undefined") {
+        document.body?.classList?.remove("is-mobile-top-condensed");
+      }
       const noonBadgeHtml = isNoonChart
         ? `<span class="m-chalk-dot" aria-hidden="true">&middot;</span><span class="m-chalk-noon-badge" title="Birth time unknown \u2014 Noon Chart (no Rising Sign or Houses)">Noon Chart</span>`
         : "";
@@ -3793,22 +3811,55 @@ export function createMobileInstruments(deps = {}) {
     }
     if (els.edgeTimelineTimeBtn) {
       const textNode = els.edgeTimelineTimeBtn.querySelector(".m-edge-time-text");
-      if (textNode) textNode.textContent = timeText;
+      if (textNode && textNode.textContent !== timeText) {
+        textNode.textContent = timeText;
+      }
+    }
+    if (els.edgeTimelineMoonBtn) {
+      const isBirth = ctx.mode === "birth";
+      const hasMoon = !isBirth && Boolean(ctx.moon || ctx.moonSign);
+      if (hasMoon) {
+        const lunar = formatLunarPhaseGlyph(ctx.moon);
+        const phaseName = lunar.label && lunar.label !== "Moon" ? lunar.label : "";
+        const pctText = lunar.illumPct !== null ? `${lunar.illumPct}%` : "";
+        const signText = ctx.moonSign ? String(ctx.moonSign).trim() : "";
+        const compactMoonText = [phaseName, pctText, signText].filter(Boolean).join(" ");
+        const nextMoonSig = `${lunar.label}|${pctText}|${signText}`;
+        els.edgeTimelineMoonBtn.hidden = false;
+        if (els.edgeTimelineMoonDot) els.edgeTimelineMoonDot.hidden = false;
+        if (els.edgeTimelineMoonBtn.dataset.mMoonSig !== nextMoonSig) {
+          els.edgeTimelineMoonBtn.dataset.mMoonSig = nextMoonSig;
+          els.edgeTimelineMoonBtn.title = `Locate the Moon (${lunar.label}${pctText ? ` ${pctText}` : ""})`;
+          els.edgeTimelineMoonBtn.innerHTML = `${lunar.svg}${compactMoonText ? `<span class="m-edge-moon-text">${escapeHtml(compactMoonText)}</span>` : ""}`;
+        }
+      } else {
+        els.edgeTimelineMoonBtn.hidden = true;
+        if (els.edgeTimelineMoonDot) els.edgeTimelineMoonDot.hidden = true;
+      }
     }
     if (els.edgeTimelineSpanBtn) {
       const spanMatch = EDGE_TIMELINE_SPANS.find((s) => s.id === st.span);
-      els.edgeTimelineSpanBtn.textContent = spanMatch ? spanMatch.label : "Now";
+      const nextSpanLabel = spanMatch ? spanMatch.label : "Now";
+      if (els.edgeTimelineSpanBtn.textContent !== nextSpanLabel) {
+        els.edgeTimelineSpanBtn.textContent = nextSpanLabel;
+      }
       els.edgeTimelineSpanBtn.classList.toggle("is-active", uiState.edgeTimelineOpen);
       els.edgeTimelineSpanBtn.setAttribute("aria-expanded", uiState.edgeTimelineOpen ? "true" : "false");
     }
     const syncPlayEl = (btn) => {
       if (!btn) return;
-      btn.classList.toggle("is-playing", Boolean(st.isPlaying));
-      btn.setAttribute("aria-pressed", st.isPlaying ? "true" : "false");
-      btn.setAttribute("aria-label", st.isPlaying ? "Pause sky motion" : "Play sky motion");
-      btn.innerHTML = st.isPlaying
-        ? `<svg class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3.4" y="2.8" width="3" height="10.4" rx="0.6" fill="currentColor"/><rect x="9.6" y="2.8" width="3" height="10.4" rx="0.6" fill="currentColor"/></svg>`
-        : `<svg class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.2 2.6L13.2 8L4.2 13.4Z" fill="currentColor"/></svg>`;
+      const isPlayingNow = Boolean(st.isPlaying);
+      const nextIconState = isPlayingNow ? "playing" : "paused";
+      btn.classList.toggle("is-playing", isPlayingNow);
+      btn.setAttribute("aria-pressed", isPlayingNow ? "true" : "false");
+      btn.setAttribute("aria-label", isPlayingNow ? "Pause sky motion" : "Play sky motion");
+      // Guard innerHTML rewrite behind state change so live ticks NEVER detach the SVG target mid-tap on iOS WebKit!
+      if (btn.dataset.mPlayIcon !== nextIconState) {
+        btn.dataset.mPlayIcon = nextIconState;
+        btn.innerHTML = isPlayingNow
+          ? `<svg class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3.4" y="2.8" width="3" height="10.4" rx="0.6" fill="currentColor"/><rect x="9.6" y="2.8" width="3" height="10.4" rx="0.6" fill="currentColor"/></svg>`
+          : `<svg class="m-edge-play-svg" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.2 2.6L13.2 8L4.2 13.4Z" fill="currentColor"/></svg>`;
+      }
     };
     syncPlayEl(els.edgeTimelinePlayBtn);
     syncPlayEl(els.edgeTimelineInlinePlayBtn);
@@ -3914,15 +3965,17 @@ export function createMobileInstruments(deps = {}) {
     rail.setAttribute("role", "region");
     rail.setAttribute("aria-label", "Location, Date, and Sky Timeline scrubber");
     rail.innerHTML = `
-      <div class="m-edge-meta-bar">
+      <div class="m-edge-meta-bar m-edge-meta-bar--condensed">
         <button type="button" class="m-edge-loc-btn" data-m-edge-action="location" title="Change observation location">
           <span class="m-edge-loc-glyph" aria-hidden="true">&#x25CE;</span>
           <span class="m-edge-loc-text">${escapeHtml(uiState.skyContext.locationLabel || "Local Horizon")}</span>
         </button>
         <span class="m-edge-meta-dot" aria-hidden="true">&middot;</span>
-        <button type="button" class="m-edge-time-btn" data-m-edge-action="toggle-panel" title="Open timeline spans &amp; playback">
+        <button type="button" class="m-edge-time-btn m-edge-time-btn--serif" data-m-edge-action="toggle-panel" title="Open timeline spans &amp; playback">
           <span class="m-edge-time-text">${escapeHtml(uiState.timelineState.timeLabel || "Live Sky")}</span>
         </button>
+        <span class="m-edge-meta-dot m-edge-moon-dot" aria-hidden="true" hidden>&middot;</span>
+        <button type="button" class="m-edge-moon-btn" data-m-edge-action="locate-moon" aria-label="Locate the Moon on the sky" title="Locate the Moon" hidden></button>
       </div>
       <div class="m-edge-scrub-shell">
         <button type="button" class="m-edge-inline-play" data-m-edge-action="play" aria-pressed="false" aria-label="Play sky motion">&#x25B8;</button>
@@ -3931,7 +3984,7 @@ export function createMobileInstruments(deps = {}) {
           <span class="m-edge-bead" aria-hidden="true"></span>
           <span class="m-edge-scrub-readout" aria-hidden="true">${escapeHtml(uiState.timelineState.timeLabel)}</span>
         </div>
-        <button type="button" class="m-edge-span-pill" data-m-edge-action="toggle-panel" aria-controls="mobile-edge-timeline-panel" aria-expanded="false" title="Choose timeline range">Now</button>
+        <button type="button" class="m-edge-span-pill" data-m-edge-action="span" aria-controls="mobile-edge-timeline-panel" aria-expanded="false" title="Choose timeline range">Now</button>
       </div>
     `;
     panel.classList.add("mobile-edge-timeline-panel");
@@ -3961,6 +4014,8 @@ export function createMobileInstruments(deps = {}) {
     els.edgeTimelineTrack = rail.querySelector(".m-edge-track");
     els.edgeTimelineLocBtn = rail.querySelector(".m-edge-loc-btn");
     els.edgeTimelineTimeBtn = rail.querySelector(".m-edge-time-btn");
+    els.edgeTimelineMoonDot = rail.querySelector(".m-edge-moon-dot");
+    els.edgeTimelineMoonBtn = rail.querySelector(".m-edge-moon-btn");
     els.edgeTimelineSpanBtn = rail.querySelector(".m-edge-span-pill");
     els.edgeTimelineInlinePlayBtn = rail.querySelector(".m-edge-inline-play");
     els.edgeTimelinePanel = panel;
@@ -3999,9 +4054,72 @@ export function createMobileInstruments(deps = {}) {
     if (!rail.dataset.mTlBound) {
       rail.dataset.mTlBound = "1";
 
+      const invokeEdgeAction = (act) => {
+        if (act === "location") {
+          if (uiState.skyContext.mode === "birth" && typeof deps.onOpenBirthEditor === "function") {
+            deps.onOpenBirthEditor();
+          } else {
+            deps.onOpenLocationPicker?.();
+          }
+        } else if (act === "locate-moon") {
+          deps.onLocateMoon?.();
+        } else if (act === "play") {
+          const wasPlaying = Boolean(uiState.timelineState.isPlaying);
+          if (typeof deps.onTogglePlay === "function") {
+            deps.onTogglePlay();
+            // Instant visual toggle if host did not synchronously call syncTimelineState
+            if (Boolean(uiState.timelineState.isPlaying) === wasPlaying) {
+              syncTimelineState({ isPlaying: !wasPlaying });
+            }
+          } else {
+            const fallbackPlay = document.getElementById("btn-play-pause");
+            if (fallbackPlay) fallbackPlay.click();
+            syncTimelineState({ isPlaying: !wasPlaying });
+          }
+        } else if (act === "toggle-panel" || act === "span") {
+          toggleEdgeTimeline();
+        }
+      };
+
+      // Crisp 1-tap iOS WebKit action handling on Play, Span, Location, Date & Moon controls:
+      // activates reliably on pointerup (<= 14px slop) and deduplicates the trailing synthetic click
+      // so zero taps are swallowed or double-toggled!
+      let activeActionTap = null;
       addTrackedListener(rail, "pointerdown", (e) => {
-        if (e.target?.closest?.(".m-edge-loc-btn, [data-m-edge-action]")) {
-          e.stopPropagation();
+        const actionBtn = e.target?.closest?.(".m-edge-loc-btn, [data-m-edge-action]");
+        if (!actionBtn) return;
+        e.stopPropagation();
+        activeActionTap = {
+          btn: actionBtn,
+          act: actionBtn.dataset.mEdgeAction || "location",
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+        };
+      });
+
+      addTrackedListener(rail, "pointerup", (e) => {
+        if (!activeActionTap || e.pointerId !== activeActionTap.pointerId) return;
+        const tap = activeActionTap;
+        activeActionTap = null;
+        e.stopPropagation();
+        const movedPx = Math.hypot((e.clientX ?? tap.startX) - tap.startX, (e.clientY ?? tap.startY) - tap.startY);
+        if (movedPx > 14) return;
+        // Arm deterministic single-use click suppression BEFORE invoking the action so
+        // even a slow handler under 4x-6x CPU throttling can NEVER expire and double-toggle!
+        tap.btn._mSuppressNextClick = true;
+        if (tap.btn._mSuppressClickTimer) clearTimeout(tap.btn._mSuppressClickTimer);
+        invokeEdgeAction(tap.act);
+        tap.btn._mLastPtrActAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+        tap.btn._mSuppressClickTimer = setTimeout(() => {
+          tap.btn._mSuppressNextClick = false;
+          tap.btn._mSuppressClickTimer = null;
+        }, 1500);
+      });
+
+      addTrackedListener(rail, "pointercancel", (e) => {
+        if (activeActionTap && (e.pointerId == null || e.pointerId === activeActionTap.pointerId)) {
+          activeActionTap = null;
         }
       });
 
@@ -4009,24 +4127,19 @@ export function createMobileInstruments(deps = {}) {
         const actionBtn = e.target?.closest?.("[data-m-edge-action]");
         if (!actionBtn) return;
         e.stopPropagation();
-        const act = actionBtn.dataset.mEdgeAction;
-        if (act === "location") {
-          if (uiState.skyContext.mode === "birth" && typeof deps.onOpenBirthEditor === "function") {
-            deps.onOpenBirthEditor();
-          } else {
-            deps.onOpenLocationPicker?.();
+        if (actionBtn._mSuppressNextClick) {
+          actionBtn._mSuppressNextClick = false;
+          if (actionBtn._mSuppressClickTimer) {
+            clearTimeout(actionBtn._mSuppressClickTimer);
+            actionBtn._mSuppressClickTimer = null;
           }
-        } else if (act === "play") {
-          if (typeof deps.onTogglePlay === "function") {
-            deps.onTogglePlay();
-          } else {
-            const fallbackPlay = document.getElementById("btn-play-pause");
-            if (fallbackPlay) fallbackPlay.click();
-            syncTimelineState({ isPlaying: !uiState.timelineState.isPlaying });
-          }
-        } else if (act === "toggle-panel") {
-          toggleEdgeTimeline();
+          return;
         }
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        if (actionBtn._mLastPtrActAt && (now - actionBtn._mLastPtrActAt) < 420) {
+          return;
+        }
+        invokeEdgeAction(actionBtn.dataset.mEdgeAction);
       });
 
       const track = els.edgeTimelineTrack || rail;
@@ -4043,10 +4156,12 @@ export function createMobileInstruments(deps = {}) {
         return clamp((clientX - rect.left - pad) / spanPx, 0, 1);
       };
 
-      // Bind scrubbing to the ENTIRE `.m-edge-scrub-shell` box (not just the narrow inner track)
-      // so tapping or dragging anywhere inside the timeline bar responds immediately on touch!
+      // Bind scrubbing to `.m-edge-scrub-shell` EXCLUDING Play & Span buttons so tapping
+      // Play or Span on iOS WebKit is NEVER swallowed, delayed, or captured by scrubbing!
       addTrackedListener(scrubShell, "pointerdown", (e) => {
-        if (e.target?.closest?.("[data-m-edge-action]")) return;
+        if (e.target?.closest?.("[data-m-edge-action], .m-edge-inline-play, .m-edge-span-pill")) {
+          return;
+        }
         e.stopPropagation();
         scrubActive = true;
         scrubMoved = false;
@@ -4174,6 +4289,7 @@ export function createMobileInstruments(deps = {}) {
 
     edgeTimelineMounted = true;
     renderEdgeTimelineSync();
+    renderTopChalkboardReadout();
 
     return {
       openEdgeTimeline,

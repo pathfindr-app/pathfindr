@@ -27,14 +27,27 @@ import {
   WELCOME_INTRO_AUDIO_URL,
   clearLocalBirthProfile,
   isValidBirthDateStr,
+  isWebKitAutoplayBlockedError,
   loadLocalBirthProfile,
   loadOnboardingState,
   normalizeBirthProfile,
   normalizeBirthTimeStr,
+  resolveTourStartPlan,
   saveLocalBirthProfile,
   saveOnboardingState,
   shouldAutoLaunchOnboarding,
 } from "../src/ui/onboarding-tour.js";
+import {
+  isWebKitAudioUnlocked,
+  resetWebKitAudioUnlockStateForTests,
+  unlockWebKitAudioSync,
+} from "../src/ui/sound-engine.js";
+import {
+  CIRCULAR_SKY_INTRO_VERSION,
+  mountCircularSkyIntro,
+  renderCircularSkyIntroMarkup,
+  renderCircularStarMapSvg,
+} from "../src/ui/tarot-card-view.js";
 import {
   LEDA_SESSION_MODES,
   SUPPORTED_COLLAR_MODES,
@@ -921,4 +934,226 @@ test("Dissolving Choreography Tour regressions: clean copy (no 1850-2050, someho
   assert.equal(onboardingSrc.includes(".m-edge-play\""), false, "Must target real .m-edge-inline-play / .m-edge-play-btn");
   assert.equal(/folio\s+log/i.test(indexHtml), false, "index.html must not expose 'Folio Log' copy");
   assert.ok(onboardingSrc.includes("tourRailNextBtnEl?.focus") || onboardingSrc.includes("(tourRailNextBtnEl || tourNextBtnEl)?.focus"), "Initial tour focus must target visible rail Next button");
+});
+
+// ---------------------------------------------------------------------------
+// 8. WebKit Guided Tour Pre-Flight Sound Unlock & Zero-Skip NotAllowedError Guard
+// ---------------------------------------------------------------------------
+test("WebKit Guided Tour Pre-Flight Welcome prompt, synchronous audio unlock, and NotAllowedError zero-skip guards", () => {
+  // 1. resolveTourStartPlan always enforces Pre-Flight "Welcome to Pathfindr" beat on Step 0 unless explicitly bypassed AND unlocked
+  assert.deepEqual(resolveTourStartPlan({ startStep: 0 }), {
+    initialStage: "preflight",
+    stepIndex: 0,
+    requiresVoiceUnlock: true,
+  });
+  assert.deepEqual(resolveTourStartPlan({ startStep: 0, skipPreflight: true, audioUnlocked: false }), {
+    initialStage: "preflight",
+    stepIndex: 0,
+    requiresVoiceUnlock: true,
+  });
+  assert.deepEqual(resolveTourStartPlan({ startStep: 0, skipPreflight: true, audioUnlocked: true }), {
+    initialStage: "step",
+    stepIndex: 0,
+    requiresVoiceUnlock: false,
+  });
+  assert.deepEqual(resolveTourStartPlan({ startStep: 3, skipPreflight: false, audioUnlocked: false }), {
+    initialStage: "step",
+    stepIndex: 3,
+    requiresVoiceUnlock: false,
+  });
+
+  // 2. isWebKitAutoplayBlockedError catches Safari/WKWebView NotAllowedError & user-agent refusal
+  const notAllowed = Object.assign(new Error("The request is not allowed by the user agent"), { name: "NotAllowedError" });
+  const gestureErr = new Error("play() failed because the user didn't interact with the document first");
+  const networkErr = Object.assign(new Error("Network offline"), { name: "AbortError" });
+  assert.equal(isWebKitAutoplayBlockedError(notAllowed), true);
+  assert.equal(isWebKitAutoplayBlockedError(gestureErr), true);
+  assert.equal(isWebKitAutoplayBlockedError(networkErr), false);
+  assert.equal(isWebKitAutoplayBlockedError(null), false);
+
+  // 3. unlockWebKitAudioSync synchronously unlocks soundEngine, speechSynthesis, and HTMLAudioElement inside a gesture
+  resetWebKitAudioUnlockStateForTests();
+  assert.equal(isWebKitAudioUnlocked(), false);
+
+  let soundEngineUnlocked = false;
+  let audioPlayedSync = false;
+  let audioPlayedSrc = "";
+  const fakeAudio = {
+    src: "",
+    currentSrc: "",
+    muted: true,
+    volume: 0,
+    pause() {},
+    play() {
+      audioPlayedSync = true;
+      audioPlayedSrc = this.src;
+      return Promise.resolve();
+    },
+  };
+
+  const unlockRes = unlockWebKitAudioSync({
+    soundEngine: {
+      unlock() {
+        soundEngineUnlocked = true;
+        return true;
+      },
+    },
+    audioEl: fakeAudio,
+    targetSrc: "https://www.pathfindr.world/heavens/assets/audio/onboarding/intro_welcome.mp3",
+  });
+
+  assert.equal(soundEngineUnlocked, true, "unlockWebKitAudioSync must synchronously invoke soundEngine.unlock()");
+  assert.equal(audioPlayedSync, true, "unlockWebKitAudioSync must synchronously invoke audioEl.play() inside the gesture");
+  assert.equal(audioPlayedSrc.endsWith("intro_welcome.mp3"), true);
+  assert.equal(fakeAudio.muted, false);
+  assert.equal(unlockRes.unlockedWebAudio, true);
+  assert.equal(unlockRes.gestureUnlocked, true);
+  assert.equal(isWebKitAudioUnlocked(), true);
+  resetWebKitAudioUnlockStateForTests();
+
+  // 4. Static regression checks on onboarding-tour.js & onboarding-tour.css
+  const onboardingSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/onboarding-tour.js"), "utf8");
+  const cssSrc = fs.readFileSync(path.resolve(__dirname, "../onboarding-tour.css"), "utf8");
+
+  assert.ok(onboardingSrc.includes('data-tour-preflight="voice"'), "Tour pre-flight must provide 'Begin with Leda's Voice' button");
+  assert.ok(onboardingSrc.includes('data-tour-preflight="quiet"'), "Tour pre-flight must provide 'Continue Quietly' option");
+  assert.ok(onboardingSrc.includes('data-tour-preflight="exit"'), "Tour pre-flight must provide Exit control");
+  assert.ok(onboardingSrc.includes("Begin with Leda"), "Pre-flight CTA copy must invite Leda's voice");
+  assert.ok(onboardingSrc.includes("Continue Quietly"), "Pre-flight secondary CTA must offer 'Continue Quietly'");
+  assert.ok(onboardingSrc.includes("Welcome to Pathfindr"), "Pre-flight beat must display 'Welcome to Pathfindr'");
+  assert.ok(onboardingSrc.includes('tourStage === "welcome-playing"'), "Tour must play welcome beat before advancing to Step 1");
+  assert.ok(onboardingSrc.includes("enterTourPreflight({ reason: \"autoplay-blocked\" })"), "NotAllowedError must recover to tap-to-unlock pre-flight instead of skipping Step 1");
+  assert.ok(onboardingSrc.includes("Math.max(effectiveSafeTop + 48, crownBottom + 5)"), "Dynamic Island top-rail safe-area clearance must be preserved");
+  assert.equal(/\bfolio\b/i.test(onboardingSrc), false, "onboarding-tour.js must never use 'Folio' in copy");
+  assert.ok(cssSrc.includes('.ob-tour-bar[data-tour-stage="preflight"]'), "CSS must style preflight stage cleanly");
+  assert.ok(cssSrc.includes('.ob-tour-bar[data-tour-stage="welcome-playing"]'), "CSS must style welcome-playing stage cleanly");
+  // Ensure new preflight & circular sky intro sections have zero backdrop-filter blur traps
+  const preflightCssIdx = cssSrc.indexOf("9. PRE-FLIGHT");
+  assert.ok(preflightCssIdx > 0, "onboarding-tour.css must include Section 9 pre-flight & Section 10 circular intro styles");
+  assert.equal(
+    /backdrop-filter/i.test(cssSrc.slice(preflightCssIdx)),
+    false,
+    "New pre-flight and circular sky intro styles must avoid mobile WebKit backdrop-filter blur traps",
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 9. Authentic Engraved Circular Star Map SVG & Direct Location Permission Prompt
+// ---------------------------------------------------------------------------
+test("renderCircularStarMapSvg, renderCircularSkyIntroMarkup & mountCircularSkyIntro build authentic circular sky intro with Allow Location", async () => {
+  assert.equal(CIRCULAR_SKY_INTRO_VERSION, "heavens.circular-sky-intro.v1");
+
+  // 1. Engraved Circular Star Map SVG anatomy
+  const svg = renderCircularStarMapSvg({ size: 280 });
+  assert.ok(svg.includes('data-circular-sky-map="archival-v1"'));
+  assert.ok(svg.includes('data-ring-ticks="72"'));
+  assert.ok(svg.includes('data-ecliptic-arc="true"'));
+  assert.ok(svg.includes('data-constellations="true"'));
+  assert.ok(svg.includes('class="sky-intro-celestial-wheel"'));
+  for (const cardinal of ["N", "E", "S", "W"]) {
+    assert.ok(svg.includes(`data-cardinal="${cardinal}"`), `Circular star map must include cardinal ${cardinal}`);
+  }
+  // Verify exact 72 graduation ticks in the aperture rim group (plus 4 outer cardinal hairlines = 76 lines inside aperture rim)
+  const rimBlock = svg.slice(svg.indexOf('data-ring-ticks="72"'), svg.indexOf('class="sky-intro-cardinals"'));
+  const rimLines = rimBlock.match(/<line\b/g) || [];
+  assert.equal(rimLines.length, 76, "Aperture rim must render 72 exact 5-degree ticks + 4 cardinal pointers");
+  assert.equal(/<filter\b/i.test(svg), false, "Circular star map SVG must avoid expensive SVG blur filters");
+  assert.equal(/https?:\/\//i.test(svg), false, "Circular star map SVG must be 100% zero-network");
+  assertNoKyleLeakage({ svg }, "CircularStarMapSvg");
+
+  // 2. Complete Circular Sky Intro markup states
+  const idleHtml = renderCircularSkyIntroMarkup();
+  assert.ok(idleHtml.includes("Loading your sky\u2026"));
+  assert.ok(idleHtml.includes('data-intro-action="allow-location"'));
+  assert.ok(idleHtml.includes("Allow Location"));
+  assert.ok(idleHtml.includes('data-intro-action="continue-without-location"'));
+  assert.ok(idleHtml.includes("Continue without location"));
+  assert.equal(/\bfolio\b/i.test(idleHtml), false, "Circular intro markup must never use 'Folio'");
+  assertNoKyleLeakage({ idleHtml }, "CircularSkyIntroMarkup");
+
+  const alignedHtml = renderCircularSkyIntroMarkup({ locationState: "aligned", locationCity: "Honolulu" });
+  assert.ok(alignedHtml.includes("Sky aligned to Honolulu"));
+  assert.ok(alignedHtml.includes('data-location-state="aligned"'));
+
+  // 3. Live controller mountCircularSkyIntro state transitions (Allow Location -> Locating -> Aligned, and Denied -> Fallback)
+  const makeStubButton = () => {
+    const handlers = new Map();
+    const classes = new Set();
+    const attrs = new Map();
+    const labelEl = { textContent: "" };
+    return {
+      disabled: false,
+      hidden: false,
+      textContent: "",
+      dataset: {},
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        toggle: (c, force) => (force ? classes.add(c) : classes.delete(c)),
+        contains: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      querySelector: (sel) => (sel === ".sky-intro-loc-label" ? labelEl : null),
+      addEventListener: (ev, fn) => handlers.set(ev, fn),
+      removeEventListener: (ev) => handlers.delete(ev),
+      click: () => handlers.get("click")?.({ stopPropagation() {} }),
+      _labelEl: labelEl,
+    };
+  };
+
+  const statusEl = { textContent: "" };
+  const allowBtn = makeStubButton();
+  const fallbackBtn = makeStubButton();
+  const stageEl = { dataset: { locationState: "idle" } };
+  const containerClasses = new Set();
+  const containerEl = {
+    innerHTML: "",
+    classList: {
+      add: (c) => containerClasses.add(c),
+      contains: (c) => containerClasses.has(c),
+    },
+    querySelector(sel) {
+      if (sel === "[data-circular-sky-intro]") return stageEl;
+      if (sel === "[data-intro-status]") return statusEl;
+      if (sel === '[data-intro-action="allow-location"]') return allowBtn;
+      if (sel === '[data-intro-action="continue-without-location"]') return fallbackBtn;
+      return null;
+    },
+  };
+
+  let continuedWithoutLoc = false;
+  let nextGeoResponse = { ok: true, city: "Honolulu" };
+  const introCtrl = mountCircularSkyIntro(containerEl, {
+    onRequestLocation: async () => nextGeoResponse,
+    onContinueWithoutLocation: () => {
+      continuedWithoutLoc = true;
+    },
+  });
+
+  assert.equal(containerClasses.has("is-circular-sky-intro"), true);
+  assert.equal(statusEl.textContent, "Loading your sky\u2026");
+  assert.equal(allowBtn._labelEl.textContent, "Allow Location");
+  assert.equal(fallbackBtn.hidden, true);
+
+  // Success path: Allow Location -> Sky aligned to Honolulu
+  const okRes = await introCtrl.triggerAllowLocation();
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.city, "Honolulu");
+  assert.equal(stageEl.dataset.locationState, "aligned");
+  assert.equal(statusEl.textContent, "Sky aligned to Honolulu");
+  assert.equal(allowBtn._labelEl.textContent, "Aligned \u00b7 Honolulu");
+  assert.equal(fallbackBtn.hidden, true);
+
+  // Failure/denial path: Allow Location denied -> graceful "Continue without location" fallback
+  nextGeoResponse = { ok: false, reason: "denied" };
+  const denyRes = await introCtrl.triggerAllowLocation();
+  assert.equal(denyRes.ok, false);
+  assert.equal(stageEl.dataset.locationState, "fallback");
+  assert.equal(allowBtn._labelEl.textContent, "Try Location Again");
+  assert.equal(fallbackBtn.hidden, false);
+
+  fallbackBtn.click();
+  assert.equal(continuedWithoutLoc, true);
+  introCtrl.destroy();
 });

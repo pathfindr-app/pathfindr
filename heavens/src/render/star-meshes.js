@@ -18,6 +18,7 @@
 
 import * as THREE from "../../../vendor/three.module.js";
 import { CATALOG_FORMATS, SHEET, STAR_TIERS, starTierForMag } from "../contracts.js";
+import { normalizeSkyDetailMode } from "../layout/label-solver.js";
 import { createFoilInkMaterial } from "./shaders/foil-ink.glsl.js";
 import { createPaperKnockoutMaterial } from "./shaders/paper.glsl.js";
 
@@ -446,7 +447,48 @@ export function createStarLayer({
     knockoutMesh.instanceMatrix.needsUpdate = true;
   }
 
+  let skyDetailMode = "full";
+  let lastPresetState = presetState;
+
+  function syncStarDetailModeVisuals() {
+    const st = lastPresetState || presetState;
+    const isStarsMode = skyDetailMode === "stars";
+    const isDeepMode = skyDetailMode === "deep";
+    for (let tier = 1; tier <= 5; tier++) {
+      const mat = tierMaterials[tier];
+      if (!mat) continue;
+      const baseHdr =
+        tier === 1
+          ? st.bloom.starTier1HdrBoost
+          : tier === 2
+            ? st.bloom.starTier2HdrBoost
+            : tier === 3
+              ? st.bloom.starTier3HdrBoost
+              : 1.0;
+      const hdrMult = isStarsMode && tier <= 3 ? 1.08 : 1.0;
+      if (mat.uniforms.uHdrBoost) {
+        mat.uniforms.uHdrBoost.value = baseHdr * hdrMult;
+      }
+      if (mat.uniforms.uOpacity) {
+        mat.uniforms.uOpacity.value = (isDeepMode && tier === 5) ? 0.78 : 1.0;
+      }
+    }
+  }
+
+  function setSkyDetailMode(mode) {
+    const norm = normalizeSkyDetailMode(mode);
+    if (norm === skyDetailMode) return skyDetailMode;
+    skyDetailMode = norm;
+    syncStarDetailModeVisuals();
+    return skyDetailMode;
+  }
+
+  function getSkyDetailMode() {
+    return skyDetailMode;
+  }
+
   function applyPresetState(state, zStack) {
+    lastPresetState = state;
     const starsZ = zStack.stars;
     const koZ = zStack.star_knockouts;
 
@@ -462,19 +504,12 @@ export function createStarLayer({
       );
       mat.uniforms.uLayerZ.value = starsZ.zBot;
       mat.uniforms.uLayerZScale.value = starsZ.zScale;
-      mat.uniforms.uHdrBoost.value =
-        tier === 1
-          ? state.bloom.starTier1HdrBoost
-          : tier === 2
-            ? state.bloom.starTier2HdrBoost
-            : tier === 3
-              ? state.bloom.starTier3HdrBoost
-              : 1.0;
       if (mat.uniforms.uStarSpectralMix) {
         mat.uniforms.uStarSpectralMix.value = state.starSpectralMix ?? 0.45;
       }
       mesh.renderOrder = starsZ.renderOrder;
     }
+    syncStarDetailModeVisuals();
 
     if (knockoutMesh && knockoutMaterial) {
       knockoutMaterial.uniforms.uLayerZ.value = koZ.zBot;
@@ -500,6 +535,8 @@ export function createStarLayer({
     tierMaterials,
     parsed,
     applyPresetState,
+    setSkyDetailMode,
+    getSkyDetailMode,
     dispose,
   };
 }

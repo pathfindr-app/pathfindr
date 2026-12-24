@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 import {
   SAVED_MOMENTS_KEY,
   createMobileUndoStack,
+  createMobileInstruments,
   formatLunarPhaseGlyph,
   computeHorizonCollarTickGeometry,
   loadSavedMoments,
   saveSkyMoment,
   deleteSavedMoment,
 } from "../src/ui/mobile-instruments.js";
+import { createCalendarJournalController } from "../src/ui/calendar-journal.js";
 import { evaluateCompassMeasurement } from "../src/ephemeris/compass-engine.js";
 import {
   MANUAL_HEADING_OFFSET_KEY,
@@ -674,4 +676,315 @@ test("Mobile Round 11: GPU-composited spring sheet physics + C1-continuous map s
   // 6. Drop 'Brass Compass' label & illuminate top Compass indicator when active
   assert.doesNotMatch(mobSrc, /domainTag = "BRASS COMPASS"/, "Mobile Compass stage must not show legacy 'BRASS COMPASS' label");
   assert.match(css, /#btn-mobile-compass-orb\.is-active,[\s\S]*?radial-gradient/, "Top Compass crown icon must clearly light up with radial glow when active");
+});
+
+test("iOS Motion, Map-Scaling SSOT, Play Loop, Placement Latency & Theme Stability Root-Cause Fixes", () => {
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const mobSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/mobile-instruments.js"), "utf8");
+  const marginsSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/stearns-margins.js"), "utf8");
+  const cjSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/ui/calendar-journal.js"), "utf8");
+
+  // 1. Engine Bug #1: Sheet drag/animating NEVER occluded; settled full-sheet still occluded (ux23 0-frames rule!)
+  assert.match(
+    engSrc,
+    /const isSheetInMotion = Boolean\(\s*bodyCl\?\.contains\("is-mobile-sheet-dragging"\)\s*\|\|\s*bodyCl\?\.contains\("is-mobile-sheet-animating"\)\s*\);/,
+    "isSkyOccludedForIdle must never treat dragging/animating sheets as occluded"
+  );
+  assert.match(
+    engSrc,
+    /\(bodyCl\?\.contains\("is-mobile-sheet-full"\) && !isLandscapeCompact && !isSheetInMotion\)/,
+    "Settled full sheet must remain occluded while dragging/animating bypasses occlusion"
+  );
+  assert.match(
+    engSrc,
+    /function setMobileSheetDynamicFrame\(boundsOrNull\)[\s\S]*?occludedDirtyReleaseAt = 0;\s*if \(!isSkyOccludedForIdle\(\)\) \{\s*dynamicFrameRenderPending = true;\s*\}\s*dirty = true;/,
+    "setMobileSheetDynamicFrame must clear occludedDirtyReleaseAt and render on the very next 60fps rAF when un-occluded/in-motion (zero settled full-sheet leak)"
+  );
+  assert.match(
+    engSrc,
+    /computeDynamicMobileStageFrustum\(\s*(?:viewportW|w),\s*(?:viewportH|h),\s*aspect,\s*normalStage\.normalDiscVisualR,\s*normalStage\.normalBottomBreathY\s*\)/,
+    "Dynamic mobile stage frustum must always use unshrunk normalStage resting metrics (zero clamping stalls)"
+  );
+  assert.match(engSrc, /setMapTextScale:\s*\(scale\)\s*=>/, "engine.js must expose setMapTextScale forwarding");
+  assert.match(engSrc, /setVeiledHighlights:\s*\(ids\)\s*=>/, "engine.js must expose setVeiledHighlights forwarding");
+  assert.match(engSrc, /setDeepSkyVisible:\s*\(flag\)\s*=>/, "engine.js must expose setDeepSkyVisible forwarding");
+
+  // 2. Engine Bug #2 & #5: wakeForPlayback() + immediate occluded preset snap
+  assert.match(
+    engSrc,
+    /function wakeForPlayback\(\)\s*\{[\s\S]*?lastTickMode = "active";[\s\S]*?lastCbAtMs = 0;[\s\S]*?occludedDirtyReleaseAt = 0;[\s\S]*?dirty = true;/,
+    "engine.js must expose wakeForPlayback() to eliminate Play button idle-cadence & pointer-debounce stalls"
+  );
+  assert.match(
+    engSrc,
+    /const snapImmediately = Boolean\(options\.immediate\) \|\| \(isMobileOrNative && isSkyOccludedForIdle\(\)\);/,
+    "setPreset must snap & render immediately when a full mobile sheet (e.g. Journal) occludes the sky"
+  );
+
+  // 3. Mobile Timeline Bug #2 & #4A: iOS 1-tap Play/Span dedupe + non-destructive SVG + condensed single row
+  assert.match(mobSrc, /btn\.dataset\.mPlayIcon !== nextIconState/, "syncPlayEl must guard innerHTML behind state change so iOS WebKit never cancels mid-tap clicks");
+  assert.match(mobSrc, /if \(e\.target\?\.closest\?\.\("\[data-m-edge-action\], \.m-edge-inline-play, \.m-edge-span-pill"\)\)/, "scrubShell must never capture Play or Span taps");
+  assert.match(mobSrc, /m-edge-meta-bar--condensed/, "Mobile edge timeline must render condensed single Location · Date · Time · Lunar Phase strip");
+  assert.match(mobSrc, /data-m-edge-action="locate-moon"/, "Condensed edge timeline strip must include tappable lunar phase chip");
+
+  // 4. Stearns Margins Bug #3 & #4B: fast Chart placement focus (< 100ms) + condensed mobile sheet headers
+  assert.match(marginsSrc, /if \(el\.closest\?\.\("\[hidden\]"\)\) return true;/, "isElementParkedHiddenOnMobile must treat hidden mobile-sheet-slot ancestors as hidden");
+  assert.match(
+    marginsSrc,
+    /function focusNatalPlacement[\s\S]*?renderReadingInsert\(\);[\s\S]*?onReadingContextActivated\?\.\([\s\S]*?if \(!isElementParkedHiddenOnMobile\(miniNatalStampEl\)\) \{\s*renderNatalFolio\(\);\s*\}[\s\S]*?const runSkyPlacementSync = \(\) => \{[\s\S]*?onAstroEntityClick[\s\S]*?onStartSkyDemo[\s\S]*?requestAnimationFrame\(\(\) => \{/,
+    "focusNatalPlacement must switch mobile detail slot before guarded renderNatalFolio and defer sky/demo sync post-paint"
+  );
+  assert.match(
+    marginsSrc,
+    /buildNatalPlacementWheelSvg[\s\S]*?data-deferred-wheel="1"/,
+    "Natal placement reading card must hydrate 256px SVG wheel 1-rAF post-paint on mobile sheets"
+  );
+  assert.match(
+    marginsSrc,
+    /#mobile-sheet-body #st-reading-title[\s\S]*?#mobile-sheet-body \.st-skykey-tabs/,
+    "stearns-margins.js must condense redundant mobile sheet headers and tighten Planets / Constellations sub-nav spacing"
+  );
+
+  // 5. Calendar/Journal Bug #5: syncTheme / refreshTheme API exposed
+  assert.match(cjSrc, /syncTheme,\s*refreshTheme:\s*syncTheme/, "calendar-journal.js must expose syncTheme() and refreshTheme()");
+});
+
+test("Calendar & Journal syncTheme() preserves selected date, view, scroll position, and active typing draft without closing Journal", () => {
+  const storage = createMemoryStorage();
+  const scrollContainer = { scrollTop: 0 };
+  let innerHtmlWrites = 0;
+  let lastHtml = "";
+  const rootEl = { dataset: {} };
+  const activeTextarea = { tagName: "TEXTAREA", isContentEditable: false };
+  let hostContainsActive = false;
+
+  const mobileHost = {
+    hidden: false,
+    dataset: {},
+    closest: () => scrollContainer,
+    contains: (node) => hostContainsActive && node === activeTextarea,
+    querySelector: (sel) => {
+      if (sel === ".cj-root") return rootEl;
+      if (sel === ".cj-scroll") return scrollContainer;
+      return null;
+    },
+    addEventListener: () => {},
+    get innerHTML() {
+      return lastHtml;
+    },
+    set innerHTML(val) {
+      innerHtmlWrites += 1;
+      lastHtml = String(val);
+    },
+  };
+
+  const prevDoc = globalThis.document;
+  try {
+    globalThis.document = {
+      activeElement: null,
+      body: { classList: { contains: () => false, add: () => {}, remove: () => {} } },
+      addEventListener: () => {},
+    };
+
+    const ctrl = createCalendarJournalController({
+      storage,
+      initialTheme: "ASA_SMITH_1850",
+      getObserverContext: () => ({
+        latDeg: 20.7984,
+        lonDeg: -156.3319,
+        ianaTz: "Pacific/Honolulu",
+        locationLabel: "Maui, HI",
+      }),
+    });
+    ctrl.mountMobile(mobileHost);
+    ctrl.selectDate("2026-07-14", { syncMonth: true });
+    ctrl.setView("journal", { resetScroll: true });
+    scrollContainer.scrollTop = 148;
+
+    const writesBefore = innerHtmlWrites;
+    const applied = ctrl.syncTheme("ARCHIVAL_SUN");
+    assert.equal(applied, "ARCHIVAL_SUN");
+    assert.equal(ctrl.getState().themeId, "ARCHIVAL_SUN");
+    assert.equal(ctrl.getState().selectedDateStr, "2026-07-14", "Selected date must survive theme switch");
+    assert.equal(ctrl.getState().view, "journal", "Journal view must stay open across theme switch");
+    assert.equal(mobileHost.hidden, false, "Journal container must remain visible");
+    assert.equal(mobileHost.dataset.cjTheme, "ARCHIVAL_SUN");
+    assert.equal(scrollContainer.scrollTop, 148, "Scroll position must be preserved across theme switch");
+    assert.ok(innerHtmlWrites > writesBefore, "Visible non-editing Journal should repaint theme-aware markup/SVGs");
+    assert.match(lastHtml, /data-cj-theme="ARCHIVAL_SUN"/);
+
+    // While actively typing in Journal textarea, refreshTheme must update theme attrs WITHOUT wiping DOM/focus!
+    globalThis.document.activeElement = activeTextarea;
+    hostContainsActive = true;
+    const writesWhileEditing = innerHtmlWrites;
+    ctrl.refreshTheme("ROSE_AMETHYST");
+    assert.equal(ctrl.getState().themeId, "ROSE_AMETHYST");
+    assert.equal(mobileHost.dataset.cjTheme, "ROSE_AMETHYST");
+    assert.equal(rootEl.dataset.cjTheme, "ROSE_AMETHYST");
+    assert.equal(innerHtmlWrites, writesWhileEditing, "Active typing draft must not be destroyed by theme switch");
+    ctrl.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test("Mobile Edge Timeline Play button fires on 1 crisp iOS pointerup tap with zero double-toggle and zero scrub interference", () => {
+  let playToggleCount = 0;
+  let scrubStarts = 0;
+
+  const createMockEl = (tag, initialAttrs = {}) => {
+    const listeners = new Map();
+    const classes = new Set();
+    const el = {
+      tagName: tag.toUpperCase(),
+      hidden: false,
+      dataset: { ...initialAttrs },
+      style: { setProperty: () => {} },
+      classList: {
+        add: (...cs) => cs.forEach((c) => classes.add(c)),
+        remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+        toggle: (c, f) => {
+          const on = f === undefined ? !classes.has(c) : Boolean(f);
+          if (on) classes.add(c);
+          else classes.delete(c);
+          return on;
+        },
+        contains: (c) => classes.has(c),
+      },
+      setAttribute: (k, v) => { el[k] = v; },
+      getAttribute: (k) => el[k],
+      removeAttribute: (k) => { delete el[k]; },
+      addEventListener: (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener: (type, fn) => {
+        const arr = listeners.get(type);
+        if (!arr) return;
+        const idx = arr.indexOf(fn);
+        if (idx >= 0) arr.splice(idx, 1);
+      },
+      dispatch: (type, ev) => {
+        for (const fn of listeners.get(type) || []) fn(ev);
+      },
+      closest: (sel) => (sel.includes("[data-m-edge-action]") && el.dataset.mEdgeAction ? el : null),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      contains: () => false,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 320, height: 44 }),
+      innerHTML: "",
+      textContent: "",
+    };
+    return el;
+  };
+
+  const playBtn = createMockEl("button", { mEdgeAction: "play" });
+  let playInnerHtmlWrites = 0;
+  let playHtml = "";
+  Object.defineProperty(playBtn, "innerHTML", {
+    get: () => playHtml,
+    set: (v) => { playInnerHtmlWrites += 1; playHtml = String(v); },
+  });
+  const spanBtn = createMockEl("button", { mEdgeAction: "span" });
+  const trackEl = createMockEl("div");
+  const beadEl = createMockEl("span");
+  const scrubShellEl = createMockEl("div");
+  const railEl = createMockEl("div");
+  const panelEl = createMockEl("aside");
+  railEl.querySelector = (sel) => {
+    if (sel === ".m-edge-inline-play") return playBtn;
+    if (sel === ".m-edge-span-pill") return spanBtn;
+    if (sel === ".m-edge-track") return trackEl;
+    if (sel === ".m-edge-bead") return beadEl;
+    if (sel === ".m-edge-scrub-shell") return scrubShellEl;
+    return null;
+  };
+
+  const prevDoc = globalThis.document;
+  try {
+    globalThis.document = {
+      body: { classList: { add: () => {}, remove: () => {}, toggle: () => {}, contains: () => false } },
+      getElementById: () => null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+
+    const mi = createMobileInstruments({
+      onTogglePlay: () => { playToggleCount += 1; },
+      onScrubStart: () => { scrubStarts += 1; },
+    });
+    mi.mountEdgeTimeline({ railEl, panelEl });
+
+    // Live clock updates must NOT rewrite playBtn.innerHTML when play state is unchanged
+    const writesAfterMount = playInnerHtmlWrites;
+    mi.syncTimelineState({ timeLabel: "10:15 PM", fraction: 0.52 });
+    mi.syncTimelineState({ timeLabel: "10:16 PM", fraction: 0.54 });
+    assert.equal(playInnerHtmlWrites, writesAfterMount, "Live clock sync must not tear down Play SVG mid-tap");
+
+    // Simulate real iOS touch on Play button: pointerdown -> pointerup -> trailing synthetic click
+    const makeEv = (x, y) => ({
+      target: playBtn,
+      pointerId: 7,
+      clientX: x,
+      clientY: y,
+      stopPropagation: () => {},
+      preventDefault: () => {},
+    });
+    scrubShellEl.dispatch("pointerdown", makeEv(22, 22));
+    railEl.dispatch("pointerdown", makeEv(22, 22));
+    railEl.dispatch("pointerup", makeEv(24, 23));
+    railEl.dispatch("click", makeEv(24, 23));
+
+    assert.equal(scrubStarts, 0, "Play tap must NEVER trigger scrubbing");
+    assert.equal(playToggleCount, 1, "Play tap must fire exactly once (zero double-toggle from trailing click)");
+    assert.equal(playBtn.dataset.mPlayIcon, "playing", "Play icon must flip instantaneously on 1st tap");
+    mi.destroy();
+  } finally {
+    globalThis.document = prevDoc;
+  }
+});
+
+test("Wave 2 Mobile Layout & Full SSOT Integration: Engine Team 1 wiring, drag scaling, Play wake, Journal live re-theme, condensed top chrome, miniature drag glyph, sacred dock border, circular intro & ux24 SW sync", () => {
+  const engSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/render/engine.js"), "utf8");
+  const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
+  const html = fs.readFileSync(path.join(HEAVENS_ROOT, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(HEAVENS_ROOT, "mobile-ui.css"), "utf8");
+  const sw = fs.readFileSync(path.join(HEAVENS_ROOT, "sw.js"), "utf8");
+
+  // 1. Engine <-> Team 1 wiring
+  assert.match(engSrc, /function setSkyDetailMode\(mode\)/, "engine.js must implement setSkyDetailMode(mode)");
+  assert.match(engSrc, /layoutInstance\?\.setDeepSkyEnabled\?\.\(Boolean\(flag\)\)/, "engine.setDeepSkyVisible must forward to layoutInstance.setDeepSkyEnabled");
+  assert.match(engSrc, /setDeepSkyEnabled:\s*\(flag\)\s*=>/, "engine.js must expose setDeepSkyEnabled alias");
+  assert.match(engSrc, /constellationLayer\?\.setVeiledHighlights\?\.\(numericIds\)/, "engine.setVeiledHighlights must resolve numeric entity indices for constellationLayer");
+
+  // 2. App.js drag scaling, Play wake, and live Theme switching while Journal open
+  assert.match(appSrc, /beginDrag = \(e\) => \{[\s\S]*?document\.body\.classList\.remove\("is-mobile-sheet-full"\);/, "beginDrag must clear is-mobile-sheet-full on frame 1");
+  assert.match(appSrc, /function setPlaying\(next\)[\s\S]*?engine\.wakeForPlayback\?\.\(\);/, "setPlaying(true) must wake engine for playback");
+  assert.match(
+    appSrc,
+    /const mobileSheetOccluding = Boolean\(\s*isMobileViewport\(\)\s*&& activeMobileSheet\s*&& \(sheetDetent === "full" \|\| mobileSheetDragging \|\| mobileSheetAnimTargetDetent === "full"\)\s*&& !isGuidedTourOpen\s*\);/,
+    "engine.start must suspend playback ephemeris while full sheet is settled, dragging, or opening to full"
+  );
+  assert.match(appSrc, /calendarJournalController\?\.syncTheme\?\.\(presetId\);/, "applyThemeAtmosphereClasses must call calendarJournalController.syncTheme(presetId)");
+  assert.match(appSrc, /createCalendarJournalController\(\{\s*stateBus,\s*getTheme:\s*\(\)\s*=>\s*activePresetId,/, "createCalendarJournalController must receive stateBus and getTheme");
+  assert.match(appSrc, /createOnboardingTourController\(\{\s*soundEngine,/, "createOnboardingTourController must receive soundEngine for WebKit unlock");
+  assert.match(appSrc, /mountCircularSkyIntro\(loadingVeil/, "app.js must mount circular sky intro on #loading-veil");
+  assert.match(appSrc, /pathfindr_map_text_scale/, "app.js must persist map text scale under pathfindr_map_text_scale");
+
+  // 3. Reclaimed top space, View menu Sky Detail + Map Text, compact sheet header + miniature drag glyph, sacred dock border
+  assert.match(css, /#mobile-chalk-stage-bar\.mobile-chalk-stage-bar[\s\S]*?display:\s*none\s*!important;/, "#mobile-chalk-stage-bar must stay hidden on mobile");
+  assert.match(css, /body\.is-mobile-top-condensed:not\(\.is-birth-mode\) #mobile-chalk-top-readout/, "Condensed Today mode must hide redundant #mobile-chalk-top-readout");
+  assert.match(css, /body\.is-mobile-orb-open #mobile-crown\.mobile-crown[\s\S]*?z-index:\s*68\s*!important;/, "View Orb / Theme popover must float above open Journal sheet at z-index 68");
+  assert.match(html, /class="m-sheet-drag-svg"/, "index.html must include miniature circular drag glyph SVG on #mobile-sheet-handle");
+  assert.match(html, /id="mobile-dock-sacred-border"/, "index.html must include theme-matched sacred geometry bottom dock border");
+  assert.match(css, /#mobile-dock-sacred-border\.mobile-dock-sacred-border/, "mobile-ui.css must style subtle sacred geometry bottom dock border");
+  assert.doesNotMatch(appSrc, /m-head-beams-btn|m-head-rx-btn/, "Redundant Aspects Beams/Rx top-bar buttons must be removed");
+
+  // 4. Service Worker precache & ux26 sync
+  assert.ok(sw.includes('"./src/data/deep-sky-catalog.js"'), "sw.js PRECACHE_URLS must include deep-sky-catalog.js");
+  assert.ok(sw.includes('const CACHE_NAME = "heavens-v20261224-perf-ux26";'), "sw.js CACHE_NAME must be bumped to ux26");
+  for (const token of ["mobile-ui.css?v=20261224ux24", "onboarding-tour.css?v=20261224ux24", "calendar-journal.css?v=20261224ux25", "src/app.js?v=20261224ux26"]) {
+    assert.ok(html.includes(token), `index.html missing ${token}`);
+    assert.ok(sw.includes(token), `sw.js missing ${token}`);
+  }
 });

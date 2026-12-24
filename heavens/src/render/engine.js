@@ -418,11 +418,12 @@ export function createHeavensEngine({
   paperPlate.visible = true;
   stageBackdropMesh.visible = false;
 
-  // 7a. Quick Constellation Veil / Pure Stars / Planets-Only / Reading Focus Mode State (smoothly damped at 60fps!)
+  // 7a. Quick Constellation Veil / Pure Stars / Deep Sky / Planets-Only / Reading Focus Mode State (smoothly damped at 60fps!)
   const SKY_VEIL_MODES = Object.freeze({
     figures: Object.freeze({ art: 1.0,  bnd: 1.0,  grid: 1.0,  stars: 1.0,  mw: 1.0,  ecliptic: 1.0,  gc: 1.0,  labels: true, labelMode: "all" }),
     veiled:  Object.freeze({ art: 0.22, bnd: 0.30, grid: 0.42, stars: 0.94, mw: 0.72, ecliptic: 0.88, gc: 0.70, labels: true, labelMode: "all" }),
     stars:   Object.freeze({ art: 0.0,  bnd: 0.0,  grid: 0.0,  stars: 1.0,  mw: 0.88, ecliptic: 0.28, gc: 0.22, labels: true, labelMode: "focused_only" }),
+    deep:    Object.freeze({ art: 0.44, bnd: 0.34, grid: 0.48, stars: 1.0,  mw: 1.0,  ecliptic: 0.88, gc: 0.78, labels: true, labelMode: "all" }),
     planets: Object.freeze({ art: 0.0,  bnd: 0.0,  grid: 0.0,  stars: 0.0,  mw: 0.0,  ecliptic: 0.40, gc: 0.0,  labels: true, labelMode: "none" }),
     focus:   Object.freeze({ art: 0.14, bnd: 0.10, grid: 0.14, stars: 0.32, mw: 0.16, ecliptic: 0.45, gc: 0.24, labels: true, labelMode: "focused_only" }),
   });
@@ -1038,6 +1039,15 @@ export function createHeavensEngine({
       if (idx != null) constellationByEntity.set(Number(idx), { id, ...c });
     }
   }
+  const constellationEntityByCode = new Map();
+  for (const [idx, c] of constellationByEntity.entries()) {
+    if (!Number.isInteger(idx) || idx < 1 || idx > 88 || !c) continue;
+    const keys = [c.iauCode, c.iau, c.code, c.id, c.name];
+    for (const k of keys) {
+      const norm = String(k || "").trim().toLowerCase();
+      if (norm) constellationEntityByCode.set(norm, idx);
+    }
+  }
 
   // 10. Attach Track 3 Layout Renderer (`createLayoutRenderer` factory OR instance) OR fallback neatline/rim
   let currentZStack = computeLayerZState(currentVisualState.emboss);
@@ -1544,10 +1554,8 @@ export function createHeavensEngine({
     const whisperVisible = Boolean(whisperNode && !whisperNode.hidden && (whisperNode.childElementCount > 0 || bodyCl?.contains("has-mobile-focus-whisper")));
     const geoNode = document.getElementById("mobile-geo-prompt");
     const geoVisible = Boolean(geoNode && !geoNode.hidden && geoNode.childElementCount > 0);
-    const curSig = `${viewportW}x${viewportH}|${bodyCl?.contains("is-birth-mode") ? 1 : 0}|${whisperVisible ? 1 : 0}|${geoVisible ? 1 : 0}|${bodyCl?.contains("is-onboarding-tour-open") ? 1 : 0}|${bodyCl?.contains("is-onboarding-tour-rail-top") ? 1 : 0}|${rdMounted ? 1 : 0}${sbMounted ? 1 : 0}${tlMounted ? 1 : 0}`;
+    const curSig = `${viewportW}x${viewportH}|${bodyCl?.contains("is-birth-mode") ? 1 : 0}|${bodyCl?.contains("is-tarot-intro") ? 1 : 0}|${bodyCl?.contains("is-fullscreen") ? 1 : 0}|${bodyCl?.contains("is-mobile-orb-open") ? 1 : 0}|${bodyCl?.contains("is-mobile-top-condensed") ? 1 : 0}|${whisperVisible ? 1 : 0}|${geoVisible ? 1 : 0}|${bodyCl?.contains("is-onboarding-tour-open") ? 1 : 0}|${bodyCl?.contains("is-onboarding-tour-rail-top") ? 1 : 0}|${rdMounted ? 1 : 0}${sbMounted ? 1 : 0}${tlMounted ? 1 : 0}`;
     if (!cachedPortraitSafeValid || cachedPortraitSafeSig !== curSig) {
-      cachedPortraitSafeValid = true;
-      cachedPortraitSafeSig = curSig;
       let topBound = 0;
       let dockTop = viewportH - 64;
       try {
@@ -1575,6 +1583,9 @@ export function createHeavensEngine({
       } catch {
         // Fallback safely
       }
+      // Only lock cache once visible top chrome has real layout height (never lock stale 0px during Tarot Intro!)
+      cachedPortraitSafeValid = topBound > 0;
+      cachedPortraitSafeSig = topBound > 0 ? curSig : "";
       cachedPortraitTopSafeY = topBound;
       cachedPortraitDockTopY = dockTop;
     }
@@ -1647,15 +1658,15 @@ export function createHeavensEngine({
     if (rawTop === null || rawBot === null) return null;
 
     const rest = computeRestingMobileStageMetrics(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY);
-    const topY = Math.max(72, Math.min(viewportH * 0.48, rawTop));
-    const botY = Math.max(topY + 124, Math.min(viewportH, rawBot));
+    const topY = Math.max(54, Math.min(viewportH * 0.54, rawTop));
+    const botY = Math.max(topY + 116, Math.min(viewportH, rawBot));
 
     // Exact C0/C1 continuity: no shift or shrink until sheet top reaches restingClearBottomY.
     if (botY >= rest.restingClearBottomY) {
       return null;
     }
 
-    const availH = Math.max(120, botY - topY);
+    const availH = Math.max(116, botY - topY);
     // Max radius that fits cleanly inside [topY + PAD, botY - PAD], never exceeding normalOuterR.
     const desiredOuterR = Math.max(46, Math.min(rest.normalOuterR, availH * 0.5 - MOBILE_HORIZON_LABEL_PAD_PX));
     // Clamp normalCenterY into [minCenterY, maxCenterY]:
@@ -1775,7 +1786,13 @@ export function createHeavensEngine({
             ? (mobileSheetCompact ? -0.118 : Math.min(-0.150, -0.206 + Math.max(0, aspect - 0.47) * 0.38)) * discScale
             : normalStage.normalBottomBreathY);
 
-      const dynMobile = computeDynamicMobileStageFrustum(viewportW, viewportH, aspect, discVisualR, bottomBreathY);
+      const dynMobile = computeDynamicMobileStageFrustum(
+        viewportW,
+        viewportH,
+        aspect,
+        normalStage.normalDiscVisualR,
+        normalStage.normalBottomBreathY
+      );
       const landMobile = !dynMobile ? computeMobileLandscapeStageFrustum(viewportW, viewportH, aspect, forceDesktopSheet) : null;
       const safePortMobile = (!dynMobile && !landMobile && !mobileSheetFraming && !forceDesktopSheet)
         ? computePortraitSafeRestingFrustum(viewportW, viewportH, aspect, discVisualR, bottomBreathY)
@@ -2334,18 +2351,22 @@ export function createHeavensEngine({
   function setPreset(presetName, options = {}) {
     const nextResolved = resolvePresetState(presetName);
     targetPresetId = nextResolved.id;
-    if (options.immediate) {
+    const snapImmediately = Boolean(options.immediate) || (isMobileOrNative && isSkyOccludedForIdle());
+    if (snapImmediately) {
       currentVisualState = nextResolved;
       fromVisualState = nextResolved;
       toVisualState = nextResolved;
       presetTransitionT = 1.0;
       applyCurrentVisualState();
+      presetRenderPending = true;
+      occludedDirtyReleaseAt = 0;
+      dirty = true;
     } else {
       fromVisualState = currentVisualState;
       toVisualState = nextResolved;
       presetTransitionT = 0.0;
+      markDirty();
     }
-    markDirty();
   }
 
   function setCameraMode(mode, options = {}) {
@@ -2382,6 +2403,20 @@ export function createHeavensEngine({
     markDirty();
   }
 
+  function setSkyDetailMode(mode) {
+    const raw = String(mode || "full").trim().toLowerCase();
+    const detailMode =
+      raw === "deep" || raw === "veiled" || raw === "stars" || raw === "figures" || raw === "full"
+        ? raw
+        : "full";
+    layoutInstance?.setSkyDetailMode?.(detailMode);
+    constellationLayer?.setSkyDetailMode?.(detailMode);
+    starLayer?.setSkyDetailMode?.(detailMode);
+    planetLayer?.setSkyDetailMode?.(detailMode);
+    markDirty();
+    return detailMode;
+  }
+
   function setSkyVeilMode(mode, { immediate = false } = {}) {
     const key = Object.prototype.hasOwnProperty.call(SKY_VEIL_MODES, mode) ? mode : "figures";
     const cfg = SKY_VEIL_MODES[key];
@@ -2393,6 +2428,16 @@ export function createHeavensEngine({
     mwVeilTarget = cfg.mw ?? 1.0;
     eclipticVeilTarget = cfg.ecliptic ?? 1.0;
     gcVeilTarget = cfg.gc ?? 1.0;
+    const mappedDetail =
+      key === "deep" ? "deep"
+      : key === "veiled" ? "veiled"
+      : key === "stars" ? "stars"
+      : key === "figures" ? "figures"
+      : "full";
+    layoutInstance?.setSkyDetailMode?.(mappedDetail);
+    constellationLayer?.setSkyDetailMode?.(mappedDetail);
+    starLayer?.setSkyDetailMode?.(mappedDetail);
+    planetLayer?.setSkyDetailMode?.(mappedDetail);
     planetLayer.setPlanetsBoost?.(key === "planets" || key === "focus");
     skyDemoLayer.setPlanetsOnlyVeil?.(key === "planets");
     layoutInstance?.setPlanetsVeilActive?.(key === "planets" || key === "focus", key === "planets");
@@ -2821,7 +2866,11 @@ export function createHeavensEngine({
     }
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
-    markDirty();
+    occludedDirtyReleaseAt = 0;
+    if (!isSkyOccludedForIdle()) {
+      dynamicFrameRenderPending = true;
+    }
+    dirty = true;
   }
 
   function setStageShiftY(yM, { immediate = false } = {}) {
@@ -2860,6 +2909,7 @@ export function createHeavensEngine({
     let baseCyM = 0.0;
     if (layoutMode === "stage") {
       const discScale = SHEET.discRM / 0.1710;
+      const normalStage = computeNormalStageFraming(aspect, isPortraitMobile);
       const discVisualR = (guidedTourFraming
         ? (aspect >= 1.0 ? 0.236 : Math.max(0.218, 0.308 * aspect))
         : (mobileSheetFraming && isPortraitMobile
@@ -2874,7 +2924,13 @@ export function createHeavensEngine({
             : (fullScreenFraming
                 ? (aspect >= 1.0 ? -0.008 : 0.0)
                 : (isPortraitMobile ? 0.004 : -0.004)))) * discScale;
-      const dynMobile = computeDynamicMobileStageFrustum(w, h, aspect, discVisualR, bottomBreathY);
+      const dynMobile = computeDynamicMobileStageFrustum(
+        w,
+        h,
+        aspect,
+        normalStage.normalDiscVisualR,
+        normalStage.normalBottomBreathY
+      );
       const landMobile = !dynMobile ? computeMobileLandscapeStageFrustum(w, h, aspect, false) : null;
       const safePortMobile = (!dynMobile && !landMobile && !mobileSheetFraming)
         ? computePortraitSafeRestingFrustum(w, h, aspect, discVisualR, bottomBreathY)
@@ -3398,6 +3454,8 @@ export function createHeavensEngine({
   let inTickLoop = false;
   let lastFrameAt = 0;
   let lastRenderAtMs = 0;
+  let lastCbAtMs = 0;
+  let lastTickMode = "active";
   let smoothFrameMs = 16.67;
   let drawCalls = 0;
   let triangles = 0;
@@ -3408,6 +3466,8 @@ export function createHeavensEngine({
   let idleFps = 15;
   let focusWasSettling = false;
   let horizonPullWasSettling = false;
+  let dynamicFrameRenderPending = false;
+  let presetRenderPending = false;
 
   let occludedDirtyReleaseAt = 0;
   let lastOccludedPointerAt = 0;
@@ -3472,9 +3532,13 @@ export function createHeavensEngine({
     if (typeof document === "undefined") return false;
     const bodyCl = document.body?.classList;
     const isLandscapeCompact = cachedEngineWinH <= 500 && cachedEngineWinW > cachedEngineWinH;
+    const isSheetInMotion = Boolean(
+      bodyCl?.contains("is-mobile-sheet-dragging") ||
+      bodyCl?.contains("is-mobile-sheet-animating")
+    );
     if (
       bodyCl?.contains("is-wheel-view") ||
-      (bodyCl?.contains("is-mobile-sheet-full") && !isLandscapeCompact) ||
+      (bodyCl?.contains("is-mobile-sheet-full") && !isLandscapeCompact && !isSheetInMotion) ||
       bodyCl?.contains("is-print-studio") ||
       bodyCl?.contains("is-sky-sight") ||
       bodyCl?.contains("is-onboarding-modal-open")
@@ -3783,6 +3847,8 @@ export function createHeavensEngine({
   function renderOnce(dtSec = 0, nowOverrideMs = null) {
     if (disposed || contextLost) return;
     dirty = false;
+    dynamicFrameRenderPending = false;
+    presetRenderPending = false;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     lastRenderAtMs = typeof nowOverrideMs === "number" ? nowOverrideMs : t0;
     stepAnimations(dtSec);
@@ -3813,6 +3879,19 @@ export function createHeavensEngine({
   }
 
   let savedOnTick = null;
+  function wakeForPlayback() {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    lastTickMode = "active";
+    lastCbAtMs = 0;
+    lastFrameAt = now;
+    occludedDirtyReleaseAt = 0;
+    lastOccludedPointerAt = 0;
+    dirty = true;
+    if (rafId === null && !disposed && !contextLost) {
+      start();
+    }
+  }
+
   function start(onTick = undefined) {
     if (typeof onTick === "function") {
       savedOnTick = onTick;
@@ -3822,8 +3901,8 @@ export function createHeavensEngine({
     if (rafId !== null || disposed || contextLost) return;
     lastFrameAt = typeof performance !== "undefined" ? performance.now() : Date.now();
     lastRenderAtMs = 0;
-    let lastCbAtMs = 0;
-    let lastTickMode = "active";
+    lastCbAtMs = 0;
+    lastTickMode = "active";
     occludedDirtyReleaseAt = 0;
     const tick = (now) => {
       if (disposed || contextLost) {
@@ -3838,12 +3917,13 @@ export function createHeavensEngine({
       const occludedPre = isSkyOccludedForIdle();
       const coreTransPre = isSceneTransitioning({ includeAmbientDemos: false });
       const demoAnimPre = !occludedPre && Boolean(skyDemoLayer.isAnimating?.());
-      const idleCbCadenceMs = (lastTickMode === "idle" && !dirty && !coreTransPre && !demoAnimPre) ? 150 : 0;
-      const paceFps = (isMobileOrNative && !dirty && !coreTransPre && (lastTickMode === "ambient" || demoAnimPre))
+      const immediatePendingPre = dirty || dynamicFrameRenderPending || presetRenderPending;
+      const idleCbCadenceMs = (lastTickMode === "idle" && !immediatePendingPre && !coreTransPre && !demoAnimPre) ? 150 : 0;
+      const paceFps = (isMobileOrNative && !immediatePendingPre && !coreTransPre && (lastTickMode === "ambient" || demoAnimPre))
         ? Math.min(maxFps, 30)
         : maxFps;
       const minActiveMs = Math.max(idleCbCadenceMs, Math.max(14.8, (1000 / paceFps) - 1.8));
-      if (!dirty && lastCbAtMs > 0 && (now - lastCbAtMs) < minActiveMs) {
+      if (!immediatePendingPre && lastCbAtMs > 0 && (now - lastCbAtMs) < minActiveMs) {
         skippedFrames += 1;
         return;
       }
@@ -3865,32 +3945,34 @@ export function createHeavensEngine({
 
       const occluded = isSkyOccludedForIdle();
       if (occluded && isMobileOrNative) {
-        // When a full mobile sheet occludes the sky, snap slow multi-frame veil/focus lerps
-        // so tapping expand/collapse never triggers 6-7 consecutive WebGL Bloom frames, and
-        // defer the single mini-map refresh by ~55ms so the sheet DOM paints FIRST (<50ms)!
-        if (dirty) {
-          const quietUntil = Math.max(occludedDirtyReleaseAt || (now + 260), lastOccludedPointerAt + 260);
-          if (!occludedDirtyReleaseAt) {
-            occludedDirtyReleaseAt = quietUntil;
-            skippedFrames += 1;
-            return;
-          }
-          if (now < quietUntil) {
-            occludedDirtyReleaseAt = quietUntil;
-            skippedFrames += 1;
-            return;
-          }
+        // Immediate frame-1 render ONLY for live sheet dynamic scaling or live theme preset switch (zero 260ms stall!)
+        if (dynamicFrameRenderPending || presetRenderPending) {
           occludedDirtyReleaseAt = 0;
+          if (presetTransitionT < 1.0) {
+            presetTransitionT = 1.0;
+            currentVisualState = toVisualState;
+            fromVisualState = toVisualState;
+            applyCurrentVisualState();
+          }
+          renderOnce(0.016, now);
+          return;
+        }
+        // Settled full mobile sheet covers the sky: keep WebGL completely halted (0 frames / 0 GL draws)!
+        // Snap slow lerp targets and keep `dirty` armed so frame 1 paints immediately once un-occluded or dragged.
+        occludedDirtyReleaseAt = 0;
+        if (dirty) {
+          if (presetTransitionT < 1.0) {
+            presetTransitionT = 1.0;
+            currentVisualState = toVisualState;
+            fromVisualState = toVisualState;
+            applyCurrentVisualState();
+          }
           demoDimCur = demoDimTarget;
           focusActiveBlend = focus.isActive() ? 1.0 : 0.0;
           stageShiftY = stageShiftYTarget;
           focusWasSettling = false;
           horizonPullWasSettling = false;
-          applyVeilMultipliers();
-          renderOnce(0.016, now);
-          return;
         }
-        occludedDirtyReleaseAt = 0;
         skippedFrames += 1;
         return;
       }
@@ -4155,6 +4237,7 @@ export function createHeavensEngine({
     getLayoutMode: () => layoutMode,
     setSkyVeilMode,
     getSkyVeilMode,
+    setSkyDetailMode,
     setGuidedConstellationVeil,
     setZodiacEntityIds,
     setSkyDemo,
@@ -4201,6 +4284,45 @@ export function createHeavensEngine({
       layoutInstance?.setFocusedOrbitEnabled?.(on);
       markDirty();
     },
+    setMapTextScale: (scale) => {
+      const parsed = toFiniteNumberOrNull(scale);
+      if (parsed === null) return;
+      layoutInstance?.setMapTextScale?.(parsed);
+      markDirty();
+    },
+    setVeiledHighlights: (ids) => {
+      const rawArr = ids instanceof Set
+        ? Array.from(ids)
+        : (Array.isArray(ids) ? [...ids] : (ids !== null && ids !== undefined ? [ids] : []));
+      const numericIds = [];
+      const seenNum = new Set();
+      for (let i = 0; i < rawArr.length; i++) {
+        const item = rawArr[i];
+        const parsedNum = toFiniteNumberOrNull(item);
+        let idx = null;
+        if (parsedNum !== null) {
+          const intId = Math.trunc(parsedNum);
+          if (intId >= 1 && intId <= 88) idx = intId;
+        } else if (typeof item === "string") {
+          idx = constellationEntityByCode.get(item.trim().toLowerCase()) ?? null;
+        }
+        if (idx !== null && !seenNum.has(idx)) {
+          seenNum.add(idx);
+          numericIds.push(idx);
+        }
+      }
+      layoutInstance?.setVeiledHighlights?.(rawArr);
+      constellationLayer?.setVeiledHighlights?.(numericIds);
+      markDirty();
+    },
+    setDeepSkyVisible: (flag) => {
+      layoutInstance?.setDeepSkyEnabled?.(Boolean(flag));
+      markDirty();
+    },
+    setDeepSkyEnabled: (flag) => {
+      layoutInstance?.setDeepSkyEnabled?.(Boolean(flag));
+      markDirty();
+    },
     getFocusedOrbitPlan: () => layoutInstance?.getFocusedOrbitPlan?.(),
     setZoom,
     getZoom: () => zenithZoom,
@@ -4223,6 +4345,7 @@ export function createHeavensEngine({
     initFonts: (fontBasePath) => layoutInstance?.initFonts?.(fontBasePath),
     start,
     stop,
+    wakeForPlayback,
     renderOnce,
     markDirty,
     setFramePacing,

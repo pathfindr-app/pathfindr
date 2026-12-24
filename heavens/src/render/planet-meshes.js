@@ -18,6 +18,7 @@
 import * as THREE from "../../../vendor/three.module.js";
 import { ENTITY_SLOTS, SHEET, uvToMeters } from "../contracts.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { normalizeSkyDetailMode } from "../layout/label-solver.js";
 import { getCanonicalPlanetRgb } from "../data/celestial-tokens.js";
 import { createFoilInkMaterial } from "./shaders/foil-ink.glsl.js";
 import { createPaperKnockoutMaterial } from "./shaders/paper.glsl.js";
@@ -917,10 +918,20 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
   let cleanPrintMode = false;
   let cleanPrintShowPlanets = true;
   let planetsBoostActive = false;
+  let skyDetailMode = "full";
   let hasTransitTrails = false;
 
   function setPlanetsBoost(on) {
     planetsBoostActive = Boolean(on);
+  }
+
+  function setSkyDetailMode(mode) {
+    skyDetailMode = normalizeSkyDetailMode(mode);
+    return skyDetailMode;
+  }
+
+  function getSkyDetailMode() {
+    return skyDetailMode;
   }
 
   function applyCleanPrintToBodies() {
@@ -1249,7 +1260,8 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
       const hasAnyFocus = Boolean(focusedSet && focusedSet.size > 0);
       const isFocusedNow = Boolean(hasAnyFocus && focusedSet.has(entIdx));
       // Refined editorial scale (never cartoonishly bloated) + crisp dimming of uninvolved bodies during focus
-      const baseScale = !cleanPrintMode && planetsBoostActive ? 1.18 : 1.02;
+      const modeScale = skyDetailMode === "stars" ? 1.08 : (skyDetailMode === "veiled" ? 1.06 : 1.02);
+      const baseScale = !cleanPrintMode && planetsBoostActive ? 1.18 : modeScale;
       entry.scaleTarget = !cleanPrintMode && isFocusedNow ? 1.28 : (hasAnyFocus && !cleanPrintMode ? 0.94 : baseScale);
       const bloomMult = !cleanPrintMode && isFocusedNow
         ? 1.42
@@ -1491,6 +1503,8 @@ export function createPlanetLayer({ sharedUniforms, presetState }) {
     setTransitTrails,
     setCleanPrintMode,
     setPlanetsBoost,
+    setSkyDetailMode,
+    getSkyDetailMode,
     applyPresetState,
     pick,
     getVisibleBodies,

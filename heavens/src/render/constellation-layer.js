@@ -17,6 +17,8 @@
 
 import * as THREE from "../../../vendor/three.module.js";
 import { CATALOG_FORMATS, SHEET, uvToMeters } from "../contracts.js";
+import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import { normalizeSkyDetailMode } from "../layout/label-solver.js";
 import { FOIL_INK_SHADING_GLSL } from "./shaders/foil-ink.glsl.js";
 
 // Stroke half-widths in meters matching `contracts.js` weight classes:
@@ -290,6 +292,8 @@ uniform float uFocusActive;
 uniform float uConstellationVeil;
 uniform float uGuidedSpotlight;
 uniform float uZodiacEntityIds[12];
+uniform float uVeiledMode;
+uniform float uVeiledHighlightIds[24];
 
 uniform vec3 uKeyDir;
 uniform vec3 uKeyColor;
@@ -326,22 +330,37 @@ void main() {
 
   float focusW = sampleFocusWeight(uFocusTex, uFocusActive, vEntityIdx);
   float spotT = smoothstep(0.65, 1.08, focusW) * clamp(uFocusActive, 0.0, 1.0);
-  float effVeil;
-  if (uGuidedSpotlight > 0.5) {
-    if (uGuidedSpotlight > 1.5) {
-      bool isZodiac = false;
-      for (int i = 0; i < 12; i++) {
-        if (abs(vEntityIdx - uZodiacEntityIds[i]) < 0.5) {
-          isZodiac = true;
+  bool isVeiledHi = false;
+  if (uGuidedSpotlight > 1.5 || uVeiledMode > 0.5) {
+    for (int i = 0; i < 12; i++) {
+      if (uZodiacEntityIds[i] > 0.5 && abs(vEntityIdx - uZodiacEntityIds[i]) < 0.5) {
+        isVeiledHi = true;
+        break;
+      }
+    }
+    if (!isVeiledHi) {
+      for (int i = 0; i < 24; i++) {
+        if (uVeiledHighlightIds[i] > 0.5 && abs(vEntityIdx - uVeiledHighlightIds[i]) < 0.5) {
+          isVeiledHi = true;
           break;
         }
       }
-      float baseZodVeil = isZodiac ? 0.38 : 0.07;
+    }
+  }
+  float effVeil;
+  if (uGuidedSpotlight > 0.5) {
+    if (uGuidedSpotlight > 1.5) {
+      float baseZodVeil = isVeiledHi ? 0.44 : 0.07;
       effVeil = mix(baseZodVeil, 1.0, spotT);
     } else {
       effVeil = spotT;
       if (effVeil < 0.008) discard;
     }
+  } else if (uVeiledMode > 0.5 && uConstellationVeil > 0.004) {
+    float hiVeil = max(uConstellationVeil, 0.72);
+    float bgVeil = min(uConstellationVeil * 0.48, 0.14);
+    float baseModeVeil = isVeiledHi ? hiVeil : bgVeil;
+    effVeil = mix(baseModeVeil, max(baseModeVeil, 0.94), spotT);
   } else {
     effVeil = (uConstellationVeil > 0.02)
       ? mix(uConstellationVeil, max(uConstellationVeil, 0.88), spotT)
@@ -560,6 +579,8 @@ export function createConstellationLayer({
       uConstellationVeil: sharedUniforms.uConstellationVeil,
       uGuidedSpotlight: sharedUniforms.uGuidedSpotlight,
       uZodiacEntityIds: sharedUniforms.uZodiacEntityIds,
+      uVeiledMode: { value: 0.0 },
+      uVeiledHighlightIds: { value: new Float32Array(24).fill(-1.0) },
       uMetallic: sharedUniforms.uMetallic,
       uRoughness: sharedUniforms.uRoughness,
       uInkGrainStrength: sharedUniforms.uInkGrainStrength,
@@ -743,6 +764,45 @@ export function createConstellationLayer({
     return len > 1e-6 ? [sx / len, sy / len, sz / len] : null;
   }
 
+  let skyDetailMode = "full";
+  let veiledHighlightIds = [];
+
+  function setVeiledHighlights(ids = []) {
+    const arr = material.uniforms.uVeiledHighlightIds.value;
+    arr.fill(-1.0);
+    const raw = ids instanceof Set ? Array.from(ids) : (Array.isArray(ids) ? ids : []);
+    const clean = [];
+    const seen = new Set();
+    for (let i = 0; i < raw.length; i++) {
+      const n = toFiniteNumberOrNull(raw[i]);
+      if (n === null) continue;
+      const idInt = Math.trunc(n);
+      if (idInt >= 1 && idInt <= 88 && !seen.has(idInt)) {
+        seen.add(idInt);
+        clean.push(idInt);
+        if (clean.length >= 24) break;
+      }
+    }
+    for (let i = 0; i < clean.length; i++) arr[i] = clean[i];
+    veiledHighlightIds = clean;
+    return [...veiledHighlightIds];
+  }
+
+  function getVeiledHighlights() {
+    return [...veiledHighlightIds];
+  }
+
+  function setSkyDetailMode(mode) {
+    const norm = normalizeSkyDetailMode(mode);
+    skyDetailMode = norm;
+    material.uniforms.uVeiledMode.value = norm === "veiled" ? 1.0 : 0.0;
+    return skyDetailMode;
+  }
+
+  function getSkyDetailMode() {
+    return skyDetailMode;
+  }
+
   function dispose() {
     geometry.dispose();
     material.dispose();
@@ -754,6 +814,10 @@ export function createConstellationLayer({
     strokeCount: strokes.length,
     segmentCount: totalSegments,
     applyPresetState,
+    setVeiledHighlights,
+    getVeiledHighlights,
+    setSkyDetailMode,
+    getSkyDetailMode,
     pick,
     getEntityCentroid,
     getEntityJ2000Centroid,

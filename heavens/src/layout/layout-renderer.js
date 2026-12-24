@@ -49,7 +49,17 @@ import {
   solveSkyLabels,
   pointToObbDistM,
   getStarLabelZoomTier,
+  clampMapTextScale,
+  parseMapTextScaleOrNull,
+  normalizeSkyDetailMode,
+  normalizeVeiledHighlights,
+  computeLeaderLineSegment,
+  MAP_TEXT_SCALE_DEFAULT,
 } from "./label-solver.js";
+import {
+  DEEP_SKY_TYPES,
+  getDeepSkyMarkerRadiusM,
+} from "../data/deep-sky-catalog.js";
 import {
   buildFocusedOrbitPlan,
   evaluateFocusedOrbitLabels,
@@ -67,6 +77,103 @@ import {
   createKnockoutLayer,
   createFallbackPaperKnockoutMaterial,
 } from "./knockout-layer.js";
+
+/**
+ * Pure engraved astronomical marker geometry builder for visible Deep-Sky Objects
+ * (Galaxies: tilted Herschel oval + core cross; Nebulae: open-corner SkyAtlas square
+ * reticle; Clusters: dashed circular ring + center cross).
+ * Pure math, zero DOM/WebGL dependencies so Node tests can verify every segment!
+ */
+export function buildDeepSkyMarkersData(deepSkyObjects = []) {
+  if (!Array.isArray(deepSkyObjects) || deepSkyObjects.length === 0) {
+    return {
+      positions: new Float32Array(0),
+      entityIndices: new Float32Array(0),
+      segmentCount: 0,
+    };
+  }
+  const pos = [];
+  const ent = [];
+  const pushSeg = (x0, y0, x1, y1, eid) => {
+    pos.push(x0, y0, 0, x1, y1, 0);
+    ent.push(eid, eid);
+  };
+
+  for (let i = 0; i < deepSkyObjects.length; i++) {
+    const dso = deepSkyObjects[i];
+    if (!dso) continue;
+    const cx = toFiniteNumberOrNull(dso.xM);
+    const cy = toFiniteNumberOrNull(dso.yM);
+    if (cx === null || cy === null) continue;
+    const r = toFiniteNumberOrNull(dso.markerRadiusM) ?? getDeepSkyMarkerRadiusM(dso.type);
+    const eid = toFiniteNumberOrNull(dso.entityIndex) ?? ENTITY_SLOTS.BACKGROUND;
+
+    if (dso.type === DEEP_SKY_TYPES.GALAXY) {
+      // Classic engraved tilted elliptical galaxy emblem + tiny core cross
+      const a = r * 1.12;
+      const b = r * 0.50;
+      const tilt = 28 * (Math.PI / 180);
+      const ct = Math.cos(tilt);
+      const st = Math.sin(tilt);
+      const nSeg = 20;
+      for (let k = 0; k < nSeg; k++) {
+        const t0 = (2 * Math.PI * k) / nSeg;
+        const t1 = (2 * Math.PI * ((k + 1) % nSeg)) / nSeg;
+        const lx0 = a * Math.cos(t0), ly0 = b * Math.sin(t0);
+        const lx1 = a * Math.cos(t1), ly1 = b * Math.sin(t1);
+        pushSeg(
+          cx + lx0 * ct - ly0 * st, cy + lx0 * st + ly0 * ct,
+          cx + lx1 * ct - ly1 * st, cy + lx1 * st + ly1 * ct,
+          eid,
+        );
+      }
+      const core = r * 0.24;
+      pushSeg(cx - core, cy, cx + core, cy, eid);
+      pushSeg(cx, cy - core, cx, cy + core, eid);
+    } else if (dso.type === DEEP_SKY_TYPES.NEBULA) {
+      // Classic engraved open-corner square nebula reticle + inner diamond
+      const s = r * 0.88;
+      const leg = s * 0.52;
+      // 4 open corner brackets
+      pushSeg(cx - s, cy + s, cx - s + leg, cy + s, eid);
+      pushSeg(cx - s, cy + s, cx - s, cy + s - leg, eid);
+      pushSeg(cx + s, cy + s, cx + s - leg, cy + s, eid);
+      pushSeg(cx + s, cy + s, cx + s, cy + s - leg, eid);
+      pushSeg(cx - s, cy - s, cx - s + leg, cy - s, eid);
+      pushSeg(cx - s, cy - s, cx - s, cy - s + leg, eid);
+      pushSeg(cx + s, cy - s, cx + s - leg, cy - s, eid);
+      pushSeg(cx + s, cy - s, cx + s, cy - s + leg, eid);
+      // Inner diamond
+      const d = r * 0.36;
+      pushSeg(cx, cy + d, cx + d, cy, eid);
+      pushSeg(cx + d, cy, cx, cy - d, eid);
+      pushSeg(cx, cy - d, cx - d, cy, eid);
+      pushSeg(cx - d, cy, cx, cy + d, eid);
+    } else {
+      // Star cluster: classic engraved dashed circular ring + center cross
+      const cr = r * 0.86;
+      const nDashes = 10;
+      for (let k = 0; k < nDashes; k++) {
+        const a0 = (2 * Math.PI * k) / nDashes;
+        const a1 = a0 + (2 * Math.PI * 0.52) / nDashes;
+        pushSeg(
+          cx + cr * Math.cos(a0), cy + cr * Math.sin(a0),
+          cx + cr * Math.cos(a1), cy + cr * Math.sin(a1),
+          eid,
+        );
+      }
+      const tick = r * 0.28;
+      pushSeg(cx - tick, cy, cx + tick, cy, eid);
+      pushSeg(cx, cy - tick, cx, cy + tick, eid);
+    }
+  }
+
+  return {
+    positions: new Float32Array(pos),
+    entityIndices: new Float32Array(ent),
+    segmentCount: pos.length / 6,
+  };
+}
 
 /**
  * Pure dynamic aperture-zoom typography legibility scaler.
@@ -650,7 +757,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   boundaryLines.frustumCulled = false;
   root.add(boundaryLines);
 
-  // Delicate copperplate orbital leader hairlines connecting crowded planet icons to fanned-out labels
+  // Delicate copperplate leader hairlines connecting displaced planets, stars, deep-sky objects & constellations to their exact targets
   const matPlanetLeaders = trackMat(createFocusLineMaterial({
     focusTex, focusActive: focusActiveRef, color: 0xe6d4a8, opacity: 0.68,
   }));
@@ -658,6 +765,26 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   planetLeaderLines.name = "heavens_planet_leaders";
   planetLeaderLines.frustumCulled = false;
   root.add(planetLeaderLines);
+
+  // Subtle engraved galactic / nebula / cluster reticle markers for Deep Sky mode
+  const matDeepSkyMarkers = trackMat(createFocusLineMaterial({
+    focusTex, focusActive: focusActiveRef, color: 0xc8d4ff, opacity: 0.78,
+  }));
+  const deepSkyMarkerLines = new THREE.LineSegments(new THREE.BufferGeometry(), matDeepSkyMarkers);
+  deepSkyMarkerLines.name = "heavens_deep_sky_markers";
+  deepSkyMarkerLines.frustumCulled = false;
+  deepSkyMarkerLines.visible = false;
+  root.add(deepSkyMarkerLines);
+
+  let mapTextScale = clampMapTextScale(options.mapTextScale, MAP_TEXT_SCALE_DEFAULT);
+  let skyDetailMode = normalizeSkyDetailMode(options.skyDetailMode ?? "full");
+  let deepSkyEnabled = options.deepSkyEnabled !== undefined
+    ? Boolean(options.deepSkyEnabled)
+    : (skyDetailMode === "deep");
+  let veiledHighlights = [];
+  let veiledHighlightKey = "";
+  let latestDeepSkyObjects = [];
+
   let planetsVeilActive = false;
   let planetsOnlyHideFeatures = false;
   let apertureZoomRef = sharedMaterials.uApertureZoom || sharedMaterials.apertureZoom || null;
@@ -787,6 +914,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     applyLayerTransform(natalRulesMesh, nextZState.neatline);
     applyLayerTransform(knockoutLayer.mesh, nextZState.text_knockouts);
     applyLayerTransform(planetLeaderLines, nextZState.text_knockouts);
+    applyLayerTransform(deepSkyMarkerLines, nextZState.text_knockouts);
     applyLayerTransform(textMesh, nextZState.typography);
     applyLayerTransform(dynTextMesh, nextZState.typography);
   }
@@ -1028,39 +1156,17 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
         };
       });
     }
-    // Update delicate copperplate orbital leader hairlines for crowded / fanned-out planet & natal labels
+    // Update delicate copperplate leader hairlines for ALL displaced labels (planets, natal, deep-sky, stars, constellations, special)
     {
       const ldrPos = [];
       const ldrEnt = [];
       for (let i = 0; i < visibleSkyLabels.length; i++) {
         const l = visibleSkyLabels[i];
-        if (!l || (l.category !== "planet" && l.category !== "natal") || !l.needsLeader) continue;
-        const ax = toFiniteNumberOrNull(l.anchorXM);
-        const ay = toFiniteNumberOrNull(l.anchorYM);
-        if (ax === null || ay === null) continue;
-        const dx = l.xM - ax;
-        const dy = l.yM - ay;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 0.0072) continue;
-        const ux = dx / dist;
-        const uy = dy / dist;
-        // Start cleanly outside marker ring (`markerRadiusM + 0.5 mm`) and stop softly short of label OBB edge
-        const mkR = toFiniteNumberOrNull(l.markerRadiusM) ?? 0.0052;
-        const startOff = Math.min(dist * 0.42, mkR + 0.0006);
-        const hw = ((l.boxWMm || 12) * 0.0005);
-        const hh = ((l.boxHMm || 4) * 0.0005);
-        const edgeReach = Math.min(
-          Math.abs(ux) > 1e-4 ? hw / Math.abs(ux) : Infinity,
-          Math.abs(uy) > 1e-4 ? hh / Math.abs(uy) : Infinity
-        );
-        const endOff = Math.min(dist * 0.50, (Number.isFinite(edgeReach) ? edgeReach : 0.0045) + 0.0010);
-        if (dist - startOff - endOff < 0.0014) continue;
-        const sx = ax + ux * startOff;
-        const sy = ay + uy * startOff;
-        const ex = l.xM - ux * endOff;
-        const ey = l.yM - uy * endOff;
-        const eid = l.entityIndex ?? ENTITY_SLOTS.PLANET_BASE;
-        ldrPos.push(sx, sy, 0, ex, ey, 0);
+        if (!l || !l.needsLeader) continue;
+        const seg = computeLeaderLineSegment(l);
+        if (!seg) continue;
+        const eid = l.entityIndex ?? ENTITY_SLOTS.BACKGROUND;
+        ldrPos.push(seg.x0M, seg.y0M, 0, seg.x1M, seg.y1M, 0);
         ldrEnt.push(eid, eid);
       }
       if (ldrPos.length > 0) {
@@ -1072,6 +1178,18 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       } else {
         planetLeaderLines.visible = false;
       }
+    }
+    // Update subtle engraved astronomical markers for visible Deep-Sky Objects
+    if (deepSkyEnabled && latestDeepSkyObjects.length > 0 && !planetsOnlyHideFeatures) {
+      const markerData = buildDeepSkyMarkersData(latestDeepSkyObjects);
+      if (markerData.segmentCount > 0) {
+        lineDataToBufferGeometry(markerData, deepSkyMarkerLines.geometry, true);
+        deepSkyMarkerLines.visible = true;
+      } else {
+        deepSkyMarkerLines.visible = false;
+      }
+    } else {
+      deepSkyMarkerLines.visible = false;
     }
     // Dune Tarot real-galaxy highlight: Canopus (Alpha Carinae — Arrakis home star)
     const dc = latestSkyStateRef?.duneCanopus;
@@ -1272,12 +1390,86 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       isScrubbing: false,
       rigidMotionLock: false,
       starLabelTier: nextTier,
+      mapTextScale,
+      skyDetailMode,
+      veiledHighlights,
+      deepSkyEnabled,
     });
     prevSolution = solution;
+    latestDeepSkyObjects = Array.isArray(solution.deepSkyObjects) ? solution.deepSkyObjects : [];
     const targetLabels = applyFocusedOutsidePlacement(solution.labels);
     const renderedLabels = buildRenderedLabels(targetLabels, true);
     flushTextAndKnockouts(renderedLabels, false);
     return true;
+  }
+
+  function triggerFullReSolve() {
+    prevSolution = null;
+    visualLabelOffsets.clear();
+    if (latestSkyStateRef) {
+      updateLayout(latestSkyStateRef, latestCatalogs, false);
+      return true;
+    }
+    return false;
+  }
+
+  function setMapTextScale(scale) {
+    const parsed = parseMapTextScaleOrNull(scale);
+    if (parsed === null) return mapTextScale;
+    if (Math.abs(parsed - mapTextScale) < 0.001) return mapTextScale;
+    mapTextScale = parsed;
+    triggerFullReSolve();
+    return mapTextScale;
+  }
+
+  function getMapTextScale() {
+    return mapTextScale;
+  }
+
+  function setSkyDetailMode(mode) {
+    const next = normalizeSkyDetailMode(mode);
+    const nextDeep = next === "deep";
+    const changed = next !== skyDetailMode || nextDeep !== deepSkyEnabled;
+    skyDetailMode = next;
+    deepSkyEnabled = nextDeep;
+    if (changed) {
+      triggerFullReSolve();
+    }
+    return skyDetailMode;
+  }
+
+  function getSkyDetailMode() {
+    return skyDetailMode;
+  }
+
+  function setVeiledHighlights(ids = []) {
+    const rawArr = ids instanceof Set
+      ? Array.from(ids)
+      : (Array.isArray(ids) ? [...ids] : (ids !== null && ids !== undefined ? [ids] : []));
+    const norm = normalizeVeiledHighlights(rawArr, latestCatalogs);
+    const changed = norm.key !== veiledHighlightKey;
+    veiledHighlights = rawArr;
+    veiledHighlightKey = norm.key;
+    if (changed && skyDetailMode === "veiled") {
+      triggerFullReSolve();
+    }
+    return [...veiledHighlights];
+  }
+
+  function getVeiledHighlights() {
+    return [...veiledHighlights];
+  }
+
+  function setDeepSkyEnabled(on) {
+    const next = Boolean(on);
+    if (next === deepSkyEnabled) return deepSkyEnabled;
+    deepSkyEnabled = next;
+    triggerFullReSolve();
+    return deepSkyEnabled;
+  }
+
+  function isDeepSkyEnabled() {
+    return deepSkyEnabled;
   }
 
   function stepAnimations(dtSec) {
@@ -1307,8 +1499,13 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
         isScrubbing: true,
         rigidMotionLock: true,
         starLabelTier: currentStarLabelTier,
+        mapTextScale,
+        skyDetailMode,
+        veiledHighlights,
+        deepSkyEnabled,
       });
       prevSolution = solution;
+      latestDeepSkyObjects = Array.isArray(solution.deepSkyObjects) ? solution.deepSkyObjects : [];
       const targetLabels = applyFocusedOutsidePlacement(solution.labels);
       const renderedLabels = buildRenderedLabels(targetLabels, false);
       flushTextAndKnockouts(renderedLabels, false);
@@ -1507,10 +1704,24 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     //    NEVER wipe `prevSolution` when crossing sunrise/sunset during continuous 24h playback!
     const curShowSun = Boolean(skyState.showSun);
     const curPlanetsVeil = Boolean(planetsVeilActive || skyState.isPlanetsVeil);
+    const curTextScale = skyState.mapTextScale !== undefined && skyState.mapTextScale !== null
+      ? clampMapTextScale(skyState.mapTextScale, mapTextScale)
+      : mapTextScale;
+    const curDetailMode = skyState.skyDetailMode !== undefined && skyState.skyDetailMode !== null
+      ? normalizeSkyDetailMode(skyState.skyDetailMode)
+      : skyDetailMode;
+    const curDeepSky = skyState.deepSkyEnabled !== undefined && skyState.deepSkyEnabled !== null
+      ? Boolean(skyState.deepSkyEnabled)
+      : deepSkyEnabled;
+
     const contextChanged = !prevSolveContext
       || Math.abs(curLat - prevSolveContext.lat) > 0.05
       || Math.abs(curLon - prevSolveContext.lon) > 0.05
       || curPlanetsVeil !== prevSolveContext.planetsVeil
+      || Math.abs(curTextScale - prevSolveContext.mapTextScale) > 0.005
+      || curDetailMode !== prevSolveContext.skyDetailMode
+      || curDeepSky !== prevSolveContext.deepSkyEnabled
+      || veiledHighlightKey !== prevSolveContext.veiledHighlightKey
       || (!isScrubbing && curShowSun !== prevSolveContext.showSun)
       || (!isScrubbing && Math.abs(curJd - prevSolveContext.jd) > 0.5);
 
@@ -1518,7 +1729,17 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       prevSolution = null;
       visualLabelOffsets.clear();
     }
-    prevSolveContext = { lat: curLat, lon: curLon, jd: curJd, showSun: curShowSun, planetsVeil: curPlanetsVeil };
+    prevSolveContext = {
+      lat: curLat,
+      lon: curLon,
+      jd: curJd,
+      showSun: curShowSun,
+      planetsVeil: curPlanetsVeil,
+      mapTextScale: curTextScale,
+      skyDetailMode: curDetailMode,
+      deepSkyEnabled: curDeepSky,
+      veiledHighlightKey,
+    };
 
     const useRigid = Boolean(prevSolution);
     const augSkyForLabels = {
@@ -1535,8 +1756,13 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       isScrubbing,
       rigidMotionLock: useRigid,
       starLabelTier: currentStarLabelTier,
+      mapTextScale: curTextScale,
+      skyDetailMode: curDetailMode,
+      veiledHighlights,
+      deepSkyEnabled: curDeepSky,
     });
     prevSolution = solution;
+    latestDeepSkyObjects = Array.isArray(solution.deepSkyObjects) ? solution.deepSkyObjects : [];
 
     // 5 & 6. Only rebuild focused exterior J2000 anchors on focus-set change or major context
     //    change (city/day jump), NEVER on every scrubbing/animation tick! During continuous sky
@@ -1565,6 +1791,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     return {
       labels: solution.labels,
       degreeLabelsByBand: solution.degreeLabelsByBand,
+      deepSkyObjects: latestDeepSkyObjects,
       labelPocketsForMilkyWay: solution.labelPocketsForMilkyWay,
       frameSpec: currentFrameSpec,
       legendStarAnchors: currentFrameSpec.legendStarAnchors,
@@ -1598,6 +1825,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
           || metaCons?.find((c) => c.entityIndex === lbl.entityIndex || c.iauCode === lbl.iauCode);
         if (cObj?.name) return cObj.name;
       }
+      if (lbl.category === "deep_sky") return lbl.dsoName || lbl.text;
       if (lbl.category === "named_star") return lbl.text;
       if (lbl.id === "special_zenith") return "Zenith";
       if (lbl.id === "special_pole_star") return "Pole Star";
@@ -1613,6 +1841,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
 
     function resolveType(lbl) {
       if (lbl.category === "constellation") return "constellation";
+      if (lbl.category === "deep_sky") return "deep_sky";
       if (lbl.category === "named_star") {
         return (lbl.entityIndex >= 1 && lbl.entityIndex <= 88) ? "constellation" : "special";
       }
@@ -1668,15 +1897,44 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     }
 
     const winner = bestFocused || bestPrimary || bestSecondary;
-    if (!winner) return null;
-    return {
-      entityIndex: winner.entityIndex,
-      type: winner.type,
-      id: winner.id,
-      name: winner.name,
-      xM: winner.xM,
-      yM: winner.yM,
-    };
+    if (winner) {
+      return {
+        entityIndex: winner.entityIndex,
+        type: winner.type,
+        id: winner.id,
+        name: winner.name,
+        xM: winner.xM,
+        yM: winner.yM,
+      };
+    }
+
+    // Fallback: direct tap on a visible engraved deep-sky marker when Deep Sky mode is active
+    if (deepSkyEnabled && latestDeepSkyObjects.length > 0 && !planetsOnlyHideFeatures) {
+      let bestDso = null;
+      let bestDsoDist = 0.0085;
+      for (let i = 0; i < latestDeepSkyObjects.length; i++) {
+        const dso = latestDeepSkyObjects[i];
+        const d = Math.hypot(xM - dso.xM, yM - dso.yM);
+        if (d <= bestDsoDist) {
+          bestDsoDist = d;
+          bestDso = dso;
+        }
+      }
+      if (bestDso) {
+        return {
+          entityIndex: bestDso.entityIndex ?? ENTITY_SLOTS.BACKGROUND,
+          type: "deep_sky",
+          id: `dso_${bestDso.id}`,
+          dsoId: bestDso.id,
+          designation: bestDso.designation,
+          dsoType: bestDso.type,
+          name: bestDso.name,
+          xM: bestDso.xM,
+          yM: bestDso.yM,
+        };
+      }
+    }
+    return null;
   }
 
   function applyPreset(preset) {
@@ -1717,7 +1975,16 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
         if (tMat.uniforms.uNatalTintColor) tMat.uniforms.uNatalTintColor.value.setHex(rolePal.natalHex);
         if (tMat.uniforms.uLiveTintColor) tMat.uniforms.uLiveTintColor.value.setHex(rolePal.liveHex);
         if (tMat.uniforms.uEmberTintColor) tMat.uniforms.uEmberTintColor.value.setHex(rolePal.emberHex);
+        if (tMat.uniforms.uDeepSkyTintColor && rolePal.deepSkyHex !== undefined) {
+          tMat.uniforms.uDeepSkyTintColor.value.setHex(rolePal.deepSkyHex);
+        }
         if (tMat.uniforms.uLightPaper) tMat.uniforms.uLightPaper.value = rolePal.isLightPaper ? 1.0 : 0.0;
+      }
+    }
+    if (preset.id && matDeepSkyMarkers?.uniforms?.uColor) {
+      const rolePal = getRoleTintPaletteForPreset(preset.id);
+      if (rolePal.deepSkyHex !== undefined) {
+        matDeepSkyMarkers.uniforms.uColor.value.setHex(rolePal.deepSkyHex);
       }
     }
 
@@ -1823,7 +2090,16 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
         if (tMat.uniforms.uNatalTintColor) tMat.uniforms.uNatalTintColor.value.setHex(rolePal.natalHex);
         if (tMat.uniforms.uLiveTintColor) tMat.uniforms.uLiveTintColor.value.setHex(rolePal.liveHex);
         if (tMat.uniforms.uEmberTintColor) tMat.uniforms.uEmberTintColor.value.setHex(rolePal.emberHex);
+        if (tMat.uniforms.uDeepSkyTintColor && rolePal.deepSkyHex !== undefined) {
+          tMat.uniforms.uDeepSkyTintColor.value.setHex(rolePal.deepSkyHex);
+        }
         if (tMat.uniforms.uLightPaper) tMat.uniforms.uLightPaper.value = rolePal.isLightPaper ? 1.0 : 0.0;
+      }
+      if (presetState.id && matDeepSkyMarkers?.uniforms?.uColor) {
+        const rolePal = getRoleTintPaletteForPreset(presetState.id);
+        if (rolePal.deepSkyHex !== undefined) {
+          matDeepSkyMarkers.uniforms.uColor.value.setHex(rolePal.deepSkyHex);
+        }
       }
     }
   }
@@ -1900,6 +2176,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     subGraticuleLines.geometry.dispose();
     boundaryLines.geometry.dispose();
     planetLeaderLines.geometry.dispose();
+    deepSkyMarkerLines.geometry.dispose();
     for (const grp of Object.values(bandGroups)) {
       grp.koMesh.geometry.dispose();
       grp.lightMesh.geometry.dispose();
@@ -1955,6 +2232,15 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       }
     },
     setZodiacEntityIds,
+    setMapTextScale,
+    getMapTextScale,
+    setSkyDetailMode,
+    getSkyDetailMode,
+    setVeiledHighlights,
+    getVeiledHighlights,
+    setDeepSkyEnabled,
+    isDeepSkyEnabled,
+    getVisibleDeepSkyObjects: () => latestDeepSkyObjects,
     setPrintLayerOptions,
     pick,
     applyZState,

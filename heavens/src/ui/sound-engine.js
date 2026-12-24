@@ -34,6 +34,11 @@ const DEFAULT_MASTER_GAIN = 0.18;
 const DEFAULT_THROTTLE_MS = 55;
 const RIPPLE_DURATION_MS = 480;
 const RIPPLE_STYLE_ID = "heavens-tap-ripple-styles";
+const WEBKIT_SILENT_WAV_DATA_URI =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+let sharedWebKitUnlockCtx = null;
+let webKitAudioGestureUnlocked = false;
 
 function nowMs() {
   if (typeof performance !== "undefined" && typeof performance.now === "function") {
@@ -781,6 +786,7 @@ export function createSoundEngine({
         src.start(0);
         silentUnlockDone = true;
       }
+      webKitAudioGestureUnlocked = true;
       return true;
     } catch {
       return false;
@@ -1171,4 +1177,151 @@ function resolveRippleCoords(eventOrEl) {
 export function spawnTapRipple(_eventOrEl, _options = {}) {
   // Intentionally disabled per owner visual QA: no expanding tap-circle overlay.
   return null;
+}
+
+/**
+ * Returns true if a direct user gesture has already unlocked WebKit audio
+ * during the current page session.
+ */
+export function isWebKitAudioUnlocked() {
+  return webKitAudioGestureUnlocked;
+}
+
+/**
+ * Reset module-level WebKit audio unlock tracking (for deterministic Node tests).
+ */
+export function resetWebKitAudioUnlockStateForTests() {
+  webKitAudioGestureUnlocked = false;
+  sharedWebKitUnlockCtx = null;
+}
+
+/**
+ * Synchronously unlock iOS Safari / WKWebView audio subsystems inside a direct
+ * `click` / `pointerup` / `touchend` gesture handler (zero `await` / `setTimeout`
+ * boundary before calling `.resume()` or `.play()`).
+ *
+ * - Resumes `soundEngine.unlock()` (when passed) or a shared `AudioContext`
+ *   with a 1-sample silent prime buffer.
+ * - Gently resumes `window.speechSynthesis` when present without queuing speech.
+ * - Optionally primes an `HTMLAudioElement` (`primeElementOnly: true`) OR
+ *   synchronously assigns `targetSrc` and calls `audioEl.play()` in the same
+ *   gesture call stack so WebKit never rejects with `NotAllowedError`.
+ */
+export function unlockWebKitAudioSync({
+  soundEngine = null,
+  audioEl = null,
+  targetSrc = "",
+  primeElementOnly = false,
+  primeSpeech = true,
+} = {}) {
+  let unlockedWebAudio = false;
+  let speechPrimed = false;
+  let audioPlayPromise = null;
+
+  // 1. Unlock Web Audio synchronously within the active user gesture
+  if (soundEngine && typeof soundEngine.unlock === "function") {
+    try {
+      unlockedWebAudio = Boolean(soundEngine.unlock());
+    } catch {
+      unlockedWebAudio = false;
+    }
+  } else {
+    const AudioCtx = getAudioContextCtor();
+    if (AudioCtx) {
+      try {
+        if (!sharedWebKitUnlockCtx || sharedWebKitUnlockCtx.state === "closed") {
+          sharedWebKitUnlockCtx = new AudioCtx();
+        }
+        if (
+          sharedWebKitUnlockCtx.state === "suspended" &&
+          typeof sharedWebKitUnlockCtx.resume === "function"
+        ) {
+          const res = sharedWebKitUnlockCtx.resume();
+          if (res && typeof res.catch === "function") {
+            res.catch(() => {});
+          }
+        }
+        if (
+          sharedWebKitUnlockCtx.state !== "closed" &&
+          typeof sharedWebKitUnlockCtx.createBuffer === "function" &&
+          typeof sharedWebKitUnlockCtx.createBufferSource === "function"
+        ) {
+          const silentBuf = sharedWebKitUnlockCtx.createBuffer(
+            1,
+            1,
+            sharedWebKitUnlockCtx.sampleRate || 44100
+          );
+          const src = sharedWebKitUnlockCtx.createBufferSource();
+          src.buffer = silentBuf;
+          src.connect(sharedWebKitUnlockCtx.destination);
+          src.onended = () => safeDisconnect([src]);
+          src.start(0);
+        }
+        unlockedWebAudio = true;
+      } catch {
+        unlockedWebAudio = false;
+      }
+    }
+  }
+
+  // 2. Resume Web Speech API if available (without speaking empty utterances)
+  if (primeSpeech && typeof window !== "undefined" && window.speechSynthesis) {
+    try {
+      if (typeof window.speechSynthesis.resume === "function") {
+        window.speechSynthesis.resume();
+      }
+      speechPrimed = true;
+    } catch {
+      speechPrimed = false;
+    }
+  }
+
+  // 3. Synchronously prime or play HTMLAudioElement within the same gesture
+  if (audioEl && typeof audioEl.play === "function") {
+    try {
+      if (targetSrc) {
+        const curSrc = audioEl.currentSrc || audioEl.src || "";
+        if (curSrc !== targetSrc) {
+          audioEl.pause?.();
+          audioEl.src = targetSrc;
+        }
+        audioEl.muted = false;
+        try {
+          audioEl.volume = 1.0;
+        } catch {
+          // iOS WebKit exposes volume as read-only (1.0)
+        }
+        audioPlayPromise = audioEl.play() || null;
+      } else if (primeElementOnly) {
+        audioEl.muted = true;
+        audioEl.src = WEBKIT_SILENT_WAV_DATA_URI;
+        const p = audioEl.play();
+        audioPlayPromise = p || null;
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            audioEl.pause?.();
+            audioEl.muted = false;
+          }).catch(() => {
+            audioEl.muted = false;
+          });
+        } else {
+          audioEl.pause?.();
+          audioEl.muted = false;
+        }
+      }
+    } catch {
+      audioPlayPromise = null;
+    }
+  }
+
+  if (unlockedWebAudio || audioPlayPromise || speechPrimed) {
+    webKitAudioGestureUnlocked = true;
+  }
+
+  return {
+    unlockedWebAudio,
+    speechPrimed,
+    audioPlayPromise,
+    gestureUnlocked: webKitAudioGestureUnlocked,
+  };
 }

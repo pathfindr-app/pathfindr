@@ -430,18 +430,22 @@ test("Static CSS & markup guardrails for ARIA-pure flex ?, SSOT click dispatch, 
   // Enforce non-brittle minimum clearance for #mobile-focus-whisper below #mobile-edge-timeline across Today, Birth, and compact heights
   const readOffset = (re, label) => {
     const m = mobileCss.match(re);
-    assert.ok(m, `Missing whisper top rule for ${label}`);
+    assert.ok(m, `Missing top rule for ${label}`);
     return Number.parseInt(m[1], 10);
   };
-  const todayBase = readOffset(/(?<!is-birth-mode\s)#mobile-focus-whisper\.mobile-focus-whisper\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/, "today default");
-  const birthBase = readOffset(/body\.is-birth-mode\s+#mobile-focus-whisper\.mobile-focus-whisper\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/, "birth default");
-  assert.ok(todayBase >= 180, `Today default whisper offset (${todayBase}px) must be >= 180px to clear timeline ticks`);
-  assert.ok(birthBase >= 197, `Birth default whisper offset (${birthBase}px) must be >= 197px to clear timeline ticks`);
+  const todayTl = readOffset(/(?<!is-birth-mode\s)#mobile-edge-timeline\.mobile-edge-timeline\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/, "today timeline");
+  const birthTl = readOffset(/body\.is-birth-mode\s+#mobile-edge-timeline\.mobile-edge-timeline\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/, "birth timeline");
+  const todayBase = readOffset(/(?<!is-birth-mode\s)#mobile-focus-whisper\.mobile-focus-whisper\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/, "today whisper");
+  const birthBase = readOffset(/body\.is-birth-mode\s+#mobile-focus-whisper\.mobile-focus-whisper\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/, "birth whisper");
+  assert.ok(todayBase - todayTl >= 78, `Today whisper clearance (${todayBase - todayTl}px) must stay >= 78px below timeline`);
+  assert.ok(birthBase - birthTl >= 78, `Birth whisper clearance (${birthBase - birthTl}px) must stay >= 78px below timeline`);
 
   const compactMatch = mobileCss.match(/@media\s*\(max-height:\s*700px\)\s*\{([\s\S]*?)\n  \}/);
   assert.ok(compactMatch, "Missing @media (max-height: 700px) block");
+  const compactTodayTl = compactMatch[1].match(/(?<!is-birth-mode\s)#mobile-edge-timeline\.mobile-edge-timeline\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/);
+  const compactBirthTl = compactMatch[1].match(/body\.is-birth-mode\s+#mobile-edge-timeline\.mobile-edge-timeline\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/);
   const compactToday = compactMatch[1].match(/(?<!is-birth-mode\s)#mobile-focus-whisper\.mobile-focus-whisper\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/);
   const compactBirth = compactMatch[1].match(/body\.is-birth-mode\s+#mobile-focus-whisper\.mobile-focus-whisper\s*\{[^}]*top:\s*calc\(var\(--m-top-pad\)\s*\+\s*(\d+)px\);/);
-  assert.ok(compactToday && Number.parseInt(compactToday[1], 10) >= 177, "Compact Today whisper offset must be >= 177px");
-  assert.ok(compactBirth && Number.parseInt(compactBirth[1], 10) >= 193, "Compact Birth whisper offset must be >= 193px");
+  assert.ok(compactToday && compactTodayTl && (Number.parseInt(compactToday[1], 10) - Number.parseInt(compactTodayTl[1], 10)) >= 78, "Compact Today whisper clearance must stay >= 78px below timeline");
+  assert.ok(compactBirth && compactBirthTl && (Number.parseInt(compactBirth[1], 10) - Number.parseInt(compactBirthTl[1], 10)) >= 78, "Compact Birth whisper clearance must stay >= 78px below timeline");
 });

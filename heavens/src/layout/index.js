@@ -8,3 +8,4 @@ export * from "./label-solver.js";
 export * from "./text-atlas.js";
 export * from "./knockout-layer.js";
 export * from "./layout-renderer.js";
+export * from "../data/deep-sky-catalog.js";

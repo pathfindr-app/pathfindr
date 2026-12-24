@@ -25,11 +25,185 @@ import {
   metersToUv,
 } from "../contracts.js";
 import { toFiniteNumberOrNull } from "../ephemeris/compass-engine.js";
+import {
+  projectVisibleDeepSkyObjects,
+  getDeepSkyMarkerRadiusM,
+} from "../data/deep-sky-catalog.js";
 import { measureTextM } from "./frame-geometry.js";
 import { buildAllGreatCircleBands } from "./great-circles.js";
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
+
+export const MAP_TEXT_SCALE_MIN = 0.85;
+export const MAP_TEXT_SCALE_MAX = 1.65;
+export const MAP_TEXT_SCALE_DEFAULT = 1.0;
+export const VEILED_HIGHLIGHT_BOOST = 1.18;
+
+export const ZODIAC_IAU_CODES = Object.freeze([
+  "Ari", "Tau", "Gem", "Cnc", "Leo", "Vir",
+  "Lib", "Sco", "Sgr", "Cap", "Aqr", "Psc",
+]);
+const ZODIAC_IAU_CODES_LOWER = new Set(ZODIAC_IAU_CODES.map((c) => c.toLowerCase()));
+
+/**
+ * Strict Law 2 map text scale parser: rejects null/undefined/booleans/empty strings/NaN/Infinity
+ * by returning `null`, and clamps finite numeric inputs cleanly to `[0.85, 1.65]`.
+ */
+export function parseMapTextScaleOrNull(scale) {
+  const num = toFiniteNumberOrNull(scale);
+  if (num === null) return null;
+  if (num < MAP_TEXT_SCALE_MIN) return MAP_TEXT_SCALE_MIN;
+  if (num > MAP_TEXT_SCALE_MAX) return MAP_TEXT_SCALE_MAX;
+  return Math.round(num * 1000) / 1000;
+}
+
+/**
+ * Clamp `mapTextScale` safely into `[0.85, 1.65]` (Law 2 null-guarded fallback to `1.0`).
+ */
+export function clampMapTextScale(scale, fallback = MAP_TEXT_SCALE_DEFAULT) {
+  const parsed = parseMapTextScaleOrNull(scale);
+  if (parsed !== null) return parsed;
+  const fb = parseMapTextScaleOrNull(fallback);
+  return fb !== null ? fb : MAP_TEXT_SCALE_DEFAULT;
+}
+
+/**
+ * Normalize Sky Detail Mode keys while preserving full backward compatibility:
+ *   - `"stars"` -> `"stars"` (Stars + planets + readable labels)
+ *   - `"veiled"` -> `"veiled"` (12 Zodiac + active transit/planet constellations highlighted)
+ *   - `"deep"` | `"deep_sky"` | `"deepsky"` | `"galaxies"` | `"figures"` -> `"deep"` (Deep Sky / Galaxies)
+ *   - `"full"` (or omitted) -> `"full"` (Full classical atlas)
+ */
+export function normalizeSkyDetailMode(mode) {
+  if (typeof mode !== "string") return "full";
+  const key = mode.trim().toLowerCase();
+  if (key === "stars") return "stars";
+  if (key === "veiled") return "veiled";
+  if (key === "deep" || key === "deep_sky" || key === "deepsky" || key === "galaxies" || key === "figures") {
+    return "deep";
+  }
+  if (key === "full") return "full";
+  return "full";
+}
+
+/**
+ * Normalize optional veiled highlight constellation identifiers (accepts Set/Array of
+ * IAU codes e.g. "Ori", constellation names e.g. "Orion", or entity indices 1..88).
+ */
+export function normalizeVeiledHighlights(input, catalogs = null) {
+  const codes = new Set();
+  const entityIds = new Set();
+  const metaCons = catalogs?.meta?.constellations || catalogs?.skyMeta?.constellations || null;
+
+  const ingest = (item) => {
+    if (item === null || item === undefined) return;
+    if (item instanceof Set || Array.isArray(item)) {
+      for (const v of item) ingest(v);
+      return;
+    }
+    const num = toFiniteNumberOrNull(item);
+    if (num !== null) {
+      const idInt = Math.trunc(num);
+      if (idInt >= 1 && idInt <= 88) {
+        entityIds.add(idInt);
+        if (Array.isArray(metaCons)) {
+          const match = metaCons.find((c) => c.entityIndex === idInt);
+          if (match?.iauCode) codes.add(String(match.iauCode).toLowerCase());
+        }
+      }
+      return;
+    }
+    if (typeof item === "string") {
+      const trimmed = item.trim().toLowerCase();
+      if (!trimmed) return;
+      codes.add(trimmed);
+      if (Array.isArray(metaCons)) {
+        const match = metaCons.find(
+          (c) => String(c.iauCode || "").toLowerCase() === trimmed || String(c.name || "").toLowerCase() === trimmed
+        );
+        if (match) {
+          if (match.iauCode) codes.add(String(match.iauCode).toLowerCase());
+          const eid = toFiniteNumberOrNull(match.entityIndex);
+          if (eid !== null) entityIds.add(Math.trunc(eid));
+        }
+      }
+    }
+  };
+
+  ingest(input);
+  const keyParts = [
+    ...Array.from(codes).sort(),
+    ...Array.from(entityIds).sort((a, b) => a - b).map((n) => `#${n}`),
+  ];
+  return { codes, entityIds, key: keyParts.join(",") };
+}
+
+function isConstellationVeiledHighlight(code, entityIndex, highlightSpec) {
+  const codeLow = String(code || "").trim().toLowerCase();
+  if (codeLow && ZODIAC_IAU_CODES_LOWER.has(codeLow)) return true;
+  if (highlightSpec) {
+    if (codeLow && highlightSpec.codes.has(codeLow)) return true;
+    const eid = toFiniteNumberOrNull(entityIndex);
+    if (eid !== null && highlightSpec.entityIds.has(Math.trunc(eid))) return true;
+  }
+  return false;
+}
+
+/**
+ * Compute an exact analytical leader line segment connecting a displaced label OBB
+ * directly to its referenced celestial body / star / deep-sky object / constellation anchor.
+ * Returns `null` when the label does not need a leader line or lacks finite anchor coordinates.
+ */
+export function computeLeaderLineSegment(label) {
+  if (!label || !label.needsLeader) return null;
+  const ax = toFiniteNumberOrNull(label.anchorXM);
+  const ay = toFiniteNumberOrNull(label.anchorYM);
+  const lx = toFiniteNumberOrNull(label.xM);
+  const ly = toFiniteNumberOrNull(label.yM);
+  if (ax === null || ay === null || lx === null || ly === null) return null;
+
+  const dx = lx - ax;
+  const dy = ly - ay;
+  const dist = Math.hypot(dx, dy);
+  if (!(dist > 1e-4)) return null;
+
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const mkR = toFiniteNumberOrNull(label.markerRadiusM);
+  const isCon = label.category === "constellation";
+  const startOff = isCon ? 0.0 : (mkR !== null && mkR > 0 ? mkR + 0.0005 : 0.0020);
+
+  const hw = ((toFiniteNumberOrNull(label.boxWMm) ?? 12.0) * 0.0005);
+  const hh = ((toFiniteNumberOrNull(label.boxHMm) ?? 4.0) * 0.0005);
+  const ang = toFiniteNumberOrNull(label.angleDeg) ?? 0.0;
+  let rlx = ux;
+  let rly = uy;
+  if (Math.abs(ang) > 0.01) {
+    const rad = ang * DEG2RAD;
+    const ca = Math.cos(rad);
+    const sa = Math.sin(rad);
+    rlx = ux * ca + uy * sa;
+    rly = -ux * sa + uy * ca;
+  }
+  const gapM = 0.0008;
+  const edgeX = Math.abs(rlx) > 1e-4 ? (hw + gapM) / Math.abs(rlx) : Infinity;
+  const edgeY = Math.abs(rly) > 1e-4 ? (hh + gapM) / Math.abs(rly) : Infinity;
+  const rawEndOff = Math.min(edgeX, edgeY);
+  const endOff = Number.isFinite(rawEndOff) ? rawEndOff : (0.0045 + gapM);
+  const span = dist - startOff - endOff;
+  if (span < 0.0006) return null;
+
+  return {
+    x0M: round6(ax + ux * startOff),
+    y0M: round6(ay + uy * startOff),
+    x1M: round6(lx - ux * endOff),
+    y1M: round6(ly - uy * endOff),
+    anchorXM: round6(ax),
+    anchorYM: round6(ay),
+    lengthM: round6(span),
+  };
+}
 
 const MULTI_LINE_NAMES = Object.freeze({
   "Canis Major": ["CANIS", "MAJOR"],
@@ -37,6 +211,15 @@ const MULTI_LINE_NAMES = Object.freeze({
   "Ursa Major": ["URSA", "MAJOR"],
   "Ursa Minor": ["URSA", "MINOR"],
   "Piscis Austrinus": ["PISCIS", "AUSTRINUS"],
+});
+
+const EXTRA_MULTI_LINE_SCALED = Object.freeze({
+  "Canes Venatici": ["CANES", "VENATICI"],
+  "Coma Berenices": ["COMA", "BERENICES"],
+  "Corona Australis": ["CORONA", "AUSTRALIS"],
+  "Corona Borealis": ["CORONA", "BOREALIS"],
+  "Leo Minor": ["LEO", "MINOR"],
+  "Triangulum Australe": ["TRIANGULUM", "AUSTRALE"],
 });
 
 const PLANET_MAP_GLYPHS = Object.freeze({
@@ -1649,13 +1832,84 @@ export function solveSkyLabels({
   isScrubbing = false,
   rigidMotionLock = false,
   starLabelTier = null,
+  mapTextScale = null,
+  skyDetailMode = null,
+  veiledHighlights = null,
+  activeHighlightConstellations = null,
+  transitConstellations = null,
+  deepSkyEnabled = null,
 }) {
   const rawTier = starLabelTier !== null && starLabelTier !== undefined
     ? starLabelTier
     : (skyState?.starLabelTier ?? 0);
   const effStarTier = Math.max(0, Math.min(2, Math.trunc(toFiniteNumberOrNull(rawTier) ?? 0)));
-  if (rigidMotionLock) {
-    return solveSkyLabelsRigid({ skyState, catalogs, railroadBands, prevSolution, starLabelTier: effStarTier });
+  const effTextScale = clampMapTextScale(
+    mapTextScale !== null && mapTextScale !== undefined ? mapTextScale : skyState?.mapTextScale,
+    MAP_TEXT_SCALE_DEFAULT,
+  );
+  const effDetailMode = normalizeSkyDetailMode(
+    skyDetailMode !== null && skyDetailMode !== undefined
+      ? skyDetailMode
+      : (skyState?.skyDetailMode ?? "full"),
+  );
+  const effDeepSky = deepSkyEnabled !== null && deepSkyEnabled !== undefined
+    ? Boolean(deepSkyEnabled)
+    : (skyState?.deepSkyEnabled !== undefined ? Boolean(skyState.deepSkyEnabled) : (effDetailMode === "deep"));
+
+  // Merge all explicit veiled highlight sources + active visible planet host constellations (if present)
+  const mergedHighlightInput = [];
+  for (const src of [
+    veiledHighlights,
+    activeHighlightConstellations,
+    transitConstellations,
+    skyState?.veiledHighlights,
+    skyState?.activeHighlightConstellations,
+    skyState?.transitConstellations,
+  ]) {
+    if (src instanceof Set || Array.isArray(src)) {
+      for (const item of src) mergedHighlightInput.push(item);
+    } else if (src !== null && src !== undefined) {
+      mergedHighlightInput.push(src);
+    }
+  }
+  if (effDetailMode === "veiled" && Array.isArray(skyState?.planets)) {
+    for (let i = 0; i < skyState.planets.length; i++) {
+      const pl = skyState.planets[i];
+      if (!pl || !pl.visible) continue;
+      if (pl.name === "Sun" && !skyState.showSun) continue;
+      const hcCode = pl.constellationCode || pl.hostConstellationCode || pl.iauCode || null;
+      const hcEid = toFiniteNumberOrNull(pl.hostConstellationEntityIndex ?? pl.constellationEntityIndex);
+      if (hcCode) mergedHighlightInput.push(hcCode);
+      if (hcEid !== null) mergedHighlightInput.push(hcEid);
+    }
+  }
+  const highlightSpec = normalizeVeiledHighlights(mergedHighlightInput, catalogs);
+
+  // Invalidate stale hysteresis / rigid motion lock if mapTextScale, skyDetailMode, deepSkyEnabled, or veiledHighlights changed!
+  const prevMeta = prevSolution?.solveMeta || null;
+  const modeOrScaleChanged = Boolean(
+    prevSolution && prevMeta && (
+      Math.abs((prevMeta.mapTextScale ?? 1.0) - effTextScale) > 0.005 ||
+      (prevMeta.skyDetailMode ?? "full") !== effDetailMode ||
+      Boolean(prevMeta.deepSkyEnabled) !== effDeepSky ||
+      (prevMeta.veiledHighlightKey ?? "") !== highlightSpec.key
+    )
+  );
+  const activePrevSolution = modeOrScaleChanged ? null : prevSolution;
+  const activeRigidLock = Boolean(rigidMotionLock && !modeOrScaleChanged);
+
+  if (activeRigidLock) {
+    return solveSkyLabelsRigid({
+      skyState,
+      catalogs,
+      railroadBands,
+      prevSolution: activePrevSolution,
+      starLabelTier: effStarTier,
+      mapTextScale: effTextScale,
+      skyDetailMode: effDetailMode,
+      highlightSpec,
+      deepSkyEnabled: effDeepSky,
+    });
   }
   const tStart = (typeof performance !== "undefined" && performance.now)
     ? performance.now()
@@ -1667,6 +1921,18 @@ export function solveSkyLabels({
 
   // 1. Insert Mag 1..4 stars (HARD) & Mag 5 stars (SOFT) directly into spatial index (zero intermediate allocs!)
   const conStarStats = populateStarsIntoIndex(index, skyState, catalogs);
+
+  // 1b. Project & register visible Deep-Sky objects (altDeg > 6°) when Deep Sky mode is enabled
+  const visibleDeepSky = effDeepSky
+    ? projectVisibleDeepSkyObjects(skyState, { catalogs, minAltDeg: 6.0, maxRUv: 0.94 })
+    : [];
+  for (let i = 0; i < visibleDeepSky.length; i++) {
+    const dso = visibleDeepSky[i];
+    const mkR = getDeepSkyMarkerRadiusM(dso.type);
+    dso.markerRadiusM = mkR;
+    dso.reqClearanceM = mkR + MIN_MARKER_LABEL_CLEARANCE_M;
+    index.addHardDisc(dso.xM, dso.yM, mkR);
+  }
 
   // 2. Insert visible bright planets (Moon, Saturn, naked-eye < 4.5, focused/highlighted outer) + natal diamonds as HARD obstacles
   const rawPlanets = skyState.planets || [];
@@ -1761,21 +2027,22 @@ export function solveSkyLabels({
 
   // Build previous placement lookup for continuous star-locked hysteresis across ALL label types
   const prevByCode = new Map();
-  if (prevSolution && prevSolution.constellationState) {
-    for (const [k, v] of Object.entries(prevSolution.constellationState)) {
+  if (activePrevSolution && activePrevSolution.constellationState) {
+    for (const [k, v] of Object.entries(activePrevSolution.constellationState)) {
       prevByCode.set(k, v);
     }
   }
-  const prevAnchors = prevSolution?.anchorState || {};
+  const prevAnchors = activePrevSolution?.anchorState || {};
   const anchorState = {
     poleStar: null,
     zenith: null,
     planets: {},
+    deepSky: {},
     greatCircles: {},
     milkyWay: null,
     degrees: {},
   };
-  const hasPrev = Boolean(prevSolution);
+  const hasPrev = Boolean(activePrevSolution);
 
   const labels = [];
   // Priority-ordered Milky Way stipple exclusions: non-numeral sky labels (constellations,
@@ -1808,9 +2075,10 @@ export function solveSkyLabels({
   // PRIORITY 1: POLE STAR & ZENITH (Sticky relative-offset hold!)
   // ------------------------------------------------------------------
   const scratchObb = SCRATCH_OBB;
+  const extraSearchSpan = effTextScale > 1.05 ? (effTextScale - 1.0) * 0.014 : 0.0;
   if (polUv && Math.hypot(polUv[0], polUv[1]) < 0.93) {
     const txt = "POLE STAR";
-    const sizeMm = 3.25;
+    const sizeMm = round2(3.25 * effTextScale);
     const tracking = 0.16;
     const { widthM: wM, heightM: hM } = measureTextCached(txt, sizeMm, "regular", tracking);
     let best = null;
@@ -1826,9 +2094,9 @@ export function solveSkyLabels({
     if (!best) {
       for (const side of [+1, -1]) {
         for (let ix = 0; ix < 8; ix++) {
-          const dx = wM * 0.5 + 0.0036 + (ix / 7) * 0.0074;
+          const dx = wM * 0.5 + 0.0036 + (ix / 7) * (0.0074 + extraSearchSpan);
           for (let iy = 0; iy < 9; iy++) {
-            const dy = -0.0065 + (iy / 8) * 0.0130;
+            const dy = -(0.0065 + extraSearchSpan * 0.6) + (iy / 8) * (0.0130 + extraSearchSpan * 1.2);
             const cx = polXM + side * dx;
             const cy = polYM + dy;
             fillObb(scratchObb, cx, cy, wM, hM, 0.0, 0.0009);
@@ -1847,13 +2115,18 @@ export function solveSkyLabels({
       anchorState.poleStar = { side: best.side, dx: best.dx, dy: best.dy, xM: best.cx, yM: best.cy };
       const [u, v] = metersToUv(best.cx, best.cy);
       const op = horizonFadeOpacity(0.96, Math.hypot(u, v));
-      commitLabel({
+      const edgeDistM = pointToObbDistM(polXM, polYM, best.cx, best.cy, wM, hM, 0.0);
+      const polLbl = {
         id: "special_pole_star",
         category: "special",
         entityIndex: ENTITY_SLOTS.POLE_STAR,
         text: txt,
         xM: round6(best.cx),
         yM: round6(best.cy),
+        anchorXM: round6(polXM),
+        anchorYM: round6(polYM),
+        markerRadiusM: 0.0025,
+        needsLeader: edgeDistM > 0.0062,
         u: round5(u),
         v: round5(v),
         angleDeg: 0.0,
@@ -1863,13 +2136,18 @@ export function solveSkyLabels({
         fontStyle: "regular",
         opacity: round2(op),
         opacityTarget: round2(op),
-      }, wM, hM, 0.0014);
+      };
+      commitLabel(polLbl, wM, hM, 0.0014);
+      if (polLbl.needsLeader) {
+        polLbl.leaderLine = computeLeaderLineSegment(polLbl);
+        if (!polLbl.leaderLine) polLbl.needsLeader = false;
+      }
     }
   }
 
   {
     const txt = "ZENITH";
-    const sizeMm = 3.20;
+    const sizeMm = round2(3.20 * effTextScale);
     const tracking = 0.18;
     const { widthM: wM, heightM: hM } = measureTextCached(txt, sizeMm, "regular", tracking);
     let best = null;
@@ -1885,9 +2163,9 @@ export function solveSkyLabels({
     if (!best) {
       for (const side of [+1, -1]) {
         for (let ix = 0; ix < 8; ix++) {
-          const dx = wM * 0.5 + 0.0026 + (ix / 7) * 0.0084;
+          const dx = wM * 0.5 + 0.0026 + (ix / 7) * (0.0084 + extraSearchSpan);
           for (let iy = 0; iy < 9; iy++) {
-            const dy = -0.0072 + (iy / 8) * 0.0144;
+            const dy = -(0.0072 + extraSearchSpan * 0.6) + (iy / 8) * (0.0144 + extraSearchSpan * 1.2);
             const cx = zxM + side * dx;
             const cy = zyM + dy;
             fillObb(scratchObb, cx, cy, wM, hM, 0.0, 0.0009);
@@ -1905,13 +2183,18 @@ export function solveSkyLabels({
     if (best) {
       anchorState.zenith = { side: best.side, dx: best.dx, dy: best.dy, xM: best.cx, yM: best.cy };
       const [u, v] = metersToUv(best.cx, best.cy);
-      commitLabel({
+      const edgeDistM = pointToObbDistM(zxM, zyM, best.cx, best.cy, wM, hM, 0.0);
+      const zenLbl = {
         id: "special_zenith",
         category: "special",
         entityIndex: ENTITY_SLOTS.ZENITH,
         text: txt,
         xM: round6(best.cx),
         yM: round6(best.cy),
+        anchorXM: round6(zxM),
+        anchorYM: round6(zyM),
+        markerRadiusM: 0.0018,
+        needsLeader: edgeDistM > 0.0062,
         u: round5(u),
         v: round5(v),
         angleDeg: 0.0,
@@ -1921,7 +2204,12 @@ export function solveSkyLabels({
         fontStyle: "regular",
         opacity: 0.96,
         opacityTarget: 0.96,
-      }, wM, hM, 0.0014);
+      };
+      commitLabel(zenLbl, wM, hM, 0.0014);
+      if (zenLbl.needsLeader) {
+        zenLbl.leaderLine = computeLeaderLineSegment(zenLbl);
+        if (!zenLbl.leaderLine) zenLbl.needsLeader = false;
+      }
     }
   }
 
@@ -1932,7 +2220,9 @@ export function solveSkyLabels({
   //   - Deterministic radial-angle staggering + stepped leader spacing for tight clusters!
   // ------------------------------------------------------------------
   const clusterHints = computeClusterHints(allAstroMarkers);
-  const PLANET_EXTRA_RADII = [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155, 0.0205, 0.0265];
+  const PLANET_EXTRA_RADII = effTextScale > 1.05
+    ? [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155, 0.0205, 0.0265, 0.0340, 0.0430, 0.0530]
+    : [0.0, 0.0022, 0.0048, 0.0078, 0.0112, 0.0155, 0.0205, 0.0265];
   const PLANET_ANG_OFFSETS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105, 120, -120, 135, -135, 150, -150, 165, -165, 180];
 
   const isPlanetsVeilSolve = Boolean(skyState.isPlanetsVeil);
@@ -1948,7 +2238,8 @@ export function solveSkyLabels({
       showSign: Boolean(skyState.showPlanetSigns),
     });
     const baseSizeMm = isFocusedMk ? 4.65 : ((isNatalMk || isBirthPl) ? 4.25 : 4.20);
-    const sizeMm = isPlanetsVeilSolve ? Math.min(5.25, baseSizeMm * 1.18) : baseSizeMm;
+    const veilSizeMm = isPlanetsVeilSolve ? Math.min(5.25, baseSizeMm * 1.18) : baseSizeMm;
+    const sizeMm = round2(veilSizeMm * effTextScale);
     const tracking = (isNatalMk || isBirthPl) ? 0.11 : 0.09;
     const fontStyle = (isNatalMk || isBirthPl) ? "regular" : "italic";
     const { widthM: wM, heightM: hM } = measureTextCached(displayTxt, sizeMm, fontStyle, tracking);
@@ -2038,7 +2329,12 @@ export function solveSkyLabels({
         : (mk.entityIndex ?? ENTITY_SLOTS.PLANET_IDS[mk.name] ?? ENTITY_SLOTS.PLANET_BASE);
       const edgeDistM = pointToObbDistM(mk.xM, mk.yM, best.cx, best.cy, wM, hM, 0.0);
       const labelRole = isNatalMk ? "natal" : (isFocusedMk ? "live_focus" : (isBirthPl ? "natal" : "live_planet"));
-      commitLabel({
+      const needsLeader = Boolean(
+        hint.isCrowded ||
+        edgeDistM > mk.reqClearanceM + 0.0028 ||
+        (effTextScale > 1.10 && edgeDistM > mk.reqClearanceM + 0.0012)
+      );
+      const plLbl = {
         id: isNatalMk ? (mk.id || `natal_${i}`) : `planet_${String(mk.name || i).toLowerCase()}`,
         category: isNatalMk ? "natal" : "planet",
         labelRole,
@@ -2050,7 +2346,7 @@ export function solveSkyLabels({
         anchorYM: round6(mk.yM),
         markerRadiusM: round5(mk.markerRadiusM),
         minClearanceM: MIN_MARKER_LABEL_CLEARANCE_M,
-        needsLeader: hint.isCrowded || edgeDistM > mk.reqClearanceM + 0.0028,
+        needsLeader,
         minFocus: isNatalMk ? 0.96 : (isFocusedMk ? 0.98 : 0.0),
         u: round5(u),
         v: round5(v),
@@ -2063,8 +2359,29 @@ export function solveSkyLabels({
         opacityTarget: round2(op),
         isRetrograde: Boolean(mk.isRetrograde),
         isDynamic: isNatalMk || mk.name === "Moon" || isFocusedMk,
-      }, wM, hM, 0.0015);
+      };
+      commitLabel(plLbl, wM, hM, 0.0015);
+      if (plLbl.needsLeader) {
+        plLbl.leaderLine = computeLeaderLineSegment(plLbl);
+        if (!plLbl.leaderLine) plLbl.needsLeader = false;
+      }
     }
+  }
+
+  // ------------------------------------------------------------------
+  // PRIORITY 2.5 (Deep Sky Mode): Visible Real J2000 Galaxies, Nebulae & Clusters
+  // ------------------------------------------------------------------
+  if (visibleDeepSky.length > 0) {
+    placeDeepSkyLabels({
+      visibleDeepSky,
+      allAstroMarkers,
+      index,
+      labels,
+      degreePocketsForMilkyWay,
+      anchorState,
+      prevAnchors,
+      mapTextScale: effTextScale,
+    });
   }
 
   // ------------------------------------------------------------------
@@ -2075,11 +2392,13 @@ export function solveSkyLabels({
     { key: "ecliptic", txt: "ECLIPTIC", style: "italic", track: 0.24, prefSide: +1, entityIndex: ENTITY_SLOTS.ECLIPTIC },
     { key: "celestial_equator", txt: "EQUATOR", style: "regular", track: 0.28, prefSide: -1, entityIndex: ENTITY_SLOTS.EQUATOR },
   ];
+  const gcSizeMm = round2(3.45 * effTextScale);
+  const gcOffMags = effTextScale > 1.05 ? [0.0038, 0.0048, 0.0060, 0.0076] : [0.0036, 0.0044, 0.0052];
   for (const gs of gcSpecs) {
     const band = bands[gs.key];
     const pts = band?.centerlinesM?.[0];
     if (!pts || pts.length < 6) continue;
-    const { widthM: wM, heightM: hM } = measureTextCached(gs.txt, 3.45, gs.style, gs.track);
+    const { widthM: wM, heightM: hM } = measureTextCached(gs.txt, gcSizeMm, gs.style, gs.track);
     const prevGc = prevAnchors.greatCircles?.[gs.key] || null;
     let best = null;
     // Sticky hold along the great circle's nearest point to previous J2000 position!
@@ -2124,7 +2443,7 @@ export function solveSkyLabels({
         const rad = ang * DEG2RAD;
         const nx = -Math.sin(rad), ny = Math.cos(rad);
         for (const side of [gs.prefSide, -gs.prefSide]) {
-          for (const offMag of [0.0036, 0.0044, 0.0052]) {
+          for (const offMag of gcOffMags) {
             const cx = pts[idx][0] + nx * offMag * side;
             const cy = pts[idx][1] + ny * offMag * side;
             const uc = (cx - SHEET.discCxM) / SHEET.discRM;
@@ -2166,7 +2485,7 @@ export function solveSkyLabels({
         u: round5(u),
         v: round5(v),
         angleDeg: round2(best.ang),
-        sizeMm: 3.45,
+        sizeMm: gcSizeMm,
         tracking: gs.track,
         align: "CENTER",
         fontStyle: gs.style,
@@ -2179,7 +2498,8 @@ export function solveSkyLabels({
   // MILKY WAY along visible Galactic Equator (sticky Galactic longitude hold -> rides smoothly with stars!)
   {
     const mwTxt = "MILKY WAY";
-    const { widthM: wM, heightM: hM } = measureTextCached(mwTxt, 3.60, "italic", 0.30);
+    const mwSizeMm = round2(3.60 * effTextScale);
+    const { widthM: wM, heightM: hM } = measureTextCached(mwTxt, mwSizeMm, "italic", 0.30);
     let bestMw = null;
     const prevMw = prevAnchors.milkyWay || null;
 
@@ -2279,7 +2599,7 @@ export function solveSkyLabels({
         u: round5(u),
         v: round5(v),
         angleDeg: round2(bestMw.ang),
-        sizeMm: 3.60,
+        sizeMm: mwSizeMm,
         tracking: 0.30,
         align: "CENTER",
         fontStyle: "italic",
@@ -2320,7 +2640,8 @@ export function solveSkyLabels({
       const tyM = SHEET.discCyM + v * SHEET.discRM;
       let lblAng = wrapAngle90(toFiniteNumberOrNull(t.tangent_deg ?? t.tangentDeg) ?? 0.0);
       const txt = bname === "local_meridian" ? `${degVal}\u00b0` : `${degVal}`;
-      const sizeMm = 3.00;
+      const degScale = Math.max(0.85, Math.min(1.28, 1.0 + (effTextScale - 1.0) * 0.40));
+      const sizeMm = round2(3.00 * degScale);
       const { widthM: dw, heightM: dh } = measureTextCached(txt, sizeMm, "italic", 0.02);
 
       let nVec, tVec, sides, offs;
@@ -2431,13 +2752,40 @@ export function solveSkyLabels({
 
   // ------------------------------------------------------------------
   // PRIORITY 5: All Visible Constellations (Ranked Pockets + Radial Fallback)
+  //   - `"stars"` mode: only focused constellations (stars + planets dominate!)
+  //   - `"veiled"` mode: 12 zodiac + active planet/transit host constellations
+  //     get priority placement & ~1.18x typography boost; minor constellations decluttered!
+  //   - `"full"` / `"deep"` mode: full visible constellation catalog, scaled by mapTextScale.
   // ------------------------------------------------------------------
-  const targetCons = extractConstellationsForSolver(skyState, catalogs, conStarStats);
+  const rawTargetCons = extractConstellationsForSolver(skyState, catalogs, conStarStats);
+  const targetCons = [];
+  for (let i = 0; i < rawTargetCons.length; i++) {
+    const c = rawTargetCons[i];
+    const isFocusedCon = isEntityInFocusSet(c.entityIndex, skyState?.focusedEntityIds);
+    const isVeiledHi = isConstellationVeiledHighlight(c.code, c.entityIndex, highlightSpec);
+    c.isVeiledHighlight = isVeiledHi;
+    c.isFocused = isFocusedCon;
+    if (effDetailMode === "stars") {
+      if (!isFocusedCon) continue;
+    } else if (effDetailMode === "veiled") {
+      // Keep ALL 12 zodiac + active transit/planet host constellations + focused constellations
+      // plus a curated handful of large Tier-1 landmark constellations for orientation (reduced clutter!)
+      if (!isVeiledHi && !isFocusedCon && !(c.hasArt && c.rank === 1 && (c.angularRadiusDeg ?? 0) >= 18.0)) {
+        continue;
+      }
+    }
+    targetCons.push(c);
+  }
   const conByCode = new Map(targetCons.map((c) => [c.code, c]));
 
   // Deterministic static constellation sort order (NEVER fluctuates with live projected area,
   // eliminating priority-swap domino jumps during sky animation!)
   targetCons.sort((a, b) => {
+    if (effDetailMode === "veiled") {
+      const ha = a.isVeiledHighlight || a.isFocused ? 0 : 1;
+      const hb = b.isVeiledHighlight || b.isFocused ? 0 : 1;
+      if (ha !== hb) return ha - hb;
+    }
     const ta = TIGHT_PRIORITY_CODES[a.code] !== undefined ? TIGHT_PRIORITY_CODES[a.code] : (a.rank === 1 ? 2 : 3);
     const tb = TIGHT_PRIORITY_CODES[b.code] !== undefined ? TIGHT_PRIORITY_CODES[b.code] : (b.rank === 1 ? 2 : 3);
     if (ta !== tb) return ta - tb;
@@ -2485,22 +2833,36 @@ export function solveSkyLabels({
     const layoutVariants = [[upperName]];
     if (MULTI_LINE_NAMES[con.name]) {
       layoutVariants.unshift(MULTI_LINE_NAMES[con.name]);
+    } else if (effTextScale > 1.12 && EXTRA_MULTI_LINE_SCALED[con.name]) {
+      layoutVariants.push(EXTRA_MULTI_LINE_SCALED[con.name]);
     }
 
-    // Readable hierarchy: ALL >= 3.55 mm (10.06 pt, satisfying ARTWORK_PRESENTATION_GATE.md!)
-    let sizeTiers;
+    // Readable hierarchy: ALL >= 3.55 mm at 1.0x, scaling proportionally with `mapTextScale`
+    // and applying ~1.18x boost on highlighted zodiac + active transit constellations in `veiled` mode!
+    let baseSizeTiers;
     if (con.code === "Tri" || con.code === "Pup") {
-      sizeTiers = [[3.55, 0.12], [3.55, 0.06]];
+      baseSizeTiers = [[3.55, 0.12], [3.55, 0.06]];
     } else if (con.rank === 1 && con.visArea >= 0.055) {
-      sizeTiers = [[4.30, 0.20], [3.85, 0.16], [3.55, 0.12]];
+      baseSizeTiers = [[4.30, 0.20], [3.85, 0.16], [3.55, 0.12]];
     } else if (con.rank <= 2 && con.visArea >= 0.035) {
-      sizeTiers = [[3.85, 0.17], [3.55, 0.12]];
+      baseSizeTiers = [[3.85, 0.17], [3.55, 0.12]];
     } else {
-      sizeTiers = [[3.55, 0.13], [3.55, 0.06]];
+      baseSizeTiers = [[3.55, 0.13], [3.55, 0.06]];
     }
+    const modeSizeMult = effDetailMode === "veiled"
+      ? (con.isVeiledHighlight || con.isFocused ? VEILED_HIGHLIGHT_BOOST : 0.86)
+      : 1.0;
+    const conSizeScale = effTextScale * modeSizeMult;
+    const trackScale = effTextScale > 1.15 ? 0.78 : 1.0;
+    const sizeTiers = baseSizeTiers.map(([sz, tr]) => [
+      round2(sz * conSizeScale),
+      round2(tr * trackScale),
+    ]);
 
     const prev = prevByCode.get(con.code) || null;
-    const baseOpacity = con.rank === 1 ? 0.96 : (con.rank === 2 ? 0.91 : 0.86);
+    const baseOpacity = effDetailMode === "veiled"
+      ? (con.isVeiledHighlight || con.isFocused ? 0.98 : 0.56)
+      : (con.rank === 1 ? 0.96 : (con.rank === 2 ? 0.91 : 0.86));
 
     // Build ordered candidate points:
     //   Stage A: Ranked labelPocketsJ2000 (with scrub hysteresis priority for prev.pocketIndex!)
@@ -2698,9 +3060,11 @@ export function solveSkyLabels({
         }
       }
 
-      // Stage C: Expanded search collar for extreme edge/crowded constellations
+      // Stage C: Expanded search collar for extreme edge/crowded constellations (widens at high mapTextScale!)
       if (!best) {
-        const radii = [0.04, 0.08, 0.12, 0.16, 0.20];
+        const radii = (effTextScale > 1.05 || con.isVeiledHighlight)
+          ? [0.04, 0.08, 0.12, 0.16, 0.20, 0.25, 0.31, 0.38]
+          : [0.04, 0.08, 0.12, 0.16, 0.20];
         const anglesC = [0.0, -14.0, 14.0, -26.0, 26.0, -36.0, 36.0];
         const tCos = RING_TRIG_16.cos;
         const tSin = RING_TRIG_16.sin;
@@ -2720,6 +3084,33 @@ export function solveSkyLabels({
             index, con, c0u, c0v, prev, prevProjM, neighborNb,
             RING_PTS_POOL, 16, tierBoxes, lastTierIdx, sizeTiers.length,
             anglesC, 0.0008,
+          );
+        }
+      }
+
+      // Stage D: Guaranteed leader-linked placement for highlighted zodiac/transit constellations
+      // when tight star fields (e.g. Taurus Hyades/Pleiades or Aquarius Moon/Saturn) block inner rings at 1.35x-1.65x!
+      if (!best && (con.isVeiledHighlight || con.isFocused)) {
+        const radiiD = [0.18, 0.26, 0.34, 0.42, 0.50];
+        const anglesD = [0.0, -14.0, 14.0, -26.0, 26.0, -36.0, 36.0];
+        const tCos = RING_TRIG_16.cos;
+        const tSin = RING_TRIG_16.sin;
+        for (let ri = 0; ri < radiiD.length && !best; ri++) {
+          const r = radiiD[ri];
+          const rPen = 18.0 + r * 40.0;
+          const pBase = -400 - ri * 20;
+          for (let k = 0; k < 16; k++) {
+            const slot = RING_PTS_POOL[k];
+            slot.u = c0u + r * tCos[k];
+            slot.v = c0v + r * tSin[k];
+            slot.pocketIndex = pBase - k;
+            slot.inkPen = 0.0;
+            slot.rankPen = rPen;
+          }
+          best = evaluateConstellationCandidates(
+            index, con, c0u, c0v, prev, prevProjM, null,
+            RING_PTS_POOL, 16, tierBoxes, lastTierIdx, sizeTiers.length,
+            anglesD, 0.0006,
           );
         }
       }
@@ -2754,6 +3145,33 @@ export function solveSkyLabels({
     const nLines = best.lines.length;
     const op = horizonFadeOpacity(baseOpacity, Math.hypot(best.u, best.v));
 
+    // Exact constellation centroid anchor in sheet meters & displacement leader-line check
+    const conAnchorXM = round6(SHEET.discCxM + c0u * SHEET.discRM);
+    const conAnchorYM = round6(SHEET.discCyM + c0v * SHEET.discRM);
+    const dispUv = Math.hypot(best.u - c0u, best.v - c0v);
+    const outsideBboxUv = con.bboxDisc
+      ? Math.hypot(
+          Math.max(0.0, con.bboxDisc[0] - best.u, best.u - con.bboxDisc[2]),
+          Math.max(0.0, con.bboxDisc[1] - best.v, best.v - con.bboxDisc[3]),
+        )
+      : dispUv;
+    const blockEdgeToAnchorM = pointToObbDistM(conAnchorXM, conAnchorYM, best.cxM, best.cyM, best.boxW, best.boxH, best.angleDeg);
+    const conNeedsLeader = Boolean(
+      best.pocketIndex <= -10 &&
+      blockEdgeToAnchorM > 0.0085 &&
+      (outsideBboxUv > 0.018 || dispUv > Math.max(0.095, (con.angularRadiusDeg || 15.0) * 0.0058))
+    );
+
+    let bestLeaderLineIdx = 0;
+    if (conNeedsLeader && nLines > 1) {
+      let bestLineD = Infinity;
+      for (let li = 0; li < nLines; li++) {
+        const yOff = ((nLines - 1) * 0.5 - li) * best.lineStepM;
+        const d = Math.hypot((best.cxM + nx * yOff) - conAnchorXM, (best.cyM + ny * yOff) - conAnchorYM);
+        if (d < bestLineD) { bestLineD = d; bestLeaderLineIdx = li; }
+      }
+    }
+
     for (let li = 0; li < nLines; li++) {
       const lnTxt = best.lines[li];
       const yOff = ((nLines - 1) * 0.5 - li) * best.lineStepM;
@@ -2761,6 +3179,7 @@ export function solveSkyLabels({
       const ly = best.cyM + ny * yOff;
       const [lu, lv] = metersToUv(lx, ly);
       const { widthM: lw, heightM: lh } = measureTextCached(lnTxt, best.sizeMm, "regular", best.tracking);
+      const lineNeedsLeader = conNeedsLeader && li === bestLeaderLineIdx;
 
       const lbl = {
         id: nLines === 1 ? `con_${con.code}` : `con_${con.code}_L${li + 1}`,
@@ -2770,6 +3189,10 @@ export function solveSkyLabels({
         text: lnTxt,
         xM: round6(lx),
         yM: round6(ly),
+        anchorXM: conAnchorXM,
+        anchorYM: conAnchorYM,
+        needsLeader: lineNeedsLeader,
+        isVeiledHighlight: Boolean(con.isVeiledHighlight),
         u: round5(lu),
         v: round5(lv),
         angleDeg: round2(best.angleDeg),
@@ -2783,6 +3206,10 @@ export function solveSkyLabels({
         boxWMm: round2(lw * 1000.0),
         boxHMm: round2(lh * 1000.0),
       };
+      if (lineNeedsLeader) {
+        lbl.leaderLine = computeLeaderLineSegment(lbl);
+        if (!lbl.leaderLine) lbl.needsLeader = false;
+      }
       labels.push(lbl);
 
       const koObb = makeObb(lx, ly, lw, lh, best.angleDeg, 0.0015);
@@ -2796,14 +3223,18 @@ export function solveSkyLabels({
   }
 
   // ------------------------------------------------------------------
-  // PRIORITY 6 (Zoom-Gated): Real J2000 Named Bright Star Labels (Law 1)
-  //   - Tier 0 (zoom < 1.55x): 0 labels (zero clutter at resting 1x)
+  // PRIORITY 6 (Zoom-Gated OR Stars Mode): Real J2000 Named Bright Star Labels (Law 1)
+  //   - Tier 0 (zoom < 1.55x): 0 labels in full/veiled/deep; brightest mag <= 1.35 in stars mode
   //   - Tier 1 (zoom >= 1.55x): mag <= 1.6 (up to 20 brightest stars)
   //   - Tier 2 (zoom >= 2.65x): mag <= 2.6 (up to 65 notable stars)
   // ------------------------------------------------------------------
-  if (effStarTier > 0) {
+  const effNamedStarTier = effStarTier > 0 ? effStarTier : (effDetailMode === "stars" ? 1 : 0);
+  if (effNamedStarTier > 0) {
     placeZoomNamedStarLabels({
-      starLabelTier: effStarTier,
+      starLabelTier: effNamedStarTier,
+      maxMagOverride: (effStarTier === 0 && effDetailMode === "stars") ? 1.35 : null,
+      maxCountOverride: (effStarTier === 0 && effDetailMode === "stars") ? 16 : null,
+      mapTextScale: effTextScale,
       skyState,
       catalogs,
       index,
@@ -2824,10 +3255,17 @@ export function solveSkyLabels({
   return {
     labels,
     degreeLabelsByBand,
+    deepSkyObjects: visibleDeepSky,
     labelPocketsForMilkyWay,
     primaryMilkyWayPocketCount: primaryPocketsForMilkyWay.length,
     constellationState,
     anchorState,
+    solveMeta: {
+      mapTextScale: effTextScale,
+      skyDetailMode: effDetailMode,
+      deepSkyEnabled: effDeepSky,
+      veiledHighlightKey: highlightSpec.key,
+    },
     stats: {
       solveMs: Math.round((tEnd - tStart) * 1000) / 1000,
       totalSkyLabels: labels.length,
@@ -2835,6 +3273,8 @@ export function solveSkyLabels({
       constellationsPlaced: placedConCount,
       artConstellationsTarget: artTargetCount,
       artConstellationsPlaced: artPlacedCount,
+      deepSkyVisible: visibleDeepSky.length,
+      deepSkyPlaced: labels.filter((l) => l.category === "deep_sky").length,
       omittedConstellations,
     },
   };
@@ -2886,10 +3326,18 @@ function solveSkyLabelsRigid({
   railroadBands = null,
   prevSolution = null,
   starLabelTier = 0,
+  mapTextScale = MAP_TEXT_SCALE_DEFAULT,
+  skyDetailMode = "full",
+  highlightSpec = null,
+  deepSkyEnabled = false,
 }) {
   const tStart = (typeof performance !== "undefined" && performance.now)
     ? performance.now()
     : Date.now();
+
+  const effTextScale = clampMapTextScale(mapTextScale, MAP_TEXT_SCALE_DEFAULT);
+  const effDetailMode = normalizeSkyDetailMode(skyDetailMode);
+  const effDeepSky = Boolean(deepSkyEnabled);
 
   const bands = railroadBands || buildAllGreatCircleBands(skyState);
   const M = skyState.skyMatrix || null;
@@ -2900,6 +3348,7 @@ function solveSkyLabelsRigid({
     poleStar: prevAnchors.poleStar || null,
     zenith: prevAnchors.zenith || null,
     planets: { ...(prevAnchors.planets || {}) },
+    deepSky: { ...(prevAnchors.deepSky || {}) },
     greatCircles: { ...(prevAnchors.greatCircles || {}) },
     milkyWay: prevAnchors.milkyWay || null,
     degrees: { ...(prevAnchors.degrees || {}) },
@@ -2911,6 +3360,16 @@ function solveSkyLabelsRigid({
   const degreeLabelsByBand = { local_meridian: [], celestial_equator: [], ecliptic: [] };
   const rigidStaticObbs = [];
   const rigidDegreeObbs = [];
+
+  const visibleDeepSky = effDeepSky
+    ? projectVisibleDeepSkyObjects(skyState, { catalogs, minAltDeg: 6.0, maxRUv: 0.94 })
+    : [];
+  for (let i = 0; i < visibleDeepSky.length; i++) {
+    const dso = visibleDeepSky[i];
+    const mkR = getDeepSkyMarkerRadiusM(dso.type);
+    dso.markerRadiusM = mkR;
+    dso.reqClearanceM = mkR + MIN_MARKER_LABEL_CLEARANCE_M;
+  }
 
   function pushLabel(lbl, wM, hM) {
     lbl.boxWMm = round2(wM * 1000.0);
@@ -2945,7 +3404,7 @@ function solveSkyLabelsRigid({
   let zenithObb = null;
   {
     const txt = "ZENITH";
-    const sizeMm = 3.20;
+    const sizeMm = round2(3.20 * effTextScale);
     const tracking = 0.18;
     const { widthM: wM, heightM: hM } = measureTextCached(txt, sizeMm, "regular", tracking);
     const side = anchorState.zenith?.side ?? 1;
@@ -2957,13 +3416,18 @@ function solveSkyLabelsRigid({
     const [u, v] = metersToUv(cx, cy);
     zenithObb = makeObb(cx, cy, wM, hM, 0.0, 0.0014);
     rigidStaticObbs.push(zenithObb);
-    pushLabel({
+    const edgeDistM = pointToObbDistM(zxM, zyM, cx, cy, wM, hM, 0.0);
+    const zenLbl = {
       id: "special_zenith",
       category: "special",
       entityIndex: ENTITY_SLOTS.ZENITH,
       text: txt,
       xM: round6(cx),
       yM: round6(cy),
+      anchorXM: round6(zxM),
+      anchorYM: round6(zyM),
+      markerRadiusM: 0.0018,
+      needsLeader: edgeDistM > 0.0062,
       u: round5(u),
       v: round5(v),
       angleDeg: 0.0,
@@ -2973,7 +3437,12 @@ function solveSkyLabelsRigid({
       fontStyle: "regular",
       opacity: 0.96,
       opacityTarget: 0.96,
-    }, wM, hM);
+    };
+    pushLabel(zenLbl, wM, hM);
+    if (zenLbl.needsLeader) {
+      zenLbl.leaderLine = computeLeaderLineSegment(zenLbl);
+      if (!zenLbl.leaderLine) zenLbl.needsLeader = false;
+    }
   }
 
   let polUv = null;
@@ -2991,7 +3460,7 @@ function solveSkyLabelsRigid({
     const polXM = SHEET.discCxM + polUv[0] * SHEET.discRM;
     const polYM = SHEET.discCyM + polUv[1] * SHEET.discRM;
     const txt = "POLE STAR";
-    const sizeMm = 3.25;
+    const sizeMm = round2(3.25 * effTextScale);
     const tracking = 0.16;
     const { widthM: wM, heightM: hM } = measureTextCached(txt, sizeMm, "regular", tracking);
     const side = anchorState.poleStar?.side ?? 1;
@@ -3005,13 +3474,18 @@ function solveSkyLabelsRigid({
       anchorState.poleStar = { side, dx, dy, xM: cx, yM: cy };
       poleStarObb = makeObb(cx, cy, wM, hM, 0.0, 0.0014);
       rigidStaticObbs.push(poleStarObb);
-      pushLabel({
+      const edgeDistM = pointToObbDistM(polXM, polYM, cx, cy, wM, hM, 0.0);
+      const polLbl = {
         id: "special_pole_star",
         category: "special",
         entityIndex: ENTITY_SLOTS.POLE_STAR,
         text: txt,
         xM: round6(cx),
         yM: round6(cy),
+        anchorXM: round6(polXM),
+        anchorYM: round6(polYM),
+        markerRadiusM: 0.0025,
+        needsLeader: edgeDistM > 0.0062,
         u: round5(u),
         v: round5(v),
         angleDeg: 0.0,
@@ -3021,7 +3495,12 @@ function solveSkyLabelsRigid({
         fontStyle: "regular",
         opacity: round2(op),
         opacityTarget: round2(op),
-      }, wM, hM);
+      };
+      pushLabel(polLbl, wM, hM);
+      if (polLbl.needsLeader) {
+        polLbl.leaderLine = computeLeaderLineSegment(polLbl);
+        if (!polLbl.leaderLine) polLbl.needsLeader = false;
+      }
     }
   }
 
@@ -3031,11 +3510,12 @@ function solveSkyLabelsRigid({
     { key: "ecliptic", txt: "ECLIPTIC", style: "italic", track: 0.24, prefSide: +1, frac: 0.38, entityIndex: ENTITY_SLOTS.ECLIPTIC },
     { key: "celestial_equator", txt: "EQUATOR", style: "regular", track: 0.28, prefSide: -1, frac: 0.72, entityIndex: ENTITY_SLOTS.EQUATOR },
   ];
+  const gcSizeRigidMm = round2(3.45 * effTextScale);
   for (const gs of gcSpecs) {
     const band = bands[gs.key];
     const pts = band?.centerlinesM?.[0];
     if (!pts || pts.length < 6) continue;
-    const { widthM: wM, heightM: hM } = measureTextCached(gs.txt, 3.45, gs.style, gs.track);
+    const { widthM: wM, heightM: hM } = measureTextCached(gs.txt, gcSizeRigidMm, gs.style, gs.track);
     const prevGc = anchorState.greatCircles[gs.key];
     let arcFrac = prevGc?.arcFrac;
     if (arcFrac == null && prevGc && Number.isFinite(prevGc.xM) && Number.isFinite(prevGc.yM)) {
@@ -3081,7 +3561,7 @@ function solveSkyLabelsRigid({
         u: round5(u),
         v: round5(v),
         angleDeg: round2(ang),
-        sizeMm: 3.45,
+        sizeMm: gcSizeRigidMm,
         tracking: gs.track,
         align: "CENTER",
         fontStyle: gs.style,
@@ -3094,7 +3574,8 @@ function solveSkyLabelsRigid({
   // MILKY WAY — locked to Galactic longitude (zero bouncing!)
   if (M) {
     const mwTxt = "MILKY WAY";
-    const { widthM: wM, heightM: hM } = measureTextCached(mwTxt, 3.60, "italic", 0.30);
+    const mwSizeRigidMm = round2(3.60 * effTextScale);
+    const { widthM: wM, heightM: hM } = measureTextCached(mwTxt, mwSizeRigidMm, "italic", 0.30);
     let galLonDeg = anchorState.milkyWay?.galLonDeg ?? null;
     let pMw = null;
     if (galLonDeg != null) {
@@ -3154,7 +3635,7 @@ function solveSkyLabelsRigid({
           u: round5(pMw.u),
           v: round5(pMw.v),
           angleDeg: round2(ang),
-          sizeMm: 3.60,
+          sizeMm: mwSizeRigidMm,
           tracking: 0.30,
           align: "CENTER",
           fontStyle: "italic",
@@ -3177,12 +3658,21 @@ function solveSkyLabelsRigid({
     const mc = metaCons[i];
     const code = mc.iauCode || mc.abbr;
     if (!code || !M) continue;
+    const isFocusedCon = isEntityInFocusSet(mc.entityIndex, skyState?.focusedEntityIds);
+    const isVeiledHi = isConstellationVeiledHighlight(code, mc.entityIndex, highlightSpec);
+    if (effDetailMode === "stars" && !isFocusedCon) continue;
     const hasArt = Boolean(mc.hasArt);
+    if (effDetailMode === "veiled" && !isVeiledHi && !isFocusedCon && !(hasArt && mc.rank === 1 && (mc.angularRadiusDeg ?? 0) >= 16.0)) {
+      continue;
+    }
     const prev = constellationState[code];
 
     const upperName = (mc.name || code).toUpperCase();
     const lines = prev?.lines || (MULTI_LINE_NAMES[mc.name] ? MULTI_LINE_NAMES[mc.name] : [upperName]);
-    const sizeMm = prev?.sizeMm ?? (mc.rank === 1 ? 4.05 : 3.60);
+    const modeMultRigid = effDetailMode === "veiled"
+      ? (isVeiledHi || isFocusedCon ? VEILED_HIGHLIGHT_BOOST : 0.86)
+      : 1.0;
+    const sizeMm = prev?.sizeMm ?? round2((mc.rank === 1 ? 4.05 : 3.60) * effTextScale * modeMultRigid);
     const tracking = prev?.tracking ?? (mc.rank === 1 ? 0.17 : 0.12);
     const angleDeg = prev?.angleDeg ?? 0.0;
     const lineStepM = sizeMm * 0.001 * 1.12;
@@ -3270,7 +3760,9 @@ function solveSkyLabelsRigid({
     const curU = (cxM - SHEET.discCxM) / SHEET.discRM;
     const curV = (cyM - SHEET.discCyM) / SHEET.discRM;
     const curR = Math.hypot(curU, curV);
-    const baseOpacity = mc.rank === 1 ? 0.96 : (mc.rank === 2 ? 0.91 : 0.86);
+    const baseOpacity = effDetailMode === "veiled"
+      ? (isVeiledHi || isFocusedCon ? 0.98 : 0.56)
+      : (mc.rank === 1 ? 0.96 : (mc.rank === 2 ? 0.91 : 0.86));
     const tRim = Math.max(0.0, Math.min(1.0, (curR - 0.88) / (0.96 - 0.88)));
     const rimSmooth = 1.0 - tRim * tRim * (3.0 - 2.0 * tRim);
     const op = baseOpacity * rimSmooth;
@@ -3296,6 +3788,16 @@ function solveSkyLabelsRigid({
 
     rigidStaticObbs.push(makeObb(cxM, cyM, boxW, boxH, angleDeg, 0.0014));
 
+    let conAnchorXM = round6(cxM);
+    let conAnchorYM = round6(cyM);
+    if (mc.centroidJ2000) {
+      const cp = projectJ2000ToUv(mc.centroidJ2000[0], mc.centroidJ2000[1], mc.centroidJ2000[2], M);
+      if (cp) {
+        conAnchorXM = round6(SHEET.discCxM + cp.u * SHEET.discRM);
+        conAnchorYM = round6(SHEET.discCyM + cp.v * SHEET.discRM);
+      }
+    }
+
     const [ca, sa] = getTrig(angleDeg);
     const nx = -sa;
     const ny = ca;
@@ -3315,6 +3817,9 @@ function solveSkyLabelsRigid({
         text: lnTxt,
         xM: round6(lx),
         yM: round6(ly),
+        anchorXM: conAnchorXM,
+        anchorYM: conAnchorYM,
+        isVeiledHighlight: Boolean(isVeiledHi),
         u: round5(lu),
         v: round5(lv),
         angleDeg: round2(angleDeg),
@@ -3330,6 +3835,7 @@ function solveSkyLabelsRigid({
   }
 
   // 4. GREAT CIRCLE & MERIDIAN DEGREE NUMERALS — 100% rigid canonical side (ZERO side-flipping!)
+  const degScaleRigid = Math.max(0.85, Math.min(1.28, 1.0 + (effTextScale - 1.0) * 0.40));
   for (const bname of ["local_meridian", "celestial_equator", "ecliptic"]) {
     const band = bands[bname];
     if (!band) continue;
@@ -3352,7 +3858,7 @@ function solveSkyLabelsRigid({
       const txM = SHEET.discCxM + u * SHEET.discRM;
       const tyM = SHEET.discCyM + v * SHEET.discRM;
       const txt = bname === "local_meridian" ? `${degVal}\u00b0` : `${degVal}`;
-      const sizeMm = 3.00;
+      const sizeMm = round2(3.00 * degScaleRigid);
       const { widthM: dw, heightM: dh } = measureTextCached(txt, sizeMm, "italic", 0.02);
       const dlId = `${bname}_deg_${degVal}${t.branch ? `_${t.branch}` : ""}`;
       const prevDl = anchorState.degrees[dlId];
@@ -3485,7 +3991,8 @@ function solveSkyLabelsRigid({
       showSign: Boolean(skyState.showPlanetSigns),
     });
     const baseSizeMm = isFocusedMk ? 4.65 : ((isNatalMk || isBirthPl) ? 4.25 : 4.20);
-    const sizeMm = isPlanetsVeilRigid ? Math.min(5.25, baseSizeMm * 1.18) : baseSizeMm;
+    const veilSizeMm = isPlanetsVeilRigid ? Math.min(5.25, baseSizeMm * 1.18) : baseSizeMm;
+    const sizeMm = round2(veilSizeMm * effTextScale);
     const tracking = (isNatalMk || isBirthPl) ? 0.11 : 0.09;
     const fontStyle = (isNatalMk || isBirthPl) ? "regular" : "italic";
     const { widthM: wM, heightM: hM } = measureTextCached(displayTxt, sizeMm, fontStyle, tracking);
@@ -3598,7 +4105,12 @@ function solveSkyLabelsRigid({
       anchorState.planets[anchorKey] = { angDeg: best.angDeg, rOff: best.rOff, xM: cx, yM: cy };
       const edgeDistM = pointToObbDistM(mk.xM, mk.yM, cx, cy, wM, hM, 0.0);
       const labelRole = isNatalMk ? "natal" : (isFocusedMk ? "live_focus" : (isBirthPl ? "natal" : "live_planet"));
-      pushLabel({
+      const needsLeader = Boolean(
+        hint.isCrowded ||
+        edgeDistM > mk.reqClearanceM + 0.0028 ||
+        (effTextScale > 1.10 && edgeDistM > mk.reqClearanceM + 0.0012)
+      );
+      const plLbl = {
         id: isNatalMk ? (mk.id || `natal_${i}`) : `planet_${String(mk.name || i).toLowerCase()}`,
         category: isNatalMk ? "natal" : "planet",
         labelRole,
@@ -3612,7 +4124,7 @@ function solveSkyLabelsRigid({
         anchorYM: round6(mk.yM),
         markerRadiusM: round5(mk.markerRadiusM),
         minClearanceM: MIN_MARKER_LABEL_CLEARANCE_M,
-        needsLeader: hint.isCrowded || edgeDistM > mk.reqClearanceM + 0.0028,
+        needsLeader,
         minFocus: isNatalMk ? 0.96 : (isFocusedMk ? 0.98 : 0.0),
         u: round5(u),
         v: round5(v),
@@ -3625,19 +4137,47 @@ function solveSkyLabelsRigid({
         opacityTarget: round2(op),
         isRetrograde: Boolean(mk.isRetrograde),
         isDynamic: isNatalMk || mk.name === "Moon" || isFocusedMk,
-      }, wM, hM);
+      };
+      pushLabel(plLbl, wM, hM);
+      if (plLbl.needsLeader) {
+        plLbl.leaderLine = computeLeaderLineSegment(plLbl);
+        if (!plLbl.leaderLine) plLbl.needsLeader = false;
+      }
     }
   }
 
-  // 6. ZOOM-GATED BRIGHT NAMED STAR LABELS (Tier 1: mag <= 1.6 up to 20, Tier 2: mag <= 2.6 up to 65)
-  if (starLabelTier > 0) {
+  // 5b. DEEP-SKY OBJECTS (when deepSkyEnabled is active during rigid motion)
+  const placedDeepSkyObbs = [];
+  if (visibleDeepSky.length > 0) {
+    placeDeepSkyLabels({
+      visibleDeepSky,
+      allAstroMarkers: allRigidMarkers,
+      index: null,
+      rigidStaticObbs,
+      placedPlanetObbs,
+      rigidDegreeObbs,
+      placedDeepSkyObbs,
+      labels,
+      degreePocketsForMilkyWay,
+      anchorState,
+      prevAnchors,
+      mapTextScale: effTextScale,
+    });
+  }
+
+  // 6. ZOOM-GATED (OR STARS MODE) BRIGHT NAMED STAR LABELS (Tier 1: mag <= 1.6 up to 20, Tier 2: mag <= 2.6 up to 65)
+  const effNamedStarTierRigid = starLabelTier > 0 ? starLabelTier : (effDetailMode === "stars" ? 1 : 0);
+  if (effNamedStarTierRigid > 0) {
     placeZoomNamedStarLabels({
-      starLabelTier,
+      starLabelTier: effNamedStarTierRigid,
+      maxMagOverride: (starLabelTier === 0 && effDetailMode === "stars") ? 1.35 : null,
+      maxCountOverride: (starLabelTier === 0 && effDetailMode === "stars") ? 16 : null,
+      mapTextScale: effTextScale,
       skyState,
       catalogs,
       index: null,
       rigidStaticObbs,
-      placedPlanetObbs,
+      placedPlanetObbs: [...placedPlanetObbs, ...placedDeepSkyObbs],
       rigidDegreeObbs,
       allRigidMarkers,
       labels,
@@ -3652,10 +4192,17 @@ function solveSkyLabelsRigid({
   return {
     labels,
     degreeLabelsByBand,
+    deepSkyObjects: visibleDeepSky,
     labelPocketsForMilkyWay: [...primaryPocketsForMilkyWay, ...degreePocketsForMilkyWay],
     primaryMilkyWayPocketCount: primaryPocketsForMilkyWay.length,
     constellationState,
     anchorState,
+    solveMeta: {
+      mapTextScale: effTextScale,
+      skyDetailMode: effDetailMode,
+      deepSkyEnabled: effDeepSky,
+      veiledHighlightKey: highlightSpec?.key || "",
+    },
     stats: {
       solveMs: Math.round((tEnd - tStart) * 1000) / 1000,
       totalSkyLabels: labels.length,
@@ -3663,18 +4210,201 @@ function solveSkyLabelsRigid({
       constellationsPlaced: placedConCount,
       artConstellationsTarget: artTargetCount,
       artConstellationsPlaced: artPlacedCount,
+      deepSkyVisible: visibleDeepSky.length,
+      deepSkyPlaced: labels.filter((l) => l.category === "deep_sky").length,
       omittedConstellations: [],
     },
   };
 }
 
 // ---------------------------------------------------------------------------
+// Deep-Sky Object Label Solver (Galaxies, Nebulae & Clusters — Law 1/2/3)
+// ---------------------------------------------------------------------------
+const DSO_ANG_OFFSETS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 105, -105, 120, -120, 135, -135, 150, -150, 165, -165, 180];
+
+function placeDeepSkyLabels({
+  visibleDeepSky,
+  allAstroMarkers = [],
+  index = null,
+  rigidStaticObbs = null,
+  placedPlanetObbs = null,
+  rigidDegreeObbs = null,
+  placedDeepSkyObbs = null,
+  labels,
+  degreePocketsForMilkyWay,
+  anchorState = null,
+  prevAnchors = null,
+  mapTextScale = MAP_TEXT_SCALE_DEFAULT,
+}) {
+  if (!Array.isArray(visibleDeepSky) || visibleDeepSky.length === 0) return;
+
+  const effTextScale = clampMapTextScale(mapTextScale, MAP_TEXT_SCALE_DEFAULT);
+  const allMarkers = [...allAstroMarkers, ...visibleDeepSky];
+  const dsoHints = computeClusterHints(visibleDeepSky);
+  const extraRadii = effTextScale > 1.05
+    ? [0.0, 0.0022, 0.0052, 0.0090, 0.0140, 0.0200, 0.0280, 0.0380, 0.0500]
+    : [0.0, 0.0020, 0.0046, 0.0080, 0.0124, 0.0180, 0.0250];
+  const localPlacedObbs = placedDeepSkyObbs || [];
+
+  for (let i = 0; i < visibleDeepSky.length; i++) {
+    const dso = visibleDeepSky[i];
+    const hint = dsoHints[i];
+    const baseSize = (toFiniteNumberOrNull(dso.mag) ?? 7.0) <= 4.5 ? 3.40 : 3.10;
+    const sizeMm = round2(baseSize * effTextScale);
+    const tracking = 0.08;
+    const fontStyle = "italic";
+    const textVariants = [dso.mapLabel || `${dso.designation} ${dso.name}`.toUpperCase()];
+    if (dso.compactLabel && dso.compactLabel !== textVariants[0]) {
+      textVariants.push(dso.compactLabel);
+    }
+
+    const inwardAng = dso.r > 0.72
+      ? (((Math.atan2(-dso.v, -dso.u) * RAD2DEG) % 360) + 360) % 360
+      : null;
+    const prevDso = prevAnchors?.deepSky?.[dso.id] || null;
+    const baseAng = prevDso?.angDeg ?? (inwardAng !== null ? inwardAng : (hint.preferredAngDeg ?? (i % 2 === 0 ? 35 : -145)));
+
+    let best = null;
+
+    for (let vi = 0; vi < textVariants.length && !best; vi++) {
+      const txt = textVariants[vi];
+      const { widthM: wM, heightM: hM } = measureTextCached(txt, sizeMm, fontStyle, tracking);
+
+      for (let ri = 0; ri < extraRadii.length && !best; ri++) {
+        const reqDist = dso.reqClearanceM + extraRadii[ri];
+        for (let ai = 0; ai < DSO_ANG_OFFSETS.length; ai++) {
+          const ang = ((baseAng + DSO_ANG_OFFSETS[ai]) % 360 + 360) % 360;
+          fillOffIconCenterForAngle(OFF_ICON_OUT, dso.xM, dso.yM, wM, hM, ang, reqDist);
+          const cx = OFF_ICON_OUT[0];
+          const cy = OFF_ICON_OUT[1];
+          if (!passesAllMarkerClearances(cx, cy, wM, hM, allMarkers)) continue;
+          fillObb(SCRATCH_OBB, cx, cy, wM, hM, 0.0, 0.0010);
+
+          if (index) {
+            const soft = index.testObbFast(SCRATCH_OBB, 0.955);
+            if (soft < 0) continue;
+            const dist = Math.hypot(cx - dso.xM, cy - dso.yM);
+            const cost = soft * 3.0 + dist * 600.0 + Math.abs(DSO_ANG_OFFSETS[ai]) * 0.04;
+            if (!best || cost < best.cost) {
+              best = { cost, cx, cy, angDeg: ang, rOff: reqDist, txt, wM, hM };
+            }
+            if (soft === 0 && ri === 0 && ai <= 2) break;
+          } else {
+            if (!obbCornersInsideRim(SCRATCH_OBB, 0.955)) continue;
+            let blocked = false;
+            if (placedPlanetObbs) {
+              for (let k = 0; k < placedPlanetObbs.length; k++) {
+                if (obbIntersectsObb(SCRATCH_OBB, placedPlanetObbs[k])) { blocked = true; break; }
+              }
+            }
+            if (!blocked && rigidStaticObbs) {
+              for (let k = 0; k < rigidStaticObbs.length; k++) {
+                if (obbIntersectsObb(SCRATCH_OBB, rigidStaticObbs[k])) { blocked = true; break; }
+              }
+            }
+            if (!blocked && rigidDegreeObbs) {
+              for (let k = 0; k < rigidDegreeObbs.length; k++) {
+                if (obbIntersectsObb(SCRATCH_OBB, rigidDegreeObbs[k])) { blocked = true; break; }
+              }
+            }
+            if (!blocked) {
+              for (let k = 0; k < localPlacedObbs.length; k++) {
+                if (obbIntersectsObb(SCRATCH_OBB, localPlacedObbs[k])) { blocked = true; break; }
+              }
+            }
+            if (!blocked) {
+              best = { cost: ri * 50, cx, cy, angDeg: ang, rOff: reqDist, txt, wM, hM };
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (!best) continue;
+
+    const [lu, lv] = metersToUv(best.cx, best.cy);
+    const op = horizonFadeOpacity(0.94, Math.hypot(lu, lv));
+    if (op <= 0.02) continue;
+
+    const obb = makeObb(best.cx, best.cy, best.wM, best.hM, 0.0, 0.0014);
+    if (index) {
+      index.commitObb(obb, { id: `dso_${dso.id}` });
+    } else {
+      localPlacedObbs.push(obb);
+    }
+    if (anchorState?.deepSky) {
+      anchorState.deepSky[dso.id] = { angDeg: best.angDeg, rOff: best.rOff, xM: best.cx, yM: best.cy };
+    }
+
+    const edgeDistM = pointToObbDistM(dso.xM, dso.yM, best.cx, best.cy, best.wM, best.hM, 0.0);
+    const needsLeader = Boolean(
+      hint.isCrowded ||
+      edgeDistM > dso.reqClearanceM + 0.0012 ||
+      (effTextScale > 1.10 && edgeDistM > dso.reqClearanceM + 0.0006)
+    );
+    const dsoLbl = {
+      id: `dso_${dso.id}`,
+      dsoId: dso.id,
+      designation: dso.designation,
+      dsoName: dso.name,
+      dsoType: dso.type,
+      category: "deep_sky",
+      labelRole: "deep_sky",
+      kind: "deep_sky",
+      eclLonDeg: null, // Law 3: strict astronomy domain
+      entityIndex: dso.entityIndex ?? ENTITY_SLOTS.BACKGROUND,
+      text: best.txt,
+      xM: round6(best.cx),
+      yM: round6(best.cy),
+      anchorXM: round6(dso.xM),
+      anchorYM: round6(dso.yM),
+      markerRadiusM: round5(dso.markerRadiusM),
+      minClearanceM: MIN_MARKER_LABEL_CLEARANCE_M,
+      needsLeader,
+      mag: dso.mag,
+      altDeg: dso.altDeg,
+      azDeg: dso.azDeg,
+      u: round5(lu),
+      v: round5(lv),
+      angleDeg: 0.0,
+      sizeMm,
+      tracking,
+      align: "CENTER",
+      fontStyle,
+      opacity: round2(op),
+      opacityTarget: round2(op),
+      boxWMm: round2(best.wM * 1000.0),
+      boxHMm: round2(best.hM * 1000.0),
+    };
+    if (dsoLbl.needsLeader) {
+      dsoLbl.leaderLine = computeLeaderLineSegment(dsoLbl);
+      if (!dsoLbl.leaderLine) dsoLbl.needsLeader = false;
+    }
+    labels.push(dsoLbl);
+
+    if (degreePocketsForMilkyWay) {
+      const koObb = makeObb(best.cx, best.cy, best.wM, best.hM, 0.0, 0.0013);
+      degreePocketsForMilkyWay.push([
+        round6(best.cx),
+        round6(best.cy),
+        round6((koObb.maxX - koObb.minX) * 0.5),
+        round6((koObb.maxY - koObb.minY) * 0.5),
+      ]);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Zoom-Revealed Real J2000 Named Bright Star Labels (Law 1 & Law 2 Compliant)
 // ---------------------------------------------------------------------------
-const STAR_LABEL_ANGLES = [-30, 30, -150, 150, 0, 180, 90, -90];
+const STAR_LABEL_ANGLES = [-30, 30, -150, 150, 0, 180, 90, -90, 60, -60, 120, -120];
 
 function placeZoomNamedStarLabels({
   starLabelTier,
+  maxMagOverride = null,
+  maxCountOverride = null,
+  mapTextScale = MAP_TEXT_SCALE_DEFAULT,
   skyState,
   catalogs,
   index = null,
@@ -3691,8 +4421,11 @@ function placeZoomNamedStarLabels({
   const M = skyState?.skyMatrix || null;
   if (!Array.isArray(namedStars) || namedStars.length === 0 || !binStars?.positions || !M) return;
 
-  const maxMag = starLabelTier >= 2 ? 2.6 : 1.6;
-  const maxCount = starLabelTier >= 2 ? 65 : 20;
+  const effTextScale = clampMapTextScale(mapTextScale, MAP_TEXT_SCALE_DEFAULT);
+  const magOv = toFiniteNumberOrNull(maxMagOverride);
+  const cntOv = toFiniteNumberOrNull(maxCountOverride);
+  const maxMag = magOv !== null ? magOv : (starLabelTier >= 2 ? 2.6 : 1.6);
+  const maxCount = cntOv !== null ? Math.max(1, Math.trunc(cntOv)) : (starLabelTier >= 2 ? 65 : 20);
   const pos = binStars.positions;
   const mags = binStars.mags;
   const conIdxArr = binStars.conEntityIdx || binStars.conEntityIndices;
@@ -3761,7 +4494,7 @@ function placeZoomNamedStarLabels({
   for (let ci = 0; ci < candidates.length && placedCount < maxCount; ci++) {
     const st = candidates[ci];
     const isBright = st.mag <= 1.6;
-    const sizeMm = isBright ? 3.55 : 3.15;
+    const sizeMm = round2((isBright ? 3.55 : 3.15) * effTextScale);
     const tracking = 0.08;
     const fontStyle = "italic";
     const { widthM: wM, heightM: hM } = measureTextCached(st.name, sizeMm, fontStyle, tracking);
@@ -3775,7 +4508,9 @@ function placeZoomNamedStarLabels({
     let chosenCy = null;
     let chosenSoft = Infinity;
 
-    const starRadii = [baseReqDistM, baseReqDistM + 0.0016];
+    const starRadii = effTextScale > 1.05
+      ? [baseReqDistM, baseReqDistM + 0.0018, baseReqDistM + 0.0046, baseReqDistM + 0.0085, baseReqDistM + 0.0135, baseReqDistM + 0.0195]
+      : [baseReqDistM, baseReqDistM + 0.0016, baseReqDistM + 0.0042, baseReqDistM + 0.0076];
     for (let ri = 0; ri < starRadii.length && chosenCx === null; ri++) {
       const reqDistM = starRadii[ri];
       for (let ai = 0; ai < STAR_LABEL_ANGLES.length; ai++) {
@@ -3849,7 +4584,10 @@ function placeZoomNamedStarLabels({
       placedStarObbs.push(obb);
     }
 
-    labels.push({
+    const edgeDistM = pointToObbDistM(st.xM, st.yM, chosenCx, chosenCy, wM, hM, 0.0);
+    const starMarkerR = spec.outerRadiusMm * 0.001;
+    const needsLeader = edgeDistM > baseReqDistM + 0.0012;
+    const starLbl = {
       id: lblId,
       category: "named_star",
       starTier: isBright ? 1 : 2,
@@ -3857,6 +4595,10 @@ function placeZoomNamedStarLabels({
       text: st.name,
       xM: round6(chosenCx),
       yM: round6(chosenCy),
+      anchorXM: round6(st.xM),
+      anchorYM: round6(st.yM),
+      markerRadiusM: round5(starMarkerR),
+      needsLeader,
       u: round5(lu),
       v: round5(lv),
       angleDeg: 0.0,
@@ -3868,7 +4610,12 @@ function placeZoomNamedStarLabels({
       opacityTarget: round2(op),
       boxWMm: round2(wM * 1000.0),
       boxHMm: round2(hM * 1000.0),
-    });
+    };
+    if (starLbl.needsLeader) {
+      starLbl.leaderLine = computeLeaderLineSegment(starLbl);
+      if (!starLbl.leaderLine) starLbl.needsLeader = false;
+    }
+    labels.push(starLbl);
 
     if (degreePocketsForMilkyWay) {
       const koObb = makeObb(chosenCx, chosenCy, wM, hM, 0.0, 0.0012);

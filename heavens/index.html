@@ -39,12 +39,12 @@
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="stylesheet" href="./styles.css?v=20261224ux9" />
   <link rel="stylesheet" href="./themes-extra.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261224ux11" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261224ux24" />
   <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261224ux2" />
   <link rel="stylesheet" href="./desktop-ui.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux16" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux24" />
   <link rel="stylesheet" href="./natal-wheel.css?v=20261224ux2" />
-  <link rel="stylesheet" href="./calendar-journal.css?v=20261224ux2" />
+  <link rel="stylesheet" href="./calendar-journal.css?v=20261224ux25" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -1385,7 +1385,16 @@
     <section id="mobile-sheet" class="mobile-sheet" hidden aria-label="Celestial drawer">
       <header id="mobile-sheet-head" class="mobile-sheet-head">
         <button id="mobile-sheet-handle" class="mobile-sheet-handle" type="button" aria-label="Drag or tap to resize panel">
-          <span class="mobile-sheet-handle-bar" aria-hidden="true"></span>
+          <span class="mobile-sheet-handle-bar mobile-sheet-drag-glyph" aria-hidden="true">
+            <svg class="m-sheet-drag-svg" viewBox="0 0 28 24" width="28" height="24" aria-hidden="true" focusable="false">
+              <path d="M11.2 4.6 L14 2.1 L16.8 4.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" />
+              <circle cx="14" cy="12" r="5.3" fill="none" stroke="currentColor" stroke-width="1.05" opacity="0.88" />
+              <circle cx="14" cy="12" r="1.45" fill="currentColor" opacity="0.88" />
+              <line x1="6.4" y1="12" x2="8.7" y2="12" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" opacity="0.56" />
+              <line x1="19.3" y1="12" x2="21.6" y2="12" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" opacity="0.56" />
+              <path d="M11.2 19.4 L14 21.9 L16.8 19.4" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.72" />
+            </svg>
+          </span>
         </button>
         <div class="mobile-sheet-title-row">
           <span id="mobile-sheet-title" class="tarot-plate-title">RIGHT NOW FOR YOU</span>
@@ -1432,15 +1441,21 @@
           </div>
           <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
           <div class="mobile-views-row">
-            <span class="mobile-views-label">Sky Veil</span>
-            <div class="sky-veil-group sky-veil-group--sheet" role="group" aria-label="Constellation visibility">
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="figures"><span class="sky-veil-label">Figures</span></button>
+            <span class="mobile-views-label">Sky Detail</span>
+            <div class="sky-veil-group sky-veil-group--sheet" role="group" aria-label="Sky detail mode">
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars"><span class="sky-veil-label">Stars</span></button>
               <span class="veil-sep" aria-hidden="true">&middot;</span>
               <button class="sky-veil-btn is-active" type="button" aria-pressed="true" data-sky-veil="veiled"><span class="sky-veil-label">Veiled</span></button>
               <span class="veil-sep" aria-hidden="true">&middot;</span>
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="stars"><span class="sky-veil-label">Stars</span></button>
-              <span class="veil-sep" aria-hidden="true">&middot;</span>
-              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="planets"><span class="sky-veil-label">Planets</span></button>
+              <button class="sky-veil-btn" type="button" aria-pressed="false" data-sky-veil="deep"><span class="sky-veil-label">Deep Sky</span></button>
+            </div>
+          </div>
+          <div class="mobile-views-row mobile-views-row--map-text">
+            <span class="mobile-views-label">Map Text</span>
+            <div class="m-map-text-stepper" role="group" aria-label="Map label text size">
+              <button type="button" class="m-map-text-btn" data-map-text-step="-1" aria-label="Smaller map labels">&minus;</button>
+              <span class="m-map-text-pct" data-map-text-readout="true">114%</span>
+              <button type="button" class="m-map-text-btn" data-map-text-step="1" aria-label="Larger map labels">+</button>
             </div>
           </div>
           <button id="btn-msheet-account" class="mobile-account-banner" type="button" title="Manage Account &amp; Purchases">
@@ -1506,6 +1521,43 @@
         <span class="mobile-dock-label">Views</span>
       </button>
     </nav>
+    <div id="mobile-dock-sacred-border" class="mobile-dock-sacred-border" aria-hidden="true">
+      <svg class="m-dock-sacred-svg" viewBox="0 0 390 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <line x1="8" y1="3.5" x2="382" y2="3.5" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.72" />
+        <line x1="20" y1="30.5" x2="370" y2="30.5" stroke="currentColor" stroke-width="0.5" stroke-opacity="0.48" stroke-dasharray="2 5" />
+        <g fill="none" stroke="currentColor" stroke-width="0.62">
+          <circle cx="35" cy="17" r="10.5" />
+          <circle cx="51" cy="17" r="10.5" />
+          <circle cx="67" cy="17" r="10.5" />
+          <circle cx="83" cy="17" r="10.5" />
+          <circle cx="99" cy="17" r="10.5" />
+          <circle cx="115" cy="17" r="10.5" />
+          <circle cx="131" cy="17" r="10.5" />
+          <circle cx="147" cy="17" r="10.5" />
+          <circle cx="163" cy="17" r="10.5" />
+          <circle cx="179" cy="17" r="10.5" />
+          <circle cx="195" cy="17" r="10.5" />
+          <circle cx="211" cy="17" r="10.5" />
+          <circle cx="227" cy="17" r="10.5" />
+          <circle cx="243" cy="17" r="10.5" />
+          <circle cx="259" cy="17" r="10.5" />
+          <circle cx="275" cy="17" r="10.5" />
+          <circle cx="291" cy="17" r="10.5" />
+          <circle cx="307" cy="17" r="10.5" />
+          <circle cx="323" cy="17" r="10.5" />
+          <circle cx="339" cy="17" r="10.5" />
+          <circle cx="355" cy="17" r="10.5" />
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width="0.55" stroke-opacity="0.72">
+          <polygon points="195,7 205,17 195,27 185,17" />
+          <polygon points="115,9 123,17 115,25 107,17" />
+          <polygon points="275,9 283,17 275,25 267,17" />
+          <circle cx="195" cy="17" r="2.2" />
+          <circle cx="115" cy="17" r="1.6" />
+          <circle cx="275" cy="17" r="1.6" />
+        </g>
+      </svg>
+    </div>
     <button id="btn-mobile-dock-glyph" class="m-dock-sigil-btn" type="button" aria-label="Open celestial instruments" aria-controls="mobile-glyph-dock" aria-expanded="false" title="Open celestial instruments"></button>
 
     <!-- Whisper-Quiet Share Confirmation Toast -->
@@ -2937,49 +2989,23 @@
       </div>
     </section>
 
-    <div id="loading-veil" class="loading-veil" aria-live="polite">
-      <div class="loading-emblem">
-        <svg class="loading-circle-svg" viewBox="0 0 260 260" width="260" height="260" aria-hidden="true" focusable="false">
-          <defs>
-            <radialGradient id="loading-star-halo" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#f3dca8" stop-opacity="0.14" />
-              <stop offset="58%" stop-color="#e2be76" stop-opacity="0.04" />
-              <stop offset="100%" stop-color="#040b11" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <circle cx="130" cy="130" r="120" fill="url(#loading-star-halo)" />
-          <g class="loading-ring-outer">
+    <div id="loading-veil" class="loading-veil is-circular-sky-intro" aria-live="polite">
+      <div class="sky-intro-stage">
+        <div class="sky-intro-brand" aria-hidden="true">
+          <span class="sky-intro-title">PATHFINDR</span>
+        </div>
+        <div class="sky-intro-map-frame">
+          <svg class="sky-intro-map-svg" viewBox="0 0 260 260" width="260" height="260" aria-hidden="true" focusable="false">
             <circle cx="130" cy="130" r="114" fill="none" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.52" />
             <circle cx="130" cy="130" r="108" fill="none" stroke="currentColor" stroke-width="0.65" stroke-opacity="0.24" stroke-dasharray="2 5" />
+            <circle cx="130" cy="130" r="96" fill="none" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.34" stroke-dasharray="1.5 7.5" />
             <line x1="130" y1="8" x2="130" y2="20" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
             <line x1="130" y1="240" x2="130" y2="252" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
             <line x1="8" y1="130" x2="20" y2="130" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
             <line x1="240" y1="130" x2="252" y2="130" stroke="currentColor" stroke-width="1" stroke-opacity="0.76" />
-            <line x1="49" y1="49" x2="55" y2="55" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
-            <line x1="211" y1="49" x2="205" y2="55" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
-            <line x1="49" y1="211" x2="55" y2="205" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
-            <line x1="211" y1="211" x2="205" y2="205" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.44" />
-          </g>
-          <g class="loading-ring-inner">
-            <circle cx="130" cy="130" r="96" fill="none" stroke="currentColor" stroke-width="0.7" stroke-opacity="0.34" stroke-dasharray="1.5 7.5" />
-            <circle cx="130" cy="130" r="88" fill="none" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.16" />
-          </g>
-          <g class="loading-twinkles">
-            <path class="loading-star loading-star--1" d="M130 22 L131.6 26.4 L136 28 L131.6 29.6 L130 34 L128.4 29.6 L124 28 L128.4 26.4 Z" fill="currentColor" />
-            <path class="loading-star loading-star--2" d="M214 78 L215.2 81.2 L218.4 82.4 L215.2 83.6 L214 86.8 L212.8 83.6 L209.6 82.4 L212.8 81.2 Z" fill="currentColor" />
-            <path class="loading-star loading-star--3" d="M52 178 L53.3 181.5 L56.8 182.8 L53.3 184.1 L52 187.6 L50.7 184.1 L47.2 182.8 L50.7 181.5 Z" fill="currentColor" />
-            <path class="loading-star loading-star--4" d="M196 202 L197 204.6 L199.6 205.6 L197 206.6 L196 209.2 L195 206.6 L192.4 205.6 L195 204.6 Z" fill="currentColor" />
-            <circle class="loading-star loading-star--5" cx="68" cy="66" r="1.4" fill="currentColor" />
-            <circle class="loading-star loading-star--6" cx="186" cy="48" r="1.2" fill="currentColor" />
-            <circle class="loading-star loading-star--7" cx="222" cy="156" r="1.3" fill="currentColor" />
-            <circle class="loading-star loading-star--8" cx="38" cy="112" r="1.15" fill="currentColor" />
-            <circle class="loading-star loading-star--9" cx="102" cy="222" r="1.25" fill="currentColor" />
-          </g>
-        </svg>
-        <div class="loading-wordmark">
-          <span class="loading-title">PATHFINDR</span>
-          <span class="loading-sub">See your stars</span>
+          </svg>
         </div>
+        <p id="sky-intro-status" class="sky-intro-status" data-intro-status aria-live="polite">Loading your sky&hellip;</p>
       </div>
     </div>
   </main>
@@ -2998,6 +3024,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261224ux23"></script>
+  <script type="module" src="./src/app.js?v=20261224ux26"></script>
 </body>
 </html>

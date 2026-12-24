@@ -192,6 +192,12 @@ import {
 } from "./ui/personal-guide-client.js";
 import { createCalendarJournalController } from "./ui/calendar-journal.js";
 import { parseDateStrParts } from "./ephemeris/solar-lunar-calendar.js";
+import { mountCircularSkyIntro } from "./ui/tarot-card-view.js";
+
+const MAP_TEXT_SCALE_STORAGE_KEY = "pathfindr_map_text_scale";
+const MAP_TEXT_SCALE_MIN = 0.85;
+const MAP_TEXT_SCALE_MAX = 1.65;
+const MAP_TEXT_SCALE_STEP = 0.08;
 
 const MAX_ATLAS_STACK = 10;
 const SIDEREAL_DRIFT_DEG_PER_SOLAR_DAY = 0.98564736629;
@@ -214,7 +220,7 @@ const SPEED_STEPS = [
   { mult: 16.0, label: "16\u00d7"  },
 ];
 
-const SKY_VEIL_ORDER = ["figures", "veiled", "stars", "planets", "focus"];
+const SKY_VEIL_ORDER = ["figures", "veiled", "stars", "deep", "planets", "focus"];
 
 function pad2(n) {
   return String(n).padStart(2, "0");
@@ -747,6 +753,7 @@ async function main() {
   const FREE_PLATE_PRESETS = new Set(["ASA_SMITH_1850"]);
   const FREE_SKY_VEILS = new Set(["figures", "veiled"]);
   const FREE_TIMELINE_SPANS = new Set(["6h", "24h"]);
+  let lastVeiledHighlightSig = "";
   let heavensCommerceStudio = null;
   let heavensMembershipVeils = null;
   let guestAllowedSampleBirth = false;
@@ -795,6 +802,34 @@ async function main() {
   const canvas = document.getElementById("heavens-canvas");
   const posterPrintImage = document.getElementById("poster-print-image");
   const loadingVeil = document.getElementById("loading-veil");
+
+  // Upgrade `#loading-veil` immediately with the canonical 72-tick engraved circular star map SVG + Allow Location flow
+  let pendingIntroDismiss = false;
+  let finalizeLoadingVeilDismiss = null;
+  let sharedGeolocationRequester = null;
+  const circularSkyIntro = loadingVeil
+    ? mountCircularSkyIntro(loadingVeil, {
+        initialStatus: "Loading your sky\u2026",
+        mapSize: 264,
+        replaceContent: true,
+        onRequestLocation: async () => {
+          if (typeof sharedGeolocationRequester === "function") {
+            return await sharedGeolocationRequester();
+          }
+          return { ok: false, reason: "booting" };
+        },
+        onLocationResolved: () => {
+          if (pendingIntroDismiss && typeof finalizeLoadingVeilDismiss === "function") {
+            setTimeout(() => finalizeLoadingVeilDismiss?.(), 320);
+          }
+        },
+        onContinueWithoutLocation: () => {
+          if (typeof finalizeLoadingVeilDismiss === "function") {
+            finalizeLoadingVeilDismiss({ force: true });
+          }
+        },
+      })
+    : null;
 
   const mobileCrownEl = document.getElementById("mobile-crown");
   const mobileBirthRibbonSlot = document.getElementById("mobile-birth-ribbon-slot");
@@ -1760,6 +1795,7 @@ async function main() {
   let mobileSheetCustomHeightPx = null;
   let mobileDynamicFrameActive = false;
   let mobileSheetAnimRaf = null;
+  let mobileSheetAnimTargetDetent = null;
   let mobileSheetDragging = false;
   let mobileSheetCurrentH = 0;
   let mobileSheetLastExpandedH = null;
@@ -1777,6 +1813,7 @@ async function main() {
       cancelAnimationFrame(mobileSheetAnimRaf);
       mobileSheetAnimRaf = null;
     }
+    mobileSheetAnimTargetDetent = null;
     mobileSheetEl?.classList?.remove("is-animating");
     document.body.classList.remove("is-mobile-sheet-dragging", "is-mobile-sheet-animating");
   }
@@ -1801,7 +1838,7 @@ async function main() {
     // Reserve >= 158px above the sheet for the dynamically scaled mini-map + NORTH/SOUTH HORIZON labels!
     const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 158));
     const head = mobileSheetHeadEl || mobileSheetEl?.querySelector?.(".mobile-sheet-head");
-    const peekH = Math.max(54, Math.min(70, Math.ceil((head?.offsetHeight || 58) + 2)));
+    const peekH = Math.max(42, Math.min(54, Math.ceil((head?.offsetHeight || 38) + 4)));
     return {
       vh,
       dockH,
@@ -1881,12 +1918,13 @@ async function main() {
       mobileSheetEl.dataset.detent = "half";
     }
     mobileSheetActiveMetrics = metrics;
+    mobileSheetAnimTargetDetent = finalDetent;
     mobileSheetEl.classList.add("is-animating");
     document.body.classList.add("is-mobile-sheet-animating");
     if (finalDetent === "full") mobileSheetLastExpandedH = Math.round(targetH);
 
     // Critically-damped spring (zero overshoot, native iOS sheet feel, honors initial flick velocity!)
-    const stiffness = durationMs >= 400 ? 210 : 280;
+    const stiffness = durationMs >= 400 ? 210 : (durationMs <= 180 ? 520 : 280);
     const damping = 2 * Math.sqrt(stiffness) * 1.02;
     let pos = startH;
     let vel = Number.isFinite(initialVelocityPxPerSec) ? Math.max(-2800, Math.min(2800, initialVelocityPxPerSec)) : 0;
@@ -1897,6 +1935,7 @@ async function main() {
     const step = (now) => {
       if (!activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden || mobileSheetDragging) {
         mobileSheetAnimRaf = null;
+        mobileSheetAnimTargetDetent = null;
         mobileSheetEl?.classList?.remove("is-animating");
         document.body.classList.remove("is-mobile-sheet-animating");
         return;
@@ -1909,6 +1948,7 @@ async function main() {
 
       if (Math.abs(targetH - pos) < 0.6 && Math.abs(vel) < 8) {
         mobileSheetAnimRaf = null;
+        mobileSheetAnimTargetDetent = null;
         commitMobileSheetSettled(finalDetent, targetH, metrics);
         return;
       }
@@ -2220,7 +2260,7 @@ async function main() {
 
   function syncMobileSheetHeaderControls(panelId = activeMobileSheet) {
     const controlsEl = mobileSheetHeadControlsEl || (mobileSheetHeadControlsEl = document.getElementById("mobile-sheet-head-controls"));
-    const isControlledPanel = panelId === "journal" || panelId === "aspects" || panelId === "skykey";
+    const isControlledPanel = panelId === "journal" || panelId === "skykey";
     const hasControls = Boolean(controlsEl && isControlledPanel);
     const hasCjTabs = Boolean(controlsEl && panelId === "journal");
     mobileSheetEl?.classList?.toggle("has-head-controls", hasControls);
@@ -2256,52 +2296,13 @@ async function main() {
           const nextView = btn.dataset.cjView === "journal" ? "journal" : "calendar";
           calendarJournalController?.setView?.(nextView);
           syncMobileSheetHeaderControls("journal");
+          if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
         });
       });
       controlsEl.querySelector('[data-cj-action="jump-today"]')?.addEventListener("click", (e) => {
         e.stopPropagation();
         calendarJournalController?.jumpToday?.();
         syncMobileSheetHeaderControls("journal");
-      });
-      return;
-    }
-
-    if (panelId === "aspects") {
-      const isBirth = activeMode === "birth";
-      const aspectsOn = Boolean(showMyAspectsOnSky);
-      const rxList = getAllLivePlanets(currentSkyState).filter((p) => p.isRetrograde);
-      const rxActive = activeDemo?.kind === "retrograde";
-      const sig = `aspects|${isBirth ? 1 : 0}|${aspectsOn ? 1 : 0}|${rxActive ? 1 : 0}|${rxList.length}`;
-      if (controlsEl.dataset.headCtrlSig === sig) return;
-      controlsEl.dataset.headCtrlSig = sig;
-      controlsEl.innerHTML = `
-        <div class="m-head-aspects-actions m-head-aspects-controls">
-          ${!isBirth ? `<button type="button" class="m-head-pill-btn m-head-toggle-btn m-head-beams-btn${aspectsOn ? " is-active" : ""}" data-m-head-action="beams" aria-pressed="${aspectsOn}">Beams</button>` : ""}
-          <button type="button" class="m-head-pill-btn m-head-toggle-btn m-head-rx-btn${rxActive ? " is-active" : ""}" data-m-head-action="rx" aria-pressed="${rxActive}">Rx${rxList.length ? ` (${rxList.length})` : ""}</button>
-        </div>
-      `;
-      controlsEl.querySelector('[data-m-head-action="beams"]')?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        setMyAspectsOnSky(!showMyAspectsOnSky);
-        if (mobileAspectsPaneEl) stearnsMargins.renderMobileAspectsPane?.(mobileAspectsPaneEl);
-        syncMobileSheetHeaderControls("aspects");
-        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
-      });
-      controlsEl.querySelector('[data-m-head-action="rx"]')?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (activeDemo?.kind === "retrograde") {
-          collapseFocusedItem();
-        } else {
-          const liveRx = getAllLivePlanets(currentSkyState).filter((p) => p.isRetrograde);
-          const lead = liveRx[0]?.name || "Jupiter";
-          if (stearnsMargins.showRetrogradeReading(lead)) {
-            startSkyDemo({ kind: "retrograde", planetName: lead });
-          }
-        }
-        if (activeMobileSheet === "aspects" && mobileAspectsPaneEl) {
-          stearnsMargins.renderMobileAspectsPane?.(mobileAspectsPaneEl);
-        }
-        syncMobileSheetHeaderControls("aspects");
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
       });
       return;
@@ -2324,6 +2325,7 @@ async function main() {
           e.stopPropagation();
           stearnsMargins?.setSkyKeySubTab?.(btn.dataset.skykeyTab || "planets");
           syncMobileSheetHeaderControls("skykey");
+          if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
         });
       });
     }
@@ -2459,6 +2461,11 @@ async function main() {
     const wasAlreadyOpen = Boolean(activeMobileSheet);
     const prevDetent = sheetDetent;
     const prevCustomH = mobileSheetCustomHeightPx;
+    const resolvedDetent = panelId === "time"
+      ? "half"
+      : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
+    // Snapshot layout metrics BEFORE mutating sheet DOM to eliminate ~100ms forced synchronous reflow!
+    const metrics = snapshotMobileSheetMetrics();
     // On mobile, Sky Key and Chart work seamlessly WITH Brass Compass inline so users can pick points directly;
     // close Compass only when switching to non-pickable sheets (Reading, Aspects, Time, Views, Location).
     const supportsInlineCompass = panelId === "skykey" || panelId === "chart";
@@ -2470,6 +2477,9 @@ async function main() {
       mobileInstruments?.clearSkyKeySearch?.();
     }
     activeMobileSheet = panelId;
+    if (resolvedDetent === "full") {
+      mobileSheetAnimTargetDetent = "full";
+    }
     sheetNav.level = 1;
     sheetNav.panelId = panelId;
     sheetNav.sourcePanelId = panelId;
@@ -2540,15 +2550,37 @@ async function main() {
       const readingBodyNode = document.getElementById("st-reading-body");
       const hasReadingDom = Boolean(readingBodyNode && readingBodyNode.childElementCount > 0);
       if (!hasReadingDom || lastMobilePanelRenderSig.reading !== readingSig) {
-        stearnsMargins.renderReadingInsert();
-        lastMobilePanelRenderSig.reading = readingSig;
+        if (isPlaying) {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (activeMobileSheet === "reading") {
+                stearnsMargins.renderReadingInsert();
+                lastMobilePanelRenderSig.reading = getMobilePanelRenderSig("reading");
+              }
+            }, hasReadingDom ? 40 : 0);
+          });
+        } else {
+          stearnsMargins.renderReadingInsert();
+          lastMobilePanelRenderSig.reading = readingSig;
+        }
       }
     } else if (panelId === "aspects") {
       const aspectsSig = getMobilePanelRenderSig("aspects");
       const hasAspectsDom = Boolean(mobileAspectsPaneEl && mobileAspectsPaneEl.childElementCount > 0);
       if (!hasAspectsDom || lastMobilePanelRenderSig.aspects !== aspectsSig) {
-        stearnsMargins.renderMobileAspectsPane(mobileAspectsPaneEl);
-        lastMobilePanelRenderSig.aspects = aspectsSig;
+        if (isPlaying) {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (activeMobileSheet === "aspects" && mobileAspectsPaneEl) {
+                stearnsMargins.renderMobileAspectsPane(mobileAspectsPaneEl);
+                lastMobilePanelRenderSig.aspects = getMobilePanelRenderSig("aspects");
+              }
+            }, hasAspectsDom ? 40 : 0);
+          });
+        } else {
+          stearnsMargins.renderMobileAspectsPane(mobileAspectsPaneEl);
+          lastMobilePanelRenderSig.aspects = aspectsSig;
+        }
       }
     } else if (panelId === "chart") {
       if (stNatalPlateEl) { stNatalPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stNatalPlateEl); }
@@ -2562,8 +2594,19 @@ async function main() {
       const natalBodyNode = document.getElementById("st-mini-natal-triad");
       const hasChartDom = Boolean(natalBodyNode && natalBodyNode.childElementCount > 0);
       if (!hasChartDom || lastMobilePanelRenderSig.chart !== chartSig) {
-        stearnsMargins.renderNatalFolio();
-        lastMobilePanelRenderSig.chart = chartSig;
+        if (isPlaying) {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (activeMobileSheet === "chart") {
+                stearnsMargins.renderNatalFolio();
+                lastMobilePanelRenderSig.chart = getMobilePanelRenderSig("chart");
+              }
+            }, hasChartDom ? 40 : 0);
+          });
+        } else {
+          stearnsMargins.renderNatalFolio();
+          lastMobilePanelRenderSig.chart = chartSig;
+        }
       }
     } else if (panelId === "skykey") {
       if (stEphemerisPlateEl) { stEphemerisPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stEphemerisPlateEl); }
@@ -2611,8 +2654,8 @@ async function main() {
 
     syncMobileSheetHeaderControls(panelId);
 
-    if (mobileSheetBodyEl) {
-      mobileSheetBodyEl.scrollTop = 0;
+    if (mobileSheetBodyEl && (sheetNav.liveScrollTop || 0) !== 0) {
+      sheetNav.liveScrollTop = 0;
       if (typeof requestAnimationFrame === "function") {
         const expectedPanel = panelId;
         requestAnimationFrame(() => {
@@ -2620,16 +2663,14 @@ async function main() {
             mobileSheetBodyEl.scrollTop = 0;
           }
         });
+      } else {
+        mobileSheetBodyEl.scrollTop = 0;
       }
     }
 
-    const resolvedDetent = panelId === "time"
-      ? "half"
-      : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
     const explicitTourH = Number.isFinite(customHeightPx) && customHeightPx > 120 ? Math.round(customHeightPx) : null;
     const shouldSpringOpen = !explicitTourH && (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
-    // Single layout metrics snapshot reused across stage shift, detent commit, and spring open!
-    const metrics = snapshotMobileSheetMetrics();
+    // Reuse pre-DOM-mutation layout metrics snapshot (ZERO post-mount forced layout reflow!)
     syncMobileStageShift({ metricsOverride: metrics });
     if (explicitTourH !== null) {
       setMobileSheetDetent("full", { silent: true, customHeightPx: explicitTourH, metricsOverride: metrics, skipStageShift: true });
@@ -2716,6 +2757,8 @@ async function main() {
       pendingMoveH = startH;
 
       // Clear peek attribute before dragging up so body becomes visible & smoothly fades in as sheet rises!
+      // Immediately clear `is-mobile-sheet-full` so WebGL map scaling runs at 60fps on frame 1 from full detent!
+      document.body.classList.remove("is-mobile-sheet-full");
       if (mobileSheetEl.dataset.detent === "peek") {
         mobileSheetEl.dataset.detent = "half";
       }
@@ -14242,8 +14285,16 @@ async function main() {
       btn.classList.toggle("is-active", on);
       btn.setAttribute("aria-pressed", String(on));
     }
+    const orbVeilBtns = document.querySelectorAll("#mobile-view-orb [data-m-orb-veil]");
+    for (const btn of orbVeilBtns) {
+      const on = btn.dataset.mOrbVeil === norm;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
     if (skyVeilCaption) {
-      skyVeilCaption.textContent = UI_LEXICON.skyVeils[norm]?.label || "Figures";
+      skyVeilCaption.textContent = norm === "deep"
+        ? "Deep Sky"
+        : (UI_LEXICON.skyVeils[norm]?.label || "Figures");
     }
     // Keep user's Birth Placements & Live Planet markers toggleable in ALL veil modes (including Stars & Planets)!
     if (showMyAspectsOnSky && activeMode !== "birth" && !activeDemo && !isGuidedTourOpen) {
@@ -17258,6 +17309,7 @@ async function main() {
       // Continuously stream live 3D planet positions into ambient transits so Moon/planets NEVER drift or jump!
       applyAmbientPersonalAspects({ keepElapsed: true });
     }
+    syncVeiledHighlightsFromSkyState(skyState);
 
     // Decoupled from `needBriefRefresh` so active transit beams track live moving planets + 3D vectors on EVERY tick!
     // Exact slot convention matching applyCurrentDemoStep:
@@ -17721,11 +17773,46 @@ async function main() {
     ARCHIVAL_SUN: { name: "Sun", fullLabel: "Archival Sun", seal: "theme-seal--sun" },
   };
 
+  function syncVeiledHighlightsFromSkyState(skyState) {
+    if (!skyState || !catalogs) return;
+    const hostCodes = [];
+    const seen = new Set();
+    const pushVecHost = (vec) => {
+      if (!Array.isArray(vec) || vec.length < 3) return;
+      const host = findIauConstellationForJ2000Vec(vec, catalogs);
+      const token = host?.iauCode || host?.entityIndex;
+      if (token == null) return;
+      const key = String(token).toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        hostCodes.push(host.iauCode || host.entityIndex);
+      }
+    };
+    const planets = getAllLivePlanets(skyState);
+    for (let i = 0; i < planets.length; i++) {
+      const p = planets[i];
+      if (!p) continue;
+      if (p.visible || p.name === "Sun" || p.name === "Moon") {
+        pushVecHost(p.j2000Vec);
+      }
+    }
+    if (Array.isArray(currentDailyBrief?.highlights)) {
+      for (let i = 0; i < Math.min(4, currentDailyBrief.highlights.length); i++) {
+        const hit = currentDailyBrief.highlights[i];
+        const tName = String(hit?.transitBodyName || hit?.transitPlanet || hit?.bodyA || "").toLowerCase();
+        const matchBody = planets.find((b) => String(b?.name || "").toLowerCase() === tName);
+        if (matchBody?.j2000Vec) pushVecHost(matchBody.j2000Vec);
+      }
+    }
+    const sig = hostCodes.join(",");
+    if (sig !== lastVeiledHighlightSig) {
+      lastVeiledHighlightSig = sig;
+      engine.setVeiledHighlights?.(hostCodes);
+    }
+  }
+
   function setTopThemeMenuOpen(open) {
     const next = Boolean(open);
-    if (next) {
-      calendarJournalController?.closeDesktop?.({ silent: true });
-    }
     if (topThemeMenuEl && btnTopThemePicker) {
       topThemeMenuEl.hidden = !next;
       btnTopThemePicker.setAttribute("aria-expanded", String(next));
@@ -17772,6 +17859,7 @@ async function main() {
     document.body.classList.toggle("is-sun", presetId === "ARCHIVAL_SUN");
     constellationInspector.setPreset(presetId);
     stearnsMargins.setPreset(presetId);
+    calendarJournalController?.syncTheme?.(presetId);
     dispatchTarotSurfaceSync();
   }
 
@@ -17871,13 +17959,22 @@ async function main() {
     ["1", "true", "yes"].includes(String(params.get("onboarding") || "").trim().toLowerCase());
   const minSplashMs = isInstantBoot ? 0 : 950;
   const splashHoldMs = Math.max(0, minSplashMs - (performance.now() - tBoot0));
-  const dismissLoadingVeil = () => {
+  const dismissLoadingVeil = ({ force = false } = {}) => {
     if (!loadingVeil) return;
+    if (!force && circularSkyIntro?.getState?.().locationState === "locating") {
+      pendingIntroDismiss = true;
+      return;
+    }
+    pendingIntroDismiss = false;
     loadingVeil.classList.add("is-hidden");
-    setTimeout(() => loadingVeil.remove(), isInstantBoot ? 0 : 760);
+    setTimeout(() => {
+      circularSkyIntro?.destroy?.();
+      loadingVeil.remove();
+    }, isInstantBoot ? 0 : 760);
   };
+  finalizeLoadingVeilDismiss = dismissLoadingVeil;
   if (splashHoldMs > 0) {
-    setTimeout(dismissLoadingVeil, splashHoldMs);
+    setTimeout(() => dismissLoadingVeil(), splashHoldMs);
   } else {
     dismissLoadingVeil();
   }
@@ -19250,9 +19347,40 @@ async function main() {
       isPlaying,
       timeLabel: timeReadout?.textContent || "",
     });
-    if (!isPlaying) {
+    if (isPlaying) {
+      if (isMobileViewport() && activeMobileSheet && sheetDetent === "full") {
+        sheetDetent = "half";
+        document.body.classList.remove("is-mobile-sheet-full");
+        const hMap = getMobileDetentHeights();
+        animateMobileSheetToHeight(
+          mobileSheetCurrentH || hMap.full,
+          hMap.half,
+          { durationMs: 160, finalDetent: "half" }
+        );
+      }
+      engine.wakeForPlayback?.();
+    } else {
+      const offsetAlreadyPainted = Math.abs(targetOffset - renderedOffset) < 1e-4;
       targetOffset = renderedOffset;
-      applySkyAtContinuousOffset(renderedOffset, false, true);
+      if (isMobileViewport()) {
+        if (!offsetAlreadyPainted && typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (!isPlaying && !isScrubbing) {
+                applySkyAtContinuousOffset(renderedOffset, false, true);
+              }
+            }, 0);
+          });
+        } else if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => {
+            if (!isPlaying && !isScrubbing) {
+              syncLiveReadingInstruments(performance.now() * 0.001);
+            }
+          });
+        }
+      } else {
+        applySkyAtContinuousOffset(renderedOffset, false, true);
+      }
     }
   }
   btnPlay.addEventListener("click", () => setPlaying(!isPlaying));
@@ -20238,6 +20366,7 @@ async function main() {
   }
 
   onboardingController = createOnboardingTourController({
+    soundEngine,
     isUserSignedIn: () => isAuthSignedInNow(),
     onApplyBirthProfile: (profileObj) => {
       const sample = Boolean(profileObj?.isSample);
@@ -21098,12 +21227,8 @@ async function main() {
     onOpenSavedMoments: () => {
       calendarJournalController?.closeDesktop?.({ silent: true });
     },
-    onOpenThemeMenu: () => {
-      calendarJournalController?.closeDesktop?.({ silent: true });
-    },
-    onOpenViewOrb: () => {
-      calendarJournalController?.closeDesktop?.({ silent: true });
-    },
+    onOpenThemeMenu: () => {},
+    onOpenViewOrb: () => {},
     onRestoreMoment: (moment) => {
       restoreSavedSkyMoment(moment);
     },
@@ -21695,74 +21820,180 @@ async function main() {
       }
       syncMobileStageShift();
     },
-    onRequestGeolocation: () => {
-      return new Promise(async (resolve) => {
-        const handleCoords = async (pos) => {
-          const lat = toFiniteNumberOrNull(pos?.coords?.latitude);
-          const lon = toFiniteNumberOrNull(pos?.coords?.longitude);
-          if (lat === null || lon === null) {
-            resolve(false);
-            return;
-          }
-          userManuallyPickedLocation = true;
-          const todayIso = formatLocalDateIso(new Date());
-          let resolvedProfile = null;
-          if (isNativeIOS()) {
-            // Keep live GPS 100% on-device on iOS using bundled worldwide cities gazetteer (zero GPS coordinate upload)
-            resolvedProfile = findOfflineNearestCityProfile(lat, lon, { dateStr: todayIso });
-          } else {
-            try {
-              resolvedProfile = await reverseGeocodeLocation(lat, lon, { dateStr: todayIso });
-            } catch {}
-          }
-          const fallbackLabel = `${Math.abs(lat).toFixed(2)}\u00B0${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}\u00B0${lon >= 0 ? "E" : "W"}`;
-          const label = resolvedProfile?.label || fallbackLabel;
-          const ianaTz = resolvedProfile?.ianaTz || Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-          applyLocalLocation({
-            label,
-            locationName: label.toUpperCase(),
-            titleLocation: label.split(",")[0].trim().toUpperCase().slice(0, 26),
-            latDeg: lat,
-            lonDeg: lon,
-            ianaTz,
-          });
-          soundEngine.play("tapSoft");
-          resolve(true);
-        };
-
-        // On native iOS, use @capacitor/geolocation so the native iOS prompt ("Pathfindr") appears without WKWebView's "capacitor://localhost" alert
-        const nativeGeo = isNativeIOS() ? window.Capacitor?.Plugins?.Geolocation : null;
-        if (nativeGeo && typeof nativeGeo.getCurrentPosition === "function") {
-          try {
-            if (typeof nativeGeo.requestPermissions === "function") {
-              await nativeGeo.requestPermissions().catch(() => {});
-            }
-            const pos = await nativeGeo.getCurrentPosition({
-              enableHighAccuracy: false,
-              timeout: 9000,
-              maximumAge: 300000,
-            });
-            await handleCoords(pos);
-          } catch {
-            resolve(false);
-          }
-          return;
-        }
-
-        if (typeof navigator === "undefined" || !navigator.geolocation) {
-          resolve(false);
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          handleCoords,
-          () => resolve(false),
-          { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 }
-        );
-      });
-    },
+    onRequestGeolocation: () => requestUserGeolocation().then((res) => Boolean(res?.ok)),
   });
 
+  function requestUserGeolocation() {
+    return new Promise(async (resolve) => {
+      const handleCoords = async (pos) => {
+        const lat = toFiniteNumberOrNull(pos?.coords?.latitude);
+        const lon = toFiniteNumberOrNull(pos?.coords?.longitude);
+        if (lat === null || lon === null) {
+          resolve({ ok: false, reason: "invalid_coords" });
+          return;
+        }
+        userManuallyPickedLocation = true;
+        const todayIso = formatLocalDateIso(new Date());
+        let resolvedProfile = null;
+        if (isNativeIOS()) {
+          // Keep live GPS 100% on-device on iOS using bundled worldwide cities gazetteer (zero GPS coordinate upload)
+          resolvedProfile = findOfflineNearestCityProfile(lat, lon, { dateStr: todayIso });
+        } else {
+          try {
+            resolvedProfile = await reverseGeocodeLocation(lat, lon, { dateStr: todayIso });
+          } catch {}
+        }
+        const fallbackLabel = `${Math.abs(lat).toFixed(2)}\u00B0${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}\u00B0${lon >= 0 ? "E" : "W"}`;
+        const label = resolvedProfile?.label || fallbackLabel;
+        const ianaTz = resolvedProfile?.ianaTz || Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+        applyLocalLocation({
+          label,
+          locationName: label.toUpperCase(),
+          titleLocation: label.split(",")[0].trim().toUpperCase().slice(0, 26),
+          latDeg: lat,
+          lonDeg: lon,
+          ianaTz,
+        });
+        soundEngine.play("tapSoft");
+        resolve({ ok: true, city: label, label, latDeg: lat, lonDeg: lon });
+      };
+
+      // On native iOS, use @capacitor/geolocation so the native iOS prompt ("Pathfindr") appears without WKWebView's "capacitor://localhost" alert
+      const nativeGeo = isNativeIOS() ? window.Capacitor?.Plugins?.Geolocation : null;
+      if (nativeGeo && typeof nativeGeo.getCurrentPosition === "function") {
+        try {
+          if (typeof nativeGeo.requestPermissions === "function") {
+            await nativeGeo.requestPermissions().catch(() => {});
+          }
+          const pos = await nativeGeo.getCurrentPosition({
+            enableHighAccuracy: false,
+            timeout: 9000,
+            maximumAge: 300000,
+          });
+          await handleCoords(pos);
+        } catch {
+          resolve({ ok: false, reason: "denied" });
+        }
+        return;
+      }
+
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        resolve({ ok: false, reason: "unsupported" });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        handleCoords,
+        () => resolve({ ok: false, reason: "denied" }),
+        { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 }
+      );
+    });
+  }
+  sharedGeolocationRequester = requestUserGeolocation;
+
+  // Map Label Text Scale SSOT (`pathfindr_map_text_scale`, 0.85..1.65; defaults to 1.14 on mobile < 1040px, 1.0 on desktop)
+  function clampMapTextScale(raw) {
+    const n = toFiniteNumberOrNull(raw);
+    if (n === null) return isMobileViewport() ? 1.14 : 1.0;
+    return Math.round(Math.max(MAP_TEXT_SCALE_MIN, Math.min(MAP_TEXT_SCALE_MAX, n)) * 100) / 100;
+  }
+  let activeMapTextScale = (() => {
+    try {
+      const saved = window.localStorage?.getItem(MAP_TEXT_SCALE_STORAGE_KEY);
+      if (saved != null && saved !== "") return clampMapTextScale(saved);
+    } catch {}
+    return isMobileViewport() ? 1.14 : 1.0;
+  })();
+
+  function syncMapTextScaleControls() {
+    const pctText = `${Math.round(activeMapTextScale * 100)}%`;
+    document.querySelectorAll("[data-map-text-readout]").forEach((el) => {
+      el.textContent = pctText;
+    });
+    document.querySelectorAll("[data-map-text-step='-1']").forEach((btn) => {
+      btn.disabled = activeMapTextScale <= MAP_TEXT_SCALE_MIN + 0.005;
+    });
+    document.querySelectorAll("[data-map-text-step='1']").forEach((btn) => {
+      btn.disabled = activeMapTextScale >= MAP_TEXT_SCALE_MAX - 0.005;
+    });
+  }
+
+  function applyMapTextScale(nextScale, { persist = true } = {}) {
+    activeMapTextScale = clampMapTextScale(nextScale);
+    if (persist) {
+      try {
+        window.localStorage?.setItem(MAP_TEXT_SCALE_STORAGE_KEY, String(activeMapTextScale));
+      } catch {}
+    }
+    engine.setMapTextScale?.(activeMapTextScale);
+    syncMapTextScaleControls();
+  }
+
+  function stepMapTextScale(dir) {
+    const delta = dir > 0 ? MAP_TEXT_SCALE_STEP : -MAP_TEXT_SCALE_STEP;
+    applyMapTextScale(activeMapTextScale + delta, { persist: true });
+    soundEngine.play("tapSoft");
+  }
+
   mobileInstruments.mountViewOrb(document.getElementById("mobile-view-orb"));
+
+  // Upgrade `#mobile-view-orb` nest cleanly to Sky Detail (`Stars · Veiled · Deep Sky`) + `Map Text` size stepper
+  (() => {
+    const orbNest = document.querySelector("#mobile-view-orb .m-orb-outer-nest");
+    if (!orbNest) return;
+    const veilBtns = orbNest.querySelectorAll("[data-m-orb-veil]");
+    const veilGroup = veilBtns[0]?.parentElement || null;
+    if (veilGroup) {
+      const veilRow = veilGroup.closest(".m-orb-nest-row");
+      const kickerEl = veilRow?.querySelector(".m-orb-nest-kicker");
+      if (kickerEl) kickerEl.textContent = "Sky";
+      const detailSpecs = [
+        { id: "stars", label: "Stars", title: "Pure starfield without constellation figures" },
+        { id: "veiled", label: "Veiled", title: "Zodiac & active transit constellations highlighted behind starlight" },
+        { id: "deep", label: "Deep Sky", title: "Verified visible galaxies, nebulae & star clusters" },
+      ];
+      veilGroup.textContent = "";
+      for (const spec of detailSpecs) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "m-orb-nest-btn";
+        b.dataset.mOrbVeil = spec.id;
+        b.setAttribute("aria-pressed", String(skyVeilMode === spec.id));
+        if (skyVeilMode === spec.id) b.classList.add("is-active");
+        b.title = spec.title;
+        b.textContent = spec.label;
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setSkyVeilMode(spec.id);
+        });
+        veilGroup.appendChild(b);
+      }
+    }
+    if (!orbNest.querySelector(".m-orb-map-text-row")) {
+      const mapTextRow = document.createElement("div");
+      mapTextRow.className = "m-orb-nest-row m-orb-map-text-row";
+      mapTextRow.innerHTML = `
+        <span class="m-orb-nest-kicker">Map</span>
+        <div class="m-orb-map-text-controls" role="group" aria-label="Map label text size">
+          <button type="button" class="m-orb-text-step" data-map-text-step="-1" aria-label="Smaller map labels">&minus;</button>
+          <span class="m-orb-text-pct" data-map-text-readout="true">${Math.round(activeMapTextScale * 100)}%</span>
+          <button type="button" class="m-orb-text-step" data-map-text-step="1" aria-label="Larger map labels">+</button>
+        </div>
+      `;
+      orbNest.appendChild(mapTextRow);
+    }
+    document.querySelectorAll("[data-map-text-step]").forEach((btn) => {
+      if (btn.dataset.mapTextBound) return;
+      btn.dataset.mapTextBound = "1";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        stepMapTextScale(Number(btn.dataset.mapTextStep) || 1);
+      });
+    });
+  })();
+  applyMapTextScale(activeMapTextScale, { persist: false });
+  if (currentSkyState) {
+    syncVeiledHighlightsFromSkyState(currentSkyState);
+  }
   mobileInstruments.mountTopChalkboardReadout(document.getElementById("mobile-chalk-top-readout"));
   mobileInstruments.mountFocusWhisper(document.getElementById("mobile-focus-whisper"));
   mobileInstruments.mountGeoPrompt(document.getElementById("mobile-geo-prompt"));
@@ -21802,6 +22033,8 @@ async function main() {
 
   // Minimal Astronomical Calendar & Personal Journal (Desktop Right-Side Panel + Mobile Bottom-Bar View)
   calendarJournalController = createCalendarJournalController({
+    stateBus,
+    getTheme: () => activePresetId,
     getObserverContext: () => ({
       latDeg: localProfile?.latDeg,
       lonDeg: localProfile?.lonDeg,
@@ -21838,8 +22071,13 @@ async function main() {
       soundEngine.play(isOpenNow ? "panelOpen" : "panelClose");
     },
     onMobileLayoutChange: ({ resetScroll = false } = {}) => {
-      if (resetScroll && mobileSheetBodyEl) {
-        mobileSheetBodyEl.scrollTop = 0;
+      if (resetScroll && mobileSheetBodyEl && (sheetNav.liveScrollTop || 0) !== 0) {
+        sheetNav.liveScrollTop = 0;
+        requestAnimationFrame(() => {
+          if (mobileSheetBodyEl && !mobileSheetDragging) {
+            mobileSheetBodyEl.scrollTop = 0;
+          }
+        });
       }
       requestAnimationFrame(() => mobileInstruments?.refreshScrollCue?.());
     },
@@ -22693,8 +22931,7 @@ async function main() {
     const mobileSheetOccluding = Boolean(
       isMobileViewport()
       && activeMobileSheet
-      && (sheetDetent === "full" || activeMobileSheet === "journal" || activeMobileSheet === "reading" || activeMobileSheet === "aspects" || activeMobileSheet === "chart")
-      && sheetDetent !== "peek"
+      && (sheetDetent === "full" || mobileSheetDragging || mobileSheetAnimTargetDetent === "full")
       && !isGuidedTourOpen
     );
 

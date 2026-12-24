@@ -4729,3 +4729,517 @@ body.is-ios-native .ob-leader-pip {
     filter: none !important;
   }
 }
+
+/* =========================================================================
+ * 9. PRE-FLIGHT "WELCOME TO PATHFINDR" SOUND UNLOCK BEAT & INLINE RECOVERY
+ * ========================================================================= */
+.ob-tour-bar[data-tour-stage="preflight"] .ob-tour-rail,
+.ob-tour-bar[data-tour-stage="preflight"] .ob-tour-intro-body,
+.ob-tour-bar[data-tour-stage="preflight"] .ob-tour-auto-track,
+.ob-tour-bar[data-tour-stage="welcome-playing"] .ob-tour-rail,
+.ob-tour-bar[data-tour-stage="welcome-playing"] .ob-tour-intro-body,
+.ob-tour-bar[data-tour-stage="welcome-playing"] .ob-tour-auto-track {
+  display: none !important;
+}
+
+.ob-tour-preflight {
+  position: relative;
+  z-index: 3;
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ob-tour-preflight[hidden] {
+  display: none !important;
+}
+
+.ob-preflight-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.ob-preflight-kicker {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-gold);
+  opacity: 0.92;
+}
+
+.ob-preflight-exit {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  min-height: 44px;
+  min-width: 44px;
+  margin: -8px -6px -8px 0;
+  padding: 6px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.ob-preflight-exit:hover,
+.ob-preflight-exit:focus-visible {
+  color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 12%, transparent);
+  outline: none;
+}
+
+.ob-preflight-voice-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-gold-bright);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ob-preflight-voice-row[hidden] {
+  display: none !important;
+}
+
+.ob-preflight-voice-row .ob-leda-waves {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  width: 12px;
+}
+
+.ob-preflight-voice-row.is-speaking .ob-leda-waves i {
+  opacity: 0.96;
+  animation: obVoiceBar 0.9s ease-in-out infinite;
+}
+
+.ob-preflight-voice-row.is-speaking .ob-leda-waves i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.ob-preflight-voice-row.is-speaking .ob-leda-waves i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.ob-preflight-title {
+  margin: 2px 0 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  color: var(--ink-gold-bright);
+}
+
+.ob-preflight-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.44;
+  color: var(--ink-cream);
+  opacity: 0.94;
+}
+
+.ob-preflight-hint {
+  margin: 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: var(--ink-gold-bright);
+}
+
+.ob-preflight-hint[hidden] {
+  display: none !important;
+}
+
+.ob-preflight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ob-preflight-actions[hidden] {
+  display: none !important;
+}
+
+.ob-preflight-actions--prompt {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ob-preflight-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 2px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14.5px;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.ob-preflight-btn--primary {
+  border: 1px solid color-mix(in srgb, var(--ink-gold-bright) 72%, transparent);
+  background: color-mix(in srgb, var(--ink-gold) 18%, var(--bg-plate-inset, #11151e));
+  color: var(--ink-gold-bright);
+}
+
+.ob-preflight-btn--primary:hover,
+.ob-preflight-btn--primary:focus-visible,
+.ob-preflight-btn--primary:active {
+  border-color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 28%, var(--bg-plate-inset, #11151e));
+  outline: none;
+}
+
+.ob-preflight-btn--secondary {
+  border: 1px solid var(--line-faint, rgba(232, 196, 104, 0.28));
+  background: transparent;
+  color: var(--ink-cream);
+}
+
+.ob-preflight-btn--secondary:hover,
+.ob-preflight-btn--secondary:focus-visible,
+.ob-preflight-btn--secondary:active {
+  border-color: var(--line-mid, rgba(232, 196, 104, 0.52));
+  color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 10%, transparent);
+  outline: none;
+}
+
+.ob-preflight-actions--playing .ob-preflight-btn--primary {
+  flex: 1 1 130px;
+}
+
+.ob-preflight-actions--playing .ob-preflight-btn--secondary {
+  flex: 0 1 auto;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+
+/* Inline mid-tour browser autoplay recovery bar (never skips a step) */
+.ob-tour-unlock-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, var(--ink-gold-bright) 52%, transparent);
+  background: color-mix(in srgb, var(--ink-gold) 12%, transparent);
+  border-radius: 2px;
+}
+
+.ob-tour-unlock-banner[hidden] {
+  display: none !important;
+}
+
+.ob-tour-unlock-copy {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-gold-bright);
+}
+
+.ob-tour-unlock-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ob-tour-unlock-btn {
+  appearance: none;
+  min-height: 36px;
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.4));
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ob-tour-unlock-btn--primary {
+  border-color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 20%, transparent);
+  color: var(--ink-gold-bright);
+}
+
+/* Archival Sun parity for Pre-Flight & Unlock Banner */
+body.is-sun .ob-preflight-title,
+body.is-sun .ob-preflight-kicker,
+body.is-sun .ob-preflight-voice-row,
+body.is-sun .ob-preflight-hint,
+body.is-sun .ob-tour-unlock-copy {
+  color: #6b3d05;
+}
+
+body.is-sun .ob-preflight-body,
+body.is-sun .ob-preflight-exit,
+body.is-sun .ob-preflight-btn--secondary,
+body.is-sun .ob-tour-unlock-btn {
+  color: #22170a;
+}
+
+body.is-sun .ob-preflight-btn--primary,
+body.is-sun .ob-tour-unlock-btn--primary {
+  background: rgba(140, 82, 10, 0.14);
+  border-color: rgba(98, 56, 6, 0.66);
+  color: #22170a;
+  font-weight: 600;
+}
+
+body.is-sun .ob-preflight-btn--secondary {
+  border-color: rgba(46, 34, 16, 0.28);
+}
+
+/* =========================================================================
+ * 10. AUTHENTIC CIRCULAR STAR MAP BOOT INTRO & LOCATION PERMISSION PROMPT
+ * ========================================================================= */
+.loading-veil.is-circular-sky-intro,
+.loading-veil:has(.sky-intro-stage) {
+  pointer-events: auto;
+  background: radial-gradient(circle at 50% 45%, var(--bg-vellum, #11151d) 0%, var(--bg-void, #07090d) 68%, #040508 100%);
+  padding:
+    max(20px, env(safe-area-inset-top) + 16px)
+    max(16px, env(safe-area-inset-right) + 16px)
+    max(24px, env(safe-area-inset-bottom) + 16px)
+    max(16px, env(safe-area-inset-left) + 16px);
+}
+
+.loading-veil.is-hidden,
+.loading-veil.is-hidden .sky-intro-stage {
+  pointer-events: none;
+}
+
+.sky-intro-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(340px, 100%);
+  color: var(--ink-gold-bright, #f3dca8);
+  text-align: center;
+  pointer-events: auto;
+  animation: skyIntroFadeIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sky-intro-brand {
+  margin-bottom: 2px;
+}
+
+.sky-intro-title {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: clamp(14px, 3.6vw, 17px);
+  font-weight: 400;
+  letter-spacing: 0.34em;
+  padding-left: 0.34em;
+  color: var(--ink-gold-bright, #f3dca8);
+  opacity: 0.92;
+}
+
+.sky-intro-map-frame {
+  position: relative;
+  width: min(268px, 68vw);
+  height: min(268px, 68vw);
+  display: grid;
+  place-items: center;
+  color: var(--ink-gold-bright, #f3dca8);
+}
+
+.sky-intro-map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sky-intro-vault-bg {
+  fill: var(--bg-plate-inset, #0a0e16);
+  fill-opacity: 0.92;
+}
+
+.sky-intro-celestial-wheel {
+  transform-origin: 180px 180px;
+  animation: skyIntroWheelDrift 68s linear infinite;
+}
+
+.sky-intro-status {
+  margin: 2px 0 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: clamp(15px, 3.8vw, 17px);
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  color: var(--ink-cream, #f3ead6);
+  opacity: 0.92;
+}
+
+.sky-intro-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 248px;
+  margin-top: 2px;
+}
+
+.sky-intro-loc-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--ink-gold-bright, #f3dca8) 64%, transparent);
+  background: color-mix(in srgb, var(--ink-gold, #e2be76) 14%, var(--bg-plate-inset, #0c1018));
+  color: var(--ink-gold-bright, #f3dca8);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 15.5px;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.sky-intro-loc-btn:hover:not(:disabled),
+.sky-intro-loc-btn:focus-visible:not(:disabled),
+.sky-intro-loc-btn:active:not(:disabled) {
+  border-color: var(--ink-gold-bright, #f3dca8);
+  background: color-mix(in srgb, var(--ink-gold, #e2be76) 24%, var(--bg-plate-inset, #0c1018));
+  outline: none;
+}
+
+.sky-intro-loc-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.sky-intro-loc-btn.is-aligned {
+  border-color: color-mix(in srgb, var(--ink-cyan, #7ceeff) 62%, var(--ink-gold-bright, #f3dca8));
+}
+
+.sky-intro-loc-icon {
+  flex-shrink: 0;
+}
+
+.sky-intro-fallback-btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.24));
+  background: transparent;
+  color: var(--ink-muted, rgba(229, 218, 194, 0.78));
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.sky-intro-fallback-btn[hidden] {
+  display: none !important;
+}
+
+.sky-intro-fallback-btn:hover,
+.sky-intro-fallback-btn:focus-visible {
+  color: var(--ink-gold-bright, #f3dca8);
+  border-bottom-color: var(--ink-gold-bright, #f3dca8);
+  outline: none;
+}
+
+body.is-sun .loading-veil.is-circular-sky-intro,
+body.is-sun .loading-veil:has(.sky-intro-stage) {
+  background: radial-gradient(circle at 50% 45%, #fbf6e8 0%, #f1e6c7 72%, #e6d7b1 100%);
+}
+
+body.is-sun .sky-intro-stage,
+body.is-sun .sky-intro-map-frame,
+body.is-sun .sky-intro-title {
+  color: #3a2912;
+}
+
+body.is-sun .sky-intro-vault-bg {
+  fill: #f6edd4;
+}
+
+body.is-sun .sky-intro-status {
+  color: #22170a;
+}
+
+body.is-sun .sky-intro-loc-btn {
+  border-color: rgba(98, 56, 6, 0.62);
+  background: rgba(140, 82, 10, 0.14);
+  color: #22170a;
+}
+
+body.is-sun .sky-intro-fallback-btn {
+  color: #544123;
+  border-bottom-color: rgba(58, 44, 22, 0.3);
+}
+
+@keyframes skyIntroFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes skyIntroWheelDrift {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-intro-stage,
+  .sky-intro-celestial-wheel {
+    animation: none !important;
+  }
+}

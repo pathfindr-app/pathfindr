@@ -8,7 +8,8 @@
  *   - Respects iOS safe-area insets and >=16px mobile inputs (zero iOS zoom).
  * ============================================================================ */
 
-:root {
+body,
+.cj-root {
   --cj-surface: var(--drawer-bg, rgba(16, 15, 13, 0.88));
   --cj-ink: var(--ink-cream, #f2e6cc);
   --cj-ink-soft: var(--ink-muted, rgba(235, 222, 194, 0.82));

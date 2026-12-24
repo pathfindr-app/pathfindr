@@ -1291,6 +1291,63 @@ function ensureStearnsMarginsWs3Styles() {
       color: var(--ink-gold-bright, #f6d479);
       margin-left: 5px;
     }
+
+    /* Condensed Mobile Sheet Headers & Tight Sub-Navigation (< 1040px) */
+    @media (max-width: 1039px) {
+      #mobile-sheet-body #st-reading-title,
+      #mobile-sheet-body #st-natal-plate > .tarot-plate-head > .tarot-plate-title,
+      #mobile-sheet-body #st-ephemeris-title,
+      #mobile-sheet-body #st-ephemeris-meta,
+      #mobile-sheet-body #st-ephemeris-scope,
+      #mobile-sheet-body #st-key-plate > details > summary > .tarot-plate-title,
+      #mobile-sheet-body #st-key-plate > details > summary > .tarot-plate-kicker,
+      #mobile-sheet-body .tarot-divider-host,
+      #mobile-sheet-body .panel-live-clock,
+      #mobile-sheet-body .mobile-sheet-context-note,
+      #mobile-sheet-body #st-natal-foundation-pill .natal-foundation-note,
+      #mobile-sheet-body .st-con-picker-head {
+        display: none !important;
+      }
+      #mobile-sheet-body #st-reading-plate > .tarot-plate-head,
+      #mobile-sheet-body #st-ephemeris-plate > .tarot-plate-head {
+        margin: 0;
+        padding: 0;
+        min-height: 0;
+        border-bottom: none;
+      }
+      #mobile-sheet-body #st-natal-plate > .tarot-plate-head {
+        margin: 0 0 4px;
+        padding: 0;
+        border-bottom: none;
+        gap: 2px;
+      }
+      #mobile-sheet-body #st-natal-foundation-pill {
+        margin: 0 0 6px;
+        padding: 4px 8px;
+      }
+      #mobile-sheet-body .st-symbol-color-legend {
+        margin: 0 0 5px;
+      }
+      #mobile-sheet-body .st-skykey-tabs {
+        margin: 0 0 5px;
+        padding-bottom: 4px;
+        gap: 5px;
+      }
+      #mobile-sheet-body .st-skykey-tab {
+        padding: 2px 10px;
+        min-height: 26px;
+        font-size: 11.5px;
+        letter-spacing: 0.05em;
+      }
+      #mobile-sheet-body .st-con-picker {
+        margin-top: 2px;
+        padding-top: 2px;
+        border-top: none;
+      }
+      #mobile-sheet-body .st-con-picker-controls {
+        margin-bottom: 5px;
+      }
+    }
   `;
   document.head.appendChild(style);
 }
@@ -2847,6 +2904,16 @@ export function createStearnsMargins({
     }
     syncPanelLiveClocks();
 
+    const deferDiagramsOnMobileSheet = Boolean(
+      typeof window !== "undefined"
+      && cachedMarginsWindowW < 1040
+      && typeof requestAnimationFrame === "function"
+      && (
+        document.body?.classList?.contains("is-mobile-sheet-full")
+        || document.body?.classList?.contains("has-mobile-sheet")
+      )
+    );
+
     // Priority 1: Explicit Natal OR Live Sky Placement Reading Context (Transparent 4-Part Building Blocks + Zodiac Wheel!)
     if (activeReadingContext?.kind === "natal_placement") {
       const ctx = activeReadingContext;
@@ -2871,7 +2938,7 @@ export function createStearnsMargins({
         const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 22 }) : "";
         const liveTitle = `Live ${desc.headline}`;
         const obsNote = ctx.observationLabel ? `Current sky at ${ctx.observationLabel}` : "Current Live Sky Position";
-        const wheelSvg = lonDeg != null
+        const buildLiveWheelSvg = () => (lonDeg != null
           ? svgAspectGeometryWheel({
               transitBody: ctx.bodyName,
               transitLonDeg: lonDeg,
@@ -2882,7 +2949,8 @@ export function createStearnsMargins({
               ascLonDeg: null,
               size: 256,
             })
-          : "";
+          : "");
+        const wheelSvg = !deferDiagramsOnMobileSheet ? buildLiveWheelSvg() : "";
         const liveSummary = [
           bodyMeaning?.plainIntro ? `${bodyMeaning.title} (${bodyMeaning.plainIntro})` : `${ctx.bodyName} in the live sky`,
           signMeaning ? `is currently moving through ${signMeaning.name} (${ctx.degFormatted || ""}) — ${signMeaning.plainSummary}` : `is currently at ${ctx.degFormatted || ""} ${ctx.signName || ""}.`,
@@ -2898,7 +2966,7 @@ export function createStearnsMargins({
             </div>
           </div>
           <p class="reading-prose">${escHtml(liveSummary)}</p>
-          ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+          ${lonDeg != null ? `<div class="reading-wheel-wrap"${deferDiagramsOnMobileSheet ? ' data-deferred-wheel="1" style="min-height:256px"' : ""}>${wheelSvg}</div>` : ""}
           <div class="reading-section-label">LIVE SKY POSITION</div>
           <div class="reading-blocks-list">
             ${bodyMeaning ? `
@@ -2922,6 +2990,20 @@ export function createStearnsMargins({
           </div>
         `;
         attachCollapsibleHero(readingBodyEl, liveTitle);
+        if (deferDiagramsOnMobileSheet && lonDeg != null) {
+          const expectedCtx = activeReadingContext;
+          const wheelWrapEl = readingBodyEl.querySelector('[data-deferred-wheel="1"]');
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (activeReadingContext !== expectedCtx) return;
+              if (wheelWrapEl && wheelWrapEl.isConnected) {
+                wheelWrapEl.innerHTML = buildLiveWheelSvg();
+                wheelWrapEl.style.minHeight = "";
+                wheelWrapEl.removeAttribute("data-deferred-wheel");
+              }
+            }, 0);
+          });
+        }
         if (readingFooterEl) readingFooterEl.hidden = false;
         if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
         return;
@@ -2940,27 +3022,19 @@ export function createStearnsMargins({
       );
       const houseMeaning = getHouseMeaning(ctx.houseNum);
       const ascLonDeg = getAscLonDeg();
-      const natalWheelPts = getNatalWheelPoints();
-
-      const bodySvg = svgBodyGlyph(ctx.bodyName, {
-        size: 36,
-        glowing: ctx.bodyName === "Sun" || ctx.bodyName === "Moon",
-        isRetrograde: ctx.isRetrograde,
-      });
-      const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 22 }) : "";
-      const wheelSvg = lonDeg != null
+      const buildNatalPlacementWheelSvg = () => (lonDeg != null
         ? svgAspectGeometryWheel({
             transitBody: ctx.bodyName,
             transitLonDeg: lonDeg,
             transitSign: ctx.signName,
             natalLonDeg: null,
             isRetrograde: ctx.isRetrograde,
-            allNatalPoints: natalWheelPts,
+            allNatalPoints: getNatalWheelPoints(),
             ascLonDeg,
             size: 256,
           })
-        : "";
-      const rxDiagramSvg = ctx.isRetrograde
+        : "");
+      const buildNatalPlacementRxSvg = () => (ctx.isRetrograde
         ? svgRetrogradeLoopDiagram({
             planetName: bodyMeaning?.title || ctx.bodyName,
             signName: ctx.signName,
@@ -2968,7 +3042,16 @@ export function createStearnsMargins({
             width: 244,
             height: 110,
           })
-        : "";
+        : "");
+
+      const bodySvg = svgBodyGlyph(ctx.bodyName, {
+        size: 36,
+        glowing: ctx.bodyName === "Sun" || ctx.bodyName === "Moon",
+        isRetrograde: ctx.isRetrograde,
+      });
+      const signSvg = ctx.signName ? svgZodiacGlyph(ctx.signName, { size: 22 }) : "";
+      const wheelSvg = !deferDiagramsOnMobileSheet ? buildNatalPlacementWheelSvg() : "";
+      const rxDiagramSvg = !deferDiagramsOnMobileSheet ? buildNatalPlacementRxSvg() : "";
 
       readingBodyEl.innerHTML = `
         <div class="reading-hero">
@@ -2980,7 +3063,7 @@ export function createStearnsMargins({
           </div>
         </div>
         <p class="reading-prose">${escHtml(primer.plainSummary || desc.reading)}</p>
-        ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+        ${lonDeg != null ? `<div class="reading-wheel-wrap"${deferDiagramsOnMobileSheet ? ' data-deferred-wheel="1" style="min-height:256px"' : ""}>${wheelSvg}</div>` : ""}
         <div class="reading-section-label">BUILDING BLOCKS</div>
         <div class="reading-blocks-list">
           ${(primer.formulaSteps || []).map((st) => `
@@ -2993,7 +3076,7 @@ export function createStearnsMargins({
             </div>
           `).join("")}
         </div>
-        ${rxDiagramSvg ? `<div class="reading-rx-diagram-wrap">${rxDiagramSvg}</div>` : ""}
+        ${ctx.isRetrograde ? `<div class="reading-rx-diagram-wrap"${deferDiagramsOnMobileSheet ? ' data-deferred-rx="1" style="min-height:110px"' : ""}>${rxDiagramSvg}</div>` : ""}
         ${leftExpanded ? `
           <div class="reading-expanded">
             ${svgTarotDivider({ motif: "diamond", width: 220 })}
@@ -3008,6 +3091,26 @@ export function createStearnsMargins({
       `;
 
       attachCollapsibleHero(readingBodyEl, desc.headline);
+      if (deferDiagramsOnMobileSheet && (lonDeg != null || ctx.isRetrograde)) {
+        const expectedCtx = activeReadingContext;
+        const wheelWrapEl = readingBodyEl.querySelector('[data-deferred-wheel="1"]');
+        const rxWrapEl = readingBodyEl.querySelector('[data-deferred-rx="1"]');
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (activeReadingContext !== expectedCtx) return;
+            if (wheelWrapEl && wheelWrapEl.isConnected && lonDeg != null) {
+              wheelWrapEl.innerHTML = buildNatalPlacementWheelSvg();
+              wheelWrapEl.style.minHeight = "";
+              wheelWrapEl.removeAttribute("data-deferred-wheel");
+            }
+            if (rxWrapEl && rxWrapEl.isConnected && ctx.isRetrograde) {
+              rxWrapEl.innerHTML = buildNatalPlacementRxSvg();
+              rxWrapEl.style.minHeight = "";
+              rxWrapEl.removeAttribute("data-deferred-rx");
+            }
+          }, 0);
+        });
+      }
       if (readingFooterEl) readingFooterEl.hidden = false;
       if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
       return;
@@ -3052,7 +3155,7 @@ export function createStearnsMargins({
           ? toFiniteNumberOrNull(computeAscendantAndMc(liveLst, liveLat, liveObl)?.ascendantLonDeg)
           : null;
 
-        const wheelSvg = lonA !== null
+        const buildGlobalWheelSvg = () => (lonA !== null
           ? svgAspectGeometryWheel({
               transitBody: bodyAName,
               transitLonDeg: lonA,
@@ -3071,7 +3174,8 @@ export function createStearnsMargins({
               ascLonDeg: liveAsc,
               size: 256,
             })
-          : "";
+          : "");
+        const wheelSvg = !deferDiagramsOnMobileSheet ? buildGlobalWheelSvg() : "";
 
         const isAspectDemoActive = Boolean(
           currentDemoState?.kind === "transit_aspect"
@@ -3105,7 +3209,7 @@ export function createStearnsMargins({
             </div>
           </div>
 
-          ${wheelSvg ? `<div class="reading-wheel-wrap">${wheelSvg}</div>` : ""}
+          ${lonA !== null ? `<div class="reading-wheel-wrap"${deferDiagramsOnMobileSheet ? ' data-deferred-wheel="1" style="min-height:256px"' : ""}>${wheelSvg}</div>` : ""}
 
           <div class="reading-demo-actions">
             <button type="button" class="tarot-demo-btn${isAspectDemoActive ? " is-active" : ""}" data-reading-demo="aspect" aria-pressed="${isAspectDemoActive ? "true" : "false"}">
@@ -3144,6 +3248,20 @@ export function createStearnsMargins({
           hit.headline || `${bodyAName} ${hit.aspectName || ""} ${bodyBName}`,
           { whyEl: focusedGlobalWhy }
         );
+        if (deferDiagramsOnMobileSheet && lonA !== null) {
+          const expectedCtx = activeReadingContext;
+          const wheelWrapEl = readingBodyEl.querySelector('[data-deferred-wheel="1"]');
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              if (activeReadingContext !== expectedCtx) return;
+              if (wheelWrapEl && wheelWrapEl.isConnected) {
+                wheelWrapEl.innerHTML = buildGlobalWheelSvg();
+                wheelWrapEl.style.minHeight = "";
+                wheelWrapEl.removeAttribute("data-deferred-wheel");
+              }
+            }, 0);
+          });
+        }
 
         if (readingFooterEl) readingFooterEl.hidden = false;
         if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
@@ -3225,12 +3343,7 @@ export function createStearnsMargins({
             : (resolvePlacementLonDeg(hit.natalSign, hit.natalDegFormatted, null)
                 ?? lookupNatalLonFromChart(targetKey)));
 
-      const deferDiagramsOnFullMobileSheet = Boolean(
-        typeof window !== "undefined"
-        && cachedMarginsWindowW < 1040
-        && typeof requestAnimationFrame === "function"
-        && document.body?.classList?.contains("is-mobile-sheet-full")
-      );
+      const deferDiagramsOnFullMobileSheet = deferDiagramsOnMobileSheet;
       const wheelSvg = (!deferDiagramsOnFullMobileSheet && transitLon != null)
         ? svgAspectGeometryWheel({
             transitBody: actorKey,
@@ -5444,57 +5557,72 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
+    // Switch mobile detail slot FIRST so `#mobile-sheet-slot` is marked hidden before checking renderNatalFolio(),
+    // eliminating the ~150ms wasted synchronous Chart DOM rebuild on every mobile Chart placement tap!
+    onReadingContextActivated?.({ kind: isLive ? "live_placement" : "natal_placement", bodyName, isLive: Boolean(isLive), itemKey: nextKey, label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
     if (!isElementParkedHiddenOnMobile(miniNatalStampEl)) {
       renderNatalFolio();
     }
-    onReadingContextActivated?.({ kind: isLive ? "live_placement" : "natal_placement", bodyName, isLive: Boolean(isLive), itemKey: nextKey, label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
     if (cachedMarginsWindowW >= 1040 && !document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     const validIds = (entityIds || []).filter((x) => x != null);
-    inFocusTransition = true;
-    try {
-      if (validIds.length && typeof onAstroEntityClick === "function") {
-        onAstroEntityClick({
-          entityIds: validIds,
-          primaryEntityId: primaryEntityId ?? validIds[0],
-          expand: false,
-        });
-      } else if (typeof onClearAstroSelection === "function") {
-        onClearAstroSelection();
+    const runSkyPlacementSync = () => {
+      inFocusTransition = true;
+      try {
+        if (validIds.length && typeof onAstroEntityClick === "function") {
+          onAstroEntityClick({
+            entityIds: validIds,
+            primaryEntityId: primaryEntityId ?? validIds[0],
+            expand: false,
+          });
+        } else if (typeof onClearAstroSelection === "function") {
+          onClearAstroSelection();
+        }
+      } finally {
+        inFocusTransition = false;
       }
-    } finally {
-      inFocusTransition = false;
-    }
 
-    // Trigger calibrated 0° -> degInSign animated degree sweep (skipped behind opaque Standalone Wheel View!)
-    if (!skipSkyDemo && Number.isFinite(resolvedLon) && typeof onStartSkyDemo === "function") {
-      const signIdx = Math.floor((((resolvedLon % 360) + 360) % 360) / 30);
-      const degInSign = (((resolvedLon % 360) + 360) % 360) - signIdx * 30;
-      const demoReq = {
-        kind: "natal_placement",
-        isLive: Boolean(isLive),
-        bodyName,
-        signName,
-        targetLonDeg: resolvedLon,
-        signIndex: signIdx,
-        degreeInSign: degInSign,
-        label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || `${Math.floor(degInSign)}°`}`,
-        isRetrograde: Boolean(isRetrograde),
-      };
-      const deferForFullSheet = cachedMarginsWindowW < 1040 && typeof document !== "undefined" && document.body?.classList?.contains("is-mobile-sheet-full");
-      if (deferForFullSheet) {
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
-              onStartSkyDemo(demoReq);
-            }
-          }, 40);
+      // Trigger calibrated 0° -> degInSign animated degree sweep (skipped behind opaque Standalone Wheel View!)
+      if (!skipSkyDemo && Number.isFinite(resolvedLon) && typeof onStartSkyDemo === "function") {
+        const signIdx = Math.floor((((resolvedLon % 360) + 360) % 360) / 30);
+        const degInSign = (((resolvedLon % 360) + 360) % 360) - signIdx * 30;
+        onStartSkyDemo({
+          kind: "natal_placement",
+          isLive: Boolean(isLive),
+          bodyName,
+          signName,
+          targetLonDeg: resolvedLon,
+          signIndex: signIdx,
+          degreeInSign: degInSign,
+          label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || `${Math.floor(degInSign)}°`}`,
+          isRetrograde: Boolean(isRetrograde),
         });
-      } else {
-        onStartSkyDemo(demoReq);
       }
+    };
+
+    const isFullMobileSheet = Boolean(
+      cachedMarginsWindowW < 1040
+      && typeof document !== "undefined"
+      && document.body?.classList?.contains("is-mobile-sheet-full")
+    );
+    const deferForMobileSheet = Boolean(
+      cachedMarginsWindowW < 1040
+      && typeof document !== "undefined"
+      && typeof requestAnimationFrame === "function"
+      && (isFullMobileSheet || document.body?.classList?.contains("has-mobile-sheet"))
+    );
+    if (deferForMobileSheet) {
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
+            runSkyPlacementSync();
+          }
+        }, isFullMobileSheet ? 40 : 0);
+      });
+    } else {
+      runSkyPlacementSync();
     }
   }
 
@@ -5523,7 +5651,17 @@ export function createStearnsMargins({
         ((hit.transitPlanet || hit.transitBodyName || hit.bodyA) && (hit.natalLabel || hit.natalBodyName || hit.bodyB))
       )
     );
-    const deferForFullSheet = cachedMarginsWindowW < 1040 && typeof document !== "undefined" && document.body?.classList?.contains("is-mobile-sheet-full");
+    const isFullMobileSheetAspect = Boolean(
+      cachedMarginsWindowW < 1040
+      && typeof document !== "undefined"
+      && document.body?.classList?.contains("is-mobile-sheet-full")
+    );
+    const deferForFullSheet = Boolean(
+      cachedMarginsWindowW < 1040
+      && typeof document !== "undefined"
+      && typeof requestAnimationFrame === "function"
+      && (isFullMobileSheetAspect || document.body?.classList?.contains("has-mobile-sheet"))
+    );
     const runSkyAspectSync = () => {
       if (isTwoBodyAspect) {
         const deferSkyDemo = typeof onStartSkyDemo === "function";
@@ -5574,10 +5712,10 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
+    onReadingContextActivated?.({ kind: "natal_aspect", itemKey: nextKey, label: hit?.headline || hit?.title || "Aspect" });
     if (!isElementParkedHiddenOnMobile(miniNatalStampEl)) {
       renderNatalFolio();
     }
-    onReadingContextActivated?.({ kind: "natal_aspect", itemKey: nextKey, label: hit?.headline || hit?.title || "Aspect" });
     if (cachedMarginsWindowW >= 1040 && !document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -5588,7 +5726,7 @@ export function createStearnsMargins({
           if (activeReadingContext && makeReadingContextKey(activeReadingContext, { isGlobalAspect: effectiveGlobal }) === nextKey) {
             runSkyAspectSync();
           }
-        }, 40);
+        }, isFullMobileSheetAspect ? 40 : 0);
       });
     } else {
       const validIds = (entityIds || []).filter((x) => x != null);
@@ -6648,6 +6786,7 @@ export function createStearnsMargins({
     if (typeof window === "undefined" || cachedMarginsWindowW >= 1040) return false;
     if (!el) return true;
     if (el.closest?.("#mobile-folios")) return true;
+    if (el.closest?.("[hidden]")) return true;
     const plate = el.closest?.(".st-plate, #st-reading-plate, #st-natal-plate, #st-ephemeris-plate, #st-key-plate, #st-mini-inset-plate");
     return Boolean(plate && plate.hidden);
   }

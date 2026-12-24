@@ -37,6 +37,10 @@ import {
   initSharedTarotCardSync,
   renderTarotCardFrameSvg,
 } from "./tarot-card-view.js";
+import {
+  isWebKitAudioUnlocked,
+  unlockWebKitAudioSync,
+} from "./sound-engine.js";
 
 // ===========================================================================
 // 1. STORAGE KEYS & PURE LOCAL-ONLY HELPERS (Node-testable without DOM)
@@ -1123,6 +1127,58 @@ export function getBasicIntroSteps(isMobile = false) {
   return isMobile ? MOBILE_BASIC_INTRO_STEPS : DESKTOP_BASIC_INTRO_STEPS;
 }
 
+/**
+ * Pure detector for WebKit / iOS Safari / WKWebView autoplay restriction errors
+ * (`NotAllowedError` or user-gesture requirement messages).
+ */
+export function isWebKitAutoplayBlockedError(err) {
+  if (!err) return false;
+  const name = String(err.name || "").trim();
+  if (name === "NotAllowedError") return true;
+  const msg = String(err.message || "").toLowerCase();
+  return (
+    msg.includes("not allowed") ||
+    msg.includes("user agent") ||
+    msg.includes("user didn't interact") ||
+    msg.includes("user gesture") ||
+    msg.includes("autoplay")
+  );
+}
+
+/**
+ * Pure planner deciding whether starting the guided tour should begin with the
+ * intentional "Welcome to Pathfindr" Pre-Flight sound-unlock beat (default for
+ * Step 0 across auto-start, ?tour=1, Take the Tour, and Replay) or jump straight
+ * to a specific step (e.g., resuming Step 3+ after casting a birth chart).
+ */
+export function resolveTourStartPlan({
+  startStep = 0,
+  skipPreflight = false,
+  audioUnlocked = false,
+} = {}) {
+  const parsedStep = toFiniteNumberOrNull(startStep);
+  const safeStep = parsedStep !== null ? Math.max(0, Math.floor(parsedStep)) : 0;
+  if (safeStep > 0) {
+    return {
+      initialStage: "step",
+      stepIndex: safeStep,
+      requiresVoiceUnlock: false,
+    };
+  }
+  if (skipPreflight && audioUnlocked) {
+    return {
+      initialStage: "step",
+      stepIndex: 0,
+      requiresVoiceUnlock: false,
+    };
+  }
+  return {
+    initialStage: "preflight",
+    stepIndex: 0,
+    requiresVoiceUnlock: true,
+  };
+}
+
 // ===========================================================================
 // 3. BESPOKE INLINE COPPERPLATE SVG EMBELLISHMENTS (Zero OS Emojis)
 // ===========================================================================
@@ -1410,6 +1466,7 @@ export function createOnboardingTourController(options = {}) {
     onOpenCalendarJournal = null,
     onCleanupTourDemos = null,
     onTourClose = null,
+    soundEngine = null,
     isMobileViewport = () =>
       typeof window !== "undefined" && typeof window.matchMedia === "function"
         ? window.matchMedia("(max-width: 1039px)").matches
@@ -1445,8 +1502,11 @@ export function createOnboardingTourController(options = {}) {
   let tourAutoStartedPlay = false;
   let rafRepositionId = 0;
 
-  // Dissolving 2-phase choreography state ("intro" caption bar -> "choreo" sleek single-line rail)
-  let tourStage = "intro"; // "intro" | "choreo"
+  // Dissolving 2-phase choreography state ("preflight" | "welcome-playing" | "intro" | "choreo")
+  let tourStage = "intro"; // "preflight" | "welcome-playing" | "intro" | "choreo"
+  let tourPreflightState = "idle"; // "idle" | "prompt" | "playing" | "done"
+  let tourPreflightReason = "initial"; // "initial" | "autoplay-blocked" | "network-error"
+  let welcomeAudioCompleted = false;
   let tourUserPinnedCaption = false;
   let tourChoreoDone = false;
   let tourAudioEnded = false;
@@ -1457,7 +1517,7 @@ export function createOnboardingTourController(options = {}) {
   };
   const handleTourVisibilityPause = () => {
     if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) {
-      if (activePhase === "tour" && !tourPaused) {
+      if (activePhase === "tour" && tourStage !== "preflight" && !tourPaused) {
         tourPaused = true;
         pauseChoreoQueue();
         pauseTourAudio({ keepPosition: true });
@@ -1568,6 +1628,19 @@ export function createOnboardingTourController(options = {}) {
   let tourSecondaryRingEl = null;
   let tourGestureCueEl = null;
   let tourCardEl = null;
+  let tourPreflightEl = null;
+  let tourPreflightVoiceRowEl = null;
+  let tourPreflightVoiceStatusEl = null;
+  let tourPreflightBodyEl = null;
+  let tourPreflightHintEl = null;
+  let tourPreflightPromptActionsEl = null;
+  let tourPreflightPlayingActionsEl = null;
+  let tourPreflightVoiceBtnEl = null;
+  let tourPreflightQuietBtnEl = null;
+  let tourPreflightPauseBtnEl = null;
+  let tourPreflightSkipWelcomeBtnEl = null;
+  let tourPreflightExitBtnEl = null;
+  let tourUnlockBannerEl = null;
   let tourIntroBodyEl = null;
   let tourStepCounterEl = null;
   let tourDotsEl = null;
@@ -1837,10 +1910,19 @@ export function createOnboardingTourController(options = {}) {
       clearAudioLoadWatchdog();
       tourAudioLoading = false;
       tourAudioPlaying = false;
-      tourAudioEnded = true;
       pendingAudioHref = "";
+      if (activePhase === "tour" && tourStage === "welcome-playing") {
+        welcomeAudioCompleted = true;
+        tourPreflightState = "done";
+        syncTourVoiceUi();
+        if (!tourPaused && tourVoiceEnabled) {
+          goToTourStep(0);
+        }
+        return;
+      }
+      tourAudioEnded = true;
       syncTourVoiceUi();
-      if (activePhase === "tour") {
+      if (activePhase === "tour" && (tourStage === "intro" || tourStage === "choreo")) {
         scheduleVoiceAutoAdvance();
       }
     });
@@ -1855,6 +1937,13 @@ export function createOnboardingTourController(options = {}) {
       tourAudioBlocked = true;
       pendingAudioHref = "";
       clearAutoAdvanceTimer();
+      if (activePhase === "tour" && tourStage === "welcome-playing") {
+        tourPreflightReason = "network-error";
+        if (tourPreflightHintEl) {
+          tourPreflightHintEl.textContent = "Leda\u2019s intro audio couldn\u2019t load right now. Tap Next to begin Step 1, or Continue Quietly.";
+          tourPreflightHintEl.hidden = false;
+        }
+      }
       syncTourVoiceUi();
     });
     tourAudioEl.addEventListener("stalled", () => {
@@ -1876,12 +1965,13 @@ export function createOnboardingTourController(options = {}) {
   }
 
   /**
-   * Synchronously primes the shared `<audio>` element inside a user tap/click gesture
-   * (such as "Enter the Sky" on the Tarot poster or "Show me how to use this").
-   * Uses a tiny embedded silent WAV + token guard so priming NEVER races or pauses
-   * a real Leda narration clip that starts right after.
+   * Synchronously primes WebKit Web Audio + speechSynthesis (and optionally the
+   * shared `<audio>` element ONLY when not about to start a real clip directly)
+   * inside a direct user tap/click gesture.
    */
-  function unlockTourAudio() {
+  function unlockTourAudio({ primeElement = true } = {}) {
+    unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
+    if (!primeElement) return;
     const a = ensureTourAudio();
     if (!a) return;
     // Never clobber a real narration clip or double-prime in the same tap gesture!
@@ -1957,7 +2047,82 @@ export function createOnboardingTourController(options = {}) {
     syncTourVoiceUi();
   }
 
+  function toggleWelcomeBeatPause() {
+    if (activePhase !== "tour" || tourStage !== "welcome-playing") return;
+    if (tourPaused) {
+      tourPaused = false;
+      unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
+      const a = ensureTourAudio();
+      const targetHref = resolveAudioHref(WELCOME_INTRO_AUDIO_URL);
+      const curSrc = a?.currentSrc || a?.src || "";
+      const sameClip = Boolean(a && targetHref && curSrc === targetHref);
+      const hasMore =
+        sameClip &&
+        (Number(a.readyState) || 0) >= 1 &&
+        Number.isFinite(a.duration) &&
+        a.duration > 0 &&
+        a.currentTime > 0.15 &&
+        a.currentTime < a.duration - 0.25;
+      if (hasMore) {
+        const token = ++tourAudioToken;
+        tourAudioLoading = true;
+        tourAudioBlocked = false;
+        pendingAudioHref = targetHref;
+        a.muted = false;
+        safeSetAudioVolume(a, 1.0);
+        syncTourVoiceUi();
+        const p = a.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (token !== tourAudioToken) return;
+            if (activePhase !== "tour" || tourStage !== "welcome-playing" || tourPaused) {
+              a.pause();
+              tourAudioLoading = false;
+              tourAudioPlaying = false;
+              pendingAudioHref = "";
+              syncTourVoiceUi();
+              return;
+            }
+            tourAudioPrimed = true;
+            tourAudioLoading = false;
+            tourAudioPlaying = true;
+            tourAudioBlocked = false;
+            pendingAudioHref = "";
+            syncTourVoiceUi();
+          }).catch((err) => {
+            if (token !== tourAudioToken) return;
+            tourAudioLoading = false;
+            tourAudioPlaying = false;
+            tourAudioBlocked = true;
+            pendingAudioHref = "";
+            if (isWebKitAutoplayBlockedError(err)) {
+              enterTourPreflight({ reason: "autoplay-blocked" });
+            } else {
+              syncTourVoiceUi();
+            }
+          });
+        } else {
+          tourAudioLoading = false;
+          tourAudioPlaying = !a.paused;
+          syncTourVoiceUi();
+        }
+      } else {
+        playWelcomeBeatAudio({ force: true });
+      }
+      syncTourVoiceUi();
+      return;
+    }
+
+    tourPaused = true;
+    pauseTourAudio({ keepPosition: true });
+    syncTourVoiceUi();
+  }
+
   function toggleTourPause() {
+    if (activePhase === "tour" && tourStage === "welcome-playing") {
+      toggleWelcomeBeatPause();
+      return;
+    }
     const step = getActiveTourSteps()[currentStepIndex];
     if (!step) return;
     if (tourPaused) {
@@ -2065,6 +2230,46 @@ export function createOnboardingTourController(options = {}) {
         welcomeVoiceToggleBtnEl.textContent = "Replay";
         welcomeVoiceToggleBtnEl.setAttribute("aria-pressed", "true");
       }
+    }
+
+    if (tourPreflightEl && tourPreflightVoiceRowEl && tourPreflightVoiceStatusEl) {
+      const isPreflight = activePhase === "tour" && tourStage === "preflight";
+      const isWelcomePlaying = activePhase === "tour" && tourStage === "welcome-playing";
+      tourPreflightVoiceRowEl.hidden = !isWelcomePlaying;
+      tourPreflightVoiceRowEl.classList.toggle("is-speaking", Boolean(isWelcomePlaying && tourAudioPlaying && tourVoiceEnabled && !tourPaused));
+      tourPreflightVoiceRowEl.classList.toggle("is-loading", Boolean(isWelcomePlaying && tourAudioLoading && tourVoiceEnabled && !tourPaused));
+      tourPreflightVoiceRowEl.classList.toggle("is-paused", Boolean(isWelcomePlaying && tourPaused));
+      if (isWelcomePlaying) {
+        if (tourPaused) {
+          tourPreflightVoiceStatusEl.textContent = "Leda \u00b7 Paused";
+        } else if (tourAudioLoading) {
+          tourPreflightVoiceStatusEl.textContent = "Leda \u00b7 Starting\u2026";
+        } else if (tourAudioPlaying) {
+          tourPreflightVoiceStatusEl.textContent = "Leda \u00b7 Speaking";
+        } else {
+          tourPreflightVoiceStatusEl.textContent = "Leda";
+        }
+      }
+      if (tourPreflightPromptActionsEl) {
+        tourPreflightPromptActionsEl.hidden = !isPreflight;
+      }
+      if (tourPreflightPlayingActionsEl) {
+        tourPreflightPlayingActionsEl.hidden = !isWelcomePlaying;
+      }
+      if (tourPreflightPauseBtnEl) {
+        tourPreflightPauseBtnEl.innerHTML = `${tourPaused ? svgTourPlayIcon() : svgTourPauseIcon()}<span>${tourPaused ? "Resume" : "Pause"}</span>`;
+        tourPreflightPauseBtnEl.setAttribute("aria-pressed", String(Boolean(tourPaused)));
+      }
+    }
+
+    if (tourUnlockBannerEl) {
+      const showInlineUnlock = Boolean(
+        activePhase === "tour" &&
+        (tourStage === "intro" || tourStage === "choreo") &&
+        tourVoiceEnabled &&
+        tourAudioBlocked
+      );
+      tourUnlockBannerEl.hidden = !showInlineUnlock;
     }
 
     if (!tourVoiceBarEl || !tourVoiceStatusEl || !tourVoiceToggleBtnEl) return;
@@ -2216,12 +2421,41 @@ export function createOnboardingTourController(options = {}) {
             syncTourVoiceUi();
             onSuccess?.();
           })
-          .catch(() => {
+          .catch((err) => {
             if (token !== tourAudioToken) return;
             tourAudioLoading = false;
             tourAudioPlaying = false;
             tourAudioBlocked = true;
             pendingAudioHref = "";
+            clearAutoAdvanceTimer();
+            const blockedByWebKit = isWebKitAutoplayBlockedError(err);
+            if (activePhase === "tour" && expectedPhase === "tour") {
+              if (tourStage === "welcome-playing") {
+                if (blockedByWebKit) {
+                  // Never silently skip the opening if WebKit rejected playback!
+                  enterTourPreflight({ reason: "autoplay-blocked" });
+                  return;
+                }
+                tourPreflightReason = "network-error";
+                if (tourPreflightHintEl) {
+                  tourPreflightHintEl.textContent = "Leda\u2019s intro audio couldn\u2019t load right now. Tap Next to begin Step 1, or Continue Quietly.";
+                  tourPreflightHintEl.hidden = false;
+                }
+              } else if (blockedByWebKit && currentStepIndex === 0 && !tourAudioPrimed) {
+                // Zero step skipping: halt Step 1 choreography and present the clean tap-to-unlock Welcome prompt
+                clearDemoTimers();
+                clearChoreoVisuals();
+                enterTourPreflight({ reason: "autoplay-blocked" });
+                return;
+              } else if (blockedByWebKit) {
+                // Mid-tour audio interruption on iOS: pause choreography and keep caption visible with 1-tap unlock
+                pauseChoreoQueue();
+                tourUserPinnedCaption = true;
+                if (tourStage === "choreo") {
+                  setTourStage("intro");
+                }
+              }
+            }
             syncTourVoiceUi();
           });
       } else {
@@ -2247,6 +2481,69 @@ export function createOnboardingTourController(options = {}) {
         prefetchNextTourAudio(-1);
       },
     });
+  }
+
+  /**
+   * Synchronously starts Leda's "Welcome to Pathfindr" narration inside the
+   * user's direct click/tap gesture on "Begin with Leda's Voice", then advances
+   * cleanly to Step 1 ONLY once the welcome clip completes (never skipping).
+   */
+  function playWelcomeBeatAudio({ force = true } = {}) {
+    tourPreflightState = "playing";
+    tourPreflightReason = "initial";
+    tourPaused = false;
+    tourVoiceEnabled = true;
+    tourAudioBlocked = false;
+    tourAudioEnded = false;
+    if (tourPreflightBodyEl) {
+      tourPreflightBodyEl.textContent = "Leda is introducing Pathfindr\u2026 Step 1 begins as soon as she finishes, or tap Next anytime.";
+    }
+    if (tourPreflightHintEl) {
+      tourPreflightHintEl.textContent = "";
+      tourPreflightHintEl.hidden = true;
+    }
+    setTourStage("welcome-playing");
+    playAudioClipUrl(WELCOME_INTRO_AUDIO_URL, {
+      expectedPhase: "tour",
+      force,
+      restart: true,
+      onSuccess: () => {
+        prefetchNextTourAudio(-1);
+      },
+    });
+  }
+
+  function enterTourPreflight({ reason = "initial" } = {}) {
+    clearSettleTimers();
+    clearAutoAdvanceTimer();
+    clearDemoTimers();
+    clearChoreoVisuals();
+    stopTourAudio();
+    currentStepIndex = 0;
+    tourPaused = false;
+    tourUserInteractedStep = false;
+    tourUserPinnedCaption = false;
+    tourAudioEnded = false;
+    tourChoreoDone = false;
+    tourPreflightState = "prompt";
+    tourPreflightReason = reason;
+    if (tourPreflightBodyEl) {
+      tourPreflightBodyEl.textContent =
+        "Hear Leda\u2019s quick 7-step sky guide with live voice narration, or follow along quietly at your own pace.";
+    }
+    if (tourPreflightHintEl) {
+      if (reason === "autoplay-blocked") {
+        tourPreflightHintEl.textContent =
+          "Tap \u201CBegin with Leda\u2019s Voice\u201D so your browser unlocks audio for the opening welcome.";
+        tourPreflightHintEl.hidden = false;
+      } else {
+        tourPreflightHintEl.textContent = "";
+        tourPreflightHintEl.hidden = true;
+      }
+    }
+    setTourStage("preflight");
+    applySpotlightAndPosition();
+    settleTimers.push(setTimeout(() => applySpotlightAndPosition(), 120));
   }
 
   function playTourStepAudio(step, { force = false } = {}) {
@@ -2600,8 +2897,54 @@ export function createOnboardingTourController(options = {}) {
           </div>
         </div>
 
+        <!-- Intentional Pre-Flight Welcome & WebKit Sound Unlock Beat -->
+        <div class="ob-tour-preflight" data-tour-preflight-panel="true" hidden>
+          <div class="ob-preflight-top">
+            <span class="ob-preflight-kicker">LEDA &middot; GUIDED WALKTHROUGH</span>
+            <button type="button" class="ob-preflight-exit" data-tour-preflight="exit" aria-label="Exit tour" title="Exit tour">
+              <span>Exit</span>
+              ${svgCloseCross()}
+            </button>
+          </div>
+          <div class="ob-preflight-voice-row" hidden aria-live="polite">
+            <span class="ob-leda-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="ob-preflight-voice-status">Leda</span>
+          </div>
+          <h3 id="ob-preflight-title" class="ob-preflight-title">Welcome to Pathfindr</h3>
+          <p class="ob-preflight-body">Hear Leda&#x2019;s quick 7-step sky guide with live voice narration, or follow along quietly at your own pace.</p>
+          <p class="ob-preflight-hint" hidden role="status" aria-live="polite"></p>
+          <div class="ob-preflight-actions ob-preflight-actions--prompt">
+            <button type="button" class="ob-preflight-btn ob-preflight-btn--primary" data-tour-preflight="voice">
+              ${svgTourAudioIcon(false)}
+              <span>Begin with Leda&#x2019;s Voice</span>
+            </button>
+            <button type="button" class="ob-preflight-btn ob-preflight-btn--secondary" data-tour-preflight="quiet">
+              <span>Continue Quietly</span>
+            </button>
+          </div>
+          <div class="ob-preflight-actions ob-preflight-actions--playing" hidden>
+            <button type="button" class="ob-preflight-btn ob-preflight-btn--secondary ob-preflight-pause" data-tour-preflight="pause" aria-pressed="false">
+              ${svgTourPauseIcon()}
+              <span>Pause</span>
+            </button>
+            <button type="button" class="ob-preflight-btn ob-preflight-btn--secondary" data-tour-preflight="quiet">
+              <span>Continue Quietly</span>
+            </button>
+            <button type="button" class="ob-preflight-btn ob-preflight-btn--primary" data-tour-preflight="skip-welcome">
+              <span>Next &rarr; Living Sky</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Dissolvable Intro Caption Sheet (dissolves smoothly into live choreography!) -->
         <div class="ob-tour-intro-body">
+          <div class="ob-tour-unlock-banner" hidden role="status" aria-live="polite">
+            <span class="ob-tour-unlock-copy">Audio paused by browser</span>
+            <div class="ob-tour-unlock-actions">
+              <button type="button" class="ob-tour-unlock-btn ob-tour-unlock-btn--primary" data-tour-unlock-voice="true">Enable Leda&#x2019;s Voice</button>
+              <button type="button" class="ob-tour-unlock-btn" data-tour-unlock-quiet="true">Continue Quietly</button>
+            </div>
+          </div>
           <div class="ob-tour-top">
             <span class="ob-tour-step-counter">STEP 1 OF 7</span>
             <div class="ob-tour-dots ob-tour-segments" role="tablist" aria-label="Tour steps"></div>
@@ -2705,6 +3048,19 @@ export function createOnboardingTourController(options = {}) {
     tourSecondaryRingEl = tourRootEl.querySelector(".ob-spotlight-secondary");
     tourGestureCueEl = tourRootEl.querySelector(".ob-gesture-cue");
     tourCardEl = tourRootEl.querySelector(".ob-tour-card");
+    tourPreflightEl = tourRootEl.querySelector(".ob-tour-preflight");
+    tourPreflightVoiceRowEl = tourRootEl.querySelector(".ob-preflight-voice-row");
+    tourPreflightVoiceStatusEl = tourRootEl.querySelector(".ob-preflight-voice-status");
+    tourPreflightBodyEl = tourRootEl.querySelector(".ob-preflight-body");
+    tourPreflightHintEl = tourRootEl.querySelector(".ob-preflight-hint");
+    tourPreflightPromptActionsEl = tourRootEl.querySelector(".ob-preflight-actions--prompt");
+    tourPreflightPlayingActionsEl = tourRootEl.querySelector(".ob-preflight-actions--playing");
+    tourPreflightVoiceBtnEl = tourRootEl.querySelector('[data-tour-preflight="voice"]');
+    tourPreflightQuietBtnEl = tourRootEl.querySelector('.ob-preflight-actions--prompt [data-tour-preflight="quiet"]');
+    tourPreflightPauseBtnEl = tourRootEl.querySelector('[data-tour-preflight="pause"]');
+    tourPreflightSkipWelcomeBtnEl = tourRootEl.querySelector('[data-tour-preflight="skip-welcome"]');
+    tourPreflightExitBtnEl = tourRootEl.querySelector('[data-tour-preflight="exit"]');
+    tourUnlockBannerEl = tourRootEl.querySelector(".ob-tour-unlock-banner");
     tourIntroBodyEl = tourRootEl.querySelector(".ob-tour-intro-body");
     tourStepCounterEl = tourRootEl.querySelector(".ob-tour-step-counter");
     tourDotsEl = tourRootEl.querySelector(".ob-tour-dots");
@@ -2780,7 +3136,8 @@ export function createOnboardingTourController(options = {}) {
     });
 
     modalBackdropEl.querySelector("#ob-welcome-sample-tour").addEventListener("click", () => {
-      unlockTourAudio();
+      // Unlock Web Audio synchronously without clobbering tourAudioEl.src before the Welcome pre-flight tap
+      unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
       activateSampleModeAndProceed({ startTour: true });
     });
 
@@ -2844,7 +3201,7 @@ export function createOnboardingTourController(options = {}) {
     });
 
     modalBackdropEl.querySelector("#ob-sample-take-tour").addEventListener("click", () => {
-      unlockTourAudio();
+      unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
       activateSampleModeAndProceed({ startTour: true });
     });
 
@@ -2918,6 +3275,68 @@ export function createOnboardingTourController(options = {}) {
     const handleCloseTour = () => {
       completeOrSkipTour({ completed: false, skipped: true });
     };
+
+    // Wire Pre-Flight Welcome / WebKit Sound Unlock actions (strictly synchronous inside click!)
+    tourPreflightVoiceBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      // Synchronously unlock Web Audio + speechSynthesis AND start Leda's "Welcome to Pathfindr" MP3 in one gesture stack!
+      unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
+      playWelcomeBeatAudio({ force: true });
+    });
+
+    tourPreflightEl?.querySelectorAll('[data-tour-preflight="quiet"]').forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        stopTourAudio();
+        tourVoiceEnabled = false;
+        tourPaused = false;
+        tourPreflightState = "done";
+        goToTourStep(0);
+      });
+    });
+
+    tourPreflightPauseBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleWelcomeBeatPause();
+    });
+
+    tourPreflightSkipWelcomeBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
+      tourPreflightState = "done";
+      welcomeAudioCompleted = true;
+      tourPaused = false;
+      goToTourStep(0);
+    });
+
+    tourPreflightExitBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleCloseTour();
+    });
+
+    tourUnlockBannerEl?.querySelector('[data-tour-unlock-voice="true"]')?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      unlockWebKitAudioSync({ soundEngine, primeSpeech: true });
+      const step = getActiveTourSteps()[currentStepIndex];
+      tourVoiceEnabled = true;
+      tourAudioBlocked = false;
+      tourPaused = false;
+      tourUserPinnedCaption = false;
+      resumeChoreoQueue();
+      if (step) playTourStepAudio(step, { force: true });
+      syncTourVoiceUi();
+    });
+
+    tourUnlockBannerEl?.querySelector('[data-tour-unlock-quiet="true"]')?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tourVoiceEnabled = false;
+      tourAudioBlocked = false;
+      tourPaused = false;
+      tourUserPinnedCaption = false;
+      stopTourAudio();
+      resumeChoreoQueue();
+      syncTourVoiceUi();
+    });
 
     // Wire Tour voice & rail controls (instant first-tap response, zero overlay capture!)
     tourVoicePauseBtnEl?.addEventListener("click", (e) => {
@@ -3349,7 +3768,12 @@ export function createOnboardingTourController(options = {}) {
 
     activePhase = isWelcome ? "welcome" : (isSampleChoice ? "sample-choice" : "birth");
     if (isWelcome) {
-      playWelcomeAudio();
+      if (tourAudioPrimed || isWebKitAudioUnlocked()) {
+        playWelcomeAudio();
+      } else {
+        tourAudioBlocked = true;
+        syncTourVoiceUi();
+      }
     } else {
       stopTourAudio();
     }
@@ -3791,17 +4215,28 @@ export function createOnboardingTourController(options = {}) {
   }
 
   function setTourStage(nextStage) {
-    const stage = nextStage === "choreo" ? "choreo" : "intro";
+    const validStages = ["preflight", "welcome-playing", "intro", "choreo"];
+    const stage = validStages.includes(nextStage) ? nextStage : "intro";
+    const isPreflightPhase = stage === "preflight" || stage === "welcome-playing";
     tourStage = stage;
     if (tourCardEl) {
       tourCardEl.dataset.tourStage = stage;
+      tourCardEl.classList.toggle("is-stage-preflight", stage === "preflight");
+      tourCardEl.classList.toggle("is-stage-welcome-playing", stage === "welcome-playing");
       tourCardEl.classList.toggle("is-stage-choreo", stage === "choreo");
       tourCardEl.classList.toggle("is-stage-intro", stage === "intro");
+      tourCardEl.setAttribute("aria-labelledby", isPreflightPhase ? "ob-preflight-title" : "ob-tour-title");
+    }
+    if (tourPreflightEl) {
+      tourPreflightEl.hidden = !isPreflightPhase;
     }
     if (tourIntroBodyEl) {
-      const collapsed = stage === "choreo";
+      const collapsed = stage === "choreo" || isPreflightPhase;
       if (collapsed && typeof document !== "undefined" && tourIntroBodyEl.contains(document.activeElement)) {
-        (tourRailCaptionBtnEl || tourRailNextBtnEl)?.focus?.({ preventScroll: true });
+        const focusTarget = isPreflightPhase
+          ? (stage === "preflight" ? tourPreflightVoiceBtnEl : tourPreflightSkipWelcomeBtnEl)
+          : (tourRailCaptionBtnEl || tourRailNextBtnEl);
+        focusTarget?.focus?.({ preventScroll: true });
       }
       tourIntroBodyEl.setAttribute("aria-hidden", String(collapsed));
       try {
@@ -5477,19 +5912,20 @@ export function createOnboardingTourController(options = {}) {
   function applySpotlightAndPosition() {
     if (activePhase !== "tour" || !tourRootEl || tourRootEl.hidden) return;
 
+    const isPreflightPhase = tourStage === "preflight" || tourStage === "welcome-playing";
     const step = getActiveTourSteps()[currentStepIndex];
-    if (!step) return;
+    if (!step && !isPreflightPhase) return;
 
     const mobile = Boolean(isMobileViewport());
     const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
     const vh = window.innerHeight || document.documentElement.clientHeight || 768;
 
     let targetRect = null;
-    const choreoPrimary = measureTargetRect(activeSpotTarget);
+    const choreoPrimary = isPreflightPhase ? null : measureTargetRect(activeSpotTarget);
     let rawPrimary = choreoPrimary;
     let primaryEl = choreoPrimary?.el || null;
 
-    if (!rawPrimary) {
+    if (!isPreflightPhase && !rawPrimary && step) {
       primaryEl = mobile ? findMobilePrimaryTarget(step) : findDesktopPrimaryTarget(step);
       if (mobile && step.mobilePrimaryUnion && Array.isArray(step.mobileSelectors)) {
         let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
@@ -5514,8 +5950,8 @@ export function createOnboardingTourController(options = {}) {
       }
     }
 
-    let secondaryRect = measureTargetRect(activeSecondaryTarget);
-    if (!secondaryRect && !activeSpotTarget) {
+    let secondaryRect = isPreflightPhase ? null : measureTargetRect(activeSecondaryTarget);
+    if (!isPreflightPhase && !secondaryRect && !activeSpotTarget && step) {
       const secSelectors = mobile ? step.mobileSecondarySelectors : step.desktopSecondarySelectors;
       if (Array.isArray(secSelectors) && secSelectors.length > 0) {
         if ((!mobile && step.desktopSecondaryUnion) || (mobile && step.mobileSecondaryUnion)) {
@@ -5610,7 +6046,7 @@ export function createOnboardingTourController(options = {}) {
       const compassStageOpen = Boolean(compassStageEl && isElementVisuallyRendered(compassStageEl));
       const sheetEl = document.getElementById("mobile-sheet");
       const sheetOpen = Boolean(sheetEl && isElementVisuallyRendered(sheetEl));
-      const anchor = (compassStageOpen || sheetOpen || step.mobileCardAnchor === "top")
+      const anchor = (isPreflightPhase || compassStageOpen || sheetOpen || step?.mobileCardAnchor === "top")
         ? "top"
         : "bottom";
 
@@ -5778,7 +6214,7 @@ export function createOnboardingTourController(options = {}) {
       { id: "upper-right", side: "right", left: rightEdge, top: upperTop },
     ];
 
-    const preferRight = step.desktopPreferSide === "right";
+    const preferRight = !isPreflightPhase && step?.desktopPreferSide === "right";
     let bestSlot = dockSlots[0];
     let bestScore = Infinity;
 
@@ -5844,6 +6280,7 @@ export function createOnboardingTourController(options = {}) {
   function goToTourStep(index) {
     clearSettleTimers();
     clearAutoAdvanceTimer();
+    tourPreflightState = "done";
     tourUserInteractedStep = false;
     tourUserPinnedCaption = false;
     tourAudioEnded = false;
@@ -5956,6 +6393,16 @@ export function createOnboardingTourController(options = {}) {
     if (activePhase === "tour") {
       const tag = String(e.target?.tagName || "").toUpperCase();
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (tourStage === "preflight") return;
+      if (tourStage === "welcome-playing") {
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          tourPreflightState = "done";
+          welcomeAudioCompleted = true;
+          goToTourStep(0);
+        }
+        return;
+      }
       if (e.key === "ArrowRight") {
         e.preventDefault();
         if (currentStepIndex < getActiveTourSteps().length - 1) {
@@ -6057,7 +6504,7 @@ export function createOnboardingTourController(options = {}) {
     openBirthSetup({ replayTour: true, prefillSaved, launchPersonalGuide: false, startAtWelcome: true });
   }
 
-  function startAppTour({ startStep = 0 } = {}) {
+  function startAppTour({ startStep = 0, skipPreflight = false } = {}) {
     if (destroyed) return;
     ensureMounted();
     if (!tourRootEl) return;
@@ -6081,7 +6528,27 @@ export function createOnboardingTourController(options = {}) {
     }
 
     syncSampleBanner();
-    goToTourStep(startStep);
+
+    const startPlan = resolveTourStartPlan({
+      startStep,
+      skipPreflight,
+      audioUnlocked: Boolean(tourAudioPrimed || isWebKitAudioUnlocked()),
+    });
+
+    if (startPlan.initialStage === "preflight") {
+      enterTourPreflight({ reason: "initial" });
+      settleTimers.push(
+        setTimeout(() => {
+          if (activePhase === "tour" && tourStage === "preflight") {
+            if (tourCardEl) tourCardEl.scrollTop = 0;
+            tourPreflightVoiceBtnEl?.focus?.({ preventScroll: true });
+          }
+        }, 60)
+      );
+      return;
+    }
+
+    goToTourStep(startPlan.stepIndex);
 
     settleTimers.push(
       setTimeout(() => {
@@ -6104,6 +6571,9 @@ export function createOnboardingTourController(options = {}) {
     resumeTourAtStepIndex = null;
     tourPaused = false;
     tourUserInteractedStep = false;
+    tourPreflightState = "idle";
+    tourPreflightReason = "initial";
+    tourStage = "intro";
     stopTourAudio();
     clearSettleTimers();
     if (wasTour) {
@@ -6164,6 +6634,23 @@ export function createOnboardingTourController(options = {}) {
     mounted = false;
   }
 
+  function getState() {
+    return {
+      activePhase,
+      tourStage,
+      tourPreflightState,
+      tourPreflightReason,
+      welcomeAudioCompleted,
+      currentStepIndex,
+      tourVoiceEnabled,
+      tourAudioPlaying,
+      tourAudioLoading,
+      tourAudioBlocked,
+      tourAudioPrimed,
+      tourPaused,
+    };
+  }
+
   return {
     openWelcome,
     openBirthSetup,
@@ -6171,6 +6658,7 @@ export function createOnboardingTourController(options = {}) {
     replayFullOnboarding,
     primeAudioFromGesture: unlockTourAudio,
     pauseAudio: pauseTourAudio,
+    getState,
     close,
     isOpen,
     isUsingSampleProfile,

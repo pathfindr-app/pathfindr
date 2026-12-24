@@ -9,20 +9,20 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261224-perf-ux23";
+const CACHE_NAME = "heavens-v20261224-perf-ux26";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
   "./styles.css?v=20261224ux9",
   "./themes-extra.css?v=20261224ux2",
-  "./onboarding-tour.css?v=20261224ux11",
+  "./onboarding-tour.css?v=20261224ux24",
   "./src/sky-sight/sky-sight-ui.css?v=20261224ux2",
   "./desktop-ui.css?v=20261224ux2",
-  "./mobile-ui.css?v=20261224ux16",
+  "./mobile-ui.css?v=20261224ux24",
   "./natal-wheel.css?v=20261224ux2",
-  "./calendar-journal.css?v=20261224ux2",
+  "./calendar-journal.css?v=20261224ux25",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261224ux23",
+  "./src/app.js?v=20261224ux26",
   "./src/contracts.js",
   "./src/ui/reading-card-state.js",
   "./src/data/astro-citations.js",
@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   "./src/data/celestial-tokens.js",
   "./src/data/classical-rules-db.js",
   "./src/data/constellation-lore.js",
+  "./src/data/deep-sky-catalog.js",
   "./src/data/esoteric-lexicon.js",
   "./src/data/iconic-skies.js",
   "./src/data/sky-events-catalog.js",

@@ -58,10 +58,12 @@ function bindGlobalListenersOnce() {
   globalListenersBound = true;
   // Note: Desktop Escape key is handled cleanly in `app.js`'s canonical Escape priority chain
   // (so higher modals & sky shortcuts share ONE single source of truth).
-  window?.addEventListener?.("pagehide", () => {
-    activeDesktopController?.flushPendingSave?.();
-    activeMobileController?.flushPendingSave?.();
-  });
+  if (typeof window !== "undefined") {
+    window.addEventListener?.("pagehide", () => {
+      activeDesktopController?.flushPendingSave?.();
+      activeMobileController?.flushPendingSave?.();
+    });
+  }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       activeDesktopController?.flushPendingSave?.();
@@ -445,6 +447,30 @@ export function createCalendarJournalController(deps = {}) {
     customFormError: "",
   };
 
+  function resolveActiveThemeId(explicitTheme = null) {
+    if (typeof explicitTheme === "string" && explicitTheme.trim()) {
+      return explicitTheme.trim();
+    }
+    if (typeof deps.getTheme === "function") {
+      const fromDeps = deps.getTheme();
+      if (typeof fromDeps === "string" && fromDeps.trim()) return fromDeps.trim();
+    }
+    if (typeof document !== "undefined" && document.body?.classList) {
+      const cl = document.body.classList;
+      if (cl.contains("is-sun")) return "ARCHIVAL_SUN";
+      if (cl.contains("is-sky")) return "CELESTIAL_SKY";
+      if (cl.contains("is-cosmic-rose")) return "COSMIC_ROSE";
+      if (cl.contains("is-rose")) return "ROSE_AMETHYST";
+      if (cl.contains("is-cosmic-emerald")) return "COSMIC_EMERALD";
+      if (cl.contains("is-emerald")) return "CELESTIAL_EMERALD";
+      if (cl.contains("is-dune")) return "DUNE_TAROT";
+      if (cl.contains("is-ahsoka")) return "AHSOKA_HOLO";
+      if (cl.contains("is-gilded")) return "GILDED_OBSIDIAN";
+    }
+    return "ASA_SMITH_1850";
+  }
+
+  let activeThemeId = resolveActiveThemeId(deps.initialTheme || null);
   let desktopDrawerEl = null;
   let desktopTriggerEl = null;
   let desktopOpen = false;
@@ -835,8 +861,11 @@ export function createCalendarJournalController(deps = {}) {
       `;
     }
 
+    if (containerEl.dataset) {
+      containerEl.dataset.cjTheme = activeThemeId;
+    }
     containerEl.innerHTML = `
-      <div class="cj-root cj-root--${surface}" data-cj-surface="${surface}">
+      <div class="cj-root cj-root--${surface}" data-cj-surface="${surface}" data-cj-theme="${escapeHtml(activeThemeId)}">
         ${headerBarHtml}
         ${tabsHtml}
         <div class="cj-scroll">${bodyHtml}</div>
@@ -1259,6 +1288,41 @@ export function createCalendarJournalController(deps = {}) {
     renderAll({ resetScroll: false });
   }
 
+  function applyThemeAttrToHost(hostEl) {
+    if (!hostEl) return;
+    if (hostEl.dataset) hostEl.dataset.cjTheme = activeThemeId;
+    const rootNode = hostEl.querySelector?.(".cj-root");
+    if (rootNode?.dataset) rootNode.dataset.cjTheme = activeThemeId;
+  }
+
+  function syncTheme(presetId = null) {
+    const nextTheme = resolveActiveThemeId(presetId);
+    activeThemeId = nextTheme;
+    applyThemeAttrToHost(desktopDrawerEl);
+    applyThemeAttrToHost(mobileContainerEl);
+
+    // Preserve active typing, cursor selection, and unsaved draft when switching themes mid-entry!
+    const isActivelyEditing = Boolean(
+      typeof document !== "undefined"
+      && document.activeElement
+      && (desktopDrawerEl?.contains?.(document.activeElement) || mobileContainerEl?.contains?.(document.activeElement))
+      && isEditableTarget(document.activeElement)
+    );
+    if (!isActivelyEditing) {
+      renderAll({ resetScroll: false });
+    }
+    return activeThemeId;
+  }
+
+  let unsubThemeBus = null;
+  if (deps.stateBus && typeof deps.stateBus.subscribe === "function") {
+    unsubThemeBus = deps.stateBus.subscribe((busState) => {
+      if (busState?.theme && busState.theme !== activeThemeId) {
+        syncTheme(busState.theme);
+      }
+    });
+  }
+
   function reloadFromStorage() {
     clearSaveTimer();
     store = loadCalendarJournalStore(storage);
@@ -1309,9 +1373,18 @@ export function createCalendarJournalController(deps = {}) {
     getView: () => ui.view,
     jumpToday,
     syncObserverChange,
+    syncTheme,
+    refreshTheme: syncTheme,
     reloadFromStorage,
     flushPendingSave: () => flushPendingEditorSave(),
-    getState: () => ({ ...ui, store }),
+    destroy: () => {
+      clearSaveTimer();
+      if (typeof unsubThemeBus === "function") {
+        unsubThemeBus();
+        unsubThemeBus = null;
+      }
+    },
+    getState: () => ({ ...ui, themeId: activeThemeId, store }),
   };
 
   return controllerApi;

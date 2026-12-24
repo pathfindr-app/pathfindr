@@ -204,10 +204,11 @@ test("Free entry splash, unlocked Veiled landing, guest 1-chart access, and Path
   const appSrc = fs.readFileSync(path.join(HEAVENS_ROOT, "src/app.js"), "utf8");
   const stylesCss = fs.readFileSync(path.join(HEAVENS_ROOT, "styles.css"), "utf8");
 
-  // 1. Entry splash shows PATHFINDR + See your stars framed by animated circle SVG
-  assert.ok(heavensHtml.includes('class="loading-circle-svg"'));
-  assert.ok(heavensHtml.includes('<span class="loading-title">PATHFINDR</span>'));
-  assert.ok(heavensHtml.includes('<span class="loading-sub">See your stars</span>'));
+  // 1. Entry splash shows PATHFINDR + Circular Star Map intro + Loading your sky...
+  assert.ok(heavensHtml.includes('class="sky-intro-map-svg"'));
+  assert.ok(heavensHtml.includes('<span class="sky-intro-title">PATHFINDR</span>'));
+  assert.ok(heavensHtml.includes('Loading your sky&hellip;'));
+  assert.match(appSrc, /mountCircularSkyIntro\(loadingVeil/);
   assert.ok(stylesCss.includes("@keyframes loadingRingSpin"));
   assert.ok(stylesCss.includes("@keyframes loadingStarTwinkle"));
 

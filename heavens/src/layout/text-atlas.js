@@ -738,19 +738,34 @@ export function createTextAtlas(options = {}) {
 
   function getOrRasterize(text, fontStyle, sizeMm, trackingEm = 0.0, isDynamic = false) {
     const useDynShelf = Boolean(isDynamic && transientBandH > 0);
-    const key = `${text}|${fontStyle}|${sizeMm.toFixed(2)}|${trackingEm.toFixed(3)}`;
+    // Bucket rasterization to 0.5 mm steps so smooth mapTextScale slider drags (0.85..1.65)
+    // stay razor-sharp at full supersampled resolution WITHOUT overflowing mobile 2048px atlases!
+    const safeSizeMm = Number.isFinite(sizeMm) && sizeMm > 0.5 ? sizeMm : 3.55;
+    const bucketSizeMm = Math.max(2.0, Math.round(safeSizeMm * 2.0) / 2.0);
+    const sizeRatio = safeSizeMm / bucketSizeMm;
+    const scaleEntry = (base) => {
+      if (Math.abs(sizeRatio - 1.0) < 0.002) return base;
+      return {
+        ...base,
+        widthM: base.widthM * sizeRatio,
+        heightM: base.heightM * sizeRatio,
+        textWidthM: base.textWidthM * sizeRatio,
+      };
+    };
+
+    const key = `${text}|${fontStyle}|${bucketSizeMm.toFixed(2)}|${trackingEm.toFixed(3)}`;
     if (!useDynShelf) {
       const existing = staticCache.get(key);
-      if (existing) return existing;
+      if (existing) return scaleEntry(existing);
     } else {
       const existingDyn = dynCache.get(key);
-      if (existingDyn) return existingDyn;
+      if (existingDyn) return scaleEntry(existingDyn);
       const existingStatic = staticCache.get(key);
-      if (existingStatic) return existingStatic;
+      if (existingStatic) return scaleEntry(existingStatic);
     }
 
     let effPxPerMm = pxPerMm;
-    let fontPx = Math.max(13, sizeMm * effPxPerMm);
+    let fontPx = Math.max(13, bucketSizeMm * effPxPerMm);
     let fontCss = `${fontStyle === "italic" ? "italic " : ""}400 ${fontPx.toFixed(2)}px "EB Garamond", "Apple Symbols", "Segoe UI Symbol", serif`;
     alphaCtx.font = fontCss;
     alphaCtx.textBaseline = "middle";
@@ -774,7 +789,7 @@ export function createTextAtlas(options = {}) {
     if (boxW > maxBoxW) {
       const shrink = (maxBoxW - padPx * 2) / Math.max(1, totalW + italicExtra * 2);
       effPxPerMm = pxPerMm * shrink;
-      fontPx = Math.max(11, sizeMm * effPxPerMm);
+      fontPx = Math.max(11, bucketSizeMm * effPxPerMm);
       fontCss = `${fontStyle === "italic" ? "italic " : ""}400 ${fontPx.toFixed(2)}px "EB Garamond", "Apple Symbols", "Segoe UI Symbol", serif`;
       alphaCtx.font = fontCss;
       trackPx = fontPx * trackingEm;
@@ -830,7 +845,7 @@ export function createTextAtlas(options = {}) {
     };
     if (useDynShelf) dynCache.set(key, entry);
     else staticCache.set(key, entry);
-    return entry;
+    return scaleEntry(entry);
   }
 
   return {
@@ -864,6 +879,7 @@ export function encodeLabelRoleTint(role) {
   if (r === "natal" || r === "birth" || r === "gold") return 1.0;
   if (r === "live_planet" || r === "live_focus" || r === "live" || r === "cyan") return 2.0;
   if (r === "retrograde" || r === "ember" || r === "tension") return 3.0;
+  if (r === "deep_sky" || r === "deepsky" || r === "galaxy" || r === "nebula") return 4.0;
   return 0.0;
 }
 
@@ -874,6 +890,7 @@ export function getRoleTintPaletteForPreset(presetId = "ASA_SMITH_1850") {
       natalHex: 0x854604, // Deep warm amber-bronze (high contrast on light parchment!)
       liveHex: 0x0a5678,  // Deep archival cerulean blue (high contrast on light parchment!)
       emberHex: 0x992b18, // Archival iron-oxide cinnabar
+      deepSkyHex: 0x3b2d7a, // Deep archival ultramarine-violet for Messier/NGC objects
       isLightPaper: true,
     };
   }
@@ -882,6 +899,7 @@ export function getRoleTintPaletteForPreset(presetId = "ASA_SMITH_1850") {
       natalHex: 0xffc352,
       liveHex: 0x86e8ff,
       emberHex: 0xff8aa8,
+      deepSkyHex: 0xd9c2ff,
       isLightPaper: false,
     };
   }
@@ -890,6 +908,7 @@ export function getRoleTintPaletteForPreset(presetId = "ASA_SMITH_1850") {
       natalHex: 0xffc657,
       liveHex: 0x6beeff,
       emberHex: 0xf28268,
+      deepSkyHex: 0xb8f2e6,
       isLightPaper: false,
     };
   }
@@ -898,6 +917,7 @@ export function getRoleTintPaletteForPreset(presetId = "ASA_SMITH_1850") {
       natalHex: 0xffd166,
       liveHex: 0xcff4ff,
       emberHex: 0xff9e8a,
+      deepSkyHex: 0xd8d2ff,
       isLightPaper: false,
     };
   }
@@ -906,6 +926,7 @@ export function getRoleTintPaletteForPreset(presetId = "ASA_SMITH_1850") {
       natalHex: 0xffbe42,
       liveHex: 0x56d8ff,
       emberHex: 0xf5744a,
+      deepSkyHex: 0xc9d6ff,
       isLightPaper: false,
     };
   }
@@ -914,6 +935,7 @@ export function getRoleTintPaletteForPreset(presetId = "ASA_SMITH_1850") {
     natalHex: 0xffbf47, // Rich warm amber-gold — unmistakably separate from ivory constellations!
     liveHex: 0x5ce1ff,  // Crisp celestial cyan/blue for live transiting/focused planets
     emberHex: 0xff8c72, // Subtle cinnabar accent
+    deepSkyHex: 0xc8d4ff, // Luminous silver-lavender for deep-sky galaxies, nebulae & clusters
     isLightPaper: false,
   };
 }
@@ -982,6 +1004,7 @@ export function createTypographyMaterial({
       uNatalTintColor: { value: new THREE.Color(defaultRolePal.natalHex) },
       uLiveTintColor: { value: new THREE.Color(defaultRolePal.liveHex) },
       uEmberTintColor: { value: new THREE.Color(defaultRolePal.emberHex) },
+      uDeepSkyTintColor: { value: new THREE.Color(defaultRolePal.deepSkyHex) },
       uLightPaper: { value: defaultRolePal.isLightPaper ? 1.0 : 0.0 },
       uMetersPerPixel: metersPerPixelUniform,
     },
@@ -1036,6 +1059,7 @@ export function createTypographyMaterial({
       uniform vec3 uNatalTintColor;
       uniform vec3 uLiveTintColor;
       uniform vec3 uEmberTintColor;
+      uniform vec3 uDeepSkyTintColor;
       uniform float uLightPaper;
 
       varying vec2 vUv;
@@ -1128,7 +1152,10 @@ export function createTypographyMaterial({
         float isFocusedLabel = smoothstep(1.03, 1.14, rawFocus) * clamp(uFocusActive, 0.0, 1.0) * step(0.5, vEntityIndex);
         vec3 roleTint = uInkColor;
         float hasRoleTint = 0.0;
-        if (vRoleTint > 2.5) {
+        if (vRoleTint > 3.5) {
+          roleTint = uDeepSkyTintColor;
+          hasRoleTint = 1.0;
+        } else if (vRoleTint > 2.5) {
           roleTint = uEmberTintColor;
           hasRoleTint = 1.0;
         } else if (vRoleTint > 1.5) {
