@@ -134,16 +134,16 @@ function copyHeavensDir(relDir) {
 }
 
 function writeMobileRootEntrypoint() {
-  // heavens/index.html declares <base href="/heavens/" />, so placing the app at
-  // dist/heavens/ and routing dist/index.html immediately to /heavens/ preserves
-  // every relative asset, font, binary star catalog, and module path identically
-  // on Capacitor (https://localhost/heavens/) without modifying heavens/.
+  // CRITICAL (Capacitor 8 iOS CapacitorRouter.swift):
+  // Any extensionless path (like "/heavens/") is routed back to "/index.html" by CapacitorRouter!
+  // Routing explicitly to "/heavens/index.html" ensures CapacitorRouter serves dist/heavens/index.html
+  // (pathExtension == "html") while keeping location.pathname under "/heavens/" for all scripts.
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="refresh" content="0;url=/heavens/" />
+  <meta http-equiv="refresh" content="0;url=/heavens/index.html" />
   <title>Pathfindr</title>
   <style>
     html, body {
@@ -162,18 +162,18 @@ function writeMobileRootEntrypoint() {
   </style>
   <script>
     (function () {
-      var target = '/heavens/' + (window.location.search || '') + (window.location.hash || '');
+      var target = '/heavens/index.html' + (window.location.search || '') + (window.location.hash || '');
       window.location.replace(target);
     })();
   </script>
 </head>
 <body>
-  <noscript><a href="/heavens/">Open Map of the Heavens</a></noscript>
+  <noscript><a href="/heavens/index.html">Open Pathfindr</a></noscript>
 </body>
 </html>
 `;
   fs.writeFileSync(path.join(DIST, 'index.html'), html, 'utf8');
-  console.log('  Generated: dist/index.html -> /heavens/');
+  console.log('  Generated: dist/index.html -> /heavens/index.html (CapacitorRouter extension-safe)');
 }
 
 function sanitizeDistHeavensIndex() {
@@ -370,7 +370,15 @@ function verifyDistSecurityGate() {
     bareApiFetchRe.lastIndex = 0;
   }
 
-  // 2) Apple Guidelines 2.1 / 2.2 / 3.1.1 / 4.8: Verify dist/heavens/index.html ships zero banned strings
+  // 2) Verify dist/index.html never redirects to extensionless "/heavens/" (causes infinite loop in Capacitor iOS CapacitorRouter!)
+  if (files.includes('index.html')) {
+    const rootHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+    if (!rootHtml.includes('/heavens/index.html')) {
+      violations.push('Capacitor iOS boot blocker: dist/index.html MUST target /heavens/index.html (extensionless /heavens/ loops infinitely in CapacitorRouter.swift)');
+    }
+  }
+
+  // 3) Apple Guidelines 2.1 / 2.2 / 3.1.1 / 4.8: Verify dist/heavens/index.html ships zero banned strings
   if (files.includes('heavens/index.html')) {
     const htmlTxt = fs.readFileSync(path.join(DIST, 'heavens/index.html'), 'utf8');
     if (/Early Access/i.test(htmlTxt)) {

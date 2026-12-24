@@ -172,15 +172,13 @@ jobs:
           /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
 
           # Optional user-triggered Sky Sight usage descriptions (on-device Camera AR, GPS horizon, Motion/Compass)
+          # Use plutil -replace (safe with apostrophes/quotes; avoids PlistBuddy "Unclosed Quotes" parse errors!)
           CAM_MSG="Pathfindr uses the camera strictly on-device when you enable optional Sky Sight AR mode to align constellations with the real sky."
-          LOC_MSG="Pathfindr uses your location strictly on-device when requested to calculate tonight's local horizon, constellations, and sky chart."
+          LOC_MSG="Pathfindr uses your location strictly on-device when requested to calculate your local horizon, constellations, and sky chart."
           MOT_MSG="Pathfindr uses device motion strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation."
-          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription '$CAM_MSG'" "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string '$CAM_MSG'" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription '$LOC_MSG'" "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string '$LOC_MSG'" "$PLIST"
-          /usr/libexec/PlistBuddy -c "Set :NSMotionUsageDescription '$MOT_MSG'" "$PLIST" || \
-            /usr/libexec/PlistBuddy -c "Add :NSMotionUsageDescription string '$MOT_MSG'" "$PLIST"
+          plutil -replace NSCameraUsageDescription -string "$CAM_MSG" "$PLIST"
+          plutil -replace NSLocationWhenInUseUsageDescription -string "$LOC_MSG" "$PLIST"
+          plutil -replace NSMotionUsageDescription -string "$MOT_MSG" "$PLIST"
 
           # Custom URL scheme pathfindr:// for OAuth callback (pathfindr://auth)
           /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
@@ -495,7 +493,9 @@ jobs:
             exit 1
           fi
           SHORT_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_DIR/Info.plist")
-          echo "Verified IPA: PrivacyInfo.xcprivacy present, iPhone-only UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER"
+          LOC_CHECK=$(/usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$APP_DIR/Info.plist")
+          test -n "$LOC_CHECK" || { echo "::error::NSLocationWhenInUseUsageDescription MISSING from exported .ipa!"; exit 1; }
+          echo "Verified IPA: PrivacyInfo.xcprivacy present, iPhone-only UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER, LocationDesc OK"
 
       - name: Archive iOS app (Unsigned CI Verification — iPhone v1.0)
         if: steps.signing_check.outputs.signed == 'false'
