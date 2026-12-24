@@ -39,8 +39,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Pathfindr uses the camera strictly on-device when you enable optional Sky Sight AR mode to align constellations with the real sky.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Pathfindr uses your location strictly on-device when requested to calculate your local horizon, constellations, and sky chart.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Pathfindr uses your location strictly on-device when requested to calculate tonight's local horizon, constellations, and sky chart.</string>
+	<string>Pathfindr uses your location strictly on-device when requested to calculate your local horizon, constellations, and sky chart.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Pathfindr uses device motion strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation.</string>
 	<key>UILaunchStoryboardName</key>

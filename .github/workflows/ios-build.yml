@@ -178,6 +178,7 @@ jobs:
           MOT_MSG="Pathfindr uses device motion strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation."
           plutil -replace NSCameraUsageDescription -string "$CAM_MSG" "$PLIST"
           plutil -replace NSLocationWhenInUseUsageDescription -string "$LOC_MSG" "$PLIST"
+          plutil -replace NSLocationAlwaysAndWhenInUseUsageDescription -string "$LOC_MSG" "$PLIST"
           plutil -replace NSMotionUsageDescription -string "$MOT_MSG" "$PLIST"
 
           # Custom URL scheme pathfindr:// for OAuth callback (pathfindr://auth)
@@ -494,8 +495,10 @@ jobs:
           fi
           SHORT_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_DIR/Info.plist")
           LOC_CHECK=$(/usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$APP_DIR/Info.plist")
+          LOC_ALWAYS_CHECK=$(/usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" "$APP_DIR/Info.plist")
           test -n "$LOC_CHECK" || { echo "::error::NSLocationWhenInUseUsageDescription MISSING from exported .ipa!"; exit 1; }
-          echo "Verified IPA: PrivacyInfo.xcprivacy present, iPhone-only UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER, LocationDesc OK"
+          test -n "$LOC_ALWAYS_CHECK" || { echo "::error::NSLocationAlwaysAndWhenInUseUsageDescription MISSING from exported .ipa!"; exit 1; }
+          echo "Verified IPA: PrivacyInfo.xcprivacy present, iPhone-only UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER, Both LocationDescs OK"
 
       - name: Archive iOS app (Unsigned CI Verification — iPhone v1.0)
         if: steps.signing_check.outputs.signed == 'false'
