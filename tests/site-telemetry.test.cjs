@@ -525,3 +525,197 @@ test('funnel-summary aggregates facebook/social sessions and rejects invalid x-r
   await handler({ method: 'GET', headers: { 'x-report-key': 'wrong-key' }, url: '/api/print-campaign-event?hours=24' }, res);
   assert.equal(res.statusCode, 403);
 });
+
+test('telemetry.js suppresses tracking for Kyle owner accounts (submerg5d, pathfindr.game, Apple relay, stayautomatic) and tags mid-session sign-in', () => {
+  const makeStorage = (m) => ({
+    get length() { return m.size; },
+    key: (i) => Array.from(m.keys())[i] ?? null,
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k)
+  });
+
+  for (const ownerEmail of [
+    'submerg5d@gmail.com',
+    'pathfindr.game@gmail.com',
+    '6wtt2p9vy8@privaterelay.appleid.com',
+    'kyle@stayautomatic.com',
+    'kyle+qa20261221@stayautomatic.com'
+  ]) {
+    const localMap = new Map([
+      ['sb-muhoktuvudgtrtavrtmq-auth-token', JSON.stringify({ user: { id: '00000000-0000-0000-0000-000000000000', email: ownerEmail } })]
+    ]);
+    const sessionMap = new Map();
+    const fetches = [];
+    const beacons = [];
+    const vaEvents = [];
+    const ctx = {
+      URL,
+      URLSearchParams,
+      Blob: class { constructor(p) { this.text = p.join(''); } },
+      Element: class {},
+      crypto: require('node:crypto').webcrypto,
+      performance: { now: () => 50, getEntriesByType: () => [] },
+      innerWidth: 1440,
+      innerHeight: 900,
+      scrollY: 0,
+      screen: { width: 1440, height: 900 },
+      devicePixelRatio: 2,
+      location: new URL('https://www.pathfindr.world/heavens/'),
+      localStorage: makeStorage(localMap),
+      sessionStorage: makeStorage(sessionMap),
+      navigator: {
+        userAgent: 'Mozilla/5.0',
+        maxTouchPoints: 0,
+        language: 'en-US',
+        sendBeacon: (u, b) => { beacons.push(JSON.parse(b.text)); return true; }
+      },
+      fetch: async (u, init) => { fetches.push(JSON.parse(init.body)); return { ok: true }; },
+      va: (...args) => vaEvents.push(args),
+      setInterval: () => 1,
+      setTimeout: () => 1,
+      clearTimeout: () => {},
+      document: {
+        title: 'Map of the Heavens',
+        referrer: '',
+        readyState: 'complete',
+        visibilityState: 'visible',
+        body: { addEventListener() {} },
+        documentElement: { scrollHeight: 1000 },
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener() {}
+      },
+      addEventListener() {}
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(fs.readFileSync('prints/telemetry.js', 'utf8'), ctx);
+    assert.equal(ctx.PathfindrTelemetry.isInternalExcluded(), true, `Expected exclusion for ${ownerEmail}`);
+    assert.equal(ctx.PathfindrTelemetry.isAllowed(), false);
+    ctx.PathfindrTelemetry.track('heavens_entered_sky', { mode: 'live' }, { urgent: true });
+    ctx.PathfindrTelemetry.flush(true, true);
+    assert.equal(fetches.length, 0, `Zero fetches should be sent for ${ownerEmail}`);
+    assert.equal(beacons.length, 0, `Zero beacons should be sent for ${ownerEmail}`);
+    assert.equal(vaEvents.length, 0, `Zero Vercel Analytics events should fire for ${ownerEmail}`);
+    assert.equal(localMap.get('pf_internal_owner_v1'), '1');
+  }
+
+  // Mid-session sign-in on a clean browser marks the session as internal_owner and halts further events
+  const localMap = new Map();
+  const sessionMap = new Map();
+  const beacons = [];
+  const fetches = [];
+  const ctx = {
+    URL,
+    URLSearchParams,
+    Blob: class { constructor(p) { this.text = p.join(''); } },
+    Element: class {},
+    crypto: require('node:crypto').webcrypto,
+    performance: { now: () => 50, getEntriesByType: () => [] },
+    innerWidth: 390,
+    innerHeight: 844,
+    scrollY: 0,
+    screen: { width: 390, height: 844 },
+    devicePixelRatio: 2,
+    location: new URL('https://www.pathfindr.world/heavens/'),
+    localStorage: makeStorage(localMap),
+    sessionStorage: makeStorage(sessionMap),
+    navigator: {
+      userAgent: 'Mozilla/5.0',
+      maxTouchPoints: 5,
+      language: 'en-US',
+      sendBeacon: (u, b) => { beacons.push(JSON.parse(b.text)); return true; }
+    },
+    fetch: async (u, init) => { fetches.push(JSON.parse(init.body)); return { ok: true }; },
+    setInterval: () => 1,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    document: {
+      title: 'Map of the Heavens',
+      referrer: '',
+      readyState: 'complete',
+      visibilityState: 'visible',
+      body: { addEventListener() {} },
+      documentElement: { scrollHeight: 1000 },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {}
+    },
+    addEventListener() {}
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(fs.readFileSync('prints/telemetry.js', 'utf8'), ctx);
+  ctx.PathfindrTelemetry.flush(false, false);
+  assert.equal(fetches.length, 1);
+  assert.equal(ctx.PathfindrTelemetry.identifyUser({ id: '599b69b4-851a-457f-88c6-015a58f09bb9', email: 'submerg5d@gmail.com' }), true);
+  assert.equal(beacons.length, 1);
+  assert.equal(beacons[0].session.device_info.internal_owner, true);
+  assert.equal(beacons[0].events.length, 0);
+  ctx.PathfindrTelemetry.track('heavens_birth_sky_opened', {}, { urgent: true });
+  assert.equal(fetches.length, 1);
+});
+
+test('funnel-summary excludes internal_owner sessions, linked visitor_ids, and Kyle Heavens accounts/transactions', async () => {
+  const { summarizeTelemetry, buildLiveSummary } = require('../prints/server/funnel-summary.cjs');
+  const now = new Date().toISOString();
+  const out = summarizeTelemetry({
+    sessions: [
+      { id: 's_real', started_at: now, device_info: { visitor_id: 'v_real', utm_source: 'instagram' } },
+      { id: 's_kyle_early', started_at: now, device_info: { visitor_id: 'v_kyle', channel: 'direct' } },
+      { id: 's_kyle_marked', started_at: now, device_info: { visitor_id: 'v_kyle', internal_owner: true } },
+      { id: 's_kyle_uid', user_id: 'a5b04472-79b6-442f-91ba-379082262e93', started_at: now, device_info: { visitor_id: 'v_kyle2' } }
+    ],
+    funnels: [
+      { session_id: 's_real', step: 'heavens_landed' },
+      { session_id: 's_kyle_early', step: 'heavens_landed' }
+    ],
+    events: [
+      { session_id: 's_real', event_name: 'page_view', created_at: now, event_data: { page_type: 'heavens', visitor_id: 'v_real' } },
+      { session_id: 's_kyle_early', event_name: 'page_view', created_at: now, event_data: { page_type: 'heavens', visitor_id: 'v_kyle' } }
+    ]
+  });
+  assert.equal(out.totals.sessions, 1);
+  assert.equal(out.totals.heavens_landed, 1);
+
+  const fakeFetch = async (url) => {
+    if (url.includes('/rest/v1/users')) {
+      return {
+        ok: true,
+        json: async () => [
+          { id: '599b69b4-851a-457f-88c6-015a58f09bb9', email: 'submerg5d@gmail.com', heavens_full_folio: true, created_at: now },
+          { id: 'a5b04472-79b6-442f-91ba-379082262e93', email: 'pathfindr.game@gmail.com', heavens_full_folio: true, created_at: now },
+          { id: '321cdddd-ec3c-4d8a-812b-d7f10e747dc8', email: '6wtt2p9vy8@privaterelay.appleid.com', heavens_full_folio: false, created_at: now },
+          { id: '72706c2d-942b-47f1-8821-6e47f64b120d', email: 'kyle@stayautomatic.com', heavens_full_folio: true, created_at: now },
+          { id: '727c3ab4-4daf-4d4d-a81e-dbeb0db8f939', email: 'notus4027@gmail.com', heavens_full_folio: false, created_at: now },
+          { id: '9eb4892c-a151-4efd-a240-5b078ad63209', email: 'hurleyluna@hotmail.com', heavens_full_folio: false, created_at: now }
+        ]
+      };
+    }
+    if (url.includes('/rest/v1/transactions')) {
+      return {
+        ok: true,
+        json: async () => [
+          { id: 'tx1', user_id: '72706c2d-942b-47f1-8821-6e47f64b120d', email: 'kyle@stayautomatic.com', product_id: 'heavens_full_folio', amount: 314, status: 'paid', created_at: now },
+          { id: 'tx2', user_id: '727c3ab4-4daf-4d4d-a81e-dbeb0db8f939', email: 'notus4027@gmail.com', product_id: 'heavens_full_folio', amount: 300, status: 'paid', created_at: now }
+        ]
+      };
+    }
+    return { ok: true, json: async () => [] };
+  };
+
+  const live = await buildLiveSummary({
+    hours: 24,
+    env: {
+      SUPABASE_URL: 'https://main.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 'k1',
+      HEAVENS_SUPABASE_URL: 'https://heavens.supabase.co',
+      HEAVENS_SUPABASE_SERVICE_ROLE_KEY: 'k2'
+    },
+    fetcher: fakeFetch
+  });
+  assert.equal(live.heavens_accounts.total_users, 2);
+  assert.equal(live.heavens_accounts.new_users_window, 2);
+  assert.equal(live.heavens_accounts.total_full_folio, 0);
+  assert.equal(live.heavens_accounts.transactions_window, 1);
+  assert.equal(live.heavens_accounts.transactions_revenue_cents, 300);
+});

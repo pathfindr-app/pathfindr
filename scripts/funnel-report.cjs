@@ -70,8 +70,11 @@ function matchesChannelFilter(channel, channelFilter) {
   return channel === f;
 }
 
+const { isExcludedOwnerIdentity } = require('../prints/server/funnel-summary.cjs');
+
 function isQaSession(id, info = {}) {
   if (String(id || '').startsWith('s_deploy_qa')) return true;
+  if (info.internal_owner === true) return true;
   const src = String(info.utm_source || '').toLowerCase();
   const camp = String(info.utm_campaign || '').toLowerCase();
   return src === 'qa' || camp === 'live_verify';
@@ -127,6 +130,7 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
     const info = { ...(s.device_info || {}) };
     sessionMap.set(s.id, {
       id: s.id,
+      user_id: s.user_id || null,
       started_at: s.started_at,
       total_duration_ms: s.total_duration_ms || 0,
       info,
@@ -140,6 +144,7 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
     if (!sessionMap.has(ev.session_id)) {
       sessionMap.set(ev.session_id, {
         id: ev.session_id,
+        user_id: ev.user_id || null,
         started_at: ev.created_at,
         total_duration_ms: 0,
         info: {},
@@ -148,8 +153,11 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
       });
     }
     const sess = sessionMap.get(ev.session_id);
+    if (ev.user_id && !sess.user_id) sess.user_id = ev.user_id;
     if (Date.parse(ev.created_at) < Date.parse(sess.started_at)) sess.started_at = ev.created_at;
     const info = sess.info;
+    if (d.visitor_id && !info.visitor_id) info.visitor_id = d.visitor_id;
+    if (d.internal_owner === true) info.internal_owner = true;
     if (d.channel && (!info.channel || info.channel === 'direct' || info.channel === 'unknown')) info.channel = d.channel;
     if (d.device_type && (!info.device_type || info.device_type === 'unknown')) info.device_type = d.device_type;
     if (d.utm_source && !info.utm_source) info.utm_source = d.utm_source;
@@ -162,9 +170,21 @@ function analyze({ events, sessions, funnels, channelFilter, includeQa = false }
     sess.events.push(ev);
   }
 
+  const excludedVisitorIds = new Set();
+  if (!includeQa) {
+    for (const s of sessionMap.values()) {
+      const isOwner = s.info.internal_owner === true || isExcludedOwnerIdentity({ user_id: s.user_id });
+      if (isOwner && s.info.visitor_id) excludedVisitorIds.add(String(s.info.visitor_id));
+    }
+  }
+
   for (const [sid, s] of [...sessionMap.entries()]) {
     s.info.channel = normalizeChannel(s.info);
-    if ((!includeQa && isQaSession(sid, s.info)) || !matchesChannelFilter(s.info.channel, channelFilter)) {
+    const excludedOwner =
+      !includeQa &&
+      (isExcludedOwnerIdentity({ user_id: s.user_id }) ||
+        (s.info.visitor_id && excludedVisitorIds.has(String(s.info.visitor_id))));
+    if ((!includeQa && isQaSession(sid, s.info)) || excludedOwner || !matchesChannelFilter(s.info.channel, channelFilter)) {
       sessionMap.delete(sid);
     }
   }

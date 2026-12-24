@@ -20,6 +20,85 @@
 import { isNativeCapacitor } from "./entitlements.js";
 
 const META_PIXEL_ID = "2536987270098224";
+const INTERNAL_OPT_OUT_KEY = "pf_internal_owner_v1";
+const EXCLUDED_OWNER_EMAIL_HASHES = new Set([
+  "fe63cce47fdcfdb3",
+  "a929325463a579e3",
+  "90f3b0820d311002",
+  "36e4d76ab6ad3705",
+  "6b64af59d8f3b2c0",
+]);
+const EXCLUDED_OWNER_UIDS = new Set([
+  "599b69b4-851a-457f-88c6-015a58f09bb9",
+  "a5b04472-79b6-442f-91ba-379082262e93",
+  "321cdddd-ec3c-4d8a-812b-d7f10e747dc8",
+  "72706c2d-942b-47f1-8821-6e47f64b120d",
+  "d8375ad2-ce49-4fda-8b45-812d0c227afa",
+  "e9b29cef-50c6-4134-afaa-d7c203a1b4ca",
+]);
+
+function hashOwnerEmail(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  const at = s.indexOf("@");
+  const norm = at < 1 ? s : s.slice(0, at).replace(/\+.*$/, "") + s.slice(at);
+  if (!norm) return "";
+  const input = "pf_owner_v1:" + norm;
+  let h1 = 0x811c9dc5 >>> 0;
+  let h2 = 0x01000193 >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= (c + i) & 0xff;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+
+function isExcludedOwnerUser(user) {
+  if (!user || typeof user !== "object") return false;
+  const uid = String(user.id || "").trim().toLowerCase();
+  if (uid && EXCLUDED_OWNER_UIDS.has(uid)) return true;
+  const email = user.email || user.user_metadata?.email || "";
+  if (email && EXCLUDED_OWNER_EMAIL_HASHES.has(hashOwnerEmail(email))) return true;
+  return false;
+}
+
+function isInternalOwnerExcluded() {
+  try {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location?.search || "");
+      if (sp.get("pf_track_test") === "1") return false;
+      if (sp.get("pf_opt_out") === "1") {
+        try { localStorage.setItem(INTERNAL_OPT_OUT_KEY, "1"); } catch {}
+        return true;
+      }
+      if (window.PathfindrTelemetry?.isInternalExcluded?.()) return true;
+      if (isExcludedOwnerUser(window.PathfindrAuth?.currentUser)) {
+        try { localStorage.setItem(INTERNAL_OPT_OUT_KEY, "1"); } catch {}
+        return true;
+      }
+    }
+    if (typeof localStorage !== "undefined") {
+      if (localStorage.getItem(INTERNAL_OPT_OUT_KEY) === "1") return true;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !/^sb-[a-z0-9-]+-auth-token$/i.test(k)) continue;
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw);
+          const u = parsed?.user || parsed?.currentSession?.user || parsed?.session?.user || null;
+          if (isExcludedOwnerUser(u)) {
+            localStorage.setItem(INTERNAL_OPT_OUT_KEY, "1");
+            return true;
+          }
+        } catch {}
+      }
+    }
+  } catch {}
+  return false;
+}
 
 function isPrivacyBlocked() {
   if (typeof navigator === "undefined") return true;
@@ -32,7 +111,7 @@ function isPrivacyBlocked() {
 }
 
 function canUseAnalytics() {
-  if (isNativeCapacitor()) return false;
+  if (isNativeCapacitor() || isInternalOwnerExcluded()) return false;
   try {
     const consent = typeof window !== "undefined" ? window.PathfindrConsent : null;
     if (consent && typeof consent.getState === "function") {
@@ -53,7 +132,7 @@ export function trackHeavensEvent(eventName, data = {}, opts = {}) {
 }
 
 function canUseAdvertisingPixels() {
-  if (isNativeCapacitor() || isPrivacyBlocked()) return false;
+  if (isNativeCapacitor() || isInternalOwnerExcluded() || isPrivacyBlocked()) return false;
   try {
     const consent = typeof window !== "undefined" ? window.PathfindrConsent : null;
     if (consent && typeof consent.canUse === "function") {

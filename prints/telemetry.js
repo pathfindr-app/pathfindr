@@ -16,9 +16,29 @@
   const FUNNEL_KEY = 'pf_funnel_v1';
   const PAGE_IDX_KEY = 'pf_pidx_v1';
   const PREV_PATH_KEY = 'pf_prev_path_v1';
+  const INTERNAL_OPT_OUT_KEY = 'pf_internal_owner_v1';
   const SESSION_TTL_MS = 30 * 60 * 1000;
   const FLUSH_INTERVAL_MS = 4000;
   const FLUSH_BATCH_SIZE = 12;
+
+  // Hashed owner identifiers (FNV-1a 64-bit of "pf_owner_v1:<normalized_email>") + internal auth UIDs.
+  // Excludes owner/QA accounts from first-party telemetry, Vercel Analytics, and third-party bridges
+  // without exposing personal emails in client-side source.
+  const EXCLUDED_OWNER_EMAIL_HASHES = new Set([
+    'fe63cce47fdcfdb3', // submerged (submerg5d)
+    'a929325463a579e3', // submerged alias
+    '90f3b0820d311002', // pathfindr.game
+    '36e4d76ab6ad3705', // owner Apple relay
+    '6b64af59d8f3b2c0'  // owner business / +qa aliases
+  ]);
+  const EXCLUDED_OWNER_UIDS = new Set([
+    '599b69b4-851a-457f-88c6-015a58f09bb9',
+    'a5b04472-79b6-442f-91ba-379082262e93',
+    '321cdddd-ec3c-4d8a-812b-d7f10e747dc8',
+    '72706c2d-942b-47f1-8821-6e47f64b120d',
+    'd8375ad2-ce49-4fda-8b45-812d0c227afa',
+    'e9b29cef-50c6-4134-afaa-d7c203a1b4ca'
+  ]);
 
   const SENSITIVE_PARAMS = new Set([
     'token', 'access_token', 'refresh_token', 'key', 'secret',
@@ -38,6 +58,55 @@
   }
   function storageSet(store, key, value) {
     try { store.setItem(key, value); } catch {}
+  }
+  function storageRemove(store, key) {
+    try { store.removeItem(key); } catch {}
+  }
+  function normalizeOwnerEmail(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    const at = s.indexOf('@');
+    if (at < 1) return s;
+    return s.slice(0, at).replace(/\+.*$/, '') + s.slice(at);
+  }
+  function hashOwnerEmail(raw) {
+    const norm = normalizeOwnerEmail(raw);
+    if (!norm) return '';
+    const input = 'pf_owner_v1:' + norm;
+    let h1 = 0x811c9dc5 >>> 0;
+    let h2 = 0x01000193 >>> 0;
+    for (let i = 0; i < input.length; i++) {
+      const c = input.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i) & 0xff;
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+  }
+  function isExcludedOwnerUser(user) {
+    if (!user || typeof user !== 'object') return false;
+    const uid = String(user.id || '').trim().toLowerCase();
+    if (uid && EXCLUDED_OWNER_UIDS.has(uid)) return true;
+    const email = user.email || user.user_metadata?.email || '';
+    if (email && EXCLUDED_OWNER_EMAIL_HASHES.has(hashOwnerEmail(email))) return true;
+    return false;
+  }
+  function scanLocalStorageForExcludedAuth() {
+    try {
+      if (typeof localStorage === 'undefined' || typeof localStorage.length !== 'number') return false;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !/^sb-[a-z0-9-]+-auth-token$/i.test(k)) continue;
+        const raw = storageGet(localStorage, k);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw);
+          const u = parsed?.user || parsed?.currentSession?.user || parsed?.session?.user || null;
+          if (isExcludedOwnerUser(u)) return true;
+        } catch {}
+      }
+    } catch {}
+    return false;
   }
   function randomId(prefix) {
     let hex = '';
@@ -284,6 +353,95 @@
   } catch {}
   const pendingFunnels = [];
   const queue = [];
+  let hasSentAnyBatch = false;
+  let internalMarkerSent = false;
+
+  // Owner / internal account exclusion (persisted per-browser once detected or toggled via ?pf_opt_out=1)
+  const FORCE_TRACK_TEST = sp.get('pf_track_test') === '1';
+  if (sp.get('pf_opt_out') === '1') {
+    storageSet(localStorage, INTERNAL_OPT_OUT_KEY, '1');
+  } else if (sp.get('pf_opt_out') === '0') {
+    storageRemove(localStorage, INTERNAL_OPT_OUT_KEY);
+  }
+  let internalExcluded = false;
+  function refreshInternalExclusion(explicitUser = null) {
+    if (FORCE_TRACK_TEST) {
+      internalExcluded = false;
+      return false;
+    }
+    const matchedUser =
+      (explicitUser && isExcludedOwnerUser(explicitUser)) ||
+      isExcludedOwnerUser(window.PathfindrAuth?.currentUser) ||
+      scanLocalStorageForExcludedAuth();
+    if (matchedUser) {
+      storageSet(localStorage, INTERNAL_OPT_OUT_KEY, '1');
+      internalExcluded = true;
+      return true;
+    }
+    if (storageGet(localStorage, INTERNAL_OPT_OUT_KEY) === '1') {
+      internalExcluded = true;
+      return true;
+    }
+    return internalExcluded;
+  }
+  refreshInternalExclusion();
+
+  function markSessionAsInternalOwner() {
+    if (internalMarkerSent || !hasSentAnyBatch) return;
+    internalMarkerSent = true;
+    try {
+      const markerPayload = JSON.stringify({
+        session: {
+          id: sessionId,
+          platform,
+          app_version: 'telemetry-v1',
+          device_info: {
+            visitor_id: visitorId,
+            internal_owner: true
+          }
+        },
+        events: [],
+        funnels: []
+      });
+      if (navigator.sendBeacon) {
+        if (navigator.sendBeacon(ENDPOINT, new Blob([markerPayload], { type: 'text/plain;charset=UTF-8' }))) return;
+      }
+      fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: markerPayload,
+        keepalive: true
+      }).catch(() => {});
+    } catch {}
+  }
+
+  function identifyUser(user) {
+    if (refreshInternalExclusion(user)) {
+      queue.length = 0;
+      pendingFunnels.length = 0;
+      markSessionAsInternalOwner();
+      return true;
+    }
+    return false;
+  }
+
+  function setInternalOptOut(enabled) {
+    if (enabled) {
+      storageSet(localStorage, INTERNAL_OPT_OUT_KEY, '1');
+      internalExcluded = true;
+      queue.length = 0;
+      pendingFunnels.length = 0;
+      markSessionAsInternalOwner();
+    } else {
+      storageRemove(localStorage, INTERNAL_OPT_OUT_KEY);
+      internalExcluded = false;
+    }
+    return internalExcluded;
+  }
+
+  function isInternalExcluded() {
+    return refreshInternalExclusion();
+  }
 
   function recordActivity() {
     lastActivityMs = Date.now();
@@ -305,7 +463,7 @@
   setInterval(tickActiveTime, 1000);
 
   function markFunnel(step) {
-    if (!step || sentFunnels.has(step)) return;
+    if (!step || sentFunnels.has(step) || !isAnalyticsAllowed()) return;
     sentFunnels.add(step);
     pendingFunnels.push(step);
     storageSet(sessionStorage, FUNNEL_KEY, JSON.stringify([...sentFunnels]));
@@ -327,6 +485,7 @@
   }
 
   function isAnalyticsAllowed() {
+    if (isInternalExcluded()) return false;
     try {
       if (window.PathfindrConsent) {
         const st = window.PathfindrConsent.getState();
@@ -463,6 +622,7 @@
     if (!queue.length && !pendingFunnels.length && !ended) return;
     const events = queue.splice(0, 50);
     const funnels = pendingFunnels.splice(0, 12);
+    hasSentAnyBatch = true;
     const payload = JSON.stringify({
       session: buildSessionPayload(ended),
       events,
@@ -976,6 +1136,9 @@
     flush,
     decorateUrl,
     isAllowed: isAnalyticsAllowed,
+    isInternalExcluded,
+    identifyUser,
+    setInternalOptOut,
     activeMs: () => Math.round(activeMs),
     maxScroll: () => maxScrollPct,
     pageType: () => pageType,

@@ -57,8 +57,19 @@
     }
   }
 
+  function isInternalOwnerExcluded() {
+    try {
+      if (root.PathfindrTelemetry?.isInternalExcluded?.()) return true;
+      if (typeof root.localStorage !== 'undefined' && root.localStorage.getItem('pf_internal_owner_v1') === '1') {
+        const sp = new URLSearchParams(root.location?.search || '');
+        if (sp.get('pf_track_test') !== '1') return true;
+      }
+    } catch {}
+    return false;
+  }
+
   function getConsentMode() {
-    if (isLocalOrQa() || isGpcOrDnt()) return 'off';
+    if (isLocalOrQa() || isGpcOrDnt() || isInternalOwnerExcluded()) return 'off';
     try {
       const consent = root.PathfindrConsent;
       if (consent && typeof consent.getState === 'function') {

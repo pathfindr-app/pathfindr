@@ -183,6 +183,7 @@ const PathfindrAuth = {
 
         if (session?.user) {
           this.currentUser = session.user;
+          try { window.PathfindrTelemetry?.identifyUser?.(session.user); } catch {}
           this.loadProfile(session.user.id);
         } else {
           this.currentUser = null;
@@ -201,6 +202,7 @@ const PathfindrAuth = {
       const { data: { session } } = await this.client.auth.getSession();
       if (session?.user) {
         this.currentUser = session.user;
+        try { window.PathfindrTelemetry?.identifyUser?.(session.user); } catch {}
         await this.loadProfile(session.user.id);
       }
 

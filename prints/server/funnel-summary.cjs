@@ -1,7 +1,62 @@
 'use strict';
 
+const DEFAULT_EXCLUDED_USER_IDS = [
+  '599b69b4-851a-457f-88c6-015a58f09bb9', // submerg5d@gmail.com
+  'a5b04472-79b6-442f-91ba-379082262e93', // pathfindr.game@gmail.com
+  '321cdddd-ec3c-4d8a-812b-d7f10e747dc8', // owner Apple private relay
+  '72706c2d-942b-47f1-8821-6e47f64b120d', // kyle@stayautomatic.com
+  'd8375ad2-ce49-4fda-8b45-812d0c227afa', // kyle+qa20261221@stayautomatic.com
+  'e9b29cef-50c6-4134-afaa-d7c203a1b4ca'  // dev mock admin
+];
+
+const DEFAULT_EXCLUDED_EMAILS = [
+  'submerg5d@gmail.com',
+  'submerged@gmail.com',
+  'pathfindr.game@gmail.com',
+  '6wtt2p9vy8@privaterelay.appleid.com',
+  'kyle@stayautomatic.com'
+];
+
+function normalizeEmail(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  const at = s.indexOf('@');
+  if (at < 1) return s;
+  return s.slice(0, at).replace(/\+.*$/, '') + s.slice(at);
+}
+
+function buildExcludedSets(env = process.env, { excludedUserIds, excludedEmails } = {}) {
+  const uids = new Set(DEFAULT_EXCLUDED_USER_IDS.map((x) => x.toLowerCase()));
+  const emails = new Set(DEFAULT_EXCLUDED_EMAILS.map(normalizeEmail));
+  for (const raw of String(env?.PATHFINDR_EXCLUDED_USER_IDS || '').split(',')) {
+    const clean = raw.trim().toLowerCase();
+    if (clean) uids.add(clean);
+  }
+  for (const raw of String(env?.PATHFINDR_EXCLUDED_EMAILS || '').split(',')) {
+    const clean = normalizeEmail(raw);
+    if (clean) emails.add(clean);
+  }
+  for (const raw of excludedUserIds || []) {
+    const clean = String(raw || '').trim().toLowerCase();
+    if (clean) uids.add(clean);
+  }
+  for (const raw of excludedEmails || []) {
+    const clean = normalizeEmail(raw);
+    if (clean) emails.add(clean);
+  }
+  return { uids, emails };
+}
+
+function isExcludedOwnerIdentity({ id, user_id, email } = {}, sets = buildExcludedSets()) {
+  const uid = String(id || user_id || '').trim().toLowerCase();
+  if (uid && sets.uids.has(uid)) return true;
+  const norm = normalizeEmail(email);
+  if (norm && sets.emails.has(norm)) return true;
+  return false;
+}
+
 function isQaSession(id, info = {}) {
   if (String(id || '').startsWith('s_deploy_qa')) return true;
+  if (info.internal_owner === true) return true;
   const src = String(info.utm_source || '').toLowerCase();
   const camp = String(info.utm_campaign || '').toLowerCase();
   return src === 'qa' || camp === 'live_verify';
@@ -52,11 +107,13 @@ async function fetchExactCount(baseUrl, key, table, filterQuery = '', { fetcher 
   return m ? Number(m[1]) : null;
 }
 
-function summarizeTelemetry({ events = [], sessions = [], funnels = [], includeQa = false } = {}) {
+function summarizeTelemetry({ events = [], sessions = [], funnels = [], includeQa = false, env = process.env, excludedUserIds, excludedEmails } = {}) {
+  const excludedSets = buildExcludedSets(env, { excludedUserIds, excludedEmails });
   const sessionMap = new Map();
   for (const s of sessions) {
     sessionMap.set(s.id, {
       id: s.id,
+      user_id: s.user_id || null,
       started_at: s.started_at,
       info: { ...(s.device_info || {}) },
       steps: new Set(),
@@ -69,6 +126,7 @@ function summarizeTelemetry({ events = [], sessions = [], funnels = [], includeQ
     if (!sessionMap.has(ev.session_id)) {
       sessionMap.set(ev.session_id, {
         id: ev.session_id,
+        user_id: ev.user_id || null,
         started_at: ev.created_at,
         info: {},
         steps: new Set(),
@@ -76,6 +134,9 @@ function summarizeTelemetry({ events = [], sessions = [], funnels = [], includeQ
       });
     }
     const sess = sessionMap.get(ev.session_id);
+    if (ev.user_id && !sess.user_id) sess.user_id = ev.user_id;
+    if (d.visitor_id && !sess.info.visitor_id) sess.info.visitor_id = d.visitor_id;
+    if (d.internal_owner === true) sess.info.internal_owner = true;
     if (d.channel && (!sess.info.channel || sess.info.channel === 'direct' || sess.info.channel === 'unknown')) sess.info.channel = d.channel;
     if (d.device_type && (!sess.info.device_type || sess.info.device_type === 'unknown')) sess.info.device_type = d.device_type;
     if (d.utm_source && !sess.info.utm_source) sess.info.utm_source = d.utm_source;
@@ -89,8 +150,25 @@ function summarizeTelemetry({ events = [], sessions = [], funnels = [], includeQ
     sess.events.push(ev);
   }
 
+  const excludedVisitorIds = new Set();
+  if (!includeQa) {
+    for (const s of sessionMap.values()) {
+      const isOwner = s.info.internal_owner === true || isExcludedOwnerIdentity({ user_id: s.user_id }, excludedSets);
+      if (isOwner && s.info.visitor_id) {
+        excludedVisitorIds.add(String(s.info.visitor_id));
+      }
+    }
+  }
+
   for (const [sid, s] of [...sessionMap.entries()]) {
-    if (!includeQa && isQaSession(sid, s.info)) sessionMap.delete(sid);
+    if (!includeQa) {
+      const excludedByOwner =
+        isExcludedOwnerIdentity({ user_id: s.user_id }, excludedSets) ||
+        (s.info.visitor_id && excludedVisitorIds.has(String(s.info.visitor_id)));
+      if (isQaSession(sid, s.info) || excludedByOwner) {
+        sessionMap.delete(sid);
+      }
+    }
   }
 
   for (const f of funnels) {
@@ -258,13 +336,14 @@ async function buildLiveSummary({ hours = 24, includeQa = false, env = process.e
   }
 
   const [events, sessions, funnels, printOrders] = await Promise.all([
-    fetchRestRows(baseUrl, key, 'events', `select=session_id,event_name,event_data,platform,created_at&app_version=eq.telemetry-v1&created_at=gte.${encodeURIComponent(sinceIso)}&order=created_at.desc`, { fetcher }),
-    fetchRestRows(baseUrl, key, 'analytics_sessions', `select=id,platform,device_info,started_at,total_duration_ms&app_version=eq.telemetry-v1&started_at=gte.${encodeURIComponent(sinceIso)}&order=started_at.desc`, { fetcher }).catch(() => []),
+    fetchRestRows(baseUrl, key, 'events', `select=session_id,user_id,event_name,event_data,platform,created_at&app_version=eq.telemetry-v1&created_at=gte.${encodeURIComponent(sinceIso)}&order=created_at.desc`, { fetcher }),
+    fetchRestRows(baseUrl, key, 'analytics_sessions', `select=id,user_id,platform,device_info,started_at,total_duration_ms&app_version=eq.telemetry-v1&started_at=gte.${encodeURIComponent(sinceIso)}&order=started_at.desc`, { fetcher }).catch(() => []),
     fetchRestRows(baseUrl, key, 'funnels', `select=session_id,step,reached_at&reached_at=gte.${encodeURIComponent(sinceIso)}&order=reached_at.desc`, { fetcher }),
     fetchRestRows(baseUrl, key, 'print_orders', `select=id,status,amount_total_cents,edition,format,size,created_at,paid_at&created_at=gte.${encodeURIComponent(sinceIso)}&order=created_at.desc`, { fetcher, maxRows: 200 }).catch(() => [])
   ]);
 
-  const telemetry = summarizeTelemetry({ events, sessions, funnels, includeQa });
+  const excludedSets = buildExcludedSets(env);
+  const telemetry = summarizeTelemetry({ events, sessions, funnels, includeQa, env });
 
   const paidOrders = printOrders.filter((o) => ['paid', 'submitted', 'in_production', 'shipped', 'fulfilled', 'delivered'].includes(String(o.status || '').toLowerCase()) || Boolean(o.paid_at));
   const printSummary = {
@@ -286,12 +365,41 @@ async function buildLiveSummary({ hours = 24, includeQa = false, env = process.e
   const hUrl = String(env.HEAVENS_SUPABASE_URL || '').replace(/\/+$/, '');
   const hKey = String(env.HEAVENS_SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (hUrl && hKey) {
-    const [totalUsers, newUsers, totalFolio, recentTx] = await Promise.all([
-      fetchExactCount(hUrl, hKey, 'users', '', { fetcher }).catch(() => null),
-      fetchExactCount(hUrl, hKey, 'users', `created_at=gte.${encodeURIComponent(sinceIso)}`, { fetcher }).catch(() => null),
-      fetchExactCount(hUrl, hKey, 'users', 'heavens_full_folio=eq.true', { fetcher }).catch(() => null),
-      fetchRestRows(hUrl, hKey, 'transactions', `select=id,product_key,amount_cents,status,created_at&created_at=gte.${encodeURIComponent(sinceIso)}&order=created_at.desc`, { fetcher, maxRows: 100 }).catch(() => [])
+    const [allUsers, recentTxRaw] = await Promise.all([
+      fetchRestRows(hUrl, hKey, 'users', 'select=id,email,heavens_full_folio,created_at&order=created_at.desc', { fetcher, maxRows: 5000 }).catch(() => null),
+      fetchRestRows(hUrl, hKey, 'transactions', `select=id,user_id,email,product_id,amount,status,created_at&created_at=gte.${encodeURIComponent(sinceIso)}&order=created_at.desc`, { fetcher, maxRows: 200 }).catch(() => [])
     ]);
+    let totalUsers = null;
+    let newUsers = null;
+    let totalFolio = null;
+    if (Array.isArray(allUsers)) {
+      const filteredUsers = includeQa
+        ? allUsers
+        : allUsers.filter((u) => !isExcludedOwnerIdentity({ id: u.id, email: u.email }, excludedSets));
+      totalUsers = filteredUsers.length;
+      newUsers = filteredUsers.filter((u) => u.created_at && String(u.created_at) >= sinceIso).length;
+      totalFolio = filteredUsers.filter((u) => Boolean(u.heavens_full_folio)).length;
+    } else {
+      const uidFilter = !includeQa && excludedSets.uids.size
+        ? `id=not.in.(${[...excludedSets.uids].join(',')})`
+        : '';
+      const joinFilter = (a, b) => [a, b].filter(Boolean).join('&');
+      [totalUsers, newUsers, totalFolio] = await Promise.all([
+        fetchExactCount(hUrl, hKey, 'users', uidFilter, { fetcher }).catch(() => null),
+        fetchExactCount(hUrl, hKey, 'users', joinFilter(uidFilter, `created_at=gte.${encodeURIComponent(sinceIso)}`), { fetcher }).catch(() => null),
+        fetchExactCount(hUrl, hKey, 'users', joinFilter(uidFilter, 'heavens_full_folio=eq.true'), { fetcher }).catch(() => null)
+      ]);
+    }
+    const recentTx = (includeQa
+      ? recentTxRaw
+      : recentTxRaw.filter((t) => !isExcludedOwnerIdentity({ user_id: t.user_id, email: t.email }, excludedSets))
+    ).map((t) => ({
+      id: t.id,
+      product_key: t.product_id || t.product_key || null,
+      amount_cents: Number(t.amount ?? t.amount_cents ?? 0),
+      status: t.status,
+      created_at: t.created_at
+    }));
     heavensAccounts = {
       total_users: totalUsers,
       new_users_window: newUsers,
@@ -313,4 +421,12 @@ async function buildLiveSummary({ hours = 24, includeQa = false, env = process.e
   };
 }
 
-module.exports = { summarizeTelemetry, buildLiveSummary, normalizeSource };
+module.exports = {
+  summarizeTelemetry,
+  buildLiveSummary,
+  normalizeSource,
+  normalizeEmail,
+  isExcludedOwnerIdentity,
+  DEFAULT_EXCLUDED_USER_IDS,
+  DEFAULT_EXCLUDED_EMAILS
+};

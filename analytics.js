@@ -72,11 +72,22 @@ const PathfindrAnalytics = {
     return 'sess_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 9);
   },
 
+  isInternalExcluded() {
+    try {
+      if (window.PathfindrTelemetry?.isInternalExcluded?.()) return true;
+      if (typeof localStorage !== 'undefined' && localStorage.getItem('pf_internal_owner_v1') === '1') {
+        const sp = new URLSearchParams(window.location?.search || '');
+        if (sp.get('pf_track_test') !== '1') return true;
+      }
+    } catch {}
+    return false;
+  },
+
   /**
    * Start a new session in the database
    */
   async startSession() {
-    if (!PathfindrAuth?.client) return;
+    if (!PathfindrAuth?.client || this.isInternalExcluded()) return;
 
     try {
       await PathfindrAuth.client
@@ -98,7 +109,7 @@ const PathfindrAnalytics = {
    * Update session with final stats
    */
   async endSession() {
-    if (!PathfindrAuth?.client || !this.sessionId) return;
+    if (!PathfindrAuth?.client || !this.sessionId || this.isInternalExcluded()) return;
 
     const duration = Date.now() - this.sessionStartTime;
 
@@ -119,7 +130,7 @@ const PathfindrAnalytics = {
    * Update session activity heartbeat
    */
   async heartbeat() {
-    if (!PathfindrAuth?.client || !this.sessionId) return;
+    if (!PathfindrAuth?.client || !this.sessionId || this.isInternalExcluded()) return;
 
     try {
       await PathfindrAuth.client
@@ -143,6 +154,7 @@ const PathfindrAnalytics = {
    * @param {Object} data - Additional event data
    */
   track(eventName, data = {}) {
+    if (this.isInternalExcluded()) return;
     const event = {
       session_id: this.sessionId,
       user_id: PathfindrAuth?.currentUser?.id || null,
@@ -169,6 +181,7 @@ const PathfindrAnalytics = {
    * Flush queued events to database
    */
   async flushEvents(sync = false) {
+    if (this.isInternalExcluded()) { this.eventQueue = []; return; }
     if (this.eventQueue.length === 0) return;
     if (!PathfindrAuth?.client) return;
 
@@ -204,7 +217,7 @@ const PathfindrAnalytics = {
    * @param {string} step - Funnel step name
    */
   async trackFunnel(step) {
-    if (!PathfindrAuth?.client) return;
+    if (!PathfindrAuth?.client || this.isInternalExcluded()) return;
 
     try {
       await PathfindrAuth.client
