@@ -1465,10 +1465,38 @@ export function attachWorldLocationPicker({
   let lastResults = [];
   let lastQueryResolved = "";
   let committedLabel = inputEl.value || "";
+  let resultsPointerActive = false;
+  let activeResultPointerId = null;
+  let pointerDownTap = null;
+  let pendingRenderArgs = null;
+  let pendingFlushTimer = null;
+  let lastPointerCommitAt = 0;
 
   let mapCue = null;
 
+  function clearPendingRender() {
+    pendingRenderArgs = null;
+    if (pendingFlushTimer) {
+      clearTimeout(pendingFlushTimer);
+      pendingFlushTimer = null;
+    }
+  }
+
+  function isSameResultList(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i]?.label !== b[i]?.label || a[i]?.latDeg !== b[i]?.latDeg || a[i]?.lonDeg !== b[i]?.lonDeg) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function close() {
+    clearPendingRender();
+    resultsPointerActive = false;
+    activeResultPointerId = null;
+    pointerDownTap = null;
     resultsEl.hidden = true;
     resultsEl.textContent = "";
   }
@@ -1509,8 +1537,29 @@ export function attachWorldLocationPicker({
     resultsEl.hidden = false;
   }
 
+  function flushPendingRender() {
+    pendingFlushTimer = null;
+    if (!pendingRenderArgs || resultsPointerActive || resultsEl.hidden) return;
+    const [nextItems, nextQuery] = pendingRenderArgs;
+    pendingRenderArgs = null;
+    if (inputEl.value.trim() !== nextQuery) return;
+    renderList(nextItems, nextQuery);
+  }
+
   function renderList(items, queryForItems) {
-    lastResults = items || [];
+    const nextItems = items || [];
+    // Protect in-flight taps on `.loc-result-row`: never wipe DOM nodes while a pointer is active on the list!
+    if (resultsPointerActive && !resultsEl.hidden) {
+      pendingRenderArgs = [nextItems, queryForItems];
+      return;
+    }
+    // Preserve matching rows in place when async online geocode returns the exact same list (zero flicker/tap-drop!)
+    if (!resultsEl.hidden && lastQueryResolved === queryForItems && isSameResultList(lastResults, nextItems) && resultsEl.childElementCount > 0) {
+      lastResults = nextItems;
+      return;
+    }
+    clearPendingRender();
+    lastResults = nextItems;
     lastQueryResolved = queryForItems;
     resultsEl.textContent = "";
     if (!lastResults.length) {
@@ -1526,6 +1575,7 @@ export function attachWorldLocationPicker({
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "loc-result-row";
+      btn._wlpLoc = loc;
       const lat = toFiniteNumberOrNull(loc.latDeg);
       const lon = toFiniteNumberOrNull(loc.lonDeg);
       const latS = lat !== null ? `${Math.abs(lat).toFixed(2)}\u00b0${lat >= 0 ? "N" : "S"}` : "";
@@ -1542,18 +1592,63 @@ export function attachWorldLocationPicker({
       btn.appendChild(mainSpan);
       btn.appendChild(coordsSpan);
 
-      // Use mousedown preventDefault (desktop blur guard) + click (touch-scroll safe on mobile!)
+      // Use mousedown preventDefault (desktop blur guard) + touch-safe first-tap commit on pointerup/click!
       btn.addEventListener("mousedown", (e) => {
         e.preventDefault();
       });
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (typeof performance !== "undefined" && (performance.now() - lastPointerCommitAt) < 350) return;
         commitLocation(loc, { autoZoomMap: true });
       });
       resultsEl.appendChild(btn);
     }
     resultsEl.hidden = false;
+  }
+
+  resultsEl.addEventListener("pointerdown", (e) => {
+    resultsPointerActive = true;
+    activeResultPointerId = e.pointerId;
+    const row = e.target?.closest?.(".loc-result-row");
+    if (row && row._wlpLoc) {
+      pointerDownTap = {
+        loc: row._wlpLoc,
+        x: e.clientX,
+        y: e.clientY,
+        pointerId: e.pointerId,
+        pointerType: e.pointerType || "touch",
+      };
+    } else {
+      pointerDownTap = null;
+    }
+  });
+
+  if (typeof document !== "undefined") {
+    const endResultsPointer = (e, cancelled) => {
+      if (!resultsPointerActive) return;
+      if (activeResultPointerId !== null && e.pointerId !== activeResultPointerId) return;
+      resultsPointerActive = false;
+      activeResultPointerId = null;
+      const tap = pointerDownTap;
+      pointerDownTap = null;
+
+      if (!cancelled && tap && tap.pointerId === e.pointerId && tap.pointerType !== "mouse") {
+        const dist = Math.hypot((e.clientX ?? tap.x) - tap.x, (e.clientY ?? tap.y) - tap.y);
+        if (dist < 10) {
+          lastPointerCommitAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+          commitLocation(tap.loc, { autoZoomMap: true });
+          return;
+        }
+      }
+
+      if (pendingRenderArgs && !pendingFlushTimer) {
+        // Defer briefly so desktop `click` completes on the original button before any queued list refresh
+        pendingFlushTimer = setTimeout(flushPendingRender, 90);
+      }
+    };
+    document.addEventListener("pointerup", (e) => endResultsPointer(e, false));
+    document.addEventListener("pointercancel", (e) => endResultsPointer(e, true));
   }
 
   async function runQuery(q) {

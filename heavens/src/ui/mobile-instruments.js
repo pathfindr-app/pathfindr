@@ -46,7 +46,7 @@ import {
 } from "./text-scale.js";
 
 import { svgSkyVeilGlyph, svgUiGlyph } from "./esoteric-glyphs.js";
-import { getDigitalDisplayPrice } from "./entitlements.js";
+import { getDigitalDisplayPrice, isNativeIOS } from "./entitlements.js";
 
 export {
   SAVED_MOMENTS_KEY,
@@ -825,7 +825,9 @@ export function createMobileInstruments(deps = {}) {
 
   const cleanupFns = [];
   const twinkleTimers = new WeakMap();
+  const twinkleRafs = new WeakMap();
   let copyFeedbackTimer = null;
+  let scrollCueRafId = 0;
   let dockMounted = false;
   let edgeTimelineMounted = false;
   let sourcesDrawerMounted = false;
@@ -843,15 +845,27 @@ export function createMobileInstruments(deps = {}) {
       clearTimeout(prevTimer);
       twinkleTimers.delete(el);
     }
+    const prevRaf = twinkleRafs.get(el);
+    if (prevRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(prevRaf);
+      twinkleRafs.delete(el);
+    }
     el.classList.remove("is-twinkling");
-    // Force reflow so repeat triggers cleanly replay the starlight ink-in
-    void el.offsetWidth;
-    el.classList.add("is-twinkling");
-    const timer = setTimeout(() => {
-      el.classList.remove("is-twinkling");
-      twinkleTimers.delete(el);
-    }, 390);
-    twinkleTimers.set(el, timer);
+    const activate = () => {
+      twinkleRafs.delete(el);
+      el.classList.add("is-twinkling");
+      const timer = setTimeout(() => {
+        el.classList.remove("is-twinkling");
+        twinkleTimers.delete(el);
+      }, 390);
+      twinkleTimers.set(el, timer);
+    };
+    if (typeof requestAnimationFrame === "function") {
+      const rafId = requestAnimationFrame(activate);
+      twinkleRafs.set(el, rafId);
+    } else {
+      activate();
+    }
   }
 
   function closeAllPopovers(except = null) {
@@ -1226,7 +1240,7 @@ export function createMobileInstruments(deps = {}) {
     themeLockNote.dataset.mOrbThemeLockNote = "true";
     themeLockNote.hidden = !uiState.themesLocked;
     const folioShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
-    const isIosNative = Boolean(typeof window !== "undefined" && (window.Capacitor?.getPlatform?.() === "ios" || window.location?.protocol === "capacitor:"));
+    const isIosNative = isNativeIOS();
     const lockCtaLabel = isIosNative
       ? (folioShortPrice ? `Pathfindr Pass (${escapeHtml(folioShortPrice)})` : "Pathfindr Pass")
       : `Early Access (${escapeHtml(folioShortPrice)})`;
@@ -1311,7 +1325,7 @@ export function createMobileInstruments(deps = {}) {
     );
 
     outerNest.appendChild(
-      buildRow("Plate", ORBITAL_VIEW_ITEMS, (item) => {
+      buildRow("Views", ORBITAL_VIEW_ITEMS, (item) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "m-orb-nest-btn";
@@ -2368,17 +2382,16 @@ export function createMobileInstruments(deps = {}) {
     // WebGL layout-renderer now keeps the engraved horizon rim & numerals 100% right-side-up across 0..360 deg.
     // Keep the HTML collar SVG clear (zero double-vision over WebGL) and surface ONLY the unboxed `N ↻` reset control when twisted!
     const showReset = geom.twistDeltaDeg > 1.5;
-    els.horizonSvg.innerHTML = "";
+    if (els.horizonSvg.childNodes.length) els.horizonSvg.textContent = "";
     els.horizonHud.hidden = !showReset;
-    const vw = typeof window !== "undefined" ? window.innerWidth : 390;
 
     if (els.horizonResetBtn) {
       els.horizonResetBtn.hidden = !showReset;
       if (showReset) {
-        // Dock cleanly in the unobstructed upper-left chalkboard corner (opposite the right-edge timeline rail)
+        // Let CSS safe-area positioning dock cleanly in portrait and landscape
         els.horizonResetBtn.style.top = "";
-        els.horizonResetBtn.style.left = "12px";
-        els.horizonResetBtn.style.right = "auto";
+        els.horizonResetBtn.style.left = "";
+        els.horizonResetBtn.style.right = "";
       }
     }
 
@@ -2404,6 +2417,9 @@ export function createMobileInstruments(deps = {}) {
     resetBtn.setAttribute("aria-label", "Reset North up");
     resetBtn.title = "Snap North Horizon back to top";
     resetBtn.innerHTML = `<span>N</span><span aria-hidden="true">&#x21BB;</span>`;
+    resetBtn.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    });
     resetBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       deps.onResetBearing?.();
@@ -2980,7 +2996,8 @@ export function createMobileInstruments(deps = {}) {
     return raw;
   }
 
-  function refreshScrollCue() {
+  function runRefreshScrollCue() {
+    scrollCueRafId = 0;
     if (!els.sheetBody || !els.scrollCue) return;
     const { scrollTop, clientHeight, scrollHeight } = els.sheetBody;
     const hasOverflow = scrollHeight > clientHeight + 16;
@@ -2992,6 +3009,16 @@ export function createMobileInstruments(deps = {}) {
     if (sheetRoot) {
       sheetRoot.classList.toggle("has-more-below", shouldShow);
     }
+  }
+
+  function refreshScrollCue() {
+    if (!els.sheetBody || !els.scrollCue) return;
+    if (typeof requestAnimationFrame !== "function") {
+      runRefreshScrollCue();
+      return;
+    }
+    if (scrollCueRafId) return;
+    scrollCueRafId = requestAnimationFrame(runRefreshScrollCue);
   }
 
   async function copyActiveSheetText() {
@@ -3555,6 +3582,24 @@ export function createMobileInstruments(deps = {}) {
         else if (st <= 6) sheetRoot.classList.remove("is-reading-scrolled");
       };
       addTrackedListener(sheetBodyEl, "scroll", handleSheetBodyScroll, { passive: true });
+      let layoutCueRaf = 0;
+      const scheduleRefreshScrollCue = () => {
+        if (layoutCueRaf) return;
+        layoutCueRaf = requestAnimationFrame(() => {
+          layoutCueRaf = 0;
+          refreshScrollCue();
+        });
+      };
+      cleanupFns.push(() => {
+        if (layoutCueRaf) {
+          cancelAnimationFrame(layoutCueRaf);
+          layoutCueRaf = 0;
+        }
+      });
+      addTrackedListener(sheetBodyEl, "toggle", scheduleRefreshScrollCue, { capture: true });
+      if (typeof window !== "undefined") {
+        addTrackedListener(window, "heavens:sheet-layout-changed", scheduleRefreshScrollCue);
+      }
       if (typeof ResizeObserver !== "undefined") {
         const ro = new ResizeObserver(() => {
           const sheetRoot = els.sheetEl || sheetBodyEl.closest?.("#mobile-sheet");
@@ -3565,17 +3610,6 @@ export function createMobileInstruments(deps = {}) {
         });
         ro.observe(sheetBodyEl);
         cleanupFns.push(() => ro.disconnect());
-      }
-      if (typeof MutationObserver !== "undefined") {
-        const mo = new MutationObserver(() => {
-          const sheetRoot = els.sheetEl || sheetBodyEl.closest?.("#mobile-sheet");
-          if (sheetRoot && (sheetRoot.classList.contains("is-dragging") || sheetRoot.classList.contains("is-animating"))) {
-            return;
-          }
-          refreshScrollCue();
-        });
-        mo.observe(sheetBodyEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-        cleanupFns.push(() => mo.disconnect());
       }
       refreshScrollCue();
     }
@@ -3689,6 +3723,29 @@ export function createMobileInstruments(deps = {}) {
         }
         collapseDock();
       });
+    }
+
+    if (!dock.dataset.mPressBound) {
+      dock.dataset.mPressBound = "1";
+      let pressedDockBtn = null;
+      const clearPressedDockBtn = () => {
+        if (pressedDockBtn) {
+          pressedDockBtn.classList.remove("is-pressed");
+          pressedDockBtn = null;
+        }
+      };
+      addTrackedListener(dock, "pointerdown", (e) => {
+        const btn = e.target?.closest?.(".mobile-dock-btn");
+        if (!btn) return;
+        if (pressedDockBtn && pressedDockBtn !== btn) {
+          pressedDockBtn.classList.remove("is-pressed");
+        }
+        pressedDockBtn = btn;
+        btn.classList.add("is-pressed");
+      });
+      addTrackedListener(dock, "pointerup", clearPressedDockBtn);
+      addTrackedListener(dock, "pointercancel", clearPressedDockBtn);
+      addTrackedListener(dock, "pointerleave", clearPressedDockBtn);
     }
 
     applyDockCollapsedState(false, { animate: false });
@@ -3938,6 +3995,12 @@ export function createMobileInstruments(deps = {}) {
 
     if (!rail.dataset.mTlBound) {
       rail.dataset.mTlBound = "1";
+
+      addTrackedListener(rail, "pointerdown", (e) => {
+        if (e.target?.closest?.(".m-edge-loc-btn, [data-m-edge-action]")) {
+          e.stopPropagation();
+        }
+      });
 
       addTrackedListener(rail, "click", (e) => {
         const actionBtn = e.target?.closest?.("[data-m-edge-action]");
@@ -4365,6 +4428,11 @@ export function createMobileInstruments(deps = {}) {
     `;
     if (!el.dataset.mGeoBound) {
       el.dataset.mGeoBound = "1";
+      addTrackedListener(el, "pointerdown", (e) => {
+        if (e.target?.closest?.(".m-geo-btn, [data-m-geo]")) {
+          e.stopPropagation();
+        }
+      });
       addTrackedListener(el, "click", async (e) => {
         const btn = e.target?.closest?.("[data-m-geo]");
         if (!btn) return;
@@ -4486,6 +4554,10 @@ export function createMobileInstruments(deps = {}) {
     if (copyFeedbackTimer) {
       clearTimeout(copyFeedbackTimer);
       copyFeedbackTimer = null;
+    }
+    if (scrollCueRafId && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(scrollCueRafId);
+      scrollCueRafId = 0;
     }
     while (cleanupFns.length > 0) {
       const fn = cleanupFns.pop();

@@ -1052,10 +1052,10 @@ body.is-sun .skysight-cal-glow-cue {
 @media (max-width: 767px) {
   .sky-sight-hud {
     padding:
-      max(8px, env(safe-area-inset-top) + 4px)
-      max(8px, env(safe-area-inset-right) + 6px)
-      max(10px, env(safe-area-inset-bottom) + 6px)
-      max(8px, env(safe-area-inset-left) + 6px);
+      max(8px, calc(env(safe-area-inset-top) + 8px))
+      max(8px, calc(env(safe-area-inset-right) + 6px))
+      max(10px, calc(env(safe-area-inset-bottom) + 6px))
+      max(8px, calc(env(safe-area-inset-left) + 6px));
   }
 
   .sky-sight-topbar {

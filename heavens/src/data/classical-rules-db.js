@@ -326,8 +326,8 @@ export const PRIMARY_SOURCE_PASSAGES = deepFreeze({
   essential_dignity: makePassage(
     "essential_dignity",
     "lilly_christian_astrology",
-    "Claudius Ptolemy, Tetrabiblos I.17–21 & William Lilly, Christian Astrology (1647)",
-    "Tetrabiblos I.17–21; Christian Astrology Book I, Ch. 19",
+    "Claudius Ptolemy & William Lilly",
+    "Tetrabiblos I.17–21; Christian Astrology (1647), Book I, Ch. 19",
     "Weighted essential dignity scoring across the five positive dignities (domicile +5, exaltation +4, sect-appropriate triplicity +3, Egyptian bound +2, Chaldean face +1) and two debilities (detriment -5, fall -4)."
   ),
   planetary_joys: makePassage(

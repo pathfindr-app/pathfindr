@@ -1170,9 +1170,13 @@ body.is-fs-pure-sky .nw-symbol-key {
 
 /* Mobile (<= 1039px): ultra-clean minimal engraved floating sheet — collapsed by default, toggled via Key button */
 @media (max-width: 1039px) {
+  .nw-svg {
+    filter: none !important;
+  }
+
   .nw-symbol-key {
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+    bottom: calc(var(--m-dock-clearance, calc(env(safe-area-inset-bottom, 0px) + 56px)) + 8px);
     transform: translateX(-50%);
     width: min(92vw, 356px);
     max-height: 52dvh;
@@ -1180,9 +1184,9 @@ body.is-fs-pure-sky .nw-symbol-key {
     padding: 10px 12px 12px;
     border-top: 1px solid var(--nw-line);
     border-bottom: 1px solid var(--nw-line-soft);
-    background: color-mix(in srgb, var(--nw-well) 93%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--nw-well) 96%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
   }
 }

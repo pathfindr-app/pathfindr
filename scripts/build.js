@@ -14,6 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
@@ -40,7 +41,6 @@ const CORE_FILES = [
   'prints/catalog-ssot.js',
   'prints/catalog-ssot.mjs',
   'prints/merch-engine.js',
-  'prints/celestial-mockup-compositor.js',
   'prints/assets/mockups/tarot-blender-duo-v2.jpg',
   'data/countries-110m.json',
 ];
@@ -196,12 +196,16 @@ function sanitizeDistHeavensIndex() {
     .replace(/<section id="heavens-pwa-drawer"[\s\S]*?<\/section>\s*\r?\n?/i, '')
     .replace(/<p class="veil-coming-inline">[\s\S]*?<\/p>\s*\r?\n?/gi, '')
     .replace(/<figure class="veil-feature-tile"[^>]*>(?:(?!<\/figure>)[\s\S])*?FOLIO10(?:(?!<\/figure>)[\s\S])*?<\/figure>\s*\r?\n?/gi, '')
-    .replace(/\s*<li>(?:(?!<\/li>)[\s\S])*?FOLIO10(?:(?!<\/li>)[\s\S])*?<\/li>\r?\n?/gi, '\n');
+    .replace(/\s*<li>(?:(?!<\/li>)[\s\S])*?FOLIO10(?:(?!<\/li>)[\s\S])*?<\/li>\r?\n?/gi, '\n')
+    .replace(/<!--(?:(?!-->)[\s\S])*?(?:FOLIO10|Google Play)(?:(?!-->)[\s\S])*?-->\s*\r?\n?/gi, '');
 
   // 3) Native iOS brand & Guideline 2.2 / 3.1.1 / 4.8 copy sanitization (strictly inside dist/ — zero changes to web/desktop repo files!)
   html = html
+    .replace(/<div class="veil-invite-block">/g, '<div class="veil-invite-block" hidden>')
+    .replace(/title="Install Map of the Heavens App or join Native App Store waitlist"/gi, 'title="Pathfindr"')
     .replace(/Unlock the Full Folio/gi, 'Unlock Pathfindr Pass')
     .replace(/Full Folio/gi, 'Pathfindr Pass')
+    .replace(/Folio Tiers\s*&amp;\s*Upgrades/gi, 'Pathfindr Pass &amp; Upgrades')
     .replace(/Introductory early access pass\. One-time unlock with no subscription\./gi, 'One-time lifetime unlock. No subscription.')
     .replace(/Early Access Pass/gi, 'Pathfindr Pass')
     .replace(/Unlock Early Access/gi, 'Unlock Pathfindr Pass')
@@ -209,6 +213,8 @@ function sanitizeDistHeavensIndex() {
     .replace(/All 10 Themes\s*&middot;\s*More Coming Soon/gi, 'All 10 Sky Themes Included')
     .replace(/Archival Free\s*&middot;\s*9 Unlock\s*&middot;\s*More coming soon/gi, 'Archival Free &middot; 9 Unlock')
     .replace(/\s*\(more coming soon\)/gi, '')
+    .replace(/all 6 Leda lessons\s*&amp;\s*10% store savings\s*\(<code>FOLIO10<\/code>\)/gi, 'and all 6 Leda lessons')
+    .replace(/up to 10 saved birth charts\s*&amp;\s*10% lifetime store savings\?/gi, 'up to 10 saved birth charts &amp; all 6 Leda lessons?')
     .replace(/\s*,\s*and 10% lifetime store savings/gi, ', and all 6 Leda lessons')
     .replace(/FOLIO10 \(10% lifetime off\)/gi, 'Promo code (optional)')
     .replace(/(id="btn-(?:upgrade|birth-gate)-apple"[\s\S]*?)<span>Apple<\/span>/g, '$1<span>Continue with Apple</span>');
@@ -237,10 +243,57 @@ function stampReleaseConfig() {
     .replace(/(posthogKey:\s*)['"][^'"]*['"]/, "$1''")
     .replace(/(clarityId:\s*)['"][^'"]*['"]/, "$1''")
     .replace(/(publisherId:\s*)['"][^'"]*['"]/, "$1''")
-    .replace(/Pathfindr — Early Access Pass/g, 'Pathfindr Pass');
+    .replace(/Pathfindr — Early Access Pass/g, 'Pathfindr Pass')
+    .replace(/Early access introductory unlock:[^'"]+/g, 'One-time lifetime unlock: all 10 sky themes, all sky veils, up to 10 saved birth charts, full time travel, and all 6 Leda lessons.')
+    .replace(/,\s*and 15% off physical prints & apparel(?:\s*\(save 37%\))?/gi, '');
+  updated = updated.replace(/sky walkthrough, synastry\./gi, 'sky walkthrough and synastry.');
 
   fs.writeFileSync(distConfigPath, updated, 'utf8');
-  console.log(`  Stamped dist/config.js: releaseBuild=${releaseFlag} (scrubbed web-only analytics/AdSense keys for native bundle)`);
+  console.log(`  Stamped dist/config.js: releaseBuild=${releaseFlag} (scrubbed web-only analytics/AdSense keys & Early Access copy for native bundle)`);
+}
+
+function sanitizeDistPaymentsAndCatalog() {
+  const distPaymentsPath = path.join(DIST, 'payments.js');
+  if (fs.existsSync(distPaymentsPath)) {
+    const pSrc = fs.readFileSync(distPaymentsPath, 'utf8');
+    const pNext = pSrc
+      .replace(/Map of the Heavens — Early Access Pass/gi, 'Pathfindr Pass')
+      .replace(/all 10 themes, sky veils, multiple birth charts & 10% lifetime store savings/gi, 'all 10 sky themes, sky veils, up to 10 saved birth charts & all 6 Leda lessons')
+      .replace(/ & 15% off physical goods/gi, '');
+    fs.writeFileSync(distPaymentsPath, pNext, 'utf8');
+  }
+  const distCatalogPath = path.join(DIST, 'heavens/data/merch-catalog.json');
+  if (fs.existsSync(distCatalogPath)) {
+    const cSrc = fs.readFileSync(distCatalogPath, 'utf8');
+    const cNext = cSrc
+      .replace(/Full Folio Unlock/g, 'Pathfindr Pass')
+      .replace(/ \+ Free Full Folio/g, '')
+      .replace(/Free Full Folio/g, 'Pathfindr Pass')
+      .replace(/,?\s*\+?\s*15% off all physical prints & merch/gi, '');
+    fs.writeFileSync(distCatalogPath, cNext, 'utf8');
+  }
+  // Scrub dead web-only fallback string literals inside dist/ JS copies so zero "Full Folio" bytes ship cleanly without mangling sentences
+  const accountDrawerDist = path.join(DIST, 'heavens/src/ui/account-drawer.js');
+  if (fs.existsSync(accountDrawerDist)) {
+    const next = fs.readFileSync(accountDrawerDist, 'utf8')
+      .replace(/· Full Folio Active/g, '· Pathfindr Pass Active')
+      .replace(/· Full Folio`/g, '· Pathfindr Pass`');
+    fs.writeFileSync(accountDrawerDist, next, 'utf8');
+  }
+  const veilsDist = path.join(DIST, 'heavens/src/ui/membership-veils.js');
+  if (fs.existsSync(veilsDist)) {
+    const next = fs.readFileSync(veilsDist, 'utf8')
+      .replace(
+        /`Early Access \(\$\{sp\} edition\) unlocked free for life\. Welcome to the full folio\.`/g,
+        '`Pathfindr Pass unlocked.`'
+      )
+      .replace(
+        /isNativeIOS\(\)\s*\?\s*"Pathfindr Pass unlocked\."\s*:\s*"Early Access unlocked — welcome to the full folio\."/g,
+        '"Pathfindr Pass unlocked."'
+      );
+    fs.writeFileSync(veilsDist, next, 'utf8');
+  }
+  console.log('  Sanitized dist/payments.js, merch-catalog.json, and dead web-branch Full Folio strings in dist/ (zero Full Folio / Early Access copy)');
 }
 
 function walkFiles(dir, prefix = '') {
@@ -378,7 +431,7 @@ function verifyDistSecurityGate() {
     }
   }
 
-  // 3) Apple Guidelines 2.1 / 2.2 / 3.1.1 / 4.8: Verify dist/heavens/index.html ships zero banned strings
+  // 3) Apple Guidelines 2.1 / 2.2 / 3.1.1 / 4.8 / 5.1.2: Verify dist/heavens/index.html ships zero banned strings or web trackers
   if (files.includes('heavens/index.html')) {
     const htmlTxt = fs.readFileSync(path.join(DIST, 'heavens/index.html'), 'utf8');
     if (/Early Access/i.test(htmlTxt)) {
@@ -390,13 +443,24 @@ function verifyDistSecurityGate() {
     if (/Full Folio/i.test(htmlTxt)) {
       violations.push('Brand rule violation: "Full Folio" found in dist/heavens/index.html (use Pathfindr Pass)');
     }
+    if (/Folio Tiers/i.test(htmlTxt)) {
+      violations.push('Brand rule violation: "Folio Tiers" found in dist/heavens/index.html (use Pathfindr Pass)');
+    }
+    if (/FOLIO10|ORACLE15/i.test(htmlTxt)) {
+      violations.push('Apple Guideline 3.1.1/3.1.3(e) violation: coupon code FOLIO10/ORACLE15 found in dist/heavens/index.html');
+    }
+    if (/10%\s+(?:lifetime\s+)?store\s+savings/i.test(htmlTxt)) {
+      violations.push('Apple Guideline 3.1.1 anti-steering violation: store savings coupon copy found in dist/heavens/index.html');
+    }
     if (/<span>Apple<\/span>/i.test(htmlTxt)) {
       violations.push('Apple Guideline 4.8 HIG violation: bare <span>Apple</span> button label found in dist/heavens/index.html');
     }
+    if (/window\.vaq|_vercel\/insights|prints\/telemetry\.js|analytics-providers\.js|src=["']\.\.\/ads\.js/i.test(htmlTxt)) {
+      violations.push('Apple Guideline 5.1.2 violation: web analytics/ad script found in dist/heavens/index.html');
+    }
   }
 
-  // Verify production config never leaks releaseBuild: false unless --debug-ads was explicitly requested,
-  // and confirms Pathfindr iOS identity + AdMob disabled on iOS.
+  // 4) Verify dist/config.js, dist/payments.js, dist/heavens/data/merch-catalog.json & dist/heavens/src/ ship zero scrubbed trackers or Full Folio strings
   const cfg = fs.readFileSync(path.join(DIST, 'config.js'), 'utf8');
   if (!DEBUG_ADS && !/releaseBuild:\s*true/.test(cfg)) {
     violations.push('dist/config.js does not have releaseBuild: true');
@@ -406,6 +470,55 @@ function verifyDistSecurityGate() {
   }
   if (!/enabledOnIOS:\s*false/.test(cfg)) {
     violations.push('dist/config.js admob.enabledOnIOS must be false (Pathfindr iOS ships ad-free / zero ATT)');
+  }
+  if (/posthogKey:\s*['"][^'"]+['"]|clarityId:\s*['"][^'"]+['"]|publisherId:\s*['"][^'"]+['"]/.test(cfg)) {
+    violations.push('Apple Guideline 5.1.2 violation: non-empty PostHog/Clarity/AdSense key found in dist/config.js');
+  }
+  if (/Early Access|10% lifetime store savings|15% off physical/i.test(stripComments(cfg))) {
+    violations.push('Apple Guideline 2.2/3.1.1 violation: banned digital/promo copy found in dist/config.js');
+  }
+  if (files.includes('payments.js')) {
+    const payCleaned = stripComments(fs.readFileSync(path.join(DIST, 'payments.js'), 'utf8'));
+    if (/Early Access|Full Folio|10% lifetime store savings|15% off physical/i.test(payCleaned)) {
+      violations.push('Brand/Guideline 2.2/3.1.1 violation: banned copy found in dist/payments.js');
+    }
+  }
+  if (files.includes('heavens/data/merch-catalog.json')) {
+    const catTxt = fs.readFileSync(path.join(DIST, 'heavens/data/merch-catalog.json'), 'utf8');
+    if (/Full Folio|15% off all physical/i.test(catTxt)) {
+      violations.push('Brand/3.1.1 violation: banned "Full Folio" or "15% off" copy found in dist/heavens/data/merch-catalog.json');
+    }
+  }
+  for (const rel of files) {
+    if (!rel.startsWith('heavens/src/') || !rel.endsWith('.js')) continue;
+    const cleaned = stripComments(fs.readFileSync(path.join(DIST, rel), 'utf8'));
+    if (/(?<!_)\bFull\s+Folio\b/i.test(cleaned)) {
+      violations.push(`Brand rule violation: user-facing "Full Folio" found in dist/${rel}`);
+    }
+  }
+
+  // 5) Strict ESM syntax check (catches fatal SyntaxError: Unexpected token 'export' missed by plain node --check) & JSON validation across dist/
+  for (const rel of files) {
+    if (rel.endsWith('.json')) {
+      try {
+        JSON.parse(fs.readFileSync(path.join(DIST, rel), 'utf8'));
+      } catch (err) {
+        violations.push(`Invalid JSON in dist/${rel}: ${err.message}`);
+      }
+      continue;
+    }
+    if ((rel.startsWith('heavens/src/') && rel.endsWith('.js')) || (rel.startsWith('prints/') && rel.endsWith('.mjs'))) {
+      try {
+        const src = fs.readFileSync(path.join(DIST, rel), 'utf8');
+        execFileSync(process.execPath, ['--input-type=module', '--check'], {
+          input: src,
+          stdio: ['pipe', 'pipe', 'pipe'],
+        });
+      } catch (err) {
+        const stderr = String(err?.stderr || err?.message || '').trim().split('\n').slice(0, 3).join(' ');
+        violations.push(`ESM syntax error in dist/${rel}: ${stderr}`);
+      }
+    }
   }
 
   if (violations.length > 0) {
@@ -452,6 +565,7 @@ for (const vendorDir of VENDOR_DIRS) {
 console.log('\n4. Applying release configuration & native WebView sanitization:');
 sanitizeDistHeavensIndex();
 stampReleaseConfig();
+sanitizeDistPaymentsAndCatalog();
 
 console.log('\n5. Running post-build security & compliance gate:');
 verifyDistSecurityGate();

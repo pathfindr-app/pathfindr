@@ -47,7 +47,7 @@
       "bytes": 305325
     }
   },
-  "introGeneratedAt": "2026-12-23T23:55:43.681Z",
+  "introGeneratedAt": "2026-12-24T04:25:06.087Z",
   "introClips": {
     "welcome": {
       "file": "intro_welcome.mp3",
@@ -70,14 +70,14 @@
     "reading-desktop": {
       "file": "intro_2_reading_desktop.mp3",
       "url": "./assets/audio/onboarding/intro_2_reading_desktop.mp3",
-      "durationSec": 13.97,
-      "bytes": 225069
+      "durationSec": 12.02,
+      "bytes": 193580
     },
     "reading-mobile": {
       "file": "intro_2_reading_mobile.mp3",
       "url": "./assets/audio/onboarding/intro_2_reading_mobile.mp3",
-      "durationSec": 15.29,
-      "bytes": 246189
+      "durationSec": 13.91,
+      "bytes": 223916
     },
     "chart-desktop": {
       "file": "intro_3_chart_desktop.mp3",
@@ -106,14 +106,14 @@
     "compass-desktop": {
       "file": "intro_6_compass_desktop.mp3",
       "url": "./assets/audio/onboarding/intro_6_compass_desktop.mp3",
-      "durationSec": 11.64,
-      "bytes": 187437
+      "durationSec": 10.87,
+      "bytes": 175148
     },
     "compass-mobile": {
       "file": "intro_6_compass_mobile.mp3",
       "url": "./assets/audio/onboarding/intro_6_compass_mobile.mp3",
-      "durationSec": 10.83,
-      "bytes": 174765
+      "durationSec": 11.56,
+      "bytes": 186284
     },
     "timeline-desktop": {
       "file": "intro_5_timeline_desktop.mp3",
@@ -124,14 +124,14 @@
     "journal-desktop": {
       "file": "intro_7_journal_desktop.mp3",
       "url": "./assets/audio/onboarding/intro_7_journal_desktop.mp3",
-      "durationSec": 13.87,
-      "bytes": 223149
+      "durationSec": 12.12,
+      "bytes": 195116
     },
     "journal-mobile": {
       "file": "intro_7_journal_mobile.mp3",
       "url": "./assets/audio/onboarding/intro_7_journal_mobile.mp3",
-      "durationSec": 14.72,
-      "bytes": 236973
+      "durationSec": 10.7,
+      "bytes": 172460
     }
   }
 }

@@ -720,7 +720,7 @@ export const APP_TOUR_STEPS = Object.freeze([
     title: "Your Natal Chart & Living Sky",
     body: "Hey, I\u2019m Leda. I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Switch between Today\u2019s Sky and Birth Sky anytime, or tap any star, planet, or constellation right on the map for its astronomical stats and lore.",
     desktopBody: "Hey, I\u2019m Leda. I\u2019ll walk you through the sky instrument. Feel free to click around as we go. Toggle between Today\u2019s Sky and your Birth Sky anytime, or click any star, planet, or constellation directly on the live map.",
-    mobileBody: "Hey, I\u2019m Leda. Your natal chart is inscribed on the live folio. Switch between Today and Birth anytime, tap Chart in the dock for your full placements, or tap any star or constellation on the map.",
+    mobileBody: "Hey, I\u2019m Leda. Your natal chart is inscribed on the live sky chart. Switch between Today and Birth anytime, tap Chart in the dock for your full placements, or tap any star or constellation on the map.",
     desktopSelectors: ["#fs-control-bar", "#st-natal-plate", "#top-mode-nav"],
     desktopSecondarySelectors: ["#fs-control-bar", "#top-mode-nav"],
     mobileSelectors: ['#mobile-glyph-dock [data-dock-panel="chart"]', "#mobile-glyph-dock"],
@@ -795,7 +795,7 @@ export const APP_TOUR_STEPS = Object.freeze([
     audioUrl: "./assets/audio/onboarding/step_5_themes_veils.mp3",
     kicker: "05 \u00b7 SKY THEMES & 3D",
     title: "10 Themes, Sky Veils & 3D",
-    body: "Reshape the entire folio in one tap: try all 10 archival & cosmic themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or flip into Tarot Poster and 3D Gold-Foil Relief.",
+    body: "Reshape the entire sky in one tap: try all 10 archival & cosmic themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or flip into Tarot Poster and 3D Gold-Foil Relief.",
     desktopBody: "Open the Orbital View dial to reshape the entire sky in one click: move across 10 archival & cosmic themes, switch between 5 Sky Veils (All \u00b7 Veiled \u00b7 Stars \u00b7 Planets \u00b7 Focus), or enter Tarot Poster and 3D Gold-Foil Relief.",
     mobileBody: "Tap the Orbital View dial up top to explore all 10 themes, switch sky veils and layers, or flip into Tarot Card and 3D Relief.",
     desktopSelectors: ["#view-orb-instrument", "#fs-control-bar", "#top-theme-strip", "#top-bar"],
@@ -818,7 +818,7 @@ export const APP_TOUR_STEPS = Object.freeze([
     title: "Sky Sight Finder & Archival Prints",
     desktopTitle: "Save Moments & Keepsake Drawer",
     mobileTitle: "Sky Sight Live Finder",
-    body: "Use Sky Sight to aim at the real sky overhead and identify stars, planets, and constellations live. Open Print Studio anytime to turn your exact birth sky or today\u2019s folio into a framed fine-art print or tee.",
+    body: "Use Sky Sight to aim at the real sky overhead and identify stars, planets, and constellations live. Open Print Studio anytime to turn your exact birth sky or today\u2019s sky into a framed fine-art print or tee.",
     desktopBody: "Whenever you pause on a meaningful date, alignment, or sky you\u2019ve styled, save it into your minimal Keepsake Drawer. Revisit any saved sky in one click, or turn it into a framed fine-art print whenever you\u2019re ready.",
     desktopTryLabel: "Open Keepsake Drawer",
     mobileBody: "Tap the Sky Sight reticle up top to hold your phone toward the real night sky and identify stars, planets, and constellations live. Use Calibrate inside Sky Sight to lock South (or any cardinal) at the top of the circle.",
@@ -857,16 +857,19 @@ export const APP_TOUR_STEPS = Object.freeze([
 export const WELCOME_INTRO_AUDIO_URL = "./assets/audio/onboarding/intro_welcome.mp3";
 
 /**
- * Crisp ~85s Platform-Specific Instrument Walkthrough (Desktop & Mobile)
- * Concise, accurate orientation with pre-baked Leda voice, voice-paced auto-advance,
- * Pause/Resume, instant Skip, and live interactive controls (including Calendar & Journal).
+ * Crisp Platform-Specific Instrument Walkthrough (Desktop & Mobile Web / iOS)
+ * Two-phase choreography: brief intro caption dissolves into a slim live rail
+ * while glowing borders, leader lines, and gesture callouts guide each real control.
  */
 export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
   Object.freeze({
     id: "your-sky",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_1_living_sky.mp3",
-    estSec: 12,
+    estSec: 13,
+    introHoldMs: 2800,
+    navLabel: "Reading",
+    navGlyph: "reading",
     kicker: "01 \u00b7 LIVING SKY",
     title: "Today\u2019s Sky & Birth Sky",
     body: "Switch between Today and Birth up top. Cyan markers track planets overhead now; gold diamonds mark your birth sky. Click any star, planet, or constellation.",
@@ -881,9 +884,12 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_2_reading_desktop.mp3",
     estSec: 13,
+    introHoldMs: 2600,
+    navLabel: "Chart",
+    navGlyph: "chart",
     kicker: "02 \u00b7 READING & ASPECTS",
     title: "Daily Reading & Aspects",
-    body: "Reading translates how today\u2019s sky activates your chart across Now, 24h, and multi-day outlooks, plus Sky Weather. Click any active aspect inside to trace its beam.",
+    body: "Open Reading for Personal transits and Sky Weather. Scroll categories, tap any aspect to expand its map beam and diagram, and tap again to collapse it.",
     desktopSelectors: ["#fs-floating-panel", "#btn-fs-reading"],
     desktopSecondarySelectors: ["#btn-fs-reading"],
     desktopOpensPanel: "reading",
@@ -895,7 +901,10 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     id: "birth-chart",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_3_chart_desktop.mp3",
-    estSec: 11,
+    estSec: 10,
+    introHoldMs: 2500,
+    navLabel: "Sky Key",
+    navGlyph: "ephemeris",
     kicker: "03 \u00b7 BIRTH CHART",
     title: "Your Birth Chart",
     body: "Chart maps where every planet stood at your birth. You\u2019re viewing a sample chart now. Cast your own here, calculated privately on your device.",
@@ -910,7 +919,10 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     id: "sky-key",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_4_sky_key.mp3",
-    estSec: 10,
+    estSec: 9,
+    introHoldMs: 2400,
+    navLabel: "Time",
+    navGlyph: "time",
     kicker: "04 \u00b7 SKY KEY",
     title: "Sky Key",
     body: "Sky Key jumps straight to any planet or constellation on the wheel. A glowing dot beside a planet means it is above your horizon.",
@@ -926,6 +938,9 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_5_timeline_desktop.mp3",
     estSec: 11,
+    introHoldMs: 2400,
+    navLabel: "Compass",
+    navGlyph: "compass",
     kicker: "05 \u00b7 TIMELINE",
     title: "Move Through Time",
     body: "Press Play or drag the bottom rail across hours, days, or a month to watch planets shift live. Click Now to reset.",
@@ -940,9 +955,12 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_6_compass_desktop.mp3",
     estSec: 12,
+    introHoldMs: 2600,
+    navLabel: "Journal",
+    navGlyph: "journal",
     kicker: "06 \u00b7 COMPASS & THEMES",
-    title: "Compass, Themes & Guide",
-    body: "Open the Compass icon up top to measure angles between any two sky or chart targets. Switch themes and View beside it, or open Guide in the top-left bar.",
+    title: "Compass, Themes & View",
+    body: "Click the Compass icon up top, then select any two targets to measure the exact angle between them live on the map. Themes and View sit beside it.",
     desktopSelectors: ["#compass-drawer", "#desktop-compass-orb"],
     desktopSecondarySelectors: ["#desktop-theme-dropdown", "#view-orb-instrument"],
     desktopSecondaryUnion: true,
@@ -954,10 +972,13 @@ export const DESKTOP_BASIC_INTRO_STEPS = Object.freeze([
     id: "calendar-journal",
     platform: "desktop",
     audioUrl: "./assets/audio/onboarding/intro_7_journal_desktop.mp3",
-    estSec: 13,
+    estSec: 12,
+    introHoldMs: 2600,
+    navLabel: null,
+    navGlyph: null,
     kicker: "07 \u00b7 CALENDAR & JOURNAL",
     title: "Calendar & Journal",
-    body: "Open Calendar & Journal up top for moon phases, sunrise, and sunset across 1850 to 2050. Mark days, jump to any sky, and keep private notes on your device.",
+    body: "Open Calendar & Journal up top for moon phases, sunrise, and sunset. Mark days, jump to any sky, and keep private notes on your device.",
     desktopSelectors: ["#desktop-calendar-journal-drawer", "#desktop-calendar-trigger"],
     desktopSecondarySelectors: [],
     desktopPreferSide: "left",
@@ -972,7 +993,10 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     id: "your-sky",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_1_living_sky_mobile.mp3",
-    estSec: 12,
+    estSec: 13,
+    introHoldMs: 2800,
+    navLabel: "Reading",
+    navGlyph: "reading",
     kicker: "01 \u00b7 LIVING SKY",
     title: "Today\u2019s Sky & Birth Sky",
     body: "Switch between Today and Birth up top. Cyan markers track planets overhead now; gold diamonds mark your birth sky. Pinch to zoom, or tap any star or planet.",
@@ -987,10 +1011,13 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     id: "reading-aspects",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_2_reading_mobile.mp3",
-    estSec: 13,
+    estSec: 14,
+    introHoldMs: 2500,
+    navLabel: "Chart",
+    navGlyph: "chart",
     kicker: "02 \u00b7 READING & ASPECTS",
     title: "Daily Reading & Aspects",
-    body: "Reading translates how today\u2019s sky activates your chart across Now, 24h, and multi-day outlooks, plus Sky Weather. Open Aspects beside it to trace any beam.",
+    body: "Open Reading for Personal transits and Aspects. Pull the drawer up or down, scroll categories, tap any aspect to expand its map beam and diagram, and tap again to collapse.",
     mobileSelectors: ["#mobile-sheet", "#mobile-glyph-dock"],
     mobileSecondarySelectors: [],
     mobileOpensPanel: "reading",
@@ -1003,6 +1030,9 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_3_chart_mobile.mp3",
     estSec: 11,
+    introHoldMs: 2400,
+    navLabel: "Sky Key",
+    navGlyph: "ephemeris",
     kicker: "03 \u00b7 BIRTH CHART",
     title: "Your Birth Chart",
     body: "Chart maps where every planet stood at your birth. You\u2019re viewing a sample chart now. Cast your own here, calculated privately on your device.",
@@ -1017,7 +1047,10 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     id: "sky-key",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_4_sky_key.mp3",
-    estSec: 10,
+    estSec: 9,
+    introHoldMs: 2400,
+    navLabel: "Time",
+    navGlyph: "time",
     kicker: "04 \u00b7 SKY KEY",
     title: "Sky Key",
     body: "Sky Key jumps straight to any planet or constellation on the wheel. A glowing dot beside a planet means it is above your horizon.",
@@ -1032,7 +1065,10 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     id: "timeline-speed",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_5_timeline_mobile.mp3",
-    estSec: 12,
+    estSec: 11,
+    introHoldMs: 2400,
+    navLabel: "Compass",
+    navGlyph: "compass",
     kicker: "05 \u00b7 TOP TIMELINE",
     title: "Move Through Time",
     body: "Press Play or drag the top timeline to watch planets and beams shift live. Tap the range button on the right to switch spans or reset.",
@@ -1047,15 +1083,18 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     id: "compass-explore",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_6_compass_mobile.mp3",
-    estSec: 11,
+    estSec: 12,
+    introHoldMs: 2500,
+    navLabel: "Journal",
+    navGlyph: "journal",
     kicker: "06 \u00b7 COMPASS & SIGHT",
     title: "Compass, View & Sky Sight",
-    body: "Tap the Compass icon up top to measure angles between any two sky or chart targets. Themes, View, and Sky Sight sit beside it.",
-    mobileSelectors: ["#mobile-view-orb", "#btn-mobile-compass-orb", "#btn-mobile-skysight-orb"],
-    mobilePrimaryUnion: true,
+    body: "Tap the Compass icon up top, then select any two targets to measure the exact angle between them live on the map. Themes, View, and Sky Sight sit beside it.",
+    mobileSelectors: ["#btn-mobile-compass-orb", "#mobile-view-orb", "#btn-mobile-skysight-orb"],
+    mobilePrimaryUnion: false,
     mobileSecondarySelectors: [],
     mobileOpensPanel: null,
-    mobileCardAnchor: "bottom",
+    mobileCardAnchor: "top",
     showBigThree: false,
     interactiveKind: "compass",
   }),
@@ -1063,10 +1102,13 @@ export const MOBILE_BASIC_INTRO_STEPS = Object.freeze([
     id: "calendar-journal",
     platform: "mobile",
     audioUrl: "./assets/audio/onboarding/intro_7_journal_mobile.mp3",
-    estSec: 13,
+    estSec: 12,
+    introHoldMs: 2600,
+    navLabel: null,
+    navGlyph: null,
     kicker: "07 \u00b7 CALENDAR & JOURNAL",
     title: "Calendar & Journal",
-    body: "Tap Journal below for a calendar of moon phases, sunrise, and sunset across 1850 to 2050. Mark days, jump to any sky, and keep private notes on your device.",
+    body: "Tap Journal below to open the Calendar for moon phases, sunrise, and sunset. Mark days, jump to any sky, and keep private notes on your device.",
     mobileSelectors: ["#mobile-sheet", '#mobile-glyph-dock [data-dock-panel="journal"]', "#mobile-glyph-dock"],
     mobileSecondarySelectors: [],
     mobileOpensPanel: "journal",
@@ -1216,6 +1258,92 @@ function svgWelcomeConstellationCue() {
   </svg>`;
 }
 
+function svgTourPauseIcon() {
+  return `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+    <rect x="4" y="2.8" width="2.7" height="10.4" rx="0.6" fill="currentColor"/>
+    <rect x="9.3" y="2.8" width="2.7" height="10.4" rx="0.6" fill="currentColor"/>
+  </svg>`;
+}
+
+function svgTourPlayIcon() {
+  return `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+    <polygon points="4.2,2.6 13,8 4.2,13.4" fill="currentColor"/>
+  </svg>`;
+}
+
+function svgTourAudioIcon(muted = false) {
+  if (muted) {
+    return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+      <path d="M2.6 6 H5.2 L8.8 3 V13 L5.2 10 H2.6 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+      <line x1="11.1" y1="5.7" x2="14.3" y2="10.3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="14.3" y1="5.7" x2="11.1" y2="10.3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+    <path d="M2.6 6 H5.2 L8.8 3 V13 L5.2 10 H2.6 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M11.1 5.6 A3.3 3.3 0 0 1 11.1 10.4" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+    <path d="M12.9 3.8 A5.8 5.8 0 0 1 12.9 12.2" fill="none" stroke="currentColor" stroke-width="1.05" stroke-linecap="round" opacity="0.72"/>
+  </svg>`;
+}
+
+function svgTourCaptionIcon(expanded = false) {
+  if (expanded) {
+    return `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+      <polyline points="3.5,10 8,5.5 12.5,10" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+    <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.15"/>
+    <circle cx="8" cy="5.2" r="0.85" fill="currentColor"/>
+    <line x1="8" y1="7.4" x2="8" y2="11.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function svgDestGlyph(glyph) {
+  switch (glyph) {
+    case "reading":
+      return `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+        <path d="M4.2 2.4 H12.4 A1.2 1.2 0 0 1 13.6 3.6 V11.4 A1.8 1.8 0 0 1 11.8 13.2 H3.8 A1.4 1.4 0 0 1 2.4 11.8 V4.2 A1.8 1.8 0 0 1 4.2 2.4 Z" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <line x1="5.4" y1="6.1" x2="10.6" y2="6.1" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+        <line x1="5.4" y1="9.1" x2="9.4" y2="9.1" stroke="currentColor" stroke-width="1.05" stroke-linecap="round"/>
+      </svg>`;
+    case "chart":
+      return `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+        <circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="0.9"/>
+        <line x1="8" y1="2.2" x2="8" y2="5.4" stroke="currentColor" stroke-width="1"/>
+        <line x1="8" y1="10.6" x2="8" y2="13.8" stroke="currentColor" stroke-width="1"/>
+      </svg>`;
+    case "ephemeris":
+      return `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+        <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <line x1="2.2" y1="6.2" x2="13.8" y2="6.2" stroke="currentColor" stroke-width="0.95"/>
+        <line x1="6.2" y1="6.2" x2="6.2" y2="13.2" stroke="currentColor" stroke-width="0.95"/>
+      </svg>`;
+    case "time":
+      return `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+        <circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <polyline points="8,4.6 8,8.2 10.6,9.8" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+      </svg>`;
+    case "compass":
+      return `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+        <circle cx="8" cy="3.1" r="1.5" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <line x1="7.2" y1="4.5" x2="3.5" y2="13.6" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+        <line x1="8.8" y1="4.5" x2="12.5" y2="13.6" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M4.8 9.6 A4.6 4.6 0 0 0 11.2 9.6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+      </svg>`;
+    case "journal":
+      return `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+        <rect x="2.4" y="3.2" width="11.2" height="10.4" rx="0.9" fill="none" stroke="currentColor" stroke-width="1.15"/>
+        <line x1="2.4" y1="6.4" x2="13.6" y2="6.4" stroke="currentColor" stroke-width="1"/>
+        <line x1="5.4" y1="1.8" x2="5.4" y2="4.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+        <line x1="10.6" y1="1.8" x2="10.6" y2="4.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      </svg>`;
+    default:
+      return "";
+  }
+}
+
 function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -1276,6 +1404,7 @@ export function createOnboardingTourController(options = {}) {
     onSetMobileDockExpanded = null,
     onOpenReadingPanel = null,
     onDemoCompass = null,
+    getCompassDemoTargets = null,
     onOpenOrbitalView = null,
     onOpenSavedMoments = null,
     onOpenCalendarJournal = null,
@@ -1316,18 +1445,90 @@ export function createOnboardingTourController(options = {}) {
   let tourAutoStartedPlay = false;
   let rafRepositionId = 0;
 
+  // Dissolving 2-phase choreography state ("intro" caption bar -> "choreo" sleek single-line rail)
+  let tourStage = "intro"; // "intro" | "choreo"
+  let tourUserPinnedCaption = false;
+  let tourChoreoDone = false;
+  let tourAudioEnded = false;
+  let tourPointerDownInside = false;
+  const clearTourPointerDown = () => {
+    if (!tourPointerDownInside) return;
+    tourPointerDownInside = false;
+  };
+  const handleTourVisibilityPause = () => {
+    if (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden")) {
+      if (activePhase === "tour" && !tourPaused) {
+        tourPaused = true;
+        pauseChoreoQueue();
+        pauseTourAudio({ keepPosition: true });
+        syncTourVoiceUi();
+      } else if (activePhase === "welcome" && (tourAudioPlaying || tourAudioLoading)) {
+        pauseTourAudio({ keepPosition: true });
+        syncTourVoiceUi();
+      }
+    }
+  };
+  let activeSpotTarget = null; // { kind: "el", el, isOrb } | { kind: "point", clientX, clientY, radius } | null
+  let activeSecondaryTarget = null; // { kind: "el", el } | { kind: "point", clientX, clientY, radius } | null
+  let activeGestureCue = null; // { kind: "tap"|"drag-vertical"|"drag-horizontal"|"scroll-vertical", label, target } | null
+
+  // Pausable choreography queue (freezes exact remaining ms on Pause, resumes seamlessly!)
+  let choreoRunToken = 0;
+  let choreoPaused = false;
+  let choreoQueue = [];
+  let choreoTimerId = null;
+  let choreoNextDeadline = 0;
+  let choreoNextRemainingMs = 0;
+  let choreoPendingBeat = null;
+
   // Leda voiced onboarding audio + auto-advance state
   let tourAudioEl = null;
   let tourAudioPrimed = false;
+  let tourAudioPriming = false;
   let tourVoiceEnabled = true;
   let tourAudioPlaying = false;
+  let tourAudioLoading = false;
   let tourAudioBlocked = false;
+  let pendingAudioHref = "";
   let tourPaused = false;
   let tourAutoAdvanceTimer = null;
   let tourUserInteractedStep = false;
   let tourAudioToken = 0;
   const prefetchedAudioUrls = new Set();
   const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+  function resolveAudioHref(url) {
+    if (!url) return "";
+    const baseHref = typeof document !== "undefined" && document.baseURI
+      ? document.baseURI
+      : (typeof window !== "undefined" && window.location ? window.location.href : "");
+    try {
+      return baseHref ? new URL(url, baseHref).href : String(url);
+    } catch {
+      return String(url);
+    }
+  }
+
+  function safeResetAudioTime(audioEl) {
+    if (!audioEl) return;
+    // On iOS WKWebView, assigning currentTime = 0 before loadedmetadata (readyState === 0) throws InvalidStateError!
+    if ((Number(audioEl.readyState) || 0) >= 1) {
+      try {
+        audioEl.currentTime = 0;
+      } catch {
+        // Ignore transient seek refusal on mobile WebKit
+      }
+    }
+  }
+
+  function safeSetAudioVolume(audioEl, vol) {
+    if (!audioEl) return;
+    try {
+      audioEl.volume = vol;
+    } catch {
+      // iOS WebKit exposes volume as read-only (1.0); ignore silently.
+    }
+  }
 
   // DOM handles
   let samplePillEl = null;
@@ -1359,9 +1560,15 @@ export function createOnboardingTourController(options = {}) {
 
   let tourRootEl = null;
   let tourMaskCutoutEl = null;
+  let tourChoreoLayerEl = null;
+  let tourLeaderSvgEl = null;
+  let tourLeaderPathEl = null;
+  let tourLeaderPipEl = null;
   let tourSpotlightRingEl = null;
   let tourSecondaryRingEl = null;
+  let tourGestureCueEl = null;
   let tourCardEl = null;
+  let tourIntroBodyEl = null;
   let tourStepCounterEl = null;
   let tourDotsEl = null;
   let tourVoiceBarEl = null;
@@ -1369,6 +1576,8 @@ export function createOnboardingTourController(options = {}) {
   let tourVoicePauseBtnEl = null;
   let tourVoiceReplayBtnEl = null;
   let tourVoiceToggleBtnEl = null;
+  let tourCaptionToggleBtnEl = null;
+  let tourCloseBtnEl = null;
   let tourAutoBarEl = null;
   let tourKickerEl = null;
   let tourTitleEl = null;
@@ -1380,6 +1589,12 @@ export function createOnboardingTourController(options = {}) {
   let tourBackBtnEl = null;
   let tourNextBtnEl = null;
   let tourLedaLaunchBtnEl = null;
+  let tourRailStepEl = null;
+  let tourRailPauseBtnEl = null;
+  let tourRailAudioBtnEl = null;
+  let tourRailCaptionBtnEl = null;
+  let tourRailNextBtnEl = null;
+  let tourRailCloseBtnEl = null;
 
   const maskUid = `ob-tour-mask-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -1400,8 +1615,79 @@ export function createOnboardingTourController(options = {}) {
 
   function clearDemoTimers() {
     stepDemoToken++;
+    choreoRunToken++;
+    if (choreoTimerId) {
+      clearTimeout(choreoTimerId);
+      choreoTimerId = null;
+    }
+    choreoQueue = [];
+    choreoPendingBeat = null;
+    choreoNextDeadline = 0;
+    choreoNextRemainingMs = 0;
+    choreoPaused = false;
     for (const id of demoTimers) clearTimeout(id);
     demoTimers = [];
+  }
+
+  function pumpChoreoQueue(token) {
+    if (token !== choreoRunToken || choreoPaused || activePhase !== "tour") return;
+    if (!choreoQueue.length) {
+      tourChoreoDone = true;
+      if (tourAudioEnded && !tourPaused && tourVoiceEnabled && !tourUserInteractedStep) {
+        scheduleVoiceAutoAdvance();
+      }
+      return;
+    }
+    const next = choreoQueue.shift();
+    choreoPendingBeat = next;
+    const waitMs = Math.max(0, Number(next.waitMs) || 0);
+    choreoNextRemainingMs = waitMs;
+    choreoNextDeadline = Date.now() + waitMs;
+    choreoTimerId = setTimeout(() => {
+      choreoTimerId = null;
+      choreoPendingBeat = null;
+      choreoNextDeadline = 0;
+      choreoNextRemainingMs = 0;
+      if (token !== choreoRunToken || choreoPaused || activePhase !== "tour") return;
+      try {
+        next.run?.();
+      } catch {
+        // Non-fatal beat guard
+      }
+      pumpChoreoQueue(token);
+    }, waitMs);
+  }
+
+  function runChoreoBeats(beats) {
+    clearDemoTimers();
+    tourChoreoDone = false;
+    const token = choreoRunToken;
+    choreoPaused = Boolean(tourPaused);
+    choreoQueue = Array.isArray(beats) ? beats.map((b) => ({ waitMs: Math.max(0, Number(b.waitMs) || 0), run: b.run })) : [];
+    if (!choreoPaused) {
+      pumpChoreoQueue(token);
+    }
+  }
+
+  function pauseChoreoQueue() {
+    if (choreoPaused) return;
+    choreoPaused = true;
+    if (choreoTimerId) {
+      clearTimeout(choreoTimerId);
+      choreoTimerId = null;
+    }
+    if (choreoPendingBeat) {
+      choreoNextRemainingMs = Math.max(40, choreoNextDeadline - Date.now());
+      choreoQueue.unshift({ waitMs: choreoNextRemainingMs, run: choreoPendingBeat.run });
+      choreoPendingBeat = null;
+    }
+  }
+
+  function resumeChoreoQueue() {
+    if (!choreoPaused) return;
+    choreoPaused = false;
+    if (activePhase !== "tour") return;
+    pumpChoreoQueue(choreoRunToken);
   }
 
   // -------------------------------------------------------------------------
@@ -1421,6 +1707,7 @@ export function createOnboardingTourController(options = {}) {
   function scheduleVoiceAutoAdvance() {
     clearAutoAdvanceTimer();
     if (activePhase !== "tour" || tourPaused || !tourVoiceEnabled || tourUserInteractedStep) return;
+    if (!tourChoreoDone) return;
     const steps = getActiveTourSteps();
     const step = steps[currentStepIndex];
     if (!step || step.isFinal || currentStepIndex >= steps.length - 1) return;
@@ -1440,13 +1727,14 @@ export function createOnboardingTourController(options = {}) {
         activePhase === "tour" &&
         !tourPaused &&
         !tourUserInteractedStep &&
+        tourChoreoDone &&
         tourAudioToken === advanceToken &&
         currentStepIndex === stepSnapshot &&
         currentStepIndex < getActiveTourSteps().length - 1
       ) {
         goToTourStep(currentStepIndex + 1);
       }
-    }, 1350);
+    }, 2200);
   }
 
   function ensureTourAudio() {
@@ -1460,26 +1748,121 @@ export function createOnboardingTourController(options = {}) {
     } catch {
       // Non-fatal
     }
+    let audioLoadWatchdog = null;
+    const clearAudioLoadWatchdog = () => {
+      if (audioLoadWatchdog) {
+        clearTimeout(audioLoadWatchdog);
+        audioLoadWatchdog = null;
+      }
+    };
+    const armAudioLoadWatchdog = () => {
+      clearAudioLoadWatchdog();
+      audioLoadWatchdog = setTimeout(() => {
+        audioLoadWatchdog = null;
+        if (tourAudioLoading && !tourAudioPlaying) {
+          tourAudioLoading = false;
+          pendingAudioHref = "";
+          syncTourVoiceUi();
+        }
+      }, 10000);
+    };
+    tourAudioEl.addEventListener("loadstart", () => {
+      if (
+        tourAudioEl &&
+        !tourAudioEl.paused &&
+        !tourPaused &&
+        tourVoiceEnabled &&
+        tourAudioEl.src !== SILENT_WAV_DATA_URI &&
+        (!pendingAudioHref || tourAudioEl.currentSrc === pendingAudioHref || tourAudioEl.src === pendingAudioHref)
+      ) {
+        tourAudioLoading = true;
+        armAudioLoadWatchdog();
+        syncTourVoiceUi();
+      }
+    });
+    tourAudioEl.addEventListener("waiting", () => {
+      if (
+        tourAudioEl &&
+        !tourPaused &&
+        tourVoiceEnabled &&
+        tourAudioEl.src !== SILENT_WAV_DATA_URI &&
+        (!pendingAudioHref || tourAudioEl.currentSrc === pendingAudioHref || tourAudioEl.src === pendingAudioHref)
+      ) {
+        tourAudioLoading = true;
+        armAudioLoadWatchdog();
+        syncTourVoiceUi();
+      }
+    });
+    tourAudioEl.addEventListener("canplay", () => {
+      if (tourAudioLoading && tourAudioEl && !tourAudioEl.paused) {
+        clearAudioLoadWatchdog();
+        tourAudioLoading = false;
+        syncTourVoiceUi();
+      }
+    });
     tourAudioEl.addEventListener("playing", () => {
+      clearAudioLoadWatchdog();
+      tourAudioLoading = false;
       tourAudioPlaying = true;
       tourAudioBlocked = false;
       syncTourVoiceUi();
     });
     tourAudioEl.addEventListener("pause", () => {
+      // Ignore queued `pause` events when element already resumed or when playAudioClipUrl swaps clips
+      if (!tourAudioEl || !tourAudioEl.paused) return;
+      if (tourAudioLoading && pendingAudioHref) return;
+      clearAudioLoadWatchdog();
       tourAudioPlaying = false;
+      tourAudioLoading = false;
       syncTourVoiceUi();
     });
+    for (const ev of ["suspend", "abort", "emptied"]) {
+      tourAudioEl.addEventListener(ev, () => {
+        if (!tourAudioLoading || !tourAudioEl) return;
+        const curSrc = tourAudioEl.currentSrc || tourAudioEl.src || "";
+        // Ignore transient `emptied` during clip swap and `suspend` while initial cold fetch is still buffering
+        if (ev === "emptied" && pendingAudioHref && (!curSrc || curSrc === pendingAudioHref)) return;
+        if (ev === "suspend" && pendingAudioHref && tourAudioEl.readyState === 0) return;
+        if (tourAudioEl.paused || tourAudioEl.readyState >= 3) {
+          clearAudioLoadWatchdog();
+          tourAudioLoading = false;
+          if (tourAudioEl.paused && tourAudioEl.readyState < 3) {
+            pendingAudioHref = "";
+          }
+          syncTourVoiceUi();
+        }
+      });
+    }
     tourAudioEl.addEventListener("ended", () => {
+      clearAudioLoadWatchdog();
+      tourAudioLoading = false;
       tourAudioPlaying = false;
+      tourAudioEnded = true;
+      pendingAudioHref = "";
       syncTourVoiceUi();
       if (activePhase === "tour") {
         scheduleVoiceAutoAdvance();
       }
     });
     tourAudioEl.addEventListener("error", () => {
+      // Ignore silent WKWebView priming WAV or late error events from a superseded clip
+      const curSrc = tourAudioEl?.currentSrc || tourAudioEl?.src || "";
+      if (curSrc === SILENT_WAV_DATA_URI) return;
+      if (pendingAudioHref && curSrc && curSrc !== pendingAudioHref) return;
+      clearAudioLoadWatchdog();
+      tourAudioLoading = false;
       tourAudioPlaying = false;
+      tourAudioBlocked = true;
+      pendingAudioHref = "";
       clearAutoAdvanceTimer();
       syncTourVoiceUi();
+    });
+    tourAudioEl.addEventListener("stalled", () => {
+      if (tourAudioEl && !tourAudioEl.paused && tourAudioEl.readyState < 3 && tourAudioEl.src !== SILENT_WAV_DATA_URI) {
+        tourAudioLoading = true;
+        armAudioLoadWatchdog();
+        syncTourVoiceUi();
+      }
     });
     return tourAudioEl;
   }
@@ -1501,46 +1884,54 @@ export function createOnboardingTourController(options = {}) {
   function unlockTourAudio() {
     const a = ensureTourAudio();
     if (!a) return;
-    if (tourAudioPrimed || tourAudioPlaying) return;
+    // Never clobber a real narration clip or double-prime in the same tap gesture!
+    if (tourAudioPrimed || tourAudioPriming || tourAudioPlaying || tourAudioLoading || pendingAudioHref) return;
+    tourAudioPriming = true;
     const primeToken = ++tourAudioToken;
     try {
       a.muted = true;
-      a.volume = 0;
+      safeSetAudioVolume(a, 0);
       a.src = SILENT_WAV_DATA_URI;
       const p = a.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
+          tourAudioPriming = false;
           tourAudioPrimed = true;
           if (primeToken !== tourAudioToken) return;
           a.pause();
-          a.currentTime = 0;
+          safeResetAudioTime(a);
           a.muted = false;
-          a.volume = 1.0;
+          safeSetAudioVolume(a, 1.0);
         }).catch(() => {
+          tourAudioPriming = false;
           if (primeToken !== tourAudioToken) return;
           a.muted = false;
-          a.volume = 1.0;
+          safeSetAudioVolume(a, 1.0);
         });
       } else {
+        tourAudioPriming = false;
         tourAudioPrimed = true;
         a.pause();
         a.muted = false;
-        a.volume = 1.0;
+        safeSetAudioVolume(a, 1.0);
       }
     } catch {
+      tourAudioPriming = false;
       a.muted = false;
-      a.volume = 1.0;
+      safeSetAudioVolume(a, 1.0);
     }
   }
 
   function pauseTourAudio({ keepPosition = true } = {}) {
     clearAutoAdvanceTimer();
     tourAudioToken++;
+    tourAudioLoading = false;
     tourAudioPlaying = false;
+    pendingAudioHref = "";
     if (tourAudioEl) {
       try {
         tourAudioEl.pause();
-        if (!keepPosition) tourAudioEl.currentTime = 0;
+        if (!keepPosition) safeResetAudioTime(tourAudioEl);
       } catch {
         // Non-fatal
       }
@@ -1551,12 +1942,14 @@ export function createOnboardingTourController(options = {}) {
   function stopTourAudio() {
     clearAutoAdvanceTimer();
     tourAudioToken++;
+    tourAudioLoading = false;
     tourAudioPlaying = false;
     tourAudioBlocked = false;
+    pendingAudioHref = "";
     if (tourAudioEl) {
       try {
         tourAudioEl.pause();
-        tourAudioEl.currentTime = 0;
+        safeResetAudioTime(tourAudioEl);
       } catch {
         // Non-fatal
       }
@@ -1570,38 +1963,63 @@ export function createOnboardingTourController(options = {}) {
     if (tourPaused) {
       tourPaused = false;
       tourUserInteractedStep = false;
-      if (tourVoiceEnabled && step.audioUrl) {
+      resumeChoreoQueue();
+      if (tourVoiceEnabled && step.audioUrl && !tourAudioEnded) {
         const a = ensureTourAudio();
-        const hasMore = a && Number.isFinite(a.duration) && a.duration > 0 && a.currentTime > 0.2 && a.currentTime < a.duration - 0.35;
-        if (hasMore && a.src && a.src.includes(step.audioUrl.replace(/^\.\//, ""))) {
+        const targetHref = resolveAudioHref(step.audioUrl);
+        const curSrc = a?.currentSrc || a?.src || "";
+        const sameClip = Boolean(a && targetHref && curSrc === targetHref);
+        const hasMore = sameClip && (Number(a.readyState) || 0) >= 1 && Number.isFinite(a.duration) && a.duration > 0 && a.currentTime > 0.2 && a.currentTime < a.duration - 0.35;
+        if (hasMore) {
           const token = ++tourAudioToken;
+          tourAudioLoading = true;
+          tourAudioBlocked = false;
+          pendingAudioHref = targetHref;
           a.muted = false;
-          a.volume = 1.0;
+          safeSetAudioVolume(a, 1.0);
+          syncTourVoiceUi();
           const p = a.play();
           if (p && typeof p.then === "function") {
             p.then(() => {
-              if (token !== tourAudioToken || activePhase !== "tour") {
+              // If a newer step/action superseded this token, DO NOT call a.pause() on the shared <audio> element!
+              if (token !== tourAudioToken) return;
+              if (activePhase !== "tour" || tourPaused) {
                 a.pause();
+                tourAudioLoading = false;
+                tourAudioPlaying = false;
+                pendingAudioHref = "";
+                syncTourVoiceUi();
                 return;
               }
+              tourAudioLoading = false;
               tourAudioPlaying = true;
               tourAudioBlocked = false;
               syncTourVoiceUi();
             }).catch(() => {
               if (token !== tourAudioToken) return;
+              tourAudioLoading = false;
+              tourAudioPlaying = false;
               tourAudioBlocked = true;
+              pendingAudioHref = "";
               syncTourVoiceUi();
             });
+          } else {
+            tourAudioLoading = false;
+            tourAudioPlaying = !a.paused;
+            syncTourVoiceUi();
           }
         } else {
           playTourStepAudio(step, { force: true });
         }
+      } else if (tourChoreoDone && tourAudioEnded && tourVoiceEnabled) {
+        scheduleVoiceAutoAdvance();
       }
       syncTourVoiceUi();
       return;
     }
 
     tourPaused = true;
+    pauseChoreoQueue();
     pauseTourAudio({ keepPosition: true });
     syncTourVoiceUi();
   }
@@ -1622,12 +2040,18 @@ export function createOnboardingTourController(options = {}) {
     if (welcomeVoiceBarEl && welcomeVoiceStatusEl && welcomeVoiceToggleBtnEl) {
       const welcomeActive = activePhase === "welcome";
       welcomeVoiceBarEl.classList.toggle("is-speaking", Boolean(welcomeActive && tourAudioPlaying && tourVoiceEnabled));
+      welcomeVoiceBarEl.classList.toggle("is-loading", Boolean(welcomeActive && tourAudioLoading && tourVoiceEnabled));
       welcomeVoiceBarEl.classList.toggle("is-muted", !tourVoiceEnabled);
       welcomeVoiceBarEl.classList.toggle("is-blocked", Boolean(welcomeActive && tourAudioBlocked && tourVoiceEnabled));
+      welcomeVoiceToggleBtnEl.setAttribute("aria-busy", String(Boolean(welcomeActive && tourAudioLoading && tourVoiceEnabled)));
       if (!tourVoiceEnabled) {
         welcomeVoiceStatusEl.textContent = "Leda \u00b7 Muted";
         welcomeVoiceToggleBtnEl.textContent = "Listen";
         welcomeVoiceToggleBtnEl.setAttribute("aria-pressed", "false");
+      } else if (welcomeActive && tourAudioLoading) {
+        welcomeVoiceStatusEl.textContent = "Leda \u00b7 Loading\u2026";
+        welcomeVoiceToggleBtnEl.textContent = "Mute";
+        welcomeVoiceToggleBtnEl.setAttribute("aria-pressed", "true");
       } else if (welcomeActive && tourAudioBlocked) {
         welcomeVoiceStatusEl.textContent = "Leda";
         welcomeVoiceToggleBtnEl.textContent = "Tap to Listen";
@@ -1644,15 +2068,53 @@ export function createOnboardingTourController(options = {}) {
     }
 
     if (!tourVoiceBarEl || !tourVoiceStatusEl || !tourVoiceToggleBtnEl) return;
+    if (tourRootEl) {
+      tourRootEl.classList.toggle("is-choreo-paused", Boolean(activePhase === "tour" && tourPaused));
+    }
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("is-onboarding-tour-paused", Boolean(activePhase === "tour" && tourPaused));
+    }
     tourVoiceBarEl.classList.toggle("is-speaking", Boolean(activePhase === "tour" && tourAudioPlaying && tourVoiceEnabled && !tourPaused));
+    tourVoiceBarEl.classList.toggle("is-loading", Boolean(activePhase === "tour" && tourAudioLoading && tourVoiceEnabled && !tourPaused));
     tourVoiceBarEl.classList.toggle("is-muted", !tourVoiceEnabled);
     tourVoiceBarEl.classList.toggle("is-paused", Boolean(tourPaused));
     tourVoiceBarEl.classList.toggle("is-blocked", Boolean(activePhase === "tour" && tourAudioBlocked && tourVoiceEnabled));
+    tourVoiceToggleBtnEl.setAttribute("aria-busy", String(Boolean(activePhase === "tour" && tourAudioLoading && tourVoiceEnabled && !tourPaused)));
 
     if (tourVoicePauseBtnEl) {
-      tourVoicePauseBtnEl.textContent = tourPaused ? "Resume" : "Pause";
+      tourVoicePauseBtnEl.innerHTML = `${tourPaused ? svgTourPlayIcon() : svgTourPauseIcon()}<span>${tourPaused ? "Resume" : "Pause"}</span>`;
       tourVoicePauseBtnEl.setAttribute("aria-pressed", String(Boolean(tourPaused)));
-      tourVoicePauseBtnEl.hidden = !tourVoiceEnabled && !tourPaused;
+      tourVoicePauseBtnEl.hidden = false;
+    }
+    if (tourRailPauseBtnEl) {
+      tourRailPauseBtnEl.innerHTML = `${tourPaused ? svgTourPlayIcon() : svgTourPauseIcon()}<span class="ob-rail-micro">${tourPaused ? "Play" : "Pause"}</span>`;
+      tourRailPauseBtnEl.setAttribute("aria-pressed", String(Boolean(tourPaused)));
+      tourRailPauseBtnEl.setAttribute("aria-label", tourPaused ? "Resume walkthrough" : "Pause walkthrough");
+    }
+
+    const audioBtnLabel = !tourVoiceEnabled
+      ? "Unmute"
+      : (tourAudioBlocked ? "Listen" : "Mute");
+    const audioMutedVisual = !tourVoiceEnabled || tourAudioBlocked;
+
+    if (tourRailAudioBtnEl) {
+      tourRailAudioBtnEl.innerHTML = `${svgTourAudioIcon(audioMutedVisual)}<span class="ob-rail-micro">${audioBtnLabel}</span>`;
+      tourRailAudioBtnEl.setAttribute("aria-pressed", String(Boolean(tourVoiceEnabled && !tourAudioBlocked)));
+      tourRailAudioBtnEl.setAttribute("aria-label", audioBtnLabel === "Listen" ? "Tap to listen to Leda" : `${audioBtnLabel} Leda voice`);
+      tourRailAudioBtnEl.classList.toggle("is-attention", Boolean(tourAudioBlocked && tourVoiceEnabled));
+      tourRailAudioBtnEl.setAttribute("aria-busy", String(Boolean(activePhase === "tour" && tourAudioLoading && tourVoiceEnabled && !tourPaused)));
+    }
+
+    if (tourCaptionToggleBtnEl) {
+      const isExpanded = tourStage === "intro";
+      tourCaptionToggleBtnEl.innerHTML = `${svgTourCaptionIcon(isExpanded)}<span>${isExpanded ? "Hide" : "Read"}</span>`;
+      tourCaptionToggleBtnEl.setAttribute("aria-expanded", String(isExpanded));
+    }
+    if (tourRailCaptionBtnEl) {
+      const isExpanded = tourStage === "intro";
+      tourRailCaptionBtnEl.innerHTML = `${svgTourCaptionIcon(isExpanded)}<span class="ob-rail-micro">${isExpanded ? "Hide" : "Read"}</span>`;
+      tourRailCaptionBtnEl.setAttribute("aria-expanded", String(isExpanded));
+      tourRailCaptionBtnEl.setAttribute("aria-label", isExpanded ? "Hide step note" : "Read step note");
     }
 
     if (!tourVoiceEnabled) {
@@ -1663,9 +2125,13 @@ export function createOnboardingTourController(options = {}) {
       tourVoiceStatusEl.textContent = "Leda \u00b7 Paused";
       tourVoiceToggleBtnEl.textContent = "Mute";
       tourVoiceToggleBtnEl.setAttribute("aria-pressed", "true");
+    } else if (tourAudioLoading) {
+      tourVoiceStatusEl.textContent = "Leda \u00b7 Loading\u2026";
+      tourVoiceToggleBtnEl.textContent = "Mute";
+      tourVoiceToggleBtnEl.setAttribute("aria-pressed", "true");
     } else if (tourAudioBlocked) {
       tourVoiceStatusEl.textContent = "Leda";
-      tourVoiceToggleBtnEl.textContent = "Tap to Listen";
+      tourVoiceToggleBtnEl.textContent = "Listen";
       tourVoiceToggleBtnEl.setAttribute("aria-pressed", "false");
     } else if (tourAudioPlaying) {
       tourVoiceStatusEl.textContent = "Leda \u00b7 Speaking";
@@ -1678,7 +2144,7 @@ export function createOnboardingTourController(options = {}) {
     }
   }
 
-  function playAudioClipUrl(url, { expectedPhase = "tour", force = false, onSuccess = null } = {}) {
+  function playAudioClipUrl(url, { expectedPhase = "tour", force = false, restart = false, onSuccess = null } = {}) {
     if (!url) {
       stopTourAudio();
       return;
@@ -1698,53 +2164,76 @@ export function createOnboardingTourController(options = {}) {
 
     const a = ensureTourAudio();
     if (!a) return;
+    const targetHref = resolveAudioHref(url);
+
+    // Prevent duplicate rapid taps on the same loading clip from canceling the active WKWebView request!
+    if (!restart && tourAudioLoading && pendingAudioHref === targetHref && activePhase === expectedPhase && !tourPaused) {
+      return;
+    }
+
     clearAutoAdvanceTimer();
     const token = ++tourAudioToken;
     tourAudioBlocked = false;
     tourAudioPlaying = false;
+    tourAudioLoading = true;
+    pendingAudioHref = targetHref;
 
     try {
-      a.pause();
-      a.muted = false;
-      a.volume = 1.0;
-      const baseHref = typeof document !== "undefined" && document.baseURI
-        ? document.baseURI
-        : (typeof window !== "undefined" && window.location ? window.location.href : "");
-      const targetHref = baseHref
-        ? new URL(url, baseHref).href
-        : url;
-      if (a.src !== targetHref) {
+      const sameSrc = (a.currentSrc || a.src) === targetHref;
+      if (!sameSrc) {
+        a.pause();
         a.src = targetHref;
+      } else {
+        a.pause();
+        safeResetAudioTime(a);
       }
-      a.currentTime = 0;
+      a.muted = false;
+      safeSetAudioVolume(a, 1.0);
+      syncTourVoiceUi();
       const playPromise = a.play();
       if (playPromise && typeof playPromise.then === "function") {
         playPromise
           .then(() => {
+            // If a newer step/action superseded this token, DO NOT call a.pause() on the shared <audio> element!
+            if (token !== tourAudioToken) return;
             if (
-              token !== tourAudioToken ||
               activePhase !== expectedPhase ||
+              tourPaused ||
               (typeof document !== "undefined" && (document.hidden || document.visibilityState === "hidden"))
             ) {
               a.pause();
+              tourAudioLoading = false;
+              tourAudioPlaying = false;
+              pendingAudioHref = "";
+              syncTourVoiceUi();
               return;
             }
             tourAudioPrimed = true;
+            tourAudioLoading = false;
             tourAudioPlaying = true;
             tourAudioBlocked = false;
+            pendingAudioHref = "";
             syncTourVoiceUi();
             onSuccess?.();
           })
           .catch(() => {
             if (token !== tourAudioToken) return;
+            tourAudioLoading = false;
             tourAudioPlaying = false;
             tourAudioBlocked = true;
+            pendingAudioHref = "";
             syncTourVoiceUi();
           });
+      } else {
+        tourAudioLoading = false;
+        tourAudioPlaying = !a.paused;
+        syncTourVoiceUi();
       }
     } catch {
+      tourAudioLoading = false;
       tourAudioPlaying = false;
       tourAudioBlocked = true;
+      pendingAudioHref = "";
       syncTourVoiceUi();
     }
     syncTourVoiceUi();
@@ -1922,8 +2411,8 @@ export function createOnboardingTourController(options = {}) {
               <span class="ob-btn-arrow" aria-hidden="true">&rarr;</span>
             </button>
             <button type="button" id="ob-welcome-skip" class="ob-btn ob-btn--secondary ob-btn--skip-prominent">
-              <span>Skip</span>
-              <span class="ob-btn-arrow" aria-hidden="true">&times;</span>
+              <span>Explore now</span>
+              <span class="ob-btn-arrow" aria-hidden="true">&rarr;</span>
             </button>
             <div class="ob-secondary-links">
               <button type="button" id="ob-welcome-inscribe" class="ob-link-btn">
@@ -2064,7 +2553,7 @@ export function createOnboardingTourController(options = {}) {
       </section>
     `;
 
-    // 3. Phase B — Interactive 7-Stop Live Spotlight App Tour
+    // 3. Phase B — Two-Phase Dissolving Leda Choreography Tour (Mobile Web, iOS & Desktop)
     tourRootEl = document.createElement("div");
     tourRootEl.id = "ob-app-tour";
     tourRootEl.className = "ob-tour-root";
@@ -2080,64 +2569,89 @@ export function createOnboardingTourController(options = {}) {
         <rect class="ob-tour-scrim-fill" x="0" y="0" width="100%" height="100%" mask="url(#${maskUid})"></rect>
       </svg>
 
-      <div class="ob-spotlight-secondary" hidden aria-hidden="true"></div>
-
-      <div class="ob-spotlight-ring" hidden aria-hidden="true">
-        <span class="ob-spot-tick ob-spot-tick--tl"></span>
-        <span class="ob-spot-tick ob-spot-tick--tr"></span>
-        <span class="ob-spot-tick ob-spot-tick--bl"></span>
-        <span class="ob-spot-tick ob-spot-tick--br"></span>
+      <div class="ob-choreo-layer" aria-hidden="true">
+        <svg class="ob-leader-svg" aria-hidden="true" focusable="false">
+          <path class="ob-leader-path" d=""></path>
+          <circle class="ob-leader-pip" cx="0" cy="0" r="3.5"></circle>
+        </svg>
+        <div class="ob-spotlight-secondary" hidden></div>
+        <div class="ob-spotlight-ring" hidden>
+          <span class="ob-spot-tick ob-spot-tick--tl"></span>
+          <span class="ob-spot-tick ob-spot-tick--tr"></span>
+          <span class="ob-spot-tick ob-spot-tick--bl"></span>
+          <span class="ob-spot-tick ob-spot-tick--br"></span>
+        </div>
+        <div class="ob-gesture-cue" hidden></div>
       </div>
 
-      <aside class="ob-tour-card ob-tour-card--unboxed" role="dialog" aria-modal="false" aria-labelledby="ob-tour-title" aria-live="polite">
-        <div class="ob-tour-top">
-          <span class="ob-tour-step-counter">STEP 1 OF 7</span>
-          <div class="ob-tour-dots" role="tablist" aria-label="Tour steps"></div>
-          <button type="button" class="ob-tour-skip" aria-label="Skip walkthrough">Skip &times;</button>
-        </div>
-
-        <div class="ob-tour-voice-bar" aria-live="polite">
-          <div class="ob-tour-voice-left">
-            <span class="ob-leda-waves" aria-hidden="true">
-              <i></i><i></i><i></i>
-            </span>
-            <span class="ob-tour-voice-status">Leda</span>
+      <aside class="ob-tour-card ob-tour-bar" data-tour-stage="intro" role="dialog" aria-modal="false" aria-labelledby="ob-tour-title" aria-live="polite">
+        <!-- Slim Single-Row Always-Responsive Instrument Rail (stays visible when caption dissolves!) -->
+        <div class="ob-tour-rail">
+          <div class="ob-rail-lead">
+            <span class="ob-leda-waves" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="ob-rail-step">1/7</span>
           </div>
-          <div class="ob-tour-voice-controls">
-            <button type="button" class="ob-tour-voice-btn ob-tour-voice-pause" aria-pressed="false" title="Pause or resume Leda walkthrough">Pause</button>
-            <button type="button" class="ob-tour-voice-btn ob-tour-voice-replay" title="Replay Leda narration for this step">Replay</button>
-            <button type="button" class="ob-tour-voice-btn ob-tour-voice-toggle" aria-pressed="true" title="Mute or unmute Leda voice narration">Mute</button>
+          <div class="ob-rail-controls">
+            <button type="button" class="ob-rail-btn ob-rail-pause" aria-pressed="false" aria-label="Pause walkthrough">${svgTourPauseIcon()}<span class="ob-rail-micro">Pause</span></button>
+            <button type="button" class="ob-rail-btn ob-rail-audio" aria-pressed="true" aria-label="Mute Leda voice">${svgTourAudioIcon(false)}<span class="ob-rail-micro">Mute</span></button>
+            <button type="button" class="ob-rail-btn ob-rail-caption" aria-expanded="true" aria-label="Hide step note">${svgTourCaptionIcon(true)}<span class="ob-rail-micro">Hide</span></button>
+            <button type="button" class="ob-rail-btn ob-rail-next" aria-label="Next step"><span>Next</span></button>
+            <button type="button" class="ob-rail-btn ob-rail-close" aria-label="Close tour">${svgCloseCross()}</button>
           </div>
         </div>
 
-        <span class="ob-tour-kicker" hidden></span>
-        <h3 id="ob-tour-title" class="ob-tour-title">Today&#x2019;s Sky &amp; Birth Sky</h3>
+        <!-- Dissolvable Intro Caption Sheet (dissolves smoothly into live choreography!) -->
+        <div class="ob-tour-intro-body">
+          <div class="ob-tour-top">
+            <span class="ob-tour-step-counter">STEP 1 OF 7</span>
+            <div class="ob-tour-dots ob-tour-segments" role="tablist" aria-label="Tour steps"></div>
+            <button type="button" class="ob-tour-close" aria-label="Close walkthrough" title="Close tour">${svgCloseCross()}</button>
+          </div>
 
-        <div class="ob-tour-triad" hidden></div>
+          <div class="ob-tour-voice-bar" aria-live="polite">
+            <div class="ob-tour-voice-left">
+              <span class="ob-leda-waves" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="ob-tour-voice-status">Leda</span>
+            </div>
+            <div class="ob-tour-voice-controls">
+              <button type="button" class="ob-tour-voice-btn ob-tour-voice-pause" aria-pressed="false" title="Pause or resume Leda walkthrough">${svgTourPauseIcon()}<span>Pause</span></button>
+              <button type="button" class="ob-tour-voice-btn ob-tour-voice-replay" title="Replay Leda narration for this step">Replay</button>
+              <button type="button" class="ob-tour-voice-btn ob-tour-voice-toggle" aria-pressed="true" title="Mute or unmute Leda voice narration">Mute</button>
+              <button type="button" class="ob-tour-voice-btn ob-tour-caption-toggle" aria-expanded="true" title="Hide text to watch live demo">${svgTourCaptionIcon(true)}<span>Hide</span></button>
+            </div>
+          </div>
 
-        <p class="ob-tour-body"></p>
+          <span class="ob-tour-kicker" hidden></span>
+          <h3 id="ob-tour-title" class="ob-tour-title">Today&#x2019;s Sky &amp; Birth Sky</h3>
 
-        <div class="ob-tour-try-wrap" hidden></div>
+          <div class="ob-tour-triad" hidden></div>
 
-        <p class="ob-tour-tip" hidden></p>
+          <p class="ob-tour-body"></p>
 
-        <button type="button" class="ob-tour-leda-preview-link" hidden>
-          ${svgUiGlyph("guide", { size: 13 })}
-          <span>Preview Personalized Daily &amp; Monthly Briefings</span>
-        </button>
+          <div class="ob-tour-try-wrap" hidden></div>
+
+          <p class="ob-tour-tip" hidden></p>
+
+          <button type="button" class="ob-tour-leda-preview-link" hidden>
+            ${svgUiGlyph("guide", { size: 13 })}
+            <span>Preview Personalized Daily &amp; Monthly Briefings</span>
+          </button>
+
+          <div class="ob-tour-actions">
+            <button type="button" class="ob-tour-btn ob-tour-btn--back">&larr; Back</button>
+            <div class="ob-tour-actions-right">
+              <button type="button" class="ob-tour-btn ob-tour-btn--secondary ob-tour-btn--leda" hidden>
+                ${svgUiGlyph("guide", { size: 14 })}
+                <span>Open Guide</span>
+              </button>
+              <button type="button" class="ob-tour-btn ob-tour-btn--primary ob-tour-btn--next">Next &rarr;</button>
+            </div>
+          </div>
+        </div>
 
         <div class="ob-tour-auto-track" aria-hidden="true"><span class="ob-tour-auto-bar"></span></div>
-
-        <div class="ob-tour-actions">
-          <button type="button" class="ob-tour-btn ob-tour-btn--back">&larr; Back</button>
-          <div class="ob-tour-actions-right">
-            <button type="button" class="ob-tour-btn ob-tour-btn--secondary ob-tour-btn--leda" hidden>
-              ${svgUiGlyph("guide", { size: 14 })}
-              <span>Open Guide</span>
-            </button>
-            <button type="button" class="ob-tour-btn ob-tour-btn--primary ob-tour-btn--next">Next &rarr;</button>
-          </div>
-        </div>
       </aside>
     `;
 
@@ -2183,9 +2697,15 @@ export function createOnboardingTourController(options = {}) {
     submitBtnEl = modalBackdropEl.querySelector("#ob-submit-birth");
 
     tourMaskCutoutEl = tourRootEl.querySelector(".ob-tour-mask-cutout");
+    tourChoreoLayerEl = tourRootEl.querySelector(".ob-choreo-layer");
+    tourLeaderSvgEl = tourRootEl.querySelector(".ob-leader-svg");
+    tourLeaderPathEl = tourRootEl.querySelector(".ob-leader-path");
+    tourLeaderPipEl = tourRootEl.querySelector(".ob-leader-pip");
     tourSpotlightRingEl = tourRootEl.querySelector(".ob-spotlight-ring");
     tourSecondaryRingEl = tourRootEl.querySelector(".ob-spotlight-secondary");
+    tourGestureCueEl = tourRootEl.querySelector(".ob-gesture-cue");
     tourCardEl = tourRootEl.querySelector(".ob-tour-card");
+    tourIntroBodyEl = tourRootEl.querySelector(".ob-tour-intro-body");
     tourStepCounterEl = tourRootEl.querySelector(".ob-tour-step-counter");
     tourDotsEl = tourRootEl.querySelector(".ob-tour-dots");
     tourVoiceBarEl = tourRootEl.querySelector(".ob-tour-voice-bar");
@@ -2193,6 +2713,8 @@ export function createOnboardingTourController(options = {}) {
     tourVoicePauseBtnEl = tourRootEl.querySelector(".ob-tour-voice-pause");
     tourVoiceReplayBtnEl = tourRootEl.querySelector(".ob-tour-voice-replay");
     tourVoiceToggleBtnEl = tourRootEl.querySelector(".ob-tour-voice-toggle");
+    tourCaptionToggleBtnEl = tourRootEl.querySelector(".ob-tour-caption-toggle");
+    tourCloseBtnEl = tourRootEl.querySelector(".ob-tour-close");
     tourAutoBarEl = tourRootEl.querySelector(".ob-tour-auto-bar");
     tourKickerEl = tourRootEl.querySelector(".ob-tour-kicker");
     tourTitleEl = tourRootEl.querySelector(".ob-tour-title");
@@ -2204,6 +2726,12 @@ export function createOnboardingTourController(options = {}) {
     tourBackBtnEl = tourRootEl.querySelector(".ob-tour-btn--back");
     tourNextBtnEl = tourRootEl.querySelector(".ob-tour-btn--next");
     tourLedaLaunchBtnEl = tourRootEl.querySelector(".ob-tour-btn--leda");
+    tourRailStepEl = tourRootEl.querySelector(".ob-rail-step");
+    tourRailPauseBtnEl = tourRootEl.querySelector(".ob-rail-pause");
+    tourRailAudioBtnEl = tourRootEl.querySelector(".ob-rail-audio");
+    tourRailCaptionBtnEl = tourRootEl.querySelector(".ob-rail-caption");
+    tourRailNextBtnEl = tourRootEl.querySelector(".ob-rail-next");
+    tourRailCloseBtnEl = tourRootEl.querySelector(".ob-rail-close");
 
     // Wire worldwide location picker (with theme-matched vector world map pin cue)
     const placeMapSlotEl = modalBackdropEl.querySelector("#ob-birth-place-map");
@@ -2337,63 +2865,147 @@ export function createOnboardingTourController(options = {}) {
 
     eraseDataBtnEl?.addEventListener("click", handleEraseLocalDataClick);
 
-    // Wire Tour voice controls
-    tourVoicePauseBtnEl?.addEventListener("click", () => {
-      toggleTourPause();
-    });
+    // Prevent scroll repositioning from shifting buttons out from under an active finger tap on iOS/mobile
+    tourCardEl?.addEventListener("pointerdown", () => {
+      tourPointerDownInside = true;
+    }, { passive: true });
+    window.addEventListener("pointerup", clearTourPointerDown, { capture: true, passive: true });
+    window.addEventListener("pointercancel", clearTourPointerDown, { capture: true, passive: true });
+    window.addEventListener("touchend", clearTourPointerDown, { capture: true, passive: true });
+    window.addEventListener("touchcancel", clearTourPointerDown, { capture: true, passive: true });
+    window.addEventListener("blur", clearTourPointerDown);
 
-    tourVoiceReplayBtnEl.addEventListener("click", () => {
-      const step = getActiveTourSteps()[currentStepIndex];
-      tourPaused = false;
-      tourUserInteractedStep = false;
-      if (step) playTourStepAudio(step, { force: true });
-    });
-
-    tourVoiceToggleBtnEl.addEventListener("click", () => {
+    const handleAudioToggle = () => {
       const step = getActiveTourSteps()[currentStepIndex];
       if (tourVoiceEnabled && !tourAudioBlocked) {
         tourVoiceEnabled = false;
         stopTourAudio();
       } else {
+        const wasBlocked = tourAudioBlocked;
         tourVoiceEnabled = true;
-        tourPaused = false;
-        if (step) playTourStepAudio(step, { force: true });
+        tourAudioEnded = false;
+        if (wasBlocked) {
+          // User explicitly tapped "Listen" to unlock playback — resume choreography & play!
+          tourPaused = false;
+          resumeChoreoQueue();
+          if (step) playTourStepAudio(step, { force: true });
+        } else if (!tourPaused) {
+          if (step) playTourStepAudio(step, { force: true });
+        }
       }
-    });
+      syncTourVoiceUi();
+    };
 
-    // Wire Tour events
-    tourRootEl.querySelector(".ob-tour-skip").addEventListener("click", () => {
-      completeOrSkipTour({ completed: false, skipped: true });
-    });
-
-    tourBackBtnEl.addEventListener("click", () => {
-      if (currentStepIndex > 0) {
-        goToTourStep(currentStepIndex - 1);
+    const handleCaptionToggle = () => {
+      if (tourStage === "intro") {
+        tourUserPinnedCaption = false;
+        setTourStage("choreo");
+      } else {
+        tourUserPinnedCaption = true;
+        setTourStage("intro");
       }
-    });
+    };
 
-    tourNextBtnEl.addEventListener("click", () => {
+    const handleAdvanceNext = () => {
       const steps = getActiveTourSteps();
       if (currentStepIndex < steps.length - 1) {
         goToTourStep(currentStepIndex + 1);
       } else {
         completeOrSkipTour({ completed: true, skipped: false });
       }
+    };
+
+    const handleCloseTour = () => {
+      completeOrSkipTour({ completed: false, skipped: true });
+    };
+
+    // Wire Tour voice & rail controls (instant first-tap response, zero overlay capture!)
+    tourVoicePauseBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleTourPause();
+    });
+    tourRailPauseBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleTourPause();
     });
 
-    tourLedaLaunchBtnEl.addEventListener("click", () => {
+    tourVoiceReplayBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const step = getActiveTourSteps()[currentStepIndex];
+      tourPaused = false;
+      tourUserInteractedStep = false;
+      tourAudioEnded = false;
+      resumeChoreoQueue();
+      if (step?.audioUrl) {
+        playAudioClipUrl(step.audioUrl, {
+          expectedPhase: "tour",
+          force: true,
+          restart: true,
+          onSuccess: () => prefetchNextTourAudio(currentStepIndex),
+        });
+      }
+      syncTourVoiceUi();
+    });
+
+    tourVoiceToggleBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleAudioToggle();
+    });
+    tourRailAudioBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleAudioToggle();
+    });
+
+    tourCaptionToggleBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleCaptionToggle();
+    });
+    tourRailCaptionBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleCaptionToggle();
+    });
+
+    // Wire Tour navigation & subtle close
+    tourCloseBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleCloseTour();
+    });
+    tourRailCloseBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleCloseTour();
+    });
+
+    tourBackBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (currentStepIndex > 0) {
+        goToTourStep(currentStepIndex - 1);
+      }
+    });
+
+    tourNextBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleAdvanceNext();
+    });
+    tourRailNextBtnEl?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      handleAdvanceNext();
+    });
+
+    tourLedaLaunchBtnEl?.addEventListener("click", () => {
       completeOrSkipTour({ completed: true, skipped: false, launchLeda: true });
     });
 
-    tourLedaPreviewBtnEl.addEventListener("click", () => {
+    tourLedaPreviewBtnEl?.addEventListener("click", () => {
       completeOrSkipTour({ completed: true, skipped: false, launchLeda: false });
       if (typeof onOpenPersonalizedLedaPreview === "function") {
         onOpenPersonalizedLedaPreview();
       }
     });
 
-    // Global keyboard & resize/scroll listeners
+    // Global keyboard, visibility & resize/scroll listeners
     document.addEventListener("keydown", handleGlobalKeydown);
+    document.addEventListener("visibilitychange", handleTourVisibilityPause);
+    window.addEventListener("pagehide", handleTourVisibilityPause);
     window.addEventListener("resize", scheduleReposition, { passive: true });
     window.addEventListener("orientationchange", scheduleReposition, { passive: true });
     window.addEventListener("scroll", scheduleReposition, { passive: true, capture: true });
@@ -2514,7 +3126,7 @@ export function createOnboardingTourController(options = {}) {
     const seenKeys = new Set();
     const chartIdentity = (c) => (c?.chartId ? `id:${c.chartId}` : `leg:${legacyBirthChartKey(c)}`);
 
-    // Build deduplicated display list (canonical savedCharts first, then active local if somehow missing)
+    // Build deduplicated display list (canonical savedCharts first, then active local if not yet listed)
     const displayCharts = [];
     const registerChart = (c) => {
       if (!c || !c.dateStr || c.isSample) return;
@@ -2929,9 +3541,9 @@ export function createOnboardingTourController(options = {}) {
         }
         saveOnboardingState(
           {
-            completed: !replayTourAfterBirth,
+            completed: profile.isUnsavedGuestCast ? false : !replayTourAfterBirth,
             skipped: false,
-            mode: "personal",
+            mode: profile.isUnsavedGuestCast ? "sample" : "personal",
           },
           storage
         );
@@ -3178,9 +3790,196 @@ export function createOnboardingTourController(options = {}) {
     }
   }
 
+  function setTourStage(nextStage) {
+    const stage = nextStage === "choreo" ? "choreo" : "intro";
+    tourStage = stage;
+    if (tourCardEl) {
+      tourCardEl.dataset.tourStage = stage;
+      tourCardEl.classList.toggle("is-stage-choreo", stage === "choreo");
+      tourCardEl.classList.toggle("is-stage-intro", stage === "intro");
+    }
+    if (tourIntroBodyEl) {
+      const collapsed = stage === "choreo";
+      if (collapsed && typeof document !== "undefined" && tourIntroBodyEl.contains(document.activeElement)) {
+        (tourRailCaptionBtnEl || tourRailNextBtnEl)?.focus?.({ preventScroll: true });
+      }
+      tourIntroBodyEl.setAttribute("aria-hidden", String(collapsed));
+      try {
+        if (collapsed) tourIntroBodyEl.setAttribute("inert", "");
+        else tourIntroBodyEl.removeAttribute("inert");
+      } catch {
+        // Older WebViews rely on pointer-events + visibility: hidden
+      }
+    }
+    syncTourVoiceUi();
+    scheduleReposition();
+  }
+
+  function resolveTargetDescriptor(elOrSelOrPoint, { isOrb = false } = {}) {
+    if (!elOrSelOrPoint) return null;
+    if (typeof elOrSelOrPoint === "object" && elOrSelOrPoint.kind === "point") {
+      const cx = toFiniteNumberOrNull(elOrSelOrPoint.clientX);
+      const cy = toFiniteNumberOrNull(elOrSelOrPoint.clientY);
+      if (cx === null || cy === null) return null;
+      return { kind: "point", clientX: cx, clientY: cy, radius: Number(elOrSelOrPoint.radius) || 26 };
+    }
+    const el = typeof elOrSelOrPoint === "string"
+      ? findFirstVisibleTarget([elOrSelOrPoint])
+      : elOrSelOrPoint;
+    if (!el || !isElementVisuallyRendered(el)) return null;
+    return { kind: "el", el, isOrb: Boolean(isOrb) };
+  }
+
+  function measureTargetRect(desc) {
+    if (!desc) return null;
+    if (desc.kind === "point") {
+      const r = desc.radius || 26;
+      return {
+        left: desc.clientX - r,
+        top: desc.clientY - r,
+        right: desc.clientX + r,
+        bottom: desc.clientY + r,
+        width: r * 2,
+        height: r * 2,
+        isOrb: true,
+        isPoint: true,
+      };
+    }
+    if (desc.el && isElementVisuallyRendered(desc.el)) {
+      const r = desc.el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        return {
+          left: r.left,
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          width: r.width,
+          height: r.height,
+          isOrb: Boolean(desc.isOrb || isCircularOrbTarget(desc.el, r)),
+          isPoint: false,
+          el: desc.el,
+        };
+      }
+    }
+    return null;
+  }
+
+  function setSpotTarget(target, opts = {}) {
+    activeSpotTarget = resolveTargetDescriptor(target, opts);
+    clearDemoPulseHighlights();
+    if (activeSpotTarget?.kind === "el" && activeSpotTarget.el) {
+      activeSpotTarget.el.classList.add("ob-tour-demo-pulse");
+    }
+    scheduleReposition();
+  }
+
+  function setSecondaryTarget(target, opts = {}) {
+    activeSecondaryTarget = resolveTargetDescriptor(target, opts);
+    scheduleReposition();
+  }
+
+  function setGestureCue(cue) {
+    if (!cue || !cue.kind) {
+      activeGestureCue = null;
+      if (tourGestureCueEl) {
+        tourGestureCueEl.hidden = true;
+        tourGestureCueEl.innerHTML = "";
+        delete tourGestureCueEl.dataset.cueKind;
+        delete tourGestureCueEl.dataset.cueLabel;
+      }
+      return;
+    }
+    const target = cue.target ? resolveTargetDescriptor(cue.target, { isOrb: Boolean(cue.isOrb) }) : activeSpotTarget;
+    activeGestureCue = {
+      kind: cue.kind,
+      label: String(cue.label || "").trim(),
+      target,
+      side: cue.side || "auto",
+    };
+    scheduleReposition();
+  }
+
+  function clearChoreoVisuals() {
+    activeSpotTarget = null;
+    activeSecondaryTarget = null;
+    activeGestureCue = null;
+    clearDemoPulseHighlights();
+    if (tourSpotlightRingEl) {
+      tourSpotlightRingEl.hidden = true;
+      tourSpotlightRingEl.classList.remove("is-orb-spotlight", "is-point-beacon");
+    }
+    if (tourSecondaryRingEl) tourSecondaryRingEl.hidden = true;
+    if (tourGestureCueEl) {
+      tourGestureCueEl.hidden = true;
+      tourGestureCueEl.innerHTML = "";
+      delete tourGestureCueEl.dataset.cueKind;
+      delete tourGestureCueEl.dataset.cueLabel;
+    }
+    if (tourLeaderPathEl) tourLeaderPathEl.setAttribute("d", "");
+    if (tourLeaderPipEl) tourLeaderPipEl.style.opacity = "0";
+    if (tourMaskCutoutEl) {
+      tourMaskCutoutEl.setAttribute("width", "0");
+      tourMaskCutoutEl.setAttribute("height", "0");
+    }
+  }
+
+  function smoothScrollEl(container, topPx) {
+    if (!container) return;
+    try {
+      container.scrollTo({ top: Math.max(0, topPx), behavior: "smooth" });
+    } catch {
+      container.scrollTop = Math.max(0, topPx);
+    }
+  }
+
+  function findPreferredAspectRow() {
+    if (typeof document === "undefined") return null;
+    const rows = Array.from(
+      document.querySelectorAll("#st-reading-body .st-transit-row, #mobile-sheet-body .st-transit-row")
+    ).filter((el) => isElementVisuallyRendered(el));
+    if (!rows.length) return null;
+    // Prefer Venus conjunction Ascendant if genuinely present in the active chart's real rows
+    const venusAsc = rows.find((r) => /venus/i.test(r.textContent || "") && /(asc|rising)/i.test(r.textContent || ""));
+    if (venusAsc) return venusAsc;
+    // Otherwise prefer any real two-body planetary aspect row over a retrograde row
+    const twoBody = rows.find(
+      (r) => r.dataset.transitKind !== "retrograde" && !/\bretrograde\b|\u211e/i.test(r.textContent || "")
+    );
+    return twoBody || rows[0];
+  }
+
+  function resolveCompassDemoPointTarget(slotKey) {
+    if (typeof getCompassDemoTargets === "function") {
+      try {
+        const info = getCompassDemoTargets();
+        const screen = slotKey === "B" ? info?.screenB : info?.screenA;
+        const label = slotKey === "B" ? info?.labelB : info?.labelA;
+        if (screen && screen.visible && toFiniteNumberOrNull(screen.clientX) !== null && toFiniteNumberOrNull(screen.clientY) !== null) {
+          return {
+            target: { kind: "point", clientX: screen.clientX, clientY: screen.clientY, radius: 26 },
+            label: label || (slotKey === "B" ? "Target B" : "Target A"),
+            onSky: true,
+          };
+        }
+        return {
+          target: findFirstVisibleTarget(["#mobile-compass-stage", "#compass-drawer", "#btn-mobile-compass-orb", "#desktop-compass-orb"]),
+          label: label || (slotKey === "B" ? "Target B" : "Target A"),
+          onSky: false,
+        };
+      } catch {
+        // Fallback cleanly below
+      }
+    }
+    return {
+      target: findFirstVisibleTarget(["#mobile-compass-stage", "#compass-drawer", "#btn-mobile-compass-orb", "#desktop-compass-orb"]),
+      label: slotKey === "B" ? "Target B" : "Target A",
+      onSky: false,
+    };
+  }
+
   function cleanupTourDemos() {
     clearDemoTimers();
-    clearDemoPulseHighlights();
+    clearChoreoVisuals();
     if (tourAutoStartedPlay) {
       setTourMotionPlaying(false);
     }
@@ -3204,12 +4003,56 @@ export function createOnboardingTourController(options = {}) {
     }
   }
 
+  function renderGestureCueHtml(kind, label) {
+    const safeLabel = escapeHtml(label || "");
+    if (kind === "drag-vertical") {
+      return `
+        <span class="ob-cue-glyph ob-cue-glyph--drag-v" aria-hidden="true">
+          <span class="ob-cue-arrow-up">&#x25B4;</span>
+          <span class="ob-cue-track-v"><i class="ob-cue-bead-v"></i></span>
+          <span class="ob-cue-arrow-dn">&#x25BE;</span>
+        </span>
+        ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
+      `;
+    }
+    if (kind === "drag-horizontal") {
+      return `
+        <span class="ob-cue-glyph ob-cue-glyph--drag-h" aria-hidden="true">
+          <span class="ob-cue-arrow-lt">&#x25C2;</span>
+          <span class="ob-cue-track-h"><i class="ob-cue-bead-h"></i></span>
+          <span class="ob-cue-arrow-rt">&#x25B8;</span>
+        </span>
+        ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
+      `;
+    }
+    if (kind === "scroll-vertical") {
+      return `
+        <span class="ob-cue-glyph ob-cue-glyph--scroll" aria-hidden="true">
+          <span class="ob-cue-track-v"><i class="ob-cue-bead-v ob-cue-bead-scroll"></i></span>
+          <span class="ob-cue-chev-stack">&#x25BE;</span>
+        </span>
+        ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
+      `;
+    }
+    return `
+      <span class="ob-cue-glyph ob-cue-glyph--tap" aria-hidden="true">
+        <i class="ob-cue-ring ob-cue-ring--1"></i>
+        <i class="ob-cue-ring ob-cue-ring--2"></i>
+        <i class="ob-cue-dot"></i>
+      </span>
+      ${safeLabel ? `<span class="ob-cue-label">${safeLabel}</span>` : ""}
+    `;
+  }
+
   function applyStepDemo(step, { isDesktop = false } = {}) {
     clearDemoTimers();
-    clearDemoPulseHighlights();
+    clearChoreoVisuals();
     if (!step) return;
 
-    const token = stepDemoToken;
+    const introHold = Number(step.introHoldMs) > 0 ? Number(step.introHoldMs) : 2500;
+    const dissolveBeat = () => {
+      if (!tourUserPinnedCaption) setTourStage("choreo");
+    };
 
     // Snap cleanly back to scripted state on both desktop & mobile even if user tapped around during previous step
     if (typeof onSnapTourScript === "function") {
@@ -3231,19 +4074,46 @@ export function createOnboardingTourController(options = {}) {
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
-      pulseElementsBriefly(
-        isDesktop
-          ? [
-              '#fs-control-bar [data-fs-mode="local"]',
-              '#fs-control-bar [data-fs-mode="birth"]',
-              "#desktop-veil-toolbar",
-            ]
-          : [
-              "#mobile-crown",
-              "#mobile-chalk-stage-bar",
-            ],
-        1800
-      );
+      const modeGroupSel = isDesktop ? "#fs-control-bar .fs-pill-group" : "#mobile-crown .mobile-mode-nav";
+      const birthTabSel = isDesktop ? '#fs-control-bar [data-fs-mode="birth"]' : '#mobile-crown [data-mobile-mode="birth"]';
+      const todayTabSel = isDesktop ? '#fs-control-bar [data-fs-mode="local"]' : '#mobile-crown [data-mobile-mode="local"]';
+      setSpotTarget(modeGroupSel);
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 500,
+          run: () => {
+            setSpotTarget(birthTabSel);
+            setGestureCue({ kind: "tap", label: "Tap Birth Sky", target: birthTabSel });
+          },
+        },
+        {
+          waitMs: 1600,
+          run: () => {
+            try { onSetSkyMode?.("birth"); } catch { /* non-fatal */ }
+            setGestureCue({ kind: "tap", label: "Gold = your birth sky", target: birthTabSel });
+            renderInteractiveTryControls(step);
+          },
+        },
+        {
+          waitMs: 2600,
+          run: () => {
+            setSpotTarget(todayTabSel);
+            setGestureCue({ kind: "tap", label: "Tap Today\u2019s Sky", target: todayTabSel });
+          },
+        },
+        {
+          waitMs: 1400,
+          run: () => {
+            try { onSetSkyMode?.("local"); } catch { /* non-fatal */ }
+            setSpotTarget(modeGroupSel);
+            setSecondaryTarget("#heavens-canvas");
+            setGestureCue(null);
+            renderInteractiveTryControls(step);
+          },
+        },
+      ]);
       return;
     }
 
@@ -3255,22 +4125,184 @@ export function createOnboardingTourController(options = {}) {
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
-      if (isDesktop) {
-        if (typeof onOpenDesktopPanel === "function") {
-          try { onOpenDesktopPanel("reading"); } catch { /* non-fatal */ }
-        } else {
-          try { onOpenReadingPanel?.(true); } catch { /* non-fatal */ }
-        }
-      } else {
-        try { onSetMobileDockExpanded?.(true); } catch { /* non-fatal */ }
+      if (!isDesktop) {
+        try { onCloseMobileDock?.(); } catch { /* non-fatal */ }
       }
-      demoTimers.push(
-        setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
-          renderInteractiveTryControls(step);
-          applySpotlightAndPosition();
-        }, 240)
-      );
+      const triggerSel = isDesktop ? "#btn-fs-reading" : '#mobile-glyph-dock [data-dock-panel="reading"]';
+      let demoAspectRow = null;
+      let aspectOpened = false;
+      setSpotTarget(triggerSel);
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 450,
+          run: () => {
+            setSpotTarget(triggerSel);
+            setGestureCue({ kind: "tap", label: isDesktop ? "Click Reading" : "Tap Reading", target: triggerSel });
+          },
+        },
+        {
+          waitMs: 1400,
+          run: () => {
+            if (isDesktop) {
+              if (typeof onOpenDesktopPanel === "function") {
+                try { onOpenDesktopPanel("reading"); } catch { /* non-fatal */ }
+              } else {
+                try { onOpenReadingPanel?.(true); } catch { /* non-fatal */ }
+              }
+            } else {
+              try { onOpenMobileDock?.("reading"); } catch { /* non-fatal */ }
+            }
+            const nestedNav = document.getElementById("reading-nested-nav");
+            const backBtn = document.getElementById("btn-reading-back");
+            if (nestedNav && !nestedNav.hidden && backBtn) {
+              try { backBtn.click(); } catch { /* non-fatal */ }
+            }
+            setGestureCue(null);
+            scheduleReposition();
+          },
+        },
+        {
+          waitMs: 850,
+          run: () => {
+            if (!isDesktop) {
+              const handleEl = findFirstVisibleTarget(["#mobile-sheet-handle", "#mobile-sheet-head"]);
+              setSpotTarget(handleEl);
+              setGestureCue({ kind: "drag-vertical", label: "Pull up & down here", target: handleEl });
+            } else {
+              const pTab = findFirstVisibleTarget(['[data-reading-mode="personal"]', "#fs-floating-panel"]);
+              setSpotTarget(pTab);
+              setGestureCue({ kind: "tap", label: "Personal transits", target: pTab });
+            }
+          },
+        },
+        {
+          waitMs: isDesktop ? 1300 : 1700,
+          run: () => {
+            const personalTab = findFirstVisibleTarget(['[data-reading-mode="personal"]']);
+            if (personalTab) {
+              personalTab.click();
+              setSpotTarget(personalTab);
+              setGestureCue({ kind: "tap", label: "Personal", target: personalTab });
+            } else {
+              const globalTab = findFirstVisibleTarget(['[data-reading-mode="global"]']);
+              if (globalTab) {
+                globalTab.click();
+                setSpotTarget(globalTab);
+                setGestureCue({ kind: "tap", label: "Sky Weather", target: globalTab });
+              }
+            }
+          },
+        },
+        {
+          waitMs: 1100,
+          run: () => {
+            const scrollContainer = isDesktop
+              ? (document.getElementById("fs-floating-body") || document.getElementById("st-reading-body"))
+              : document.getElementById("mobile-sheet-body");
+            demoAspectRow = findPreferredAspectRow();
+            if (!demoAspectRow) {
+              const globalTab = findFirstVisibleTarget(['[data-reading-mode="global"]']);
+              if (globalTab) {
+                globalTab.click();
+                demoAspectRow = findPreferredAspectRow();
+              }
+            }
+            if (scrollContainer && demoAspectRow) {
+              const cRect = scrollContainer.getBoundingClientRect();
+              const rRect = demoAspectRow.getBoundingClientRect();
+              const targetTop = scrollContainer.scrollTop + (rRect.top - cRect.top) - Math.max(24, cRect.height * 0.25);
+              smoothScrollEl(scrollContainer, targetTop);
+              setSpotTarget(scrollContainer);
+              setGestureCue({ kind: "scroll-vertical", label: "Scroll categories", target: demoAspectRow });
+            } else if (scrollContainer) {
+              setSpotTarget(scrollContainer);
+              setGestureCue({ kind: "tap", label: "No active aspects today", target: scrollContainer, side: "inside-center" });
+            }
+          },
+        },
+        {
+          waitMs: 1300,
+          run: () => {
+            demoAspectRow = findPreferredAspectRow();
+            if (demoAspectRow) {
+              setSpotTarget(demoAspectRow);
+              setGestureCue({ kind: "tap", label: "Tap aspect to expand", target: demoAspectRow });
+            }
+          },
+        },
+        {
+          waitMs: 1400,
+          run: () => {
+            demoAspectRow = demoAspectRow && isElementVisuallyRendered(demoAspectRow)
+              ? demoAspectRow
+              : findPreferredAspectRow();
+            if (demoAspectRow) {
+              aspectOpened = true;
+              demoAspectRow.click();
+              renderInteractiveTryControls(step);
+            }
+          },
+        },
+        {
+          waitMs: 550,
+          run: () => {
+            const diagEl = findFirstVisibleTarget([".reading-wheel-wrap", ".reading-rx-diagram-wrap", "#sky-demo-stage", ".reading-formula-strip", "#st-reading-body"]);
+            if (diagEl) {
+              setSpotTarget(diagEl);
+              setSecondaryTarget("#heavens-canvas");
+              setGestureCue({ kind: "tap", label: "Live map & diagram", target: diagEl });
+            }
+          },
+        },
+        {
+          waitMs: 2400,
+          run: () => {
+            if (!aspectOpened) return;
+            const collapseTarget = findFirstVisibleTarget([
+              ".reading-hero.is-collapsible",
+              "#btn-reading-collapse",
+              "#btn-reading-back",
+            ]);
+            if (collapseTarget) {
+              setSpotTarget(collapseTarget);
+              setSecondaryTarget(null);
+              const isHero = collapseTarget.classList.contains("is-collapsible");
+              setGestureCue({
+                kind: "tap",
+                label: isHero ? "Tap header to collapse" : "Back to list",
+                target: collapseTarget,
+                side: "below",
+              });
+            }
+          },
+        },
+        {
+          waitMs: 1600,
+          run: () => {
+            if (!aspectOpened) return;
+            const collapseTarget = findFirstVisibleTarget([
+              ".reading-hero.is-collapsible",
+              "#btn-reading-collapse",
+              "#btn-reading-back",
+            ]);
+            if (collapseTarget) {
+              collapseTarget.click();
+              aspectOpened = false;
+              renderInteractiveTryControls(step);
+            }
+            const aspectsTab = !isDesktop ? findFirstVisibleTarget(['#mobile-glyph-dock [data-dock-panel="aspects"]']) : null;
+            if (aspectsTab) {
+              setSpotTarget(aspectsTab);
+              setGestureCue({ kind: "tap", label: "All Aspects live here", target: aspectsTab });
+            } else {
+              setSpotTarget(isDesktop ? "#fs-floating-panel" : "#mobile-sheet");
+              setGestureCue(null);
+            }
+          },
+        },
+      ]);
       return;
     }
 
@@ -3282,22 +4314,69 @@ export function createOnboardingTourController(options = {}) {
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
-      if (isDesktop) {
-        try { onOpenDesktopPanel?.("chart"); } catch { /* non-fatal */ }
-      } else {
-        try { onSetMobileDockExpanded?.(true); } catch { /* non-fatal */ }
+      if (!isDesktop) {
+        try { onCloseMobileDock?.(); } catch { /* non-fatal */ }
       }
-      pulseElementsBriefly(
-        isDesktop ? ["#btn-fs-chart", "#btn-fs-edit-birth"] : ['#mobile-glyph-dock [data-dock-panel="chart"]'],
-        1700
-      );
-      demoTimers.push(
-        setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
-          renderInteractiveTryControls(step);
-          applySpotlightAndPosition();
-        }, 240)
-      );
+      const triggerSel = isDesktop ? "#btn-fs-chart" : '#mobile-glyph-dock [data-dock-panel="chart"]';
+      setSpotTarget(triggerSel);
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 450,
+          run: () => {
+            setSpotTarget(triggerSel);
+            setGestureCue({ kind: "tap", label: isDesktop ? "Click Chart" : "Tap Chart", target: triggerSel });
+          },
+        },
+        {
+          waitMs: 1400,
+          run: () => {
+            if (isDesktop) {
+              try { onOpenDesktopPanel?.("chart"); } catch { /* non-fatal */ }
+            } else {
+              try { onOpenMobileDock?.("chart"); } catch { /* non-fatal */ }
+            }
+            setGestureCue(null);
+          },
+        },
+        {
+          waitMs: 900,
+          run: () => {
+            if (!isDesktop) {
+              const handleEl = findFirstVisibleTarget(["#mobile-sheet-handle", "#mobile-sheet-head"]);
+              setSpotTarget(handleEl);
+              setGestureCue({ kind: "drag-vertical", label: "Pull up & down here", target: handleEl });
+            }
+          },
+        },
+        {
+          waitMs: isDesktop ? 300 : 1900,
+          run: () => {
+            const scroller = isDesktop
+              ? (document.getElementById("fs-floating-body") || document.getElementById("st-natal-plate"))
+              : document.getElementById("mobile-sheet-body");
+            if (scroller) {
+              smoothScrollEl(scroller, 220);
+              setSpotTarget(scroller);
+              setGestureCue({ kind: "scroll-vertical", label: "Scroll placements & houses", target: scroller });
+            }
+          },
+        },
+        {
+          waitMs: 2400,
+          run: () => {
+            const scroller = isDesktop
+              ? document.getElementById("fs-floating-body")
+              : document.getElementById("mobile-sheet-body");
+            if (scroller) smoothScrollEl(scroller, 0);
+            const editBtn = findFirstVisibleTarget(["#btn-fs-edit-birth", ".natal-birth-stamp-btn", "#mobile-sheet"]);
+            setSpotTarget(editBtn);
+            setGestureCue({ kind: "tap", label: "Cast your own chart", target: editBtn });
+            renderInteractiveTryControls(step);
+          },
+        },
+      ]);
       return;
     }
 
@@ -3309,18 +4388,58 @@ export function createOnboardingTourController(options = {}) {
       if (typeof onDemoCompass === "function") {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
-      if (isDesktop) {
-        try { onOpenDesktopPanel?.("ephemeris"); } catch { /* non-fatal */ }
-      } else {
-        try { onSetMobileDockExpanded?.(true); } catch { /* non-fatal */ }
+      if (!isDesktop) {
+        try { onCloseMobileDock?.(); } catch { /* non-fatal */ }
       }
-      demoTimers.push(
-        setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
-          pulseElementsBriefly([".ephem-vis-pip--live-up", isDesktop ? "#btn-fs-ephemeris" : '#mobile-glyph-dock [data-dock-panel="skykey"]'], 2400);
-          applySpotlightAndPosition();
-        }, 260)
-      );
+      const triggerSel = isDesktop ? "#btn-fs-ephemeris" : '#mobile-glyph-dock [data-dock-panel="skykey"]';
+      setSpotTarget(triggerSel);
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 450,
+          run: () => {
+            setSpotTarget(triggerSel);
+            setGestureCue({ kind: "tap", label: isDesktop ? "Click Sky Key" : "Tap Sky Key", target: triggerSel });
+          },
+        },
+        {
+          waitMs: 1400,
+          run: () => {
+            if (isDesktop) {
+              try { onOpenDesktopPanel?.("ephemeris"); } catch { /* non-fatal */ }
+            } else {
+              try { onOpenMobileDock?.("skykey"); } catch { /* non-fatal */ }
+            }
+            setGestureCue(null);
+          },
+        },
+        {
+          waitMs: 800,
+          run: () => {
+            const scroller = isDesktop
+              ? document.getElementById("fs-floating-body")
+              : document.getElementById("mobile-sheet-body");
+            if (scroller) {
+              smoothScrollEl(scroller, 160);
+              setSpotTarget(scroller);
+              setGestureCue({ kind: "scroll-vertical", label: "Scroll planets & stars", target: scroller });
+            }
+          },
+        },
+        {
+          waitMs: 2100,
+          run: () => {
+            const scroller = isDesktop
+              ? document.getElementById("fs-floating-body")
+              : document.getElementById("mobile-sheet-body");
+            if (scroller) smoothScrollEl(scroller, 0);
+            const livePip = findFirstVisibleTarget([".ephem-vis-pip--live-up", isDesktop ? "#fs-floating-panel" : "#mobile-sheet"]);
+            setSpotTarget(livePip);
+            setGestureCue({ kind: "tap", label: "Glowing dot = above horizon", target: livePip });
+          },
+        },
+      ]);
       return;
     }
 
@@ -3335,20 +4454,36 @@ export function createOnboardingTourController(options = {}) {
         try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
       try { onSelectOutlookRange?.("daily"); } catch { /* non-fatal */ }
-      pulseElementsBriefly(
-        isDesktop
-          ? ["#studio-rail", "#btn-play", "#speed-control"]
-          : ["#mobile-edge-timeline"],
-        1800
-      );
-      demoTimers.push(
-        setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
-          setTourMotionPlaying(true);
-          renderInteractiveTryControls(step);
-          applySpotlightAndPosition();
-        }, 260)
-      );
+      const railSel = isDesktop ? "#studio-rail" : "#mobile-edge-timeline";
+      const playSel = isDesktop ? "#btn-play" : "#mobile-edge-timeline .m-edge-inline-play, #mobile-edge-timeline .m-edge-play-btn";
+      setSpotTarget(railSel);
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 500,
+          run: () => {
+            setSpotTarget(railSel);
+            setGestureCue({ kind: "drag-horizontal", label: "Drag across time", target: railSel });
+          },
+        },
+        {
+          waitMs: 2200,
+          run: () => {
+            setSpotTarget(playSel);
+            setGestureCue({ kind: "tap", label: "Tap Play", target: playSel });
+          },
+        },
+        {
+          waitMs: 1200,
+          run: () => {
+            setTourMotionPlaying(true);
+            setSpotTarget(railSel);
+            setGestureCue({ kind: "drag-horizontal", label: "Planets shifting live", target: railSel });
+            renderInteractiveTryControls(step);
+          },
+        },
+      ]);
       return;
     }
 
@@ -3360,24 +4495,92 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
       try { onOpenCalendarJournal?.(false); } catch { /* non-fatal */ }
       try { onSetMobileDockExpanded?.(false); } catch { /* non-fatal */ }
-      if (isDesktop) {
-        setTourCompassOpen(true);
-      } else {
-        setTourCompassOpen(false);
+      if (typeof onDemoCompass === "function") {
+        try { onDemoCompass(false); } catch { /* non-fatal */ }
       }
-      pulseElementsBriefly(
-        isDesktop
-          ? ["#desktop-compass-orb", "#desktop-theme-dropdown", "#view-orb-instrument"]
-          : ["#btn-mobile-compass-orb", "#mobile-view-orb", "#btn-mobile-skysight-orb"],
-        1800
-      );
-      demoTimers.push(
-        setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
-          renderInteractiveTryControls(step);
-          applySpotlightAndPosition();
-        }, 200)
-      );
+      const orbSel = isDesktop ? "#desktop-compass-orb" : "#btn-mobile-compass-orb";
+      setSpotTarget(orbSel, { isOrb: true });
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 450,
+          run: () => {
+            setSpotTarget(orbSel, { isOrb: true });
+            setGestureCue({ kind: "tap", label: isDesktop ? "Click Compass" : "Tap Compass", target: orbSel, isOrb: true });
+          },
+        },
+        {
+          waitMs: 1300,
+          run: () => {
+            if (typeof onDemoCompass === "function") {
+              try { onDemoCompass(true, { stage: "open" }); } catch { /* non-fatal */ }
+            } else {
+              setTourCompassOpen(true);
+            }
+            setSpotTarget(isDesktop ? "#compass-drawer" : "#mobile-compass-stage");
+            setGestureCue(null);
+            renderInteractiveTryControls(step);
+            scheduleReposition();
+          },
+        },
+        {
+          waitMs: 900,
+          run: () => {
+            const pA = resolveCompassDemoPointTarget("A");
+            setSpotTarget(pA.target, { isOrb: pA.onSky });
+            setSecondaryTarget(isDesktop ? "#compass-drawer" : "#mobile-compass-stage");
+            setGestureCue({ kind: "tap", label: `1 \u00b7 Select ${pA.label}`, target: pA.target, isOrb: pA.onSky });
+          },
+        },
+        {
+          waitMs: 1500,
+          run: () => {
+            if (typeof onDemoCompass === "function") {
+              try { onDemoCompass(true, { stage: "pickA" }); } catch { /* non-fatal */ }
+            }
+            setSpotTarget(isDesktop ? "#compass-drawer" : "#mobile-compass-stage");
+            setGestureCue(null);
+            renderInteractiveTryControls(step);
+            scheduleReposition();
+          },
+        },
+        {
+          waitMs: 900,
+          run: () => {
+            const pB = resolveCompassDemoPointTarget("B");
+            setSpotTarget(pB.target, { isOrb: pB.onSky });
+            setSecondaryTarget(isDesktop ? "#compass-drawer" : "#mobile-compass-stage");
+            setGestureCue({ kind: "tap", label: `2 \u00b7 Select ${pB.label}`, target: pB.target, isOrb: pB.onSky });
+          },
+        },
+        {
+          waitMs: 1500,
+          run: () => {
+            if (typeof onDemoCompass === "function") {
+              try { onDemoCompass(true, { stage: "pickB" }); } catch { /* non-fatal */ }
+            }
+            const readoutEl = findFirstVisibleTarget([isDesktop ? "#compass-drawer" : "#mobile-compass-stage"]);
+            setSpotTarget(readoutEl);
+            setSecondaryTarget(null);
+            setGestureCue({ kind: "tap", label: "Exact angle live on map", target: readoutEl, side: "above" });
+            renderInteractiveTryControls(step);
+          },
+        },
+        {
+          waitMs: 2400,
+          run: () => {
+            const themeOrb = findFirstVisibleTarget(
+              isDesktop
+                ? ["#view-orb-instrument", "#desktop-theme-dropdown"]
+                : ["#mobile-view-orb", "#btn-mobile-skysight-orb"]
+            );
+            setSpotTarget(themeOrb, { isOrb: true });
+            setSecondaryTarget(isDesktop ? "#compass-drawer" : "#mobile-compass-stage");
+            setGestureCue({ kind: "tap", label: isDesktop ? "Themes & View" : "Themes, View & Sky Sight", target: themeOrb, isOrb: true });
+          },
+        },
+      ]);
       return;
     }
 
@@ -3388,25 +4591,54 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
-      if (isDesktop) {
-        try { onOpenCalendarJournal?.(true, { view: "calendar" }); } catch { /* non-fatal */ }
-      } else {
-        try { onSetMobileDockExpanded?.(true); } catch { /* non-fatal */ }
-        try { onOpenCalendarJournal?.(true, { view: "calendar" }); } catch { /* non-fatal */ }
+      if (!isDesktop) {
+        try { onCloseMobileDock?.(); } catch { /* non-fatal */ }
       }
-      pulseElementsBriefly(
-        isDesktop
-          ? ["#desktop-calendar-trigger"]
-          : ['#mobile-glyph-dock [data-dock-panel="journal"]'],
-        1800
-      );
-      demoTimers.push(
-        setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
-          renderInteractiveTryControls(step);
-          applySpotlightAndPosition();
-        }, 220)
-      );
+      const triggerSel = isDesktop ? "#desktop-calendar-trigger" : '#mobile-glyph-dock [data-dock-panel="journal"]';
+      setSpotTarget(triggerSel);
+
+      runChoreoBeats([
+        { waitMs: introHold, run: dissolveBeat },
+        {
+          waitMs: 450,
+          run: () => {
+            setSpotTarget(triggerSel);
+            setGestureCue({ kind: "tap", label: isDesktop ? "Click Calendar & Journal" : "Tap Journal", target: triggerSel });
+          },
+        },
+        {
+          waitMs: 1400,
+          run: () => {
+            try { onOpenCalendarJournal?.(true, { view: "calendar" }); } catch { /* non-fatal */ }
+            renderInteractiveTryControls(step);
+          },
+        },
+        {
+          waitMs: 1000,
+          run: () => {
+            const calTabs = findFirstVisibleTarget([
+              isDesktop ? "#desktop-calendar-journal-drawer .cj-tabs" : "#mobile-calendar-journal-pane .cj-tabs",
+              isDesktop ? "#desktop-calendar-journal-drawer" : "#mobile-calendar-journal-pane",
+              "#mobile-sheet",
+            ]);
+            setSpotTarget(calTabs);
+            setGestureCue({ kind: "tap", label: "Moon phases, sunrise & sunset", target: calTabs, side: "above" });
+          },
+        },
+        {
+          waitMs: 2500,
+          run: () => {
+            try { onOpenCalendarJournal?.(true, { view: "journal" }); } catch { /* non-fatal */ }
+            const noteArea = findFirstVisibleTarget([
+              isDesktop ? "#desktop-calendar-journal-drawer .cj-journal-textarea" : "#mobile-calendar-journal-pane .cj-journal-textarea",
+              isDesktop ? "#desktop-calendar-journal-drawer" : "#mobile-calendar-journal-pane",
+            ]);
+            setSpotTarget(noteArea);
+            setGestureCue({ kind: "tap", label: "Private on-device notes", target: noteArea, side: "inside-bottom-right" });
+            renderInteractiveTryControls(step);
+          },
+        },
+      ]);
       return;
     }
 
@@ -3420,7 +4652,7 @@ export function createOnboardingTourController(options = {}) {
       try { onSelectOutlookRange?.("monthly"); } catch { /* non-fatal */ }
       demoTimers.push(
         setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
+          if (activePhase !== "tour") return;
           setTourMotionPlaying(true);
           renderInteractiveTryControls(step);
         }, 220)
@@ -3434,12 +4666,9 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
       setTourCompassOpen(true);
-      if (!isDesktop) {
-        pulseElementsBriefly(["#btn-mobile-compass-orb", "#btn-mobile-compass"], 1600);
-      }
       demoTimers.push(
         setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
+          if (activePhase !== "tour") return;
           renderInteractiveTryControls(step);
           applySpotlightAndPosition();
         }, 160)
@@ -3453,12 +4682,9 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
       try { onOpenOrbitalView?.(true); } catch { /* non-fatal */ }
-      if (!isDesktop) {
-        pulseElementsBriefly(["#mobile-view-orb", "#btn-mobile-view-orb-hub"], 1600);
-      }
       demoTimers.push(
         setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
+          if (activePhase !== "tour") return;
           applySpotlightAndPosition();
         }, 160)
       );
@@ -3474,11 +4700,10 @@ export function createOnboardingTourController(options = {}) {
         try { onOpenSavedMoments?.(true); } catch { /* non-fatal */ }
       } else {
         try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
-        pulseElementsBriefly(["#btn-mobile-skysight-orb", "#btn-msheet-skysight"], 1600);
       }
       demoTimers.push(
         setTimeout(() => {
-          if (token !== stepDemoToken || activePhase !== "tour") return;
+          if (activePhase !== "tour") return;
           applySpotlightAndPosition();
         }, 160)
       );
@@ -3491,11 +4716,6 @@ export function createOnboardingTourController(options = {}) {
       try { onOpenReadingPanel?.(false); } catch { /* non-fatal */ }
       try { onOpenOrbitalView?.(false); } catch { /* non-fatal */ }
       try { onOpenSavedMoments?.(false); } catch { /* non-fatal */ }
-      if (!isDesktop) {
-        pulseElementsBriefly(["#mobile-glyph-dock", "#btn-mobile-moments-orb"], 1600);
-      } else {
-        pulseElementsBriefly(["#btn-fs-guide", "#saved-moments-trigger"], 1600);
-      }
     }
   }
 
@@ -3505,18 +4725,21 @@ export function createOnboardingTourController(options = {}) {
     const isMobile = Boolean(isMobileViewport());
     const steps = getActiveTourSteps();
     steps.forEach((step, idx) => {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "ob-tour-dot" + (idx === currentStepIndex ? " is-active" : idx < currentStepIndex ? " is-done" : "");
-      dot.setAttribute("role", "tab");
-      dot.setAttribute("aria-selected", idx === currentStepIndex ? "true" : "false");
+      const seg = document.createElement("button");
+      seg.type = "button";
+      seg.className = "ob-tour-seg" + (idx === currentStepIndex ? " is-active" : idx < currentStepIndex ? " is-done" : "");
+      seg.setAttribute("role", "tab");
+      seg.setAttribute("aria-selected", idx === currentStepIndex ? "true" : "false");
       const label = isMobile
         ? (step.mobileTitle || step.title)
         : (step.desktopTitle || step.title);
-      dot.setAttribute("aria-label", `Step ${idx + 1}: ${label}`);
-      dot.title = `Step ${idx + 1}: ${label}`;
-      dot.addEventListener("click", () => goToTourStep(idx));
-      tourDotsEl.appendChild(dot);
+      seg.setAttribute("aria-label", `Step ${idx + 1}: ${label}`);
+      seg.title = `Step ${idx + 1}: ${label}`;
+      seg.addEventListener("click", (e) => {
+        e.stopPropagation();
+        goToTourStep(idx);
+      });
+      tourDotsEl.appendChild(seg);
     });
   }
 
@@ -3861,7 +5084,7 @@ export function createOnboardingTourController(options = {}) {
                 ${svgSkySightReticle()}
                 <span>Try Sky Sight Now</span>
               </button>` : ""}
-            ${!isMobileViewport() && typeof onOpenPrintStudio === "function" ? `
+            ${typeof onOpenPrintStudio === "function" ? `
               <button type="button" class="ob-try-chip" data-try-print="true">
                 ${svgPrintFrameIcon()}
                 <span>Open Print Studio</span>
@@ -3908,9 +5131,11 @@ export function createOnboardingTourController(options = {}) {
     const mobile = Boolean(isMobileViewport());
     const steps = getActiveTourSteps();
     const total = steps.length;
-    const totalSec = getActiveTourTotalSec(steps);
 
     tourStepCounterEl.textContent = `STEP ${currentStepIndex + 1} OF ${total}`;
+    if (tourRailStepEl) {
+      tourRailStepEl.textContent = `${currentStepIndex + 1}/${total}`;
+    }
     if (tourVoiceBarEl) {
       tourVoiceBarEl.hidden = !step?.audioUrl;
     }
@@ -3938,21 +5163,33 @@ export function createOnboardingTourController(options = {}) {
 
     renderInteractiveTryControls(step);
 
-    // Keep cards crisp & non-redundant (zero italicized tip captions)
     tourMetaTipEl.hidden = true;
     tourMetaTipEl.textContent = "";
-
-    // Keep the quick instrument walkthrough lean (hide legacy preview upsell link)
     tourLedaPreviewBtnEl.hidden = true;
 
     tourBackBtnEl.disabled = currentStepIndex === 0;
     tourBackBtnEl.hidden = currentStepIndex === 0;
 
     if (step.isFinal) {
-      tourNextBtnEl.textContent = "Start Exploring";
+      tourNextBtnEl.innerHTML = `<span>Start Exploring</span>`;
+      tourNextBtnEl.setAttribute("aria-label", "Finish tour and start exploring");
+      if (tourRailNextBtnEl) {
+        tourRailNextBtnEl.innerHTML = `<span>Done</span>`;
+        tourRailNextBtnEl.setAttribute("aria-label", "Finish tour and start exploring");
+      }
       tourLedaLaunchBtnEl.hidden = true;
     } else {
-      tourNextBtnEl.innerHTML = `<span>Next</span> <span aria-hidden="true">&rarr;</span>`;
+      const destLabel = step.navLabel || "";
+      const destIcon = step.navGlyph ? svgDestGlyph(step.navGlyph) : "";
+      const destHtml = destLabel
+        ? `<span>Next</span><span class="ob-next-arrow" aria-hidden="true">&rarr;</span>${destIcon}<span class="ob-next-dest">${escapeHtml(destLabel)}</span>`
+        : `<span>Next</span><span class="ob-next-arrow" aria-hidden="true">&rarr;</span>`;
+      tourNextBtnEl.innerHTML = destHtml;
+      tourNextBtnEl.setAttribute("aria-label", destLabel ? `Next: ${destLabel}` : "Next step");
+      if (tourRailNextBtnEl) {
+        tourRailNextBtnEl.innerHTML = destHtml;
+        tourRailNextBtnEl.setAttribute("aria-label", destLabel ? `Next: ${destLabel}` : "Next step");
+      }
       tourLedaLaunchBtnEl.hidden = true;
     }
   }
@@ -4049,6 +5286,194 @@ export function createOnboardingTourController(options = {}) {
     return false;
   }
 
+  function updateLeaderLine(cardRect, spotRect, vw, vh, { isPointBeacon = false } = {}) {
+    if (!tourLeaderSvgEl || !tourLeaderPathEl || !tourLeaderPipEl) return;
+    if (!cardRect || !spotRect || spotRect.width <= 0 || spotRect.height <= 0) {
+      tourLeaderPathEl.setAttribute("d", "");
+      tourLeaderPipEl.style.opacity = "0";
+      return;
+    }
+    if (spotRect.width > vw * 0.88 && spotRect.height > vh * 0.68) {
+      tourLeaderPathEl.setAttribute("d", "");
+      tourLeaderPipEl.style.opacity = "0";
+      return;
+    }
+    const cx = spotRect.left + spotRect.width * 0.5;
+    const cy = spotRect.top + spotRect.height * 0.5;
+    const distX = Math.max(0, Math.max(cardRect.left - spotRect.right, spotRect.left - cardRect.right));
+    const distY = Math.max(0, Math.max(cardRect.top - spotRect.bottom, spotRect.top - cardRect.bottom));
+    const edgeDist = Math.hypot(distX, distY);
+    if (edgeDist < 18) {
+      tourLeaderPathEl.setAttribute("d", "");
+      tourLeaderPipEl.style.opacity = "0";
+      return;
+    }
+    // Only draw curved leader lines for short unobstructed same-edge UI hops;
+    // never slice a dashed line across the circular sky chart or status bars.
+    const maxLeaderDist = vw < 1040 ? (isPointBeacon ? 120 : 160) : (isPointBeacon ? 200 : 280);
+    if (edgeDist > maxLeaderDist) {
+      tourLeaderPathEl.setAttribute("d", "");
+      tourLeaderPipEl.style.opacity = "0";
+      return;
+    }
+
+    let x1 = cardRect.left + cardRect.width * 0.5;
+    let y1 = cardRect.bottom;
+    let x2 = cx;
+    let y2 = spotRect.top;
+
+    if (cy < cardRect.top) {
+      y1 = cardRect.top;
+      y2 = spotRect.bottom;
+    } else if (cy > cardRect.bottom) {
+      y1 = cardRect.bottom;
+      y2 = spotRect.top;
+    } else if (cx > cardRect.right) {
+      x1 = cardRect.right;
+      y1 = cardRect.top + cardRect.height * 0.5;
+      x2 = spotRect.left;
+      y2 = cy;
+    } else {
+      x1 = cardRect.left;
+      y1 = cardRect.top + cardRect.height * 0.5;
+      x2 = spotRect.right;
+      y2 = cy;
+    }
+    x1 = Math.max(6, Math.min(vw - 6, x1));
+    y1 = Math.max(6, Math.min(vh - 6, y1));
+    x2 = Math.max(6, Math.min(vw - 6, x2));
+    y2 = Math.max(6, Math.min(vh - 6, y2));
+
+    const mx = (x1 + x2) * 0.5;
+    const my = (y1 + y2) * 0.5;
+    const d = Math.abs(y2 - y1) > Math.abs(x2 - x1)
+      ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${my.toFixed(1)}, ${x2.toFixed(1)} ${my.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`
+      : `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${mx.toFixed(1)} ${y1.toFixed(1)}, ${mx.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    tourLeaderSvgEl.setAttribute("viewBox", `0 0 ${Math.round(vw)} ${Math.round(vh)}`);
+    tourLeaderPathEl.setAttribute("d", d);
+    tourLeaderPipEl.setAttribute("cx", x2.toFixed(1));
+    tourLeaderPipEl.setAttribute("cy", y2.toFixed(1));
+    tourLeaderPipEl.style.opacity = "1";
+  }
+
+  function positionGestureCue(cue, vw, vh, cardRect, safeBounds = null) {
+    if (!tourGestureCueEl) return;
+    if (!cue || !cue.target) {
+      tourGestureCueEl.hidden = true;
+      return;
+    }
+    const rect = measureTargetRect(cue.target);
+    if (!rect) {
+      tourGestureCueEl.hidden = true;
+      return;
+    }
+    if (tourGestureCueEl.dataset.cueKind !== cue.kind || tourGestureCueEl.dataset.cueLabel !== cue.label) {
+      tourGestureCueEl.dataset.cueKind = cue.kind;
+      tourGestureCueEl.dataset.cueLabel = cue.label;
+      tourGestureCueEl.innerHTML = renderGestureCueHtml(cue.kind, cue.label);
+    }
+    tourGestureCueEl.hidden = false;
+
+    const cueRect = tourGestureCueEl.getBoundingClientRect();
+    const cw = cueRect.width || 110;
+    const ch = cueRect.height || 34;
+    const safeLeft = Math.max(8, Math.round(safeBounds?.left || 8));
+    const safeRight = Math.max(8, Math.round(safeBounds?.right || 8));
+    const safeTop = Math.max(8, Math.round(safeBounds?.top || 8));
+    const safeBottom = Math.max(8, Math.round(safeBounds?.bottom || 8));
+    const centerX = rect.left + rect.width * 0.5;
+    const centerY = rect.top + rect.height * 0.5;
+
+    let left = Math.round(centerX - cw * 0.5);
+    let top = Math.round(rect.bottom + 8);
+    if (cue.side === "above") {
+      top = Math.round(rect.top - ch - 10);
+      if (cardRect && top < cardRect.bottom + 6) top = Math.round(rect.bottom + 8);
+    } else if (cue.side === "below") {
+      top = Math.round(rect.bottom + 8);
+      if (top + ch > vh - Math.max(68, safeBottom)) top = Math.round(rect.top - ch - 10);
+    } else if (cue.side === "inside-center") {
+      left = Math.round(centerX - cw * 0.5);
+      top = Math.round(centerY - ch * 0.5);
+    } else if (cue.side === "inside-bottom-right") {
+      left = Math.round(rect.right - cw - 8);
+      top = Math.round(rect.bottom - ch - 8);
+    } else if (cue.side === "right" && rect.right + 10 + cw <= vw - safeRight) {
+      left = Math.round(rect.right + 10);
+      top = Math.round(centerY - ch * 0.5);
+    } else if (cue.side === "inside-top") {
+      left = Math.round(Math.min(vw - cw - safeRight, rect.right - cw - 10));
+      top = Math.round(Math.max(cardRect ? cardRect.bottom + 8 : safeTop + 48, rect.top + 8));
+    } else if (cue.side === "inside-bottom") {
+      left = Math.round(centerX - cw * 0.5);
+      top = Math.round(Math.min(vh - ch - Math.max(76, safeBottom), rect.bottom - ch - 34));
+    } else if (cue.kind === "drag-vertical" && rect.height <= 40) {
+      top = Math.round(rect.top - ch - 6);
+      if (top < (cardRect ? cardRect.bottom + 6 : safeTop + 44)) {
+        top = Math.round(rect.bottom + 6);
+      }
+    } else if (cue.kind === "scroll-vertical") {
+      left = Math.round(Math.min(vw - cw - safeRight, rect.right - cw - 10));
+      top = Math.round(Math.max(cardRect ? cardRect.bottom + 10 : safeTop + 50, Math.min(vh - ch - Math.max(68, safeBottom), centerY - ch * 0.5)));
+    } else if (cue.kind === "drag-horizontal") {
+      top = Math.round(rect.bottom + 10);
+      if (top + ch > vh - Math.max(70, safeBottom)) top = Math.round(rect.top - ch - 10);
+    } else if (top + ch > vh - Math.max(68, safeBottom)) {
+      top = Math.round(rect.top - ch - 10);
+    }
+    left = Math.max(safeLeft, Math.min(vw - cw - safeRight, left));
+    top = Math.max(safeTop, Math.min(vh - ch - safeBottom, top));
+
+    const obstacles = [];
+    if (cardRect && cardRect.width > 0 && cardRect.height > 0) obstacles.push(cardRect);
+    if (safeBounds?.avoidObstacles && typeof document !== "undefined") {
+      for (const id of ["mobile-chalk-top-readout", "mobile-chalk-stage-bar", "mobile-edge-timeline", "mobile-focus-whisper", "mobile-glyph-dock"]) {
+        const el = document.getElementById(id);
+        if (el && isElementVisuallyRendered(el)) {
+          const r = el.getBoundingClientRect();
+          if (r && r.width > 8 && r.height > 8) obstacles.push(r);
+        }
+      }
+    }
+    const overlapsAny = (x, y) => obstacles.some((o) => x < o.right + 6 && x + cw > o.left - 6 && y < o.bottom + 4 && y + ch > o.top - 4);
+    if (overlapsAny(left, top)) {
+      let lowestBottom = top;
+      for (const o of obstacles) {
+        if (left < o.right + 6 && left + cw > o.left - 6 && top < o.bottom + 4 && top + ch > o.top - 4) {
+          lowestBottom = Math.max(lowestBottom, Math.ceil(o.bottom + 8));
+        }
+      }
+      if (lowestBottom + ch <= vh - safeBottom && !overlapsAny(left, lowestBottom)) {
+        top = lowestBottom;
+      } else {
+        let highestTop = top;
+        for (const o of obstacles) {
+          if (left < o.right + 6 && left + cw > o.left - 6 && top < o.bottom + 4 && top + ch > o.top - 4) {
+            highestTop = Math.min(highestTop, Math.floor(o.top - ch - 8));
+          }
+        }
+        if (highestTop >= safeTop && !overlapsAny(left, highestTop)) {
+          top = highestTop;
+        } else {
+          // Walk down past stacked mobile top bars until a clean sky band is found
+          let scanY = Math.max(safeTop, rect.bottom + 8);
+          for (let tries = 0; tries < 6; tries += 1) {
+            const hit = obstacles.find((o) => left < o.right + 6 && left + cw > o.left - 6 && scanY < o.bottom + 4 && scanY + ch > o.top - 4);
+            if (!hit) break;
+            scanY = Math.ceil(hit.bottom + 8);
+          }
+          if (scanY + ch <= vh - safeBottom) {
+            top = scanY;
+          }
+        }
+      }
+    }
+    left = Math.max(safeLeft, Math.min(vw - cw - safeRight, left));
+    top = Math.max(safeTop, Math.min(vh - ch - safeBottom, top));
+    tourGestureCueEl.style.left = `${left}px`;
+    tourGestureCueEl.style.top = `${top}px`;
+  }
+
   function applySpotlightAndPosition() {
     if (activePhase !== "tour" || !tourRootEl || tourRootEl.hidden) return;
 
@@ -4059,35 +5484,18 @@ export function createOnboardingTourController(options = {}) {
     const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
     const vh = window.innerHeight || document.documentElement.clientHeight || 768;
 
-    let primaryEl = mobile
-      ? findMobilePrimaryTarget(step)
-      : findDesktopPrimaryTarget(step);
-    let primaryUnionRaw = null;
-    if (mobile && step.mobilePrimaryUnion && Array.isArray(step.mobileSelectors)) {
-      let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
-      for (const sel of step.mobileSelectors) {
-        const el = findFirstVisibleTarget([sel]);
-        if (el) {
-          const r = el.getBoundingClientRect();
-          minL = Math.min(minL, r.left);
-          minT = Math.min(minT, r.top);
-          maxR = Math.max(maxR, r.right);
-          maxB = Math.max(maxB, r.bottom);
-        }
-      }
-      if (Number.isFinite(minL) && maxR > minL) {
-        primaryUnionRaw = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT };
-        primaryEl = null;
-      }
-    }
-    const secSelectors = mobile ? step.mobileSecondarySelectors : step.desktopSecondarySelectors;
-    let secondaryRect = null;
-    if (Array.isArray(secSelectors) && secSelectors.length > 0) {
-      if ((!mobile && step.desktopSecondaryUnion) || (mobile && step.mobileSecondaryUnion)) {
+    let targetRect = null;
+    const choreoPrimary = measureTargetRect(activeSpotTarget);
+    let rawPrimary = choreoPrimary;
+    let primaryEl = choreoPrimary?.el || null;
+
+    if (!rawPrimary) {
+      primaryEl = mobile ? findMobilePrimaryTarget(step) : findDesktopPrimaryTarget(step);
+      if (mobile && step.mobilePrimaryUnion && Array.isArray(step.mobileSelectors)) {
         let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
-        for (const sel of secSelectors) {
+        for (const sel of step.mobileSelectors) {
           const el = findFirstVisibleTarget([sel]);
-          if (el && el !== primaryEl) {
+          if (el) {
             const r = el.getBoundingClientRect();
             minL = Math.min(minL, r.left);
             minT = Math.min(minT, r.top);
@@ -4096,33 +5504,60 @@ export function createOnboardingTourController(options = {}) {
           }
         }
         if (Number.isFinite(minL) && maxR > minL) {
-          secondaryRect = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT };
+          rawPrimary = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT, isOrb: false };
+          primaryEl = null;
         }
-      } else {
-        const sEl = findFirstVisibleTarget(secSelectors);
-        if (sEl && sEl !== primaryEl) {
-          const r = sEl.getBoundingClientRect();
-          secondaryRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+      }
+      if (!rawPrimary && primaryEl) {
+        const r = primaryEl.getBoundingClientRect();
+        rawPrimary = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, isOrb: isCircularOrbTarget(primaryEl, r), el: primaryEl };
+      }
+    }
+
+    let secondaryRect = measureTargetRect(activeSecondaryTarget);
+    if (!secondaryRect && !activeSpotTarget) {
+      const secSelectors = mobile ? step.mobileSecondarySelectors : step.desktopSecondarySelectors;
+      if (Array.isArray(secSelectors) && secSelectors.length > 0) {
+        if ((!mobile && step.desktopSecondaryUnion) || (mobile && step.mobileSecondaryUnion)) {
+          let minL = Infinity, minT = Infinity, maxR = -Infinity, maxB = -Infinity;
+          for (const sel of secSelectors) {
+            const el = findFirstVisibleTarget([sel]);
+            if (el && el !== primaryEl) {
+              const r = el.getBoundingClientRect();
+              minL = Math.min(minL, r.left);
+              minT = Math.min(minT, r.top);
+              maxR = Math.max(maxR, r.right);
+              maxB = Math.max(maxB, r.bottom);
+            }
+          }
+          if (Number.isFinite(minL) && maxR > minL) {
+            secondaryRect = { left: minL, top: minT, right: maxR, bottom: maxB, width: maxR - minL, height: maxB - minT };
+          }
+        } else {
+          const sEl = findFirstVisibleTarget(secSelectors);
+          if (sEl && sEl !== primaryEl) {
+            const r = sEl.getBoundingClientRect();
+            secondaryRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+          }
         }
       }
     }
 
-    let targetRect = null;
-    const rawPrimary = primaryUnionRaw || (primaryEl ? primaryEl.getBoundingClientRect() : null);
     if (rawPrimary) {
       const isSheetTarget = Boolean(primaryEl && primaryEl.id === "mobile-sheet");
+      const isPointBeacon = Boolean(rawPrimary.isPoint);
       const isTopBarTarget = rawPrimary.top < 56 && rawPrimary.height <= 56;
-      const padX = mobile ? (isSheetTarget ? 0 : 4) : (isTopBarTarget ? 6 : 6);
-      const padTop = mobile ? (isTopBarTarget ? 2 : 3) : (isTopBarTarget ? 3 : 6);
-      const padBot = mobile ? (isSheetTarget ? 0 : (isTopBarTarget ? 2 : 3)) : (isTopBarTarget ? 3 : 6);
-      const x = Math.max(4, rawPrimary.left - padX);
-      const y = Math.max(4, rawPrimary.top - padTop);
-      const w = Math.min(vw - x - 4, rawPrimary.width + padX * 2);
-      const h = Math.min(vh - y - 4, rawPrimary.height + padTop + padBot);
+      const padX = isPointBeacon ? 0 : (mobile ? (isSheetTarget ? 0 : 4) : (isTopBarTarget ? 6 : 6));
+      const padTop = isPointBeacon ? 0 : (mobile ? (isTopBarTarget ? 2 : 3) : (isTopBarTarget ? 3 : 6));
+      const padBot = isPointBeacon ? 0 : (mobile ? (isSheetTarget ? 0 : (isTopBarTarget ? 2 : 3)) : (isTopBarTarget ? 3 : 6));
+      const x = Math.max(3, rawPrimary.left - padX);
+      const y = Math.max(3, rawPrimary.top - padTop);
+      const w = Math.min(vw - x - 3, rawPrimary.width + padX * 2);
+      const h = Math.min(vh - y - 3, rawPrimary.height + padTop + padBot);
       targetRect = { left: x, top: y, right: x + w, bottom: y + h, width: w, height: h };
 
-      const isOrb = Boolean(primaryEl && isCircularOrbTarget(primaryEl, rawPrimary));
-      const radiusPx = isOrb ? Math.round(Math.min(w, h) / 2) : (isSheetTarget ? 6 : 8);
+      const isOrb = Boolean(rawPrimary.isOrb);
+      const radiusPx = isOrb ? Math.round(Math.min(w, h) / 2) : (isSheetTarget ? 6 : 10);
 
       tourMaskCutoutEl.setAttribute("x", String(Math.round(x)));
       tourMaskCutoutEl.setAttribute("y", String(Math.round(y)));
@@ -4133,6 +5568,7 @@ export function createOnboardingTourController(options = {}) {
 
       tourSpotlightRingEl.hidden = false;
       tourSpotlightRingEl.classList.toggle("is-orb-spotlight", isOrb);
+      tourSpotlightRingEl.classList.toggle("is-point-beacon", isPointBeacon);
       tourSpotlightRingEl.style.left = `${Math.round(x)}px`;
       tourSpotlightRingEl.style.top = `${Math.round(y)}px`;
       tourSpotlightRingEl.style.width = `${Math.round(w)}px`;
@@ -4141,11 +5577,11 @@ export function createOnboardingTourController(options = {}) {
       tourMaskCutoutEl.setAttribute("width", "0");
       tourMaskCutoutEl.setAttribute("height", "0");
       tourSpotlightRingEl.hidden = true;
-      tourSpotlightRingEl.classList.remove("is-orb-spotlight");
+      tourSpotlightRingEl.classList.remove("is-orb-spotlight", "is-point-beacon");
     }
 
-    if (secondaryRect) {
-      const sPad = secondaryRect.top < 56 ? 3 : 5;
+    if (secondaryRect && activeSecondaryTarget?.el?.id !== "heavens-canvas") {
+      const sPad = secondaryRect.top < 56 ? 3 : 4;
       tourSecondaryRingEl.hidden = false;
       tourSecondaryRingEl.style.left = `${Math.max(2, Math.round(secondaryRect.left - sPad))}px`;
       tourSecondaryRingEl.style.top = `${Math.max(2, Math.round(secondaryRect.top - sPad))}px`;
@@ -4158,8 +5594,8 @@ export function createOnboardingTourController(options = {}) {
     tourCardEl.classList.toggle("is-mobile-card", mobile);
 
     const cardRect = tourCardEl.getBoundingClientRect();
-    const cardW = cardRect.width || Math.min(368, vw - 24);
-    const cardH = cardRect.height || 260;
+    const cardW = cardRect.width || Math.min(368, vw - 20);
+    const cardH = cardRect.height || (tourStage === "choreo" ? 54 : 160);
     const edgeMargin = 16;
 
     if (mobile) {
@@ -4170,48 +5606,82 @@ export function createOnboardingTourController(options = {}) {
       const dockRect = dockEl && isElementVisuallyRendered(dockEl) ? dockEl.getBoundingClientRect() : null;
       const bottomChromeTop = dockRect ? Math.floor(dockRect.top) : vh - 56;
 
-      // Strict opposite-zone placement on mobile with Leda's own solid overlay card:
-      // - Top-bar / top-timeline spotlight (Steps 1, 5, 6) -> solid card anchored at the BOTTOM above dock
-      // - Bottom sheet / dock spotlight (Steps 2, 3, 4) -> solid card anchored at the TOP right below crown
-      //   so the center sky wheel AND the bottom Reading/Chart/Sky Key sheet stay 100% open & readable!
-      const targetInTopHalf = targetRect ? (targetRect.top + targetRect.bottom) * 0.5 < vh * 0.42 : false;
       const compassStageEl = document.getElementById("mobile-compass-stage");
       const compassStageOpen = Boolean(compassStageEl && isElementVisuallyRendered(compassStageEl));
-      const anchor = compassStageOpen
+      const sheetEl = document.getElementById("mobile-sheet");
+      const sheetOpen = Boolean(sheetEl && isElementVisuallyRendered(sheetEl));
+      const anchor = (compassStageOpen || sheetOpen || step.mobileCardAnchor === "top")
         ? "top"
-        : (step.mobileCardAnchor === "top"
-          ? "top"
-          : (step.mobileCardAnchor === "bottom" || targetInTopHalf ? "bottom" : "top"));
+        : "bottom";
 
-      const left = Math.max(10, Math.round((vw - cardW) / 2));
+      const safeInsets = (() => {
+        try {
+          let probe = document.getElementById("ob-safe-area-probe");
+          if (!probe) {
+            probe = document.createElement("div");
+            probe.id = "ob-safe-area-probe";
+            probe.setAttribute("aria-hidden", "true");
+            probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);";
+            document.body.appendChild(probe);
+          }
+          const cs = getComputedStyle(probe);
+          return {
+            left: parseFloat(cs.paddingLeft) || 0,
+            right: parseFloat(cs.paddingRight) || 0,
+            bottom: parseFloat(cs.paddingBottom) || 0,
+          };
+        } catch {
+          return { left: 0, right: 0, bottom: 0 };
+        }
+      })();
+      const cornerInset = Math.min(24, Math.max(8, safeInsets.bottom * 0.68));
+      const safeLeft = Math.max(cornerInset, safeInsets.left);
+      const safeRight = Math.max(cornerInset, safeInsets.right);
+      const sheetRect = sheetOpen ? sheetEl.getBoundingClientRect() : null;
+      const isRightDockedSheet = Boolean(sheetRect && vw > vh && sheetRect.left > vw * 0.35);
+      const maxRight = isRightDockedSheet ? Math.min(vw - safeRight, Math.floor(sheetRect.left) - 10) : (vw - safeRight);
+      const availW = Math.max(220, maxRight - safeLeft);
+      const clampedW = Math.min(cardW, availW);
+      const left = isRightDockedSheet
+        ? safeLeft
+        : Math.max(safeLeft, Math.min(vw - safeRight - clampedW, Math.round((vw - clampedW) / 2)));
       tourCardEl.classList.toggle("is-mobile-anchor-top", anchor === "top");
       tourCardEl.classList.toggle("is-mobile-anchor-bottom", anchor === "bottom");
+      if (typeof document !== "undefined" && document.body) {
+        document.body.classList.toggle("is-onboarding-tour-rail-top", anchor === "top");
+      }
 
       if (anchor === "top") {
-        const topPx = Math.max(50, crownBottom + 4);
-        const sheetEl = document.getElementById("mobile-sheet");
-        const sheetRect = sheetEl && isElementVisuallyRendered(sheetEl) ? sheetEl.getBoundingClientRect() : null;
-        const availH = sheetRect && sheetRect.top > topPx + 140
-          ? Math.floor(sheetRect.top - topPx - 8)
+        const topPx = Math.max(48, crownBottom + 5);
+        const availH = (!isRightDockedSheet && sheetRect && sheetRect.top > topPx + 100)
+          ? Math.floor(sheetRect.top - topPx - 6)
           : Math.floor(bottomChromeTop - topPx - 10);
         tourCardEl.style.left = `${left}px`;
+        tourCardEl.style.maxWidth = `${Math.round(availW)}px`;
         tourCardEl.style.top = `${Math.round(topPx)}px`;
         tourCardEl.style.bottom = "";
-        if (availH > 0 && cardH > availH) {
-          tourCardEl.style.setProperty("--ob-mobile-max-h", `${availH}px`);
+        const railH = Math.ceil(tourCardEl.querySelector(".ob-tour-rail")?.getBoundingClientRect?.().height || 50);
+        const unclampedCardH = (tourIntroBodyEl?.scrollHeight || 0) + railH + 2;
+        const bodyMaxH = Math.max(0, availH - railH - 4);
+        if (availH > 0 && unclampedCardH > availH && tourStage === "intro") {
+          tourCardEl.style.setProperty("--ob-mobile-max-h", `${bodyMaxH}px`);
           tourCardEl.classList.add("is-mobile-scrollable");
         } else {
           tourCardEl.style.removeProperty("--ob-mobile-max-h");
           tourCardEl.classList.remove("is-mobile-scrollable");
         }
       } else {
-        const measuredClearance = Math.max(64, vh - bottomChromeTop + 10);
+        const measuredClearance = Math.max(60, vh - bottomChromeTop + 8);
         const availH = Math.floor(vh - measuredClearance - crownBottom - 10);
         tourCardEl.style.left = `${left}px`;
+        tourCardEl.style.maxWidth = `${Math.round(availW)}px`;
         tourCardEl.style.top = "";
         tourCardEl.style.bottom = `${Math.round(measuredClearance)}px`;
-        if (availH > 0 && cardH > availH) {
-          tourCardEl.style.setProperty("--ob-mobile-max-h", `${availH}px`);
+        const railH = Math.ceil(tourCardEl.querySelector(".ob-tour-rail")?.getBoundingClientRect?.().height || 50);
+        const unclampedCardH = (tourIntroBodyEl?.scrollHeight || 0) + railH + 2;
+        const bodyMaxH = Math.max(0, availH - railH - 4);
+        if (availH > 0 && unclampedCardH > availH && tourStage === "intro") {
+          tourCardEl.style.setProperty("--ob-mobile-max-h", `${bodyMaxH}px`);
           tourCardEl.classList.add("is-mobile-scrollable");
         } else {
           tourCardEl.style.removeProperty("--ob-mobile-max-h");
@@ -4220,14 +5690,26 @@ export function createOnboardingTourController(options = {}) {
       }
 
       tourCardEl.dataset.placement = anchor;
+      const finalCardRect = tourCardEl.getBoundingClientRect();
+      updateLeaderLine(finalCardRect, targetRect, vw, vh, { isPointBeacon: Boolean(rawPrimary?.isPoint) });
+      positionGestureCue(activeGestureCue, vw, vh, finalCardRect, {
+        left: safeLeft,
+        right: safeRight,
+        top: Math.max(8, crownBottom + 4),
+        bottom: Math.max(8, vh - bottomChromeTop + 6),
+        avoidObstacles: true,
+      });
       return;
     }
 
-    // Desktop: NEVER center over the live circular sky disc!
-    // Always dock cleanly into open side margins / lower-left or lower-right corners clear of the central sky circle.
+    // Desktop: dock cleanly into open side margin clear of sky circle & drawers
     tourCardEl.classList.remove("is-mobile-anchor-top", "is-mobile-anchor-bottom");
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.remove("is-onboarding-tour-rail-top");
+    }
     tourCardEl.style.bottom = "";
     tourCardEl.style.maxHeight = "";
+    tourCardEl.style.maxWidth = "";
     let topSafe = 104;
     const bottomSafe = 86;
     let leftEdge = 16;
@@ -4239,10 +5721,8 @@ export function createOnboardingTourController(options = {}) {
         if (dockRect && dockRect.width > 0 && dockRect.height > 0) {
           fsDockRect = dockRect;
           if (dockRect.height > dockRect.width) {
-            // Vertical left rail layout
             leftEdge = Math.max(94, Math.ceil(dockRect.right) + 14);
           } else {
-            // Horizontal top-left tools strip: dock cleanly underneath on the left edge!
             topSafe = Math.max(104, Math.ceil(dockRect.bottom) + 16);
           }
         }
@@ -4262,32 +5742,19 @@ export function createOnboardingTourController(options = {}) {
       const nearestY = Math.max(b.top, Math.min(skyCy, b.bottom));
       const dist = Math.hypot(nearestX - skyCx, nearestY - skyCy);
       if (dist >= skyR) return 0;
-      // Approximate intrusion area proportional to chord penetration depth squared
       const pen = skyR - dist;
       return pen * Math.min(b.bottom - b.top, 2 * Math.sqrt(Math.max(0, skyR * skyR - dist * dist)));
     };
 
     const extraObstacles = [];
     if (typeof document !== "undefined") {
-      for (const obsId of ["view-orb-instrument", "desktop-theme-dropdown", "compass-drawer", "fs-floating-panel", "desktop-calendar-journal-drawer"]) {
+      for (const obsId of ["view-orb-instrument", "desktop-theme-dropdown", "compass-drawer", "fs-floating-panel", "desktop-calendar-journal-drawer", "saved-moments-drawer"]) {
         const el = document.getElementById(obsId);
         if (el && !el.hidden && isElementVisuallyRendered(el)) {
           const r = el.getBoundingClientRect();
           if (r && r.width > 0 && r.height > 0) {
-            extraObstacles.push({
-              left: r.left - 10,
-              top: r.top - 10,
-              right: r.right + 10,
-              bottom: r.bottom + 10,
-            });
+            extraObstacles.push({ left: r.left - 10, top: r.top - 10, right: r.right + 10, bottom: r.bottom + 10 });
           }
-        }
-      }
-      const savedDrawerEl = document.getElementById("saved-moments-drawer");
-      if (savedDrawerEl && !savedDrawerEl.hidden && isElementVisuallyRendered(savedDrawerEl)) {
-        const r = savedDrawerEl.getBoundingClientRect();
-        if (r && r.width > 0 && r.height > 0) {
-          extraObstacles.push({ left: r.left - 10, top: r.top - 10, right: r.right + 10, bottom: r.bottom + 10 });
         }
       }
     }
@@ -4302,7 +5769,6 @@ export function createOnboardingTourController(options = {}) {
     ];
 
     const preferRight = step.desktopPreferSide === "right";
-
     let bestSlot = dockSlots[0];
     let bestScore = Infinity;
 
@@ -4311,48 +5777,21 @@ export function createOnboardingTourController(options = {}) {
       const minSlotLeft = slot.side === "left" && leftEdge + cardW + edgeMargin <= vw ? leftEdge : edgeMargin;
       const clampedLeft = Math.max(minSlotLeft, Math.min(vw - cardW - edgeMargin, slot.left));
       const clampedTop = Math.max(edgeMargin, Math.min(vh - cardH - edgeMargin, slot.top));
-      const box = {
-        left: clampedLeft,
-        top: clampedTop,
-        right: clampedLeft + cardW,
-        bottom: clampedTop + cardH,
-      };
+      const box = { left: clampedLeft, top: clampedTop, right: clampedLeft + cardW, bottom: clampedTop + cardH };
 
       const skyOverlap = circleRectIntrusion(box);
       const fsDockOverlap = fsDockRect
-        ? rectOverlapArea(box, {
-          left: fsDockRect.left - 8,
-          top: fsDockRect.top - 8,
-          right: fsDockRect.right + 14,
-          bottom: fsDockRect.bottom + 8,
-        })
+        ? rectOverlapArea(box, { left: fsDockRect.left - 8, top: fsDockRect.top - 8, right: fsDockRect.right + 14, bottom: fsDockRect.bottom + 8 })
         : 0;
       const obstacleOverlap = extraObstacles.reduce((sum, obs) => sum + rectOverlapArea(box, obs), 0);
       const expandedTargetBox = targetRect
         ? (step.id === "themes-veils"
-          ? {
-            left: targetRect.left - 290,
-            top: targetRect.top - 12,
-            right: targetRect.right + 16,
-            bottom: targetRect.bottom + 290,
-          }
-          : {
-            left: targetRect.left - 10,
-            top: targetRect.top - 10,
-            right: targetRect.right + 10,
-            bottom: targetRect.bottom + 10,
-          })
+          ? { left: targetRect.left - 290, top: targetRect.top - 12, right: targetRect.right + 16, bottom: targetRect.bottom + 290 }
+          : { left: targetRect.left - 10, top: targetRect.top - 10, right: targetRect.right + 10, bottom: targetRect.bottom + 10 })
         : null;
-      const targetOverlap = expandedTargetBox
-        ? rectOverlapArea(box, expandedTargetBox)
-        : 0;
+      const targetOverlap = expandedTargetBox ? rectOverlapArea(box, expandedTargetBox) : 0;
       const secondaryOverlap = secondaryRect
-        ? rectOverlapArea(box, {
-          left: secondaryRect.left - 8,
-          top: secondaryRect.top - 8,
-          right: secondaryRect.right + 8,
-          bottom: secondaryRect.bottom + 8,
-        })
+        ? rectOverlapArea(box, { left: secondaryRect.left - 8, top: secondaryRect.top - 8, right: secondaryRect.right + 8, bottom: secondaryRect.bottom + 8 })
         : 0;
 
       const sidePenalty = (preferRight ? slot.side !== "right" : slot.side !== "left") ? 180000 : 0;
@@ -4374,15 +5813,18 @@ export function createOnboardingTourController(options = {}) {
     tourCardEl.style.left = `${Math.round(bestSlot.left)}px`;
     tourCardEl.style.top = `${Math.round(bestSlot.top)}px`;
     tourCardEl.dataset.placement = bestSlot.id;
+    const finalCardRect = tourCardEl.getBoundingClientRect();
+    updateLeaderLine(finalCardRect, targetRect, vw, vh, { isPointBeacon: Boolean(rawPrimary?.isPoint) });
+    positionGestureCue(activeGestureCue, vw, vh, finalCardRect);
   }
 
   function scheduleReposition() {
-    if (activePhase !== "tour") return;
+    if (activePhase !== "tour" || tourPointerDownInside) return;
     if (typeof requestAnimationFrame === "function") {
       if (rafRepositionId) cancelAnimationFrame(rafRepositionId);
       rafRepositionId = requestAnimationFrame(() => {
         rafRepositionId = 0;
-        applySpotlightAndPosition();
+        if (!tourPointerDownInside) applySpotlightAndPosition();
       });
     } else {
       applySpotlightAndPosition();
@@ -4393,13 +5835,18 @@ export function createOnboardingTourController(options = {}) {
     clearSettleTimers();
     clearAutoAdvanceTimer();
     tourUserInteractedStep = false;
+    tourUserPinnedCaption = false;
+    tourAudioEnded = false;
+    tourChoreoDone = false;
     const steps = getActiveTourSteps();
     currentStepIndex = Math.max(0, Math.min(steps.length - 1, index));
     const step = steps[currentStepIndex];
     const isDesktop = !isMobileViewport();
-    // Render step card first so mobile sheet detent can measure the exact compact card height!
+    setTourStage("intro");
     renderTourStepContent(step);
-    activateStepHostState(step);
+    if (!step.platform) {
+      activateStepHostState(step);
+    }
     applyStepDemo(step, { isDesktop });
     playTourStepAudio(step);
     applySpotlightAndPosition();
@@ -4410,12 +5857,11 @@ export function createOnboardingTourController(options = {}) {
       });
     }
 
-    // Reposition again after drawer/orb/panel CSS transitions settle
     settleTimers.push(setTimeout(() => {
       applySpotlightAndPosition();
       if (tourCardEl) tourCardEl.scrollTop = 0;
-    }, 100));
-    settleTimers.push(setTimeout(() => applySpotlightAndPosition(), 320));
+    }, 120));
+    settleTimers.push(setTimeout(() => applySpotlightAndPosition(), 360));
   }
 
   function completeOrSkipTour({ completed = false, skipped = false, launchLeda = false } = {}) {
@@ -4475,6 +5921,24 @@ export function createOnboardingTourController(options = {}) {
         completeOrSkipTour({ completed: false, skipped: true });
       } else {
         handleDismissWithoutPersonalProfile();
+      }
+      return;
+    }
+
+    if (e.key === "Tab" && (activePhase === "birth" || activePhase === "sample-choice") && modalCardEl) {
+      const focusables = Array.from(
+        modalCardEl.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => isElementVisuallyRendered(el));
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modalCardEl.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !modalCardEl.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
       }
       return;
     }
@@ -4540,9 +6004,13 @@ export function createOnboardingTourController(options = {}) {
     if (activePhase === "tour") {
       cleanupTourDemos();
     }
-    if (tourRootEl) tourRootEl.hidden = true;
+    tourPaused = false;
+    if (tourRootEl) {
+      tourRootEl.hidden = true;
+      tourRootEl.classList.remove("is-choreo-paused");
+    }
     if (typeof document !== "undefined" && document.body) {
-      document.body.classList.remove("is-onboarding-tour-open");
+      document.body.classList.remove("is-onboarding-tour-open", "is-onboarding-tour-paused", "is-onboarding-tour-rail-top");
       document.body.classList.add("is-onboarding-modal-open");
     }
 
@@ -4609,14 +6077,13 @@ export function createOnboardingTourController(options = {}) {
       setTimeout(() => {
         if (activePhase === "tour") {
           if (tourCardEl) tourCardEl.scrollTop = 0;
-          tourNextBtnEl?.focus({ preventScroll: true });
+          (tourRailNextBtnEl || tourNextBtnEl)?.focus({ preventScroll: true });
         }
       }, 60)
     );
   }
 
   function replayFullOnboarding() {
-    unlockTourAudio();
     startAppTour({ startStep: 0 });
   }
 
@@ -4633,14 +6100,18 @@ export function createOnboardingTourController(options = {}) {
       cleanupTourDemos();
     } else {
       clearDemoTimers();
-      clearDemoPulseHighlights();
+      clearChoreoVisuals();
     }
     hideModalOnly();
     if (tourRootEl) tourRootEl.hidden = true;
     if (tourSpotlightRingEl) tourSpotlightRingEl.hidden = true;
     if (tourSecondaryRingEl) tourSecondaryRingEl.hidden = true;
+    if (tourRootEl) {
+      tourRootEl.classList.remove("is-choreo-paused");
+    }
+    tourPointerDownInside = false;
     if (typeof document !== "undefined" && document.body) {
-      document.body.classList.remove("is-onboarding-tour-open", "is-onboarding-modal-open", "is-onboarding-welcome-floating");
+      document.body.classList.remove("is-onboarding-tour-open", "is-onboarding-tour-paused", "is-onboarding-tour-rail-top", "is-onboarding-modal-open", "is-onboarding-welcome-floating");
     }
     activePhase = null;
     syncSampleBanner();
@@ -4657,11 +6128,18 @@ export function createOnboardingTourController(options = {}) {
     destroyed = true;
     if (typeof document !== "undefined") {
       document.removeEventListener("keydown", handleGlobalKeydown);
+      document.removeEventListener("visibilitychange", handleTourVisibilityPause);
     }
     if (typeof window !== "undefined") {
+      window.removeEventListener("pagehide", handleTourVisibilityPause);
       window.removeEventListener("resize", scheduleReposition);
       window.removeEventListener("orientationchange", scheduleReposition);
       window.removeEventListener("scroll", scheduleReposition, true);
+      window.removeEventListener("pointerup", clearTourPointerDown, true);
+      window.removeEventListener("pointercancel", clearTourPointerDown, true);
+      window.removeEventListener("touchend", clearTourPointerDown, true);
+      window.removeEventListener("touchcancel", clearTourPointerDown, true);
+      window.removeEventListener("blur", clearTourPointerDown);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener("resize", scheduleReposition);
         window.visualViewport.removeEventListener("scroll", scheduleReposition);

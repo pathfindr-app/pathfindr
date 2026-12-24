@@ -9,21 +9,22 @@
  *   - Never caches `/api/*` or cross-origin payment/checkout traffic.
  */
 
-const CACHE_NAME = "heavens-v20261223-ob-10";
+const CACHE_NAME = "heavens-v20261224-perf-ux14";
 const PRECACHE_URLS = [
   "./",
   "./manifest.json",
-  "./styles.css?v=20261223sb1",
-  "./themes-extra.css?v=20261223sb1",
-  "./onboarding-tour.css?v=20261223ob10",
-  "./src/sky-sight/sky-sight-ui.css?v=20261220b11",
-  "./desktop-ui.css?v=20261223sb1",
-  "./mobile-ui.css?v=20261223ob10",
-  "./natal-wheel.css?v=20261223sb1",
-  "./calendar-journal.css?v=20261223sb1",
+  "./styles.css?v=20261224ux9",
+  "./themes-extra.css?v=20261224ux2",
+  "./onboarding-tour.css?v=20261224ux11",
+  "./src/sky-sight/sky-sight-ui.css?v=20261224ux2",
+  "./desktop-ui.css?v=20261224ux2",
+  "./mobile-ui.css?v=20261224ux14",
+  "./natal-wheel.css?v=20261224ux2",
+  "./calendar-journal.css?v=20261224ux2",
   "./first-sky-guide.css?v=20261219fs3",
-  "./src/app.js?v=20261223ob10",
+  "./src/app.js?v=20261224ux13",
   "./src/contracts.js",
+  "./src/ui/reading-card-state.js",
   "./src/data/astro-citations.js",
   "./src/data/astro-consensus-matrix.js",
   "./src/data/astrology-primer.js",

@@ -17,15 +17,9 @@
  *   - Offline / PWA / QA Safe: Skips network scripts when offline or in `?clean=1` / `?benchmark=1`.
  */
 
-const META_PIXEL_ID = "2536987270098224";
+import { isNativeCapacitor } from "./entitlements.js";
 
-function isNativeCapacitor() {
-  try {
-    return Boolean(typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.());
-  } catch {
-    return false;
-  }
-}
+const META_PIXEL_ID = "2536987270098224";
 
 function isPrivacyBlocked() {
   if (typeof navigator === "undefined") return true;
@@ -38,6 +32,7 @@ function isPrivacyBlocked() {
 }
 
 function canUseAnalytics() {
+  if (isNativeCapacitor()) return false;
   try {
     const consent = typeof window !== "undefined" ? window.PathfindrConsent : null;
     if (consent && typeof consent.getState === "function") {
@@ -51,7 +46,7 @@ function canUseAnalytics() {
 }
 
 export function trackHeavensEvent(eventName, data = {}, opts = {}) {
-  if (!eventName || !canUseAnalytics()) return;
+  if (!eventName || isNativeCapacitor() || !canUseAnalytics()) return;
   try {
     window.PathfindrTelemetry?.track?.(eventName, data, opts);
   } catch {}
@@ -134,7 +129,7 @@ function initTikTokPixel(pixelId) {
 }
 
 export function initHeavensAnalytics({ cleanMode = false, isBenchmarkMode = false } = {}) {
-  if (typeof window === "undefined" || cleanMode || isBenchmarkMode) return;
+  if (typeof window === "undefined" || cleanMode || isBenchmarkMode || isNativeCapacitor()) return;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return;
   if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(window.location.hostname || "")) return;
 
@@ -142,7 +137,7 @@ export function initHeavensAnalytics({ cleanMode = false, isBenchmarkMode = fals
   let adPixelsBooted = false;
 
   const bootAnalyticsIfAllowed = () => {
-    if (analyticsBooted || !canUseAnalytics()) return;
+    if (analyticsBooted || isNativeCapacitor() || !canUseAnalytics()) return;
     analyticsBooted = true;
 
     // 1. Vercel Web Analytics (web only)
@@ -228,6 +223,7 @@ export function initHeavensAnalytics({ cleanMode = false, isBenchmarkMode = fals
 }
 
 export function collectHeavensAttribution() {
+  if (isNativeCapacitor()) return {};
   const out = {};
   try {
     if (canUseAdvertisingPixels()) {

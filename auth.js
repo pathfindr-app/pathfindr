@@ -471,6 +471,12 @@ const PathfindrAuth = {
             key.startsWith('heavens.') ||
             key.startsWith('pathfindr_heavens_') ||
             key.startsWith('pathfindr.heavens.') ||
+            key.startsWith('pathfindr_consent_') ||
+            key === 'pathfindr-ads-consent-v1' ||
+            key === 'pathfindr_pending_invite_code_v1' ||
+            key === 'pathfindr_pending_purchase' ||
+            key === 'pathfindr_purchase_after_auth' ||
+            key.startsWith('pf_') ||
             key.startsWith(sbPrefix)
           ) {
             keysToRemove.push(key);
@@ -486,6 +492,18 @@ const PathfindrAuth = {
         }
       }
       keysToRemove.forEach((k) => localStorage.removeItem(k));
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          for (const sk of [
+            'pathfindr_pending_guest_birth_v1',
+            'pathfindr_pending_birth_after_auth_v1',
+            'pf_sid_v1',
+            'pf_attr_last_v1',
+          ]) {
+            sessionStorage.removeItem(sk);
+          }
+        }
+      } catch (_) {}
       return keysToRemove;
     } catch (_) {
       // Ignore storage errors in private browsing contexts
@@ -589,14 +607,22 @@ const PathfindrAuth = {
           const accessToken = sessData?.session?.access_token;
           if (accessToken) {
             const apiOrigin = (typeof PathfindrConfig !== 'undefined' && PathfindrConfig?.heavensApiOrigin) || 'https://www.pathfindr.world';
-            await fetch(`${apiOrigin.replace(/\/$/, '')}/api/heavens-apple-revoke`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${accessToken}`,
-              },
-              body: JSON.stringify({ action: 'revoke' }),
-            }).catch(() => {});
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3000) : null;
+            try {
+              await fetch(`${apiOrigin.replace(/\/$/, '')}/api/heavens-apple-revoke`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify({ action: 'revoke' }),
+                ...(ctrl ? { signal: ctrl.signal } : {}),
+              });
+            } catch (_) {}
+            finally {
+              if (timer) clearTimeout(timer);
+            }
           }
         } catch (_) {}
       }
@@ -670,7 +696,7 @@ const PathfindrAuth = {
       )
     );
     modal.style.cssText = isIosNative
-      ? 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:rgba(8,10,18,0.86);backdrop-filter:blur(6px);padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));'
+      ? 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:rgba(8,10,18,0.86);backdrop-filter:blur(6px);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));'
       : 'position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;background:rgba(8,10,18,0.86);backdrop-filter:blur(6px);padding:16px;';
 
     const card = document.createElement('div');
@@ -684,7 +710,7 @@ const PathfindrAuth = {
 
     const desc = document.createElement('p');
     desc.textContent = isIosNative
-      ? 'This permanently deletes your Pathfindr account, saved profiles, and synced data, and revokes Sign in with Apple access when applicable. Type DELETE below to confirm.'
+      ? 'This permanently deletes your Pathfindr account, saved profiles, and synced data, and revokes Sign in with Apple access when applicable. Any active App Store subscriptions must also be cancelled in Apple ID Settings. Type DELETE below to confirm.'
       : 'This permanently deletes your Pathfindr / Map of the Heavens account, saved profiles, and synced data. Active App Store or Google Play subscriptions must also be cancelled in your Apple ID or Google Play subscription settings. Type DELETE below to confirm.';
     desc.style.cssText = 'margin:0 0 16px;font-size:0.9rem;line-height:1.5;color:rgba(245,242,235,0.78);';
 
@@ -692,7 +718,7 @@ const PathfindrAuth = {
     input.type = 'text';
     input.placeholder = 'Type DELETE to confirm';
     input.autocomplete = 'off';
-    input.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#fff;font-size:0.95rem;margin-bottom:12px;';
+    input.style.cssText = 'width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:#fff;font-size:16px;margin-bottom:12px;';
 
     const errorEl = document.createElement('div');
     errorEl.style.cssText = 'min-height:18px;font-size:0.82rem;color:#ff8aa8;margin-bottom:12px;';
@@ -731,7 +757,7 @@ const PathfindrAuth = {
         }
       } else {
         errorEl.textContent = result.error || 'Could not delete account. Contact hello@pathfindr.world.';
-        confirmBtn.disabled = false;
+        confirmBtn.disabled = input.value.trim().toUpperCase() !== 'DELETE';
         confirmBtn.textContent = 'Delete Forever';
       }
     });
@@ -780,9 +806,11 @@ const PathfindrAuth = {
       // Make profile available globally for legacy UI checks (never used for admin/entitlement trust)
       window.pathfindrUser = data;
 
-      // Keep RevenueCat synced with authenticated Supabase user ID on native builds
+      // Keep RevenueCat synced with authenticated Supabase user ID on native builds before emitting PROFILE_LOADED
       if (typeof PathfindrPayments !== 'undefined' && typeof PathfindrPayments.syncUserWithRevenueCat === 'function') {
-        PathfindrPayments.syncUserWithRevenueCat(userId).catch(() => {});
+        try {
+          await PathfindrPayments.syncUserWithRevenueCat(userId);
+        } catch (_) {}
       }
 
       console.log('[Auth] Profile loaded:', data.username);
@@ -1464,22 +1492,34 @@ const PathfindrAuth = {
       }
       if (data?.user) {
         this.currentUser = data.user;
-        // Persist first-sign-in Apple display name (Apple only provides givenName/familyName once!)
+        // Persist first-sign-in Apple display name (Apple only provides givenName/familyName once!).
+        // Supabase PostgrestFilterBuilder is a thenable WITHOUT .catch(), so always wrap with Promise.resolve()!
         if (fullName) {
-          this.client.auth.updateUser({ data: { full_name: fullName } }).catch(() => {});
-          this.client.from('users').update({ display_name: fullName }).eq('id', data.user.id).catch(() => {});
+          Promise.resolve(this.client.auth?.updateUser?.({ data: { full_name: fullName } })).catch(() => {});
+          if (typeof this.client.from === 'function') {
+            Promise.resolve(this.client.from('users').update({ display_name: fullName }).eq('id', data.user.id)).catch(() => {});
+          }
         }
-        // Store encrypted Apple refresh token server-side for Apple 5.1.1(v) /auth/revoke on account deletion
+        // Store encrypted Apple refresh token server-side for Apple 5.1.1(v) /auth/revoke on account deletion (bounded 3s timeout)
         if (authorizationCode && data?.session?.access_token) {
           const apiOrigin = (typeof PathfindrConfig !== 'undefined' && PathfindrConfig?.heavensApiOrigin) || 'https://www.pathfindr.world';
-          fetch(`${apiOrigin.replace(/\/$/, '')}/api/heavens-apple-revoke`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${data.session.access_token}`,
-            },
-            body: JSON.stringify({ action: 'store', authorizationCode }),
-          }).catch(() => {});
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3000) : null;
+          try {
+            await fetch(`${apiOrigin.replace(/\/$/, '')}/api/heavens-apple-revoke`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${data.session.access_token}`,
+              },
+              body: JSON.stringify({ action: 'store', authorizationCode }),
+              ...(ctrl ? { signal: ctrl.signal } : {}),
+            });
+          } catch (_) {
+            // Non-blocking if offline; account session stays valid
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
         }
         await this.loadProfile(data.user.id);
       }

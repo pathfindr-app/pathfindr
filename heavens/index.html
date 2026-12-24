@@ -37,14 +37,14 @@
   <link rel="shortcut icon" href="/favicon.ico?v=eye1" />
   <link rel="preload" href="./assets/fonts/EBGaramond.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preload" href="./assets/fonts/EBGaramond-Italic.ttf" as="font" type="font/ttf" crossorigin />
-  <link rel="stylesheet" href="./styles.css?v=20261223sb1" />
-  <link rel="stylesheet" href="./themes-extra.css?v=20261223sb1" />
-  <link rel="stylesheet" href="./onboarding-tour.css?v=20261223ob10" />
-  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261220b11" />
-  <link rel="stylesheet" href="./desktop-ui.css?v=20261223sb1" />
-  <link rel="stylesheet" href="./mobile-ui.css?v=20261223ob10" />
-  <link rel="stylesheet" href="./natal-wheel.css?v=20261223sb1" />
-  <link rel="stylesheet" href="./calendar-journal.css?v=20261223sb1" />
+  <link rel="stylesheet" href="./styles.css?v=20261224ux9" />
+  <link rel="stylesheet" href="./themes-extra.css?v=20261224ux2" />
+  <link rel="stylesheet" href="./onboarding-tour.css?v=20261224ux11" />
+  <link rel="stylesheet" href="./src/sky-sight/sky-sight-ui.css?v=20261224ux2" />
+  <link rel="stylesheet" href="./desktop-ui.css?v=20261224ux2" />
+  <link rel="stylesheet" href="./mobile-ui.css?v=20261224ux14" />
+  <link rel="stylesheet" href="./natal-wheel.css?v=20261224ux2" />
+  <link rel="stylesheet" href="./calendar-journal.css?v=20261224ux2" />
   <script>window.__HEAVENS_ENTRY_MODE__ = "first_sky";</script>
   <link rel="stylesheet" href="./first-sky-guide.css?v=20261219fs3" />
   <script type="importmap">
@@ -69,7 +69,7 @@
       } catch (_) {}
     })();
   </script>
-  <main id="stage" class="stage" aria-label="Map of the Heavens Celestial Folio">
+  <main id="stage" class="stage" aria-label="Map of the Heavens Celestial Map">
 
     <!-- ===================================================================
          LOCKED TAROT POSTER INTRO OVERLAY (Initial View & Shareable Card View)
@@ -281,7 +281,14 @@
               <path d="M5.4 3.2 H14.6 V17.2 L10 13.7 L5.4 17.2 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
             </svg>
           </button>
-          <button id="btn-mobile-log-menu" class="m-crown-inst-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-log-popover" title="Folio Log, Account &amp; Guide" aria-label="Folio Log and Account">
+          <button id="btn-mobile-tour-help" class="m-crown-inst-btn" type="button" data-tour-help="true" title="Replay Guided Tour" aria-label="Guided Tour Help">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" stroke-width="1.15" />
+              <path d="M8.1 8.1 A2 2 0 1 1 11.4 9.6 C10.6 10.1 10 10.5 10 11.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+              <circle cx="10" cy="14" r="0.85" fill="currentColor" />
+            </svg>
+          </button>
+          <button id="btn-mobile-log-menu" class="m-crown-inst-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mobile-log-popover" title="Menu, Account &amp; Guide" aria-label="Menu and Account">
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
               <line x1="3.6" y1="5.8" x2="16.4" y2="5.8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
               <line x1="3.6" y1="10" x2="16.4" y2="10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
@@ -372,7 +379,7 @@
     <section id="mobile-compass-stage" class="mobile-compass-stage" hidden aria-label="Brass Compass measurement"></section>
     <aside id="mobile-moments-drawer" class="mobile-moments-drawer" hidden aria-label="Saved Sky Moments"></aside>
     <aside id="mobile-sources-drawer" class="mobile-sources-drawer" hidden role="dialog" aria-label="Sources and Lineage"></aside>
-    <div id="mobile-log-popover" class="mobile-log-popover" hidden role="menu" aria-label="Folio Log and Account"></div>
+    <div id="mobile-log-popover" class="mobile-log-popover" hidden role="menu" aria-label="Menu and Account"></div>
     <div id="mobile-edge-timeline" class="mobile-edge-timeline" role="region" aria-label="Sky Timeline scrubber"></div>
     <aside id="mobile-edge-timeline-panel" class="mobile-edge-timeline-panel" hidden aria-label="Sky Timeline"></aside>
     <div id="mobile-focus-whisper" class="mobile-focus-whisper" hidden aria-live="polite"></div>
@@ -455,13 +462,13 @@
     <section id="natal-wheel-stage" class="natal-wheel-stage" hidden aria-hidden="true" aria-label="Engraved Celestial Natal Wheel"></section>
 
     <!-- Drawer Trigger (visible only on narrow desktop / oblique relief where side gutters are narrow) -->
-    <button id="btn-menu" class="corner-trigger corner-trigger--left" type="button" aria-expanded="false" aria-controls="stearns-left" title="Open celestial folio (M)">
+    <button id="btn-menu" class="corner-trigger corner-trigger--left" type="button" aria-expanded="false" aria-controls="stearns-left" title="Open sky menu (M)">
       <svg class="trigger-glyph" viewBox="0 0 18 12" width="15" height="10" aria-hidden="true">
         <line x1="0" y1="2.5" x2="18" y2="2.5" stroke="currentColor" stroke-width="0.9" />
         <line x1="0" y1="9.5" x2="12" y2="9.5" stroke="currentColor" stroke-width="0.9" />
         <polygon points="16,7.5 18,9.5 16,11.5 14,9.5" fill="currentColor" />
       </svg>
-      <span class="trigger-label">Folio</span>
+      <span class="trigger-label">Menu</span>
       <span id="menu-mode-tag" class="menu-mode-tag" hidden>Today</span>
     </button>
 
@@ -554,12 +561,8 @@
 
       <span class="top-bar-divider" aria-hidden="true"></span>
 
-      <!-- Instant Tarot Poster / Open Sky / 3D Relief View Switcher -->
+      <!-- Instant Open Sky / Natal Wheel / 3D Relief / Tarot Poster View Switcher -->
       <div id="top-view-nav" class="top-view-nav" role="group" aria-label="Display view">
-        <button class="top-view-btn" type="button" data-app-view="tarot" aria-pressed="false" title="Locked Tarot Poster Card (Shareable)">
-          <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="13" aria-hidden="true"></span>
-          <span>Tarot</span>
-        </button>
         <button class="top-view-btn is-active" type="button" data-app-view="sky" aria-pressed="true" title="Open Sky Explorer">
           <span class="ui-glyph-host" data-ui-glyph="sky" data-ui-glyph-size="13" aria-hidden="true"></span>
           <span>Sky</span>
@@ -571,6 +574,10 @@
         <button class="top-view-btn" type="button" data-app-view="relief3d" aria-pressed="false" title="3D Gold-Foil Relief">
           <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="13" aria-hidden="true"></span>
           <span>3D</span>
+        </button>
+        <button class="top-view-btn" type="button" data-app-view="tarot" aria-pressed="false" title="Locked Tarot Poster Card (Shareable)">
+          <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="13" aria-hidden="true"></span>
+          <span>Tarot</span>
         </button>
       </div>
 
@@ -686,13 +693,13 @@
         </div>
         <span class="fs-sep" aria-hidden="true">|</span>
         <div class="fs-pill-group" role="group" aria-label="Display view">
-          <button class="fs-ctrl-btn" type="button" data-fs-view="tarot">Tarot</button>
-          <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn is-active" type="button" data-fs-view="sky">Sky</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn" type="button" data-fs-view="wheel" title="Engraved Natal &amp; Transit Wheel View">Wheel</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button class="fs-ctrl-btn" type="button" data-fs-view="relief3d">3D</button>
+          <span class="fs-dot" aria-hidden="true">&middot;</span>
+          <button class="fs-ctrl-btn" type="button" data-fs-view="tarot">Tarot</button>
           <span class="fs-dot" aria-hidden="true">&middot;</span>
           <button id="btn-fs-skysight" class="fs-ctrl-btn" type="button" data-fs-view="skysight">Sight</button>
         </div>
@@ -859,13 +866,13 @@
         <!-- Drawer-only header & search (hidden on desktop margins) -->
         <header class="st-drawer-head">
           <div class="st-masthead-copy">
-            <span class="st-series">CELESTIAL FOLIO &middot; PLATE I</span>
+            <span class="st-series">CELESTIAL ATLAS &middot; PLATE I</span>
             <span class="st-title">MAP OF THE HEAVENS</span>
           </div>
-          <button id="btn-menu-close" class="st-close-btn" type="button" title="Close celestial folio" aria-label="Close celestial folio">&times;</button>
+          <button id="btn-menu-close" class="st-close-btn" type="button" title="Close sky drawer" aria-label="Close sky drawer">&times;</button>
         </header>
 
-        <div id="drawer-pane-tabs" class="st-drawer-tabs" role="tablist" aria-label="Folio sections">
+        <div id="drawer-pane-tabs" class="st-drawer-tabs" role="tablist" aria-label="Sky sections">
           <button id="tab-drawer-survey" class="st-ledger-opt is-active" type="button" role="tab" aria-selected="true">Atlas &amp; Key</button>
           <button id="tab-drawer-natal" class="st-ledger-opt" type="button" role="tab" aria-selected="false">Natal Reading</button>
         </div>
@@ -1053,7 +1060,7 @@
                 <span aria-hidden="true">&lsaquo;</span>
                 <span id="reading-back-label">Back to List</span>
               </button>
-              <button id="btn-reading-collapse" class="reading-collapse-btn" type="button" title="Collapse focused item">
+              <button id="btn-reading-collapse" class="reading-collapse-btn" type="button" hidden title="Collapse focused item">
                 <span>Collapse</span>
                 <span aria-hidden="true">&#x25B4;</span>
               </button>
@@ -1116,7 +1123,7 @@
          RIGHT ESOTERIC TAROT MARGIN (Field Study Inset A + Complete Natal Folio)
          Expands INLINE strictly within the right margin gutter (never shrouds poster!)
          =================================================================== -->
-    <aside id="stearns-right" class="stearns-margin stearns-margin--right" aria-label="Field Study Inset and Natal Chart Folio">
+    <aside id="stearns-right" class="stearns-margin stearns-margin--right" aria-label="Field Study Inset and Natal Chart Panel">
       <div id="stearns-right-scroll" class="st-scroll st-scroll--mini">
         <div id="stearns-right-content">
 
@@ -1326,6 +1333,7 @@
         </button>
         <div class="mobile-sheet-title-row">
           <span id="mobile-sheet-title" class="tarot-plate-title">RIGHT NOW FOR YOU</span>
+          <div id="mobile-sheet-head-controls" class="mobile-sheet-head-controls" aria-label="Section controls"></div>
           <div class="mobile-sheet-title-actions">
             <button id="btn-mobile-text-dec" class="m-sheet-inline-btn m-sheet-text-btn" type="button" title="Smaller text" aria-label="Decrease text size">A&minus;</button>
             <button id="btn-mobile-text-inc" class="m-sheet-inline-btn m-sheet-text-btn" type="button" title="Larger text" aria-label="Increase text size">A+</button>
@@ -1345,11 +1353,6 @@
         <!-- Quick Views & Actions Pane (shown when tapping the Views glyph!) -->
         <div id="mobile-views-pane" class="mobile-views-pane" hidden>
           <div class="mobile-views-grid">
-            <button class="mobile-view-tile" type="button" data-mobile-view="tarot">
-              <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="20" aria-hidden="true"></span>
-              <span class="mobile-view-name">Tarot Card</span>
-              <span class="mobile-view-sub">Poster &amp; Share</span>
-            </button>
             <button class="mobile-view-tile is-active" type="button" data-mobile-view="sky">
               <span class="ui-glyph-host" data-ui-glyph="sky" data-ui-glyph-size="20" aria-hidden="true"></span>
               <span class="mobile-view-name">Open Sky</span>
@@ -1364,6 +1367,11 @@
               <span class="ui-glyph-host" data-ui-glyph="relief3d" data-ui-glyph-size="20" aria-hidden="true"></span>
               <span class="mobile-view-name">3D Relief</span>
               <span class="mobile-view-sub">Gold Macro</span>
+            </button>
+            <button class="mobile-view-tile" type="button" data-mobile-view="tarot">
+              <span class="ui-glyph-host" data-ui-glyph="tarot" data-ui-glyph-size="20" aria-hidden="true"></span>
+              <span class="mobile-view-name">Tarot Card</span>
+              <span class="mobile-view-sub">Poster &amp; Share</span>
             </button>
           </div>
           <div class="tarot-divider-host tarot-divider-host--tight" data-tarot-divider="star"></div>
@@ -1462,7 +1470,7 @@
          MOBILE ESOTERIC FOLIO INDEX SHEET (Fast 1-Tap Themes, Jump & Full Sky)
          =================================================================== -->
     <div id="mobile-index-backdrop" class="mobile-index-backdrop" hidden></div>
-    <section id="mobile-index-sheet" class="mobile-index-sheet tarot-plate" hidden role="dialog" aria-modal="true" aria-label="Celestial Folio Index">
+    <section id="mobile-index-sheet" class="mobile-index-sheet tarot-plate" hidden role="dialog" aria-modal="true" aria-label="Celestial Index">
       <div class="tarot-corners-host" data-tarot-corners="18"></div>
       <header class="mobile-index-head">
         <span class="tarot-plate-title">CELESTIAL INDEX</span>
@@ -1570,7 +1578,7 @@
          COMPACT-VIEWPORT TAROT OVERLAY (Only opened for Transits Ledger OR
          when viewport gutter < 250px cannot fit inline side expansion)
          =================================================================== -->
-    <section id="stearns-zoom-overlay" class="stearns-zoom-overlay" hidden aria-label="Celestial folio plate" role="dialog" aria-modal="true">
+    <section id="stearns-zoom-overlay" class="stearns-zoom-overlay" hidden aria-label="Celestial plate" role="dialog" aria-modal="true">
       <button id="btn-zoom-close" class="dossier-close-btn" type="button" title="Return to the Plate (Esc)" aria-label="Return to the Plate">
         <span>Return to the Plate</span>
         <span class="dossier-close-x" aria-hidden="true">&times;</span>
@@ -1627,7 +1635,7 @@
           <div id="outlook-alerts" class="st-alerts-list" aria-live="polite"></div>
         </div>
 
-        <p class="con-dismiss-hint" aria-hidden="true">Touch outside the folio or press Esc to return</p>
+        <p class="con-dismiss-hint" aria-hidden="true">Touch outside the sheet or press Esc to return</p>
       </div>
     </section>
 
@@ -1680,7 +1688,7 @@
           <div id="con-star-list" class="con-star-list"></div>
         </div>
 
-        <p class="con-dismiss-hint" aria-hidden="true">Touch outside the folio or press Esc to return</p>
+        <p class="con-dismiss-hint" aria-hidden="true">Touch outside the sheet or press Esc to return</p>
       </div>
     </section>
 
@@ -1977,7 +1985,7 @@
             <div class="order-choice-row" role="group" aria-label="Tarot card edition">
               <button class="order-choice-btn" type="button" data-tarot-edition="matte-350" aria-pressed="false">350gsm Rigid Matte ($15)</button>
               <button class="order-choice-btn is-active" type="button" data-tarot-edition="foil-400" aria-pressed="true">400gsm 22k Gold-Foil ($18)</button>
-              <button class="order-choice-btn" type="button" data-tarot-edition="folio-3" aria-pressed="false">3-Card Foil Folio ($39)</button>
+              <button class="order-choice-btn" type="button" data-tarot-edition="folio-3" aria-pressed="false">3-Card Foil Set ($39)</button>
             </div>
           </div>
         </div>
@@ -2120,7 +2128,7 @@
       </div>
 
       <footer class="pwa-drawer-foot">
-        <button id="btn-pwa-open-tiers" class="tarot-action-link" type="button">Folio Pricing &amp; Tiers</button>
+        <button id="btn-pwa-open-tiers" class="tarot-action-link" type="button">Plans &amp; Access</button>
         <button id="btn-pwa-open-account" class="tarot-action-link" type="button">Account</button>
         <button id="btn-pwa-privacy" class="tarot-action-link" type="button">Privacy Preferences</button>
       </footer>
@@ -2227,7 +2235,7 @@
           <hr class="archival-hairline" aria-hidden="true" />
 
           <div class="archival-section-links" role="group" aria-label="Membership and purchases">
-            <button id="btn-account-open-tiers" class="archival-quiet-link archival-quiet-link--accent" type="button">Folio Tiers &amp; Upgrades</button>
+            <button id="btn-account-open-tiers" class="archival-quiet-link archival-quiet-link--accent" type="button">Plans &amp; Upgrades</button>
             <button id="btn-account-restore" class="archival-quiet-link" type="button">Restore Purchases</button>
             <button id="btn-account-open-shop" class="archival-quiet-link" type="button">Physical Prints &amp; Tarot &rarr;</button>
           </div>
@@ -2456,7 +2464,7 @@
 
           <!-- OFFER, SIGN-IN & CHECKOUT COLUMN -->
           <section class="veil-column">
-            <h2 id="upgrade-veil-heading" class="veil-title">Unlock the Full Folio</h2>
+            <h2 id="upgrade-veil-heading" class="veil-title">Unlock Pathfindr Pass</h2>
             <p id="upgrade-veil-context" class="veil-lead">One pass unlocks all 10 themes (more coming soon), full Tarot &amp; sky veils, up to 10 saved birth charts, and 10% lifetime store savings.</p>
             <p id="upgrade-veil-tier-status" class="veil-meta-line">Guest &middot; Tonight&#x2019;s Sky &amp; Daily Rundown</p>
 
@@ -2934,6 +2942,6 @@
     import { initSharedTarotCardSync } from "./src/ui/tarot-card-view.js";
     initSharedTarotCardSync(document.getElementById("tarot-intro-overlay"));
   </script>
-  <script type="module" src="./src/app.js?v=20261223ob10"></script>
+  <script type="module" src="./src/app.js?v=20261224ux13"></script>
 </body>
 </html>

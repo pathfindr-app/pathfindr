@@ -1061,6 +1061,132 @@ export function buildGraticuleData(skyState, clipR = SHEET.starClipR) {
 }
 
 /**
+ * Build fine engraved 5° RA/Dec sub-graticule mesh (intermediate lines at 5° and 10°
+ * offsets between the primary 15° graticule lines) PLUS subtle 5° ecliptic graduation
+ * micro-ticks, clipped cleanly to `r <= clipR` (`SHEET.starClipR`).
+ * Built once on sky geometry update and faded purely on the GPU via `uApertureZoom`.
+ */
+export function buildSubGraticuleData(skyState, clipR = SHEET.starClipR) {
+  const latDeg = skyState.latDeg ?? skyState.metadata?.lat_deg ?? 20.7984;
+  const lstDeg = skyState.lstDeg ?? skyState.timeState?.lstDeg ?? skyState.metadata?.lst_deg ?? 34.456277;
+  const obliqDeg = skyState.obliquityDeg ?? skyState.timeState?.obliquityDeg ?? skyState.metadata?.obliquity_deg ?? 23.4366;
+  const cosLst = Math.cos(lstDeg * DEG2RAD);
+  const sinLst = Math.sin(lstDeg * DEG2RAD);
+  const cosLat = Math.cos(latDeg * DEG2RAD);
+  const sinLat = Math.sin(latDeg * DEG2RAD);
+  const cosEps = Math.cos(obliqDeg * DEG2RAD);
+  const sinEps = Math.sin(obliqDeg * DEG2RAD);
+
+  const clippedPolylines = [];
+
+  // Intermediate 5° & 10° RA hour circles (skipping multiples of 15° already in primary graticule)
+  for (let ra = 0; ra < 360; ra += 5) {
+    if (ra % 15 === 0) continue;
+    const raR = ra * DEG2RAD;
+    const cosRa = Math.cos(raR), sinRa = Math.sin(raR);
+    const poly = [];
+    for (let dec = -75; dec <= 75; dec += 5) {
+      const dR = dec * DEG2RAD;
+      const [e, n, up] = eqUnitToEnu(
+        Math.cos(dR) * cosRa, Math.cos(dR) * sinRa, Math.sin(dR),
+        cosLst, sinLst, cosLat, sinLat,
+      );
+      if (up > -0.15) {
+        poly.push(enuToUv(e, n, up));
+      } else if (poly.length >= 2) {
+        clippedPolylines.push(...clipPolylineUvToDisc(poly, clipR));
+        poly.length = 0;
+      } else {
+        poly.length = 0;
+      }
+    }
+    if (poly.length >= 2) clippedPolylines.push(...clipPolylineUvToDisc(poly, clipR));
+  }
+
+  // Intermediate 5° & 10° Declination parallels (skipping multiples of 15° and 0° equator)
+  for (let dec = -75; dec <= 75; dec += 5) {
+    if (dec % 15 === 0) continue;
+    const dR = dec * DEG2RAD;
+    const cosD = Math.cos(dR), sinD = Math.sin(dR);
+    const poly = [];
+    for (let ra = 0; ra <= 360; ra += 5) {
+      const raR = ra * DEG2RAD;
+      const [e, n, up] = eqUnitToEnu(
+        cosD * Math.cos(raR), cosD * Math.sin(raR), sinD,
+        cosLst, sinLst, cosLat, sinLat,
+      );
+      if (up > -0.15) {
+        poly.push(enuToUv(e, n, up));
+      } else if (poly.length >= 2) {
+        clippedPolylines.push(...clipPolylineUvToDisc(poly, clipR));
+        poly.length = 0;
+      } else {
+        poly.length = 0;
+      }
+    }
+    if (poly.length >= 2) clippedPolylines.push(...clipPolylineUvToDisc(poly, clipR));
+  }
+
+  const baseSegs = polylinesUvToSegmentData(clippedPolylines, ENTITY_SLOTS.GRATICULE, null);
+
+  // Subtle 5° ecliptic graduation micro-ticks (at 5° and 10° offsets between 15° major ticks)
+  // Sits at `graticule` Z layer below `gc_ecliptic_ko` so ticks emerge cleanly outside both rails!
+  const tickPos = [];
+  const tickEnt = [];
+  const tickHalfLenM = 0.00132;
+  const maxTickR = Math.max(0.1, clipR - 0.008);
+  for (let lam = 0; lam < 360; lam += 5) {
+    if (lam % 15 === 0) continue;
+    const lR = lam * DEG2RAD;
+    const [e, n, up] = eqUnitToEnu(
+      Math.cos(lR), Math.sin(lR) * cosEps, Math.sin(lR) * sinEps,
+      cosLst, sinLst, cosLat, sinLat,
+    );
+    if (up <= 0.01) continue;
+    const [u, v] = enuToUv(e, n, up);
+    if (Math.hypot(u, v) > maxTickR) continue;
+    const lR2 = (lam + 0.5) * DEG2RAD;
+    const [e2, n2, up2] = eqUnitToEnu(
+      Math.cos(lR2), Math.sin(lR2) * cosEps, Math.sin(lR2) * sinEps,
+      cosLst, sinLst, cosLat, sinLat,
+    );
+    const [u2, v2] = enuToUv(e2, n2, Math.max(0.0, up2));
+    const tx = u2 - u;
+    const ty = v2 - v;
+    const tl = Math.hypot(tx, ty);
+    if (tl < 1e-8) continue;
+    const nx = -ty / tl;
+    const ny = tx / tl;
+    const [cxM, cyM] = uvToMeters(u, v);
+    const x0 = cxM - nx * tickHalfLenM;
+    const y0 = cyM - ny * tickHalfLenM;
+    const x1 = cxM + nx * tickHalfLenM;
+    const y1 = cyM + ny * tickHalfLenM;
+    tickPos.push(x0, y0, 0, x1, y1, 0);
+    tickEnt.push(ENTITY_SLOTS.ECLIPTIC, ENTITY_SLOTS.ECLIPTIC);
+  }
+
+  const totalPosLen = baseSegs.positions.length + tickPos.length;
+  const totalEntLen = baseSegs.entityIndices.length + tickEnt.length;
+  const positions = new Float32Array(totalPosLen);
+  positions.set(baseSegs.positions, 0);
+  if (tickPos.length > 0) positions.set(tickPos, baseSegs.positions.length);
+
+  const entityIndices = new Float32Array(totalEntLen);
+  entityIndices.set(baseSegs.entityIndices, 0);
+  if (tickEnt.length > 0) entityIndices.set(tickEnt, baseSegs.entityIndices.length);
+
+  return {
+    entityIndex: ENTITY_SLOTS.GRATICULE,
+    layerKey: "graticule",
+    positions,
+    entityIndices,
+    segmentCount: positions.length / 6,
+    eclipticTickCount: tickPos.length / 6,
+  };
+}
+
+/**
  * Build dashed IAU Delporte constellation boundaries clipped to `r <= 0.996` (`ENTITY_SLOTS.BOUNDARIES`).
  * Accepts either pre-projected `skyState.boundaries` / `skyState.constellation_boundaries`
  * OR J2000 unit-sphere segments in `catalogs.meta.boundaries` (`{ points: [[ex,ey,ez],...] }`) /

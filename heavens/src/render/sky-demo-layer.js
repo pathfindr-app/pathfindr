@@ -960,6 +960,7 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     if (nextJd != null && nextJd !== skyJdUtc) {
       skyJdUtc = nextJd;
       skyPrecMat = buildPrecessionNutationMatrix(skyJdUtc);
+      bumpDirty();
     }
     const nextObl = toFiniteNumberOrNull(timeState.obliquityDeg)
       ?? (skyJdUtc != null ? resolveEpochObliquityDeg(skyJdUtc) : null);
@@ -968,6 +969,7 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       const oblRad = skyObliquityDeg * DEG2RAD;
       skyCosObl = Math.cos(oblRad);
       skySinObl = Math.sin(oblRad);
+      bumpDirty();
     }
   }
 
@@ -979,15 +981,72 @@ export function createSkyDemoLayer({ sharedUniforms }) {
   let lastNatalSweep = null;
   let renderedPickables = [];
   let planetsOnlyVeil = false;
+  let specVersion = 0;
+  let lastCommittedSpecVersion = -1;
+  let lastCommittedElapsed = -1;
+  let lastCommittedReticleTime = -1;
+  let lastCommittedMatrix = null;
+  let lastAmbientBuildMs = 0;
+  let lastCommittedResolverRef = null;
+
+  function bumpDirty() {
+    specVersion += 1;
+  }
+
+  function hasSameMatrix(mat3) {
+    const e = mat3?.elements;
+    if (!e || !lastCommittedMatrix || lastCommittedMatrix.length !== 9) return false;
+    for (let i = 0; i < 9; i++) {
+      if (Math.abs(e[i] - lastCommittedMatrix[i]) > 1e-6) return false;
+    }
+    return true;
+  }
+
+  function snapshotMatrix(mat3) {
+    const e = mat3?.elements;
+    if (!e) return null;
+    if (!lastCommittedMatrix) lastCommittedMatrix = new Float64Array(9);
+    for (let i = 0; i < 9; i++) lastCommittedMatrix[i] = e[i];
+    return lastCommittedMatrix;
+  }
+
+  function isAmbientStaticNatalTransits(spec) {
+    if (!spec || spec.mode !== "natal_transits") return false;
+    if (spec.animateBeams || spec.spotlight || spec.showEclipticClock || spec.cuspGate || spec.drawLiveCompass) {
+      return false;
+    }
+    return true;
+  }
+
+  function isAnimating() {
+    if (!currentSpec) return false;
+    const isPaused = Boolean(currentSpec.paused === true || currentSpec.animated === false);
+    if (isPaused) return false;
+    if (isAmbientStaticNatalTransits(currentSpec)) return false;
+    return true;
+  }
+
+  function hasAmbientPulse() {
+    if (selectionReticle) return true;
+    if (!currentSpec) return false;
+    const isPaused = Boolean(currentSpec.paused === true || currentSpec.animated === false);
+    if (isPaused) return false;
+    return isAmbientStaticNatalTransits(currentSpec);
+  }
 
   function setPlanetsOnlyVeil(on) {
-    planetsOnlyVeil = Boolean(on);
+    const next = Boolean(on);
+    if (next === planetsOnlyVeil) return;
+    planetsOnlyVeil = next;
+    bumpDirty();
   }
 
   function setPresetPalette(presetId) {
     const key = String(presetId || "ASA_SMITH_1850").toUpperCase();
+    if (key === currentPresetId) return;
     currentPresetId = key;
     activePalette = PRESET_PALETTES[key] || PRESET_PALETTES.ASA_SMITH_1850;
+    bumpDirty();
   }
 
   function pushHorizonPullTarget(target) {
@@ -3532,12 +3591,22 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       rxPhase = spec.mode === "retrograde" ? "forward_in" : "active";
     }
     group.visible = true;
+    bumpDirty();
   }
 
   function setSelectionReticle(target) {
     if (!target || typeof target !== "object") {
       selectionReticle = null;
+      bumpDirty();
       if (!currentSpec) {
+        activeHorizonPull = null;
+        activeHorizonPullTargets = [];
+        lastMeasurement = null;
+        lastNatalSweep = null;
+        renderedPickables = [];
+        group.userData.overlayMarkers = [];
+        group.userData.overlayActive = false;
+        group.userData.overlayMode = null;
         group.visible = false;
         buf.reset();
         buf.commit();
@@ -3554,10 +3623,12 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       reticleTimeSec = 0.0;
     }
     group.visible = true;
+    bumpDirty();
   }
 
   function clearDemo() {
     currentSpec = null;
+    bumpDirty();
     rxProgress = 0.0;
     rxRawU = 0.0;
     rxStationRxU = 0.30;
@@ -3582,12 +3653,18 @@ export function createSkyDemoLayer({ sharedUniforms }) {
 
   function setElapsed(sec) {
     if (!currentSpec) return;
-    elapsedSec = Math.max(0.0, Number(sec) || 0.0);
+    const next = Math.max(0.0, Number(sec) || 0.0);
+    if (next === elapsedSec) return;
+    elapsedSec = next;
+    bumpDirty();
   }
 
   function setPaused(paused) {
     if (!currentSpec) return;
-    currentSpec = { ...currentSpec, paused: Boolean(paused) };
+    const next = Boolean(paused);
+    if (Boolean(currentSpec.paused) === next) return;
+    currentSpec = { ...currentSpec, paused: next };
+    bumpDirty();
   }
 
   function setCompassTraversalProgress(t, label = "") {
@@ -3598,6 +3675,7 @@ export function createSkyDemoLayer({ sharedUniforms }) {
       traversalProgress: validT !== null ? Math.max(0.0, Math.min(1.0, validT)) : null,
       traversalLabel: validT !== null ? String(label || "") : "",
     };
+    bumpDirty();
   }
 
   function renderSelectionReticle(target, M, tSec) {
@@ -3640,12 +3718,14 @@ export function createSkyDemoLayer({ sharedUniforms }) {
   }
 
   function update(skyMatrix3, dtSec = 0.0, resolverCtx = null) {
-    activeHorizonPull = null;
-    activeHorizonPullTargets = [];
-    lastMeasurement = null;
-    lastNatalSweep = null;
-    renderedPickables = [];
-    if ((!currentSpec && !selectionReticle) || !skyMatrix3) return;
+    if ((!currentSpec && !selectionReticle) || !skyMatrix3) {
+      activeHorizonPull = null;
+      activeHorizonPullTargets = [];
+      lastMeasurement = null;
+      lastNatalSweep = null;
+      renderedPickables = [];
+      return;
+    }
     const dtClamped = Math.max(0.0, Math.min(0.1, Number(dtSec) || 0.0));
     if (selectionReticle) {
       reticleTimeSec += dtClamped;
@@ -3656,6 +3736,35 @@ export function createSkyDemoLayer({ sharedUniforms }) {
         elapsedSec += dtClamped;
       }
     }
+
+    const specDirty = specVersion !== lastCommittedSpecVersion;
+    const matrixSame = hasSameMatrix(skyMatrix3);
+    const resolverChanged = currentSpec?.mode === "compass_measure" && resolverCtx !== lastCommittedResolverRef;
+    const timeChanged =
+      (Boolean(currentSpec) && Math.abs(elapsedSec - lastCommittedElapsed) > 1e-4) ||
+      (Boolean(selectionReticle) && Math.abs(reticleTimeSec - lastCommittedReticleTime) > 1e-4);
+
+    if (!specDirty && matrixSame && !resolverChanged) {
+      if (!timeChanged) {
+        return;
+      }
+      // Ambient personal transit markers gently breathe at ~15fps instead of rebuilding/uploading buffers at 60-120Hz.
+      if (!selectionReticle && isAmbientStaticNatalTransits(currentSpec)) {
+        const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        if (nowMs - lastAmbientBuildMs < 64) {
+          return;
+        }
+        lastAmbientBuildMs = nowMs;
+      }
+    } else if (!selectionReticle && isAmbientStaticNatalTransits(currentSpec)) {
+      lastAmbientBuildMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    }
+
+    activeHorizonPull = null;
+    activeHorizonPullTargets = [];
+    lastMeasurement = null;
+    lastNatalSweep = null;
+    renderedPickables = [];
     buf.reset();
 
     if (currentSpec?.showRimHighlight) {
@@ -3706,6 +3815,11 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     group.userData.overlayMode = currentSpec?.mode ?? null;
 
     buf.commit();
+    lastCommittedSpecVersion = specVersion;
+    lastCommittedElapsed = elapsedSec;
+    lastCommittedReticleTime = reticleTimeSec;
+    lastCommittedResolverRef = resolverCtx;
+    snapshotMatrix(skyMatrix3);
   }
 
   function applyZState(zStack) {
@@ -3772,6 +3886,8 @@ export function createSkyDemoLayer({ sharedUniforms }) {
     setPaused,
     setCompassTraversalProgress,
     clearDemo,
+    isAnimating,
+    hasAmbientPulse,
     update,
     applyZState,
     getState,

@@ -56,6 +56,8 @@ import {
   buildStageBackdropMesh,
   createPaperKnockoutMaterial,
   createPaperSubstrateMaterial,
+  releaseSharedPaperNoiseTexture,
+  retainSharedPaperNoiseTexture,
 } from "./shaders/paper.glsl.js";
 import { buildFacetedStarGeometry, createStarLayer } from "./star-meshes.js";
 
@@ -179,13 +181,22 @@ export function createHeavensEngine({
   }
 
   // 1. WebGL2 Renderer
+  const isCoarsePointer = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  const capBridge = typeof window !== "undefined" ? window.Capacitor : null;
+  const isNativeIosShell = Boolean(
+    (capBridge && typeof capBridge.isNativePlatform === "function" && capBridge.isNativePlatform() && capBridge.getPlatform?.() === "ios") ||
+    (typeof window !== "undefined" && window.location?.protocol === "capacitor:") ||
+    (typeof document !== "undefined" && document.body?.classList?.contains("is-ios-native"))
+  );
+  const isMobileOrNative = isCoarsePointer || isNativeIosShell || (typeof window !== "undefined" && window.innerWidth <= 700);
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: false,
     alpha: false,
-    powerPreference: "high-performance",
+    powerPreference: isMobileOrNative ? "default" : "high-performance",
   });
   renderer.info.autoReset = false;
+  retainSharedPaperNoiseTexture();
 
   const scene = new THREE.Scene();
 
@@ -193,6 +204,86 @@ export function createHeavensEngine({
   const initW = Math.max(1, canvas.clientWidth || canvas.width || 1024);
   const initH = Math.max(1, canvas.clientHeight || canvas.height || 1024);
   const initAspect = initW / initH;
+
+  // Zero-layout-thrash cached canvas DOM rect (updated on init, ResizeObserver, window.resize,
+  // orientationchange, visualViewport.resize, and explicit invalidateCanvasRect() calls)
+  let cachedCanvasRect = {
+    left: 0,
+    top: 0,
+    right: initW,
+    bottom: initH,
+    width: initW,
+    height: initH,
+  };
+  let canvasRectDirty = true;
+  let cachedPortraitSafeValid = false;
+  let cachedPortraitSafeSig = "";
+  let cachedLandscapeChromeValid = false;
+  let dirty = true;
+
+  function refreshCanvasRect() {
+    const r = canvas.getBoundingClientRect?.();
+    if (r && r.width > 0 && r.height > 0) {
+      cachedCanvasRect = {
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      };
+    } else {
+      const w = canvas.clientWidth || canvas.width || (typeof window !== "undefined" ? window.innerWidth : 1024) || 1024;
+      const h = canvas.clientHeight || canvas.height || (typeof window !== "undefined" ? window.innerHeight : 1024) || 1024;
+      cachedCanvasRect = {
+        left: 0,
+        top: 0,
+        right: w,
+        bottom: h,
+        width: w,
+        height: h,
+      };
+    }
+    canvasRectDirty = false;
+    return cachedCanvasRect;
+  }
+
+  function invalidateCanvasRect() {
+    canvasRectDirty = true;
+    cachedPortraitSafeValid = false;
+    cachedPortraitSafeSig = "";
+    cachedLandscapeChromeValid = false;
+  }
+
+  function getCachedCanvasRect() {
+    if (canvasRectDirty || !cachedCanvasRect || cachedCanvasRect.width <= 0 || cachedCanvasRect.height <= 0) {
+      return refreshCanvasRect();
+    }
+    return cachedCanvasRect;
+  }
+
+  refreshCanvasRect();
+
+  const handleViewportRectChange = () => {
+    invalidateCanvasRect();
+  };
+  let canvasRectObserver = null;
+  if (typeof ResizeObserver === "function") {
+    try {
+      canvasRectObserver = new ResizeObserver(() => {
+        refreshCanvasRect();
+      });
+      canvasRectObserver.observe(canvas);
+      if (canvas.parentElement) canvasRectObserver.observe(canvas.parentElement);
+    } catch {
+      canvasRectObserver = null;
+    }
+  }
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", handleViewportRectChange, { passive: true });
+    window.addEventListener("orientationchange", handleViewportRectChange, { passive: true });
+    window.visualViewport?.addEventListener?.("resize", handleViewportRectChange, { passive: true });
+  }
 
   const orthoCam = new THREE.OrthographicCamera(-0.25, 0.25, 0.28, -0.28, 0.85, 1.55);
   orthoCam.position.set(0, 0, 1.2);
@@ -266,6 +357,7 @@ export function createHeavensEngine({
     if (typeof onFocusChange === "function") {
       onFocusChange(ids);
     }
+    markDirty();
   };
   focus.toggle = (entityIdx, multi = true) => {
     origToggle(entityIdx, multi);
@@ -284,6 +376,7 @@ export function createHeavensEngine({
     focusActiveBlend = focus.isActive() ? 1.0 : 0.0;
     sharedUniforms.uFocusActive.value = focusActiveBlend;
     uploadFocusWeights(focusTexObj, focus.weights);
+    markDirty();
   };
 
   // 5. Shared Render Uniforms
@@ -374,7 +467,7 @@ export function createHeavensEngine({
     uniforms: {
       uTime: sharedUniforms.uTime,
       uDustOpacity: { value: currentVisualState.holo?.dustOpacity ?? 0.0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uPixelRatio: { value: bloomPipeline.getStatus().pixelRatio || 1 },
     },
     vertexShader: /* glsl */ `
       attribute vec3 aSeed;
@@ -1079,6 +1172,55 @@ export function createHeavensEngine({
         }
       `,
     }),
+    subGraticule: new THREE.ShaderMaterial({
+      name: "Mat_Layout_SubGraticule",
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      uniforms: {
+        uFocusTex: sharedUniforms.uFocusTex,
+        uFocusActive: sharedUniforms.uFocusActive,
+        uApertureZoom: sharedUniforms.uApertureZoom,
+        uColor: {
+          value: new THREE.Color().setRGB(
+            currentVisualState.ink.graticuleRgb[0],
+            currentVisualState.ink.graticuleRgb[1],
+            currentVisualState.ink.graticuleRgb[2],
+            THREE.LinearSRGBColorSpace
+          ),
+        },
+        uOpacity: { value: initW <= 720 ? 0.34 : 0.36 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aEntityIndex;
+        varying float vEntityIndex;
+        void main() {
+          vEntityIndex = aEntityIndex;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform sampler2D uFocusTex;
+        uniform float uFocusActive;
+        uniform float uApertureZoom;
+        uniform vec3 uColor;
+        uniform float uOpacity;
+        varying float vEntityIndex;
+        void main() {
+          float zoomFade = smoothstep(1.22, 2.25, uApertureZoom);
+          if (zoomFade < 0.004) discard;
+          float focusW = 1.0;
+          if (uFocusActive > 0.001) {
+            float uIdx = (clamp(floor(vEntityIndex + 0.5), 0.0, 255.0) + 0.5) / 256.0;
+            focusW = mix(1.0, texture2D(uFocusTex, vec2(uIdx, 0.5)).r, uFocusActive);
+          }
+          float alpha = clamp(uOpacity * zoomFade * min(1.0, focusW), 0.0, 1.0);
+          if (alpha < 0.006) discard;
+          gl_FragColor = vec4(uColor * max(1.0, focusW), alpha);
+        }
+      `,
+    }),
     boundaries: new THREE.ShaderMaterial({
       name: "Mat_Layout_Boundaries",
       transparent: true,
@@ -1382,7 +1524,104 @@ export function createHeavensEngine({
     return { normalDiscVisualR, normalBottomBreathY };
   }
 
+  let cachedPortraitTopSafeY = 0;
+  let cachedPortraitDockTopY = 0;
+
+  function invalidatePortraitSafeCache() {
+    cachedPortraitSafeValid = false;
+    cachedPortraitSafeSig = "";
+  }
+
+  function computePortraitRestingSafeBounds(viewportW, viewportH) {
+    if (typeof document === "undefined" || !(viewportW < viewportH && viewportW <= 1039)) {
+      return null;
+    }
+    const bodyCl = document.body?.classList;
+    const tlMounted = Boolean(document.getElementById("mobile-edge-timeline")?.childElementCount);
+    const rdMounted = Boolean(document.getElementById("mobile-chalk-top-readout")?.childElementCount);
+    const sbMounted = Boolean(document.getElementById("mobile-chalk-stage-bar")?.childElementCount);
+    const whisperNode = document.getElementById("mobile-focus-whisper");
+    const whisperVisible = Boolean(whisperNode && !whisperNode.hidden && (whisperNode.childElementCount > 0 || bodyCl?.contains("has-mobile-focus-whisper")));
+    const geoNode = document.getElementById("mobile-geo-prompt");
+    const geoVisible = Boolean(geoNode && !geoNode.hidden && geoNode.childElementCount > 0);
+    const curSig = `${viewportW}x${viewportH}|${bodyCl?.contains("is-birth-mode") ? 1 : 0}|${whisperVisible ? 1 : 0}|${geoVisible ? 1 : 0}|${bodyCl?.contains("is-onboarding-tour-open") ? 1 : 0}|${bodyCl?.contains("is-onboarding-tour-rail-top") ? 1 : 0}|${rdMounted ? 1 : 0}${sbMounted ? 1 : 0}${tlMounted ? 1 : 0}`;
+    if (!cachedPortraitSafeValid || cachedPortraitSafeSig !== curSig) {
+      cachedPortraitSafeValid = true;
+      cachedPortraitSafeSig = curSig;
+      let topBound = 0;
+      let dockTop = viewportH - 64;
+      try {
+        for (const id of ["mobile-crown", "mobile-chalk-top-readout", "mobile-chalk-stage-bar", "mobile-edge-timeline", "mobile-focus-whisper"]) {
+          const el = document.getElementById(id);
+          if (!el || el.hidden) continue;
+          const r = el.getBoundingClientRect();
+          if (r && r.height > 4 && r.bottom > topBound && r.bottom < viewportH * 0.56) {
+            topBound = Math.ceil(r.bottom) + 6;
+          }
+        }
+        const dk = document.getElementById("mobile-glyph-dock");
+        if (dk && !dk.hidden) {
+          const dr = dk.getBoundingClientRect();
+          if (dr && dr.height > 20 && dr.top > viewportH * 0.5) {
+            dockTop = Math.floor(dr.top) - 6;
+          }
+        }
+        if (geoVisible && geoNode) {
+          const gr = geoNode.getBoundingClientRect();
+          if (gr && gr.height > 24 && gr.top > topBound + 140 && gr.top < dockTop) {
+            dockTop = Math.floor(gr.top) - 6;
+          }
+        }
+      } catch {
+        // Fallback safely
+      }
+      cachedPortraitTopSafeY = topBound;
+      cachedPortraitDockTopY = dockTop;
+    }
+    return { topBound: cachedPortraitTopSafeY, botBound: cachedPortraitDockTopY };
+  }
+
+  function computePortraitSafeRestingFrustum(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY) {
+    if (layoutMode !== "stage" || isPosterCapture || !(viewportW < viewportH && viewportW <= 1039)) {
+      return null;
+    }
+    const safe = computePortraitRestingSafeBounds(viewportW, viewportH);
+    if (!safe || safe.topBound <= 0) return null;
+    const normalHalfW = normalDiscVisualR;
+    const normalHalfH = normalHalfW / aspect;
+    const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
+    const normalOuterR = (SHEET.discOuterRimRM / (2.0 * normalHalfW)) * viewportW;
+    const normalTopClearY = normalCenterY - normalOuterR - MOBILE_HORIZON_LABEL_PAD_PX;
+    const normalBotClearY = normalCenterY + normalOuterR + MOBILE_HORIZON_LABEL_PAD_PX;
+    if (normalTopClearY >= safe.topBound && normalBotClearY <= safe.botBound) {
+      return null;
+    }
+    const availH = Math.max(160, safe.botBound - safe.topBound);
+    const desiredOuterR = Math.max(64, Math.min(normalOuterR, availH * 0.5 - MOBILE_HORIZON_LABEL_PAD_PX));
+    const minCenterY = safe.topBound + MOBILE_HORIZON_LABEL_PAD_PX + desiredOuterR;
+    const maxCenterY = safe.botBound - MOBILE_HORIZON_LABEL_PAD_PX - desiredOuterR;
+    const desiredCenterY = maxCenterY <= minCenterY
+      ? safe.topBound + availH * 0.5
+      : Math.max(minCenterY, Math.min(maxCenterY, normalCenterY));
+    const halfW = Math.max(normalDiscVisualR, (SHEET.discOuterRimRM * viewportW) / Math.max(20, 2.0 * desiredOuterR));
+    const halfH = halfW / aspect;
+    const bottomBreathY = halfH * (2.0 * (desiredCenterY / Math.max(1, viewportH)) - 1.0);
+    return { halfW, halfH, bottomBreathY, centerY: desiredCenterY, outerR: desiredOuterR };
+  }
+
   function computeRestingMobileStageMetrics(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY) {
+    const safeAdj = computePortraitSafeRestingFrustum(viewportW, viewportH, aspect, normalDiscVisualR, normalBottomBreathY);
+    if (safeAdj) {
+      const normalBottomY = safeAdj.centerY + safeAdj.outerR;
+      return {
+        normalHalfW: safeAdj.halfW,
+        normalHalfH: safeAdj.halfH,
+        normalCenterY: safeAdj.centerY,
+        normalOuterR: safeAdj.outerR,
+        normalBottomY,
+        restingClearBottomY: normalBottomY + MOBILE_HORIZON_LABEL_PAD_PX,
+      };
+    }
     const normalHalfW = aspect >= 1.0 ? normalDiscVisualR * aspect : normalDiscVisualR;
     const normalHalfH = aspect >= 1.0 ? normalDiscVisualR : normalHalfW / aspect;
     const normalCenterY = ((normalHalfH + normalBottomBreathY) / (2.0 * normalHalfH)) * viewportH;
@@ -1434,6 +1673,77 @@ export function createHeavensEngine({
     return { halfW: scaledHalfW, halfH: scaledHalfH, bottomBreathY };
   }
 
+  let cachedLandscapeCrownH = 0;
+  let cachedLandscapeDockH = 0;
+  let cachedLandscapeLeftConsoleR = 0;
+  let cachedLandscapeSheetLeft = 0;
+  let cachedLandscapeSheetOpen = false;
+
+  function invalidateLandscapeChromeCache() {
+    cachedLandscapeChromeValid = false;
+    invalidatePortraitSafeCache();
+  }
+
+  function refreshLandscapeChromeCache(viewportW, viewportH) {
+    cachedLandscapeChromeValid = true;
+    cachedLandscapeCrownH = 38;
+    cachedLandscapeDockH = 68;
+    cachedLandscapeLeftConsoleR = 0;
+    cachedLandscapeSheetLeft = 0;
+    cachedLandscapeSheetOpen = false;
+    if (typeof document === "undefined") return;
+    try {
+      const cr = document.getElementById("mobile-crown")?.getBoundingClientRect?.();
+      if (cr && cr.height > 12) cachedLandscapeCrownH = Math.ceil(cr.height);
+      const dk = document.getElementById("mobile-glyph-dock")?.getBoundingClientRect?.();
+      if (dk && dk.height > 20) cachedLandscapeDockH = Math.ceil(dk.height);
+      const rd = document.getElementById("mobile-chalk-top-readout")?.getBoundingClientRect?.();
+      if (rd && rd.width > 40 && rd.right < viewportW * 0.48) cachedLandscapeLeftConsoleR = Math.ceil(rd.right);
+      const sheetOpen = Boolean(document.body?.classList?.contains("has-mobile-sheet"));
+      const sh = sheetOpen ? document.getElementById("mobile-sheet") : null;
+      if (sh && !sh.hidden) {
+        const sr = sh.getBoundingClientRect?.();
+        if (sr && sr.width > 80 && sr.left > viewportW * 0.35 && sr.left < viewportW && sr.bottom > viewportH * 0.25) {
+          cachedLandscapeSheetOpen = true;
+          cachedLandscapeSheetLeft = Math.floor(sr.left);
+        }
+      }
+    } catch {
+      // Fallback defaults
+    }
+  }
+
+  function computeMobileLandscapeStageFrustum(viewportW, viewportH, aspect, forceDesktopSheet = false) {
+    if (layoutMode !== "stage" || isPosterCapture || forceDesktopSheet || !(viewportH <= 500 && viewportW > viewportH)) {
+      return null;
+    }
+    const sheetOpenNow = typeof document !== "undefined" && Boolean(document.body?.classList?.contains("has-mobile-sheet"));
+    if (!cachedLandscapeChromeValid || sheetOpenNow !== cachedLandscapeSheetOpen) {
+      refreshLandscapeChromeCache(viewportW, viewportH);
+    }
+    const crownH = cachedLandscapeCrownH || 38;
+    const dockH = cachedLandscapeDockH || 68;
+    const padV = 6;
+    const availH = Math.max(160, viewportH - crownH - dockH - padV * 2);
+    const hasRightSheet = cachedLandscapeSheetOpen && cachedLandscapeSheetLeft > viewportW * 0.35;
+    const bandLeft = (hasRightSheet && cachedLandscapeLeftConsoleR > 0) ? (cachedLandscapeLeftConsoleR + 8) : 12;
+    const bandRight = hasRightSheet ? (cachedLandscapeSheetLeft - 8) : (viewportW - 12);
+    const bandW = Math.max(120, bandRight - bandLeft);
+    const desiredOuterR = Math.max(
+      52,
+      Math.min(availH * 0.46, hasRightSheet ? bandW * 0.45 : viewportW * 0.22)
+    );
+    const halfH = (SHEET.discOuterRimRM * viewportH) / Math.max(20, 2.0 * desiredOuterR);
+    const halfW = halfH * aspect;
+    const desiredCenterY = crownH + padV + availH * 0.5;
+    const bottomBreathY = halfH * (2.0 * (desiredCenterY / Math.max(1, viewportH)) - 1.0);
+    const desiredCenterX = hasRightSheet ? (bandLeft + bandW * 0.5) : (viewportW * 0.5);
+    const baseCenterXShift = hasRightSheet
+      ? -halfW * (2.0 * (desiredCenterX / Math.max(1, viewportW)) - 1.0)
+      : 0.0;
+    return { halfW, halfH, bottomBreathY, baseCenterXShift };
+  }
+
   let isPosterCapture = false;
 
   function updateCameras(viewportW, viewportH, { forceDesktopSheet = false } = {}) {
@@ -1466,10 +1776,24 @@ export function createHeavensEngine({
             : normalStage.normalBottomBreathY);
 
       const dynMobile = computeDynamicMobileStageFrustum(viewportW, viewportH, aspect, discVisualR, bottomBreathY);
+      const landMobile = !dynMobile ? computeMobileLandscapeStageFrustum(viewportW, viewportH, aspect, forceDesktopSheet) : null;
+      const safePortMobile = (!dynMobile && !landMobile && !mobileSheetFraming && !forceDesktopSheet)
+        ? computePortraitSafeRestingFrustum(viewportW, viewportH, aspect, discVisualR, bottomBreathY)
+        : null;
+      let baseCenterXShift = 0.0;
       if (dynMobile) {
         halfW = dynMobile.halfW;
         halfH = dynMobile.halfH;
         bottomBreathY = dynMobile.bottomBreathY;
+      } else if (landMobile) {
+        halfW = landMobile.halfW;
+        halfH = landMobile.halfH;
+        bottomBreathY = landMobile.bottomBreathY;
+        baseCenterXShift = landMobile.baseCenterXShift || 0.0;
+      } else if (safePortMobile) {
+        halfW = safePortMobile.halfW;
+        halfH = safePortMobile.halfH;
+        bottomBreathY = safePortMobile.bottomBreathY;
       } else if (aspect >= 1.0) {
         halfH = discVisualR;
         halfW = halfH * aspect;
@@ -1481,6 +1805,7 @@ export function createHeavensEngine({
       stageBottomBreathY = bottomBreathY;
       // Scale bottomBreathY by invZ across BOTH Guided Tour & Explorer Stage mode so zooming pivots cleanly around the locked sky disc center (0px horizon bleed)!
       const invZEarly = 1.0 / Math.max(0.5, zenithZoom);
+      baseCenterX = SHEET.discCxM + baseCenterXShift * invZEarly;
       baseCenterY = SHEET.discCyM + bottomBreathY * invZEarly;
     } else {
       // 16x20 Museum Tarot Poster Plate mode (Intro Card, Shareable Tarot View & Print Studio)
@@ -1653,6 +1978,13 @@ export function createHeavensEngine({
 
     if (layoutSharedMaterials.graticule?.uniforms?.uOpacity) {
       layoutSharedMaterials.graticule.uniforms.uOpacity.value = baseGratOp * gridVeilCur * effSoft * zoomLineDamp * spotGridMult;
+    }
+    if (layoutSharedMaterials.subGraticule?.uniforms?.uOpacity) {
+      const pRgb = currentVisualState.paper?.baseRgb || [0.02, 0.02, 0.02];
+      const paperLum = 0.2126 * pRgb[0] + 0.7152 * pRgb[1] + 0.0722 * pRgb[2];
+      const isLightPaper = paperLum > 0.40;
+      const baseSubGratOp = isLightPaper ? 0.38 : (isNarrow ? 0.34 : 0.36);
+      layoutSharedMaterials.subGraticule.uniforms.uOpacity.value = baseSubGratOp * gridVeilCur * effSoft * spotGridMult;
     }
     if (layoutSharedMaterials.boundaries?.uniforms?.uOpacity) {
       layoutSharedMaterials.boundaries.uniforms.uOpacity.value = baseBndOp * bndVeilCur * effSoft * zoomLineDamp * spotBndMult;
@@ -1827,6 +2159,11 @@ export function createHeavensEngine({
     layoutSharedMaterials.graticule.uniforms.uColor.value.setRGB(
       s.ink.graticuleRgb[0], s.ink.graticuleRgb[1], s.ink.graticuleRgb[2], THREE.LinearSRGBColorSpace
     );
+    if (layoutSharedMaterials.subGraticule?.uniforms?.uColor) {
+      layoutSharedMaterials.subGraticule.uniforms.uColor.value.setRGB(
+        s.ink.graticuleRgb[0], s.ink.graticuleRgb[1], s.ink.graticuleRgb[2], THREE.LinearSRGBColorSpace
+      );
+    }
     layoutSharedMaterials.boundaries.uniforms.uColor.value.setRGB(
       s.ink.boundariesRgb[0], s.ink.boundariesRgb[1], s.ink.boundariesRgb[2], THREE.LinearSRGBColorSpace
     );
@@ -1913,16 +2250,23 @@ export function createHeavensEngine({
     }
   }
 
+  const _getConstellationVecStable = (idx) => {
+    const metaCentroid = catalogs?.constellationByEntity?.get?.(idx)?.centroidJ2000;
+    if (Array.isArray(metaCentroid) && metaCentroid.length >= 3) return metaCentroid;
+    return constellationLayer.getEntityJ2000Centroid?.(idx) || null;
+  };
+  let _cachedResolverCtx = { planets: null, getConstellationVec: _getConstellationVecStable, starsCatalog: catalogs?.stars || null };
   function getSkyDemoResolverCtx() {
-    return {
-      planets: latestDemoPlanets || latestSkyState?.planets || null,
-      getConstellationVec: (idx) => {
-        const metaCentroid = catalogs?.constellationByEntity?.get?.(idx)?.centroidJ2000;
-        if (Array.isArray(metaCentroid) && metaCentroid.length >= 3) return metaCentroid;
-        return constellationLayer.getEntityJ2000Centroid?.(idx) || null;
-      },
-      starsCatalog: catalogs?.stars || null,
-    };
+    const planets = latestDemoPlanets || latestSkyState?.planets || null;
+    const starsCatalog = catalogs?.stars || null;
+    if (_cachedResolverCtx.planets !== planets || _cachedResolverCtx.starsCatalog !== starsCatalog) {
+      _cachedResolverCtx = {
+        planets,
+        getConstellationVec: _getConstellationVecStable,
+        starsCatalog,
+      };
+    }
+    return _cachedResolverCtx;
   }
 
   function setSkyState(skyState, options = {}) {
@@ -1983,6 +2327,7 @@ export function createHeavensEngine({
     }
 
     updateMacroFocusFromSky();
+    markDirty();
   }
 
   // 14. Public Interactive Controls
@@ -2000,6 +2345,7 @@ export function createHeavensEngine({
       toVisualState = nextResolved;
       presetTransitionT = 0.0;
     }
+    markDirty();
   }
 
   function setCameraMode(mode, options = {}) {
@@ -2017,11 +2363,13 @@ export function createHeavensEngine({
       const st = bloomPipeline.getStatus();
       updateCameras(st.width, st.height);
     }
+    markDirty();
   }
 
   function setLayoutMode(mode) {
     const next = mode === "plate" ? "plate" : "stage";
     layoutMode = next;
+    invalidateCanvasRect();
     paperPlate.visible = next === "plate";
     stageBackdropMesh.visible = next === "stage";
     legendStarsGroup.visible = next === "plate";
@@ -2031,6 +2379,7 @@ export function createHeavensEngine({
     clampPanForCurrentMode();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setSkyVeilMode(mode, { immediate = false } = {}) {
@@ -2075,6 +2424,7 @@ export function createHeavensEngine({
       gcVeilCur = gcVeilTarget;
       applyVeilMultipliers();
     }
+    markDirty();
     return skyVeilMode;
   }
 
@@ -2098,6 +2448,7 @@ export function createHeavensEngine({
       layoutInstance?.setConstellationLabelsVisible?.(cfg.labels ?? true);
     }
     applyVeilMultipliers();
+    markDirty();
   }
 
   function setZodiacEntityIds(ids) {
@@ -2106,6 +2457,7 @@ export function createHeavensEngine({
     const clean = Array.isArray(ids) ? ids.map(Number).filter(Number.isFinite) : [];
     for (let i = 0; i < Math.min(12, clean.length); i++) arr[i] = clean[i];
     layoutInstance?.setZodiacEntityIds?.(clean);
+    markDirty();
   }
 
   function setCleanPrintMode({ active = false, showPlanets = false, showNatal = false } = {}) {
@@ -2140,6 +2492,7 @@ export function createHeavensEngine({
     }
     applyCurrentVisualState();
     applyVeilMultipliers();
+    markDirty();
     return getCleanPrintState();
   }
 
@@ -2155,6 +2508,7 @@ export function createHeavensEngine({
       if (holoDustPoints) holoDustPoints.visible = true;
       planetLayer.setCleanPrintMode?.(false, { showPlanets: !planetsSuppressed });
     }
+    markDirty();
     return storePreviewCleanOverlays;
   }
 
@@ -2186,18 +2540,22 @@ export function createHeavensEngine({
   function setSkyDemoElapsed(sec) {
     skyDemoLayer.setElapsed?.(sec);
     skyDemoLayer.update(sharedUniforms.uSkyMatrix.value, 0.0, getSkyDemoResolverCtx());
+    markDirty();
   }
 
   function setSkyDemoPaused(paused) {
     skyDemoLayer.setPaused?.(paused);
+    markDirty();
   }
 
   function setCompassTraversalProgress(t, label = "") {
     skyDemoLayer.setCompassTraversalProgress?.(t, label);
+    markDirty();
   }
 
   function setSkyDemoDim(dimmed) {
     demoDimTarget = (!cleanPrintActive && dimmed) ? 0.42 : 1.0;
+    markDirty();
   }
 
   function setSkyDemo(spec) {
@@ -2214,7 +2572,10 @@ export function createHeavensEngine({
     skyDemoLayer.group.visible = !cleanPrintActive;
     skyDemoLayer.applyZState(currentZStack);
     skyDemoLayer.update(sharedUniforms.uSkyMatrix.value, 0.0, getSkyDemoResolverCtx());
-    renderOnce(0);
+    markDirty();
+    if (!inTickLoop && spec?.renderNow !== false) {
+      renderOnce(0);
+    }
     return skyDemoLayer.getState();
   }
 
@@ -2228,20 +2589,26 @@ export function createHeavensEngine({
       skyDemoLayer.applyZState(currentZStack);
       skyDemoLayer.update(sharedUniforms.uSkyMatrix.value, 0.0, getSkyDemoResolverCtx());
     }
+    markDirty();
   }
 
   function setHorizonPull(specOrNull) {
     if (!specOrNull || typeof specOrNull !== "object") {
       explicitHorizonPull = null;
+      markDirty();
       return;
     }
     explicitHorizonPull = { ...specOrNull };
+    markDirty();
   }
 
   function clearSkyDemo() {
     skyDemoLayer.clearDemo();
     demoDimTarget = 1.0;
-    renderOnce(0);
+    markDirty();
+    if (!inTickLoop) {
+      renderOnce(0);
+    }
   }
 
   function getSkyDemoState() {
@@ -2393,22 +2760,28 @@ export function createHeavensEngine({
 
   function setFullScreenFraming(enabled) {
     fullScreenFraming = Boolean(enabled);
+    invalidateCanvasRect();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setGuidedTourFraming(enabled) {
     guidedTourFraming = Boolean(enabled);
+    invalidateCanvasRect();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setMobileBroadsheet(enabled) {
     const next = Boolean(enabled);
     if (mobileBroadsheet === next) return;
     mobileBroadsheet = next;
+    invalidateCanvasRect();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setMobileSheetFraming(enabled, { compact = false, detent = null } = {}) {
@@ -2418,8 +2791,11 @@ export function createHeavensEngine({
     if (mobileSheetFraming === effEnabled && mobileSheetCompact === nextCompact) return;
     mobileSheetFraming = effEnabled;
     mobileSheetCompact = nextCompact;
+    invalidateCanvasRect();
+    invalidateLandscapeChromeCache();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setMobileSheetDynamicFrame(boundsOrNull) {
@@ -2445,15 +2821,20 @@ export function createHeavensEngine({
     }
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setStageShiftY(yM, { immediate = false } = {}) {
     stageShiftYTarget = Math.max(-0.14, Math.min(0.14, Number(yM) || 0));
-    if (immediate) {
-      stageShiftY = stageShiftYTarget;
+    const sheetOpenNow = typeof document !== "undefined" && Boolean(document.body?.classList?.contains("has-mobile-sheet"));
+    const landscapeSheetChanged = sheetOpenNow !== cachedLandscapeSheetOpen && typeof window !== "undefined" && window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+    if (immediate || landscapeSheetChanged) {
+      if (immediate) stageShiftY = stageShiftYTarget;
+      if (landscapeSheetChanged) invalidateLandscapeChromeCache();
       const st = bloomPipeline.getStatus();
       updateCameras(st.width, st.height);
     }
+    markDirty();
   }
 
   function getOrthoFrustumHeight() {
@@ -2461,7 +2842,7 @@ export function createHeavensEngine({
   }
 
   function getPosterScreenBounds() {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const w = rect.width || window.innerWidth || 1280;
     const h = rect.height || window.innerHeight || 800;
     const aspect = Math.max(0.2, w / Math.max(1, h));
@@ -2489,11 +2870,24 @@ export function createHeavensEngine({
                 ? (aspect >= 1.0 ? -0.008 : 0.0)
                 : (isPortraitMobile ? 0.004 : -0.004)))) * discScale;
       const dynMobile = computeDynamicMobileStageFrustum(w, h, aspect, discVisualR, bottomBreathY);
+      const landMobile = !dynMobile ? computeMobileLandscapeStageFrustum(w, h, aspect, false) : null;
+      const safePortMobile = (!dynMobile && !landMobile && !mobileSheetFraming)
+        ? computePortraitSafeRestingFrustum(w, h, aspect, discVisualR, bottomBreathY)
+        : null;
       baseCxM = SHEET.discCxM;
       if (dynMobile) {
         baseHalfW = dynMobile.halfW;
         baseHalfH = dynMobile.halfH;
         baseCyM = SHEET.discCyM + dynMobile.bottomBreathY;
+      } else if (landMobile) {
+        baseHalfW = landMobile.halfW;
+        baseHalfH = landMobile.halfH;
+        baseCxM = SHEET.discCxM + (landMobile.baseCenterXShift || 0.0);
+        baseCyM = SHEET.discCyM + landMobile.bottomBreathY;
+      } else if (safePortMobile) {
+        baseHalfW = safePortMobile.halfW;
+        baseHalfH = safePortMobile.halfH;
+        baseCyM = SHEET.discCyM + safePortMobile.bottomBreathY;
       } else {
         baseCyM = SHEET.discCyM + bottomBreathY;
         if (aspect >= 1.0) {
@@ -2558,6 +2952,7 @@ export function createHeavensEngine({
     layoutInstance?.setApertureZoom?.(zenithZoom);
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setPan(xM, yM) {
@@ -2568,6 +2963,7 @@ export function createHeavensEngine({
     clampPanForCurrentMode();
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setCompassBearing(degOrNull) {
@@ -2584,6 +2980,7 @@ export function createHeavensEngine({
     layoutInstance?.setCompassBearing?.(layoutMode === "stage" ? compassBearingDeg : null);
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
     return compassBearingDeg;
   }
 
@@ -2592,7 +2989,7 @@ export function createHeavensEngine({
   }
 
   function getRestingApertureState() {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const w = rect.width || window.innerWidth || 390;
     const h = rect.height || window.innerHeight || 844;
     const aspect = Math.max(0.2, w / Math.max(1, h));
@@ -2650,7 +3047,7 @@ export function createHeavensEngine({
     const cam = activeCamera || orthoCam;
     cam.updateMatrixWorld();
     _worldProjVec.set(Number(xM) || 0, Number(yM) || 0, Number(zM) || 0).project(cam);
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     const w = rect.width || canvas.clientWidth || canvas.width || 1;
     const h = rect.height || canvas.clientHeight || canvas.height || 1;
     const ndcX = _worldProjVec.x;
@@ -2683,6 +3080,7 @@ export function createHeavensEngine({
     macroOrbitDistScale = Math.max(0.55, Math.min(2.2, Number(dDistScale) || 1.0));
     const st = bloomPipeline.getStatus();
     updateCameras(st.width, st.height);
+    markDirty();
   }
 
   function setRakingLightOffset(dAzDeg = 0, dElDeg = 0) {
@@ -2695,22 +3093,39 @@ export function createHeavensEngine({
       sharedUniforms.uRimDir.value
     );
     layoutInstance?.setLightDir?.(sharedUniforms.uKeyDir.value);
+    markDirty();
   }
 
   function resize(w = null, h = null) {
-    const hostRect = canvas.parentElement?.getBoundingClientRect?.();
-    const canvasRect = canvas.getBoundingClientRect?.();
+    const canvasRect = refreshCanvasRect();
+    const hostRect = (!canvasRect.width || !canvasRect.height) ? canvas.parentElement?.getBoundingClientRect?.() : null;
     const measuredW = Math.round(canvasRect?.width || hostRect?.width || canvas.clientWidth || canvas.width);
     const measuredH = Math.round(canvasRect?.height || hostRect?.height || canvas.clientHeight || canvas.height);
     const nextW = w ?? measuredW;
     const nextH = h ?? measuredH;
     if (!nextW || !nextH) return;
+    if (w !== null || h !== null) {
+      cachedCanvasRect = {
+        left: canvasRect.left,
+        top: canvasRect.top,
+        right: canvasRect.left + nextW,
+        bottom: canvasRect.top + nextH,
+        width: nextW,
+        height: nextH,
+      };
+    }
+    invalidateLandscapeChromeCache();
     const didResize = bloomPipeline.resize(nextW, nextH, quality);
     const st = bloomPipeline.getStatus();
+    if (holoDustMat?.uniforms?.uPixelRatio) {
+      holoDustMat.uniforms.uPixelRatio.value = st.pixelRatio || 1;
+    }
     updateCameras(st.width, st.height);
+    markDirty();
     // Immediately repaint after canvas buffer resize so WebGL never flashes a black frame
-    if (didResize && !disposed) {
+    if (didResize && !disposed && !contextLost) {
       bloomPipeline.render();
+      dirty = false;
     }
   }
 
@@ -2720,7 +3135,7 @@ export function createHeavensEngine({
   const hitPt = new THREE.Vector3();
 
   function clientToSheetPoint(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedCanvasRect();
     if (!rect.width || !rect.height) return null;
     const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -2975,11 +3390,95 @@ export function createHeavensEngine({
 
   // 16. Render Loop & Metrics
   let rafId = null;
+  let inTickLoop = false;
   let lastFrameAt = 0;
+  let lastRenderAtMs = 0;
   let smoothFrameMs = 16.67;
   let drawCalls = 0;
   let triangles = 0;
   let disposed = false;
+  let renderedFrames = 0;
+  let skippedFrames = 0;
+  let maxFps = 60;
+  let idleFps = 15;
+  let focusWasSettling = false;
+  let horizonPullWasSettling = false;
+
+  function markDirty() {
+    dirty = true;
+  }
+
+  function setFramePacing(opts = {}) {
+    if (Number.isFinite(opts.maxFps) && opts.maxFps >= 10 && opts.maxFps <= 120) {
+      maxFps = Math.round(opts.maxFps);
+    }
+    if (Number.isFinite(opts.idleFps) && opts.idleFps >= 0 && opts.idleFps <= 60) {
+      idleFps = Math.round(opts.idleFps);
+    }
+  }
+
+  function isSceneTransitioning() {
+    if (presetTransitionT < 1.0) return true;
+    if (Math.abs(cameraBlend - cameraBlendTarget) > 0.0005) return true;
+    if (Math.abs(stageShiftY - stageShiftYTarget) > 0.0001) return true;
+    if (
+      Math.abs(artVeilCur - artVeilTarget) > 1e-3 ||
+      Math.abs(bndVeilCur - bndVeilTarget) > 1e-3 ||
+      Math.abs(gridVeilCur - gridVeilTarget) > 1e-3 ||
+      Math.abs(starVeilCur - starVeilTarget) > 1e-3 ||
+      Math.abs(mwVeilCur - mwVeilTarget) > 1e-3 ||
+      Math.abs(eclipticVeilCur - eclipticVeilTarget) > 1e-3 ||
+      Math.abs(gcVeilCur - gcVeilTarget) > 1e-3 ||
+      Math.abs(demoDimCur - demoDimTarget) > 1e-3
+    ) return true;
+    const targetActive = focus.isActive() ? 1.0 : 0.0;
+    if (Math.abs(targetActive - focusActiveBlend) > 1e-4) return true;
+    if (focusWasSettling || horizonPullWasSettling) return true;
+    if (skyDemoLayer.isAnimating?.()) return true;
+    if (planetLayer.isAnimating?.()) return true;
+    if (layoutInstance?.isAnimating?.()) return true;
+    return false;
+  }
+
+  let cachedAccountDrawerEl = null;
+  let cachedEsotericVeilEls = null;
+  function isSkyOccludedForIdle() {
+    if (typeof document === "undefined") return false;
+    const bodyCl = document.body?.classList;
+    const isLandscapeCompact = typeof window !== "undefined" && window.innerHeight <= 500 && window.innerWidth > window.innerHeight;
+    if (
+      bodyCl?.contains("is-wheel-view") ||
+      (bodyCl?.contains("is-mobile-sheet-full") && !isLandscapeCompact) ||
+      bodyCl?.contains("is-print-studio") ||
+      bodyCl?.contains("is-sky-sight") ||
+      bodyCl?.contains("is-onboarding-modal-open")
+    ) {
+      return true;
+    }
+    if (!cachedAccountDrawerEl || !cachedAccountDrawerEl.isConnected) {
+      cachedAccountDrawerEl = document.getElementById("heavens-account-drawer");
+    }
+    if (cachedAccountDrawerEl && !cachedAccountDrawerEl.hidden) {
+      return true;
+    }
+    if (!cachedEsotericVeilEls || (cachedEsotericVeilEls.length > 0 && !cachedEsotericVeilEls[0].isConnected)) {
+      cachedEsotericVeilEls = Array.from(document.querySelectorAll(".heavens-esoteric-veil"));
+    }
+    for (let i = 0; i < cachedEsotericVeilEls.length; i += 1) {
+      if (!cachedEsotericVeilEls[i].hidden) return true;
+    }
+    return false;
+  }
+
+  function hasAmbientVisualMotion() {
+    if (wheelViewPaperOnly) return false;
+    // On mobile/iOS, stop rendering entirely when paused and idle (0% GPU burn, zero thermal drift).
+    if (isMobileOrNative) return false;
+    if ((sharedUniforms.uHoloMode?.value ?? 0) > 0.01) return true;
+    if (holoDustPoints?.visible && (currentVisualState?.holo?.dustOpacity ?? 0) > 0.01) return true;
+    if (skyDemoLayer.hasAmbientPulse?.()) return true;
+    return false;
+  }
 
   function stepAnimations(dtSec) {
     const dt = Math.min(0.1, Math.max(0.0, dtSec));
@@ -3110,6 +3609,7 @@ export function createHeavensEngine({
       const rPx = uPy;
       const rPy = -uPx;
 
+      let anyPullSettling = false;
       for (let sIdx = 0; sIdx < horizonPullSlots.length; sIdx++) {
         const slot = horizonPullSlots[sIdx];
         const candidate = candidates[sIdx] || null;
@@ -3183,12 +3683,14 @@ export function createHeavensEngine({
           slot.isBelow = nextIsBelow;
         }
 
+        let pullAngDelta = 0.0;
         if (slot.strengthCur < 0.01 && targetStrength > 0.01) {
           slot.angleCur = targetAngle;
         } else if (targetStrength > 0.005) {
           let dAng = targetAngle - slot.angleCur;
           while (dAng > Math.PI) dAng -= Math.PI * 2;
           while (dAng <= -Math.PI) dAng += Math.PI * 2;
+          pullAngDelta = Math.abs(dAng);
           slot.angleCur += dAng * (1.0 - Math.exp(-10.0 * Math.max(0.001, dt)));
         }
         slot.strengthCur += (targetStrength - slot.strengthCur) * (1.0 - Math.exp(-8.5 * Math.max(0.001, dt)));
@@ -3196,6 +3698,9 @@ export function createHeavensEngine({
           slot.strengthCur = 0.0;
           slot.label = "";
           slot.isBelow = false;
+        }
+        if (Math.abs(targetStrength - slot.strengthCur) > 0.0025 || pullAngDelta > 0.003) {
+          anyPullSettling = true;
         }
 
         if (nextTone !== slot.tone) {
@@ -3211,6 +3716,7 @@ export function createHeavensEngine({
       }
 
       const primarySlot = horizonPullSlots[0];
+      horizonPullWasSettling = anyPullSettling;
       currentHorizonPullState = {
         active: primarySlot.mesh.visible,
         strength: Number(primarySlot.strengthCur.toFixed(3)),
@@ -3230,7 +3736,8 @@ export function createHeavensEngine({
       sharedUniforms.uFocusActive.value = cleanPrintActive ? 0.0 : focusActiveBlend;
     }
 
-    if (focus.step(dt > 0 ? dt : 1 / 60)) {
+    focusWasSettling = Boolean(focus.step(dt > 0 ? dt : 1 / 60));
+    if (focusWasSettling) {
       uploadFocusWeights(focusTexObj, focus.weights);
     }
   }
@@ -3247,9 +3754,11 @@ export function createHeavensEngine({
     renderOnce(0);
   }
 
-  function renderOnce(dtSec = 0) {
+  function renderOnce(dtSec = 0, nowOverrideMs = null) {
     if (disposed || contextLost) return;
+    dirty = false;
     const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+    lastRenderAtMs = typeof nowOverrideMs === "number" ? nowOverrideMs : t0;
     stepAnimations(dtSec);
 
     // Standalone Wheel View renders pure textured cotton-rag paper substrate (hiding ALL sky/horizon/layout children atomically!)
@@ -3272,6 +3781,7 @@ export function createHeavensEngine({
 
     drawCalls = renderer.info.render.calls;
     triangles = renderer.info.render.triangles;
+    renderedFrames += 1;
     const frameMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
     smoothFrameMs = smoothFrameMs * 0.9 + Math.max(0.1, frameMs) * 0.1;
   }
@@ -3285,17 +3795,62 @@ export function createHeavensEngine({
     }
     if (rafId !== null || disposed || contextLost) return;
     lastFrameAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    lastRenderAtMs = 0;
+    let lastCbAtMs = 0;
+    let lastTickMode = "active";
     const tick = (now) => {
       if (disposed || contextLost) {
         rafId = null;
         return;
       }
       rafId = requestAnimationFrame(tick);
-      const dtSec = Math.min(0.1, Math.max(0.001, (now - lastFrameAt) * 0.001));
+      // Cap ProMotion 120Hz / high-refresh displays cleanly before calling cb()
+      // so neither ephemeris CPU work nor WebGL renders waste thermal budget!
+      // Interactive gestures/transitions run at maxFps (60fps); slow ambient auto-play on mobile runs at 30fps.
+      const idleCbCadenceMs = (lastTickMode === "idle" && !dirty && !isSceneTransitioning()) ? 150 : 0;
+      const paceFps = (isMobileOrNative && lastTickMode === "ambient" && !dirty && !isSceneTransitioning())
+        ? Math.min(maxFps, 30)
+        : maxFps;
+      const minActiveMs = Math.max(idleCbCadenceMs, Math.max(14.8, (1000 / paceFps) - 1.8));
+      if (!dirty && lastCbAtMs > 0 && (now - lastCbAtMs) < minActiveMs) {
+        skippedFrames += 1;
+        return;
+      }
+      const dtSec = lastCbAtMs > 0
+        ? Math.min(0.1, Math.max(0.001, (now - lastCbAtMs) * 0.001))
+        : Math.min(0.1, Math.max(0.001, (now - lastFrameAt) * 0.001));
       lastFrameAt = now;
+      lastCbAtMs = now;
       const cb = savedOnTick;
-      if (typeof cb === "function") cb(dtSec, now);
-      renderOnce(dtSec);
+      let tickRes = false;
+      inTickLoop = true;
+      try {
+        tickRes = typeof cb === "function" ? cb(dtSec, now) : false;
+      } finally {
+        inTickLoop = false;
+      }
+      lastTickMode = tickRes === "ambient" ? "ambient" : (tickRes ? "active" : "idle");
+      const tickWantsActive = Boolean(tickRes);
+
+      const active = dirty || tickWantsActive || isSceneTransitioning();
+      const sinceRenderMs = lastRenderAtMs > 0 ? (now - lastRenderAtMs) : Infinity;
+
+      if (active) {
+        renderOnce(lastRenderAtMs > 0 ? Math.min(0.1, Math.max(0.001, sinceRenderMs * 0.001)) : dtSec, now);
+        return;
+      }
+
+      if (idleFps > 0 && !isSkyOccludedForIdle() && hasAmbientVisualMotion()) {
+        const minIdleMs = Math.max(30.0, (1000 / idleFps) - 2.0);
+        if (sinceRenderMs < minIdleMs) {
+          skippedFrames += 1;
+          return;
+        }
+        renderOnce(lastRenderAtMs > 0 ? Math.min(0.1, Math.max(0.001, sinceRenderMs * 0.001)) : dtSec, now);
+        return;
+      }
+
+      skippedFrames += 1;
     };
     rafId = requestAnimationFrame(tick);
   }
@@ -3408,6 +3963,10 @@ export function createHeavensEngine({
       frameMs: Number(smoothFrameMs.toFixed(2)),
       drawCalls,
       triangles,
+      renderedFrames,
+      skippedFrames,
+      maxFps,
+      idleFps,
       pixelRatio: bs.pixelRatio,
       bloomScale: bs.bloomScale,
       hdrEnabled: bs.hdrEnabled,
@@ -3427,6 +3986,15 @@ export function createHeavensEngine({
     if (disposed) return;
     disposed = true;
     stop();
+    if (canvasRectObserver) {
+      canvasRectObserver.disconnect();
+      canvasRectObserver = null;
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("resize", handleViewportRectChange);
+      window.removeEventListener("orientationchange", handleViewportRectChange);
+      window.visualViewport?.removeEventListener?.("resize", handleViewportRectChange);
+    }
     canvas.removeEventListener("webglcontextlost", handleWebGLContextLost, false);
     canvas.removeEventListener("webglcontextrestored", handleWebGLContextRestored, false);
     if (typeof document !== "undefined") {
@@ -3453,6 +4021,7 @@ export function createHeavensEngine({
     paperMaterial.dispose();
     stageBackdropMesh.geometry.dispose();
     stageBackdropMaterial.dispose();
+    releaseSharedPaperNoiseTexture();
     holoDustGeo.dispose();
     holoDustMat.dispose();
     horizonPullGeo.dispose();
@@ -3503,6 +4072,7 @@ export function createHeavensEngine({
     focusActiveBlend = focus.isActive() ? 1.0 : 0.0;
     sharedUniforms.uFocusActive.value = focusActiveBlend;
     uploadFocusWeights(focusTexObj, focus.weights);
+    markDirty();
   }
 
   return {
@@ -3543,9 +4113,26 @@ export function createHeavensEngine({
     setStageShiftY,
     getOrthoFrustumHeight,
     getPosterScreenBounds,
-    setTransitTrails: (trails) => planetLayer.setTransitTrails?.(trails),
-    snapLabelMotion: () => layoutInstance?.snapLabelMotion?.(),
-    setFocusedOrbitEnabled: (on) => layoutInstance?.setFocusedOrbitEnabled?.(on),
+    getCachedCanvasRect,
+    invalidateCanvasRect,
+    invalidatePortraitSafeCache: () => {
+      invalidatePortraitSafeCache();
+      const st = bloomPipeline.getStatus();
+      updateCameras(st.width, st.height);
+      markDirty();
+    },
+    setTransitTrails: (trails) => {
+      planetLayer.setTransitTrails?.(trails);
+      markDirty();
+    },
+    snapLabelMotion: () => {
+      layoutInstance?.snapLabelMotion?.();
+      markDirty();
+    },
+    setFocusedOrbitEnabled: (on) => {
+      layoutInstance?.setFocusedOrbitEnabled?.(on);
+      markDirty();
+    },
     getFocusedOrbitPlan: () => layoutInstance?.getFocusedOrbitPlan?.(),
     setZoom,
     getZoom: () => zenithZoom,
@@ -3569,6 +4156,8 @@ export function createHeavensEngine({
     start,
     stop,
     renderOnce,
+    markDirty,
+    setFramePacing,
     isContextLost: () => contextLost,
     dispose,
 

@@ -850,6 +850,11 @@ export function createCalendarJournalController(deps = {}) {
     if (surface === "mobile") {
       deps.onMobileLayoutChange?.({ resetScroll });
     }
+    deps.onStateChange?.({
+      view: ui.view,
+      selectedDateStr: selDate,
+      isTodaySelected,
+    });
   }
 
   function renderAll({ resetScroll = false } = {}) {
@@ -1264,6 +1269,33 @@ export function createCalendarJournalController(deps = {}) {
     renderAll({ resetScroll: false });
   }
 
+  function setView(nextView, { resetScroll = true } = {}) {
+    flushPendingEditorSave();
+    ui.view = nextView === "journal" ? "journal" : "calendar";
+    ui.deleteNoteArmedFor = null;
+    ui.armedRemoveSymbolId = null;
+    ui.editingSymbolId = null;
+    ui.statusMessage = "";
+    renderAll({ resetScroll });
+    const obs = getObserver();
+    deps.onStateChange?.({
+      view: ui.view,
+      selectedDateStr: ui.selectedDateStr,
+      isTodaySelected: ui.selectedDateStr === obs.todayDateStr,
+    });
+  }
+
+  function jumpToday() {
+    flushPendingEditorSave();
+    const obs = getObserver();
+    selectDate(obs.todayDateStr, { syncMonth: true });
+    deps.onStateChange?.({
+      view: ui.view,
+      selectedDateStr: ui.selectedDateStr,
+      isTodaySelected: true,
+    });
+  }
+
   const controllerApi = {
     mountDesktop,
     mountMobile,
@@ -1273,6 +1305,9 @@ export function createCalendarJournalController(deps = {}) {
     isDesktopOpen: () => isDesktopEffectivelyVisible(),
     renderMobile,
     selectDate,
+    setView,
+    getView: () => ui.view,
+    jumpToday,
     syncObserverChange,
     reloadFromStorage,
     flushPendingSave: () => flushPendingEditorSave(),

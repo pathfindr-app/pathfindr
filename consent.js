@@ -788,7 +788,7 @@
     card.appendChild(headerRow);
 
     const isIosAdFree = Boolean(
-      nativeApp &&
+      (nativeApp || root.location?.protocol === 'capacitor:') &&
       (root.Capacitor?.getPlatform?.() === 'ios' || root.PathfindrConfig?.platform === 'ios' || root.location?.protocol === 'capacitor:') &&
       root.PathfindrConfig?.admob?.enabledOnIOS !== true
     );
@@ -858,6 +858,11 @@
       );
       optionalInput = optRow.input;
       togglesWrap.appendChild(optRow.row);
+    } else if (isIosAdFree) {
+      const noTrackNote = doc.createElement('p');
+      noTrackNote.className = 'pf-consent-intro';
+      noTrackNote.textContent = 'Pathfindr iOS ships with zero ads, zero cross-app tracking, and zero third-party analytics.';
+      togglesWrap.appendChild(noTrackNote);
     } else {
       const analyticsRow = makeCompactCheck(
         'pf-consent-analytics',
@@ -867,18 +872,16 @@
       );
       analyticsInput = analyticsRow.input;
       togglesWrap.appendChild(analyticsRow.row);
-      if (!isIosAdFree) {
-        const adsRow = makeCompactCheck(
-          'pf-consent-ads',
-          nativeApp
-            ? 'Personalized ads on free tier (declining serves non-personalized ads)'
-            : 'Advertising & conversion measurement cookies (Meta / TikTok)',
-          state.decided ? state.advertising : false,
-          gpc || state.isMinor
-        );
-        adsInput = adsRow.input;
-        togglesWrap.appendChild(adsRow.row);
-      }
+      const adsRow = makeCompactCheck(
+        'pf-consent-ads',
+        nativeApp
+          ? 'Personalized ads on free tier (declining serves non-personalized ads)'
+          : 'Advertising & conversion measurement cookies (Meta / TikTok)',
+        state.decided ? state.advertising : false,
+        gpc || state.isMinor
+      );
+      adsInput = adsRow.input;
+      togglesWrap.appendChild(adsRow.row);
     }
     card.appendChild(togglesWrap);
 
@@ -890,20 +893,23 @@
     rejectBtn.type = 'button';
     rejectBtn.id = 'btn-consent-essential-only';
     rejectBtn.className = 'pf-consent-btn';
-    rejectBtn.textContent = 'Essential Only';
+    rejectBtn.textContent = isIosAdFree && isSettings ? 'Done' : 'Essential Only';
 
     const acceptBtn = doc.createElement('button');
     acceptBtn.type = 'button';
     acceptBtn.id = 'btn-consent-accept-all';
     acceptBtn.className = 'pf-consent-btn';
     acceptBtn.textContent = 'Accept';
+    if (isIosAdFree && isSettings) {
+      acceptBtn.hidden = true;
+    }
 
     const saveBtn = doc.createElement('button');
     saveBtn.type = 'button';
     saveBtn.id = 'btn-consent-save-choices';
     saveBtn.className = 'pf-consent-btn pf-consent-btn--save';
     saveBtn.textContent = 'Save';
-    if (!isSettings) {
+    if (!isSettings || isIosAdFree) {
       saveBtn.hidden = true;
     }
 
@@ -947,7 +953,7 @@
       const minor = !ageCheck.checked;
       saveState({
         decided: true,
-        analytics: !minor,
+        analytics: !minor && !isIosAdFree,
         advertising: !minor && !gpc && !isIosAdFree,
         isMinor: minor,
         ageConfirmed: !minor,
@@ -1119,11 +1125,11 @@
     },
     acceptAll() {
       const iosAdFree = Boolean(
-        isNativePlatform() &&
+        (isNativePlatform() || root.location?.protocol === 'capacitor:') &&
         (root.Capacitor?.getPlatform?.() === 'ios' || root.PathfindrConfig?.platform === 'ios' || root.location?.protocol === 'capacitor:') &&
         root.PathfindrConfig?.admob?.enabledOnIOS !== true
       );
-      return saveState({ decided: true, analytics: true, advertising: !iosAdFree, isMinor: false, ageConfirmed: true });
+      return saveState({ decided: true, analytics: !iosAdFree, advertising: !iosAdFree, isMinor: false, ageConfirmed: true });
     },
     rejectNonEssential() {
       return saveState({ decided: true, analytics: false, advertising: false });

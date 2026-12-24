@@ -1126,6 +1126,33 @@ export function createDesktopInstruments(deps = {}) {
     cleanupFns.push(() => target.removeEventListener(type, handler, opts));
   }
 
+  function bindToolsDockPressFeedback() {
+    if (typeof document === "undefined") return;
+    const dock = document.getElementById("fs-tools-dock");
+    if (!dock || dock.dataset.dPressBound) return;
+    dock.dataset.dPressBound = "1";
+    let pressedBtn = null;
+    const clearPressed = () => {
+      if (pressedBtn) {
+        pressedBtn.classList.remove("is-pressed");
+        pressedBtn = null;
+      }
+    };
+    addTrackedListener(dock, "pointerdown", (e) => {
+      const btn = e.target?.closest?.(".fs-tool-glyph-btn");
+      if (!btn) return;
+      if (pressedBtn && pressedBtn !== btn) {
+        pressedBtn.classList.remove("is-pressed");
+      }
+      pressedBtn = btn;
+      btn.classList.add("is-pressed");
+    });
+    addTrackedListener(dock, "pointerup", clearPressed);
+    addTrackedListener(dock, "pointercancel", clearPressed);
+    addTrackedListener(dock, "pointerleave", clearPressed);
+  }
+  bindToolsDockPressFeedback();
+
   // ---------------------------------------------------------------------------
   // INSTRUMENT 1: Synth "One-Knob" Circular Orbital View & Theme Instrument
   // ---------------------------------------------------------------------------
@@ -1240,7 +1267,7 @@ export function createDesktopInstruments(deps = {}) {
       els.viewOrbHub.style.setProperty("--orb-swatch-c", activeTheme.swatch[2]);
       els.viewOrbHub.setAttribute(
         "title",
-        "View Options \u00B7 Veil, Planets, Plate & Text Size"
+        "View Options \u00B7 Veil, Planets, Views & Text Size"
       );
       const swatchEl = els.viewOrbHub.querySelector(".view-orb-hub-swatch");
       if (swatchEl) {
@@ -1406,7 +1433,8 @@ export function createDesktopInstruments(deps = {}) {
     lockBtn.dataset.desktopThemeLockNote = "true";
     lockBtn.hidden = !uiState.themesLocked;
     const lockShortPrice = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
-    lockBtn.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta" data-theme-lock-cta="all10">All 10 (${escapeXml(lockShortPrice)}) &rarr;</span>`;
+    const lockCtaText = lockShortPrice ? `All 10 (${escapeXml(lockShortPrice)}) &rarr;` : "All 10 &rarr;";
+    lockBtn.innerHTML = `<span class="vo-lock-copy">Preview</span> &middot; <span class="vo-lock-cta" data-theme-lock-cta="all10">${lockCtaText}</span>`;
     lockBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       closeThemeMenu();
@@ -1527,7 +1555,7 @@ export function createDesktopInstruments(deps = {}) {
     hubBtn.setAttribute("aria-haspopup", "true");
     hubBtn.setAttribute("aria-expanded", "false");
     hubBtn.setAttribute("aria-label", "View Options");
-    hubBtn.setAttribute("title", "View Options \u00B7 Veil, Planets, Plate & Text Size");
+    hubBtn.setAttribute("title", "View Options \u00B7 Veil, Planets, Views & Text Size");
     hubBtn.innerHTML = `
       <span class="d-orb-eye-wrap" aria-hidden="true">
         <img class="d-orb-eye-img" src="./assets/icons/mobile-third-eye.png" width="22" height="22" alt="" decoding="async" />
@@ -1538,10 +1566,10 @@ export function createDesktopInstruments(deps = {}) {
     const stage = document.createElement("div");
     stage.className = "view-orb-stage d-orb-panel";
     stage.setAttribute("role", "group");
-    stage.setAttribute("aria-label", "Sky veil, planetary layers, plate view, and text size");
+    stage.setAttribute("aria-label", "Sky veil, planetary layers, views, and text size");
     stage.addEventListener("click", (e) => e.stopPropagation());
 
-    // Helper for clean stacked chalkboard rows (Veil, Layers, Plate, Text)
+    // Helper for clean stacked chalkboard rows (Veil, Layers, Views, Text)
     const buildStackedRow = (kickerText, rowClass = "") => {
       const row = document.createElement("div");
       row.className = `d-orb-row${rowClass ? ` ${rowClass}` : ""}`;
@@ -1622,8 +1650,8 @@ export function createDesktopInstruments(deps = {}) {
     }
     stage.appendChild(layersRow.row);
 
-    // 5. Plate View Row (`3D Foil · Tarot`)
-    const viewRow = buildStackedRow("Plate");
+    // 5. Views Row (`Wheel · 3D Foil · Tarot`)
+    const viewRow = buildStackedRow("Views");
     for (const view of ORBITAL_VIEW_ITEMS) {
       const btn = document.createElement("button");
       btn.type = "button";

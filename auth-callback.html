@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Pathfindr - Authenticating...</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -10,12 +10,16 @@
             background: #070a14;
             color: #f4ebd8;
             font-family: Georgia, serif;
-            min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-direction: column;
-            padding: 24px;
+            padding:
+                max(24px, env(safe-area-inset-top, 0px))
+                max(24px, env(safe-area-inset-right, 0px))
+                max(24px, env(safe-area-inset-bottom, 0px))
+                max(24px, env(safe-area-inset-left, 0px));
         }
         .loader {
             width: 56px;

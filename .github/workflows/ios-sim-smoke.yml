@@ -9,11 +9,11 @@ on:
       runner:
         description: 'GitHub macOS runner'
         required: false
-        default: 'macos-15-intel'
+        default: 'macos-15'
         type: choice
         options:
-          - 'macos-15-intel'
           - 'macos-15'
+          - 'macos-15-intel'
 
 permissions:
   contents: read
@@ -21,8 +21,8 @@ permissions:
 jobs:
   sim-smoke:
     name: Real Apple iOS Simulator Boot & Screenshot Verification
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
-    timeout-minutes: 30
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -47,13 +47,42 @@ jobs:
           npm ci
           npm run build
 
-      - name: Initialize Capacitor iOS project & sync
+      - name: Inject RevenueCat iOS public API key (if configured in secrets)
+        env:
+          REVENUECAT_IOS_API_KEY: ${{ secrets.REVENUECAT_IOS_API_KEY }}
         run: |
+          if [ -n "$REVENUECAT_IOS_API_KEY" ]; then
+            node -e '
+              const fs = require("fs");
+              const p = "dist/config.js";
+              const key = process.env.REVENUECAT_IOS_API_KEY;
+              const src = fs.readFileSync(p, "utf8");
+              const next = src.replace(
+                /(revenuecat:\s*\{[\s\S]*?apiKey:\s*\{[\s\S]*?ios:\s*)["'\''][^"'\'']*["'\'']/,
+                (_, prefix) => prefix + JSON.stringify(key)
+              );
+              if (next === src) {
+                console.error("Failed to locate revenuecat.apiKey.ios in dist/config.js");
+                process.exit(1);
+              }
+              fs.writeFileSync(p, next);
+            '
+          fi
+
+      - name: Initialize Capacitor iOS project & sync (preserving PrivacyInfo.xcprivacy SSOT)
+        run: |
+          if [ -f "ios/App/App/PrivacyInfo.xcprivacy" ]; then
+            cp "ios/App/App/PrivacyInfo.xcprivacy" "$RUNNER_TEMP/PrivacyInfo.xcprivacy.bak"
+          else
+            echo "::error::Committed ios/App/App/PrivacyInfo.xcprivacy missing!"
+            exit 1
+          fi
           rm -rf ios
           npx cap add ios
           npx cap sync ios
+          cp "$RUNNER_TEMP/PrivacyInfo.xcprivacy.bak" "ios/App/App/PrivacyInfo.xcprivacy"
 
-      - name: Apply AppIcon, Dark Splash & Info.plist (matches Release build)
+      - name: Apply AppIcon, Dark Splash, Privacy Manifest & Info.plist (matches Release build)
         run: |
           node -e '
             const fs = require("fs");
@@ -63,26 +92,115 @@ jobs:
               const src = fs.existsSync("ios-assets/AppIcon-1024.png")
                 ? "ios-assets/AppIcon-1024.png"
                 : "heavens/assets/icon-512.png";
+              const iconDir = "ios/App/App/Assets.xcassets/AppIcon.appiconset";
+              fs.mkdirSync(iconDir, { recursive: true });
+              await sharp(src)
+                .resize(1024, 1024, { fit: "cover" })
+                .flatten({ background: "#040b11" })
+                .removeAlpha()
+                .png({ compressionLevel: 9 })
+                .toFile(path.join(iconDir, "AppIcon-512@2x.png"));
+              fs.writeFileSync(path.join(iconDir, "Contents.json"), JSON.stringify({
+                images: [{ filename: "AppIcon-512@2x.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
+                info: { author: "xcode", version: 1 }
+              }, null, 2));
+
               const splashDir = "ios/App/App/Assets.xcassets/Splash.imageset";
               fs.mkdirSync(splashDir, { recursive: true });
               const emblemBuf = await sharp(src).resize(420, 420, { fit: "contain", background: "#040b11" }).png().toBuffer();
               const splashBuf = await sharp({
                 create: { width: 2732, height: 2732, channels: 3, background: "#040b11" }
-              }).composite([{ input: emblemBuf, gravity: "center" }]).png().toBuffer();
+              }).composite([{ input: emblemBuf, gravity: "center" }]).png({ compressionLevel: 9 }).toBuffer();
               for (const f of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) {
                 fs.writeFileSync(path.join(splashDir, f), splashBuf);
+              }
+              const sbPath = "ios/App/App/Base.lproj/LaunchScreen.storyboard";
+              if (fs.existsSync(sbPath)) {
+                let sb = fs.readFileSync(sbPath, "utf8");
+                sb = sb.replace(
+                  /<color key="backgroundColor" systemColor="systemBackgroundColor"\/>/,
+                  `<color key="backgroundColor" red="0.01568627451" green="0.0431372549" blue="0.06666666667" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>`
+                );
+                fs.writeFileSync(sbPath, sb, "utf8");
               }
             })();
           '
           PLIST="ios/App/App/Info.plist"
           plutil -replace CFBundleDisplayName -string "Pathfindr" "$PLIST"
           plutil -replace UIStatusBarStyle -string "UIStatusBarStyleLightContent" "$PLIST"
-          plutil -replace NSLocationWhenInUseUsageDescription -string "Pathfindr uses your location strictly on-device when requested to calculate your local horizon, constellations, and sky chart." "$PLIST"
+          plutil -replace ITSAppUsesNonExemptEncryption -bool false "$PLIST"
+          CAM_MSG="Pathfindr uses the camera strictly on-device when you enable optional Sky Sight AR mode to align constellations with the real sky."
+          LOC_MSG="Pathfindr uses your location strictly on-device when requested to calculate your local horizon, constellations, and sky chart."
+          MOT_MSG="Pathfindr uses device motion strictly on-device to smoothly align Sky Sight compass and 3D dome aim with your device orientation."
+          plutil -replace NSCameraUsageDescription -string "$CAM_MSG" "$PLIST"
+          plutil -replace NSLocationWhenInUseUsageDescription -string "$LOC_MSG" "$PLIST"
+          plutil -replace NSLocationAlwaysAndWhenInUseUsageDescription -string "$LOC_MSG" "$PLIST"
+          plutil -replace NSMotionUsageDescription -string "$MOT_MSG" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string 'UIInterfaceOrientationPortrait'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:1 string 'UIInterfaceOrientationLandscapeLeft'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:2 string 'UIInterfaceOrientationLandscapeRight'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Delete :GADApplicationIdentifier" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Delete :NSUserTrackingUsageDescription" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Delete :SKAdNetworkItems" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleTypeRole string 'Editor'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string 'world.pathfindr.app'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string 'pathfindr'" "$PLIST"
+          cat <<'EOF' > ios/App/App/App.entitlements
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>com.apple.developer.applesignin</key>
+            <array>
+              <string>Default</string>
+            </array>
+          </dict>
+          </plist>
+          EOF
+          plutil -lint "ios/App/App/PrivacyInfo.xcprivacy"
+          node -e '
+            const fs = require("fs");
+            const pbxPath = "ios/App/App.xcodeproj/project.pbxproj";
+            let pbx = fs.readFileSync(pbxPath, "utf8");
+            if (!pbx.includes("PrivacyInfo.xcprivacy")) {
+              const buildId = "A1B2C3D42026122300000001";
+              const refId   = "A1B2C3D42026122300000002";
+              const groupRe = "504EC3131FED79650016851F /* Info.plist */,";
+              const resRe = "504EC30F1FED79650016851F /* Assets.xcassets in Resources */,";
+              if (!pbx.includes(groupRe) || !pbx.includes(resRe)) {
+                console.error("Failed to match Capacitor pbxproj anchors for PrivacyInfo.xcprivacy!");
+                process.exit(1);
+              }
+              pbx = pbx.replace("/* Begin PBXBuildFile section */", `/* Begin PBXBuildFile section */\n\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ${refId} /* PrivacyInfo.xcprivacy */; };`);
+              pbx = pbx.replace("/* Begin PBXFileReference section */", `/* Begin PBXFileReference section */\n\t\t${refId} /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };`);
+              pbx = pbx.replace(groupRe, `${groupRe}\n\t\t\t\t${refId} /* PrivacyInfo.xcprivacy */,`);
+              pbx = pbx.replace(resRe, `${resRe}\n\t\t\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */,`);
+              fs.writeFileSync(pbxPath, pbx, "utf8");
+            }
+          '
           node -e '
             const fs = require("fs");
             const p = "ios/App/App.xcodeproj/project.pbxproj";
             let s = fs.readFileSync(p, "utf8");
+            const bundleMatches = s.match(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g) || [];
+            if (bundleMatches.length === 0) {
+              console.error("No PRODUCT_BUNDLE_IDENTIFIER entries found!");
+              process.exit(1);
+            }
+            const distinctIds = new Set(bundleMatches.map(m => m.trim()));
+            if (distinctIds.size > 1) {
+              console.error("Multiple distinct PRODUCT_BUNDLE_IDENTIFIER targets found:", Array.from(distinctIds));
+              process.exit(1);
+            }
             s = s.replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g, "PRODUCT_BUNDLE_IDENTIFIER = world.pathfindr.app;");
+            s = s.replace(/^\s*TARGETED_DEVICE_FAMILY = [^;]+;\r?\n/gm, "");
+            s = s.replace(/(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/g, "$1\n\t\t\t\tTARGETED_DEVICE_FAMILY = 1;");
             fs.writeFileSync(p, s);
           '
 
@@ -94,12 +212,14 @@ jobs:
           SIM_UDID=$(node -e '
             const cp = require("child_process");
             const raw = JSON.parse(cp.execSync("xcrun simctl list devices available -j", {encoding:"utf8"}));
+            const iosEntries = Object.entries(raw.devices || {})
+              .filter(([rt]) => /iOS/i.test(rt))
+              .sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true }));
             let picked = null;
-            for (const [rt, devs] of Object.entries(raw.devices || {})) {
-              if (!/iOS/i.test(rt)) continue;
+            for (const [rt, devs] of iosEntries) {
               const iphones = devs.filter(d => d.isAvailable && /iPhone/i.test(d.name));
               const pref = iphones.find(d => /Pro/i.test(d.name)) || iphones[0];
-              if (pref) picked = { rt, udid: pref.udid, name: pref.name };
+              if (pref) { picked = { rt, udid: pref.udid, name: pref.name }; break; }
             }
             if (!picked) { console.error("No iPhone simulator found"); process.exit(1); }
             console.error("Picked simulator:", picked.name, picked.rt, picked.udid);
@@ -110,18 +230,23 @@ jobs:
           xcrun simctl boot "$SIM_UDID" || true
           xcrun simctl bootstatus "$SIM_UDID" -b
 
-          cd ios/App
-          xcodebuild -project App.xcodeproj \
+          WORKSPACE_FLAG="-project ios/App/App.xcodeproj"
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            WORKSPACE_FLAG="-workspace ios/App/App.xcworkspace"
+          fi
+          xcodebuild $WORKSPACE_FLAG \
             -scheme App \
             -configuration Debug \
             -sdk iphonesimulator \
             -destination "id=$SIM_UDID" \
             -derivedDataPath "$RUNNER_TEMP/sim-dd" \
+            TARGETED_DEVICE_FAMILY=1 \
             CODE_SIGNING_ALLOWED=NO \
             build
 
           APP_PATH="$RUNNER_TEMP/sim-dd/Build/Products/Debug-iphonesimulator/App.app"
           test -d "$APP_PATH" || { echo "::error::Built simulator App.app not found"; exit 1; }
+          test -f "$APP_PATH/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy MISSING from simulator App.app!"; exit 1; }
           ls -la "$APP_PATH/public/" | tee "$OUT_DIR/public_listing.txt"
           cat "$APP_PATH/public/index.html" > "$OUT_DIR/public_index.html"
 
@@ -130,45 +255,100 @@ jobs:
           echo "LAUNCH_OUT=$LAUNCH_OUT" | tee "$OUT_DIR/launch.txt"
           APP_PID=$(echo "$LAUNCH_OUT" | awk '{print $2}')
 
-          sleep 4
-          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_04s.png"
-          echo "=== CPU/MEM at 4s ===" | tee -a "$OUT_DIR/cpu_log.txt"
-          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent|MobileSafari" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
-
+          # Wait past splash screen (compare RGB only, ignoring alpha, against BOTH 06s frame AND dark Splash.imageset mean/stdev so fast Apple Silicon boots never false-fail!)
           sleep 6
-          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_10s.png"
-          echo "=== CPU/MEM at 10s ===" | tee -a "$OUT_DIR/cpu_log.txt"
-          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent|MobileSafari" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_06s.png"
+          SPLASH_REF="ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png"
+          FIRST_PAST=$(SPLASH_REF="$SPLASH_REF" node -e '
+            const sharp = require("sharp");
+            (async () => {
+              const a = await sharp(process.env.RUNNER_TEMP + "/sim-proof/sim_boot_06s.png").removeAlpha().resize(120, 260).raw().toBuffer();
+              const ref = await sharp(process.env.SPLASH_REF).removeAlpha().resize(120, 260, { fit: "cover" }).raw().toBuffer();
+              let sum = 0;
+              const n = Math.min(a.length, ref.length);
+              for (let i = 0; i < n; i++) sum += Math.abs(a[i] - ref[i]);
+              console.log((sum / n).toFixed(2));
+            })();
+          ')
+          echo "DIFF_06S_VS_SPLASH=$FIRST_PAST" | tee -a "$OUT_DIR/screenshot_stats.txt"
+          if FIRST_PAST="$FIRST_PAST" node -e 'process.exit(Number(process.env.FIRST_PAST) > 14 ? 0 : 1)'; then
+            cp "$OUT_DIR/sim_boot_06s.png" "$OUT_DIR/sim_settled.png"
+          fi
+          for T in 20 35 50 65 80 95; do
+            sleep 15
+            xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_${T}s.png"
+            echo "=== CPU/MEM at ${T}s ===" | tee -a "$OUT_DIR/cpu_log.txt"
+            ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+            if ! ps -p "$APP_PID" >/dev/null 2>&1; then
+              echo "::error::Pathfindr App process ($APP_PID) exited/crashed at ${T}s!" | tee -a "$OUT_DIR/cpu_log.txt"
+              exit 1
+            fi
+            DIFFS=$(STEP_T="$T" SPLASH_REF="$SPLASH_REF" node -e '
+              const sharp = require("sharp");
+              (async () => {
+                const a = await sharp(process.env.RUNNER_TEMP + "/sim-proof/sim_boot_06s.png").removeAlpha().resize(120, 260).raw().toBuffer();
+                const b = await sharp(process.env.RUNNER_TEMP + "/sim-proof/sim_boot_" + process.env.STEP_T + "s.png").removeAlpha().resize(120, 260).raw().toBuffer();
+                const ref = await sharp(process.env.SPLASH_REF).removeAlpha().resize(120, 260, { fit: "cover" }).raw().toBuffer();
+                let d06 = 0, dRef = 0;
+                const n = Math.min(a.length, b.length, ref.length);
+                for (let i = 0; i < n; i++) { d06 += Math.abs(a[i] - b[i]); dRef += Math.abs(b[i] - ref[i]); }
+                console.log((d06 / n).toFixed(2) + " " + (dRef / n).toFixed(2));
+              })();
+            ')
+            echo "DIFF_VS_06S_AND_SPLASH_${T}s=$DIFFS" | tee -a "$OUT_DIR/screenshot_stats.txt"
+            D06=$(echo "$DIFFS" | awk '{print $1}')
+            DREF=$(echo "$DIFFS" | awk '{print $2}')
+            if [ ! -f "$OUT_DIR/sim_settled.png" ] && D06="$D06" DREF="$DREF" node -e 'process.exit((Number(process.env.D06) > 8 || Number(process.env.DREF) > 14) ? 0 : 1)'; then
+              cp "$OUT_DIR/sim_boot_${T}s.png" "$OUT_DIR/sim_settled.png"
+              break
+            fi
+            if [ -f "$OUT_DIR/sim_settled.png" ]; then
+              break
+            fi
+          done
 
-          sleep 8
-          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_boot_18s.png"
-          echo "=== CPU/MEM at 18s ===" | tee -a "$OUT_DIR/cpu_log.txt"
-          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent|MobileSafari" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+          # Sample steady-state idle CPU twice, 10s apart (thermal check)
+          echo "=== IDLE CPU/MEM SAMPLE 1 ===" | tee -a "$OUT_DIR/cpu_log.txt"
+          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
+          sleep 10
+          xcrun simctl io "$SIM_UDID" screenshot "$OUT_DIR/sim_idle_final.png"
+          echo "=== IDLE CPU/MEM SAMPLE 2 (10s LATER) ===" | tee -a "$OUT_DIR/cpu_log.txt"
+          ps -axo pid,%cpu,rss,comm | grep -E "App\.app|WebContent" | grep -v grep | tee -a "$OUT_DIR/cpu_log.txt" || true
 
-          # Verify app process is STILL running (did not crash!)
           if ps -p "$APP_PID" >/dev/null 2>&1; then
             echo "APP_STILL_RUNNING=true (PID $APP_PID)" | tee -a "$OUT_DIR/cpu_log.txt"
           else
-            echo "::error::Pathfindr App process ($APP_PID) exited/crashed during boot!" | tee -a "$OUT_DIR/cpu_log.txt"
+            echo "::error::Pathfindr App process ($APP_PID) exited/crashed!" | tee -a "$OUT_DIR/cpu_log.txt"
             exit 1
           fi
 
-          # Check simulator logs for Capacitor & JS errors
-          xcrun simctl spawn "$SIM_UDID" log show --last 60s --style compact --predicate 'process == "App" OR eventMessage CONTAINS[c] "Capacitor" OR eventMessage CONTAINS[c] "Pathfindr"' > "$OUT_DIR/ios_sim_console.log" 2>&1 || true
-          tail -n 80 "$OUT_DIR/ios_sim_console.log"
+          # Capture simulator logs for Capacitor, JS, WebKit & RevenueCat errors
+          xcrun simctl spawn "$SIM_UDID" log show --last 150s --style compact --predicate 'process == "App" OR eventMessage CONTAINS[c] "Capacitor" OR eventMessage CONTAINS[c] "Pathfindr" OR eventMessage CONTAINS[c] "RevenueCat"' > "$OUT_DIR/ios_sim_console.log" 2>&1 || true
+          tail -n 100 "$OUT_DIR/ios_sim_console.log"
 
-          # Verify screenshot is NOT a solid black/blank frame (measure pixel variance via sharp!)
+          if grep -Eq "TypeError:|ReferenceError:|SyntaxError:|RangeError:|Unhandled Rejection|NSException|EXC_BAD_ACCESS|WebContent process terminated" "$OUT_DIR/ios_sim_console.log"; then
+            echo "::error::Fatal JS or WebContent crash detected in iOS Simulator logs!"
+            exit 1
+          fi
+          if grep -q "OfferingsManager.Error error 1" "$OUT_DIR/ios_sim_console.log"; then
+            echo "::warning::RevenueCat OfferingsManager.Error error 1 detected: App Store products are not yet registered/linked in the RevenueCat dashboard offerings!"
+          fi
+
           node -e '
+            const fs = require("fs");
             const sharp = require("sharp");
             (async () => {
-              for (const f of ["sim_boot_04s.png", "sim_boot_10s.png", "sim_boot_18s.png"]) {
+              const files = fs.readdirSync(process.env.RUNNER_TEMP + "/sim-proof").filter(f => f.endsWith(".png")).sort();
+              for (const f of files) {
                 const stats = await sharp(process.env.RUNNER_TEMP + "/sim-proof/" + f).stats();
                 const avgStd = stats.channels.slice(0,3).reduce((a,c)=>a+c.stdev,0)/3;
                 const avgMean = stats.channels.slice(0,3).reduce((a,c)=>a+c.mean,0)/3;
                 console.log(f, "mean=" + avgMean.toFixed(1), "stdev=" + avgStd.toFixed(1));
               }
             })();
-          ' | tee "$OUT_DIR/screenshot_stats.txt"
+          ' | tee -a "$OUT_DIR/screenshot_stats.txt"
+
+          test -f "$OUT_DIR/sim_settled.png" || { echo "::error::App stayed on initial splash frame across entire 95s boot window!"; exit 1; }
 
           xcrun simctl shutdown "$SIM_UDID" || true
 

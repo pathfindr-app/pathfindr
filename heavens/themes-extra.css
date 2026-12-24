@@ -10,7 +10,8 @@
  * 1. ARCHIVAL ROSE (`ROSE_AMETHYST`) + COSMIC ROSE (`COSMIC_ROSE`)
  *    Flat matte dusty-pastel rose cotton rag + crisp warm pearl-ivory ink
  * ------------------------------------------------------------------------- */
-body.is-rose {
+body.is-rose,
+body.is-rose-amethyst {
   --bg-gallery: #23151b;
   --bg-vellum: rgba(48, 30, 38, 0.93);
   --bg-plate-inset: rgba(60, 38, 48, 0.88);
@@ -43,6 +44,20 @@ body.is-rose {
   --glow-sun: drop-shadow(0 0 5px rgba(255, 238, 245, 0.55));
   --glow-moon: drop-shadow(0 0 4px rgba(255, 244, 249, 0.48));
   --glow-active: drop-shadow(0 0 6px rgba(244, 190, 214, 0.56));
+
+  --dock-bloom-core: #f4bed6;
+  --dock-bloom-glow: rgba(244, 190, 214, 0.58);
+  --dock-bloom-wash: rgba(244, 190, 214, 0.22);
+  --dock-active-ink: #fff6fa;
+}
+
+body.is-rose.is-cosmic-rose,
+body.is-cosmic-rose {
+  --glow-active: drop-shadow(0 0 6px rgba(244, 180, 221, 0.62));
+  --dock-bloom-core: #f4b4dd;
+  --dock-bloom-glow: rgba(244, 180, 221, 0.62);
+  --dock-bloom-wash: rgba(244, 180, 221, 0.24);
+  --dock-active-ink: #fff8fc;
 }
 
 body.is-rose .theme-swatch-btn.is-active,
@@ -54,11 +69,16 @@ body.is-rose .index-theme-card.is-active {
   color: #ffffff;
 }
 
-body.is-rose .fs-ctrl-btn.is-active,
-body.is-rose .timeline-span-btn.is-active {
+body.is-rose .fs-ctrl-btn.is-active {
   background: transparent;
   color: #ffffff;
   border-bottom-color: rgba(255, 234, 247, 0.90);
+}
+
+body.is-rose .timeline-span-btn.is-active {
+  background: transparent;
+  color: var(--dock-active-ink);
+  border-bottom-color: transparent;
 }
 
 body.is-rose .ephem-row.is-active,
@@ -101,7 +121,8 @@ body.is-rose .index-action-btn--accent {
  * 2. DUNE TAROT (`DUNE_TAROT`)
  *    Sun-baked Arrakis umber, hammered desert-spice gold, & Eyes-of-Ibad sapphire
  * ------------------------------------------------------------------------- */
-body.is-dune {
+body.is-dune,
+body.is-dune-tarot {
   --bg-gallery: #120b06;
   --bg-vellum: rgba(24, 15, 8, 0.93);
   --bg-plate-inset: rgba(31, 20, 11, 0.88);
@@ -134,6 +155,11 @@ body.is-dune {
   --glow-sun: drop-shadow(0 0 6px rgba(245, 192, 92, 0.62)) drop-shadow(0 0 15px rgba(218, 126, 36, 0.34));
   --glow-moon: drop-shadow(0 0 5px rgba(247, 230, 200, 0.48)) drop-shadow(0 0 12px rgba(73, 198, 255, 0.24));
   --glow-active: drop-shadow(0 0 7px rgba(73, 198, 255, 0.62));
+
+  --dock-bloom-core: #f2c268;
+  --dock-bloom-glow: rgba(242, 194, 104, 0.58);
+  --dock-bloom-wash: rgba(242, 194, 104, 0.22);
+  --dock-active-ink: #ffe8b0;
 }
 
 body.is-dune .theme-swatch-btn.is-active,
@@ -145,11 +171,16 @@ body.is-dune .index-theme-card.is-active {
   color: #fad689;
 }
 
-body.is-dune .fs-ctrl-btn.is-active,
-body.is-dune .timeline-span-btn.is-active {
+body.is-dune .fs-ctrl-btn.is-active {
   background: transparent;
   color: #fad689;
   border-bottom-color: rgba(250, 214, 137, 0.90);
+}
+
+body.is-dune .timeline-span-btn.is-active {
+  background: transparent;
+  color: var(--dock-active-ink);
+  border-bottom-color: transparent;
 }
 
 body.is-dune .ephem-row.is-active,
@@ -179,7 +210,8 @@ body.is-dune .tarot-enter-cta {
  * 3. ARCHIVAL SAGE / EMERALD (`CELESTIAL_EMERALD`)
  *    Flat matte archival botanical sage-pine rag & warm cream burin ink
  * ------------------------------------------------------------------------- */
-body.is-emerald {
+body.is-emerald,
+body.is-celestial-emerald {
   --bg-gallery: #1d352c;
   --bg-vellum: rgba(34, 62, 51, 0.94);
   --bg-plate-inset: rgba(44, 78, 64, 0.88);
@@ -209,6 +241,20 @@ body.is-emerald {
   --glow-sun: drop-shadow(0 0 5px rgba(252, 242, 212, 0.52));
   --glow-moon: drop-shadow(0 0 4px rgba(248, 242, 224, 0.44));
   --glow-active: drop-shadow(0 0 5px rgba(168, 240, 212, 0.56));
+
+  --dock-bloom-core: #b8f7de;
+  --dock-bloom-glow: rgba(184, 247, 222, 0.56);
+  --dock-bloom-wash: rgba(184, 247, 222, 0.20);
+  --dock-active-ink: #f4fff9;
+}
+
+body.is-emerald.is-cosmic-emerald,
+body.is-cosmic-emerald {
+  --glow-active: drop-shadow(0 0 6px rgba(126, 240, 200, 0.60));
+  --dock-bloom-core: #7ef0c8;
+  --dock-bloom-glow: rgba(126, 240, 200, 0.60);
+  --dock-bloom-wash: rgba(126, 240, 200, 0.22);
+  --dock-active-ink: #e2fff4;
 }
 
 body.is-emerald .theme-swatch-btn.is-active,
@@ -220,11 +266,16 @@ body.is-emerald .index-theme-card.is-active {
   color: #fffbf0;
 }
 
-body.is-emerald .fs-ctrl-btn.is-active,
-body.is-emerald .timeline-span-btn.is-active {
+body.is-emerald .fs-ctrl-btn.is-active {
   background: transparent;
   color: #fffbf0;
   border-bottom-color: rgba(168, 240, 212, 0.88);
+}
+
+body.is-emerald .timeline-span-btn.is-active {
+  background: transparent;
+  color: var(--dock-active-ink);
+  border-bottom-color: transparent;
 }
 
 body.is-emerald .stearns-margin,
@@ -261,7 +312,8 @@ body.is-emerald .st-tab-btn {
  * 3B. ARCHIVAL SKY (`CELESTIAL_SKY`)
  *     Flat matte airy sky-blue cotton rag + crisp cloud-white & sunlit-gold ink
  * ------------------------------------------------------------------------- */
-body.is-sky {
+body.is-sky,
+body.is-celestial-sky {
   --bg-gallery: #152836;
   --bg-vellum: rgba(27, 50, 68, 0.94);
   --bg-plate-inset: rgba(35, 64, 86, 0.88);
@@ -294,6 +346,11 @@ body.is-sky {
   --glow-sun: drop-shadow(0 0 5px rgba(255, 244, 198, 0.60));
   --glow-moon: drop-shadow(0 0 4px rgba(245, 251, 255, 0.52));
   --glow-active: drop-shadow(0 0 6px rgba(255, 242, 184, 0.60));
+
+  --dock-bloom-core: #fff2b8;
+  --dock-bloom-glow: rgba(255, 242, 184, 0.60);
+  --dock-bloom-wash: rgba(255, 242, 184, 0.22);
+  --dock-active-ink: #ffffff;
 }
 
 body.is-sky .stearns-margin,
@@ -311,11 +368,16 @@ body.is-sky .index-theme-card.is-active {
   color: #ffffff;
 }
 
-body.is-sky .fs-ctrl-btn.is-active,
-body.is-sky .timeline-span-btn.is-active {
+body.is-sky .fs-ctrl-btn.is-active {
   background: transparent;
   color: #ffffff;
   border-bottom-color: rgba(255, 242, 184, 0.90);
+}
+
+body.is-sky .timeline-span-btn.is-active {
+  background: transparent;
+  color: var(--dock-active-ink);
+  border-bottom-color: transparent;
 }
 
 body.is-sky .ephem-row.is-active,
@@ -410,6 +472,12 @@ body.is-sun {
   --glow-sun: drop-shadow(0 0 3px rgba(138, 102, 28, 0.30));
   --glow-moon: drop-shadow(0 0 3px rgba(58, 44, 22, 0.22));
   --glow-active: drop-shadow(0 0 4px rgba(22, 93, 122, 0.35));
+
+  /* Light cotton-rag paper: crisp antique cerulean ink wash (never washed-out white) */
+  --dock-bloom-core: #0e5874;
+  --dock-bloom-glow: rgba(14, 88, 116, 0.34);
+  --dock-bloom-wash: rgba(14, 88, 116, 0.16);
+  --dock-active-ink: #0a455c;
 }
 
 body.is-sun .stearns-margin,
@@ -443,11 +511,16 @@ body.is-sun .index-theme-card.is-active {
   color: #165d7a;
 }
 
-body.is-sun .fs-ctrl-btn.is-active,
-body.is-sun .timeline-span-btn.is-active {
+body.is-sun .fs-ctrl-btn.is-active {
   background: transparent;
   color: #165d7a;
   border-bottom-color: rgba(22, 93, 122, 0.88);
+}
+
+body.is-sun .timeline-span-btn.is-active {
+  background: transparent;
+  color: var(--dock-active-ink);
+  border-bottom-color: transparent;
 }
 
 body.is-sun .top-account-btn {
@@ -2042,7 +2115,7 @@ body.is-compass-active .sky-map-legend {
 
 @media (max-width: 1039px) {
   .sky-map-legend {
-    bottom: calc(max(66px, env(safe-area-inset-bottom) + 60px));
+    bottom: calc(var(--m-dock-clearance, calc(56px + env(safe-area-inset-bottom))) + 10px);
     gap: 8px;
     padding: 4px 9px;
     font-size: 10.5px;
@@ -2480,18 +2553,19 @@ body.is-birth-mode .sky-live-clock {
     flex-direction: column !important;
     gap: 2px !important;
     position: fixed !important;
-    left: 8px !important;
-    right: 8px !important;
-    bottom: calc(max(56px, env(safe-area-inset-bottom) + 52px)) !important;
+    left: max(8px, var(--m-corner-inset-l, env(safe-area-inset-left, 0px))) !important;
+    right: max(8px, var(--m-corner-inset-r, env(safe-area-inset-right, 0px))) !important;
+    bottom: var(--m-dock-clearance, calc(max(56px, env(safe-area-inset-bottom) + 52px))) !important;
     transform: none !important;
     width: auto !important;
     max-width: none !important;
     padding: 5px 10px 4px !important;
     border-radius: 12px !important;
     z-index: 21 !important;
-    background: var(--bg-vellum, rgba(16, 18, 22, 0.90)) !important;
+    background: var(--bg-vellum, rgba(16, 18, 22, 0.96)) !important;
     border: 1px solid var(--line-hair) !important;
-    backdrop-filter: blur(8px) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
   body:not(.is-tarot-intro):not(.is-guided-tour):not(.is-print-studio):not(.is-sky-sight):not(.is-compass-measuring) > .stage > #studio-rail .timeline-span-strip {
     gap: 4px !important;
@@ -2516,7 +2590,7 @@ body.is-birth-mode .sky-live-clock {
     display: none !important;
   }
   .sky-map-legend {
-    bottom: calc(max(182px, env(safe-area-inset-bottom) + 178px)) !important;
+    bottom: calc(var(--m-dock-clearance, calc(56px + env(safe-area-inset-bottom))) + 126px) !important;
     padding: 3px 8px;
     gap: 5px;
   }

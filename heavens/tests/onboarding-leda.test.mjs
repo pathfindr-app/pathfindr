@@ -878,3 +878,47 @@ test("Desktop & Mobile Instrument Walkthrough: every stop (including Calendar & 
   assert.equal(mobileJournalStep.mobileCardAnchor, "top");
   assert.ok(mobileJournalStep.mobileSelectors.includes("#mobile-sheet"));
 });
+
+test("Dissolving Choreography Tour regressions: clean copy (no 1850-2050, somehow, or folio), Next destination nav, no Skip chrome, non-overlapping progress segments, and staged Compass demo", () => {
+  const onboardingSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/onboarding-tour.js"), "utf8");
+  const cssSrc = fs.readFileSync(path.resolve(__dirname, "../onboarding-tour.css"), "utf8");
+  const appSrc = fs.readFileSync(path.resolve(__dirname, "../src/app.js"), "utf8");
+
+  for (const steps of [DESKTOP_BASIC_INTRO_STEPS, MOBILE_BASIC_INTRO_STEPS]) {
+    for (const step of steps) {
+      const combined = `${step.title} ${step.body} ${step.navLabel || ""}`;
+      assert.equal(/1850\s*(?:to|[-–—])\s*2050/i.test(combined), false, `${step.platform}/${step.id} must drop '1850 to 2050'`);
+      assert.equal(/\bsomehow\b/i.test(combined), false, `${step.platform}/${step.id} must not use filler 'somehow'`);
+      assert.equal(/\bfolio\b/i.test(combined), false, `${step.platform}/${step.id} must not use 'folio'`);
+      if (!step.isFinal) {
+        assert.ok(typeof step.navLabel === "string" && step.navLabel.trim().length > 0, `${step.platform}/${step.id} requires navLabel`);
+        assert.ok(typeof step.navGlyph === "string" && step.navGlyph.trim().length > 0, `${step.platform}/${step.id} requires navGlyph`);
+      }
+    }
+    const compass = steps.find((s) => s.id === "compass-explore");
+    assert.ok(compass, "Walkthrough must include compass-explore");
+    assert.match(compass.body, /two targets/i);
+  }
+
+  const mobileCompass = MOBILE_BASIC_INTRO_STEPS.find((s) => s.id === "compass-explore");
+  assert.equal(mobileCompass.mobilePrimaryUnion, false, "Mobile compass step must focus the Compass icon first, not union-box unrelated orbs");
+  assert.equal(mobileCompass.mobileSelectors[0], "#btn-mobile-compass-orb");
+
+  // No old Skip button in tour chrome, non-overlapping .ob-tour-seg buttons, staged Compass wired
+  assert.equal(onboardingSrc.includes("Skip &times;"), false, "Tour chrome must replace Skip with Next destination + subtle Close");
+  assert.equal(onboardingSrc.includes("Skip &#x00D7;"), false, "Tour chrome must replace Skip with Next destination + subtle Close");
+  assert.ok(onboardingSrc.includes("ob-tour-seg"), "Tour progress bar must use non-overlapping .ob-tour-seg buttons");
+  assert.ok(onboardingSrc.includes('stage: "open"') && onboardingSrc.includes('stage: "pickA"') && onboardingSrc.includes('stage: "pickB"'), "Compass choreography must stage open -> pickA -> pickB");
+  assert.ok(appSrc.includes("getCompassDemoTargets"), "app.js must wire getCompassDemoTargets for live screen coordinates");
+  assert.ok(appSrc.includes("hit?.match?.orb"), "app.js must retain hit?.match?.orb check in resolveTourCompassPair");
+  assert.ok(cssSrc.includes(".ob-tour-bar[data-tour-stage=\"choreo\"]"), "onboarding-tour.css must dissolve intro body into slim rail");
+  assert.ok(cssSrc.includes("body.is-onboarding-tour-paused .ob-tour-demo-pulse"), "Pause must freeze glowing element pulse too");
+  // Stage 1 Red Team & QA regression guards
+  const indexHtml = fs.readFileSync(path.resolve(__dirname, "../index.html"), "utf8");
+  assert.equal(onboardingSrc.includes(".fs-panel-body"), false, "Desktop scroller must use real #fs-floating-body (never nonexistent .fs-panel-body)");
+  assert.ok(onboardingSrc.includes("fs-floating-body") && indexHtml.includes('id="fs-floating-body"'), "#fs-floating-body must exist in index.html and onboarding-tour.js");
+  assert.equal(onboardingSrc.includes("#btn-edit-birth"), false, "Must not reference nonexistent #btn-edit-birth");
+  assert.equal(onboardingSrc.includes(".m-edge-play\""), false, "Must target real .m-edge-inline-play / .m-edge-play-btn");
+  assert.equal(/folio\s+log/i.test(indexHtml), false, "index.html must not expose 'Folio Log' copy");
+  assert.ok(onboardingSrc.includes("tourRailNextBtnEl?.focus") || onboardingSrc.includes("(tourRailNextBtnEl || tourNextBtnEl)?.focus"), "Initial tour focus must target visible rail Next button");
+});

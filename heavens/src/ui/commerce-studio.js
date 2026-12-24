@@ -16,6 +16,7 @@ import { HEAVENS_PRICING, isNativeCapacitor, isNativeIOS, resolvePrintsApiUrl } 
 import {
   collectHeavensAttribution,
   trackHeavensCheckout,
+  trackHeavensEvent,
   trackHeavensViewOrder,
 } from "./analytics.js";
 import {
@@ -686,7 +687,8 @@ export function createHeavensCommerceStudio({
       const st = entitlements.getState();
       const tierInfo = HEAVENS_PRICING.tiers[st.tier] || HEAVENS_PRICING.tiers.free;
       if (isNativeIOS()) {
-        memberStatusEl.textContent = `Current Tier: ${tierInfo.name} \u00b7 Digital membership billed via App Store \u00b7 Archival prints & tees via Easy Checkout`;
+        const tierName = st.tier === "full_folio" ? "Pathfindr Pass" : tierInfo.name;
+        memberStatusEl.textContent = `Current Tier: ${tierName} \u00b7 Digital membership billed via App Store \u00b7 Archival prints & tees via Easy Checkout`;
       } else {
         memberStatusEl.textContent = `Current Tier: ${tierInfo.name} (${tierInfo.priceLabel || tierInfo.monthlyLabel}) \u00b7 Digital Rail: ${st.digitalPaymentRail === "revenuecat_iap" ? "App Store / Google Play IAP" : "Stripe Checkout"} \u00b7 Physical Rail: Easy Checkout (Apple Pay & Card)`;
       }
@@ -890,13 +892,24 @@ export function createHeavensCommerceStudio({
     refreshLiveQuote();
   });
   fullStoreLinkEl?.addEventListener("click", async (e) => {
+    trackHeavensEvent("heavens_shop_clicked", {
+      product: activeTab || "all",
+      surface: "commerce_drawer",
+    }, { funnelStep: "heavens_shop_clicked", urgent: true, beacon: true });
     if (!isNativeCapacitor()) return;
     e.preventDefault();
+    e.stopPropagation();
     const rawHref = fullStoreLinkEl.getAttribute("href") || "/prints/";
     const prodOrigin = (window.PathfindrConfig?.heavensApiOrigin || "https://www.pathfindr.world").replace(/\/$/, "");
-    const targetUrl = /^https?:\/\//i.test(rawHref)
+    let targetUrl = /^https?:\/\//i.test(rawHref)
       ? rawHref
       : `${prodOrigin}${rawHref.startsWith("/") ? rawHref : `/${rawHref}`}`;
+    if (isNativeIOS() && /pathfindr\.world/i.test(targetUrl) && !/[?&]platform=ios\b/i.test(targetUrl)) {
+      const hashIdx = targetUrl.indexOf("#");
+      const base = hashIdx >= 0 ? targetUrl.slice(0, hashIdx) : targetUrl;
+      const hash = hashIdx >= 0 ? targetUrl.slice(hashIdx) : "";
+      targetUrl = `${base}${base.includes("?") ? "&" : "?"}platform=ios${hash}`;
+    }
     if (window.Capacitor?.Plugins?.Browser?.open) {
       await window.Capacitor.Plugins.Browser.open({ url: targetUrl, presentationStyle: "popover" });
     } else {
@@ -915,8 +928,11 @@ export function createHeavensCommerceStudio({
     if (outEl) outEl.textContent = "Checking purchases\u2026";
     const res = await entitlements.restorePurchases();
     if (outEl) {
+      const tierLabel = isNativeIOS()
+        ? (res.tier === "full_folio" ? "Pathfindr Pass" : (res.tier === "daily_oracle" ? "Guided Briefings" : res.tier.replace("_", " ")))
+        : res.tier.replace("_", " ");
       outEl.textContent = res.restored
-        ? `Restored ${res.tier.replace("_", " ")} entitlement.`
+        ? `Restored ${tierLabel} entitlement.`
         : (res.error || (isNativeIOS() ? "No prior App Store or account purchases found." : "No prior App Store, Google Play, or account purchases found."));
     }
     render();
@@ -951,18 +967,27 @@ export function createHeavensCommerceStudio({
             cancelUrl: `${window.location.origin}/heavens/?checkout=cancelled`,
           });
           if (result?.redirected || result?.pending) {
-            if (outEl) outEl.textContent = "Redirecting to secure checkout\u2026 your Folio will unlock automatically once payment is verified.";
+            if (outEl) {
+              outEl.textContent = isNativeIOS()
+                ? "Confirming your App Store purchase\u2026"
+                : "Redirecting to secure checkout\u2026 your pass unlocks automatically once payment is verified.";
+            }
           } else if (result?.success) {
             // Immediate unlock ONLY for verified non-redirected purchases (e.g. native RevenueCat IAP)
             const mapped = entitlements?.applyPaymentsEntitlementResult?.(result, result.channel || "digital_purchase");
             if (!mapped) {
               if (skuKey === "heavens_full_folio") {
-                entitlements?.setTier?.("full_folio", { unlockedVia: result.channel || "digital_purchase", printCreditAvailable: true });
+                entitlements?.setTier?.("full_folio", { unlockedVia: result.channel || "digital_purchase", printCreditAvailable: !isNativeIOS() });
               } else if (skuKey.startsWith("heavens_daily_oracle")) {
                 entitlements?.setTier?.("daily_oracle", { unlockedVia: result.channel || "digital_purchase" });
               }
             }
-            if (outEl) outEl.textContent = "Purchase complete — your Celestial Folio tier is unlocked.";
+            if (outEl) {
+              const unlockedLabel = skuKey.startsWith("heavens_daily_oracle") ? "Guided Briefings" : "Pathfindr Pass";
+              outEl.textContent = isNativeIOS()
+                ? `Purchase complete \u2014 ${unlockedLabel} is unlocked.`
+                : `Purchase complete \u2014 your ${unlockedLabel} tier is unlocked.`;
+            }
             render();
           } else if (result?.cancelled) {
             if (outEl) outEl.textContent = "Checkout cancelled.";
@@ -970,13 +995,13 @@ export function createHeavensCommerceStudio({
             if (outEl) {
               outEl.textContent = result?.error || (isNativeIOS()
                 ? "App Store checkout is unavailable right now. Please try again in a moment."
-                : "Digital checkout is unavailable right now — or order any $49+ Sky Plate / Heavyweight Tee to unlock Full Folio free.");
+                : "Digital checkout is unavailable right now \u2014 or order any $49+ Sky Plate / Heavyweight Tee to unlock Pathfindr Pass free.");
             }
           }
         } else if (outEl) {
           outEl.textContent = isNativeIOS()
             ? "App Store billing is loading. Please try again in a moment."
-            : "Payments module is loading. Try again in a moment, or order any $49+ Sky Plate / Tee to unlock Full Folio free.";
+            : "Payments module is loading. Try again in a moment, or order any $49+ Sky Plate / Tee to unlock Pathfindr Pass free.";
         }
       } catch (err) {
         if (outEl) outEl.textContent = err?.message || "Could not start digital checkout right now.";

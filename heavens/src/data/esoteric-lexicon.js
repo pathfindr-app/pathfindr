@@ -808,11 +808,11 @@ export const UI_LEXICON = Object.freeze({
     }),
   }),
   navigation: Object.freeze({
-    folioTrigger: "Folio",
+    folioTrigger: "Menu",
     searchPlaceholder: "Seek a star, planet, or sign...",
     locationTriggerTitle: "Choose where on Earth you stand and sky theme",
     returnToPlate: "Return to the Plate",
-    dismissHint: "Touch outside the folio or press Esc to return",
+    dismissHint: "Touch outside the sheet or press Esc to return",
     fullscreenEnter: "Full Plate",
     fullscreenExit: "Return",
   }),

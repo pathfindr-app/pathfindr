@@ -387,6 +387,7 @@ export function createStarLayer({
       clipR: SHEET.starClipR,
       depthWrite: tier <= 4,
       refRadiusM: rRef,
+      starTier: tier,
       useStarPhotometry: true,
       spectralMix: presetState.starSpectralMix ?? 0.45,
     });

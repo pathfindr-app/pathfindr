@@ -914,18 +914,18 @@ body.is-onboarding-tour-open .ob-sample-pill {
 
 .ob-spot-tick {
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-color: var(--ink-gold-bright);
   border-style: solid;
   border-width: 0;
   opacity: 0.85;
 }
 
-.ob-spot-tick--tl { top: -2px; left: -2px; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 4px; }
-.ob-spot-tick--tr { top: -2px; right: -2px; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 4px; }
-.ob-spot-tick--bl { bottom: -2px; left: -2px; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 4px; }
-.ob-spot-tick--br { bottom: -2px; right: -2px; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 4px; }
+.ob-spot-tick--tl { top: -2px; left: -2px; border-top-width: 1.5px; border-left-width: 1.5px; border-top-left-radius: 10px; }
+.ob-spot-tick--tr { top: -2px; right: -2px; border-top-width: 1.5px; border-right-width: 1.5px; border-top-right-radius: 10px; }
+.ob-spot-tick--bl { bottom: -2px; left: -2px; border-bottom-width: 1.5px; border-left-width: 1.5px; border-bottom-left-radius: 10px; }
+.ob-spot-tick--br { bottom: -2px; right: -2px; border-bottom-width: 1.5px; border-right-width: 1.5px; border-bottom-right-radius: 10px; }
 
 /* Secondary Subtle Spotlight Halo */
 .ob-spotlight-secondary {
@@ -1703,8 +1703,8 @@ body.is-sun .ob-tour-scrim-fill {
  * ------------------------------------------------------------------------- */
 @media (max-width: 1039px) {
   .ob-sample-pill {
-    top: calc(78px + env(safe-area-inset-top));
-    max-width: calc(100vw - 20px);
+    top: calc(78px + var(--m-top-pad, env(safe-area-inset-top)));
+    max-width: calc(100vw - max(20px, var(--m-safe-left, 0px) + var(--m-safe-right, 0px)));
   }
 
   /* Non-blocking Mobile Welcome docked cleanly in bottom chalkboard — live circular sky stays 100% open & undimmed */
@@ -1886,18 +1886,18 @@ body.is-sun .ob-tour-scrim-fill {
 
   /* Calm, esoteric, tarot-inspired Birth-Sky form on mobile (hairline rules, zero boxy RPG containers) */
   #ob-birth-modal.ob-modal-backdrop:not(.ob-modal-backdrop--welcome) {
-    background: rgba(8, 10, 15, 0.34);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    background: rgba(8, 10, 15, 0.72);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     padding:
-      max(10px, env(safe-area-inset-top) + 6px)
-      0
-      max(10px, env(safe-area-inset-bottom) + 6px)
-      0;
+      max(10px, var(--m-top-pad, env(safe-area-inset-top)))
+      max(0px, var(--m-safe-right, env(safe-area-inset-right)))
+      max(10px, var(--m-dock-pad-bottom, env(safe-area-inset-bottom)))
+      max(0px, var(--m-safe-left, env(safe-area-inset-left)));
   }
 
   body.is-sun #ob-birth-modal.ob-modal-backdrop:not(.ob-modal-backdrop--welcome) {
-    background: rgba(244, 238, 224, 0.38);
+    background: rgba(244, 238, 224, 0.78);
   }
 
   #ob-birth-modal .ob-modal-card:not(.ob-modal-card--welcome),
@@ -2146,13 +2146,25 @@ body.is-sun .ob-tour-scrim-fill {
   }
 
   .ob-tour-card.is-mobile-card .ob-tour-voice-btn {
-    min-height: 24px;
-    padding: 1px 7px;
-    font-size: 10.5px;
+    position: relative;
+    min-height: 36px;
+    min-width: 44px;
+    padding: 5px 8px;
+    font-size: 11px;
     border-radius: 0;
     border: none;
     border-bottom: 1px solid var(--line-faint);
     background: transparent;
+    touch-action: manipulation;
+  }
+
+  .ob-tour-card.is-mobile-card .ob-tour-voice-btn::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    left: -1px;
+    right: -1px;
   }
 
   .ob-tour-card.is-mobile-card .ob-tour-kicker {
@@ -2202,9 +2214,9 @@ body.is-sun .ob-tour-scrim-fill {
     border-bottom: 1px solid var(--line-mid, rgba(228, 212, 168, 0.36));
     border-radius: 0;
     background: transparent;
-    min-height: 28px;
-    padding: 3px 6px;
-    font-size: 12px;
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 12.5px;
     box-shadow: none;
   }
 
@@ -2354,8 +2366,8 @@ body.is-sun .ob-tour-scrim-fill {
   }
 
   .ob-tour-card.is-mobile-card .ob-try-chip {
-    min-height: 28px;
-    padding: 3px 6px;
+    min-height: 44px;
+    padding: 6px 8px;
     border-radius: 0;
   }
 
@@ -2598,9 +2610,11 @@ body.is-sun .ob-tour-scrim-fill {
   color: var(--ink-gold-bright);
 }
 
-/* Hide Dune Showing ribbon & consent modal while onboarding modal or app tour is open (zero z-index / text-slice collision) */
+/* Hide Dune Showing ribbon, theme preview whisper & consent modal while onboarding modal or app tour is open (zero z-index / text-slice collision) */
 body.is-onboarding-modal-open .dune-showing-bar,
 body.is-onboarding-tour-open .dune-showing-bar,
+body.is-onboarding-modal-open #theme-preview-whisper,
+body.is-onboarding-tour-open #theme-preview-whisper,
 body.is-onboarding-modal-open #pathfindr-consent-modal,
 body.is-onboarding-tour-open #pathfindr-consent-modal {
   opacity: 0 !important;
@@ -3194,16 +3208,10 @@ body.is-sun #ob-birth-modal .ob-field-meta {
 
 @keyframes obSpotPulse {
   0%, 100% {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--ink-gold-bright) 24%, transparent),
-      0 0 20px color-mix(in srgb, var(--ink-gold) 38%, transparent),
-      inset 0 0 10px color-mix(in srgb, var(--ink-gold) 16%, transparent);
+    opacity: 0.78;
   }
   50% {
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, var(--ink-gold-bright) 34%, transparent),
-      0 0 32px color-mix(in srgb, var(--ink-gold-bright) 56%, transparent),
-      inset 0 0 14px color-mix(in srgb, var(--ink-gold) 24%, transparent);
+    opacity: 1;
   }
 }
 
@@ -3512,7 +3520,7 @@ body.is-sun .ob-tour-card--unboxed .ob-try-chip {
 }
 
 .ob-tour-auto-bar.is-running {
-  animation: obAutoAdvanceFill 1.35s linear forwards;
+  animation: obAutoAdvanceFill 2.2s linear forwards;
 }
 
 @keyframes obAutoAdvanceFill {
@@ -3577,12 +3585,19 @@ body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
 
 /* Mobile dedicated solid archival card — cleanly separates Leda from busy stars/UI underneath & sits strictly opposite highlighted controls (<= 1039px) */
 @media (max-width: 1039px) {
+  .ob-modal-backdrop,
+  .ob-modal-card,
+  .ob-tour-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
   .ob-modal-backdrop.ob-modal-backdrop--welcome {
     padding:
-      max(8px, env(safe-area-inset-top))
-      10px
-      calc(68px + env(safe-area-inset-bottom, 0px))
-      10px !important;
+      max(8px, var(--m-top-pad, env(safe-area-inset-top)))
+      max(10px, var(--m-safe-right, env(safe-area-inset-right)))
+      calc(var(--m-dock-clearance, 68px) + 12px)
+      max(10px, var(--m-safe-left, env(safe-area-inset-left))) !important;
   }
 
   .ob-modal-backdrop.ob-modal-backdrop--welcome .ob-modal-card--welcome {
@@ -3636,8 +3651,16 @@ body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-bar {
-    padding: 1px 0 3px !important;
+    padding: 2px 0 4px !important;
     margin-bottom: 4px !important;
+    gap: 8px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-skip,
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-btn,
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-btn,
+  .ob-modal-card--welcome button {
+    touch-action: manipulation;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-title {
@@ -3666,22 +3689,42 @@ body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-skip {
-    min-height: 30px;
-    padding: 3px 4px;
-    font-size: 11.5px;
+    position: relative;
+    min-height: 36px;
+    min-width: 44px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-skip::after {
+    content: "";
+    position: absolute;
+    inset: -4px -2px;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-btn {
-    min-height: 40px;
-    padding: 6px 8px;
+    min-height: 44px;
+    padding: 6px 10px;
     font-size: 13px;
     white-space: nowrap;
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-btn {
-    min-height: 26px;
-    padding: 2px 5px;
-    font-size: 10.5px;
+    position: relative;
+    min-height: 34px;
+    min-width: 46px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    line-height: 1.1;
+  }
+
+  .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-voice-btn::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    left: -1px;
+    right: -1px;
   }
 
   .ob-modal-card--welcome .ob-btn--primary,
@@ -3736,28 +3779,24 @@ body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
   }
 
   .ob-tour-card.ob-tour-card--unboxed.is-mobile-card .ob-tour-btn {
-    min-height: 32px;
-    padding: 3px 6px;
-    font-size: 12px;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 12.5px;
   }
 }
 
 @keyframes obDemoPulse {
   0%, 100% {
-    box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--ink-gold-bright) 48%, transparent),
-      0 0 12px color-mix(in srgb, var(--ink-gold) 32%, transparent);
+    opacity: 0.72;
   }
   50% {
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--ink-gold-bright) 72%, transparent),
-      0 0 24px color-mix(in srgb, var(--ink-gold-bright) 52%, transparent);
+    opacity: 1;
   }
 }
 
 @keyframes obVoiceBar {
-  0%, 100% { height: 3px; }
-  50% { height: 11px; }
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3766,13 +3805,927 @@ body.is-sun .ob-tour-card--unboxed .ob-tour-btn--back {
   .ob-constellation-star,
   .ob-spotlight-ring,
   .ob-tour-demo-pulse,
-  .ob-tour-voice-bar.is-speaking .ob-leda-waves i {
-    animation: none;
+  .ob-tour-voice-bar.is-speaking .ob-leda-waves i,
+  .ob-leader-path,
+  .ob-cue-ring,
+  .ob-cue-bead-v,
+  .ob-cue-bead-h,
+  .ob-rail-audio.is-attention {
+    animation: none !important;
   }
   .ob-tour-mask-cutout,
   .ob-spotlight-ring,
   .ob-spotlight-secondary,
-  .ob-tour-card {
-    transition: none;
+  .ob-tour-card,
+  .ob-tour-intro-body {
+    transition: none !important;
+  }
+}
+
+/* =========================================================================
+ * 9. TWO-PHASE DISSOLVING CHOREOGRAPHY RAIL, LEADER LINE, GESTURE CUES
+ *    & LUMINOUS GLOWING BORDERS (Mobile Web, iOS WKWebView & Desktop)
+ * ========================================================================= */
+.ob-tour-root {
+  z-index: 10065;
+  pointer-events: none;
+}
+
+.ob-tour-scrim-svg {
+  z-index: 0;
+  pointer-events: none !important;
+}
+
+.ob-choreo-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none !important;
+  overflow: hidden;
+}
+
+.ob-leader-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: block;
+  pointer-events: none !important;
+}
+
+.ob-leader-path {
+  fill: none;
+  stroke: var(--ink-gold-bright);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-dasharray: 4 5;
+  opacity: 0.72;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ink-gold) 65%, transparent));
+  animation: obLeaderFlow 1.6s linear infinite;
+}
+
+.ob-leader-pip {
+  fill: var(--ink-gold-bright);
+  opacity: 0;
+  filter: drop-shadow(0 0 7px var(--ink-gold-bright));
+  transition: opacity 180ms ease;
+}
+
+/* Pause freezes every live visual cue right where it sits */
+.ob-tour-root.is-choreo-paused .ob-leader-path,
+.ob-tour-root.is-choreo-paused .ob-spotlight-ring,
+.ob-tour-root.is-choreo-paused .ob-spotlight-ring::before,
+.ob-tour-root.is-choreo-paused .ob-cue-ring,
+.ob-tour-root.is-choreo-paused .ob-cue-bead-v,
+.ob-tour-root.is-choreo-paused .ob-cue-bead-h,
+.ob-tour-root.is-choreo-paused .ob-tour-auto-bar {
+  animation-play-state: paused !important;
+}
+
+/* Let .ob-spotlight-ring own the single clean rounded glowing border (zero square box-shadow corners) */
+body.is-onboarding-tour-open .ob-tour-demo-pulse {
+  outline: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+body.is-onboarding-tour-paused .ob-tour-demo-pulse {
+  animation-play-state: paused !important;
+}
+
+/* Unmistakable luminous glowing brass spotlight ring */
+.ob-spotlight-ring {
+  z-index: 4;
+  border: 2px solid var(--ink-gold-bright);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ink-gold-bright) 28%, transparent),
+    0 0 26px color-mix(in srgb, var(--ink-gold) 68%, transparent),
+    0 0 46px color-mix(in srgb, var(--ink-gold) 28%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--ink-gold) 24%, transparent);
+  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 320ms ease;
+  animation: obSpotGlow 1.9s ease-in-out infinite;
+}
+
+.ob-spotlight-ring.is-point-beacon {
+  border-radius: 999px;
+  border-width: 2px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink-gold-bright) 22%, transparent) 0%, transparent 62%);
+}
+
+.ob-spotlight-ring.is-point-beacon::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink-gold-bright);
+  opacity: 0;
+  animation: obBeaconExpand 1.7s ease-out infinite;
+}
+
+.ob-spotlight-ring.is-point-beacon .ob-spot-tick {
+  display: none;
+}
+
+.ob-spotlight-secondary {
+  z-index: 3;
+  border: 1.5px dashed color-mix(in srgb, var(--ink-gold-bright) 68%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--ink-gold) 28%, transparent);
+  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* On-UI Animated Callout Tags (non-button diamond indicator so users never mistake them for clickable controls) */
+.ob-gesture-cue {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 6px;
+  border-radius: 3px;
+  border-left: 2px solid var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--drawer-bg, #0a0d13) 95%, #05070b);
+  border-top: 1px solid color-mix(in srgb, var(--ink-gold-bright) 48%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--ink-gold-bright) 48%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink-gold-bright) 48%, transparent);
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.58),
+    0 0 14px color-mix(in srgb, var(--ink-gold) 28%, transparent);
+  transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.ob-gesture-cue[hidden] {
+  display: none !important;
+}
+
+.ob-cue-label {
+  color: var(--ink-gold-bright);
+  font-weight: 500;
+}
+
+.ob-cue-glyph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ink-gold-bright);
+}
+
+.ob-cue-glyph--tap {
+  width: 22px;
+  height: 22px;
+}
+
+.ob-cue-dot {
+  position: relative;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ink-gold-bright);
+  box-shadow: 0 0 8px var(--ink-gold-bright);
+}
+
+.ob-cue-ring {
+  position: absolute;
+  inset: 1px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink-gold-bright);
+  opacity: 0;
+  animation: obTapRipple 1.6s ease-out infinite;
+}
+
+.ob-cue-ring--2 {
+  animation-delay: 0.55s;
+}
+
+.ob-cue-glyph--drag-v,
+.ob-cue-glyph--scroll {
+  flex-direction: column;
+  width: 16px;
+  height: 30px;
+  gap: 1px;
+}
+
+.ob-cue-arrow-up,
+.ob-cue-arrow-dn,
+.ob-cue-arrow-lt,
+.ob-cue-arrow-rt,
+.ob-cue-chev-stack {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--ink-gold-bright);
+}
+
+.ob-cue-track-v {
+  position: relative;
+  width: 2px;
+  height: 14px;
+  background: color-mix(in srgb, var(--ink-gold-bright) 34%, transparent);
+  border-radius: 99px;
+}
+
+.ob-cue-bead-v {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 99px;
+  background: var(--ink-gold-bright);
+  box-shadow: 0 0 8px var(--ink-gold-bright);
+  animation: obDragVert 1.45s ease-in-out infinite;
+}
+
+.ob-cue-bead-scroll {
+  animation: obScrollVert 1.4s ease-in-out infinite;
+}
+
+.ob-cue-glyph--drag-h {
+  flex-direction: row;
+  width: 34px;
+  height: 16px;
+  gap: 2px;
+}
+
+.ob-cue-track-h {
+  position: relative;
+  width: 18px;
+  height: 2px;
+  background: color-mix(in srgb, var(--ink-gold-bright) 34%, transparent);
+  border-radius: 99px;
+}
+
+.ob-cue-bead-h {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 99px;
+  background: var(--ink-gold-bright);
+  box-shadow: 0 0 8px var(--ink-gold-bright);
+  animation: obDragHoriz 1.55s ease-in-out infinite;
+}
+
+/* Two-phase slim dissolving Tour Bar */
+.ob-tour-card.ob-tour-bar {
+  position: fixed;
+  z-index: 10;
+  pointer-events: auto !important;
+  width: min(368px, calc(100vw - 16px));
+  padding: 0;
+  border: 1px solid var(--line-mid, rgba(232, 196, 104, 0.44));
+  border-left: 2.5px solid var(--ink-gold-bright);
+  border-radius: 2px;
+  background-color: #0b0d12;
+  background-image: linear-gradient(var(--drawer-bg, #0b0e14), var(--drawer-bg, #0b0e14));
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.62),
+    0 0 0 1px color-mix(in srgb, var(--ink-gold) 12%, transparent) inset;
+  color: var(--ink-cream);
+  overflow: hidden;
+  max-height: none;
+  touch-action: manipulation;
+  transition:
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    bottom 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease;
+}
+
+/* Slim single-row always-interactive instrument rail (~50-54px tall) */
+.ob-tour-rail {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 48px;
+  padding: 2px 4px 2px 8px;
+  background: color-mix(in srgb, var(--bg-plate-inset, #11151e) 68%, transparent);
+  border-bottom: 1px solid var(--line-hair);
+}
+
+.ob-tour-bar[data-tour-stage="choreo"] .ob-tour-rail {
+  border-bottom-color: transparent;
+}
+
+.ob-rail-lead {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 24px;
+  flex-shrink: 0;
+  color: var(--ink-gold-bright);
+}
+
+.ob-rail-lead .ob-leda-waves {
+  height: 10px;
+  width: 10px;
+  gap: 1.5px;
+}
+
+.ob-tour-bar .ob-leda-waves i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.48;
+}
+
+.ob-tour-voice-bar.is-speaking ~ * .ob-leda-waves i,
+.ob-tour-root:not(.is-choreo-paused) .ob-tour-bar:has(.ob-tour-voice-bar.is-speaking) .ob-rail-lead .ob-leda-waves i {
+  opacity: 0.96;
+  animation: obVoiceBar 0.9s ease-in-out infinite;
+}
+
+.ob-tour-root:not(.is-choreo-paused) .ob-tour-bar:has(.ob-tour-voice-bar.is-speaking) .ob-rail-lead .ob-leda-waves i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.ob-tour-root:not(.is-choreo-paused) .ob-tour-bar:has(.ob-tour-voice-bar.is-speaking) .ob-rail-lead .ob-leda-waves i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.ob-rail-step {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--ink-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ob-rail-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ob-rail-btn {
+  appearance: none;
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-cream);
+  font-family: "EB Garamond", Georgia, serif;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 3px 4px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.ob-rail-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.ob-rail-micro {
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ob-rail-btn:hover,
+.ob-rail-btn:focus-visible,
+.ob-rail-btn:active {
+  color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 14%, transparent);
+  outline: none;
+}
+
+.ob-rail-audio.is-attention {
+  color: var(--ink-gold-bright);
+  border-color: var(--ink-gold-bright);
+  animation: obListenPulse 1.8s ease-in-out infinite;
+}
+
+.ob-rail-next {
+  flex-direction: row;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 158px;
+  margin-left: 2px;
+  padding: 4px 8px;
+  gap: 4px;
+  border: 1px solid color-mix(in srgb, var(--ink-gold-bright) 58%, transparent);
+  background: color-mix(in srgb, var(--ink-gold) 15%, transparent);
+  color: var(--ink-gold-bright);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.ob-rail-next:hover,
+.ob-rail-next:focus-visible,
+.ob-rail-next:active {
+  border-color: var(--ink-gold-bright);
+  background: color-mix(in srgb, var(--ink-gold) 26%, transparent);
+}
+
+.ob-rail-next .ob-next-arrow {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.ob-rail-next svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ob-rail-next .ob-next-dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ob-rail-close {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--ink-muted);
+}
+
+.ob-rail-close:hover,
+.ob-rail-close:focus-visible {
+  color: var(--ink-gold-bright);
+}
+
+/* Dissolvable Intro Caption Sheet */
+.ob-tour-intro-body {
+  position: relative;
+  z-index: 2;
+  padding: 8px 13px 10px;
+  max-height: 460px;
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  overflow: hidden;
+  transition:
+    max-height 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease,
+    padding 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 0ms;
+}
+
+.ob-tour-bar[data-tour-stage="choreo"] .ob-tour-intro-body {
+  max-height: 0 !important;
+  opacity: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  transform: translateY(-6px);
+  visibility: hidden;
+  pointer-events: none !important;
+  transition:
+    max-height 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease,
+    padding 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 440ms;
+}
+
+/* Hide duplicated intro topbar/voice/actions controls on slim mobile rail (keep only crisp headline + copy + try-chips + segments!) */
+.ob-tour-bar .ob-tour-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-hair);
+}
+
+/* Non-overlapping accessible progress segments (replaces overlapping diamond ::after hit-boxes!) */
+.ob-tour-segments {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 190px;
+}
+
+.ob-tour-seg {
+  appearance: none;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.ob-tour-seg::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--line-mid, rgba(228, 212, 168, 0.3));
+  transition: background-color 180ms ease, height 180ms ease, box-shadow 180ms ease;
+}
+
+.ob-tour-seg.is-done::before {
+  background: color-mix(in srgb, var(--ink-gold) 72%, transparent);
+}
+
+.ob-tour-seg.is-active::before {
+  height: 3.5px;
+  background: var(--ink-gold-bright);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ink-gold-bright) 60%, transparent);
+}
+
+.ob-tour-seg:focus-visible::before {
+  outline: 1.5px solid var(--ink-gold-bright);
+  outline-offset: 2px;
+}
+
+.ob-tour-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+
+.ob-tour-close:hover,
+.ob-tour-close:focus-visible {
+  color: var(--ink-gold-bright);
+  outline: none;
+}
+
+.ob-tour-bar .ob-tour-voice-bar {
+  display: none !important;
+}
+
+.ob-tour-bar .ob-tour-title {
+  font-size: 16.5px;
+  line-height: 1.2;
+  margin: 0 0 4px;
+}
+
+.ob-tour-bar .ob-tour-body {
+  font-size: 13.5px;
+  line-height: 1.38;
+  margin: 0;
+}
+
+.ob-tour-bar .ob-tour-actions {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-hair);
+}
+
+/* Single source of truth for Next/Done: the always-visible rail owns forward navigation */
+.ob-tour-bar .ob-tour-intro-body .ob-tour-btn--next {
+  display: none !important;
+}
+
+.ob-tour-bar .ob-tour-intro-body .ob-tour-actions:has(.ob-tour-btn--back[hidden]) {
+  display: none !important;
+}
+
+/* Subtle top-crown '?' replay button fades quietly while a tour is already running, with true >=44x44px hit box */
+#mobile-crown #btn-mobile-tour-help {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin-block: -5px;
+  position: relative;
+}
+body.is-onboarding-tour-open #btn-mobile-tour-help {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Prevent top-anchored mobile tour rail from slicing intermediate readout/stage strips */
+@media (max-width: 1039px) {
+  body.is-fullscreen.is-onboarding-tour-open.is-onboarding-tour-rail-top #mobile-chalk-top-readout,
+  body.is-fullscreen.is-onboarding-tour-open.is-onboarding-tour-rail-top #mobile-chalk-stage-bar,
+  body.is-onboarding-tour-open.is-onboarding-tour-rail-top #mobile-chalk-top-readout,
+  body.is-onboarding-tour-open.is-onboarding-tour-rail-top #mobile-chalk-stage-bar {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+.ob-tour-bar .ob-tour-btn--next .ob-next-arrow,
+.ob-tour-bar .ob-tour-btn--next .ob-next-dest {
+  display: inline-block;
+}
+
+.ob-tour-bar .ob-tour-btn--next svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.ob-tour-bar .ob-tour-auto-track {
+  margin-top: 0;
+  height: 2px;
+}
+
+/* Desktop Two-Phase Rail (wider, airy side-margin placement) */
+@media (min-width: 1040px) {
+  .ob-tour-card.ob-tour-bar {
+    width: min(392px, calc(100vw - 32px));
+  }
+
+  .ob-tour-bar .ob-tour-rail {
+    padding: 4px 6px 4px 10px;
+    gap: 6px;
+  }
+
+  .ob-rail-btn {
+    min-width: 44px;
+    padding: 4px 6px;
+  }
+
+  .ob-rail-next {
+    max-width: 170px;
+    font-size: 13px;
+  }
+
+  .ob-tour-bar .ob-tour-close {
+    min-height: 44px;
+  }
+}
+
+/* Mobile Tight-Width Parity (375px iPhone SE & 402px iPhone 18 Pro) */
+@media (max-width: 1039px) {
+  .ob-tour-card.ob-tour-bar.is-mobile-card {
+    width: min(392px, calc(100vw - var(--m-corner-inset-l, 12px) - var(--m-corner-inset-r, 12px)));
+    padding: 0 !important;
+    border-radius: 2px !important;
+    overflow: hidden !important;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card.is-mobile-scrollable .ob-tour-intro-body {
+    max-height: var(--ob-mobile-max-h, 240px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card .ob-tour-top {
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card .ob-tour-close {
+    display: none;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card .ob-tour-step-counter {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card .ob-tour-intro-body {
+    padding: 6px 11px 8px;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card .ob-tour-actions {
+    margin-top: 6px;
+    padding-top: 4px;
+  }
+
+  .ob-tour-card.ob-tour-bar.is-mobile-card .ob-tour-btn {
+    min-height: 44px;
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 389px) {
+  .ob-tour-rail {
+    gap: 1px;
+    padding: 2px 2px 2px 5px;
+  }
+  .ob-rail-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 3px 1px;
+  }
+  .ob-rail-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ob-rail-next {
+    min-width: 0;
+    max-width: 148px;
+    padding: 4px 5px;
+    font-size: 11.5px;
+    gap: 2px;
+  }
+}
+
+/* Archival Sun (Light Cotton Rag) High-Contrast Parity */
+body.is-sun .ob-tour-card.ob-tour-bar {
+  background-color: #fbf6e8 !important;
+  background-image: none !important;
+  border-color: rgba(46, 34, 16, 0.34) !important;
+  border-left-color: #8c520a !important;
+  color: #22170a;
+  box-shadow: 0 12px 30px rgba(40, 28, 12, 0.24) !important;
+}
+
+body.is-sun .ob-tour-rail {
+  background: rgba(240, 231, 208, 0.92);
+  border-bottom-color: rgba(46, 34, 16, 0.16);
+}
+
+body.is-sun .ob-rail-btn,
+body.is-sun .ob-rail-step,
+body.is-sun .ob-tour-close {
+  color: #2c2010;
+}
+
+body.is-sun .ob-rail-next {
+  background: rgba(140, 82, 10, 0.14);
+  border-color: rgba(98, 56, 6, 0.62);
+  color: #22170a;
+  font-weight: 600;
+}
+
+body.is-sun .ob-rail-audio.is-attention {
+  border-color: #8c520a;
+  color: #6b3d05;
+}
+
+body.is-sun .ob-tour-seg::before {
+  background: rgba(46, 34, 16, 0.22);
+}
+
+body.is-sun .ob-tour-seg.is-done::before {
+  background: rgba(140, 82, 10, 0.56);
+}
+
+body.is-sun .ob-tour-seg.is-active::before {
+  background: #8c520a;
+  box-shadow: 0 0 6px rgba(140, 82, 10, 0.45);
+}
+
+body.is-sun .ob-gesture-cue {
+  background: rgba(251, 246, 232, 0.97);
+  border-color: #8c520a;
+  color: #22170a;
+  box-shadow: 0 8px 22px rgba(40, 28, 12, 0.22);
+}
+
+body.is-sun .ob-cue-label,
+body.is-sun .ob-cue-glyph,
+body.is-sun .ob-cue-arrow-up,
+body.is-sun .ob-cue-arrow-dn,
+body.is-sun .ob-cue-arrow-lt,
+body.is-sun .ob-cue-arrow-rt,
+body.is-sun .ob-cue-chev-stack {
+  color: #6b3d05;
+}
+
+body.is-sun .ob-cue-dot,
+body.is-sun .ob-cue-bead-v,
+body.is-sun .ob-cue-bead-h,
+body.is-sun .ob-leader-pip {
+  background: #8c520a;
+  fill: #8c520a;
+  box-shadow: 0 0 6px rgba(140, 82, 10, 0.42);
+}
+
+body.is-sun .ob-cue-ring,
+body.is-sun .ob-leader-path {
+  border-color: #8c520a;
+  stroke: #8c520a;
+}
+
+body.is-sun .ob-spotlight-ring {
+  border-color: #8c520a;
+  box-shadow:
+    0 0 0 3px rgba(140, 82, 10, 0.28),
+    0 0 24px rgba(140, 82, 10, 0.45);
+}
+
+body.is-sun.is-onboarding-tour-open .ob-tour-demo-pulse {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Choreography Keyframes */
+@keyframes obLeaderFlow {
+  to { stroke-dashoffset: -20; }
+}
+
+@keyframes obSpotGlow {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes obDemoGlow {
+  0%, 100% {
+    opacity: 0.76;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes obBeaconExpand {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes obTapRipple {
+  0% { transform: scale(0.45); opacity: 0.95; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+@keyframes obDragVert {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(9px); }
+}
+
+@keyframes obScrollVert {
+  0% { transform: translateY(0); opacity: 0.4; }
+  30% { opacity: 1; }
+  80% { transform: translateY(9px); opacity: 1; }
+  100% { transform: translateY(9px); opacity: 0.25; }
+}
+
+@keyframes obDragHoriz {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(12px); }
+}
+
+@keyframes obListenPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+body.is-ios-native .ob-leader-path,
+body.is-ios-native .ob-leader-pip {
+  filter: none !important;
+}
+@media (max-width: 1039px) {
+  .ob-leader-path,
+  .ob-leader-pip {
+    filter: none !important;
   }
 }

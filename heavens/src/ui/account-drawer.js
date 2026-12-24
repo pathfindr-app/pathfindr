@@ -375,7 +375,7 @@ export function createHeavensAccountDrawer({
       btnOpenTiers.classList.toggle("archival-quiet-link--accent", !perksModel.softenUpgradeAction);
       btnOpenTiers.textContent = perksModel.softenUpgradeAction
         ? "Explore All 10 Themes"
-        : "Folio Tiers & Upgrades";
+        : (isNativeIOS() ? "Pathfindr Pass & Upgrades" : "Membership & Upgrades");
     }
     if (savedChartsSummaryEl) {
       const chartsList = typeof getSavedCharts === "function" ? (getSavedCharts() || []) : null;
@@ -547,10 +547,12 @@ export function createHeavensAccountDrawer({
     if (busy) return;
     busy = true;
     try {
-      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
-        provider: String(providerLabel || "social").toLowerCase(),
-        surface: "account_drawer",
-      }, { funnelStep: "heavens_signin_started", urgent: true });
+      if (!isNativeIOS()) {
+        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+          provider: String(providerLabel || "social").toLowerCase(),
+          surface: "account_drawer",
+        }, { funnelStep: "heavens_signin_started", urgent: true });
+      }
     } catch {}
     setStatus(`Opening Sign in with ${providerLabel}\u2026`);
     try {
@@ -558,6 +560,7 @@ export function createHeavensAccountDrawer({
       if (!auth) return;
       const res = await invokeFn(auth);
       if (!res?.success) setStatus(res?.error || `${providerLabel} sign-in did not complete.`);
+      else if (res?.nativeApple) setStatus("Signed in with Apple.");
       else setStatus(`Redirecting to ${providerLabel} sign-in\u2026`);
     } finally {
       busy = false;
@@ -603,10 +606,12 @@ export function createHeavensAccountDrawer({
         return;
       }
       try {
-        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
-          provider: "email_magic",
-          surface: "account_drawer",
-        }, { funnelStep: "heavens_signin_started", urgent: true });
+        if (!isNativeIOS()) {
+          window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+            provider: "email_magic",
+            surface: "account_drawer",
+          }, { funnelStep: "heavens_signin_started", urgent: true });
+        }
       } catch {}
       const otpCode = String(otpInput?.value || "").trim();
       busy = true;
@@ -654,10 +659,12 @@ export function createHeavensAccountDrawer({
       return;
     }
     try {
-      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
-        provider: emailAuthMode === "signup" ? "email_signup" : "email_password",
-        surface: "account_drawer",
-      }, { funnelStep: "heavens_signin_started", urgent: true });
+      if (!isNativeIOS()) {
+        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+          provider: emailAuthMode === "signup" ? "email_signup" : "email_password",
+          surface: "account_drawer",
+        }, { funnelStep: "heavens_signin_started", urgent: true });
+      }
     } catch {}
     busy = true;
     if (btnEmailSubmit) btnEmailSubmit.disabled = true;
@@ -692,10 +699,13 @@ export function createHeavensAccountDrawer({
     setStatus("Restoring previous purchases\u2026");
     try {
       const res = await entitlements.restorePurchases();
+      const tierLabel = isNativeIOS()
+        ? (res.tier === "full_folio" ? "Pathfindr Pass" : (res.tier === "daily_oracle" ? "Guided Briefings" : res.tier.replace("_", " ")))
+        : res.tier.replace("_", " ");
       setStatus(
         res.restored
-          ? `Restored ${res.tier.replace("_", " ")} membership.`
-          : (res.error || "No prior purchases found for this account.")
+          ? `Restored ${tierLabel} membership.`
+          : (res.error || (isNativeIOS() ? "No prior App Store purchases found." : "No prior purchases found for this account."))
       );
     } finally {
       busy = false;

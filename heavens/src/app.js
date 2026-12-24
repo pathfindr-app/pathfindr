@@ -1493,6 +1493,7 @@ async function main() {
   const mobileSheetBackdropEl = document.getElementById("mobile-sheet-backdrop");
   const mobileSheetEl = document.getElementById("mobile-sheet");
   const mobileSheetHeadEl = document.getElementById("mobile-sheet-head");
+  let mobileSheetHeadControlsEl = document.getElementById("mobile-sheet-head-controls");
   const mobileSheetBodyEl = document.getElementById("mobile-sheet-body");
   const mobileSheetTitleEl = document.getElementById("mobile-sheet-title");
   const mobileSheetSlotEl = document.getElementById("mobile-sheet-slot");
@@ -1744,6 +1745,13 @@ async function main() {
   let mobileSheetCurrentH = 0;
   let mobileSheetLastExpandedH = null;
   let mobileSheetActiveMetrics = null;
+  let mobilePanelRenderEpoch = 0;
+  const lastMobilePanelRenderSig = {
+    reading: "",
+    aspects: "",
+    chart: "",
+    skykey: "",
+  };
 
   function cancelMobileSheetAnimation() {
     if (mobileSheetAnimRaf !== null) {
@@ -1751,7 +1759,7 @@ async function main() {
       mobileSheetAnimRaf = null;
     }
     mobileSheetEl?.classList?.remove("is-animating");
-    document.body.classList.remove("is-mobile-sheet-dragging");
+    document.body.classList.remove("is-mobile-sheet-dragging", "is-mobile-sheet-animating");
   }
 
   function snapshotMobileSheetMetrics() {
@@ -1773,8 +1781,8 @@ async function main() {
       : maxClearH;
     // Reserve >= 158px above the sheet for the dynamically scaled mini-map + NORTH/SOUTH HORIZON labels!
     const maxExpandedH = Math.max(desiredHalf, Math.floor(vh - dockH - topSafePx - 158));
-    const sheetHeadH = Math.ceil((mobileSheetEl?.querySelector?.(".mobile-sheet-head")?.offsetHeight || 52) + 2);
-    const peekH = Math.max(54, Math.min(68, sheetHeadH));
+    const head = mobileSheetHeadEl || mobileSheetEl?.querySelector?.(".mobile-sheet-head");
+    const peekH = Math.max(54, Math.min(70, Math.ceil((head?.offsetHeight || 58) + 2)));
     return {
       vh,
       dockH,
@@ -1792,21 +1800,23 @@ async function main() {
     mobileSheetCurrentH = clampedH;
     document.body.classList.toggle("is-mobile-sheet-dragging", Boolean(isActiveMotion));
     if (isActiveMotion) {
-      // 100% GPU-composited translate3d + clip-path during active drag & spring motion:
-      // ZERO height reflow, ZERO ResizeObserver fire, ZERO dock bleed!
+      // 100% GPU-composited translate3d during active drag & spring motion:
+      // ZERO height reflow, ZERO per-frame --active-sheet-h body recalc, ZERO clip-path rasterization!
       const ty = Math.max(0, metrics.full - clampedH);
       mobileSheetEl.style.setProperty("--sheet-h", `${metrics.full}px`);
-      document.body.style.setProperty("--active-sheet-h", `${clampedH}px`);
       mobileSheetEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0)`;
-      mobileSheetEl.style.clipPath = `inset(0px 0px ${ty.toFixed(2)}px 0px)`;
-      mobileSheetEl.style.webkitClipPath = `inset(0px 0px ${ty.toFixed(2)}px 0px)`;
       if (mobileSheetBodyEl) {
         const bodyFade = Math.max(0, Math.min(1, (clampedH - (metrics.peek + 6)) / 64));
         mobileSheetBodyEl.style.opacity = bodyFade < 0.995 ? bodyFade.toFixed(3) : "";
       }
     }
     syncMobileDynamicMapScale(clampedH, metrics);
-    syncMobileApertureCollar();
+    const compassBearingDeg = toFiniteNumberOrNull(engine.getCompassBearing?.());
+    const isViewOrbOpen = document.body.classList.contains("is-mobile-orb-open");
+    const isCompassActive = Boolean(compassState.active);
+    if (!isActiveMotion || compassBearingDeg !== null || isViewOrbOpen || isCompassActive) {
+      syncMobileApertureCollar();
+    }
   }
 
   function commitMobileSheetSettled(finalDetent, finalH, metrics) {
@@ -1817,7 +1827,8 @@ async function main() {
     mobileSheetCustomHeightPx = valid === "full" ? clampedH : null;
     if (valid === "full") mobileSheetLastExpandedH = clampedH;
     mobileSheetActiveMetrics = null;
-    document.body.classList.remove("is-mobile-sheet-dragging");
+    document.body.classList.remove("is-mobile-sheet-dragging", "is-mobile-sheet-animating");
+    document.body.classList.toggle("is-mobile-sheet-full", valid === "full");
     if (mobileSheetEl) {
       mobileSheetEl.classList.remove("is-dragging", "is-animating");
       mobileSheetEl.dataset.detent = valid;
@@ -1852,6 +1863,7 @@ async function main() {
     }
     mobileSheetActiveMetrics = metrics;
     mobileSheetEl.classList.add("is-animating");
+    document.body.classList.add("is-mobile-sheet-animating");
     if (finalDetent === "full") mobileSheetLastExpandedH = Math.round(targetH);
 
     // Critically-damped spring (zero overshoot, native iOS sheet feel, honors initial flick velocity!)
@@ -1867,6 +1879,7 @@ async function main() {
       if (!activeMobileSheet || !mobileSheetEl || mobileSheetEl.hidden || mobileSheetDragging) {
         mobileSheetAnimRaf = null;
         mobileSheetEl?.classList?.remove("is-animating");
+        document.body.classList.remove("is-mobile-sheet-animating");
         return;
       }
       const dt = Math.min(0.032, Math.max(0.004, (now - lastT) / 1000));
@@ -1925,8 +1938,12 @@ async function main() {
       const winH = Math.round(window.innerHeight || vvH);
       const vvOffsetTop = Math.round(vv?.offsetTop || 0);
       const kbBottomInset = Math.max(0, winH - vvH - vvOffsetTop);
-      const dockH = kbBottomInset > 60 ? 0 : 52;
-      const kbSheetH = Math.max(220, vvH - dockH - 40);
+      const dockRect = kbBottomInset > 60 ? null : mobileGlyphDockEl?.getBoundingClientRect?.();
+      const dockH = kbBottomInset > 60 ? 0 : (dockRect && dockRect.height > 20 ? Math.ceil(dockRect.height) : 52);
+      const crownRect = mobileCrownEl && !mobileCrownEl.hidden ? mobileCrownEl.getBoundingClientRect?.() : null;
+      const crownBottom = crownRect && crownRect.bottom > 16 ? Math.ceil(crownRect.bottom + 4) : 0;
+      const topSafePx = Math.max(crownBottom, 40);
+      const kbSheetH = Math.max(120, Math.min(vvH - dockH - topSafePx, vvH - topSafePx));
       mobileSheetEl.classList.add("is-keyboard-open");
       mobileSheetEl.style.setProperty("--sheet-kb-offset", `${kbBottomInset}px`);
       mobileSheetEl.style.setProperty("--sheet-h", `${kbSheetH}px`);
@@ -1953,9 +1970,19 @@ async function main() {
   }
 
   function getMobileFixedTopSafePx() {
+    const crownEl = document.getElementById("mobile-crown");
+    const readoutEl = document.getElementById("mobile-chalk-top-readout");
     const edgeEl = document.getElementById("mobile-edge-timeline");
     const whisperEl = document.getElementById("mobile-focus-whisper");
-    let topSafe = 146;
+    let topSafe = 54;
+    if (crownEl && !crownEl.hidden) {
+      const cr = crownEl.getBoundingClientRect();
+      if (cr.bottom > 20) topSafe = Math.max(topSafe, Math.ceil(cr.bottom + 6));
+    }
+    if (readoutEl && !readoutEl.hidden) {
+      const rr = readoutEl.getBoundingClientRect();
+      if (rr.height > 4 && rr.bottom > topSafe) topSafe = Math.ceil(rr.bottom + 5);
+    }
     if (edgeEl && !edgeEl.hidden) {
       const r = edgeEl.getBoundingClientRect();
       if (r.bottom > 80) topSafe = Math.max(topSafe, Math.ceil(r.bottom + 5));
@@ -2031,14 +2058,16 @@ async function main() {
     }
   }
 
-  function setMobileSheetDetent(detent, { silent = false, customHeightPx = null } = {}) {
+  function setMobileSheetDetent(detent, { silent = false, customHeightPx = null, metricsOverride = null, skipStageShift = false } = {}) {
     cancelMobileSheetAnimation();
     const valid = detent === "peek" || detent === "full" ? detent : "half";
-    const metrics = snapshotMobileSheetMetrics();
+    const metrics = metricsOverride || snapshotMobileSheetMetrics();
     const targetH = (valid === "full" && Number.isFinite(customHeightPx))
       ? Math.max(metrics.half, Math.min(metrics.full, Math.round(customHeightPx)))
       : metrics[valid];
-    syncMobileStageShift();
+    if (!skipStageShift) {
+      syncMobileStageShift({ metricsOverride: metrics });
+    }
     commitMobileSheetSettled(valid, targetH, metrics);
     if (activeMobileSheet !== "time" && studioRailEl && stageEl && studioRailEl.parentElement !== stageEl) {
       stageEl.appendChild(studioRailEl);
@@ -2113,6 +2142,9 @@ async function main() {
       sheetNav.level = 1;
       sheetNav.itemKey = null;
       sheetNav.sourcePanelId = activeMobileSheet;
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
+      }
     } else if (isMobileViewport() && forceReading) {
       openMobileSheet("reading", { toggle: false, detent: "half" });
       sheetNav.level = 1;
@@ -2140,6 +2172,137 @@ async function main() {
     if (!silent) soundEngine.play("panelClose");
   }
 
+  function syncMobileSheetHeaderControls(panelId = activeMobileSheet) {
+    const controlsEl = mobileSheetHeadControlsEl || (mobileSheetHeadControlsEl = document.getElementById("mobile-sheet-head-controls"));
+    const isControlledPanel = panelId === "journal" || panelId === "aspects" || panelId === "skykey";
+    const hasControls = Boolean(controlsEl && isControlledPanel);
+    const hasCjTabs = Boolean(controlsEl && panelId === "journal");
+    mobileSheetEl?.classList?.toggle("has-head-controls", hasControls);
+    mobileSheetHeadEl?.classList?.toggle("has-head-controls", hasControls);
+    mobileSheetEl?.classList?.toggle("has-head-cj-tabs", hasCjTabs);
+    mobileSheetHeadEl?.classList?.toggle("has-head-cj-tabs", hasCjTabs);
+    if (!controlsEl) return;
+
+    if (!hasControls) {
+      if (controlsEl.dataset.headCtrlSig !== "") {
+        controlsEl.dataset.headCtrlSig = "";
+        controlsEl.textContent = "";
+      }
+      return;
+    }
+
+    if (panelId === "journal") {
+      const cjView = calendarJournalController?.getView?.() || calendarJournalController?.getState?.()?.view || "calendar";
+      const sig = `journal|${cjView}`;
+      if (controlsEl.dataset.headCtrlSig === sig) return;
+      controlsEl.dataset.headCtrlSig = sig;
+      controlsEl.innerHTML = `
+        <div class="m-head-cj-tabs" role="tablist" aria-label="Calendar and Journal views">
+          <button type="button" class="m-head-tab-btn${cjView === "calendar" ? " is-active" : ""}" role="tab" aria-selected="${cjView === "calendar"}" data-cj-view="calendar">Calendar</button>
+          <span class="m-head-sep" aria-hidden="true">/</span>
+          <button type="button" class="m-head-tab-btn${cjView === "journal" ? " is-active" : ""}" role="tab" aria-selected="${cjView === "journal"}" data-cj-view="journal">Journal</button>
+          <button type="button" class="m-head-today-btn" data-cj-action="jump-today">Today</button>
+        </div>
+      `;
+      controlsEl.querySelectorAll("[data-cj-view]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const nextView = btn.dataset.cjView === "journal" ? "journal" : "calendar";
+          calendarJournalController?.setView?.(nextView);
+          syncMobileSheetHeaderControls("journal");
+        });
+      });
+      controlsEl.querySelector('[data-cj-action="jump-today"]')?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        calendarJournalController?.jumpToday?.();
+        syncMobileSheetHeaderControls("journal");
+      });
+      return;
+    }
+
+    if (panelId === "aspects") {
+      const isBirth = activeMode === "birth";
+      const aspectsOn = Boolean(showMyAspectsOnSky);
+      const rxList = getAllLivePlanets(currentSkyState).filter((p) => p.isRetrograde);
+      const rxActive = activeDemo?.kind === "retrograde";
+      const sig = `aspects|${isBirth ? 1 : 0}|${aspectsOn ? 1 : 0}|${rxActive ? 1 : 0}|${rxList.length}`;
+      if (controlsEl.dataset.headCtrlSig === sig) return;
+      controlsEl.dataset.headCtrlSig = sig;
+      controlsEl.innerHTML = `
+        <div class="m-head-aspects-actions m-head-aspects-controls">
+          ${!isBirth ? `<button type="button" class="m-head-pill-btn m-head-toggle-btn m-head-beams-btn${aspectsOn ? " is-active" : ""}" data-m-head-action="beams" aria-pressed="${aspectsOn}">Beams</button>` : ""}
+          <button type="button" class="m-head-pill-btn m-head-toggle-btn m-head-rx-btn${rxActive ? " is-active" : ""}" data-m-head-action="rx" aria-pressed="${rxActive}">Rx${rxList.length ? ` (${rxList.length})` : ""}</button>
+        </div>
+      `;
+      controlsEl.querySelector('[data-m-head-action="beams"]')?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setMyAspectsOnSky(!showMyAspectsOnSky);
+        if (mobileAspectsPaneEl) stearnsMargins.renderMobileAspectsPane?.(mobileAspectsPaneEl);
+        syncMobileSheetHeaderControls("aspects");
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
+      });
+      controlsEl.querySelector('[data-m-head-action="rx"]')?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (activeDemo?.kind === "retrograde") {
+          collapseFocusedItem();
+        } else {
+          const liveRx = getAllLivePlanets(currentSkyState).filter((p) => p.isRetrograde);
+          const lead = liveRx[0]?.name || "Jupiter";
+          if (stearnsMargins.showRetrogradeReading(lead)) {
+            startSkyDemo({ kind: "retrograde", planetName: lead });
+          }
+        }
+        if (activeMobileSheet === "aspects" && mobileAspectsPaneEl) {
+          stearnsMargins.renderMobileAspectsPane?.(mobileAspectsPaneEl);
+        }
+        syncMobileSheetHeaderControls("aspects");
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
+      });
+      return;
+    }
+
+    if (panelId === "skykey") {
+      const curTab = stearnsMargins?.getSkyKeySubTab?.() === "constellations" ? "constellations" : "planets";
+      const sig = `skykey|${curTab}`;
+      if (controlsEl.dataset.headCtrlSig === sig) return;
+      controlsEl.dataset.headCtrlSig = sig;
+      controlsEl.innerHTML = `
+        <div class="m-head-skykey-tabs" role="tablist" aria-label="Sky Key sections">
+          <button type="button" class="m-head-tab-btn${curTab === "planets" ? " is-active" : ""}" role="tab" aria-selected="${curTab === "planets"}" data-skykey-tab="planets">Planets</button>
+          <span class="m-head-sep" aria-hidden="true">/</span>
+          <button type="button" class="m-head-tab-btn${curTab === "constellations" ? " is-active" : ""}" role="tab" aria-selected="${curTab === "constellations"}" data-skykey-tab="constellations">Constellations</button>
+        </div>
+      `;
+      controlsEl.querySelectorAll("[data-skykey-tab]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          stearnsMargins?.setSkyKeySubTab?.(btn.dataset.skykeyTab || "planets");
+          syncMobileSheetHeaderControls("skykey");
+        });
+      });
+    }
+  }
+
+  function getMobilePanelRenderSig(panelId) {
+    const skyJd = currentSkyState?.timeState?.jdUtc ?? "";
+    const skyKey = `${skyJd}|${currentSkyState?.latDeg ?? ""}|${currentSkyState?.lonDeg ?? ""}|${currentSkyState?.dateStr ?? ""}`;
+    const birthKey = `${birthProfile?.firstName || ""}|${birthProfile?.dateStr || ""}|${birthProfile?.timeStr || ""}|${birthProfile?.timeUnknown ? 1 : 0}|${birthProfile?.label || ""}|${isSampleBirthProfile ? 1 : 0}`;
+    const layersKey = `${showMyAspectsOnSky ? 1 : 0}${showGoldMarkers ? 1 : 0}${showCyanMarkers ? 1 : 0}${showAspectBeams ? 1 : 0}`;
+    const demoKey = activeDemo
+      ? `${activeDemo.kind || ""}:${activeDemo.meta?.planetName || ""}:${activeDemo.meta?.aspectName || ""}:${activeDemo.meta?.targetLonDeg ?? ""}`
+      : "";
+    const selKey = `${inspectedEntityIndex ?? ""}|${atlasStack.join(",")}|${Array.from(selectedSkyKeyEntities).join(",")}|${activeFilter}`;
+    const rMode = stearnsMargins?.getReadingMode?.() || "";
+    const rHorizon = stearnsMargins?.getReadingHorizon?.() || "";
+    const rCtx = stearnsMargins?.getActiveReadingKey?.() || (stearnsMargins?.hasActiveReadingContext?.() ? "ctx1" : "ctx0");
+    const common = `${mobilePanelRenderEpoch}|${activeMode}|${activePresetId}|${timelineSpan}|${skyKey}|${birthKey}|${layersKey}|${demoKey}|${selKey}|${rMode}|${rHorizon}|${rCtx}`;
+    if (panelId === "reading") return `r|${common}|${currentDailyBrief ? "b1" : "b0"}`;
+    if (panelId === "aspects") return `a|${common}|${currentDailyBrief ? "b1" : "b0"}`;
+    if (panelId === "chart") return `c|${common}|${natalChart?.sunSign?.eclLonDeg ?? ""}`;
+    if (panelId === "skykey") return `k|${common}|${stearnsMargins?.getSkyKeySubTab?.() || ""}`;
+    return common;
+  }
+
   function closeMobileSheet({ silent = false } = {}) {
     if (!activeMobileSheet) return;
     if (activeMobileSheet === "journal") {
@@ -2153,6 +2316,7 @@ async function main() {
     sheetNav.itemKey = null;
     sheetNav.savedScrollTop = 0;
     clearMobileDetailSlot({ parkBack: true });
+    syncMobileSheetHeaderControls(null);
     if (mobileSheetSlotEl) mobileSheetSlotEl.hidden = false;
     if (stearnsMargins?.hasActiveReadingContext?.()) {
       stearnsMargins.clearReadingContext();
@@ -2173,6 +2337,11 @@ async function main() {
     if (mobileCalendarJournalPaneEl) mobileCalendarJournalPaneEl.hidden = true;
     if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
     preKeyboardMobileSheetH = null;
+    preKeyboardMobileDetent = null;
+    if (mobileSheetEl) {
+      mobileSheetEl.classList.remove("is-keyboard-open");
+      mobileSheetEl.style.removeProperty("--sheet-kb-offset");
+    }
     if (mobileSheetBodyEl) mobileSheetBodyEl.style.opacity = "";
     mobileSheetDragging = false;
     mobileSheetCurrentH = 0;
@@ -2182,7 +2351,7 @@ async function main() {
       mobileDynamicFrameActive = false;
       engine.setMobileSheetDynamicFrame?.(null);
     }
-    document.body.classList.remove("is-mobile-sheet-dragging");
+    document.body.classList.remove("is-mobile-sheet-dragging", "is-mobile-sheet-animating", "is-mobile-sheet-full");
     if (appView === "wheel" && natalWheelController) {
       const b = engine.getPosterScreenBounds?.();
       if (b) natalWheelController.syncBounds(b, { dynamicFrame: null, isActiveMotion: false });
@@ -2205,8 +2374,21 @@ async function main() {
     if (!silent) soundEngine.play("panelClose");
   }
 
-  function openMobileSheet(panelId, { toggle = true, detent = null, customHeightPx = null } = {}) {
+  function dismissFloatingWelcomeIfActive({ fromTour = false } = {}) {
+    if (
+      !fromTour
+      && document.body.classList.contains("is-onboarding-welcome-floating")
+      && !document.body.classList.contains("is-onboarding-tour-open")
+    ) {
+      onboardingController?.close?.();
+    }
+  }
+
+  function openMobileSheet(panelId, { toggle = true, detent = null, customHeightPx = null, fromTour = false } = {}) {
     if (!isMobileViewport() || !mobileSheetEl || !mobileSheetSlotEl) return;
+    // Auto-dismiss floating "Welcome to Pathfindr." card on user-initiated sheet open
+    // (never dismiss while in interactive Tour phase, where Step 7 opens Calendar/Journal programmatically)
+    dismissFloatingWelcomeIfActive({ fromTour });
     if (toggle && activeMobileSheet === panelId) {
       if (sheetDetent === "peek") {
         const hMap = getMobileDetentHeights();
@@ -2231,7 +2413,7 @@ async function main() {
     const prevDetent = sheetDetent;
     const prevCustomH = mobileSheetCustomHeightPx;
     // On mobile, Sky Key and Chart work seamlessly WITH Brass Compass inline so users can pick points directly;
-    // close Compass only when switching to non-pickable sheets (Reading, Aspects, Time, Views).
+    // close Compass only when switching to non-pickable sheets (Reading, Aspects, Time, Views, Location).
     const supportsInlineCompass = panelId === "skykey" || panelId === "chart";
     if (compassState.active && !supportsInlineCompass) {
       setCompassMeasureActive(false, { silent: true });
@@ -2274,8 +2456,11 @@ async function main() {
       if (ch === studioRailEl && stageEl) {
         studioRailEl.hidden = true;
         stageEl.appendChild(ch);
-      } else if (mobileFoliosEl) mobileFoliosEl.appendChild(ch);
-      else break;
+      } else {
+        if (ch === placeFinishPopover) placeFinishPopover.hidden = true;
+        if (mobileFoliosEl) mobileFoliosEl.appendChild(ch);
+        else break;
+      }
     }
     if (panelId !== "time" && studioRailEl) {
       studioRailEl.hidden = true;
@@ -2292,18 +2477,31 @@ async function main() {
       skykey: "Sky Key",
       time: "Timeline",
       journal: "Calendar & Journal",
-      views: "Folio",
+      views: "Views",
+      location: "LOCATION",
     };
     if (mobileSheetTitleEl) mobileSheetTitleEl.textContent = titles[panelId] || "Heavens";
     stearnsMargins.setReadingBackLabel?.(getBackLabelForPanel(panelId));
 
     // Render panel content BEFORE starting the GPU spring so frame 0 has zero layout stall!
+    // Use dirty-version signatures on heavy dock panels so re-opening an unchanged tab is instant (0ms DOM rebuild).
     if (panelId === "reading") {
       if (skyDemoStageEl && !skyDemoStageEl.hidden) mobileSheetSlotEl.appendChild(skyDemoStageEl);
       if (stReadingPlateEl) { stReadingPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stReadingPlateEl); }
-      stearnsMargins.renderReadingInsert();
+      const readingSig = getMobilePanelRenderSig("reading");
+      const readingBodyNode = document.getElementById("st-reading-body");
+      const hasReadingDom = Boolean(readingBodyNode && readingBodyNode.childElementCount > 0);
+      if (!hasReadingDom || lastMobilePanelRenderSig.reading !== readingSig) {
+        stearnsMargins.renderReadingInsert();
+        lastMobilePanelRenderSig.reading = readingSig;
+      }
     } else if (panelId === "aspects") {
-      stearnsMargins.renderMobileAspectsPane(mobileAspectsPaneEl);
+      const aspectsSig = getMobilePanelRenderSig("aspects");
+      const hasAspectsDom = Boolean(mobileAspectsPaneEl && mobileAspectsPaneEl.childElementCount > 0);
+      if (!hasAspectsDom || lastMobilePanelRenderSig.aspects !== aspectsSig) {
+        stearnsMargins.renderMobileAspectsPane(mobileAspectsPaneEl);
+        lastMobilePanelRenderSig.aspects = aspectsSig;
+      }
     } else if (panelId === "chart") {
       if (stNatalPlateEl) { stNatalPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stNatalPlateEl); }
       // Keep deep-sky constellation inset canvas (`#st-mini-inset-plate`) parked out of Mobile Natal Chart
@@ -2312,7 +2510,13 @@ async function main() {
         stMiniInsetPlateEl.hidden = true;
         mobileFoliosEl.appendChild(stMiniInsetPlateEl);
       }
-      stearnsMargins.renderNatalFolio();
+      const chartSig = getMobilePanelRenderSig("chart");
+      const natalBodyNode = document.getElementById("st-mini-natal-triad");
+      const hasChartDom = Boolean(natalBodyNode && natalBodyNode.childElementCount > 0);
+      if (!hasChartDom || lastMobilePanelRenderSig.chart !== chartSig) {
+        stearnsMargins.renderNatalFolio();
+        lastMobilePanelRenderSig.chart = chartSig;
+      }
     } else if (panelId === "skykey") {
       if (stEphemerisPlateEl) { stEphemerisPlateEl.hidden = false; mobileSheetSlotEl.appendChild(stEphemerisPlateEl); }
       if (stKeyPlateEl) {
@@ -2321,7 +2525,13 @@ async function main() {
         if (keyDetails) keyDetails.open = true;
         mobileSheetSlotEl.appendChild(stKeyPlateEl);
       }
-      stearnsMargins.renderEphemerisGrid?.();
+      const skyKeySig = getMobilePanelRenderSig("skykey");
+      const ephemGridNode = document.getElementById("st-ephemeris-grid");
+      const hasSkyKeyDom = Boolean(ephemGridNode && ephemGridNode.childElementCount > 0);
+      if (!hasSkyKeyDom || lastMobilePanelRenderSig.skykey !== skyKeySig) {
+        stearnsMargins.renderEphemerisGrid?.();
+        lastMobilePanelRenderSig.skykey = skyKeySig;
+      }
     } else if (panelId === "time") {
       if (studioRailEl) {
         studioRailEl.hidden = false;
@@ -2340,12 +2550,29 @@ async function main() {
         mobileCalendarJournalPaneEl.hidden = false;
         calendarJournalController?.renderMobile?.();
       }
+    } else if (panelId === "location") {
+      if (placeFinishPopover) {
+        placeFinishPopover.hidden = false;
+        const pd = document.getElementById("st-place-details");
+        if (pd) pd.open = true;
+        mobileSheetSlotEl.appendChild(placeFinishPopover);
+      }
     } else if (panelId === "views") {
       syncAppViewButtons();
     }
 
+    syncMobileSheetHeaderControls(panelId);
+
     if (mobileSheetBodyEl) {
       mobileSheetBodyEl.scrollTop = 0;
+      if (typeof requestAnimationFrame === "function") {
+        const expectedPanel = panelId;
+        requestAnimationFrame(() => {
+          if (activeMobileSheet === expectedPanel && mobileSheetBodyEl && !mobileSheetDragging) {
+            mobileSheetBodyEl.scrollTop = 0;
+          }
+        });
+      }
     }
 
     const resolvedDetent = panelId === "time"
@@ -2353,11 +2580,12 @@ async function main() {
       : (detent || (wasAlreadyOpen ? (prevDetent === "half" ? "half" : "full") : "full"));
     const explicitTourH = Number.isFinite(customHeightPx) && customHeightPx > 120 ? Math.round(customHeightPx) : null;
     const shouldSpringOpen = !explicitTourH && (!wasAlreadyOpen || prevDetent === "peek") && resolvedDetent === "full" && panelId !== "time";
-    syncMobileStageShift();
+    // Single layout metrics snapshot reused across stage shift, detent commit, and spring open!
+    const metrics = snapshotMobileSheetMetrics();
+    syncMobileStageShift({ metricsOverride: metrics });
     if (explicitTourH !== null) {
-      setMobileSheetDetent("full", { silent: true, customHeightPx: explicitTourH });
+      setMobileSheetDetent("full", { silent: true, customHeightPx: explicitTourH, metricsOverride: metrics, skipStageShift: true });
     } else if (shouldSpringOpen) {
-      const metrics = snapshotMobileSheetMetrics();
       const targetH = (wasAlreadyOpen && prevDetent === "peek" && Number.isFinite(mobileSheetLastExpandedH))
         ? Math.max(metrics.half, Math.min(metrics.full, mobileSheetLastExpandedH))
         : metrics.full;
@@ -2367,6 +2595,8 @@ async function main() {
       setMobileSheetDetent(resolvedDetent, {
         silent: true,
         customHeightPx: resolvedDetent === "full" && wasAlreadyOpen ? prevCustomH : null,
+        metricsOverride: metrics,
+        skipStageShift: true,
       });
     }
     soundEngine.play("panelOpen");
@@ -2386,11 +2616,32 @@ async function main() {
     let dragMetrics = null;
     let pendingMoveH = null;
     let moveRafId = null;
+    let windowDragBound = false;
+    let closeCornerTap = null;
 
     const flushDragFrame = () => {
       moveRafId = null;
       if (!dragging || pendingMoveH === null || !dragMetrics) return;
       applyMobileSheetMotionFrame(pendingMoveH, dragMetrics, { isActiveMotion: true });
+    };
+
+    const handleWindowPointerUp = (e) => finishDrag(e, { cancelled: false });
+    const handleWindowPointerCancel = (e) => finishDrag(e, { cancelled: true });
+
+    const bindWindowDragListeners = () => {
+      if (windowDragBound) return;
+      windowDragBound = true;
+      window.addEventListener("pointermove", moveDrag, { passive: false });
+      window.addEventListener("pointerup", handleWindowPointerUp);
+      window.addEventListener("pointercancel", handleWindowPointerCancel);
+    };
+
+    const unbindWindowDragListeners = () => {
+      if (!windowDragBound) return;
+      windowDragBound = false;
+      window.removeEventListener("pointermove", moveDrag, { passive: false });
+      window.removeEventListener("pointerup", handleWindowPointerUp);
+      window.removeEventListener("pointercancel", handleWindowPointerCancel);
     };
 
     const beginDrag = (e) => {
@@ -2422,6 +2673,7 @@ async function main() {
       }
       mobileSheetEl.classList.add("is-dragging");
       applyMobileSheetMotionFrame(startH, dragMetrics, { isActiveMotion: true });
+      bindWindowDragListeners();
       try { mobileSheetHeadEl.setPointerCapture(e.pointerId); } catch {}
     };
 
@@ -2452,6 +2704,7 @@ async function main() {
       dragging = false;
       mobileSheetDragging = false;
       dragPointerId = null;
+      unbindWindowDragListeners();
       if (moveRafId !== null) {
         cancelAnimationFrame(moveRafId);
         moveRafId = null;
@@ -2518,13 +2771,33 @@ async function main() {
     };
 
     mobileSheetHeadEl.addEventListener("pointerdown", (e) => {
-      if (e.target.closest?.("button:not(#mobile-sheet-handle), .mobile-sheet-title-actions")) return;
+      if (e.target.closest?.("button:not(#mobile-sheet-handle), .mobile-sheet-title-actions, #mobile-sheet-head-controls, a, input")) {
+        return;
+      }
+      // Protect the right-edge 52px close corner around `#btn-mobile-sheet-close` from starting a drag:
+      // even a tap 2-3px outside the × glyph cleanly cancels spring motion and closes the sheet!
+      const headRect = mobileSheetHeadEl.getBoundingClientRect();
+      if (headRect.width > 0 && (headRect.right - e.clientX) <= 52) {
+        cancelMobileSheetAnimation();
+        closeCornerTap = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+        return;
+      }
+      closeCornerTap = null;
       beginDrag(e);
     });
-    // Bind move/up/cancel on window so dragging off the header bar or iOS capture loss NEVER breaks tracking!
-    window.addEventListener("pointermove", moveDrag, { passive: false });
-    window.addEventListener("pointerup", (e) => finishDrag(e, { cancelled: false }));
-    window.addEventListener("pointercancel", (e) => finishDrag(e, { cancelled: true }));
+    mobileSheetHeadEl.addEventListener("pointerup", (e) => {
+      if (!closeCornerTap || e.pointerId !== closeCornerTap.pointerId) return;
+      const tap = closeCornerTap;
+      closeCornerTap = null;
+      if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 14) {
+        closeMobileSheet();
+      }
+    });
+    mobileSheetHeadEl.addEventListener("pointercancel", (e) => {
+      if (closeCornerTap && e.pointerId === closeCornerTap.pointerId) {
+        closeCornerTap = null;
+      }
+    });
   }
   attachMobileSheetGestures();
 
@@ -2533,7 +2806,11 @@ async function main() {
     const focusWhisperNode = document.getElementById("mobile-focus-whisper");
     if (focusWhisperNode && typeof MutationObserver !== "undefined") {
       const whisperLayoutObs = new MutationObserver(() => {
-        requestAnimationFrame(() => reclampExpandedMobileSheet());
+        requestAnimationFrame(() => {
+          engine.invalidatePortraitSafeCache?.();
+          syncMobileStageShift();
+          reclampExpandedMobileSheet();
+        });
       });
       whisperLayoutObs.observe(focusWhisperNode, { attributes: true, attributeFilter: ["hidden", "data-state"] });
     }
@@ -2549,10 +2826,14 @@ async function main() {
     let startH = 0;
     let lastH = 0;
     let moved = false;
+    let cachedHMap = null;
+    let cachedVh = 844;
+    let cachedResting = 76;
+    let cachedTopSafePx = 54;
+    let pendingMoveH = null;
+    let moveRafId = null;
 
-    const applyCompassScale = (hPx) => {
-      const vh = Math.max(480, window.innerHeight || 844);
-      const resting = computeMobileZeroClipHeightPx();
+    const applyCompassScale = (hPx, { vh = cachedVh, resting = cachedResting, topSafePx = cachedTopSafePx } = {}) => {
       if (hPx <= resting + 4) {
         if (mobileDynamicFrameActive) {
           mobileDynamicFrameActive = false;
@@ -2560,45 +2841,64 @@ async function main() {
         }
         return;
       }
-      const topSafePx = getMobileFixedTopSafePx();
       const bottomEdgePx = Math.max(topSafePx + 134, Math.floor(vh - 58 - hPx - 4));
       mobileDynamicFrameActive = true;
       engine.setMobileSheetDynamicFrame?.({ topSafePx, bottomEdgePx });
+    };
+
+    const flushCompassDragFrame = () => {
+      moveRafId = null;
+      if (!dragging || pendingMoveH === null) return;
+      cmpEl.style.maxHeight = `${pendingMoveH}px`;
+      cmpEl.style.height = `${pendingMoveH}px`;
+      applyCompassScale(pendingMoveH);
     };
 
     cmpEl.addEventListener("pointerdown", (e) => {
       if (!isMobileViewport() || !compassState.active || cmpEl.hidden) return;
       const isHandleOrHead = Boolean(e.target?.closest?.(".m-compass-handle, .m-compass-head"));
       if (!isHandleOrHead || e.target?.closest?.("button:not(.m-compass-handle)")) return;
+      const snap = snapshotMobileSheetMetrics();
+      cachedHMap = { peek: snap.peek, half: snap.half, full: snap.full };
+      cachedVh = snap.vh;
+      cachedResting = snap.half;
+      cachedTopSafePx = snap.topSafePx;
       dragging = true;
       ptrId = e.pointerId;
       startY = e.clientY;
       startH = cmpEl.getBoundingClientRect().height;
       lastH = startH;
+      pendingMoveH = startH;
       moved = false;
       cmpEl.classList.add("is-dragging");
       try { cmpEl.setPointerCapture(e.pointerId); } catch {}
     });
 
     cmpEl.addEventListener("pointermove", (e) => {
-      if (!dragging || e.pointerId !== ptrId) return;
+      if (!dragging || e.pointerId !== ptrId || !cachedHMap) return;
       const dy = e.clientY - startY;
       if (Math.abs(dy) >= 6) moved = true;
-      const hMap = getMobileDetentHeights();
-      const clamped = Math.max(0, Math.min(hMap.full, Math.round(startH - dy)));
+      const clamped = Math.max(0, Math.min(cachedHMap.full, Math.round(startH - dy)));
       lastH = clamped;
-      cmpEl.style.maxHeight = `${clamped}px`;
-      cmpEl.style.height = `${clamped}px`;
-      applyCompassScale(clamped);
+      pendingMoveH = clamped;
+      if (moveRafId === null) {
+        moveRafId = requestAnimationFrame(flushCompassDragFrame);
+      }
     });
 
     const endCmpDrag = (e) => {
       if (!dragging || e.pointerId !== ptrId) return;
       dragging = false;
+      if (moveRafId !== null) {
+        cancelAnimationFrame(moveRafId);
+        moveRafId = null;
+      }
       const curH = moved ? lastH : cmpEl.getBoundingClientRect().height;
       cmpEl.classList.remove("is-dragging");
       try { cmpEl.releasePointerCapture(e.pointerId); } catch {}
-      const hMap = getMobileDetentHeights();
+      const hMap = cachedHMap || getMobileDetentHeights();
+      cachedHMap = null;
+      pendingMoveH = null;
       if (!moved) {
         const expand = !cmpEl.classList.contains("is-expanded");
         cmpEl.classList.toggle("is-expanded", expand);
@@ -2687,7 +2987,10 @@ async function main() {
     }
   }
 
-  function openFsFloatingPanel(panelId, { toggle = true } = {}) {
+  function openFsFloatingPanel(panelId, { toggle = true, fromTour = false } = {}) {
+    if (!fromTour && document.body.classList.contains("is-onboarding-welcome-floating") && !document.body.classList.contains("is-onboarding-tour-open")) {
+      onboardingController?.close?.();
+    }
     if (panelId === "guide") {
       closeFsFloatingPanel({ silent: true });
       openDefaultGuidedExperience();
@@ -2724,7 +3027,7 @@ async function main() {
       ephemeris: "SKY KEY",
       place: "PLACE & VIEW",
     };
-    if (fsFloatingTitleEl) fsFloatingTitleEl.textContent = titles[panelId] || "FOLIO";
+    if (fsFloatingTitleEl) fsFloatingTitleEl.textContent = titles[panelId] || "HEAVENS";
     syncFsFloatingClock(lastReadoutText);
 
     if (panelId === "reading") {
@@ -3182,7 +3485,7 @@ async function main() {
     syncRightContentSlot();
   }
 
-  function syncMobileStageShift() {
+  function syncMobileStageShift({ metricsOverride = null } = {}) {
     if (!isMobileViewport() || isGuidedTourOpen || isPrintStudioOpen || isTarotIntro) {
       engine.setMobileSheetFraming?.(false);
       if (mobileDynamicFrameActive) {
@@ -3198,14 +3501,14 @@ async function main() {
     }
     engine.setMobileSheetFraming?.(false);
     engine.setStageShiftY(0);
-    const maxClearH = computeMobileZeroClipHeightPx();
+    const maxClearH = metricsOverride ? metricsOverride.half : computeMobileZeroClipHeightPx();
     if (activeMobileSheet && mobileSheetEl && sheetDetent === "half") {
       const desiredHalf = activeMobileSheet === "time"
         ? Math.min(184, maxClearH)
         : maxClearH;
       mobileSheetEl.style.setProperty("--sheet-h", `${desiredHalf}px`);
       document.body.style.setProperty("--active-sheet-h", `${desiredHalf}px`);
-      syncMobileDynamicMapScale(desiredHalf);
+      syncMobileDynamicMapScale(desiredHalf, metricsOverride);
     } else if (!activeMobileSheet && mobileDynamicFrameActive) {
       mobileDynamicFrameActive = false;
       engine.setMobileSheetDynamicFrame?.(null);
@@ -3485,6 +3788,11 @@ async function main() {
           : (h === "7d" || timelineSpan === "7d" ? "7-DAY OUTLOOK" : (h === "30d" || timelineSpan === "30d" ? "30-DAY OUTLOOK" : (h === "now" ? "RIGHT NOW" : (timelineSpan === "6h" ? "6-HOUR READING" : "DAILY READING"))));
       }
     },
+    onSkyKeySubTabChange: () => {
+      if (activeMobileSheet === "skykey") {
+        syncMobileSheetHeaderControls("skykey");
+      }
+    },
     onReadingHorizonChange: (horizon) => {
       if (activeFsPanel === "reading" && fsFloatingTitleEl && activeMode !== "birth" && stearnsMargins?.getReadingMode?.() !== "global") {
         fsFloatingTitleEl.textContent = horizon === "7d" ? "7-DAY OUTLOOK" : (horizon === "30d" ? "30-DAY OUTLOOK" : (horizon === "now" ? "RIGHT NOW" : "DAILY READING"));
@@ -3753,7 +4061,7 @@ async function main() {
         mobileInstruments?.syncFocusContext?.({
           domain: isNatalFocus ? "natal" : "tonight",
           title: labelStr,
-          subtitle: isRxFocus && !lowerLabel.includes("retrograde") && !labelStr.includes("\u211E") ? "\u211E" : "",
+          subtitle: isRxFocus && !lowerLabel.includes("retrograde") && !labelStr.includes("\u211E") && !/\brx\b/i.test(labelStr) ? "\u211E" : "",
           bodyName: isMoonFocus ? "Moon" : (meta?.bodyName || ""),
           signName: meta?.signName || "",
           isRetrograde: isRxFocus,
@@ -5848,6 +6156,9 @@ async function main() {
       showCyanMarkers = true;
     }
     refreshMarkerLayerOverlay();
+    if (activeMobileSheet === "aspects") {
+      syncMobileSheetHeaderControls("aspects");
+    }
   }
 
   btnLegendGold?.addEventListener("click", (e) => {
@@ -11060,7 +11371,9 @@ async function main() {
             const statusMsg = needsAuth
               ? "Sign in to hear Leda\u2019s live voice \u2014 playing captioned mode"
               : (needsUpgrade
-                  ? "Live Leda voice requires Full Folio / Daily Oracle \u2014 playing captioned mode"
+                  ? (isNativeIOS()
+                      ? "Live Leda voice requires Pathfindr Pass \u2014 playing captioned mode"
+                      : "Live Leda voice requires Pathfindr Pass / Daily Oracle \u2014 playing captioned mode")
                   : "Playing in captioned instrument mode");
             if (guidedPersonalizeStatusEl) {
               guidedPersonalizeStatusEl.textContent = statusMsg;
@@ -11373,7 +11686,7 @@ async function main() {
         b.setAttribute("aria-selected", String(isAct));
         if (isLockedLesson) {
           b.dataset.lockedFeature = "all_guide_lessons";
-          b.title = `${l.shortTitle} — Full Folio`;
+          b.title = `${l.shortTitle} \u2014 ${isNativeIOS() ? "Pathfindr Pass" : "Early Access"}`;
         }
         b.textContent = l.shortTitle;
         b.addEventListener("click", () => {
@@ -12162,7 +12475,7 @@ async function main() {
     addBtn.setAttribute("aria-label", "Add another birth chart");
     addBtn.title = maxCharts > 1
       ? `Add another birth chart (${clients.length} / ${maxCharts} saved)`
-      : "Add another birth chart (Early Access)";
+      : (isNativeIOS() ? "Add another birth chart (Pathfindr Pass)" : "Add another birth chart (Early Access)");
     addBtn.addEventListener("click", () => {
       btnSaveClientChart?.click?.();
     });
@@ -13910,6 +14223,13 @@ async function main() {
     btnTopLocation?.setAttribute("aria-expanded", String(placePopoverOpen));
     btnTopLocation?.classList.toggle("is-active", placePopoverOpen);
     if (placePopoverOpen) {
+      if (localProfile) {
+        if (typeof skyLocPicker?.setLocation === "function") {
+          skyLocPicker.setLocation(localProfile, { autoZoom: false });
+        } else {
+          skyLocPicker?.setValue?.(localProfile.label || currentSkyState?.locationName || "", localProfile);
+        }
+      }
       if (isDrawerMode()) {
         setDrawerPane("survey");
         setMenuOpen(true);
@@ -14424,7 +14744,7 @@ async function main() {
     if (product && ["tarot", "tee", "poster"].includes(String(product).toLowerCase())) {
       out.searchParams.set("product", String(product).toLowerCase());
     }
-    const attr = typeof window !== "undefined" ? (window.PathfindrTelemetry?.getAttribution?.() || {}) : {};
+    const attr = (typeof window !== "undefined" && !isNativeCapacitor()) ? (window.PathfindrTelemetry?.getAttribution?.() || {}) : {};
     for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content"]) {
       const v = attr[k] || params.get(k);
       if (v && !out.searchParams.has(k)) out.searchParams.set(k, String(v).slice(0, 128));
@@ -15090,10 +15410,7 @@ async function main() {
     spawnTapRipple(e, { variant: "gold" });
     shareTarotCard();
   });
-  document.getElementById("order-full-store-link")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    openCelestialStorefront();
-  });
+  // #order-full-store-link is handled exclusively by commerce-studio.js (preserves active tab ?product= param without double Browser.open()).
   document.getElementById("btn-mobile-crown-print")?.addEventListener("click", () => openCelestialStorefront());
   btnPlacePrintPlate?.addEventListener("click", () => openCelestialStorefront());
 
@@ -15200,6 +15517,11 @@ async function main() {
 
   function syncSkyFocusPin() {
     if (!skyFocusPinEl || !skyFocusPinLabelEl || !skyFocusPinGlyphEl) return;
+    // Fast idle early-exit when no focus pin candidate is active & pin is already hidden
+    const hasPinCandidate = activeDemo?.kind === "natal_placement" || inspectedEntityIndex != null;
+    if (!hasPinCandidate && skyFocusPinEl.hidden && !skyFocusPinEl.dataset.mobileBelowSig && !activeDemo && lastFocusPinBusSig === "0||0|") {
+      return;
+    }
     const syncFocusPinBusIfChanged = (visible, label) => {
       const pinWedges = extractActiveWedgesForBus();
       const wedgeSigns = pinWedges.map((w) => w.signName).filter(Boolean);
@@ -15441,7 +15763,7 @@ async function main() {
 
   function syncTargetStatusBanner() {
     if (!skyTargetStatusEl || !skyTargetTextEl || !skyTargetIconEl) return;
-    if (isTarotIntro || isGuidedTourOpen || isPrintStudioOpen || isFsPureSky || skySight?.isActive?.()) {
+    if (isTarotIntro || isGuidedTourOpen || document.body.classList.contains("is-onboarding-tour-open") || isPrintStudioOpen || isFsPureSky || skySight?.isActive?.()) {
       skyTargetStatusEl.hidden = true;
       document.body.classList.remove("has-sky-target-status");
       skyTargetStatusEl.classList.remove("is-below", "is-visible-body");
@@ -15954,7 +16276,7 @@ async function main() {
       localProfile.tzOffsetStr,
       localProfile.lonDeg
     );
-    skyLocPicker.setValue(localProfile.label);
+    skyLocPicker.setValue(localProfile.label, localProfile);
     syncTopLocationLabel();
     lastBriefKey = "";
     desktopInstruments?.syncSkyContext?.({
@@ -16324,6 +16646,7 @@ async function main() {
     const skyLocPicker = attachWorldLocationPicker({
     inputEl: skyLocationInput,
     resultsEl: skyLocationResults,
+    initialLocation: localProfile,
     getDateStr: () => localProfile.dateStr,
     onSelect: (loc) => {
       userManuallyPickedLocation = true;
@@ -17258,7 +17581,7 @@ async function main() {
         ephemeris: "SKY KEY",
         place: "PLACE & VIEW",
       };
-      fsFloatingTitleEl.textContent = titles[activeFsPanel] || "FOLIO";
+      fsFloatingTitleEl.textContent = titles[activeFsPanel] || "HEAVENS";
       if (activeFsPanel === "reading") stearnsMargins.renderReadingInsert?.();
       else if (activeFsPanel === "chart") stearnsMargins.renderNatalFolio?.();
       else if (activeFsPanel === "ephemeris") stearnsMargins.renderEphemerisGrid?.();
@@ -18415,6 +18738,12 @@ async function main() {
       e.stopPropagation();
       const panelId = b.dataset.dockPanel;
       if (panelId) {
+        if (
+          document.body.classList.contains("is-onboarding-welcome-floating")
+          && !document.body.classList.contains("is-onboarding-tour-open")
+        ) {
+          onboardingController?.close?.();
+        }
         spawnTapRipple(e, { variant: "gold" });
         mobileInstruments?.closeAllPopovers?.();
         openMobileSheet(panelId);
@@ -18422,7 +18751,15 @@ async function main() {
     });
   }
   mobileSheetBackdropEl?.addEventListener("click", () => closeMobileSheet());
-  btnMobileSheetClose?.addEventListener("click", () => closeMobileSheet());
+  btnMobileSheetClose?.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    // Immediately freeze any in-progress sheet spring so × stops moving under the thumb before pointerup/click!
+    cancelMobileSheetAnimation();
+  });
+  btnMobileSheetClose?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeMobileSheet();
+  });
   // Note: #mobile-sheet-handle drag & detent tap are handled by attachMobileSheetGestures()!
   document.getElementById("btn-msheet-share")?.addEventListener("click", () => {
     closeMobileSheet({ silent: true });
@@ -18438,32 +18775,27 @@ async function main() {
     closeMobileSheet({ silent: true });
     enterSkySight("a");
   });
-  function openMobileLocationSheet() {
+  function openMobileLocationSheet({ focusInput = true } = {}) {
     if (!isMobileViewport() || !placeFinishPopover || !mobileSheetEl || !mobileSheetSlotEl) return;
     if (isTarotIntro) {
       enterExplorerFromTarot({ targetView: "sky", requestFsOnMobile: false });
     }
-    openMobileSheet("reading", { toggle: false, detent: "half" });
-    if (mobileSheetEl) mobileSheetEl.dataset.panel = "location";
-    while (mobileSheetSlotEl.firstChild) {
-      const ch = mobileSheetSlotEl.firstChild;
-      if (ch === studioRailEl && stageEl) stageEl.appendChild(ch);
-      else if (mobileFoliosEl) mobileFoliosEl.appendChild(ch);
-      else break;
+    dismissFloatingWelcomeIfActive();
+    if (localProfile) {
+      if (typeof skyLocPicker?.setLocation === "function") {
+        skyLocPicker.setLocation(localProfile, { autoZoom: false });
+      } else {
+        skyLocPicker?.setValue?.(localProfile.label || currentSkyState?.locationName || "", localProfile);
+      }
     }
-    if (mobileViewsPaneEl) mobileViewsPaneEl.hidden = true;
-    if (mobileAspectsPaneEl) mobileAspectsPaneEl.hidden = true;
-    mobileSheetSlotEl.hidden = false;
-    placeFinishPopover.hidden = false;
-    const pd = document.getElementById("st-place-details");
-    if (pd) pd.open = true;
-    mobileSheetSlotEl.appendChild(placeFinishPopover);
-    if (mobileSheetTitleEl) mobileSheetTitleEl.textContent = "LOCATION";
-    for (const b of mobileDockBtns) {
-      b.classList.remove("is-active");
-      b.setAttribute("aria-selected", "false");
+    openMobileSheet("location", { toggle: false, detent: "full" });
+    if (focusInput && skyLocationInput) {
+      try {
+        skyLocationInput.focus({ preventScroll: true });
+      } catch {
+        try { skyLocationInput.focus(); } catch {}
+      }
     }
-    if (mobileSheetBodyEl) mobileSheetBodyEl.scrollTop = 0;
     requestAnimationFrame(() => mobileInstruments?.refreshScrollCue?.());
   }
 
@@ -18656,6 +18988,9 @@ async function main() {
       themesLocked: !heavensEntitlements.hasFeature("all_finishes"),
     });
     syncTargetStatusBanner();
+    if (activeMobileSheet === "aspects") {
+      syncMobileSheetHeaderControls("aspects");
+    }
   }
 
   function setFsPureSky(next) {
@@ -19029,7 +19364,7 @@ async function main() {
   });
 
   canvas.addEventListener("pointermove", (e) => {
-    const rect = canvas.getBoundingClientRect();
+    const rect = engine.getCachedCanvasRect?.() || canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
     if (skySight?.isActive?.() && skySight.getMode() === "a") {
@@ -19047,7 +19382,7 @@ async function main() {
       return;
     }
 
-    if (e.pointerType === "mouse" || activePointers.size <= 1) {
+    if (e.pointerType === "mouse" || (activePointers.size <= 1 && (e.pointerType !== "touch" || pointerMoved))) {
       const nx = (e.clientX - rect.left) / rect.width - 0.5;
       const ny = (e.clientY - rect.top) / rect.height - 0.5;
       engine.setRakingLightOffset(nx * 8, -ny * 5);
@@ -19283,7 +19618,7 @@ async function main() {
 
   // Capture taps landing on #stage OUTSIDE CSS-clipped #poster-viewport-slot (both Guided Tour & Explorer Stage Zoom!)
   const OUTSIDE_TAP_IGNORE_SELECTOR =
-    ".guided-tour-top, .guided-tour-caption-stage, .guided-personalize-panel, #guided-personalize-bar, #guided-right-wing, #guided-orrery-portal, #natal-wheel-stage, #reading-nested-nav, #mobile-veil-strip, #top-veil-strip, #st-compass-bar, #compass-drawer, #sky-compass-pill, #sky-compass-arc-label, #sky-focus-pin, #sky-zoom-pill, #btn-fs-reveal-ui, #dune-showing-ribbon, #dune-showing-bar, #dune-showing-modal, #stearns-left, #stearns-right, #top-bar, #mobile-crown, #mobile-view-orb, #mobile-chalk-top-readout, #mobile-chalk-stage-bar, #mobile-horizon-collar-hud, #mobile-compass-stage, #mobile-moments-drawer, #mobile-sources-drawer, #mobile-log-popover, #mobile-edge-timeline, #mobile-edge-timeline-panel, #mobile-glyph-dock, #btn-mobile-dock-glyph, #mobile-sheet, #studio-rail, #fs-control-bar, #fs-tools-dock, #fs-floating-panel, #desktop-sky-context-strip, #desktop-veil-toolbar, #desktop-theme-dropdown, #view-orb-instrument, #desktop-compass-orb, #desktop-calendar-trigger, #desktop-calendar-journal-drawer, #saved-moments-trigger, #saved-moments-drawer, #sky-target-status, #birth-quick-ribbon, #stearns-zoom-overlay, #constellation-overlay, .heavens-drawer-backdrop, #heavens-order-drawer, #heavens-pwa-drawer, #heavens-account-drawer, #heavens-upgrade-veil, #heavens-birth-gate-veil, #theme-preview-whisper, #heavens-shop-bridge, #heavens-webgl-recovery-banner, #mobile-index-sheet, #ob-birth-modal, #ob-app-tour, #ob-sample-pill, #print-studio-overlay, #tarot-intro-overlay, #pathfindr-consent-modal, [role='dialog'], button, a, input, select, textarea, summary";
+    ".guided-tour-top, .guided-tour-caption-stage, .guided-personalize-panel, #guided-personalize-bar, #guided-right-wing, #guided-orrery-portal, #natal-wheel-stage, #reading-nested-nav, #mobile-veil-strip, #top-veil-strip, #st-compass-bar, #compass-drawer, #sky-compass-pill, #sky-compass-arc-label, #sky-focus-pin, #sky-zoom-pill, #sky-live-clock, #btn-fs-reveal-ui, #dune-showing-ribbon, #dune-showing-bar, #dune-showing-modal, #stearns-left, #stearns-right, #top-bar, #mobile-crown, #mobile-view-orb, #mobile-chalk-top-readout, #mobile-chalk-stage-bar, #mobile-focus-whisper, #mobile-arc-tags, #mobile-horizon-collar-hud, #mobile-compass-stage, #mobile-moments-drawer, #mobile-sources-drawer, #mobile-log-popover, #mobile-edge-timeline, #mobile-edge-timeline-panel, #mobile-glyph-dock, #btn-mobile-dock-glyph, #mobile-sheet, #studio-rail, #fs-control-bar, #fs-tools-dock, #fs-floating-panel, #desktop-sky-context-strip, #desktop-veil-toolbar, #desktop-theme-dropdown, #view-orb-instrument, #desktop-compass-orb, #desktop-calendar-trigger, #desktop-calendar-journal-drawer, #saved-moments-trigger, #saved-moments-drawer, #sky-target-status, #birth-quick-ribbon, #stearns-zoom-overlay, #constellation-overlay, .heavens-drawer-backdrop, #heavens-order-drawer, #heavens-pwa-drawer, #heavens-account-drawer, #heavens-upgrade-veil, #heavens-birth-gate-veil, #theme-preview-whisper, #heavens-shop-bridge, #heavens-webgl-recovery-banner, #mobile-index-sheet, #ob-birth-modal, #ob-app-tour, #ob-sample-pill, #print-studio-overlay, #tarot-intro-overlay, #pathfindr-consent-modal, [role='dialog'], button, a, input, select, textarea, summary";
   let stageOutsideTap = null;
 
   document.addEventListener("pointerdown", (e) => {
@@ -19614,10 +19949,12 @@ async function main() {
   }
 
   let tourSavedTimelineState = null;
-  function restoreTourTimelineStateIfNeeded() {
+  function restoreTourTimelineStateIfNeeded({ restorePlaying = true } = {}) {
     if (!tourSavedTimelineState) return;
     const snap = tourSavedTimelineState;
-    tourSavedTimelineState = null;
+    if (restorePlaying) {
+      tourSavedTimelineState = null;
+    }
     outlookRangeId = snap.outlookRangeId;
     if (timelineSpan !== snap.timelineSpan) {
       setTimelineSpan(snap.timelineSpan, { bypassGate: true });
@@ -19627,9 +19964,13 @@ async function main() {
       applySkyAtContinuousOffset(snap.renderedOffset, false, true);
       engine.snapLabelMotion();
     }
-    if (snap.wasPlaying && !isPlaying) {
-      setPlaying(true);
-    } else if (!snap.wasPlaying && isPlaying) {
+    if (restorePlaying) {
+      if (snap.wasPlaying && !isPlaying) {
+        setPlaying(true);
+      } else if (!snap.wasPlaying && isPlaying) {
+        setPlaying(false);
+      }
+    } else if (isPlaying) {
       setPlaying(false);
     }
   }
@@ -19637,10 +19978,118 @@ async function main() {
   let tourActivatedDemo = false;
   let tourActivatedCompass = false;
   let tourActivated3dPreview = false;
+  let tourCompassPair = null;
+
+  function projectBodyScreen(body) {
+    if (!body || !Number.isInteger(body.entityIndex)) return null;
+    const xy = engine.getEntityWorldXY?.(body.entityIndex);
+    if (!Array.isArray(xy) || xy.length < 2) return null;
+    const proj = engine.projectWorldToClient?.(xy[0], xy[1], 0);
+    if (!proj || !proj.visible) return null;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+    let minY = 56;
+    let maxY = vh - 80;
+    if (isMobileViewport()) {
+      const tourBar = document.querySelector("#ob-app-tour .ob-tour-bar");
+      if (tourBar && tourBar.classList.contains("is-mobile-anchor-top")) {
+        const tbRect = tourBar.getBoundingClientRect();
+        if (tbRect.bottom > minY && tbRect.bottom < vh * 0.45) minY = Math.ceil(tbRect.bottom) + 14;
+      }
+      for (const topId of ["mobile-edge-timeline", "mobile-focus-whisper"]) {
+        const el = document.getElementById(topId);
+        if (el && !el.hidden) {
+          const r = el.getBoundingClientRect();
+          if (r.height > 8 && r.bottom > minY && r.bottom < vh * 0.48) minY = Math.ceil(r.bottom) + 12;
+        }
+      }
+      const cmpEl = document.getElementById("mobile-compass-stage");
+      if (cmpEl && !cmpEl.hidden) {
+        const cRect = cmpEl.getBoundingClientRect();
+        if (cRect.top > vh * 0.3 && cRect.top < maxY) maxY = Math.floor(cRect.top) - 18;
+      }
+      const sheetEl = document.getElementById("mobile-sheet");
+      if (sheetEl && !sheetEl.hidden) {
+        const sRect = sheetEl.getBoundingClientRect();
+        if (sRect.top > vh * 0.25 && sRect.top < maxY) maxY = Math.floor(sRect.top) - 18;
+      }
+    }
+    const inBounds = proj.clientX >= 28 && proj.clientX <= vw - 28 && proj.clientY >= minY && proj.clientY <= maxY;
+    return {
+      clientX: proj.clientX,
+      clientY: proj.clientY,
+      visible: Boolean(proj.visible && inBounds),
+    };
+  }
+
+  function resolveTourCompassPair() {
+    const bodies = (currentSkyState?.planets || []).filter((p) => toFiniteNumberOrNull(p.eclLonDeg) !== null);
+    if (bodies.length < 2) return null;
+    const MAJOR_SET = new Set(["Conjunction", "Sextile", "Square", "Trine", "Opposition"]);
+    let visMajorA = null, visMajorB = null, bestVisMajorOrb = Infinity;
+    let visAnyA = null, visAnyB = null, bestVisAnyOrb = Infinity;
+    let majorA = null, majorB = null, bestMajorOrb = Infinity;
+    let anyA = null, anyB = null, bestAnyOrb = Infinity;
+    for (let i = 0; i < bodies.length; i += 1) {
+      const pAi = projectBodyScreen(bodies[i]);
+      for (let j = i + 1; j < bodies.length; j += 1) {
+        const pBj = projectBodyScreen(bodies[j]);
+        const bothVisible = Boolean(pAi?.visible && pBj?.visible);
+        const delta = computeEclipticDeltaDeg(bodies[i].eclLonDeg, bodies[j].eclLonDeg);
+        const hit = delta !== null ? findCompassAspectForDelta(delta) : null;
+        const matchOrb = toFiniteNumberOrNull(hit?.match?.orb);
+        const matchName = hit?.match?.name || "";
+        if (matchOrb !== null) {
+          if (bothVisible && MAJOR_SET.has(matchName) && matchOrb < bestVisMajorOrb) {
+            bestVisMajorOrb = matchOrb;
+            visMajorA = bodies[i];
+            visMajorB = bodies[j];
+          }
+          if (bothVisible && matchOrb < bestVisAnyOrb) {
+            bestVisAnyOrb = matchOrb;
+            visAnyA = bodies[i];
+            visAnyB = bodies[j];
+          }
+          if (MAJOR_SET.has(matchName) && matchOrb < bestMajorOrb) {
+            bestMajorOrb = matchOrb;
+            majorA = bodies[i];
+            majorB = bodies[j];
+          }
+          if (matchOrb < bestAnyOrb) {
+            bestAnyOrb = matchOrb;
+            anyA = bodies[i];
+            anyB = bodies[j];
+          }
+        }
+      }
+    }
+    if (visMajorA && visMajorB) return { pairA: visMajorA, pairB: visMajorB };
+    if (visAnyA && visAnyB) return { pairA: visAnyA, pairB: visAnyB };
+    if (majorA && majorB) return { pairA: majorA, pairB: majorB };
+    if (anyA && anyB) return { pairA: anyA, pairB: anyB };
+    const visList = bodies.filter((b) => projectBodyScreen(b)?.visible);
+    if (visList.length >= 2) return { pairA: visList[0], pairB: visList[1] };
+    return { pairA: bodies[0], pairB: bodies[1] };
+  }
+
+  function makeCompassTourPoint(body) {
+    return {
+      kind: "planet",
+      sourceKey: `sky:${body.name}`,
+      bodyName: body.name,
+      shortName: body.name,
+      label: body.name,
+      entityIndex: body.entityIndex,
+      vec: body.j2000Vec || null,
+      eclLonDeg: toFiniteNumberOrNull(body.eclLonDeg),
+      isNatal: false,
+    };
+  }
 
   function cleanupTourTransientDemos({ keepCompass = false, keepAspectDemo = false, keep3d = false } = {}) {
     if (!keepCompass && tourActivatedCompass) {
       tourActivatedCompass = false;
+      tourCompassPair = null;
       if (compassState.active) setCompassMeasureActive(false, { silent: true });
     }
     if (!keepAspectDemo && tourActivatedDemo) {
@@ -19669,12 +20118,10 @@ async function main() {
     const crownEl = document.getElementById("mobile-crown");
     const crownRect = crownEl ? crownEl.getBoundingClientRect() : null;
     const crownBottom = crownRect && crownRect.bottom > 20 ? Math.ceil(crownRect.bottom) : 48;
-    const tourCardEl = document.querySelector("#ob-app-tour .ob-tour-card");
-    const cardRect = tourCardEl ? tourCardEl.getBoundingClientRect() : null;
-    const estCardH = cardRect && cardRect.height > 80 ? Math.ceil(cardRect.height) : 225;
-    const topClearance = crownBottom + 4 + estCardH + 10;
-    const availH = Math.floor(metrics.vh - metrics.dockH - topClearance);
-    return Math.max(metrics.half, Math.min(metrics.full, availH));
+    // Leave generous unobstructed room for the dissolved ~54px tour rail + full sky disc preview above
+    const targetSheetH = Math.round(metrics.vh * 0.54);
+    const maxSafeH = Math.floor(metrics.vh - metrics.dockH - crownBottom - 70);
+    return Math.max(metrics.half, Math.min(metrics.full, maxSafeH, targetSheetH));
   }
 
   onboardingController = createOnboardingTourController({
@@ -19884,8 +20331,27 @@ async function main() {
       const isSkyKeyStep = stepId === "sky-key";
       const isCalendarJournalStep = stepId === "calendar-journal";
 
-      if (stepId === "timeline-speed" || isCalendarJournalStep) {
+      if (stepId === "timeline-speed" || isCalendarJournalStep || isCompassStep) {
         if (activeMode !== "local") setMode("local");
+      }
+      if (stepId !== "timeline-speed") {
+        restoreTourTimelineStateIfNeeded({ restorePlaying: false });
+      }
+      if (!isReadingStep) {
+        if (stearnsMargins.hasActiveReadingContext?.()) {
+          stearnsMargins.clearReadingContext?.();
+        }
+        replaceAtlasStack([], null, { preserveReadingContext: false });
+        engine.setSelectionReticle?.(null);
+        engine.setHorizonPull?.(null);
+        mobileInstruments?.syncFocusContext?.(null);
+      }
+      if (!isReadingStep && !isCompassStep) {
+        tourActivatedDemo = false;
+        clearSkyDemo({ preservePersonalOverlay: true });
+      }
+      if (!isReadingStep) {
+        syncTargetStatusBanner();
       }
       if (isMobileViewport()) {
         if (stepId !== "themes-veils") mobileInstruments?.closeOrbitalView?.();
@@ -19894,7 +20360,7 @@ async function main() {
         if (!isCompassStep && compassState.active) {
           setCompassMeasureActive(false, { silent: true });
         }
-        if (!isReadingStep && !isChartStep && !isSkyKeyStep && !isCalendarJournalStep && stepId !== "monthly-outlook" && stepId !== "your-sky" && activeMobileSheet) {
+        if (!isReadingStep && !isChartStep && !isSkyKeyStep && !isCalendarJournalStep && stepId !== "monthly-outlook" && activeMobileSheet) {
           closeMobileSheet({ silent: true });
         }
         return;
@@ -19931,7 +20397,7 @@ async function main() {
       if (isMobileViewport()) {
         if (open) {
           if (activeMode !== "local") setMode("local");
-          openMobileSheet("reading", { toggle: false, detent: "full", customHeightPx: computeMobileTourSheetHeightPx() });
+          openMobileSheet("reading", { toggle: false, detent: "full", customHeightPx: computeMobileTourSheetHeightPx(), fromTour: true });
         } else if (activeMobileSheet === "reading") {
           closeMobileSheet({ silent: true });
         }
@@ -19944,74 +20410,68 @@ async function main() {
         closeFsFloatingPanel({ silent: true });
       }
     },
-    onDemoCompass: (open = true) => {
+    getCompassDemoTargets: () => {
+      if (!tourCompassPair) tourCompassPair = resolveTourCompassPair();
+      if (!tourCompassPair) return null;
+      return {
+        labelA: tourCompassPair.pairA.name,
+        labelB: tourCompassPair.pairB.name,
+        screenA: projectBodyScreen(tourCompassPair.pairA),
+        screenB: projectBodyScreen(tourCompassPair.pairB),
+      };
+    },
+    onDemoCompass: (open = true, { stage = "full" } = {}) => {
       if (!open) {
+        tourCompassPair = null;
         if (compassState.active) setCompassMeasureActive(false, { silent: true });
         return;
       }
       tourActivatedCompass = true;
+      if (stage === "open") {
+        setCompassMeasureActive(true, { silent: true });
+        compassState.pointA = null;
+        compassState.pointB = null;
+        compassState.armedSlot = "A";
+        syncCompassConstellationSpotlight();
+        projectCompassDemo({ animateOpen: true });
+        syncCompassUi();
+        // Resolve AFTER #mobile-compass-stage opens so projectBodyScreen uses its real top edge!
+        tourCompassPair = resolveTourCompassPair();
+        return;
+      }
       setCompassMeasureActive(true, { silent: true });
-      // Pre-populate a real, verified astronomical/planetary pair from currentSkyState via compass-engine.js
-      if (!compassState.pointA || !compassState.pointB) {
-        const bodies = (currentSkyState?.planets || []).filter((p) => toFiniteNumberOrNull(p.eclLonDeg) !== null);
-        let pairA = bodies.find((p) => p.name === "Venus") || bodies[0];
-        let pairB = bodies.find((p) => p.name === "Mars") || bodies.find((p) => p.name === "Jupiter") || bodies[1];
-        // Prefer tightest live MAJOR Ptolemaic aspect pair first, falling back to any tight aspect
-        const MAJOR_SET = new Set(["Conjunction", "Sextile", "Square", "Trine", "Opposition"]);
-        let bestMajorOrb = Infinity;
-        let bestAnyOrb = Infinity;
-        let anyA = null;
-        let anyB = null;
-        for (let i = 0; i < bodies.length; i += 1) {
-          for (let j = i + 1; j < bodies.length; j += 1) {
-            const delta = computeEclipticDeltaDeg(bodies[i].eclLonDeg, bodies[j].eclLonDeg);
-            const hit = delta !== null ? findCompassAspectForDelta(delta) : null;
-            const matchOrb = toFiniteNumberOrNull(hit?.match?.orb);
-            const matchName = hit?.match?.name || "";
-            if (matchOrb !== null) {
-              if (MAJOR_SET.has(matchName) && matchOrb < bestMajorOrb) {
-                bestMajorOrb = matchOrb;
-                pairA = bodies[i];
-                pairB = bodies[j];
-              }
-              if (matchOrb < bestAnyOrb) {
-                bestAnyOrb = matchOrb;
-                anyA = bodies[i];
-                anyB = bodies[j];
-              }
-            }
-          }
+      if (!tourCompassPair) tourCompassPair = resolveTourCompassPair();
+      const pair = tourCompassPair;
+      if (!pair) return;
+      if (stage === "pickA") {
+        if (!tourCompassPair) {
+          tourCompassPair = resolveTourCompassPair();
         }
-        if (!Number.isFinite(bestMajorOrb) && anyA && anyB) {
-          pairA = anyA;
-          pairB = anyB;
-        }
-        if (pairA && pairB) {
+        const activePair = tourCompassPair;
+        if (!activePair) return;
+        compassState.pointA = null;
+        compassState.pointB = null;
+        compassState.armedSlot = "A";
+        assignCompassPoint(makeCompassTourPoint(activePair.pairA));
+        return;
+      }
+      if (stage === "pickB") {
+        if (!compassState.pointA) {
           compassState.armedSlot = "A";
-          assignCompassPoint({
-            kind: "planet",
-            sourceKey: `sky:${pairA.name}`,
-            bodyName: pairA.name,
-            shortName: pairA.name,
-            label: pairA.name,
-            entityIndex: pairA.entityIndex,
-            vec: pairA.j2000Vec || null,
-            eclLonDeg: toFiniteNumberOrNull(pairA.eclLonDeg),
-            isNatal: false,
-          });
-          compassState.armedSlot = "B";
-          assignCompassPoint({
-            kind: "planet",
-            sourceKey: `sky:${pairB.name}`,
-            bodyName: pairB.name,
-            shortName: pairB.name,
-            label: pairB.name,
-            entityIndex: pairB.entityIndex,
-            vec: pairB.j2000Vec || null,
-            eclLonDeg: toFiniteNumberOrNull(pairB.eclLonDeg),
-            isNatal: false,
-          });
+          assignCompassPoint(makeCompassTourPoint(pair.pairA));
         }
+        compassState.armedSlot = "B";
+        assignCompassPoint(makeCompassTourPoint(pair.pairB));
+        return;
+      }
+      // "full" instant toggle (Try-It buttons)
+      if (!compassState.pointA || !compassState.pointB) {
+        compassState.pointA = null;
+        compassState.pointB = null;
+        compassState.armedSlot = "A";
+        assignCompassPoint(makeCompassTourPoint(pair.pairA));
+        compassState.armedSlot = "B";
+        assignCompassPoint(makeCompassTourPoint(pair.pairB));
       }
     },
     onOpenOrbitalView: (open = true) => {
@@ -20036,11 +20496,12 @@ async function main() {
       if (isMobileViewport()) {
         if (open) {
           if (activeMobileSheet !== "journal") {
-            openMobileSheet("journal", { toggle: false, detent: "full", customHeightPx: computeMobileTourSheetHeightPx() });
+            openMobileSheet("journal", { toggle: false, detent: "full", customHeightPx: computeMobileTourSheetHeightPx(), fromTour: true });
           } else {
             setMobileSheetDetent("full", { silent: true, customHeightPx: computeMobileTourSheetHeightPx() });
           }
           calendarJournalController?.renderMobile?.({ view: view || "calendar", resetScroll: true });
+          syncMobileSheetHeaderControls("journal");
         } else if (activeMobileSheet === "journal") {
           closeMobileSheet({ silent: true });
         }
@@ -20058,6 +20519,18 @@ async function main() {
       desktopInstruments?.closeSavedMoments?.();
       calendarJournalController?.closeDesktop?.({ silent: true });
       mobileInstruments?.closeAllPopovers?.();
+      if (stearnsMargins.hasActiveReadingContext?.()) {
+        stearnsMargins.clearReadingContext?.();
+      }
+      replaceAtlasStack([], null, { preserveReadingContext: false });
+      engine.setSelectionReticle?.(null);
+      engine.setHorizonPull?.(null);
+      mobileInstruments?.syncFocusContext?.(null);
+      if (!compassState.active) {
+        tourActivatedDemo = false;
+        clearSkyDemo({ preservePersonalOverlay: true });
+      }
+      syncTargetStatusBanner();
       cleanupTourTransientDemos({ keepCompass: false, keepAspectDemo: false, keep3d: false });
       restoreTourTimelineStateIfNeeded();
     },
@@ -20118,7 +20591,7 @@ async function main() {
         }
       } else {
         if (stepId !== "timeline-speed") {
-          restoreTourTimelineStateIfNeeded();
+          restoreTourTimelineStateIfNeeded({ restorePlaying: false });
         }
         if (stTransitsPlateEl && !stTransitsPlateEl.hidden) {
           stearnsMargins.setTransitsExpanded?.(false);
@@ -20143,7 +20616,7 @@ async function main() {
       if (panelName === "reading" && activeMode !== "local") {
         setMode("local");
       }
-      if (panelName !== "time") restoreTourTimelineStateIfNeeded();
+      if (panelName !== "time") restoreTourTimelineStateIfNeeded({ restorePlaying: false });
       if (panelName) {
         openMobileSheet(panelName, {
           toggle: false,
@@ -20155,7 +20628,7 @@ async function main() {
     onCloseMobileDock: () => {
       if (!isMobileViewport()) return;
       cleanupTourTransientDemos({ keepCompass: false, keepAspectDemo: false, keep3d: false });
-      restoreTourTimelineStateIfNeeded();
+      restoreTourTimelineStateIfNeeded({ restorePlaying: false });
       if (activeMobileSheet) closeMobileSheet({ silent: true });
     },
     onSelectOutlookRange: (rangeId) => {
@@ -21020,10 +21493,11 @@ async function main() {
       openDefaultGuidedExperience();
     },
     onReplayTour: () => {
+      exitSkySightIfActive({ restore: false });
+      if (isGuidedTourOpen) closeGuidedTour();
       mobileInstruments?.closeAllPopovers?.();
       if (activeMobileSheet) closeMobileSheet({ silent: true });
-      onboardingController?.primeAudioFromGesture?.();
-      onboardingController?.startAppTour?.();
+      onboardingController?.replayFullOnboarding?.();
     },
     onToggleSound: () => {
       document.getElementById("btn-mobile-sound")?.click?.();
@@ -21256,6 +21730,11 @@ async function main() {
       }
       requestAnimationFrame(() => mobileInstruments?.refreshScrollCue?.());
     },
+    onStateChange: () => {
+      if (activeMobileSheet === "journal") {
+        syncMobileSheetHeaderControls("journal");
+      }
+    },
   });
   calendarJournalController.mountDesktop({
     triggerEl: document.getElementById("desktop-calendar-trigger"),
@@ -21263,6 +21742,7 @@ async function main() {
   });
   calendarJournalController.mountMobile(mobileCalendarJournalPaneEl);
   stateBus.subscribe?.((nextState, prevState, action) => {
+    mobilePanelRenderEpoch += 1;
     if (action?.type === ACTION_TYPES.SET_OBSERVER || nextState?.mode !== prevState?.mode) {
       calendarJournalController?.syncObserverChange?.();
     }
@@ -21628,6 +22108,7 @@ async function main() {
   syncVernierNeedle(renderedOffset);
   document.getElementById("btn-mobile-compass-orb")?.addEventListener("click", (e) => {
     e.stopPropagation();
+    dismissFloatingWelcomeIfActive();
     spawnTapRipple(e, { variant: "gold" });
     mobileInstruments?.closeAllPopovers?.();
     if (activeMobileSheet && activeMobileSheet !== "skykey" && activeMobileSheet !== "chart") {
@@ -21637,11 +22118,20 @@ async function main() {
   });
   document.getElementById("btn-mobile-skysight-orb")?.addEventListener("click", (e) => {
     e.stopPropagation();
+    dismissFloatingWelcomeIfActive();
     spawnTapRipple(e, { variant: "gold" });
     mobileInstruments?.closeAllPopovers?.();
     if (activeMobileSheet) closeMobileSheet({ silent: true });
     enterSkySight("a");
   });
+  // Dismiss floating Welcome card cleanly whenever user engages any crown/timeline/desktop chrome instrument
+  for (const dismissHostId of ["mobile-crown", "mobile-edge-timeline", "mobile-chalk-stage-bar", "fs-control-bar", "studio-rail"]) {
+    document.getElementById(dismissHostId)?.addEventListener("pointerdown", (e) => {
+      if (e.target?.closest?.("button, [role='tab'], [role='slider'], input, .m-edge-track, .vernier-track")) {
+        dismissFloatingWelcomeIfActive();
+      }
+    }, { passive: true });
+  }
   mobileInstruments.syncViewState({
     presetId: activePresetId,
     skyVeil: skyVeilMode,
@@ -21680,7 +22170,9 @@ async function main() {
       const isExternal = /^https?:/i.test(rawHref) || a.getAttribute("target") === "_blank" || /^(\.\.\/)?prints(\/|$|\?)/i.test(rawHref);
       if (!isLegal && !isExternal) return;
       ev.preventDefault();
-      let cleanPath = rawHref.replace(/^\.\.\//, "/").replace(/^\/+/, "/");
+      let cleanPath = rawHref.replace(/^\.\.\//, "/");
+      if (!cleanPath.startsWith("/")) cleanPath = `/${cleanPath}`;
+      cleanPath = cleanPath.replace(/^\/+/, "/");
       cleanPath = cleanPath
         .replace(/^\/website\/privacy\.html/i, "/privacy")
         .replace(/^\/website\/terms\.html/i, "/terms")
@@ -21688,7 +22180,10 @@ async function main() {
         .replace(/^\/website\/support\.html/i, "/support");
       let url = /^https?:/i.test(rawHref) ? rawHref : `https://www.pathfindr.world${cleanPath}`;
       if (isNativeIOS() && /pathfindr\.world/i.test(url) && !/[?&]platform=ios\b/i.test(url)) {
-        url += (url.includes("?") ? "&" : "?") + "platform=ios";
+        const hashIdx = url.indexOf("#");
+        const base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+        const hash = hashIdx >= 0 ? url.slice(hashIdx) : "";
+        url = `${base}${base.includes("?") ? "&" : "?"}platform=ios${hash}`;
       }
       if (window.Capacitor?.Plugins?.Browser?.open) {
         window.Capacitor.Plugins.Browser.open({ url, presentationStyle: "popover" }).catch(() => {
@@ -21774,25 +22269,35 @@ async function main() {
   // Wire replay triggers across Desktop, Mobile Views, Mobile Index & Account Drawer
   document.getElementById("btn-replay-app-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
-    onboardingController?.primeAudioFromGesture?.();
+    if (isGuidedTourOpen) closeGuidedTour();
     onboardingController.replayFullOnboarding();
   });
   document.getElementById("btn-msheet-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
+    if (isGuidedTourOpen) closeGuidedTour();
     if (activeMobileSheet) closeMobileSheet({ silent: true });
-    onboardingController?.primeAudioFromGesture?.();
     onboardingController.replayFullOnboarding();
   });
   document.getElementById("btn-mobile-index-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
+    if (isGuidedTourOpen) closeGuidedTour();
     if (mobileIndexOpen) openMobileIndex(false);
-    onboardingController?.primeAudioFromGesture?.();
     onboardingController.replayFullOnboarding();
   });
   document.getElementById("btn-account-replay-tour")?.addEventListener("click", () => {
     exitSkySightIfActive({ restore: false });
+    if (isGuidedTourOpen) closeGuidedTour();
     heavensAccount.close();
-    onboardingController?.primeAudioFromGesture?.();
+    onboardingController.replayFullOnboarding();
+  });
+  document.addEventListener("click", (e) => {
+    const trigger = e.target?.closest?.('#btn-mobile-tour-help, #btn-tour-help, [data-tour-help="true"]');
+    if (!trigger) return;
+    exitSkySightIfActive({ restore: false });
+    if (isGuidedTourOpen) closeGuidedTour();
+    if (activeMobileSheet) closeMobileSheet({ silent: true });
+    mobileInstruments?.closeAllPopovers?.();
+    desktopInstruments?.closeViewOrb?.();
     onboardingController.replayFullOnboarding();
   });
 
@@ -21862,6 +22367,41 @@ async function main() {
   const mobileTarotBokehWrap = document.getElementById("mobile-tarot-bokeh-wrap");
   const mobileTarotBokehCanvas = document.getElementById("mobile-tarot-bokeh-bg");
   let lastTarotBokehDrawMs = 0;
+  let lastTarotBokehSig = "";
+  const tarotBokehOrbSprites = new Map();
+
+  function getTarotBokehOrbSprite(themeVariant) {
+    if (tarotBokehOrbSprites.has(themeVariant)) return tarotBokehOrbSprites.get(themeVariant);
+    if (typeof document === "undefined") return null;
+    const size = 96;
+    const half = size * 0.5;
+    const off = document.createElement("canvas");
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext("2d");
+    if (!octx) return null;
+    const g = octx.createRadialGradient(half, half, 0, half, half, half);
+    if (themeVariant === "sun") {
+      g.addColorStop(0, "rgba(146, 102, 28, 0.44)");
+      g.addColorStop(0.32, "rgba(146, 102, 28, 0.24)");
+      g.addColorStop(0.62, "rgba(22, 93, 122, 0.11)");
+      g.addColorStop(1, "rgba(232, 220, 178, 0)");
+    } else if (themeVariant === "ahsoka") {
+      g.addColorStop(0, "rgba(124, 238, 255, 0.66)");
+      g.addColorStop(0.30, "rgba(124, 238, 255, 0.34)");
+      g.addColorStop(0.60, "rgba(248, 212, 116, 0.16)");
+      g.addColorStop(1, "rgba(4, 15, 24, 0)");
+    } else {
+      g.addColorStop(0, "rgba(248, 226, 168, 0.66)");
+      g.addColorStop(0.30, "rgba(248, 226, 168, 0.32)");
+      g.addColorStop(0.60, "rgba(168, 214, 232, 0.14)");
+      g.addColorStop(1, "rgba(18, 17, 14, 0)");
+    }
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, size, size);
+    tarotBokehOrbSprites.set(themeVariant, off);
+    return off;
+  }
 
   function renderMobileTarotBokehBackdrop(nowMs) {
     if (!mobileTarotBokehWrap || !mobileTarotBokehCanvas) return;
@@ -21895,24 +22435,31 @@ async function main() {
     }
 
     if (nowMs - lastTarotBokehDrawMs < 80) return;
-    lastTarotBokehDrawMs = nowMs;
 
-    const scaleDown = 0.5; // Half-res canvas + CSS blur = creamy 60fps optical bokeh!
+    const scaleDown = 0.5;
     const cw = Math.round(vw * scaleDown);
     const ch = Math.round(vh * scaleDown);
+    const themeVariant = document.body.classList.contains("is-sun")
+      ? "sun"
+      : (document.body.classList.contains("is-ahsoka") ? "ahsoka" : "default");
+    const M = currentSkyState.skyMatrix;
+    const sig = `${themeVariant}|${cw}x${ch}|${M[0].toFixed(4)},${M[1].toFixed(4)},${M[2].toFixed(4)},${M[3].toFixed(4)},${M[4].toFixed(4)},${M[5].toFixed(4)}`;
+    if (sig === lastTarotBokehSig) return;
+    lastTarotBokehSig = sig;
+    lastTarotBokehDrawMs = nowMs;
+
     if (mobileTarotBokehCanvas.width !== cw || mobileTarotBokehCanvas.height !== ch) {
       mobileTarotBokehCanvas.width = cw;
       mobileTarotBokehCanvas.height = ch;
     }
     const ctx = mobileTarotBokehCanvas.getContext("2d");
     if (!ctx) return;
+    const orbSprite = getTarotBokehOrbSprite(themeVariant);
+    if (!orbSprite) return;
 
-    const isSun = document.body.classList.contains("is-sun");
-    const isAhsoka = document.body.classList.contains("is-ahsoka");
-    // Transparent canvas ONLY (zero dark scrim over the WebGL sky) — draw pure luminous bokeh star orbs!
+    // Transparent canvas ONLY (zero dark scrim over the WebGL sky) — stamp pre-baked soft bokeh orb sprites!
     ctx.clearRect(0, 0, cw, ch);
 
-    const M = currentSkyState.skyMatrix;
     const stars = catalogs.stars;
     const pos = stars.positions;
     const mags = stars.mags;
@@ -21933,29 +22480,15 @@ async function main() {
       const inv = 1.0 / (1.0 + ez);
       const px = cx + (-ex * inv) * bokehR;
       const py = cy - (ey * inv) * bokehR;
-      if (px < -30 || px > cw + 30 || py < -30 || py > ch + 30) continue;
+      if (px < -36 || px > cw + 36 || py < -36 || py > ch + 36) continue;
 
       const bright = Math.max(0.22, Math.min(1.0, (4.8 - mag) / 4.0));
-      const rad = 3.6 + bright * 12.0;
-      const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
-      if (isSun) {
-        g.addColorStop(0, `rgba(146, 102, 28, ${(0.46 * bright).toFixed(3)})`);
-        g.addColorStop(0.55, `rgba(22, 93, 122, ${(0.22 * bright).toFixed(3)})`);
-        g.addColorStop(1, "rgba(232, 220, 178, 0)");
-      } else if (isAhsoka) {
-        g.addColorStop(0, `rgba(124, 238, 255, ${(0.72 * bright).toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(248, 212, 116, ${(0.32 * bright).toFixed(3)})`);
-        g.addColorStop(1, "rgba(4, 15, 24, 0)");
-      } else {
-        g.addColorStop(0, `rgba(248, 226, 168, ${(0.72 * bright).toFixed(3)})`);
-        g.addColorStop(0.5, `rgba(168, 214, 232, ${(0.28 * bright).toFixed(3)})`);
-        g.addColorStop(1, "rgba(18, 17, 14, 0)");
-      }
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(px, py, rad, 0, Math.PI * 2);
-      ctx.fill();
+      // Soft pre-blurred optical bokeh sprite radius (eliminates per-star createRadialGradient & CSS blur!)
+      const rad = 6.5 + bright * 16.5;
+      ctx.globalAlpha = bright;
+      ctx.drawImage(orbSprite, px - rad, py - rad, rad * 2, rad * 2);
     }
+    ctx.globalAlpha = 1;
   }
 
   // Continuous 60fps Loop
@@ -22027,20 +22560,31 @@ async function main() {
     }
   }
 
-  engine.start((dtSec) => {
+  let lastIdleLiveSyncMs = 0;
+  let lastIdlePinSyncMs = 0;
+
+  engine.start((dtSec, nowMsArg) => {
+    const nowMs = typeof nowMsArg === "number" ? nowMsArg : performance.now();
     const dt = Math.min(0.05, Math.max(0.001, dtSec));
     const speedMult = SPEED_STEPS[speedIndex]?.mult ?? 1.0;
 
     if (isGuidedTourOpen) {
       stepGuidedChoreography(dt);
       // Guided Tour owns sky rotation & freezes cleanly when paused!
-      return;
+      return Boolean(guidedState.playing && !guidedState.completed && !guidedState.isScrubbing);
     }
 
-    syncSkyFocusPin();
-    syncCompassArcLabel();
-    syncMobileArcTags();
-    renderMobileTarotBokehBackdrop(performance.now());
+    const isMoving = Boolean(skySpinAnim || (isPlaying && !isScrubbing) || (targetOffset !== renderedOffset));
+
+    if (isMoving || (nowMs - lastIdlePinSyncMs) >= 120) {
+      lastIdlePinSyncMs = nowMs;
+      syncSkyFocusPin();
+      syncCompassArcLabel();
+      syncMobileArcTags();
+    }
+    if (isTarotIntro) {
+      renderMobileTarotBokehBackdrop(nowMs);
+    }
 
     // Smooth ease-in-out auto-spin to reveal below-horizon Chart / Ephemeris targets!
     if (skySpinAnim) {
@@ -22054,8 +22598,8 @@ async function main() {
         skySpinAnim = null;
         syncTargetStatusBanner();
       }
-      syncLiveReadingInstruments(performance.now() * 0.001);
-      return;
+      syncLiveReadingInstruments(nowMs * 0.001);
+      return true;
     }
 
     if (isPlaying && !isScrubbing) {
@@ -22092,8 +22636,8 @@ async function main() {
       if (didWrap) {
         engine.snapLabelMotion();
       }
-      syncLiveReadingInstruments(performance.now() * 0.001);
-      return;
+      syncLiveReadingInstruments(nowMs * 0.001);
+      return "ambient";
     }
 
     const diff = targetOffset - renderedOffset;
@@ -22115,9 +22659,20 @@ async function main() {
           applySkyAtContinuousOffset(nextVal, true, false);
         }
       }
+      syncLiveReadingInstruments(nowMs * 0.001);
+      return true;
     }
 
-    syncLiveReadingInstruments(performance.now() * 0.001);
+    // Throttle DOM-heavy SVG reading instrument sync when resting idle (zero 60-120Hz layout thrashing!)
+    if ((nowMs - lastIdleLiveSyncMs) >= 120) {
+      lastIdleLiveSyncMs = nowMs;
+      const wheelVisible = Boolean(natalWheelController && ((appView === "wheel" && !isTarotIntro) || isWheelOverlayEffectivelyVisible()));
+      const hasActiveNonAmbientDemo = Boolean(activeDemo && activeDemo.tourPlaying);
+      if (wheelVisible || hasActiveNonAmbientDemo) {
+        syncLiveReadingInstruments(nowMs * 0.001);
+      }
+    }
+    return false;
   });
 
   const TRANSIENT_BODY_CLASSES = [
@@ -22132,6 +22687,7 @@ async function main() {
     "is-zoom-open",
     "is-index-open",
     "has-mobile-sheet",
+    "is-mobile-sheet-full",
     "is-menu-open",
     "is-fs-pure-sky",
     "has-sky-demo",
@@ -22649,7 +23205,7 @@ async function main() {
       if (focusedCodes.length > 0) {
         out.searchParams.set("focus", focusedCodes.join(","));
       }
-      const attr = window.PathfindrTelemetry?.getAttribution?.() || {};
+      const attr = !isNativeCapacitor() ? (window.PathfindrTelemetry?.getAttribution?.() || {}) : {};
       for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content"]) {
         const v = attr[k] || params.get(k);
         if (v && !out.searchParams.has(k)) out.searchParams.set(k, String(v).slice(0, 128));

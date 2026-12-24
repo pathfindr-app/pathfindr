@@ -30,6 +30,10 @@ const PathfindrPayments = {
    * Returns true when running inside a native iOS or Android app shell.
    */
   isNativeStorePlatform() {
+    if (typeof window !== 'undefined') {
+      if (window.Capacitor?.isNativePlatform?.()) return true;
+      if (window.location?.protocol === 'capacitor:') return true;
+    }
     const platform = PathfindrConfig?.platform || 'web';
     return platform === 'ios' || platform === 'android';
   },
@@ -159,7 +163,10 @@ const PathfindrPayments = {
     if (!this.isNativeStorePlatform() || !this.Purchases || !userId) return;
     try {
       const { customerInfo } = await this.Purchases.logIn({ appUserID: String(userId) });
-      this._applyCustomerInfo(customerInfo);
+      const ents = this._applyCustomerInfo(customerInfo);
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('pathfindr:entitlement-updated', { detail: { activeEntitlements: ents } }));
+      }
     } catch (error) {
       console.warn('[Payments] RevenueCat logIn sync failed:', error);
     }
@@ -211,13 +218,13 @@ const PathfindrPayments = {
    * Fetch current CustomerInfo from RevenueCat and update cache
    */
   async refreshNativeEntitlements() {
-    if (!this.Purchases) return { ...this.activeEntitlements };
+    if (!this.Purchases) return { ...this.activeEntitlements, authoritative: false };
     try {
       const { customerInfo } = await this.Purchases.getCustomerInfo();
-      return this._applyCustomerInfo(customerInfo);
+      return { ...this._applyCustomerInfo(customerInfo), authoritative: true };
     } catch (error) {
       console.warn('[Payments] Failed to refresh native entitlements:', error);
-      return { ...this.activeEntitlements };
+      return { ...this.activeEntitlements, authoritative: false };
     }
   },
 
@@ -704,11 +711,24 @@ const PathfindrPayments = {
     } catch (error) {
       const errCode = String(error?.code ?? '');
       if (
+        errCode === '20' ||
+        errCode === 'PAYMENT_PENDING' ||
+        errCode === 'PAYMENT_PENDING_ERROR'
+      ) {
+        console.log('[Payments] Purchase is pending StoreKit approval (Ask to Buy / deferred)');
+        return {
+          success: false,
+          pending: true,
+          channel: 'revenuecat_iap',
+          error: 'Purchase is pending approval.',
+        };
+      }
+      if (
         errCode === '1' ||
         errCode === 'PURCHASE_CANCELLED' ||
         errCode === 'PURCHASE_CANCELLED_ERROR' ||
         error?.userCancelled === true ||
-        /cancel/i.test(String(error?.message || ''))
+        /user\s*cancel|purchase\s+(?:was\s+)?cancel/i.test(String(error?.message || ''))
       ) {
         console.log('[Payments] Purchase cancelled by user');
         return { success: false, channel: 'revenuecat_iap', error: 'cancelled', cancelled: true };
@@ -1011,6 +1031,7 @@ const PathfindrPayments = {
    * Call this on page load, AFTER auth is initialized
    */
   async checkStripeRedirect() {
+    if (this.isNativeStorePlatform()) return;
     const params = new URLSearchParams(window.location.search);
     const purchaseResult = params.get('purchase');
 
@@ -1504,6 +1525,9 @@ const PathfindrPayments = {
    * Show a confirmation dialog before redirecting to Stripe
    */
   showStripeConfirmationDialog() {
+    if (this.isNativeStorePlatform()) {
+      return Promise.resolve(false);
+    }
     return new Promise((resolve) => {
       // Create modal overlay
       const overlay = document.createElement('div');

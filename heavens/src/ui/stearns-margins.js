@@ -18,6 +18,17 @@
 
 import { ENTITY_SLOTS } from "../contracts.js";
 import {
+  addBoundedSetKey,
+  computeNatalHighlightState,
+  getItemReadingKey,
+  isExpandableReadingItem,
+  makeReadingContextKey,
+  makeWhyStorageKey,
+  matchGlobalAspectItem,
+  normalizeReadingKeyToken,
+  resolveReadingRowAction,
+} from "./reading-card-state.js";
+import {
   ASPECT_EXPLAINERS,
   CHART_PRIMER_LESSONS,
   buildDailySkySynthesis,
@@ -333,7 +344,6 @@ function ensureStearnsMarginsWs3Styles() {
     }
     .sky-weather-row:hover {
       background: rgba(124, 238, 255, 0.07);
-      transform: translateX(2px);
     }
     .sky-weather-row-copy {
       display: flex;
@@ -900,39 +910,202 @@ function ensureStearnsMarginsWs3Styles() {
       color: var(--ink-cream, #f4ead2);
     }
     .reading-item-card {
+      position: relative;
       border-bottom: 1px solid var(--line-hair, rgba(232, 196, 104, 0.11));
       padding-bottom: 5px;
     }
     .reading-item-card:last-child {
       border-bottom: none;
     }
+    .reading-item-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 2px;
+      width: 100%;
+      min-width: 0;
+    }
+    .reading-item-head > .st-transit-row,
+    .reading-item-head > .sky-weather-row {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
     .reading-item-card .st-transit-row,
     .reading-item-card .sky-weather-row {
       border-bottom: none;
+      position: relative;
     }
-    .reading-why-details {
-      margin: 1px 0 2px 4px;
-      font-size: 10.8px;
-      color: var(--ink-muted, rgba(235, 224, 196, 0.74));
+    .reading-why-details:not([open]) > .reading-why-body,
+    .reading-disclosure:not([open]) > .reading-disclosure-body {
+      display: none;
     }
     .reading-why-summary {
+      position: relative;
+      flex: 0 0 auto;
+      appearance: none;
+      width: calc(36px * min(1.22, var(--heavens-text-scale, 1)));
+      min-height: calc(38px * min(1.22, var(--heavens-text-scale, 1)));
+      margin-top: 1px;
       list-style: none;
       cursor: pointer;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
       color: var(--ink-gold, #e8c468);
-      opacity: 0.85;
-      letter-spacing: 0.06em;
-      font-size: 10.2px;
-      text-transform: uppercase;
-      border-bottom: 1px dotted rgba(232, 196, 104, 0.35);
-      padding-bottom: 1px;
+      opacity: 0.82;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 140ms ease, opacity 140ms ease, transform 140ms ease;
     }
     .reading-why-summary::-webkit-details-marker {
       display: none;
     }
-    .reading-why-summary:hover {
+    .reading-why-summary::marker {
+      content: "";
+    }
+    .reading-why-q {
+      font-family: "EB Garamond", Georgia, serif;
+      font-style: italic;
+      font-size: calc(16px * var(--heavens-text-scale, 1));
+      font-weight: 500;
+      line-height: 1;
+      display: inline-block;
+      transition: transform 140ms ease;
+    }
+    .reading-why-summary::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      width: 10px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0;
+      transform: translateX(-50%) scaleX(0.4);
+      transition: opacity 140ms ease, transform 140ms ease;
+      pointer-events: none;
+    }
+    .reading-why-summary:hover,
+    .reading-why-summary:focus-visible {
       opacity: 1;
       color: var(--ink-gold-bright, #f6d479);
+    }
+    .reading-why-summary:focus-visible {
+      outline: 1px solid var(--ink-cyan, #7ceeff);
+      outline-offset: 2px;
+    }
+    .reading-why-summary:hover .reading-why-q,
+    .reading-why-summary:focus-visible .reading-why-q {
+      transform: translateY(-1px) rotate(-4deg);
+    }
+    .reading-why-summary.is-open,
+    .reading-why-details[open] > .reading-why-summary {
+      opacity: 1;
+      color: var(--ink-cyan, #7ceeff);
+    }
+    .reading-why-summary.is-open::after,
+    .reading-why-details[open] > .reading-why-summary::after {
+      opacity: 0.9;
+      transform: translateX(-50%) scaleX(1);
+    }
+    .reading-hero-wrap {
+      position: relative;
+    }
+    .reading-hero-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      width: 100%;
+      min-width: 0;
+    }
+    .reading-hero.is-collapsible {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      cursor: pointer;
+      padding-right: 22px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid transparent;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 140ms ease, opacity 140ms ease;
+    }
+    .reading-hero.is-collapsible:hover,
+    .reading-hero.is-collapsible:focus-visible {
+      border-bottom-color: var(--line-cyan, rgba(124, 238, 255, 0.45));
+    }
+    .reading-hero.is-collapsible:focus-visible {
+      outline: 1px solid var(--ink-cyan, #7ceeff);
+      outline-offset: 2px;
+    }
+    .reading-hero-chev {
+      position: absolute;
+      top: 6px;
+      right: 0;
+      width: 18px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      line-height: 1;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.72));
+      transition: color 140ms ease, transform 140ms ease;
+      pointer-events: none;
+    }
+    .reading-hero.is-collapsible:hover .reading-hero-chev,
+    .reading-hero.is-collapsible:focus-visible .reading-hero-chev {
+      color: var(--ink-gold-bright, #f6d479);
+      transform: translateY(-1px);
+    }
+    .reading-why-body[hidden] {
+      display: none !important;
+    }
+    .st-row-chev {
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin-top: 9px;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--ink-muted, rgba(235, 224, 196, 0.62));
+      margin-left: 4px;
+      transition: transform 160ms ease, color 140ms ease;
+      pointer-events: none;
+    }
+    .st-transit-row.is-active .st-row-chev,
+    .sky-weather-row.is-active .st-row-chev {
+      transform: rotate(180deg);
+      color: var(--ink-gold-bright, #f6d479);
+    }
+    body.is-sun .reading-why-summary {
+      color: #6e4209;
+      opacity: 1;
+    }
+    body.is-sun .reading-why-summary:hover,
+    body.is-sun .reading-why-summary:focus-visible {
+      color: #3d2203;
+    }
+    body.is-sun .reading-why-summary:focus-visible,
+    body.is-sun .reading-hero.is-collapsible:focus-visible {
+      outline-color: #0e5874;
+    }
+    body.is-sun .reading-why-summary.is-open,
+    body.is-sun .reading-why-details[open] > .reading-why-summary {
+      color: #0e5874;
+    }
+    body.is-sun .reading-why-body {
+      color: #24190c;
+      border-left-color: rgba(58, 44, 22, 0.28);
+    }
+    body.is-sun .reading-why-meta {
+      color: #554325;
+    }
+    body.is-sun .reading-hero-chev,
+    body.is-sun .st-row-chev {
+      color: rgba(45, 34, 18, 0.68);
     }
 
     /* Calm Glance Progressive Disclosure Drawers (Module M6) */
@@ -1462,6 +1635,7 @@ export function createStearnsMargins({
   onTransitClick = null,
   onGlobalAspectClick = null,
   onReadingModeChange = null,
+  onSkyKeySubTabChange = null,
   onReadingHorizonChange = null,
   onClusterIsolate = null,
   onClusterDetail = null,
@@ -1756,11 +1930,17 @@ export function createStearnsMargins({
     const list = document.createElement("div");
     list.className = "sky-weather-list";
     for (const al of alerts.slice(0, 6)) {
+      const action = resolveReadingRowAction(al);
+      const rowKey = action?.type === "retrograde"
+        ? makeReadingContextKey({ kind: "retrograde_guide", planetName: action.planet })
+        : (action?.type === "aspect" ? makeReadingContextKey({ kind: "natal_aspect", hit: al, isGlobalAspect: action.isGlobalAspect }) : null);
+      const isLit = Boolean(rowKey && getActiveReadingKey() === rowKey);
       const row = document.createElement("button");
       row.type = "button";
-      row.className = "sky-weather-row";
+      row.className = `sky-weather-row${isLit ? " is-active" : ""}`;
+      if (rowKey) row.setAttribute("aria-expanded", String(isLit));
       const isRx = al.type === "retrograde_active" || al.type === "station_retrograde" || Boolean(al.isRetrograde);
-      const bodyKey = al.planet || al.transitBodyName || al.transitPlanet || "Sun";
+      const bodyKey = al.planet || al.transitBodyName || al.transitPlanet || al.bodyA || "Sun";
       const offsetNum = toFiniteNumberOrNull(al.offsetDays);
       const timingStat = al.dateLabel
         || (offsetNum !== null && offsetNum > 0.5 ? `+${Math.round(offsetNum)}d` : "Active");
@@ -1776,18 +1956,18 @@ export function createStearnsMargins({
           </span>
           ${detailText ? `<span class="sky-weather-row-sub">${escHtml(detailText)}</span>` : ""}
         </span>
+        ${rowKey ? `<span class="st-row-chev" aria-hidden="true">&#x25BE;</span>` : ""}
       `;
       row.addEventListener("click", () => {
-        const isStationOrRx = al.type === "retrograde_active" || al.type === "station_retrograde" || al.type === "station_direct";
-        if (isStationOrRx && al.planet) {
-          if (showRetrogradeReading(al.planet) && typeof onStartSkyDemo === "function") {
-            onStartSkyDemo({ kind: "retrograde", planetName: al.planet });
+        if (action?.type === "retrograde") {
+          if (showRetrogradeReading(action.planet) && typeof onStartSkyDemo === "function") {
+            onStartSkyDemo({ kind: "retrograde", planetName: action.planet });
           }
           return;
         }
-        if (al.aspectName && (al.natalBodyName || al.natalLabel)) {
+        if (action?.type === "aspect") {
           const ids = [al.transitEntityId, al.natalConEntityId, al.entityIndex].filter((x) => x != null);
-          focusNatalAspect(al, ids, al.transitEntityId ?? al.natalConEntityId ?? ids[0]);
+          focusNatalAspect(al, ids, al.transitEntityId ?? al.natalConEntityId ?? ids[0], { isGlobalAspect: action.isGlobalAspect });
           return;
         }
         const pId = ENTITY_SLOTS.PLANET_IDS[bodyKey] ?? al.transitEntityId ?? null;
@@ -1875,11 +2055,38 @@ export function createStearnsMargins({
     };
   }
 
+  const openWhyKeys = new Set();
+  const openDrawerIds = new Set();
+
+  let whyDomSeq = 0;
+
+  function notifySheetLayoutChanged() {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(new CustomEvent("heavens:sheet-layout-changed"));
+    }
+  }
+
+  function getActiveProfileScope() {
+    const prof = currentNatalChart?.profile || {};
+    const lat = toFiniteNumberOrNull(prof.latDeg ?? currentNatalChart?.latDeg);
+    const lon = toFiniteNumberOrNull(prof.lonDeg ?? currentNatalChart?.lonDeg);
+    const tz = prof.ianaTz || currentNatalChart?.ianaTz || "";
+    return `${currentBirthFirstName || ""}|${currentBirthDateStr || ""}|${currentBirthTimeStr || ""}|${currentBirthTimeUnknown ? "u" : "k"}|${currentBirthLocationLabel || ""}|${lat !== null ? lat.toFixed(3) : ""}|${lon !== null ? lon.toFixed(3) : ""}|${tz}`;
+  }
+
   function buildReadingDrawer({ id, title, meta = "", open = false } = {}) {
     const det = document.createElement("details");
     det.className = "reading-disclosure";
+    const drawerKey = id ? `${getActiveProfileScope()}:${currentMode}:${currentReadingMode}:${currentReadingHorizon}:${id}` : null;
     if (id) det.dataset.readingDrawer = id;
-    if (open) det.open = true;
+    if (open || (drawerKey && openDrawerIds.has(drawerKey))) det.open = true;
+    det.addEventListener("toggle", () => {
+      if (drawerKey) {
+        if (det.open) addBoundedSetKey(openDrawerIds, drawerKey, 40);
+        else openDrawerIds.delete(drawerKey);
+      }
+      notifySheetLayoutChanged();
+    });
     const sum = document.createElement("summary");
     sum.className = "reading-disclosure-summary";
     sum.innerHTML = `
@@ -1894,19 +2101,35 @@ export function createStearnsMargins({
     return { drawerEl: det, bodyEl: body };
   }
 
-  function buildWhyDetailsEl(item) {
+  function buildWhyDetailsEl(item, { placement = "card", isGlobalAspect = false } = {}) {
     const why = explainReadingItem(item);
     if (!why || !why.whyText) return null;
-    const det = document.createElement("details");
-    det.className = "reading-why-details";
-    det.addEventListener("click", (ev) => ev.stopPropagation());
-    const sum = document.createElement("summary");
-    sum.className = "reading-why-summary";
-    sum.textContent = "Why this?";
-    det.appendChild(sum);
+    const whyKey = makeWhyStorageKey(item, {
+      profileScope: getActiveProfileScope(),
+      mode: currentMode,
+      isGlobalAspect,
+    });
+    const initiallyOpen = Boolean(whyKey && openWhyKeys.has(whyKey));
+    whyDomSeq += 1;
+    const panelId = `reading-why-panel-${whyDomSeq}`;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `reading-why-summary${initiallyOpen ? " is-open" : ""}${placement === "hero" ? " reading-why-summary--hero" : ""}`;
+    btn.setAttribute("aria-label", "Why this? View geometry and sources");
+    btn.setAttribute("title", "Why this? Geometry and sources");
+    btn.setAttribute("aria-expanded", String(initiallyOpen));
+    btn.setAttribute("aria-controls", panelId);
+    btn.innerHTML = `<span class="reading-why-q" aria-hidden="true">?</span>`;
 
     const body = document.createElement("div");
-    body.className = "reading-why-body";
+    body.id = panelId;
+    body.className = placement === "hero"
+      ? "reading-why-body reading-why-body--hero"
+      : "reading-why-body";
+    body.hidden = !initiallyOpen;
+    body.addEventListener("click", (ev) => ev.stopPropagation());
+
     const mainP = document.createElement("div");
     mainP.textContent = why.whyText;
     body.appendChild(mainP);
@@ -1925,7 +2148,10 @@ export function createStearnsMargins({
     if (Array.isArray(why.primaryPassages) && why.primaryPassages.length > 0) {
       const passP = document.createElement("div");
       passP.className = "reading-why-meta";
-      passP.textContent = `Primary rules: ${why.primaryPassages.slice(0, 3).map((p) => `${p.source} (${p.passage})`).join("; ")}`;
+      passP.textContent = `Primary rules: ${why.primaryPassages.slice(0, 3).map((p) => {
+        const cleanPass = String(p.passage || "").trim().replace(/^\(|\)$/g, "");
+        return cleanPass ? `${p.source} (${cleanPass})` : String(p.source || "");
+      }).filter(Boolean).join("; ")}`;
       body.appendChild(passP);
     }
     if (Array.isArray(why.citations) && why.citations.length > 0) {
@@ -1934,8 +2160,86 @@ export function createStearnsMargins({
       citeP.textContent = `Sources: ${why.citations.map((c) => `${c.author} — ${c.title}`).join("; ")}`;
       body.appendChild(citeP);
     }
-    det.appendChild(body);
-    return det;
+
+    const setOpen = (next) => {
+      btn.classList.toggle("is-open", next);
+      btn.setAttribute("aria-expanded", String(next));
+      body.hidden = !next;
+      if (whyKey) {
+        if (next) addBoundedSetKey(openWhyKeys, whyKey, 60);
+        else openWhyKeys.delete(whyKey);
+      }
+      notifySheetLayoutChanged();
+    };
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setOpen(body.hidden);
+    });
+    btn.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") ev.stopPropagation();
+    });
+
+    return { toggleEl: btn, bodyEl: body };
+  }
+
+  function appendCardRowWithWhy(cardEl, rowEl, whyCtrl) {
+    if (!whyCtrl) {
+      cardEl.appendChild(rowEl);
+      return;
+    }
+    cardEl.classList.add("has-why");
+    const headEl = document.createElement("div");
+    headEl.className = "reading-item-head";
+    headEl.appendChild(rowEl);
+    headEl.appendChild(whyCtrl.toggleEl);
+    cardEl.appendChild(headEl);
+    cardEl.appendChild(whyCtrl.bodyEl);
+  }
+
+  function attachCollapsibleHero(containerEl, titleText = "details", { whyEl = null } = {}) {
+    const heroEl = containerEl?.querySelector?.(".reading-hero");
+    if (!heroEl) return;
+    const wrap = document.createElement("div");
+    wrap.className = whyEl ? "reading-hero-wrap has-why" : "reading-hero-wrap";
+    heroEl.parentNode?.insertBefore(wrap, heroEl);
+
+    const row = document.createElement("div");
+    row.className = "reading-hero-row";
+    row.appendChild(heroEl);
+    if (whyEl?.toggleEl) {
+      row.appendChild(whyEl.toggleEl);
+    }
+    wrap.appendChild(row);
+
+    heroEl.classList.add("is-collapsible");
+    heroEl.setAttribute("role", "button");
+    heroEl.setAttribute("tabindex", "0");
+    heroEl.setAttribute("aria-expanded", "true");
+    heroEl.setAttribute("aria-label", `Collapse ${titleText}`);
+    heroEl.title = "Tap to collapse";
+
+    const chev = document.createElement("span");
+    chev.className = "reading-hero-chev";
+    chev.setAttribute("aria-hidden", "true");
+    chev.innerHTML = "&#x25B4;";
+    heroEl.appendChild(chev);
+
+    const handleCollapse = (ev) => {
+      if (ev.target?.closest?.("button, a, summary, details, .reading-why-summary, .reading-why-body")) return;
+      onCollapseFocusedReading?.();
+    };
+    heroEl.addEventListener("click", handleCollapse);
+    heroEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        if (ev.target?.closest?.("button, a, summary, details, .reading-why-summary, .reading-why-body")) return;
+        ev.preventDefault();
+        onCollapseFocusedReading?.();
+      }
+    });
+
+    if (whyEl?.bodyEl) {
+      wrap.appendChild(whyEl.bodyEl);
+    }
   }
 
   function renderReadingProvenanceFoot(parentEl, reading) {
@@ -2042,17 +2346,6 @@ export function createStearnsMargins({
     syncEphemerisRowActiveStates();
   }
 
-  function makeReadingContextKey(ctx) {
-    if (!ctx) return null;
-    if (ctx.kind === "natal_placement") return `${ctx.isLive ? "live_placement" : "placement"}:${ctx.bodyName || ""}`;
-    if (ctx.kind === "natal_aspect") {
-      const h = ctx.hit || {};
-      return `aspect:${h.kind || "asp"}:${h.transitBodyName || h.transitPlanet || h.bodyA || ""}:${h.natalBodyName || h.bodyB || ""}:${h.aspectName || h.headline || ""}`;
-    }
-    if (ctx.kind === "retrograde_guide") return `rx:${ctx.planetName || "all"}`;
-    return null;
-  }
-
   function hasActiveReadingContext() {
     return Boolean(activeReadingContext || currentStackDetails.length > 0);
   }
@@ -2074,6 +2367,9 @@ export function createStearnsMargins({
     readingNestedNavEl.hidden = !active;
     if (readingBackLabelEl) {
       readingBackLabelEl.textContent = resolveReadingBackLabel();
+    }
+    if (readingCollapseBtnEl) {
+      readingCollapseBtnEl.hidden = true;
     }
   }
 
@@ -2279,6 +2575,7 @@ export function createStearnsMargins({
     // Re-render canvas after width settles so tangent plate is razor sharp!
     renderClusterInset();
     requestAnimationFrame(() => renderClusterInset());
+    notifySheetLayoutChanged();
   }
 
   function setNatalExpanded(next) {
@@ -2293,6 +2590,7 @@ export function createStearnsMargins({
     syncNatalUiChrome();
     applyColumnWidths();
     renderNatalFolio();
+    notifySheetLayoutChanged();
   }
 
   function setBirthEditorOpen(next) {
@@ -2484,6 +2782,14 @@ export function createStearnsMargins({
   // -------------------------------------------------------------------------
   function renderReadingInsert() {
     if (!readingBodyEl) return;
+    try {
+      renderReadingInsertBody();
+    } finally {
+      notifySheetLayoutChanged();
+    }
+  }
+
+  function renderReadingInsertBody() {
     syncReadingNestedNav();
 
     // A) Subtle Roman numeral breadcrumbs only when multiple targets are focused
@@ -2602,6 +2908,7 @@ export function createStearnsMargins({
             ` : ""}
           </div>
         `;
+        attachCollapsibleHero(readingBodyEl, liveTitle);
         if (readingFooterEl) readingFooterEl.hidden = false;
         if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
         return;
@@ -2687,6 +2994,7 @@ export function createStearnsMargins({
         ` : (primer.skyFact ? `<p class="reading-sky-note">${escHtml(primer.skyFact)}</p>` : "")}
       `;
 
+      attachCollapsibleHero(readingBodyEl, desc.headline);
       if (readingFooterEl) readingFooterEl.hidden = false;
       if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
       return;
@@ -2760,7 +3068,7 @@ export function createStearnsMargins({
 
         readingBodyEl.innerHTML = `
           <div class="reading-hero">
-            <span class="reading-sigil">${svgBodyGlyph(bodyAName, { size: 35, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: Boolean(hit.bodyARx) })}</span>
+            <span class="reading-sigil">${svgBodyGlyph(bodyAName, { size: 35, glowing: bodyAName === "Sun" || bodyAName === "Moon", isRetrograde: bodyARx })}</span>
             <div class="reading-head-copy">
               <div class="reading-title">${escHtml(hit.headline || `${bodyAName} ${hit.aspectName || ""} ${bodyBName}`)}</div>
               <div class="reading-role">Live Overhead Sky Alignment &middot; ${escHtml(connectorSub)}</div>
@@ -2810,27 +3118,19 @@ export function createStearnsMargins({
           }
         });
 
-        // Deterministic Readings Engine "Why this?" provenance on focused global alignment
-        const focusedGlobalWhy = buildWhyDetailsEl(hit);
-        if (focusedGlobalWhy) {
-          readingBodyEl.appendChild(focusedGlobalWhy);
-        } else {
-          const mhGlobal = getMultiHorizonReading({ mode: "global", horizon: currentReadingHorizon });
-          const gPool = [
-            ...(Array.isArray(mhGlobal?.items) ? mhGlobal.items : []),
-            ...(Array.isArray(mhGlobal?.sections?.globalAspectPeaks) ? mhGlobal.sections.globalAspectPeaks : []),
-          ];
-          const matched = gPool.find((gi) => {
-            if (!gi) return false;
-            const sameAsp = String(gi.aspectName || "").toLowerCase() === String(hit.aspectName || "").toLowerCase();
-            if (!sameAsp) return false;
-            const pA = [gi.bodyA || gi.transitBody, gi.bodyB || gi.natalBody].filter(Boolean).sort().join("|");
-            const pB = [bodyAName, bodyBName].filter(Boolean).sort().join("|");
-            return pA && pA === pB;
-          });
-          const fallbackWhy = buildWhyDetailsEl(matched);
-          if (fallbackWhy) readingBodyEl.appendChild(fallbackWhy);
-        }
+        // Match rich global reading provenance FIRST so card & focused hero share exact citations + `?` open state
+        const mhGlobal = getMultiHorizonReading({ mode: "global", horizon: currentReadingHorizon });
+        const gPool = [
+          ...(Array.isArray(mhGlobal?.items) ? mhGlobal.items : []),
+          ...(Array.isArray(mhGlobal?.sections?.globalAspectPeaks) ? mhGlobal.sections.globalAspectPeaks : []),
+        ];
+        const matchedGlobal = matchGlobalAspectItem(hit, gPool);
+        const focusedGlobalWhy = buildWhyDetailsEl(matchedGlobal || hit, { placement: "hero", isGlobalAspect: true });
+        attachCollapsibleHero(
+          readingBodyEl,
+          hit.headline || `${bodyAName} ${hit.aspectName || ""} ${bodyBName}`,
+          { whyEl: focusedGlobalWhy }
+        );
 
         if (readingFooterEl) readingFooterEl.hidden = false;
         if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
@@ -3008,10 +3308,8 @@ export function createStearnsMargins({
         ${reading.skyNote ? `<p class="reading-sky-note">${escHtml(reading.skyNote)}</p>` : ""}
       `;
 
-      const aspectWhyEl = buildWhyDetailsEl(hit);
-      if (aspectWhyEl) {
-        readingBodyEl.appendChild(aspectWhyEl);
-      }
+      const aspectWhyEl = buildWhyDetailsEl(hit, { placement: "hero" });
+      attachCollapsibleHero(readingBodyEl, reading.headline, { whyEl: aspectWhyEl });
 
       readingBodyEl.querySelector('[data-reading-demo="aspect"]')?.addEventListener("click", () => {
         if (isAspectDemoActive) {
@@ -3091,6 +3389,7 @@ export function createStearnsMargins({
         }
       });
 
+      attachCollapsibleHero(readingBodyEl, requestedName ? `${requestedName} Retrograde` : RETROGRADE_GUIDE.title);
       if (readingFooterEl) readingFooterEl.hidden = false;
       if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
       return;
@@ -3169,9 +3468,12 @@ export function createStearnsMargins({
         const buildAlignmentCard = (al) => {
           const card = document.createElement("div");
           card.className = "reading-item-card";
+          const rowKey = makeReadingContextKey({ kind: "natal_aspect", hit: al, isGlobalAspect: true }, { isGlobalAspect: true });
+          const isLit = Boolean(rowKey && getActiveReadingKey() === rowKey);
           const row = document.createElement("button");
           row.type = "button";
-          row.className = "sky-weather-row";
+          row.className = `sky-weather-row${isLit ? " is-active" : ""}`;
+          row.setAttribute("aria-expanded", String(isLit));
           const bSvg = svgBodyGlyph(al.bodyA, { size: 16, isRetrograde: Boolean(al.bodyARx) });
           const aSvg = svgAspectAngleBadge(al.aspectName, { size: 20 });
           row.innerHTML = `
@@ -3183,6 +3485,7 @@ export function createStearnsMargins({
               </span>
               <span class="sky-weather-row-sub">${escHtml(`${al.angleDeg}\u00b0 ${al.aspectName} \u00b7 ${al.transitSign} ${al.transitDegFormatted} \u2194 ${al.natalSign} ${al.natalDegFormatted}`)}</span>
             </span>
+            <span class="st-row-chev" aria-hidden="true">&#x25BE;</span>
           `;
           row.addEventListener("click", () => {
             // Unified single sky-demo handoff: focusNatalAspect checks collapse toggle guard FIRST,
@@ -3190,17 +3493,9 @@ export function createStearnsMargins({
             const ids = [al.transitEntityId, al.natalEntityId].filter((x) => x != null);
             focusNatalAspect(al, ids, al.transitEntityId ?? al.natalEntityId ?? ids[0], { isGlobalAspect: true });
           });
-          card.appendChild(row);
-          const matchedGlobal = globalItemsPool.find((gi) => {
-            if (!gi) return false;
-            const sameAspect = String(gi.aspectName || "").toLowerCase() === String(al.aspectName || "").toLowerCase();
-            if (!sameAspect) return false;
-            const pairA = [gi.bodyA || gi.transitBody, gi.bodyB || gi.natalBody].filter(Boolean).sort().join("|");
-            const pairB = [al.bodyA, al.bodyB].filter(Boolean).sort().join("|");
-            return pairA && pairA === pairB;
-          });
-          const whyEl = buildWhyDetailsEl(matchedGlobal);
-          if (whyEl) card.appendChild(whyEl);
+          const matchedGlobal = matchGlobalAspectItem(al, globalItemsPool);
+          const whyEl = buildWhyDetailsEl(matchedGlobal || al, { isGlobalAspect: true });
+          appendCardRowWithWhy(card, row, whyEl);
           return card;
         };
 
@@ -3257,9 +3552,8 @@ export function createStearnsMargins({
               <span class="sky-weather-row-sub">${escHtml([lun.sign, lun.degFormatted].filter(Boolean).join(" "))}</span>
             </span>
           `;
-          card.appendChild(row);
           const whyEl = buildWhyDetailsEl(lun);
-          if (whyEl) card.appendChild(whyEl);
+          appendCardRowWithWhy(card, row, whyEl);
           return card;
         };
 
@@ -3355,9 +3649,12 @@ export function createStearnsMargins({
           const list = document.createElement("div");
           list.className = "sky-weather-list";
           for (const rx of weather.retrogrades) {
+            const rxKey = makeReadingContextKey({ kind: "retrograde_guide", planetName: rx.name });
+            const isLit = Boolean(rxKey && getActiveReadingKey() === rxKey);
             const row = document.createElement("button");
             row.type = "button";
-            row.className = "sky-weather-row";
+            row.className = `sky-weather-row${isLit ? " is-active" : ""}`;
+            row.setAttribute("aria-expanded", String(isLit));
             const visText = rx.aboveHorizon
               ? `Above horizon${rx.altDeg !== null ? ` \u00b7 Alt ${Math.round(rx.altDeg)}\u00b0` : ""}${rx.azBearing ? ` ${rx.azBearing}` : ""}`
               : `Below horizon${rx.altDeg !== null ? ` (${Math.round(rx.altDeg)}\u00b0)` : ""}`;
@@ -3370,6 +3667,7 @@ export function createStearnsMargins({
                 </span>
                 <span class="sky-weather-row-sub">${escHtml(visText)} &middot; Select to trace orbital loop</span>
               </span>
+              <span class="st-row-chev" aria-hidden="true">&#x25BE;</span>
             `;
             row.addEventListener("click", () => {
               if (showRetrogradeReading(rx.name) && typeof onStartSkyDemo === "function") {
@@ -3722,7 +4020,11 @@ export function createStearnsMargins({
           const toneClass = it.aspectName === "Square" || it.aspectName === "Opposition"
             ? "tension"
             : (it.kind === "station" ? "warning" : "flow");
-          btn.className = `st-transit-row st-transit-row--${toneClass}`;
+          const expandable = isExpandableReadingItem(it);
+          const itemKey = getItemReadingKey(it);
+          const isLit = Boolean(expandable && itemKey && getActiveReadingKey() === itemKey);
+          btn.className = `st-transit-row st-transit-row--${toneClass}${isLit ? " is-active" : ""}`;
+          if (expandable) btn.setAttribute("aria-expanded", String(isLit));
           btn.innerHTML = `
             <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
             <span class="st-transit-copy">
@@ -3730,22 +4032,23 @@ export function createStearnsMargins({
               <span class="st-transit-detail">${escHtml(it.subtitle || "")}</span>
               ${it.summary ? `<span class="st-transit-detail">${escHtml(it.summary)}</span>` : ""}
             </span>
+            ${expandable ? `<span class="st-row-chev" aria-hidden="true">&#x25BE;</span>` : ""}
           `;
           btn.title = detailText;
           btn.addEventListener("click", () => {
-            if (it.kind === "station" && it.transitPlanet) {
-              if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
-                onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+            const action = resolveReadingRowAction(it);
+            if (action?.type === "retrograde") {
+              if (showRetrogradeReading(action.planet) && typeof onStartSkyDemo === "function") {
+                onStartSkyDemo({ kind: "retrograde", planetName: action.planet });
               }
-            } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-              focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+            } else if (action?.type === "aspect") {
+              focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0], { isGlobalAspect: action.isGlobalAspect });
             } else if (ids.length && typeof onSymbolClick === "function") {
               onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
             }
           });
-          card.appendChild(btn);
           const whyEl = buildWhyDetailsEl(it);
-          if (whyEl) card.appendChild(whyEl);
+          appendCardRowWithWhy(card, btn, whyEl);
           return card;
         };
 
@@ -3760,16 +4063,20 @@ export function createStearnsMargins({
           const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
           const detailText = transparent.plainTheme || explained.plainExplanation || h.detail || "";
+          const itemKey = getItemReadingKey(h);
+          const isLit = Boolean(itemKey && getActiveReadingKey() === itemKey);
 
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}`;
+          btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}${isLit ? " is-active" : ""}`;
+          btn.setAttribute("aria-expanded", String(isLit));
           btn.innerHTML = `
             <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
             <span class="st-transit-copy">
               <span class="st-transit-title">${escHtml(titleText)}</span>
               <span class="st-transit-detail">${escHtml(detailText)}</span>
             </span>
+            <span class="st-row-chev" aria-hidden="true">&#x25BE;</span>
           `;
           btn.addEventListener("click", () => {
             focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
@@ -3950,7 +4257,7 @@ export function createStearnsMargins({
 
         const hintP = document.createElement("p");
         hintP.className = "now-feed-whisper";
-        hintP.textContent = "Select any signal above to trace its angle on the sky, or expand Why this? for geometry and sources.";
+        hintP.textContent = "Tap any signal to trace it on the sky, tap its header again to close, or tap ? for geometry and sources.";
         leadWrap.appendChild(hintP);
 
         readingBodyEl.appendChild(leadWrap);
@@ -4049,6 +4356,7 @@ export function createStearnsMargins({
         readingBodyEl.appendChild(expWrap);
       }
 
+      attachCollapsibleHero(readingBodyEl, activeDetail.shortTitle || activeDetail.title);
       if (readingFooterEl) readingFooterEl.hidden = false;
       if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
       return;
@@ -4116,6 +4424,7 @@ export function createStearnsMargins({
         });
       }
 
+      attachCollapsibleHero(readingBodyEl, pName);
       if (readingFooterEl) readingFooterEl.hidden = false;
       if (deeperReadingBtn) deeperReadingBtn.textContent = leftExpanded ? "Quiet Margin" : "Deeper Reading";
       return;
@@ -4132,6 +4441,7 @@ export function createStearnsMargins({
       </div>
       <p class="reading-prose">${escHtml(activeDetail.lore?.note || "")}</p>
     `;
+    attachCollapsibleHero(readingBodyEl, activeDetail.shortTitle || activeDetail.title);
     if (readingFooterEl) readingFooterEl.hidden = true;
   }
 
@@ -4374,6 +4684,21 @@ export function createStearnsMargins({
     if (conPickerRootEl) conPickerRootEl.hidden = !isCon;
   }
 
+  function setSkyKeySubTab(nextTab) {
+    const normalized = nextTab === "constellations" ? "constellations" : "planets";
+    const changed = skyKeySubTab !== normalized;
+    skyKeySubTab = normalized;
+    if (skyKeySubTab === "constellations") renderConstellationsPicker();
+    syncSkyKeySubTabDom();
+    notifySheetLayoutChanged();
+    if (changed) onSkyKeySubTabChange?.(skyKeySubTab);
+    return skyKeySubTab;
+  }
+
+  function getSkyKeySubTab() {
+    return skyKeySubTab;
+  }
+
   function ensureSkyKeySubTabs() {
     const activeEphemPlateEl = ephemerisPlateEl
       || ephemerisGridEl?.closest("#st-ephemeris-plate")
@@ -4400,9 +4725,7 @@ export function createStearnsMargins({
       }
       tabBar.querySelectorAll("[data-skykey-tab]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          skyKeySubTab = btn.dataset.skykeyTab || "planets";
-          if (skyKeySubTab === "constellations") renderConstellationsPicker();
-          syncSkyKeySubTabDom();
+          setSkyKeySubTab(btn.dataset.skykeyTab || "planets");
         });
       });
     }
@@ -4760,6 +5083,7 @@ export function createStearnsMargins({
       });
       conPickerListEl.appendChild(btn);
     }
+    notifySheetLayoutChanged();
   }
 
   // -------------------------------------------------------------------------
@@ -5057,6 +5381,7 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
+    renderNatalFolio();
     onReadingContextActivated?.({ kind: isLive ? "live_placement" : "natal_placement", bodyName, isLive: Boolean(isLive), itemKey: nextKey, label: `${isLive ? "Live " : ""}${bodyName} · ${signName} ${degFormatted || ""}`.trim() });
     if (!document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
@@ -5092,11 +5417,13 @@ export function createStearnsMargins({
   }
 
   function focusNatalAspect(hit, entityIds, primaryEntityId, { isGlobalAspect = false, forceOpen = false, skipSkyDemo = false } = {}) {
+    const effectiveGlobal = Boolean(isGlobalAspect || hit?.kind === "global_aspect");
     const nextCtx = {
       kind: "natal_aspect",
+      isGlobalAspect: effectiveGlobal,
       hit,
     };
-    const nextKey = makeReadingContextKey(nextCtx);
+    const nextKey = makeReadingContextKey(nextCtx, { isGlobalAspect: effectiveGlobal });
     // Re-tapping the same focused aspect/retrograde collapses it smoothly back down to the list (unless forceOpen from Wheel)!
     // Guard runs BEFORE syncing Brass Compass so collapsing never re-opens/corrupts the compass.
     if (!forceOpen && activeReadingContext && makeReadingContextKey(activeReadingContext) === nextKey) {
@@ -5129,6 +5456,7 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
+    renderNatalFolio();
     onReadingContextActivated?.({ kind: "natal_aspect", itemKey: nextKey, label: hit?.headline || hit?.title || "Aspect" });
     if (!document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
@@ -5171,6 +5499,7 @@ export function createStearnsMargins({
       applyColumnWidths();
     }
     renderReadingInsert();
+    renderNatalFolio();
     onReadingContextActivated?.({ kind: "retrograde_guide", itemKey: nextKey, label: planetName ? `${planetName} Retrograde` : "Retrogrades" });
     if (!document.body.classList.contains("is-mobile-broadsheet")) {
       leftMarginEl?.querySelector(".st-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
@@ -5262,22 +5591,10 @@ export function createStearnsMargins({
     const anyRx = allPlanets.some((p) => p.isRetrograde)
       || (currentDailyBrief?.highlights || []).some((h) => h.kind === "natal_retrograde");
 
-    // Determine exact natal highlight scope so clicking Rising/Ascendant or Midheaven
-    // NEVER falsely highlights unrelated Leo/Taurus planet cells!
-    const hasSpecificNatalCtx = activeReadingContext?.kind === "natal_placement"
-      || activeReadingContext?.kind === "natal_aspect"
-      || activeReadingContext?.kind === "retrograde_guide";
-    const aspectTargetKey = activeReadingContext?.kind === "natal_aspect"
-      ? normalizeBodyKey(activeReadingContext.hit?.natalBodyName || activeReadingContext.hit?.natalLabel || "")
-      : null;
-    const aspectActorKey = activeReadingContext?.kind === "natal_aspect"
-      ? normalizeBodyKey(activeReadingContext.hit?.transitBodyName || activeReadingContext.hit?.transitPlanet || "")
-      : null;
-    const rxFocusKey = activeReadingContext?.kind === "retrograde_guide" && activeReadingContext.planetName
-      ? normalizeBodyKey(activeReadingContext.planetName)
-      : null;
-
-    // A) Radiant Primary Triad & Midheaven (`Sun`, `Moon`, `Ascendant`, `Midheaven`)
+    // Determine exact natal highlight scope via shared Domain-Separation helper:
+    // - NEVER highlight Natal points for overhead `global_aspect` or `isLive: true` placements
+    // - NEVER highlight Natal actor for live `isTransit` aspects
+    // - Reserve `aria-expanded` strictly for direct placement collapse toggle (`aria-pressed` for linked highlights)
     const compassActive = typeof isCompassMeasureActive === "function" && Boolean(isCompassMeasureActive());
     const compassSel = typeof getCompassSelection === "function" ? getCompassSelection() : null;
     if (natalPlanetsHintEl) {
@@ -5297,20 +5614,19 @@ export function createStearnsMargins({
         const natalSrcKey = `natal:${item.bodyName}`;
         const isCompA = Boolean(compassSel?.pointA?.sourceKey === natalSrcKey);
         const isCompB = Boolean(compassSel?.pointB?.sourceKey === natalSrcKey);
-        let isLit = false;
-        if (activeReadingContext?.kind === "natal_placement") {
-          isLit = activeReadingContext.bodyName === item.bodyName;
-        } else if (activeReadingContext?.kind === "natal_aspect") {
-          isLit = aspectTargetKey === item.bodyName || aspectActorKey === item.bodyName;
-        } else if (!hasSpecificNatalCtx) {
-          isLit = ids.some((id) => currentSelectedSet.has(id));
-        }
+        const { isLit, isDirectPlacement, isLinkedHighlight } = computeNatalHighlightState(
+          activeReadingContext,
+          item.bodyName,
+          { fallbackSelected: ids.some((id) => currentSelectedSet.has(id)) }
+        );
         const degShort = formatShortDeg(item.sign?.degInSign, item.sign?.degFormatted);
         const angleDisplayName = NATAL_ANGLE_DISPLAY_NAMES[item.bodyName] || item.bodyName;
 
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `natal-triad-row natal-triad-row--labeled${isLit ? " is-active" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+        btn.setAttribute("aria-expanded", String(isDirectPlacement));
+        if (isLinkedHighlight) btn.setAttribute("aria-pressed", "true");
         btn.title = compassActive
           ? `Measure Natal ${angleDisplayName} (${item.sign.name} ${item.sign.degFormatted}) with Brass Compass`
           : `Natal ${angleDisplayName} \u00b7 ${item.role} (${item.shortRole}): ${item.sign.name} ${item.sign.degFormatted}`;
@@ -5381,18 +5697,14 @@ export function createStearnsMargins({
           const ids = currentMode === "birth"
             ? [p.constellationEntityIndex, p.entityIndex].filter((x) => x != null)
             : [p.constellationEntityIndex].filter((x) => x != null);
-          let isLit = false;
-          if (activeReadingContext?.kind === "natal_placement") {
-            isLit = activeReadingContext.bodyName === p.bodyName;
-          } else if (activeReadingContext?.kind === "natal_aspect") {
-            isLit = aspectTargetKey === p.bodyName || aspectActorKey === p.bodyName;
-          } else if (activeReadingContext?.kind === "retrograde_guide") {
-            isLit = rxFocusKey === p.bodyName;
-          } else {
-            // Only highlight by direct planet entity match or constellation click (never cross-contaminate!)
-            isLit = (p.entityIndex != null && currentSelectedSet.has(p.entityIndex))
-              || (p.constellationEntityIndex != null && currentSelectedSet.has(p.constellationEntityIndex));
-          }
+          const { isLit, isDirectPlacement, isLinkedHighlight } = computeNatalHighlightState(
+            activeReadingContext,
+            p.bodyName,
+            {
+              fallbackSelected: (p.entityIndex != null && currentSelectedSet.has(p.entityIndex))
+                || (p.constellationEntityIndex != null && currentSelectedSet.has(p.constellationEntityIndex)),
+            }
+          );
 
           const natalSrcKey = `natal:${p.bodyName}`;
           const isCompA = Boolean(compassSel?.pointA?.sourceKey === natalSrcKey);
@@ -5404,6 +5716,8 @@ export function createStearnsMargins({
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `natal-planet-cell${isLit ? " is-active" : ""}${showRxBadge ? " is-rx" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+          btn.setAttribute("aria-expanded", String(isDirectPlacement));
+          if (isLinkedHighlight) btn.setAttribute("aria-pressed", "true");
           btn.title = compassActive
             ? `Measure Natal ${p.title} (${p.signName} ${p.degFormatted}) with Brass Compass`
             : `${p.title} in ${p.signName} \u00b7 ${p.shortRole}${showRxBadge ? " \u00b7 Retrograde" : ""}`;
@@ -5448,6 +5762,7 @@ export function createStearnsMargins({
 
     // C) Inline Full Natal Reading Sections (shown when Full Reading is unfolded!)
     renderExpandedNatalSections(allAngles, allPlanets, anyRx);
+    notifySheetLayoutChanged();
   }
 
   function renderExpandedNatalSections(allAngles, allPlanets, anyRx) {
@@ -5497,7 +5812,7 @@ export function createStearnsMargins({
         list.className = "natal-detail-list";
 
         for (const r of rows) {
-          const isLit = activeReadingContext?.kind === "natal_placement" && activeReadingContext.bodyName === r.bodyName;
+          const { isLit, isDirectPlacement, isLinkedHighlight } = computeNatalHighlightState(activeReadingContext, r.bodyName);
           const natalSrcKey = `natal:${r.bodyName}`;
           const compSelExp = typeof getCompassSelection === "function" ? getCompassSelection() : null;
           const isCompA = Boolean(compSelExp?.pointA?.sourceKey === natalSrcKey);
@@ -5511,6 +5826,8 @@ export function createStearnsMargins({
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `natal-detail-row${isLit ? " is-active" : ""}${r.isRetrograde ? " is-rx" : ""}${isCompA ? " is-compass-a" : ""}${isCompB ? " is-compass-b" : ""}`;
+          btn.setAttribute("aria-expanded", String(isDirectPlacement));
+          if (isLinkedHighlight) btn.setAttribute("aria-pressed", "true");
 
           const bSvg = svgBodyGlyph(r.bodyName, { size: 18, isRetrograde: r.isRetrograde });
           const zSvg = svgZodiacGlyph(r.signName, { size: 15 });
@@ -5667,8 +5984,9 @@ export function createStearnsMargins({
           const ids = Array.isArray(it.entityIds) && it.entityIds.length
             ? it.entityIds.filter((x) => x != null)
             : [it.transitEntityId, it.natalConEntityId].filter((x) => x != null);
-          const isLit = (activeReadingContext?.kind === "natal_aspect" && activeReadingContext.hit === it)
-            || ids.some((id) => currentSelectedSet.has(id));
+          const expandable = isExpandableReadingItem(it);
+          const itemKey = getItemReadingKey(it);
+          const isLit = Boolean(expandable && itemKey && getActiveReadingKey() === itemKey);
           const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
           const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = it.title || it.headline || "Active Transit";
@@ -5680,27 +5998,29 @@ export function createStearnsMargins({
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `st-transit-row st-transit-row--${toneClass}${isLit ? " is-active" : ""}`;
+          if (expandable) btn.setAttribute("aria-expanded", String(isLit));
           btn.innerHTML = `
             <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
             <span class="st-transit-copy">
               <span class="st-transit-title">${escHtml(titleText)}</span>
               <span class="st-transit-detail">${escHtml(detailText)}</span>
             </span>
+            ${expandable ? `<span class="st-row-chev" aria-hidden="true">&#x25BE;</span>` : ""}
           `;
           btn.addEventListener("click", () => {
-            if (it.kind === "station" && it.transitPlanet) {
-              if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
-                onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+            const action = resolveReadingRowAction(it);
+            if (action?.type === "retrograde") {
+              if (showRetrogradeReading(action.planet) && typeof onStartSkyDemo === "function") {
+                onStartSkyDemo({ kind: "retrograde", planetName: action.planet });
               }
-            } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-              focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+            } else if (action?.type === "aspect") {
+              focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0], { isGlobalAspect: action.isGlobalAspect });
             } else if (ids.length && typeof onSymbolClick === "function") {
               onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
             }
           });
-          card.appendChild(btn);
           const whyEl = buildWhyDetailsEl(it);
-          if (whyEl) card.appendChild(whyEl);
+          appendCardRowWithWhy(card, btn, whyEl);
           natalTransitsEl.appendChild(card);
         }
       } else if (fallbackAspects.length === 0) {
@@ -5719,8 +6039,8 @@ export function createStearnsMargins({
           const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
           const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
           const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
-          const isLit = (activeReadingContext?.kind === "natal_aspect" && activeReadingContext.hit === h)
-            || ids.some((id) => currentSelectedSet.has(id));
+          const itemKey = getItemReadingKey(h);
+          const isLit = Boolean(itemKey && getActiveReadingKey() === itemKey);
           const bSvg = svgBodyGlyph(bodyKey, { size: 22, isRetrograde: isRx });
           const angleSvg = svgAspectAngleBadge(badgeKey, { size: 27 });
           const titleText = h.headline || transparent.headline || explained.headline || h.title;
@@ -5729,12 +6049,14 @@ export function createStearnsMargins({
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}${isLit ? " is-active" : ""}`;
+          btn.setAttribute("aria-expanded", String(isLit));
           btn.innerHTML = `
             <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
             <span class="st-transit-copy">
               <span class="st-transit-title">${escHtml(titleText)}</span>
               <span class="st-transit-detail">${escHtml(detailText)}</span>
             </span>
+            <span class="st-row-chev" aria-hidden="true">&#x25BE;</span>
           `;
           btn.addEventListener("click", () => {
             focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
@@ -6042,6 +6364,7 @@ export function createStearnsMargins({
 
     const aspectsCtxNote = document.createElement("p");
     aspectsCtxNote.className = "mobile-sheet-context-note";
+    aspectsCtxNote.hidden = true;
     aspectsCtxNote.textContent = currentMode === "birth"
       ? "Aspects are exact geometric angles between planets frozen in your fixed birth chart."
       : "Aspects are exact geometric angles between today\u2019s live planets and your fixed birth placements.";
@@ -6049,6 +6372,9 @@ export function createStearnsMargins({
 
     const headRow = document.createElement("div");
     headRow.className = "mobile-aspects-controls";
+    if (typeof document !== "undefined" && document.getElementById("mobile-sheet-head-controls")) {
+      headRow.hidden = true;
+    }
 
     if (currentMode !== "birth") {
       const toggleBtn = document.createElement("button");
@@ -6067,6 +6393,7 @@ export function createStearnsMargins({
     rxBtn.type = "button";
     const rxActive = currentDemoState?.kind === "retrograde";
     rxBtn.className = `tarot-demo-btn tarot-demo-btn--rx now-rx-btn${rxActive ? " is-active" : ""}`;
+    rxBtn.setAttribute("aria-pressed", String(rxActive));
     rxBtn.innerHTML = `<span aria-hidden="true">${svgUiGlyph("retrograde", { size: 12 })}</span><span>Retrogrades${rxList.length ? ` (${rxList.length})` : ""}</span>`;
     rxBtn.addEventListener("click", () => {
       const lead = rxList[0]?.name || "Jupiter";
@@ -6099,34 +6426,40 @@ export function createStearnsMargins({
           ? "tension"
           : (it.kind === "station" ? "warning" : "flow");
 
+        const expandable = isExpandableReadingItem(it);
+        const itemKey = getItemReadingKey(it);
+        const isLit = Boolean(expandable && itemKey && getActiveReadingKey() === itemKey);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `st-transit-row st-transit-row--${toneClass}`;
+        btn.className = `st-transit-row st-transit-row--${toneClass}${isLit ? " is-active" : ""}`;
+        if (expandable) btn.setAttribute("aria-expanded", String(isLit));
         btn.innerHTML = `
           <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
           <span class="st-transit-copy">
             <span class="st-transit-title">${escHtml(titleText)}</span>
             <span class="st-transit-detail">${escHtml(detailText)}</span>
           </span>
+          ${expandable ? `<span class="st-row-chev" aria-hidden="true">&#x25BE;</span>` : ""}
         `;
         btn.addEventListener("click", () => {
-          if (it.kind === "station" && it.transitPlanet) {
-            if (showRetrogradeReading(it.transitPlanet) && typeof onStartSkyDemo === "function") {
-              onStartSkyDemo({ kind: "retrograde", planetName: it.transitPlanet });
+          const action = resolveReadingRowAction(it);
+          if (action?.type === "retrograde") {
+            if (showRetrogradeReading(action.planet) && typeof onStartSkyDemo === "function") {
+              onStartSkyDemo({ kind: "retrograde", planetName: action.planet });
             }
-          } else if (it.aspectName && it.transitPlanet && it.natalLabel) {
-            focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0]);
+          } else if (action?.type === "aspect") {
+            focusNatalAspect(it, ids, it.transitEntityId ?? it.natalConEntityId ?? ids[0], { isGlobalAspect: action.isGlobalAspect });
           } else if (ids.length && typeof onSymbolClick === "function") {
             onSymbolClick({ key: bodyKey, label: bodyKey, entityIndex: ids[0] }, { toggleMulti: false });
           }
         });
-        card.appendChild(btn);
         const whyEl = buildWhyDetailsEl(it);
-        if (whyEl) card.appendChild(whyEl);
+        appendCardRowWithWhy(card, btn, whyEl);
         listEl.appendChild(card);
       }
       containerEl.appendChild(listEl);
       renderReadingProvenanceFoot(containerEl, mhAspects);
+      notifySheetLayoutChanged();
       return;
     }
 
@@ -6135,6 +6468,7 @@ export function createStearnsMargins({
       emptyP.className = "now-feed-hint";
       emptyP.textContent = "No major aspects active at this hour. Scrub Time or select any planet on the sky.";
       containerEl.appendChild(emptyP);
+      notifySheetLayoutChanged();
       return;
     }
 
@@ -6147,6 +6481,8 @@ export function createStearnsMargins({
       const isRx = Boolean(h.isRetrograde || h.kind === "natal_retrograde");
       const badgeKey = h.kind === "natal_retrograde" ? "Retrograde" : (h.aspectName || "Conjunction");
       const ids = [h.transitEntityId, h.natalConEntityId].filter((x) => x != null);
+      const itemKey = getItemReadingKey(h);
+      const isLit = Boolean(itemKey && getActiveReadingKey() === itemKey);
       const bSvg = svgBodyGlyph(bodyKey, { size: 17, isRetrograde: isRx });
       const angleSvg = svgAspectAngleBadge(badgeKey, { size: 22 });
       const titleText = h.headline || transparent.headline || explained.headline || h.title || "Active Aspect";
@@ -6154,13 +6490,15 @@ export function createStearnsMargins({
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}`;
+      btn.className = `st-transit-row st-transit-row--${h.tone || "flow"}${isLit ? " is-active" : ""}`;
+      btn.setAttribute("aria-expanded", String(isLit));
       btn.innerHTML = `
         <span class="st-transit-badges" aria-hidden="true">${bSvg}${angleSvg}</span>
         <span class="st-transit-copy">
           <span class="st-transit-title">${escHtml(titleText)}</span>
           <span class="st-transit-detail">${escHtml(detailText)}</span>
         </span>
+        <span class="st-row-chev" aria-hidden="true">&#x25BE;</span>
       `;
       btn.addEventListener("click", () => {
         focusNatalAspect(h, ids, h.transitEntityId ?? h.natalConEntityId ?? ids[0]);
@@ -6168,6 +6506,7 @@ export function createStearnsMargins({
       listEl.appendChild(btn);
     }
     containerEl.appendChild(listEl);
+    notifySheetLayoutChanged();
   }
 
   function renderAll() {
@@ -6203,6 +6542,7 @@ export function createStearnsMargins({
       leftExpanded || primerExpanded || placePanelExpanded || demoExpanded
       || insetExpanded || natalExpanded || birthEditorOpen || transitsExpanded
       || activeReadingContext || anyDetailsOpen
+      || openWhyKeys.size > 0 || openDrawerIds.size > 0
     );
   }
 
@@ -6221,6 +6561,8 @@ export function createStearnsMargins({
     for (const d of getCollapsibleDetails()) {
       d.open = false;
     }
+    openWhyKeys.clear();
+    openDrawerIds.clear();
 
     if (inlineBirthEditorEl) inlineBirthEditorEl.hidden = true;
     if (miniNatalStampEl) {
@@ -6237,7 +6579,18 @@ export function createStearnsMargins({
     return hadAny;
   }
 
+  function isDiagramHostVisibleOnMobile(el) {
+    if (!el) return false;
+    if (typeof window === "undefined" || window.innerWidth > 1039) return true;
+    if (el.offsetParent === null) return false;
+    if (el.closest?.("[hidden], #mobile-folios")) return false;
+    return true;
+  }
+
   function syncLiveDiagrams({ demoState = null, skyState = null, mode = null, nowSec = 0, latDeg = null } = {}) {
+    const syncReading = Boolean(readingBodyEl && isDiagramHostVisibleOnMobile(readingBodyEl));
+    const syncPrimer = Boolean(primerLessonsEl && isDiagramHostVisibleOnMobile(primerLessonsEl));
+    if (!syncReading && !syncPrimer) return;
     const effMode = mode || currentMode;
     const effSky = skyState || currentSkyState;
     const isFixedBirthReading =
@@ -6252,8 +6605,8 @@ export function createStearnsMargins({
       latDeg: toFiniteNumberOrNull(latDeg) ?? toFiniteNumberOrNull(effSky?.latDeg ?? effSky?.timeState?.latDeg),
       liveTransitSync: !isFixedBirthReading,
     };
-    if (readingBodyEl) syncReadingSvgInstruments(readingBodyEl, syncCtx);
-    if (primerLessonsEl) syncReadingSvgInstruments(primerLessonsEl, syncCtx);
+    if (syncReading) syncReadingSvgInstruments(readingBodyEl, syncCtx);
+    if (syncPrimer) syncReadingSvgInstruments(primerLessonsEl, syncCtx);
   }
 
   if (stateBus && typeof stateBus.subscribe === "function") {
@@ -6379,12 +6732,16 @@ export function createStearnsMargins({
 
       const natalProfileChanged = Boolean(
         (prevNatal && prevNatal !== currentNatalChart) ||
-        (prevBirthDate && prevBirthDate !== currentBirthDateStr) ||
-        (prevBirthTime && prevBirthTime !== currentBirthTimeStr) ||
-        prevBirthTimeUnknown !== currentBirthTimeUnknown ||
-        (prevBirthLoc && prevBirthLoc !== currentBirthLocationLabel) ||
-        (prevBirthFirst && prevBirthFirst !== currentBirthFirstName)
+        (prevNatal && prevBirthDate !== currentBirthDateStr) ||
+        (prevNatal && prevBirthTime !== currentBirthTimeStr) ||
+        (prevNatal && prevBirthTimeUnknown !== currentBirthTimeUnknown) ||
+        (prevNatal && prevBirthLoc !== currentBirthLocationLabel) ||
+        (prevNatal && prevBirthFirst !== currentBirthFirstName)
       );
+      if (natalProfileChanged) {
+        openWhyKeys.clear();
+        openDrawerIds.clear();
+      }
       if (
         natalProfileChanged &&
         activeReadingContext &&
@@ -6402,7 +6759,7 @@ export function createStearnsMargins({
         prevNatal !== currentNatalChart ||
         prevBirthDate !== currentBirthDateStr ||
         prevBirthTime !== currentBirthTimeStr ||
-        prevBirthTimeUnknown !== currentBirthTimeUnknown ||
+        (prevNatal && prevBirthTimeUnknown !== currentBirthTimeUnknown) ||
         prevBirthLoc !== currentBirthLocationLabel ||
         prevBirthFirst !== currentBirthFirstName ||
         prevSample !== currentIsSampleBirth ||
@@ -6492,6 +6849,8 @@ export function createStearnsMargins({
     setReadingMode,
     getReadingHorizon,
     setReadingHorizon,
+    getSkyKeySubTab,
+    setSkyKeySubTab,
     getTimelineSpan,
     setTimelineSpan,
     syncPanelLiveClocks,

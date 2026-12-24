@@ -92,6 +92,19 @@ const OUTER_PLANET_NAMES = new Set(["Uranus", "Neptune", "Pluto"]);
 export const MIN_MARKER_LABEL_CLEARANCE_M = 0.0014;
 
 /**
+ * Pure zoom-tier selector for progressive catalog named-star labels (Law 2 null-safe):
+ *   - Tier 0 (`zoom < 1.55x`): completely hidden (zero clutter at resting 1x!)
+ *   - Tier 1 (`1.55x <= zoom < 2.65x`): brightest named stars (`mag <= 1.6`, up to 20)
+ *   - Tier 2 (`zoom >= 2.65x`): notable named stars (`mag <= 2.6`, up to 65)
+ */
+export function getStarLabelZoomTier(zoom) {
+  const z = toFiniteNumberOrNull(zoom);
+  if (z === null || z < 1.55) return 0;
+  if (z < 2.65) return 1;
+  return 2;
+}
+
+/**
  * Exact circular marker/reticle exclusion radius (in sheet meters) for a planet or natal medallion.
  * Keeps every planet & natal label OBB strictly OUTSIDE its marker/reticle perimeter!
  */
@@ -1635,9 +1648,14 @@ export function solveSkyLabels({
   prevSolution = null,
   isScrubbing = false,
   rigidMotionLock = false,
+  starLabelTier = null,
 }) {
+  const rawTier = starLabelTier !== null && starLabelTier !== undefined
+    ? starLabelTier
+    : (skyState?.starLabelTier ?? 0);
+  const effStarTier = Math.max(0, Math.min(2, Math.trunc(toFiniteNumberOrNull(rawTier) ?? 0)));
   if (rigidMotionLock) {
-    return solveSkyLabelsRigid({ skyState, catalogs, railroadBands, prevSolution });
+    return solveSkyLabelsRigid({ skyState, catalogs, railroadBands, prevSolution, starLabelTier: effStarTier });
   }
   const tStart = (typeof performance !== "undefined" && performance.now)
     ? performance.now()
@@ -2777,6 +2795,23 @@ export function solveSkyLabels({
     }
   }
 
+  // ------------------------------------------------------------------
+  // PRIORITY 6 (Zoom-Gated): Real J2000 Named Bright Star Labels (Law 1)
+  //   - Tier 0 (zoom < 1.55x): 0 labels (zero clutter at resting 1x)
+  //   - Tier 1 (zoom >= 1.55x): mag <= 1.6 (up to 20 brightest stars)
+  //   - Tier 2 (zoom >= 2.65x): mag <= 2.6 (up to 65 notable stars)
+  // ------------------------------------------------------------------
+  if (effStarTier > 0) {
+    placeZoomNamedStarLabels({
+      starLabelTier: effStarTier,
+      skyState,
+      catalogs,
+      index,
+      labels,
+      degreePocketsForMilkyWay,
+    });
+  }
+
   const labelPocketsForMilkyWay = [
     ...primaryPocketsForMilkyWay,
     ...degreePocketsForMilkyWay,
@@ -2850,6 +2885,7 @@ function solveSkyLabelsRigid({
   catalogs = null,
   railroadBands = null,
   prevSolution = null,
+  starLabelTier = 0,
 }) {
   const tStart = (typeof performance !== "undefined" && performance.now)
     ? performance.now()
@@ -3593,6 +3629,22 @@ function solveSkyLabelsRigid({
     }
   }
 
+  // 6. ZOOM-GATED BRIGHT NAMED STAR LABELS (Tier 1: mag <= 1.6 up to 20, Tier 2: mag <= 2.6 up to 65)
+  if (starLabelTier > 0) {
+    placeZoomNamedStarLabels({
+      starLabelTier,
+      skyState,
+      catalogs,
+      index: null,
+      rigidStaticObbs,
+      placedPlanetObbs,
+      rigidDegreeObbs,
+      allRigidMarkers,
+      labels,
+      degreePocketsForMilkyWay,
+    });
+  }
+
   const tEnd = (typeof performance !== "undefined" && performance.now)
     ? performance.now()
     : Date.now();
@@ -3614,6 +3666,221 @@ function solveSkyLabelsRigid({
       omittedConstellations: [],
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Zoom-Revealed Real J2000 Named Bright Star Labels (Law 1 & Law 2 Compliant)
+// ---------------------------------------------------------------------------
+const STAR_LABEL_ANGLES = [-30, 30, -150, 150, 0, 180, 90, -90];
+
+function placeZoomNamedStarLabels({
+  starLabelTier,
+  skyState,
+  catalogs,
+  index = null,
+  rigidStaticObbs = null,
+  placedPlanetObbs = null,
+  rigidDegreeObbs = null,
+  allRigidMarkers = null,
+  labels,
+  degreePocketsForMilkyWay,
+}) {
+  if (!starLabelTier || starLabelTier <= 0) return;
+  const namedStars = catalogs?.meta?.namedStars || catalogs?.skyMeta?.namedStars || null;
+  const binStars = catalogs?.stars || null;
+  const M = skyState?.skyMatrix || null;
+  if (!Array.isArray(namedStars) || namedStars.length === 0 || !binStars?.positions || !M) return;
+
+  const maxMag = starLabelTier >= 2 ? 2.6 : 1.6;
+  const maxCount = starLabelTier >= 2 ? 65 : 20;
+  const pos = binStars.positions;
+  const mags = binStars.mags;
+  const conIdxArr = binStars.conEntityIdx || binStars.conEntityIndices;
+  const starCount = binStars.count ?? Math.floor(pos.length / 3);
+  const discCxM = SHEET.discCxM;
+  const discCyM = SHEET.discCyM;
+  const discRM = SHEET.discRM;
+
+  // Gather visible catalog named stars above horizon
+  const candidates = [];
+  for (let i = 0; i < namedStars.length; i++) {
+    const ns = namedStars[i];
+    if (!ns || !ns.name) continue;
+    const cleanName = String(ns.name).trim();
+    if (!cleanName || cleanName.toLowerCase() === "polaris") continue;
+    const sIdx = toFiniteNumberOrNull(ns.starIndex);
+    if (sIdx === null || sIdx < 0 || sIdx >= starCount) continue;
+    const mag = toFiniteNumberOrNull(ns.mag ?? (mags ? mags[sIdx] : null));
+    if (mag === null || mag > maxMag) continue;
+
+    const p3 = sIdx * 3;
+    const proj = projectJ2000ToUv(pos[p3], pos[p3 + 1], pos[p3 + 2], M);
+    if (!proj || proj.up <= 0.02 || proj.r > 0.940) continue;
+
+    candidates.push({
+      sIdx,
+      hip: ns.hip ?? sIdx,
+      name: cleanName,
+      mag,
+      entityIndex: toFiniteNumberOrNull(ns.entityIndex)
+        ?? (conIdxArr ? conIdxArr[sIdx] : null)
+        ?? ENTITY_SLOTS.BACKGROUND,
+      u: proj.u,
+      v: proj.v,
+      r: proj.r,
+      xM: discCxM + proj.u * discRM,
+      yM: discCyM + proj.v * discRM,
+    });
+  }
+
+  if (candidates.length === 0) return;
+  candidates.sort((a, b) => a.mag - b.mag);
+
+  // In rigid mode (no spatial index), precompute visible bright star discs (mag <= 3.5) for collision clearance
+  let rigidBrightStars = null;
+  const placedStarObbs = [];
+  if (!index && mags) {
+    rigidBrightStars = [];
+    for (let i = 0; i < starCount; i++) {
+      const mVal = mags[i];
+      if (mVal > 3.5) continue;
+      const p3 = i * 3;
+      const proj = projectJ2000ToUv(pos[p3], pos[p3 + 1], pos[p3 + 2], M);
+      if (!proj || proj.up <= 0.0 || proj.r > 0.99) continue;
+      const t = starTierForMag(mVal);
+      const spec = STAR_TIERS[Math.max(0, Math.min(4, t - 1))];
+      rigidBrightStars.push({
+        xM: discCxM + proj.u * discRM,
+        yM: discCyM + proj.v * discRM,
+        hardR: (spec.outerRadiusMm + 0.70) * 0.001,
+      });
+    }
+  }
+
+  let placedCount = 0;
+  for (let ci = 0; ci < candidates.length && placedCount < maxCount; ci++) {
+    const st = candidates[ci];
+    const isBright = st.mag <= 1.6;
+    const sizeMm = isBright ? 3.55 : 3.15;
+    const tracking = 0.08;
+    const fontStyle = "italic";
+    const { widthM: wM, heightM: hM } = measureTextCached(st.name, sizeMm, fontStyle, tracking);
+    const tier = starTierForMag(st.mag);
+    const spec = STAR_TIERS[Math.max(0, Math.min(4, tier - 1))];
+    // Clear the star's full hard halo + OBB pad cleanly so Tier-1 sunbursts (Betelgeuse,
+    // Aldebaran, Capella, Sirius, Rigel) always find an unobstructed placement!
+    const baseReqDistM = ((spec.haloRadiusMm + 0.65) * 0.001) + 0.00095;
+
+    let chosenCx = null;
+    let chosenCy = null;
+    let chosenSoft = Infinity;
+
+    const starRadii = [baseReqDistM, baseReqDistM + 0.0016];
+    for (let ri = 0; ri < starRadii.length && chosenCx === null; ri++) {
+      const reqDistM = starRadii[ri];
+      for (let ai = 0; ai < STAR_LABEL_ANGLES.length; ai++) {
+        const ang = STAR_LABEL_ANGLES[ai];
+        fillOffIconCenterForAngle(OFF_ICON_OUT, st.xM, st.yM, wM, hM, ang, reqDistM);
+        const cx = OFF_ICON_OUT[0];
+        const cy = OFF_ICON_OUT[1];
+        fillObb(SCRATCH_OBB, cx, cy, wM, hM, 0.0, 0.0008);
+
+        if (index) {
+          const soft = index.testObbFast(SCRATCH_OBB, 0.955);
+          if (soft < 0) continue;
+          if (soft < chosenSoft) {
+            chosenSoft = soft;
+            chosenCx = cx;
+            chosenCy = cy;
+            if (soft === 0) break;
+          }
+        } else {
+          if (!obbCornersInsideRim(SCRATCH_OBB, 0.955)) continue;
+          if (allRigidMarkers && !passesAllMarkerClearances(cx, cy, wM, hM, allRigidMarkers)) continue;
+
+          let blocked = false;
+          if (placedPlanetObbs) {
+            for (let k = 0; k < placedPlanetObbs.length; k++) {
+              if (obbIntersectsObb(SCRATCH_OBB, placedPlanetObbs[k])) { blocked = true; break; }
+            }
+          }
+          if (!blocked && rigidStaticObbs) {
+            for (let k = 0; k < rigidStaticObbs.length; k++) {
+              if (obbIntersectsObb(SCRATCH_OBB, rigidStaticObbs[k])) { blocked = true; break; }
+            }
+          }
+          if (!blocked && rigidDegreeObbs) {
+            for (let k = 0; k < rigidDegreeObbs.length; k++) {
+              if (obbIntersectsObb(SCRATCH_OBB, rigidDegreeObbs[k])) { blocked = true; break; }
+            }
+          }
+          if (!blocked) {
+            for (let k = 0; k < placedStarObbs.length; k++) {
+              if (obbIntersectsObb(SCRATCH_OBB, placedStarObbs[k])) { blocked = true; break; }
+            }
+          }
+          if (!blocked && rigidBrightStars) {
+            for (let k = 0; k < rigidBrightStars.length; k++) {
+              const bs = rigidBrightStars[k];
+              if (pointInsideExpandedObb(bs.xM, bs.yM, SCRATCH_OBB, bs.hardR)) { blocked = true; break; }
+            }
+          }
+          if (!blocked) {
+            chosenCx = cx;
+            chosenCy = cy;
+            break;
+          }
+        }
+      }
+    }
+
+    if (chosenCx === null || chosenCy === null) continue;
+
+    const [lu, lv] = metersToUv(chosenCx, chosenCy);
+    const baseOp = isBright ? 0.88 : 0.78;
+    const op = horizonFadeOpacity(baseOp, Math.hypot(lu, lv));
+    if (op <= 0.02) continue;
+
+    const lblId = `star_${st.hip}`;
+    const obb = makeObb(chosenCx, chosenCy, wM, hM, 0.0, 0.0012);
+    if (index) {
+      index.commitObb(obb, { id: lblId });
+    } else {
+      placedStarObbs.push(obb);
+    }
+
+    labels.push({
+      id: lblId,
+      category: "named_star",
+      starTier: isBright ? 1 : 2,
+      entityIndex: st.entityIndex,
+      text: st.name,
+      xM: round6(chosenCx),
+      yM: round6(chosenCy),
+      u: round5(lu),
+      v: round5(lv),
+      angleDeg: 0.0,
+      sizeMm,
+      tracking,
+      align: "CENTER",
+      fontStyle,
+      opacity: round2(op),
+      opacityTarget: round2(op),
+      boxWMm: round2(wM * 1000.0),
+      boxHMm: round2(hM * 1000.0),
+    });
+
+    if (degreePocketsForMilkyWay) {
+      const koObb = makeObb(chosenCx, chosenCy, wM, hM, 0.0, 0.0012);
+      degreePocketsForMilkyWay.push([
+        round6(chosenCx),
+        round6(chosenCy),
+        round6((koObb.maxX - koObb.minX) * 0.5),
+        round6((koObb.maxY - koObb.minY) * 0.5),
+      ]);
+    }
+    placedCount++;
+  }
 }
 
 // ---------------------------------------------------------------------------

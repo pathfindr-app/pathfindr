@@ -259,8 +259,18 @@ body.is-studio-render #desktop-calendar-journal-drawer {
   flex-shrink: 0;
 }
 
-.cj-root--mobile .cj-tabs {
-  padding: 2px 2px 7px;
+#mobile-sheet.has-head-cj-tabs .cj-root--mobile .cj-tabs {
+  display: none !important;
+}
+
+.cj-tab,
+.cj-nav-arrow,
+.cj-cell,
+.cj-legend-btn,
+.cj-action-link,
+.cj-text-link,
+.cj-close-btn {
+  touch-action: manipulation;
 }
 
 .cj-tab {

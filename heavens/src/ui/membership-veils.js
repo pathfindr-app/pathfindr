@@ -135,7 +135,8 @@ export function describeLockedFeatureContext(lockInfo = null, getThemeMeta = nul
   if (
     typeof lockInfo.reason === "string" &&
     lockInfo.reason.trim() &&
-    lockInfo.reason.trim() !== "saved_charts_limit"
+    lockInfo.reason.trim() !== "saved_charts_limit" &&
+    !(nativeIOS && /Full\s+Folio|Early\s+Access|Coming\s+Soon|FOLIO10|ORACLE15|10%\s*(?:lifetime\s+)?store\s+savings|15%\s*off|Stripe|Google\s+Play|\$49\+|print\s+credit|free\s+for\s+life/i.test(lockInfo.reason))
   ) {
     return lockInfo.reason.trim();
   }
@@ -722,7 +723,7 @@ export function createHeavensMembershipVeils({
       const sp = getDigitalDisplayPrice("heavens_full_folio").shortPrice;
       const successMsg = json.alreadyUnlocked
         ? `Early Access (${sp} edition) is already active on your account.`
-        : `Early Access (${sp} edition) unlocked free for life. Welcome to the full folio.`;
+        : `Early Access (${sp} edition) unlocked free for life. Welcome to Pathfindr.`;
       if (!silent) setUpgradeStatus(successMsg);
       if (upgradeOpen) {
         setTimeout(() => closeUpgrade(), 950);
@@ -732,10 +733,12 @@ export function createHeavensMembershipVeils({
         if (inviteWhisperEl?.dataset?.state === "claimed") inviteWhisperEl.hidden = true;
       }, 6500);
       try {
-        window.PathfindrTelemetry?.track?.("heavens_invite_redeemed", {
-          invite_code: code,
-          already_unlocked: Boolean(json.alreadyUnlocked),
-        }, { funnelStep: "invite_redeemed", urgent: true });
+        if (!isNativeIOS()) {
+          window.PathfindrTelemetry?.track?.("heavens_invite_redeemed", {
+            invite_code: code,
+            already_unlocked: Boolean(json.alreadyUnlocked),
+          }, { funnelStep: "invite_redeemed", urgent: true });
+        }
       } catch {}
       if (typeof onInviteClaimed === "function") {
         try { onInviteClaimed(json); } catch {}
@@ -1012,10 +1015,12 @@ export function createHeavensMembershipVeils({
     birthBusy = true;
     setStatusFn(`Opening Sign in with ${providerLabel}\u2026`);
     try {
-      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
-        provider: String(providerLabel || "social").toLowerCase(),
-        surface: markBirthIntent ? "birth_gate" : "upgrade_veil",
-      }, { funnelStep: "heavens_signin_started", urgent: true });
+      if (!isNativeIOS()) {
+        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+          provider: String(providerLabel || "social").toLowerCase(),
+          surface: markBirthIntent ? "birth_gate" : "upgrade_veil",
+        }, { funnelStep: "heavens_signin_started", urgent: true });
+      }
     } catch {}
     if (markBirthIntent) markPendingBirthAfterAuth();
     try {
@@ -1024,6 +1029,8 @@ export function createHeavensMembershipVeils({
       const res = await invokeFn(auth);
       if (!res?.success) {
         setStatusFn(res?.error || `${providerLabel} sign-in did not complete.`);
+      } else if (res?.nativeApple) {
+        setStatusFn("Signed in with Apple.");
       } else {
         setStatusFn(`Redirecting to ${providerLabel}\u2026`);
       }
@@ -1073,10 +1080,12 @@ export function createHeavensMembershipVeils({
     upgradeBusy = true;
     if (upgradeEmailSubmitBtn) upgradeEmailSubmitBtn.disabled = true;
     try {
-      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
-        provider: "email_magic",
-        surface: "upgrade_veil",
-      }, { funnelStep: "heavens_signin_started", urgent: true });
+      if (!isNativeIOS()) {
+        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+          provider: "email_magic",
+          surface: "upgrade_veil",
+        }, { funnelStep: "heavens_signin_started", urgent: true });
+      }
     } catch {}
     try {
       const auth = await ensureAuthReady(setUpgradeStatus);
@@ -1127,10 +1136,12 @@ export function createHeavensMembershipVeils({
     if (birthEmailSubmitBtn) birthEmailSubmitBtn.disabled = true;
     markPendingBirthAfterAuth();
     try {
-      window.PathfindrTelemetry?.track?.("heavens_signin_started", {
-        provider: "email_magic",
-        surface: "birth_gate",
-      }, { funnelStep: "heavens_signin_started", urgent: true });
+      if (!isNativeIOS()) {
+        window.PathfindrTelemetry?.track?.("heavens_signin_started", {
+          provider: "email_magic",
+          surface: "birth_gate",
+        }, { funnelStep: "heavens_signin_started", urgent: true });
+      }
     } catch {}
     try {
       const auth = await ensureAuthReady(setBirthStatus);
@@ -1197,12 +1208,14 @@ export function createHeavensMembershipVeils({
     upgradeBusy = true;
     syncUpgradeUi();
     try {
-      const webUsd = (HEAVENS_PRICING.tiers.full_folio?.priceCents || 300) / 100;
-      window.PathfindrTelemetry?.track?.("heavens_checkout_started", {
-        product_key: "heavens_full_folio",
-        value_usd: isNativeIOS() ? null : webUsd,
-        currency: isNativeIOS() ? "LOCAL" : "USD",
-      }, { funnelStep: "heavens_checkout_started", urgent: true });
+      if (!isNativeIOS()) {
+        const webUsd = (HEAVENS_PRICING.tiers.full_folio?.priceCents || 300) / 100;
+        window.PathfindrTelemetry?.track?.("heavens_checkout_started", {
+          product_key: "heavens_full_folio",
+          value_usd: webUsd,
+          currency: "USD",
+        }, { funnelStep: "heavens_checkout_started", urgent: true });
+      }
     } catch {}
     setUpgradeStatus("Connecting to secure checkout\u2026");
     try {
@@ -1212,13 +1225,17 @@ export function createHeavensMembershipVeils({
           cancelUrl: `${window.location.origin}/heavens/?checkout=cancelled`,
         });
         if (result?.redirected || result?.pending) {
-          setUpgradeStatus("Redirecting to secure checkout\u2026 Early Access unlocks automatically once payment is verified.");
+          setUpgradeStatus(
+            nativeIOS
+              ? "Waiting for App Store confirmation\u2026 Pathfindr Pass unlocks automatically once approved."
+              : "Redirecting to secure checkout\u2026 Early Access unlocks automatically once payment is verified."
+          );
         } else if (result?.success) {
           const mapped = entitlements?.applyPaymentsEntitlementResult?.(result, result.channel || "digital_purchase");
           if (!mapped) {
             entitlements?.setTier?.("full_folio", { unlockedVia: result.channel || "digital_purchase" });
           }
-          setUpgradeStatus(isNativeIOS() ? "Pathfindr Pass unlocked." : "Early Access unlocked — welcome to the full folio.");
+          setUpgradeStatus(isNativeIOS() ? "Pathfindr Pass unlocked." : "Early Access unlocked — welcome to Pathfindr.");
           setTimeout(() => closeUpgrade(), 900);
         } else if (result?.cancelled) {
           setUpgradeStatus("Checkout cancelled.");
@@ -1242,10 +1259,13 @@ export function createHeavensMembershipVeils({
     setUpgradeStatus("Checking previous purchases\u2026");
     try {
       const res = await entitlements.restorePurchases();
+      const tierLabel = isNativeIOS()
+        ? (res.tier === "full_folio" ? "Pathfindr Pass" : (res.tier === "daily_oracle" ? "Guided Briefings" : res.tier.replace("_", " ")))
+        : (res.tier === "full_folio" ? "Early Access" : res.tier.replace("_", " "));
       setUpgradeStatus(
         res.restored
-          ? `Restored ${res.tier === "full_folio" ? (isNativeIOS() ? "Pathfindr Pass" : "Early Access") : res.tier.replace("_", " ")} membership.`
-          : (res.error || "No prior purchases found for this account.")
+          ? `Restored ${tierLabel} membership.`
+          : (res.error || (isNativeIOS() ? "No prior App Store purchases found." : "No prior purchases found for this account."))
       );
     } finally {
       upgradeBusy = false;
@@ -1266,6 +1286,7 @@ export function createHeavensMembershipVeils({
 
   upgradeInviteForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (isNativeIOS()) return;
     const entered = normalizeClientInviteCode(upgradeInviteInput?.value || "");
     if (!entered) {
       setUpgradeStatus("Enter a valid invite code (letters, numbers, dashes or underscores).");

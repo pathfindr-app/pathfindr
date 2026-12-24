@@ -42,11 +42,13 @@ import {
   buildAllGreatCircleBands,
   buildRailroadBandMeshesData,
   buildGraticuleData,
+  buildSubGraticuleData,
   buildBoundariesData,
 } from "./great-circles.js";
 import {
   solveSkyLabels,
   pointToObbDistM,
+  getStarLabelZoomTier,
 } from "./label-solver.js";
 import {
   buildFocusedOrbitPlan,
@@ -419,6 +421,9 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   const matGraticule = sharedMaterials.graticule || trackMat(createFocusLineMaterial({
     focusTex, focusActive: focusActiveRef, color: 0x45433d, opacity: 0.55,
   }));
+  const matSubGraticule = sharedMaterials.subGraticule || trackMat(createFocusLineMaterial({
+    focusTex, focusActive: focusActiveRef, color: 0x45433d, opacity: 0.24,
+  }));
   const matBoundaries = sharedMaterials.boundaries || trackMat(createFocusLineMaterial({
     focusTex, focusActive: focusActiveRef, color: 0x524f47, opacity: 0.62,
   }));
@@ -627,11 +632,18 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   let focusedOrbitTimeSec = 0.0;
   let enableFocusedOrbit = false; // Rock-steady locked exterior placement (ZERO label jitter/bounce!)
 
-  // Dynamic Layer Meshes: Graticule, Boundaries, and 3 Staggered Railroad Bands + Knockouts
+  // Dynamic Layer Meshes: Graticule, 5° Zoom Sub-Graticule, Boundaries, and 3 Staggered Railroad Bands + Knockouts
   const graticuleLines = new THREE.LineSegments(new THREE.BufferGeometry(), matGraticule);
   graticuleLines.name = "heavens_graticule";
   graticuleLines.frustumCulled = false;
   root.add(graticuleLines);
+
+  const subGraticuleLines = new THREE.LineSegments(new THREE.BufferGeometry(), matSubGraticule);
+  subGraticuleLines.name = "heavens_sub_graticule";
+  subGraticuleLines.frustumCulled = false;
+  subGraticuleLines.visible = false;
+  root.add(subGraticuleLines);
+  let gridLayerVisible = true;
 
   const boundaryLines = new THREE.LineSegments(new THREE.BufferGeometry(), matBoundaries);
   boundaryLines.name = "heavens_boundaries";
@@ -651,6 +663,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   let apertureZoomRef = sharedMaterials.uApertureZoom || sharedMaterials.apertureZoom || null;
   let currentApertureZoom = toFiniteNumberOrNull(apertureZoomRef?.value) ?? 1.0;
   let lastFlushedApertureZoom = currentApertureZoom;
+  let currentStarLabelTier = getStarLabelZoomTier(currentApertureZoom);
   let currentCompassBearingDeg = null;
   let lastFlushedCompassBearingDeg = null;
   let lastOverlayMarkerSig = "";
@@ -659,6 +672,10 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     const sharedVal = toFiniteNumberOrNull(apertureZoomRef?.value);
     const z = sharedVal !== null ? sharedVal : currentApertureZoom;
     return Math.max(0.5, Math.min(10.0, z));
+  }
+
+  function syncSubGraticuleVisibility() {
+    subGraticuleLines.visible = Boolean(gridLayerVisible && getEffectiveApertureZoom() > 1.32);
   }
 
   function getActiveOverlayMarkers() {
@@ -754,6 +771,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
   function applyZState(nextZState) {
     if (!nextZState) return;
     applyLayerTransform(graticuleLines, nextZState.graticule);
+    applyLayerTransform(subGraticuleLines, nextZState.graticule);
     applyLayerTransform(boundaryLines, nextZState.boundaries);
 
     applyLayerTransform(bandGroups.local_meridian.koMesh, nextZState.gc_meridian_ko);
@@ -978,9 +996,10 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       visibleSkyLabels = visibleSkyLabels.map((l) => {
         if (!l) return l;
         const isAstro = l.category === "planet" || l.category === "natal";
+        const isNamedStar = l.category === "named_star";
         const rScale = isAstro
           ? astroZoomScale * printPlanetLabelScale
-          : skyZoomScale * printSkyLabelScale;
+          : (isNamedStar ? astroZoomScale * printSkyLabelScale : skyZoomScale * printSkyLabelScale);
         const eid = toFiniteNumberOrNull(l.entityIndex ?? l.entity_index);
         const isFocusedLbl = Boolean(l.isFocused || (eid !== null && focusedEntityIds.has(eid)));
         const curFocusT = focusProgressByLabelId.has(l.id)
@@ -1232,14 +1251,46 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     }
     if (grid !== undefined) {
       const vis = Boolean(grid);
+      gridLayerVisible = vis;
       graticuleLines.visible = vis;
+      syncSubGraticuleVisibility();
       boundaryLines.visible = vis;
     }
+  }
+
+  function reSolveForZoomTier(nextTier) {
+    if (!latestSkyStateRef || !prevSolution) return false;
+    const augSky = {
+      ...augmentSkyStateWithOverlayMarkers(latestSkyStateRef),
+      isPlanetsVeil: planetsVeilActive,
+    };
+    const solution = solveSkyLabels({
+      skyState: augSky,
+      catalogs: latestCatalogs,
+      railroadBands: lastRailroadBands,
+      prevSolution,
+      isScrubbing: false,
+      rigidMotionLock: false,
+      starLabelTier: nextTier,
+    });
+    prevSolution = solution;
+    const targetLabels = applyFocusedOutsidePlacement(solution.labels);
+    const renderedLabels = buildRenderedLabels(targetLabels, true);
+    flushTextAndKnockouts(renderedLabels, false);
+    return true;
   }
 
   function stepAnimations(dtSec) {
     // Sync dynamic aperture zoom from sharedUniforms.uApertureZoom if changed externally
     const liveZoom = getEffectiveApertureZoom();
+    syncSubGraticuleVisibility();
+    const liveStarTier = getStarLabelZoomTier(liveZoom);
+    if (liveStarTier !== currentStarLabelTier) {
+      currentStarLabelTier = liveStarTier;
+      if (reSolveForZoomTier(liveStarTier)) {
+        return true;
+      }
+    }
     const zoomChanged = prevSolution && Math.abs(liveZoom - lastFlushedApertureZoom) > 0.015;
 
     // Sync Gold Birth Diamond / Cyan Live Ring overlay markers when toggled between updateLayout calls
@@ -1255,6 +1306,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
         prevSolution,
         isScrubbing: true,
         rigidMotionLock: true,
+        starLabelTier: currentStarLabelTier,
       });
       prevSolution = solution;
       const targetLabels = applyFocusedOutsidePlacement(solution.labels);
@@ -1438,6 +1490,10 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       const gratData = buildGraticuleData(skyState);
       lineDataToBufferGeometry(gratData, graticuleLines.geometry, true);
 
+      const subGratData = buildSubGraticuleData(skyState);
+      lineDataToBufferGeometry(subGratData, subGraticuleLines.geometry, true);
+      syncSubGraticuleVisibility();
+
       const bndData = buildBoundariesData(skyState, catalogs);
       lineDataToBufferGeometry(bndData, boundaryLines.geometry, true);
 
@@ -1470,6 +1526,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       isPlanetsVeil: curPlanetsVeil,
     };
     lastOverlayMarkerSig = computeOverlayMarkerSignature(getActiveOverlayMarkers());
+    currentStarLabelTier = getStarLabelZoomTier(getEffectiveApertureZoom());
     const solution = solveSkyLabels({
       skyState: augSkyForLabels,
       catalogs,
@@ -1477,6 +1534,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       prevSolution,
       isScrubbing,
       rigidMotionLock: useRigid,
+      starLabelTier: currentStarLabelTier,
     });
     prevSolution = solution;
 
@@ -1535,11 +1593,12 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     const metaCons = latestCatalogs?.meta?.constellations || latestCatalogs?.skyMeta?.constellations || null;
 
     function resolveDisplayName(lbl) {
-      if (lbl.category === "constellation") {
+      if (lbl.category === "constellation" || (lbl.category === "named_star" && lbl.entityIndex >= 1 && lbl.entityIndex <= 88)) {
         const cObj = conByEntity?.get(lbl.entityIndex)
           || metaCons?.find((c) => c.entityIndex === lbl.entityIndex || c.iauCode === lbl.iauCode);
         if (cObj?.name) return cObj.name;
       }
+      if (lbl.category === "named_star") return lbl.text;
       if (lbl.id === "special_zenith") return "Zenith";
       if (lbl.id === "special_pole_star") return "Pole Star";
       if (lbl.id === "landmark_milky_way") return "Milky Way";
@@ -1554,6 +1613,9 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
 
     function resolveType(lbl) {
       if (lbl.category === "constellation") return "constellation";
+      if (lbl.category === "named_star") {
+        return (lbl.entityIndex >= 1 && lbl.entityIndex <= 88) ? "constellation" : "special";
+      }
       if (lbl.category === "planet") return lbl.entityIndex === ENTITY_SLOTS.PLANET_IDS.Moon ? "moon" : "planet";
       if (lbl.category === "special") return "special";
       if (lbl.category === "great_circle") return lbl.entityIndex === ENTITY_SLOTS.MILKY_WAY ? "milky_way" : "great_circle";
@@ -1585,7 +1647,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
       const dist = pointToObbDistM(xM, yM, lbl.xM, lbl.yM, wM, hM, hitAngleDeg);
       if (dist > HIT_MARGIN_M) continue;
 
-      const isDegree = lbl.category === "meridian_deg" || lbl.category === "great_circle_deg";
+      const isDegree = lbl.category === "meridian_deg" || lbl.category === "great_circle_deg" || lbl.category === "named_star";
       const cand = {
         dist,
         entityIndex: lbl.entityIndex,
@@ -1664,6 +1726,9 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     }
     if (preset.graticuleColor !== undefined && matGraticule.uniforms?.uColor) {
       matGraticule.uniforms.uColor.value.set(preset.graticuleColor);
+    }
+    if (preset.graticuleColor !== undefined && matSubGraticule.uniforms?.uColor) {
+      matSubGraticule.uniforms.uColor.value.set(preset.graticuleColor);
     }
     if (preset.boundaryColor !== undefined && matBoundaries.uniforms?.uColor) {
       matBoundaries.uniforms.uColor.value.set(preset.boundaryColor);
@@ -1767,6 +1832,14 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     const safeZoom = toFiniteNumberOrNull(zoom);
     const next = safeZoom === null ? 1.0 : Math.max(0.5, Math.min(10.0, safeZoom));
     currentApertureZoom = next;
+    syncSubGraticuleVisibility();
+    const nextTier = getStarLabelZoomTier(next);
+    if (nextTier !== currentStarLabelTier) {
+      currentStarLabelTier = nextTier;
+      if (reSolveForZoomTier(nextTier)) {
+        return next;
+      }
+    }
     if (prevSolution && Math.abs(next - lastFlushedApertureZoom) > 0.015) {
       flushTextAndKnockouts(activeSmoothedLabels.length ? activeSmoothedLabels : prevSolution.labels, true);
     }
@@ -1824,6 +1897,7 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     zenithGeom.dispose();
     natalRulesGeom.dispose();
     graticuleLines.geometry.dispose();
+    subGraticuleLines.geometry.dispose();
     boundaryLines.geometry.dispose();
     planetLeaderLines.geometry.dispose();
     for (const grp of Object.values(bandGroups)) {
@@ -1847,6 +1921,12 @@ export function createLayoutRenderer(scene, sharedMaterials = {}, initialZState 
     initFonts,
     updateLayout,
     stepAnimations,
+    isAnimating: () => Boolean(
+      hasActiveLabelOffsets ||
+      hasActiveFocusEase ||
+      (enableFocusedOrbit && focusedOrbitPlan && focusedOrbitPlan.placementsByEntity.size > 0) ||
+      (prevSolution && Math.abs(getEffectiveApertureZoom() - lastFlushedApertureZoom) > 0.015)
+    ),
     snapLabelMotion,
     setLayoutMode,
     flushDynamicLabels() {

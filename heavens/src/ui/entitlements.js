@@ -313,6 +313,7 @@ export function createEntitlementController({ enforceGate = true } = {}) {
   }
 
   function getPhysicalPerk() {
+    if (isNativeIOS()) return null;
     if (state.tier === "daily_oracle") {
       return {
         code: "ORACLE15",
@@ -367,7 +368,7 @@ export function createEntitlementController({ enforceGate = true } = {}) {
     if (resolvedTier) {
       setTier(resolvedTier, {
         unlockedVia,
-        printCreditAvailable: resolvedTier === "full_folio" && state.tier === "free",
+        printCreditAvailable: !isNativeIOS() && resolvedTier === "full_folio" && state.tier === "free",
       });
       return resolvedTier;
     }
@@ -396,7 +397,7 @@ export function createEntitlementController({ enforceGate = true } = {}) {
       const hasDailyOracle = Number.isFinite(oracleExp) && oracleExp > Date.now();
       const hasFullFolio = Boolean(hasDailyOracle || profile.heavens_full_folio || profile.has_purchased);
       serverTier = hasDailyOracle ? "daily_oracle" : (hasFullFolio ? "full_folio" : "free");
-      printCreditAvailable = serverTier === "full_folio" && profile.print_credit_redeemed !== true;
+      printCreditAvailable = !isNativeIOS() && serverTier === "full_folio" && profile.print_credit_redeemed !== true;
     }
 
     let finalTier = serverTier;
@@ -423,13 +424,22 @@ export function createEntitlementController({ enforceGate = true } = {}) {
       return { restored: state.tier !== "free", rail: getPaymentRail("digital"), tier: state.tier };
     }
     try {
+      const profile = typeof window !== "undefined" ? window.PathfindrAuth?.currentProfile : null;
       if (typeof window !== "undefined" && window.PathfindrPayments?.refreshNativeEntitlements) {
         const res = await window.PathfindrPayments.refreshNativeEntitlements();
-        if (res && res.success) {
-          applyPaymentsEntitlementResult(res, "revenuecat_refresh", { authoritative: false });
+        if (res && typeof res === "object" && !res.error) {
+          const normalized =
+            res.activeEntitlements ||
+            res.tier ||
+            res.hasFullFolio !== undefined ||
+            res.hasDailyOracle !== undefined
+              ? res
+              : { activeEntitlements: res };
+          applyPaymentsEntitlementResult(normalized, "revenuecat_refresh", {
+            authoritative: !profile && res.authoritative === true,
+          });
         }
       }
-      const profile = typeof window !== "undefined" ? window.PathfindrAuth?.currentProfile : null;
       if (profile) {
         syncFromServerProfile(profile);
       }

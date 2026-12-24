@@ -5,7 +5,9 @@
   "backgroundColor": "#040b11",
   "ios": {
     "backgroundColor": "#040b11",
-    "allowsLinkPreview": false
+    "allowsLinkPreview": false,
+    "contentInset": "never",
+    "scrollEnabled": false
   },
   "server": {
     "androidScheme": "https"

@@ -110,8 +110,8 @@
     }),
     'folio-3': Object.freeze({
       id: 'folio-3',
-      label: '3-Card Personalized Natal Foil Folio (Sun / Moon / Rising)',
-      shortLabel: '3-Card Natal Foil Folio',
+      label: '3-Card Personalized Natal Foil Set (Sun / Moon / Rising)',
+      shortLabel: '3-Card Natal Foil Set',
       sku: 'HVN-TAROT-3CARD-SET',
       supplierSku: 'QPMN-TAROT-3C-FOIL',
       retailCents: 3900,
@@ -126,7 +126,7 @@
       cardCount: 3,
       dbSize: '5x7-3pack',
       paperType: 'tarot-foil-folio-3',
-      finishSpec: 'Collector 3-card 5×7" 400gsm 22k gold-foil tarot folio (Sun, Moon & Rising plates)',
+      finishSpec: 'Collector 3-card 5×7" 400gsm 22k gold-foil tarot set (Sun, Moon & Rising cards)',
       tiktokEligible: true,
     }),
   });

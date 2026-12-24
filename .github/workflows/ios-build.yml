@@ -72,7 +72,14 @@ jobs:
               const p = "dist/config.js";
               const key = process.env.REVENUECAT_IOS_API_KEY;
               const src = fs.readFileSync(p, "utf8");
-              const next = src.replace(/(revenuecat:\s*\{[\s\S]*?apiKey:\s*\{[\s\S]*?ios:\s*)["'\''][^"'\'']*["'\'']/, `$1'\''${key}'\''`);
+              const next = src.replace(
+                /(revenuecat:\s*\{[\s\S]*?apiKey:\s*\{[\s\S]*?ios:\s*)["'\''][^"'\'']*["'\'']/,
+                (_, prefix) => prefix + JSON.stringify(key)
+              );
+              if (next === src) {
+                console.error("Failed to locate revenuecat.apiKey.ios in dist/config.js");
+                process.exit(1);
+              }
               fs.writeFileSync(p, next);
             '
             echo "Injected RevenueCat iOS public key into dist/config.js"
@@ -80,13 +87,19 @@ jobs:
             echo "::warning::REVENUECAT_IOS_API_KEY secret is not set; iOS IAP will remain uninitialized until configured."
           fi
 
-      - name: Initialize Capacitor iOS project (if missing) & sync
+      - name: Initialize Capacitor iOS project (if missing) & sync (preserving PrivacyInfo.xcprivacy SSOT)
         run: |
+          if [ ! -f "ios/App/App/PrivacyInfo.xcprivacy" ]; then
+            echo "::error::Committed ios/App/App/PrivacyInfo.xcprivacy missing!"
+            exit 1
+          fi
+          cp "ios/App/App/PrivacyInfo.xcprivacy" "$RUNNER_TEMP/PrivacyInfo.xcprivacy.bak"
           if [ ! -d "ios/App/App.xcodeproj" ]; then
             rm -rf ios
             npx cap add ios
           fi
           npx cap sync ios
+          cp "$RUNNER_TEMP/PrivacyInfo.xcprivacy.bak" "ios/App/App/PrivacyInfo.xcprivacy"
 
       - name: Generate 1024x1024 opaque App Store icon & dark launch splash
         run: |
@@ -204,130 +217,15 @@ jobs:
           </plist>
           EOF
 
-          # Apple Required Reason API Privacy Manifest (iOS 17+/18+/26+ mandatory)
-          # Zero third-party ads & zero cross-app tracking (NSPrivacyTracking = false)
-          cat <<'EOF' > ios/App/App/PrivacyInfo.xcprivacy
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>NSPrivacyTracking</key>
-            <false/>
-            <key>NSPrivacyTrackingDomains</key>
-            <array/>
-            <key>NSPrivacyCollectedDataTypes</key>
-            <array>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeEmailAddress</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeName</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeUserID</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypePurchaseHistory</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeCoarseLocation</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyCollectedDataType</key>
-                <string>NSPrivacyCollectedDataTypeOtherUserContent</string>
-                <key>NSPrivacyCollectedDataTypeLinked</key>
-                <true/>
-                <key>NSPrivacyCollectedDataTypeTracking</key>
-                <false/>
-                <key>NSPrivacyCollectedDataTypePurposes</key>
-                <array>
-                  <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
-                </array>
-              </dict>
-            </array>
-            <key>NSPrivacyAccessedAPITypes</key>
-            <array>
-              <dict>
-                <key>NSPrivacyAccessedAPIType</key>
-                <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
-                <key>NSPrivacyAccessedAPITypeReasons</key>
-                <array>
-                  <string>CA92.1</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyAccessedAPIType</key>
-                <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
-                <key>NSPrivacyAccessedAPITypeReasons</key>
-                <array>
-                  <string>C617.1</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyAccessedAPIType</key>
-                <string>NSPrivacyAccessedAPICategorySystemBootTime</string>
-                <key>NSPrivacyAccessedAPITypeReasons</key>
-                <array>
-                  <string>35F9.1</string>
-                </array>
-              </dict>
-              <dict>
-                <key>NSPrivacyAccessedAPIType</key>
-                <string>NSPrivacyAccessedAPICategoryDiskSpace</string>
-                <key>NSPrivacyAccessedAPITypeReasons</key>
-                <array>
-                  <string>E174.1</string>
-                </array>
-              </dict>
-            </array>
-          </dict>
-          </plist>
-          EOF
+          # Validate committed PrivacyInfo.xcprivacy SSOT (do NOT overwrite with a hardcoded heredoc!)
+          plutil -lint "ios/App/App/PrivacyInfo.xcprivacy"
+
+          # Preserve explicit supported orientations (matching committed ios/App/App/Info.plist)
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string 'UIInterfaceOrientationPortrait'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:1 string 'UIInterfaceOrientationLandscapeLeft'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:2 string 'UIInterfaceOrientationLandscapeRight'" "$PLIST"
 
           # Register PrivacyInfo.xcprivacy in App.xcodeproj/project.pbxproj so Xcode copies it into App.app/ (prevents ITMS-91053!)
           node -e '
@@ -337,6 +235,7 @@ jobs:
             if (!pbx.includes("PrivacyInfo.xcprivacy")) {
               const buildId = "A1B2C3D42026122300000001";
               const refId   = "A1B2C3D42026122300000002";
+              const before = pbx;
               pbx = pbx.replace(
                 "/* Begin PBXBuildFile section */",
                 `/* Begin PBXBuildFile section */\n\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ${refId} /* PrivacyInfo.xcprivacy */; };`
@@ -345,14 +244,14 @@ jobs:
                 "/* Begin PBXFileReference section */",
                 `/* Begin PBXFileReference section */\n\t\t${refId} /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };`
               );
-              pbx = pbx.replace(
-                "504EC3131FED79650016851F /* Info.plist */,",
-                `504EC3131FED79650016851F /* Info.plist */,\n\t\t\t\t${refId} /* PrivacyInfo.xcprivacy */,`
-              );
-              pbx = pbx.replace(
-                "504EC30F1FED79650016851F /* Assets.xcassets in Resources */,",
-                `504EC30F1FED79650016851F /* Assets.xcassets in Resources */,\n\t\t\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */,`
-              );
+              const groupRe = "504EC3131FED79650016851F /* Info.plist */,";
+              const resRe = "504EC30F1FED79650016851F /* Assets.xcassets in Resources */,";
+              if (!pbx.includes(groupRe) || !pbx.includes(resRe) || pbx === before) {
+                console.error("Failed to match Capacitor pbxproj anchors for PrivacyInfo.xcprivacy registration!");
+                process.exit(1);
+              }
+              pbx = pbx.replace(groupRe, `${groupRe}\n\t\t\t\t${refId} /* PrivacyInfo.xcprivacy */,`);
+              pbx = pbx.replace(resRe, `${resRe}\n\t\t\t\t${buildId} /* PrivacyInfo.xcprivacy in Resources */,`);
               fs.writeFileSync(pbxPath, pbx, "utf8");
               console.log("Registered PrivacyInfo.xcprivacy in App.xcodeproj/project.pbxproj Resources phase");
             }
@@ -424,14 +323,34 @@ jobs:
             const bundleId = process.env.BUNDLE_ID;
             const mVer = process.env.MARKETING_VER || "1.0";
             const bNum = process.env.BUILD_NUM || "1";
-            // Remove existing duplicate-prone keys in App target buildSettings before injecting canonical Release settings (prevents trailing TARGETED_DEVICE_FAMILY = "1,2" override!)
-            pbx = pbx.replace(/^\s*CODE_SIGN_STYLE = [^;]+;\r?\n/gm, "");
-            pbx = pbx.replace(/^\s*TARGETED_DEVICE_FAMILY = [^;]+;\r?\n/gm, "");
-            pbx = pbx.replace(/^\s*MARKETING_VERSION = [^;]+;\r?\n/gm, "");
-            pbx = pbx.replace(/^\s*CURRENT_PROJECT_VERSION = [^;]+;\r?\n/gm, "");
+            const bundleMatches = pbx.match(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g) || [];
+            if (bundleMatches.length === 0) {
+              console.error("No PRODUCT_BUNDLE_IDENTIFIER entries found in project.pbxproj!");
+              process.exit(1);
+            }
+            const distinctIds = new Set(bundleMatches.map(m => m.trim()));
+            if (distinctIds.size > 1) {
+              console.error("Multiple distinct PRODUCT_BUNDLE_IDENTIFIER targets found; refusing blind global patch:", Array.from(distinctIds));
+              process.exit(1);
+            }
+            // Remove existing duplicate-prone signing keys in App target buildSettings before injecting canonical Release settings (prevents trailing overrides!)
+            for (const keyRe of [
+              /^\s*CODE_SIGN_STYLE = [^;]+;\r?\n/gm,
+              /^\s*DEVELOPMENT_TEAM = [^;]+;\r?\n/gm,
+              /^\s*CODE_SIGN_IDENTITY = [^;]+;\r?\n/gm,
+              /^\s*"CODE_SIGN_IDENTITY\[sdk=iphoneos\*\]" = [^;]+;\r?\n/gm,
+              /^\s*PROVISIONING_PROFILE_SPECIFIER = [^;]+;\r?\n/gm,
+              /^\s*CODE_SIGN_ENTITLEMENTS = [^;]+;\r?\n/gm,
+              /^\s*TARGETED_DEVICE_FAMILY = [^;]+;\r?\n/gm,
+              /^\s*MARKETING_VERSION = [^;]+;\r?\n/gm,
+              /^\s*CURRENT_PROJECT_VERSION = [^;]+;\r?\n/gm,
+            ]) {
+              pbx = pbx.replace(keyRe, "");
+            }
+            const escProf = JSON.stringify(profName);
             pbx = pbx.replace(
               /(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/g,
-              `PRODUCT_BUNDLE_IDENTIFIER = ${bundleId};\n\t\t\t\tMARKETING_VERSION = ${mVer};\n\t\t\t\tCURRENT_PROJECT_VERSION = ${bNum};\n\t\t\t\tDEVELOPMENT_TEAM = ${teamId};\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "${profName}";\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tTARGETED_DEVICE_FAMILY = 1;`
+              () => `PRODUCT_BUNDLE_IDENTIFIER = ${bundleId};\n\t\t\t\tMARKETING_VERSION = ${mVer};\n\t\t\t\tCURRENT_PROJECT_VERSION = ${bNum};\n\t\t\t\tDEVELOPMENT_TEAM = ${teamId};\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = ${escProf};\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n\t\t\t\tTARGETED_DEVICE_FAMILY = 1;`
             );
             fs.writeFileSync(pbxPath, pbx, "utf8");
             console.log("Patched App.xcodeproj/project.pbxproj cleanly (TARGETED_DEVICE_FAMILY=1, MARKETING_VERSION=" + mVer + ", BUILD=" + bNum + ")");
@@ -449,6 +368,7 @@ jobs:
             -archivePath "$RUNNER_TEMP/Pathfindr.xcarchive" \
             archive
 
+          XML_PROF_NAME=$(node -e 'const s = process.env.PROFILE_NAME || ""; console.log(s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"));')
           cat <<EOF > "$RUNNER_TEMP/ExportOptions.plist"
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -463,7 +383,7 @@ jobs:
             <key>provisioningProfiles</key>
             <dict>
               <key>${BUNDLE_ID}</key>
-              <string>${PROFILE_NAME}</string>
+              <string>${XML_PROF_NAME}</string>
             </dict>
             <key>stripSwiftSymbols</key>
             <true/>
@@ -487,18 +407,51 @@ jobs:
           echo "Verifying exported App bundle: $APP_DIR"
           test -f "$APP_DIR/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy MISSING from exported .ipa!"; exit 1; }
           plutil -lint "$APP_DIR/PrivacyInfo.xcprivacy"
+          TRACKING_FLAG=$(/usr/libexec/PlistBuddy -c "Print :NSPrivacyTracking" "$APP_DIR/PrivacyInfo.xcprivacy")
+          if [ "$TRACKING_FLAG" != "false" ]; then
+            echo "::error::PrivacyInfo.xcprivacy NSPrivacyTracking must be false (got: $TRACKING_FLAG)!"
+            exit 1
+          fi
           DEV_FAM=$(/usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "$APP_DIR/Info.plist")
           echo "UIDeviceFamily: $DEV_FAM"
-          if echo "$DEV_FAM" | grep -q "2"; then
-            echo "::error::Exported .ipa contains iPad UIDeviceFamily 2 (expected iPhone-only [1])!"
+          if echo "$DEV_FAM" | grep -q "2" || ! echo "$DEV_FAM" | grep -q "1"; then
+            echo "::error::Exported .ipa UIDeviceFamily must be iPhone-only [1] (got: $DEV_FAM)!"
             exit 1
           fi
           SHORT_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_DIR/Info.plist")
-          LOC_CHECK=$(/usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$APP_DIR/Info.plist")
-          LOC_ALWAYS_CHECK=$(/usr/libexec/PlistBuddy -c "Print :NSLocationAlwaysAndWhenInUseUsageDescription" "$APP_DIR/Info.plist")
-          test -n "$LOC_CHECK" || { echo "::error::NSLocationWhenInUseUsageDescription MISSING from exported .ipa!"; exit 1; }
-          test -n "$LOC_ALWAYS_CHECK" || { echo "::error::NSLocationAlwaysAndWhenInUseUsageDescription MISSING from exported .ipa!"; exit 1; }
-          echo "Verified IPA: PrivacyInfo.xcprivacy present, iPhone-only UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER, Both LocationDescs OK"
+          for PLIST_KEY in NSLocationWhenInUseUsageDescription NSLocationAlwaysAndWhenInUseUsageDescription NSCameraUsageDescription NSMotionUsageDescription; do
+            VAL=$(/usr/libexec/PlistBuddy -c "Print :$PLIST_KEY" "$APP_DIR/Info.plist" 2>/dev/null || true)
+            test -n "$VAL" || { echo "::error::$PLIST_KEY MISSING from exported .ipa!"; exit 1; }
+          done
+          NON_EXEMPT=$(/usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$APP_DIR/Info.plist" 2>/dev/null || true)
+          if [ "$NON_EXEMPT" != "false" ]; then
+            echo "::error::ITSAppUsesNonExemptEncryption must be false (got: $NON_EXEMPT)!"
+            exit 1
+          fi
+          for BANNED_KEY in GADApplicationIdentifier NSUserTrackingUsageDescription SKAdNetworkItems; do
+            if /usr/libexec/PlistBuddy -c "Print :$BANNED_KEY" "$APP_DIR/Info.plist" >/dev/null 2>&1; then
+              echo "::error::Forbidden ad/ATT key $BANNED_KEY found in exported .ipa Info.plist!"
+              exit 1
+            fi
+          done
+          test -f "$APP_DIR/AppIcon60x60@2x.png" || { echo "::error::AppIcon60x60@2x.png MISSING from exported .ipa!"; exit 1; }
+          if grep -Eqi "Early Access|Coming Soon|Full Folio|FOLIO10|ORACLE15|Folio Tiers|10% (lifetime )?store savings|<span>Apple</span>" "$APP_DIR/public/heavens/index.html"; then
+            echo "::error::Banned App Store copy leaked into exported .ipa public/heavens/index.html!"
+            exit 1
+          fi
+          if grep -Eqi "Early Access|10% (lifetime )?store savings|15% off physical" "$APP_DIR/public/config.js" "$APP_DIR/public/payments.js"; then
+            echo "::error::Banned copy leaked into exported .ipa config.js or payments.js!"
+            exit 1
+          fi
+          if grep -Eqi "posthogKey:[[:space:]]*'[^']+'|clarityId:[[:space:]]*'[^']+'|publisherId:[[:space:]]*'[^']+'" "$APP_DIR/public/config.js"; then
+            echo "::error::Non-empty analytics/AdSense key leaked into exported .ipa config.js!"
+            exit 1
+          fi
+          if grep -Eqi "Full Folio|15% off all physical" "$APP_DIR/public/heavens/data/merch-catalog.json"; then
+            echo "::error::Banned copy leaked into exported .ipa merch-catalog.json!"
+            exit 1
+          fi
+          echo "Verified IPA: PrivacyInfo.xcprivacy (NSPrivacyTracking=false), UIDeviceFamily=[1], CFBundleShortVersionString=$SHORT_VER, all 4 usage descs OK, zero AdMob/ATT keys, AppIcon OK, clean HTML/config/payments/catalog copy"
 
       - name: Archive iOS app (Unsigned CI Verification — iPhone v1.0)
         if: steps.signing_check.outputs.signed == 'false'

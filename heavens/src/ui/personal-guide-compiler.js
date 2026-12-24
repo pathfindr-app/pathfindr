@@ -1475,7 +1475,7 @@ export function buildPersonalizedChartAndAppTour({
         `Everyone born on your day shares ${articleFor(sun.name)} ${sun.name} Sun — so what makes a chart uniquely yours? Your exact birth minute and birthplace.`,
         `Because Earth spins all day, your birth minute locks which zodiac sign rose on the Eastern horizon, setting twelve Houses like rooms of life: Self, Home, Love, and Career.`,
         `Since you haven't entered an exact birth minute yet, Pathfindr keeps things honest with a clean Noon chart anchored to your ${sun.name} Sun, ${moon.name} Moon, and ${venus.sign} Venus.`,
-        `Whenever you find your birth time, tap your birth stamp on the folio to unlock your exact Rising sign and all twelve Houses instantly.`,
+        `Whenever you find your birth time, tap your birth stamp on the map to unlock your exact Rising sign and all twelve Houses instantly.`,
       ].join(" ")
     : [
         `Everyone born on your day shares ${articleFor(sun.name)} ${sun.name} Sun — so what makes ${owner.possessive} chart uniquely yours?`,
@@ -3095,7 +3095,7 @@ export function buildPersonalizedChartAndAppTour({
   // Always cite `moonRet.dateSpoken` (guaranteed within 29 days!) for the 30-Day timeline scrubber!
   const m7s1Script = [
     `Now let's walk through how to use the Pathfindr app every day for ${owner.possessive} sky!`,
-    `At the top of your folio, toggle between Tonight and Birth Sky anytime: Tonight shows live blue planets activating your gold spots right now, while Birth Sky freezes your natal wheel.`,
+    `At the top of your chart, toggle between Tonight and Birth Sky anytime: Tonight shows live blue planets activating your gold spots right now, while Birth Sky freezes your natal wheel.`,
     `Open your Daily Reading panel to see today's tightest live transit beams in plain English${dailyBriefNote} — and switch the bottom timeline to 30 Days to scrub your Monthly Outlook, upcoming retrogrades, and near-term dates like your Moon Return on ${moonRet.dateSpoken}.`,
   ].join(" ");
   const m7s1Sec = estimateNarrationSec(m7s1Script);

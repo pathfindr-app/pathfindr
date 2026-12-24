@@ -157,6 +157,7 @@ uniform float uLayerZScale;
 uniform float uDotScale;
 uniform float uDensityThreshold;
 uniform float uMetersPerPixel;
+uniform float uApertureZoom;
 uniform int uLabelPocketCount;
 uniform vec4 uLabelPockets[${MAX_LABEL_POCKETS}];
 
@@ -168,8 +169,12 @@ varying float vSeed;
 varying float vLocalR;
 
 void main() {
+  // Progressive zoom density reveal: smoothly open density threshold toward 1.0 across 1.2x -> 3.2x
+  // so finer catalog stipples emerge into velvety micro-texture instead of sparse dots when zoomed in
+  float mwZoomT = smoothstep(1.20, 3.20, clamp(uApertureZoom, 1.0, 6.0));
+  float effDensityThreshold = mix(uDensityThreshold, 1.0, mwZoomT);
   // Deterministic density culling matching Blender GeoNodes live density slider
-  if (aSeed > uDensityThreshold) {
+  if (aSeed > effDensityThreshold) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vWorldPos = vec3(0.0);
     vWorldNormal = vec3(0.0, 0.0, 1.0);
@@ -179,6 +184,9 @@ void main() {
     vLocalR = 1.0;
     return;
   }
+  float zoomRevealFade = (aSeed > uDensityThreshold)
+    ? smoothstep(aSeed - 0.015, aSeed + 0.045, effDensityThreshold)
+    : 1.0;
 
   vec3 enu = uSkyMatrix * aSpherePos;
   if (enu.z < -0.05) {
@@ -227,7 +235,7 @@ void main() {
     }
   }
 
-  float r = aRadiusM * uDotScale;
+  float r = aRadiusM * uDotScale * (1.0 + 0.26 * mwZoomT);
   // Smoothly flatten faceted micro-bevel normal toward +Z and expand sub-pixel stipples above
   // the Nyquist limit (1.85-2.15 device px) with true energy-conserving Gaussian falloff so the
   // dense Perseus-Cassiopeia-Andromeda Milky Way band dissolves into velvety cloud texture with ZERO shimmer!
@@ -252,7 +260,7 @@ void main() {
   vWorldPos = wp.xyz;
   vWorldNormal = normalize(mat3(modelMatrix) * scaledN);
   vDiscUV = (wp.xy - uDiscCenter) / uDiscRadius;
-  vAlphaWeight = aAlphaWeight * pocketFade * pow(areaCov, 0.86);
+  vAlphaWeight = aAlphaWeight * pocketFade * zoomRevealFade * pow(areaCov, 0.86);
   vSeed = aSeed;
   vLocalR = length(position.xy);
 
@@ -275,6 +283,7 @@ uniform float uInkHdrCap;
 uniform float uClipR;
 uniform float uEntityIdx;
 uniform float uMetersPerPixel;
+uniform float uApertureZoom;
 
 uniform sampler2D uFocusTex;
 uniform float uFocusActive;
@@ -315,8 +324,12 @@ void main() {
   float r = length(vDiscUV);
   if (r > uClipR + 0.004) discard;
   float clipMask = 1.0 - smoothstep(uClipR - 0.003, uClipR + 0.003, r);
-  // Soft Gaussian cloudlet falloff eliminates Nyquist pixel-grid crawling on dense Milky Way stipples
-  float dotEdge = exp(-3.1 * vLocalR * vLocalR) * (1.0 - smoothstep(0.72, 1.0, vLocalR));
+  // Soft Gaussian cloudlet falloff eliminates Nyquist pixel-grid crawling on dense Milky Way stipples;
+  // as zoom deepens (1.2x -> 3.2x), soften edge & lift presence for velvety engraved micro-texture
+  float mwZoomT = smoothstep(1.20, 3.20, clamp(uApertureZoom, 1.0, 6.0));
+  float gaussK = mix(3.1, 2.10, mwZoomT);
+  float dotEdge = exp(-gaussK * vLocalR * vLocalR) * (1.0 - smoothstep(0.72, 1.0, vLocalR));
+  float zoomPresence = 1.0 + 0.24 * mwZoomT;
   float zoomOutFade = smoothstep(0.00014, 0.00040, uMetersPerPixel);
   float effRough = mix(uRoughness, 0.94, zoomOutFade * 0.85);
 
@@ -349,7 +362,7 @@ void main() {
     stippleBase,
     uMetallic,
     effRough,
-    uOpacity * vAlphaWeight * dotEdge * clipMask * uMilkyWayVeil * planetCalm,
+    uOpacity * vAlphaWeight * dotEdge * zoomPresence * clipMask * uMilkyWayVeil * planetCalm,
     uInkGrainStrength * (1.0 - zoomOutFade),
     uMicroBumpStrength * (1.0 - zoomOutFade),
     uHdrBoost,
@@ -422,6 +435,7 @@ export function createMilkyWayLayer({
       uDiscCenter: sharedUniforms.uDiscCenter,
       uDiscRadius: sharedUniforms.uDiscRadius,
       uMetersPerPixel: sharedUniforms.uMetersPerPixel,
+      uApertureZoom: sharedUniforms.uApertureZoom || { value: 1.0 },
       uFocusTex: sharedUniforms.uFocusTex,
       uFocusActive: sharedUniforms.uFocusActive,
       uMetallic: sharedUniforms.uMetallic,

@@ -568,7 +568,7 @@ test("Mobile Round 7: 8m stage backdrop (zero black bar), Arcs off default stage
   // 7. Round 8: Planets label, zero-clip outer-corner zoom pill, compact sheet header (no Sources/inactive Compass),
   //    preserved expanded sheet height, Compass pull-up drag, and below-horizon readout routed to Focus Whisper
   assert.match(mobSrc, /key:\s*"tonight",\s*label:\s*"Planets"/, "Stage bar must label current overhead planets cleanly as Planets");
-  assert.match(css, /#sky-zoom-pill\.sky-zoom-pill[\s\S]*right:\s*10px\s*!important/, "Mobile zoom pill must sit in outer top-right corner outside the sky circle");
+  assert.match(css, /#sky-zoom-pill\.sky-zoom-pill[\s\S]*right:\s*(?:10px|max\(10px,\s*var\(--m-safe-right\)\))\s*!important/, "Mobile zoom pill must sit in outer top-right corner outside the sky circle");
   assert.match(css, /#btn-mobile-sources,[\s\S]*#btn-mobile-sheet-compass:not\(\.is-active\)/, "Sheet header must hide Sources and inactive Compass text buttons on mobile");
   assert.match(appSrc, /function attachMobileCompassStageGestures/, "Standalone mobile Compass stage must support pull-up map scaling and pull-down dismiss");
   assert.match(appSrc, /belowHorizonText:\s*mobileBelowTxt/, "Below-horizon targets on mobile must route into zero-clip Focus Whisper instead of clipping the map");

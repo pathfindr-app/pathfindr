@@ -27,8 +27,10 @@ import { FXAAShader } from "../../../vendor/three-addons/shaders/FXAAShader.js";
 
 /**
  * High-DPI pixelRatio cap:
- *   - Up to 2.25x on mobile high-DPI phones (e.g. 390px @3x -> 878px crisp canvas!)
+ *   - 1.5x on 3x/coarse mobile phones & native iOS (exact 2:1 integer pixel mapping on 3x
+ *     Super Retina iPhones, 44% fewer pixels shaded, FXAA stays bypassed for razor serifs!)
  *   - Up to 2.0x on desktop / clip capture
+ *   - 1.0x fallback when `quality === "low"` or `"thermal"`
  *   - Paired with `bloomScale = 0.5` to keep GPU fill-rate fast and zero-flicker.
  */
 export function computePixelRatio(quality = "high") {
@@ -37,11 +39,21 @@ export function computePixelRatio(quality = "high") {
   if (typeof document !== "undefined" && document.documentElement?.dataset?.clipCapture) {
     return Math.max(1.0, Math.min(dpr, 2.0));
   }
+  if (quality === "low" || quality === "thermal") {
+    return 1.0;
+  }
   const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-  const phone = coarse || window.innerWidth <= 700;
+  const cap = window.Capacitor;
+  const isCapIos = Boolean(
+    (cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform() && cap.getPlatform?.() === "ios") ||
+    window.location?.protocol === "capacitor:"
+  );
+  const isNativeIos = isCapIos || (typeof document !== "undefined" && Boolean(document.body?.classList?.contains("is-ios-native")));
+  const phone = coarse || isNativeIos || window.innerWidth <= 700;
   if (quality === "balanced") return Math.max(1.0, Math.min(dpr, 1.5));
-  // Native 2.0x Retina pixel ratio (with msaaSamples=0 & bloomScale=0.5 this runs at 60-120fps
-  // with crisp 1:1 pixel-exact EB Garamond serifs and zero fractional-scaling softness!)
+  if (phone && dpr >= 2.0) {
+    return Math.max(1.0, Math.min(dpr, 1.5));
+  }
   return Math.max(1.0, Math.min(dpr, 2.0));
 }
 

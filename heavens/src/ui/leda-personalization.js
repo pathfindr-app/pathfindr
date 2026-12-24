@@ -33,7 +33,7 @@ import {
   CONSENSUS_RETROGRADE,
   CONSENSUS_SIGNS,
 } from "../data/astro-consensus-matrix.js";
-import { resolveHeavensApiUrl } from "./entitlements.js";
+import { isNativeIOS, resolveHeavensApiUrl } from "./entitlements.js";
 import {
   computeBodyEclipticLonDeg,
   computeDeltaTSec,
@@ -3600,7 +3600,7 @@ export function createPersonalizedLedaAdapter({
         id: dailyPreview.id,
         title: "Daily Leda · Today’s Sky",
         subtitle: "4-step live walkthrough tailored to your exact transits today",
-        badge: "DAILY ORACLE",
+        badge: isNativeIOS() ? "GUIDED BRIEFINGS" : "DAILY ORACLE",
         lessonCount: 1,
         stepCount: dailyPreview.steps.length,
         estTotalSec: dailySec,
@@ -3619,7 +3619,7 @@ export function createPersonalizedLedaAdapter({
         id: monthlyPreview.id,
         title: "Monthly Leda · 30-Day Outlook",
         subtitle: "4-step time-travel tour across your peak dates, stations & Moon",
-        badge: "DAILY ORACLE",
+        badge: isNativeIOS() ? "GUIDED BRIEFINGS" : "DAILY ORACLE",
         lessonCount: 1,
         stepCount: monthlyPreview.steps.length,
         estTotalSec: monthlySec,
@@ -3638,7 +3638,7 @@ export function createPersonalizedLedaAdapter({
         id: natalPreview.id,
         title: "Your Birth Sky Blueprint",
         subtitle: "3-step personal walkthrough of your Sun, Moon, Houses & Element",
-        badge: "FULL FOLIO",
+        badge: isNativeIOS() ? "PATHFINDR PASS" : "EARLY ACCESS",
         lessonCount: 1,
         stepCount: natalPreview.steps.length,
         estTotalSec: natalSec,

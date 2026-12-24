@@ -24,6 +24,7 @@
  *     and Hellenistic sect are honestly suppressed (`null` / `"unknown"`).
  */
 
+import { describeProvenanceMethod } from "../ui/reading-card-state.js";
 import { ENTITY_SLOTS } from "../contracts.js";
 import { PLANET_GLYPHS, resolvePlanetToken } from "../data/celestial-tokens.js";
 import * as ephemerisApi from "./ephemeris.js";
@@ -3612,7 +3613,7 @@ function toUnifiedReadingItem(raw, auditBucket = null) {
   const itemTimeUnknown = Boolean(raw.timeUnknown);
   const orbDetail = formatOrbDetail(raw);
   const whyText = [
-    raw.provenance?.method ? `Computed via ${raw.provenance.method}.` : null,
+    raw.provenance?.method ? `Computed using ${describeProvenanceMethod(raw.provenance.method)}.` : null,
     orbDetail,
     raw.domain === "astronomy"
       ? "Pure astronomical geometry (separate from tropical zodiac aspects)."
@@ -4529,7 +4530,7 @@ export function explainReadingItem(item) {
   }
 
   const whyText = item.why || [
-    item.provenance?.method ? `Calculated deterministically via ${item.provenance.method}.` : "Calculated from analytical ephemeris.",
+    item.provenance?.method ? `Calculated using ${describeProvenanceMethod(item.provenance.method)}.` : "Calculated from analytical ephemeris.",
     geomParts.length > 0 ? `${geomParts.join(" \u00b7 ")}.` : null,
   ].filter(Boolean).join(" ");
 

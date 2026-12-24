@@ -70,6 +70,7 @@ export function createSharedRenderUniforms(presetState, focusTexture) {
     uDiscCenter: { value: new THREE.Vector2(SHEET.discCxM, SHEET.discCyM) },
     uDiscRadius: { value: SHEET.discRM },
     uMetersPerPixel: { value: 0.00035 },
+    uApertureZoom: { value: 1.0 },
 
     // Multi-target GPU Focus / Isolation & Constellation / Star / Milky Way / Ecliptic Veils
     uFocusTex: { value: focusTexture },
@@ -400,10 +401,14 @@ uniform mat3 uSkyMatrix;
 uniform vec2 uDiscCenter;
 uniform float uDiscRadius;
 uniform float uMetersPerPixel;
+uniform float uApertureZoom;
 uniform float uRefRadiusM;
 uniform float uLayerZ;
 uniform float uLayerZScale;
 uniform float uSizeMultiplier;
+#ifdef USE_STAR_PHOTOMETRY
+uniform float uStarTier;
+#endif
 
 varying vec3 vWorldPos;
 varying vec3 vWorldNormal;
@@ -442,6 +447,17 @@ void main() {
   float rawScale = aScaleM * uSizeMultiplier;
   float rawRadiusM = rawScale * uRefRadiusM;
   float mpp = max(uMetersPerPixel, 1e-6);
+  #ifdef USE_STAR_PHOTOMETRY
+  float zoomClamped = clamp(uApertureZoom, 1.0, 6.0);
+  float starZoomReveal = smoothstep(1.15, 3.20, zoomClamped);
+  // Gently tame Tier 1-2 physical scale growth above 1.85x zoom so zoomed-in bright stars
+  // stay crisp jewels without bloating (clamped >= 0.78 so ray tips always clear paper knockouts)
+  float brightStarMask = 1.0 - smoothstep(1.25, 2.75, aMag);
+  float hiZoomTame = max(0.78, pow(max(1.0, zoomClamped / 1.85), -0.34 * brightStarMask));
+  // Subtle pinpoint presence lift for faint Tier 4-5 catalog stars as zoom deepens
+  float faintStarLift = 1.0 + 0.20 * starZoomReveal * smoothstep(3.45, 4.85, aMag);
+  rawRadiusM *= hiZoomTame * faintStarLift;
+  #endif
   // Smoothly flatten pyramid crown normals toward +Z when zoomed out so rotating stars never flash GGX fireflies
   float starNormFlat = smoothstep(0.00014, 0.00042, mpp);
   // Sub-pixel star Nyquist anti-shimmer floor (1.48 device px when zoomed out) + Gaussian AA edge
@@ -451,6 +467,10 @@ void main() {
   float sXY = effRadiusM / max(uRefRadiusM, 1e-6);
   float linRatio = clamp(rawRadiusM / max(effRadiusM, 1e-7), 0.0, 1.0);
   float subPixCov = clamp(linRatio * linRatio * 1.65, 0.08, 1.0);
+  #ifdef USE_STAR_PHOTOMETRY
+  float faintCovW = smoothstep(3.15, 4.75, aMag);
+  subPixCov = mix(subPixCov, clamp(pow(linRatio, 1.32) * 1.90, 0.24, 1.0), starZoomReveal * faintCovW);
+  #endif
   float sZ = max(uLayerZScale, 0.05);
   vec3 localPos = vec3(
     centerXY + position.xy * sXY,
@@ -596,6 +616,8 @@ varying float vSubPixBlend;
 #ifdef USE_STAR_PHOTOMETRY
 uniform float uStarSpectralMix;
 uniform float uStarVeil;
+uniform float uApertureZoom;
+uniform vec3 uPaperBaseColor;
 uniform vec2 uPlanetMaskPos[10];
 uniform int uPlanetMaskCount;
 uniform float uPlanetMaskRadius;
@@ -655,14 +677,26 @@ void main() {
   {
     if (uStarVeil < 0.004) discard;
     float mC = clamp(vMag, -1.5, 6.0);
+    float zoomReveal = smoothstep(1.15, 3.20, clamp(uApertureZoom, 1.0, 6.0));
+    float faintMask = smoothstep(3.25, 5.25, mC);
+    // Light archival paper detection (e.g. ARCHIVAL_SUN parchment where dark ink sits on bright paper)
+    float paperLum = dot(uPaperBaseColor, vec3(0.2126, 0.7152, 0.0722));
+    float isLightPaper = smoothstep(0.32, 0.52, paperLum);
     vec3 specCol = bvToSpectralLinear(vBv);
     effBaseColor = mix(uBaseColor, specCol, clamp(uStarSpectralMix, 0.0, 1.0));
     float starLum = clamp(pow(2.511886, -0.26 * (mC - 1.5)), 0.30, 1.85);
-    float starAlpha = mix(1.0, 0.50, smoothstep(3.5, 5.5, mC));
+    // Dark themes: progressively lift faint Tier 4-5 pinpoint luminance as user zooms in
+    // Light Archival Sun theme: deepen/sharpen espresso ink cleanly rather than washing it out
+    float darkFaintLift = mix(1.0, 1.0 + 0.56 * faintMask, zoomReveal * (1.0 - isLightPaper));
+    float lightInkSharpen = mix(1.0, 0.68, zoomReveal * faintMask);
+    starLum = mix(starLum * darkFaintLift, min(starLum, lightInkSharpen), isLightPaper);
+    float faintAlphaFloor = mix(0.50, mix(0.94, 0.96, isLightPaper), zoomReveal);
+    float starAlpha = mix(1.0, faintAlphaFloor, smoothstep(3.5, 5.5, mC));
     // Strict ascending edges (-1.10 < 1.25): GLSL ES 3.0 / Metal UB when edge0 >= edge1!
     // Also calm beaconLift smoothly when zoomed far out so distant star glare never strobes.
     float zoomDamp = 1.0 - 0.62 * smoothstep(0.00022, 0.00052, uMetersPerPixel);
-    float beaconLift = 1.0 + 0.42 * zoomDamp * (1.0 - smoothstep(-1.10, 1.25, mC));
+    float beaconLift = 1.0 + 0.42 * zoomDamp * (1.0 - smoothstep(-1.10, 1.25, mC))
+      + 0.14 * zoomReveal * faintMask * (1.0 - isLightPaper);
     // Softly dim bright background stars immediately surrounding visible planets (e.g. Mercury/Sun)
     float planetCalm = 1.0;
     if (uPlanetMaskCount > 0 && uPlanetMaskStrength > 0.005) {
@@ -810,6 +844,7 @@ export function createFoilInkMaterial(sharedUniforms, options = {}) {
       uDiscCenter: sharedUniforms.uDiscCenter,
       uDiscRadius: sharedUniforms.uDiscRadius,
       uMetersPerPixel: options.metersPerPixelUniform || sharedUniforms.uMetersPerPixel,
+      uApertureZoom: sharedUniforms.uApertureZoom || { value: 1.0 },
       uFocusTex: sharedUniforms.uFocusTex,
       uFocusActive: sharedUniforms.uFocusActive,
       uMetallic: useGlobalMetallic
@@ -853,8 +888,10 @@ export function createFoilInkMaterial(sharedUniforms, options = {}) {
       uFocusFloor: { value: options.focusFloor ?? 0.0 },
       ...(isSphere && options.useStarPhotometry
         ? {
+            uStarTier: { value: options.starTier ?? 5 },
             uStarSpectralMix: { value: options.spectralMix ?? 0.45 },
             uStarVeil: sharedUniforms.uStarVeil,
+            uPaperBaseColor: sharedUniforms.uPaperBaseColor,
             uPlanetMaskPos: sharedUniforms.uPlanetMaskPos,
             uPlanetMaskCount: sharedUniforms.uPlanetMaskCount,
             uPlanetMaskRadius: sharedUniforms.uPlanetMaskRadius,
